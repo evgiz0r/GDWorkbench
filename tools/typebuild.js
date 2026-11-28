@@ -257,8 +257,15 @@ function build(brief, o = {}) {
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 4, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     if (ground) extra.push(["block", c, run0.a]);
-    for (let r = run.a + 1; r <= Math.max(run.a + 1, run.b - 1); r += 3) { if (p.mode) extra.push([PORTAL[p.mode], c, r]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, r]); if (p.grav) extra.push([10, c - 1, r]); }
-    for (let r = 0; r <= top; r++) if ((r < run.a || r > run.b) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][c]))) extra.push(["block", c, r]);
+    // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
+    // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
+    // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
+    // camera framed another band than the next corridor's; one portal at the row the player arrives at sets one band, and the
+    // portal's 90-unit box covers the whole gate. The speed and gravity columns before it are gated the same way, so none is missed.
+    const rp = Math.max(run.a + 1, Math.min(run.b - 1, p.row != null ? p.row : Math.round((run.a + run.b) / 2))), gate = { a: Math.max(run.a, rp - 1), b: Math.min(run.b, rp + 1) };
+    if (p.mode) extra.push([PORTAL[p.mode], c, rp]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, rp]); if (p.grav) extra.push([10, c - 1, rp]);
+    for (const cc of [c, p.grav ? c - 1 : null, p.speed ? c - 2 : null]) if (cc != null)
+      for (let r = 0; r <= top; r++) if ((r < gate.a || r > gate.b) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) extra.push(["block", cc, r]);
   }
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(map), offsets)) objects.push(e);
@@ -329,8 +336,8 @@ if (require.main === module) {
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
-    const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around");
-    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\n");
+    const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
+    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() + "\n");
     console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt"));
   }
 }

@@ -32,7 +32,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // extreme (Evgeni 2026-11-27: "lets increase the cps of harder ... or add 1 more level"; and "the wave seems a bit too hard
 // for harder, too tight"): past harder only the pace grows (shorter runs, more presses a second); room -- corridor gaps,
 // platform sizes -- stops at harder's, through room() below
-const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, extreme: 1.4 };
+const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };   // insane: the top the page offers for now (Evgeni 2026-11-28: "tone it down to insane ... later we will have demon and extreme")
 const COLS_PER_SEC = 311.58 / 30;
 
 // the shared context every generator gets: the random, d (0 easy .. 1 harder), mix(easy, hard) -> the value at this tier,

@@ -70,6 +70,37 @@ function dodges(file, b, o = {}) {
 //     hit and breathe a volley onto the blocks ahead, and all the demons leap at once with their arms up.
 const DROP = 190.81;                                   // song s: the mega drop's hit (notes: silence 190.5-190.75, then 0.81)
 
+// EFFECTS ON THE BLOCKS AND THE SKY (Evgeni 2026-11-28: "effects on blocks, color changes"), colour triggers only (no pulse,
+// no flash of the whole screen; EFFECTS.md "Rules"): the structures' rim and glow channels light up on the song's strong
+// hits and settle back in ~0.35 s (a molten flare running through every block at once), and the sky breathes: a bar at a
+// time it eases a little brighter on the loud bars and back on the quiet ones. Channels: the structure pass's palettes
+// (912.. / 922.., roles base deep inner line inline glow ...), the sky 1000.
+function blockLights(b, p, o) {
+  const FX = require("./effects.js"), T = FX.T, out = [];
+  const xAt = t => p[Math.min(p.length - 1, Math.max(0, Math.round(t * TPS)))].x, tAtX = x => { let i = 0; while (i < p.length - 1 && p[i].x < x) i++; return i / TPS; };
+  const t0 = tAtX(o.col0 * 30), tB = tAtX(o.colB * 30), t1 = lt(CUT.end) - 0.3;
+  const B = require("./blockdesigns.js"), ROLES = B.ROLES || ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow", "detail", "core"];
+  const chOf = (c0, role) => c0 + ROLES.indexOf(role);
+  const looks = [{ c0: 912, a: t0, z: tB, pal: B.PAL.fire, flare: [255, 225, 150] }, { c0: 922, a: tB, z: t1, pal: Object.assign({}, B.PAL.fire, { line: [255, 190, 80], glow: [255, 110, 30] }), flare: [255, 245, 200] }];
+  const notes = ((o.notes && o.notes.notes) || []).map(n => ({ t: n.t - OFFSET, s: n.strength })).filter(n => n.t > t0 && n.t < t1);
+  let last = -9, flares = 0;
+  for (const n of notes) {
+    if (n.s < 0.8 || n.t - last < 0.3) continue; last = n.t;
+    const L = looks.find(k => n.t >= k.a && n.t < k.z); if (!L) continue;
+    for (const role of ["line", "glow"]) { const ch = chOf(L.c0, role); out.push(T.colour(xAt(n.t), ch, L.flare, 0.03), T.colour(xAt(n.t + 0.05), ch, L.pal[role] || L.flare, 0.35)); }
+    flares++;
+  }
+  // the sky breathes per bar with the music's loudness (the measured bars), never more than ~12% brighter
+  const DT = require("./designthemes.js"), skies = DT.resolve("hellgate").skies;
+  const bars = ((o.notes && o.notes.bars) || []).map(bb => ({ t: bb.t - OFFSET, v: bb.intensity || 0 })).filter(bb => bb.t > t0 && bb.t < t1);
+  // each section's sky as the structure pass set it (its colour trigger on 1000, fitted to the blocks), else the theme's
+  const skyAt = x => { let best = null; for (const q of o.deco || []) if (q.id === 899 && String(q.props && q.props[23]) === "1000" && q.x <= x + 61 && (!best || q.x > best.x)) best = q; return best ? [7, 8, 9].map(k => +best.props[k]) : null; };
+  for (const bb of bars) { const base = skyAt(xAt(bb.t)) || (bb.t < tB ? skies[0] : skies[2]).bg, k = 1 + 0.12 * Math.max(0, Math.min(1, (bb.v - 0.4) / 0.5));
+    out.push(T.colour(xAt(bb.t), 1000, base.map(c => Math.min(255, Math.round(c * k))), 0.6)); }
+  blockLights.stats = { flares, bars: bars.length };
+  return out;
+}
+
 function chaseObjects(file, b, D, o = {}) {
   const CH = require("./hellgate_chase.js"), FX = require("./effects.js"), FXT = FX.T, E = { hit: 12, settle: 13, in: 14, out: 15 };
   const ctx = FX.context({ path: b.fin.p, grid: { t0: b.g.t0, period: b.g.period } });
@@ -85,16 +116,21 @@ function chaseObjects(file, b, D, o = {}) {
   // demons: planned walkers (tools/grounded.js walker): a block top in view under each one at every moment, room for its
   // body, a little faster or slower than the player to reach it (Evgeni: "sometimes they drop off screen", "they go
   // through a lot of blocks"); cube-like jumps and falls between tops; hidden (faded) only where nothing fits
-  const GR = require("./grounded.js"), LO = readGdlvl(file).level.objects, S = GR.solids(LO, GD), HZ = GR.solids(LO, GD, "hazard"), V = GR.view(R, T0, T1);
+  const GR = require("./grounded.js"), LO = readGdlvl(file).level.objects, S = GR.solids(LO, GD), HZ = GR.solids(LO, GD, "hazard"), V0 = GR.view(R, T0, T1);
+  // a safe frame inside the camera (Evgeni's GD run 2026-11-28, frames every 0.25 s: demons high on the flying stretches' structures
+  // came out cut by the top edge, dragons passed along the top, the back demon half past the left edge): creatures plan
+  // against the view less 55 units at the top and 15 at the bottom, and no demon further back than 165 (the screen's left
+  // edge is ~195 behind the player)
+  const V = t => { const [lo, hi] = V0(t); return [lo + 15, hi - 55]; }, BACK = -175;
   const plans = [];
-  ch.demons.forEach(dm => plans.push(GR.walker({ route: R, solids: S, hazards: HZ, t0: T0, t1: T1, xAt, view: V, dx: dm.dx, range: [dm.dx - 130, Math.min(-60, dm.dx + 60)], w: 26, h: dm.h, avoid: plans.slice() })));
+  ch.demons.forEach(dm => plans.push(GR.walker({ route: R, solids: S, hazards: HZ, t0: T0, t1: T1, xAt, view: V, dx: dm.dx, range: [Math.max(BACK, dm.dx - 130), Math.min(-60, dm.dx + 60)], w: 26, h: dm.h, avoid: plans.slice() })));
   const feet = (dm, t) => plans[ch.demons.indexOf(dm)].feet(t), dxOf = (dm, t) => plans[ch.demons.indexOf(dm)].dx(t);
   ch.demons.forEach((dm, i) => {
     const P = plans[i];
     out.push(...GR.moves(FXT, xAt, dm.group, T0, T1, P.feet, { abs: true }));
     out.push(...GR.moves(FXT, xAt, dm.group, T0, T1, t => P.dx(t) - dm.dx, { axis: "x", abs: true, tol: 1.5 }));
     let seen = true;
-    for (let t = T0; t < T1; t += 0.05) { const s2 = P.seen(t); if (s2 !== seen) { out.push(FXT.alpha(xAt(t), dm.group, s2 ? 1 : 0, 0.15)); seen = s2; } }
+    for (let t = T0; t < T1; t += 0.05) { const s2 = P.seen(t); if (s2 !== seen) { out.push(FXT.alpha(xAt(t), dm.group, s2 ? 1 : 0, 0.35)); seen = s2; } }
   });
   const stats = { hidden: plans.map(p => +p.hiddenShare.toFixed(3)) };
   // the leap on the drop: up 90 and back, a little apart, arms thrown up
@@ -199,11 +235,18 @@ function build(o) {
   // the deco: raw before 191.4 s, the hellgate theme after
   const col0 = Math.floor(xAt(lt(CUT.deco)) / 30);
   const body = { header: level.header, objects: level.objects.filter(q => q.x >= col0 * 30 - 15) };
-  const r = SDC.pass(body, [], { sections: [{ from: col0, theme: "hellgate" }], holders: "chain", interior: true }, {});
+  // two looks after the raw part (Evgeni 2026-11-28: "i want the auto part general deco to improve (effects on blocks, color
+  // changes, more designs)"): the drop (191.4-203.4 s) in hellgate's layered molten rock, the break (203.4 s on) in nested
+  // frames with long depth, a hotter palette, its own sky and backdrop -- one look per section, 3 a level (raw + 2)
+  const colB = Math.floor(xAt(lt(CUT.brk)) / 30);
+  const HOT = Object.assign({}, require("./blockdesigns.js").PAL.fire, { base: [120, 22, 12], deep: [52, 6, 4], inner: [255, 200, 90], line: [255, 190, 80], glow: [255, 110, 30] });
+  const r = SDC.pass(body, [], { sections: [{ from: col0, theme: "hellgate", sky: 0, backdrop: "a" },
+    { from: colB, theme: "hellgate", design: "nested frames", effects: ["long depth"], pal: HOT, sky: 2, backdrop: "c" }], holders: "chain", interior: true }, {});
   const DT = require("./designthemes.js"), sky = DT.resolve("hellgate").skies[0];
   let header = K.channels(r.header, { 1000: { rgb: sky.bg }, 1001: { rgb: sky.ground }, 1009: { rgb: sky.ground } });
   // the structure pass dressed only what lies past col0, but its header keeps the colours of the whole level
   const add = r.objects.slice();
+  add.push(...blockLights(b, p, { col0, colB, header: r.header, notes: AB.musicOf(SONG), deco: r.objects }));
   if (!o.quiet) r.notes.forEach(n => console.log("  " + n));
   writeGdlvl(o.out, R.rec, { header, objects: level.objects.concat(add) });
   stage(o, "deco", o.out, `raw to ${CUT.deco} s, hellgate theme after: ${add.length} deco objects`);
@@ -222,7 +265,7 @@ function build(o) {
   const clears = !run.dead;
   if (clears) require("./planned.js").writeAuto(o.out, "tools/hellgate_auto.js: clears with no press");
   stage(o, "final", o.out, clears ? `clears with no press, ${D.length} dodges` : "DIES after the deco");
-  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, chase: chase.stats, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
+  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, chase: chase.stats, lights: blockLights.stats, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
   return { b, M, D, clears };
 }
 
