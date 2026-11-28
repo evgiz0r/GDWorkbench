@@ -482,6 +482,18 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   to the end, and blocks any such run that gets more than 8 columns on. Measured by `node tools/genslides.js <types>`
   (6 seeds, 40 cols): fly 33 of 60 slides -> 0; flying on the grounds 38 -> 26 (open: it rides its floor and roof by
   design and its slopes leave no cell for a spike; it needs shorter rides by construction). Level side: tools/slides.js.
+  **Flying on the grounds, forced by construction** (GDLM 78 v11's first ship, harder, 3-row corridor: held from block 54
+  through 7 presses and from 76 through 13; 2026-11-28): (1) every ride reaches its side -- on a flat stretch a ride's
+  clock starts only once the ship touches the floor or roof it rides (up to 3 columns' wait), so the side it is not on is
+  free for spikes; (2) a column the plan crosses gets its spike where the wrong input lands (climbing: on the floor,
+  falling: under the roof), not on a random side; (3) in node the corridor's slopes are 3 rows at most with a flat run
+  between (the real ship slides a slope whichever way it is pressed, and a spike never stands on one); (4) unhold's slide
+  blocker also takes a floor / hanging spike a row off the plan (not 1.1 rows), kept only if the plan's inputs near it,
+  moved ~21 ms either way, still clear. `node tools/genslides.js my-mwz1s7po --tier harder --cols 76 --seeds 4 --solve`:
+  long slides 47 -> 26 of 88 starts, longest 33 -> 18 columns, lazy slides on the solver's route 60 -> 43 skipped presses;
+  gencheck (8 seeds) harder: lazy 13% -> 0, slideable 25% -> 0, unforced 100% -> 88%; normal: unforced 100% -> 38%.
+  Still open: the solver's route for these pieces has ~3x the planned presses (20-24 vs 7-8), so the level's lazy-slide
+  count (route presses) runs high even where the plan's slide is only ~1.5 s; and sunk 25% -> 38%.
 - **Longer ball / spider flips** (Evgeni 2026-11-28: "not some, like all"): a flip steps 3-6 rows, 4-5 most often
   (`flipStep`, a distribution; the band's edges still clamp). Legs under 3 rows: ball 41% -> 0%, spider 40% -> 12%, ball
   portals 68% -> 14% (6 seeds, 48 cols). gencheck flag `shortflip` (over 30% of a piece's flips under 3 rows).
