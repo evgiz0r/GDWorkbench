@@ -81,5 +81,9 @@ if (require.main === module) {
     for (const f of r.fixed || []) console.log(`     re-routed block ${(f.x / 30).toFixed(1)} (${Math.round(f.was)} ms): ${f.why}`);
   }
   fs.mkdirSync(path.join(ROOT, "local", "mains"), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, "local", "mains", `tight${opts.coins ? "_coins" : ""}.json`), JSON.stringify({ at: new Date().toISOString(), levels: out }, null, 1));
+  // one row per level, kept across runs (a run on one level used to wipe the others')
+  const tf = path.join(ROOT, "local", "mains", `tight${opts.coins ? "_coins" : ""}.json`);
+  let prev = []; try { prev = JSON.parse(fs.readFileSync(tf, "utf8")).levels || []; } catch (e) {}
+  const merged = prev.filter(p => !out.some(o => o.n === p.n)).concat(out.map(o => Object.assign({ at: new Date().toISOString() }, o))).sort((a, b) => a.n - b.n);
+  fs.writeFileSync(tf, JSON.stringify({ at: new Date().toISOString(), levels: merged }, null, 1));
 }
