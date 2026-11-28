@@ -3,7 +3,7 @@
 // node tools/designs.js cards --more          -- the wide cards: every structure design / 3D effect on the whole connector
 //                                              sheet (stitched frames of the structure gallery) and each indicator style
 //                                              (tools/design_strips.py) -> local/designs/cards/
-// node tools/designs.js cards --glow          -- the glow lab's block lights and hazard looks (tools/glowlab.js --shots,
+// node tools/designs.js cards --glow          -- the glow lab's block lights and hazard looks, and the backdrop lab's backgrounds (tools/glowlab.js --shots,
 //                                              tools/glow_cards.py): our own viewer pictures, no GD art
 // node tools/designs.js cards --themes                -- the design theme cards (tools/designthemes.js gallery shots)
 // node tools/designs.js page [--out <dir>]   -- the "Designs" tab of the lego catalogue: designs.json + designs.js + cards/
@@ -39,6 +39,7 @@ function list() {
   // the glow lab (Evgeni 2026-11-28: "glowy designs", "our saws are really dim hazards"): block lights and hazard looks
   const GL = require("./glowlab.js");
   for (const [name, st] of Object.entries(GL.STYLES)) out.push({ id: "light:" + name, kind: "light", name, card: `cards/light-${keyOf(name)}.jpg`, note: short(st.note) });
+  for (const [name, st] of Object.entries(require("./backdroplab.js").STYLES)) out.push({ id: "backdrop:" + name, kind: "backdrop", name, card: `cards/backdrop-${keyOf(name)}.jpg`, note: short(st.note) });
   for (const [name, h] of Object.entries(GL.HAZARD_LOOKS)) out.push({ id: "hazard:" + name, kind: "hazard", name, card: `cards/hazard-${keyOf(name)}.jpg`, note: short(h.note) });
   for (const [name, st] of Object.entries(IS.STYLES)) out.push({ id: "indicator:" + name, kind: "indicator", name, card: `cards/indicator-${keyOf(name)}.jpg`, note: short(st.note) });
   // design themes (tools/designthemes.js): one card each, its blocks beside its sample segment
@@ -183,7 +184,13 @@ function glowCards() {
   const GL = require("./glowlab.js");
   cp.execFileSync("node", [path.join(__dirname, "glowlab.js"), "--shots"], { stdio: "inherit", windowsHide: true });
   const names = Object.keys(GL.STYLES).map(n => "light-" + keyOf(n)).concat(Object.keys(GL.HAZARD_LOOKS).map(n => "hazard-" + keyOf(n)));
-  cp.execFileSync(process.platform === "win32" ? "python" : "python3", [path.join(__dirname, "glow_cards.py"), path.join(ROOT, "local", "shots", "glow_lab"), path.join(DIR, "cards"), ...names], { stdio: "inherit", windowsHide: true });
+  const py = process.platform === "win32" ? "python" : "python3";
+  cp.execFileSync(py, [path.join(__dirname, "glow_cards.py"), path.join(ROOT, "local", "shots", "glow_lab"), path.join(DIR, "cards"), ...names], { stdio: "inherit", windowsHide: true });
+  // the backdrop lab (tools/backdroplab.js): one whole frame per background
+  const BL = require("./backdroplab.js"), bd = path.join(ROOT, "local", "shots", "backdrop_lab");
+  fs.rmSync(bd, { recursive: true, force: true });
+  cp.execFileSync("node", [path.join(__dirname, "backdroplab.js"), "--shots"], { stdio: "inherit", windowsHide: true });
+  cp.execFileSync(py, [path.join(__dirname, "glow_cards.py"), bd, path.join(DIR, "cards"), "--full", ...Object.keys(BL.STYLES).map(n => "backdrop-" + keyOf(n))], { stdio: "inherit", windowsHide: true });
 }
 function cards() {
   if (process.argv.includes("--themes")) return themeCards();

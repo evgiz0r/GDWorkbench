@@ -673,3 +673,21 @@ Findings so far: hazards in the blocks' own hue are what made them dim -- a haza
 structures, as "Colour by role" says for the sky. Open: the halo / backlight strips end square at outer corners (1293 has no
 round piece; a corner piece is needed), and the viewer draws glows weaker than GD. Waiting for his pick; the chosen ones go
 into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that). In the catalogue's Designs tab as "Block lights" and "Hazard looks" (cards: `node tools/designs.js cards --glow`; run it before a page build on a computer that has no glow cards yet, or the build leaves them out).
+
+## Backgrounds that carry the vibe (2026-11-28, backdrop lab)
+
+Evgeni: "we could really project the vibe with effects, the layout and layoutdeco is like the book we need to 'color'
+around to provide the vibe. our backgrounds are pretty weak so far too." `node tools/backdroplab.js [--round 2] [--shots]`
+-> levels/lab/gdlm_backdrop_lab.gdlvl (round 1: five backgrounds behind the same structures) and gdlm_backdrop_lab2.gdlvl
+(round 2: the depth background in five colour schemes, `SCHEMES`); cards in the catalogue's "Backgrounds" group
+(`designs.js cards --glow`).
+
+His verdicts on round 1:
+- **2 depth: the most solid** -- "it is 'clear' in its contrast view. with crisp separation of objects (doesnt look
+  pixelated). the colors are not amazing as its close to the blocks but its decent." A sky bright at the horizon, three
+  flat ranges each a step darker toward the viewer, big plain moons: few large flat shapes with clean edges read as crisp.
+- **4 graphic: out** -- "just unclear everything, both colors and its all bad" (striped sun + grid floor: thin lines and a
+  warm disk fighting the blocks).
+- **5 a place: not bad, "bit more empty"** -- one ruin is not enough; a place wants more of itself in view.
+Rules from it: background colour away from the blocks' hue (round 2 tries teal, ember, cold dawn, green); big flat layers
+with clean edges over many thin lines; no thin line patterns behind gameplay.
