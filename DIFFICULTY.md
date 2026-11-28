@@ -448,6 +448,19 @@ Hexagon 3.24 -> 2.36; the fit drops 0.901 -> 0.880, because those bugs were stan
 routes at those spots (`difficulty_solve.js N --replan`), and check why Stereo Madness, Base After Base and Cant Let Go
 all have the same 70.8 ms (17-tick) tightest jump -- likely a measuring quirk (later presses kept fixed), not the levels.
 
+### Holdable staircases are easier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... the difficulty of a staircase is surely smaller due to the hold". `holdableOf(w, events, acts)` in
+lib/difficulty.js: greedy from each cube tap, merge it with the next taps (under 1.5 s apart) into one hold from the first
+press to the last release while the whole route, the rest unchanged, still clears; the taps after the first are marked
+`held`. scoreV2 charges a held press DIFF_V2.HOLD of its slip + timing -- 1 (no change) until the mains are re-measured:
+`tools/balance.js --write-mains` writes each main's `heldTicks`, and `tools/difficulty_fit_v2.js` prints the fit at HOLD
+1 / 0.5 / 0.25 / 0. As a level check it is `tools/holds.js` (score.js gate "holds", WARN): his other half of the note -- "if
+you just hold on a click and it skips a click, then we could make it 'proper' gameplay and block it, forcing a release.
+usually its better but need to be careful" -- fine on Easy / Normal. First sweep: GDLM 44 hellgate 11 of 22 cube taps,
+GDLM 76 10 of 18, GDLM 73 4 of 37. Not yet: the section generators do not block holds on Hard+ (gencheck has no hold test).
+
 ### Why each main level is hard: Evgeni's reasons (2026-11-28)
 
 The features a score must see; each line says whether v2 sees it.

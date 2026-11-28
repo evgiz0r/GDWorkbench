@@ -263,6 +263,13 @@ function scoreLevel0(level, brief, opts = {}) {
       const sk = q.list.filter(p => p.kind === "SKIP" || p.kind === "SKIP2");
       gate("skips", sk.length ? "WARN" : "PASS", `${sk.length} of ${q.presses} presses can be left out and the level still clears`, sk.slice(0, 6).map(p => `${p.kind === "SKIP2" ? "pair " : ""}press ${p.press} at ${p.t} s (${p.mode})`).join("; "));
     } catch (e) { /* skippress.js missing */ }
+    // holdable staircases (Evgeni 2026-11-28: "if you just hold on a click and it skips a click, then we could make it
+    // 'proper' gameplay and block it, forcing a release ... fine for easier levels"): tools/holds.js. WARN, a soft rule.
+    try {
+      const q = require("./holds.js").holds(level, (natural() || r).events);
+      gate("holds", q.held >= 3 ? "WARN" : "PASS", `${q.held} of ${q.cube} cube taps a hold through their staircase takes (fine on Easy / Normal; on Hard+ block one with a forced release)`,
+        q.runs.slice(0, 6).map(([a, b, n]) => `${a}-${b} s: ${n}`).join("; "));
+    } catch (e) { /* holds.js missing */ }
   }
 
   // stacked portal walls (2026-11-28, GDLM 44 v13 ~52-56 s: columns of 12 portals, four columns side by side): the officials
