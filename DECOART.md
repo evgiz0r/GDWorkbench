@@ -672,4 +672,4 @@ H3 blazing (opaque glow, white cores), H4 white-hot (white edges), H5 lights up 
 Findings so far: hazards in the blocks' own hue are what made them dim -- a hazard needs its own hue (and value) against the
 structures, as "Colour by role" says for the sky. Open: the halo / backlight strips end square at outer corners (1293 has no
 round piece; a corner piece is needed), and the viewer draws glows weaker than GD. Waiting for his pick; the chosen ones go
-into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that).
+into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that). In the catalogue's Designs tab as "Block lights" and "Hazard looks" (cards: `node tools/designs.js cards --glow`; run it before a page build on a computer that has no glow cards yet, or the build leaves them out).
