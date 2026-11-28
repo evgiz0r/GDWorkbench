@@ -143,8 +143,11 @@ Read from 583 rated levels (numbers only); every one of them writes 10 = seconds
 
 Recipes: a continuous spin = 2015 with 68 360, 70 1, re-fired every T seconds (ease in on the first, out on the last). A
 fake death = hide player + shards and a ring on channel 1005 (the player's colour) moved out + shake + a short zoom punch,
-then show player a second later. "Onto a table" = zoom out + turn + offset over ~1.6 s with the room and table drawn on B4 /
-B3 around the lane. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
+then show player a second later. "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
+table"). v2, the fake 3D: a room + a table in true perspective (one eye, one vanishing point) covering the screen on T2, all
+locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
+as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
+(59, mod smaller with depth); every real spike under the cover a pyramid where the cube is when the player reaches it. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
 Lab: `node tools/cinemalab.js --make` -> levels/gdlm_cinema_lab.gdlvl (scene tools/scenes/cinema.js); Evgeni's ideas after
 playing a story level. Open: whether the game agrees with these readings (needs his run), static camera, particles.
 
