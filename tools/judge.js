@@ -62,6 +62,14 @@ function judge(file, opt = {}) {
     const cs = secs.filter(s => s.dur >= 2 && s.n > 0).map(wc).sort((a, b) => a - b), med = cs.length ? cs[cs.length >> 1] : 0;
     for (const s of secs) if (med && s.dur >= 2 && wc(s) > BUSYCPS * med)
       at((s.a + s.b) >> 1, "busy section", `${s.mode} ${s.sp}: ${s.cps.toFixed(1)} clicks/s${MW[s.mode] ? " (weighs " + wc(s).toFixed(1) + ")" : ""}, the level's typical section ${med.toFixed(1)}/s: ease it (more room, fewer turns) or lift the others`, s.a, s.b); }
+  // tap burst (Evgeni 2026-11-28 on GDLM 44's UFO at 18.2 s: "this 3 hit spam instantly is by human path? humans cant do such
+  // adjustant clicks"): two taps in a tap mode (UFO, cube, robot, ball, spider) under 150 ms press to press (~7 clicks a
+  // second); the human route spaces them where it can (lib/natural.js spaceTaps), so one left here is the level's ask
+  { const TAPM = new Set(["ufo", "cube", "robot", "ball", "spider"]);
+    for (let i = 0; i + 1 < presses.length; i++) { const a = presses[i], b = presses[i + 1], m = P_(a).mode;
+      if (b - a < 0.15 * TPS && TAPM.has(m) && P_(b).mode === m) { const c = presses[i + 2] != null && presses[i + 2] - b < 0.15 * TPS && P_(presses[i + 2]).mode === m;
+        at(a, "tap burst", `${m}: ${c ? 3 : 2} taps ${Math.round((b - a) / TPS * 1000)} ms apart${c ? " and " + Math.round((presses[i + 2] - b) / TPS * 1000) + " ms" : ""} (a person taps ~6-7 a second at most, and not in a calm part): give the gap more room or space the taps`, a, c ? presses[i + 2] : b);
+        if (c) i++; } } }
   // few clicks
   for (const s of secs) if (s.dur >= 2 && s.cps < FEWCPS * levelCps && !(s.n === 0 && s.b >= p.length - 1))   // (the auto outro at the end: no clicks by design)
     at((s.a + s.b) >> 1, "few clicks", `${s.mode} ${s.sp}: ${s.n} click${s.n === 1 ? "" : "s"} in ${s.dur.toFixed(1)} s (${s.cps.toFixed(1)}/s; the level ${levelCps.toFixed(1)}/s)`, s.a, s.b);
