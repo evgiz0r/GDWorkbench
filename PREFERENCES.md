@@ -60,6 +60,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   attached to the player. (2026-11-28)
 - **Animations are tied to the level's objects.** Creatures stand on real blocks and fly fixed lines; nothing floats on
   air. (2026-11-28)
+- **Riding along with the player: x only, pure deco, rare.** A scene in the blocks (pong, stick fight) rides with the
+  player along x, never on y ("we dont want some scene to be jumpy as its attached to the player"). Attaching to the
+  player is only for pure deco, sometimes, "and that as well pretty rare". (2026-11-28)
 - **His names win.** For example "moving colors" (not "nine circles") and "tetris" (not "up and down"). (2026-11-28)
 
 ## Work and experiments

@@ -427,6 +427,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **No empty patches**: every screen-wide stretch has at least half the level's own deco per
   block (open cube stretches get a dim back row and dots from the modern pass). score.js gate
   "deco coverage". (GDLM 45 v6 ~24.7 s: "some places are very empty in deco")
+- [ ] **Attached to the player: rare, x only, pure deco** (Evgeni 2026-11-28): a scene locked to the player / camera rides x only, never y; only pure deco, and rarely. Partly caught: tools/grounded.js `check` flags creatures tied to the player's height; not caught by a tool yet: how many deco groups are locked to the player in a level (a share limit).
 - [ ] **Calm, not flashy**: pulses on bars or rarer, toward a tint of the deco's own colour, never
   white, never on gameplay edges; one dim sky flash at most. (TASTE.md; hellgate, eclipse v2)
   Effects and block lights swell over 2 beats or more, not a flash each beat (Evgeni 2026-11-28 on beatFlash, pulseFlash,
