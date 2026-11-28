@@ -2110,13 +2110,13 @@ function orientHazards(map) { const H = map.length, m = map.map(l => [...l]), at
     if (ch === "v" && dn && !up) { m[H - 1 - q][c] = "^"; n++; } else if (ch === "^" && up && !dn) { m[H - 1 - q][c] = "v"; n++; } }
   return { map: n ? m.map(l => l.join("")) : map, n }; }
 // hazards that sit wrong: a misoriented spike (as orientHazards) or a saw with a block beside it (its round edge cut into
-// the block, "a saw merged into a structure"; a saw half sunk in a pit's floor by its wall is GD's usual look: not counted).
+// the block, "a saw merged into a structure"; a saw sunk in a floor or roof, or by a pit's wall, is GD's usual look: not counted).
 // -> [{c, r, ch, why}]
 function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "." : map[H - 1 - q][c], out = [];
   for (let q = 0; q < H; q++) for (let c = 0; c < W; c++) { const ch = at(c, q), dn = q === 0 || "#/\\".includes(at(c, q - 1)), up = "#7r".includes(at(c, q + 1)) && at(c, q + 1) !== ".";
     if (ch === "v" && dn && !up) out.push({ c, r: q, ch, why: "hanging spike on a floor" });
     else if (ch === "^" && up && !dn) out.push({ c, r: q, ch, why: "floor spike under a roof" });
-    else if (ch === "o" && q > 0 && (at(c - 1, q) === "#" || at(c + 1, q) === "#")) out.push({ c, r: q, ch, why: "saw in a block's side" }); }
+    else if (ch === "o" && q > 0 && q < H - 1 && at(c, q - 1) !== "#" && at(c, q + 1) !== "#" && (at(c - 1, q) === "#" || at(c + 1, q) === "#")) out.push({ c, r: q, ch, why: "saw in a block's side" }); }
   return out; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
@@ -2275,7 +2275,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (r.map) { const f = orientHazards(r.map); if (f.n) { r.map = f.map; r.oriented = f.n; } }
   // NO SAW CUT INTO A BLOCK'S SIDE (the same note: "a saw merged into a structure"): an air saw beside a block becomes a
   // spike on what holds it (or goes, when nothing does); kept when the plan still clears (no replay: as it is)
-  if (r.map) for (const h of hazardFaults(r.map).filter(h => h.ch === "o")) { const H = r.map.length, rowI = H - 1 - h.r, at = q => q < 0 || q >= H ? "." : r.map[H - 1 - q][h.c];
+  if (r.map && opts.sawFix !== false) for (const h of hazardFaults(r.map).filter(h => h.ch === "o")) { const H = r.map.length, rowI = H - 1 - h.r, at = q => q < 0 || q >= H ? "." : r.map[H - 1 - q][h.c];
     for (const ch of ["#/\\".includes(at(h.r - 1)) ? "^" : "#7r".includes(at(h.r + 1)) && at(h.r + 1) !== "." ? "v" : null, "."].filter(Boolean)) {
       const old = r.map, m = r.map.slice(); m[rowI] = m[rowI].slice(0, h.c) + ch + m[rowI].slice(h.c + 1); r.map = m;
       if (!(LC2 && r.presses && r.planOk)) { r.sawsFixed = (r.sawsFixed || 0) + 1; break; }
