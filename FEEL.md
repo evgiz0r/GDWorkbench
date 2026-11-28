@@ -121,3 +121,19 @@ denser bricks per mode.
 - The upside-down cube (`cube-ud`) is planned by songplan but planbuild builds it upright.
 - A check in score.js / judge.js: the realized clicks a second and on-hit share per section (on the human route) against the
   feel's targets. GDLM 76's first cut is the case that needs it.
+
+## Drop sizes: the orchestrator ranks each drop (2026-11-29)
+
+Evgeni: "some drops should be bigger than others in a way, decided by the orchestrator". `tools/songplan.js` gives every drop
+section a `drop: {w, rise, heavy, loud, hit, size, rank}`. The weight is `tools/sections.js dropWeight`: 0.35 for the loudness jump into
+it (2 bars after vs 2 before), 0.2 for how heavy and 0.2 for how loud it is (percentiles in the song), 0.15 for the impact at its start
+and 0.1 for how late it comes. Rank: `main` is the top one (one per level), `big` is at least 0.75 of the main's weight, `small` is the rest.
+`size` is the weight over the main's weight. A brief overrides it with `drops: {<section index>: "main" | "big" | "small"}`.
+
+What follows from the rank:
+- **feel.js:** only main and big drops step a speed faster. Density is 1 + 0.18 × (0.5 + size). hitWeight is 1.2 + 0.6 × size and onHit is 0.65 + 0.2 × size. Main and big drops look "intense"; small ones don't.
+- **moments.js:** the main drop always gets the peak moment (size 1.3), a big drop gets the big set, and a small drop gets a normal moment.
+- **typebuild:** carries `drop` into its parts.
+
+Hellgate (557117, to 176 s): 5.2 s small (0.22), 34.3 s small (0.41), 68.6 s big (0.98), 96 s main, 137.2 s small (0.61).
+Clubstep has one drop (main). 1086693 has 8 drops: the main is 147.9 s, the big one is 188.1 s. Test: `node tests/feel.js`.
