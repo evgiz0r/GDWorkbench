@@ -5,7 +5,7 @@
  "song": 343707,
  "from": 191.4,
  "to": 215.4,
- "tier": "Normal",
+ "tier": "Hard",
  "seed": 80,
  "looks": {
   "calm": "hellgate",
@@ -14,5 +14,21 @@
  },
  "indicator": "spark",
  "session": "showcase",
- "sections": []
+ "sections": [
+  {
+   "mode": "cube",
+   "type": "entrance"
+  },
+  {
+   "mode": "ship"
+  },
+  {
+   "mode": "ball",
+   "type": "ball"
+  },
+  {
+   "mode": "wave",
+   "type": "wave"
+  }
+ ]
 }
