@@ -690,7 +690,19 @@ The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while hel
 (`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
 jumps around the rest: the drawing does not force them yet. After his update (18:41, more blocks behind each dash): 10 presses,
 Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
-past the last one (col 54). The spike in a dash's line does block (the cube's box meets a
+past the last one (col 54). Evgeni: "i guess the spike hitboxes are allowing a lot of skips" -- yes: a spike kills only on its
+6 x 12 centre box, so a cube passes its corners and a wall of spikes leaks; to force a dash, block the way around with blocks
+(#, the whole cell) and keep spikes where a touch surely kills (the dash's own line). Done for the both-sides corridor (a
+block roof with hanging spikes over cols 30-33, his ask "put a hazard there on the blocking path"): now 5 of 6 dashes taken;
+col 54 is still left (release after the col-49 dash, fall onto the exit). His rule for such skips: "if its like a 1 frame skip
+sometimes its whatever depending on what it skips" -- a skip counts by its window and by what it leaves out, not just that
+it exists (tools/skippress.js reports the window; a skip under ~1 frame (17 ms) of a minor piece is fine). And: "better to
+block path after intended release (thats part of the timing)" -- the place you land if you let go early or late gets a hazard,
+so the release is a timed input too. With spikes where the col-49 dash's release lands: all 6 dashes taken, 6 dash presses.
+Evgeni: "these are holds similar to wave ship robot" -- a dash is a hold with a press and a release, so it gets the same
+treatment as a wave / ship / robot hold: both ends timed with windows, the path blocked past the intended release, and the
+lazy-hold check (tools/slides.js: hold or let go for good from each input) should cover dash holds too (open: slides.js
+looks only at flying modes today). The spike in a dash's line does block (the cube's box meets a
 hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
 Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
 a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
@@ -713,3 +725,11 @@ release-and-hold-again is not forced yet in the sim.
   roof of hanging spikes, two or more of them, until a blue portal on a later jump brings it back (always before the
   end). The page's robot stand-in (robotStep) flips with the portals. Measured: ground jumps in 11 of 12 pieces,
   upside down in 5 of 12, none dying, page and node. `o.reverse` = the share of pieces with it (0 = never).
+release-and-hold-again is not forced yet in the sim. Evgeni: "for the wave i just spammed spikes, it should be blocked properly
+hazards or blocks whatever" and "it should be able to slide the ground in this layout and the roof, lets add D blocks somehow
+... otherwise the solver will spam there". Then his picture of the path ("thats the desired pattern here": up, down into dash 1, dash, dive to the ground, slide, up
+into dash 2, dash, climb out the top, come down on the right) and "maybe in the double hold there is a small release so its a
+small jiggle". So his own drawing was kept with every spike turned into a block (spikes leak), D tiles along the band's floor
+and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
+taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
+with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
