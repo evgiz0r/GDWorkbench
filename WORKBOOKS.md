@@ -90,3 +90,8 @@ a snapshot in a map by id (designs_tab.js `SENTM`) and put it back on the fresh 
 - **Pictures in db rows** (2026-11-28): ArtifactData warns when a row carries a base64 image ("documents hold data, not files").
   Upload the picture as an asset instead (publish with `asset: true`, the page declares the `assets` capability) and store
   the `/_blob/<id>` url it returns; the catalogue's work cards (`pagework.pic`) do this (tools/pagework.js `thumb`).
+
+- 2026-11-28 (level page, Evgeni: "as i type the text boxes sometimes moves"): the viewer's marks bar sits in one no-wrap row,
+  and its spot label ("📍" then "📍8" after the first save) and save status ("…" -> "saved ✓" -> "not saved: ...") changed
+  width under the note box, pushing or squeezing it. Now the label and the status (while a mark is edited) have fixed
+  widths, and the full status shows on hover. Not reproduced headless before the fix; checked headless after: the box stays put.
