@@ -574,3 +574,20 @@ gameplay" (https://claude.ai/artifact/N5GSsYnUvgbb1SLjKUJkvt). Tool: `tools/live
 - **Open:** placement by song impacts and feel (impacts.js, feel.js) and the theme kit's creatures; a make.js deco stage
   `"live": true` (off by default); the zombie in GD art terms checked in the game; phase 2, events that turn into hazards
   (presses first, a ~1 s warning glow).
+
+### Creatures move by the level's objects (tools/grounded.js, 2026-11-28)
+
+Evgeni, on Hellgate's chase: "it seems like they are jumping on air" (demons locked to the player's y), "the dragons are
+jumping too. they should be like part of the level", "if we follow the route, the gravity and motion will feel weird. cube is
+easy its symmetrical. such demon is very awkward in its relation to the other objects", and as a rule for every session:
+"animations should somewhat be together with the gameplay objects". So:
+- **walkers** (demons, zombies, anything with feet): `grounded.runner` -- on the player's own footing where the player is an
+  upright cube on the ground, else on the highest block top under them at or below the player's height (the ground if none);
+  a jump up (a cube's gravity, a little over the top), a fall down. Never floating, upside down, or flying with the ship.
+- **flyers** (dragons, birds): `grounded.glide` -- a terrain line (route height or the floor + 15, averaged over 1.6 s), eased
+  moves every ~0.6 s; no single jump shows. The kit's old +-30 drift is off by default (`drift: true` brings it back).
+- the running bob moves the body only (hellgate_chase.js `body` group): feet stay on the ground.
+- as move triggers (`grounded.moves`, Douglas-Peucker 2 units: ~12 triggers per second of jumping), never lock-to-player y.
+- `node tools/grounded.js check <level>` lists every 30+ object group locked to the player's y for 2 s+ (report.js note
+  "floating creature"); every level in levels/ was clean after GDLM 44 auto was moved over. Test `node tests/grounded.js`.
+- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.runner`.
