@@ -29,6 +29,8 @@ workbooks we want to know always on all sessions everywhere") that every session
 
 ## Patterns that work
 
+- The feature board (FEATURES.md, `features/page.html`): a card's file data with a live db doc on top (`features/<id>`), so
+  sessions move a card with one ArtifactData write and no republish; the file stays the long-term record.
 - A job he starts (build, apply ...) is a button on the thing it is about. The button sends Claude a one-line request with
   `CM.sendToClaude({anchor: await CM.anchorFor(card), text})`. The ~6 s hold after typing applies to it too.
 - Notes save as they are typed (revision docs). 📨 sends only what changed since the last send, for the whole page at once,
