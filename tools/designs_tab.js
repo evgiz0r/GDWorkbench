@@ -22,6 +22,7 @@ window.initDesigns = async function (root) {
   #designs .dc img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;background:#0f0c2b}
   #designs .dc.k-spike img,#designs .dc.k-saw img,#designs .dc.k-indicator img{aspect-ratio:auto}
   #designs .dc.k-structure,#designs .dc.k-theme{grid-column:1/-1}
+  #dzoom{position:fixed;inset:0;z-index:2000;background:#05040fe8;display:flex;flex-direction:column}#dzoom .dzbar{display:flex;gap:8px;align-items:center;padding:8px 12px;color:#dfe3ff;font:14px system-ui}#dzoom .dzbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dzoom .dzbar button{min-width:34px;padding:4px 10px;border-radius:8px;border:1px solid #ffffff30;background:#1d1a40;color:#fff;font:inherit;cursor:pointer}#dzoom .dzbar button:hover{filter:brightness(1.3);box-shadow:0 0 0 2px #ffffff30}#dzoom .dzpic{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:4px 12px 12px}#dzoom .dzpic img{display:block;height:auto;image-rendering:auto}#designs .dc:not(.k-theme) img{cursor:zoom-in}
   #designs .dc .wide{overflow-x:auto;background:#0f0c2b;-webkit-overflow-scrolling:touch}
   #designs .dc .wide img{width:auto;height:130px;max-width:none;aspect-ratio:auto}
   #designs .k-theme .wide img{height:var(--zh,220px)}
@@ -155,7 +156,7 @@ window.initDesigns = async function (root) {
   window.designsShow = m => { MODE = m === "themes" ? "themes" : "designs"; render(); };
   const vkey = id => id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
   const GROUPS = [["block", "Blocks", "one block, fire left, ice right"], ["structure", "Structures", "one design on every join, slopes too · scroll sideways"],
-    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
+    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["light", "Block lights", "glow placed on purpose, one structure set (glow lab)"], ["hazard", "Hazard looks", "spikes and a saw, today -> lighting up their surroundings"], ["backdrop", "Backgrounds", "the same structures before five backgrounds (backdrop lab)"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
   const open = {}; try { Object.assign(open, JSON.parse(localStorage.getItem("designs-open") || "{}")); } catch (e) {}
   function card(d) {
     const v = VOTES[d.id] || {};
@@ -200,7 +201,7 @@ window.initDesigns = async function (root) {
       // ACTIONS ARE BUTTONS (Evgeni 2026-11-27: "whenever is some operations i should do, like say build, lets move that
       // as a button for example on the theme"): the button sends Claude the request; the page never runs the job itself
       + `<button class="abuild" title="ask Claude to rebuild this theme's scene from the current layout">🔨 build</button><span class="ds abst">${esc(AST[d.id] || "")}</span></div></div>`
-      : d.kind === "structure" ? `<div class="wide">${img}</div>` : img;
+      : d.kind === "structure" || d.kind === "backdrop" ? `<div class="wide">${img}</div>` : img;
     // the marks panel sits UNDER the buttons as one folded line (Evgeni 2026-11-27: "mark ui grows too big and pushes the ui
     // to the bottom"); open, it scrolls inside a capped box, so the card never grows past it
     const mo = open["marks:" + d.id] === true, nu = ms.filter(unsent).length;
@@ -372,7 +373,7 @@ window.initDesigns = async function (root) {
         case "X": case "Z": return `<rect class="tl" x="${x + 0.25}" y="${y - 1}" width="0.5" height="3" rx="0.25" fill="${q.t === "X" ? "#ffb020" : "#9fe8ff"}" fill-opacity="0.85" stroke="#fff" stroke-dasharray="0.25 0.15" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`;
         case "G": case "N": return `<rect class="tl" x="${x + 0.25}" y="${y - 1}" width="0.5" height="3" rx="0.25" fill="${q.t === "G" ? "#ffe000" : "#38c8ff"}" fill-opacity="0.85" />`;
         // orbs (Y yellow, B blue, E green) and pads (J yellow, K blue)
-        case "Y": case "B": case "E": case "O": case "C": return `<circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : q.t === "O" ? "#ff3030" : q.t === "C" ? "#bbbbbb" : "#40ff60"}" stroke-width="0.14" /><circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.18" fill="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : q.t === "O" ? "#ff3030" : q.t === "C" ? "#222" : "#40ff60"}" />`;
+        case "Y": case "B": case "E": case "O": case "F": return `<circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : q.t === "O" ? "#ff3030" : q.t === "F" ? "#bbbbbb" : "#40ff60"}" stroke-width="0.14" /><circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.18" fill="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : q.t === "O" ? "#ff3030" : q.t === "F" ? "#222" : "#40ff60"}" />`;
         // dash orbs (Evgeni 2026-11-28: "add me dash to the layout options"): Q green, M pink (flips gravity); a ring with an arrow
         case "Q": case "M": { const col = q.t === "Q" ? "#40ff60" : "#ff5ad2"; return `<g class="tl"><circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${col}" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" /><polygon points="${x + 0.3},${y + 0.3} ${x + 0.75},${y + 0.5} ${x + 0.3},${y + 0.7}" fill="${col}" /></g>`; }
         case "J": case "K": return `<rect class="tl" x="${x + 0.1}" y="${y + 0.8}" width="0.8" height="0.2" rx="0.08" fill="${q.t === "J" ? "#ffe000" : "#38c8ff"}" />`;
@@ -411,7 +412,7 @@ window.initDesigns = async function (root) {
     const marks = H => SCENE_SEGS.map(z => z.join ? `<rect x="${z.c0}" y="0" width="${z.w}" height="${H}" fill="#ffffff0d" />`
       : `<line x1="${z.c0}" y1="0" x2="${z.c0}" y2="${H}" stroke="#ffd84d66" stroke-dasharray="0.3 0.3" style="stroke-width:1px;vector-effect:non-scaling-stroke" /><text x="${z.c0 + 0.2}" y="0.7" font-size="0.6" fill="#ffd84daa" style="pointer-events:none">${esc(z.name)}</text>`).join("");
     const n = LPARTS.filter(q => q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles).length;   // parts he has edited
-    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["X", "⧉ dual portal"], ["Z", "▯ solo portal"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["O", "◎ red orb"], ["C", "◎ black orb"], ["Q", "➤ dash orb"], ["M", "➤ pink dash orb"], ["D", "▢ D block (the wave slides)"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
+    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["X", "⧉ dual portal"], ["Z", "▯ solo portal"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["O", "◎ red orb"], ["F", "◎ black orb"], ["Q", "➤ dash orb"], ["M", "➤ pink dash orb"], ["D", "▢ D block (the wave slides)"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
     const chips = `<span class="pens">` + LPARTS.map(q => `<button class="lpt${show(q[0]) ? " on" : ""}" data-p="${esc(q[0])}" title="${esc(q[5] || "")}">${show(q[0]) ? "☑" : "☐"} ${/^📖/.test(q[5] || "") ? "📖 " : ""}${esc(q[1])}${q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles ? " ✏" : ""}</button>`).join("")
       + `<button class="lall">all</button><button class="lnone">none</button><button class="ladd">＋ section</button></span>`
       + (ADDFORM ? `<span class="pens laddf"><input class="lan" placeholder="name, e.g. robot stairs" maxlength="40">`
@@ -451,9 +452,9 @@ window.initDesigns = async function (root) {
   // real-physics replay of the planned clicks (seconds), no solver search; a full 〰 check afterwards asks again
   async function askRoute(g, ping, quick) { if (!DB || !g || !g.map) return; const gk = genKey(g), id = gid(gk);
     if (!GROUTE[id] || (!quick && GROUTE[id].quick)) { GROUTE[id] = { state: "asked", quick: !!quick };
-      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, quick: !!quick, ...(g.base ? { base: g.base } : {}), ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
+      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, quick: !!quick, ...(g.base ? { base: g.base } : {}), ...(g.dualStyle ? { dualStyle: g.dualStyle, top: g.top || "same" } : {}), ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
     if (ping && CM && CM.sendToClaude) { const el = root.querySelector(".gpath"); try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || root), text: (quick ? "⚡ quick replay of " : "〰 solve the path of ") + gk + " (collection genroute" + (quick ? ", quick: replay only" : "") + ")" }); GROUTE[id].pinged = true; } catch (e) { GROUTE[id].pinged = false; } render(); } }
-  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.base ? ":d" + g.base : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
+  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.base ? ":d" + g.base : "") + (g.dualStyle ? ":ds" + g.dualStyle + (g.top || "") : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
   function generate(f) { const SG = window.SectionGen; if (!SG) return;
     const key = f.querySelector(".gk").value, cols = Math.max(12, Math.min(200, +f.querySelector(".gc").value || 40)), tier = f.querySelector(".gt").value, seed = 1 + Math.floor(Math.random() * 99999);
     // TALLER (Evgeni 2026-11-27: "can we increase the heights of the generations? by like 1.5 for now?"): the type's own
@@ -473,6 +474,8 @@ window.initDesigns = async function (root) {
     const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
     if (Object.keys(extras).length) bo.extras = extras;
     const base = key === "dual" ? ((f.querySelector(".gdb") || {}).value || "") : ""; if (base) bo.base = base;
+    const top = key === "dual" ? ((f.querySelector(".gdtop") || {}).value || "same") : "", dualStyle = key === "dual" ? +((f.querySelector(".gdst") || {}).value || 3) : 0;
+    if (key === "dual") { bo.top = top; bo.dualStyle = dualStyle; }
     // the real-physics replay also VERIFIES the piece (sectiongen make's `replayer`): a plan that dies is made again from the
     // next seeds, as node does with layoutcheck
     if (window.PlanReplay && window.GD && window.GD.run) bo.replayer = (zz, oo) => window.PlanReplay.replay(zz, { GD: window.GD, SJ: window.SceneJoin }, oo);
@@ -487,7 +490,7 @@ window.initDesigns = async function (root) {
       if (real && real.ok && z.presses && z.presses.length <= 80) { real.free = [];
         for (let i = 0; i < z.presses.length; i++) { try { const q = window.PlanReplay.replay(Object.assign({ key }, z, { presses: z.presses.filter((_, k) => k !== i) }), { GD: window.GD, SJ: window.SceneJoin });
           if (q && q.ok) real.free.push(+[].concat(z.presses[i])[0].toFixed(1)); } catch (e) {} } }
-      GENS = { key, cols, tier, seed, hf, bpm, extras, base, dualBase: z.dualBase || "", beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
+      GENS = { key, cols, tier, seed, hf, bpm, extras, base, top, dualStyle, dualBase: z.dualBase || "", dualTop: z.dualTop || "", dualTopFailed: z.dualTopFailed || "", beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
         path: real && real.path && real.path.length ? (real.ok ? real.path.concat((z.path || []).filter(p => p[0] > real.path[real.path.length - 1][0] + 0.1)) : real.path) : z.path || null,
         real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err, free: real.free || [] } : null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
@@ -553,7 +556,9 @@ window.initDesigns = async function (root) {
       + `<div class="lyh gform"><span class="pens"><select class="gk" onchange="var w=this.closest('.gform').querySelector('.gdbw');if(w)w.style.display=this.value==='dual'?'':'none'">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
       // DUAL OF (Evgeni 2026-11-28: "we wanted to generate duals by selecting the gamemodes no?"): which of our types the dual
       // is made of (the same piece on both halves, upside down on the roof); "any" draws one
-      + `<label class="gdbw" style="${g.key === "dual" ? "" : "display:none"}" title="the dual is this section type on the floor, the same upside down on the roof">dual of <select class="gdb">${[["", "any"], ["entrance", "entrance (cube)"], ["opencube", "open cube"], ["staircase", "staircase (cube)"], ["fly", "ship"], ["wave", "wave"], ["flappy", "flappy (ufo)"], ["cubes", "own cubes (old)"]].map(([v, t]) => `<option value="${v}"${v === (g.base || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
+      + `<label class="gdbw" style="${g.key === "dual" ? "" : "display:none"}" title="the dual: this section type on the floor; the roof the same upside down, or another mode on the same clicks">bottom <select class="gdb">${[["", "any"], ["entrance", "entrance (cube)"], ["opencube", "open cube"], ["staircase", "staircase (cube)"], ["fly", "ship"], ["wave", "wave"], ["flappy", "flappy (ufo)"], ["cubes", "own cubes (old)"]].map(([v, t]) => `<option value="${v}"${v === (g.base || "") ? " selected" : ""}>${t}</option>`).join("")}</select>`
+        + ` top <select class="gdtop">${[["same", "same as bottom"], ["auto", "another mode"], ["cube", "cube"], ["ship", "ship"], ["wave", "wave"], ["ufo", "ufo"]].map(([v, t]) => `<option value="${v}"${v === (g.top || "same") ? " selected" : ""}>${t}</option>`).join("")}</select>`
+        + ` style <select class="gdst" title="Evgeni's dual ladder, easiest first (6, two modes intertwined: not yet)">${[["1", "1 mirrored"], ["2", "2 two modes, same clicks"], ["3", "3 holes on one side"], ["4", "4 two modes + holes"], ["5", "5 intertwined (they swap)"]].map(([v, t]) => `<option value="${v}"${v === String(g.dualStyle || 3) ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>length <input class="gc" type="number" min="12" max="200" value="${g.cols}" style="width:56px"></label>`
       + `<select class="gt">${["easy", "normal", "hard", "harder", "insane"].map(t => `<option${t === (g.tier === "extreme" ? "insane" : g.tier) ? " selected" : ""}>${t}</option>`).join("")}</select>`
       + `<select class="gh" title="height: the type's own times this">${[1, 1.25, 1.5, 2].map(v => `<option value="${v}"${v === (g.hf || 1.5) ? " selected" : ""}>height ×${v}</option>`).join("")}</select>`
@@ -572,7 +577,7 @@ window.initDesigns = async function (root) {
       const H = MAP.length, W = MAP[0].length, cs = Math.round(26 * (open["zoom:layout"] || 1)), T = [];
       MAP.forEach((l, i) => [...l].forEach((ch, c) => { if (ch !== ".") T.push({ t: ch, c, r: H - 1 - i }); }));
       if (GENS.extras && Object.keys(GENS.extras).length) out += `<div class="lpn">${XM ? "extras made in the sim: " + esc(Object.entries(GR.xcount || {}).map(([k, v]) => v + " " + k).join(", ") || "none fitted") : "extras: waiting for Claude to make it in the sim (〰 asks); the map below is without them"}</div>`;
-      out += `<div class="lpn"><b>${esc(nm(GENS.key))}</b> · ${esc(GENS.mode || "")} · ${W} x ${H} · ${esc(GENS.tier)} · seed ${GENS.seed}${GENS.concept ? " · " + esc(GENS.concept) : ""}</div>`
+      out += `<div class="lpn"><b>${esc(nm(GENS.key))}</b> · ${esc(GENS.mode || "")} · ${W} x ${H} · ${esc(GENS.tier)} · seed ${GENS.seed}${GENS.concept ? " · " + esc(GENS.concept) : ""}${GENS.dualBase ? " · bottom " + esc(GENS.dualBase) + " / top " + esc(GENS.dualTop || "same") + (GENS.dualTopFailed ? ` <span style="color:#ffb86b">(${esc(GENS.dualTopFailed)} on top did not fit these clicks)</span>` : "") : ""}</div>`
         + `<div class="wide"><svg class="gtiles" viewBox="0 0 ${W} ${H + 0.25}" style="width:${W * cs}px;height:${(H + 0.25) * cs}px;background:#1a1636;display:block;max-width:none">`
         + `<g class="grid">${Array.from({ length: W + 1 }, (_, c) => `<line x1="${c}" y1="0" x2="${c}" y2="${H}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}${Array.from({ length: H + 1 }, (_, r) => `<line x1="0" y1="${r}" x2="${W}" y2="${r}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}</g>`
         + `<rect x="0" y="${H}" width="${W}" height="0.25" fill="#7be38a55" />` + T.map(z => TILE(z, H)).join("") + PLANSVG(GR && GR.real && GR.real.path ? Object.assign({}, GENS, { path: GR.real.path }) : GENS, H, W) + (GR && GR.ok ? ROUTE1(GR, H, W, 0, false) : "") + `</svg></div>`
@@ -701,8 +706,28 @@ window.initDesigns = async function (root) {
     await DB.collection("designvotes").doc(vkey(id)).set(v);
     VOTES[id] = v;
   }
+  function openZoom(src, name) {
+    const old = document.getElementById("dzoom"); if (old) old.remove();
+    let z = 1; const ov = document.createElement("div"); ov.id = "dzoom";
+    ov.innerHTML = `<div class="dzbar"><span>${esc(name || "")}</span><button data-z="-1" title="zoom out">−</button><button data-z="0" title="fit">fit</button><button data-z="1" title="zoom in">＋</button><button class="dzx" title="close (Esc)">✕</button></div><div class="dzpic"><img alt="${esc(name || "")}" src="${esc(src)}"></div>`;
+    document.body.appendChild(ov);
+    const im = ov.querySelector("img"), fit = () => { z = 1; im.style.width = ""; im.style.maxWidth = "100%"; im.style.maxHeight = "calc(100vh - 60px)"; };
+    fit();
+    const close = () => { ov.remove(); document.removeEventListener("keydown", key); };
+    const key = ev => { if (ev.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    ov.addEventListener("click", ev => { const b = ev.target.closest("button");
+      if (b && b.dataset.z != null) { const d = +b.dataset.z; if (!d) return fit(); const w0 = im.getBoundingClientRect().width;
+        z = Math.max(0.5, Math.min(6, z * (d > 0 ? 1.5 : 1 / 1.5))); im.style.maxWidth = "none"; im.style.maxHeight = "none"; im.style.width = Math.round((im.naturalWidth || w0) * z * Math.min(1, (window.innerWidth - 24) / (im.naturalWidth || w0))) + "px"; return; }
+      if ((b && b.classList.contains("dzx")) || ev.target === ov || ev.target.classList.contains("dzpic")) close(); });
+  }
   root.addEventListener("click", async e => {
     if (Object.keys(PEND).length || (document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-m]"))) flushMarks();
+    // 🔍 ZOOM (Evgeni 2026-11-29, on the glow / hazard / backdrop cards: "can i get a zoom plz ... in the ui"): a tap on a
+    // card's picture opens it big over the page, − / ＋ / ✕ in a bar above it (never on the picture), Esc or a tap
+    // outside closes. Not on theme scenes (a tap there pins a 📍 mark) or drawn layouts.
+    const zi = e.target.tagName === "IMG" && e.target.closest(".dc");
+    if (zi && !zi.classList.contains("k-theme") && !e.target.closest(".lay")) { openZoom(e.target.currentSrc || e.target.src, e.target.alt); return; }
     const sv = e.target.closest(".msave");
     if (sv) { const row = sv.closest("[data-m]"); PEND[row.dataset.m] = row.querySelector("input").value; const st = row.querySelector(".mst"); if (st) st.textContent = "saving ..."; await saveMark(row.dataset.m); return; }
     const lf = e.target.closest(".lfold");

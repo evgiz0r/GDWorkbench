@@ -468,6 +468,19 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece in node; the page's way (real-physics replayer, no layoutcheck), 54 pieces (6 types x 30 / 60 / 100 columns x 3 seeds): 53 clear, each its own type, 0.1-1.8 s a piece. Not yet: ball and spider (they flip
   between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
   The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
+  **Dual styles (Evgeni, 2026-11-28, his ladder "for starters", easiest first; `dualStyle` in make(), the catalogue's
+  "style" next to "bottom" / "top")**: 1 same mode, a plain mirror (no thinning); 2 two modes, the same clicks: the roof is
+  a piece of `top` (cube / ship / wave / ufo, or `auto`) built AROUND the floor piece's presses (`dualWrap`: a cube's taps
+  become holds while it is in the air, scaled until the roof flyer stays in its half; a corridor of blocks around a flyer's
+  path, spikes on its walls, spikes under a cube's jumps; whatever its replay dies on comes out; the roof player's mode
+  portal C / H / A / U in the way in; cells the floor player's jumps pass through stay open); 3 same mode, holes on one
+  side (the old default); 4 two modes + holes (dualThin over both halves as they are); 5 intertwined (`dualSwap`): two
+  mirrored pieces with a G / N gravity portal pair between them -- GD flips the other player the opposite way, so the two
+  cross and each plays the other's half after it; 6 (two modes intertwined) not yet. Page mode, 96 pieces of styles 2 / 4
+  (6 bottoms x 4 tops x 2 seeds): 90 clear; a wave bottom cannot carry a ship / ufo roof (its long holds lift it out of
+  its half), so it falls back to the same mode and says so (`dualTopFailed`). Difficulty: a press within 1 s after the
+  two players changed places pays DUAL_CROSS_PEN (lib/difficulty.js, a prior; Evgeni: "if paths intertwine in a dual its
+  a 'bonus' effect, and an increase in diffiulty").
   **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
   ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
   candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,

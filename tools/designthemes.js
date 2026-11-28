@@ -89,7 +89,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "D") SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);
     // a portal of the mode you are already in moves the band (Evgeni 2026-11-27: "people put invisible ones to move further
     // in the screens"; lib/physics.js): W swing, H ship, U ufo, A wave, L ball, P spider
-    else if ("WHUALP".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331 }[ch], c, r]);
+    else if ("WHUALPC".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331, C: 12 }[ch], c, r]);
     // orbs and pads (Evgeni 2026-11-27: sets of yellow / blue / green orbs, "and pads i guess"): Y yellow orb, B blue orb,
     // E green orb, J yellow pad, K blue pad (pads sit on the cell's floor)
     // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
@@ -98,7 +98,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);
-    else if (ch === "O") SAMPLE.push([1333, c, r]); else if (ch === "C") SAMPLE.push([1330, c, r]);   // red orb, black orb (Evgeni 2026-11-28)
+    else if (ch === "O") SAMPLE.push([1333, c, r]); else if (ch === "F") SAMPLE.push([1330, c, r]);   // red orb, black orb (Evgeni 2026-11-28)
     else if (ch === "Q") SAMPLE.push([1704, c, r]); else if (ch === "M") SAMPLE.push([1751, c, r]);   // dash orbs: green, pink (gravity flips)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);

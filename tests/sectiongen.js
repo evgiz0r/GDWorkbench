@@ -6,7 +6,7 @@ const SG = require("../tools/sectiongen.js");
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 for (const key of SG.KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
-  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOCJKWHUALPXZij]+$/.test(a.map.join(""));
+  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEOFJKWHUALPCXZij]+$/.test(a.map.join(""));
   ok(rect && a.mode && a.concept && a.map.join() === b.map.join() && (cols < 30 || a.map.join() !== c.map.join()), `${key} ${cols} cols ${tier}`);
 }
 // PRESSES FIRST: a type that carries its planned presses must be cleared by exactly those taps, no search (each a sim run:
