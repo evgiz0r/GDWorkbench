@@ -5,6 +5,9 @@
 //      building (strays()), but on a finished file, so a physics change can be checked against levels already made.
 //   Made 2026-11-27 when saws switched to GD's "Fix Radius Collision" (header kA39, centre distance; PHYSICS.md): the auto
 //   labs' saws had been verified with the old rect test. Compare with the old rule: GDLM_FIXRADIUS=0 node tools/autocheck.js ...
+//   Also WAVE TOUCH (Evgeni 2026-11-28, dying at 90% of an auto stretch: "its a wave hitting a floor ... no d blocks so the
+//   auto dies"): every stretch where the auto run's wave touches a block with no D block (1755) armed. Our sim lets the wave
+//   slide there; the game killed it. An auto wave that touches a surface gets D blocks.
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 "use strict";
 const { GD, readGdlvl } = require("./io.js");
@@ -17,9 +20,15 @@ function check(levelStr, o = {}) {
   const every = o.every || 30, follow = o.follow || 1200, hold = o.hold || 48;
   const lv = GD.parseLevel(levelStr), w = GD.makeWorld(lv.objects, lv.header);
   // the auto run with checkpoints
-  let s = GD.startState(w); const P = [snap(s)], cks = new Map();
-  while (!s.dead && !s.done && s.tick < 240 * 600) { GD.step(w, s, { press: false, held: false }); P.push(snap(s)); if (s.tick % CK === 0) cks.set(s.tick, structuredClone(s)); }
-  const res = { clears: !s.dead, why: s.dead ? s.why : null, secs: +(P.length / 240).toFixed(1), checked: 0, leaks: [] };
+  let s = GD.startState(w); const P = [snap(s)], cks = new Map(), touches = []; let cur = null;
+  while (!s.dead && !s.done && s.tick < 240 * 600) {
+    GD.step(w, s, { press: false, held: false }); P.push(snap(s)); if (s.tick % CK === 0) cks.set(s.tick, structuredClone(s));
+    const t = s.mode === "wave" && s.grounded && !(s.dArm > 0);
+    if (t && !cur) cur = { t: +(s.tick / 240).toFixed(2), x: Math.round(GD.progressX ? GD.progressX(s) : s.x), y: Math.round(s.y), ticks: 0 };
+    if (t) cur.ticks++; else if (cur) { touches.push(cur); cur = null; }
+  }
+  if (cur) touches.push(cur);
+  const res = { clears: !s.dead, why: s.dead ? s.why : null, secs: +(P.length / 240).toFixed(1), checked: 0, leaks: [], touches };
   if (s.dead) return res;
   for (let t0 = every; t0 < P.length - 2; t0 += every) {
     const ck = Math.floor(t0 / CK) * CK;
@@ -50,5 +59,6 @@ if (require.main === module) {
     const r = check(readGdlvl(f).levelStr, { every: opt("--every"), follow: opt("--follow") });
     const lk = r.leaks.length ? " leaks at " + r.leaks.slice(0, 6).map(l => `${l.t}s${l.hold ? " hold" : ""}${l.fate === "end" ? " (to the end)" : ""}`).join(", ") + (r.leaks.length > 6 ? ` +${r.leaks.length - 6}` : "") : "";
     console.log(`${f}: ${r.clears ? "clears" : "DIES (" + r.why + ")"} ${r.secs} s, ${r.checked} stray presses, ${r.leaks.length} leak(s)${lk}`);
+    if (r.touches.length) console.log(`  !! WAVE TOUCH x${r.touches.length} (no D block): ` + r.touches.slice(0, 6).map(q => `${q.t}s x ${q.x} y ${q.y}`).join(", ") + (r.touches.length > 6 ? ` +${r.touches.length - 6}` : ""));
   }
 }

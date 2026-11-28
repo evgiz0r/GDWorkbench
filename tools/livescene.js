@@ -1,4 +1,6 @@
-// node tools/livescene.js lab [--level levels/gdlm_44_hellgate.gdlvl] [--from 5 --to 80] [--out levels/lab/gdlm_lab_live_scenery.gdlvl]
+// node tools/livescene.js lab [--level levels/gdlm_44_hellgate.gdlvl] [--from 5 --to 80] [--cut 51.5] [--out levels/lab/gdlm_lab_live_scenery.gdlvl]
+//   --cut <s>: the lab ends there (Evgeni 2026-11-28: "dont need these sections for the labs" -- v13's tail, stacked portals,
+//   the old sign and an auto wave that dies in GD); the quiet signature (tools/signature.js overlay) goes on the new end
 // node tools/livescene.js check <level.gdlvl> [--route-of <level it was built on>]
 //   LIVING SCENERY in normal gameplay (Evgeni 2026-11-28: "dragons flying shooting something behind us, war of zombies appearing
 //   here and there walking. initially can be just the surrounding, but as it gets better it can also become part of the
@@ -187,6 +189,11 @@ if (require.main === module) {
   // THE LAB: the level with three events in [from, to] (seconds): a horde, a fly-by, a strafe, 10+ s apart
   const bpm = 140, ctx = FX.context({ path: run.path, grid: { t0: 0, period: 60 / bpm } });
   // events stay in the gameplay: up to the last block or hazard (the open stretch after it is the ending's)
+  const cutT = arg("cut", "51.5") === "none" ? null : +arg("cut", "51.5");
+  if (cutT != null) {   // drop everything past the cut (the old sign too), and the old sign's leftovers anywhere
+    const cp = run.path.find(p => p.tick / 240 >= cutT), cx = cp ? GD.progressX(cp) : Infinity;
+    L.level.objects = L.level.objects.filter(q => q.x <= cx);
+  }
   const lastX = Math.max(...L.level.objects.filter(q => { const k = (OB.objInfo(q.id) || {}).kind; return k === "solid" || k === "hazard"; }).map(q => q.x));
   const t0 = +arg("from", 5), t1 = Math.min(+arg("to", 80), ctx.tAt(lastX) - 1);
   const sc = scene({}), objs = L.level.objects.slice(), span = t1 - t0;
@@ -196,10 +203,15 @@ if (require.main === module) {
   // a dense level has few strips of sky (Hellgate 5-55 s: one, at 47 s): the first goes to a strafe, a second (8 s on) to a fly-by
   const ts = skyAt(t0 + 9, 3); if (ts != null) objs.push(...sc.strafe(ctx, { t0: ts, t1: ts + 3, from: -300, to: 500, shots: [ts + 1.4, ts + 2.4], objects: L.level.objects }));
   const tf = ts != null ? skyAt(ts + 8, 3) : null; if (tf != null) objs.push(...sc.flyby(ctx, { t0: tf, t1: tf + 3, from: -300, to: 500, objects: L.level.objects }).objects);
-  const header = sc.header(L.level.header);
+  let header = sc.header(L.level.header);
+  if (cutT != null) {   // the quiet sign over the last 5 s before the new end
+    const SIG = require("./signature.js");
+    objs.push(...SIG.overlay({ endX: lastX, xOfT: t => ctx.xAt(t), tOfX: x => ctx.tAt(x), secs: 5 }));
+    header = SIG.header(header, {});
+  }
   const c = check(objs, run.path, { events: sc.events });
   const out = path.resolve(arg("out", path.join(ROOT, "levels", "lab", "gdlm_lab_live_scenery.gdlvl")));
-  const rec = GD.newRecord("GDLM lab live scenery", "Living scenery on " + L.name + ": a zombie horde, a dragon fly-by, a dragon strafe (deco only). Made by Claude (and some humans)");
+  const rec = GD.newRecord("GDLM lab live scenery", "Living scenery on " + L.name + ": a zombie horde, a dragon fly-by, a dragon strafe (deco only). " + require("./signature.js").describe());
   for (const k of ["k45", "k8"]) { const v = GD.getField(L.rec, k); if (v != null) GD.setField(rec, k, "i", String(v)); }
   writeGdlvl(out, rec, { header, objects: objs });
   // the route stays the level's: same gameplay, so the saved route replays as is

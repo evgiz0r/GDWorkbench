@@ -40,6 +40,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   still bit wierd, probably worst on the wave as it just crashes the grounds"): joins put D cells at every wave portal by
   themselves (lib/scenejoin.js); inside a wave section use a seam block or a D cell. The table of where each mode can
   slide: knowledge/section_types.md "Where each mode can slide". Checked by the solve (the sim kills those slides).
+  In AUTO stretches too: a wave the auto run lets touch a block needs D blocks (Evgeni 2026-11-28, dying at 90% of an auto
+  wave: "its a wave hitting a floor ... no d blocks so the auto dies"; our sim let it slide). `tools/autocheck.js` prints WAVE TOUCH.
 - [ ] **Brick joins get 3+ flat blocks, and a brick whose own check found a prejump is not used** (2026-11-25, GDLM 44 v3: 1-2 block joins made 5 prejumps and a tap 183 ms after a gravity portal). `tools/brickpick.js` enforces it; score.js "prejumps" / "fairness" check it.
 - [ ] **Height carries over between sections, never resets** (Evgeni 2026-11-26: "its not that each section just 5, its
   that between sections we always reset"; "we could make a level that just goes up in y by the sections"). Each section
