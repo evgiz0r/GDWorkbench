@@ -36,6 +36,19 @@ function timed(w, seeds) {
   const SY = require("../lib/sync.js").SYNC, tl = SY.timeline(w);
   return seeds.map(s => s.x == null ? s : { t: SY.tOfX(tl, s.x), hold: s.x1 != null ? Math.max(0.01, SY.tOfX(tl, s.x1) - SY.tOfX(tl, s.x)) : s.hold });
 }
+// DESPAM (Evgeni on Hellgate's ufo: "3 clicks too fast in a row", "humans cant do such adjustant clicks"): a local search can
+// leave taps 30 ms apart; each press inside a chain of 3 within `win` s is dropped (with its release) when the run still
+// clears without it, and the next press of the chain is tried when it does not. -> {events, dropped, left}
+function despam(w, events, win = 0.4) {
+  const clears = ev => { const r = GD.run(w, ev), e = r.path[r.path.length - 1]; return !r.dead && !!e.done; };
+  let ev = events.slice(), dropped = 0;
+  const chains = () => { const ps = ev.filter(e => e.type === "press"), out = [];
+    for (let i = 0; i + 2 < ps.length; i++) if ((ps[i + 2].tick - ps[i].tick) / GD.PHYS.TPS < win) { out.push(ps.slice(i, i + 3)); i += 2; } return out; };
+  for (const ch of chains()) for (const pr of [ch[1], ch[2], ch[0]]) {
+    const k = ev.indexOf(pr); if (k < 0) continue; const rel = ev.findIndex((e, i) => i > k && e.type === "release");
+    const ev2 = ev.filter((e, i) => i !== k && i !== rel); if (clears(ev2)) { ev = ev2; dropped++; break; } }
+  return { events: ev, dropped, left: chains().length };
+}
 function solveSeeded(w, seeds, opts = {}) {
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
@@ -43,7 +56,7 @@ function solveSeeded(w, seeds, opts = {}) {
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     const skip = !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
-    if (end.done && !skip) return { ok: true, events, repairs, ms: Date.now() - t0, log };
+    if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
     if (repairs >= (opts.maxRepairs || 120)) return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x };
     repairs++;
     const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
@@ -82,4 +95,4 @@ if (require.main === module) {
   const oi = process.argv.indexOf("--out"); if (oi > 0 && r.events) require("fs").writeFileSync(process.argv[oi + 1], JSON.stringify({ ok: r.ok, events: r.events }));
   for (const l of r.log) console.log("  " + l);
 }
-module.exports = { solveSeeded, seedEvents };
+module.exports = { solveSeeded, seedEvents, despam };

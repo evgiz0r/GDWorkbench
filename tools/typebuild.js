@@ -63,6 +63,12 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // SPIKES INTO A PLATFORM (Evgeni on Hellgate v13 at 15.2 s: "spikes poining directly into another platform. they do block
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
+const SPAM_S = 0.4;
+function spamOf(inputs, bps) {   // chains of 3 presses within SPAM_S s in a section's route ([press col, release col] pairs)
+  const t = (inputs || []).map(q => q[0] / bps).sort((a, b) => a - b); let n = 0;
+  for (let i = 0; i + 2 < t.length; i++) if (t[i + 2] - t[i] < SPAM_S) { n++; i += 2; }
+  return n;
+}
 function facingSpikes(map) {
   const H = map.length, at = (c, r) => r < 0 || r >= H ? "." : map[H - 1 - r][c], solid = ch => "#/\\7".includes(ch), out = [];
   for (let r = 0; r < H; r++) for (let c = 0; c < map[0].length; c++) { const ch = at(c, r), d = ch === "^" && r > 0 ? 1 : ch === "v" ? -1 : 0; if (!d) continue;   // a floor spike under a low ceiling is a tunnel, not open space
@@ -167,7 +173,9 @@ function plan(brief, o = {}) {
 const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir = null;
   try { dir = path.join(ROOT, "local", "typebuild_checks", String(require("./solutions.js").physicsCommit() || "nocommit")); fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = null; }
   const f = k => path.join(dir, crypto.createHash("sha1").update(k).digest("hex") + ".json");
-  return { has: k => m.has(k) || (!!dir && fs.existsSync(f(k))), get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
+  // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
+  const fresh = v => !(v && v.ok && !v.inputs);
+  return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const v = JSON.parse(fs.readFileSync(f(k), "utf8")); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
     set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + JSON.stringify(z.offsets || {}).length;
 // many section checks at once in child processes (tools/lc_batch.js)
 function checkMany(zs, jobs) {
@@ -261,7 +269,12 @@ function build(brief, o = {}) {
           console.log(`   s${s.i} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
           if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
-      const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      // CLICK SPAM (Evgeni on v13's ufo under the tower: "3 clicks too fast in a row", "humans cant do such adjustant clicks"):
+      // the section's human route with 3 presses inside SPAM_S seconds is scored down hard (40 each), so a seed that needs
+      // them loses to one that does not; logged
+      const spam = c.ok ? spamOf(c.inputs, BPS[s.speed]) : 0;
+      if (spam) console.log(`   s${s.i} seed ${seed}: ${spam} chain(s) of 3 presses inside ${SPAM_S} s`);
+      const score = c.ok ? 100 + c.presses - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };

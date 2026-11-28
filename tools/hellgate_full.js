@@ -41,6 +41,8 @@ function build(o) {
   const r2 = splice(mid, E, Object.assign({ at: SEAM2, leadB: Infinity, fade: 0.6 }, g2));
   const level = r2.level;
   // the whole run: the gameplay's presses, then nothing
+  // too-fast chains (3 presses inside 0.4 s) left by the gameplay's local searches or cut by the seam: dropped where the run still clears
+  { const d = require("./seedsolve.js").despam(GD.makeWorld(level.objects, level.header), ev); if (d.dropped) { ev.length = 0; ev.push(...d.events); } }
   const w = GD.makeWorld(level.objects, level.header), run = GD.run(w, ev), p = run.path, end = p[p.length - 1];
   // the auto part must play exactly as alone after its first note (180.5 s): same height and mode as its own run
   const pA = GD.run(GD.makeWorld(A.level.objects, A.level.header), []).path, a0 = require("./splice.js").songStart(A.level.header);
