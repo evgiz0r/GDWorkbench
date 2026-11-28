@@ -1,0 +1,90 @@
+{
+ "name": "GDLM held items lab",
+ "desc": "Held items lab: the cube holds a sword, then a flashlight in the dark. Made by humans, with Claude",
+ "colours": {
+  "bg": [
+   40,
+   46,
+   70
+  ],
+  "ground": [
+   60,
+   70,
+   110
+  ]
+ },
+ "song": {
+  "official": 7
+ },
+ "grid": {
+  "bpm": 178.001,
+  "t0": 0.0099
+ },
+ "scene": "tools/scenes/held.js",
+ "held": {
+  "sword": [
+   1,
+   8.4
+  ],
+  "flashlight": [
+   10,
+   17.6
+  ],
+  "spikeX": [
+   945,
+   1575,
+   2205,
+   3705,
+   4305,
+   4935,
+   6105
+  ],
+  "bg": [
+   40,
+   46,
+   70
+  ],
+  "ground": [
+   60,
+   70,
+   110
+  ]
+ },
+ "objects": [
+  [
+   "spike",
+   31,
+   0
+  ],
+  [
+   "spike",
+   52,
+   0
+  ],
+  [
+   "spike",
+   73,
+   0
+  ],
+  [
+   "spike",
+   123,
+   0
+  ],
+  [
+   "spike",
+   143,
+   0
+  ],
+  [
+   "spike",
+   164,
+   0
+  ],
+  [
+   "spike",
+   203,
+   0
+  ]
+ ]
+}
