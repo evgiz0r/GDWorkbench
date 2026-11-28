@@ -1,4 +1,4 @@
-// node tools/cutcompare.js [n ...] [--tol 1] [--page out.html]  -- the orchestrator's CUT step against RobTop's main levels
+// node tools/cutcompare.js [n ...] [--tol 1] [--times] [--rows] [--page out.html]  (--times: our cut times beside his change times)  -- the orchestrator's CUT step against RobTop's main levels
 //   (Evgeni 2026-11-28: "lets take the main levels, just cutting. how would the orchestrators split the levels to sections
 //   vibe and where exactly"). For each main level's song: our section plan (tools/songplan.js: cuts from tools/sections.js,
 //   each typed drop / break / build / entry / groove and given a mode) next to where the real level changes, read from its
@@ -140,7 +140,17 @@ function summary(rows) {
     realGap: m("meanRealGap"), ourGap: m("meanOurGap"), byType: bt };
 }
 
-module.exports = { compare, realChanges, summary };
+// our cut times beside his change times, one row each, sorted: a pair when they are within `near` s (Δ = ours - his),
+// else a row on one side only. Used by --times and the page.
+function pairTimes(ours, real, near = 2) {
+  const used = new Set(), rows = [];
+  for (const c of real) { let bi = -1;
+    ours.forEach((t, i) => { if (!used.has(i) && Math.abs(t - c.t) <= near && (bi < 0 || Math.abs(t - c.t) < Math.abs(ours[bi] - c.t))) bi = i; });
+    if (bi >= 0) { used.add(bi); rows.push({ ours: ours[bi], his: c.t, d: r2(ours[bi] - c.t), what: c.what }); } else rows.push({ ours: null, his: c.t, what: c.what }); }
+  ours.forEach((t, i) => { if (!used.has(i)) rows.push({ ours: t, his: null }); });
+  return rows.sort((a, b) => (a.his != null ? a.his : a.ours) - (b.his != null ? b.his : b.ours));
+}
+module.exports = { compare, realChanges, summary, pairTimes };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
@@ -156,6 +166,8 @@ if (require.main === module) {
     if (r.skip) { console.log(`${String(n).padStart(2)} ${r.name.padEnd(22)} skip: ${r.skip}`); continue; }
     const S = r.score;
     console.log(`${String(n).padStart(2)} ${r.name.padEnd(22)} cuts F1 ${S.f1.toFixed(2)} (recall ${S.recall.toFixed(2)} of ${S.nReal} real, precision ${S.precision.toFixed(2)} of ${S.nOurs} ours)  vibe ${S.vibe.toFixed(2)}  mode ${S.modeExact.toFixed(2)} / fly-vs-ground ${S.modeClass.toFixed(2)}${r.routeDies ? "  (route dies)" : ""}`);
+    if (a.includes("--times")) for (const x of pairTimes(r.ourCuts.map(c => c.t), r.real))
+      console.log(`      ours ${x.ours != null ? x.ours.toFixed(1).padStart(6) : "     -"}  his ${x.his != null ? x.his.toFixed(1).padStart(6) : "     -"}  ${x.d != null ? (x.d >= 0 ? "+" : "") + x.d.toFixed(1) + " s" : "      "}  ${x.what ? x.what.join(", ") : ""}`);
     if (a.includes("--rows")) {
       for (const c of r.real) console.log(`      real ${String(c.t).padStart(6)} ${c.hit ? "✓" : "·"} ${c.what.join(", ")}`);
       for (const s of r.sections) console.log(`      ours ${String(s.t0).padStart(6)}-${String(s.t1).padEnd(6)} ${s.type.padEnd(6)} ${s.mode.padEnd(7)} real ${s.real.mode.padEnd(8)} ${s.vibeOk ? "✓" : "✗"} ${s.why}`);

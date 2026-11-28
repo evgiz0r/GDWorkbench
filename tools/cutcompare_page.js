@@ -9,7 +9,8 @@ function write(rows, sum, out, o = {}) {
   const data = rows.filter(r => !r.skip).map(r => ({ n: r.n, name: r.name, T: r.tEnd, score: r.score, before: r.before, base: r.base,
     secs: r.sections.map(s => [s.t0, s.t1, s.type, s.mode, s.real.mode, s.vibeOk ? 1 : 0, s.why]),
     real: r.real.map(c => [c.t, c.what.join(", "), c.hit ? 1 : 0, c.kinds.includes("mode") || c.kinds.includes("bg") ? 1 : 0]),
-    cuts: r.ourCuts.map(c => [c.t, c.hit ? 1 : 0]), spans: r.spans }));
+    cuts: r.ourCuts.map(c => [c.t, c.hit ? 1 : 0]), spans: r.spans,
+    times: require("./cutcompare.js").pairTimes(r.ourCuts.map(c => c.t), r.real).map(x => [x.ours, x.his, x.d == null ? null : x.d, x.what ? x.what.join(", ") : ""]) }));
   const skipped = rows.filter(r => r.skip).map(r => `${r.name} (${r.skip})`);
   const html = PAGE.replace("/*DATA*/", JSON.stringify({ data, sum, skipped, tol: o.tol || 1, made: new Date().toISOString().slice(0, 16).replace("T", " ") }).replace(/</g, "\\u003c"))
     .replace("/*HOVER*/", fs.readFileSync(path.join(__dirname, "snippets", "hover.css"), "utf8"))
@@ -55,6 +56,7 @@ h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:
 .axis{position:relative;height:14px;font-size:11px;color:var(--dim);margin-top:2px}.axis span{position:absolute;transform:translateX(-50%)}
 .det{font-size:13px;margin-top:8px}.det summary{color:var(--dim)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ok{color:var(--acc);font-weight:600}
 .note{font-size:13px;color:var(--dim);max-width:62em}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:4px;max-width:300px;z-index:50;display:none}
 /*HOVER*/
@@ -96,6 +98,7 @@ L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+"</td><td>"+x[3]+"</td><td>"+esc(x[4])+"</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
  return '<div class="lv"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+' · mode '+f(s.modeExact)+'</span></div>'+
   '<div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div><div class="axis">'+ax+'</div>'+
+  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>Δ</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;return "<tr><td>"+(x[0]!=null?x[0].toFixed(1)+" s":"·")+"</td><td>"+(x[1]!=null?x[1].toFixed(1)+" s":"·")+"</td><td"+(ok?" class=ok":"")+">"+(x[2]!=null?(x[2]>=0?"+":"")+x[2].toFixed(1):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
   '<details class="det"><summary>sections</summary><div class="scroll"><table><tr><th>s</th><th>our type</th><th>our mode</th><th>his mode</th><th>vibe</th></tr>'+rows+'</table></div></details></div>';}).join("");
 const tip=document.getElementById("tip");
 document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.display="none";return;}tip.textContent=t.dataset.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-310)+"px";tip.style.top=(e.clientY+14)+"px";});
