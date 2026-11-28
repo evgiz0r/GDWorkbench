@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/backdroplab.js [--round 2] [--out levels/lab/gdlm_backdrop_lab.gdlvl] [--shots]   (round 2: the depth background in SCHEMES)
+// node tools/backdroplab.js [--round 2|3] [--out levels/lab/gdlm_backdrop_lab.gdlvl] [--shots]   (round 2: the depth background in SCHEMES; round 3: the HELL ladder, calm -> fast)
 //   -> the BACKDROP LAB: the same foreground (a shelf, a step, a hanging piece, two spikes: nested frames, void palette)
 //      in front of five backgrounds, one wide station each. Auto, no click. --shots renders each station (shoot.js
 //      --shapes) -> local/shots/backdrop_lab/.
@@ -37,6 +37,31 @@ const SCHEMES = {
   "cold dawn": { top: [10, 16, 34], hor: [150, 170, 200], far: [96, 112, 150], mid: [52, 62, 96], near: [18, 22, 40], light: [235, 240, 255], fog: [200, 210, 240], moon: [255, 255, 255] },
   "green haze": { top: [4, 10, 6], hor: [70, 110, 60], far: [44, 74, 44], mid: [24, 44, 28], near: [8, 18, 12], light: [200, 255, 170], fog: [150, 210, 130], moon: [235, 255, 220] },
 };
+// ROUND 3 (Evgeni 2026-11-29: "For hellish theme with need hellish colors or something of the sort most/almost all the way.
+// For softer music like in the beginning we can think to put something softer, but for the speedy we need more hellish and
+// faster paced deco"): the depth background as a HELL LADDER, one rung per song energy. Every rung stays hellish (reds on
+// black, never a cool colour); the energy rises with the rung: horizon heat, embers (count + drift speed), a lava glow on
+// the ground, flame tongues behind the far range, ember streaks. Calm: nothing flashes, embers only drift (bob triggers),
+// faster on the higher rungs. lvl = 0 (calm intro) .. 4 (fastest part).
+const HELL = {
+  "calm smoulder": { lvl: 0, top: [8, 3, 6], hor: [70, 22, 24], far: [48, 16, 20], mid: [28, 9, 13], near: [12, 4, 7], light: [200, 90, 70], fog: [140, 50, 45], moon: [230, 150, 120], lit: [255, 140, 80], line: [180, 50, 30] },
+  "embers": { lvl: 1, top: [10, 2, 4], hor: [110, 28, 18], far: [70, 18, 16], mid: [38, 9, 10], near: [14, 3, 5], light: [255, 110, 60], fog: [180, 60, 40], moon: [255, 170, 110], lit: [255, 150, 70], line: [220, 60, 25] },
+  "hellfire": { lvl: 2, top: [14, 2, 2], hor: [170, 36, 12], far: [90, 16, 10], mid: [40, 6, 6], near: [10, 2, 2], light: [255, 120, 40], fog: [220, 70, 30], moon: [255, 200, 120], lit: [255, 170, 60], line: [255, 80, 20] },
+  "inferno": { lvl: 3, top: [24, 4, 2], hor: [230, 80, 16], far: [120, 26, 10], mid: [50, 8, 4], near: [8, 1, 1], light: [255, 160, 50], fog: [255, 100, 30], moon: [255, 230, 150], lit: [255, 200, 80], line: [255, 110, 20] },
+  "inferno, fast": { lvl: 4, top: [30, 4, 2], hor: [255, 110, 20], far: [140, 30, 10], mid: [56, 8, 4], near: [6, 1, 1], light: [255, 180, 60], fog: [255, 120, 30], moon: [255, 240, 170], lit: [255, 220, 110], line: [255, 130, 30] },
+};
+// what a rung adds on top of the depth background (lvl 0..4); group g = this station's ember group
+function hellExtras(L, x0, x1, out, g) {
+  const R = K.rng(31 + L);
+  if (L >= 3) for (let x = x0 + 20; x < x1; x += 70 + R() * 90)   // flame tongues rising behind the far range
+    out.push(grad([x, 60, x + 30 + R() * 40, 160 + R() * 60 * (L - 2)], "S", CH.line, "B5", -11));
+  if (L >= 2) out.push(grad([x0, 0, x1, 40 + 25 * L], "S", CH.light, "B3", -5));   // lava glow on the ground
+  const dens = [0, 1, 2.2, 3.5, 5.5][L];
+  if (dens) out.push(...K.motes(x0, x1, { ch: CH.lit, z: "B3", y0: 30, y1: 430, density: dens, seed: 40 + L, sMin: 0.12, sMax: 0.35, group: g }));
+  if (L >= 4) for (let x = x0 + 40; x < x1; x += 60 + R() * 70)   // ember streaks
+    out.push(K.obj(1753, x, 80 + R() * 300, { ch: CH.lit, z: "B3", zo: 1, sx: 0.4 + R() * 0.5, rot: -70, groups: [g] }));
+  if (dens) { const secs = [0, 3, 2.2, 1.6, 1.1][L]; out.push(...K.bob(x0 - 300, x1, g, 12 + 4 * L, secs * 311, secs)); }   // drift: faster on higher rungs
+}
 const DEFS = {}; for (const [k, ch] of Object.entries(CH)) DEFS[ch] = Object.assign({ rgb: COL[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : {});
 
 const sq = (x0, y0, x1, y1, ch, z = "B4", zo = 0, extra = {}) => K.obj(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ ch, z, zo, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30 }, extra));
@@ -100,19 +125,20 @@ function build(o = {}) {
   const { GD } = require("./io.js");
   const P = B.channels(B.PAL.void, 950), SP = SD.palette("hazwhite" in B.PAL ? "hazwhite" : "fire", 870);
   const objs = [], stations = [];
-  const round2 = o.round === 2, list = round2 ? Object.keys(SCHEMES).map(n => [n, STYLES.depth]) : Object.entries(STYLES), extra = {};
+  const round2 = o.round >= 2, SET = o.round === 3 ? HELL : SCHEMES, list = round2 ? Object.keys(SET).map(n => [n, STYLES.depth]) : Object.entries(STYLES), extra = {};
   list.forEach(([name, S], i) => {
     if (round2) { const base = 800 + i * 12; CH = {}; Object.keys(CH0).forEach((k, j) => CH[k] = base + j);
-      const col = Object.assign({}, COL, SCHEMES[name]); for (const [k, ch] of Object.entries(CH)) extra[ch] = Object.assign({ rgb: col[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : {}); }
+      const col = Object.assign({}, COL, SET[name]); for (const [k, ch] of Object.entries(CH)) extra[ch] = Object.assign({ rgb: col[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : {}); }
     const x0 = X0 + i * STEP, x1 = x0 + STEP, c0 = Math.round(x0 / 30) + 9, blocks = [];
     S.draw(x0, x1, objs);
+    if (o.round === 3) hellExtras(SET[name].lvl, x0, x1, objs, 700 + i);
     const cells = [...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(c => [[c, 4], [c, 5]]), ...[5, 6, 7].flatMap(c => [[c, 6], [c, 7]]), ...[1, 2, 3].map(c => [c, 11]), [2, 10], [3, 10]];
     for (const [c, r] of cells) { const b = K.obj(1, (c0 + c) * 30 + 15, r * 30 + 15, { props: { 96: "1" } }); objs.push(b); blocks.push({ id: 1, x: b.x, y: b.y }); }
     objs.push(...D.dress(blocks, "nested frames", P.C, { interior: false, effects: ["depth"] }));
     for (const c of [2, 3]) { const h = K.obj(8, (c0 + c) * 30 + 15, 6 * 30 + 15, { ch: SP.C.line, props: { 96: "1" } }); delete h.props[155]; objs.push(h, ...SD.dress(h, "layers", SP.C)); }
     const cx = (c0 + 4) * 30;
     objs.push(K.text(cx, 14.6 * 30, `${i + 1} ${name}`, 0.5, { ch: CH.label, z: "T1" }));
-    stations.push({ name, x: cx, note: round2 ? "depth, " + name : S.note });
+    stations.push({ name, x: cx, note: o.round === 3 ? "hell rung " + SET[name].lvl : round2 ? "depth, " + name : S.note });
   });
   const end = X0 + stations.length * STEP + 300;
   objs.push(K.zoom(5, 0.7, 0), K.obj(1764, end, 1200, {}));
@@ -130,7 +156,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const { GD, writeGdlvl } = require("./io.js");
   const round = +opt("--round", 1), b = build({ round });
-  const out = path.resolve(opt("--out", path.join(ROOT, "levels", "lab", round === 2 ? "gdlm_backdrop_lab2.gdlvl" : "gdlm_backdrop_lab.gdlvl")));
+  const out = path.resolve(opt("--out", path.join(ROOT, "levels", "lab", round >= 2 ? "gdlm_backdrop_lab" + round + ".gdlvl" : "gdlm_backdrop_lab.gdlvl")));
   const rec = GD.newRecord("GDLM backdrop lab", "Five backgrounds behind the same structures (auto). Made by humans, with Claude");
   fs.mkdirSync(path.dirname(out), { recursive: true }); writeGdlvl(out, rec, b.lvl);
   const p = b.run.path, tOf = x => { const i = p.findIndex(s => s.x >= x); return (i < 0 ? p.length - 1 : i) / 240; };
@@ -138,9 +164,9 @@ if (require.main === module) {
   const at = b.stations.map(s => +tOf(s.x - 200).toFixed(2));
   b.stations.forEach((s, i) => console.log(`  ${i + 1} ${s.name.padEnd(12)} t ${at[i]} s  ${s.note}`));
   if (a.includes("--shots")) {
-    const dir = path.join(ROOT, "local", "shots", round === 2 ? "backdrop_lab2" : "backdrop_lab"); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(ROOT, "local", "shots", round >= 2 ? "backdrop_lab" + round : "backdrop_lab"); fs.mkdirSync(dir, { recursive: true });
     require("child_process").execFileSync("node", [path.join(__dirname, "shoot.js"), out, "--at", at.join(","), "--shapes", "--out", dir], { stdio: "inherit", windowsHide: true });
     console.log("shots -> " + dir);
   }
 }
-module.exports = { STYLES, SCHEMES, build };
+module.exports = { STYLES, SCHEMES, HELL, build };
