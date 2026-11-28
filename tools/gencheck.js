@@ -158,6 +158,16 @@ function checkPiece(z, tier) {
     // a piece of 5+ flips with none of 6 rows or more (most of the band)
     if (legs.length >= 5 && Math.max(...legs) < 5.5) f.nobigflip = { max: +Math.max(...legs).toFixed(1) };
     z._legs = legs; }
+  // float: a ball / spider rolling on nothing drawn -- the invisible floor or roof of the band its portal set (Evgeni
+  // 2026-11-28, spider corridors 89475 harder x2: "doesnt land there"; a band portal over the clamped band's middle set the
+  // floor 2 rows up and the path ran on it in mid-air): grounded 1.4+ columns with no block under (or over) it
+  if (["ball", "spider"].includes(z.mode)) { const solidAt = (c, rr) => rr < 0 || rr >= H || c < 0 || c >= W || /[#:\/\\7r]/.test(z.map[H - 1 - rr][c]);
+    let run = 0, c0 = null; const fl = [];
+    for (const s of inSec) { const c = col(s); if (c < 0.5 || c > W - 0.5) { run = 0; continue; }
+      if (!s.grounded) { run = 0; continue; }
+      const rr = s.grav < 0 ? Math.floor((s.y + 17) / 30) : Math.floor((s.y - 17) / 30), ok = [-0.4, 0, 0.4].some(d => solidAt(Math.floor(c + d), rr));
+      if (ok) { run = 0; continue; } if (!run) c0 = c; run = c - c0 + 1e-9; if (run >= 1.4 && fl[fl.length - 1] !== +c0.toFixed(1)) fl.push(+c0.toFixed(1)); }
+    if (fl.length) f.float = { n: fl.length, col: fl[0] }; }
   // short: the generator's own drawn path stops before the piece's end (Evgeni 2026-11-28: "the path should reach till the
   // end. any failing generation of physics is obviously a bug")
   if (z.path && z.path.length && z.path[z.path.length - 1][0] < W - 1.5) f.short = { col: +z.path[z.path.length - 1][0].toFixed(1) };
@@ -188,9 +198,9 @@ function run(keys, o) {
     for (let seed = o.seed || 1; seed < (o.seed || 1) + o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
-        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: zz => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }) });   // the page verifies with the real-physics replay too
+        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: (zz, oo) => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }, oo) });   // the page verifies with the real-physics replay too
         if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = o.from != null ? o.from : (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
-        let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
+        let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, ...(o.hf && o.hf !== 1 ? { force: false } : {}) });   // (only its row count is used)
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)
         if (o.hf && o.hf !== 1) q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, rows: Math.round(q.map.length * o.hf) }); return q; }); } catch (e) { rows.push({ seed, err: e.message }); continue; }
       // a presses-first type that comes back with no plan is a failed generation (Evgeni 2026-11-28: "some of the
@@ -199,7 +209,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "float", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
