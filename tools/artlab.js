@@ -140,7 +140,7 @@ async function dragonObjects(o) {
   const g = a => a.filter(Boolean);
   const body = PF.toGD(vb.shapes, { upp, x0: o.x0, y0: o.y0, layer: z, ch0, k: 6, groups: g([o.all]), zo0: -40 });
   const wing = PF.toGD(vw.shapes, { upp, x0: o.x0, y0: o.y0, layer: z, ch0: ch0 + 8, k: 3, groups: g([o.all, o.wing]), zo0: 40 });
-  const hinge = { id: 211, x: o.x0 + 160 * upp, y: o.y0 - 112 * upp, props: { 32: "0.01", 57: g([o.all, o.hinge]).join(".") } };
+  const hinge = { id: 211, x: o.x0 + 160 * upp, y: o.y0 - 112 * upp, props: { 21: "1010", 32: "0.01", 57: g([o.all, o.hinge]).join(".") } };
   return { objects: [...body.objects, ...wing.objects, hinge], channels: { ...body.channels, ...wing.channels }, counts: { body: body.objects.length, wing: wing.objects.length } };
 }
 
@@ -204,7 +204,7 @@ async function cmdLevel(out, srcDir) {
     const wing = PF.toGD(vw.shapes, { upp, x0: left, y0: top, layer: -1, ch0: 858, k: 3, groups: [gAll, gWing], zo0: 40 });
     add(body.objects); add(wing.objects); merge(channels, body.channels); merge(channels, wing.channels);
     // the wing's hinge: an invisible object at the wing root (art 160,112) in the dragon's group
-    add([D(211, left + 160 * upp, top - 112 * upp, { s: 0.01, groups: [gAll, gHinge] })]);
+    add([D(211, left + 160 * upp, top - 112 * upp, { ch: 1010, s: 0.01, groups: [gAll, gHinge] })]);
     add([T.lockCamera(x0 - 30, gAll, dur + 0.6, { y: false }), T.move(x0, gAll, -1150, 0, dur, 0)]);
     add([T.move(x0, gAll, 0, -50, dur / 2, E.settle), T.move(ctx.xAt(t0 + dur / 2), gAll, 0, 60, dur / 2, E.settle)]);
     for (let t = t0, k = 0; t < t0 + dur; t += 0.3, k++) add([T.rotate(ctx.xAt(t), gWing, k % 2 ? -34 : 34, 0.3, { centre: gHinge, ease: E.settle })]);
@@ -224,8 +224,8 @@ async function cmdLevel(out, srcDir) {
     const dm = demonObjects({ upp: 0.5, x0: cx - 75, y0: 212, layer: 1, ch0: 870, all: gAll, groups: { head: gFace, horn: gFace, jaw: gJaw, eyes: gEyes, glow: gGlow } });
     for (const ob of dm.objects) { const g = String(ob.props[57]).split("."); if (g.includes(String(gJaw))) ob.props[57] += "." + gFace; ob.props[57] += "." + gHead; }
     add(dm.objects); merge(channels, dm.channels);
-    add([D(211, cx, 150, { s: 0.01, groups: [gAll, gHead] })]);   // the head's turning centre (in gHead so it moves with it)
-    const gPivot = ctx.group(); add([D(211, cx, 140, { s: 0.01, groups: [gAll, gPivot] })]);
+    add([D(211, cx, 150, { ch: 1010, s: 0.01, groups: [gAll, gHead] })]);   // the head's turning centre (in gHead so it moves with it)
+    const gPivot = ctx.group(); add([D(211, cx, 140, { ch: 1010, s: 0.01, groups: [gAll, gPivot] })]);
     add([T.lockCamera(x0 - 30, gAll, dur + 0.4, { y: false })]);
     const at = t => ctx.xAt(t0 + t);
     add([T.alpha(at(0.4), gGlow, 1, 0.6), T.alpha(at(0.5), gEyes, 1, 0.3)]);           // the eyes first

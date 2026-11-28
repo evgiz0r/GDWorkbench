@@ -80,7 +80,7 @@ function scene(o = {}) {
   function zombie(fx, fy, h, z, groups) {
     const out = [], s = h / 60, gL = grp(), gR = grp(), gHip = grp(), gArm = grp();
     const hip = fy + 22 * s, leg = 22 * s;
-    out.push(D(211, fx, hip, { s: 0.01, groups: [gHip, ...groups] }));
+    out.push(D(211, fx, hip, { ch: 1010, s: 0.01, groups: [gHip, ...groups] }));
     for (const [gl, off] of [[gL, -3 * s], [gR, 3 * s]]) out.push(D(211, fx + off, hip - leg / 2, { ch: C.zl, z, zo: 1, sx: 6 * s / 30, sy: leg / 30, groups: [gl, ...groups] }));
     out.push(D(211, fx, hip + 13 * s, { ch: C.zb, z, zo: 2, sx: 15 * s / 30, sy: 26 * s / 30, rot: -8, groups }));          // torso, hunched
     out.push(D(497, fx - 3 * s, hip + 32 * s, { ch: C.zb, z, zo: 3, sx: 15 * s / 50, sy: 16 * s / 50, groups }));          // head

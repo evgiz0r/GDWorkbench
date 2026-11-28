@@ -41,7 +41,7 @@ function kit(o = {}) {
   function demon(fx, h, groups, z) {
     const out = [], s = h / 70, gL = grp(), gR = grp(), gHip = grp(), gArm = grp();
     const hipY = 26 * s, legL = 26 * s;
-    out.push(D(211, fx, hipY, { s: 0.01, groups: [gHip, ...groups] }));                                        // the hip: legs turn about it
+    out.push(D(211, fx, hipY, { ch: 1010, s: 0.01, groups: [gHip, ...groups] }));                                        // the hip: legs turn about it
     for (const [gl, off] of [[gL, -4 * s], [gR, 4 * s]])
       out.push(D(211, fx + off, hipY - legL / 2, { ch: C.limb, z, zo: 1, sx: 7 * s / 30, sy: legL / 30, groups: [gl, ...groups] }));
     out.push(D(497, fx, hipY + 14 * s, { ch: C.bodyD, z, zo: 2, sx: 30 * s / 50, sy: 34 * s / 50, groups }));  // torso, rim
@@ -96,7 +96,7 @@ function kit(o = {}) {
       if (!dragonCh) { dragonCh = ch; for (const [c, d] of Object.entries(Object.assign({}, body.channels, wing.channels))) chans[c] = d; ch = Math.max(ch, ...Object.keys(chans).map(Number)) + 1; }
       out.push(...body.objects, ...wing.objects);
       const hx = left + (DRAGON.w - DRAGON.hinge[0]) * upp, hy = top - DRAGON.hinge[1] * upp;
-      out.push(D(211, hx, hy, { s: 0.01, groups: [gA, gH, ALL] }));
+      out.push(D(211, hx, hy, { ch: 1010, s: 0.01, groups: [gA, gH, ALL] }));
       // flap every 0.3 s; drift and dip slowly (each its own phase)
       for (let t = t0, k = 0; t < t1; t += 0.3, k++) out.push(T.rotate(ctx.xAt(t), gW, k % 2 ? 34 : -34, 0.3, { centre: gH, ease: E.settle }));
       for (let t = t0 + i * 0.7, k = 0; t < t1; t += 1.4, k++) out.push(T.move(ctx.xAt(t), gA, k % 2 ? 30 : -30, k % 2 ? 18 : -18, 1.4, E.settle));
