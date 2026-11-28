@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } finally { console.log = log; } };
 let thinned = 0;
 const ev = (z, S, dx, T0) => { const tk = c => T0 + Math.round(c * 30 / dx), E = []; for (const q of z.presses) if (Array.isArray(q)) { const a = tk(q[0]); E.push({ tick: a, type: "press" }, { tick: Math.max(a + 1, tk(q[1])), type: "release" }); } else E.push(tk(q)); return E; };
-for (const base of ["entrance", "opencube", "staircase", "my-mwz1s7po", "wave", "flappy", "cubes"]) {
+for (const base of ["entrance", "opencube", "staircase", "fly", "wave", "flappy", "cubes"]) {
   const z = SG.make("dual", { cols: 48, seed: 1, tier: "normal", base }), H = z.map.length, tag = base;
   ok(z.dual && z.map.join("").includes("X") && z.map.join("").includes("Z"), `${tag}: a dual piece (${z.dualBase || "dual cubes"}, ${z.mode}) with its portals`);
   ok(z.planOk && z.presses.length >= 2, `${tag}: ${z.presses.length} presses, the plan clears`);

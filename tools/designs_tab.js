@@ -451,9 +451,9 @@ window.initDesigns = async function (root) {
   // real-physics replay of the planned clicks (seconds), no solver search; a full 〰 check afterwards asks again
   async function askRoute(g, ping, quick) { if (!DB || !g || !g.map) return; const gk = genKey(g), id = gid(gk);
     if (!GROUTE[id] || (!quick && GROUTE[id].quick)) { GROUTE[id] = { state: "asked", quick: !!quick };
-      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, quick: !!quick, ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
+      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, quick: !!quick, ...(g.base ? { base: g.base } : {}), ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
     if (ping && CM && CM.sendToClaude) { const el = root.querySelector(".gpath"); try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || root), text: (quick ? "⚡ quick replay of " : "〰 solve the path of ") + gk + " (collection genroute" + (quick ? ", quick: replay only" : "") + ")" }); GROUTE[id].pinged = true; } catch (e) { GROUTE[id].pinged = false; } render(); } }
-  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
+  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.base ? ":d" + g.base : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
   function generate(f) { const SG = window.SectionGen; if (!SG) return;
     const key = f.querySelector(".gk").value, cols = Math.max(12, Math.min(200, +f.querySelector(".gc").value || 40)), tier = f.querySelector(".gt").value, seed = 1 + Math.floor(Math.random() * 99999);
     // TALLER (Evgeni 2026-11-27: "can we increase the heights of the generations? by like 1.5 for now?"): the type's own
@@ -472,15 +472,16 @@ window.initDesigns = async function (root) {
     // passed to sectiongen.make as {extras}; a type that does not take one yet ignores it
     const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
     if (Object.keys(extras).length) bo.extras = extras;
+    const base = key === "dual" ? ((f.querySelector(".gdb") || {}).value || "") : ""; if (base) bo.base = base;
     // the real-physics replay also VERIFIES the piece (sectiongen make's `replayer`): a plan that dies is made again from the
     // next seeds, as node does with layoutcheck
     if (window.PlanReplay && window.GD && window.GD.run) bo.replayer = zz => window.PlanReplay.replay(zz, { GD: window.GD, SJ: window.SceneJoin });
-    try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1) z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
+    try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1 && key !== "dual") z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
       // THE REAL PATH (Evgeni 2026-11-28: "i did get some deaths in cube ( on the top ), and some in the stairpath"): the planned
       // presses replayed in the real physics (lib/planreplay.js, the same level node's layoutcheck builds); its path is drawn,
       // and a death is said, with the column -- never the planner's own estimate
       let real = null; try { if (z.presses && z.presses.length && window.PlanReplay && window.GD && window.GD.run) real = window.PlanReplay.replay(Object.assign({ key }, z), { GD: window.GD, SJ: window.SceneJoin }); } catch (e) { real = { err: String(e && e.message || e) }; }
-      GENS = { key, cols, tier, seed, hf, bpm, extras, beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
+      GENS = { key, cols, tier, seed, hf, bpm, extras, base, dualBase: z.dualBase || "", beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
         path: real && real.path && real.path.length ? (real.ok ? real.path.concat((z.path || []).filter(p => p[0] > real.path[real.path.length - 1][0] + 0.1)) : real.path) : z.path || null,
         real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err } : null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
@@ -540,7 +541,10 @@ window.initDesigns = async function (root) {
   function genPanel() { const SG = window.SectionGen; if (!SG) return "";
     const nm = k => ((SECS().find(q => q[0] === "sec:" + k) || [])[1]) || k, g = GENS || { key: SG.KEYS[0], cols: 40, tier: "normal" };
     let out = `<div class="lpn" style="margin-top:14px"><b>🎲 generator</b> · a new section from a type's concept, any length and difficulty · your comment goes to Claude with 📨</div>`
-      + `<div class="lyh gform"><span class="pens"><select class="gk">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
+      + `<div class="lyh gform"><span class="pens"><select class="gk" onchange="var w=this.closest('.gform').querySelector('.gdbw');if(w)w.style.display=this.value==='dual'?'':'none'">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
+      // DUAL OF (Evgeni 2026-11-28: "we wanted to generate duals by selecting the gamemodes no?"): which of our types the dual
+      // is made of (the same piece on both halves, upside down on the roof); "any" draws one
+      + `<label class="gdbw" style="${g.key === "dual" ? "" : "display:none"}" title="the dual is this section type on the floor, the same upside down on the roof">dual of <select class="gdb">${[["", "any"], ["entrance", "entrance (cube)"], ["opencube", "open cube"], ["staircase", "staircase (cube)"], ["fly", "ship"], ["wave", "wave"], ["flappy", "flappy (ufo)"], ["cubes", "own cubes (old)"]].map(([v, t]) => `<option value="${v}"${v === (g.base || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>length <input class="gc" type="number" min="12" max="200" value="${g.cols}" style="width:56px"></label>`
       + `<select class="gt">${["easy", "normal", "hard", "harder", "insane"].map(t => `<option${t === (g.tier === "extreme" ? "insane" : g.tier) ? " selected" : ""}>${t}</option>`).join("")}</select>`
       + `<select class="gh" title="height: the type's own times this">${[1, 1.25, 1.5, 2].map(v => `<option value="${v}"${v === (g.hf || 1.5) ? " selected" : ""}>height ×${v}</option>`).join("")}</select>`

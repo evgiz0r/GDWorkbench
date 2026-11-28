@@ -1808,12 +1808,14 @@ const DUAL_OK = /^[.#^v\/7\\rGNoYBE]*$/;   // letters that turn upside down clea
 // ball / spider not yet: they flip between the band's floor and roof, so in a dual the two players swap halves (a
 // mirrored half can't hold them; the piece must be the whole band, the same upside down); fly: no piece 4 rows high;
 // my-mwz2haf0: its hanging spikes need its own roof
-const DUAL_BASES = ["entrance", "opencube", "staircase", "my-mwz1s7po", "wave", "flappy"];
+const DUAL_BASES = ["entrance", "opencube", "staircase", "fly", "wave", "flappy"];   // ship: "fly" (its corridor fits a half; the bar corridor my-mwz1s7po needs ~7 rows and plans for a full band)
 CONCEPT.dual = "a dual of one of our sections: the piece on the floor, the same piece upside down on the roof, played by the same clicks; some hazards come off one side";
 GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
   const R = rng(((o.seed ?? 1) * 104729 + 7) >>> 0), W = o.cols || 48;
-  const pool = o.base ? [o.base] : DUAL_BASES.filter(k => GEN[k]);
-  for (let k = 0; k < 12; k++) { const base = pool[Math.floor(R() * pool.length)] || pool[0];
+  const pool = o.base ? [o.base] : DUAL_BASES.filter(k => GEN[k] && k !== "entrance");   // the entrance climbs once and stays up: only on request
+  const cands = [];
+  const first = pool[Math.floor(R() * pool.length)] || pool[0];   // "any": one type drawn, the others only if it keeps failing
+  for (let k = 0; k < 12; k++) { const base = k < 8 ? first : pool[Math.floor(R() * pool.length)] || pool[0];
     const probe = GEN[base]({ cols: 8, rows: 5, seed: 1, tier: o.tier }), mode = probe.mode || "cube", H = DUAL_BAND[mode] || 10, div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
     const L = mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
     // beats: the piece sits L columns in, so it gets the song's beats (or the bpm's half beats) moved L columns back;
@@ -1822,7 +1824,7 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     let bb = o.beats;
     if (Array.isArray(o.beats)) bb = o.beats.map(b => typeof b === "number" ? { t: b - dt, s: 0.7 } : Object.assign({}, b, { t: b.t - dt })).filter(b => b.t >= 0);
     else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
-    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k })); } catch (e) { z = null; }   // a type that can't be this low
+    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : {})); } catch (e) { z = null; }   // a type that can't be this low
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
     if (div && z.path && z.path.some(p => p[1] > half - 0.95)) continue;   // a flight drawn above the piece's top (the planner's band is taller): it would hit the divider
     const bot = z.map.slice().reverse();   // bot[r] = row r from the bottom
@@ -1840,8 +1842,21 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     const map = rows.map(l => l.join("")).reverse();
     const out = { map, mode, dual: true, dualBase: base, presses: z.presses.map(sh) };
     if (z.path) { out.path = z.path.map(([c, y]) => [c + L, y]); out.path2 = out.path.map(([c, y]) => [c, +(H - 1 - y).toFixed(2)]); }
-    return out; }
+    // HEIGHT THAT KEEPS MOVING (Evgeni 2026-11-28: "the height still doesnt change almost at all. they start far but then its
+    // the same after 20 columns"): of up to 6 pieces the one whose height line moves most -- the widest range and the
+    // shortest flat stretch (dualFlat, columns), not the first that fits (the entrance climbed once and parked on its top)
+    const fl = dualFlat(z, half); out.dualFlat = fl.flat; out.dualRange = fl.range; cands.push([fl.range * 3 - fl.flat / 4, out]);
+    if (cands.length >= (o.dualFirst ? 1 : 6)) break; }   // dualFirst: the old way (the first that fits), for measuring
+  if (cands.length) return cands.sort((a, b) => b[0] - a[0])[0][1];
   return dualCubes(o); };
+// a dual piece's height line (the planner's path, else the floor under each column) -> {range in rows, flat: the longest
+// run of columns it stays within half a row}
+function dualFlat(z, half) { const W = z.map[0].length, bot = z.map.slice().reverse(), h = [];
+  if (z.path && z.path.length) { for (const [c, y] of z.path) { const k = Math.floor(c); if (k >= 0 && k < W) h[k] = Math.min(h[k] ?? 99, y); } }
+  else for (let c = 0; c < W; c++) { let f = 0; while (f < half && "#/\\".includes(bot[f][c])) f++; h[c] = f; }
+  const v = h.map((x, i) => x ?? h[i - 1] ?? 0); let flat = 0, run = 0, a = v[0];
+  for (const x of v) { if (Math.abs(x - a) <= 0.5) run++; else { a = x; run = 1; } flat = Math.max(flat, run); }
+  return { range: Math.max(...v) - Math.min(...v), flat }; }
 const KEYS = Object.keys(GEN);
 // THE PLANNED PATH FOR THE TAP TYPES (the board thread, 2026-11-27, on Evgeni's "can we draw the path? now we dont need to
 // solve it right?"): fly, wave and flappy return `path` from their own planner; the cube, ball and spider types return
@@ -2078,7 +2093,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC, i, i + 1); }
-  if (LC && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LC, opts.thin != null ? +opts.thin : 0.4);
+  // (the page has no layoutcheck: its real-physics replayer checks the thinning there)
+  const LCt = LC || (RP ? { planCheck: z => { try { return RP(z) || { ok: false }; } catch (e) { return { ok: false }; } } } : null);
+  if (LCt && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LCt, opts.thin != null ? +opts.thin : 0.4);
   // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes ... control how much ... not all at once"):
   // opts.extras = {pads: 0..1, ...}; pads first, in the cube types
   if (LC && r.presses && r.planOk && r.mode === "cube" && opts.extras && opts.extras.pads > 0) withPads(key, r, LC, +opts.extras.pads, o.seed ?? 1);
