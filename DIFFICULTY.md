@@ -883,6 +883,17 @@ units past the centre -- humanCost's `orbOff` term now prefers the centre) and s
 3 s, Jumper 8: "too pro" -- the ship controller tries 96 / 64 tick dwells first). `node tools/orbskip.js [n]` lists orbs
 passed untaken, orbs fired over 24 units off centre and flying stretches over the tier's presses a second.
 
+### Where it stands (handoff, 2026-11-28 evening)
+- Running: `mains.js replan` over all 21 on today's rules (orbOff, long ship holds, tight re-search under 100 ms); log
+  local/mains/replan.txt, routes pushed by its export at the end. A stale raw solve is resumed first.
+- Open: Electrodynamix's 83 ms UFO click at block 371.5 -- Evgeni's "don't click, click later" way does not rejoin the exact
+  route state in easierRoute (only 5 of 1580 candidates rejoin), so it needs a looser rejoin (same corridor, not same state).
+  The lenient rule (tight.js) now also needs the tightest press to open up by 8 ms, so it no longer adds taps for nothing.
+- Failing after resumes (physics leads): Hexagon Force 48%; Geometrical Dominator 48% (robot into thin line 468 turned 90 at
+  ground level, x 15419); Deadlocked's route skips the 0.5x portal at x 27399 (mains runner on it). Dash owned by its thread.
+- Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
+  coin pass after the plain routes.
+
 ## Main levels kept current (tools/mains.js)
 
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
