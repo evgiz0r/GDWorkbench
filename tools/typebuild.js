@@ -46,7 +46,9 @@ const TYPES = {
 const TIER_OF = { break: "normal", entry: "hard", groove: "hard", build: "harder", drop: "harder" };
 // calm effects only (Evgeni: "no pulses or too flashy effects"), a different one each section by its kind, so sections differ
 // in effects as well as colour and pace ("i want veriaty between sections, in colors/pacing/effects. keeping the same vibe")
-const FX_OF = { break: ["clouds", "none"], entry: ["chase", "clouds"], groove: ["chase", "none"], build: ["screenFrame", "chase"], drop: ["screenFrame", "none"] };
+// no "chase" (Evgeni on Hellgate v13 at 46 s: "blocks are breaking, by design?" -- its rows of lights at block height toggling on
+// the half beats read as the play blocks breaking)
+const FX_OF = { break: ["clouds", "none"], entry: ["clouds", "screenFrame"], groove: ["clouds", "none"], build: ["screenFrame", "clouds"], drop: ["screenFrame", "none"] };
 const LOOK_OF = { break: "break", drop: "drop", build: "drop" };   // else the level's first look ("calm")
 
 const tilesOf = map => LS.tiles({ map });
@@ -58,6 +60,15 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // skipping a lot of gameplay"; every ship seed of v10 slid): a slide's path runs 1.3+ rows off the route somewhere; a spike
 // there (hanging for a held slide that rides the roof, standing for a let-go one) kills the slide and not the route. Put in the
 // middle of the slide's off-route stretch, in an empty cell; kept only if the section still solves with fewer skipped presses.
+// SPIKES INTO A PLATFORM (Evgeni on Hellgate v13 at 15.2 s: "spikes poining directly into another platform. they do block
+// something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
+// row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
+function facingSpikes(map) {
+  const H = map.length, at = (c, r) => r < 0 || r >= H ? "." : map[H - 1 - r][c], solid = ch => "#/\\7".includes(ch), out = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < map[0].length; c++) { const ch = at(c, r), d = ch === "^" && r > 0 ? 1 : ch === "v" ? -1 : 0; if (!d) continue;   // a floor spike under a low ceiling is a tunnel, not open space
+    if (solid(at(c, r + d)) || (at(c, r + d) === "." && solid(at(c, r + 2 * d)))) out.push([c, r]); }
+  return out;
+}
 function blockSlide(map, q) {
   const H = map.length, cells = (q.cells || []).filter(([c, r]) => r >= 0 && r < H && map[H - 1 - r][c] === ".");
   if (!cells.length) return null;
@@ -84,7 +95,7 @@ const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme"
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
-const FLIPS = new Set(["ball", "spider", "wave", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
+const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 function joinPad(a, b) {
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
@@ -242,6 +253,13 @@ function build(brief, o = {}) {
         if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
         z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
       }
+      // spikes facing a platform: taken out when the section still solves as well without them (no new secret way or slide)
+      if (c.ok) { const fs_ = facingSpikes(z.map);
+        if (fs_.length) { const H = z.map.length, g = z.map.map(l => [...l]); for (const [cc, rr] of fs_) g[H - 1 - rr][cc] = ".";
+          const z2 = Object.assign({}, z, { map: g.map(l => l.join("")) }), mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, LC.check(z2));
+          const c2 = MEMO.get(mk2), l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity, a2 = c2.ok ? OU.outsideMap(z2.map, c2.route) : 1;
+          console.log(`   s${s.i} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
+          if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
       const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
@@ -263,7 +281,7 @@ function build(brief, o = {}) {
     // to put an extra portal for the gravity we want"): the next section was checked starting the right way up. No portal of
     // the same mode only to set the band again (he: "many portals where we dont really need to change the view").
     const fixGrav = prev && FLIPS.has(prev.raw);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 2 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
@@ -366,12 +384,18 @@ if (require.main === module) {
   const brief = JSON.parse(fs.readFileSync(a[0], "utf8"));
   let r = build(brief, { dry: a.includes("--dry"), seeds: +(opt("--seeds") || 6), jobs: +(opt("--jobs") || 1), briefFile: a[0] });
   // the portals on the beat: a second pass with each section's lead set from the first pass's joins (a hair early: 0.5 column)
-  const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
-  if (off.length && !a.includes("--dry") && !a.includes("--no-align")) {
-    console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: a second pass with the leads set`);
-    const pre = {}; for (const q of r.aligned) pre[q.si] = Math.max(0, q.pre + q.late + 0.5);
-    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 6), jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
-    console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat`); }
+  // repeated (up to --align-passes, default 3) while a portal is over a column off: a pass changes the sections after a moved
+  // one, so one pass left Hellgate's full gameplay up to 4 columns (0.3 s at 2x) off; the pass with the smallest worst miss wins
+  const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(q.late + 0.5)));
+  if (!a.includes("--dry") && !a.includes("--no-align")) for (let pass = 0, best = r, pre = {}; pass < +(opt("--align-passes") || 3); pass++) {
+    const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
+    if (!off.length) break;
+    console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
+    for (const q of r.aligned) pre[q.si] = Math.max(0, q.pre + q.late + 0.5);
+    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 6), jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
+    console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`);
+    if (worst(r) < worst(best)) best = r; else r = best;
+    r = best; }
   r.report.forEach(l => console.log(l));
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
