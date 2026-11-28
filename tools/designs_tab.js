@@ -666,7 +666,7 @@ window.initDesigns = async function (root) {
       const isOpen = open[k] !== false;
       return `<section data-g="${k}"><h2 class="stitle fold-h" role="button" tabindex="0" aria-expanded="${isOpen}">${isOpen ? "▾" : "▸"} ${title} <span class="ds">${ds.length}${sub ? " · " + sub : ""}</span></h2>
         <div class="dgrid"${isOpen ? "" : " hidden"}>${ds.map(card).join("")}</div></section>`;
-    }).join("") + (MODE === "themes" ? workSection() : "");
+    }).join("");   // the 🛠 panel moved to the page: lego_page.html "THIS PAGE'S WORK" (themework shows there on Themes)
     root.querySelector("#dcount").textContent = `${n} designs`;
     putScroll(); if (PLAY && PLAY.paused) requestAnimationFrame(stepPlay);
     if (Date.now() - lastKey < HOLD) holdSend();
