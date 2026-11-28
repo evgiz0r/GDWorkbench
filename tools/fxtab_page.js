@@ -81,7 +81,7 @@
     const zoom = tween(S.cam.zoom.map(z => ({ ts: z.ts, secs: z.secs, to: z.to, e: z.e })), t, 1, lerp);
     let ox = 0, oy = 0; for (const o of S.cam.off) if (o.ts <= t) { const f = ease(o.e, prog(t, o.ts, o.secs)); ox = lerp(ox, o.dx, f); oy = lerp(oy, o.dy, f); }
     let shx = 0, shy = 0; for (const s of S.cam.shake) if (t >= s.ts && t < s.ts + s.secs) { shx += (Math.random() - 0.5) * 4 * s.s; shy += (Math.random() - 0.5) * 4 * s.s; }
-    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy - (e.kind === "blocks" ? 45 : 0);   // the block cards show both ground rows
+    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy - (e.kind === "blocks" ? 120 : 0);   // the block cards show the 5 ground rows
     c.save(); c.translate(W / 2, H / 2); c.scale(zoom, -zoom); c.translate(-cx, -cy);   // world units, y up
     // the objects, by layer; the player and the gameplay between B1 and T1
     const items = [];
@@ -114,7 +114,7 @@
     for (const q of D.play) { if (q.id === 35) { c.fillStyle = "#ffd84a"; c.fillRect(q.x - 12, 0, 24, 5); } else { c.fillStyle = "#0f0c2b"; c.fillRect(q.x - 15, q.y - 15, 30, 30); c.strokeStyle = "#e9e6ff"; c.lineWidth = 2; c.strokeRect(q.x - 14, q.y - 14, 28, 28); } }
     const pp = pAt(t); c.fillStyle = "#7dff9c"; c.fillRect(pp[0] - 15, pp[1] - 15, 30, 30); c.fillStyle = "#16123a"; c.fillRect(pp[0] - 7, pp[1] - 2, 14, 9);
     for (const it of items) if (it.z > 3) one(it);
-    if (e.kind === "blocks") { c.strokeStyle = "rgba(233,230,255,.35)"; c.lineWidth = 1; for (let x = Math.floor((cx - W) / 30) * 30; x < cx + W; x += 30) { c.strokeRect(x, -30, 30, 30); c.strokeRect(x, -60, 30, 30); } blockLight(c, e, t); }
+    if (e.kind === "blocks") { c.strokeStyle = "rgba(233,230,255,.35)"; c.lineWidth = 1; for (let x = Math.floor((cx - W) / 30) * 30; x < cx + W; x += 30) for (let r = 1; r <= ((D.blocks && D.blocks.rows) || 2); r++) c.strokeRect(x, -30 * r, 30, 30); blockLight(c, e, t); }
     c.restore();
   }
   // ON THE BLOCKS: a theme card's block light style (tools/blockfx.js) over this structure's blocks, in world units (y up);
@@ -123,7 +123,7 @@
     const N = 4, C = BF.fxPal(B.cols, N), b = t * B.bpm / 60, tp = B.taps.filter(q => q[0] <= t), tk = tp.length ? tp[tp.length - 1] : null;
     const F = { b, n: Math.floor(b), ph: b - Math.floor(b), N, f: 1, sl: 0, cx: 0, cy: 0, tap: tk ? [tk[1], tk[2]] : null, tapAge: tk ? t - tk[0] : 9, taps: tp.length };
     const K = st.fine ? Math.max(1, Math.round(N / 4)) : 1, cx = camX(t);
-    for (const cell of B.cells) { const wx = cell[0] / 0.75, wy = 300 - cell[1] / 0.75; if (Math.abs(wx - cx) > W) continue;
+    for (const cell of B.cells) { const wx = cell[0] / 0.75, wy = 390 - cell[1] / 0.75 - (B.lift || 90); if (Math.abs(wx - cx) > W) continue;
       let L = K > 1 ? Array.from({ length: K }, (_, k) => { const o = (k + 0.5) / K - 0.5, q = st.light([cell[0] + o * 22.5, cell[1], cell[2] + o, 0], F), r = Array.isArray(q) ? { a: q[0], ci: q[1] } : q; return Object.assign({}, r, { part: [k / K, 1 / K] }); }) : st.light(cell, F);
       if (Array.isArray(L) && typeof L[0] === "number") L = { a: L[0], ci: L[1] };
       for (const q of [].concat(L)) { if (!q || q.a < 0.03) continue; const col = C[q.ci % C.length]; c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(1, q.a).toFixed(3)})`;

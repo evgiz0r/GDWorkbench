@@ -60,20 +60,22 @@ function one(name, base) {
 // styles (tools/blockfx.js) as cards too, lighting this structure's blocks -- two rows of ground blocks and the pillars --
 // in the fire theme's light colours; "on the jumps" rings out of the run's take-offs
 const BLOCKDOC = { nine: "diagonal bands of colour flowing through the blocks, a band every half beat", nineAlong: "the same bands running along the columns only",
-  rotate: "the blocks cut into 4 x 4 tiles, each a little wheel of colour turning, neighbours the other way", pulse: "each block's light grows from its centre on the beat and fades",
-  slices: "thin strips, each its own colour, drifting slowly with a soft glow wave", updown: "a line of light rising and falling through the rows, rippling along",
-  beat: "every block flashes on each beat, the next colour each beat", jump: "a ring of light runs out from every jump over the blocks nearby (an indicator)" };
+  rotate: "the blocks cut into 4 x 4 tiles, each a little wheel of colour turning, neighbours the other way", pulse: "each block's light breathes from its centre, one slow swell over 2 beats",
+  slices: "thin strips, each its own colour, sliding along with a glow band sweeping over them", updown: "tetris: pieces of light 1-3 blocks wide fall from high up, land and fade, each its own colour",
+  columns: "every column a bar of light rising and falling on its own slow wave", waves: "a sea of light along the floor: two swells crossing, crests rolling forward",
+  beat: "every block glows softly on every other beat and fades over 2 beats", jump: "a ring of light runs out from every jump over the blocks nearby (an indicator)" };
 function blockCards() { return Object.keys(BLOCKDOC).map(k => ({ name: k, doc: BLOCKDOC[k], kind: "blocks", objs: [], trig: [], ch: {} })); }
 function blockData(base) {
-  // cells as the theme cards have them ([x, y, column, shape] in card units: 0.75 a unit, y down from row 13), lifted 3 rows
-  // so the ground blocks are rows 0-1 and the pillars rows 3-4 (the styles count rows from the scene's ground)
-  const cell = (x, y) => [+(x * 0.75).toFixed(1), +((390 - (y + 90)) * 0.75).toFixed(1), Math.floor(x / 30), 0], cells = [];
+  // cells as the theme cards have them ([x, y, column, shape] in card units: 0.75 a unit, y down from row 13), lifted so
+  // the 5 ground rows are rows 0-4 and the pillars 5-6 (the styles count rows from the scene's ground; tetris / columns /
+  // waves need the height)
+  const ROWS = 5, LIFT = 150, cell = (x, y) => [+(x * 0.75).toFixed(1), +((390 - (y + LIFT)) * 0.75).toFixed(1), Math.floor(x / 30), 0], cells = [];
   const end = base.path[Math.min(base.path.length - 1, DUR * TPS)].x + 600;
-  for (let x = -285; x < end; x += 30) cells.push(cell(x, -15), cell(x, -45));
+  for (let x = -285; x < end; x += 30) for (let r = 0; r < ROWS; r++) cells.push(cell(x, -15 - 30 * r));
   for (const q of base.play) if (q.id === 1) cells.push(cell(q.x, q.y));
-  const taps = []; for (let i = 1; i < base.path.length && i <= DUR * TPS; i++) if (base.path[i - 1].grounded && !base.path[i].grounded) { const q = base.path[i]; taps.push([+(i / TPS).toFixed(3), +(q.x * 0.75).toFixed(1), +((390 - (q.y + 90)) * 0.75).toFixed(1)]); }
+  const taps = []; for (let i = 1; i < base.path.length && i <= DUR * TPS; i++) if (base.path[i - 1].grounded && !base.path[i].grounded) { const q = base.path[i]; taps.push([+(i / TPS).toFixed(3), +(q.x * 0.75).toFixed(1), +((390 - (q.y + LIFT)) * 0.75).toFixed(1)]); }
   let cols = null; try { const P = require("./blockdesigns.js").PAL.fire; cols = ["glow", "inner", "hi", "core"].map(k => P[k]).filter(Boolean); } catch (e) {}
-  return { blocks: { cells, taps, cols, bpm: BPM } };
+  return { blocks: { cells, taps, cols, bpm: BPM, lift: LIFT, rows: ROWS } };
 }
 function build() {
   const base = structure(), names = Object.keys(FX.doc);

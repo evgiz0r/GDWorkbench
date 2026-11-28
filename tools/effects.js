@@ -216,15 +216,19 @@ FX.pathGlow = (c, o) => {
   return out;
 };
 
-doc.clouds = "MOVE lock to player: soft clouds around the player, following it (x and y) and bobbing on the beats: {n, rgb, opacity}";
+// CLOUDS IN THE BACKGROUND (Evgeni 2026-11-28: "when we have something like "clouds" they should probably stay on the
+// background and not attached to the player"): a far layer of soft clouds high in the sky, locked to the camera at a
+// fraction of its speed (parallax: they slide by slowly, never with the player), drifting and swaying gently on the beats
+doc.clouds = "MOVE lock to camera (parallax): soft clouds in the far background, sliding past slower than the level and swaying on the beats; never attached to the player: {n, rgb, opacity, par (0..1, share of the camera's motion they follow)}";
 FX.clouds = (c, o) => {
-  const all = c.hideAtStart(c.group()), x0 = c.xAt(o.t0), y0 = c.yAt(o.t0), dur = o.t1 - o.t0, out = [];
-  const ch = c.channel(o.rgb || c.pal.soft, { opacity: o.opacity ?? 0.35 });
-  const spots = [[-80, 40, 224, 1.3], [70, 55, 223, 0.8], [-30, 95, 129, 0.7], [110, -5, 224, 1], [-120, -5, 131, 1.4], [20, -40, 224, 0.9]].slice(0, o.n ?? 6);
-  const gs = spots.map(([dx, dy, id, s]) => { const g = c.group(); out.push(D(id, x0 + dx, y0 + dy, { ch, z: "B1", s, groups: [g, all] })); return g; });
-  out.push(T.lockPlayer(x0, all, dur, { y: true }), T.alpha(x0, all, 1, 0.5));
-  c.beats(o.t0, o.t1 - 0.5, 1).forEach((t, k) => gs.forEach((g, i) => out.push(T.move(c.xAt(t), g, 0, ((k + i) % 2 ? -6 : 6), c.grid.period * 0.95, E.settle))));
-  out.push(T.alpha(c.xAt(o.t1 - 0.5), all, 0, 0.45));
+  const all = c.hideAtStart(c.group()), x0 = c.xAt(o.t0), dur = o.t1 - o.t0, out = [];
+  const ch = c.channel(o.rgb || c.pal.soft, { opacity: o.opacity ?? 0.3 }), n = o.n ?? 7, ids = [224, 223, 129, 131];
+  const gs = [];
+  for (let i = 0; i < n; i++) { const g = c.group(); gs.push(g);
+    out.push(D(ids[i % ids.length], x0 - 260 + i * 120 + (i % 2) * 40, 190 + ((i * 37) % 70), { ch, z: "B4", s: 1 + (i % 3) * 0.4, groups: [g, all] })); }
+  out.push(T.lockCamera(x0, all, dur, { modX: o.par ?? 0.75, y: false }), T.alpha(x0, all, 1, 0.8));
+  c.beats(o.t0, o.t1 - 0.5, 2).forEach((t, k) => gs.forEach((g, i) => out.push(T.move(c.xAt(t), g, (k + i) % 2 ? -4 : 4, (k + i) % 2 ? -3 : 3, c.grid.period * 1.9, E.settle))));
+  out.push(T.alpha(c.xAt(o.t1 - 0.8), all, 0, 0.75));
   return out;
 };
 
@@ -264,15 +268,20 @@ FX.fall = (c, o) => {
   return out;
 };
 
-doc.beatFlash = "COLOUR 899: the background flashes towards a colour on the beats and settles back: {every, rgb, back, ch (default 1000 = background)}";
+// NOT FLASHY (Evgeni 2026-11-28 on beatFlash / pulseFlash / pulse: "too flashy", "maybe for a moment these are ok"): a soft
+// swell, not a flash -- every 2 beats by default, a third of the way to the colour, eased in over a quarter beat and back
+// over most of the 2 beats; for a strong moment pass {every: 1, amount: 1}
+const toward = (a, b, k) => a.map((v, i) => Math.round(v + ((b[i] ?? v) - v) * k));
+doc.beatFlash = "COLOUR 899: the background swells softly towards a colour every 2 beats and eases back (not a flash): {every (2), amount (0.35 of the way), rgb, back, ch (default 1000 = background)}";
 FX.beatFlash = (c, o) => {
-  const out = [], ch = o.ch ?? 1000, back = o.back || c.pal.bg, hit = o.rgb || c.pal.deep;
-  for (const t of c.beats(o.t0, o.t1, o.every ?? 1)) { const x = c.xAt(t); out.push(T.colour(x, ch, hit, 0), T.colour(c.xAt(t + 0.03), ch, back, Math.min(0.4, c.grid.period * 0.7))); }
+  const out = [], ch = o.ch ?? 1000, back = o.back || c.pal.bg, hit = toward(back, o.rgb || c.pal.deep, o.amount ?? 0.35), P = c.grid.period, ev = o.every ?? 2;
+  for (const t of c.beats(o.t0, o.t1, ev)) { out.push(T.colour(c.xAt(t), ch, hit, P * 0.25), T.colour(c.xAt(t + P * 0.25), ch, back, P * ev * 0.7)); }
   return out;
 };
 
-doc.pulseFlash = "PULSE 1006 (UNTESTED in the game): the same flash with one pulse trigger per beat: {every, rgb, ch}";
-FX.pulseFlash = (c, o) => c.beats(o.t0, o.t1, o.every ?? 1).map(t => T.pulse(c.xAt(t), o.ch ?? 1000, o.rgb || c.pal.deep, 0, 0.03, Math.min(0.4, c.grid.period * 0.7)));
+doc.pulseFlash = "PULSE 1006 (UNTESTED in the game): the same soft swell with one pulse trigger every 2 beats: {every (2), amount, rgb, ch}";
+FX.pulseFlash = (c, o) => { const P = c.grid.period, ev = o.every ?? 2;
+  return c.beats(o.t0, o.t1, ev).map(t => T.pulse(c.xAt(t), o.ch ?? 1000, toward(c.pal.bg, o.rgb || c.pal.deep, o.amount ?? 0.35), P * 0.25, 0.05, P * ev * 0.7)); };
 
 doc.zoomPunch = "ZOOM 1913: the camera zooms in a little on the strongest notes and eases back: {to, minS}";
 FX.zoomPunch = (c, o) => {

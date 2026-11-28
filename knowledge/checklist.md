@@ -429,6 +429,10 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   "deco coverage". (GDLM 45 v6 ~24.7 s: "some places are very empty in deco")
 - [ ] **Calm, not flashy**: pulses on bars or rarer, toward a tint of the deco's own colour, never
   white, never on gameplay edges; one dim sky flash at most. (TASTE.md; hellgate, eclipse v2)
+  Effects and block lights swell over 2 beats or more, not a flash each beat (Evgeni 2026-11-28 on beatFlash, pulseFlash,
+  pulse, "on the beat": "too flashy ... prolong the animation"); background things (clouds) stay in the background, locked to
+  the camera with parallax, never to the player. Not caught by a tool yet for the Effects tab styles (softrules' flash rate
+  only reads levels).
 - [ ] **Deco never looks like gameplay**: no thick rings (236 at scale 0.5+) that read as orbs, no
   ball or square shapes (51, 148) next to the path. (TASTE.md; GDLM 51)
 - [ ] **Deco above ~225 units (7.5 rows) is not seen in a cube part**: put what should be seen lower.

@@ -122,6 +122,12 @@ not after it:
   `tools/rebuild_local.js` (what, from where, one command, measured time) and SETUP.md's table. A cloner runs
   `node tools/setup.js` then `node tools/rebuild_local.js --quick`; `node tests/rebuild_local.js` checks the rows.
   Personal data (his recordings, save, marks) is listed as personal: it cannot be rebuilt.
+- **Experiments are peekable at any moment.** (Evgeni, 2026-11-28: "when we do an experiment, lets run it in some broad way,
+  so we can peek at results at any moment ( for anything in general )" -- easier than making every run resumable.) A study,
+  sweep or batch writes each result the moment it finishes (one line per item to a `.jsonl` or a text file, plus a running
+  summary line: done / total and the counts so far), never only at the end; run broad first (every type / level a little)
+  then deeper, so a peek at any time already shows the whole picture roughly. Say where the partial results are when you
+  start it, and give him the numbers so far when he asks.
 - **Hand off.** Before a long pause or when your area changes hands, write where you stopped,
   what is open and the good numbers into your area's doc.
 - **Share, don't duplicate.** Results go into the shared `local/` (see below) so no session redoes
