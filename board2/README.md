@@ -29,3 +29,10 @@ report with layout parts), Your marks.
 1. `node tools/board2_data.js --local <local> [--stats /mnt/project-files/stats/stats.json] --out <scratch>/data.json`
 2. Republish: Artifact publish `board2/page.html`, `files: {"data.json": <out>}` (omit capabilities and icon to keep them).
 3. Update `work` docs. Read `marks` for anything new.
+
+## Threads and usage (2026-11-28)
+
+Evgeni wanted a vague sense of usage in updates. db doc `threads/now` = {at, rule, rows: [{title, state, age_h, idle_h,
+size light|medium|heavy, relaunch}]}, built from the project's thread listing by `node tools/board2_threads.js
+<threads.json> --out doc.json`, then ArtifactData `set` threads/now from that file. Size is from how long a thread has run
+(light under 6 h, heavy over 24 h); relaunch is suggested past 48 h while still active. It is a guess, not real usage.
