@@ -703,4 +703,9 @@ far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
 The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
 the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
 attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
-release-and-hold-again is not forced yet in the sim.
+release-and-hold-again is not forced yet in the sim. Evgeni: "for the wave i just spammed spikes, it should be blocked properly
+hazards or blocks whatever" and "it should be able to slide the ground in this layout and the roof, lets add D blocks somehow
+... otherwise the solver will spam there". Redrawn from col 19: two solid block walls (cols 19-25, 31-37) with one hole each on
+the dash line, a block across the second dash's line after the tunnel (cols 41-43) so you release under it and hold again over
+the floor block, and a D tile (1755, the board's ▢ D block, new in the tool row) in every empty cell against a block's top or
+bottom. layoutcheck: 3 presses, Harder (~13 attempts), both dashes taken, the release under the block forced.
