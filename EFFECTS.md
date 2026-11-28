@@ -75,6 +75,7 @@ scale trigger, lock to camera, or text in the cloud render; most of the gallery 
 `node tools/install.js levels/lab/fx_gallery.gdlvl` with the game closed, play it from My Levels.
 
 ## Rules
+- Animated things with a ground or a flight path move by the level's objects, not by a lock to the player (Evgeni 2026-11-28: "animations should somewhat be together with the gameplay objects"): tools/grounded.js (runner / glide), DECOART.md "Creatures move by the level's objects".
 
 - Deco only: effect objects are decoration (no hitbox) or triggers, and groups are only on effect objects (the one
   exception: hidden pads, alpha only). A move or toggle never touches gameplay; tests/effects.js checks.
