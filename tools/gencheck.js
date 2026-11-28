@@ -34,6 +34,8 @@
 //   shortflip ball / spider: over 30% of the flips move under 3 rows
 //   burst     tap modes (ufo, cube, robot, ball, spider): two planned taps closer than the tier's BURST ms press to press
 //             (Evgeni 2026-11-28 on a ufo plan's 3 taps 33 ms apart: "humans cant do such adjustant clicks")
+//   pass      a portal the plan takes that a player can fly / jump past (tools/portalpass.js: the plan's inputs moved or
+//             dropped, or a hold / let-go, miss it and live on): a skipped mode or gravity change
 //   end       the last 3 columns of the route pass within a block of a hazard (an ending that lands on death)
 // Prints a line per type (share of seeds with each flag, worst example: seed + column) and, with --write,
 // knowledge/gencheck.json (the catalogue shows it under each generator). Measured: ~1-3 s a piece (most of it the
@@ -66,6 +68,9 @@ function checkPiece(z, tier) {
   { const TAPM = new Set(["ufo", "cube", "robot", "ball", "spider"]), pt = acts.map(a => a[0].tick), lim = (BURST[tier] || 150) * 0.24, bad = [];
     for (let i = 0; i + 1 < pt.length; i++) { const s = r.path[pt[i]] || {}; if (pt[i + 1] - pt[i] < lim && TAPM.has(s.mode)) bad.push(+(col(s)).toFixed(1)); }
     if (bad.length) f.burst = { n: bad.length, col: bad[0], ms: Math.round(Math.min(...pt.slice(1).map((t, i) => t - pt[i]).filter((d, i) => TAPM.has((r.path[pt[i]] || {}).mode))) / 0.24) }; }
+  // pass: a portal you can get past without taking it
+  if (/[GNWHUALPXZ]/.test(z.map.join(""))) { const PP = require("./portalpass.js"), pr = PP.passOf(level.objects, level.header, ev);
+    if (pr.length) f.pass = { n: pr.length, col: +(pr[0].x / 30 - S.x0).toFixed(1), how: pr[0].how, name: pr[0].name }; }
   // unforced: leave each click out
   const un = []; acts.forEach((a, i) => { const r2 = GD.run(w, evOf(i)); if (r2.done && !r2.dead) un.push(+(Array.isArray(z.presses[i]) ? z.presses[i][0] : z.presses[i]).toFixed(1)); });
   // ... and each PAIR of neighbouring clicks: a flip and its flip back (spider, gravity) can be both unneeded while each
@@ -206,7 +211,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "burst", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

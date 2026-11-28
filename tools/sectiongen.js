@@ -2133,6 +2133,24 @@ function dualThin(key, r, LC, share = 0.4) { const q = z => { const log = consol
     if (r.presses.some((_, k) => q(Object.assign({}, z, { presses: z.presses.filter((_, j) => j !== k) })).ok)) continue;
     r.map = m; n++; }
   if (n) { r.thinned = n; const c = q(r); if (c.path) r.path = c.path; r.planOk = !!c.ok; } }
+// PORTAL GATES OVER THE CORRIDOR (Evgeni 2026-11-28 on GDLM 78's wave: "wave portal skips. 2 ways, either the path is
+// blocked, or make somehow the bound through the whole corridor, scaling or duplicating"): a gravity portal (G / N) the
+// generator puts at the player's row is one 2.5-row box in a taller corridor, so a wave (or ship, ufo) could fly past it
+// above or below and skip the flip. Each one is stacked over the open cells of its column, up and down to the first
+// block, hazard or the map's edge, a copy every 2 rows (the way RobTop's tall gates are built); taking any copy is
+// taking it. tools/portalpass.js finds the ones left in a finished level. make() does it for every type (opts.gates false = off).
+function gateFill(map) {
+  const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => r < 0 || r >= H ? null : rows[H - 1 - r][c];
+  for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
+    if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
+    let lo = r, hi = r; while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++;
+    // copies 2 rows apart from the portal's own row, the last one within a row of the end (75-unit boxes overlap)
+    for (let y = r - 2; y >= lo; y -= 2) rows[H - 1 - y][c] = ch;
+    if ((r - lo) % 2 === 1 && lo < r) rows[H - 1 - lo][c] = ch;
+    for (let y = r + 2; y <= hi; y += 2) rows[H - 1 - y][c] = ch;
+    if ((hi - r) % 2 === 1 && hi > r) rows[H - 1 - hi][c] = ch; }
+  return rows.map(l => l.join(""));
+}
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -2160,7 +2178,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    const q = g(ok); if (!q.presses || (!LC && !RP)) { r = q; break; }
+    const q = g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map);
+    if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
     if (c.ok || !r) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
@@ -2305,7 +2324,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
