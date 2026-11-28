@@ -1271,7 +1271,11 @@ CONCEPT["my-mwz1s7po"] = "a narrow corridor of two thin bars; obstacle runs on t
 const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { R, imix, room, len, W, H, G, mix, style, onBeat, beats, entry } = C, gap = room(5, 3);
   // the corridor starts at the entry height (any row its gap fits; the join before it ramps there)
   const next = tour(R, 0, H - gap);
-  const e = line(W, entry(0, H - gap), L => { L.run(len(imix(10, 6), imix(12, 8))); L.leg(next(L.h())); });
+  // in node (real replays) the slopes are short (GDLM 78 v11, 2026-11-28): the real ship slides a slope whichever way it is
+  // pressed and a spike never stands on one, so a long climb or drop is a stretch nothing can force; legs of 3 rows at most,
+  // with a flat run (where the spikes go) between, keep every ~8 columns forcing both a hold and a release
+  const realMode0 = !o.longRides && (() => { try { return typeof require("./layoutcheck.js").planCheck === "function"; } catch (e) { return false; } })();
+  const e = line(W, entry(0, H - gap), L => { L.run(len(imix(10, 6), imix(12, 8))); const t = next(L.h()); L.leg(realMode0 ? clamp(t, L.h() - 3, L.h() + 3) : t); });
   const fl = x => { const c = Math.floor(x), f = x - c; return (e(c) + (e(c + 1) - e(c)) * f) * 30; };   // the floor's height at column x
   const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), st = { y: e(0) * 30 + 15, vy: 0 }, ys = [], ev = [], tr = []; let trusted = true;
   // the climbs and drops: riding the floor into a rising slope (or the roof into a falling one) is a crash, so from ~3.5
@@ -1282,19 +1286,25 @@ const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { 
   const need = Array(W + 6).fill(0);
   if (!realMode) for (let c = 0; c < W; c++) { const d = Math.sign(e(c + 1) - e(c)); if (!d) continue;
     for (let x = Math.max(0, c - 4); x <= c + 1; x++) if (!need[x]) need[x] = d; }
-  let held = false, left = Math.round(onBeat(R.int(2, 4), 1.5) * TPC);
+  let held = false, left = Math.round(onBeat(R.int(2, 4), 1.5) * TPC), waited = 0;
   for (let t = 0; t < T; t++) { const c = t / TPC, nd = need[Math.floor(c + 0.5)];
     if (nd && (nd > 0) !== held) left = 0;   // a climb or a drop ahead wants the other side now
     else if (nd && left <= 0) left = 1;      // and holds the side it needs until it is past
     else if (!nd && left > 1) { // a need coming: switch on the last beat before it (its window has ~2 columns to spare)
       let ns = -1; for (let x = Math.floor(c + 1); x < Math.min(W, c + left / TPC + 1); x++) if (need[x] && (need[x] > 0) !== held) { ns = x; break; }
       if (ns >= 0) { const b = onBeat(ns - 0.3, c + 1 / TPC); left = Math.min(left, Math.max(1, Math.round((b <= ns + 1.2 ? b : ns - 0.3) * TPC) - t)); } }
-    if (left <= 0) { held = !held; ev.push([+c.toFixed(4), held ? "press" : "release"]);
+    if (left <= 0) { held = !held; waited = 0; ev.push([+c.toFixed(4), held ? "press" : "release"]);
       const ride = (realMode ? mix(2, 1.1) : mix(3.5, 1.5)) * (held ? style.holdAt(c) : 1) / style.pace(c) * (0.7 + R() * 0.6);
       left = Math.max(30, Math.round(onBeat(c + ride + 2, c + 30 / TPC) * TPC) - t); }   // + the ~2 columns the crossing takes
-    shipStep(st, held); left--;
+    shipStep(st, held);
     const f = fl(c + 1 / TPC) + 15, r = fl(c + 1 / TPC) + gap * 30 - 15, cc = Math.floor(c + 1 / TPC), flat = e(cc) === e(cc + 1) && e(cc - 1) === e(cc);
-    if (st.y < f || st.y > r) { st.y = clamp(st.y, f, r); st.vy = 0; trusted = flat; }   // touching: on a flat stretch the real ship is here too
+    let touch = false; if (st.y < f || st.y > r) { touch = true; st.y = clamp(st.y, f, r); st.vy = 0; trusted = flat; }   // touching: on a flat stretch the real ship is here too
+    // EVERY RIDE REACHES ITS SIDE (GDLM 78 v11, 2026-11-28: rides of ~1 column plus the crossing kept the ship mid-corridor,
+    // so it never rode a side, no spike could go on the other one, and holding or letting go for good slid the piece --
+    // 7 and 13 presses in the level): on a flat stretch a ride's clock starts only once the ship touches the side it rides
+    // (up to ~3 columns' wait); then the spikes below go on the side it is not on, where a missed switch runs into them
+    if (realMode && flat && !touch && waited < 3 * TPC && !(held ? st.y >= r - 1 : st.y <= f + 1)) waited++; else left--;
+    if (touch) waited = 0;
     ys.push(st.y); tr.push(trusted); }
   // a column is trusted when, at every tick in it, the ship's last surface contact was on a flat stretch (after it rides
   // a slope the real ship is off the stepper's until it next rests on a flat floor or roof)
@@ -1311,17 +1321,28 @@ const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { 
   let margin = 12;
   // with a beat, every switch moves to its nearest half beat (each after the last): the replay below says if it still flies
   if (real && beats) { let prev = -1e9; for (const q of presses) for (let i = 0; i < 2; i++) { if (q[i] >= W - 0.5) continue; q[i] = prev = +onBeat(q[i], prev + 0.6).toFixed(4); } }
-  if (real) { const c0 = pc(G.rows(), 1); if (!c0.ok) return null; margin = 6; yb.fill(1e9); yt.fill(-1e9); ok.fill(true);
+  let c0path = null;
+  if (real) { const c0 = pc(G.rows(), 1); if (!c0.ok) return null; margin = 6; c0path = c0.path; yb.fill(1e9); yt.fill(-1e9); ok.fill(true);
     for (const [cc, r] of c0.path) { const c = Math.floor(cc), y = (r + 0.5) * 30; if (c >= 0 && c < W) { yb[c] = Math.min(yb[c], y - 15); yt[c] = Math.max(yt[c], y + 15); } } }
   // spikes on the side not ridden, in runs, a column clear now and then (flat columns only: a spike never on a slope)
   // the stepper doesn't copy the ship riding a sloped floor or roof (it drifts up to 25 units off the real one there), so
   // no spike from a climb's or drop's start to 4 columns past its end, and a 12-unit margin elsewhere
   const nearSlope = c => { if (real) return false; for (let x = c - 4; x <= c; x++) if (x >= 0 && e(x) !== e(x + 1)) return true; return false; };
   const placed = [], put = (c, r, ch) => { G.put(c, r, ch); placed.push([c, r]); };
+  // the real path's way through column c: +1 climbing, -1 falling, 0 riding level (a row a column or less)
+  const rp = real ? c0path : null, dirAt = c => { if (!rp) return 0; const ys = rp.filter(([x]) => x >= c - 0.5 && x <= c + 1.5).map(q => q[1]);
+    if (ys.length < 2) return 0; const d = ys[ys.length - 1] - ys[0]; return Math.abs(d) < 0.35 ? 0 : Math.sign(d); };
   for (let c = 3; c < W - 4; c++) { const b = e(c); if (e(c - 1) !== b || e(c + 1) !== b || nearSlope(c) || !ok[c - 1] || !ok[c] || !ok[c + 1]) continue;
     const okF = [c - 1, c, c + 1].every(x => yb[x] > b * 30 + 21 + margin), okR = [c - 1, c, c + 1].every(x => yt[x] < (b + gap - 1) * 30 + 9 - margin);
-    if (R.chance(0.15)) continue;
-    if (okF && !okR) put(c, b, "^"); else if (okR && !okF) put(c, b + gap - 1, "v"); else if (okF && okR && R.chance(0.5)) put(c, R.chance(0.5) ? b : b + gap - 1, R.chance(0.5) ? "^" : "v"); }
+    if (R.chance(real ? 0.08 : 0.15)) continue;
+    // crossing the corridor (both sides clear): the spike goes where the WRONG input would take the ship (GDLM 78 v11: in a
+    // 3-row corridor the plan rides mostly mid-corridor, so a random side forced nothing and the piece could be held, or let
+    // go, from block 54 through 7 presses): climbing (held) -> on the floor, a release lands there; falling (let go) -> under
+    // the roof, a hold runs into it. Every such column gets one, so holding or letting go for good dies within a ride
+    const dir = real ? dirAt(c) : 0;
+    if (okF && !okR) put(c, b, "^"); else if (okR && !okF) put(c, b + gap - 1, "v");
+    else if (okF && okR && dir) put(c, dir > 0 ? b : b + gap - 1, dir > 0 ? "^" : "v");
+    else if (okF && okR && R.chance(0.5)) put(c, R.chance(0.5) ? b : b + gap - 1, R.chance(0.5) ? "^" : "v"); }
   // the plan must still clear with the spikes in: one it touches comes out (a few rounds), else this seed is no good
   let realPath = null;
   if (real) for (let k = 0; ; k++) { const c1 = pc(G.rows(), 8); if (c1.ok) { realPath = c1.path; break; } if (k >= 6) return null;
@@ -1910,14 +1931,22 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   const hp = held.path, cand = [];
   // flying modes: a hazard in the other run's way where it is over a row and a half off the plan's path (on a floor a spike,
   // under a roof a hanging one, in the open a saw)
-  if (r.mode !== "cube") { for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
+  // NARROW CORRIDORS (GDLM 78 v11, 2026-11-28: the first ship, flying on the grounds at harder, a 3-row corridor, could be held
+  // from block 54 through 7 presses and from 76 through 13): the held ship rides the roof one row over the plan riding the
+  // floor, so no cell was 1.1 rows off the plan and nothing was put in its way. A second pass takes surface spikes (on a
+  // floor, or hanging from a roof; never a saw) a row off the plan, "c" = close: kept only if the plan's presses near it,
+  // moved ~21 ms either way, still clear (no window made sub-frame tight)
+  if (r.mode !== "cube") { for (const clr of [1.1, 0.8]) { const n0 = cand.length;
+    for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
       if (cell < 3 || cell > W - 5) continue;   // not in the last columns: an ending next to a hazard (gencheck "end")
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
       for (const row of [r0, r0 - 1, r0 + 1]) { if (row < 0 || row >= H || at(cell, row) !== "." || Math.abs(row - y) > 1.05) continue;
-        const near = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 0.7); if (!near.length || near.some(p => Math.abs(p[1] - row) < 1.1)) continue;
-        const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o", k = cell + "," + row + "," + ch;
-        if (!cand.includes(k)) cand.push(k); break; } }
-    cand.splice(20); }
+        const near = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 0.7); if (!near.length || near.some(p => Math.abs(p[1] - row) < clr)) continue;
+        const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o";
+        if (clr < 1.1 && ch === "o") continue;
+        const k = cell + "," + row + "," + ch + (clr < 1.1 ? ",c" : "");
+        if (!cand.some(x => x.startsWith(cell + "," + row + ","))) cand.push(k); break; } }
+    if (cand.length - n0 > 20) cand.splice(n0 + 20); } }
   else for (let i = 1; i + 1 < hp.length; i++) { const [c, y] = hp[i]; if (!(y <= hp[i - 1][1] + 1e-6 && y <= hp[i + 1][1] + 1e-6)) continue;   // on a surface (a landing, or walking)
     const row = Math.round(y), cell = Math.round(c - 0.5); if (Math.abs(y - row) > 0.15 || cell < 3 || cell > W - 3) continue;
     if (at(cell, row) !== "." || !"#/\\".includes(at(cell, row - 1)) && row > 0) continue;
@@ -1931,9 +1960,16 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
     if (near.some(p => Math.abs(p[1] - surf) > 0.08) || Math.abs(surf - Math.round(surf)) > 0.1 || y - surf < 1.9) continue;
     const row = Math.round(surf) + 2, cell = Math.round(c - 0.5); if (cell < 3 || cell > W - 3 || at(cell, row) !== "." || at(cell, row - 1) !== ".") continue;
     cand.push(cell + "," + row + ",#"); }
-  for (const k of cand.slice(0, 20)) { const [cell, row] = k.split(",").map(Number), ch = k.split(",")[2] || "^", m = r.map.slice(), li = H - 1 - row;
+  const nudged = (z, cell) => { const D = 0.22;   // the plan's inputs in the 8 columns before cell, each moved D either way
+    for (let i = 0; i < z.presses.length; i++) for (let e = 0; e < 2; e++) { const p = z.presses[i], v = Array.isArray(p) ? p[e] : e ? null : p;
+      if (v == null || v >= W - 0.5 || v < cell - 8 || v > cell + 1) continue;
+      for (const d of [-D, D]) { const ps = z.presses.slice(); ps[i] = Array.isArray(p) ? (e ? [p[0], v + d] : [v + d, p[1]]) : v + d;
+        if (!q(Object.assign({}, z, { presses: ps }), {}).ok) return false; } }
+    return true; };
+  for (const k of cand.slice(0, r.mode !== "cube" ? 40 : 20)) { const [cell, row] = k.split(",").map(Number), ch = k.split(",")[2] || "^", m = r.map.slice(), li = H - 1 - row;
     if (li < 0) continue; m[li] = m[li].slice(0, cell) + ch + m[li].slice(cell + 1); const z = Object.assign({}, r, { map: m });
     if (!q(z, {}).ok) continue; { const [bz, bo] = alt(z); if (gets(q(bz, bo))) continue; }
+    if (k.endsWith(",c") && !nudged(z, cell)) continue;
     r.map = m; (r.forced = r.forced || []).push([cell, row, ch, drop < 0 ? "held" : "tap " + drop]); return true; }
   return false; }
 // DUAL: NO HOLD THROUGH (the solver, 2026-11-28, on a harder dual piece: one press at column 8 held to 29 rode four
@@ -2159,7 +2195,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
