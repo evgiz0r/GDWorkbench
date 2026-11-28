@@ -427,6 +427,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **No empty patches**: every screen-wide stretch has at least half the level's own deco per
   block (open cube stretches get a dim back row and dots from the modern pass). score.js gate
   "deco coverage". (GDLM 45 v6 ~24.7 s: "some places are very empty in deco")
+- [ ] **Attached to the player: rare, x only, pure deco** (Evgeni 2026-11-28): a scene locked to the player / camera rides x only, never y; only pure deco, and rarely. Partly caught: tools/grounded.js `check` flags creatures tied to the player's height; not caught by a tool yet: how many deco groups are locked to the player in a level (a share limit).
 - [ ] **Calm, not flashy**: pulses on bars or rarer, toward a tint of the deco's own colour, never
   white, never on gameplay edges; one dim sky flash at most. (TASTE.md; hellgate, eclipse v2)
   Effects and block lights swell over 2 beats or more, not a flash each beat (Evgeni 2026-11-28 on beatFlash, pulseFlash,
@@ -582,3 +583,6 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - **Gameplay in GD's view; one portal per change** (Evgeni on GDLM 78 v10's wave entry, 19%: "the corridor is not in vision of the game ... i hit a structure off screen"): `node tools/inview.js <level>` (judge "off-screen gameplay"); typebuild walls: one portal in a 3-row gate (tools/portalwalls.js agrees).
 - A cube staircase a hold takes is "fake cps": scored lower (DIFF_V2.HOLD) and flagged by tools/holds.js (score.js gate "holds", WARN); fine on Easy / Normal, on Hard+ block one with a forced release. Not caught by a tool yet: the section generators don't avoid it (gencheck). (Evgeni 2026-11-28)
 - **A portal is added on top of the clicks, never instead of one** (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a portal ... portals are fine but instead of clicks"; his pick "Keep all clicks, portal on top"): a portal piece keeps at least the plain piece's clicks at the same seed and length; `tools/gencheck.js` flags **portalclicks** and **portalgap**.
+- **Ball and spider use the whole band now and then** (Evgeni 2026-11-28: "the spider patterns still dont do big jumps, max half screen"): some flips cross the band floor to ceiling; `tools/gencheck.js` flags **nobigflip** (5+ flips, none of 6 rows).
+- **Held staircases by tier** (Evgeni 2026-11-28: holding through a staircase is "fine for easier levels", from hard up it is a skip): `holds` allow / block (default by tier), staircase walks each step under a low ceiling when blocked; `tools/gencheck.js` **heldride** flags hard up, `tools/holds.js` lists holdable taps in a level.
+- **No thick triples below hard** (Evgeni 2026-11-28: "these thicc triples are bit too hard ... a small spike instead of the 3rd one"): make() squishes the third to a small spike (map i / j); `tools/gencheck.js` flags **triple**.

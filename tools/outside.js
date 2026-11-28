@@ -55,7 +55,7 @@ function file(f) {
 // the same test on a section map (tools/sectiongen.js rows, top row first) and a layoutcheck route ([col, row] points, 8
 // ticks apart): the share of route points above or below every cell of a corridor around them -- typebuild.js scores a seed
 // down by it, so a generated section whose own solve flies around its structure is not picked
-const FILLED = /[#^vosq\/\\7r]/;
+const FILLED = /[#^vosqij\/\\7r]/;
 function outsideMap(map, route, R = 5) {
   const H = map.length, W = map[0].length, filled = (c, r) => c >= 0 && c < W && r >= 0 && r < H && FILLED.test(map[H - 1 - r][c]);
   const colInfo = []; for (let c = 0; c < W; c++) { let top = -1, bot = H, cor = false, below = -1;

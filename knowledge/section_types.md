@@ -597,3 +597,49 @@ look again a third of a gap on when it didn't tap (else a falling ufo tapped a w
 2 short rests on the floor a piece (0.6-1.2 of a gap): 1.75 / 1.83 / 2.16 taps a second. A tall map (bands, H > 10) keeps
 the old rhythm (its band movers need it); its taps are not forced yet (open). A replay that ends with the level before the
 piece's end goes on with the planner's own path (no false "short").
+
+## Big flips in ball and spider (2026-11-28)
+
+Evgeni: "we can allow bigger spider patterns along the y, dont have to be such short jumps all the time" / "the spider
+patterns still dont do big jumps, max half screen im seeing. same for ball". Cause: `flipStep` capped a flip at BT - 3
+(5 rows for the ball's 8-row band) and a surface rarely sat at the band's edge. Now, now and then (18% of flips, 30% on a
+tall map) a flip goes to the band's edge and the next one crosses the whole band, floor to ceiling (7 rows ball, 8 spider).
+The band itself is physics (lib/physics.js BAND), so a flip can't be taller than it. Measured on the real route
+(gencheck, 8 seeds, 40 cols): flips of 6+ rows ball 0% -> 36% (x2 height 7% -> 11%), spider 9% -> 29% (x2 11% -> 19%);
+biggest ball 5 -> 7, spider 6.1 -> 8.1. Spec knob `bigFlip` (share). **Check:** gencheck **nobigflip** (5+ flips, none
+of 6 rows): 1-3 of 8 -> 0-1 of 8.
+
+## Staircase holds by tier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... which is fine for easier levels. if you just hold on a click and it skips a click, then we could make it
+'proper' gameplay and block it, forcing a release ... the difficulty of a staircase is surely smaller due to the hold".
+Now a setting, `holds: "allow" | "block"`, default by tier: easy / normal allow (the chained steps jump right off each
+landing, the held rhythm; lib/difficulty.js `holdableOf` already scores such taps easier, `tools/holds.js` lists them), hard
+up block: each step is walked 1.7-2.5 columns before the next jump, under a low ceiling two rows over the step (one open
+row: the walking cube passes, a held one jumping the tick it lands hits it with its head); make() also runs its hold pass
+(unhold from every tap and every 2 columns) for cube-tap types with holds blocked. **Check:** gencheck **heldride** now only
+from hard up: staircase hard / harder 100% -> 13% of 8 seeds.
+
+## Squished triples (2026-11-28)
+
+Evgeni: "these thicc triples are bit too hard, can we squish triples a bit, like half a block or something like stereo.
+usually by making a small spike ... instead of the 3rd one". Below hard (`triples: "squish"`, the default there; `"full"`
+from hard up), make() turns three full spikes in a row on a surface (cube, robot; a dual's roof too) into two spikes and a
+small one: new map letters **i** (small spike, GD's 39) and **j** (the same, hanging), read by designthemes.js sampleOf, drawn
+on the board (designs_tab.js), counted as hazards by gencheck / outside / typebuild / layoutcheck. In node the plan is
+replayed after. **Check:** gencheck **triple** (three full floor or roof spikes below hard): entrance 25%, opencube 25%,
+dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
+spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
+
+## The page verifies its pieces too (2026-11-28)
+
+Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
+node, make() replays each plan with layoutcheck and retries the next seed when it dies; the page had no such loop, so it
+showed the first try's death. Now make() takes `opts.replayer` (lib/planreplay.js `replay` in the real physics, 0.2-2 s for
+200 columns in node) and uses it the same way when layoutcheck isn't there: the catalogue's 🎲 passes it, and gencheck's
+page mode too. Also closecube: at insane (target window 16 ticks) a press 2-3 ticks from its window's edge died upside down
+in the real physics (3 of 6 pieces); each side of a window is now at least 6 ticks (0 of 8 die at every tier, 100 cols).
+Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
+extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
+platform over a third of the piece retries the seed).

@@ -53,7 +53,7 @@ const tilesOf = map => LS.tiles({ map });
 // a ship / wave corridor floating over open ground is flown UNDER along the ground (GDLM 78 at 6.5 s: the ship rode the
 // ground under the "flying on the grounds" corridor, its own check took 0 presses; Evgeni: "the wrong path"): every column
 // whose lowest cell is a corridor floor (an open run of 2+ rows over it, something over that) is filled down to the ground
-const SOLIDC = /[#^vosq\/\\7r]/;
+const SOLIDC = /[#^vosqij\/\\7r]/;
 // lazy slides blocked by construction (Evgeni on GDLM 78 v9/v10: the ship "could slide ... holding or releasing completely
 // skipping a lot of gameplay"; every ship seed of v10 slid): a slide's path runs 1.3+ rows off the route somewhere; a spike
 // there (hanging for a held slide that rides the roof, standing for a let-go one) kills the slide and not the route. Put in the
@@ -337,7 +337,11 @@ if (require.main === module) {
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
     const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
-    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() + "\n");
+    // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
+    // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
+    const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
+      "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
     console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt"));
   }
 }

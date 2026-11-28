@@ -454,12 +454,27 @@ Evgeni: "in some staircases in early levels you can just hold and thats the inte
 like fake cps ... the difficulty of a staircase is surely smaller due to the hold". `holdableOf(w, events, acts)` in
 lib/difficulty.js: greedy from each cube tap, merge it with the next taps (under 1.5 s apart) into one hold from the first
 press to the last release while the whole route, the rest unchanged, still clears; the taps after the first are marked
-`held`. scoreV2 charges a held press DIFF_V2.HOLD of its slip + timing -- 1 (no change) until the mains are re-measured:
+`held`. scoreV2 charges a held press its full slip (a click is a click, below) and DIFF_V2.HOLD of its timing -- 1 (no change) until the mains are re-measured:
 `tools/balance.js --write-mains` writes each main's `heldTicks`, and `tools/difficulty_fit_v2.js` prints the fit at HOLD
 1 / 0.5 / 0.25 / 0. As a level check it is `tools/holds.js` (score.js gate "holds", WARN): his other half of the note -- "if
 you just hold on a click and it skips a click, then we could make it 'proper' gameplay and block it, forcing a release.
 usually its better but need to be careful" -- fine on Easy / Normal. First sweep: GDLM 44 hellgate 11 of 22 cube taps,
 GDLM 76 10 of 18, GDLM 73 4 of 37. Not yet: the section generators do not block holds on Hard+ (gencheck has no hold test).
+
+### Every click costs something: the per-click base (2026-11-28)
+
+Evgeni: "do we count some jumps as completely free? ... polargeist x100 times is not that easy, even with 'free' timings as
+its not just the timing its the clicking itself". No click is free: each jump press pays the slip LAPSE 0.0025 (log10
+0.0011) whatever its window, held presses too (they used to scale with HOLD), and each flown second pays FLY_SLIPS slips.
+Route bugs (a double tap under 80 ms) are the only presses with no cost, being no press a person makes. Tried on the 21
+mains against his rank / stars / attempts (scratch sweep, 2026-11-28): LAPSE 0.004 / 0.005 / 0.0075 / 0.01 -> objective
+0.868 / 0.868 / 0.859 / 0.843 (0.880 now); an extra slip on jump clicks only (not flight) 0.0025 / 0.005 / 0.0075 -> 0.868 /
+0.863 / 0.853, the last the only one that puts Polargeist over Stereo Madness; an extra cost per press for local density
+above 1 or 2 clicks a second -> 0.877, no order change. His ladder holds in all of them. So a bigger click base lifts every
+easy level about evenly and his data does not ask for it; Polargeist's place under Stereo Madness comes from Stereo's two
+tight triples (71 / 88 ms; the 71 ms is the same on Base After Base and Cant Let Go: being checked as a measuring quirk), not
+from its 168 clicks being free. Open: a stamina term over long dense runs needs runs the mains have little of (Clubstep,
+ToE2) and is not fitted.
 
 ### Why each main level is hard: Evgeni's reasons (2026-11-28)
 
