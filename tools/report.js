@@ -26,7 +26,7 @@
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
 "use strict";
 const fs = require("fs"), path = require("path");
-const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -63,7 +63,10 @@ function report(file, opt = {}) {
       if (q.late != null && q.late > 0.15) j.notes.push({ kind: "late portal", t: q.t, x: xAt(q.t), note: `the portal comes ${q.late} s after the strong beat (${q.beat}) it belongs to: put it on the beat, a hair early` }); }
     const sl = require("./slides.js").slides(GD, w, sol.events, run.path);
     for (const q of sl) j.notes.push({ kind: "lazy slide", t: q.t0, x: q.x0, note: `${q.mode}: ${q.input} the whole way from here skips ${q.skipped} presses (to ${q.t1} s)` });
-    out.transitions = { dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
+    // gameplay out of GD's view (tools/inview.js; Evgeni on GDLM 78 v10's wave: "i hit a structure off screen")
+    const iv = require("./inview.js").inview(GD, w, run.path);
+    for (const q of iv) j.notes.push({ kind: "off-screen gameplay", t: q.t0, x: q.x0, note: `${q.mode}: ${q.what} for ${(q.t1 - q.t0).toFixed(2)} s` });
+    out.transitions = { offscreen: iv.length, dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
   // layout sub-scores from the judge
   const n = k => j.notes.filter(x => x.kind === k), cl = v => Math.max(0, Math.min(10, +v.toFixed(1)));
   const cps = j.sections.filter(s => s.dur >= 2).map(s => s.clicks / s.dur), mean = cps.reduce((a, b) => a + b, 0) / Math.max(1, cps.length);
@@ -80,7 +83,7 @@ function report(file, opt = {}) {
     modes: cl(10 - (st.cubeShare > 0.5 ? 25 * (st.cubeShare - 0.5) + 2 : 0) - (n("no reverse").length ? 6 * (1 - Math.min(1, (st.upShare || 0) / 0.15)) + 2 : 0)),
     transitions: cl(10 - 2 * n("walked portal").length - 1.5 * n("abrupt switch").length - 2 * n("ground start").length - 1.5 * n("flat transition").length - 1 * n("dead transition").length - 1.5 * n("late portal").length),
     rests: cl(10 * Math.min(1, (st.restsPerMin || 0) / 8)), flow: cl(10 - 3 * gapS), variety: cl(10 - 2.5 * (n("no variety").length + n("same corridor").length)),
-    pacing: cl(10 - 2 * n("long corridor").length), clarity: cl(10 - 3 * n("pointless orb").length - 3 * n("unseen roof").length - 2 * n("lazy slide").length), ending: n("flat ending").length ? 4 : 10,
+    pacing: cl(10 - 2 * n("long corridor").length), clarity: cl(10 - 3 * n("pointless orb").length - 3 * n("unseen roof").length - 2 * n("lazy slide").length - 2 * n("off-screen gameplay").length), ending: n("flat ending").length ? 4 : 10,
     height: heightScore(require("./heightspread.js").spreadOf(run.path)) };
   const vals = Object.values(sub), meanSub = vals.reduce((a, b) => a + b, 0) / vals.length;
   out.layout = Object.assign({ score: cl(meanSub - 0.2 * vals.reduce((a, v) => a + Math.max(0, 6 - v), 0)) }, sub);
