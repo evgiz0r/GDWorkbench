@@ -788,14 +788,24 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
   // so the ufo's band stays at the ground)
   const b0 = entry(0, Math.min(4, H - 6)); if (b0 > 0) G.box(0, 2, 0, b0 - 1);
   const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), top = H * 30, m = 8, next = tour(R, 1, H - 2);
-  const gap0 = mix(0.55, 0.32) * COLS_PER_SEC;   // columns between taps: easy slow, harder quick
-  let tgt = next(Math.round(H / 2)), nextTap = onBeat(R.int(2, 3), 1.5); const st = { y: b0 * 30 + 15, vy: 0 }, ys = [], taps = [];
+  // FEWER TAPS (Evgeni 2026-11-28 on the 🎲 flappy: "this is way too much cps and clicks for intended path"): measured 2.0 /
+  // 2.2 / 2.6 taps a second (easy / normal / harder, 30 draws at 50 columns); now longer gaps (0.85 s easy to 0.55 s
+  // harder; a climb taps at 0.45 of it, as the ufo needs to rise): the ufo falls further between taps, a flappier path
+  const gap0 = (o.flapGap ?? (H > 10 ? mix(0.55, 0.32) : mix(0.85, 0.55))) * COLS_PER_SEC;   // a tall map (bands): as before (its band movers want the quicker taps)   // columns between taps: easy slow, harder quick
+  let tgt = next(Math.round(H / 2)), nextTap = onBeat(R.int(2, 3), 1.5), rest = 0, rests = 0; const st = { y: b0 * 30 + 15, vy: 0 }, ys = [], taps = [];
   for (let t = 0; t < T; t++) { const c = t / TPC; let tap = false;
     if (c >= nextTap - 1e-6) { const row = st.y / 30;
-      if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row));
-      if (row < tgt + 0.6 && st.y < top - 75) { tap = true; taps.push(+c.toFixed(4)); }   // above the target: let it fall a beat
+      // A REST ON THE FLOOR now and then (the same note: fewer clicks): from a low point the ufo comes down and sits on the
+      // ground for 0.6-1.2 of a gap (no tap), then climbs again; 2 rests a piece at most; a tall map (bands) keeps flying.
+      // rest: 0 = none, > 0 = resting until that column, -1 = rested, until the ufo is up again (row > 3)
+      if (H <= 10 && rest === 0 && rests < 2 && Math.abs(tgt - row) < 1 && row < 2.5 && R.chance(mix(0.45, 0.25)) && c > 4 && c < W - 10) { rest = c + gap0 * (0.6 + R() * 0.6); rests++; }
+      if (rest > 0 && c >= rest) { rest = -1; tgt = Math.max(4, next(Math.round(row))); }
+      if (rest === -1 && row > 3) rest = 0;
+      if (Math.abs(tgt - row) < 1 && rest === 0) tgt = next(Math.round(row));
+      if (rest <= 0) { if (row < tgt + 0.6 && st.y < top - 75) { tap = true; taps.push(+c.toFixed(4)); } }   // above the target: let it fall a beat
       // climbing to a higher target takes quicker taps (one every 0.55 s can't hold a ufo up)
-      nextTap = onBeat(c + gap0 * (row < tgt - 0.5 ? 0.55 : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 6 / TPC); }
+      // (no tap this time: look again a third of a gap on, so a falling ufo taps once it is down to its target, not a gap late)
+      nextTap = onBeat(c + gap0 * (!tap && H <= 10 ? 0.35 : row < tgt - 0.5 ? (H > 10 ? 0.55 : 0.45) : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 6 / TPC); }
     if (H > 10) { const row = st.y / 30 - 0.5, lastM = movers.length ? movers[movers.length - 1].c : -9;
       if (c > 3 && c < W - 3 && c - lastM >= 3 && ((row > bandLo + 8 && bandLo + 10 < H) || (row < bandLo + 2 && bandLo > 0))) {
         const r = Math.round(st.y / 30 - 0.5), cc = Math.round(c); movers.push({ c: cc, r }); bandLo = Math.max(0, Math.floor((r * 30 + 15 - 150) / 30)); } }
@@ -896,7 +906,7 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
   // if i am in height x100"): a hidden portal of the mode on a surface (L ball, P spider: the roller runs through it, so it
   // can't be skipped) re-bands around it (lib/physics.js: floor = its y - band/2), so the band wanders up and down the map;
   // the next surfaces are built in the new band. The ground spikes and the ceiling bar follow the band.
-  const moverCh = mode === "spider" ? "P" : "L", CL = climber(o.seed, H, BT, tall); let O = O0, dr = 0;
+  const moverCh = mode === "spider" ? "P" : "L", CL = climber(o.seed, H, BT, tall); let O = O0, dr = 0, prevPortal = false;
   while (S[S.length - 1].c1 < W) {
     { const p = S[S.length - 1];
       if (tall && S.length > 1 && p.c1 - p.c0 >= 4 && p.c1 < W - 4 && (R.chance(0.6) || dr)) {
@@ -916,10 +926,19 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
     // play. even those fully blocked (ball / spider...)"): a stretch rolled on the ground itself (row 0, its spikes taken
     // away there) or under the ceiling bar (row BT - 1)
     const edge = R.chance(0.3) || (dr && (side < 0) === (dr > 0));   // climbing: the flip toward the target may reach the band's edge, so the next band portal moves it 3 rows
-    const y = side < 0 ? clamp(p.y + step, Math.max(3, p.y + 2), edge ? BT - 1 : BT - 2) : clamp(p.y - step, edge ? 0 : 1, Math.min(BT - 4, p.y - 2));
+    // a portal flip is a short one, 2 rows (its travel ~2 columns), so the clicks either side of it stay about a roll apart
+    const pst = p.portalNext ? 2 : step;
+    const y = side < 0 ? clamp(p.y + pst, Math.max(3, p.y + 2), edge ? BT - 1 : BT - 2) : clamp(p.y - pst, edge ? 0 : 1, Math.min(BT - 4, p.y - 2));
     const kind = side < 0 ? (y >= BT - 2 ? "mass" : "mid") : (y <= 1 ? "mass" : "mid");
     // a portal flip happens exactly at the surface's end (no window to leave); travel 0 = the spider's instant crossing
-    const byPortal = portals && p.c1 + 2 < W && R.chance(portals);
+    // A PORTAL NEVER STANDS IN FOR A CLICK (Evgeni 2026-11-28 on ball portals: "we shouldnt replace a click with a portal, it
+    // feels like we skip clicks. portals are fine but instead of clicks"): never two portal flips running, and the surface
+    // flip is a short one (2 rows), so the clicks either side of it stay close (gencheck portalgap)
+    // (decided a surface ahead, p.portalNext, so the surface that ends in the portal is short too)
+    const byPortal = !!p.portalNext && p.c1 + 2 < W, afterPortal = prevPortal; prevPortal = byPortal;
+    const portalNext = !!portals && !byPortal && R.chance(portals);
+    // the portal stands where the click it replaces would have been (the surface ends there), not a roll later
+    if (byPortal && p.press != null) p.c1 = Math.max(p.c0 + 1, Math.round(p.press));
     // PRESSES FIRST (Evgeni 2026-11-27: "our generating solves by design and we just patch the timings"): every surface
     // carries its planned press (p.press, a column); the next surface starts where a press `early` columns before it lands
     // (the sim's arc, ballTravel) and runs past where the latest press lands; the next press comes after a roll on it, its
@@ -928,6 +947,10 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
     // the ball (presses first): the generation's own roll, +-1 column, a long rest one surface in 7 (Evgeni: one click style per generation)
     if (travel === ballTravel) roll = R.chance(0.14) ? R.int(imix(9, 7), imix(12, 9)) : rollBase + R.int(-1, 1);
     if (travel === ballTravel) roll = Math.max(2, Math.round(roll / style.pace(p.c1)));   // the generation's click style
+    // around a portal both rolls are short (the portal a column after its surface's landing, the click 2 after the portal's):
+    // the two flips then take about one click's gap, so the clicks keep their rate
+    if (portalNext) roll = 1; else if (byPortal) roll = 2;
+    else if (o.rollScale) roll = Math.max(2, Math.round(roll * o.rollScale));
     const tv = travel === ballTravel && byPortal ? ballTravel(d, 0) : travel(d), pr = p.press ?? flip - win / 2;   // a portal flips the ball from rest
     let c0 = travel === ballTravel && !byPortal ? Math.floor(pr - early + tv) : Math.round(flip + tv - (byPortal ? 0 : tv ? win : -1));
     c0 = Math.max(p.c0 + 2, c0);
@@ -942,6 +965,7 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
     const c0b = overlap && !byPortal ? Math.max(p.c0 + 2, flip + 1 - overlap()) : c0;
     const nw = { O, side, kind, y, c0: c0b, c1: c0b + w, thick: kind === "mid" ? (R.chance(0.7) ? 1 : 2) : 0, end: chance(0.25, 0.5) };
     if (travel === ballTravel) { nw.press = +nextPress.toFixed(2); if (nw.end) nw.c1++; }   // the end spike sits past the latest press
+    nw.portalNext = portalNext;
     S.push(nw);
   }
   // draw: ground spikes and a row of hanging spikes along the top (the ball band's ceiling holds the ball otherwise, so
@@ -1383,7 +1407,16 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
 // BALL PORTALS (his my-mwz8kaem). Idea: the ball corridor, but some flips are made for the player by a gravity portal
 // standing at a surface's end (G up, N down), between the clicked ones.
 CONCEPT["my-mwz8kaem"] = "ball surfaces on both sides; some flips are gravity portals at a surface's end, the rest are clicks";
-GEN["my-mwz8kaem"] = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+// EVERY CLICK KEPT, THE PORTAL ON TOP (Evgeni 2026-11-28, his pick on "we shouldnt replace a click with a portal ... portals
+// are fine but instead of clicks": keep all clicks, portal on top): a piece has at least the clicks the plain ball has at
+// the same seed, length and tier, and its portals come between them: drawn again (the next seeds, the rolls a little
+// shorter each time) until it does; the one with the most clicks otherwise
+GEN["my-mwz8kaem"] = o => { const P = rollers(o, { mode: "ball", band: 8, travel: ballTravel }), plain = (P.presses || []).length; let best = null;
+  for (let k = 0; k < 14; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.07 * k }), { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+    const n = (z.presses || []).length, np = (z.map.join("").match(/[GN]/g) || []).length; z.plainClicks = plain;
+    if (n >= plain && np) return z; if (!best || n > (best.presses || []).length) best = z; }
+  /* no try kept every click: the plain ball (no portals) rather than a piece that dropped clicks (Evgeni: portals on top, never instead) */
+  P.plainClicks = plain; return P; };
 
 // ORB GAMEPLAY (cube, his my-mwz2haf0). Idea: over a spike floor, the cube goes from orb to orb; sets of one kind (yellow:
 // up, blue: flip and fly the other way, green: flip and launch forward) and mixes. The page can't run the sim, so the
@@ -1634,7 +1667,7 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
   // portal sets it 3 rows under the entry, a mover L / P 4 rows under itself)
   const BR = { ball: 8, spider: 9 }[mode]; let bLo = null;
   const cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : map[H - 1 - r][c];
-  const solid = (c, r) => ("#:/\\7r".includes(cell(c, r)) && cell(c, r) !== ".") || (bLo != null && (r === bLo - 1 || r === bLo + BR));
+  const solid = (c, r) => r < 0 || ("#:/\\7r".includes(cell(c, r)) && cell(c, r) !== ".") || (bLo != null && (r === bLo - 1 || r === bLo + BR));   // r < 0: the ground
   const orbs = [], portals = []; for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) { const ch = cell(c, r);
     if ("YBE".includes(ch)) orbs.push({ c, r, ch, used: false }); else if (ch === "G" || ch === "N" || (BR && (ch === "L" || ch === "P"))) portals.push({ c, r, ch, done: false }); }
   const TPC = 30 / CUBE.X, taps = new Set((z.presses || []).map(q => Math.round((Array.isArray(q) ? q[0] : q) * TPC)));
@@ -1658,7 +1691,7 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
       const ng = p.ch === "G" ? -1 : 1; if (ng !== g) { g = ng; vy *= 0.5; on = false; } }
     // support under the feet (over the head upside down): land on it falling, walk off it when it ends
     const [a, b] = span(); let sup = null; const feet = y - g * 15;
-    for (let c = a; c <= b; c++) for (let r = 0; r < H; r++) if (solid(c, r)) { const top = g > 0 ? (r + 1) * 30 : r * 30;
+    for (let c = a; c <= b; c++) for (let r = g > 0 ? -1 : 0; r < H; r++) if (solid(c, r)) { const top = g > 0 ? (r + 1) * 30 : r * 30;   // r -1: the ground
       if (g > 0 ? top <= feet + 10 && top >= feet - 0.01 : top >= feet - 10 && top <= feet + 0.01) sup = sup == null ? top : g > 0 ? Math.max(sup, top) : Math.min(sup, top); }
     // (rising into a block's top corner with the feet under 10 below its top lands on it too, as in the real sim)
     if (sup != null && (on || vy * g <= 0 || (sup - feet) * g > 0.01)) { y = sup + g * 15; vy = 0; on = true;
@@ -1787,7 +1820,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   for (let k = 0; k < (LC ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     const q = g(ok); if (!q.presses || !LC) { r = q; break; }
     const log = console.log; console.log = () => {}; let c; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; }
-    if (c.ok || !r) { r = q; if (c.path && c.path.length) { r.path = c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
+    if (c.ok || !r) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
+        // a replay that ends with the level a little before the piece's end (nothing after the last pole) goes on with the
+        // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)
+        r.path = c.ok ? c.path.concat(own.filter(p => p[0] > last + 0.1)) : c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
       if (!c.ok) r.planDies = { col: c.dieCol, row: c.dieRow, why: c.why }; else delete r.planDies; }
     if (c.ok) break; }
   // flying and the rest: held all the way, no press, then each input; one that nothing forces stays (it shapes the path)
