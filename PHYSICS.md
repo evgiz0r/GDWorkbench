@@ -449,6 +449,16 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
 
 **The dual lab, GDLM 79 (2026-11-28; Evgeni: "Can we set some auto lab about duals i will run in gd")**: `node tools/duallab.js`
+
+**The dual lab in GD, Evgeni's hand runs (2026-11-28, probe logs 1795906518138..752187)**: his 7 runs from the level start,
+replayed with their own presses (`node tools/probe.js diff <log> --level levels/gdlm_79_dual_lab.gdlvl`), die on the
+game's own death step in our sim, every one: cube and ship mirrors, cube holes, ufo holes, cube + ship -- so the dual
+portal's spawn, the mirrored gravity, the 10-row band and mode portals in dual match. One rule was wrong: **after a solo
+portal the band centres on the LAST mode portal either player touched in the dual** (GD has one m_lastActivatedPortal), not
+the survivor's own. In "2 wave + cube" player 2's cube portal at y 255 set the solo wave's floor to y 90: the wave jumped
+3 rows up off the ground, the camera with it (his "screen switch"), and it flew over the ground-only cube and dual
+portals of the next station to the end. Fixed in lib/dual.js (`dualPY`); the lab's cube portals between stations now
+fill the band. Practice attempts (from a checkpoint) are not diffed yet: `probe.js diff` replays from the level start only.
 -> levels/gdlm_79_dual_lab.gdlvl, 13 stations from GEN.dual (styles 1-5: cube / ship / wave / ufo mirrors and holes, cube + ship /
 wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a cube run-up and back to an upright cube. Its
 53 planned presses clear with both players in the sim (`--check`); `.probe.json` holds them as ticks for
