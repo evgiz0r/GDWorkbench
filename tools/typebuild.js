@@ -159,7 +159,7 @@ function build(brief, o = {}) {
   const LC = require("./layoutcheck.js"), nSeeds = o.seeds || 6, seed0 = brief.seed || 7;
   // columns: each section ends where its song section ends (joins come out of the section's own length)
   let col = 0, prev = null, prevSpeed = "1x";
-  const parts = [], tiles = [], portals = [], report = [], offsets = {};
+  const chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {};
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
@@ -237,10 +237,22 @@ function build(brief, o = {}) {
     for (const q of cur.T) if (!(q.c < apron && HAZ.has(q.t))) tiles.push({ t: q.t, c: q.c + c0, r: q.r });
     // the section's sub-block offsets (z.offsets {"c,r": [dx, dy]} units), moved to the level's columns
     if (z.offsets) for (const k in z.offsets) { const [c, r] = k.split(",").map(Number); offsets[(Math.floor(c0) + c) + "," + r] = z.offsets[k]; }
+    chosen.push({ z, c0, mk: memoKey(z) });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
+  }
+  // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the
+  // solver searches only where it dies (the joins). A check from the cache made before routes were kept is redone here.
+  const seedPresses = [];
+  if (!o.dry) {
+    const redo = chosen.filter(q => { const c = MEMO.get(q.mk); return c && c.ok && !c.inputs; });
+    if (redo.length) { console.log(`   seed plan: ${redo.length} section routes to redo (cached without their inputs)`);
+      const res = o.jobs > 1 ? checkMany(redo.map(q => q.z), o.jobs) : redo.map(q => LC.check(q.z)); redo.forEach((q, i) => MEMO.set(q.mk, res[i])); }
+    for (const q of chosen) { const c = MEMO.get(q.mk); if (!c || !c.ok || !c.inputs) continue;
+      for (const [a, b] of c.inputs) seedPresses.push({ x: +((q.c0 + a) * 30).toFixed(1), x1: +((q.c0 + b) * 30).toFixed(1) }); }
+    console.log(`   seed plan: ${seedPresses.length} presses from ${chosen.filter(q => (MEMO.get(q.mk) || {}).inputs).length} of ${chosen.length} sections`);
   }
   // the joined map -> objects
   const H = Math.max(...tiles.map(q => q.r)) + 1, W = Math.ceil(col), g = Array.from({ length: H }, () => Array(W).fill("."));
@@ -295,6 +307,7 @@ function build(brief, o = {}) {
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
+    seedPresses: seedPresses.length ? seedPresses : undefined,
     objects,
   };
   return { spec, report, map, parts, aligned };

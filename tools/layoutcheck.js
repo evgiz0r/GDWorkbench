@@ -68,6 +68,11 @@ function check(z) {
   // the player's centre), every 8 ticks, inside the section only; presses marked; hash of the map it was solved on, so
   // the board can tell when he has drawn since (then the route is shown as old)
   out.route = []; for (let t = 0; t < p.length; t += 8) { const c = p[t].x / 30 - S.x0, rr = p[t].y / 30 - 0.5; if (c >= -0.5 && c <= z.map[0].length + 0.5) out.route.push([+c.toFixed(2), +rr.toFixed(2)]); }
+  // the section's own inputs as [press col, release col] (player centre, section cells): typebuild stitches them into the
+  // level's seed plan (spec.seedPresses, tools/seedsolve.js), so the whole level replays its sections' routes and the
+  // solver searches only the joins (Evgeni 2026-11-28: "we have a verify path? where we just play the intended path?")
+  out.inputs = []; { let pc = null; for (const e of ev) { const c = colOf(e.tick); if (e.type === "press") { if (inSec(e.tick)) pc = c; }
+    else if (pc != null) { out.inputs.push([+pc.toFixed(2), +c.toFixed(2)]); pc = null; } } if (pc != null) out.inputs.push([+pc.toFixed(2), +(pc + 0.5).toFixed(2)]); }
   out.taps = ev.filter(e => e.type === "press" && inSec(e.tick)).map(e => { const q = p[Math.min(e.tick, p.length - 1)]; return [+(q.x / 30 - S.x0).toFixed(2), +(q.y / 30 - 0.5).toFixed(2)]; });
   // MOVE SIZE (Evgeni 2026-11-27: "in the 'jumping' modes, the average length of movement is below the half of the full
   // length, just to have less updown from ground to floor"): the route's vertical legs (turning points of y inside the

@@ -5,7 +5,7 @@
 //   run dies it searches only from a calm point 1 / 2.5 / 6 s before the death to a bit past it (a flying stretch: to its
 //   end), keeps that, and goes on with the seeds after it -- presslib.js solveWithLib's repair loop with the bricks'
 //   presses in place of the press library. So only the joins and the stretches with no seed are searched.
-//   seed.json: [{ t: <level s>, hold?: <s> }] (hold default 0.02 s: a tap). make.js uses it when a spec has "seedPresses".
+//   seed.json: [{ t: <level s>, hold?: <s> }] or [{ x: <player x>, x1?: <x at release> }] (hold default 0.02 s: a tap). make.js uses it when a spec has "seedPresses".
 // As a module: solveSeeded(w, seeds, { maxRepairs, cap }) -> { ok, events, repairs, ms, log } (ok false: fall back to GD.solveAny).
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
@@ -29,7 +29,15 @@ function after(seeds, T, held) {
   return ev.filter((e, i) => !(held && e.type === "release" && i > 0 && e.tick <= T + 1));
 }
 
+// seeds given by place ({x, x1}: the player's centre at the press and the release, level units -- typebuild's sections)
+// become times through the level's speed portals (lib/sync.js timeline)
+function timed(w, seeds) {
+  if (!seeds.some(s => s.x != null)) return seeds;
+  const SY = require("../lib/sync.js").SYNC, tl = SY.timeline(w);
+  return seeds.map(s => s.x == null ? s : { t: SY.tOfX(tl, s.x), hold: s.x1 != null ? Math.max(0.01, SY.tOfX(tl, s.x1) - SY.tOfX(tl, s.x)) : s.hold });
+}
 function solveSeeded(w, seeds, opts = {}) {
+  seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0;
   for (;;) {
