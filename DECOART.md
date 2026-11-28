@@ -448,6 +448,8 @@ a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with n
   as a dark notch with the bevel line hanging below the corner (the joint sheet, cols 62 / 145 / 174 / 294 / 409).
 ## Design themes (2026-11-26)
 
+**The sides carry the design (2026-11-28, Two Moons 46 s).** Evgeni: "the 3d looks hollow again, with the sides not having the pattern". Two causes. GDLM 78 v11 was dressed on a branch without PR 25, so its corner wedges were still the body's dark shade (a notch at the top of each side face); and the lit faces were flat fills while the front runs the theme's inline inside its edge. depth() now draws the inline as a groove down the middle of each lit face (top and right, meeting at the far corner). `tools/decogeom.js` flags both: HOLLOW3D (a corner wedge whose channel matches no lit strip it touches) and PLAIN3D (a lit strip with no groove). Before the fix: GDLM 78 HOLLOW3D 79 / PLAIN3D 224, Hellgate 166 / 190, theme hellgate 0 / 68.
+
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
 spikes and saw. (and holders and indicators)"; "in the theme we might already include [...] background or a set of
 backgrounds. and background deco ( stars/clouds/geometrical stricutures) maybe also few options"; "we dont always have to
@@ -640,3 +642,15 @@ before it, never three in a row. Every section opens with a one-bar fade to its 
 `node tools/blocklights.js <level> --spec <spec> --apply` puts them into a finished level without a rebuild (GDLM 44 v13:
 drift, drift, breathe, drift, breathe, bar, drift, 80 triggers, gameplay identical). Test `node tests/blocklights.js`.
 Open: his look in GD (the viewer shows colour triggers; GD is the truth), and a rating per style like the Effects tab.
+
+
+## Asymmetry around obstacles (2026-11-28, round 1)
+
+Evgeni: "i wanna think how assymetrical structures around spikes or blocks can help". Our deco is symmetric round every
+obstacle (the same frame both sides), so it tells the player nothing about direction or timing. `tools/asymlab.js`
+(-> levels/lab/gdlm_asym_lab.gdlvl, `--shots` -> local/shots/asym_lab/) puts six stations side by side, deco only:
+1 symmetric (today), 2 heavy behind (a slanted mass after the spike, a light lip before), 3 narrows in (steps shrinking to
+the take-off block: the shape is the timing cue), 4 own crowns (each spike of a triple dressed differently), 5 leans up
+(wedges tilting up before a rise), 6 leans down (wedges tilting down after a drop). Lit edges on slants: the line-colour
+copy of the wedge 3 units up, behind it (`litTri`). Open: his pick, then the chosen ones as options in the deco pass
+(structdeco.js), placed from the route (take-off points, rises, drops).
