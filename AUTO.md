@@ -550,3 +550,7 @@ MEGA drop in the song ... the highlight of the song before the outro"; notes: si
 = level 12.34 s): the dragons are not there before it -- they wait 320 units up and dive in on the hit (0.45 s, ease out),
 breathe a 3-shot volley onto the blocks ahead (0.5-0.8 s after the dive), and all three demons leap 90 units with their
 arms up. No regular shots in 12.0-13.6 s so the volley stands alone. `--drop <song s>` moves it.
+Second round the same day ("sometimes they drop off screen", "they go through a lot of blocks", "maybe they are flying
+towards the player? from left to right"): demons are planned walkers (grounded.walker: always a block in view, never a
+spike, a little faster or slower than the player), dragons fly by left to right in turns (grounded.pass, 2.6 s a pass,
+both sweep in on the drop's hit); `--dragons hover` = levels/gdlm_44_hellgate_auto_hover.gdlvl for comparison.

@@ -432,17 +432,23 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
         settle = cubeFall((c + 0.5) * 30, 30, 0) ?? c + 2; x = onBeat(Math.max(x, settle + 1.2), settle + 1); continue; } }
     const up = dir > 0 && h < top && (chain > 0 || R.chance(mix(0.85, 0.75))), arc = cubeArc(x * 30, 0, 0), a1 = cubeArc(x * 30, 0, 1);
     if (!arc || arc.land > W - 3) break;
-    const opts = up ? [["up", 1]] : [["sp", 1], ["sp", 2], ["pit", 1], ["pit", 2]], cands = [];
-    for (const [k, n] of opts) for (let off = -1.5; off <= 1.5; off += 0.5) {
+    // SPIKES BEFORE A STEP (Evgeni 2026-11-28: "it is common to put 0,1,2 spikes just before the staircase jump. it sometimes
+    // even helps as it makes the gameplay more clear"): an up-jump takes 0, 1 or 2 spikes on its floor right before the
+    // step (soft: drawn 0.5 / 0.4 / 0.1 easy to 0.35 / 0.4 / 0.25 harder; measured on the steps, 60 draws: 0 / 1 / 2 = 32 / 32 / 36%, the landings' own spike pairs count too), a count that doesn't fit the arc falls back to fewer
+    const nSp = up ? (u => u < mix(0.5, 0.35) ? 0 : u < mix(0.9, 0.75) ? 1 : 2)(R()) : 0;
+    const opts = up ? [...Array(nSp + 1).keys()].reverse().map(ns => ["up", 1, ns]) : [["sp", 1], ["sp", 2], ["pit", 1], ["pit", 2]], cands = [];
+    for (const [k, n, ns = 0] of opts) for (let off = -1.5; off <= 1.5; off += 0.5) {
       const T2 = T.slice(), H2 = haz.slice(); let s = Math.round((x + arc.land) / 2 + off - n / 2), keep;
       if (k === "sp") { for (let i = 0; i < n; i++) H2.push(spikeBox(s + i, h + 1)); keep = () => { for (let i = 0; i < n; i++) draw.push([s + i, h + 1, "^"]); }; }
       else if (k === "pit") { if (h < 1 && !m) continue; for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } }; }
       else { if (!a1 || a1.up == null) continue; s = Math.ceil(a1.land - 1 + off * 0.4); if (s <= a1.up + 0.6 || s <= x + 1) continue;
-        for (let c = s; c < N; c++) T2[c] = h + 2; keep = () => { setF(s, h + 1); lastStep = s; }; }
+        if (ns && s - ns < x + 1.2) continue;   // the spikes stand past the take-off
+        for (let c = s; c < N; c++) T2[c] = h + 2; for (let i = 1; i <= ns; i++) H2.push(spikeBox(s - i, h + 1));
+        keep = () => { setF(s, h + 1); lastStep = s; for (let i = 1; i <= ns; i++) draw.push([s - i, h + 1, "^"]); }; }
       const c0 = Math.max(x - 2, settle), L = cubeTry(T2, H2, c0, x, arc.land + 2.5); if (!L.ok) continue;
       const w = cubeWin(T2, H2, c0, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w) continue;
       const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
-      cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15, w, keep, land: L.land, H2, up: k === "up" }); }
+      cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15 - (ns === nSp ? 0.6 : 0), w, keep, land: L.land, H2, up: k === "up" }); }
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0]; c.keep(); haz.splice(0, haz.length, ...c.H2);
     presses.push(+x.toFixed(4)); wins.push(c.w); settle = c.land;
