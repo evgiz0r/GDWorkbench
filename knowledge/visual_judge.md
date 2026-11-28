@@ -56,6 +56,22 @@ ceiling spike row, plain undesigned blocks, a spike in a ceiling notch, overlapp
 deco thread (/mnt/project-files/visual_judge/3d_sweep/). Verdict: 3D faults need a geometry check on the objects we place;
 the picture judge stays a second net. Not caught by a tool yet: 3D face overlapping another structure, hazard into hazard.
 
+## The joint sheet (2026-11-28)
+
+Evgeni: "maybe worth giving some connection/holding points without anything else to find the issues, some more zoomed
+detailed bugs". Full frames hide small faults, so `node tools/joints.js <level> [--max 18] [--shapes]` finds the JOINTS from
+the level's objects -- decogeom issues (a third of the crops at most), holders meeting a block's top or bottom edge, 1-2
+block seams between structures, inner corners -- renders the level once (levelmap --clean), cuts an 8 x 5 block crop around
+each with cyan brackets and a "col N · kind" label, and makes 3 x 3 sheets + prompt.txt in local/visual_judge/<level>_joints/.
+Review with a Haiku helper, store with `visualjudge.js put <level> <answer.txt> --focus joints`; report.js shows a "Joints"
+line and up to 5 notes by column (warnings, never a gate). Test `node tests/joints.js`.
+
+First run, gdlm_holders (13 joints, ~24 s, 15 notes): lit top stripes that stop short of the block's corners (4 tiles),
+white-outlined strips with a line on every inner edge (5 -- also decogeom BARE), a hollow rectangle and dark circles with no
+hold, one small block with no holder. The full-frame review had found none of these. Open: crops in the level's own
+render (GD art) on the PC; run it in typebuild --run beside the deco sheet; check whether "stripe short of the corner" is a
+real fault or the design's highlight (ask Evgeni).
+
 ## The deco sheet (2026-11-28)
 
 Evgeni: "do we do screenshots of deco on passes" -> "lets do 2 per section". `node tools/visualjudge.js shots <level> --sections`:
