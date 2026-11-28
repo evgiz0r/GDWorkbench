@@ -667,9 +667,10 @@ Confirmed:
   camera drops during the dive).
 - The cube has no head bump: its outer box grazing a block's corner from the head side does
   nothing, only the 9x9 inner box kills (the same dive clips a ledge corner and carries on).
-- The wave slides along a block's top, but dies as it slides off the block's end (its centre
-  passing the corner, x within ~5 units): two of two deaths in the user's GDLM 44 runs
-  (2026-11-23_02-51-50.mkv, 17.6 s and 24.38 s). The sim slid off and lived until then.
+- The wave does NOT slide on a block face without a D block (1755): it flies into the face and dies with its centre
+  ~2.5-3 from it (probe logs of the live scenery lab, 2026-11-28, 3 of 3; the sim now dies on the game's step). Only the
+  band's floor and roof hold a wave flat. (The older note -- slides on a block top, dies at its end, GDLM 44 videos
+  2026-11-23 -- is kept for D-armed slides.) PHYSICS.md "No slide on a block face".
 - The wave dies flying head-on into a slope (down into a rising 45-degree floor): GDLM 44's zigzag,
   2026-11-23_03-11-47.mkv ~25 s. The sim had let it ride up the slope.
 - The teleport portal (747) fires on a 25 x 90 box centred 12 units right of the object: the user's hitbox-on Deadlocked
