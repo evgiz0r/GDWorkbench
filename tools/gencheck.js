@@ -1,4 +1,4 @@
-// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--write]
+// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--page] [--song <key>] [--write]
 //   -- the AI's own critic of the section generators: every type over many seeds, its problems found without Evgeni
 //
 // Evgeni (2026-11-28, after finding unneeded spider clicks, a path drawn through saws, wave corridors you can slide along
@@ -14,6 +14,7 @@
 //   tight     a planned click's player window is under the tier's floor (TIGHT ms below)
 //   slide     flying modes: share of the section's ticks spent touching the floor or ceiling (sliding) over SLIDE
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
+//   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
 //   drawn     the generator's own drawn path is over half a row off the real replay
@@ -78,6 +79,9 @@ function checkPiece(z, tier) {
   // piece is 12+ rows and the route spans under 35% of them
   if (H >= 12 && route.length) { const ys = route.map(q => q[1]), span = (Math.max(...ys) - Math.min(...ys) + 1) / H;
     if (span < 0.35) f.low = { share: +span.toFixed(2), rows: `${Math.max(0, Math.min(...ys)).toFixed(0)}-${Math.max(...ys).toFixed(0)} of ${H}` }; }
+  // sunk: the route's mean height in the lowest 35% of the rows (Evgeni 2026-11-28, swing 1890c: "better, still bit too low on
+  // the screen maybe"), any height of piece
+  if (route.length && H >= 8) { const m = route.reduce((a, q) => a + q[1], 0) / route.length / (H - 1); if (m < 0.35) f.sunk = { share: +m.toFixed(2) }; }
   // shortflip: ball / spider flips that move under 3 rows (Evgeni 2026-11-28: "some of the jumps are short distances ...
   // we could extend them in theory more ... not some, like all"): over 30% of the legs (row at each press vs the next)
   if (["ball", "spider"].includes(z.mode) && route.length && z.presses.length > 2) { const yAt = c => { let b = route[0]; for (const q of route) if (Math.abs(q[0] - c) < Math.abs(b[0] - c)) b = q; return b[1]; };
@@ -100,7 +104,12 @@ function checkPiece(z, tier) {
 function run(keys, o) {
   const res = {};
   for (const key of keys) { const rows = [];
-    for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {}; let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
+    for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
+        // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
+        // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
+        if (o.page) Object.assign(bo, { verify: false, pageSim: true });
+        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
+        let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)
         if (o.hf && o.hf !== 1) q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, rows: Math.round(q.map.length * o.hf) }); return q; }); } catch (e) { rows.push({ seed, err: e.message }); continue; }
       // a presses-first type that comes back with no plan is a failed generation (Evgeni 2026-11-28: "some of the
@@ -109,7 +118,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "low", "shortflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
@@ -119,8 +128,9 @@ function run(keys, o) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
-  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0) };
-  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && a[i - 1] !== "--write"));
+  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: a.includes("--page") };
+  if (opt("song")) { const f = path.join(__dirname, "..", "knowledge", "song_notes", opt("song").replace(/\.json$/, "") + ".json"); o.song = JSON.parse(fs.readFileSync(f, "utf8")).notes.filter(x => x[1] >= 0.3); }
+  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page"].includes(a[i - 1])));
   const res = run(keys.length ? keys : SG.KEYS.filter(k => k !== "hanging"), o);
   if (a.includes("--write")) { const F = path.join(__dirname, "..", "knowledge", "gencheck.json"), old = (() => { try { return JSON.parse(fs.readFileSync(F, "utf8")); } catch (e) { return {}; } })();
     fs.writeFileSync(F, JSON.stringify(Object.assign(old, res), null, 1) + "\n"); console.log("-> knowledge/gencheck.json"); }
