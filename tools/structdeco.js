@@ -175,6 +175,13 @@ function apply(level, events, spec) {
   try {
     const r = pass(level, events, spec.structures, spec);
     level.objects.push(...r.objects); level.header = r.header;
+    // NO GLOW ON DRESSED BLOCKS (Evgeni 2026-11-28: "why is our block design not crisp?"): GD draws its own soft glow
+    // sprite round blocks 1-7 (square_0N_glow) unless the object's key 96 ("no glow") is 1. Our design covers the block,
+    // but the glow spills a few units past every edge: a blur round each structure, in the game and in the viewer. A
+    // block under our design gets no glow; decogeom.js GLOW counts the ones left
+    const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]); let ng = 0;
+    for (const b of level.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; if (b.props[96] !== "1") { b.props[96] = "1"; ng++; } }
+    if (ng) console.log(`   structures: glow off on ${ng} blocks (key 96)`);
     for (const n of r.notes) console.log("   " + n);
   } catch (e) { console.log("   structures: skipped (" + e.message + ")"); }
 }

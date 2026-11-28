@@ -22,6 +22,7 @@ window.initDesigns = async function (root) {
   #designs .dc img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;background:#0f0c2b}
   #designs .dc.k-spike img,#designs .dc.k-saw img,#designs .dc.k-indicator img{aspect-ratio:auto}
   #designs .dc.k-structure,#designs .dc.k-theme{grid-column:1/-1}
+  #dzoom{position:fixed;inset:0;z-index:2000;background:#05040fe8;display:flex;flex-direction:column}#dzoom .dzbar{display:flex;gap:8px;align-items:center;padding:8px 12px;color:#dfe3ff;font:14px system-ui}#dzoom .dzbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dzoom .dzbar button{min-width:34px;padding:4px 10px;border-radius:8px;border:1px solid #ffffff30;background:#1d1a40;color:#fff;font:inherit;cursor:pointer}#dzoom .dzbar button:hover{filter:brightness(1.3);box-shadow:0 0 0 2px #ffffff30}#dzoom .dzpic{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:4px 12px 12px}#dzoom .dzpic img{display:block;height:auto;image-rendering:auto}#designs .dc:not(.k-theme) img{cursor:zoom-in}
   #designs .dc .wide{overflow-x:auto;background:#0f0c2b;-webkit-overflow-scrolling:touch}
   #designs .dc .wide img{width:auto;height:130px;max-width:none;aspect-ratio:auto}
   #designs .k-theme .wide img{height:var(--zh,220px)}
@@ -155,7 +156,7 @@ window.initDesigns = async function (root) {
   window.designsShow = m => { MODE = m === "themes" ? "themes" : "designs"; render(); };
   const vkey = id => id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
   const GROUPS = [["block", "Blocks", "one block, fire left, ice right"], ["structure", "Structures", "one design on every join, slopes too · scroll sideways"],
-    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
+    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["light", "Block lights", "glow placed on purpose, one structure set (glow lab)"], ["hazard", "Hazard looks", "spikes and a saw, today -> lighting up their surroundings"], ["backdrop", "Backgrounds", "the same structures before five backgrounds (backdrop lab)"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
   const open = {}; try { Object.assign(open, JSON.parse(localStorage.getItem("designs-open") || "{}")); } catch (e) {}
   function card(d) {
     const v = VOTES[d.id] || {};
@@ -200,7 +201,7 @@ window.initDesigns = async function (root) {
       // ACTIONS ARE BUTTONS (Evgeni 2026-11-27: "whenever is some operations i should do, like say build, lets move that
       // as a button for example on the theme"): the button sends Claude the request; the page never runs the job itself
       + `<button class="abuild" title="ask Claude to rebuild this theme's scene from the current layout">🔨 build</button><span class="ds abst">${esc(AST[d.id] || "")}</span></div></div>`
-      : d.kind === "structure" ? `<div class="wide">${img}</div>` : img;
+      : d.kind === "structure" || d.kind === "backdrop" ? `<div class="wide">${img}</div>` : img;
     // the marks panel sits UNDER the buttons as one folded line (Evgeni 2026-11-27: "mark ui grows too big and pushes the ui
     // to the bottom"); open, it scrolls inside a capped box, so the card never grows past it
     const mo = open["marks:" + d.id] === true, nu = ms.filter(unsent).length;
@@ -705,8 +706,28 @@ window.initDesigns = async function (root) {
     await DB.collection("designvotes").doc(vkey(id)).set(v);
     VOTES[id] = v;
   }
+  function openZoom(src, name) {
+    const old = document.getElementById("dzoom"); if (old) old.remove();
+    let z = 1; const ov = document.createElement("div"); ov.id = "dzoom";
+    ov.innerHTML = `<div class="dzbar"><span>${esc(name || "")}</span><button data-z="-1" title="zoom out">−</button><button data-z="0" title="fit">fit</button><button data-z="1" title="zoom in">＋</button><button class="dzx" title="close (Esc)">✕</button></div><div class="dzpic"><img alt="${esc(name || "")}" src="${esc(src)}"></div>`;
+    document.body.appendChild(ov);
+    const im = ov.querySelector("img"), fit = () => { z = 1; im.style.width = ""; im.style.maxWidth = "100%"; im.style.maxHeight = "calc(100vh - 60px)"; };
+    fit();
+    const close = () => { ov.remove(); document.removeEventListener("keydown", key); };
+    const key = ev => { if (ev.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    ov.addEventListener("click", ev => { const b = ev.target.closest("button");
+      if (b && b.dataset.z != null) { const d = +b.dataset.z; if (!d) return fit(); const w0 = im.getBoundingClientRect().width;
+        z = Math.max(0.5, Math.min(6, z * (d > 0 ? 1.5 : 1 / 1.5))); im.style.maxWidth = "none"; im.style.maxHeight = "none"; im.style.width = Math.round((im.naturalWidth || w0) * z * Math.min(1, (window.innerWidth - 24) / (im.naturalWidth || w0))) + "px"; return; }
+      if ((b && b.classList.contains("dzx")) || ev.target === ov || ev.target.classList.contains("dzpic")) close(); });
+  }
   root.addEventListener("click", async e => {
     if (Object.keys(PEND).length || (document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-m]"))) flushMarks();
+    // 🔍 ZOOM (Evgeni 2026-11-29, on the glow / hazard / backdrop cards: "can i get a zoom plz ... in the ui"): a tap on a
+    // card's picture opens it big over the page, − / ＋ / ✕ in a bar above it (never on the picture), Esc or a tap
+    // outside closes. Not on theme scenes (a tap there pins a 📍 mark) or drawn layouts.
+    const zi = e.target.tagName === "IMG" && e.target.closest(".dc");
+    if (zi && !zi.classList.contains("k-theme") && !e.target.closest(".lay")) { openZoom(e.target.currentSrc || e.target.src, e.target.alt); return; }
     const sv = e.target.closest(".msave");
     if (sv) { const row = sv.closest("[data-m]"); PEND[row.dataset.m] = row.querySelector("input").value; const st = row.querySelector(".mst"); if (st) st.textContent = "saving ..."; await saveMark(row.dataset.m); return; }
     const lf = e.target.closest(".lfold");

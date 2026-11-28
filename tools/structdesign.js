@@ -262,6 +262,14 @@ function depth(st, p, C, d, v) {
   for (const k of [d / 3, (2 * d) / 3, d]) {
     edges(st.S, "E", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, side));
     edges(st.S, "N", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, top)); }
+  // THE SIDES CARRY THE DESIGN (Evgeni 2026-11-28, Two Moons 46 s: "the 3d looks hollow again, with the sides not having
+  // the pattern"): the lit faces were flat fills, so only the front had the theme's inline. Now each face has the inline
+  // as a groove down its middle, the same dark line the front runs inside its edge; the groove of the right face and the
+  // top face meet at the far corner, so it turns round the structure like the front's does. decogeom.js PLAIN3D flags a
+  // lit face without one
+  const g = d / 2 + IW / 2;
+  edges(st.S, "E", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
+  edges(st.S, "N", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
   edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
