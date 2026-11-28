@@ -195,3 +195,8 @@ the knife ... in the middle the screen"). v2 gives the item's colour channels op
 out with colour triggers (key 35 opacity, 17 blending kept for the cone). Why the prelude missed is not known yet (likely the
 trigger sits before the player's real start x and never fires) -- use channel opacity for anything that must be unseen until
 later. The viewer now plays a colour trigger's opacity too (lib/look.js `chop`).
+Confirmed in GD 2026-11-28 20:24 (Evgeni on v2: "ok no sword at start"). On the prelude: v1's hide sat at x 3, AFTER the
+start, so GD drew the first frames before the player crossed it; since PR 34 the prelude sits at x -15. Triggers behind the
+start do fire on load in GD: Rage Quit keeps 109 triggers at x < 0, and its toggle at x -285 that switches off the early End
+group worked (Evgeni's first attempts there ran past 10.7 s; only after the persistent counter turned it back on did a run end
+at 10.7 s). Not yet seen on our own level: an x -15 alpha alone, without channel opacity.
