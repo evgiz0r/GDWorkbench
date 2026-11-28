@@ -1,0 +1,215 @@
+<!-- LEVEL IN PROGRESS: the panel tools/levelpage.js puts on top of the phone viewer build (tools/web.js) for ONE level
+     (LEVELPAGE.md; Evgeni 2026-11-28: "in the process i dont play enough. or view ... a 'level in progress' page. where its
+     dedicated to that level" -- "would let me give more attention"). It reads data.json (the snapshot it was published
+     with) and the page's database, collection "progress" (doc "state" + "sec-<i>" docs a session pushes with
+     `node tools/progress.js rows <base>`), newest wins, so a section shows the moment it is generated, no republish.
+     Every section opens in the viewer under it: its own level (▶ alone), its spot in the whole level (▶ in level), or
+     🎮 you play. Viewer globals used: ALL, pick, t, playing, setPlay, syncSong, draw, BOARDHOST, phoneDb. -->
+<style>
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+#lp,#lp2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff)}
+.lpw .lpTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-right:150px}
+.lpw h1.title{font-size:18px;margin:0;color:var(--cube,#3dffb0)}
+.lpw .chip{display:inline-block;padding:2px 8px;border-radius:10px;background:#231848;color:var(--dim,#8b84b8);font-size:12px}
+.lpw .chip b{color:var(--ink,#e8e4ff);font-weight:600}
+.lpw .band{margin:8px 0;background:var(--panel,#160d33);border-radius:10px;padding:2px 12px}
+.lpw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.lpw .fold-h::before{content:"▾";color:var(--dim,#8b84b8);width:10px}
+.lpw .band.folded .fold-h::before{content:"▸"}
+.lpw .band.folded > .bd{display:none}
+.lpw .ds{color:var(--dim,#8b84b8);font-size:12px}
+.lpw .steps{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px}
+.lpw .st{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:#1f1545;font-size:13px}
+.lpw .st.done{background:#123a2c}.lpw .st.doing{background:#3a3212;outline:1px solid #ffe14d}.lpw .st.failed{background:#3e1424}.lpw .st.waiting{background:#1d2a4a}
+.lpw .st .ic{font-weight:700}
+.lpw button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff)}
+.lpw button.main{background:#2b5cff;border-color:#2b5cff}
+.lpw .secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding-bottom:10px}
+.lpw .sc{background:#1d1342;border-radius:8px;padding:8px 10px;border-left:4px solid #3b2f73}
+.lpw .sc.done{border-left-color:#3dffb0}.lpw .sc.doing{border-left-color:#ffe14d}.lpw .sc.failed{border-left-color:#ff3b6b}.lpw .sc.todo{opacity:.65}
+.lpw .sc.sel{outline:2px solid #6aa7ff}
+.lpw .sc .h{display:flex;justify-content:space-between;gap:6px;font-weight:600}
+.lpw .sc .row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.lpw textarea{width:100%;min-height:34px;margin-top:6px;background:#120b2c;color:var(--ink,#e8e4ff);border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px;resize:vertical}
+.lpw .jparts{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.lpw .jp{padding:2px 7px;border-radius:8px;font-size:12px;background:#231848}
+.lpw .jp.lo{background:#4a1530}.lpw .jp.hi{background:#14402f}
+.lpw .note{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-top:1px solid #241a52;font-size:13px}
+.lpw .pw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;padding-bottom:8px}
+.lpw .pwc{background:#1d1342;border-radius:8px;padding:6px 9px;font-size:13px}
+.lpw .pwc .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#8b84b8)}
+.lpw .pwc img{max-width:100%;border-radius:6px;margin-top:4px}
+#lpFoldAll{margin-left:auto}
+@media (max-width:700px){.lpw .lpTop{padding-right:0}.lpw .secs{grid-template-columns:1fr}}
+</style>
+<div id="lp" class="lpw">
+  <div class="lpTop"><h1 class="title" id="lpName">level in progress</h1><span class="chip" id="lpNow"></span><span class="chip" id="lpNext"></span><span class="ds" id="lpAt"></span><button id="lpFoldAll" title="fold or open every section">fold all</button></div>
+  <div class="band" data-fold="lp-stages"><h2 class="fold-h" role="button" tabindex="0">Stages <span class="ds" id="lpStSum"></span></h2><div class="bd"><div class="steps" id="lpSteps"></div></div></div>
+</div>
+<!--LP-SPLIT: the rest goes under the level's canvas (tools/levelpage.js), so the level is on screen without scrolling -->
+<div id="lp2" class="lpw">
+  <div class="band" data-fold="lp-secs"><h2 class="fold-h" role="button" tabindex="0">Sections <span class="ds" id="lpSecSum"></span></h2><div class="bd"><div class="ds" style="margin-bottom:6px">▶ alone = the section by itself, as it was generated and checked · ▶ in level = its spot in the newest whole level · 🎮 = you play it. Notes save as you type.</div><div class="secs" id="lpSecs"></div></div></div>
+  <div class="band" data-fold="lp-judge"><h2 class="fold-h" role="button" tabindex="0">Judge <span class="ds" id="lpJSum"></span></h2><div class="bd" id="lpJudge"></div></div>
+  <div class="band pw-band" id="pagework" data-fold="lp-work"><h2 class="fold-h" role="button" tabindex="0">🛠 This page's work <span class="ds" id="pwsum"></span></h2><div class="bd"><div class="pw" id="pwbody"></div></div></div>
+  <div class="band" data-fold="lp-send"><h2 class="fold-h" role="button" tabindex="0">Notes to Claude <span class="ds" id="lpSendSum"></span></h2><div class="bd" style="padding-bottom:8px"><textarea id="lpGen" placeholder="a note on the whole level (saves as you type)"></textarea><div class="row" style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="main" id="lpSend" title="sends the section notes and this note that Claude has not seen yet">📨 send to Claude</button><span class="ds" id="lpSendSt"></span></div><div class="ds" style="margin-top:4px">Marks you place on the level itself (✎ in the viewer below) have their own 📨 there.</div></div></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const KEY = "levelpage:" + (document.title || "");
+  let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const saveView = () => { try { localStorage.setItem(KEY, JSON.stringify(VIEW)); } catch (e) {} };
+  VIEW.folds = VIEW.folds || { "lp-judge": true };
+  let DATA = null, LIVE = null, SECDOCS = {}, NOTES = {}, PW = [], DB = null, SEL = null;
+  const ICON = { done: "✓", doing: "✱", failed: "✗", waiting: "…", todo: "○" };
+  const hm = s => { try { return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+  const sec = t => t == null ? "?" : (+t).toFixed(1);
+
+  // ---- folds (every section folds, remembered; "fold all"; PREFERENCES.md) ----
+  function applyFolds() { for (const b of document.querySelectorAll(".lpw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]); }
+  document.addEventListener("click", e => { const h = e.target.closest && e.target.closest(".lpw .fold-h"); if (!h) return;
+    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds(); });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("fold-h") && e.target.closest(".lpw")) { e.preventDefault(); e.target.click(); } });
+  $("lpFoldAll").onclick = () => { const bs = [...document.querySelectorAll(".lpw [data-fold]")], all = bs.every(b => VIEW.folds[b.dataset.fold]);
+    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); };
+
+  // ---- the state: data.json, then the database (newest wins) ----
+  function state() { const a = DATA || {}, b = LIVE; return b && String(b.at || "") > String(a.at || "") ? b : a; }
+  function entryIndex(file) { return typeof ALL === "undefined" ? -1 : ALL.findIndex(l => l.file === file); }
+  // a section the database brought: its own level into the viewer's list (the viewer's picker shows it too)
+  function addSecEntry(d) {
+    const st = state(), s = (st.sections || []).find(x => x.i === d.i) || { i: d.i }, file = "lp/s" + d.i + ".gdlvl";
+    if (!d.level || typeof ALL === "undefined") return;
+    const e = { name: secName(s), file, level: d.level, song: secSong(st, s), solution: d.solution && d.solution.events ? d.solution : { ok: false, events: [], why: "no route saved", pending: true }, made: d.at };
+    const k = entryIndex(file); if (k >= 0) { if (ALL[k].made && String(ALL[k].made) >= String(d.at)) return; Object.assign(ALL[k], e); }
+    else { ALL.push(e); try { pick.add(new Option(e.name + "  —  " + file, ALL.length - 1)); } catch (x) {} }
+  }
+  const secName = s => `${(state().name || "").replace(/^GDLM\s*/, "")} · s${s.i} ${s.mode || ""}${s.type ? " (" + s.type + ")" : ""}`;
+  function secSong(st, s) { const so = st.songInfo; if (!so) return null; const o = Object.assign({}, so);
+    if (s.t0 != null) o.offset = +((so.offset || 0) + s.t0 - (s.lead || 0)).toFixed(3); if (o.grid) o.grid = Object.assign({}, o.grid, { t0: (o.grid.t0 || 0) - (s.t0 || 0) + (s.lead || 0) }); return o; }
+
+  // ---- open something in the viewer under the panel ----
+  function openIn(file, at, how) {
+    const k = entryIndex(file); if (k < 0) { say("not on this page yet: " + file); return false; }
+    try { if (typeof drawMode === "function" && DRAWM && DRAWM.on) drawMode(false); } catch (e) {}
+    const l = ALL[k], before = L, same = before && before.name === l.name && pick.value == k;
+    if (!same) { pick.value = k; pick.onchange(); }
+    try { $("pickName").textContent = l.name; } catch (e) {}
+    // the open is async for a big level (its route replayed a slice a frame): act once the NEW load is on screen (openLink's way)
+    let tries = 0;
+    const go = () => { if (ALL[pick.value] !== l) return;
+      if (!same && (!L || L === before || L.name !== l.name || !L.path || L.path.length < 2)) { if (++tries < 300) setTimeout(go, 100); return; }
+      if (at != null) { t = Math.max(0, Math.min(at, (L.path.length - 1) / P.TPS)); lastTick = -1; }
+      if (how === "you") { try { BOARDHOST.play("you"); } catch (e) {} return; }
+      playing = how === "play"; setPlay(); syncSong(playing); draw(); };
+    go();
+    const v = $("views"); if (v) v.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+  }
+  let sayT = null; function say(m) { const e = $("lpSendSt"); if (!e) return; e.textContent = m; clearTimeout(sayT); sayT = setTimeout(() => { if (e.textContent === m) e.textContent = ""; }, 6000); }
+
+  // ---- render ----
+  function render() {
+    const st = state(); if (!st || !st.name) return;
+    $("lpName").textContent = st.name;
+    $("lpNow").innerHTML = st.now ? "now: <b>" + esc(st.now) + "</b>" : "nothing running"; $("lpNext").innerHTML = st.next ? "next: <b>" + esc(st.next) + "</b>" : ""; $("lpNext").hidden = !st.next;
+    $("lpAt").textContent = st.at ? "updated " + hm(st.at) + (LIVE && st === LIVE ? " (live)" : "") : "";
+    const steps = st.steps || [], done = steps.filter(s => s.state === "done").length;
+    $("lpStSum").textContent = `${done} of ${steps.length} done`;
+    const STAGE_OF = { layout: "layout", deco: "deco", solve: "final" };
+    $("lpSteps").innerHTML = steps.map(s => { const sf = STAGE_OF[s.id] && st.stages && st.stages[STAGE_OF[s.id]] ? "lp/stage_" + STAGE_OF[s.id] + ".gdlvl" : s.id === "solve" && st.level ? st.level : null;
+      return `<div class="st ${esc(s.state)}" title="${esc(s.note || "")}${s.at ? " · " + hm(s.at) : ""}"><span class="ic">${ICON[s.state] || "?"}</span>${esc(s.label || s.id)}${s.note ? ` <span class="ds">${esc(s.note)}</span>` : ""}${s.state === "doing" && s.est_min ? ` <span class="ds">~${s.est_min} min (${esc(s.basis || "")})</span>` : s.state === "doing" && s.basis ? ` <span class="ds">${esc(s.basis)}</span>` : ""}${sf && entryIndex(sf) >= 0 ? ` <button data-open="${esc(sf)}">▶ view</button>` : ""}</div>`; }).join("");
+    const secs = st.sections || [], sd = secs.filter(s => s.state === "done").length;
+    $("lpSecSum").textContent = secs.length ? `${sd} of ${secs.length} ready` : "none yet";
+    const full = st.level && entryIndex(st.level) >= 0 ? st.level : null;
+    $("lpSecs").innerHTML = secs.map(s => {
+      const own = entryIndex("lp/s" + s.i + ".gdlvl") >= 0 ? "lp/s" + s.i + ".gdlvl" : s.file && entryIndex(s.file) >= 0 ? s.file : null, nt = NOTES["s" + s.i] || {};
+      return `<div class="sc ${esc(s.state)}${SEL === s.i ? " sel" : ""}" id="lps${s.i}"><div class="h"><span>s${s.i} · ${s.label ? esc(s.label) : esc(s.mode || "") + ` <span class="ds">${esc(s.type || "")}</span>`}</span><span class="ds">${ICON[s.state] || ""} ${s.t0 != null ? sec(s.t0) + "-" + sec(s.t1) + " s" : ""}</span></div>
+        <div class="ds">${esc([s.kind, s.speed, s.tier, s.presses ? s.presses + " presses" : "", s.label, s.tight_ms ? "tightest " + s.tight_ms + " ms" : "", s.why].filter(Boolean).join(" · "))}${s.note ? " · " + esc(s.note) : ""}</div>
+        <div class="row">${own ? `<button class="main" data-open="${esc(own)}" data-how="play" title="this section by itself, replaying its checked route">▶ alone</button><button data-open="${esc(own)}" data-how="you" title="you play this section">🎮</button>` : ""}${full && s.t0 != null && s.inLevel !== false ? `<button data-open="${esc(full)}" data-at="${s.t0}" data-how="play" title="its spot in the whole level">▶ in level</button><button data-open="${esc(full)}" data-at="${s.t0}" title="open the whole level paused here, to look and ✎ mark">👁</button>` : ""}${nt.note || VIEW["note:" + s.i] ? "" : `<button data-addnote="${s.i}" title="write a note on this section">✎ note</button>`}${!own && !full ? `<span class="ds">${s.state === "todo" ? "not generated yet" : s.state === "doing" ? "being generated…" : "no level to show yet"}</span>` : ""}</div>
+        ${nt.note || VIEW["note:" + s.i] ? `<textarea data-note="s${s.i}" placeholder="your note on s${s.i}">${esc(nt.note || "")}</textarea><div class="ds" data-nst="s${s.i}">${nt.at ? (nt.sentAt && nt.sentAt >= nt.at ? "sent ✓" : "saved") : ""}</div>` : ""}</div>`; }).join("");
+    const j = st.judge;
+    $("lpJSum").textContent = j && j.score != null ? `Layout ${j.score}/10` : "not judged yet";
+    $("lpJudge").innerHTML = !j ? `<div class="ds" style="padding-bottom:8px">The judge runs after the solve and the deco pass.</div>` :
+      `<div class="jparts">${Object.entries(j.parts || {}).map(([k, v]) => `<span class="jp ${v < 3 ? "lo" : v >= 8 ? "hi" : ""}">${esc(k)} ${v}</span>`).join("")}</div>` +
+      (j.lines || []).map(([k, v]) => `<div class="note"><b style="min-width:80px">${esc(k)}</b><span>${esc(v)}</span></div>`).join("") +
+      (j.notes || []).slice(0, 8).map(n => `<div class="note">${full ? `<button data-open="${esc(full)}" data-at="${Math.max(0, n.t - 1)}" title="open the level a second before">⏱ ${sec(n.t)} s</button>` : `<span>${sec(n.t)} s</span>`}<span>${n.visual ? "👁 " : ""}${esc(n.text)}</span></div>`).join("") + `<div style="height:8px"></div>`;
+    renderWork(st);
+    applyFolds();
+  }
+  // this page's work: the build's own steps (doing / waiting / next) and db "pagework" (PREFERENCES.md: done / in progress / to do)
+  function renderWork(st) {
+    const items = [];
+    for (const s of st.steps || []) if (s.state === "doing" || s.state === "waiting") items.push({ state: s.state === "doing" ? "doing" : "waiting", title: s.label, about: s.note || "", est_min: s.est_min, basis: s.basis });
+    const nx = (st.steps || []).find(s => s.state === "todo"); if (nx) items.push({ state: "todo", title: nx.label, about: st.next || "" });
+    const day = Date.now() - 24 * 3600e3;
+    for (const w of PW) if (w.state !== "done" || Date.parse(w.done_at || w.at || 0) > day) items.push(w);
+    const ord = { doing: 0, waiting: 1, todo: 2, done: 3 };
+    items.sort((a, b) => (ord[a.state] ?? 4) - (ord[b.state] ?? 4));
+    $("pwsum").textContent = `${items.filter(i => i.state === "doing").length} in progress · ${items.filter(i => i.state === "todo" || i.state === "waiting").length} to do · ${items.filter(i => i.state === "done").length} done`;
+    $("pwbody").innerHTML = items.length ? items.map(w => `<div class="pwc"><div class="k">${esc({ doing: "in progress", waiting: "waiting", todo: "to do", done: "done" }[w.state] || w.state)}${w.owner ? " · " + esc(w.owner) : ""}</div><b>${esc(w.title)}</b>${w.about ? `<div class="ds">${esc(w.about)}</div>` : ""}${w.est_min ? `<div class="ds">~${w.est_min} min${w.basis ? " (" + esc(w.basis) + ")" : ""}</div>` : w.state === "doing" ? `<div class="ds">time not measured</div>` : ""}${w.pic ? `<img src="${esc(w.pic)}" alt="">` : ""}</div>`).join("") : `<div class="ds">nothing open</div>`;
+  }
+
+  // ---- clicks ----
+  document.addEventListener("click", e => { const n = e.target.closest && e.target.closest(".lpw [data-addnote]"); if (!n) return;
+    VIEW["note:" + n.dataset.addnote] = 1; saveView(); render(); const ta = document.querySelector(`.lpw textarea[data-note="s${n.dataset.addnote}"]`); if (ta) ta.focus(); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".lpw [data-open]"); if (!b) return;
+    const c = b.closest(".sc"); if (c) { SEL = +c.id.slice(3); for (const x of document.querySelectorAll(".lpw .sc")) x.classList.toggle("sel", x === c); }
+    openIn(b.dataset.open, b.dataset.at != null ? +b.dataset.at : null, b.dataset.how || null); });
+
+  // ---- notes: autosave as typed (db "notes", doc per section + "level"), never lost to a re-render ----
+  const timers = {};
+  async function saveNote(id, text, el) {
+    NOTES[id] = Object.assign({}, NOTES[id], { id, note: text, at: new Date().toISOString() });
+    const stEl = el; if (!DB) { if (stEl) stEl.textContent = "not saved: no database on this page"; return; }
+    try { await DB.collection("notes").doc(id).set(JSON.parse(JSON.stringify(NOTES[id]))); if (stEl) stEl.textContent = "saved"; }
+    catch (x) { if (stEl) stEl.textContent = "not saved: " + (x && (x.code || x.message) || x); }
+  }
+  document.addEventListener("input", e => { const ta = e.target; if (!ta.matches || !ta.matches(".lpw textarea")) return;
+    const id = ta.dataset.note || "level", stEl = ta.dataset.note ? document.querySelector(`.lpw [data-nst="${id}"]`) : $("lpSendSt");
+    if (stEl) stEl.textContent = "…"; clearTimeout(timers[id]); timers[id] = setTimeout(() => saveNote(id, ta.value, stEl), 700); });
+  const typing = () => document.activeElement && document.activeElement.matches && document.activeElement.matches(".lpw textarea");
+  let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  $("lpSend").onclick = async () => {
+    const st = state(), list = Object.values(NOTES).filter(n => n.note && n.note.trim() && !(n.sentAt && n.sentAt >= n.at));
+    if (!list.length) { say("nothing new to send"); return; }
+    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say(`sending in ${Math.ceil(wait / 1000)} s (the app needs a pause after typing)`); setTimeout(() => $("lpSend").click(), wait); return; }
+    const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
+    if (!CM || !CM.sendToClaude) { say("no link to Claude here: open this page in the Claude app"); return; }
+    const text = `📝 notes on ${st.name} (level-in-progress page; db collection "notes"):\n` + list.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map(n => {
+      const s = (st.sections || []).find(x => "s" + x.i === n.id); return `- ${n.id === "level" ? "whole level" : n.id + (s ? ` (${s.mode} ${s.type}, ${sec(s.t0)}-${sec(s.t1)} s)` : "")}: ${n.note.trim()}`; }).join("\n");
+    try { const can = CM.canSendToClaude ? await CM.canSendToClaude() : "available";
+      if (can !== "available") { say(can === "no_session" ? "not sent: no Claude session can take it right now" : "not sent here (" + can + ")"); return; }
+      await CM.sendToClaude({ anchor: await CM.anchorFor($("lpSend")), text: text.slice(0, 4000) }); }
+    catch (x) { say("not sent (" + (x && (x.code || x.message) || x) + "): try again in a few seconds"); return; }
+    const at = new Date().toISOString();
+    for (const n of list) { n.sentAt = at; if (DB) try { await DB.collection("notes").doc(n.id).set(JSON.parse(JSON.stringify(n))); } catch (x) {} }
+    say(`sent ${list.length} to Claude ✓ ${hm(at)}`); if (!typing()) render();
+  };
+
+  // ---- load ----
+  async function pullDb() {
+    if (!DB) return;
+    try { const docs = (await DB.collection("progress").get()).docs;
+      for (const d of docs) { const v = JSON.parse(JSON.stringify(d.data())); if (d.id === "state") LIVE = v; else if (/^sec-\d+$/.test(d.id)) SECDOCS[d.id] = v; } } catch (e) {}
+    try { for (const d of (await DB.collection("notes").get()).docs) NOTES[d.id] = JSON.parse(JSON.stringify(d.data())); } catch (e) {}
+    try { PW = (await DB.collection("pagework").get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))); } catch (e) {}
+    for (const d of Object.values(SECDOCS)) addSecEntry(d);
+  }
+  window.addEventListener("load", async () => {
+    try { DATA = await (await fetch("data.json", { cache: "no-store" })).json(); } catch (e) { DATA = window.LP_DATA || null; }
+    for (const s of (DATA && DATA.sections) || []) if (s.note && !NOTES["s" + s.i]) NOTES["s" + s.i] = { id: "s" + s.i, note: "", at: "" };
+    render();
+    // a link to one section: #s3 opens it (the viewer's own link parser opens lp/s3 too)
+    const hm2 = /^#s(\d+)/.exec(location.hash); if (hm2) { SEL = +hm2[1]; render(); const c = $("lps" + SEL); if (c) c.scrollIntoView({ block: "center" }); }
+    DB = typeof phoneDb === "function" ? await phoneDb() : null;
+    await pullDb(); if (!typing()) render();
+    const gen = NOTES.level; if (gen && !$("lpGen").value) $("lpGen").value = gen.note || "";
+    if (DB) for (const c of ["progress", "pagework"]) try { let first = true; DB.collection(c).onSnapshot(async () => { if (first) { first = false; return; } await pullDb(); if (!typing()) render(); }, () => {}); } catch (e) {}
+  });
+})();
+</script>

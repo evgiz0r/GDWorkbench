@@ -1,13 +1,24 @@
-GDLM 78 two moons rising: 65 s, 88 presses, 7 modes
-Layout     2.8/10  balance 2.3 · modes 10 · transitions 1.5 · rests 10 · flow 10 · variety 5 · pacing 0 · clarity 4 · height 10 · ending 10
-Difficulty Hard (~8 attempts, tightest 83 ms)
-Fairness   6 unfair spots: switch at block 225, chain at block 320, markw at block 331
-Taste      60/100
-Deco       not judged yet
-Top notes (5 of 17):
-  1. 30.27 s, block 314.4: uneven piece: a piece 83 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  2. 33.85 s, block 351.6: uneven piece: a piece at 4.5 clicks/s, the level's typical piece 2.4
-  3. 48.52 s, block 517.2: uneven piece: a piece 92 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  4. 5.72 s, block 59.5: walked portal: cube -> ship walked into on the ground (official portals: 93% taken on the move)
-  5. 35.77 s, block 371.5: walked portal: cube -> ball walked into on the ground (official portals: 93% taken on the move)
-Secret ways: GDLM 78 two moons rising: takes all 30 portals (1 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 9 orbs/pads untouched; GDLM 78 two moons rising: the route stays inside the structures
+GDLM 78 two moons rising: 64.3 s, 96 presses, 7 modes
+Layout     1.4/10  balance 1.8 · modes 10 · transitions 0 · rests 9.5 · flow 10 · variety 7.5 · pacing 0 · clarity 0 · height 10 · ending 10
+Difficulty Insane (~52 attempts, tightest 67 ms)
+Fairness   5 unfair spots: switch at block 126, wave at block 157, chain at block 330
+Taste      73/100
+Deco       not judged yet; geometry clean
+Visual     8 warnings (haiku-5.5, look render, 2026-11-28T12:29Z, STALE: level changed since; never a gate)
+  ! 6 s visual: 3d: the pale green bars in the air have no faces or side shading and read as flat, unfinished lines.
+  ! 29 s visual: portal: three rings stacked in a tight run (cyan, green, cyan) with no clear purpose between them.
+  ! 37 s visual: clutter: a dense row of ceiling saws and spike triangles crowds the top of the path.
+  ! 42 s visual: clutter: a faint green outlined box sits behind the ship and reads as a stray fragment.
+  ! 47 s visual: join: the spike row ends against a small purple corner stub with white outlines that looks like a broken joint.
+Top notes (5 of 40):
+  1. 5.22 s, block 54.2: lazy slide: ship: hold the whole way from here skips 7 presses (to 7.22 s)
+  2. 6.16 s, block 64: off-screen gameplay: ship: a hazard below the view for 0.51 s
+  3. 7.37 s, block 76.5: lazy slide: ship: hold the whole way from here skips 13 presses (to 12.02 s)
+  4. 9.45 s, block 98.1: off-screen gameplay: ship: a hazard below the view for 0.66 s
+  5. 27.1 s, block 281.5: off-screen gameplay: spider: a solid above the view for 0.35 s
+Secret ways: GDLM 78 two moons rising: takes all 32 portals, 0 of 7 orbs/pads untouched; GDLM 78 two moons rising: the route stays inside the structures
+View: GDLM 78 two moons rising: 4 stretch(es) of gameplay out of GD's view
+   6.16-6.67 s, block 64, ship: a hazard below the view
+   9.45-10.11 s, block 98.1, ship: a hazard below the view
+   27.1-27.45 s, block 281.5, spider: a solid above the view
+   30.93-31.32 s, block 321.3, cube: the player

@@ -77,6 +77,8 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "/" || ch === "\\" || ch === "7" || ch === "r") SAMPLE.push(["slope", c, r, { flipX: ch === "\\" || ch === "r", flipY: ch === "7" || ch === "r" }]);
     else if (ch === "^") SAMPLE.push(["spike", c, r]);
     else if (ch === "v") SAMPLE.push(["spike", c, r, { rot: 180 }]);
+    else if (ch === "i") SAMPLE.push(["small spike", c, r]);
+    else if (ch === "j") SAMPLE.push(["small spike", c, r, { rot: 180 }]);   // the same, hanging   // a small spike (39): the squished third of a triple (Evgeni 2026-11-28)
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);
@@ -90,9 +92,13 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if ("WHUALP".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331 }[ch], c, r]);
     // orbs and pads (Evgeni 2026-11-27: sets of yellow / blue / green orbs, "and pads i guess"): Y yellow orb, B blue orb,
     // E green orb, J yellow pad, K blue pad (pads sit on the cell's floor)
+    // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
+    else if (ch === "X") SAMPLE.push([286, c, r]);
+    else if (ch === "Z") SAMPLE.push([287, c, r]);
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);
+    else if (ch === "Q") SAMPLE.push([1704, c, r]); else if (ch === "M") SAMPLE.push([1751, c, r]);   // dash orbs: green, pink (gravity flips)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);
     // R: a swing re-centring pair (Evgeni 2026-11-27: "swing/ship/ufo portals in the middle of the gameplay recenter the

@@ -101,6 +101,13 @@ const SECTIONS = [
     G.put(4, 2, "^"); G.put(9, 7, "v"); G.put(15, 4, "^"); G.put(20, 8, "v"); G.put(26, 2, "^"); G.put(31, 7, "v");
     G.box(6, 11, 0, 0, "^"); G.box(18, 23, 0, 0, "^");
     return G.rows(); })() },
+  // DUALS (Evgeni 2026-11-27/28: the same clicks top and bottom, some hazards taken off one side): X dual portal, Z solo
+  // portal; a floor at row 0 and a roof at row 9 (the dual band); tools/sectiongen.js GEN.dual makes any length of it
+  { key: "dual", name: "dual cubes", mode: "cube", note: "two cubes, one button: a cube on the floor and one on the roof jump together; each obstacle on the floor, the roof or both", map: (() => {
+    const G = grid(40, 10);
+    G.box(0, 39, 0, 0); G.box(0, 39, 9, 9); G.put(1, 1, "X"); G.put(37, 1, "Z");
+    G.put(11, 1, "^"); G.put(11, 8, "v"); G.put(17, 8, "v"); G.put(23, 1, "^"); G.put(24, 1, "^"); G.box(29, 30, 9, 9, "v"); G.put(33, 8, "v");
+    return G.rows(); })() },
 ];
 // his edited maps (tools/designs.js layout --apply) replace the drafts
 try { const ed = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "layout_sections.json"), "utf8"));
@@ -112,7 +119,10 @@ try { const add = JSON.parse(require("fs").readFileSync(require("path").join(__d
   const ed = (() => { try { return JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "layout_sections.json"), "utf8")); } catch (e) { return {}; } })();
   for (const z of add.filter(z => !z.deleted)) { const i = SECTIONS.findIndex(q => q.key === z.after);
     const map = ed[z.key] || Array.from({ length: z.h }, () => ".".repeat(z.w));
-    SECTIONS.splice(i >= 0 ? i + 1 : SECTIONS.length, 0, { key: z.key, name: z.name, mode: z.mode, note: "his section", map, edited: !!ed[z.key], added: true }); } } catch (e) {}
+    // explain: true = an explanation only, not a section type to generate (Evgeni 2026-11-28 on "wave dashes": "not for
+    // generation - lets mark those somehow, just explanation for now"): shown with 📖 on the board, no 🎲 generator, never
+    // picked by typebuild (it builds from tools/sectiongen.js GEN keys only)
+    SECTIONS.splice(i >= 0 ? i + 1 : SECTIONS.length, 0, { key: z.key, name: z.name, mode: z.mode, note: z.explain ? "📖 explanation only, not generated" : "his section", map, edited: !!ed[z.key], added: true, explain: !!z.explain }); } } catch (e) {}
 // sections he took out (Evgeni 2026-11-27 on "hanging structures": "i think we can remove this, doesnt add gameplay"):
 // knowledge/layout_sections_removed.json lists their keys; their drafts stay in the code above
 try { const rm = new Set(JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "layout_sections_removed.json"), "utf8")));

@@ -1,0 +1,25 @@
+{
+ "level": "GDLM theme hellgate",
+ "ver": "5b61ed1287",
+ "model": "haiku+review",
+ "at": "2026-11-28T19:02Z",
+ "render": "",
+ "overall": "The 3D joins are clean after the fixes (MERGE3D 18 -> 0, LONG 463 -> 0, BARE 106 -> 0, corner wedges in the side face's colour); what is left is spikes and a saw placed tight by the layout.",
+ "notes": [
+  {
+   "t": 68,
+   "cat": "overlap",
+   "note": "Two ground spikes in the gap between blocks touch at their bases (layout, not deco)."
+  },
+  {
+   "t": 270,
+   "cat": "overlap",
+   "note": "Two ground spikes in the seam touch at their bases (layout, not deco)."
+  },
+  {
+   "t": 286,
+   "cat": "overlap",
+   "note": "The saw sits tight under the structure's bottom-left corner, against its 3D face."
+  }
+ ]
+}

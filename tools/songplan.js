@@ -19,7 +19,10 @@ function plan(song, o = {}) {
   // one section typer for every builder: tools/sections.js (its cuts and character())
   const SX = require("./sections.js"), { j, music, end: songEnd } = SX.load(song), character = SX.character;
   const P = j.period, t0 = j.t0, from = o.from != null ? o.from : t0, to = o.to || 75;
-  const cuts = SX.cuts(music, songEnd);
+  // a level that starts mid-song (o.from: GDLM 80 from 195.4 s) cuts only from there on; it used to plan from 0 s and
+  // ignore `from` (30 sections for a 20 s level)
+  let cuts = SX.cuts(music, songEnd);
+  if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
   const beat = t => Math.max(1, Math.round((t - from) / P) + 1);
@@ -45,6 +48,7 @@ function plan(song, o = {}) {
     else if (s.type === "groove") m = last === "wave" || last === "ship" ? (!udUsed && cubeOk ? "cube-ud" : "cube") : lastFly === "ship" ? "wave" : "ship";
     else if (s.entering === "mid" && !udUsed && last !== "cube") m = "cube-ud";   // a break with a new mid sound
     else m = last === "cube" || !cubeOk ? (last === "ball" ? "ufo" : "ball") : last === "ball" ? "ufo" : "cube";   // break: calm modes in turn
+    if (totT === 0) m = "cube";   // a level starts as a cube up on blocks (typebuild's entrance), also one cut mid-song (GDLM 80 started as a ship and died at x 1)
     if (m === last || (m === "cube-ud" && last === "cube") || (m === "cube" && last === "cube-ud")) m = m === "ball" ? "cube" : m === "cube" || m === "cube-ud" ? "ball" : m === "wave" ? "ship" : m === "ship" ? "wave" : "cube";
     if (m === "cube-ud") udUsed = true;
     s.mode = m; if (FLYM.has(m)) lastFly = m; last = m; totT += d; if (/cube/.test(m)) cubeT += d;

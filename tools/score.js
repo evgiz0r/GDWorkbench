@@ -263,7 +263,22 @@ function scoreLevel0(level, brief, opts = {}) {
       const sk = q.list.filter(p => p.kind === "SKIP" || p.kind === "SKIP2");
       gate("skips", sk.length ? "WARN" : "PASS", `${sk.length} of ${q.presses} presses can be left out and the level still clears`, sk.slice(0, 6).map(p => `${p.kind === "SKIP2" ? "pair " : ""}press ${p.press} at ${p.t} s (${p.mode})`).join("; "));
     } catch (e) { /* skippress.js missing */ }
+    // holdable staircases (Evgeni 2026-11-28: "if you just hold on a click and it skips a click, then we could make it
+    // 'proper' gameplay and block it, forcing a release ... fine for easier levels"): tools/holds.js. WARN, a soft rule.
+    try {
+      const q = require("./holds.js").holds(level, (natural() || r).events);
+      gate("holds", q.held >= 3 ? "WARN" : "PASS", `${q.held} of ${q.cube} cube taps a hold through their staircase takes (fine on Easy / Normal; on Hard+ block one with a forced release)`,
+        q.runs.slice(0, 6).map(([a, b, n]) => `${a}-${b} s: ${n}`).join("; "));
+    } catch (e) { /* holds.js missing */ }
   }
+
+  // stacked portal walls (2026-11-28, GDLM 44 v13 ~52-56 s: columns of 12 portals, four columns side by side): the officials
+  // change mode in one portal, a speed / gravity one beside it at most. tools/portalwalls.js. WARN.
+  try {
+    const q = require("./portalwalls.js").walls(level.objects || GD.parseLevel(level).objects);
+    gate("portalwalls", q.length ? "WARN" : "PASS", q.length ? `${q.filter(w => w.kind === "TALL").length} tall portal wall(s), ${q.filter(w => w.kind === "STACK").length} stack(s) of portal columns` : "no stacked portals",
+      q.slice(0, 6).map(w => w.kind === "TALL" ? `block ${(w.x / 30).toFixed(0)}: ${w.n} portals in a column` : `blocks ${(w.x / 30).toFixed(0)}-${(w.x1 / 30).toFixed(0)}: ${w.n} columns`).join("; "));
+  } catch (e) { /* portalwalls.js missing */ }
 
   // hazards that follow the path (Evgeni 2026-11-26: auto levels' saws "look random and don't follow the path"): the role
   // mix of the level's hazards around its own route -- threat (within a block), guard (1-3 blocks: the lane's frame,

@@ -1,0 +1,59 @@
+{
+ "name": "GDLM cinema lab",
+ "desc": "Cinema lab: a 3D cube running along a table, seen from the side. Made by humans, with Claude",
+ "colours": {
+  "bg": [
+   34,
+   28,
+   40
+  ],
+  "ground": [
+   150,
+   98,
+   52
+  ]
+ },
+ "song": {
+  "official": 7
+ },
+ "grid": {
+  "bpm": 178.001,
+  "t0": 0.0099
+ },
+ "scene": "tools/scenes/cinema.js",
+ "cinema": {
+  "side": [
+   0,
+   12
+  ],
+  "hideFrom": 0.05,
+  "keepHidden": true
+ },
+ "objects": [
+  [
+   "spike",
+   29,
+   0
+  ],
+  [
+   "spike",
+   50,
+   0
+  ],
+  [
+   "spike",
+   71,
+   0
+  ],
+  [
+   "spike",
+   91,
+   0
+  ],
+  [
+   "spike",
+   112,
+   0
+  ]
+ ]
+}

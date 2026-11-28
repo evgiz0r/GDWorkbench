@@ -448,6 +448,34 @@ Hexagon 3.24 -> 2.36; the fit drops 0.901 -> 0.880, because those bugs were stan
 routes at those spots (`difficulty_solve.js N --replan`), and check why Stereo Madness, Base After Base and Cant Let Go
 all have the same 70.8 ms (17-tick) tightest jump -- likely a measuring quirk (later presses kept fixed), not the levels.
 
+### Holdable staircases are easier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... the difficulty of a staircase is surely smaller due to the hold". `holdableOf(w, events, acts)` in
+lib/difficulty.js: greedy from each cube tap, merge it with the next taps (under 1.5 s apart) into one hold from the first
+press to the last release while the whole route, the rest unchanged, still clears; the taps after the first are marked
+`held`. scoreV2 charges a held press its full slip (a click is a click, below) and DIFF_V2.HOLD of its timing -- 1 (no change) until the mains are re-measured:
+`tools/balance.js --write-mains` writes each main's `heldTicks`, and `tools/difficulty_fit_v2.js` prints the fit at HOLD
+1 / 0.5 / 0.25 / 0. As a level check it is `tools/holds.js` (score.js gate "holds", WARN): his other half of the note -- "if
+you just hold on a click and it skips a click, then we could make it 'proper' gameplay and block it, forcing a release.
+usually its better but need to be careful" -- fine on Easy / Normal. First sweep: GDLM 44 hellgate 11 of 22 cube taps,
+GDLM 76 10 of 18, GDLM 73 4 of 37. Not yet: the section generators do not block holds on Hard+ (gencheck has no hold test).
+
+### Every click costs something: the per-click base (2026-11-28)
+
+Evgeni: "do we count some jumps as completely free? ... polargeist x100 times is not that easy, even with 'free' timings as
+its not just the timing its the clicking itself". No click is free: each jump press pays the slip LAPSE 0.0025 (log10
+0.0011) whatever its window, held presses too (they used to scale with HOLD), and each flown second pays FLY_SLIPS slips.
+Route bugs (a double tap under 80 ms) are the only presses with no cost, being no press a person makes. Tried on the 21
+mains against his rank / stars / attempts (scratch sweep, 2026-11-28): LAPSE 0.004 / 0.005 / 0.0075 / 0.01 -> objective
+0.868 / 0.868 / 0.859 / 0.843 (0.880 now); an extra slip on jump clicks only (not flight) 0.0025 / 0.005 / 0.0075 -> 0.868 /
+0.863 / 0.853, the last the only one that puts Polargeist over Stereo Madness; an extra cost per press for local density
+above 1 or 2 clicks a second -> 0.877, no order change. His ladder holds in all of them. So a bigger click base lifts every
+easy level about evenly and his data does not ask for it; Polargeist's place under Stereo Madness comes from Stereo's two
+tight triples (71 / 88 ms; the 71 ms is the same on Base After Base and Cant Let Go: being checked as a measuring quirk), not
+from its 168 clicks being free. Open: a stamina term over long dense runs needs runs the mains have little of (Clubstep,
+ToE2) and is not fitted.
+
 ### Why each main level is hard: Evgeni's reasons (2026-11-28)
 
 The features a score must see; each line says whether v2 sees it.
@@ -841,13 +869,39 @@ Our levels by tier floor (2026-11-24): 41/43 Normal; 45, 46 sketch, 62 Harder (b
 ## Too tight for the level (2026-11-25)
 
 The user: "in the main levels, wherever a timing is too hard for the level, its probably not the path". A press whose player
-window is under the level's tier floor -- 40 ms Easy to Harder, 30 Insane, 20 Demon (the board's first cut) -- marks a
+window is under the level's tier floor -- 100 ms Easy / Normal, 90 Hard, 80 Harder, 60 Insane, 30 Demon (raised
+2026-11-28 from the board's first cut 40/30/20 after Evgeni's notes: Jumper's 71 ms jump "clearly wrong, the path should have
+been falling down", Electroman's 83 ms) -- marks a
 spot where the route is probably not the intended one. `node tools/tight.js [n ...] [--fix] [--coins]` lists them per
 main level; --fix re-searches each (lib/difficulty.js easierRoute with `below: floor`: drop / move / add taps nearby that
 rejoin the route, judged by windows and joint chance) and saves the route when it is easier and still takes every portal.
 What stays under the floor is a physics lead or a branch further back than the local search reaches. Flagged first
 (board, 2026-11-25): xStep 25 ms, Electroman Adventures 8, Hexagon Force 8, Deadlocked 17, Dash 8. tools/mains.js runs
 --fix after every job. Results: local/mains/tight.json.
+Also from his notes on the showcase pictures (2026-11-28): orbs taken at the edge of their reach (Electroman's blue orbs 28-34
+units past the centre -- humanCost's `orbOff` term now prefers the centre) and ship stretches flown too busy (ToE 11 inputs in
+3 s, Jumper 8: "too pro" -- the ship controller tries 96 / 64 tick dwells first). `node tools/orbskip.js [n]` lists orbs
+passed untaken, orbs fired over 24 units off centre and flying stretches over the tier's presses a second.
+
+### Where it stands (handoff, 2026-11-28 evening)
+- Running: `mains.js replan` over all 21 on today's rules (orbOff, long ship holds, tight re-search under 100 ms); log
+  local/mains/replan.txt, routes pushed by its export at the end. A stale raw solve is resumed first.
+- Electrodynamix's 83 ms UFO click at block 371.5: tight --fix of 18:14 UTC re-routed it ("two taps -33 and 100 ms", then
+  "add tap 817 ms"); Insane's floor is 60, so it no longer counts as under. The lenient rule (tight.js) also needs the
+  tightest press to open up by 8 ms, so it no longer adds taps for nothing.
+- **The loose ("same corridor") rejoin** (2026-11-28, for Evgeni's "don't click, click later"): in mid-air modes (UFO, ball,
+  robot) a different click almost never meets the route's EXACT state again (Electrodynamix: 5 of 1580 tries). With
+  `opts.loose` (on with `lenient`, so tools/tight.js uses it; score() does not) a candidate that comes back to the same x,
+  mode, gravity, speed and grounded with y within `REPAIR.LOOSE_Y` (12 units) is kept, and the rest is re-planned from there
+  by a narrow sweep (`LOOSE_CAP` 100 states a tick) until it meets the old route exactly, at most 2 s on; at most
+  `LOOSE_MAX` (8) such re-plans per tight press, measured after the exact ones. Check: `node tools/loosejoin.js [type ...]
+  [--seeds N] [--below ms]` (generated UFO / ball pieces, loose off vs on): flappy seed 1 at --below 400 -- exact 0 fixes,
+  loose 2 (tightest 233 -> 292 ms); ~1.5 min a flappy piece, ~8 s a ball piece. Next on the mains: Can't Let Go x 19144
+  (drop then jump) and ToE 2 0:03 (take the orb) with `tight.js --fix` after the replan.
+- Failing after resumes (physics leads): Hexagon Force 48%; Geometrical Dominator 48% (robot into thin line 468 turned 90 at
+  ground level, x 15419); Deadlocked's route skips the 0.5x portal at x 27399 (mains runner on it). Dash owned by its thread.
+- Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
+  coin pass after the plain routes.
 
 ## Main levels kept current (tools/mains.js)
 

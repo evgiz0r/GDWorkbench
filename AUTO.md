@@ -88,8 +88,12 @@ or killed). A stacked portal wall goes every 2 rows from under the roof to row 1
 ## Outro: the auto ending (2026-11-26)
 
 Evgeni: "i wanted to add some auto gameplay in the end, so its not just flat on the ground near our sign ... it could be
-a signature we iterate on". `tools/autobricks.js` family `outro` (seeds 1-6, ~6.5 s, ~70 columns): walls 24 rows high
-turn ANY arrival into a plain cube (cube portal, normal gravity, normal size, 1x), it lands, two pads and two mode
+a signature we iterate on". `tools/autobricks.js` family `outro` (seeds 1-6, ~6.5 s, ~70 columns): the arrival is turned
+into a plain cube by ONE portal per change (cube, normal gravity, normal size, 1x; 4 columns apart, on the arrival's row and
+the brick check's row) -- since 2026-11-28 (no stacked walls, tools/portalwalls.js): make.js reads the arrival from the last
+build's saved route at the outro's column (`outro(seed, arrive)`, or spec `"outro": {"seed", "arrive"}`); with none known
+yet it falls back to the old walls 24 rows high (build again to slim them). Inside the outro every portal is one portal on
+the auto run's row. The outro is built fresh on today's physics each time (the cached copy was placed by an older sim). It lands, two pads and two mode
 changes, a BIG UP (20-26 rows, off the screen) onto a high path, a 2x stretch up there, and a BIG DOWN to the ground in
 front of the signature. Checked from six arrivals (cube, ship high, wave, ball mini 2x, UFO, robot on a ledge): all clear
 with no press. **make.js: spec `"outro": true | <seed>`** puts it 3 columns after the last gameplay object; the
@@ -539,3 +543,22 @@ least `gap` s apart (0.3 by default), loudest bars at most 2.5x the mean share.
 Tried and dropped: swapping the landing batches' gravity flips / icon toggles for pads -- flips went to 0 but pads made more
 turns (legs 1.9 -> 2.4). Lower rate alone (2.2 / 1.6) cut flips to 0.7 / 0.44 but kept the hops. Open: which numbers match
 "not junky" is a guess until Evgeni compares the two in the viewer; then put a threshold into autocheck.js.
+
+Shots fly 1.1 s (Evgeni 2026-11-28: "i want the shots to be slower, they are too fast now"; was 0.5): hellgate_auto `--flight`, the chase kit's default too. Shots that would launch before 0.4 s are left out.
+
+## The chase on the level and the mega drop (2026-11-28)
+
+GDLM 44 hellgate auto: the demons run on the blocks a few steps behind (tools/grounded.js runner, no y lock), the dragons
+glide a terrain line (grounded.glide) -- Evgeni: they were "jumping on air". The mega drop (Evgeni: "on 12.17sec there is a
+MEGA drop in the song ... the highlight of the song before the outro"; notes: silence 190.5-190.75 s, the hit at 190.81 s
+= level 12.34 s): the dragons are not there before it -- they wait 320 units up and dive in on the hit (0.45 s, ease out),
+breathe a 3-shot volley onto the blocks ahead (0.5-0.8 s after the dive), and all three demons leap 90 units with their
+arms up. No regular shots in 12.0-13.6 s so the volley stands alone. `--drop <song s>` moves it.
+Second round the same day ("sometimes they drop off screen", "they go through a lot of blocks", "maybe they are flying
+towards the player? from left to right"): demons are planned walkers (grounded.walker: always a block in view, never a
+spike, a little faster or slower than the player), dragons fly by left to right in turns (grounded.pass, 2.6 s a pass,
+both sweep in on the drop's hit); `--dragons hover` = levels/gdlm_44_hellgate_auto_hover.gdlvl for comparison.
+
+Round 3 (2026-11-28, Evgeni in GD: "when the cube moves off screen it gets super junky"): the walkers, flyers and passes were planned against the cube camera everywhere, but the auto is two thirds ufo / ball / ship, where GD's camera holds the flying band (up to 153 units off). `grounded.view` now follows the real mode (autobeat's path states carry floorY / ceilY); all three versions rebuilt, still clear with no press.
+
+Round 4 (2026-11-28): his GD run, frames every 0.25 s (local/shots/hellgate_auto_rec/ on the PC): demons still cut at the top-left in the flying stretches (11-24 s), dragons along the top. The creatures now plan inside a safe frame (view less 55 top / 15 bottom, walkers no further back than 175); in the flying stretches there is often no block top low enough, so the demons fade out (0.35 s) and run in again on the ground parts (hidden ~33-50% now, was 11%). His deco note ("effects on blocks, color changes, more designs"): two looks after the raw part -- the drop in layered molten rock, the break (203.4 s) in nested frames, long depth, a hotter palette, sky 3 and the rocks backdrop -- the rims and glows of the blocks flare on strong hits (48, at least 0.3 s apart, settling in 0.35 s) and the sky eases up to 12% brighter on loud bars (`blockLights` in tools/hellgate_auto.js). The white square by the cube at the end was autobeat's end marker (now in the sky on channel 1000).

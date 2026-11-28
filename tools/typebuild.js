@@ -53,7 +53,18 @@ const tilesOf = map => LS.tiles({ map });
 // a ship / wave corridor floating over open ground is flown UNDER along the ground (GDLM 78 at 6.5 s: the ship rode the
 // ground under the "flying on the grounds" corridor, its own check took 0 presses; Evgeni: "the wrong path"): every column
 // whose lowest cell is a corridor floor (an open run of 2+ rows over it, something over that) is filled down to the ground
-const SOLIDC = /[#^vosq\/\\7r]/;
+const SOLIDC = /[#^vosqij\/\\7r]/;
+// lazy slides blocked by construction (Evgeni on GDLM 78 v9/v10: the ship "could slide ... holding or releasing completely
+// skipping a lot of gameplay"; every ship seed of v10 slid): a slide's path runs 1.3+ rows off the route somewhere; a spike
+// there (hanging for a held slide that rides the roof, standing for a let-go one) kills the slide and not the route. Put in the
+// middle of the slide's off-route stretch, in an empty cell; kept only if the section still solves with fewer skipped presses.
+function blockSlide(map, q) {
+  const H = map.length, cells = (q.cells || []).filter(([c, r]) => r >= 0 && r < H && map[H - 1 - r][c] === ".");
+  if (!cells.length) return null;
+  const [c, r] = cells[Math.floor(cells.length / 2)], g = map.map(l => [...l]);
+  g[H - 1 - r][c] = q.input === "hold" ? "v" : "^";
+  return g.map(l => l.join(""));
+}
 function closeBelow(map) {
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => SOLIDC.test(g[H - 1 - r][c]);
   for (let c = 0; c < W; c++) { let r0 = -1; for (let r = 0; r < H; r++) if (at(c, r)) { r0 = r; break; }
@@ -68,6 +79,10 @@ function closeBelow(map) {
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
 // the presses a second a section should reach at its tier (rated levels: about 2 a second; the user: "not so sparse")
+// and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
+// CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
+const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
+const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
 const FLIPS = new Set(["ball", "spider", "wave", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 function joinPad(a, b) {
@@ -156,6 +171,12 @@ function checkMany(zs, jobs) {
 
 function build(brief, o = {}) {
   const { SP, P, secs } = plan(brief, o);
+  // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
+  const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };
+  if (PB && !o.pre) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
+  PGs("step", "plan", "done", { note: `${secs.length} sections from the song${o.pre ? " (second pass: portals on the beat)" : ""}`, now: "generating sections", next: "join the layout" });
+  PGs("step", "sections", "doing");
+  for (const [si, s] of secs.entries()) PGs("section", si, { kind: s.kind, mode: s.mode, speed: s.speed, type: s.type, b0: s.b0, b1: s.b1, t0: +((s.b0 - 1) * P).toFixed(2), t1: +((s.b1 - 1) * P).toFixed(2), state: "todo", level: null, solution: null });
   const LC = require("./layoutcheck.js"), nSeeds = o.seeds || 6, seed0 = brief.seed || 7;
   // columns: each section ends where its song section ends (joins come out of the section's own length)
   let col = 0, prev = null, prevSpeed = "1x";
@@ -175,13 +196,18 @@ function build(brief, o = {}) {
     const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
     const beatCols = P * BPS[s.speed];
     let best = null, tier = s.tier;
-    const floor = CPS_FLOOR[s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
+    PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
+    const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map();
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
       if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && STEP[tier] !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
       const seedOf = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + kk, seed = seedOf(k);
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"] });
+      // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
+      // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
+      // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
+      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
+      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"] }, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
             const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"] });
@@ -201,22 +227,32 @@ function build(brief, o = {}) {
         const live = ks.filter((kk, i) => zs[i] && !MEMO.has(memoKey(zs[i]))), res = checkMany(live.map(kk => preZ.get(kk)), o.jobs);
         live.forEach((kk, i) => MEMO.set(memoKey(preZ.get(kk)), res[i]));
       }
-      const z = preZ.has(k) ? preZ.get(k) : genBoth(seed); if (!z) continue;
+      let z = preZ.has(k) ? preZ.get(k) : genBoth(seed); if (!z) continue;
       if (o.dry) { best = { z, c: { ok: null, presses: 0 }, seed }; break; }
       const mk = memoKey(z); if (!MEMO.has(mk)) MEMO.set(mk, LC.check(z));
-      const c = MEMO.get(mk);   // checked at its own speed, not 1x (the same map twice -- the beat-alignment pass -- is checked once)
+      let c = MEMO.get(mk);   // checked at its own speed, not 1x (the same map twice -- the beat-alignment pass -- is checked once)
       // a seed whose own solve flies over or under its structure is a secret way (Evgeni 2026-11-28): scored down by the share
-      const around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
+      let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
       // lazy slides (Evgeni on GDLM 78 v9: the ship could hold / let go and slide past the gameplay): 8 a skipped press
-      const lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
+      let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
+      for (let round = 0; lazy && round < 4; round++) {
+        const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q); if (!m2) break;
+        const z2 = Object.assign({}, z, { map: m2 }), c2 = LC.check(z2), l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
+        console.log(`   s${s.i} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
+        if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
+        z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
+      }
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
-      const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };
       if (c.ok && (s.seed != null || k >= 2) && best.score >= 100 && cpsOf(best.c) >= floor * 0.7) break;
     }
-    if (!best) throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`);
+    if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
+    { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
+      tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
+      level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }
     const z = best.z, cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
     const mode = s.mode === "cube-ud" ? "cube" : s.mode;
     let jn = 0, j = null;
@@ -237,7 +273,7 @@ function build(brief, o = {}) {
     for (const q of cur.T) if (!(q.c < apron && HAZ.has(q.t))) tiles.push({ t: q.t, c: q.c + c0, r: q.r });
     // the section's sub-block offsets (z.offsets {"c,r": [dx, dy]} units), moved to the level's columns
     if (z.offsets) for (const k in z.offsets) { const [c, r] = k.split(",").map(Number); offsets[(Math.floor(c0) + c) + "," + r] = z.offsets[k]; }
-    chosen.push({ z, c0, mk: memoKey(z) });
+    chosen.push({ z, c0, c: best.c });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
@@ -247,13 +283,14 @@ function build(brief, o = {}) {
   // solver searches only where it dies (the joins). A check from the cache made before routes were kept is redone here.
   const seedPresses = [];
   if (!o.dry) {
-    const redo = chosen.filter(q => { const c = MEMO.get(q.mk); return c && c.ok && !c.inputs; });
+    const redo = chosen.filter(q => q.c && q.c.ok && !q.c.inputs);
     if (redo.length) { console.log(`   seed plan: ${redo.length} section routes to redo (cached without their inputs)`);
-      const res = o.jobs > 1 ? checkMany(redo.map(q => q.z), o.jobs) : redo.map(q => LC.check(q.z)); redo.forEach((q, i) => MEMO.set(q.mk, res[i])); }
-    for (const q of chosen) { const c = MEMO.get(q.mk); if (!c || !c.ok || !c.inputs) continue;
+      const res = o.jobs > 1 ? checkMany(redo.map(q => q.z), o.jobs) : redo.map(q => LC.check(q.z)); redo.forEach((q, i) => { q.c = res[i]; MEMO.set(memoKey(q.z), res[i]); }); }
+    for (const q of chosen) { const c = q.c; if (!c || !c.ok || !c.inputs) continue;
       for (const [a, b] of c.inputs) seedPresses.push({ x: +((q.c0 + a) * 30).toFixed(1), x1: +((q.c0 + b) * 30).toFixed(1) }); }
-    console.log(`   seed plan: ${seedPresses.length} presses from ${chosen.filter(q => (MEMO.get(q.mk) || {}).inputs).length} of ${chosen.length} sections`);
+    console.log(`   seed plan: ${seedPresses.length} presses from ${chosen.filter(q => q.c && q.c.inputs).length} of ${chosen.length} sections`);
   }
+  PGs("step", "sections", "done", { note: parts.length + " sections, each checked alone" }); PGs("step", "layout", "doing", { now: "joining the layout" });
   // the joined map -> objects
   const H = Math.max(...tiles.map(q => q.r)) + 1, W = Math.ceil(col), g = Array.from({ length: H }, () => Array(W).fill("."));
   for (const q of tiles) if (q.r < H && q.c < W) g[H - 1 - q.r][Math.floor(q.c)] = q.t;
@@ -273,8 +310,15 @@ function build(brief, o = {}) {
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 4, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     if (ground) extra.push(["block", c, run0.a]);
-    for (let r = run.a + 1; r <= Math.max(run.a + 1, run.b - 1); r += 3) { if (p.mode) extra.push([PORTAL[p.mode], c, r]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, r]); if (p.grav) extra.push([10, c - 1, r]); }
-    for (let r = 0; r <= top; r++) if ((r < run.a || r > run.b) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][c]))) extra.push(["block", c, r]);
+    // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
+    // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
+    // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
+    // camera framed another band than the next corridor's; one portal at the row the player arrives at sets one band, and the
+    // portal's 90-unit box covers the whole gate. The speed and gravity columns before it are gated the same way, so none is missed.
+    const rp = Math.max(run.a + 1, Math.min(run.b - 1, p.row != null ? p.row : Math.round((run.a + run.b) / 2))), gate = { a: Math.max(run.a, rp - 1), b: Math.min(run.b, rp + 1) };
+    if (p.mode) extra.push([PORTAL[p.mode], c, rp]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, rp]); if (p.grav) extra.push([10, c - 1, rp]);
+    for (const cc of [c, p.grav ? c - 1 : null, p.speed ? c - 2 : null]) if (cc != null)
+      for (let r = 0; r <= top; r++) if ((r < gate.a || r > gate.b) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) extra.push(["block", cc, r]);
   }
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(map), offsets)) objects.push(e);
@@ -310,9 +354,10 @@ function build(brief, o = {}) {
     seedPresses: seedPresses.length ? seedPresses : undefined,
     objects,
   };
+  PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   return { spec, report, map, parts, aligned };
 }
-module.exports = { plan, build, TYPES, gapOf };
+module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow };
 
 if (require.main === module) {
   require("./heavy.js").claim();
@@ -340,14 +385,29 @@ if (require.main === module) {
     const { spawnSync } = require("child_process"), run = (args, label) => { console.log(`\n== ${label}: node ${args.join(" ")}`);
       const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });
       process.stdout.write(r.stdout || ""); console.log(`   (${label}: ${((Date.now() - t) / 1000).toFixed(0)} s, exit ${r.status})`); return r; };
+    const PB = require("./make.js").slug(brief.name), PG = require("./progress.js"), pg = (...x) => { try { PG.step(PB, ...x); } catch (e) {} };
+    let est = null; try { est = require("./jobtime.js").estimate("node tools/make.js " + brief.out); } catch (e) {}
+    pg("solve", "doing", { now: "make.js: solve + deco", next: "judge report", basis: est ? est.basis : "not measured", est_min: est ? Math.round(est.secs / 60) : null });
     const m = run(["tools/make.js", brief.out], "layout + solve + deco");
-    const lv = "levels/" + require("./make.js").slug(brief.name) + ".gdlvl";
+    const lv = "levels/" + PB + ".gdlvl";
+    if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) pg("solve", "failed", { note: "make did not finish", now: "" });
+    else { pg("solve", "done"); pg("deco", "done"); pg("judge", "doing", { now: "judge report + secret ways + view + deco sheets" }); }
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) { console.log("!! make did not finish: no judge report"); process.exit(1); }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
-    const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around");
-    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\n");
-    console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt"));
+    const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
+    // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
+    // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
+    const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+    // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
+    const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+    const geo = run(["tools/decogeom.js", lv], "deco geometry");
+    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
+      "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
+      "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
+    try { PG.judge(PB, fs.readFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), "utf8")); PG.fromLevel(lv, { spec: brief.out, base: PB }); } catch (e) {}
+    pg("judge", "done"); pg("sheets", sheets.length ? "done" : "failed", { note: sheets.length + " sheet(s)" }); pg("review", "waiting", { now: "", next: "your look: play it, mark it" });
+    console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt") + "  (its page: node tools/levelpage.js " + PB + ")");
   }
 }

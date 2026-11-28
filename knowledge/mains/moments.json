@@ -1,0 +1,467 @@
+{
+ "note": "tools/mainmoments.js: numbers only",
+ "levels": {
+  "1": {
+   "name": "Stereo Madness",
+   "presses": 123,
+   "seconds": 84.9,
+   "hardest": {
+    "tick": 12948,
+    "t": 53.95,
+    "ms": 71,
+    "x": 16832,
+    "y": 15,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
+    "tick": 9074,
+    "t": 37.81,
+    "from": 36.35,
+    "to": 39.26,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 11793,
+    "y": 152,
+    "mode": "ship"
+   }
+  },
+  "2": {
+   "name": "Back On Track",
+   "presses": 110,
+   "seconds": 80.5,
+   "hardest": {
+    "tick": 17560,
+    "t": 73.17,
+    "ms": 142,
+    "x": 22817,
+    "y": 15,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
+    "tick": 12225,
+    "t": 50.94,
+    "from": 49.45,
+    "to": 52.42,
+    "inputs": 8,
+    "cps": 2.7,
+    "x": 15884,
+    "y": 158,
+    "mode": "ship"
+   }
+  },
+  "3": {
+   "name": "Polargeist",
+   "presses": 145,
+   "seconds": 88.9,
+   "hardest": {
+    "tick": 20721,
+    "t": 86.34,
+    "ms": 125,
+    "x": 26929,
+    "y": 15,
+    "mode": "cube"
+   },
+   "intense": {
+    "tick": 13115,
+    "t": 54.65,
+    "from": 53.23,
+    "to": 56.06,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 17034,
+    "y": 131,
+    "mode": "cube"
+   }
+  },
+  "4": {
+   "name": "Dry Out",
+   "presses": 120,
+   "seconds": 80.1,
+   "hardest": {
+    "tick": 356,
+    "t": 1.48,
+    "ms": 125,
+    "x": 462,
+    "y": 15,
+    "mode": "cube"
+   },
+   "intense": {
+    "tick": 9495,
+    "t": 39.56,
+    "from": 38.07,
+    "to": 41.05,
+    "inputs": 8,
+    "cps": 2.7,
+    "x": 12345,
+    "y": 101,
+    "mode": "cube"
+   }
+  },
+  "5": {
+   "name": "Base After Base",
+   "presses": 133,
+   "seconds": 82.6,
+   "hardest": {
+    "tick": 19324,
+    "t": 80.52,
+    "ms": 71,
+    "x": 25117,
+    "y": 15,
+    "mode": "cube"
+   },
+   "intense": {
+    "tick": 7694,
+    "t": 32.06,
+    "from": 30.62,
+    "to": 33.5,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 10000,
+    "y": 281,
+    "mode": "cube"
+   }
+  },
+  "6": {
+   "name": "Cant Let Go",
+   "presses": 124,
+   "seconds": 79.4,
+   "hardest": {
+    "tick": 14716,
+    "t": 61.32,
+    "ms": 50,
+    "x": 19144,
+    "y": 165,
+    "mode": "cube"
+   },
+   "intense": {
+    "tick": 504,
+    "t": 2.1,
+    "from": 0.67,
+    "to": 3.53,
+    "inputs": 7,
+    "cps": 2.4,
+    "x": 655,
+    "y": 110,
+    "mode": "cube"
+   }
+  },
+  "7": {
+   "name": "Jumper",
+   "presses": 148,
+   "seconds": 85.3,
+   "hardest": {
+    "tick": 8186,
+    "t": 34.11,
+    "ms": 71,
+    "x": 10646,
+    "y": 105,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
+    "tick": 5673,
+    "t": 23.64,
+    "from": 22.19,
+    "to": 25.08,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 7382,
+    "y": 152,
+    "mode": "ship"
+   }
+  },
+  "8": {
+   "name": "Time Machine",
+   "presses": 124,
+   "seconds": 94.8,
+   "hardest": {
+    "tick": 1412,
+    "t": 5.88,
+    "ms": 83,
+    "x": 1833,
+    "y": 105,
+    "mode": "cube"
+   },
+   "intense": {
+    "tick": 7502,
+    "t": 31.26,
+    "from": 29.78,
+    "to": 32.73,
+    "inputs": 7,
+    "cps": 2.4,
+    "x": 9747,
+    "y": 212,
+    "mode": "cube"
+   }
+  },
+  "9": {
+   "name": "Cycles",
+   "presses": 102,
+   "seconds": 78,
+   "hardest": {
+    "tick": 8016,
+    "t": 33.4,
+    "ms": 63,
+    "x": 10414,
+    "y": 225,
+    "mode": "ball"
+   },
+   "intense": {
+    "tick": 2924,
+    "t": 12.18,
+    "from": 10.68,
+    "to": 13.68,
+    "inputs": 7,
+    "cps": 2.3,
+    "x": 3798,
+    "y": 106,
+    "mode": "cube"
+   }
+  },
+  "10": {
+   "name": "xStep",
+   "presses": 118,
+   "seconds": 80.4,
+   "hardest": {
+    "tick": 14428,
+    "t": 60.12,
+    "ms": 113,
+    "x": 18733,
+    "y": 165,
+    "mode": "ball"
+   },
+   "intense": {
+    "quirk": "our route takes 3 orbs at the edge of reach, so the path looks like it skips them",
+    "tick": 15284,
+    "t": 63.68,
+    "from": 62.27,
+    "to": 65.1,
+    "inputs": 9,
+    "cps": 3.2,
+    "x": 19845,
+    "y": 195,
+    "mode": "ball"
+   }
+  },
+  "11": {
+   "name": "Clutterfunk",
+   "presses": 159,
+   "seconds": 94.8,
+   "hardest": {
+    "tick": 19880,
+    "t": 82.83,
+    "ms": 75,
+    "x": 25822,
+    "y": 52,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "tick": 14712,
+    "t": 61.3,
+    "from": 59.82,
+    "to": 62.78,
+    "inputs": 9,
+    "cps": 3,
+    "x": 19103,
+    "y": 151,
+    "mode": "ship"
+   }
+  },
+  "12": {
+   "name": "Theory of Everything",
+   "presses": 136,
+   "seconds": 82.2,
+   "hardest": {
+    "tick": 6752,
+    "t": 28.13,
+    "ms": 54,
+    "x": 8766,
+    "y": 170,
+    "mode": "ufo"
+   },
+   "intense": {
+    "quirk": "our route presses 11 times here; a person flies it with fewer",
+    "tick": 2044,
+    "t": 8.52,
+    "from": 7.02,
+    "to": 10.02,
+    "inputs": 11,
+    "cps": 3.7,
+    "x": 2654,
+    "y": 142,
+    "mode": "ship"
+   }
+  },
+  "13": {
+   "name": "Electroman Adventures",
+   "presses": 135,
+   "edgeOrbs": [
+    {
+     "t": 32.98,
+     "dx": 34
+    },
+    {
+     "t": 33.17,
+     "dx": 31
+    },
+    {
+     "t": 33.35,
+     "dx": 28
+    },
+    {
+     "t": 81.02,
+     "dx": 28
+    }
+   ],
+   "seconds": 83.8,
+   "hardest": {
+    "tick": 17196,
+    "t": 71.65,
+    "ms": 104,
+    "x": 22340,
+    "y": 9,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route takes 3 orbs at the edge of reach, so the path looks like it skips them",
+    "tick": 7656,
+    "t": 31.9,
+    "from": 30.45,
+    "to": 33.35,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 9942,
+    "y": 295,
+    "mode": "ball"
+   }
+  },
+  "14": {
+   "name": "Clubstep",
+   "presses": 154,
+   "seconds": 85.7,
+   "hardest": {
+    "tick": 11176,
+    "t": 46.57,
+    "ms": 67,
+    "x": 14516,
+    "y": 209,
+    "mode": "ufo"
+   },
+   "intense": {
+    "quirk": "our route takes 1 orb at the edge of reach, so the path looks like it skips them",
+    "tick": 7720,
+    "t": 32.17,
+    "from": 30.73,
+    "to": 33.6,
+    "inputs": 10,
+    "cps": 3.5,
+    "x": 10031,
+    "y": 420,
+    "mode": "cube"
+   }
+  },
+  "15": {
+   "name": "Electrodynamix",
+   "presses": 115,
+   "seconds": 80.4,
+   "hardest": {
+    "tick": 7256,
+    "t": 30.23,
+    "ms": 83,
+    "x": 11144,
+    "y": 109,
+    "mode": "ufo"
+   },
+   "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "tick": 8332,
+    "t": 34.72,
+    "from": 33.23,
+    "to": 36.2,
+    "inputs": 9,
+    "cps": 3,
+    "x": 12881,
+    "y": 154,
+    "mode": "ufo"
+   }
+  },
+  "17": {
+   "name": "Blast Processing",
+   "presses": 145,
+   "seconds": 98.6,
+   "hardest": {
+    "tick": 16836,
+    "t": 70.15,
+    "ms": 88,
+    "x": 21860,
+    "y": 114,
+    "mode": "ufo"
+   },
+   "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "tick": 11704,
+    "t": 48.77,
+    "from": 47.47,
+    "to": 50.07,
+    "inputs": 9,
+    "cps": 3.5,
+    "x": 15195,
+    "y": 101,
+    "mode": "wave"
+   }
+  },
+  "18": {
+   "name": "Theory of Everything 2",
+   "presses": 175,
+   "seconds": 88.3,
+   "hardest": {
+    "tick": 816,
+    "t": 3.4,
+    "ms": 33,
+    "x": 1059,
+    "y": 139,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 15 times here; a person flies it with fewer",
+    "tick": 19242,
+    "t": 80.17,
+    "from": 78.72,
+    "to": 81.63,
+    "inputs": 15,
+    "cps": 5.1,
+    "x": 26193,
+    "y": 259,
+    "mode": "ufo"
+   }
+  },
+  "20": {
+   "name": "Deadlocked",
+   "presses": 228,
+   "seconds": 98.8,
+   "hardest": {
+    "tick": 11264,
+    "t": 46.93,
+    "ms": 29,
+    "x": 16548,
+    "y": 202,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 22 times here; a person flies it with fewer",
+    "tick": 3860,
+    "t": 16.08,
+    "from": 14.6,
+    "to": 17.57,
+    "inputs": 22,
+    "cps": 7.4,
+    "x": 5317,
+    "y": 115,
+    "mode": "wave"
+   }
+  }
+ }
+}

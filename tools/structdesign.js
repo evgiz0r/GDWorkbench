@@ -265,9 +265,13 @@ function depth(st, p, C, d, v) {
   edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
-    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.base, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: `0a1a${v}a0a0` }));
+    // the corner wedge in the colour of the lit face it ends (the right face at the bottom-right, the top face at the
+    // top-left): in the body's dark shade it read as a dark notch under the side face, the bevel line hanging past it
+    // (the joint sheet, theme hellgate cols 62 / 145 / 174 / 294 / 409, 2026-11-28)
+    const wedge = k.dx > 0 ? side : top;
+    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.inner, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: wedge.hsv }));
     // the joining edge, front corner to back corner (up-right: turned -45 degrees, GD turns clockwise)
-    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2 + LW) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
+    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
   }
 }
 const EFFECTS = {
@@ -395,14 +399,42 @@ function bars(st, p, C, o = {}) {
   return p.out.length - n0;
 }
 
+// NO 3D INTO A NEIGHBOUR (Evgeni 2026-11-28: "a lot of structures have 3d or merging issues"; the visual judge's sweep:
+// theme hellgate 17 s / 29 s): a block that meets a structure only at a corner (a step up-right of it), or another
+// structure closer than the depth -- the side face (B1, shaded) swept into its blocks, so they read as merged. Cells are
+// grouped by EDGES here; a face is owned by the group it was swept from (the most overlap 3-14 units down-left) and is
+// left out when it overlaps another group's cell by over 3 units both ways. tools/decogeom.js MERGE3D flags any left.
+function edgeGroups(sts) {
+  const all = new Map(); sts.forEach(st => { for (const k of st.S) all.set(k, null); });
+  let g = 0;
+  for (const k0 of all.keys()) { if (all.get(k0) != null) continue; const stack = [k0]; all.set(k0, g);
+    while (stack.length) { const [c, r] = stack.pop().split(",").map(Number);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = key(c + dc, r + dr); if (all.has(n) && all.get(n) == null) { all.set(n, g); stack.push(n); } } }
+    g++; }
+  return all;
+}
+function foreignFace(q, cellOf, ox, oy) {
+  const p = q.props || {};
+  if ((q.id !== 211 && q.id !== 693) || p[24] !== "3" || !p[43]) return false;
+  const k = +p[32] || 1, w = (+p[128] || k) * 30, h = (+p[129] || k) * 30;
+  const hits = (x0, x1, y0, y1, f) => { for (let c = Math.floor((x0 - ox) / 30); c <= Math.floor((x1 - ox - 1e-6) / 30); c++) for (let r = Math.floor((y0 - oy) / 30); r <= Math.floor((y1 - oy - 1e-6) / 30); r++) {
+    const g = cellOf.get(key(c, r)); if (g == null) continue; const cx0 = ox + 30 * c, cy0 = oy + 30 * r;
+    const ex = Math.min(x1, cx0 + 30) - Math.max(x0, cx0), ey = Math.min(y1, cy0 + 30) - Math.max(y0, cy0); if (ex > 0 && ey > 0) f(g, ex, ey); } };
+  const X0 = q.x - w / 2, X1 = q.x + w / 2, Y0 = q.y - h / 2, Y1 = q.y + h / 2, own = new Map();
+  for (const d of [14, 7, 3]) hits(X0 - d, X1 - d, Y0 - d, Y1 - d, (g, ex, ey) => own.set(g, (own.get(g) || 0) + ex * ey));
+  if (!own.size) return false;
+  const owner = [...own].sort((a, b) => b[1] - a[1])[0][0];
+  let bad = false; hits(X0, X1, Y0, Y1, (g, ex, ey) => { if (g !== owner && ex > 3 && ey > 3) bad = true; });
+  return bad;
+}
 function dress(blocks, design, C, o = {}) {
-  const out = [];
-  for (const st of structures(blocks)) {
+  const out = [], sts = structures(blocks), cellOf = edgeGroups(sts);
+  for (const st of sts) {
     const p = painter(st, C, o);
     DESIGNS[design].draw(st, p, C);
     if (o.interior !== false && !interior(st, p, C, o)) bars(st, p, C, o);
     for (const e of [].concat(o.effects || [])) EFFECTS[e].draw(st, p, C);
-    out.push(...p.out);
+    out.push(...K.splitLong(p.out.filter(q => !foreignFace(q, cellOf, st.ox, st.oy))));
   }
   return out;
 }
@@ -460,7 +492,7 @@ function spec() {
   };
 }
 
-module.exports = { DESIGNS, EFFECTS, SHEET, interior, bars, erode, structures, region, tris, hyps, slopeKind, edges, corners, dress, extend, lay, spec };
+module.exports = { foreignFace, edgeGroups, DESIGNS, EFFECTS, SHEET, interior, bars, erode, structures, region, tris, hyps, slopeKind, edges, corners, dress, extend, lay, spec };
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a[0] === "list") { for (const [n, d] of Object.entries(DESIGNS)) console.log("design  " + n.padEnd(16) + d.note); for (const [n, d] of Object.entries(EFFECTS)) console.log("3D      " + n.padEnd(16) + d.note); }
