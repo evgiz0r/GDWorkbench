@@ -1499,6 +1499,57 @@ GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Ob
   // a song's hits that leave no room for three platforms: the same piece off the beat (a plain floor is a failed generation)
   if (o.beats || o.bpm) for (let k = 0; k < 4; k++) { const z = robotPlan(Object.assign({}, o, { beats: undefined, bpm: undefined, seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
   const { W, H, G } = ctx(Object.assign({ cols: 48 }, o), 14); G.box(0, W - 1, 0, 1); return { map: G.rows(), mode: "robot" }; };
+// DUAL CUBE, presses first (Evgeni 2026-11-27: "generate two sections, top and bottom, from the same clicks ... then make
+// it a real asymmetric dual by removing some hazards on one side, so the path is forced by both gameplays together";
+// 2026-11-28: "i wanted to start thinking about duals, that should be 'easy'"). Two cubes, one button (lib/dual.js): a dual
+// portal X at the way in spawns player 2 mirrored on the roof (the dual band, 10 rows: the floor's top at row 1, the roof's
+// underside at row 9), a solo portal Z at the way out keeps the floor player. Both players get every press and their
+// arcs are mirror images, so ONE cube plan in the page's physics fits both; what differs is where the hazards are:
+//   each tap's obstacle (a spike, two at harder, or a spike pit) goes on the floor, on the roof, or on both, so the
+//   path is read from both players at once; a spike sits where a held button would come down (heldLands), so a hold
+//   through several taps dies.
+// Knobs: split (0..1, the share of one-sided taps; 0 = a plain mirror, by tier 0.3 easy .. 0.85 harder); pits (0..1, how
+// often an obstacle is a spike pit instead of a spike). Rhythm and windows as the entrance's (tier, click style, beats).
+// mirrored row of the bottom player's world: the roof player is the floor player turned about the band's middle
+// (y 150: the floor's top 30 <-> the roof's underside 270), so a roof spike at row 8 is a floor spike at row 1 for the plan
+CONCEPT.dual = "two cubes, one button: the same clicks top and bottom, each obstacle on the floor, the roof or both, so the path is read from both";
+// THE BAND: 300 units around the dual portal (lib/dual.js), its floor clamped at the ground; the portal sits on the floor
+// player's path, so with the floor's top at rows 1-4 the band is always rows 0-10 and the roof's underside is row 9
+// (`entry` = the floor's top, 1-4: the corridor is 8 to 5 rows; higher needs a band the portal can't reach). Always 10 rows.
+GEN.dual = o => { const { R, mix, chance, W, G: G0, style, onBeat, entry } = ctx(Object.assign({}, o, { rows: 10 }), 10), H = 10, G = G0, h = entry(1, 4), T = Array(W + 12).fill(h), haz = [], taps = [], minWin = Math.round(mix(10, 4));
+  const split = o.split != null ? clamp(+o.split, 0, 1) : mix(0.3, 0.85), pitP = o.pits != null ? clamp(+o.pits, 0, 1) : mix(0.7, 0.85);
+  const top = [], bot = [], topPit = [], botPit = [];   // drawn cells: spikes on each side, pit columns on each side
+  // the run-in: player 2 falls up to the roof (~4.5 columns at 1x) before the first tap
+  let land = 1, next = 8;
+  while (true) { const want = next + mix(0.5, 0.15) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, land + 0.8);
+    if (p > W - 8) break;
+    const one = R.chance(split), side = one ? (R.chance(0.5) ? "bot" : "top") : "both";
+    const kinds = R.chance(0.06) ? ["rest"] : R.chance(pitP) ? ["pit", "spike"] : ["spike", "pit"];
+    let done = null;
+    for (const pass of [0, 1]) { if (done) break; for (const kind of kinds) { if (kind === "rest") break;
+      const T2 = T.slice(), haz2 = haz.slice(), add = { top: [], bot: [], topPit: [], botPit: [] };
+      const arc = cubeArc(p * 30, h * 30, h); if (!arc) continue; const L = arc.land;
+      // the spike goes where a held button would come down (its landings from `land` on) when one falls under this arc,
+      // as in the entrance: a hold through several taps lands on it
+      const hl = pass ? [] : heldLands(T, haz, land, L).filter(x => x > p + 1.2 && x < L - 1.2);
+      if (kind === "spike") { const mid = hl.length ? Math.round(hl[0] - 0.5) : Math.floor((p + L) / 2 + 0.5), two = chance(0, 0.4) && L - p > 3.5;
+        for (const c of two ? [mid - 1, mid] : [mid]) { haz2.push(Object.assign(spikeBox(c, h), { c, r: h })); for (const sd of side === "both" ? ["top", "bot"] : [side]) add[sd].push(c); } }
+      else { const a = Math.ceil(p + 0.7), b = Math.floor(L - 0.7); if (b < a) continue;
+        for (let c = a; c <= b; c++) { T2[c] = -9; for (const sd of side === "both" ? ["top", "bot"] : [side]) add[sd + "Pit"].push(c); } }
+      const r = cubeTry(T2, haz2, land, p, Math.min(W, L + 3)); if (!r.ok) continue;
+      const w = cubeWin(T2, haz2, land, p, Math.min(W, L + 3), minWin); if (!w || w.e < minWin || w.l < minWin) continue;
+      if (!pass && heldClears(T2, haz2, land, Math.min(W, L + 2))) continue;
+      done = { T2, haz2, add, land: r.land }; break; } }
+    if (done) { T.splice(0, T.length, ...done.T2); haz.splice(0, haz.length, ...done.haz2);
+      top.push(...done.add.top); bot.push(...done.add.bot); topPit.push(...done.add.topPit); botPit.push(...done.add.botPit);
+      land = done.land; taps.push(+p.toFixed(4)); next = land; }
+    else next = p + 2; }
+  // the floor (row 0) and the roof (row 9); a pit is a floor of spikes on its side, the roof's pit hanging spikes in the roof
+  for (let c = 0; c < W; c++) { if (botPit.includes(c)) G.put(c, 0, "^"); else G.box(c, c, 0, h - 1); G.put(c, H - 1, topPit.includes(c) ? "v" : "#"); }
+  // a pit on one side only: the other side's floor stays, but the plan treated it as a pit (both arcs clear it anyway)
+  for (const c of bot) G.put(c, h, "^"); for (const c of top) G.put(c, H - 2, "v");
+  G.put(1, h, "X"); G.put(W - 3, h, "Z");
+  return { map: G.rows(), mode: "cube", dual: true, presses: taps }; };
 const KEYS = Object.keys(GEN);
 // THE PLANNED PATH FOR THE TAP TYPES (the board thread, 2026-11-27, on Evgeni's "can we draw the path? now we dont need to
 // solve it right?"): fly, wave and flappy return `path` from their own planner; the cube, ball and spider types return
@@ -1614,8 +1665,43 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
     if (!q(z, {}).ok) continue; { const [bz, bo] = alt(z); if (gets(q(bz, bo))) continue; }
     r.map = m; (r.forced = r.forced || []).push([cell, row, ch, drop < 0 ? "held" : "tap " + drop]); return true; }
   return false; }
+// DUAL: NO HOLD THROUGH (the solver, 2026-11-28, on a harder dual piece: one press at column 8 held to 29 rode four
+// taps' obstacles, its landings out of phase with the plan's; the cube types' checks hold from the start or a tap only).
+// From every half column, the plan up to there and then the button held: a run that gets past 3+ planned taps is a skip.
+// It is blocked where that run comes down and the plan is in the air: a spike on the floor there, or a hanging one on the
+// roof (the roof player lands on its mirror image), whichever the plan still clears, the roof first half the time --
+// so the hazards that stop the lazy hold make the two sides differ too; where the plan walks, a low block over one of
+// the two walkers instead. Up to 12 fixes; r.holdFix = how many, and
+// r.holdLeft = the starts still left (none on 24 pieces, 2026-11-28).
+function dualUnhold(key, r, LC) { const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
+  const W = r.map[0].length, H = r.map.length, Rr = rng(((r.presses.length * 7 + W) * 2654435761) >>> 0);
+  const holdFrom = (z, a) => { const ps = z.presses.filter(p => p < a); ps.push([a, W + 2]); return Object.assign({}, z, { presses: ps }); };
+  const covers = (z, a, c) => z.presses.filter(p => p >= a - 0.3 && p < (c.ok ? W + 1 : c.dieCol) - 1).length;
+  let fixes = 0, left = [];
+  for (let a = 2; a < W - 8 && fixes < 12; a += 0.5) {
+    let c = q(holdFrom(r, a), { every: 1 }); if (covers(r, a, c) < 3) continue;
+    const plan = q(r, { every: 1 }).path, f0 = (() => { let f = 0; while ("#".includes(r.map[H - 1 - f][0])) f++; return f; })();
+    let fixed = false;
+    // the held run's touch-downs past a, where the plan is a row or more up
+    for (let i = 1; i + 1 < c.path.length && !fixed; i++) { const [x, y] = c.path[i]; if (x < a + 1 || x > W - 3) continue;
+      if (!(y <= c.path[i - 1][1] + 1e-6 && y <= c.path[i + 1][1] + 1e-6) || Math.abs(y - f0) > 0.15) continue;
+      const cell = Math.round(x - 0.5), near = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 1.2);
+      if (!near.length) continue;
+      // the plan in the air there: a spike where the hold lands; the plan walking there (a hop where the plan walks): a
+      // low block over the walker, two rows over the floor or two under the roof (as the cube types' unhold), which
+      // only a hop hits
+      const walk = near.some(p => p[1] < f0 + 0.9), up = Rr() < 0.5;
+      const sides = walk ? (up ? [[H - 1 - 6, "#"], [H - 1 - (f0 + 2), "#"]] : [[H - 1 - (f0 + 2), "#"], [H - 1 - 6, "#"]])
+        : up ? [[1, "v"], [H - 1 - f0, "^"]] : [[H - 1 - f0, "^"], [1, "v"]];
+      for (const [li, ch] of sides) { if (r.map[li][cell] !== ".") continue;
+        const m = r.map.slice(); m[li] = m[li].slice(0, cell) + ch + m[li].slice(cell + 1); const z = Object.assign({}, r, { map: m });
+        if (!q(z).ok) continue; const c2 = q(holdFrom(z, a)); if (covers(z, a, c2) >= covers(r, a, c)) continue;
+        r.map = m; fixes++; fixed = true; a -= 0.5; break; } }
+    if (!fixed) left.push(a); }
+  if (fixes) { r.holdFix = fixes; const c = q(r); if (c.path) r.path = c.path; r.planOk = !!c.ok; }
+  if (left.length) r.holdLeft = left; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits"]) if (opts[k] != null) o[k] = +opts[k];
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
   if (opts.tier != null) o.tier = isNaN(+opts.tier) ? opts.tier : +opts.tier;
@@ -1654,6 +1740,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // opts.extras = {pads: 0..1, ...}; pads first, in the cube types
   if (LC && r.presses && r.planOk && r.mode === "cube" && opts.extras && opts.extras.pads > 0) withPads(key, r, LC, +opts.extras.pads, o.seed ?? 1);
   if (LC && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC);
+    // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
+    // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
+    // (from every column, not only the taps: the solver found a hold begun 2 columns before the first tap that rode a
+    // whole harder piece in 2 presses, its landings out of phase with the plan's)
+    if (r.dual) dualUnhold(key, r, LC);
     // every planned tap needed (one replay a tap, ~0.3 s each)
     // a tap nothing can force (the run without it falls off a ledge's end to where the jump went) comes out of the plan:
     // that stretch is a fall now (Evgeni 2026-11-28 wants falls in cube gameplay anyway), and the path is replayed again

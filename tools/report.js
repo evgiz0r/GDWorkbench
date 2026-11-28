@@ -94,6 +94,11 @@ function report(file, opt = {}) {
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
     note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
+  // the structure deco's geometry (tools/decogeom.js; Evgeni 2026-11-28 "a lot of structures have 3d or merging issues",
+  // "the blocks sometimes lose their texture"): counts on the Deco line, one note per kind at its first spot; never a score
+  try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;
+    const seen = new Set(); for (const i of g.issues) if (!seen.has(i.kind)) { seen.add(i.kind);
+      j.notes.push({ kind: "deco " + i.kind.toLowerCase(), t: 0, x: i.x / 30, note: `${i.note} (${g.counts[i.kind]} such; tools/decogeom.js)` }); } } catch (e) {}
   out.notes = j.notes.slice().sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || a.t - b.t).slice(0, 5);
   out.allNotes = j.notes.length;
   // pins on the level map: --geo <map>.geo.json (tools/levelmap.js writes it) -> fx, fy (0-1 on the picture) per note
@@ -121,7 +126,7 @@ function text(r) {
     f("Difficulty", d.error ? "(error) " + d.error : `${d.label} (~${d.attempts} attempts, tightest ${d.tightestMs} ms)`),
     fa ? f("Fairness", fa.error ? "(error) " + fa.error : fa.flags ? `${fa.flags} unfair spot${fa.flags > 1 ? "s" : ""}: ${fa.worst.join(", ")}` : "no unfair spots") : null,
     f("Taste", r.taste.error ? "(error)" : `${r.taste.score}/100`),
-    f("Deco", "not judged yet"),
+    f("Deco", "not judged yet" + (r.decogeom && Object.keys(r.decogeom).length ? "; geometry: " + Object.entries(r.decogeom).map(([k, n]) => k + " " + n).join(", ") : "; geometry clean")),
     r.visual ? f("Visual", `${r.visual.notes.length} warning${r.visual.notes.length === 1 ? "" : "s"} (${r.visual.model}, ${r.visual.render || "?"} render, ${r.visual.at}${r.visual.current ? "" : ", STALE: level changed since"}; never a gate)`) : f("Visual", "not reviewed (node tools/visualjudge.js shots <level>)"),
     ...(r.visual ? r.visual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
     `Top notes (${r.notes.length} of ${r.allNotes}):`, ...r.notes.map((x, i) => `  ${i + 1}. ${x.t} s, block ${x.x}: ${x.kind}: ${x.note}`)];
