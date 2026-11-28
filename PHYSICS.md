@@ -644,7 +644,14 @@ Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/b
 velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
 Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
 flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
-wave, and every swing row.** A GD lab station per row closes it (GDLM 77-style).
+wave, and every swing row.**
+
+**The lab: GDLM 80 orb lab** (`node tools/orblab.js [--check]` -> `levels/lab/gdlm_80_orb_lab.gdlvl` + `.probe.json`): 17
+stations, one row each (wave over yellow / pink / red / blue / spider pads and tapping a yellow / spider orb; swing tapping
+yellow / pink / red / black / blue / green orbs and over the yellow / red pad; the black orb's dive in cube and ship, put on
+the sim's own path). No hazards, a roof, every station reset to an upright cube, so a different answer never ends the run.
+Each station's sim prediction (taken, vy the tick after, y range, gravity) is in the probe file's `sim`. The sim's black
+orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read. Played: not yet.
 
 ## Not in the sim yet (the game has it)
 
