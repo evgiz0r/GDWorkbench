@@ -507,3 +507,10 @@ Evgeni: "the flying has no holds or releases properly, the pattern is too straig
 1.6 columns and moved the ship 0.36 rows (3.2 presses a second, a feathered line: the 3.2 climb cap cut each state
 short). Now states of 100 / 110 ticks (easy) to 60 / 66 (harder) and a cap of 4.2 to 5.2: peak-to-trough swings 0.51 ->
 1.44 rows (median), 1.6 presses a second; slides 1 / 60 (genslides), no deaths. Knobs: `flyCap`, `flyH0`, `flyR0`.
+
+## Staircase: spikes before a step (2026-11-28)
+
+Evgeni: "it is common to put 0,1,2 spikes just before the staircase jump. it sometimes even helps as it makes the gameplay
+more clear". An up-jump takes 0, 1 or 2 spikes on its floor right before the step (drawn 0.5 / 0.4 / 0.1 easy to 0.35 / 0.4
+/ 0.25 harder, a count that doesn't fit the arc falls back to fewer); measured on 60 draws' steps: 0 / 1 / 2 = 32 / 32 / 36%
+(the landings' own spike pairs count too). gencheck staircase: clean (node and page).
