@@ -128,4 +128,4 @@ if (require.main === module) {
   }
   if (args.includes("--json")) console.log(JSON.stringify(all, null, 1));
 }
-module.exports = { check };
+module.exports = { check, drawn };

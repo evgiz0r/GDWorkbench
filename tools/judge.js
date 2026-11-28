@@ -3,6 +3,7 @@
 //      layout, each pinned to a moment and a block (the user, 2026-11-25: "i want some kind of validation or judge that
 //      would say those comments"). Calibrated on his 11 marks on GDLM 44 hellgate v4 (tests/judge.js); every family below
 //      is one of his notes, written in knowledge/checklist.md ("Balanced sections" ... "Every orb has an obvious reason"):
+//   busy section    a section with far more clicks per second than the level's typical section (1.5x the median; a wave click weighs 1.3, a swing click 1.15)
 //   few clicks      a section (between mode / speed portals) with far fewer clicks per second than the level's own
 //                   ("this whole section has 2 clicks? we need balanced sections. with somewhat similar cps")
 //   gap             a ground stretch with nothing to press for over GAP s ("too big gap")
@@ -53,6 +54,14 @@ function judge(file, opt = {}) {
   const notes = [], at = (k, kind, note, a, b) => notes.push(Object.assign({ t: tt(k), x: blk(P_(k)), y: Math.round(GD.worldXY ? GD.worldXY(P_(k)).y : P_(k).y), kind, note }, a != null ? { x0: blk(P_(a)), x1: blk(P_(b)) } : {}));
   const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
   const levelCps = presses.length / (p.length / TPS);
+  // busy section (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest ... the balance is
+  // wierd"): a section far busier than the level's typical section (BUSYCPS x the median section's clicks a second)
+  // a wave click weighs more (each one is a 45-degree turn in a narrow tunnel: GDLM 78 v10's wave at 2.2/s felt far harder than
+  // the ship at 2.8/s), the swing's a little
+  { const BUSYCPS = 1.5, MW = { wave: 1.3, swing: 1.15 }, wc = s => s.cps * (MW[s.mode] || 1);
+    const cs = secs.filter(s => s.dur >= 2 && s.n > 0).map(wc).sort((a, b) => a - b), med = cs.length ? cs[cs.length >> 1] : 0;
+    for (const s of secs) if (med && s.dur >= 2 && wc(s) > BUSYCPS * med)
+      at((s.a + s.b) >> 1, "busy section", `${s.mode} ${s.sp}: ${s.cps.toFixed(1)} clicks/s${MW[s.mode] ? " (weighs " + wc(s).toFixed(1) + ")" : ""}, the level's typical section ${med.toFixed(1)}/s: ease it (more room, fewer turns) or lift the others`, s.a, s.b); }
   // few clicks
   for (const s of secs) if (s.dur >= 2 && s.cps < FEWCPS * levelCps && !(s.n === 0 && s.b >= p.length - 1))   // (the auto outro at the end: no clicks by design)
     at((s.a + s.b) >> 1, "few clicks", `${s.mode} ${s.sp}: ${s.n} click${s.n === 1 ? "" : "s"} in ${s.dur.toFixed(1)} s (${s.cps.toFixed(1)}/s; the level ${levelCps.toFixed(1)}/s)`, s.a, s.b);

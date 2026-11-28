@@ -232,7 +232,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
 | swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
-| dual cubes | cube (dual) | two cubes, one button: one on the floor, one on the roof, mirrored; the same clicks move both | one tap = one obstacle on the floor, the roof or both | which side gets it (`split`), spike / double spike / spike pit (`pits`), the gap to the next tap | more taps, more one-sided ones; the path is read from both players at once |
+| dual | the base's (dual) | the dual of one of our types: its piece on the floor half, the same piece upside down on the roof half, the same clicks; some hazards off one side (round 2's own-terrain dual cubes: `base: "cubes"`) | one tap = an obstacle on the floor side, the roof side or both, each side's own kind | which side needs it (`split`), the kind per side (spike, two spikes, pit `pits`, step up / bump / jump down `steps`), the same kind both sides (`same`), the gap to the next tap | more taps, more one-sided ones; later: one path read from both together |
 
 ## Orb and pad sets (a mechanic any type can use)
 
@@ -446,6 +446,29 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
   construction would need fewer of them. Solver on 3 pieces after it: normal and easy at the plan's own press count, harder
   4 for 5 (a held landing jump over two pits right after each other: a 2-tap hold, below the 3-tap line). The same out-of-phase hold may exist in the single cube types (not swept yet).
+  **Round 2, 2026-11-28** (Evgeni on the catalogue: "too dim, no height changes on sides. just jumps. no different
+  obsicles. making their path together might be a harder task (we should aim there). but making them for now more
+  distant. giving room for some variad but inconnected"): each side is now its own cube section planned in its own frame
+  (the roof side mirrored, its terrain hanging from the band's top) -- its own steps up, bumps, drops on the walk, jumps
+  down over a spike, spikes, double spikes, spike pits -- and the same taps play both. Per tap one side needs it (or
+  both); a side that doesn't may drop a row. The two terrains never take more than 5 of the 10 rows together (5+ open
+  rows: a jump never reaches the other side's hazards). The card draws the roof player's own path (`path2`). Found on
+  the way: the planner's spike boxes carried `r: <row>`, which cubeTry reads as a saw's radius, so the page physics
+  never saw those spikes (only the real-sim replay did); dual now uses `row`. The entrance type (line ~169) has the same
+  slip. Aim later: one shared path both players read together (harder).
+  **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
+  (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
+  from DUAL_BASES: entrance, opencube, staircase, ship (my-mwz1s7po), wave, flappy), generates it at half the dual band's
+  height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
+  \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
+  (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
+  the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
+  band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
+  side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), fly (no
+  piece 4 rows high), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
@@ -554,3 +577,182 @@ widened away from the skip; kept when the plan still clears and the skip dies. M
 physics): taps that can be left out mid-piece 62 of 141 -> 13 of 128 (the last tap at the exit stays open, as elsewhere).
 The reversed flappy's run-in is 11 columns (was 6): the flipped ufo reached the ceiling 3.5 columns late, mid-fall.
 **Check:** gencheck `unforced` (= the skip test, every type), `--page` for what the page makes.
+
+## Held rides and spike tips (2026-11-28, from the duals and decogeom threads)
+
+- gencheck **heldride** (cube taps): a hold begun at any column rides 3+ planned taps. 4 seeds: staircase and stairpath
+  100%, orbs 75%, open cube 50%. Not always wrong: a staircase that jumps right off each landing IS the held rhythm (and
+  holding into orbs presses them in GD 2.2). Shown, not fixed: Evgeni's call whether a held rhythm counts as a skip.
+- **No spike tip into a block** (tools/decogeom.js INTO / WEDGED came from the layouts): make() turns a floor spike under a
+  platform, a hanging spike over a floor and a spike in a 1-cell slot into block, and drops a spike tip to tip with a
+  hanging one; replayed in node, kept only if the plan still clears. gencheck **into** flags any left: 0 in every type
+  (it was ball 50%, spider 75%, ball portals 75%, grounds and robot).
+
+## Swing on a taller piece: one entry height (2026-11-28)
+
+Evgeni on 1890c: "the swing looks buggt the paths are not close on bigger heights". The lifted band drew its entry height
+twice (`entry()` draws a new value each call): the map was sized for one height, the path flown from another, so on taller
+pieces the path ran out of the map, off its corridor. Now the same entry is passed in (`e0`), and a lifted band gets a floor
+at its foot. **Check:** gencheck **offmap** (the drawn path leaves the map's rows): 38% of page pieces at height x2 before,
+0 now.
+
+## A portal never stands in for a click (2026-11-28)
+
+Evgeni on ball portals (8kaem): "we shouldnt replace a click with a portal, it feels like we skip clicks. portals are fine but
+instead of clicks". Measured: a portal flip cost 1.5 clicks a piece (4.5 vs the plain ball's 6.0, 36 draws at 50 columns),
+because the clicks around it came two flights and two rolls apart. Now the portal is decided a surface ahead, stands where
+the click it replaces would have been, both rolls around it are short (1 and 2 columns), its flip is 2 rows, and never two
+portal flips run: 5.6 clicks a piece with 1.0 portal. **Check:** gencheck **portalgap** (ball / spider: the clicks around a
+portal over 1.8x the piece's usual gap): 50% -> 13% of seeds. tracePath now lands on the ground under the map (row -1).
+
+Then his pick on the decision card (16:09): **"Keep all clicks, portal on top"**. GEN my-mwz8kaem builds the plain ball at
+the same seed, length and tier first, then retries the portal piece (14 tries, other seeds, rolls a little shorter each
+try) until it has at least the plain ball's clicks; if none does, it ships the plain ball. 6.6 clicks a piece with 1.3
+portals vs the plain 6.0 (36 draws). **Check:** gencheck **portalclicks** (a portal piece with fewer clicks than
+`plainClicks`): 6% of 16 seeds in node (the verifier dropped a click the portal made unneeded), 0 of 8 on the page.
+gencheck's shortflip no longer counts a leg with a portal flip in it.
+
+## Flappy: fewer clicks (2026-11-28)
+
+Evgeni: "this is way too much cps and clicks for intended path". Measured 2.0 / 2.2 / 2.6 taps a second (easy / normal /
+harder, 30 draws at 50 columns). Now: longer gaps between taps (0.85 s easy to 0.55 s harder; a climb at 0.45 of it), a
+look again a third of a gap on when it didn't tap (else a falling ufo tapped a whole gap late and slid the floor), and up to
+2 short rests on the floor a piece (0.6-1.2 of a gap): 1.75 / 1.83 / 2.16 taps a second. A tall map (bands, H > 10) keeps
+the old rhythm (its band movers need it); its taps are not forced yet (open). A replay that ends with the level before the
+piece's end goes on with the planner's own path (no false "short").
+
+## Big flips in ball and spider (2026-11-28)
+
+Evgeni: "we can allow bigger spider patterns along the y, dont have to be such short jumps all the time" / "the spider
+patterns still dont do big jumps, max half screen im seeing. same for ball". Cause: `flipStep` capped a flip at BT - 3
+(5 rows for the ball's 8-row band) and a surface rarely sat at the band's edge. Now, now and then (18% of flips, 30% on a
+tall map) a flip goes to the band's edge and the next one crosses the whole band, floor to ceiling (7 rows ball, 8 spider).
+The band itself is physics (lib/physics.js BAND), so a flip can't be taller than it. Measured on the real route
+(gencheck, 8 seeds, 40 cols): flips of 6+ rows ball 0% -> 36% (x2 height 7% -> 11%), spider 9% -> 29% (x2 11% -> 19%);
+biggest ball 5 -> 7, spider 6.1 -> 8.1. Spec knob `bigFlip` (share). **Check:** gencheck **nobigflip** (5+ flips, none
+of 6 rows): 1-3 of 8 -> 0-1 of 8.
+
+## Staircase holds by tier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... which is fine for easier levels. if you just hold on a click and it skips a click, then we could make it
+'proper' gameplay and block it, forcing a release ... the difficulty of a staircase is surely smaller due to the hold".
+Now a setting, `holds: "allow" | "block"`, default by tier: easy / normal allow (the chained steps jump right off each
+landing, the held rhythm; lib/difficulty.js `holdableOf` already scores such taps easier, `tools/holds.js` lists them), hard
+up block: each step is walked 1.7-2.5 columns before the next jump, under a low ceiling two rows over the step (one open
+row: the walking cube passes, a held one jumping the tick it lands hits it with its head); make() also runs its hold pass
+(unhold from every tap and every 2 columns) for cube-tap types with holds blocked. **Check:** gencheck **heldride** now only
+from hard up: staircase hard / harder 100% -> 13% of 8 seeds.
+
+## Squished triples (2026-11-28)
+
+Evgeni: "these thicc triples are bit too hard, can we squish triples a bit, like half a block or something like stereo.
+usually by making a small spike ... instead of the 3rd one". Below hard (`triples: "squish"`, the default there; `"full"`
+from hard up), make() turns three full spikes in a row on a surface (cube, robot; a dual's roof too) into two spikes and a
+small one: new map letters **i** (small spike, GD's 39) and **j** (the same, hanging), read by designthemes.js sampleOf, drawn
+on the board (designs_tab.js), counted as hazards by gencheck / outside / typebuild / layoutcheck. In node the plan is
+replayed after. **Check:** gencheck **triple** (three full floor or roof spikes below hard): entrance 25%, opencube 25%,
+dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
+spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
+
+## The page verifies its pieces too (2026-11-28)
+
+Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
+node, make() replays each plan with layoutcheck and retries the next seed when it dies; the page had no such loop, so it
+showed the first try's death. Now make() takes `opts.replayer` (lib/planreplay.js `replay` in the real physics, 0.2-2 s for
+200 columns in node) and uses it the same way when layoutcheck isn't there: the catalogue's 🎲 passes it, and gencheck's
+page mode too. Also closecube: at insane (target window 16 ticks) a press 2-3 ticks from its window's edge died upside down
+in the real physics (3 of 6 pieces); each side of a window is now at least 6 ticks (0 of 8 die at every tier, 100 cols).
+Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
+extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
+platform over a third of the piece retries the seed).
+
+## No free clicks from insane up (2026-11-28)
+
+Evgeni, at the top tier (ball portals, seed 43364, 100 cols, Jumper 178 bpm): "the clicks cannot be too free (the first 2
+and some more after) need something not to allow too easy timing", and the top tier is "insane" for now (TIERS insane 1.2;
+extreme hidden until timings can be controlled). Measured: each tap moved 0.75 columns (~70 ms) early or late with the
+other taps kept, replayed in the real physics -- at insane 92% of the ball's and 65% of the cube types' moved taps still
+cleared (the planned window is ~±56 ms). Cause in the ball: a surface ran on past the latest press, the next began before the
+earliest landing, and the band's bare edges caught a late or early flip. Now make() (`free: "tight"`, default from 1.15 up)
+runs a pass after the plan clears, for ball and cube taps (not duals): where a moved tap still clears, a hazard goes in the
+player's row just past the press (late) or just before the landing (early), or that surface's end block is taken away; kept
+only when the plan clears, the moved tap dies, and the tap moved ~21 ms either way still clears (never too tight). It uses
+layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 s a 60-column piece in node). Result,
+12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
+of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
+usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).
+
+## Pieces run to their end; parameters stop at harder (2026-11-28)
+
+- **Orb gameplay loops** (Evgeni on a 200-column insane piece that stopped at column 114: "it should loop then or
+  something"): wherever the orb chain gets stuck before the last 16 columns (no spot for an orb, an orb on an earlier
+  one, a landing that didn't fit) it lands somewhere in the height (high rows first: a ground landing gives a jump too
+  low for any orb) and starts a new set. Seed 85572: orbs to column 176 of 200. gencheck `empty` flags a piece whose
+  gameplay stops early.
+- **A tier past harder does not stretch every number past harder's.** `mix(easy, harder)` runs on past harder at
+  insane (d 1.2); for spider corridors the teleport window went to 0.72 columns and 8 seeds of 8 died (catalogue,
+  seed 94272, Clubstep from 0 s). The window now stops at harder's 1.0 column; insane gets its harder timing from the
+  faster rhythm and make()'s tighten pass, not from geometry the surfaces' whole columns can't hold. Check any knob of a
+  new type at insane with `node tools/gencheck.js <type> --tier insane --cols 200`.
+- **Entrance and dual spikes are spikes in the checks.** They were stored as `{c, r: row}`, and cubeTry reads any
+  hazard with an `r` as a saw's radius, so the arcs were checked against circles. The field is `row` now.
+- `tools/gencheck.js --seed S --seeds 1 --from <s>` reproduces one piece the page showed (its seed and song start).
+## Dash: Evgeni's four patterns (2026-11-28, draft on the board)
+
+Evgeni drew a "dash (draw here)" section on the theme layout board (60 x 8, `knowledge/layout_sections.json` "dash"; Q = green
+dash orb 1704, M = pink 1751). His note: "few patterns. dash over obstacle that i cant jump over. then a corridor i cant jump i
+have to dash through. then a corridor from both sides im dashing though. then a series of dashes i have to take. i block all
+dashes so have to release and cant skip (maybe this spike doesnt fully block ingame)".
+- **over**: a dash orb before a spike field too long to jump (cols 5-11).
+- **through**: a corridor too low to jump in, the dash carries the cube through (cols 13-24).
+- **both sides**: spikes below and above the dash line (cols 27-35).
+- **series**: dash after dash, each ended by a hanging spike in its line, so the player must release, fall, and take the next
+  (cols 44-59).
+The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while held, release ends it). First check
+(`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
+jumps around the rest: the drawing does not force them yet. After his update (18:41, more blocks behind each dash): 10 presses,
+Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
+past the last one (col 54). Evgeni: "i guess the spike hitboxes are allowing a lot of skips" -- yes: a spike kills only on its
+6 x 12 centre box, so a cube passes its corners and a wall of spikes leaks; to force a dash, block the way around with blocks
+(#, the whole cell) and keep spikes where a touch surely kills (the dash's own line). Done for the both-sides corridor (a
+block roof with hanging spikes over cols 30-33, his ask "put a hazard there on the blocking path"): now 5 of 6 dashes taken;
+col 54 is still left (release after the col-49 dash, fall onto the exit). His rule for such skips: "if its like a 1 frame skip
+sometimes its whatever depending on what it skips" -- a skip counts by its window and by what it leaves out, not just that
+it exists (tools/skippress.js reports the window; a skip under ~1 frame (17 ms) of a minor piece is fine). And: "better to
+block path after intended release (thats part of the timing)" -- the place you land if you let go early or late gets a hazard,
+so the release is a timed input too. With spikes where the col-49 dash's release lands: all 6 dashes taken, 6 dash presses.
+Evgeni: "these are holds similar to wave ship robot" -- a dash is a hold with a press and a release, so it gets the same
+treatment as a wave / ship / robot hold: both ends timed with windows, the path blocked past the intended release, and the
+lazy-hold check (tools/slides.js: hold or let go for good from each input) should cover dash holds too (open: slides.js
+looks only at flying modes today). The spike in a dash's line does block (the cube's box meets a
+hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
+Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
+a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
+
+## Explanation-only sections, and wave dashes (2026-11-28)
+
+Evgeni: "(not for generation - lets mark those somehow, just explanation for now)". A board section with `"explain": true` in
+`knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
+"explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
+tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
+**Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
+The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
+the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
+attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
+release-and-hold-again is not forced yet in the sim.
+- **Robot platforms jump from the ground and go upside down** (Evgeni 2026-11-28 on the 🎲: "never jumps on the
+  ground, no reverse play"): the ground is a landing now and then (blocks in place of the spike floor, 35% when an arc
+  reaches it), and in about half the pieces a jump flies through a yellow gravity portal onto platforms hanging from a
+  roof of hanging spikes, two or more of them, until a blue portal on a later jump brings it back (always before the
+  end). The page's robot stand-in (robotStep) flips with the portals. Measured: ground jumps in 11 of 12 pieces,
+  upside down in 5 of 12, none dying, page and node. `o.reverse` = the share of pieces with it (0 = never).
+release-and-hold-again is not forced yet in the sim. Evgeni: "for the wave i just spammed spikes, it should be blocked properly
+hazards or blocks whatever" and "it should be able to slide the ground in this layout and the roof, lets add D blocks somehow
+... otherwise the solver will spam there". Then his picture of the path ("thats the desired pattern here": up, down into dash 1, dash, dive to the ground, slide, up
+into dash 2, dash, climb out the top, come down on the right) and "maybe in the double hold there is a small release so its a
+small jiggle". So his own drawing was kept with every spike turned into a block (spikes leak), D tiles along the band's floor
+and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
+taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
+with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)

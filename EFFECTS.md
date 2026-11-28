@@ -60,6 +60,23 @@ moments"): `gateShut`, `riseReveal`, `slabsFall`, `cameraBreath` ({t, y, size, h
 beat). Their triggers carry group 991 so the judge can tell them from the section effects' beat triggers. Not yet seen in the
 real game: the camera offset (1916) easing key 30 and the moves' bounce are from the trigger table, unchecked.
 
+## The Effects tab in the catalogue (2026-11-28, `tools/fxtab.js`)
+
+Evgeni: "give me one in strcutures after themes. where i can see on some small structure and play. and rate. and comment".
+The lego catalogue's **Effects** tab (after Themes) has one folded card per effect of this file, each on the same small
+auto structure (two pads, two pillars, 140 bpm, 8.5 s): ▶ plays it, the slider scrubs, a 0-10 rating (db `fxrating`) and a
+note (db `fxnotes`, part `fx:<name>`) save as they change, one 📨 sends what is new, Claude answers in `claudestatus` with
+part `fx:<name>`. The page plays the triggers with its own small interpreter (`tools/fxtab_page.js`: move with GD's easings,
+lock to player / camera, alpha, toggle, rotate and scale about a centre group, colour, pulse, zoom, camera offset, shake):
+a preview, GD is the truth. Built into the catalogue by `tools/designs.js page` (fx.json + fxtab.js); test `node tests/fxtab.js`.
+His ratings should steer which effects builders use (not wired yet: like `tools/genrating.js` for the generators).
+
+**On the blocks** (Evgeni 2026-11-28: "i also meant in effects, the thing we do on the blocks"): the theme cards' block light
+styles (moving colors, moving colors along, rotating, pulse, slices, up and down, on the beat, on the jumps) are cards too, under their own
+heading, lighting the structure's two ground rows and pillars in the fire colours. One copy of the styles: `tools/blockfx.js`
+(`window.BlockFX`), shared by the Themes tab (designs.js) and this tab (fxtab.js); ratings and notes use the style's name as
+the key, like the effects.
+
 ## The gallery level (`node tools/fxgallery.js`)
 
 Electrodynamix, 76 s, no click. Flat ground; 15 yellow pads on beats (each moved by replays until the launch is on the
@@ -162,3 +179,12 @@ playing a story level. Open: whether the game agrees with these readings (needs 
   camera shake (1520), area triggers (2.2's "move near the player"), shaders. Effects that follow a whole auto level's
   path (autobeat.js) instead of a gallery.
 - The viewer: draw scale and camera lock (lib/vfx.js) so the gallery can be judged before the game.
+
+## Held items (the cube holds a sword / flashlight)
+
+Evgeni 2026-11-28: "can we also make our own cube different ingame, like holding a sword, or a flashlight". Scene
+`tools/scenes/held.js` (spec key `held`), lab `node tools/heldlab.js --make` -> GDLM held items lab. Pure deco on T2 (the
+flashlight's cone on B1, blended, 0.22 opacity), locked to the player x + y (`T.lockPlayer`) only for its window, faded in /
+out. Rules: fire the lock while the player is on the ground (the offset is taken when it fires: place the item at x(t0),
+y 15); the item does not turn with the cube's spin; fade out before the lock ends (after it, the item stays behind); in a
+dark part give each spike a pale rim behind it so nothing hides a hazard. Not checked in GD yet.

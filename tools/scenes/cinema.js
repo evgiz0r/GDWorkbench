@@ -14,13 +14,69 @@ module.exports = function ({ spec, xOfT, header, objects }) {
   for (let i = 0; i <= 40 * TPS; i++) path.push({ x: xOfT(i / TPS), y: 15 });
   const ctx = FX.context({ path, group0: 3701, ch0: 820 }), out = [], add = (...as) => { for (const a of as) for (const o of a) out.push(o); };
 
+  // ---- S: the table seen from the side (v4, Evgeni 2026-11-28 after playing v3: "the path is not defined, in a way a good
+  // view is a side view ... the movement angle is too steep, cant tell where i am in the path ... clear camera without too
+  // wierd 3d views where i cant tell waht is top and what is bot"). The level's own ground IS the table's front edge (the
+  // ground takes the front's wood colour), the table top is a band behind the path seen a little from above, the far lip and
+  // a few things on the table read the depth; the real icon is hidden and a drawn 3D cube (front with the icon's face, lit
+  // top, shaded side, all seen from up-right) is locked to the player's x AND y, so it is always exactly where you are. The
+  // real spikes stay as they are, each given a shaded side so they stand on the table too. Nothing turns the camera.
+  if (C.side) {
+    const [t0, t1] = C.side, xa = Math.max(0, xOfT(t0) - 600), xb = xOfT(t1) + 900, OX = 7, OY = 7;   // the oblique: depth goes up-right
+    const SV = require("../svg2gd.js");
+    const poly = (pts, ch, z, zo, groups) => {
+      const r = [];
+      for (let i = 1; i + 1 < pts.length; i++) for (const t of SV.triToRight([pts[0], pts[i], pts[i + 1]].map(([x, y]) => [x, -y]), null, 1, 0.6))
+        r.push(D(693, t.x, -t.y, { ch, z, zo, sx: t.w / 30, sy: t.h / 30, rot: ((t.rot % 360) + 360) % 360, flipX: !!t.fx, groups }));
+      return r;
+    };
+    const cc = C.cube || {}, top = ctx.channel([170, 116, 64]), topD = ctx.channel([150, 100, 54]), lip = ctx.channel([214, 166, 108]);
+    const front = ctx.channel([214, 166, 108]), dark = ctx.channel([14, 10, 16]), shade = ctx.channel([0, 0, 0], { opacity: 0.4 });
+    const cer = ctx.channel([226, 232, 240]), coffee = ctx.channel([70, 40, 24]), book = ctx.channel([150, 40, 50]), bookP = ctx.channel([236, 228, 210]);
+    const cT = ctx.channel(cc.top || [150, 255, 40]), cF = ctx.channel(cc.front || [110, 210, 10]), cSd = ctx.channel(cc.side || [62, 128, 0]), cEye = ctx.channel(cc.eye || [0, 240, 255]);
+    // the table top: one long band behind the path (y 0 .. 66), grain lines running along it, the far lip, the front edge line
+    const W = 300, H = 66;
+    for (let x = xa; x < xb; x += W) {
+      add([D(211, x + W / 2, H / 2, { ch: top, z: "B1", zo: 0, sx: W / 30 + 0.05, sy: H / 30 })]);
+      for (const y of [16, 34, 52]) add([D(211, x + W / 2, y, { ch: topD, z: "B1", zo: 1, sx: W / 30 + 0.05, sy: 0.07 })]);
+      add([D(211, x + W / 2, H + 2, { ch: lip, z: "B1", zo: 2, sx: W / 30 + 0.05, sy: 0.14 })]);
+      add([D(211, x + W / 2, -1.5, { ch: front, z: "T1", zo: 0, sx: W / 30 + 0.05, sy: 0.1 })]);
+    }
+    // things on the far half of the table, small (far away), so it reads as a table and not a floor: mugs and book stacks
+    let k = 0;
+    for (let x = xa + 420; x < xb - 200; x += 560 + 140 * (k % 3), k++) {
+      const y0 = 44;
+      if (k % 2 === 0) add([D(211, x, y0 + 22, { ch: cer, z: "B1", zo: 6, sx: 1.0, sy: 1.45 }), D(497, x, y0 + 44, { ch: coffee, z: "B1", zo: 7, sx: 0.6, sy: 0.16 }),
+        D(497, x + 18, y0 + 24, { ch: cer, z: "B1", zo: 5, s: 0.36 }), D(497, x + 3, y0 + 1, { ch: shade, z: "B1", zo: 4, sx: 0.75, sy: 0.12 })]);
+      else for (let b = 0; b < 3; b++) add([D(211, x + (b % 2) * 6, y0 + 6 + b * 11, { ch: b === 1 ? bookP : book, z: "B1", zo: 6 + b, sx: 2.2 - b * 0.25, sy: 0.34 })]);
+    }
+    // the real spikes, each with a shaded side face going into the depth (the spike's own hitbox is untouched)
+    for (const o of (objects || []).filter(o => o.id === 8 && o.x >= xa && o.x <= xb)) {
+      const bx = o.x, by = o.y - 15;
+      add(poly([[bx + 15, by], [bx + 15 + OX, by + OY], [bx, by + 30]], dark, "T1", 1));
+      add([D(497, bx + 6, by + 3, { ch: shade, z: "B1", zo: 8, sx: 0.8, sy: 0.14 })]);
+    }
+    // the drawn cube at the player's place when its lock starts, then locked to the player's x and y for the whole level
+    const xs = xOfT(C.hideFrom != null ? C.hideFrom : t0), gCube = ctx.group(), gShadow = ctx.group(), cx = xs, cy = 15, h = 15;
+    add(poly([[cx - h - 1.5, cy - h - 1.5], [cx + h + 1.5, cy - h - 1.5], [cx + h + OX + 1.5, cy - h + OY], [cx + h + OX + 1.5, cy + h + OY + 1.5], [cx - h + OX, cy + h + OY + 1.5], [cx - h - 1.5, cy + h + 1.5]], dark, "T3", 0, [gCube]));
+    add(poly([[cx - h, cy + h], [cx + h, cy + h], [cx + h + OX, cy + h + OY], [cx - h + OX, cy + h + OY]], cT, "T3", 1, [gCube]));
+    add(poly([[cx + h, cy - h], [cx + h + OX, cy - h + OY], [cx + h + OX, cy + h + OY], [cx + h, cy + h]], cSd, "T3", 1, [gCube]));
+    [[1, cF], [0.66, dark], [0.5, cF], [0.32, dark], [0.22, cEye]].forEach(([s, ch], i) => add([D(211, cx, cy, { ch, z: "T3", zo: 2 + i, s, groups: [gCube] })]));
+    add([D(497, cx + OX / 2, OY / 2, { ch: shade, z: "B1", zo: 9, sx: 0.8, sy: 0.14, groups: [gShadow] })]);
+    const dur = (t1 - (C.hideFrom != null ? C.hideFrom : t0)) + 2;
+    add([T.lockPlayer(xs, gCube, dur, { y: true }), T.lockPlayer(xs, gShadow, dur, {})]);
+    add([T.hidePlayer(xs), T.trailOff(xs)]);
+    if (!C.keepHidden) add([T.showPlayer(xOfT(t1))]);
+    console.log(`   cinema: side table ${t0}-${t1} s, cube locked to the player from x ${xs.toFixed(0)}`);
+  }
+
   // ---- A: a real 3D table (v2, Evgeni: "more like actual 3d table, like you imagine, and im a 3d cube, jumping towards in
   // 3d"). GD has no 3D, so it is faked: the screen is covered by a room with a table drawn in true perspective (one eye, one
   // vanishing point), all locked to the camera; the real icon is hidden and a drawn cube (lit top, front, shaded side) walks
   // across the table into the depth -- moved and scaled in 4 legs that follow the projection -- and lifts by the real
   // player's y (lock to player y, smaller the farther it is). Every real spike under the cover is a pyramid on the table at
   // the depth the cube has when the real player reaches it, so jumping the pyramid IS jumping the spike.
-  {
+  if (C.table) {
     const [t0, t1] = C.table, tL = t0 - 0.8, xL = xOfT(tL), dur = t1 + 0.8 - tL;
     // the eye: screen x = VX + F X / Z, y = VY + F (Y - 1) / Z; the table top is Y = 0 from Z = 1 (near edge) to Z = 3
     const VX = 110, VY = 300, F = 340, P = (X, Y, Z) => [xL + VX + F * X / Z, VY + F * (Y - 1) / Z];
@@ -120,6 +176,6 @@ module.exports = function ({ spec, xOfT, header, objects }) {
     for (let k = 0; k < n; k++) add([T.camRotate(xOfT(t0 + k * per), 360, per, { add: true, ease: k === 0 ? 14 : k === n - 1 ? 15 : 0 })]);
   }
   add(ctx.prelude());
-  console.log(`   cinema: table ${C.table.join("-")} s${C.wall != null ? `, wall ${C.wall} s` : ""}${C.spin ? `, spin ${C.spin.join("-")} s` : ""}; ${out.length} objects`);
+  console.log(`   cinema:${C.table ? ` table ${C.table.join("-")} s` : ""}${C.side ? ` side ${C.side.join("-")} s` : ""}${C.wall != null ? `, wall ${C.wall} s` : ""}${C.spin ? `, spin ${C.spin.join("-")} s` : ""}; ${out.length} objects`);
   return { objects: out, header: ctx.header(header) };
 };

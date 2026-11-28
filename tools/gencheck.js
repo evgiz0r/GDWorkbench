@@ -1,4 +1,7 @@
-// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--page] [--song <key>] [--write]
+// node tools/gencheck.js [type ...] [--seeds 8] [--seed S (first seed: one piece the page showed)] [--from s (song start)] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
+// Runs AS THE PAGE DOES by default (2026-11-28: a 68-piece sweep found 0 deaths while Evgeni saw cube / stairpath pieces die
+// on the catalogue: node replays each plan and re-makes a dying piece from the next seed, the page has no replay and keeps
+// the first try). --verified = the node way (what typebuild gets).
 //   -- the AI's own critic of the section generators: every type over many seeds, its problems found without Evgeni
 //
 // Evgeni (2026-11-28, after finding unneeded spider clicks, a path drawn through saws, wave corridors you can slide along
@@ -11,13 +14,22 @@
 //   lazy      the piece clears with no press at all, or with the button held the whole way (skipped gameplay)
 //   slideable flying: no press or held gets over 60% through before dying (most of it can be slid along floor / ceiling)
 //   noplan    the generator returned no planned presses at all (a failed generation)
+//   loose     insane up, taps: over LOOSE of the taps moved ~70 ms early or late still clear (free clicks)
 //   tight     a planned click's player window is under the tier's floor (TIGHT ms below)
 //   slide     flying modes: share of the section's ticks spent touching the floor or ceiling (sliding) over SLIDE
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
+//   into      a spike tip against a block or another spike's tip (^ under # or v, v over #): as tools/decogeom.js INTO / WEDGED
+//   heldride  cube taps, hard tiers up: a hold begun at any column rides 3+ planned taps (easy / normal: allowed, the held rhythm)
 //   cliff     cube / robot: a planned jump off a platform's edge with no hazard on the lip (a free cliff jump)
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
+//   empty     the gameplay stops early: a stretch with no press over max(24 cols, 20% of the piece), the end counting
+//   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
+//   triple    cube / robot below hard: three full floor spikes in a row (make() squishes the third to a small one)
+//   nobigflip ball / spider: 5+ flips, none of 6 rows or more
+//   portalclicks a portal piece with fewer clicks than the plain ball at the same seed (a portal took a click)
+//   offmap    the generator's own drawn path leaves the map's rows
 //   drawn     the generator's own drawn path is over half a row off the real replay
 //   shortflip ball / spider: over 30% of the flips move under 3 rows
 //   end       the last 3 columns of the route pass within a block of a hazard (an ending that lands on death)
@@ -28,10 +40,11 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SG = require("./sectiongen.js"), LC = require("./layoutcheck.js"), OU = require("./outside.js");
 const { GD } = require("./io.js"), { build } = require("./make.js");
-const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, extreme: 30 };   // ms: a guess from DIFFICULTY.md's tier ladder
+const LOOSE = 0.3;   // from insane up: the share of taps moved ~70 ms that may still clear (a guess; rated Insane levels to be measured)
+const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, insane: 35, extreme: 30 };   // ms: a guess from DIFFICULTY.md's tier ladder
 const SLIDE = 0.35, SLIDEOK = 0.6;
 const FLY = new Set(["ship", "wave", "ufo", "swing"]);
-const HAZ = /[\^vosq]/;
+const HAZ = /[\^vosqij]/;
 
 function quiet(f) { const log = console.log, warn = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = log; console.warn = warn; } }
 
@@ -54,6 +67,38 @@ function checkPiece(z, tier) {
   for (let i = 0; i + 1 < acts.length; i++) { if (un.includes(cOf(i)) || un.includes(cOf(i + 1))) continue;
     const r2 = GD.run(w, evOf(i, i + 1)); if (r2.done && !r2.dead) un.push(cOf(i) + "+" + cOf(i + 1)); }
   if (un.length) f.unforced = { n: un.length, of: acts.length, cols: un };
+  // into: a spike whose tip touches a block or another spike's tip (the decogeom thread, 2026-11-28: tools/decogeom.js INTO /
+  // WEDGED on built levels, "these come from the layouts, not the deco"): ^ with # or v right over it, v with # right under
+  { const cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
+    for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) { const ch = cell(c, r);
+      if ((ch === "^" && (cell(c, r + 1) === "#" || cell(c, r + 1) === "v")) || (ch === "v" && r > 0 && cell(c, r - 1) === "#")) bad.push(c); }
+    if (bad.length) f.into = { n: bad.length, col: bad[0] }; }
+  // triple: three full floor spikes in a row on a surface, cube / robot, below hard (Evgeni 2026-11-28: "these thicc triples
+  // are bit too hard, can we squish triples ... a small spike instead of the 3rd one"); make() squishes them
+  { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
+    if (["cube", "robot"].includes(z.mode) && td < 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
+      for (const [t, d, sup] of [["^", -1, "#/\\"], ["v", 1, "#7r"]]) for (let r = 0; r < H; r++) for (let c = 0; c + 2 < W; c++) if ([0, 1, 2].every(k => cell(c + k, r) === t && sup.includes(d > 0 && r + 1 >= H ? "#" : cell(c + k, r + d))) && cell(c - 1, r) !== t && cell(c + 3, r) !== t && cell(c - 1, r) !== "#" && cell(c + 3, r) !== "#") bad.push(c);
+      if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
+  // portalgap: a gravity portal in place of a click (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a
+  // portal, it feels like we skip clicks"): ball / spider, the gap between the clicks around a portal over 1.8x the
+  // piece's median gap between clicks with no portal in it
+  if (["ball", "spider"].includes(z.mode)) { const ps = z.presses.map(p => [].concat(p)[0]).sort((a, b) => a - b), pc = [];
+    for (let c = 0; c < W; c++) for (let r2 = 0; r2 < H; r2++) if ("GN".includes(z.map[H - 1 - r2][c])) pc.push(c);
+    if (pc.length && ps.length > 2) { const gaps = []; for (let i = 0; i + 1 < ps.length; i++) gaps.push({ g: ps[i + 1] - ps[i], p: pc.some(c => c > ps[i] && c < ps[i + 1]) });
+      const plain = gaps.filter(x => !x.p).map(x => x.g).sort((a, b) => a - b), med = plain[plain.length >> 1];
+      const bad = med ? gaps.filter(x => x.p && x.g > 1.8 * med) : []; if (bad.length) f.portalgap = { n: bad.length, ratio: +(bad[0].g / med).toFixed(1) }; } }
+  // portalclicks: a portal piece with fewer clicks than the plain ball at the same seed, length and tier (Evgeni's pick
+  // 2026-11-28: "keep all clicks, portal on top"); sectiongen gives the plain count as z.plainClicks
+  if (z.plainClicks != null && z.presses.length < z.plainClicks) f.portalclicks = { n: z.presses.length, of: z.plainClicks };
+  // heldride: cube taps only -- a hold begun at any column (not only from the start or at a tap) that rides 3+ planned taps
+  // (the duals thread, 2026-11-28: the solver found a hold begun out of phase with the taps riding several obstacles).
+  // Not always wrong: a staircase whose plan jumps right off each landing IS the held rhythm; shown so it can be judged
+  // By tier (Evgeni 2026-11-28: holding a staircase "is fine for easier levels"; from hard up it is a skip): only from hard up
+  const tierD = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
+  if (z.mode === "cube" && tierD >= 0.7 && z.presses.every(p => !Array.isArray(p))) for (let a = 2; a < W - 8; a++) {
+    const ev2 = acts.filter((x, i) => [].concat(z.presses[i])[0] < a).flat().concat([{ tick: tk(a), type: "press" }, { tick: tk(W + 2), type: "release" }]).sort((x, y) => x.tick - y.tick);
+    const r3 = GD.run(w, ev2), e3 = r3.path[r3.path.length - 1], end = r3.done && !r3.dead ? W + 1 : col(e3), cov = z.presses.filter(p => p >= a - 0.3 && p < end - 1).length;
+    if (cov >= 3) { f.heldride = { col: a, taps: cov, to: r3.done && !r3.dead ? "the end" : +end.toFixed(1) }; break; } }
   // cliff: a jump taken off a platform's edge with nothing on the lip (Evgeni 2026-11-28, orbs: "those free jumps off the
   // cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
   // robot/cube sometimes"): a planned press, grounded, the support gone within 2 columns ahead, and no hazard on the
@@ -83,6 +128,13 @@ function checkPiece(z, tier) {
   try { const win = require("../lib/windows.js").inputWindows(w, ev, r.path, {}).map(x => ({ col: +col(r.path[Math.min(x.tick, r.path.length - 1)]).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }))
       .filter(x => x.col >= -1 && x.col <= W + 1 && x.ms < (TIGHT[tier] || 60)).sort((a, b) => a.ms - b.ms);
     if (win.length) f.tight = { n: win.length, ms: win[0].ms, col: win[0].col }; } catch (e) {}
+  // loose (Evgeni 2026-11-28 at the top tier: "the clicks cannot be too free (the first 2 and some more after) need
+  // something not to allow too easy timing"): from insane up, tap types: each planned tap moved 0.75 columns (~70 ms) early
+  // and late, the other taps kept, replayed in the real physics (lib/planreplay.js); over LOOSE of those still clearing
+  try { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
+    if (td >= 1.2 && z.presses.every(p => !Array.isArray(p))) { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"); let n = 0, fr = 0, c1 = null;
+      for (let i = 0; i + 1 < z.presses.length; i++) for (const d of [-0.75, 0.75]) { const ps = z.presses.slice(); ps[i] += d; n++; if (PR.replay(Object.assign({}, z, { presses: ps }), { GD, SJ }).ok) { fr++; if (c1 == null) c1 = +z.presses[i].toFixed(1); } }
+      if (n && fr / n > LOOSE) f.loose = { share: +(fr / n).toFixed(2), col: c1 }; } } catch (e) {}
   // sliding along the floor / ceiling in a flying mode
   if (FLY.has(z.mode) && inSec.length) { const sl = inSec.filter(s => s.grounded).length / inSec.length; if (sl > SLIDE) f.slide = { share: +sl.toFixed(2) }; }
   // route around the structures
@@ -99,11 +151,26 @@ function checkPiece(z, tier) {
   // shortflip: ball / spider flips that move under 3 rows (Evgeni 2026-11-28: "some of the jumps are short distances ...
   // we could extend them in theory more ... not some, like all"): over 30% of the legs (row at each press vs the next)
   if (["ball", "spider"].includes(z.mode) && route.length && z.presses.length > 2) { const yAt = c => { let b = route[0]; for (const q of route) if (Math.abs(q[0] - c) < Math.abs(b[0] - c)) b = q; return b[1]; };
-    const ps = z.presses.map(p => [].concat(p)[0]), legs = []; for (let i = 0; i + 1 < ps.length; i++) legs.push(Math.abs(yAt(ps[i + 1] - 0.3) - yAt(ps[i] - 0.3)));
-    const sh = legs.filter(x => x < 2.9).length / legs.length; if (sh > 0.3) f.shortflip = { share: +sh.toFixed(2) }; }
+    const ps = z.presses.map(p => [].concat(p)[0]), legs = []; for (let i = 0; i + 1 < ps.length; i++) { { const pc = []; for (let c = Math.ceil(ps[i]); c < ps[i + 1]; c++) for (let r2 = 0; r2 < H; r2++) if ("GN".includes(z.map[H - 1 - r2][c])) pc.push(c); if (pc.length) continue; }   // a leg with a portal flip in it: not one flip
+      legs.push(Math.abs(yAt(ps[i + 1] - 0.3) - yAt(ps[i] - 0.3))); }
+    const sh = legs.filter(x => x < 2.9).length / legs.length; if (sh > 0.3) f.shortflip = { share: +sh.toFixed(2) };
+    // nobigflip (Evgeni 2026-11-28: "the spider patterns still dont do big jumps, max half screen im seeing. same for ball"):
+    // a piece of 5+ flips with none of 6 rows or more (most of the band)
+    if (legs.length >= 5 && Math.max(...legs) < 5.5) f.nobigflip = { max: +Math.max(...legs).toFixed(1) };
+    z._legs = legs; }
   // short: the generator's own drawn path stops before the piece's end (Evgeni 2026-11-28: "the path should reach till the
   // end. any failing generation of physics is obviously a bug")
   if (z.path && z.path.length && z.path[z.path.length - 1][0] < W - 1.5) f.short = { col: +z.path[z.path.length - 1][0].toFixed(1) };
+  // empty: the gameplay stops and the rest is a flat run with nothing to do (Evgeni 2026-11-28, orb gameplay 200 cols on
+  // Clubstep: "maybe generations just end without anything ... it should loop then or something"): the longest stretch with
+  // no press (the end of the piece counts) over max(24 cols, 20% of the piece)
+  { const ps = (z.presses || []).slice().sort((a, b) => a - b), gaps = []; let prev = 0;
+    for (const c of ps.concat([W])) { gaps.push([prev, c]); prev = c; }
+    const g = gaps.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a, [0, 0]), lim = Math.max(24, W * 0.2);
+    if (ps.length && g[1] - g[0] > lim) f.empty = { col: +g[0].toFixed(1), cols: [+(g[1] - g[0]).toFixed(0)] }; }
+  // offmap: the generator's own drawn path leaves the map's rows (Evgeni 2026-11-28, swing on a taller piece: "the paths are
+  // not close on bigger heights": the corridor was built for one entry height and the path flown from another)
+  if (z.path && z.path.some(([, y]) => y < -0.6 || y > H - 0.4)) { const q = z.path.find(([, y]) => y < -0.6 || y > H - 0.4); f.offmap = { col: +q[0].toFixed(1), row: +q[1].toFixed(1) }; }
   // drawn vs real
   if (z.path && z.path.length && z.pathFrom !== "replay") { let worst = 0, at = 0;
     for (const [c, row] of z.path) { const s = inSec.find(q => col(q) >= c); if (!s) continue; const d = Math.abs(s.y / 30 - 0.5 - row); if (d > worst) { worst = d; at = c; } }
@@ -118,11 +185,11 @@ function checkPiece(z, tier) {
 function run(keys, o) {
   const res = {};
   for (const key of keys) { const rows = [];
-    for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
+    for (let seed = o.seed || 1; seed < (o.seed || 1) + o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
-        if (o.page) Object.assign(bo, { verify: false, pageSim: true });
-        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
+        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: zz => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }) });   // the page verifies with the real-physics replay too
+        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = o.from != null ? o.from : (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
         let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)
         if (o.hf && o.hf !== 1) q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, rows: Math.round(q.map.length * o.hf) }); return q; }); } catch (e) { rows.push({ seed, err: e.message }); continue; }
@@ -132,7 +199,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "cliff", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
@@ -142,9 +209,9 @@ function run(keys, o) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
-  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: a.includes("--page") };
+  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), seed: +opt("seed", 0) || 0, from: opt("from") != null ? +opt("from") : null, page: !a.includes("--verified") };
   if (opt("song")) { const f = path.join(__dirname, "..", "knowledge", "song_notes", opt("song").replace(/\.json$/, "") + ".json"); o.song = JSON.parse(fs.readFileSync(f, "utf8")).notes.filter(x => x[1] >= 0.3); }
-  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page"].includes(a[i - 1])));
+  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page", "--verified"].includes(a[i - 1])));
   const res = run(keys.length ? keys : SG.KEYS.filter(k => k !== "hanging"), o);
   if (a.includes("--write")) { const F = path.join(__dirname, "..", "knowledge", "gencheck.json"), old = (() => { try { return JSON.parse(fs.readFileSync(F, "utf8")); } catch (e) { return {}; } })();
     fs.writeFileSync(F, JSON.stringify(Object.assign(old, res), null, 1) + "\n"); console.log("-> knowledge/gencheck.json"); }

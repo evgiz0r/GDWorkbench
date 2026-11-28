@@ -51,6 +51,8 @@ function check(z) {
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
   // definition score.js, the viewer and difficulty share); only the section's own inputs count, not the run-up's
   let ev = r.events; try { const n = require("../lib/natural.js").naturalPlan(w, r, level.objects); if (n && n.path[n.path.length - 1].done) ev = n.events; } catch (e) {}
+  // the section alone as a level with its route (tools/progress.js: the level page plays each section the moment it exists)
+  try { out.levelStr = GD.serializeLevel(level); out.events = ev.map(e => ({ tick: e.tick, type: e.type })); out.x0 = S.x0; } catch (e) {}
   const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= -1 && c <= S.x1 - S.x0 + 1; };
   const presses = ev.filter(e => e.type === "press" && inSec(e.tick)).length;
   // lazy slides (tools/slides.js): holding or letting go from a point of the route skips 3+ of its presses
@@ -99,7 +101,7 @@ function check(z) {
     // mode never leaves its 10 rows unless a hidden same-mode portal moves the band: W H U A L P R in the map); `used`
     // is the share of those (Evgeni 2026-11-27: "can we try 100% spread or close in all generations")
     const movers = z.map.some(l => /[WHUALPR]/.test(l)), cap = movers ? H : Math.min(H, room);
-    const open = [...Array(cap).keys()].filter(r => [...z.map[H - 1 - r]].some(ch => !"#/\\7r^vosq".includes(ch))).length || H;
+    const open = [...Array(cap).keys()].filter(r => [...z.map[H - 1 - r]].some(ch => !"#/\\7r^vosqij".includes(ch))).length || H;
     out.spread = { used: +Math.min(1, used.length / open).toFixed(2), playable: open, even: +(H > 1 ? ent / Math.log(H) : 1).toFixed(2), rows: per,
       low: used.length ? used[0] <= 1 : false, high: used.length ? used[used.length - 1] >= top - 1 : false }; }
   // SKIPPABLE PORTALS (--skips; Evgeni 2026-11-27: "need to be careful in flying modes, that we cant skip the portal after
@@ -123,7 +125,7 @@ if (require.main === module) {
     console.log(c.ok ? `${z.key.padEnd(14)} ${z.mode.padEnd(6)} solves: ${c.presses} presses, ${c.label} (~${c.attempts} attempts)${c.tight.length ? ", tightest " + c.tight.map(t => t.ms + " ms (" + t.type + ") at col " + t.col).join(", ") : ""} · moves ${c.move ? c.move.mean + " rows avg, " + Math.round(c.move.share * 100) + "% of " + c.move.room + (c.move.share > 0.5 ? " (OVER half)" : "") : "?"}${c.spread ? " · height: " + Math.round(c.spread.used * 100) + "% of rows, even " + c.spread.even + (c.spread.used < 0.6 || c.spread.even < 0.6 ? " (NARROW)" : "") + (!c.spread.low || !c.spread.high ? " · never at the " + [!c.spread.low && "bottom", !c.spread.high && "top"].filter(Boolean).join(" or ") : "") : ""}${c.skips ? (c.skips.length ? " · SKIPPABLE portal(s) at col " + c.skips.map(q => q.col).join(", ") : " · no portal can be skipped") : ""}  [${(c.ms / 1000).toFixed(0)} s]`
       : `${z.key.padEnd(14)} ${z.mode.padEnd(6)} DOES NOT SOLVE: dies at col ${c.dieCol}, row ${c.dieRow}: ${c.why}  [${((c.ms || 0) / 1000).toFixed(0)} s]`); }
   if (process.argv.includes("--show")) for (const c of out) if (c.show) console.log("\n" + c.key + ":\n" + c.show.map(l => "  " + l).join("\n"));
-  for (const c of out) delete c.show;
+  for (const c of out) { delete c.show; delete c.levelStr; delete c.events; }
   const f = path.join(__dirname, "..", "knowledge", "layout_check.json"), old = (() => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return {}; } })();
   for (const c of out) old[c.key] = Object.assign(c, { at: new Date().toISOString().slice(0, 16) });
   fs.writeFileSync(f, JSON.stringify(old, null, 1) + "\n"); console.log("-> knowledge/layout_check.json");

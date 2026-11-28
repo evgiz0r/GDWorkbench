@@ -129,12 +129,22 @@ function songOf(spec) {
   if (!(n >= 1 && n <= 22)) throw new Error("unknown official song " + JSON.stringify(s.official));
   return { url: "/song/official/" + OFFICIAL[n - 1] + ".mp3", k8: String(n - 1) };
 }
+function committedGrid(url) {
+  try {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "..", "viewer", "song_grids.js"), "utf8");
+    const m = src.match(/window\.SONG_GRIDS = (\{[\s\S]*?\n\});/);
+    const g = m && JSON.parse(m[1])[url];
+    return g && g.period ? Object.assign({ ok: true }, g) : null;
+  } catch (e) { return null; }
+}
 function gridOf(spec, song) {
   if (spec.grid) {
     const period = spec.grid.period || 60 / spec.grid.bpm;
     return { period, t0: spec.grid.t0 || 0, bpm: 60 / period };
   }
-  const b = require("./beats.js").loadBeats(song.url);
+  let b = require("./beats.js").loadBeats(song.url);
+  // no measured grid on this computer (a cloud session, a fresh clone): the committed numbers in viewer/song_grids.js
+  if (!b || !b.ok) b = committedGrid(song.url) || b;
   if (!b || !b.ok) throw new Error(`no beat grid for ${song.url}: run "node tools/beats.js" (the song must be on this PC) or put "grid": {"bpm", "t0"} in the spec`);
   console.log(`   grid from local/beats: "grid": {"bpm": ${b.bpm}, "t0": ${b.t0}}  (${b.conf} confidence; paste it into the spec to pin it)`);
   return { period: b.period, t0: b.t0, bpm: b.bpm, conf: b.conf };
@@ -303,6 +313,20 @@ function checkDesc(desc, name) {
   if (m) console.log(`   WARN description reads like an internal note ("${m[0]}"): it is shown to players; notes go in "notes"`);
 }
 
+// the player's state at a column of the last build of this level (its saved route replayed): the outro's arrival
+function outroArrival(spec, col) {
+  try {
+    const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
+    if (!fs.existsSync(f)) return null;
+    const ls = require("./io.js").readGdlvl(f).levelStr, sol = require("./solutions.js").get(ls, true);
+    if (!sol || !sol.ok || !sol.events) return null;
+    const lv = GD.parseLevel(ls), w = GD.makeWorld(lv.objects, lv.header), path_ = GD.run(w, sol.events).path;
+    const s = path_.find(q => GD.progressX(q) >= col * 30) || null;
+    if (!s || s.dead) return null;
+    const SP = { 0: "0.5x", 1: "1x", 2: "2x", 3: "3x", 4: "4x" }, sp = typeof s.sp === "string" ? s.sp : SP[s.sp] || "1x";
+    return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
+  } catch (e) { return null; }
+}
 function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
@@ -423,7 +447,11 @@ function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: s
   if (spec.outro) {
     const seed = typeof spec.outro === "number" ? spec.outro : spec.outro.seed || 1;
     const col = Math.ceil(Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x)) / 30) + 3;
-    const o = require("./autobricks.js").outro(seed);
+    // where the player comes in: spec.outro.arrive, else the last build's saved route at that column (the reset is then
+    // one portal per change, never the old full-height walls: 2026-11-28, tools/portalwalls.js)
+    const arrive = (spec.outro && spec.outro.arrive) || outroArrival(spec, col);
+    if (!arrive) console.log("   outro: arrival not known yet (no saved route of the last build) -- full-height reset walls; build again to slim them");
+    const o = require("./autobricks.js").outro(seed, arrive);
     for (const e of o.entries(col)) objects.push(toObj(e, specFile));
     console.log(`   outro ${seed}: ${o.width} columns (${o.secs} s, no click) from column ${col}`);
   }
@@ -538,7 +566,10 @@ const STAGE_PLAY = new Set(["solid", "hazard", "orb", "pad", "mode", "gravity", 
 function putStages(spec, level, ctx, which) {
   let STG; try { STG = require("./stages.js"); } catch (e) { return; }
   const session = spec.session || process.env.GDLM_SESSION || path.basename(path.join(__dirname, "..")).replace(/-[0-9a-f]{6}$/, "") || "make";
-  const base = slug(spec.name), put = (stage, extra) => { try { STG.put(Object.assign({ session, base, name: spec.name, stage }, extra)); } catch (e) {} };
+  const base = slug(spec.name), put = (stage, extra) => { try { const idx = STG.put(Object.assign({ session, base, name: spec.name, stage }, extra));
+    // the level's page (tools/progress.js, LEVELPAGE.md), when this level has one: the stage is there to view at once
+    const PG = require("./progress.js"); if (PG.read(base)) PG.stage(base, stage, { file: path.relative(path.join(__dirname, ".."), path.join(STG.dirOf ? STG.dirOf(session, base) : "", stage + ".gdlvl")).replace(/\\/g, "/"), note: extra && extra.note, session });
+  } catch (e) {} };
   if (which.includes("layout") || which.includes("path")) {
     const layout = { header: level.header, objects: level.objects.filter(o => STAGE_PLAY.has(GD.objInfo(o.id).kind)) };
     const ls = GD.serializeLevel(layout);

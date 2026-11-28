@@ -241,6 +241,11 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
 
 ## 4. Stages are shown as they happen
 
+- **The level's own page (LEVELPAGE.md, 2026-11-28)**: each level being built gets a page. typebuild writes its plan, every
+  section the moment it's checked (with that section's own level and route), the layout, the solve and the judge to
+  `tools/progress.js`. `node tools/levelpage.js <base>` builds the page, and `progress.js rows <base>` keeps it live without
+  a republish. Tell Evgeni what's ready with the section's link (`<page>#s3`): "your layout is ready to view", not only the
+  end result.
 - **Every stage carries its own working route** (data.events) once one exists: the viewer replays a stage's own route.
   compose attaches the final level's saved route to path / deco / final after replaying it on each stage's level
   (data.planned = its presses; the patterns' intents only as data.intended). GDLM 72's path stage had only the intents

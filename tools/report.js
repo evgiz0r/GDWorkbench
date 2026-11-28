@@ -26,7 +26,7 @@
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
 "use strict";
 const fs = require("fs"), path = require("path");
-const RANK = { "uneven piece": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -63,7 +63,10 @@ function report(file, opt = {}) {
       if (q.late != null && q.late > 0.15) j.notes.push({ kind: "late portal", t: q.t, x: xAt(q.t), note: `the portal comes ${q.late} s after the strong beat (${q.beat}) it belongs to: put it on the beat, a hair early` }); }
     const sl = require("./slides.js").slides(GD, w, sol.events, run.path);
     for (const q of sl) j.notes.push({ kind: "lazy slide", t: q.t0, x: q.x0, note: `${q.mode}: ${q.input} the whole way from here skips ${q.skipped} presses (to ${q.t1} s)` });
-    out.transitions = { dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
+    // gameplay out of GD's view (tools/inview.js; Evgeni on GDLM 78 v10's wave: "i hit a structure off screen")
+    const iv = require("./inview.js").inview(GD, w, run.path);
+    for (const q of iv) j.notes.push({ kind: "off-screen gameplay", t: q.t0, x: q.x0, note: `${q.mode}: ${q.what} for ${(q.t1 - q.t0).toFixed(2)} s` });
+    out.transitions = { offscreen: iv.length, dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
   // layout sub-scores from the judge
   const n = k => j.notes.filter(x => x.kind === k), cl = v => Math.max(0, Math.min(10, +v.toFixed(1)));
   const cps = j.sections.filter(s => s.dur >= 2).map(s => s.clicks / s.dur), mean = cps.reduce((a, b) => a + b, 0) / Math.max(1, cps.length);
@@ -76,11 +79,11 @@ function report(file, opt = {}) {
   // transitions: walked-in and abrupt portals; rests: breathers a minute. The total is the mean minus 0.2 per point any
   // sub-score falls under 6 (one bad axis pulls the level down, as it does when he plays it)
   const st = j.stats || {};
-  const sub = { balance: cl(10 * (1 - Math.min(1, (cv + (st.cpsCv || 0) + 0.8 * (st.winSd || 0)) / 2)) - Math.min(3, 0.75 * n("uneven piece").length)),
+  const sub = { balance: cl(10 * (1 - Math.min(1, (cv + (st.cpsCv || 0) + 0.8 * (st.winSd || 0)) / 2)) - Math.min(3, 0.75 * n("uneven piece").length) - 1.5 * n("busy section").length),
     modes: cl(10 - (st.cubeShare > 0.5 ? 25 * (st.cubeShare - 0.5) + 2 : 0) - (n("no reverse").length ? 6 * (1 - Math.min(1, (st.upShare || 0) / 0.15)) + 2 : 0)),
     transitions: cl(10 - 2 * n("walked portal").length - 1.5 * n("abrupt switch").length - 2 * n("ground start").length - 1.5 * n("flat transition").length - 1 * n("dead transition").length - 1.5 * n("late portal").length),
     rests: cl(10 * Math.min(1, (st.restsPerMin || 0) / 8)), flow: cl(10 - 3 * gapS), variety: cl(10 - 2.5 * (n("no variety").length + n("same corridor").length)),
-    pacing: cl(10 - 2 * n("long corridor").length), clarity: cl(10 - 3 * n("pointless orb").length - 3 * n("unseen roof").length - 2 * n("lazy slide").length), ending: n("flat ending").length ? 4 : 10,
+    pacing: cl(10 - 2 * n("long corridor").length), clarity: cl(10 - 3 * n("pointless orb").length - 3 * n("unseen roof").length - 2 * n("lazy slide").length - 2 * n("off-screen gameplay").length), ending: n("flat ending").length ? 4 : 10,
     height: heightScore(require("./heightspread.js").spreadOf(run.path)) };
   const vals = Object.values(sub), meanSub = vals.reduce((a, b) => a + b, 0) / vals.length;
   out.layout = Object.assign({ score: cl(meanSub - 0.2 * vals.reduce((a, v) => a + Math.max(0, 6 - v), 0)) }, sub);
@@ -90,6 +93,14 @@ function report(file, opt = {}) {
   try { const v = require("./visualjudge.js").stored(file, L.levelStr);
     if (v) out.visual = { current: v.current, model: v.model, at: v.at, render: v.render, overall: v.overall,
       notes: v.notes.map(x => ({ kind: "visual: " + x.cat, t: x.t, note: x.note })) }; } catch (e) {}
+  // the deco sheet's review (visualjudge --sections: 2 frames a song section after the deco pass), the same kind of warnings
+  try { const d = require("./visualjudge.js").stored(file, L.levelStr, "deco");
+    if (d) out.decoVisual = { current: d.current, model: d.model, at: d.at, overall: d.overall,
+      notes: d.notes.map(x => ({ kind: "deco: " + x.cat, t: x.t, note: x.note })) }; } catch (e) {}
+  // the joint sheet's review (tools/joints.js: zoomed crops of holders, seams, corners; notes keyed by column, not time)
+  try { const d = require("./visualjudge.js").stored(file, L.levelStr, "joints");
+    if (d) out.joints = { current: d.current, model: d.model, at: d.at, overall: d.overall,
+      notes: d.notes.map(x => ({ kind: "joint: " + x.cat, col: x.t, note: x.note })) }; } catch (e) {}
   // creatures tied to the player's height (tools/grounded.js check; Evgeni 2026-11-28 "animations should somewhat be together
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
@@ -128,7 +139,11 @@ function text(r) {
     f("Taste", r.taste.error ? "(error)" : `${r.taste.score}/100`),
     f("Deco", "not judged yet" + (r.decogeom && Object.keys(r.decogeom).length ? "; geometry: " + Object.entries(r.decogeom).map(([k, n]) => k + " " + n).join(", ") : "; geometry clean")),
     r.visual ? f("Visual", `${r.visual.notes.length} warning${r.visual.notes.length === 1 ? "" : "s"} (${r.visual.model}, ${r.visual.render || "?"} render, ${r.visual.at}${r.visual.current ? "" : ", STALE: level changed since"}; never a gate)`) : f("Visual", "not reviewed (node tools/visualjudge.js shots <level>)"),
+    r.decoVisual ? f("Deco look", `${r.decoVisual.notes.length} warning${r.decoVisual.notes.length === 1 ? "" : "s"} from the deco sheet (${r.decoVisual.model}, ${r.decoVisual.at}${r.decoVisual.current ? "" : ", STALE"}): ${r.decoVisual.overall || ""}`) : f("Deco look", "no deco sheet review (node tools/visualjudge.js shots <level> --sections)"),
+    r.joints ? f("Joints", `${r.joints.notes.length} warning${r.joints.notes.length === 1 ? "" : "s"} from the joint crops (${r.joints.model}, ${r.joints.at}${r.joints.current ? "" : ", STALE"}): ${r.joints.overall || ""}`) : f("Joints", "no joint review (node tools/joints.js <level>)"),
     ...(r.visual ? r.visual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
+    ...(r.decoVisual ? r.decoVisual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
+    ...(r.joints ? r.joints.notes.slice(0, 5).map(x => `  ! col ${x.col} ${x.kind}: ${x.note}`) : []),
     `Top notes (${r.notes.length} of ${r.allNotes}):`, ...r.notes.map((x, i) => `  ${i + 1}. ${x.t} s, block ${x.x}: ${x.kind}: ${x.note}`)];
   return L.filter(Boolean).join("\n");
 }

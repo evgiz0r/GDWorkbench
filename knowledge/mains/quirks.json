@@ -1,0 +1,12 @@
+{
+ "6": {
+  "hard": "our route jumps through the gap on a tight timing; dropping first and then jumping is easier (a route choice the solver should find)"
+ },
+ "15": {
+  "hard": "our route clicks early here, which makes a timing; not clicking and clicking a bit later merges into the same path and is easier"
+ },
+ "18": {
+  "hard": "our route skips the orb and jumps on a very tight timing instead of taking the easier orb click the level means"
+ },
+ "_": "Route quirks Evgeni pointed out on the showcase's main-level pictures, by level and picture (hard / busy). Hand-kept; tools/showcase_mains.js shows them, mainmoments.js reruns never drop them. Remove a row once the route is fixed."
+}

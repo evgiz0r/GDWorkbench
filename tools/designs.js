@@ -215,9 +215,15 @@ function page(out) {
     gridSrc = LSsrc.slice(LSsrc.indexOf("function grid("), LSsrc.indexOf("\n}\n", LSsrc.indexOf("function grid(")) + 3);
   const SG = "window.SectionGen = (function () { const module = { exports: {} }; " + gridSrc + "\n const require = n => n === './layoutsections.js' || n === \"./layoutsections.js\" ? { grid, SECTIONS: [] } : {};\n"
     + fs.readFileSync(path.join(__dirname, "sectiongen.js"), "utf8").replace(/^"use strict";/m, "") + "\n return module.exports; })();\n";
-  fs.writeFileSync(path.join(out, "designs.js"), fs.readFileSync(path.join(__dirname, "..", "lib", "scenejoin.js"), "utf8") + "\n" + SG + fs.readFileSync(path.join(__dirname, "designs_tab.js"), "utf8"));
-  console.log(`${L.length} designs -> ${out} (designs.json, designs.js, cards/)`);
-  return { out, files: ["designs.json", "designs.js", "layout_check.json"].concat(L.flatMap(d => [d.card, d.layout, ...Object.values(d.parts || {})].filter(Boolean))) };
+  // + the physics (lib/gd.js .. lib/physics.js, lib/planreplay.js): the 🎲 piece's planned presses are replayed in the real
+  // physics in the page and that path is drawn (Evgeni 2026-11-28: deaths on the page the node check never saw -- the page
+  // drew each planner's own estimate)
+  const PHY = ["gd.js", "objects_extra.js", "objects_gd22.js", "objects.js", "dual.js", "physics.js", "planreplay.js"].map(f => fs.readFileSync(path.join(__dirname, "..", "lib", f), "utf8")).join("\n;\n");
+  fs.writeFileSync(path.join(out, "designs.js"), PHY + "\n;\n" + fs.readFileSync(path.join(__dirname, "..", "lib", "scenejoin.js"), "utf8") + "\n" + SG + fs.readFileSync(path.join(__dirname, "blockfx.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "designs_tab.js"), "utf8"));
+  // the Effects tab (tools/fxtab.js): every effect on one small structure, to play, rate and note
+  const FXT = require("./fxtab.js").write(out);
+  console.log(`${L.length} designs -> ${out} (designs.json, designs.js, cards/; ${FXT.n} effects: fx.json, fxtab.js)`);
+  return { out, files: ["designs.json", "designs.js", "layout_check.json"].concat(FXT.files).concat(L.flatMap(d => [d.card, d.layout, ...Object.values(d.parts || {})].filter(Boolean))) };
 }
 
 function load() { try { return JSON.parse(fs.readFileSync(VOTESK, "utf8")).votes || []; } catch (e) { return []; } }
@@ -290,7 +296,11 @@ function layoutBack() {
   const sdir = path.join(DIR, "db", "designsecs"), added = {};
   for (const f of fs.existsSync(sdir) ? fs.readdirSync(sdir) : []) { const d = JSON.parse(fs.readFileSync(path.join(sdir, f), "utf8")), x = d.data || d;
     if (x && x.key && (!added[x.key] || atMs(x.at) > atMs(added[x.key].at))) added[x.key] = x; }
-  if (Object.keys(added).length) { const list = Object.values(added).sort((a, b) => a.key < b.key ? -1 : 1).map(({ key, name, mode, w, h, after, deleted }) => ({ key, name, mode, w, h, after, ...(deleted ? { deleted } : {}) }));
+  // merged with the file: a section only the repo has (dash) stays, and a flag set in the repo (explain) is kept
+  const AF = path.join(ROOT, "knowledge", "layout_sections_added.json"), had = (() => { try { return JSON.parse(fs.readFileSync(AF, "utf8")); } catch (e) { return []; } })();
+  if (Object.keys(added).length) { const list = Object.values(added).sort((a, b) => a.key < b.key ? -1 : 1).map(({ key, name, mode, w, h, after, deleted, explain }) => { const o = had.find(q => q.key === key) || {};
+      return { key, name, mode, w, h, after, ...(deleted ? { deleted } : {}), ...(explain != null ? { explain } : o.explain ? { explain: true } : {}) }; })
+      .concat(had.filter(q => !added[q.key]));
     console.log("added sections: " + list.map(z => `${z.name} (${z.mode}${z.deleted ? ", removed" : ""})`).join(", "));
     if (process.argv.includes("--apply")) { fs.writeFileSync(path.join(ROOT, "knowledge", "layout_sections_added.json"), JSON.stringify(list, null, 1) + "\n"); delete require.cache[require.resolve("./layoutsections.js")]; } }
   // sizes he set on the board (collection "designsize", newest per part; his added sections carry theirs)

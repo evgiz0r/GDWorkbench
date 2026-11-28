@@ -127,7 +127,7 @@ function pass(level, events, opts, spec) {
       const C = { far: b, mid: b + 1, light: b + 2, glow: b + 3 };
       header = K.channels(header, { [C.far]: { rgb: cols.far }, [C.mid]: { rgb: cols.mid }, [C.light]: { rgb: cols.light }, [C.glow]: { rgb: cols.glow, blend: true, opacity: 0.35 } });
       bgs.set(key, C); }
-    const objs = BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }); out.push(...objs); nb += objs.length;
+    const objs = require("./scenekit.js").splitLong(BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }));   // long backdrop strips cut too (decogeom LONG) out.push(...objs); nb += objs.length;
   });
   if (ns || nb) notes.push(`backdrops: ${ns} skies, ${nb} background pieces`);
   // spikes and saws: each in its section's design and palette (deco only, the hazard untouched)

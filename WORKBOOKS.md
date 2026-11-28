@@ -63,7 +63,7 @@ Every time Claude handles board items it writes these, and a `designsend` stamp 
 typed in the 🎲 generator boxes at 11:00, sat unread for 1.5 h: he never pressed 📨, no session listed the db, and an answer
 written for the spider note misread it. He: "its in the comments there, why didnt you get it" -- "bugs in those iterative
 ui issues are not local, always a general thing". So on EVERY wake, the session that owns a workbook dumps the page's note
-collections and its answers with ArtifactData `list` + `out_dir` into one folder (catalogue: designnotes, designmarks,
+collections and its answers with ArtifactData `list` + `out_dir` into one folder (catalogue: designnotes, designmarks, fxnotes, fxrating,
 designsecs, designdraw, claudestatus) and runs `node tools/notequeue.js <folder>`: the newest revision per part, not empty,
 with no newer claudestatus answer (or `<mid>-claudeseen` for a mark), is open; it says "(never sent)" when 📨 was not pressed.
 Answer each open note in claudestatus quoting his words in a few, so a misread shows. A new page with notes adds its
@@ -86,3 +86,7 @@ with the extras) and `xcount`; the page draws `xmap` once it is back and says "w
 save's db snapshot rebuilt the MARKS list, so the "sent" stamps set on the old objects were lost for every later mark and
 they were sent again on each tap ("it says sending 4, but it drops only to 3 new"). Keep per-item state that must survive
 a snapshot in a map by id (designs_tab.js `SENTM`) and put it back on the fresh objects, never only on the objects.
+
+- **Pictures in db rows** (2026-11-28): ArtifactData warns when a row carries a base64 image ("documents hold data, not files").
+  Upload the picture as an asset instead (publish with `asset: true`, the page declares the `assets` capability) and store
+  the `/_blob/<id>` url it returns; the catalogue's work cards (`pagework.pic`) do this (tools/pagework.js `thumb`).
