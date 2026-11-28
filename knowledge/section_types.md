@@ -581,3 +581,12 @@ because the clicks around it came two flights and two rolls apart. Now the porta
 the click it replaces would have been, both rolls around it are short (1 and 2 columns), its flip is 2 rows, and never two
 portal flips run: 5.6 clicks a piece with 1.0 portal. **Check:** gencheck **portalgap** (ball / spider: the clicks around a
 portal over 1.8x the piece's usual gap): 50% -> 13% of seeds. tracePath now lands on the ground under the map (row -1).
+
+## Flappy: fewer clicks (2026-11-28)
+
+Evgeni: "this is way too much cps and clicks for intended path". Measured 2.0 / 2.2 / 2.6 taps a second (easy / normal /
+harder, 30 draws at 50 columns). Now: longer gaps between taps (0.85 s easy to 0.55 s harder; a climb at 0.45 of it), a
+look again a third of a gap on when it didn't tap (else a falling ufo tapped a whole gap late and slid the floor), and up to
+2 short rests on the floor a piece (0.6-1.2 of a gap): 1.75 / 1.83 / 2.16 taps a second. A tall map (bands, H > 10) keeps
+the old rhythm (its band movers need it); its taps are not forced yet (open). A replay that ends with the level before the
+piece's end goes on with the planner's own path (no false "short").

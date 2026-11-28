@@ -788,14 +788,24 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
   // so the ufo's band stays at the ground)
   const b0 = entry(0, Math.min(4, H - 6)); if (b0 > 0) G.box(0, 2, 0, b0 - 1);
   const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), top = H * 30, m = 8, next = tour(R, 1, H - 2);
-  const gap0 = mix(0.55, 0.32) * COLS_PER_SEC;   // columns between taps: easy slow, harder quick
-  let tgt = next(Math.round(H / 2)), nextTap = onBeat(R.int(2, 3), 1.5); const st = { y: b0 * 30 + 15, vy: 0 }, ys = [], taps = [];
+  // FEWER TAPS (Evgeni 2026-11-28 on the 🎲 flappy: "this is way too much cps and clicks for intended path"): measured 2.0 /
+  // 2.2 / 2.6 taps a second (easy / normal / harder, 30 draws at 50 columns); now longer gaps (0.85 s easy to 0.55 s
+  // harder; a climb taps at 0.45 of it, as the ufo needs to rise): the ufo falls further between taps, a flappier path
+  const gap0 = (o.flapGap ?? (H > 10 ? mix(0.55, 0.32) : mix(0.85, 0.55))) * COLS_PER_SEC;   // a tall map (bands): as before (its band movers want the quicker taps)   // columns between taps: easy slow, harder quick
+  let tgt = next(Math.round(H / 2)), nextTap = onBeat(R.int(2, 3), 1.5), rest = 0, rests = 0; const st = { y: b0 * 30 + 15, vy: 0 }, ys = [], taps = [];
   for (let t = 0; t < T; t++) { const c = t / TPC; let tap = false;
     if (c >= nextTap - 1e-6) { const row = st.y / 30;
-      if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row));
-      if (row < tgt + 0.6 && st.y < top - 75) { tap = true; taps.push(+c.toFixed(4)); }   // above the target: let it fall a beat
+      // A REST ON THE FLOOR now and then (the same note: fewer clicks): from a low point the ufo comes down and sits on the
+      // ground for 0.6-1.2 of a gap (no tap), then climbs again; 2 rests a piece at most; a tall map (bands) keeps flying.
+      // rest: 0 = none, > 0 = resting until that column, -1 = rested, until the ufo is up again (row > 3)
+      if (H <= 10 && rest === 0 && rests < 2 && Math.abs(tgt - row) < 1 && row < 2.5 && R.chance(mix(0.45, 0.25)) && c > 4 && c < W - 10) { rest = c + gap0 * (0.6 + R() * 0.6); rests++; }
+      if (rest > 0 && c >= rest) { rest = -1; tgt = Math.max(4, next(Math.round(row))); }
+      if (rest === -1 && row > 3) rest = 0;
+      if (Math.abs(tgt - row) < 1 && rest === 0) tgt = next(Math.round(row));
+      if (rest <= 0) { if (row < tgt + 0.6 && st.y < top - 75) { tap = true; taps.push(+c.toFixed(4)); } }   // above the target: let it fall a beat
       // climbing to a higher target takes quicker taps (one every 0.55 s can't hold a ufo up)
-      nextTap = onBeat(c + gap0 * (row < tgt - 0.5 ? 0.55 : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 6 / TPC); }
+      // (no tap this time: look again a third of a gap on, so a falling ufo taps once it is down to its target, not a gap late)
+      nextTap = onBeat(c + gap0 * (!tap && H <= 10 ? 0.35 : row < tgt - 0.5 ? (H > 10 ? 0.55 : 0.45) : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 6 / TPC); }
     if (H > 10) { const row = st.y / 30 - 0.5, lastM = movers.length ? movers[movers.length - 1].c : -9;
       if (c > 3 && c < W - 3 && c - lastM >= 3 && ((row > bandLo + 8 && bandLo + 10 < H) || (row < bandLo + 2 && bandLo > 0))) {
         const r = Math.round(st.y / 30 - 0.5), cc = Math.round(c); movers.push({ c: cc, r }); bandLo = Math.max(0, Math.floor((r * 30 + 15 - 150) / 30)); } }
@@ -1800,7 +1810,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   for (let k = 0; k < (LC ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     const q = g(ok); if (!q.presses || !LC) { r = q; break; }
     const log = console.log; console.log = () => {}; let c; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; }
-    if (c.ok || !r) { r = q; if (c.path && c.path.length) { r.path = c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
+    if (c.ok || !r) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
+        // a replay that ends with the level a little before the piece's end (nothing after the last pole) goes on with the
+        // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)
+        r.path = c.ok ? c.path.concat(own.filter(p => p[0] > last + 0.1)) : c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
       if (!c.ok) r.planDies = { col: c.dieCol, row: c.dieRow, why: c.why }; else delete r.planDies; }
     if (c.ok) break; }
   // flying and the rest: held all the way, no press, then each input; one that nothing forces stays (it shapes the path)
