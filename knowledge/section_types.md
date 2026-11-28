@@ -683,7 +683,11 @@ col 54 is still left (release after the col-49 dash, fall onto the exit). His ru
 sometimes its whatever depending on what it skips" -- a skip counts by its window and by what it leaves out, not just that
 it exists (tools/skippress.js reports the window; a skip under ~1 frame (17 ms) of a minor piece is fine). And: "better to
 block path after intended release (thats part of the timing)" -- the place you land if you let go early or late gets a hazard,
-so the release is a timed input too. With spikes where the col-49 dash's release lands: all 6 dashes taken, 6 dash presses. The spike in a dash's line does block (the cube's box meets a
+so the release is a timed input too. With spikes where the col-49 dash's release lands: all 6 dashes taken, 6 dash presses.
+Evgeni: "these are holds similar to wave ship robot" -- a dash is a hold with a press and a release, so it gets the same
+treatment as a wave / ship / robot hold: both ends timed with windows, the path blocked past the intended release, and the
+lazy-hold check (tools/slides.js: hold or let go for good from each input) should cover dash holds too (open: slides.js
+looks only at flying modes today). The spike in a dash's line does block (the cube's box meets a
 hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
 Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
 a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
