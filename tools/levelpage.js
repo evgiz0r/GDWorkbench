@@ -22,7 +22,14 @@ function viewerEntries() { try { global.window = global.window || {}; delete req
 function gdlvlEntry(file, name, extra) {
   const { readGdlvl } = require("./io.js"), abs = path.isAbsolute(file) ? file : path.join(ROOT, file);
   if (!fs.existsSync(abs)) return null;
-  const L = readGdlvl(abs); return Object.assign({ name: name || L.name, file, level: L.levelStr }, extra || {});
+  const L = readGdlvl(abs), e = Object.assign({ name: name || L.name, file, level: L.levelStr }, extra || {});
+  // not pushed yet (a stitched level, a part): its saved route and its song from the level itself, so it plays at once
+  // (Hellgate's full level showed up with no route and no song, 2026-11-28)
+  if (!e.solution) { const sol = require("./solutions.js").get(L.levelStr, true); if (sol && sol.ok) e.solution = { ok: true, kind: sol.kind, events: sol.events }; }
+  if (!e.song) { const id = +(((L.rec.fields || []).find(f => f.key === "k45") || {}).value || 0);
+    const off = +((String(L.level.header).match(/(?:^|,)kA13,([-0-9.]+)/) || [])[1] || 0);
+    if (id) e.song = { url: "/song/custom/" + id + ".mp3", id, offset: off }; }
+  return e;
 }
 // the song as the viewer wants it: from the pushed level's entry, else from the spec / progress
 function songInfo(p, pushed) { if (pushed && pushed.song) return pushed.song; const s = p.song; if (!s || !s.id) return null;
@@ -36,7 +43,7 @@ function build(base, o = {}) {
   const all = viewerEntries(), byFile = f => all.find(l => l.file === f);
   const pushed = p.level ? byFile(p.level) : null, entries = [];
   const song = songInfo(p, pushed);
-  if (p.level) { const e = pushed ? Object.assign({}, pushed) : gdlvlEntry(p.level, p.name, { song }); if (e) entries.push(e); }
+  if (p.level) { const e = pushed ? Object.assign({}, pushed) : gdlvlEntry(p.level, null, song ? { song } : {}); if (e) entries.push(e); }
   // stage levels (make.js writes layout + deco before it solves: viewable for the whole solve)
   for (const [name, st] of Object.entries(p.stages || {})) {
     if (!st.file || name === "final" && pushed) continue;
@@ -56,7 +63,7 @@ function build(base, o = {}) {
       if (so && so.grid) so.grid = Object.assign({}, so.grid, { t0: (so.grid.t0 || 0) - (s.t0 || 0) + (s.lead || 0) });
       entries.push({ name: `${short} · s${s.i} ${s.mode || ""}${s.type ? " (" + s.type + ")" : ""}`, file: "lp/s" + s.i + ".gdlvl", level: s.level, song: so, made: s.at,
         solution: s.solution && s.solution.events ? s.solution : { ok: false, events: [], why: "no route saved", pending: true } }); }
-    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, s.label || s.file);
+    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, null);   // its own GDLM name: the picker groups it with the level
       // an auto part with no saved route plays its no-press route (else the viewer showed only a ghost camera)
       if (e && !(e.solution && e.solution.events)) try { const ev = require("./planned.js").plannedEvents(e.name, path.join(ROOT, s.file)); if (ev && !ev.length) e.solution = { ok: true, events: [], kind: "auto", fromPlan: true }; } catch (err) {}
       if (e) entries.push(e); }

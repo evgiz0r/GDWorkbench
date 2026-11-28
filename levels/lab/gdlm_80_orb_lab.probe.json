@@ -1,0 +1,488 @@
+{
+ "level": "GDLM 80 orb lab",
+ "from": "tools/orblab.js",
+ "stations": [
+  {
+   "n": 1,
+   "label": "wave yellow pad",
+   "mode": "wave",
+   "id": 35,
+   "thing": "yellow pad",
+   "kind": "pad",
+   "from": 22,
+   "at": 31,
+   "row": -0.25,
+   "presses": [],
+   "sim": {
+    "n": 1,
+    "label": "wave yellow pad",
+    "taken": true,
+    "vy": 0,
+    "maxY": 10,
+    "minY": 10,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 2,
+   "label": "wave pink pad",
+   "mode": "wave",
+   "id": 140,
+   "thing": "pink pad",
+   "kind": "pad",
+   "from": 44,
+   "at": 53,
+   "row": -0.25,
+   "presses": [],
+   "sim": {
+    "n": 2,
+    "label": "wave pink pad",
+    "taken": true,
+    "vy": 0,
+    "maxY": 10,
+    "minY": 10,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 3,
+   "label": "wave red pad",
+   "mode": "wave",
+   "id": 1332,
+   "thing": "red pad",
+   "kind": "pad",
+   "from": 66,
+   "at": 75,
+   "row": -0.25,
+   "presses": [],
+   "sim": {
+    "n": 3,
+    "label": "wave red pad",
+    "taken": true,
+    "vy": 0,
+    "maxY": 10,
+    "minY": 10,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 4,
+   "label": "wave yellow orb",
+   "mode": "wave",
+   "id": 36,
+   "thing": "yellow orb",
+   "kind": "orb",
+   "from": 88,
+   "at": 97,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 4,
+    "label": "wave yellow orb",
+    "taken": true,
+    "vy": 5.193,
+    "maxY": 15,
+    "minY": 10,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 5,
+   "label": "swing yellow orb",
+   "mode": "swing",
+   "id": 36,
+   "thing": "yellow orb",
+   "kind": "orb",
+   "from": 110,
+   "at": 119,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 5,
+    "label": "swing yellow orb",
+    "taken": true,
+    "vy": 7.914,
+    "maxY": 100,
+    "minY": 20,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 6,
+   "label": "swing pink orb",
+   "mode": "swing",
+   "id": 141,
+   "thing": "pink orb",
+   "kind": "orb",
+   "from": 132,
+   "at": 141,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 6,
+    "label": "swing pink orb",
+    "taken": true,
+    "vy": 7.878,
+    "maxY": 99,
+    "minY": 20,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 7,
+   "label": "swing red orb",
+   "mode": "swing",
+   "id": 1333,
+   "thing": "red orb",
+   "kind": "orb",
+   "from": 154,
+   "at": 163,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 7,
+    "label": "swing red orb",
+    "taken": true,
+    "vy": 7.914,
+    "maxY": 100,
+    "minY": 22,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 8,
+   "label": "swing black orb",
+   "mode": "swing",
+   "id": 1330,
+   "thing": "black orb",
+   "kind": "orb",
+   "from": 176,
+   "at": 185,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 8,
+    "label": "swing black orb",
+    "taken": true,
+    "vy": 0,
+    "maxY": 15,
+    "minY": 15,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 9,
+   "label": "swing yellow pad",
+   "mode": "swing",
+   "id": 35,
+   "thing": "yellow pad",
+   "kind": "pad",
+   "from": 198,
+   "at": 207,
+   "row": -0.4,
+   "presses": [],
+   "sim": {
+    "n": 9,
+    "label": "swing yellow pad",
+    "taken": true,
+    "vy": 8,
+    "maxY": 100,
+    "minY": 15,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 10,
+   "label": "swing red pad",
+   "mode": "swing",
+   "id": 1332,
+   "thing": "red pad",
+   "kind": "pad",
+   "from": 220,
+   "at": 229,
+   "row": -0.4,
+   "presses": [],
+   "sim": {
+    "n": 10,
+    "label": "swing red pad",
+    "taken": true,
+    "vy": 8,
+    "maxY": 100,
+    "minY": 15,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 11,
+   "label": "cube black orb",
+   "mode": "cube",
+   "id": 1330,
+   "thing": "black orb",
+   "kind": "path",
+   "from": 242,
+   "at": 251,
+   "row": 2.11,
+   "presses": [
+    [
+     249,
+     4
+    ]
+   ],
+   "sim": {
+    "n": 11,
+    "label": "cube black orb",
+    "taken": true,
+    "vy": -15,
+    "maxY": 67,
+    "minY": 15,
+    "grav": 1,
+    "mode": "cube"
+   }
+  },
+  {
+   "n": 12,
+   "label": "ship black orb",
+   "mode": "ship",
+   "id": 1330,
+   "thing": "black orb",
+   "kind": "path",
+   "from": 264,
+   "at": 273,
+   "row": 4.15,
+   "presses": [
+    [
+     266,
+     60
+    ]
+   ],
+   "sim": {
+    "n": 12,
+    "label": "ship black orb",
+    "taken": true,
+    "vy": -6.292,
+    "maxY": 137,
+    "minY": 15,
+    "grav": 1,
+    "mode": "ship"
+   }
+  },
+  {
+   "n": 13,
+   "label": "wave blue pad",
+   "mode": "wave",
+   "id": 67,
+   "thing": "blue pad",
+   "kind": "pad",
+   "from": 286,
+   "at": 295,
+   "row": -0.25,
+   "presses": [],
+   "sim": {
+    "n": 13,
+    "label": "wave blue pad",
+    "taken": true,
+    "vy": 5.193,
+    "maxY": 251,
+    "minY": 28,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 14,
+   "label": "wave spider pad",
+   "mode": "wave",
+   "id": 3005,
+   "thing": "spider pad",
+   "kind": "pad",
+   "from": 308,
+   "at": 317,
+   "row": -0.25,
+   "presses": [],
+   "sim": {
+    "n": 14,
+    "label": "wave spider pad",
+    "taken": true,
+    "vy": 0,
+    "maxY": 290,
+    "minY": 290,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 15,
+   "label": "wave spider orb",
+   "mode": "wave",
+   "id": 3004,
+   "thing": "spider orb",
+   "kind": "orb",
+   "from": 330,
+   "at": 339,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 15,
+    "label": "wave spider orb",
+    "taken": true,
+    "vy": -5.193,
+    "maxY": 290,
+    "minY": 286,
+    "grav": 1,
+    "mode": "wave"
+   }
+  },
+  {
+   "n": 16,
+   "label": "swing blue orb",
+   "mode": "swing",
+   "id": 84,
+   "thing": "blue orb",
+   "kind": "orb",
+   "from": 352,
+   "at": 361,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 16,
+    "label": "swing blue orb",
+    "taken": true,
+    "vy": 4.644,
+    "maxY": 285,
+    "minY": 18,
+    "grav": 1,
+    "mode": "swing"
+   }
+  },
+  {
+   "n": 17,
+   "label": "swing green orb",
+   "mode": "swing",
+   "id": 1022,
+   "thing": "green orb",
+   "kind": "orb",
+   "from": 374,
+   "at": 383,
+   "row": 0.5,
+   "presses": [],
+   "sim": {
+    "n": 17,
+    "label": "swing green orb",
+    "taken": true,
+    "vy": 0.086,
+    "maxY": 245,
+    "minY": 15,
+    "grav": -1,
+    "mode": "swing"
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 2250,
+   "type": "press"
+  },
+  {
+   "tick": 2254,
+   "type": "release"
+  },
+  {
+   "tick": 2759,
+   "type": "press"
+  },
+  {
+   "tick": 2763,
+   "type": "release"
+  },
+  {
+   "tick": 3267,
+   "type": "press"
+  },
+  {
+   "tick": 3271,
+   "type": "release"
+  },
+  {
+   "tick": 3775,
+   "type": "press"
+  },
+  {
+   "tick": 3779,
+   "type": "release"
+  },
+  {
+   "tick": 4284,
+   "type": "press"
+  },
+  {
+   "tick": 4288,
+   "type": "release"
+  },
+  {
+   "tick": 5766,
+   "type": "press"
+  },
+  {
+   "tick": 5770,
+   "type": "release"
+  },
+  {
+   "tick": 5809,
+   "type": "press"
+  },
+  {
+   "tick": 5813,
+   "type": "release"
+  },
+  {
+   "tick": 6158,
+   "type": "press"
+  },
+  {
+   "tick": 6218,
+   "type": "release"
+  },
+  {
+   "tick": 6317,
+   "type": "press"
+  },
+  {
+   "tick": 6321,
+   "type": "release"
+  },
+  {
+   "tick": 7843,
+   "type": "press"
+  },
+  {
+   "tick": 7847,
+   "type": "release"
+  },
+  {
+   "tick": 8351,
+   "type": "press"
+  },
+  {
+   "tick": 8355,
+   "type": "release"
+  },
+  {
+   "tick": 8860,
+   "type": "press"
+  },
+  {
+   "tick": 8864,
+   "type": "release"
+  }
+ ]
+}

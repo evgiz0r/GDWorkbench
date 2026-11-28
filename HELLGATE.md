@@ -41,6 +41,23 @@ slot keeps the uploaded version until he says to update it.
 - **v13 (2026-11-27):** the first build by the section-type pipeline. 1.1 - 52.8 s, 7 sections, the drop a 2x ship. Judge 4.1/10
   (transitions 1, variety 0, ending 4), Normal ~3 attempts, tightest press 142 ms. Open in the shared builder (the GDLM 76
   thread): portals walked into, the upside-down section built upright, ~9 s of nothing before the sign.
+- **The full stitch (2026-11-28, thread "Stitch full Hellgate end to end"):** `node tools/hellgate_full.js` joins three
+  parts, each built by its own tool, on the one song (tools/splice.js: B moved to A's player at the seam, groups and channels
+  of B renamed where A uses them, B's header colours as colour triggers at the seam, a portal wall into B's start state):
+  the gameplay 1.1-178.47 s (`briefs/44_hellgate_seeded.types.json` -> typebuild, 30 sections), the auto chase
+  178.47-214.8 s (`levels/gdlm_44_hellgate_auto_calm.gdlvl`), the gate ending from 214.8 s (`levels/gdlm_44_hellgate_ending.gdlvl`,
+  whole: its set-up from 213.8 s plays over the auto's last second). `--sketch` joins a gameplay part with no route yet (a
+  ghost). The gameplay solve was the wall: unseeded it ran 1 h 40 + on 180 s of mixed modes; typebuild now hands make.js
+  each section's own checked route as `seedPresses` (by place, `{x, x1}`; tools/seedsolve.js turns them into times through
+  the speed portals), so the level replays its sections' routes and searches only the joins: beaten in 16 min, 12 local
+  searches, 266 presses. Rough spots are left to each part's owner: the seams' portal walls (tools/portalroom.js: no room after
+  a portal, stacks), the auto's own camera, the gameplay's judge notes.
+- **Evgeni's 7 marks on v13 (2026-11-28, level page)**, fixed as rules in the shared builder, not spots: gravity portal after
+  ball / wave / spider / swing (swing was missing from typebuild's FLIPS); the speed portal itself on the beat, not the mode
+  portal after it, and up to 3 alignment passes (one left portals up to 4 columns off); no "chase" lights (they read as the
+  play blocks breaking at 46 s); spikes pointing into a platform taken out where the section still solves (typebuild
+  `facingSpikes`, 17 on v13); one body per section in the structure deco (thin structures plated like the big ones, the vein
+  only where no panelled structure shares the section) and plated pillars (the bland flappy columns at 23 s).
 - The uploaded version on the phone slot is older (PUBLISH.md, local/phone_ids.json).
 
 - **The ending (2026-11-28): "the gate closes"**, Evgeni's pick of four ideas (the others: a recap of the level's own

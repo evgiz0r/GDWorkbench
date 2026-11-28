@@ -1,0 +1,15 @@
+GDLM 44 hellgate gameplay full: 51.3 s, 70 presses, 5 modes, NOT beaten on its route (route from older physics)
+Layout     4.1/10  balance 3.7 · modes 10 · transitions 0 · rests 10 · flow 10 · variety 10 · pacing 6 · clarity 0 · height 10 · ending 10
+Difficulty Normal (~3 attempts, tightest 129 ms)
+Fairness   (error) its route dies at 51.3 s on today's physics: re-solve (node tools/solutions.js levels/gdlm_44_hellgate_gameplay_full.gdlvl)
+Taste      57/100
+Deco       not judged yet
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Top notes (5 of 32):
+  1. 17.33 s, block 180: lazy slide: ufo: hold the whole way from here skips 3 presses (to 18.76 s)
+  2. 19.27 s, block 200.1: lazy slide: ufo: hold the whole way from here skips 5 presses (to 21.41 s)
+  3. 21.43 s, block 222.6: lazy slide: ship: release the whole way from here skips 3 presses (to 22.52 s)
+  4. 46.22 s, block 493.6: lazy slide: wave: release the whole way from here skips 4 presses (to 48.01 s)
+  5. 18.07 s, block 187.6: uneven piece: a piece at 6.3 clicks/s, the level's typical piece 2.9
+Secret ways: GDLM 44 hellgate gameplay full: takes all 25 portals (3 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 0 orbs/pads untouched, route ends at block 559; GDLM 44 hellgate gameplay full: 1 stretch(es) flown around the structures
+   above everything, cube, blocks 546.8-555

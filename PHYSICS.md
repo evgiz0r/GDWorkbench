@@ -471,6 +471,12 @@ wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a c
 `node tools/probe.js play save:"GDLM 79 dual lab" --launch --events levels/gdlm_79_dual_lab.probe.json` (the probe logs p2
 every tick in a dual). Not run in GD yet: a station that dies there and not in the sim is the first dual fact from the game.
 
+**Band kept on the dual portal, every tick (2026-11-29, Hexagon Force at 48%):** a player touching a portal of the mode it is
+already in (the second of a stacked pair) used to re-centre the band on THAT portal (the single-player rule), so Hexagon
+Force's dual ships flew a 300-600 band instead of 240-540 and both ended in the top lane (Evgeni: "the ships ended on the same
+side"). Its spikes sit on 240 and hang from 540, so 240-540 is the level's own band. dualStep now re-sets the band from the
+dual portal after every dual tick. Unchecked in GD (no probe log of it yet).
+
 Two players, one button. A level with dual portals (286 on, 287 off) steps through `GD.dualStep`; a level
 without them runs exactly the old code (`w.hasDual` false). Player 1's fields stay at the top of the state
 (`s.y`, `s.mode`...), player 2's are in `s.p2` (a fresh object every tick); x, tick, speed, triggers and the
@@ -644,7 +650,14 @@ Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/b
 velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
 Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
 flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
-wave, and every swing row.** A GD lab station per row closes it (GDLM 77-style).
+wave, and every swing row.**
+
+**The lab: GDLM 80 orb lab** (`node tools/orblab.js [--check]` -> `levels/lab/gdlm_80_orb_lab.gdlvl` + `.probe.json`): 17
+stations, one row each (wave over yellow / pink / red / blue / spider pads and tapping a yellow / spider orb; swing tapping
+yellow / pink / red / black / blue / green orbs and over the yellow / red pad; the black orb's dive in cube and ship, put on
+the sim's own path). No hazards, a roof, every station reset to an upright cube, so a different answer never ends the run.
+Each station's sim prediction (taken, vy the tick after, y range, gravity) is in the probe file's `sim`. The sim's black
+orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read. Played: not yet.
 
 ## Not in the sim yet (the game has it)
 
