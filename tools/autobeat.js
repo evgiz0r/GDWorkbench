@@ -321,7 +321,7 @@ function run(objs, segs, upto, farX, from) {
   }
   return { p, dead: s.dead, why: s.why, done: s.done, cks };
 }
-const snap = s => ({ x: s.x, y: s.y, vy: s.vy, grav: s.grav, mode: s.mode, sp: s.sp, mini: !!s.mini, g: !!s.grounded, dead: s.dead });
+const snap = s => ({ x: s.x, y: s.y, vy: s.vy, grav: s.grav, mode: s.mode, sp: s.sp, mini: !!s.mini, g: !!s.grounded, dead: s.dead, floorY: s.floorY, ceilY: s.ceilY });
 const same = (a, b) => a && b && Math.abs(a.y - b.y) < 0.01 && Math.abs(a.vy - b.vy) < 0.01 && a.grav === b.grav && a.mode === b.mode && a.sp === b.sp && a.mini === b.mini && Math.abs(a.x - b.x) < 0.01;
 // the first tick from `from` where two runs part
 function diverge(p, q, from) { for (let t = Math.max(0, from); t < Math.min(p.length, q.length); t++) if (!same(p[t], q[t])) return t; return -1; }

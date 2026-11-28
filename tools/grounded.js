@@ -132,11 +132,14 @@ function check(level, opts = {}) {
 // block top IN VIEW to stand on, with room for its body; a flyer picks a height in view where its box hits no block.
 // Both are a cheapest-path search (Viterbi) over time steps of 0.05 s.
 
-// the viewer's camera window over time (lib/camera.js, game look, ground modes rule): t => [bottom, top] in level y
+// the game's camera window over time (lib/camera.js, game look): t => [bottom, top] in level y. By the player's REAL mode:
+// in ship / ufo / ball / wave the camera holds the flying band, not the cube's follow. (Evgeni 2026-11-28, Hellgate auto
+// in GD: "when the cube moves off screen it gets super junky": the plans used the cube camera everywhere, up to 153 units
+// off the real one in the auto's ufo / ball / ship two thirds, so demons and dragons "in view" were off the game's screen.)
 function view(route, t0, t1) {
   const CAM = require("../lib/camera.js"), P = [], dt = 1 / 240;
   let cam = null;
-  for (let t = 0; t <= t1 + 0.5; t += dt) { const s = route.at(t), w = CAM.want({ y: s.y, mode: "cube" }); cam = cam === null ? w : CAM.ease(cam, w, dt, { mode: "cube" }); P.push(cam); }
+  for (let t = 0; t <= t1 + 0.5; t += dt) { const s = route.at(t), w = CAM.want(s); cam = cam === null ? w : CAM.ease(cam, w, dt, s); P.push(cam); }
   return t => { const c = P[Math.min(P.length - 1, Math.max(0, Math.round(t / dt)))], lo = c - CAM.BELOW; return [lo, lo + CAM.VIEW_H]; };
 }
 const boxHits = (S, x0, x1, y0, y1) => { let a = 0; for (const r of S) { if (r.x1 <= x0 || r.x0 >= x1) continue; const top = r.top, bot = r.bot ?? r.top - 30; const o = Math.min(y1, top) - Math.max(y0, bot); if (o > 0) a += o * (Math.min(x1, r.x1) - Math.max(x0, r.x0)); } return a; };
