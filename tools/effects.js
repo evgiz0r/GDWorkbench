@@ -283,6 +283,98 @@ doc.pulseFlash = "PULSE 1006 (UNTESTED in the game): the same soft swell with on
 FX.pulseFlash = (c, o) => { const P = c.grid.period, ev = o.every ?? 2;
   return c.beats(o.t0, o.t1, ev).map(t => T.pulse(c.xAt(t), o.ch ?? 1000, toward(c.pal.bg, o.rgb || c.pal.deep, o.amount ?? 0.35), P * 0.25, 0.05, P * ev * 0.7)); };
 
+// ---------------------------------------------------------------- SCENES IN THE BLOCKS
+// (Evgeni 2026-11-28: "how detailed can we go inside the blocks ... a pong game, stick fight in the blocks, small ants
+// walking in different directions"). Tiny animated drawings on the T1 layer over a strip of blocks (the host: top y
+// `top`, `rows` rows deep), built from lines (1753), dots (1764) and rings (236) and moved by move / rotate triggers --
+// the arms and legs turn about hinge dots (centre groups). A block is ~100 px on a 1080p screen, so pieces down to ~2
+// units read. Keep them calm and off the play line: they sit inside the blocks, never on a hazard.
+const host = (c, o) => { const top = o.top ?? 0, rows = o.rows ?? 5; return { top, rows, bot: top - rows * 30, mid: top - rows * 15 }; };
+const ln = (x1, y1, x2, y2, o) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  return D(1753, (x1 + x2) / 2, (y1 + y2) / 2, Object.assign({ sx: L / 30, rot: -a, z: "T1" }, o)); };
+const spots = (c, o, n) => Array.from({ length: n }, (_, i) => o.t0 + (o.t1 - o.t0) * (i + 0.5) / n);   // where the camera is, spread over the run
+
+doc.pong = "IN THE BLOCKS: a game of pong drawn inside a strip of blocks -- two paddles and a ball bouncing across on every beat, the paddles sliding to meet it: {top, rows (the host strip), n (fields), rgb}";
+FX.pong = (c, o) => {
+  const out = [], H = host(c, o), P = c.grid.period, ch = c.channel(o.rgb || c.pal.light, { opacity: 0.85 }), chD = c.channel(o.rgb || c.pal.light, { opacity: 0.3 });
+  const h = H.rows * 30 - 24, w = 220;
+  for (const ts of spots(c, o, o.n ?? 3)) {
+    const xc = c.xAt(ts) + 140, gB = c.group(), gL = c.group(), gR = c.group(), pl = 34;
+    for (let k = -2; k <= 2; k++) out.push(D(1753, xc, H.mid + k * h / 5, { ch: chD, z: "T1", sx: 0.25, rot: 90 }));   // the dashed net
+    out.push(D(1753, xc - w / 2, H.mid, { ch, z: "T1", sx: pl / 30, sy: 2.5, rot: 90, groups: [gL] }), D(1753, xc + w / 2, H.mid, { ch, z: "T1", sx: pl / 30, sy: 2.5, rot: 90, groups: [gR] }));
+    out.push(D(1764, xc - w / 2 + 6, H.mid, { ch, z: "T1", s: 0.9, groups: [gB] }));
+    let side = -1, by = H.mid, padY = { [-1]: H.mid, 1: H.mid }, k = 0;
+    for (const t of c.beats(o.t0, o.t1, 1)) {
+      const ny = H.mid + (((k * 7919) % 97) / 97 - 0.5) * (h - 10), to = -side, dx = to * (w - 12), x = c.xAt(t);
+      // the ball crosses in one beat (bouncing off the top or bottom on the way when the line would leave the field)
+      out.push(T.move(x, gB, dx, ny - by, P * 0.98, E.none));
+      const g = to > 0 ? gR : gL; out.push(T.move(x, g, 0, ny - padY[to], P * 0.8, E.settle)); padY[to] = ny;
+      by = ny; side = to; k++;
+    }
+  }
+  return out;
+};
+
+doc.stickFight = "IN THE BLOCKS: two stick figures fighting inside the blocks -- punches on the beats, a kick on every 4th, the one hit leaning back; arms and legs turn on hinge dots: {top, rows, n (fights), rgb, rgb2}";
+FX.stickFight = (c, o) => {
+  const out = [], H = host(c, o), P = c.grid.period;
+  const chs = [c.channel(o.rgb || c.pal.light, { opacity: 0.95 }), c.channel(o.rgb2 || c.pal.accent, { opacity: 0.95 })];
+  const fighter = (fx, f, ch) => {   // f = +1 faces right, -1 left; returns its groups
+    const gy = H.bot + 6, G = { all: c.group(), arm: c.group(), leg: c.group(), sh: c.group(), hp: c.group(), body: c.group() };
+    const Hx = fx, Hy = gy + 20, Sy = gy + 40, oo = (gs) => ({ ch, z: "T1", sy: 2.2, groups: gs });
+    out.push(D(1764, fx, Sy, { ch, z: "T1", s: 0.15, groups: [G.all, G.body, G.sh] }), D(1764, Hx, Hy, { ch, z: "T1", s: 0.15, groups: [G.all, G.hp] }));
+    out.push(ln(Hx, Hy, fx, Sy, oo([G.all, G.body])));                                              // torso
+    out.push(D(236, fx, Sy + 9, { ch, z: "T1", s: 0.26, groups: [G.all, G.body] }));               // head
+    out.push(ln(fx, Sy, fx + f * 12, Sy - 9, oo([G.all, G.body, G.arm])));                           // front arm (punches)
+    out.push(ln(fx, Sy, fx - f * 9, Sy - 12, oo([G.all, G.body])));                                  // back arm
+    out.push(ln(Hx, Hy, Hx + f * 9, gy, oo([G.all, G.leg])));                                        // front leg (kicks)
+    out.push(ln(Hx, Hy, Hx - f * 8, gy, oo([G.all])));                                               // back leg
+    return G;
+  };
+  for (const ts of spots(c, o, o.n ?? 2)) {
+    const xc = c.xAt(ts) + 140, A = fighter(xc - 24, 1, chs[0]), B = fighter(xc + 24, -1, chs[1]);
+    let k = 0;
+    for (const t of c.beats(o.t0, o.t1, 1)) {
+      const x = c.xAt(t), att = k % 2 ? B : A, def = k % 2 ? A : B, f = k % 2 ? -1 : 1, kick = k % 4 === 3;
+      out.push(T.move(x, att.all, f * 6, 0, P * 0.2, E.hit), T.move(c.xAt(t + P * 0.5), att.all, -f * 6, 0, P * 0.4, E.settle));
+      if (kick) out.push(T.rotate(x, att.leg, -f * 55, P * 0.18, { centre: att.hp, ease: E.hit }), T.rotate(c.xAt(t + P * 0.45), att.leg, f * 55, P * 0.4, { centre: att.hp, ease: E.settle }));
+      else out.push(T.rotate(x, att.arm, -f * 40, P * 0.15, { centre: att.sh, ease: E.hit }), T.rotate(c.xAt(t + P * 0.4), att.arm, f * 40, P * 0.45, { centre: att.sh, ease: E.settle }));
+      const hit = c.xAt(t + P * 0.15);   // the other one is hit: leans back about the hips, steps back a little, comes back
+      out.push(T.rotate(hit, def.body, -f * 18, P * 0.15, { centre: def.hp, ease: E.hit }), T.rotate(c.xAt(t + P * 0.45), def.body, f * 18, P * 0.45, { centre: def.hp, ease: E.settle }));
+      out.push(T.move(hit, def.all, f * 4, 0, P * 0.15, E.hit), T.move(c.xAt(t + P * 0.45), def.all, -f * 4, 0, P * 0.45, E.settle));
+      k++;
+    }
+  }
+  return out;
+};
+
+doc.ants = "IN THE BLOCKS: small ants walking along the seams between the blocks, each its own way, turning at the corners, one block every half beat or so: {top, rows, n (ants), rgb}";
+FX.ants = (c, o) => {
+  const out = [], H = host(c, o), P = c.grid.period, ch = c.channel(o.rgb || [20, 14, 10], { opacity: 0.95 }), n = o.n ?? 16;
+  const xA = c.xAt(o.t0), xB = c.xAt(o.t1) + 300; let seed = 12345; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let i = 0; i < n; i++) {
+    const g = c.group(); let x = Math.round((xA + (xB - xA) * (i + R()) / n) / 30) * 30, row = 1 + Math.floor(R() * (H.rows - 1)), y = H.top - row * 30;
+    let d = Math.floor(R() * 4);
+    // the ant: a body, a head and a tail, 2 units each, along its heading (it turns with a rotate on its own centre)
+    out.push(D(1764, x, y, { ch, z: "T1", s: 0.42, groups: [g] }), D(1764, x + 3.4, y, { ch, z: "T1", s: 0.3, groups: [g] }), D(1764, x - 3.6, y, { ch, z: "T1", s: 0.46, groups: [g] }));
+    let head = 0, t = o.t0 + R() * P;
+    const speed = P * (0.45 + R() * 0.4);
+    while (t < o.t1) {
+      // pick a way along the seams: mostly straight on, sometimes a turn, never out of the host strip or straight back
+      const opts = DIRS.map((v, j) => j).filter(j => { const ny = y + DIRS[j][1] * 30; return !(DIRS[j][0] === -DIRS[d][0] && DIRS[j][1] === -DIRS[d][1]) && ny <= H.top - 1 && ny >= H.bot + 1; });
+      if (!opts.includes(d) || R() < 0.3) d = opts[Math.floor(R() * opts.length)] ?? d;
+      const ang = Math.atan2(DIRS[d][1], DIRS[d][0]) * 180 / Math.PI, turn = ((-ang - head + 540) % 360) - 180;
+      if (Math.abs(turn) > 1) out.push(T.rotate(c.xAt(t), g, turn, speed * 0.2, { ease: E.settle }));
+      head += turn;
+      out.push(T.move(c.xAt(t + speed * 0.15), g, DIRS[d][0] * 30, DIRS[d][1] * 30, speed * 0.85, E.none));
+      x += DIRS[d][0] * 30; y += DIRS[d][1] * 30; t += speed;
+    }
+  }
+  return out;
+};
+FX.inBlocks = { pong: 1, stickFight: 1, ants: 1 };
+
 doc.zoomPunch = "ZOOM 1913: the camera zooms in a little on the strongest notes and eases back: {to, minS}";
 FX.zoomPunch = (c, o) => {
   const out = [];

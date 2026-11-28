@@ -81,7 +81,7 @@
     const zoom = tween(S.cam.zoom.map(z => ({ ts: z.ts, secs: z.secs, to: z.to, e: z.e })), t, 1, lerp);
     let ox = 0, oy = 0; for (const o of S.cam.off) if (o.ts <= t) { const f = ease(o.e, prog(t, o.ts, o.secs)); ox = lerp(ox, o.dx, f); oy = lerp(oy, o.dy, f); }
     let shx = 0, shy = 0; for (const s of S.cam.shake) if (t >= s.ts && t < s.ts + s.secs) { shx += (Math.random() - 0.5) * 4 * s.s; shy += (Math.random() - 0.5) * 4 * s.s; }
-    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy - (e.kind === "blocks" ? 120 : 0);   // the block cards show the 5 ground rows
+    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy - (e.kind === "blocks" || e.kind === "inblocks" ? 120 : 0);   // the block cards show the 5 ground rows
     c.save(); c.translate(W / 2, H / 2); c.scale(zoom, -zoom); c.translate(-cx, -cy);   // world units, y up
     // the objects, by layer; the player and the gameplay between B1 and T1
     const items = [];
@@ -114,7 +114,7 @@
     for (const q of D.play) { if (q.id === 35) { c.fillStyle = "#ffd84a"; c.fillRect(q.x - 12, 0, 24, 5); } else { c.fillStyle = "#0f0c2b"; c.fillRect(q.x - 15, q.y - 15, 30, 30); c.strokeStyle = "#e9e6ff"; c.lineWidth = 2; c.strokeRect(q.x - 14, q.y - 14, 28, 28); } }
     const pp = pAt(t); c.fillStyle = "#7dff9c"; c.fillRect(pp[0] - 15, pp[1] - 15, 30, 30); c.fillStyle = "#16123a"; c.fillRect(pp[0] - 7, pp[1] - 2, 14, 9);
     for (const it of items) if (it.z > 3) one(it);
-    if (e.kind === "blocks") { c.strokeStyle = "rgba(233,230,255,.35)"; c.lineWidth = 1; for (let x = Math.floor((cx - W) / 30) * 30; x < cx + W; x += 30) for (let r = 1; r <= ((D.blocks && D.blocks.rows) || 2); r++) c.strokeRect(x, -30 * r, 30, 30); blockLight(c, e, t); }
+    if (e.kind === "blocks" || e.kind === "inblocks") { c.strokeStyle = "rgba(233,230,255,.35)"; c.lineWidth = 1; for (let x = Math.floor((cx - W) / 30) * 30; x < cx + W; x += 30) for (let r = 1; r <= ((D.blocks && D.blocks.rows) || 2); r++) c.strokeRect(x, -30 * r, 30, 30); blockLight(c, e, t); }
     c.restore();
   }
   // ON THE BLOCKS: a theme card's block light style (tools/blockfx.js) over this structure's blocks, in world units (y up);
@@ -135,7 +135,7 @@
   function card(e) {
     const r = RATE[e.name], n = NOTE[e.name], a = ANS[e.name], open = !!FOLD[e.name];
     return `<div class="fxc${open ? " open" : ""}" data-fx="${esc(e.name)}">`
-      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.kind === "blocks" && window.BlockFX && BlockFX.FXS[e.name] ? BlockFX.FXS[e.name].name : e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : e.kind === "blocks" ? "on the blocks" : "effect"}</span>`
+      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.kind === "blocks" && window.BlockFX && BlockFX.FXS[e.name] ? BlockFX.FXS[e.name].name : e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : e.kind === "blocks" ? "on the blocks" : e.kind === "inblocks" ? "in the blocks" : "effect"}</span>`
       + `<span class="fxr">${r && r.score != null ? "⭐ " + r.score + "/10" : "not rated"}${n && n.note ? " · 💬" : ""}${a ? " · Claude answered" : ""}</span></div>`
       + (open ? `<div class="fxb"><canvas class="fxcv" width="1120" height="660"></canvas>`
         + `<div class="fxctl"><button class="fxplay">▶ play</button><input class="fxt" type="range" min="0" max="${D.dur}" step="0.01" value="${e.kind === "moment" ? 4.2 : 3}"><span class="fxtt"></span></div>`
@@ -152,19 +152,20 @@
     return out; }
   // every section folds (Evgeni 2026-11-28: "the effects are not collapible, need to scroll a lot between these sections"),
   // remembered with the cards' folds; a folded section shows how many of its cards are rated
-  function sec(k, title, sub, body) { const open = FOLD[k] !== 0, list = D.effects.filter(e => (k === "sec:blocks") === (e.kind === "blocks")), nr = list.filter(e => RATE[e.name] && RATE[e.name].score != null).length;
+  const isB = e => e.kind === "blocks" || e.kind === "inblocks";
+  function sec(k, title, sub, body) { const open = FOLD[k] !== 0, list = D.effects.filter(e => (k === "sec:blocks") === isB(e)), nr = list.filter(e => RATE[e.name] && RATE[e.name].score != null).length;
     return `<div class="fxsec" data-sec="${k}"><h3 class="fxsub" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> ${esc(title)} <span class="fxk">${nr} rated</span></h3>`
       + (open ? (sub ? `<p class="fxd" style="padding:0 0 8px">${esc(sub)}</p>` : "") + body : "") + `</div>`; }
   function render() {
     if (playing) { cancelAnimationFrame(playing.raf); playing = null; }
     const u = unsent();
     root.innerHTML = `<div class="fxtop"><h2 class="stitle" style="margin:0">Effects</h2>`
-      + `<button id="fxsend">📨 send to Claude${u.length ? " (" + u.length + " new)" : ""}</button><span id="fxsst" class="fxst"></span></div>`
+      + `<button id="fxsend">📨 send to Claude${u.length ? " (" + u.length + " new)" : ""}</button><button id="fxfoldall" title="fold every section and card">▸ fold all</button><span id="fxsst" class="fxst"></span></div>`
       + `<details class="fxabout"><summary>what this is</summary><p>Every effect of tools/effects.js on the same small auto structure (two pads, two pillars, 140 bpm). ▶ plays it; the preview copies GD's triggers roughly, so GD is the truth. Rate 0-10 and leave a note: both save as you change them, 📨 sends only what is new.</p></details>`
-      + sec("sec:effects", `Effects (${D.effects.filter(e => e.kind !== "blocks").length})`, "",
-        `<div class="fxgrid">${D.effects.filter(e => e.kind !== "blocks").map(card).join("")}</div>`)
-      + sec("sec:blocks", `On the blocks (${D.effects.filter(e => e.kind === "blocks").length})`, "the theme cards' block light styles, here lighting the ground blocks and the pillars (fire colours)",
-        `<div class="fxgrid">${D.effects.filter(e => e.kind === "blocks").map(card).join("")}</div>`);
+      + sec("sec:effects", `Effects (${D.effects.filter(e => !isB(e)).length})`, "",
+        `<div class="fxgrid">${D.effects.filter(e => !isB(e)).map(card).join("")}</div>`)
+      + sec("sec:blocks", `On the blocks (${D.effects.filter(e => isB(e)).length})`, "the theme cards' block light styles and little scenes inside the blocks (pong, stick fight, ants), on the ground blocks",
+        `<div class="fxgrid">${D.effects.filter(e => isB(e)).map(card).join("")}</div>`);
     root.querySelectorAll(".fxc.open").forEach(still);
   }
   const effect = name => D.effects.find(e => e.name === name);
@@ -206,7 +207,11 @@
   function wire() {
     root.addEventListener("click", ev => {
       const sh = ev.target.closest(".fxsub"); if (sh) { const k = sh.parentNode.dataset.sec; FOLD[k] = FOLD[k] === 0 ? 1 : 0; saveFold(); render(); return; }
-      const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx; FOLD[k] = !FOLD[k]; saveFold(); render(); return; }
+      const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx, was = !!FOLD[k];
+        // one card open at a time (Evgeni 2026-11-28: "need to scroll a lot"): opening one folds the others
+        for (const e of D.effects) delete FOLD[e.name]; if (!was) FOLD[k] = 1; saveFold(); render();
+        if (!was) { const el = root.querySelector(`.fxc[data-fx="${CSS.escape(k)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } return; }
+      if (ev.target.closest("#fxfoldall")) { for (const k of Object.keys(FOLD)) if (!k.startsWith("sec:")) delete FOLD[k]; FOLD["sec:effects"] = 0; FOLD["sec:blocks"] = 0; saveFold(); render(); return; }
       if (ev.target.closest(".fxplay")) { play(ev.target.closest(".fxc")); return; }
       if (ev.target.closest("#fxsend")) send();
     });
@@ -222,7 +227,7 @@
 #effects .fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:10px;align-items:start}
 #effects .fxc{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}#effects .fxc.open{grid-column:1/-1}#effects .fxb{max-width:820px}
 #effects .fxh{padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#effects .fxsub{margin:14px 0 6px;font-size:15px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+#effects .fxsub{margin:14px 0 6px;font-size:17px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
 #effects .fxr{margin-left:auto;font-size:12px;color:var(--mute)}
 #effects .fxcv{display:block;width:100%;aspect-ratio:${W}/${H};background:#0f0c2b}
 #effects .fxctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;font-size:12px}#effects .fxt{flex:1;min-width:120px}

@@ -32,7 +32,7 @@ function structure() {
   return { play, path: r.path };
 }
 const MOMENT = { gateShut: 1, riseReveal: 1, cameraBreath: 1, slabsFall: 1, skyTurn: 1 };
-const PARAMS = { label: { text: "EFFECTS", sub: "a short label on the screen" }, skyTurn: { bg: [70, 20, 40], ground: [120, 40, 60] } };
+const PARAMS = { pong: { top: 0, rows: 5 }, stickFight: { top: 0, rows: 5 }, ants: { top: 0, rows: 5, rgb: [235, 200, 120] }, label: { text: "EFFECTS", sub: "a short label on the screen" }, skyTurn: { bg: [70, 20, 40], ground: [120, 40, 60] } };
 
 function one(name, base) {
   const notes = []; for (let k = 0; T0 + k * P < DUR; k++) notes.push({ t: T0 + k * P, strength: k % 4 ? 0.6 : 1 });
@@ -54,7 +54,7 @@ function one(name, base) {
   // the fire time of each trigger: when the player's x passes it (as in the game)
   for (const t of trig) t.push(+(ctx.tAt(t[0])).toFixed(4));
   trig.sort((a, b) => a[3] - b[3]);
-  return { name, doc: FX.doc[name] || "", kind: MOMENT[name] ? "moment" : "effect", objs, trig, ch: chans };
+  return { name, doc: FX.doc[name] || "", kind: MOMENT[name] ? "moment" : FX.inBlocks && FX.inBlocks[name] ? "inblocks" : "effect", objs, trig, ch: chans };
 }
 // ON THE BLOCKS (Evgeni 2026-11-28: "i also meant in effects, the thing we do on the blocks"): the theme cards' block light
 // styles (tools/blockfx.js) as cards too, lighting this structure's blocks -- two rows of ground blocks and the pillars --
