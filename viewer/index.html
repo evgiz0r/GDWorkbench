@@ -1087,7 +1087,15 @@ const pkStore = (k, v) => { try { if (v === undefined) return JSON.parse(localSt
 const pkCat = l => l.wip || (l.session && l.version) ? "wip" : /official/.test(String(l.file)) || l.official != null ? "official" : /community/.test(String(l.file)) ? "community" : "ours";
 // the lab and experiments: the section lab's variants (LAB rN vK), the lab / test / catalogue levels
 const pkLab = l => /^LAB r\d/i.test(String(l.name || "")) || /(^|\/)lab_r\d|_lab(\.|_|$)|test|catalogue|sketch/i.test(String(l.file || ""));
-const pkKey = l => String(l.name || l.file).toLowerCase().replace(/\s+v\d+$/, "").trim();
+// one card per level: "GDLM 44 hellgate full", its parts ("... auto", "... ending") and its build stages ("... (deco stage)") all
+// sit on one card under their GDLM number (Evgeni's picker, 2026-11-28: the full level missing among six copies of one level)
+const pkKey = l => { const n = String(l.name || l.file).toLowerCase().replace(/\s+v\d+$/, "").replace(/\s*\([a-z]+ stage\)$/, "").trim(), g = /^gdlm (\d+)\b/.exec(n); return g ? "gdlm " + g[1] : n; };
+const pkStage = l => /\([a-z]+ stage\)\s*$/i.test(String(l.name || "")) || !!l.stagesOnly;
+// the card's face in a group: the whole level first ("full", not a part or a stage), then the newest
+// a button's label for another entry on the card: what its name adds ("auto", "deco stage"), or its version
+const pkPart = (face, l) => { const a = String(face.name || ""), b = String(l.name || ""), d = b.toLowerCase().startsWith(a.toLowerCase().replace(/\s+full$/i, "")) ? b.slice(a.replace(/\s+full$/i, "").length).replace(/[()]/g, "").trim() : b.replace(/^gdlm \d+\s*/i, "");
+  return (d || "main") + (pkCat(l) === "wip" ? " · wip v" + (l.version || "?") : ""); };
+const pkFace = l => (pkStage(l) ? 2 : 0) + (/\bfull\b/i.test(String(l.name || "")) ? -1 : 0);
 // when the level (this version) was made: wip `made` (first put of this content), a pushed level's commit time;
 // officials and community levels have none. Never a re-stamp (wip `updated` is only a fallback for old rows)
 const pkWhen = l => Date.parse(l.made || (l.wip || l.session ? l.updated : "") || "") || 0;
@@ -1111,7 +1119,20 @@ function pkMetaOf(l) {
   // compact: length, modes and up to 2500 thumbnail points (x, y, colour); a huge level (official ones run to
   // 75k objects) gets no thumbnail: parsing it would hold the page for seconds
   let m = { endX: 0, modes: [], secs: 0, pts: [], big: String(l.level || "").length > 400000 };
-  if (!m.big) try {
+  // a large level (a full stitched one is 3 MB): no full parse, a quick scan of id / x / y (Evgeni 2026-11-28: blank
+  // "large level" cards); the very largest (over 8 MB) still get none
+  if (m.big && String(l.level).length < 8e6) try {
+    const objs = String(l.level).split(";").slice(1), modes = new Set(["cube"]), every = Math.max(1, Math.ceil(objs.length / 2500));
+    objs.forEach((s, n) => { if (!s) return; const f = s.split(",", 8); let id = 0, x = 0, y = 0;
+      for (let k = 0; k + 1 < f.length; k += 2) { if (f[k] === "1") id = +f[k + 1]; else if (f[k] === "2") x = +f[k + 1]; else if (f[k] === "3") y = +f[k + 1]; }
+      const d = GD.objInfo(id); if (!d) return;
+      if (d.kind !== "decoration" && d.kind !== "trigger") m.endX = Math.max(m.endX, x);
+      if (d.kind === "mode") modes.add(d.mode);
+      const c = d.kind === "hazard" ? "#ff4d6d" : d.kind === "solid" || d.kind === "slope" ? "#8f86c8" : d.kind === "mode" || d.kind === "speed" ? (d.color || "#fff") : d.kind === "orb" || d.kind === "pad" ? "#ffe14d" : null;
+      if (c && y <= 330 && (d.kind === "mode" || n % every === 0)) m.pts.push([x, y, c, d.kind === "mode"]); });
+    m.modes = [...modes]; m.secs = m.endX / (P.SPEEDS[1].x * 60); m.big = false; m.scanned = true;
+  } catch (e) {}
+  if (!m.big && !m.scanned) try {
     const objs = GD.parseLevel(l.level).objects, modes = new Set(["cube"]), every = Math.max(1, Math.ceil(objs.length / 2500));
     objs.forEach((o, n) => { const d = GD.objInfo(o.id);
       if (d.kind !== "decoration" && d.kind !== "trigger") m.endX = Math.max(m.endX, o.x);
@@ -1160,7 +1181,7 @@ function pkRows() {
     const k = pkKey(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i);
   });
   // in each group: the newest work in progress first, then the pushed one
-  const list = [...groups.entries()].map(([k, is]) => { is.sort((a, b) => pkWhen(ALL[b]) - pkWhen(ALL[a]) || (pkCat(ALL[a]) === "wip" ? -1 : 1)); return { k, is, when: Math.max(...is.map(i => pkWhen(ALL[i]))) }; });
+  const list = [...groups.entries()].map(([k, is]) => { is.sort((a, b) => pkFace(ALL[a]) - pkFace(ALL[b]) || pkWhen(ALL[b]) - pkWhen(ALL[a]) || (pkCat(ALL[a]) === "wip" ? -1 : 1)); return { k, is, when: Math.max(...is.map(i => pkWhen(ALL[i]))) }; });
   const rank = r => recent.indexOf(r.k);
   const rec = PK.f === "recent" ? list.filter(r => rank(r) >= 0).sort((a, b) => rank(a) - rank(b)) : [];
   // pinned first; then work in progress and ours, newest made first; then the official levels in the game's own
@@ -1180,7 +1201,7 @@ function pkRender() {
   const card = (r, n) => { const l = ALL[r.is[0]];
     return `<div class="pkCard${n === PK.sel ? " sel" : ""}" data-n="${n}"><canvas data-i="${r.is[0]}"></canvas><div class="pkInfo"><div class="pkName">${pkEsc(l.name)}${cur && cur.file === l.file && cur.version === l.version ? " · <span style='color:var(--cube)'>open</span>" : ""}</div>` +
       `<div class="pkMeta">${pkBadge(l)}${pkRoute(l)}<span data-meta="${r.is[0]}"></span>${pkWhen(l) ? " · made " + pkAgo(pkWhen(l)) : ""}</div>` + (r.run ? pkRunLine(r.run) : "") +
-      (r.is.length > 1 ? `<div class="pkOlder">${r.is.slice(1, 8).map(i => `<button data-open="${i}">${pkCat(ALL[i]) === "wip" ? "wip v" + (ALL[i].version || "?") + (ALL[i].session ? " " + pkEsc(ALL[i].session) : "") : "main"}</button>`).join("")}</div>` : "") +
+      (r.is.length > 1 ? `<div class="pkOlder">${r.is.slice(1, 10).map(i => `<button data-open="${i}">${pkEsc(pkPart(l, ALL[i]))}</button>`).join("")}</div>` : "") +
       `</div><button class="pkPin${pins.includes(r.k) ? " on" : ""}" data-pin="${pkEsc(r.k)}" title="pin">★</button></div>`; };
   el.innerHTML = (rec.length ? `<div class="pkHead">recent</div>` + rec.map((r, n) => card(r, n)).join("") : "") +
     (PK.f === "recent" ? "" : PK.f === "runs" ? `<div class="pkHead">my runs, newest played first · ${rest.length}${PK.runs === null ? " (loading…)" : ""}${PK.runsNote ? " · " + pkEsc(PK.runsNote) : ""}${PK.runsMissing ? ` · ${PK.runsMissing} more not in this list (build stages, levels not on this PC)` : ""}</div>`
