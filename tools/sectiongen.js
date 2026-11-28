@@ -533,7 +533,11 @@ function fitCorridor(ys, bands, W, H, gap, TPC, { m = 6, half = 15, rest = half,
   return e; }
 function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 2, b0 = 0) {
   const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), m = 6, top = H * 30;
-  const h0 = mix(60, 32), r0 = mix(70, 36);   // base hold and release, ticks (easy: long and slow; harder: quick)
+  // REAL HOLDS AND RELEASES (Evgeni 2026-11-28 on the 🎲 fly: "the flying has no holds or releases properly, the pattern is
+  // too straight"): measured on 36 draws, a state lasted 1.6 columns and moved the ship 0.36 rows (3.2 presses a second,
+  // a feathered straight line: the 3.2 climb cap cut every state short). Now longer states (easy 100 / 110 ticks to
+  // harder 60 / 66) and a cap of 4.2 (easy) to 5.2 (harder): 3 columns and ~0.9 rows a state, ~1.6 presses a second
+  const h0 = o.flyH0 ?? mix(100, 60), r0 = o.flyR0 ?? mix(110, 66);   // base hold and release, ticks (easy: long and slow; harder: quick)
   // b0: the entry, the floor's top row at column 0 (the ship comes in on it; the join's ship portal a row over it sets the
   // band 4 rows under it, lib/physics.js)
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99;
@@ -583,7 +587,7 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry } =
   // old 1-a-column fit. Measured on 64 draws (60 cols, 10 / 20 rows): mean path angle 19-21 -> 15 degrees, steeper than 30
   // degrees 20-25% -> 0%, clicks the same, height used 90 -> 79% (10 rows), 70% (20 rows). Feathering at the cap (short
   // opposite states) kept the height but doubled the clicks: not taken.
-  let P = null; for (let k = 0; k < 14 && !P; k++) { P = flyPlan(o, W, H, R, mix, style, gap, (k < 10 ? 3.2 : 4.6) - 0.15 * (k % 10), onBeat, k < 10 ? 2 : 1, b0); if (P && P.e[0] !== b0) P = null; }
+  let P = null; for (let k = 0; k < 14 && !P; k++) { P = flyPlan(o, W, H, R, mix, style, gap, (k < 10 ? (o.flyCap ?? mix(4.2, 5.2)) : 5.4) - 0.15 * (k % 10), onBeat, k < 10 ? 2 : 1, b0); if (P && P.e[0] !== b0) P = null; }
   if (!P) return flyShape(o);
   const { e, ys, TPC } = P, E = x => e[clamp(x, 0, e.length - 1)];
   tunnel(G, W, E, gap, H - 1);
@@ -1058,7 +1062,10 @@ function latticePresses(map, ways, W, H, onBeat, gOff) { const cell = (c, r) => 
     const near = w => ok.reduce((a, b) => Math.abs(b[0] - w) < Math.abs(a[0] - w) ? b : a);
     // near the beat even when it is outside the window (Evgeni: "if possible somewhere close to the beats"): the press
     // nearest the beat comes first, then the earliest landings
-    const bn = onBeat(mid, x0 - 1), byB = near(hasB ? bc : bn);
+    // ... but never at the window's very edge (Evgeni 2026-11-28, "some failed generations" with a song's hits: a beat
+    // outside the window pulled the press onto its last tick, where the page's cube run and the real one part): kept a
+    // sixth of a column inside when the window has room
+    const bn = onBeat(mid, x0 - 1), inW = x1 - x0 > 0.4 ? clamp(bn, x0 + 0.16, x1 - 0.16) : mid, byB = near(hasB ? bc : inW);
     const order = [byB, ...ok.slice().sort((a, b) => a[1] - b[1]), near(mid)], tried = [];
     for (const [x, l, s1] of order) { if (tried.some(t => Math.abs(t - l) < 0.08)) continue; tried.push(l); if (tried.length > 6) break;
       const r = go(i + 1, l, s1); if (r) return [+x.toFixed(4), ...r]; }
@@ -1083,9 +1090,12 @@ CONCEPT["my-mwz1890c"] = "a sine-shaped corridor drawn by two chains of saws; am
 // smoothed to a row a column (only ever widened); a curtain every 8 columns closes the room under and over the corridor.
 const SWING = { g: 0.958199 * 0.4, DTS: 0.225, MAX: 8 };
 function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = C, TPC = 30 / CUBE.X, T = Math.floor(W * TPC);
-  const e = entry(0, 3), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
+  // UP OFF THE GROUND (Evgeni 2026-11-28 on a generated one: "better, still bit too low on the screen maybe"): a taller
+  // piece (rows over 12, the page's height x1.5) lifts the band to the middle of its rows, the entry coming in up there
+  const lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0;
+  const e = lift ? entry(lift + 2, lift + 6) : entry(0, 3), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? room(6, 5), m = 7, RK = 15 + 21.6;
-  const next = tour(R, bandLo + 2, H - 3); let tgt = next(e + 3);
+  const next = tour(R, bandLo + 2, H - 3); let tgt = Math.max(next(e + 3), bandLo + 5);   // the first climb goes past the band's middle
   const st = { y: e * 30 + 15, vy: 0, grav: 1, pend: false }, ys = [], taps = []; let last = -1e9, want = null;
   const lo = bandLo * 30 + 15, hi = H * 30 - 15;
   for (let t = 0; t < T; t++) { const c = t / TPC, row = (st.y - 15) / 30, since = t - last, k = 1 / style.pace(c);
@@ -1095,7 +1105,7 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
     let press = false; if (want != null && t >= want) { press = true; want = null; last = t; taps.push(+c.toFixed(4)); if (Math.abs(tgt - row) < 1.5 || R.chance(0.3)) tgt = next(Math.round(row)); }
     if (st.pend) { st.pend = false; st.grav = -st.grav; st.vy *= 0.8; } if (press) st.pend = true;
     st.vy = clamp(Math.round((st.vy - SWING.g * SWING.DTS * st.grav) * 1000) / 1000, -SWING.MAX, SWING.MAX); st.y += st.vy * SWING.DTS;
-    const fl = c < 2 ? e * 30 + 15 : lo; if (st.y < fl) { st.y = fl; st.vy = 0; } if (st.y > hi) { st.y = hi; st.vy = 0; }
+    const fl = c < 2.5 ? e * 30 + 15 : lo; /* on the entry pillar (cols 0-1) until its box (half a column) is off it */ if (st.y < fl) { st.y = fl; st.vy = 0; } if (st.y > hi) { st.y = hi; st.vy = 0; }
     ys.push(st.y); }
   // the corridor around the path: per column, the lowest and highest centre within the saw's reach of its centre
   const loR = [], hiR = []; for (let c = 0; c < W; c++) { let a = 1e9, b = -1e9; const cx = c * 30 + 15;
@@ -1111,7 +1121,7 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
   return { map: G.rows(), mode: "swing", presses: taps, path: ys.filter((_, t) => t % 8 === 0).map((y, i) => [+(i * 8 / TPC).toFixed(2), +(y / 30 - 0.5).toFixed(2)]) }; }
 GEN["my-mwz1890c"] = o => { if (o.shape) return swingShape(o);
   for (let k = 0; k < 6; k++) {
-    const pre = ctx(Object.assign({ cols: 48 }, o, { seed: (o.seed ?? 1) + 1000 * k }), 10), e = pre.entry(0, 3), H = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)) + 10;
+    const pre = ctx(Object.assign({ cols: 48 }, o, { seed: (o.seed ?? 1) + 1000 * k }), 10), lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0, e = lift ? pre.entry(lift + 2, lift + 6) : pre.entry(0, 3), H = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)) + 10;
     const z = swingPlan(o, Object.assign({}, pre, { G: LS.grid(pre.W, H) })); if (z && (!o.verify || o.verify(z))) return z; }
   return swingShape(o); };
 // the shape-first swing (before 2026-11-28), kept for o.shape and as the last fallback
@@ -1436,9 +1446,28 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
 // the next platform put where the arc comes down through a row 4 rows or less from the last (a gap of 1+ columns), kept
 // when the replay lands on it. The browser has no replay: no generator there (the board's drawn section).
 CONCEPT["my-mwzejbmf"] = "floating platforms over a spike floor; the robot's hold decides how high and far, some full jumps";
-function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); } catch (e) {} if (!LC || typeof LC.planCheck !== "function") return null;
+// THE ROBOT IN THE PAGE (Evgeni 2026-11-28 on the catalogue's 🎲: "some failed generations"; the page has no layoutcheck,
+// so robot platforms fell back to a plain floor there): the robot stepped as lib/physics.js does it -- a press on the
+// ground jumps at half the cube's speed, then while held it hovers (no gravity) for up to 67 ticks, a release ends the
+// hover; gravity 0.9 x the cube's; it lands on a block's top. Its path as layoutcheck's ([column, bottom row], every tick).
+// Node replays the real sim instead; this is the page's stand-in, about a tick off it.
+function robotStep(map, presses, e) { const H = map.length, W = map[0].length, TPC = 30 / CUBE.X, solid = (c, r) => c >= 0 && c < W && r >= 0 && r < H && map[H - 1 - r][c] === "#";
+  const ev = presses.map(q => [Math.round(q[0] * TPC), Math.round(q[1] * TPC)]); let x = 0, y = e * 30, vy = 0, gr = true, hover = 99, path = [];
+  for (let t = 0; t < (W + 2) * TPC; t++) { const held = ev.some(([a, b]) => t >= a && t < b), press = ev.some(([a]) => t === a);
+    let noG = false; if (press && gr) { vy = CUBE.J * 0.5; gr = false; hover = 0; } else if (held && hover < 67 && !gr) { hover++; noG = true; }
+    if (!held) hover = 99;
+    if (!noG && !gr) vy = Math.max(-15, vy - CUBE.g * 0.9 * CUBE.DTS);
+    const y0 = y; x += CUBE.X; y += vy * CUBE.DTS; const cx = x / 30, cs = [Math.floor(cx - 0.45), Math.floor(cx + 0.45)];
+    // on the ground: walk off an edge -> fall
+    if (gr && !cs.some(c => solid(c, Math.round(y / 30) - 1))) gr = false;
+    if (!gr && vy <= 0) { const r = Math.floor(y0 / 30 + 1e-6); if (y <= r * 30 && cs.some(c => solid(c, r - 1))) { y = r * 30; vy = 0; gr = true; } }
+    if (cs.some(c => solid(c, Math.floor(y / 30 + 0.05)) || solid(c, Math.floor((y + 29) / 30)))) return { ok: false, path };
+    if (y < 0) return { ok: false, path };
+    path.push([+(cx).toFixed(2), +(y / 30).toFixed(2)]); if (cx > W) return { ok: true, path }; }
+  return { ok: true, path }; }
+function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); } catch (e) {} if (o.pageSim || (LC && typeof LC.planCheck !== "function")) LC = null;   // o.pageSim: as the page (tests)
   const { R, mix, imix, W, H, G, onBeat, entry } = ctx(Object.assign({ cols: 48 }, o), 14), key = "my-mwzejbmf";
-  const q = (m, ps) => { const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
+  const q = (m, ps) => { if (!LC) return robotStep(m, ps, e); const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
   const e = entry(2, Math.max(2, H - 7)); G.box(0, 0, 0, e - 1); G.box(1, 4, e - 1, e - 1);
   const presses = [], plats = [{ a: 0, b: 4, h: e }]; let land = 0.5;
   const withSpikes = () => { const m = G.rows().map(l => [...l]); for (let c = 2; c < W; c++) if (m[H - 1][c] === ".") m[H - 1][c] = "^"; return m.map(l => l.join("")); };
@@ -1459,8 +1488,10 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   const last = plats[plats.length - 1]; if (plats.length < 3) return null;
   G.box(last.a, W - 1, last.h - 1, last.h - 1);   // the last one runs out to the end (the join after starts there)
   const map = withSpikes(), c = q(map, presses); if (!c.ok) return null;
-  return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: "replay" }; }
+  return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined }; }
 GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
+  // a song's hits that leave no room for three platforms: the same piece off the beat (a plain floor is a failed generation)
+  if (o.beats || o.bpm) for (let k = 0; k < 4; k++) { const z = robotPlan(Object.assign({}, o, { beats: undefined, bpm: undefined, seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
   const { W, H, G } = ctx(Object.assign({ cols: 48 }, o), 14); G.box(0, W - 1, 0, 1); return { map: G.rows(), mode: "robot" }; };
 const KEYS = Object.keys(GEN);
 // THE PLANNED PATH FOR THE TAP TYPES (the board thread, 2026-11-27, on Evgeni's "can we draw the path? now we dont need to
@@ -1578,10 +1609,11 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
     r.map = m; (r.forced = r.forced || []).push([cell, row, ch, drop < 0 ? "held" : "tap " + drop]); return true; }
   return false; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0"]) if (opts[k] != null) o[k] = +opts[k];
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
   if (opts.tier != null) o.tier = isNaN(+opts.tier) ? opts.tier : +opts.tier;
+  if (opts.pageSim) o.pageSim = true;   // as the page runs it: no layoutcheck inside the generators (tests, gencheck --page)
   // NEVER A DYING PIECE (Evgeni 2026-11-28: "any failing generation of physics is obviously a bug"): in node every
   // presses-first piece is replayed in lib/physics.js (layoutcheck planCheck, inside its joins, ~0.3-1 s) and, if its plan
   // dies, made again from the next seeds (up to 8); the replay becomes the drawn path. opts.verify === false skips it

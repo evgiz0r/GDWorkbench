@@ -558,3 +558,4 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - A main's route with a window under 17 ms or a double tap under 80 ms is a route bug, not difficulty: lib/difficulty.js routeBugsOf (not scored, listed on the board; re-plan it). (Evgeni 2026-11-28)
 
 - [ ] **Auto that does not twitch** (Evgeni 2026-11-28 on Hellgate's auto: "a bit junky in the auto as it jumps"): small up-down hops and gravity flips a second low (`node tools/autojank.js <level>`; Hellgate calm: 0.26 hops/s, 0.23 flips/s). Autobeat `calm`. Not a gate yet: threshold waits on his compare.
+- A generated piece clears in the page too (no replay there): `node tools/gencheck.js --page --song <key>`; a press is never at its window's edge. Fly states move the ship over a row (no feathered straight lines); a piece's play is not sunk in its lowest third (gencheck `sunk`).
