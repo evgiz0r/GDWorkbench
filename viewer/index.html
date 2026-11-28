@@ -48,8 +48,8 @@
   #vz { display:inline-flex; gap:2px; }
   #vz button { padding:6px 8px; min-width:2em; }
   canvas { display:block; width:100%; height:min(60vh, 460px); background:#0e0828; touch-action:none; }
-  #scrub { width:100%; margin:0; accent-color:var(--cube); }
-  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; }
+  #scrub { width:100%; margin:0; min-height:26px; accent-color:var(--cube); touch-action:pan-y; cursor:pointer; }
+  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; touch-action:none; }
   #notice { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:60; max-width:min(92vw, 640px); background:#24184f; border:1px solid #6b5bd0; border-radius:8px; padding:8px 12px; font-size:13px; box-shadow:0 4px 18px rgba(0,0,0,.5); }
   #notice[hidden] { display:none; }
   #notice a { color:#9cf5c4; }
@@ -1372,7 +1372,16 @@ function setLight(on) {
 document.getElementById("lightBtn").onclick = () => setLight(!LIGHT);
 try { if (localStorage.getItem("gdlm.light") === "1") setTimeout(() => setLight(true), 0); } catch (e) {}
 const scrub = document.getElementById("scrub");
-scrub.oninput = () => { t = scrub.value / 1000 * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw(); };
+// the timeline (Evgeni 2026-11-28: "i cant steer the timeline"): the scrub bar and the press strip both seek, by tap or drag
+// (the strip was click-only, so a drag on it -- or a touch, which the page took as a scroll -- did nothing), and a seek
+// during 🎮 you play leaves the play first (its live path was too short to seek in)
+function seekFrac(f) {
+  if (!L) return;
+  if (typeof PLAY !== "undefined" && PLAY.on) playStop();
+  if (!L.path || L.path.length < 2) return;
+  t = Math.max(0, Math.min(1, f)) * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
+}
+scrub.oninput = () => seekFrac(scrub.value / 1000);
 // the replay keys, never while typing (the user, 2026-11-25: typing a mark's note "repeats the levels and hangs the ui":
 // every space toggled play and every "r" restarted the replay)
 const typing = e => /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "") || !!(e.target && e.target.isContentEditable);
@@ -2539,11 +2548,11 @@ function drawStrip(k) {
   for (const c of L.sol.clicks) if (c.type === "press") { sctx.fillStyle = "#ffe14d"; sctx.fillRect(Math.round(X(c.tick / P.TPS)) - d, SH * 0.55, 2 * d, SH * 0.45); }
   sctx.fillStyle = "#3dffb0"; sctx.fillRect(Math.round(X(k / P.TPS)) - d, 0, 2 * d, SH);
 }
-strip.onclick = e => {
-  if (!L) return;
-  const r = strip.getBoundingClientRect();
-  t = (e.clientX - r.left) / r.width * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
-};
+{ let sd = null; const at = e => { const r = strip.getBoundingClientRect(); seekFrac((e.clientX - r.left) / Math.max(1, r.width)); };
+  strip.addEventListener("pointerdown", e => { if (!L || e.button > 0) return; sd = e.pointerId; try { strip.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); at(e); });
+  strip.addEventListener("pointermove", e => { if (sd === e.pointerId) { e.preventDefault(); at(e); } });
+  const end = e => { if (sd === e.pointerId) sd = null; };
+  strip.addEventListener("pointerup", end); strip.addEventListener("pointercancel", end); }
 function rectW(b) { ctx.strokeRect(sx(b.x0), sy(b.y1), (b.x1 - b.x0) * scale, (b.y1 - b.y0) * scale); }
 function local(o, fn) {
   ctx.save(); ctx.translate(sx(o.x), sy(o.y)); ctx.rotate((o.rot || 0) * Math.PI / 180);
