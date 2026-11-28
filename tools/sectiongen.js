@@ -2315,8 +2315,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // (the page has no layoutcheck: its real-physics replayer checks the thinning there, LC2)
   if (LC2 && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LC2, opts.thin != null ? +opts.thin : 0.4);
   // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes ... control how much ... not all at once"):
-  // opts.extras = {pads: 0..1, ...}; pads first, in the cube types
-  if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
+  // opts.extras = {pads: 0..1, ...}; pads first, in the cube types. Before an orb / pad goes into a mode, ask
+  // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
+  if (LC2 && r.presses && r.planOk && r.mode === "cube" && require("./orbmatrix.js").works(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone

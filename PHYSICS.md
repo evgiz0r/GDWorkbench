@@ -600,6 +600,29 @@ their dumps on Dash; code in lib/physics.js, objects in lib/objects.js; `node te
   scheduler instead). Dash: 0.2 from x 4535 to 4615 (gdsolver: dx 1.950 -> 0.390, dvy 0.215 -> 0.043). Read off the
   player's world x, in levels that have one (w.warps); not a channel-queue trigger here (Dash's sit in channel 0).
 
+## Orbs and pads per mode (2026-11-28)
+
+Evgeni: "need to remember some gamemodes dont interact or i dont remember how exactly, with orbs (for example wave)".
+`node tools/orbmatrix.js` prints what each orb / pad does in each mode in our sim (mid-air press for orbs, ground touch for
+pads, against the same run without it); `--write` -> `knowledge/orb_modes.json`, which `works(mode, thing)` reads for the
+generators; test `node tests/orbmatrix.js`.
+
+| | cube, ship, ball, ufo, robot, spider | wave | swing |
+|---|---|---|---|
+| yellow / pink / red orb | launch (pink none in UFO) | **nothing** | takes the press instead of the swing's own flip, then the launch |
+| black orb | down | **nothing** | as yellow |
+| blue / green orb | flip | flip | flip |
+| dash orbs (1704, 1751) | dash | dash | dash |
+| spider orb (3004) | flip + teleport | flip + teleport | as blue |
+| yellow / pink / red pad | launch | **nothing** | launch |
+| blue / spider pad | flip | flip | flip |
+
+Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/buttons.hpp) still sets a jump orb's
+velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
+Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
+flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
+wave, and every swing row.** A GD lab station per row closes it (GDLM 77-style).
+
 ## Not in the sim yet (the game has it)
 
 Modes/portals: mirror. Teleport portals (747) are in, unchecked: same x, speed kept, exit height = portal y + key 54 along the portal's turned axis (54 x cos(rotation)), but the full 54 straight up/down when key 55 is set or the portal is turned a quarter (90/-90/270: cos would make it a no-op; Deadlocked's ball part 441-561 passes only so, neither "no move" nor "x moves by 54" does -- "angle mod 90" fits the same cases) (fitted on Deadlocked, 2026-11-23: its -53 degree portal at block 76.5 needs the turned offset to pass under a spike; its -46 degree portal with 55 at 360.8 lands exactly on the gravity + speed portals 224 below; whether GD also moves x is not known; smooth teleport and the 2.2 options 345+ not modelled); first used by Deadlocked at block 77, Fingerdash 205, Dash 435. Triggers: count/pickup items,
