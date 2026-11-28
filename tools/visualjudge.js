@@ -1,4 +1,4 @@
-// node tools/visualjudge.js shots <level.gdlvl> [--out dir] [--max 16] [--shapes]
+// node tools/visualjudge.js shots <level.gdlvl> [--out dir] [--max 16] [--shapes] [--every S] [--focus 3d]
 // node tools/visualjudge.js review <level.gdlvl>              (needs ANTHROPIC_API_KEY; else prints how a session does it)
 // node tools/visualjudge.js put <level.gdlvl> <review.txt> [--model haiku-5.5]
 // node tools/visualjudge.js show <level.gdlvl>
@@ -36,6 +36,20 @@ Do not invent problems; only report what you can see. Ignore the text label at t
 <time s> | <category> | <one short sentence>
 with category one of: 3d, contrast, join, transition, indicator, route, portal, dead, clutter, other. Then one line "OVERALL: <one sentence>".`;
 
+// --focus 3d (Evgeni 2026-11-28: "shoot some levels and analyze and see issues in structures 3d and stuff"): the same
+// frames, a prompt only about how the structures are built and dressed, for the deco thread
+const PROMPT_3D = (name, secs, n) => `You are checking the STRUCTURES of a Geometry Dash level (${name}, ${secs} s) in ${n} contact sheets; the yellow label bottom-left of each tile is the level time. Ignore the gameplay route lines (yellow / dashed white / pink dots).
+Report only structure-building and 3D-dressing faults you can actually see:
+- 3D side faces / depth shading that run into or through another block, pillar, spike or the ground
+- 3D faces missing on some blocks of a structure but present on its neighbours, or pointing the wrong way
+- spikes or hazards stacked on top of each other, or a spike block sitting on / inside another hazard
+- broken joins: a seam, gap or one-block step where two structures meet; outlines drawn on an inner edge
+- floating fragments, stray single blocks, a structure cut off at the edge of a section
+- holders / chains / pillars that end in mid-air or pass through a structure
+- deco layered in front of the play blocks so they read wrong
+Max 15 lines, each exactly: <time s> | <category> | <one short sentence saying where in the tile>
+category one of: 3d-overlap, 3d-missing, stacked, join, fragment, holder, layering, other. Then "OVERALL: <one sentence>".`;
+
 function load(file) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js");
   const L = readGdlvl(file); let sol = S.get(L.levelStr, true);
@@ -66,8 +80,10 @@ function moments(GD, L, run, max) {
 function shots(file, opt = {}) {
   const { L, GD, sol, run, base, ver } = load(file), secs = +(run.path.length / 240).toFixed(1);
   // the frame a hair after the crossing: the portal just behind the player, the next stretch ahead on screen
-  const times = moments(GD, L, run, opt.max || 16).map(t => +(t + 0.25).toFixed(2));
-  const out = opt.out || path.join(ROOT, "local", "visual_judge", base); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+  // --every S: a frame every S seconds instead of the portal moments (a structure sweep wants the whole level)
+  const times = opt.every ? (() => { const a = []; for (let t = 1; t < secs - 0.5 && a.length < (opt.max || 24); t += opt.every) a.push(+t.toFixed(2)); return a; })()
+    : moments(GD, L, run, opt.max || 16).map(t => +(t + 0.25).toFixed(2));
+  const out = opt.out || path.join(ROOT, "local", "visual_judge", base + (opt.focus ? "_" + opt.focus : "")); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const fr = path.join(out, "frames"), job = path.join(out, "level.json");
   fs.writeFileSync(job, JSON.stringify({ name: L.name, level: L.levelStr, solution: sol }));
   const args = [path.join(__dirname, "shoot.js"), job, "--at", times.join(","), "--trail", "--out", fr].concat(opt.shapes ? ["--shapes"] : []);
@@ -75,7 +91,7 @@ function shots(file, opt = {}) {
   const sheets = cp.execFileSync(process.platform === "win32" ? "python" : "python3",
     [path.join(__dirname, "contactsheet.py"), fr, path.join(out, "sheet"), "--cols", "2", "--rows", "2", "--w", "960"], { encoding: "utf8", windowsHide: true })
     .trim().split(/\r?\n/).filter(Boolean);
-  const prompt = PROMPT(L.name, secs, sheets.length);
+  const prompt = (opt.focus === "3d" ? PROMPT_3D : PROMPT)(L.name, secs, sheets.length);
   fs.writeFileSync(path.join(out, "prompt.txt"), prompt);
   fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify({ level: L.name, file: path.relative(ROOT, path.resolve(file)).replace(/\\/g, "/"), ver, times, sheets }, null, 1));
   return { out, times, sheets, prompt };
@@ -127,13 +143,13 @@ async function review(file, opt = {}) {
   rec.usage = j.usage; return rec;
 }
 
-module.exports = { shots, parse, put, stored, review, moments, PROMPT };
+module.exports = { shots, parse, put, stored, review, moments, PROMPT, PROMPT_3D };
 
 if (require.main === module) (async () => {
   const a = process.argv.slice(2), oi = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const [cmd, file] = a;
   if (!cmd || !file) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  if (cmd === "shots") { const r = shots(file, { out: oi("--out"), max: +(oi("--max") || 16), shapes: a.includes("--shapes") }); console.log(`${r.times.length} moments: ${r.times.join(", ")} s\n` + r.sheets.join("\n") + "\nprompt: " + path.join(r.out, "prompt.txt")); }
+  if (cmd === "shots") { const r = shots(file, { out: oi("--out"), max: +(oi("--max") || 16), shapes: a.includes("--shapes"), every: +(oi("--every") || 0), focus: oi("--focus") }); console.log(`${r.times.length} moments: ${r.times.join(", ")} s\n` + r.sheets.join("\n") + "\nprompt: " + path.join(r.out, "prompt.txt")); }
   else if (cmd === "put") { const r = put(file, fs.readFileSync(a[2], "utf8"), { model: oi("--model") || undefined, render: oi("--render") || "" }); console.log(`stored ${r.notes.length} notes -> knowledge/visual_judge/${path.basename(file, ".gdlvl")}.json`); }
   else if (cmd === "review") { const r = await review(file, { shapes: a.includes("--shapes") }); if (r) console.log(`${r.notes.length} notes; usage ${JSON.stringify(r.usage)}`); }
   else if (cmd === "show") { const { L } = load(file), r = stored(file, L.levelStr); console.log(r ? JSON.stringify(r, null, 1) : "no review stored"); }

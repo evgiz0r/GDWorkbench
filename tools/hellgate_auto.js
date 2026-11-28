@@ -1,4 +1,4 @@
-// node tools/hellgate_auto.js [--seed N (4: the lowest of seeds 1-4, 11.5 blocks)] [--rate R] [--out levels/gdlm_44_hellgate_auto.gdlvl] [--session hellgate-auto] [--quiet] [--drop <song s>]
+// node tools/hellgate_auto.js [--seed N (4: the lowest of seeds 1-4, 11.5 blocks)] [--rate R] [--out levels/gdlm_44_hellgate_auto.gdlvl] [--session hellgate-auto] [--quiet] [--drop <song s>] [--dragons flyby|hover]
 //   -> Hellgate's auto part (HELLGATE.md: song 343707 from 180.7 to 215.4 s) as a standalone piece, to be stitched onto
 //      GDLM 44 later: the chase (Evgeni, 2026-11-28: "we are running, and some demons are chasing us. shooting at us,
 //      throwing fire ... dragons above flying. we avoid by some auto gameplay that avoid those things. and then on the beat
@@ -82,45 +82,92 @@ function chaseObjects(file, b, D, o = {}) {
   // player's own footing where the player ran as an upright cube on the ground, else the highest block top under the demon
   // at or below the player's height there (the ground if none); they reach it like a cube -- a jump up, a fall down --
   // never floating, never upside down, never flying with the ship
-  const GR = require("./grounded.js"), S = GR.solids(readGdlvl(file).level.objects, GD);
-  const feetF = ch.demons.map(dm => GR.runner({ route: R, solids: S, dx: dm.dx, t0: T0, t1: T1, xAt }));
-  const feet = (dm, t) => feetF[ch.demons.indexOf(dm)](t);
-  ch.demons.forEach((dm, i) => out.push(...GR.moves(FXT, xAt, dm.group, T0, T1, feetF[i])));
+  // demons: planned walkers (tools/grounded.js walker): a block top in view under each one at every moment, room for its
+  // body, a little faster or slower than the player to reach it (Evgeni: "sometimes they drop off screen", "they go
+  // through a lot of blocks"); cube-like jumps and falls between tops; hidden (faded) only where nothing fits
+  const GR = require("./grounded.js"), LO = readGdlvl(file).level.objects, S = GR.solids(LO, GD), HZ = GR.solids(LO, GD, "hazard"), V = GR.view(R, T0, T1);
+  const plans = [];
+  ch.demons.forEach(dm => plans.push(GR.walker({ route: R, solids: S, hazards: HZ, t0: T0, t1: T1, xAt, view: V, dx: dm.dx, range: [dm.dx - 130, Math.min(-60, dm.dx + 60)], w: 26, h: dm.h, avoid: plans.slice() })));
+  const feet = (dm, t) => plans[ch.demons.indexOf(dm)].feet(t), dxOf = (dm, t) => plans[ch.demons.indexOf(dm)].dx(t);
+  ch.demons.forEach((dm, i) => {
+    const P = plans[i];
+    out.push(...GR.moves(FXT, xAt, dm.group, T0, T1, P.feet, { abs: true }));
+    out.push(...GR.moves(FXT, xAt, dm.group, T0, T1, t => P.dx(t) - dm.dx, { axis: "x", abs: true, tol: 1.5 }));
+    let seen = true;
+    for (let t = T0; t < T1; t += 0.05) { const s2 = P.seen(t); if (s2 !== seen) { out.push(FXT.alpha(xAt(t), dm.group, s2 ? 1 : 0, 0.15)); seen = s2; } }
+  });
+  const stats = { hidden: plans.map(p => +p.hiddenShare.toFixed(3)) };
   // the leap on the drop: up 90 and back, a little apart, arms thrown up
   ch.demons.forEach((dm, i) => {
     const t = tDrop + 0.04 * i;
     out.push(FXT.move(xAt(t), dm.group, 0, 90, 0.28, E.out), FXT.move(xAt(t + 0.28), dm.group, 0, -90, 0.3, E.in));
     out.push(FXT.rotate(xAt(t), dm.arm, -55, 0.2, { ease: E.hit }), FXT.rotate(xAt(t + 0.45), dm.arm, 55, 0.3, { ease: E.settle }));
   });
-  // dragons: the terrain line -- the route's height (or the floor under it if higher), smoothed over 1.6 s: they glide over
-  // the level in view (the camera shows ~160 units above the player), never with a single jump
-  const segTop = x => b.segs.reduce((m, sg) => (sg.dir > 0 && x >= sg.x0 && x <= sg.x1 ? Math.max(m, sg.H) : m), 0);
-  const env = require("./grounded.js").glide({ route: R, t0: tDrop - 2, t1: T1, floor: segTop, smooth: 1.6 });
-  const CLEAR = 150, HIGH = 320, tD0 = tDrop - 1;          // dragons wait out of view above, from a second before the drop
-  const y0 = Math.round(env(tDrop) + CLEAR);
-  const dr = kit.dragons(ctx, { t0: tD0, t1: T1, y: y0 + HIGH });
+  // dragons, two ways (o.dragons):
+  //   "flyby" (default; Evgeni 2026-11-28: "maybe they are flying towards the player? from left to right. that way we can
+  //     avoid a lot of the jumping into just pure movement"): passes -- a dragon comes in from behind on the left, sweeps
+  //     over and ahead at a height clear of the blocks along its whole sweep (grounded.js pass), and leaves on the right;
+  //     the two take turns; the first pass of both sweeps in on the mega drop's hit;
+  //   "hover": planned flyers (grounded.js flyer), each at a height in view clear of the blocks, changing it slowly.
+  const tD0 = tDrop - 1, UPP = 0.32, SPAWN = 238, mode = o.dragons || "flyby";
+  const dr = kit.dragons(ctx, { t0: tD0, t1: T1, y: SPAWN });
   out.push(...ch.objects, ...dr.objects);
-  const DIVE = 0.45;
-  out.push(FXT.move(xAt(tDrop - 0.05), dr.group, 0, -HIGH, DIVE, E.out));          // the dive on the hit
-  for (let t = tDrop + DIVE, prev = 0; t < T1; t += 0.6) {                         // then the glide over the terrain
-    const v = Math.round(env(t + 0.6) + CLEAR) - y0, dy = v - prev;
-    if (Math.abs(dy) >= 2) out.push(FXT.move(xAt(t), dr.group, 0, dy, 0.6, E.settle));
-    prev += Math.abs(dy) >= 2 ? dy : 0;
+  const dims = [0, 1].map(i => { const upp = UPP * (i ? 0.8 : 1), x0 = -40 + i * 170; return { upp, x0, w: CH.DRAGON.w * upp, h: CH.DRAGON.h * upp, spawnTop: SPAWN - i * 16 }; });
+  const off = [0, 1].map(() => ({ x: [], y: [] }));        // each dragon's offset from where the kit put it: [t, value] steps
+  const offAt = (A, t) => { let v = 0; for (const [u, d, secs] of A) { if (t <= u) break; v += d * Math.min(1, (t - u) / Math.max(secs, 1e-6)); } return v; };
+  const mv = (i, axis, t, d, secs, ease = 0) => { off[i][axis].push([t, d, secs]); out.push(FXT.move(xAt(t), dr.groups[i], axis === "x" ? d : 0, axis === "y" ? d : 0, secs, ease)); };
+  stats.dragons = mode;
+  if (mode === "flyby") {
+    dr.groups.forEach(g => out.push(FXT.alpha((b.fin.p[0].x || 0) + 3, g, 0, 0)));            // unseen until their first pass
+    const L = -380, Rt = 560, PASS = 2.6, passes = [];
+    passes.push({ i: 0, t: tDrop - 0.7, fixed: true }, { i: 1, t: tDrop - 0.45, fixed: true });
+    for (let t = tDrop + PASS + 0.8, k = 0; t + PASS < T1 - 0.2; t += PASS * 0.75, k++) passes.push({ i: k % 2, t });
+    const cur = [{ x: 0, y: 0 }, { x: 0, y: 0 }], busy = [0, 0];
+    stats.passes = [];
+    for (const p of passes.sort((a, c) => a.t - c.t)) {
+      if (p.t < busy[p.i]) continue;
+      const d = dims[p.i], dur = PASS * (p.i ? 0.9 : 1);
+      let top = null;
+      for (const sh of p.fixed ? [0] : [0, 0.3, -0.3, 0.6]) {                          // a pass may come a little earlier or later
+        if (p.t + sh < busy[p.i] || p.t + sh + dur > T1 - 0.2) continue;
+        const c = GR.pass({ route: R, solids: S, view: V, xAt, t0: p.t + sh, t1: p.t + sh + dur, dxFrom: L - d.x0, dxTo: Rt - d.x0, x0: d.x0, w: d.w, h: d.h, swoop: 35 });
+        if (!top || c.c < top.c) { top = c; top.sh = sh; }
+      }
+      if (!top) continue;
+      p.t += top.sh;
+      const tA = p.t - 0.03;
+      mv(p.i, "x", tA, L - d.x0 - cur[p.i].x, 0); mv(p.i, "y", tA, top.top - d.spawnTop - cur[p.i].y, 0);
+      if (p === passes[0] || p.t <= tDrop) out.push(FXT.alpha(xAt(tA), dr.groups[p.i], 1, 0));
+      mv(p.i, "x", p.t, Rt - L, dur, 0);
+      mv(p.i, "y", p.t, top.end - top.top, dur, 0);
+      if (top.swoop) { mv(p.i, "y", p.t, -top.swoop, dur / 2, 13); mv(p.i, "y", p.t + dur / 2, top.swoop, dur / 2, 13); }
+      cur[p.i] = { x: Rt - d.x0, y: top.end - d.spawnTop };
+      busy[p.i] = p.t + dur;
+      p.top = top.top; p.dur = dur; stats.passes.push({ t: +p.t.toFixed(2), i: p.i, from: Math.round(top.top), to: Math.round(top.end), hits: top.hits });
+    }
+  } else {
+    dims.forEach((d, i) => {
+      const f = GR.flyer({ route: R, solids: S, t0: tD0, t1: T1, xAt, view: V, x0: d.x0, x1: d.x0 + d.w, h: d.h, pref: i ? 0.78 : 0.92 });
+      mv(i, "y", tD0 - 0.02, f.top(tD0) - d.spawnTop, 0);
+      const q = GR.moves({ move: (x, g, dx, dy, secs) => ({ dy, secs }) }, t => t, 0, tD0, T1, t => f.top(t) - f.top(tD0), { tol: 2 });
+      let tt = tD0; for (const m of GR.simplify([...Array(Math.ceil((T1 - tD0) * 60) + 1).keys()].map(k => [tD0 + k / 60, f.top(Math.min(T1, tD0 + k / 60)) - f.top(tD0)]), 2).reduce((acc, pt, k, arr) => (k ? acc.concat([[arr[k - 1][0], pt[1] - arr[k - 1][1], pt[0] - arr[k - 1][0]]]) : acc), [])) { if (Math.abs(m[1]) >= 0.05) mv(i, "y", m[0], m[1], m[2]); }
+      stats.dragonHits = (stats.dragonHits || []).concat(+f.hitShare.toFixed(3));
+    });
   }
-  const drY = t => t < tDrop - 0.05 ? HIGH : t < tDrop + DIVE ? HIGH * (1 - Math.min(1, (t - tDrop + 0.05) / DIVE)) : 0;
-  const drGlide = t => { let prev = 0; for (let u = tDrop + DIVE; u < Math.min(t, T1); u += 0.6) { const v = Math.round(env(u + 0.6) + CLEAR) - y0; if (Math.abs(v - prev) >= 2) prev = v; } return prev; };
-  const mouthAt = (i, t) => { const m = dr.mouth(i, t); return { x: m.x, y: m.y - HIGH + drY(t) + drGlide(t) }; };
+  const mouthAt = (i, t) => { const m = dr.mouth(i, t); return { x: m.x + offAt(off[i].x, t), y: m.y + offAt(off[i].y, t) }; };
+  const inView = (i, t) => { const m = mouthAt(i, t), dx = m.x - xAt(t), [vb, vt] = V(t); return dx > -170 && dx < 360 && m.y > vb + 20 && m.y < vt - 10; };
+  const segTop = x => b.segs.reduce((m, sg) => (sg.dir > 0 && x >= sg.x0 && x <= sg.x1 ? Math.max(m, sg.H) : m), 0);
   // the drop's volley: both dragons breathe onto the blocks ahead of the player, landing a beat after the dive
   const vol = [];
   for (const [i, dt, dx] of [[0, 0.5, -60], [1, 0.62, 70], [0, 0.78, 150]]) {
-    const t = tDrop + DIVE + dt, s = R.at(t), fl = 0.7;
+    const t = tDrop + 0.45 + dt, s = R.at(t), fl = 0.7;
     vol.push(...shots.attack(ctx, { t, from: mouthAt(i, t - fl), at: { x: s.x + dx, y: Math.max(0, segTop(s.x + dx) || s.y - 15) }, flight: fl, size: 1.2 }));
   }
   out.push(...vol);
   // the shots: the dodges that moved the player most, at least 0.45 s apart, landing a beat after the dodge (where the
   // player would have been then), flying o.flight s (1.1: Evgeni 2026-11-28 "i want the shots to be slower", was 0.5);
   // demons throw from where they stand on the route; dragons spit once they are there (after the drop + volley)
-  const pick = [], gap = o.shotGap || 0.45, max = o.shots || 40, fl = o.flight || 1.1, quiet = [tDrop - 0.3, tDrop + DIVE + 1.2];
+  const pick = [], gap = o.shotGap || 0.45, max = o.shots || 40, fl = o.flight || 1.1, quiet = [tDrop - 0.3, tDrop + 1.65];
   for (const d of D.slice().sort((a, c) => c.miss - a.miss)) {
     if (pick.length >= max) break;
     const t = d.t + b.g.period;
@@ -129,11 +176,12 @@ function chaseObjects(file, b, D, o = {}) {
   }
   pick.sort((a, c) => a.t - c.t);
   pick.forEach((d, i) => {
-    const t = d.t + b.g.period, tl = t - fl, sky = tl >= tDrop + DIVE && i % 3 !== 2, dm = ch.demons[i % ch.demons.length];
-    const from = sky ? mouthAt(i % 2, tl) : { x: xAt(tl) + dm.dx + 20, y: feet(dm, tl) + 0.8 * dm.h };
+    const t = d.t + b.g.period, tl = t - fl, dm = ch.demons[i % ch.demons.length];
+    const di = [0, 1].find(k => tl >= tDrop && inView(k, tl)), sky = di !== undefined && i % 3 !== 2;
+    const from = sky ? mouthAt(di, tl) : { x: xAt(tl) + dxOf(dm, tl) + 20, y: feet(dm, tl) + 0.8 * dm.h };
     out.push(...shots.attack(ctx, { t, from, at: d.at, flight: fl, size: sky ? 1 : 0.8 }));
   });
-  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), header: h => shots.header(kit.header(h)) };
+  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), stats, header: h => shots.header(kit.header(h)) };
 }
 
 function build(o) {
@@ -174,14 +222,14 @@ function build(o) {
   const clears = !run.dead;
   if (clears) require("./planned.js").writeAuto(o.out, "tools/hellgate_auto.js: clears with no press");
   stage(o, "final", o.out, clears ? `clears with no press, ${D.length} dodges` : "DIES after the deco");
-  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
+  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, chase: chase.stats, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
   return { b, M, D, clears };
 }
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const o = { seed: +(opt("--seed") || 4), rate: opt("--rate") ? +opt("--rate") : 3, name: opt("--name") || "GDLM 44 hellgate auto",
-    session: opt("--session"), bandRows: opt("--band-rows") ? +opt("--band-rows") : undefined, flight: opt("--flight") ? +opt("--flight") : undefined, drop: opt("--drop") ? +opt("--drop") : undefined, calm: a.includes("--calm") ? (+(opt("--calm") || 0) || true) : undefined, out: path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_44_hellgate_auto.gdlvl")), quiet: a.includes("--quiet") };
+    session: opt("--session"), bandRows: opt("--band-rows") ? +opt("--band-rows") : undefined, flight: opt("--flight") ? +opt("--flight") : undefined, drop: opt("--drop") ? +opt("--drop") : undefined, dragons: opt("--dragons") || undefined, calm: a.includes("--calm") ? (+(opt("--calm") || 0) || true) : undefined, out: path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_44_hellgate_auto.gdlvl")), quiet: a.includes("--quiet") };
   const res = build(o);
   console.log(JSON.stringify(res.M));
   console.log(`${res.clears ? "CLEARS with no press" : "DIES after the deco"} -> ${path.relative(ROOT, o.out)} (${res.M.buildSecs} s)`);
