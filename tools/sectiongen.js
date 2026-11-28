@@ -950,6 +950,7 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
     // around a portal both rolls are short (the portal a column after its surface's landing, the click 2 after the portal's):
     // the two flips then take about one click's gap, so the clicks keep their rate
     if (portalNext) roll = 1; else if (byPortal) roll = 2;
+    else if (o.rollScale) roll = Math.max(2, Math.round(roll * o.rollScale));
     const tv = travel === ballTravel && byPortal ? ballTravel(d, 0) : travel(d), pr = p.press ?? flip - win / 2;   // a portal flips the ball from rest
     let c0 = travel === ballTravel && !byPortal ? Math.floor(pr - early + tv) : Math.round(flip + tv - (byPortal ? 0 : tv ? win : -1));
     c0 = Math.max(p.c0 + 2, c0);
@@ -1406,7 +1407,16 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
 // BALL PORTALS (his my-mwz8kaem). Idea: the ball corridor, but some flips are made for the player by a gravity portal
 // standing at a surface's end (G up, N down), between the clicked ones.
 CONCEPT["my-mwz8kaem"] = "ball surfaces on both sides; some flips are gravity portals at a surface's end, the rest are clicks";
-GEN["my-mwz8kaem"] = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+// EVERY CLICK KEPT, THE PORTAL ON TOP (Evgeni 2026-11-28, his pick on "we shouldnt replace a click with a portal ... portals
+// are fine but instead of clicks": keep all clicks, portal on top): a piece has at least the clicks the plain ball has at
+// the same seed, length and tier, and its portals come between them: drawn again (the next seeds, the rolls a little
+// shorter each time) until it does; the one with the most clicks otherwise
+GEN["my-mwz8kaem"] = o => { const P = rollers(o, { mode: "ball", band: 8, travel: ballTravel }), plain = (P.presses || []).length; let best = null;
+  for (let k = 0; k < 14; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.07 * k }), { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+    const n = (z.presses || []).length, np = (z.map.join("").match(/[GN]/g) || []).length; z.plainClicks = plain;
+    if (n >= plain && np) return z; if (!best || n > (best.presses || []).length) best = z; }
+  /* no try kept every click: the plain ball (no portals) rather than a piece that dropped clicks (Evgeni: portals on top, never instead) */
+  P.plainClicks = plain; return P; };
 
 // ORB GAMEPLAY (cube, his my-mwz2haf0). Idea: over a spike floor, the cube goes from orb to orb; sets of one kind (yellow:
 // up, blue: flip and fly the other way, green: flip and launch forward) and mixes. The page can't run the sim, so the
