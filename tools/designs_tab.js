@@ -155,7 +155,7 @@ window.initDesigns = async function (root) {
   window.designsShow = m => { MODE = m === "themes" ? "themes" : "designs"; render(); };
   const vkey = id => id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
   const GROUPS = [["block", "Blocks", "one block, fire left, ice right"], ["structure", "Structures", "one design on every join, slopes too · scroll sideways"],
-    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
+    ["spike", "Spikes", "ice standing, fire hanging"], ["saw", "Saws", ""], ["indicator", "Indicators", "jump marks, apart from blocks"], ["light", "Block lights", "glow placed on purpose, one structure set (glow lab)"], ["hazard", "Hazard looks", "spikes and a saw, today -> lighting up their surroundings"], ["theme", "Themes", "one scene per theme: pieces, sky, backdrop, holders · scroll sideways"]];
   const open = {}; try { Object.assign(open, JSON.parse(localStorage.getItem("designs-open") || "{}")); } catch (e) {}
   function card(d) {
     const v = VOTES[d.id] || {};

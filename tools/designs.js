@@ -3,6 +3,8 @@
 // node tools/designs.js cards --more          -- the wide cards: every structure design / 3D effect on the whole connector
 //                                              sheet (stitched frames of the structure gallery) and each indicator style
 //                                              (tools/design_strips.py) -> local/designs/cards/
+// node tools/designs.js cards --glow          -- the glow lab's block lights and hazard looks (tools/glowlab.js --shots,
+//                                              tools/glow_cards.py): our own viewer pictures, no GD art
 // node tools/designs.js cards --themes                -- the design theme cards (tools/designthemes.js gallery shots)
 // node tools/designs.js page [--out <dir>]   -- the "Designs" tab of the lego catalogue: designs.json + designs.js + cards/
 //                                              into the catalogue's page folder (default local/lego/page_private); the
@@ -34,6 +36,10 @@ function list() {
   const SD = require("./structdesign.js"), IS = require("./indstyles.js");
   for (const c of structCopies()) out.push({ id: "structure:" + c.label, kind: "structure", name: c.label, card: `cards/structure-${keyOf(c.label)}.jpg`,
     note: c.label === "extend" ? "a T, a ring and a frame, each beside its extended copy" : short((c.label.startsWith("3D: ") ? SD.EFFECTS[c.label.slice(4)] : SD.DESIGNS[c.design]).note) + (c.pal ? " · " + c.pal : "") });
+  // the glow lab (Evgeni 2026-11-28: "glowy designs", "our saws are really dim hazards"): block lights and hazard looks
+  const GL = require("./glowlab.js");
+  for (const [name, st] of Object.entries(GL.STYLES)) out.push({ id: "light:" + name, kind: "light", name, card: `cards/light-${keyOf(name)}.jpg`, note: short(st.note) });
+  for (const [name, h] of Object.entries(GL.HAZARD_LOOKS)) out.push({ id: "hazard:" + name, kind: "hazard", name, card: `cards/hazard-${keyOf(name)}.jpg`, note: short(h.note) });
   for (const [name, st] of Object.entries(IS.STYLES)) out.push({ id: "indicator:" + name, kind: "indicator", name, card: `cards/indicator-${keyOf(name)}.jpg`, note: short(st.note) });
   // design themes (tools/designthemes.js): one card each, its blocks beside its sample segment
   // geo: where the card sits in the gallery level, so a spot marked on it (designs_tab.js 📍) maps back to a column / row
@@ -172,8 +178,16 @@ for p in json.loads(sys.argv[1]):
   console.log(`${jobs.length} theme cards -> ${path.join(DIR, "cards")}`);
 }
 
+// the glow lab (tools/glowlab.js): seven block lights, then five hazard looks, one frame each, cut into cards
+function glowCards() {
+  const GL = require("./glowlab.js");
+  cp.execFileSync("node", [path.join(__dirname, "glowlab.js"), "--shots"], { stdio: "inherit", windowsHide: true });
+  const names = Object.keys(GL.STYLES).map(n => "light-" + keyOf(n)).concat(Object.keys(GL.HAZARD_LOOKS).map(n => "hazard-" + keyOf(n)));
+  cp.execFileSync(process.platform === "win32" ? "python" : "python3", [path.join(__dirname, "glow_cards.py"), path.join(ROOT, "local", "shots", "glow_lab"), path.join(DIR, "cards"), ...names], { stdio: "inherit", windowsHide: true });
+}
 function cards() {
   if (process.argv.includes("--themes")) return themeCards();
+  if (process.argv.includes("--glow")) return glowCards();
   const B = require("./blockdesigns.js");
   const t = i => 1.5 + (((14 + 6 * i) * 30 + 15) - 547) / 311.7;   // the level second design i is at the screen's middle (measured on shots)
   const C = [], frames = [];
