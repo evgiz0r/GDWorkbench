@@ -154,8 +154,8 @@
   // remembered with the cards' folds; a folded section shows how many of its cards are rated
   const isB = e => e.kind === "blocks" || e.kind === "inblocks";
   function sec(k, title, sub, body) { const open = FOLD[k] !== 0, list = D.effects.filter(e => (k === "sec:blocks") === isB(e)), nr = list.filter(e => RATE[e.name] && RATE[e.name].score != null).length;
-    return `<div class="fxsec" data-sec="${k}"><h3 class="fxsub" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> ${esc(title)} <span class="fxk">${nr} rated</span></h3>`
-      + (open ? (sub ? `<p class="fxd" style="padding:0 0 8px">${esc(sub)}</p>` : "") + body : "") + `</div>`; }
+    return `<div class="fxsec" data-sec="${k}"><h3 class="fxsub" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> ${esc(title)} <span class="fxk">${nr} rated</span><span class="fxk" style="margin-left:auto">${open ? "▾ fold" : "▸ open"}</span></h3>`
+      + (open ? (sub ? `<p class="fxd fxsubp" style="padding:0 0 8px;cursor:pointer" title="click to fold this section">${esc(sub)}</p>` : "") + body : "") + `</div>`; }
   function render() {
     if (playing) { cancelAnimationFrame(playing.raf); playing = null; }
     const u = unsent();
@@ -206,7 +206,7 @@
   }
   function wire() {
     root.addEventListener("click", ev => {
-      const sh = ev.target.closest(".fxsub"); if (sh) { const k = sh.parentNode.dataset.sec; FOLD[k] = FOLD[k] === 0 ? 1 : 0; saveFold(); render(); return; }
+      const sh = ev.target.closest(".fxsub, .fxsubp"); if (sh) { const k = sh.parentNode.dataset.sec; FOLD[k] = FOLD[k] === 0 ? 1 : 0; saveFold(); render(); return; }
       const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx, was = !!FOLD[k];
         // one card open at a time (Evgeni 2026-11-28: "need to scroll a lot"): opening one folds the others
         for (const e of D.effects) delete FOLD[e.name]; if (!was) FOLD[k] = 1; saveFold(); render();
@@ -227,7 +227,7 @@
 #effects .fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:10px;align-items:start}
 #effects .fxc{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}#effects .fxc.open{grid-column:1/-1}#effects .fxb{max-width:820px}
 #effects .fxh{padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#effects .fxsub{margin:14px 0 6px;font-size:17px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+#effects .fxsub{position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.35);margin:14px 0 6px;font-size:17px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
 #effects .fxr{margin-left:auto;font-size:12px;color:var(--mute)}
 #effects .fxcv{display:block;width:100%;aspect-ratio:${W}/${H};background:#0f0c2b}
 #effects .fxctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;font-size:12px}#effects .fxt{flex:1;min-width:120px}

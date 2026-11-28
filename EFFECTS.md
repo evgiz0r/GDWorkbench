@@ -179,3 +179,12 @@ playing a story level. Open: whether the game agrees with these readings (needs 
   camera shake (1520), area triggers (2.2's "move near the player"), shaders. Effects that follow a whole auto level's
   path (autobeat.js) instead of a gallery.
 - The viewer: draw scale and camera lock (lib/vfx.js) so the gallery can be judged before the game.
+
+## Held items (the cube holds a sword / flashlight)
+
+Evgeni 2026-11-28: "can we also make our own cube different ingame, like holding a sword, or a flashlight". Scene
+`tools/scenes/held.js` (spec key `held`), lab `node tools/heldlab.js --make` -> GDLM held items lab. Pure deco on T2 (the
+flashlight's cone on B1, blended, 0.22 opacity), locked to the player x + y (`T.lockPlayer`) only for its window, faded in /
+out. Rules: fire the lock while the player is on the ground (the offset is taken when it fires: place the item at x(t0),
+y 15); the item does not turn with the cube's spin; fade out before the lock ends (after it, the item stays behind); in a
+dark part give each spike a pale rim behind it so nothing hides a hazard. Not checked in GD yet.

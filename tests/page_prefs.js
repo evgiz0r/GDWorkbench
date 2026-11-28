@@ -6,6 +6,8 @@
 //                section header is clickable (role="button", fold-h or a <summary>), except the one page / tab title
 //                (class stitle / title, or an <h1>)
 //   dialogs   -- no alert( / confirm( / prompt( (tests/no_dialogs.js has the full rule)
+//   workpanel -- MAIN pages only (Evgeni 2026-11-28: "on the main pages have the done/in-progress/todo relevant to that page"):
+//                a "this page's work" panel (db collection pagework, by tab; lego_page.html "THIS PAGE'S WORK" is the example)
 // A page that breaks one on purpose lists it in ALLOW with the reason.
 "use strict";
 const fs = require("fs"), path = require("path"), R = path.join(__dirname, "..");
@@ -19,9 +21,13 @@ const ALLOW = {
 // inside an already folding section): the number of problems they had then. A page may only get better: lower its number
 // here when you fix one. Every other page (and every new one) must pass outright.
 const BASELINE = { "viewer/balance.html": { folds: 1 }, "viewer/catalogue.html": { folds: 1 }, "viewer/compare.html": { folds: 1 },
-  "viewer/index.html": { folds: 10 }, "viewer/polish.html": { folds: 1 }, "board/page.html": { folds: 13 }, "board2/page.html": { folds: 1 },
-  "tools/deco_page.js": { folds: 1 }, "tools/lego_page.html": { folds: 1 }, "tools/lego_page.js": { folds: 1 } };
+  "viewer/polish.html": { folds: 1 }, "board/page.html": { folds: 13 },
+  "tools/deco_page.js": { folds: 1 },
+  // workpanel: main pages owned by other threads when the rule came (2026-11-28)
+  "viewer/index.html": { folds: 10, workpanel: 1 }, "board2/page.html": { folds: 1, workpanel: 1 }, "workboard/board.html": { workpanel: 1 }, "tools/lego_page.html": { folds: 1 }, "tools/lego_page.js": { folds: 1 } };
+const MAIN = ["tools/lego_page.html", "viewer/index.html", "board2/page.html", "workboard/board.html"];
 const checks = {
+  workpanel(s, f) { return MAIN.includes(f) && !/pagework|THIS PAGE'S WORK/.test(s) ? "no done / in progress / to do panel for this page (PREFERENCES.md)" : null; },
   folds(s) {
     if (!/data-fold|<details|\bFOLD\b|fold-h|\bfolded\b/.test(s)) return { n: 1, msg: "no fold mechanism (data-fold, <details> or a FOLD state)" };
     const bad = [];
@@ -35,7 +41,7 @@ const checks = {
 };
 let bad = 0, known = 0;
 for (const f of files) { const s = fs.readFileSync(path.join(R, f), "utf8");
-  for (const [k, fn] of Object.entries(checks)) { if ((ALLOW[f] || []).includes(k)) continue; let r = fn(s); if (!r) continue; if (typeof r === "string") r = { n: 1, msg: r };
+  for (const [k, fn] of Object.entries(checks)) { if ((ALLOW[f] || []).includes(k)) continue; let r = fn(s, f.replace(/\\/g, "/")); if (!r) continue; if (typeof r === "string") r = { n: 1, msg: r };
     const base = (BASELINE[f] || {})[k] || 0;
     if (r.n <= base) { known++; if (process.argv.includes("--list")) console.log(`(known) ${k}: ${f}: ${r.msg}`); continue; }
     console.log(`${k.toUpperCase()}: ${f}: ${r.msg}${base ? ` (was ${base})` : ""}`); bad++; } }

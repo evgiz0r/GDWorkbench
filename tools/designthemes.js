@@ -77,6 +77,8 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "/" || ch === "\\" || ch === "7" || ch === "r") SAMPLE.push(["slope", c, r, { flipX: ch === "\\" || ch === "r", flipY: ch === "7" || ch === "r" }]);
     else if (ch === "^") SAMPLE.push(["spike", c, r]);
     else if (ch === "v") SAMPLE.push(["spike", c, r, { rot: 180 }]);
+    else if (ch === "i") SAMPLE.push(["small spike", c, r]);
+    else if (ch === "j") SAMPLE.push(["small spike", c, r, { rot: 180 }]);   // the same, hanging   // a small spike (39): the squished third of a triple (Evgeni 2026-11-28)
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);

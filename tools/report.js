@@ -93,6 +93,10 @@ function report(file, opt = {}) {
   try { const v = require("./visualjudge.js").stored(file, L.levelStr);
     if (v) out.visual = { current: v.current, model: v.model, at: v.at, render: v.render, overall: v.overall,
       notes: v.notes.map(x => ({ kind: "visual: " + x.cat, t: x.t, note: x.note })) }; } catch (e) {}
+  // the deco sheet's review (visualjudge --sections: 2 frames a song section after the deco pass), the same kind of warnings
+  try { const d = require("./visualjudge.js").stored(file, L.levelStr, "deco");
+    if (d) out.decoVisual = { current: d.current, model: d.model, at: d.at, overall: d.overall,
+      notes: d.notes.map(x => ({ kind: "deco: " + x.cat, t: x.t, note: x.note })) }; } catch (e) {}
   // creatures tied to the player's height (tools/grounded.js check; Evgeni 2026-11-28 "animations should somewhat be together
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
@@ -131,7 +135,9 @@ function text(r) {
     f("Taste", r.taste.error ? "(error)" : `${r.taste.score}/100`),
     f("Deco", "not judged yet" + (r.decogeom && Object.keys(r.decogeom).length ? "; geometry: " + Object.entries(r.decogeom).map(([k, n]) => k + " " + n).join(", ") : "; geometry clean")),
     r.visual ? f("Visual", `${r.visual.notes.length} warning${r.visual.notes.length === 1 ? "" : "s"} (${r.visual.model}, ${r.visual.render || "?"} render, ${r.visual.at}${r.visual.current ? "" : ", STALE: level changed since"}; never a gate)`) : f("Visual", "not reviewed (node tools/visualjudge.js shots <level>)"),
+    r.decoVisual ? f("Deco look", `${r.decoVisual.notes.length} warning${r.decoVisual.notes.length === 1 ? "" : "s"} from the deco sheet (${r.decoVisual.model}, ${r.decoVisual.at}${r.decoVisual.current ? "" : ", STALE"}): ${r.decoVisual.overall || ""}`) : f("Deco look", "no deco sheet review (node tools/visualjudge.js shots <level> --sections)"),
     ...(r.visual ? r.visual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
+    ...(r.decoVisual ? r.decoVisual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
     `Top notes (${r.notes.length} of ${r.allNotes}):`, ...r.notes.map((x, i) => `  ${i + 1}. ${x.t} s, block ${x.x}: ${x.kind}: ${x.note}`)];
   return L.filter(Boolean).join("\n");
 }
