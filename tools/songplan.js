@@ -21,7 +21,9 @@ function plan(song, o = {}) {
   const P = j.period, t0 = j.t0, from = o.from != null ? o.from : t0, to = o.to || 75;
   // a level that starts mid-song (o.from: GDLM 80 from 195.4 s) cuts only from there on; it used to plan from 0 s and
   // ignore `from` (30 sections for a 20 s level)
-  let cuts = SX.cuts(music, songEnd);
+  // cuts on the song's 4-bar phrases (tools/sections.js cuts with its grid; o.grid === false = the old free cuts)
+  const grid = o.grid === false ? null : { period: P, t0: j.t0 };
+  let cuts = SX.cuts(music, songEnd, grid ? { grid } : {});
   if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
@@ -32,8 +34,13 @@ function plan(song, o = {}) {
   const out = [];
   for (const c of secs) { const d = c.t1 - c.t0;
     if (d > (c.type === "break" ? 12.5 : SPLIT)) { const n = Math.ceil(d / SPLIT), step = d / n;
-      for (let k = 0; k < n; k++) { const a = c.t0 + k * step, b = k === n - 1 ? c.t1 : c.t0 + (k + 1) * step;
-        const ba = k ? Math.round((beat(a) - 1) / 4) * 4 + 1 : beat(a);
+      // the split points on the song's phrase starts too (within a bar of the even split), else on a bar
+      const at = x => { if (!grid) return x; const bb = (x - grid.t0) / P, pb = Math.round(bb / 16) * 16;
+        return grid.t0 + (Math.abs(bb - pb) <= 8 ? pb : Math.round(bb / 4) * 4) * P; };
+      const pts = [c.t0]; for (let k = 1; k < n; k++) { const x = at(c.t0 + k * step); if (x - pts[pts.length - 1] >= 3 && c.t1 - x >= 3) pts.push(x); }
+      pts.push(c.t1);
+      for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1];
+        const ba = k ? (grid ? beat(a) : Math.round((beat(a) - 1) / 4) * 4 + 1) : beat(a);
         out.push(Object.assign({}, c, { t0: a, t1: b, b0: ba, part: k, type: k && c.type !== "break" ? "groove" : c.type })); } }
     else out.push(Object.assign({}, c, { b0: beat(c.t0) })); }
   for (let i = 0; i < out.length; i++) out[i].b1 = i + 1 < out.length ? out[i + 1].b0 : beat(endCut);
@@ -55,7 +62,7 @@ function plan(song, o = {}) {
     // a rest in a calm section over 8 s, in its middle bar
     if (s.type === "break" && d > 8) { const mid = Math.round(((s.b0 + s.b1) / 2 - 1) / 4) * 4 + 1; s.rest = [[mid, mid + 4]]; }
   }
-  return { from, period: P, t0, sections: out.map(s => ({ b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  return { from, period: P, t0, sections: out.map(s => ({ b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 
