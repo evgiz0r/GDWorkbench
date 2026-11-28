@@ -123,18 +123,23 @@ for (const [mode, want] of [["cube", 16], ["ball", 9.6]]) {
   const r = GD.run(w, []);
   check("one-way block never kills", !r.dead || r.end.x > 330, r.why || "passed");
 }
-// wave sliding on a block: survives along the top, dies as its centre passes the block's end
-// (measured: the user's GDLM 44 runs, 2026-11-23, two deaths at the block's top-right corner)
-{
+// wave on a block face: without a D block it dies on the face (probe logs, live scenery lab 2026-11-28: no snap, centre
+// ~2-3 from the face); with D blocks armed it slides along the top and off its end
+for (const withD of [false, true]) {
   const objs = [{ id: 660, x: 200, y: 105 }];
   for (let x = 165; x <= 345; x += 30) objs.push({ id: 1, x, y: 75 });   // a row of blocks, top y 90, ends x 360
+  if (withD) for (let x = 165; x <= 375; x += 30) objs.push({ id: 1755, x, y: 105 });
   objs.push({ id: 1, x: 900, y: 15 });
   const w = GD.makeWorld(objs);
   const s = GD.startState(w); s.y = 105; s.x = 150;
   let slidX = null;
   for (let t = 0; t < 400 && !s.dead; t++) { GD.step(w, s, { press: false, held: false }); if (s.mode === "wave" && s.y === 95 && slidX === null) slidX = s.x; }
-  check("wave slides along a block top", slidX !== null && slidX < 300, slidX && slidX.toFixed(0));
-  check("wave dies sliding off the block's end", s.dead && s.x > 360 && s.x < 362, `${s.why} at ${s.x.toFixed(1)}`);
+  if (withD) {
+    check("D-armed wave slides along a block top", slidX !== null && slidX < 300, slidX && slidX.toFixed(0));
+    check("D-armed wave leaves the block's end alive (D reaches past it)", !s.dead || s.x > 400, `${s.dead ? s.why : "alive"} at ${s.x.toFixed(1)}`);
+  } else {
+    check("wave with no D block dies on the block face", s.dead && s.why === "block face" && Math.abs(s.y - 92.5) < 1.5, `${s.why} at ${s.x.toFixed(1)},${s.y.toFixed(2)}`);
+  }
 }
 // wave vs a rising 45-degree slope: held, it slides up along it; released (head-on), it dies
 // (measured: the user's GDLM 44 zigzag, 2026-11-23_03-11-47.mkv ~25 s)

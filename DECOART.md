@@ -427,6 +427,20 @@ Test: `node tests/structdeco.js`. CLI: `node tools/structdeco.js <level> --route
 Open: a palette from a theme kit's variant (today only ice / fire, or rgb by role), indicator colour away from the block
 hue too, a director that picks the per-section looks from the song's sections by itself.
 
+
+**Geometry, checked (2026-11-28, `tools/decogeom.js`).** After Evgeni's play of the live scenery lab ("the blocks sometimes
+lose their texture", "a lot of structures have 3d or merging issues") and the visual judge's 3D sweep, the deco is checked
+by geometry, not by picture: MERGE3D (a 3D side face in another structure's cells), WEDGED (hazards facing each other in
+a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with no design over it), LONG (a deco piece over
+10 blocks wide). Findings and fixes:
+- **Lost textures = LONG pieces.** The design merged each row of a structure into one 211 (Hellgate's floor: up to 160 blocks
+  wide, centre far from where it is seen). Every bare block in Hellgate (857) was covered only by such a piece; cut into
+  9-block pieces, 0 are left. The cause (GD draws an object by its centre's section) is likely, NOT confirmed in the game:
+  the live scenery lab v-after is the test. `dress()` now cuts every long 211 / 1293 (`scenekit.splitLong`, 270 units).
+- **3D into a neighbour.** A block meeting a structure only at a corner is one structure for the design (8-connected) but
+  its own group for the 3D (`edgeGroups`): a face overlapping another group's cell by over 3 units is left out
+  (`foreignFace`). Re-dressing theme hellgate's blocks: MERGE3D 18 -> 0 with depth, long depth and depth + bevel.
+- WEDGED / INTO are the layout's (generators / older builds), reported to the generator thread.
 ## Design themes (2026-11-26)
 
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
@@ -597,4 +611,12 @@ easy its symmetrical. such demon is very awkward in its relation to the other ob
 - as move triggers (`grounded.moves`, Douglas-Peucker 2 units: ~12 triggers per second of jumping), never lock-to-player y.
 - `node tools/grounded.js check <level>` lists every 30+ object group locked to the player's y for 2 s+ (report.js note
   "floating creature"); every level in levels/ was clean after GDLM 44 auto was moved over. Test `node tests/grounded.js`.
-- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.runner`.
+- **Planned, in view, never through blocks** (Evgeni, on the first runner: "sometimes they drop off screen", "they go through a
+  lot of blocks"; then "maybe they are flying towards the player? from left to right ... pure movement"): `grounded.walker` --
+  a cheapest-path search over 0.05 s steps where the walker may run a little faster or slower than the player (its dx in a
+  range) so it always stands on a block top inside the camera window (lib/camera.js), with room for its body and never on a
+  spike; faded out only where nothing fits (GDLM 44 auto: ~12% of the time). `grounded.flyer` -- a hovering flyer's height
+  in view and clear of blocks. `grounded.pass` -- a fly-by: in from the left behind the player, out on the right, one sloped
+  line (+ a dip) clear of blocks along the whole sweep; a pass may come 0.3-0.6 s earlier or later to find open air.
+  hellgate_auto.js `--dragons flyby` (default) / `hover` builds both for a side-by-side look.
+- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.walker`.

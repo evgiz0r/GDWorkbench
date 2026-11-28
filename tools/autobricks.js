@@ -496,11 +496,10 @@ F("outro", { doc: "the auto ending before our signature: any arrival -> a plain 
   variants: [1, 2, 3, 4, 5, 6].map(seed => ({ id: `outro-${seed}`, args: { seed, cols: 140 }, doc: `the auto ending, seed ${seed}` })),
   script: outroScript });
 // the outro for a level: its objects as make.js spec entries from column `col` (the brick's own col 0 -> col), its width;
-// from the built bricks (knowledge/autobricks.json) when that variant is there, else built now
+// always built now on today's physics (1-2 s): the copy in knowledge/autobricks.json was placed by an older sim, and
+// GDLM 44 v13's outro-3 wave flew into a ceiling row in the game once the wave stopped sliding on block faces (2026-11-28)
 function outro(seed = 1) {
-  let b = null;
-  try { b = JSON.parse(fs.readFileSync(OUT, "utf8")).bricks.find(x => x.id === "outro-" + seed && x.ok); } catch (e) {}
-  if (!b) { const f = FAM.find(x => x.id === "outro"), v = { id: "outro-" + seed, args: { seed, cols: 140 } }; b = buildBrick(f, v); }
+  const f = FAM.find(x => x.id === "outro"), v = { id: "outro-" + seed, args: { seed, cols: 140 } }, b = buildBrick(f, v);
   if (!b.ok) throw new Error("outro " + seed + " does not clear: " + b.why);
   return { width: b.width, secs: b.secs, entries: col => b.objects.filter(([t]) => t !== 211).map(([t, c, r, e]) => [idOf(t), col + c, r, e || undefined].filter(x => x !== undefined)) };
 }

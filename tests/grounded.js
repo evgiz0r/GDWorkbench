@@ -23,4 +23,14 @@ ok(G.check(readGdlvl(lv).level).length === 0, "GDLM 44 hellgate auto: no creatur
 // and the check sees one
 const fake = { objects: [{ id: 901, x: 0, y: 0, props: { 51: "7", 59: "1", 144: "0.85", 10: "20" } }].concat([...Array(40)].map(() => ({ id: 211, x: 0, y: 0, props: { 57: "7" } }))) };
 ok(G.check(fake).length === 1, "check flags a 40-object group locked to the player's y for 20 s");
+// the planned walker (once it has jumped up after the view moved at 1 s): the player flies at 200 over a block at 90 and a spike block at 150; the view is 120-440 there
+{
+  const V = t => [t < 1 || t > 3 ? -90 : 110, t < 1 || t > 3 ? 230 : 430];
+  const S2 = [{ x0: 300, x1: 900, top: 120, bot: 90 }], HZ = [{ x0: 600, x1: 900, top: 140, bot: 120 }];
+  const w = G.walker({ route: R, solids: S2, hazards: HZ, view: V, t0: 0, t1: 4, dx: -100, range: [-220, -40], w: 26, h: 70 });
+  let bad = 0; for (let t = 1.5; t < 2.8; t += 0.05) if (w.seen(t) && w.feet(t) < V(t)[0]) bad++;
+  ok(bad === 0, "a planned walker never stands below the view (" + bad + " steps)");
+  let onSpike = 0; for (let t = 0; t < 4; t += 0.05) { const x = R.xAt(t) + w.dx(t); if (w.seen(t) && x > 594 && x < 906 && Math.abs(w.feet(t) - 120) < 1) onSpike++; }
+  ok(onSpike === 0, "and never on the spiked part of a block (" + onSpike + " steps)");
+}
 process.exit(fail ? 1 : 0);

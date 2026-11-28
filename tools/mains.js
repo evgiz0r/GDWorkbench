@@ -163,7 +163,9 @@ function replanAll(ns) {
     // the planner changes often: every level re-plans on the latest main (the jobs are fresh processes, so a pull is enough)
     try { cp.execFileSync("git", ["pull", "-q", "--no-edit", "origin", "main"], { windowsHide: true, cwd: ROOT, stdio: "ignore" }); } catch (e) { log("mains: replan: git pull failed, re-planning on the code here"); }
     const before = fly(n, prio);
-    const r = job("replan", ["difficulty_solve.js", String(n), "--replan"], prio);
+    // a raw solve that no longer clears on today's physics cannot be re-planned: resume it (that plans the human route too)
+    let rawOk = true; try { const st = stateOf(n); rawOk = st.raw.done && !st.raw.skip; } catch (e) {}
+    const r = job(rawOk ? "replan" : "resume", ["difficulty_solve.js", String(n), rawOk ? "--replan" : "--resume"], prio);
     const after = fly(n, prio);
     job("tight", ["tight.js", String(n), "--fix"], prio);
     fs.appendFileSync(out, `=== ${n} ${NAMES[n]} (${new Date().toISOString()})\n--- before\n${before}\n--- replan: ${String(r.stdout || "").trim().split("\n").filter(l => /^\d+:/.test(l)).pop() || "?"}\n--- after\n${after}\n`);
