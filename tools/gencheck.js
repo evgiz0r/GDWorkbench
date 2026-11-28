@@ -14,6 +14,7 @@
 //   lazy      the piece clears with no press at all, or with the button held the whole way (skipped gameplay)
 //   slideable flying: no press or held gets over 60% through before dying (most of it can be slid along floor / ceiling)
 //   noplan    the generator returned no planned presses at all (a failed generation)
+//   loose     insane up, taps: over LOOSE of the taps moved ~70 ms early or late still clear (free clicks)
 //   tight     a planned click's player window is under the tier's floor (TIGHT ms below)
 //   slide     flying modes: share of the section's ticks spent touching the floor or ceiling (sliding) over SLIDE
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
@@ -38,6 +39,7 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SG = require("./sectiongen.js"), LC = require("./layoutcheck.js"), OU = require("./outside.js");
 const { GD } = require("./io.js"), { build } = require("./make.js");
+const LOOSE = 0.3;   // from insane up: the share of taps moved ~70 ms that may still clear (a guess; rated Insane levels to be measured)
 const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, insane: 35, extreme: 30 };   // ms: a guess from DIFFICULTY.md's tier ladder
 const SLIDE = 0.35, SLIDEOK = 0.6;
 const FLY = new Set(["ship", "wave", "ufo", "swing"]);
@@ -125,6 +127,13 @@ function checkPiece(z, tier) {
   try { const win = require("../lib/windows.js").inputWindows(w, ev, r.path, {}).map(x => ({ col: +col(r.path[Math.min(x.tick, r.path.length - 1)]).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }))
       .filter(x => x.col >= -1 && x.col <= W + 1 && x.ms < (TIGHT[tier] || 60)).sort((a, b) => a.ms - b.ms);
     if (win.length) f.tight = { n: win.length, ms: win[0].ms, col: win[0].col }; } catch (e) {}
+  // loose (Evgeni 2026-11-28 at the top tier: "the clicks cannot be too free (the first 2 and some more after) need
+  // something not to allow too easy timing"): from insane up, tap types: each planned tap moved 0.75 columns (~70 ms) early
+  // and late, the other taps kept, replayed in the real physics (lib/planreplay.js); over LOOSE of those still clearing
+  try { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
+    if (td >= 1.2 && z.presses.every(p => !Array.isArray(p))) { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"); let n = 0, fr = 0, c1 = null;
+      for (let i = 0; i + 1 < z.presses.length; i++) for (const d of [-0.75, 0.75]) { const ps = z.presses.slice(); ps[i] += d; n++; if (PR.replay(Object.assign({}, z, { presses: ps }), { GD, SJ }).ok) { fr++; if (c1 == null) c1 = +z.presses[i].toFixed(1); } }
+      if (n && fr / n > LOOSE) f.loose = { share: +(fr / n).toFixed(2), col: c1 }; } } catch (e) {}
   // sliding along the floor / ceiling in a flying mode
   if (FLY.has(z.mode) && inSec.length) { const sl = inSec.filter(s => s.grounded).length / inSec.length; if (sl > SLIDE) f.slide = { share: +sl.toFixed(2) }; }
   // route around the structures
@@ -182,7 +191,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
