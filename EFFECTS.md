@@ -187,4 +187,11 @@ Evgeni 2026-11-28: "can we also make our own cube different ingame, like holding
 flashlight's cone on B1, blended, 0.22 opacity), locked to the player x + y (`T.lockPlayer`) only for its window, faded in /
 out. Rules: fire the lock while the player is on the ground (the offset is taken when it fires: place the item at x(t0),
 y 15); the item does not turn with the cube's spin; fade out before the lock ends (after it, the item stays behind); in a
-dark part give each spike a pale rim behind it so nothing hides a hazard. Not checked in GD yet.
+dark part give each spike a pale rim behind it so nothing hides a hazard. Checked in GD 2026-11-28 (Evgeni: "it works").
+
+**Gotcha: hide by channel opacity, not by an alpha-0 prelude.** v1 hid the sword with `ctx.hideAtStart` (an alpha 0 trigger
+at the level start); in GD the sword still stood in the middle of the screen at the start (Evgeni: "in the beginnign i see
+the knife ... in the middle the screen"). v2 gives the item's colour channels opacity 0 in the header and fades them in /
+out with colour triggers (key 35 opacity, 17 blending kept for the cone). Why the prelude missed is not known yet (likely the
+trigger sits before the player's real start x and never fires) -- use channel opacity for anything that must be unseen until
+later. The viewer now plays a colour trigger's opacity too (lib/look.js `chop`).
