@@ -387,7 +387,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   `check`, `build <id>`, `rank`, `page`), results in `knowledge/structures.json`, a picture page for the
   phone (link in local/phone/structures_url.txt). Every cube-in/cube-out one is the pattern `"s:<id>"`,
   and compose.js puts one in every plain cube section by default (`"structures": false` = off).
-- **`tools/fxtab.js` -- the catalogue's Effects tab**: every effect on one small structure to play, rate 0-10 and note (db `fxrating` / `fxnotes`, answers in claudestatus `fx:<name>`); page code `tools/fxtab_page.js`; EFFECTS.md "The Effects tab"; test `node tests/fxtab.js`.
+- **`tools/fxtab.js` -- the catalogue's Effects tab**: every effect on one small structure to play, rate 0-10 and note (db `fxrating` / `fxnotes`, answers in claudestatus `fx:<name>`); page code `tools/fxtab_page.js`; also the theme cards' block light styles (`tools/blockfx.js`, shared with the Themes tab); EFFECTS.md "The Effects tab"; test `node tests/fxtab.js`.
 - **Visual effects synced to the music** (EFFECTS.md: Evgeni "i want to gain the controls"; alpha / toggle / move / lock to
   player or camera / rotate / scale / colour, pulse labelled untested; trigger keys checked on rated 2.2 levels): `tools/effects.js`
   (each effect a function `(ctx, {t0, t1, ...})`; `node tools/effects.js` lists them), the fx level `tools/fxlevel.js` (an auto level with its gameplay invisible and one effect theme per song section, AUTO.md), the labelled gallery `tools/fxgallery.js`

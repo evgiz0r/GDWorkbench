@@ -215,7 +215,7 @@ function page(out) {
     gridSrc = LSsrc.slice(LSsrc.indexOf("function grid("), LSsrc.indexOf("\n}\n", LSsrc.indexOf("function grid(")) + 3);
   const SG = "window.SectionGen = (function () { const module = { exports: {} }; " + gridSrc + "\n const require = n => n === './layoutsections.js' || n === \"./layoutsections.js\" ? { grid, SECTIONS: [] } : {};\n"
     + fs.readFileSync(path.join(__dirname, "sectiongen.js"), "utf8").replace(/^"use strict";/m, "") + "\n return module.exports; })();\n";
-  fs.writeFileSync(path.join(out, "designs.js"), fs.readFileSync(path.join(__dirname, "..", "lib", "scenejoin.js"), "utf8") + "\n" + SG + fs.readFileSync(path.join(__dirname, "designs_tab.js"), "utf8"));
+  fs.writeFileSync(path.join(out, "designs.js"), fs.readFileSync(path.join(__dirname, "..", "lib", "scenejoin.js"), "utf8") + "\n" + SG + fs.readFileSync(path.join(__dirname, "blockfx.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "designs_tab.js"), "utf8"));
   // the Effects tab (tools/fxtab.js): every effect on one small structure, to play, rate and note
   const FXT = require("./fxtab.js").write(out);
   console.log(`${L.length} designs -> ${out} (designs.json, designs.js, cards/; ${FXT.n} effects: fx.json, fxtab.js)`);
