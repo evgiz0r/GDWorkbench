@@ -688,6 +688,8 @@ His verdicts on round 1:
   flat ranges each a step darker toward the viewer, big plain moons: few large flat shapes with clean edges read as crisp.
 - **4 graphic: out** -- "just unclear everything, both colors and its all bad" (striped sun + grid floor: thin lines and a
   warm disk fighting the blocks).
+- **3 light + fog: too chaotic** -- "without clear pattern like random lights, without a feel to the pattern": shafts at
+  random angles and widths read as noise; light needs a rule (even spacing, one fan, a rhythm).
 - **5 a place: not bad, "bit more empty"** -- one ruin is not enough; a place wants more of itself in view.
 Rules from it: background colour away from the blocks' hue (round 2 tries teal, ember, cold dawn, green); big flat layers
-with clean edges over many thin lines; no thin line patterns behind gameplay.
+with clean edges over many thin lines; no thin line patterns behind gameplay; light in a clear pattern (a rhythm or one ordered fan), never random.
