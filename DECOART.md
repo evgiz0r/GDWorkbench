@@ -654,3 +654,22 @@ the take-off block: the shape is the timing cue), 4 own crowns (each spike of a 
 (wedges tilting up before a rise), 6 leans down (wedges tilting down after a drop). Lit edges on slants: the line-colour
 copy of the wedge 3 units up, behind it (`litTri`). Open: his pick, then the chosen ones as options in the deco pass
 (structdeco.js), placed from the route (take-off points, rises, drops).
+
+## Glow and light on blocks, and hazards that stand out (2026-11-28, round 1)
+
+Evgeni: "what about glowy designs? the current thing in the themes like nested is not bad. but we can explore more. the
+blocks have room for improvement in some glowy or some lighting"; and "our saws are really dim hazards. we could make much
+more energetic, and highlighter things". GD's own block glow (the blur round every block) is off since the same day (key 96,
+"Geometry, checked"): light is placed on purpose, from the soft strip 1293 on blending channels.
+
+`node tools/glowlab.js [--pal toxic] [--design "nested frames"] [--shots]` -> levels/lab/gdlm_glow_lab.gdlvl (auto), frames in
+local/shots/glow_lab/. Seven block lights on one set of structures (shelf, step, slope, hanging piece): today, halo (thin glow
+outside every edge), inner rim (light inside every edge), top light (hot top, soft wash down, shadow from the bottom), neon
+(one bright tube inset, glow both sides), lamps (small lamps in inside blocks), backlight (wide soft glow behind). Then five
+hazard looks on a shelf: H1 today (layers / sawforge in the blocks' palette), H2 own hue (a hot hue against the blocks),
+H3 blazing (opaque glow, white cores), H4 white-hot (white edges), H5 lights up (H4 + a glow it throws on the shelf and the air).
+
+Findings so far: hazards in the blocks' own hue are what made them dim -- a hazard needs its own hue (and value) against the
+structures, as "Colour by role" says for the sky. Open: the halo / backlight strips end square at outer corners (1293 has no
+round piece; a corner piece is needed), and the viewer draws glows weaker than GD. Waiting for his pick; the chosen ones go
+into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that).
