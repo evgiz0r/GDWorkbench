@@ -66,13 +66,22 @@ function passOf(objects, header, events, o = {}) {
   const seen = new Set(); return out.filter(r => { const k = r.id + "@" + Math.round(r.x / 30); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-// stack copies of each PASS portal over its corridor (centres every 60 units, the portal is 75 tall), keeping its keys
+// stack copies of each PASS portal over its corridor (centres every 60 units, the portal is 75 tall), keeping its keys;
+// in a ball / spider stretch spikes on the surfaces in its column instead
 function fixGate(objects, header, events, o = {}) {
   const rows = passOf(objects, header, events, o), add = [], w = GD.makeWorld(objects, header);
   for (const r of rows) {
     const b = w.items.find(q => q.i === r.i); [r.lo, r.hi] = corridor(w, b.x0, b.x1, r.passY, b);
     if (!isFinite(r.hi)) r.hi = Math.max(r.passY, b.y1) + 60;
     const src = objects.find(q => q.id === r.id && q.x === r.x && q.y === r.y); if (!src) continue;
+    // BALL / SPIDER: no floor-to-roof gate (Evgeni 2026-11-28: "in these dual gravity modes 'skipping' or trying to skip is
+    // common. we should block it, but forcing on the whole corridor is bit ugly"): the portal stays one portal and the
+    // surfaces in its column get a spike (on the floor, hanging from the roof), each kept only if the route still clears
+    if (r.mode === "ball" || r.mode === "spider") {
+      for (const [yy, rot] of [[r.lo + 15, 0], [isFinite(r.hi) && r.hi - 15 > r.lo + 45 ? r.hi - 15 : null, 180]]) { if (yy == null || Math.abs(yy - src.y) < 45) continue;
+        const sp = { id: 8, x: src.x, y: yy, rot, flipX: false, flipY: false, props: {} }, trial = objects.concat(add, [sp]), run = GD.run(GD.makeWorld(trial, header), events);
+        if (run.done && !run.dead) { add.push(sp); r.guards = (r.guards || 0) + 1; } }
+      continue; }
     // copies 60 apart from the portal itself, down while the lowest box's bottom is above the floor and up while the
     // highest box's top is under the roof (each box is 75 tall: they overlap, so no gap is left)
     const h = 37.5, put = yy => { if (add.concat([src]).some(q => q.x === src.x && q.id === src.id && Math.abs(q.y - yy) < 20)) return; add.push(Object.assign({}, src, { y: yy, props: Object.assign({}, src.props || {}) })); };

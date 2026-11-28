@@ -21,7 +21,7 @@
 //                placed on its beat yet)
 // GEN[key](opts) -> { map: rows top first in the board's letters, mode }. Letters (tools/layoutsections.js):
 //   # block, / \ floor slopes, 7 r ceiling slopes, ^ spike, v hanging spike, o saw, q / s small saws, G gravity upside
-//   down (id 11), N gravity back (id 10). The board (tools/designs_tab.js, the board thread) calls these for its length
+//   down (id 11), N gravity back (id 10), orbs Y yellow / O red / C black / B blue / E green. The board (tools/designs_tab.js, the board thread) calls these for its length
 //   control; tools/layoutcheck.js solves whatever they return.
 "use strict";
 const LS = require("./layoutsections.js");
@@ -745,7 +745,9 @@ let pend = null;
 CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs of every size, a quick middle, a ground slide, two turns made by gravity portals";
 // o.gap: the tunnel's rows (default by tier, 6 -> 4); o.grav === false: no gravity pair (Evgeni on GDLM 78 v10: "the wave is a bit
 // too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
-GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o, 13), gap = o.gap ?? room(6, 4), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
+// the corridor 7 rows easy to 5 harder (Evgeni 2026-11-28 on the 🎲 wave: "wave too tight"; was 6 to 4; typebuild's levels
+// already used 7 after GDLM 78 v10's wave "a bit too hard")
+GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o, 13), gap = o.gap ?? room(7, 5), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
@@ -1513,21 +1515,25 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
   // the spots on the arc from q where an orb of `kind` can go: past the gap (shorter right after a flip: a flipped cube
   // crosses the band in ~3 columns), in the middle rows, not in the last 8 columns; a flip orb on the side it flips away
   // from (normal -> reversed in the lower part, reversed -> normal in the upper part), so the flipped arc has room
-  const candsOf = (q0, kind, lastC) => { const flips = kind !== "Y", gapC = q0.flipped ? 1.5 : room(3.5, 3), out = []; let q = { ...q0 }, n = 0;
+  const candsOf = (q0, kind, lastC) => { const flips = "BE".includes(kind), gapC = q0.flipped ? 1.5 : room(3.5, 3), out = []; let q = { ...q0 }, n = 0;
     while (col(q) < W - 9 && n++ < 2000) { step(q); const r = row(q), c = col(q);
       if (r < 1.2 || r > top - 0.5) break;
-      const side = !flips || (q.grav > 0 ? r <= H / 2 - 2 : r >= H / 2 + 1);
+      const side = kind === "C" ? (q.grav > 0 ? r >= 5 : r <= top - 5) : !flips || (q.grav > 0 ? r <= H / 2 - 2 : r >= H / 2 + 1);   // a dive from the upper half
       if ((beats || n % 6 === 0) && c - lastC >= gapC && r >= 3 && r <= top - 3 && side) out.push({ ...q }); if (out.length > (beats ? 240 : 40)) break; }
     return out; };
   // the orb's effect, pressed as the cube is at its centre
   // (no snap to the orb's centre: the plan flies on from where the cube really is, the orb in the nearest cell touches it)
   const apply = (sp, kind) => { const q = { ...sp };
     if (kind === "Y") q.vy = q.grav * J;
+    else if (kind === "O") q.vy = q.grav * J * 1.38;   // red orb: a yellow's jump x 1.38 (lib/objects.js, checked on a recording)
+    else if (kind === "C") q.vy = -q.grav * 15;   // black orb: straight down at the fall cap (lib/physics.js; unchecked in the game)
     else if (kind === "B") { q.vy = q.grav * J * 0.8; q.grav = -q.grav; q.vy *= 0.5; }
     else { q.grav = -q.grav; q.vy = q.grav * J; }
-    q.flipped = kind !== "Y"; return q; };
+    q.flipped = "BEC".includes(kind); return q; };   // (a black orb's dive, like a flip, crosses the band fast: the next orb comes sooner)
   // the kinds: sets of 2-4 of one kind; blue and green only past easy; the gravity at the end must be normal
-  const pool = o.tier === "easy" || ctx(o, 14).d < 0.2 ? ["Y"] : ["Y", "Y", "B", "E"];
+  // RED AND BLACK ORBS (Evgeni 2026-11-28: "some objects we didnt do much and are common - red orbs, black orbs. they dont add
+  // that much to the orb collection but a bit"): O red (a higher yellow), C black (a dive), a little of each; red on easy too
+  const pool = o.tier === "easy" || ctx(o, 14).d < 0.2 ? ["Y", "Y", "Y", "O"] : ["Y", "Y", "Y", "B", "E", "O", "C"];
   // a run of orbs is 2-4 long, 5 now and then, never more (Evgeni 2026-11-27: "some sequences seem too long (8 orbs i see),
   // i think lets max it to 5 (very rare)"): then a landing, or the chain ends
   const runLen = () => R.chance(0.08) ? 5 : R.int(2, 4);
@@ -1579,9 +1585,11 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
     // in the middle rows, not in the last 8 columns. A flip orb goes on the side it flips away from (normal -> reversed in
     // the lower half, reversed -> normal in the upper half), so the flipped arc has the whole band to cross
     let kind = set; if (cur.grav < 0 && lastC > W - 24 && kind === "Y") kind = R.pick(["B", "E"]);
-    const cands = candsOf(cur, kind, lastC).filter(sp => kind === "Y" && sp.grav > 0 || candsOf(apply(sp, kind), kind === "Y" ? "Y" : "B", Math.round(col(sp))).length);
+    // (a black orb always needs the next orb on its dive: it throws the cube at the spike floor)
+    const cands = candsOf(cur, kind, lastC).filter(sp => (kind === "Y" || kind === "O") && sp.grav > 0 || candsOf(apply(sp, kind), "BE".includes(kind) ? "B" : "Y", Math.round(col(sp))).length);
     if (!cands.length) { if (since && landAt(cur.grav < 0 ? top - 1 : 1)) continue;   // nowhere for an orb: land first
-      if (kind !== "Y" && cur.grav > 0) { set = "Y"; continue; } if (resume()) continue; break; }
+      if (kind !== "Y" && cur.grav > 0) { set = "Y"; continue; }
+      if ((kind === "O" || kind === "C") && cur.grav < 0) { set = R.pick(["B", "E"]); continue; } if (resume()) continue; break; }
     // which spot on the arc: drawn among the first few; with beats the one nearest a beat among the first few more
     let spot = cands[R.int(0, Math.min(cands.length - 1, imix(6, 3)))];
     // (every tick is a candidate then: the press goes on the beat itself, the tick nearest it; the orb's cell touches it)
@@ -1845,7 +1853,7 @@ const dualCubes = o => { const { R, mix, chance, W, G, style, onBeat, entry } = 
 // The band (lib/dual.js): 300 units for cube / ship / wave / ufo / swing, 240 ball, 270 spider, its floor at the ground.
 const DUAL_BAND = { ball: 8, spider: 9 };
 const DUAL_FLIP = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", G: "N", N: "G" };
-const DUAL_OK = /^[.#^v\/7\\rGNoYBE]*$/;   // letters that turn upside down cleanly (pads, room movers: not yet)
+const DUAL_OK = /^[.#^v\/7\\rGNoYBEOC]*$/;   // letters that turn upside down cleanly (pads, room movers: not yet)
 // ball / spider not yet: they flip between the band's floor and roof, so in a dual the two players swap halves (a
 // mirrored half can't hold them; the piece must be the whole band, the same upside down); fly: no piece 4 rows high;
 // my-mwz2haf0: its hanging spikes need its own roof
@@ -1913,7 +1921,7 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
   const cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : map[H - 1 - r][c];
   const solid = (c, r) => r < 0 || ("#:/\\7r".includes(cell(c, r)) && cell(c, r) !== ".") || (bLo != null && (r === bLo - 1 || r === bLo + BR));   // r < 0: the ground
   const orbs = [], portals = []; for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) { const ch = cell(c, r);
-    if ("YBE".includes(ch)) orbs.push({ c, r, ch, used: false }); else if (ch === "G" || ch === "N" || (BR && (ch === "L" || ch === "P"))) portals.push({ c, r, ch, done: false }); }
+    if ("YBEOC".includes(ch)) orbs.push({ c, r, ch, used: false }); else if (ch === "G" || ch === "N" || (BR && (ch === "L" || ch === "P"))) portals.push({ c, r, ch, done: false }); }
   const TPC = 30 / CUBE.X, taps = new Set((z.presses || []).map(q => Math.round((Array.isArray(q) ? q[0] : q) * TPC)));
   const gAcc = mode === "cube" ? CUBE.g : 0.958199 * 0.6;
   let x = 0, g = 1, vy = 0, on = true, y = 15; { let r = 0; while (r < H && !solid(0, r)) r++; if (r >= H) r = 0; while (r < H && solid(0, r)) r++; y = r * 30 + 15; if (BR) bLo = Math.max(0, r - 3); }   // on the lowest block at the start
@@ -1922,7 +1930,7 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
   for (let t = 0; t < W * TPC + 2; t++) { let still = false;
     if (taps.has(t)) { const orb = orbs.find(o => !o.used && Math.abs(o.c * 30 + 15 - x) < 33 && Math.abs(o.r * 30 + 15 - y) < 33);
       if (orb) { orb.used = true; on = false;
-        if (orb.ch === "Y") vy = g * CUBE.J; else if (orb.ch === "B") { vy = g * CUBE.J * 0.8; g = -g; vy *= 0.5; } else { g = -g; vy = g * CUBE.J; } }
+        if (orb.ch === "Y") vy = g * CUBE.J; else if (orb.ch === "O") vy = g * CUBE.J * 1.38; else if (orb.ch === "C") vy = -g * 15; else if (orb.ch === "B") { vy = g * CUBE.J * 0.8; g = -g; vy *= 0.5; } else { g = -g; vy = g * CUBE.J; } }
       else if (on && mode === "cube") { vy = g * CUBE.J; on = false; still = true; }
       else if (on && mode === "ball") { g = -g; vy = -g * 3.354; on = false; }   // towards the new side
       else if (on && mode === "spider") { const [a, b] = span(); let r = Math.floor((y - 15) / 30) + (g > 0 ? 1 : -1), hit = null;   // to the first surface the other way
@@ -2105,6 +2113,18 @@ function dualThin(key, r, LC, share = 0.4) { const q = z => { const log = consol
   if (n) { r.thinned = n; const c = q(r); if (c.path) r.path = c.path; r.planOk = !!c.ok; } }
 // a spike's point away from what holds it: "v" on a floor (row 0 or a block under it) with no block over it -> "^", "^"
 // under a block with nothing under it (and not on row 0) -> "v". Hitbox-neutral (GD's spike box is centred). -> {map, n}
+function portalGuard(key, r, LC2) { const H = r.map.length, W = r.map[0].length; let n = 0;
+  const at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "#" : r.map[H - 1 - q][c];
+  const put = (c, q, ch) => { const m = r.map.slice(); m[H - 1 - q] = m[H - 1 - q].slice(0, c) + ch + m[H - 1 - q].slice(c + 1); return m; };
+  const clears = m => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, r, { map: m })).ok; } catch (e) { return false; } finally { console.log = log; } };
+  for (let q = 0; q < H; q++) for (let c = 2; c < W - 2; c++) { if (!"GN".includes(at(c, q))) continue;
+    let f = q - 1; while (f >= 0 && at(c, f) === ".") f--;   // the floor surface under it (f = the solid row; -1 = the ground)
+    let u = q + 1; while (u < H && at(c, u) === ".") u++;
+    for (const [row, ch, sup] of [[f + 1, "^", f], [u - 1, "v", u]]) { if (row === q || row < 0 || row >= H || at(c, row) !== ".") continue;
+      if (sup >= 0 && sup < H && !"#".includes(at(c, sup))) continue;   // only on a block (or the ground / the map's roof)
+      if (ch === "v" && u >= H) continue;   // nothing to hang from
+      const m = put(c, row, ch); if (clears(m)) { r.map = m; n++; } } }
+  if (n) r.portalGuards = n; }
 function orientHazards(map) { const H = map.length, m = map.map(l => [...l]), at = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c]; let n = 0;
   for (let q = 0; q < H; q++) for (let c = 0; c < m[0].length; c++) { const ch = at(c, q), dn = q === 0 || "#/\\".includes(at(c, q - 1)), up = "#7r".includes(at(c, q + 1)) && at(c, q + 1) !== ".";
     if (ch === "v" && dn && !up) { m[H - 1 - q][c] = "^"; n++; } else if (ch === "^" && up && !dn) { m[H - 1 - q][c] = "v"; n++; } }
@@ -2124,7 +2144,11 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // above or below and skip the flip. Each one is stacked over the open cells of its column, up and down to the first
 // block, hazard or the map's edge, a copy every 2 rows (the way RobTop's tall gates are built); taking any copy is
 // taking it. tools/portalpass.js finds the ones left in a finished level. make() does it for every type (opts.gates false = off).
-function gateFill(map) {
+// (ball and spider keep one portal: Evgeni 2026-11-28, "in these dual gravity modes 'skipping' or trying to skip is common. we
+// should block it, but forcing on the whole corridor is bit ugly" -- their skips are blocked by hazards instead, portalGuard)
+function gateFill(map, mode) {
+  if (mode === "ball" || mode === "spider") return map;
+  if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
   const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => r < 0 || r >= H ? null : rows[H - 1 - r][c];
   for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
     if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
@@ -2157,7 +2181,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
   let r = null;
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    const q = g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map);
+    const q = g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
@@ -2292,6 +2316,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
   // under it a hanging one. Same 6 x 12 box either way, so the plan is untouched (orientHazards, typebuild uses it too)
   if (r.map) { const f = orientHazards(r.map); if (f.n) { r.map = f.map; r.oriented = f.n; } }
+  // BALL / SPIDER PORTAL GUARDS (the same note): a gravity portal stays one portal; the surfaces in its column, above and
+  // below it, get a spike (on the floor top, hanging from the roof), so a ball or spider that flips early or late and rolls
+  // past without it dies there. Each kept only if the plan still clears
+  if (r.map && LC2 && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider") && opts.gates !== false) portalGuard(key, r, LC2);
   // NO SAW CUT INTO A BLOCK'S SIDE (the same note: "a saw merged into a structure"): an air saw beside a block becomes a
   // spike on what holds it (or goes, when nothing does); kept when the plan still clears (no replay: as it is)
   if (r.map && opts.sawFix !== false) for (const h of hazardFaults(r.map).filter(h => h.ch === "o")) { const H = r.map.length, rowI = H - 1 - h.r, at = q => q < 0 || q >= H ? "." : r.map[H - 1 - q][h.c];

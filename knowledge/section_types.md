@@ -318,7 +318,7 @@ the level first. Soft: a low type is rare, never banned. The level's opening cub
 - **The three newest board sections** (Evgeni: "dont have the last 3 sections in the generator"): **spider corridors**
   (the ball's surfaces in a 9-row band, the next surface right where the last ends: the spider teleports), **ball portals**
   (the ball corridor, ~45% of flips made by a G / N at a surface's end), both via `rollers()` in tools/sectiongen.js, 12/12
-  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green and mixes, easy yellow only, each
+  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green / red / black and mixes (red and black a little, 2026-11-28), easy yellow and red only, each
   orb on the cube's own arc computed in the generator with GD's numbers -- the page can't run the sim --, a flip orb only
   where the flipped arc has a next orb, a blue at the end if the gravity is still reversed, the end platform where the
   last arc comes down). 12/12 solve.
