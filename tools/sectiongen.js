@@ -1870,7 +1870,12 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     // THE TOP PLAYER IN ANOTHER MODE (Evgeni 2026-11-28: "i can select dual only of 1 mode"; his styles 2 and 4: "different
     // mode fully synced gameplay"): o.top = a mode, or "auto" = one of the others; the roof gets a piece of that mode built
     // around the same presses (dualWrap), entered by its mode portal in the way in
-    const tops = DUAL_TOPS.filter(m => m !== mode), modeB = !o.top || o.top === "same" || o.top === mode ? null : o.top === "auto" ? tops[Math.floor(R() * tops.length)] : DUAL_TOPS.includes(o.top) ? o.top : null;
+    // HOLD vs TAP is the hard pair (Evgeni 2026-11-28, after GDLM 79: "any assymetircal 'hold' vs no hold is very hard";
+    // "ship cube where you need to predict how many clicks and what to hold"): "auto" draws a top of the SAME kind (hold:
+    // ship / wave; tap: cube / ufo) below hard, and a hold-vs-tap pair only at hard / harder; a picked top is kept
+    const KIND = m => (m === "ship" || m === "wave" ? "hold" : "tap"), hardTier = /^hard/.test(String(o.tier || "")) || +o.tier >= 0.6;
+    const tops0 = DUAL_TOPS.filter(m => m !== mode), same = tops0.filter(m => KIND(m) === KIND(mode));
+    const tops = hardTier || !same.length ? tops0 : same, modeB = !o.top || o.top === "same" || o.top === mode ? null : o.top === "auto" ? tops[Math.floor(R() * tops.length)] : DUAL_TOPS.includes(o.top) ? o.top : null;
     if (modeB && !o._check) break;   // no physics to build the top piece in: dual cubes below
     const H = Math.min(DUAL_BAND[mode] || 10, modeB ? DUAL_BAND[modeB] || 10 : 99), div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
     const L = modeB ? 10 : mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
