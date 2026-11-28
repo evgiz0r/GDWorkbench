@@ -265,9 +265,13 @@ function depth(st, p, C, d, v) {
   edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
-    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.base, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: `0a1a${v}a0a0` }));
+    // the corner wedge in the colour of the lit face it ends (the right face at the bottom-right, the top face at the
+    // top-left): in the body's dark shade it read as a dark notch under the side face, the bevel line hanging past it
+    // (the joint sheet, theme hellgate cols 62 / 145 / 174 / 294 / 409, 2026-11-28)
+    const wedge = k.dx > 0 ? side : top;
+    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.inner, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: wedge.hsv }));
     // the joining edge, front corner to back corner (up-right: turned -45 degrees, GD turns clockwise)
-    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2 + LW) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
+    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
   }
 }
 const EFFECTS = {

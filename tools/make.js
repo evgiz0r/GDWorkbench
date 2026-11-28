@@ -129,12 +129,22 @@ function songOf(spec) {
   if (!(n >= 1 && n <= 22)) throw new Error("unknown official song " + JSON.stringify(s.official));
   return { url: "/song/official/" + OFFICIAL[n - 1] + ".mp3", k8: String(n - 1) };
 }
+function committedGrid(url) {
+  try {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "..", "viewer", "song_grids.js"), "utf8");
+    const m = src.match(/window\.SONG_GRIDS = (\{[\s\S]*?\n\});/);
+    const g = m && JSON.parse(m[1])[url];
+    return g && g.period ? Object.assign({ ok: true }, g) : null;
+  } catch (e) { return null; }
+}
 function gridOf(spec, song) {
   if (spec.grid) {
     const period = spec.grid.period || 60 / spec.grid.bpm;
     return { period, t0: spec.grid.t0 || 0, bpm: 60 / period };
   }
-  const b = require("./beats.js").loadBeats(song.url);
+  let b = require("./beats.js").loadBeats(song.url);
+  // no measured grid on this computer (a cloud session, a fresh clone): the committed numbers in viewer/song_grids.js
+  if (!b || !b.ok) b = committedGrid(song.url) || b;
   if (!b || !b.ok) throw new Error(`no beat grid for ${song.url}: run "node tools/beats.js" (the song must be on this PC) or put "grid": {"bpm", "t0"} in the spec`);
   console.log(`   grid from local/beats: "grid": {"bpm": ${b.bpm}, "t0": ${b.t0}}  (${b.conf} confidence; paste it into the spec to pin it)`);
   return { period: b.period, t0: b.t0, bpm: b.bpm, conf: b.conf };
