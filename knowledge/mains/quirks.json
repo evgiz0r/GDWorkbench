@@ -1,0 +1,4 @@
+{
+ "_": "Route quirks Evgeni pointed out on the showcase's main-level pictures, by level and picture (hard / busy). Hand-kept; tools/showcase_mains.js shows them, mainmoments.js reruns never drop them. Remove a row once the route is fixed.",
+ "6": { "hard": "our route jumps through the gap on a tight timing; dropping first and then jumping is easier (a route choice the solver should find)" }
+}
