@@ -55,3 +55,20 @@ faces are "too small to confirm" and missed the 5 faults seen by eye (bevels run
 ceiling spike row, plain undesigned blocks, a spike in a ceiling notch, overlapping 3D faces). Findings + sheets went to the
 deco thread (/mnt/project-files/visual_judge/3d_sweep/). Verdict: 3D faults need a geometry check on the objects we place;
 the picture judge stays a second net. Not caught by a tool yet: 3D face overlapping another structure, hazard into hazard.
+
+## The deco sheet (2026-11-28)
+
+Evgeni: "do we do screenshots of deco on passes" -> "lets do 2 per section". `node tools/visualjudge.js shots <level> --sections`:
+two frames per song section of a typebuild level (spec `sectionsInfo`), at 30% and 70% of it, no route drawn, one section per
+sheet row, judged with the deco prompt (plain, same as the next section, contrast, mixed designs, floating, clash). The times
+come from the speed portals, not the route, so a stale route still gets a sheet (shoot.js then runs a ghost camera: the
+height framing is off). `typebuild.js --run` makes it after the deco pass and names the sheets in the report; `review
+--sections` / `put ... --focus deco` stores the review as `knowledge/visual_judge/<level>_deco.json`; report.js shows it as
+"Deco look" warnings, never a score. First run, GDLM 78 (6 sheets, cloud look render): Haiku flagged 36 s and 41 s backdrops
+fighting the lane, 44 s plain, 29 s ceiling spikes hard to read. Its first try compared the two tiles of one section as "same":
+the prompt now says a row is one section.
+
+Open: **effects are not judged.** Stills can't show flow, sudden changes or pace (Evgeni: "those are hard to judge ... will
+need to think how to express flow, sudden changes and pace ... slowly"). Ideas, not built: a short strip of frames per
+transition, or measures from the trigger timeline (changes per bar, how sudden a colour / alpha change is, against the song's
+energy).

@@ -254,7 +254,7 @@ window.initDesigns = async function (root) {
       catch (x) { DST.layout = "not saved: " + (x && (x.code || x.message) || String(x)); } }
     render(); }
   let LPARTS = [];   // [key, name, w, h, mode, note]: set by layoutSection() from the theme entry
-  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s"]);
+  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s", "i", "j"]);
   // a part's tiles: Evgeni's edited copy once he changed it, else the layout as built (designs.json tiles0)
   const tilesOf = k => k === "layout:play" ? sceneTiles() : (DRAW[k] && DRAW[k].tiles) || ((L.find(d => d.tiles0) || {}).tiles0 || {})[k.slice(7)] || [];
   // THE CURRENT SCENE = the sections joined in order (Evgeni 2026-11-27: "lets make the current scene the combination of the
@@ -294,53 +294,8 @@ window.initDesigns = async function (root) {
   // as light (screen). A style is f(ctx, w, h, t, beat, P) with t seconds, beat = t in beats (BPM below until the theme
   // gallery has a song), P = the player on the canvas. More styles: one entry here.
   const BPM = 128;
-  // ANIMATION STYLES of the theme cards (Evgeni 2026-11-27: "lets think of some other effects, and obviously we can control
-  // the number of colors - some rotating movement - some pulsing effects in the cube - smaller/arbitrary slice than a single
-  // block * going up and down * beats with the song or when the player has to jump (as some kind of an indicator)").
-  // Every style lights the scene's play blocks (designs.js cellsOf; slopes as their triangle) in the theme's own colours
-  // (designs.js fxColsOf), with N colours from the card's colour picker. A style is light(cell, F) -> [alpha, colour
-  // index] or a list of sub-pieces; F = the frame: b (beats), ph (phase in the beat), N, the screen centre, the player,
-  // the last press. In a level each maps to colour channels + colour / pulse triggers on the beats (EFFECTS.md).
-  const BANDS = (v, N) => ((Math.floor(v) % N) + N) % N;
-  const flow = (v, b, N) => { const n = Math.floor(b), ph = b - n, band = BANDS(v, N), lit = ((n - band) % N + N) % N;
-    return [lit === 0 ? 0.6 * (1 - ph * 0.6) : lit === 1 ? 0.2 * (1 - ph) : 0, band]; };
-  const FXS = {
-    static: { name: "static" },
-    // NINE CIRCLES (Evgeni: "when our structure has 4 channels and it does 'waves', not the background"): diagonal bands
-    // (column + row), a band every half beat, faster than the player ("original vibe was ... diagonal")
-    // MORE COLOURS = THINNER SLICES (Evgeni 2026-11-27: "when we mean 8 colors, we want the slices smaller. not just
-    // increasing the number of colors"): one turn of the pattern keeps its length, so N colours make bands 8 / N columns
-    // wide, and a "fine" style cuts each block into strips (N / 4 of them) so a band can be thinner than a block
-    nine: { name: "nine circles", fine: true, light: ([x, y, col], F) => flow((col + Math.round(y / 22.5)) * F.N / 8, F.b * 2, F.N) },
-    nineAlong: { name: "nine circles, along", fine: true, light: ([x, y, col], F) => flow(col * F.N / 8, F.b, F.N) },
-    // ROTATING (Evgeni 2026-11-27: "should be many small rotating structures not 1"): the scene cut into 4 x 4 block
-    // tiles, each a little wheel turning round its own centre, neighbours turning the other way
-    rotate: { name: "rotating", fine: true, light: ([x, y], F) => { const T = 90, i = Math.floor(x / T), j = Math.floor(y / T), dir = (i + j) % 2 ? 1 : -1;
-      const a = Math.atan2(y - (j + 0.5) * T, x - (i + 0.5) * T) / (2 * Math.PI) + 0.5;
-      return flow(a * F.N + (i + j) * 0.5, F.b * 2 * dir, F.N); } },
-    // PULSE: each block's light grows from its centre on the beat and fades, the colour moving on a beat
-    pulse: { name: "pulse in the blocks", light: ([x, y, col], F) => { const e = Math.pow(1 - F.ph, 2);
-      return { a: 0.55 * e, ci: BANDS(F.n + col / 3, F.N), scale: 0.25 + 0.75 * e }; } },
-    // SLICES: every block cut in 3 strips, the diagonal flow running strip by strip (finer than a block)
-    // SLICES: thin strips, every strip its own colour of the palette in order, the colours drifting one strip every two beats
-    // with a soft glow wave over them (Evgeni 2026-11-27: "slices is a bit too flashy movement, need slower or more slices
-    // and more colors": it stepped 2K strips a beat with on/off flashes; now 2 strips per colour, a slow drift, no flashes)
-    slices: { name: "slices", light: ([x, y, col], F) => { const K = Math.max(6, F.N * 2), t = F.b / 2;
-      return Array.from({ length: K }, (_, k) => { const pos = col * K + k + Math.round(y / 22.5) * 2;
-        return { a: 0.18 + 0.22 * (0.5 + 0.5 * Math.sin((pos / K - t / 4) * Math.PI * 2 / 3)), ci: BANDS((pos - t) / 2, F.N), part: [k / K, 1 / K] }; }); } },
-    // UP AND DOWN: a line of light rises and falls through the rows, one row a half beat, rippling along the columns
-    updown: { name: "up and down", light: ([x, y, col], F) => { const row = 13 - y / 22.5, top = 6, h = (Math.sin((F.b * 2 + col * 0.25) * Math.PI / 4) + 1) / 2 * top, d = Math.abs(row - h);
-      return [d < 0.8 ? 0.55 * (1 - d / 0.8) : 0, BANDS(row / 2, F.N)]; } },
-    // ON THE BEAT: every block flashes on each beat, the next colour each beat
-    beat: { name: "on the beat", light: (c, F) => [0.5 * Math.pow(1 - F.ph, 3), BANDS(F.n, F.N)] },
-    // ON THE JUMPS (an indicator): a ring of light runs out of every press the route makes, over the structures nearby
-    jump: { name: "on the jumps", light: ([x, y], F) => { if (!F.tap) return [0, 0]; const d = Math.hypot(x - F.tap[0], y - F.tap[1]) / 22.5, r = F.tapAge * 14, k = Math.abs(d - r);
-      return [k < 1.2 && F.tapAge < 0.6 ? 0.65 * (1 - k / 1.2) * (1 - F.tapAge / 0.6) : 0, BANDS(F.taps, F.N)]; } } };
-  // colours: the theme's light roles; more than it has are made between them, fewer are its first ones
-  function fxPal(cols, N) { const C = cols && cols.length ? cols : [[255, 120, 60], [255, 180, 80], [255, 220, 140], [255, 160, 60]], out = [];
-    // round the palette (the last colour blends back into the first), so colours that drift in a cycle never jump
-    for (let i = 0; i < N; i++) { const p = i * C.length / N, a = Math.floor(p), t = p - a, A = C[a % C.length], B = C[(a + 1) % C.length];
-      out.push(A.map((v, j) => Math.round(v + (B[j] - v) * t))); } return out; }
+  // the block light styles (FXS, fxPal): tools/blockfx.js, shared with the Effects tab
+  const { FXS, fxPal } = window.BlockFX;
   function fxDraw(st, g, w, h, cells, F, cols) { if (!st.light || !cells) return; const C = fxPal(cols, F.N), sz = 22.5 * F.f;
     const tri = (X, Y, sh, s) => { const k = sh - 1, fx = k & 1, fy = k & 2, q = k >> 2, hh = s / 2;
       let P = [[-hh, hh], [hh, hh], [hh, -hh]].map(([u, v]) => [fx ? -u : u, fy ? -v : v]);
@@ -405,7 +360,7 @@ window.initDesigns = async function (root) {
       switch (q.t) {
         case "/": return P([[0, 1], [1, 1], [1, 0]]); case "\\": return P([[0, 0], [0, 1], [1, 1]]);
         case "7": return P([[0, 0], [1, 0], [1, 1]]); case "r": return P([[0, 0], [1, 0], [0, 1]]);
-        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
+        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "i": return P([[0.15, 1], [0.5, 0.5], [0.85, 1]]); case "j": return P([[0.15, 0], [0.5, 0.5], [0.85, 0]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
         // gravity portals (Evgeni 2026-11-27: "i need also reverse gravity portals in the layouts"): G upside down (yellow),
         // N back to normal (blue); drawn 3 rows tall like the game's portal, centred on its cell
         // a hidden portal of the section's own mode: it moves the band (the room) to its height
@@ -513,8 +468,17 @@ window.initDesigns = async function (root) {
     // passed to sectiongen.make as {extras}; a type that does not take one yet ignores it
     const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
     if (Object.keys(extras).length) bo.extras = extras;
+    // the real-physics replay also VERIFIES the piece (sectiongen make's `replayer`): a plan that dies is made again from the
+    // next seeds, as node does with layoutcheck
+    if (window.PlanReplay && window.GD && window.GD.run) bo.replayer = zz => window.PlanReplay.replay(zz, { GD: window.GD, SJ: window.SceneJoin });
     try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1) z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
-      GENS = { key, cols, tier, seed, hf, bpm, extras, beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "", path: z.path || null, presses: z.presses || null }; askRoute(GENS, false); }
+      // THE REAL PATH (Evgeni 2026-11-28: "i did get some deaths in cube ( on the top ), and some in the stairpath"): the planned
+      // presses replayed in the real physics (lib/planreplay.js, the same level node's layoutcheck builds); its path is drawn,
+      // and a death is said, with the column -- never the planner's own estimate
+      let real = null; try { if (z.presses && z.presses.length && window.PlanReplay && window.GD && window.GD.run) real = window.PlanReplay.replay(Object.assign({ key }, z), { GD: window.GD, SJ: window.SceneJoin }); } catch (e) { real = { err: String(e && e.message || e) }; }
+      GENS = { key, cols, tier, seed, hf, bpm, extras, beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
+        path: real && real.path && real.path.length ? (real.ok ? real.path.concat((z.path || []).filter(p => p[0] > real.path[real.path.length - 1][0] + 0.1)) : real.path) : z.path || null,
+        real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err } : null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
     try { localStorage.setItem("designs-gen", JSON.stringify(GENS)); } catch (e) {} render(); }
   // THE PLANNED PATH, NO SOLVE (Evgeni 2026-11-27: "can we draw the path? now we dont need to solve it right?"): a
@@ -542,6 +506,8 @@ window.initDesigns = async function (root) {
     let roof = H; while (roof > 0 && "#v".includes(map[H - roof][0])) roof--; return { f0, roof }; };
   const PLANTXT = g => { if (!g) return ""; if (dualOf(g.map)) { const n = (g.presses || []).length;
       return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (mirrored); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
+    if (g.real && g.real.ok === false && !g.real.err) return `<span style="color:#ff8a8a">❌ dies in real physics at col ${g.real.dieCol} (${g.real.why || "hit"}): a generator bug, sent to Claude with 📨 or tools/gencheck.js</span> · `;
+    if (g.real && g.real.ok) return `<span style="color:#9be39b">✓ real physics: the planned presses clear it</span> · ${n} presses · `;
     if (end != null && W && end < W - 1.5) return `<span style="color:#ff8a8a">❌ generation failed: the planned path stops at col ${end.toFixed(0)} of ${W} (a generator bug: tools/gencheck.js lists these as "short")</span> · `;
     return g.path ? `<span style="color:#ffb35c">planned path · ${n} presses (solved by design)</span> · ` : n ? `<span style="color:#ffe36b">${n} planned presses (ticks; this type has no drawn path yet)</span> · ` : `<span style="color:#999">no plan: an older shape-first type</span> · `; };
   // ⭐ HOW GOOD IS EACH GENERATOR (Evgeni 2026-11-28: "give me some controller on each of the generators, ill put a scale of
@@ -569,7 +535,7 @@ window.initDesigns = async function (root) {
     let out = `<div class="lpn" style="margin-top:14px"><b>🎲 generator</b> · a new section from a type's concept, any length and difficulty · your comment goes to Claude with 📨</div>`
       + `<div class="lyh gform"><span class="pens"><select class="gk">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
       + `<label>length <input class="gc" type="number" min="12" max="200" value="${g.cols}" style="width:56px"></label>`
-      + `<select class="gt">${["easy", "normal", "hard", "harder", "extreme"].map(t => `<option${t === g.tier ? " selected" : ""}>${t}</option>`).join("")}</select>`
+      + `<select class="gt">${["easy", "normal", "hard", "harder", "insane"].map(t => `<option${t === (g.tier === "extreme" ? "insane" : g.tier) ? " selected" : ""}>${t}</option>`).join("")}</select>`
       + `<select class="gh" title="height: the type's own times this">${[1, 1.25, 1.5, 2].map(v => `<option value="${v}"${v === (g.hf || 1.5) ? " selected" : ""}>height ×${v}</option>`).join("")}</select>`
       + `<select class="gb" title="beat: the presses land on this bpm's half beats, or go around a song's real hits">${[0, 100, 120, 130, 140, 150, 160, 175].map(v => `<option value="${v}"${!g.song && v === (g.bpm || 0) ? " selected" : ""}>${v ? v + " bpm" : "no beat"}</option>`).join("")}`
       + `${(SONGS || []).length ? `<optgroup label="a song's hits">${SONGS.map(q => `<option value="song:${esc(q.key)}"${g.song === q.key ? " selected" : ""}>♪ ${esc(q.name)} (${q.bpm} bpm)</option>`).join("")}</optgroup>` : ""}</select>`
@@ -590,7 +556,7 @@ window.initDesigns = async function (root) {
         + `<div class="wide"><svg class="gtiles" viewBox="0 0 ${W} ${H + 0.25}" style="width:${W * cs}px;height:${(H + 0.25) * cs}px;background:#1a1636;display:block;max-width:none">`
         + `<g class="grid">${Array.from({ length: W + 1 }, (_, c) => `<line x1="${c}" y1="0" x2="${c}" y2="${H}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}${Array.from({ length: H + 1 }, (_, r) => `<line x1="0" y1="${r}" x2="${W}" y2="${r}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}</g>`
         + `<rect x="0" y="${H}" width="${W}" height="0.25" fill="#7be38a55" />` + T.map(z => TILE(z, H)).join("") + PLANSVG(GR && GR.real && GR.real.path ? Object.assign({}, GENS, { path: GR.real.path }) : GENS, H, W) + (GR && GR.ok ? ROUTE1(GR, H, W, 0, false) : "") + `</svg></div>`
-        + `<div class="lyh"><button class="gplan${open.gplan === false ? "" : " on"}" title="show or hide the planned path (solved by design, drawn at once)">〰 path</button><button class="gpath" title="the planned path is drawn at once (solved by design); this asks Claude to also solve it, to look for secret ways">〰 solver check</button><button class="guse" title="put this piece in the layout as the ${esc(nm(GENS.key))} section, to see it in the scene and edit it there (the old drawing stays in the history)">✏ use in layout</button><span class="ds">${PLANTXT(GENS)}${GR && GR.real ? (GR.real.ok ? `<span style="color:#7be38a">✓ path = real physics replay</span> · ` : `<span style="color:#ff8a8a">❌ the planned clicks die in real physics (col ${GR.real.dieCol}): ${esc(GR.real.why || "")}</span> · `) : GENS.presses ? `<span style="color:#999">path is the generator's sketch (can be ~1 row off) until Claude replays it in real physics</span> · ` : ""}${!GR ? "solver check not asked yet" : GR.state === "done" ? (GR.ok ? `〰 ${GR.presses} presses · ${esc(GR.label || "")}${(GR.tight || [])[0] ? " · tightest " + GR.tight[0].ms + " ms" : ""}` : `<span style="color:#ff8a8a">❌ does not solve (col ${GR.dieCol}): ${esc(GR.why || "")}</span>`) : "asked Claude" + (GR.pinged === false ? " (the app held the ping back: it is solved at Claude's next look)" : "") + " · the path shows here when solved"}</span></div>`
+        + `<div class="lyh"><button class="gplan${open.gplan === false ? "" : " on"}" title="show or hide the planned path (solved by design, drawn at once)">〰 path</button><button class="gpath" title="the planned path is drawn at once (solved by design); this asks Claude to also solve it, to look for secret ways">〰 solver check</button><button class="guse" title="put this piece in the layout as the ${esc(nm(GENS.key))} section, to see it in the scene and edit it there (the old drawing stays in the history)">✏ use in layout</button><span class="ds">${PLANTXT(GENS)}${GR && GR.real ? (GR.real.ok ? `<span style="color:#7be38a">✓ path = real physics replay</span> · ` : `<span style="color:#ff8a8a">❌ the planned clicks die in real physics (col ${GR.real.dieCol}): ${esc(GR.real.why || "")}</span> · `) : GENS.presses && !GENS.real ? `<span style="color:#999">path is the generator's sketch (can be ~1 row off) until Claude replays it in real physics</span> · ` : ""}${!GR ? "solver check not asked yet" : GR.state === "done" ? (GR.ok ? `〰 ${GR.presses} presses · ${esc(GR.label || "")}${(GR.tight || [])[0] ? " · tightest " + GR.tight[0].ms + " ms" : ""}` : `<span style="color:#ff8a8a">❌ does not solve (col ${GR.dieCol}): ${esc(GR.why || "")}</span>`) : "asked Claude" + (GR.pinged === false ? " (the app held the ping back: it is solved at Claude's next look)" : "") + " · the path shows here when solved"}</span></div>`
         + rateRow(GENS.key, "⭐ " + nm(GENS.key) + " generator")
         + (tk => `<div class="lnr"><input class="lnote" data-n="${esc(tk)}" placeholder="feedback on the ${esc(nm(GENS.key))} generator: saves as you type, Claude reads it (no need to send) ..." value="${esc((NOTES[tk] || {}).note || "")}"><span class="ds lnst" data-n="${esc(tk)}">${esc(NST[tk] || "")}</span></div>${stLine(tk)}`)("genT:" + GENS.key); }
     return out; }
@@ -703,7 +669,7 @@ window.initDesigns = async function (root) {
       const isOpen = open[k] !== false;
       return `<section data-g="${k}"><h2 class="stitle fold-h" role="button" tabindex="0" aria-expanded="${isOpen}">${isOpen ? "▾" : "▸"} ${title} <span class="ds">${ds.length}${sub ? " · " + sub : ""}</span></h2>
         <div class="dgrid"${isOpen ? "" : " hidden"}>${ds.map(card).join("")}</div></section>`;
-    }).join("") + (MODE === "themes" ? workSection() : "");
+    }).join("");   // the 🛠 panel moved to the page: lego_page.html "THIS PAGE'S WORK" (themework shows there on Themes)
     root.querySelector("#dcount").textContent = `${n} designs`;
     putScroll(); if (PLAY && PLAY.paused) requestAnimationFrame(stepPlay);
     if (Date.now() - lastKey < HOLD) holdSend();

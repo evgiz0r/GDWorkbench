@@ -81,7 +81,7 @@
     const zoom = tween(S.cam.zoom.map(z => ({ ts: z.ts, secs: z.secs, to: z.to, e: z.e })), t, 1, lerp);
     let ox = 0, oy = 0; for (const o of S.cam.off) if (o.ts <= t) { const f = ease(o.e, prog(t, o.ts, o.secs)); ox = lerp(ox, o.dx, f); oy = lerp(oy, o.dy, f); }
     let shx = 0, shy = 0; for (const s of S.cam.shake) if (t >= s.ts && t < s.ts + s.secs) { shx += (Math.random() - 0.5) * 4 * s.s; shy += (Math.random() - 0.5) * 4 * s.s; }
-    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy;
+    const cx = camX(t) + ox + shx, cy = YB + H / 2 + oy + shy - (e.kind === "blocks" || e.kind === "inblocks" ? 120 : 0);   // the block cards show the 5 ground rows
     c.save(); c.translate(W / 2, H / 2); c.scale(zoom, -zoom); c.translate(-cx, -cy);   // world units, y up
     // the objects, by layer; the player and the gameplay between B1 and T1
     const items = [];
@@ -114,15 +114,28 @@
     for (const q of D.play) { if (q.id === 35) { c.fillStyle = "#ffd84a"; c.fillRect(q.x - 12, 0, 24, 5); } else { c.fillStyle = "#0f0c2b"; c.fillRect(q.x - 15, q.y - 15, 30, 30); c.strokeStyle = "#e9e6ff"; c.lineWidth = 2; c.strokeRect(q.x - 14, q.y - 14, 28, 28); } }
     const pp = pAt(t); c.fillStyle = "#7dff9c"; c.fillRect(pp[0] - 15, pp[1] - 15, 30, 30); c.fillStyle = "#16123a"; c.fillRect(pp[0] - 7, pp[1] - 2, 14, 9);
     for (const it of items) if (it.z > 3) one(it);
+    if (e.kind === "blocks" || e.kind === "inblocks") { c.strokeStyle = "rgba(233,230,255,.35)"; c.lineWidth = 1; for (let x = Math.floor((cx - W) / 30) * 30; x < cx + W; x += 30) for (let r = 1; r <= ((D.blocks && D.blocks.rows) || 2); r++) c.strokeRect(x, -30 * r, 30, 30); blockLight(c, e, t); }
     c.restore();
   }
+  // ON THE BLOCKS: a theme card's block light style (tools/blockfx.js) over this structure's blocks, in world units (y up);
+  // the cells are in card units as the theme cards have them (0.75 a unit, y down), so the styles run unchanged
+  function blockLight(c, e, t) { const BF = window.BlockFX, B = D.blocks; if (!BF || !B) return; const st = BF.FXS[e.name]; if (!st || !st.light) return;
+    const N = 4, C = BF.fxPal(B.cols, N), b = t * B.bpm / 60, tp = B.taps.filter(q => q[0] <= t), tk = tp.length ? tp[tp.length - 1] : null;
+    const F = { b, n: Math.floor(b), ph: b - Math.floor(b), N, f: 1, sl: 0, cx: 0, cy: 0, tap: tk ? [tk[1], tk[2]] : null, tapAge: tk ? t - tk[0] : 9, taps: tp.length };
+    const K = st.fine ? Math.max(1, Math.round(N / 4)) : 1, cx = camX(t);
+    for (const cell of B.cells) { const wx = cell[0] / 0.75, wy = 390 - cell[1] / 0.75 - (B.lift || 90); if (Math.abs(wx - cx) > W) continue;
+      let L = K > 1 ? Array.from({ length: K }, (_, k) => { const o = (k + 0.5) / K - 0.5, q = st.light([cell[0] + o * 22.5, cell[1], cell[2] + o, 0], F), r = Array.isArray(q) ? { a: q[0], ci: q[1] } : q; return Object.assign({}, r, { part: [k / K, 1 / K] }); }) : st.light(cell, F);
+      if (Array.isArray(L) && typeof L[0] === "number") L = { a: L[0], ci: L[1] };
+      for (const q of [].concat(L)) { if (!q || q.a < 0.03) continue; const col = C[q.ci % C.length]; c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${Math.min(1, q.a).toFixed(3)})`;
+        const s = 30 * (q.scale || 1);
+        if (q.part) c.fillRect(wx - 15 + q.part[0] * 30, wy - 15, q.part[1] * 30, 30); else c.fillRect(wx - s / 2, wy - s / 2, s, s); } } }
 
   // ---------------------------------------------------------------- the cards
   let playing = null;
   function card(e) {
     const r = RATE[e.name], n = NOTE[e.name], a = ANS[e.name], open = !!FOLD[e.name];
     return `<div class="fxc${open ? " open" : ""}" data-fx="${esc(e.name)}">`
-      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : "effect"}</span>`
+      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.kind === "blocks" && window.BlockFX && BlockFX.FXS[e.name] ? BlockFX.FXS[e.name].name : e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : e.kind === "blocks" ? "on the blocks" : e.kind === "inblocks" ? "in the blocks" : "effect"}</span>`
       + `<span class="fxr">${r && r.score != null ? "⭐ " + r.score + "/10" : "not rated"}${n && n.note ? " · 💬" : ""}${a ? " · Claude answered" : ""}</span></div>`
       + (open ? `<div class="fxb"><canvas class="fxcv" width="1120" height="660"></canvas>`
         + `<div class="fxctl"><button class="fxplay">▶ play</button><input class="fxt" type="range" min="0" max="${D.dur}" step="0.01" value="${e.kind === "moment" ? 4.2 : 3}"><span class="fxtt"></span></div>`
@@ -137,13 +150,22 @@
       const rs = r && r.score != null && r.score !== r.sentScore, ns = n && n.note && n.note !== n.sentNote;
       if (rs || ns) out.push({ name: e.name, r, n, rs, ns }); }
     return out; }
+  // every section folds (Evgeni 2026-11-28: "the effects are not collapible, need to scroll a lot between these sections"),
+  // remembered with the cards' folds; a folded section shows how many of its cards are rated
+  const isB = e => e.kind === "blocks" || e.kind === "inblocks";
+  function sec(k, title, sub, body) { const open = FOLD[k] !== 0, list = D.effects.filter(e => (k === "sec:blocks") === isB(e)), nr = list.filter(e => RATE[e.name] && RATE[e.name].score != null).length;
+    return `<div class="fxsec" data-sec="${k}"><h3 class="fxsub" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> ${esc(title)} <span class="fxk">${nr} rated</span><span class="fxk" style="margin-left:auto">${open ? "▾ fold" : "▸ open"}</span></h3>`
+      + (open ? (sub ? `<p class="fxd fxsubp" style="padding:0 0 8px;cursor:pointer" title="click to fold this section">${esc(sub)}</p>` : "") + body : "") + `</div>`; }
   function render() {
     if (playing) { cancelAnimationFrame(playing.raf); playing = null; }
     const u = unsent();
     root.innerHTML = `<div class="fxtop"><h2 class="stitle" style="margin:0">Effects</h2>`
-      + `<button id="fxsend">📨 send to Claude${u.length ? " (" + u.length + " new)" : ""}</button><span id="fxsst" class="fxst"></span></div>`
+      + `<button id="fxsend">📨 send to Claude${u.length ? " (" + u.length + " new)" : ""}</button><button id="fxfoldall" title="fold every section and card">▸ fold all</button><span id="fxsst" class="fxst"></span></div>`
       + `<details class="fxabout"><summary>what this is</summary><p>Every effect of tools/effects.js on the same small auto structure (two pads, two pillars, 140 bpm). ▶ plays it; the preview copies GD's triggers roughly, so GD is the truth. Rate 0-10 and leave a note: both save as you change them, 📨 sends only what is new.</p></details>`
-      + `<div class="fxgrid">${D.effects.map(card).join("")}</div>`;
+      + sec("sec:effects", `Effects (${D.effects.filter(e => !isB(e)).length})`, "",
+        `<div class="fxgrid">${D.effects.filter(e => !isB(e)).map(card).join("")}</div>`)
+      + sec("sec:blocks", `On the blocks (${D.effects.filter(e => isB(e)).length})`, "the theme cards' block light styles and little scenes inside the blocks (pong, stick fight, ants), on the ground blocks",
+        `<div class="fxgrid">${D.effects.filter(e => isB(e)).map(card).join("")}</div>`);
     root.querySelectorAll(".fxc.open").forEach(still);
   }
   const effect = name => D.effects.find(e => e.name === name);
@@ -184,11 +206,16 @@
   }
   function wire() {
     root.addEventListener("click", ev => {
-      const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx; FOLD[k] = !FOLD[k]; saveFold(); render(); return; }
+      const sh = ev.target.closest(".fxsub, .fxsubp"); if (sh) { const k = sh.parentNode.dataset.sec; FOLD[k] = FOLD[k] === 0 ? 1 : 0; saveFold(); render(); return; }
+      const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx, was = !!FOLD[k];
+        // one card open at a time (Evgeni 2026-11-28: "need to scroll a lot"): opening one folds the others
+        for (const e of D.effects) delete FOLD[e.name]; if (!was) FOLD[k] = 1; saveFold(); render();
+        if (!was) { const el = root.querySelector(`.fxc[data-fx="${CSS.escape(k)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); } return; }
+      if (ev.target.closest("#fxfoldall")) { for (const k of Object.keys(FOLD)) if (!k.startsWith("sec:")) delete FOLD[k]; FOLD["sec:effects"] = 0; FOLD["sec:blocks"] = 0; saveFold(); render(); return; }
       if (ev.target.closest(".fxplay")) { play(ev.target.closest(".fxc")); return; }
       if (ev.target.closest("#fxsend")) send();
     });
-    root.addEventListener("keydown", ev => { const h = ev.target.closest && ev.target.closest(".fxh"); if (h && ev.key === "Enter") h.click(); });
+    root.addEventListener("keydown", ev => { const h = ev.target.closest && ev.target.closest(".fxh, .fxsub"); if (h && ev.key === "Enter") h.click(); });
     root.addEventListener("input", ev => { const el = ev.target.closest(".fxc"); if (!el) return; const k = el.dataset.fx;
       if (ev.target.classList.contains("fxt")) { if (playing && playing.el === el) play(el); still(el); }
       else if (ev.target.classList.contains("fxrate")) { el.querySelector(".fxrv").textContent = ev.target.value; ev.target.style.opacity = 1; }
@@ -200,7 +227,7 @@
 #effects .fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:10px;align-items:start}
 #effects .fxc{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}#effects .fxc.open{grid-column:1/-1}#effects .fxb{max-width:820px}
 #effects .fxh{padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+#effects .fxsub{position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.35);margin:14px 0 6px;font-size:17px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
 #effects .fxr{margin-left:auto;font-size:12px;color:var(--mute)}
 #effects .fxcv{display:block;width:100%;aspect-ratio:${W}/${H};background:#0f0c2b}
 #effects .fxctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;font-size:12px}#effects .fxt{flex:1;min-width:120px}

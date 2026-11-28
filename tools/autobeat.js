@@ -294,7 +294,7 @@ function levelString(objs, segs, extra = []) {
   // the trigger objects first, the ledges' blocks after: an appended trigger keeps every earlier object's index, so a run
   // can go on from a saved state of the run before (s.used holds world indices)
   const parts = [];
-  for (const o of objs.concat(extra)) parts.push(`1,${o.id},2,${o.x.toFixed(2)},3,${o.y}` + (o.flipY ? ",5,1" : "") + (o.flipX ? ",4,1" : "") + (o.rot ? ",6," + o.rot : "") + (o.off ? ",54," + o.off : ""));
+  for (const o of objs.concat(extra)) parts.push(`1,${o.id},2,${o.x.toFixed(2)},3,${o.y}` + (o.flipY ? ",5,1" : "") + (o.flipX ? ",4,1" : "") + (o.rot ? ",6," + o.rot : "") + (o.off ? ",54," + o.off : "") + (o.ch ? ",21," + o.ch : ""));
   for (const sg of segs) {
     const y = sg.dir > 0 ? sg.H - 15 : sg.H + 15;
     for (let x = sg.x0 + 15; x < sg.x1 - 15 + 0.01; x += 30) parts.push(`1,1,2,${x.toFixed(2)},3,${y}`);
@@ -786,7 +786,7 @@ function build(opts = {}) {
   for (let y = 45; y <= top; y += 60) for (const [k, id] of [[0, ID.cube], [1, ID.gravUp], [2, ID.normalSize], [3, ID["1x"]]]) homeObjs.push({ id, x: wx + k * 40, y, kind: "home" });
   st.objs = st.objs.concat(homeObjs);
   const endX = wx + 160 + 10 * 30 * 3;
-  st.objs.push({ id: ID.deco, x: endX, y: 15, kind: "end" });
+  st.objs.push({ id: ID.deco, x: endX, y: SKY, ch: 1000, kind: "end" });   // the level's end marker: in the sky, in the sky's colour (on the ground with no channel GD drew it as a white square by the cube: Evgeni's run 2026-11-28)
   const M0 = {};
   // ---- spikes where the path never goes (sparse), kept only if it still clears
   let fin = run(st.objs, st.segs, 1e9, endX + 90);

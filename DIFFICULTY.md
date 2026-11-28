@@ -448,6 +448,34 @@ Hexagon 3.24 -> 2.36; the fit drops 0.901 -> 0.880, because those bugs were stan
 routes at those spots (`difficulty_solve.js N --replan`), and check why Stereo Madness, Base After Base and Cant Let Go
 all have the same 70.8 ms (17-tick) tightest jump -- likely a measuring quirk (later presses kept fixed), not the levels.
 
+### Holdable staircases are easier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... the difficulty of a staircase is surely smaller due to the hold". `holdableOf(w, events, acts)` in
+lib/difficulty.js: greedy from each cube tap, merge it with the next taps (under 1.5 s apart) into one hold from the first
+press to the last release while the whole route, the rest unchanged, still clears; the taps after the first are marked
+`held`. scoreV2 charges a held press its full slip (a click is a click, below) and DIFF_V2.HOLD of its timing -- 1 (no change) until the mains are re-measured:
+`tools/balance.js --write-mains` writes each main's `heldTicks`, and `tools/difficulty_fit_v2.js` prints the fit at HOLD
+1 / 0.5 / 0.25 / 0. As a level check it is `tools/holds.js` (score.js gate "holds", WARN): his other half of the note -- "if
+you just hold on a click and it skips a click, then we could make it 'proper' gameplay and block it, forcing a release.
+usually its better but need to be careful" -- fine on Easy / Normal. First sweep: GDLM 44 hellgate 11 of 22 cube taps,
+GDLM 76 10 of 18, GDLM 73 4 of 37. Not yet: the section generators do not block holds on Hard+ (gencheck has no hold test).
+
+### Every click costs something: the per-click base (2026-11-28)
+
+Evgeni: "do we count some jumps as completely free? ... polargeist x100 times is not that easy, even with 'free' timings as
+its not just the timing its the clicking itself". No click is free: each jump press pays the slip LAPSE 0.0025 (log10
+0.0011) whatever its window, held presses too (they used to scale with HOLD), and each flown second pays FLY_SLIPS slips.
+Route bugs (a double tap under 80 ms) are the only presses with no cost, being no press a person makes. Tried on the 21
+mains against his rank / stars / attempts (scratch sweep, 2026-11-28): LAPSE 0.004 / 0.005 / 0.0075 / 0.01 -> objective
+0.868 / 0.868 / 0.859 / 0.843 (0.880 now); an extra slip on jump clicks only (not flight) 0.0025 / 0.005 / 0.0075 -> 0.868 /
+0.863 / 0.853, the last the only one that puts Polargeist over Stereo Madness; an extra cost per press for local density
+above 1 or 2 clicks a second -> 0.877, no order change. His ladder holds in all of them. So a bigger click base lifts every
+easy level about evenly and his data does not ask for it; Polargeist's place under Stereo Madness comes from Stereo's two
+tight triples (71 / 88 ms; the 71 ms is the same on Base After Base and Cant Let Go: being checked as a measuring quirk), not
+from its 168 clicks being free. Open: a stamina term over long dense runs needs runs the mains have little of (Clubstep,
+ToE2) and is not fitted.
+
 ### Why each main level is hard: Evgeni's reasons (2026-11-28)
 
 The features a score must see; each line says whether v2 sees it.
@@ -854,6 +882,17 @@ Also from his notes on the showcase pictures (2026-11-28): orbs taken at the edg
 units past the centre -- humanCost's `orbOff` term now prefers the centre) and ship stretches flown too busy (ToE 11 inputs in
 3 s, Jumper 8: "too pro" -- the ship controller tries 96 / 64 tick dwells first). `node tools/orbskip.js [n]` lists orbs
 passed untaken, orbs fired over 24 units off centre and flying stretches over the tier's presses a second.
+
+### Where it stands (handoff, 2026-11-28 evening)
+- Running: `mains.js replan` over all 21 on today's rules (orbOff, long ship holds, tight re-search under 100 ms); log
+  local/mains/replan.txt, routes pushed by its export at the end. A stale raw solve is resumed first.
+- Open: Electrodynamix's 83 ms UFO click at block 371.5 -- Evgeni's "don't click, click later" way does not rejoin the exact
+  route state in easierRoute (only 5 of 1580 candidates rejoin), so it needs a looser rejoin (same corridor, not same state).
+  The lenient rule (tight.js) now also needs the tightest press to open up by 8 ms, so it no longer adds taps for nothing.
+- Failing after resumes (physics leads): Hexagon Force 48%; Geometrical Dominator 48% (robot into thin line 468 turned 90 at
+  ground level, x 15419); Deadlocked's route skips the 0.5x portal at x 27399 (mains runner on it). Dash owned by its thread.
+- Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
+  coin pass after the plain routes.
 
 ## Main levels kept current (tools/mains.js)
 

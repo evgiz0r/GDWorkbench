@@ -572,3 +572,90 @@ twice (`entry()` draws a new value each call): the map was sized for one height,
 pieces the path ran out of the map, off its corridor. Now the same entry is passed in (`e0`), and a lifted band gets a floor
 at its foot. **Check:** gencheck **offmap** (the drawn path leaves the map's rows): 38% of page pieces at height x2 before,
 0 now.
+
+## A portal never stands in for a click (2026-11-28)
+
+Evgeni on ball portals (8kaem): "we shouldnt replace a click with a portal, it feels like we skip clicks. portals are fine but
+instead of clicks". Measured: a portal flip cost 1.5 clicks a piece (4.5 vs the plain ball's 6.0, 36 draws at 50 columns),
+because the clicks around it came two flights and two rolls apart. Now the portal is decided a surface ahead, stands where
+the click it replaces would have been, both rolls around it are short (1 and 2 columns), its flip is 2 rows, and never two
+portal flips run: 5.6 clicks a piece with 1.0 portal. **Check:** gencheck **portalgap** (ball / spider: the clicks around a
+portal over 1.8x the piece's usual gap): 50% -> 13% of seeds. tracePath now lands on the ground under the map (row -1).
+
+Then his pick on the decision card (16:09): **"Keep all clicks, portal on top"**. GEN my-mwz8kaem builds the plain ball at
+the same seed, length and tier first, then retries the portal piece (14 tries, other seeds, rolls a little shorter each
+try) until it has at least the plain ball's clicks; if none does, it ships the plain ball. 6.6 clicks a piece with 1.3
+portals vs the plain 6.0 (36 draws). **Check:** gencheck **portalclicks** (a portal piece with fewer clicks than
+`plainClicks`): 6% of 16 seeds in node (the verifier dropped a click the portal made unneeded), 0 of 8 on the page.
+gencheck's shortflip no longer counts a leg with a portal flip in it.
+
+## Flappy: fewer clicks (2026-11-28)
+
+Evgeni: "this is way too much cps and clicks for intended path". Measured 2.0 / 2.2 / 2.6 taps a second (easy / normal /
+harder, 30 draws at 50 columns). Now: longer gaps between taps (0.85 s easy to 0.55 s harder; a climb at 0.45 of it), a
+look again a third of a gap on when it didn't tap (else a falling ufo tapped a whole gap late and slid the floor), and up to
+2 short rests on the floor a piece (0.6-1.2 of a gap): 1.75 / 1.83 / 2.16 taps a second. A tall map (bands, H > 10) keeps
+the old rhythm (its band movers need it); its taps are not forced yet (open). A replay that ends with the level before the
+piece's end goes on with the planner's own path (no false "short").
+
+## Big flips in ball and spider (2026-11-28)
+
+Evgeni: "we can allow bigger spider patterns along the y, dont have to be such short jumps all the time" / "the spider
+patterns still dont do big jumps, max half screen im seeing. same for ball". Cause: `flipStep` capped a flip at BT - 3
+(5 rows for the ball's 8-row band) and a surface rarely sat at the band's edge. Now, now and then (18% of flips, 30% on a
+tall map) a flip goes to the band's edge and the next one crosses the whole band, floor to ceiling (7 rows ball, 8 spider).
+The band itself is physics (lib/physics.js BAND), so a flip can't be taller than it. Measured on the real route
+(gencheck, 8 seeds, 40 cols): flips of 6+ rows ball 0% -> 36% (x2 height 7% -> 11%), spider 9% -> 29% (x2 11% -> 19%);
+biggest ball 5 -> 7, spider 6.1 -> 8.1. Spec knob `bigFlip` (share). **Check:** gencheck **nobigflip** (5+ flips, none
+of 6 rows): 1-3 of 8 -> 0-1 of 8.
+
+## Staircase holds by tier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... which is fine for easier levels. if you just hold on a click and it skips a click, then we could make it
+'proper' gameplay and block it, forcing a release ... the difficulty of a staircase is surely smaller due to the hold".
+Now a setting, `holds: "allow" | "block"`, default by tier: easy / normal allow (the chained steps jump right off each
+landing, the held rhythm; lib/difficulty.js `holdableOf` already scores such taps easier, `tools/holds.js` lists them), hard
+up block: each step is walked 1.7-2.5 columns before the next jump, under a low ceiling two rows over the step (one open
+row: the walking cube passes, a held one jumping the tick it lands hits it with its head); make() also runs its hold pass
+(unhold from every tap and every 2 columns) for cube-tap types with holds blocked. **Check:** gencheck **heldride** now only
+from hard up: staircase hard / harder 100% -> 13% of 8 seeds.
+
+## Squished triples (2026-11-28)
+
+Evgeni: "these thicc triples are bit too hard, can we squish triples a bit, like half a block or something like stereo.
+usually by making a small spike ... instead of the 3rd one". Below hard (`triples: "squish"`, the default there; `"full"`
+from hard up), make() turns three full spikes in a row on a surface (cube, robot; a dual's roof too) into two spikes and a
+small one: new map letters **i** (small spike, GD's 39) and **j** (the same, hanging), read by designthemes.js sampleOf, drawn
+on the board (designs_tab.js), counted as hazards by gencheck / outside / typebuild / layoutcheck. In node the plan is
+replayed after. **Check:** gencheck **triple** (three full floor or roof spikes below hard): entrance 25%, opencube 25%,
+dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
+spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
+
+## The page verifies its pieces too (2026-11-28)
+
+Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
+node, make() replays each plan with layoutcheck and retries the next seed when it dies; the page had no such loop, so it
+showed the first try's death. Now make() takes `opts.replayer` (lib/planreplay.js `replay` in the real physics, 0.2-2 s for
+200 columns in node) and uses it the same way when layoutcheck isn't there: the catalogue's 🎲 passes it, and gencheck's
+page mode too. Also closecube: at insane (target window 16 ticks) a press 2-3 ticks from its window's edge died upside down
+in the real physics (3 of 6 pieces); each side of a window is now at least 6 ticks (0 of 8 die at every tier, 100 cols).
+Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
+extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
+platform over a third of the piece retries the seed).
+
+## No free clicks from insane up (2026-11-28)
+
+Evgeni, at the top tier (ball portals, seed 43364, 100 cols, Jumper 178 bpm): "the clicks cannot be too free (the first 2
+and some more after) need something not to allow too easy timing", and the top tier is "insane" for now (TIERS insane 1.2;
+extreme hidden until timings can be controlled). Measured: each tap moved 0.75 columns (~70 ms) early or late with the
+other taps kept, replayed in the real physics -- at insane 92% of the ball's and 65% of the cube types' moved taps still
+cleared (the planned window is ~±56 ms). Cause in the ball: a surface ran on past the latest press, the next began before the
+earliest landing, and the band's bare edges caught a late or early flip. Now make() (`free: "tight"`, default from 1.15 up)
+runs a pass after the plan clears, for ball and cube taps (not duals): where a moved tap still clears, a hazard goes in the
+player's row just past the press (late) or just before the landing (early), or that surface's end block is taken away; kept
+only when the plan clears, the moved tap dies, and the tap moved ~21 ms either way still clears (never too tight). It uses
+layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 s a 60-column piece in node). Result,
+12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
+of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
+usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).
