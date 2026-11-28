@@ -1,0 +1,98 @@
+// node tools/portalpass.js <level.gdlvl> [...] [--route r.json] [--json out.json] [--fix [--out f]]
+// PORTALS YOU CAN FLY PAST (Evgeni 2026-11-28 on GDLM 78's wave: "wave portal skips. 2 ways, either the path is blocked, or
+// make somehow the bound through the whole corridor, scaling or duplicating"): a portal the route takes that a player can
+// get past without taking it -- a secret way that skips the mode / gravity / speed change. tools/skips.js only says whether
+// the SAVED route touched each portal; this says whether a nearby route could miss it.
+// Per portal the route takes (and that changes something): the route's inputs in the second before it dropped, moved (12-48
+// ticks) or the button held / let go for good from a tick there; PASS when one of them lives 2 blocks past the portal
+// without the sim firing it, nor a copy of it in the same column (the way it got by is printed). ~10-20 s a level.
+// --fix: stack copies of each PASS portal over its corridor (between the nearest block / slope / hazard below and above,
+// copies 60 apart, boxes 75 tall), the way RobTop's tall gates are built; the generators do the same as they build
+// (tools/sectiongen.js gateFill). gencheck flag "pass". Exported: passOf(objects, header, events) -> [{x, y, block, t, kind,
+// name, mode, how, passY, portal}], fixGate(objects, header, events) -> {objects, added, rows}.
+"use strict";
+const fs = require("fs"), path = require("path");
+const { GD, readGdlvl } = require("./io.js");
+const PORTAL = ["mode", "gravity", "speed", "size", "dual"];
+const FLY = { ship: 1, wave: 1, ufo: 1, swing: 1 };
+
+// the open span [lo, hi] around y at the columns [x0, x1]: the nearest blocker below and above
+function corridor(w, x0, x1, y, skip) {
+  let lo = 0, hi = Infinity;   // the ground (y 0) is the floor when nothing else is
+  for (const b of w.items) {
+    if (b === skip || !(b.kind === "solid" || b.kind === "slope" || b.kind === "hazard")) continue;
+    if (b.x1 < x0 - 15 || b.x0 > x1 + 15) continue;
+    if (b.y1 <= y && b.y1 > lo) lo = b.y1;
+    if (b.y0 >= y && b.y0 < hi) hi = b.y0;
+  }
+  return [lo, hi];
+}
+
+function passOf(objects, header, events, o = {}) {
+  const w = GD.makeWorld(objects, header), ev0 = (events || []).filter(e => typeof e === "object").slice().sort((a, b) => a.tick - b.tick);
+  const base = GD.run(w, ev0), P = base.path, end = P[P.length - 1].x, out = [];
+  const used = new Set(); for (const p of P) for (const i of p.used || []) used.add(i);
+  const Y = q => { const v = GD.worldXY ? GD.worldXY(q) : null; return Array.isArray(v) ? v[1] : v && isFinite(v.y) ? v.y : q.y; };
+  const tickAt = x => { let k = 0; while (k < P.length - 1 && P[k].x < x) k++; return k; };
+  for (const b of w.items) {
+    if (!PORTAL.includes(b.kind) || b.x0 > end || !used.has(b.i)) continue;   // a portal the route never took: tools/skips.js
+    const kb = tickAt(b.x0 - 20), before = P[kb], d = b.d;
+    // a portal that changes nothing for the player coming to it (already that mode / gravity / speed / size): passing it is harmless
+    const noop = b.kind === "mode" ? d.mode === before.mode : b.kind === "gravity" ? d.grav === before.grav : b.kind === "speed" ? d.speed === before.sp : b.kind === "size" ? !!d.mini === !!before.mini : false;
+    if (noop) continue;
+    // try to miss it: the inputs of the last WIN ticks before it dropped, moved, or the button held / let go for good from
+    // a tick in that stretch; a miss = alive 2 blocks past the portal without the sim firing it
+    const k0 = Math.max(0, kb - (o.win || 240)), kx = tickAt(b.x1 + 60), tries = [];
+    const near = ev0.map((e, j) => j).filter(j => ev0[j].tick >= k0 && ev0[j].tick <= kb);
+    for (const j of near) { tries.push(["drop " + ev0[j].type + " " + (ev0[j].tick / 240).toFixed(2) + "s", ev0.filter((_, q) => q !== j)]);
+      for (const dt of [-48, -24, -12, 12, 24, 48]) tries.push([ev0[j].type + " " + (dt > 0 ? "+" : "") + dt + " ticks", ev0.map((e, q) => q === j ? Object.assign({}, e, { tick: Math.max(0, e.tick + dt) }) : e).sort((a, b) => a.tick - b.tick)]); }
+    for (let k = k0; k <= kb; k += 24) for (const hold of [true, false]) {
+      const keep = ev0.filter(e => e.tick < k), was = keep.length && keep[keep.length - 1].type === "press";
+      const tail = hold ? (was ? [] : [{ type: "press", tick: k }]) : (was ? [{ type: "release", tick: k }] : []);
+      tries.push([(hold ? "hold" : "let go") + " from " + (k / 240).toFixed(2) + "s", keep.concat(tail)]); }
+    // its twins: copies of the same portal in the same column (a gate of them) -- taking any one is taking it
+    const twins = new Set(w.items.filter(c => c.o.id === b.o.id && Math.abs(c.o.x - b.o.x) < 30).map(c => c.i));
+    let hit = null;
+    for (const [how, e2] of tries) { const r = GD.run(w, e2), q = r.path;
+      if (q.length - 1 < kx) continue;   // dead before it got past
+      let took = false; for (let t = k0; t <= kx && !took; t++) if ((q[t].used || []).some(i => twins.has(i))) took = true;
+      if (!took) { hit = { how, y: Math.round(Y(q[tickAt(b.x0)] || q[kx])) }; break; } }
+    if (hit) out.push({ i: b.i, id: b.o.id, x: b.o.x, y: b.o.y, block: +(b.o.x / 30).toFixed(1), t: +(kb / 240).toFixed(2), kind: b.kind, name: d.name,
+      mode: before.mode, how: hit.how, passY: hit.y, portal: [Math.round(b.y0), Math.round(b.y1)] });
+  }
+  const seen = new Set(); return out.filter(r => { const k = r.id + "@" + Math.round(r.x / 30); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// stack copies of each PASS portal over its corridor (centres every 60 units, the portal is 75 tall), keeping its keys
+function fixGate(objects, header, events, o = {}) {
+  const rows = passOf(objects, header, events, o), add = [], w = GD.makeWorld(objects, header);
+  for (const r of rows) {
+    const b = w.items.find(q => q.i === r.i); [r.lo, r.hi] = corridor(w, b.x0, b.x1, r.passY, b);
+    if (!isFinite(r.hi)) r.hi = Math.max(r.passY, b.y1) + 60;
+    const src = objects.find(q => q.id === r.id && q.x === r.x && q.y === r.y); if (!src) continue;
+    // copies 60 apart from the portal itself, down while the lowest box's bottom is above the floor and up while the
+    // highest box's top is under the roof (each box is 75 tall: they overlap, so no gap is left)
+    const h = 37.5, put = yy => { if (add.concat([src]).some(q => q.x === src.x && q.id === src.id && Math.abs(q.y - yy) < 20)) return; add.push(Object.assign({}, src, { y: yy, props: Object.assign({}, src.props || {}) })); };
+    let y = src.y; while (y - h > r.lo + 1) { y -= 60; put(Math.max(y, r.lo + h)); }
+    y = src.y; while (y + h < r.hi - 1) { y += 60; put(Math.min(y, r.hi - h)); }
+  }
+  return { objects: objects.concat(add), added: add.length, rows };
+}
+module.exports = { passOf, fixGate, corridor };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const files = a.filter(x => /\.gdlvl$/.test(x)); if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  const all = {};
+  for (const f of files) {
+    const L = readGdlvl(f), rf = opt("--route");
+    const ev = rf ? (j => Array.isArray(j) ? j : j.events)(JSON.parse(fs.readFileSync(rf, "utf8"))) : require("./autoclose.js").routeOf(f, L.levelStr);
+    if (!ev) { console.log(f + ": no saved route"); continue; }
+    if (a.includes("--fix")) { const { writeGdlvl } = require("./io.js"), fx = fixGate(L.level.objects, L.level.header, ev); L.level.objects = fx.objects;
+      writeGdlvl(opt("--out") || f, L.rec, L.level); console.log(`${path.basename(f)}: ${fx.rows.length} gates stretched over their corridor (${fx.added} portal copies) -> ${opt("--out") || f}`); continue; }
+    const r = passOf(L.level.objects, L.level.header, ev); all[f] = r;
+    console.log(`${path.basename(f)}: ${r.length} portal${r.length === 1 ? "" : "s"} you can pass by`);
+    for (const p of r) console.log(`  PASS ${p.name} at block ${p.block} (${p.t}s, ${p.mode}): ${p.how} passes it at y ${p.passY} (portal ${p.portal[0]}-${p.portal[1]})`);
+  }
+  if (opt("--json")) fs.writeFileSync(opt("--json"), JSON.stringify(all, null, 1));
+}
