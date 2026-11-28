@@ -101,6 +101,13 @@ const SECTIONS = [
     G.put(4, 2, "^"); G.put(9, 7, "v"); G.put(15, 4, "^"); G.put(20, 8, "v"); G.put(26, 2, "^"); G.put(31, 7, "v");
     G.box(6, 11, 0, 0, "^"); G.box(18, 23, 0, 0, "^");
     return G.rows(); })() },
+  // DUALS (Evgeni 2026-11-27/28: the same clicks top and bottom, some hazards taken off one side): X dual portal, Z solo
+  // portal; a floor at row 0 and a roof at row 9 (the dual band); tools/sectiongen.js GEN.dual makes any length of it
+  { key: "dual", name: "dual cubes", mode: "cube", note: "two cubes, one button: a cube on the floor and one on the roof jump together; each obstacle on the floor, the roof or both", map: (() => {
+    const G = grid(40, 10);
+    G.box(0, 39, 0, 0); G.box(0, 39, 9, 9); G.put(1, 1, "X"); G.put(37, 1, "Z");
+    G.put(11, 1, "^"); G.put(11, 8, "v"); G.put(17, 8, "v"); G.put(23, 1, "^"); G.put(24, 1, "^"); G.box(29, 30, 9, 9, "v"); G.put(33, 8, "v");
+    return G.rows(); })() },
 ];
 // his edited maps (tools/designs.js layout --apply) replace the drafts
 try { const ed = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "layout_sections.json"), "utf8"));

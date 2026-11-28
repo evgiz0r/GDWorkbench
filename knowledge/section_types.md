@@ -232,6 +232,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
 | swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
+| dual cubes | cube (dual) | two cubes, one button: one on the floor, one on the roof, mirrored; the same clicks move both | one tap = one obstacle on the floor, the roof or both | which side gets it (`split`), spike / double spike / spike pit (`pits`), the gap to the next tap | more taps, more one-sided ones; the path is read from both players at once |
 
 ## Orb and pad sets (a mechanic any type can use)
 
@@ -430,6 +431,22 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
 - **Duals from one click pattern** (Evgeni 2026-11-27): generate two sections, top and bottom, from the same clicks, in any
   modes; then make it a real asymmetric dual by removing some hazards on one side, so the path is forced by both
   gameplays together. lib/dual.js simulates duals (lab GDLM 63).
+  **First one built 2026-11-28: `GEN.dual` (dual cubes)**, presses first: a dual portal X at the way in (player 2 spawns on
+  the roof of the 10-row dual band and falls up to it in ~4.5 columns, so the first tap comes after column 8), a solo portal
+  Z at the way out (the floor player touches it and goes on). One cube plan in the page's physics fits both players (their
+  arcs mirror about the band's middle), and each tap's obstacle is drawn on the floor (^ row 1, a spike pit in row 0), on
+  the roof (v row 8, a pit of hanging spikes in row 9) or both. `split` = the share of one-sided taps (default by tier
+  0.3 easy .. 0.85 harder), `pits` = how often an obstacle is a pit. make() replays it in lib/physics.js (the dual is
+  real there: the roof player dies on its own spikes), forces every tap and blocks the held button as for the cube types.
+  The solver's first hunt (2026-11-28) found a secret way on a harder piece: one press at column 8 held to column 29 rode
+  four taps' obstacles, its landings out of phase with the plan's (the cube types hold only from the start or a tap). So
+  `dualUnhold` holds from every half column and blocks any hold that passes 3+ taps: a spike where it comes down while
+  the plan is in the air (floor or roof), or a low block over one walker where the plan walks. 6 of 6 test pieces then
+  have no such hold; a piece's make takes ~25-40 s for it (was ~2 s). A solve of a dual piece takes 2-10 min (two players
+  double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
+  construction would need fewer of them. The same out-of-phase hold may exist in the single cube types (not swept yet).
+  Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
+  sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
 ## Never a dying piece, sub-block offsets (2026-11-28)
 
