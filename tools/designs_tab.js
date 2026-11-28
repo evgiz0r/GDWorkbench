@@ -481,9 +481,15 @@ window.initDesigns = async function (root) {
       // presses replayed in the real physics (lib/planreplay.js, the same level node's layoutcheck builds); its path is drawn,
       // and a death is said, with the column -- never the planner's own estimate
       let real = null; try { if (z.presses && z.presses.length && window.PlanReplay && window.GD && window.GD.run) real = window.PlanReplay.replay(Object.assign({ key }, z), { GD: window.GD, SJ: window.SceneJoin }); } catch (e) { real = { err: String(e && e.message || e) }; }
+      // FREE CLICKS (Evgeni 2026-11-28, robot 66425: "im asking if in the page i get these. because this is a no click skip"):
+      // each planned press left out and the rest replayed; a piece that still clears without it has a no-click skip there
+      // (gencheck's "unforced"), said under the piece and ringed red on it
+      if (real && real.ok && z.presses && z.presses.length <= 80) { real.free = [];
+        for (let i = 0; i < z.presses.length; i++) { try { const q = window.PlanReplay.replay(Object.assign({ key }, z, { presses: z.presses.filter((_, k) => k !== i) }), { GD: window.GD, SJ: window.SceneJoin });
+          if (q && q.ok) real.free.push(+[].concat(z.presses[i])[0].toFixed(1)); } catch (e) {} } }
       GENS = { key, cols, tier, seed, hf, bpm, extras, base, dualBase: z.dualBase || "", beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
         path: real && real.path && real.path.length ? (real.ok ? real.path.concat((z.path || []).filter(p => p[0] > real.path[real.path.length - 1][0] + 0.1)) : real.path) : z.path || null,
-        real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err } : null, presses: z.presses || null }; askRoute(GENS, false); }
+        real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err, free: real.free || [] } : null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
     try { localStorage.setItem("designs-gen", JSON.stringify(GENS)); } catch (e) {} render(); }
   // THE PLANNED PATH, NO SOLVE (Evgeni 2026-11-27: "can we draw the path? now we dont need to solve it right?"): a
@@ -494,6 +500,8 @@ window.initDesigns = async function (root) {
     const yAt = c => { if (!P || !P.length) return null; let i = 0; while (i + 1 < P.length && P[i + 1][0] < c) i++; const a = P[i], b = P[i + 1] || a, u = b[0] > a[0] ? (c - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, u)); };
     if (P && P.length) out.push(`<polyline points="${P.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - z[1] - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#ffb35c" stroke-opacity="0.8" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
     for (const c of pr) { if (!(c >= 0 && c <= W)) continue; const y = yAt(c);
+      const free = g.real && g.real.free && g.real.free.some(v => Math.abs(v - c) < 0.06);   // a no-click skip: ringed red
+      if (free && y != null) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - y - 0.5).toFixed(2)}" r="0.6" fill="none" stroke="#ff5c5c" style="stroke-width:2px;vector-effect:non-scaling-stroke" />`);
       out.push(y != null ? `<circle cx="${c.toFixed(2)}" cy="${(H - y - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />` : `<line x1="${c.toFixed(2)}" y1="0" x2="${c.toFixed(2)}" y2="${H}" stroke="#ffe36b" stroke-opacity="0.55" stroke-dasharray="0.3 0.3" style="stroke-width:1.5px;vector-effect:non-scaling-stroke" />`); }
     // DUAL (Evgeni 2026-11-28 on the dual cubes: "what is dual cubes? i see only 1 part"): a piece with a dual portal X has
     // a second cube on the roof that jumps on the same presses, mirrored; its path is the floor cube's turned about the
@@ -515,7 +523,8 @@ window.initDesigns = async function (root) {
   const PLANTXT = g => { if (!g) return ""; if (dualOf(g.map)) { const n = (g.presses || []).length;
       return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (the same piece upside down, some hazards off one side); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
     if (g.real && g.real.ok === false && !g.real.err) return `<span style="color:#ff8a8a">❌ dies in real physics at col ${g.real.dieCol} (${g.real.why || "hit"}): a generator bug, sent to Claude with 📨 or tools/gencheck.js</span> · `;
-    if (g.real && g.real.ok) return `<span style="color:#9be39b">✓ real physics: the planned presses clear it</span> · ${n} presses · `;
+    if (g.real && g.real.ok && g.real.free && g.real.free.length) return `<span style="color:#9be39b">✓ real physics: the planned presses clear it</span> · ${n} presses · <span style="color:#ff8a8a">⚠ ${g.real.free.length} no-click skip${g.real.free.length > 1 ? "s" : ""} (still clears without the press, ringed red) at col ${g.real.free.join(", ")}</span> · `;
+    if (g.real && g.real.ok) return `<span style="color:#9be39b">✓ real physics: the planned presses clear it, every press needed</span> · ${n} presses · `;
     if (end != null && W && end < W - 1.5) return `<span style="color:#ff8a8a">❌ generation failed: the planned path stops at col ${end.toFixed(0)} of ${W} (a generator bug: tools/gencheck.js lists these as "short")</span> · `;
     return g.path ? `<span style="color:#ffb35c">planned path · ${n} presses (solved by design)</span> · ` : n ? `<span style="color:#ffe36b">${n} planned presses (ticks; this type has no drawn path yet)</span> · ` : `<span style="color:#999">no plan: an older shape-first type</span> · `; };
   // ⭐ HOW GOOD IS EACH GENERATOR (Evgeni 2026-11-28: "give me some controller on each of the generators, ill put a scale of

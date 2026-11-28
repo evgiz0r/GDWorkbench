@@ -385,7 +385,7 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0];
     c.keep(); haz.splice(0, haz.length, ...c.H2);
-    presses.push(+x.toFixed(4)); wins.push(c.w); settle = c.land;
+    presses.push(+x.toFixed(4)); wins.push(c.w); prevJ = { c0: Math.max(x - 2, settle), x, end: arc.land + 2.5, land: c.land }; settle = c.land;
     x = onBeat(x + gapS(x) * COLS_PER_SEC, c.land + 0.6);
   }
   // hanging spikes come down between jumps (out of step with the floor's): a block at f+4, the spike at f+3. Kept only if
@@ -424,7 +424,7 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   setF(0, entry(0, Math.max(0, topU - 3)));   // it comes in at a random height, with a climb still ahead
   const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v - mix(0, 0.15)));
   const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
-  let x = onBeat(R.int(4, 6) + 0.5, 3.5), dir = 1, flips = 0, settle = 0, lastStep = -9, hangFrom = null, chain = 0, chainN = 2;
+  let x = onBeat(R.int(4, 6) + 0.5, 3.5), dir = 1, flips = 0, settle = 0, lastStep = -9, hangFrom = null, chain = 0, chainN = 2, prevJ = null;
   const blockHold = (o.holds ?? (mix(0, 1) >= TIERS.hard - 1e-9 ? "block" : "allow")) === "block";
   while (x < W - 6) { const h = f[Math.floor(x)], m = mir[Math.floor(x)], top = m ? topM : topU;
     // the turn at the top: upright -> G and the hanging staircase (if there is room), hanging -> N back to the floor
@@ -468,12 +468,18 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
         for (let c = s; c < N; c++) T2[c] = h + 2; for (let i = 1; i <= ns; i++) H2.push(spikeBox(s - i, h + 1));
         keep = () => { setF(s, h + 1); lastStep = s; for (let i = 1; i <= ns; i++) draw.push([s - i, h + 1, "^"]); }; }
       const c0 = Math.max(x - 2, settle), L = cubeTry(T2, H2, c0, x, arc.land + 2.5); if (!L.ok) continue;
+      // spikes before a step: the jump over them lands a full column onto the step, never on its lip (Evgeni 2026-11-28,
+      // basic staircase 100 x 18 harder seed 12 x2: "the last jump here" seems "bit too hard" -- two spikes, then the step's edge)
+      if (k === "up" && ns && L.land - s < 1.0) continue;
+      // and the jump before still lands where it did: a step built in its arc's way made it a 2-row rise over a short step
+      // (seed 1 easy: a 4-column step flown over onto the next one)
+      if (prevJ) { const Lp = cubeTry(T2, H2, prevJ.c0, prevJ.x, prevJ.end); if (!Lp.ok || Math.abs(Lp.land - prevJ.land) > 0.3) continue; }
       const w = cubeWin(T2, H2, c0, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w) continue;
       const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
       cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15 - (ns === nSp ? 0.6 : 0), w, keep, land: L.land, H2, up: k === "up" }); }
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0]; c.keep(); haz.splice(0, haz.length, ...c.H2);
-    presses.push(+x.toFixed(4)); wins.push(c.w); settle = c.land;
+    presses.push(+x.toFixed(4)); wins.push(c.w); prevJ = { c0: Math.max(x - 2, settle), x, end: arc.land + 2.5, land: c.land }; settle = c.land;
     // up-jumps chain (1-3 in a row, a jump right off each landing), then a landing walked on the rhythm's gap
     // (holds blocked, from hard up: a walk of 1.7-2.5 columns on each step before the next jump, so a held button -- which jumps
     // the tick it lands -- takes off early)
