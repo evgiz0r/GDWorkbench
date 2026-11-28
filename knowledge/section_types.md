@@ -677,3 +677,16 @@ jumps around the rest: the drawing does not force them yet. The spike in a dash'
 hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
 Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
 a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
+
+## Explanation-only sections, and wave dashes (2026-11-28)
+
+Evgeni: "(not for generation - lets mark those somehow, just explanation for now)". A board section with `"explain": true` in
+`knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
+"explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
+tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
+**Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
+The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
+the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
+attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
+release-and-hold-again is not forced yet in the sim.
