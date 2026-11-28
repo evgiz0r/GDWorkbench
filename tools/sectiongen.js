@@ -1938,7 +1938,8 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
         if (hit != null) { g = -g; y = g > 0 ? (hit + 1) * 30 + 15 : hit * 30 - 15; vy = 0; } } }
     if (!on) { vy -= g * gAcc * CUBE.DTS; if (Math.abs(vy) > 15) vy = 15 * Math.sign(vy); }
     x += CUBE.X; if (!still && !on) y += vy * CUBE.DTS;
-    for (const p of portals) if (!p.done && x / 30 >= p.c - 0.41 && Math.abs(p.r * 30 + 15 - y) < 60) { p.done = true;
+    // (only while the player is in the portal's column: a stacked gate's copies further up or down are not touched later on)
+    for (const p of portals) if (!p.done && x / 30 >= p.c - 0.41 && x / 30 <= p.c + 1.4 && Math.abs(p.r * 30 + 15 - y) < 60) { p.done = true;
       if (p.ch === "L" || p.ch === "P") { bLo = Math.max(0, p.r - 4); continue; }
       const ng = p.ch === "G" ? -1 : 1; if (ng !== g) { g = ng; vy *= 0.5; on = false; } }
     // support under the feet (over the head upside down): land on it falling, walk off it when it ends
