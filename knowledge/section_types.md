@@ -318,7 +318,7 @@ the level first. Soft: a low type is rare, never banned. The level's opening cub
 - **The three newest board sections** (Evgeni: "dont have the last 3 sections in the generator"): **spider corridors**
   (the ball's surfaces in a 9-row band, the next surface right where the last ends: the spider teleports), **ball portals**
   (the ball corridor, ~45% of flips made by a G / N at a surface's end), both via `rollers()` in tools/sectiongen.js, 12/12
-  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green and mixes, easy yellow only, each
+  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green / red / black and mixes (red and black a little, 2026-11-28), easy yellow and red only, each
   orb on the cube's own arc computed in the generator with GD's numbers -- the page can't run the sim --, a flip orb only
   where the flipped arc has a next orb, a blue at the end if the gravity is still reversed, the end platform where the
   last arc comes down). 12/12 solve.
@@ -481,6 +481,16 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   its half), so it falls back to the same mode and says so (`dualTopFailed`). Difficulty: a press within 1 s after the
   two players changed places pays DUAL_CROSS_PEN (lib/difficulty.js, a prior; Evgeni: "if paths intertwine in a dual its
   a 'bonus' effect, and an increase in diffiulty").
+  **Fixes after his first tries (2026-11-28 evening)**: a top mode picked by hand wins over the style (style 3 had forced
+  the same mode: "even if i pick different mode in the duals sometimes its the same"), so the catalogue's style menu is
+  only symmetric / holes / intertwined and the top select picks the mode (1 + a top = 2, 3 + a top = 4); intertwined is
+  same-mode only and a ship (divider) gets the whole unswapped piece with a note (`dualSwapFailed`); both drawn paths are
+  the last two-player replay of the finished piece (layoutcheck / planreplay `path2`), not the planner's lines ("did we
+  run any of those in real physics": our sim, yes; GD itself, not yet); a flying piece's input that nothing forces is left
+  out when the piece still clears and no gap over 12 columns opens (the page rang it red). Page sweep, 132 pieces (6
+  bottoms x same / cube / ship / wave / ufo x styles 1, 3 + style 5, 2 seeds, harder): 132 clear, 8 fall back (wave
+  bottom + ship / ufo top). `node tests/sectiongen_page.js` runs every type and these duals as the page does (no
+  `process`, no layoutcheck): a node-only line once broke the 🎲 generator ("process is not defined").
   **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
   ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
   candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,
@@ -785,3 +795,14 @@ small jiggle". So his own drawing was kept with every spike turned into a block 
 and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
 taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
 with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
+
+## Portal play and portal looks (2026-11-28, on the list)
+
+Evgeni: "will need to worry about visuals of such portal chain. we didnt talk about portals btw, we can play with them too,
+thats what 'modern' levels do". Done: a gate that must span a corridor is ONE portal stretched over the run (key 129 = span/85,
+sectiongen `gateFill` letters -> designthemes / planreplay `portalRun`, portalpass `--fix`), never a stack of copies; ball / spider
+keep one portal and get guard spikes instead. Open, as generator work: portal play as gameplay -- the ideas with his votes are on the
+portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portalideas`, page `tools/portalideas_page.html`):
+portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
+teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
+grows with key 129 as our sim assumes.

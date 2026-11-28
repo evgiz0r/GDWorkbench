@@ -123,7 +123,10 @@ const STYLES = {
 const CH0 = Object.assign({}, CH);
 function build(o = {}) {
   const { GD } = require("./io.js");
-  const P = B.channels(B.PAL.void, 950), SP = SD.palette("hazwhite" in B.PAL ? "hazwhite" : "fire", 870);
+  // round 3: charred blocks with ember lines (Evgeni 2026-11-29: the void purple blocks on a red sky are "the ugliest red on
+// purple"); a backdrop is judged with blocks of its own theme, not one fixed palette
+const HELLBLK = Object.assign({}, B.PAL.fire, { base: [26, 8, 8], deep: [12, 3, 4], shadow: [6, 1, 2], inline: [4, 0, 0], inner: [200, 70, 30], line: [255, 120, 40] });
+  const P = B.channels(o.round === 3 ? HELLBLK : B.PAL.void, 950), SP = SD.palette(o.round === 3 ? "gold" : "hazwhite" in B.PAL ? "hazwhite" : "fire", 870);
   const objs = [], stations = [];
   const round2 = o.round >= 2, SET = o.round === 3 ? HELL : SCHEMES, list = round2 ? Object.keys(SET).map(n => [n, STYLES.depth]) : Object.entries(STYLES), extra = {};
   list.forEach(([name, S], i) => {
@@ -143,7 +146,7 @@ function build(o = {}) {
   const end = X0 + stations.length * STEP + 300;
   objs.push(K.zoom(5, 0.7, 0), K.obj(1764, end, 1200, {}));
   CH = CH0;
-  const defs = Object.assign({}, P.defs, SP.defs, DEFS, extra, { 1000: COL.top, 1001: COL.near, 1009: COL.near });
+  const defs = Object.assign({}, P.defs, SP.defs, DEFS, extra, o.round === 3 ? { 1000: [8, 2, 2], 1001: [20, 5, 5], 1009: [20, 5, 5] } : { 1000: COL.top, 1001: COL.near, 1009: COL.near });
   for (const k of [1000, 1001, 1009]) defs[k] = { rgb: defs[k] };
   const header = K.channels(GD.DEFAULT_HEADER, defs);
   const objStr = q => { let s = `1,${q.id},2,${(+q.x).toFixed(2)},3,${(+q.y).toFixed(2)}`; if (q.flipX) s += ",4,1"; if (q.flipY) s += ",5,1"; if (q.rot) s += ",6," + q.rot;
