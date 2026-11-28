@@ -1,0 +1,11 @@
+{
+ "about": "Example intent list (FEATURES.md 'Intent loop'): the Hellgate chase lab's three running demons. Run: node tools/intentcheck.js check knowledge/intents/examples/chase.intents.json",
+ "level": "levels/lab/gdlm_hellgate_chase_lab.gdlvl",
+ "vibe": "menacing, fast, never in the way",
+ "intents": [
+  {"id": "three", "say": "3 demons visible while they chase", "check": "visible", "groups": [4002, 4007, 4012], "t0": 1, "t1": 10, "min": 3},
+  {"id": "clear", "say": "never covering the player", "check": "clear", "groups": [4002, 4007, 4012], "t0": 0.5, "blocks": 1.5},
+  {"id": "chase", "say": "they keep moving the whole time", "check": "moves", "groups": [4002, 4007, 4012], "t0": 1, "t1": 10, "units": 300},
+  {"id": "dark", "say": "the demons read as dark silhouettes behind the play", "check": "vision", "t": [3, 7]}
+ ]
+}

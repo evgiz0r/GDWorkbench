@@ -1,0 +1,248 @@
+<title>GD feature board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work
+   IDEA an assembly line: every GD feature is a part moving through six fixed stations, two of them his
+   PICTURE the line itself, one row per feature across six stations, the part sitting at its station, his stations lit
+   COLOUR plum-black ground (the work board's), white ink, mint done, dusk doing, amber "waiting on you"
+   TYPE Inter Tight 300 large + Inter
+   LAYOUT laptop: title, the line full width, then waiting strip and folding cards; phone: the line scrolls inside its box */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24172b;--line:#3d2c47;--ink:#f6f0f8;--dim:#b7a8c0;--acc:#ff8fa3;--dusk:#8f7aa8;--ok:#7fd6b0;--warn:#ffc66e}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto}
+h1{font:300 clamp(32px,5vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:28px 0 4px}
+.sub{color:var(--dim);font-size:13px}
+.scroll{overflow-x:auto}
+.line{display:grid;grid-template-columns:minmax(9em,1.3fr) repeat(6,minmax(5.5em,1fr));min-width:640px;margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.line>div{padding:9px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:13px}
+.line .hd{background:var(--panel);font-weight:600;color:var(--dim);flex-direction:column;align-items:flex-start;gap:0}
+.line .hd small{font-weight:400;font-size:12px}
+.line .you{background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.line .hd.you{background:color-mix(in srgb,var(--warn) 16%,var(--panel));color:var(--warn)}
+.line .nm{display:block;font-weight:600;cursor:pointer}
+.line .nm small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+.cell i{display:block;height:10px;flex:1;border-radius:5px;background:var(--line)}
+.cell.done i{background:var(--ok)}
+.cell.doing i{background:var(--dusk)}
+.cell.skip i{background:transparent;border:1px dashed var(--line)}
+.cell.cur{box-shadow:inset 0 0 0 2px var(--acc)}
+.cell.wait i{background:var(--warn)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--dim);margin-top:8px}
+.legend b{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:5px;vertical-align:middle}
+.waits{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px;margin-top:14px}
+.wt{border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--panel));border-radius:10px;padding:10px 12px;font-size:14px}
+.wt b{color:var(--warn)}
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+details.sec>summary{list-style:none;padding:12px 16px;font:600 17px "Inter Tight",sans-serif;display:flex;gap:10px;align-items:baseline;border-radius:10px;flex-wrap:wrap}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸";color:var(--dim);transition:transform .15s}
+details.sec[open]>summary::before{transform:rotate(90deg)}
+summary .ct{color:var(--dim);font:400 13px Inter,sans-serif;margin-left:auto;text-align:right}
+.inner{padding:0 16px 14px}
+.stg{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;font-size:14px;margin:6px 0}
+.stg .k{color:var(--dim)}
+.stg .k.done{color:var(--ok)}.stg .k.doing{color:var(--ink)}
+.vibe{font-size:14px;margin:4px 0 8px}
+.vibe b{color:var(--acc);font-weight:600}
+.ir{font-size:13px;margin:2px 0}
+.ir .p{color:var(--ok)}.ir .m{color:var(--acc)}.ir .q{color:var(--dim)}
+.note{color:var(--dim);font-size:13px;margin:6px 0}
+a{color:var(--acc)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button{font:13px Inter,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.mk{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mk input{flex:1 1 220px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.mk small,.acts small{color:var(--dim)}
+.work{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+.work h4{margin:4px 0 6px;font-size:13px;color:var(--dim);font-weight:600}
+.wi{border-left:3px solid var(--dusk);padding:4px 10px;margin-bottom:8px;font-size:13px}
+.wi.waiting{border-color:var(--warn)}.wi.doing{border-color:var(--ok)}
+.wi small{display:block;color:var(--dim)}
+.loop{font-size:14px;max-width:70ch}
+.loop li{margin:4px 0}
+#err{color:var(--warn);font-size:13px}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+</style>
+<!-- ⟳ REFRESH (tools/snippets/refresh.html) -->
+<style>
+#rf{position:fixed;top:8px;right:10px;z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim,#8a93a3)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#3a4150);background:var(--panel,#1c212b);color:var(--ink,#e8ecf2);cursor:pointer}
+#rf button:hover{border-color:var(--acc,#6aa7ff)}
+#rf.go button{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+#rft{position:fixed;top:44px;right:10px;z-index:9999;padding:6px 12px;border-radius:14px;background:var(--acc,#6aa7ff);color:#fff;font:600 12px system-ui;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
+#rft.on{opacity:1;transform:none}
+body.rfflash{animation:rfflash .7s ease-out}
+@keyframes rfflash{0%{filter:brightness(1.35)}100%{filter:none}}
+</style>
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div><div id="rft">refreshed ✓</div>
+<script>
+(function () {
+  const K = "rf:" + (document.title || location.pathname), hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+  const now = Date.now(), L = document.getElementById("rfl");
+  const show = () => { L.textContent = "last refreshed " + hm(s.at || now); };
+  if (s.pending && now - s.pending < 30e3) {
+    s.at = now; delete s.pending;
+    requestAnimationFrame(() => { document.body.classList.add("rfflash"); const t = document.getElementById("rft"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); });
+  } else s.at = now;
+  try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+  show();
+  document.getElementById("rfb").onclick = async () => {
+    document.getElementById("rf").classList.add("go");
+    if (typeof window.rfBeforeReload === "function") { let ok = true; try { ok = await window.rfBeforeReload(); } catch (e) { ok = false; }
+      if (ok === false) { document.getElementById("rf").classList.remove("go"); return; } }
+    try { s.pending = Date.now(); localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event("scroll")); } catch (e) {}
+    setTimeout(() => location.reload(), 350);
+  };
+})();
+</script>
+
+<div class="band">
+  <h1>GD feature board</h1>
+  <div class="sub" id="sub">loading…</div>
+  <div class="scroll"><div class="line" id="line" aria-label="each feature across the six stages"></div></div>
+  <div class="legend"><span><b style="background:var(--ok)"></b>done</span><span><b style="background:var(--dusk)"></b>doing</span><span><b style="background:var(--line)"></b>to do</span><span><b style="background:var(--warn)"></b>waiting on you</span><span><b style="box-shadow:inset 0 0 0 2px var(--acc)"></b>stage it is in</span><span>amber columns are your stages</span></div>
+  <div class="waits" id="waits"></div>
+  <div id="err"></div>
+  <div class="acts"><button id="foldall">fold all</button></div>
+  <div id="secs"></div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hm = t => { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return t; } };
+const GH = "https://github.com/evgiz0r/GDWorkbench/blob/main/";
+const errs = [], err = (w, e) => { errs.push(w + ": " + (e && e.message || e)); $("err").textContent = errs.join(" · "); };
+addEventListener("error", e => err("page", e.message));
+let D = null, DB = null, CM = null, LIVE = {}, MARKS = {}, WORK = [], LAST = "", lastKey = 0;
+const FOLD = "fb:folds"; let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
+const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
+// keep the view: scroll spot (folds above)
+const SK = "fb:scroll"; addEventListener("scroll", () => { try { localStorage.setItem(SK, String(scrollY)); } catch (e) {} }, { passive: true });
+let restored = false; const restore = () => { if (restored) return; restored = true; let y = 0; try { y = +localStorage.getItem(SK) || 0; } catch (e) {} if (y) setTimeout(() => scrollTo(0, y), 60); };
+
+// a card = the file's card with the live db doc on top (sessions write db `features`/<id>)
+const card = f => { const l = LIVE[f.id]; if (!l) return f; const c = Object.assign({}, f, l, { stages: Object.assign({}, f.stages) });
+  for (const k in l.stages || {}) c.stages[k] = Object.assign({}, f.stages[k], l.stages[k]); return c; };
+const cards = () => (D ? D.features : []).map(card).concat(Object.values(LIVE).filter(l => l.name && !(D.features || []).some(f => f.id === l.id)));
+
+function line() {
+  const S = D.stages, F = cards();
+  let h = `<div class="hd">feature</div>` + S.map(s => `<div class="hd${s.you ? " you" : ""}" title="${esc(s.says)}">${esc(s.name)}<small>${s.you ? "you" : ""}</small></div>`).join("");
+  for (const f of F) {
+    h += `<div class="nm" data-go="${esc(f.id)}">${esc(f.name)}<small>${esc(f.owner || "")}</small></div>`;
+    for (const s of S) { const st = (f.stages || {})[s.key] || {}, cur = f.stage === s.key, wait = cur && f.waiting;
+      h += `<div class="cell ${esc(st.state || "todo")}${cur ? " cur" : ""}${wait ? " wait" : ""}${s.you ? " you" : ""}" title="${esc(s.name + ": " + (st.state || "todo") + (st.note ? " · " + st.note : ""))}"><i></i></div>`; }
+  }
+  $("line").innerHTML = h;
+  const W = F.filter(f => f.waiting);
+  $("waits").innerHTML = W.length ? W.map(f => `<div class="wt"><b>Waiting on you</b> · ${esc(f.name)}<br>${esc(f.waiting)}</div>`).join("") : `<div class="note">Nothing waits on you right now.</div>`;
+}
+
+const sec = (id, title, count, body, open) => `<details class="sec" data-id="${esc(id)}"${(folds[id] ?? open) ? " open" : ""}><summary>${esc(title)}<span class="ct">${esc(count)}</span></summary><div class="inner">${body}</div></details>`;
+const link = l => { const [t, u] = Array.isArray(l) ? l : [l.t, l.u]; const href = /^https:\/\//.test(u) ? u : GH + String(u).replace(/^\/+/, ""); return `<a href="${esc(href)}">${esc(t)}</a>`; };
+function featSec(f) {
+  const S = D.stages, st = f.stages || {};
+  const rows = S.map(s => { const x = st[s.key] || {}; return `<div class="k ${esc(x.state || "todo")}">${esc(s.name)} · ${esc(x.state || "to do")}</div><div>${esc(x.note || "")}${(x.links || []).length ? " " + x.links.map(link).join(" · ") : ""}</div>`; }).join("");
+  const ir = f.intentResults ? `<div class="note">Intent check ${hm(f.intentResults.at)}:</div>` + f.intentResults.results.map(r => `<div class="ir"><span class="${r.pass == null ? "q" : r.pass ? "p" : "m"}">${r.pass == null ? "…" : r.pass ? "pass" : "miss"}</span> ${esc(r.say || r.id)} <span class="note">${esc(r.got)}</span></div>`).join("") : "";
+  const m = MARKS["f:" + f.id] || {}, asked = m.askedAt ? "asked Claude " + new Date(m.askedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const body = `<div class="vibe"><b>Vibe</b> ${esc(f.vibe || "not set yet")}</div>${f.waiting ? `<div class="wt"><b>Waiting on you:</b> ${esc(f.waiting)}</div>` : ""}<div class="stg">${rows}</div>${ir}
+    <div class="acts"><button data-ask="${esc(f.id)}" title="ask Claude to move this feature on, with your note">🔨 move it on</button><small id="as-${esc(f.id)}">${esc(asked)}</small></div>
+    <div class="mk" data-item="f:${esc(f.id)}" data-label="${esc(f.name)}"><input placeholder="note for Claude on ${esc(f.name)}" value="${esc(m.note || "")}"><small>${m.note ? (m.seen ? "seen" + (m.reply ? ": " + esc(m.reply) : "") : "saved") : ""}</small></div>`;
+  const cur = (S.find(s => s.key === f.stage) || {}).name || f.stage;
+  return sec("f:" + f.id, f.name, `${cur}${f.waiting ? " · waiting on you" : ""} · ${f.owner || ""}`, body, false);
+}
+function workSec() {
+  const G = { doing: [], waiting: [], todo: [], done: [] }, day = Date.now() - 864e5;
+  for (const w of WORK) { if (w.state === "done" && !(w.done_at && Date.parse(w.done_at) > day)) continue; (G[w.state] || G.todo).push(w); }
+  const col = (k, h) => `<div><h4>${h} · ${G[k].length}</h4>${G[k].map(w => `<div class="wi ${k}">${esc(w.title)}<small>${esc(w.about || "")}${w.est_min ? " · ~" + esc(w.est_min) + " min (" + esc(w.basis || "measured") + ")" : ""}</small></div>`).join("") || '<div class="note">none</div>'}</div>`;
+  // THIS PAGE'S WORK (PREFERENCES.md): db pagework
+  return sec("work", "This page's work", `${G.doing.length} doing · ${G.waiting.length} waiting`, DB ? `<div class="work">${col("doing", "In progress")}${col("waiting", "Waiting on you")}${col("todo", "To do")}${col("done", "Done today")}</div>` : '<div class="note">Shows on the claude.ai page (its database).</div>', false);
+}
+function loopSec() {
+  return sec("loop", "How the loop works", "6 stages", `<ol class="loop">${D.stages.map(s => `<li><b>${esc(s.name)}</b>${s.you ? " (you)" : ""}: ${esc(s.says)}</li>`).join("")}</ol>
+    <div class="note">Before a lab reaches you, Claude checks it alone: the feature's intent list (what must happen, its vibe) runs on the sim and on rendered frames, and Claude fixes the misses first. One thread owns each feature from study to viewer. FEATURES.md in the repo has the details.</div>`, false);
+}
+function marksSec() {
+  const ms = Object.values(MARKS).filter(m => m.note && m.note.trim() && !m.fixed); if (!ms.length) return "";
+  return sec("marks", "Your notes", ms.length + " open", ms.map(m => `<div class="wi ${m.seen ? "" : "waiting"}">${esc(m.label)}: ${esc(m.note)}<small>${m.seen ? "seen by Claude" + (m.reply ? ": " + esc(m.reply) : "") : String(m.at) <= LAST ? "sent" : "not sent yet"}</small></div>`).join(""), true);
+}
+function render() {
+  if (!D) return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return;   // never lose typing
+  try { line(); } catch (e) { err("line", e); }
+  const parts = [];
+  try { for (const f of cards()) parts.push(featSec(f)); parts.push(workSec(), marksSec(), loopSec()); } catch (e) { err("cards", e); }
+  $("secs").innerHTML = parts.join("");
+  for (const d of document.querySelectorAll("details.sec")) d.addEventListener("toggle", () => {
+    folds[d.dataset.id] = d.open;
+    if (d.open && d.dataset.id.startsWith("f:")) for (const o of document.querySelectorAll('details.sec[data-id^="f:"][open]')) if (o !== d) { o.open = false; folds[o.dataset.id] = false; }   // one card open at a time
+    saveFolds(); });
+  $("sub").textContent = `${cards().length} features · cards ${hm(D.at)}${D.commit ? " · repo " + D.commit.split(" ")[0] : ""}${DB ? " · live" : ""}`;
+  topSend(); restore();
+}
+
+// ---- notes: autosave (revision docs), one 📨 for everything new, 🔨 asks Claude about one card
+async function saveMark(box) {
+  const item = box.dataset.item, label = box.dataset.label, inp = box.querySelector("input"), st = box.querySelector("small");
+  const prev = MARKS[item] || {}, rec = Object.assign({}, prev, { item, label, note: inp.value, at: new Date().toISOString(), seen: false }); MARKS[item] = rec;
+  if (!DB) { st.textContent = "not saved: no database in this view"; return; }
+  try { await DB.collection("marks").doc(item.replace(/[^\w-]/g, "_") + "-" + Date.now().toString(36)).set(rec); st.textContent = "saved"; } catch (e) { st.textContent = "not saved: " + (e.code || e.message); }
+  topSend();
+}
+let tm = null;
+document.addEventListener("input", e => { const box = e.target.closest(".mk"); if (!box) return; box.querySelector("small").textContent = "…"; clearTimeout(tm); tm = setTimeout(() => saveMark(box), 700); });
+document.addEventListener("keydown", e => { lastKey = Date.now(); const box = e.target.closest && e.target.closest(".mk"); if (box && e.key === "Enter") { clearTimeout(tm); saveMark(box); } });
+const unsent = () => Object.values(MARKS).filter(m => m.note && m.note.trim() && String(m.at) > LAST && !m.fixed);
+async function send(text) {
+  if (!CM || !CM.sendToClaude) throw new Error("sending works on the claude.ai page");
+  const wait = 6500 - (Date.now() - lastKey); if (wait > 0) await new Promise(r => setTimeout(r, wait));   // the app holds sends right after a key
+  await CM.sendToClaude({ anchor: await CM.anchorFor($("line")), text: text.slice(0, 4000) });
+}
+async function sendNew() {
+  const ms = unsent(), st = $("sendst"); if (!ms.length) { st.textContent = "nothing new"; return true; }
+  try { st.textContent = "sending…"; await send("📍 notes on the feature board:\n" + ms.map((m, i) => `${i + 1}. ${m.label}: ${m.note.trim()}`).join("\n")); }
+  catch (e) { st.textContent = "saved ✓, not sent: " + (e.message || e) + " (press 📨 again)"; return false; }
+  LAST = new Date().toISOString(); try { await DB.collection("send").doc("s-" + Date.now().toString(36)).set({ at: LAST }); } catch (e) {}
+  st.textContent = "sent " + ms.length; topSend(); return true;
+}
+function topSend() { const rf = $("rf"); if (!rf) return; let b = $("sendall");
+  if (!b) { b = document.createElement("button"); b.id = "sendall"; b.style.cssText = "width:auto;border-radius:15px;padding:0 10px;height:30px";
+    const s = document.createElement("span"); s.id = "sendst"; rf.prepend(s); rf.insertBefore(b, $("rfb")); b.onclick = sendNew; }
+  const n = unsent().length; b.textContent = n ? "📨 " + n + " new" : "📨"; b.title = "send new notes to Claude"; }
+window.rfBeforeReload = async () => { if (unsent().length) { try { await sendNew(); } catch (e) {} } return true; };
+document.addEventListener("click", async e => {
+  const g = e.target.closest("[data-go]"); if (g) { const d = document.querySelector(`details.sec[data-id="f:${CSS.escape(g.dataset.go)}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  const a = e.target.closest("[data-ask]"); if (a) { const f = cards().find(x => x.id === a.dataset.ask), st = $("as-" + f.id), m = MARKS["f:" + f.id] || {};
+    try { st.textContent = "sending…"; await send(`🔨 move "${f.name}" on (now: ${f.stage})${m.note ? ". My note: " + m.note : ""}`);
+      const t = new Date().toISOString(); MARKS["f:" + f.id] = Object.assign({}, m, { item: "f:" + f.id, label: f.name, askedAt: t, at: m.at || t, note: m.note || "" });
+      if (DB) DB.collection("marks").doc("f_" + f.id.replace(/[^\w-]/g, "_") + "-ask-" + Date.now().toString(36)).set(MARKS["f:" + f.id]).catch(() => {});
+      st.textContent = "asked Claude " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+    catch (x) { st.textContent = "not sent: " + (x.message || x); } return; }
+  if (e.target.id === "foldall") { for (const d of document.querySelectorAll("details.sec[open]")) { d.open = false; folds[d.dataset.id] = false; } saveFolds(); }
+});
+
+// ---- load
+fetch("data.json", { cache: "no-store" }).then(r => r.json()).then(d => { D = d; render(); }).catch(e => { $("sub").textContent = "cards did not load"; err("data", e); });
+(async () => {
+  if (!window.claude || !window.claude.use) return;
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try { DB = await claude.use("db"); } catch (e) {}
+  if (!DB) { render(); return; }
+  const copy = x => JSON.parse(JSON.stringify(x));   // db data comes back frozen (WORKBOOKS.md)
+  DB.collection("features").onSnapshot(s => { const L = {}; for (const d of s.docs) L[d.id] = Object.assign({ id: d.id }, copy(d.data())); LIVE = L; render(); }, e => err("features", e));
+  DB.collection("pagework").onSnapshot(s => { WORK = s.docs.map(d => Object.assign({ id: d.id }, copy(d.data()))); render(); }, e => err("pagework", e));
+  DB.collection("marks").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.item] || String(m.at) >= String(by[m.item].at)) by[m.item] = Object.assign({}, by[m.item], m); } MARKS = by; render(); }, e => err("marks", e));
+  DB.collection("send").onSnapshot(s => { LAST = s.docs.map(d => d.data().at).sort().pop() || ""; topSend(); }, () => {});
+})();
+}
+</script>
