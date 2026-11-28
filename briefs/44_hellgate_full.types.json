@@ -6,9 +6,25 @@
  "to": 180.7,
  "tier": "Normal",
  "seed": 44,
- "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
  "indicator": "spark",
  "session": "hellgate-full",
  "signature": false,
- "sections": []
+ "sections": [
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {
+   "mode": "cube",
+   "why": "cube-ud strairpath flew to the sky at the join after the 2x wave (51.2 s, 2026-11-28); upright until typebuild's cube-ud is fixed -- brief.sections counts the song plan's sections before the long ones are split (this is the 8th, b117-133; the report calls it s8 after s1 split)"
+  }
+ ]
 }

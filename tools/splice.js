@@ -60,11 +60,12 @@ function pathOf(level, levelStr, events) {
 function splice(A, B, o) {
   const atSong = o.at, seamB = o.seamB ?? o.at;
   const sA = songStart(A.level.header), sB = songStart(B.level.header);
-  const pA = o.pathA || pathOf(A.level, A.levelStr, o.eventsA).path, pB = o.pathB || pathOf(B.level, B.levelStr, []).path;
+  // o.xA: A's player x at the seam given (a sketch of a level with no route: the x from its speed portals)
+  const pA = o.xA != null ? null : (o.pathA || pathOf(A.level, A.levelStr, o.eventsA).path), pB = o.pathB || pathOf(B.level, B.levelStr, []).path;
   const tickA = Math.round((atSong - sA) * TPS), tickB = Math.round((seamB - sB) * TPS);
-  if (tickA >= pA.length) throw new Error(`A's run ends before song ${atSong} s (dies? ${pA[pA.length - 1].why || ""})`);
+  if (pA && tickA >= pA.length) throw new Error(`A's run ends before song ${atSong} s (dies? ${pA[pA.length - 1].why || ""})`);
   if (tickB < 0 || tickB >= pB.length) throw new Error(`B's run does not reach song ${seamB} s`);
-  const xA = GD.progressX ? GD.progressX(pA[tickA]) : pA[tickA].x, xB = pB[tickB].x, dx = xA - xB;
+  const xA = o.xA != null ? o.xA : GD.progressX ? GD.progressX(pA[tickA]) : pA[tickA].x, xB = pB[tickB].x, dx = xA - xB;
   const cutA = xA - (o.cutA ?? 0);
   // A before its seam (minus its end marker), B from its own seam (or what keepB keeps)
   const keepA = A.level.objects.filter(q => q.x < cutA && !END.has(q.id));
@@ -111,7 +112,7 @@ function splice(A, B, o) {
   }
   const objects = keepA.concat(wall, fadeTr, moved);
   const report = { atSong, seamB, xA: +xA.toFixed(1), xB: +xB.toFixed(1), dx: +dx.toFixed(1), keptA: keepA.length, keptB: keepB.length,
-    stateA: (({ mode, sp, grav, y, grounded }) => ({ mode, sp, grav, y: +y.toFixed(1), grounded }))(pA[tickA]),
+    stateA: pA ? (({ mode, sp, grav, y, grounded }) => ({ mode, sp, grav, y: +y.toFixed(1), grounded }))(pA[tickA]) : "sketch: no route, x from the speed portals",
     stateB: (({ mode, sp, grav, y, grounded }) => ({ mode, sp, grav, y: +y.toFixed(1), grounded }))(pB[tickB]),
     groupsRenamed: Object.keys(gMap).length, channelsRenamed: cMap, seamColours: fadeTr.length, wall: wall.length };
   return { level: { header, objects }, report, xA, dx, tickA };

@@ -136,7 +136,13 @@ function plan(brief, o = {}) {
 }
 
 // a section map's check, kept for the run: the second (portals on the beat) pass mostly makes the same maps again
-const MEMO = new Map(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + JSON.stringify(z.offsets || {}).length;
+// ... and on disk (local/typebuild_checks/<physics commit>/), so a rebuild after one section's change re-checks only that
+// section's maps (the Hellgate full build: 55 min of section checks for 30 sections)
+const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir = null;
+  try { dir = path.join(ROOT, "local", "typebuild_checks", String(require("./solutions.js").physicsCommit() || "nocommit")); fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = null; }
+  const f = k => path.join(dir, crypto.createHash("sha1").update(k).digest("hex") + ".json");
+  return { has: k => m.has(k) || (!!dir && fs.existsSync(f(k))), get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + JSON.stringify(z.offsets || {}).length;
 // many section checks at once in child processes (tools/lc_batch.js)
 function checkMany(zs, jobs) {
   if (!zs.length) return [];
