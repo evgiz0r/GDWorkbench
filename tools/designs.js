@@ -296,7 +296,11 @@ function layoutBack() {
   const sdir = path.join(DIR, "db", "designsecs"), added = {};
   for (const f of fs.existsSync(sdir) ? fs.readdirSync(sdir) : []) { const d = JSON.parse(fs.readFileSync(path.join(sdir, f), "utf8")), x = d.data || d;
     if (x && x.key && (!added[x.key] || atMs(x.at) > atMs(added[x.key].at))) added[x.key] = x; }
-  if (Object.keys(added).length) { const list = Object.values(added).sort((a, b) => a.key < b.key ? -1 : 1).map(({ key, name, mode, w, h, after, deleted }) => ({ key, name, mode, w, h, after, ...(deleted ? { deleted } : {}) }));
+  // merged with the file: a section only the repo has (dash) stays, and a flag set in the repo (explain) is kept
+  const AF = path.join(ROOT, "knowledge", "layout_sections_added.json"), had = (() => { try { return JSON.parse(fs.readFileSync(AF, "utf8")); } catch (e) { return []; } })();
+  if (Object.keys(added).length) { const list = Object.values(added).sort((a, b) => a.key < b.key ? -1 : 1).map(({ key, name, mode, w, h, after, deleted, explain }) => { const o = had.find(q => q.key === key) || {};
+      return { key, name, mode, w, h, after, ...(deleted ? { deleted } : {}), ...(explain != null ? { explain } : o.explain ? { explain: true } : {}) }; })
+      .concat(had.filter(q => !added[q.key]));
     console.log("added sections: " + list.map(z => `${z.name} (${z.mode}${z.deleted ? ", removed" : ""})`).join(", "));
     if (process.argv.includes("--apply")) { fs.writeFileSync(path.join(ROOT, "knowledge", "layout_sections_added.json"), JSON.stringify(list, null, 1) + "\n"); delete require.cache[require.resolve("./layoutsections.js")]; } }
   // sizes he set on the board (collection "designsize", newest per part; his added sections carry theirs)
