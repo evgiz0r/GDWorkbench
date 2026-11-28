@@ -659,3 +659,21 @@ layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 
 12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
 of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
 usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).
+
+## Dash: Evgeni's four patterns (2026-11-28, draft on the board)
+
+Evgeni drew a "dash (draw here)" section on the theme layout board (60 x 8, `knowledge/layout_sections.json` "dash"; Q = green
+dash orb 1704, M = pink 1751). His note: "few patterns. dash over obstacle that i cant jump over. then a corridor i cant jump i
+have to dash through. then a corridor from both sides im dashing though. then a series of dashes i have to take. i block all
+dashes so have to release and cant skip (maybe this spike doesnt fully block ingame)".
+- **over**: a dash orb before a spike field too long to jump (cols 5-11).
+- **through**: a corridor too low to jump in, the dash carries the cube through (cols 13-24).
+- **both sides**: spikes below and above the dash line (cols 27-35).
+- **series**: dash after dash, each ended by a hanging spike in its line, so the player must release, fall, and take the next
+  (cols 44-59).
+The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while held, release ends it). First check
+(`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
+jumps around the rest: the drawing does not force them yet. The spike in a dash's line does block (the cube's box meets a
+hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
+Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
+a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
