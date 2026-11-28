@@ -703,3 +703,7 @@ the whole level; the song's energy moves along a ladder inside the theme, never 
 behind the far range, dense embers) -> inferno, fast (hottest horizon, ember streaks, fastest drift). "Faster paced" = more
 pieces and quicker drift (bob triggers, 3 s -> 1.1 s), never flashes. Pick a rung per section from its feel (FEEL.md energy);
 neighbours one or two rungs apart. His verdict (2026-11-29): "all look ok in backdrop. depending on the vibe (very dark, very lively hell)" -- all five rungs are good; the rung follows the vibe wanted, from very dark to very lively hell.
+Then (2026-11-29): "you use this ugliest red on purple style just to trick me? -.-" -- the lab kept the void purple blocks
+in every station; on a red sky they clash. **A backdrop is judged with blocks and hazards of its own theme**: round 3 now
+uses charred blocks with ember lines and gold spikes. (Not caught by a tool yet: roles.js checks contrast, not whether the
+block hue belongs with the sky's.)
