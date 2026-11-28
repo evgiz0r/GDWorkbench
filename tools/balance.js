@@ -139,7 +139,7 @@ function balance(name, actions, meta) {
     parts: { lapse: +sum("lapse").toFixed(3), timing: +sum("timing").toFixed(3), settle: +sum("settle").toFixed(3) },
     model: { SIGMA: D.SIGMA, LAPSE: D.LAPSE, SETTLE: D.SETTLE, FLY_SPREAD: DF.FLY_SPREAD, FLY_SIZE: DF.FLY_SIZE }, inputs, sections, top, bands, curve,
     v2: v2Total(inputs, meta.fly, meta.lump || 0), spikes: spikes(inputs),
-    asymPresses: actions.filter(a => a.asym).length,
+    asymPresses: actions.filter(a => a.asym).length, heldTicks: meta.heldTicks || null,
     // [s, mode, slack units, samples, speed index, slack from the nearest hazard all round]: for refitting the flight room
     flyRaw: meta.fly ? meta.fly.map(f => [f.t, f.mode, f.slack, f.n, f.sp == null ? null : f.sp, f.clearSlack == null ? null : f.clearSlack]) : null };
 }
@@ -164,21 +164,24 @@ function official(n) {
   const c = JSON.parse(fs.readFileSync(f, "utf8"));
   const [nm, face, stars] = RATED[n] || ["official " + n, "?", null];
   // the flight room needs the level and its route: only where RobTop's files are (the PC); else v2 has no flight part
-  let fly;
+  let fly, heldTicks = null;
   const lf = path.join(LEVELS, n + ".txt"), vf = path.join(R, "local", `official_${String(n).padStart(2, "0")}.json`);
   if (fs.existsSync(lf) && fs.existsSync(vf)) {
     const { GD, unpack } = require("./io.js"), L = GD.parseLevel(unpack(fs.readFileSync(lf, "utf8")));
     const w = GD.makeWorld(L.objects, L.header), v = JSON.parse(fs.readFileSync(vf, "utf8")).solution;
-    if (v && v.events) { const pth = GD.run(w, v.events).path; fly = DF.flyRoom(w, pth); gravOf(c.actions, pth); mirrorOf(c.actions, w); }
+    if (v && v.events) { const pth = GD.run(w, v.events).path; fly = DF.flyRoom(w, pth); gravOf(c.actions, pth); mirrorOf(c.actions, w);
+      // staircases a hold takes (lib/difficulty.js holdableOf; Evgeni 2026-11-28: "fake cps"), for the fit's HOLD weight
+      heldTicks = DF.holdableOf(w, v.events, c.actions); }
   }
   // elsewhere: the flight room and the gravity / dual counts the PC measured (knowledge/balance_mains_v2.json, numbers only);
   // their gravity / dual cost comes as one lump (which presses they touch needs the level)
   let lump = 0;
   if (!fly) { const m = mainsV2()[n];
     if (m) { fly = m.flyRaw.map(([t, mode, slack, k, sp, clearSlack]) => ({ t, mode, slack, n: k, sp, clearSlack, x: null }));
+      if (m.heldTicks) { const H = new Set(m.heldTicks); for (const a of c.actions) a.held = H.has(a.tick); heldTicks = m.heldTicks; }
       const c1 = lg(1 - 0.05), c2 = lg(1 - 0.10), nAsym = m.asymPresses != null ? m.asymPresses : Math.max(0, Math.round((m.dual - m.dualPresses * c1) / (c2 - c1)));
       lump = m.gravPresses * lg(1 - GRAV_PEN) + (m.dualPresses - nAsym) * lg(1 - DUAL_PEN) + nAsym * lg(1 - DUAL_ASYM_PEN); } }
-  return balance(nm, c.actions, { fly, lump, kind: "official", n, rating: `${face} ${stars}`, stars, seconds: c.seconds, complete: c.complete, scoredAt: c.scoredAt, physics: c.physics });
+  return balance(nm, c.actions, { fly, lump, heldTicks, kind: "official", n, rating: `${face} ${stars}`, stars, seconds: c.seconds, complete: c.complete, scoredAt: c.scoredAt, physics: c.physics });
 }
 
 function ours(arg) {
@@ -251,11 +254,11 @@ function writeMains() {
     const lf = path.join(LEVELS, n + ".txt"), vf = path.join(R, "local", `official_${String(n).padStart(2, "0")}.json`);
     if (!fs.existsSync(lf) || !fs.existsSync(vf)) { console.error(`official ${n}: no level file or route here, skipped`); continue; }
     const b = official(n); if (!b || !b.flyRaw) { console.error(`official ${n}: not measured`); continue; }
-    levels.push({ n, score: b.score, v2: b.v2.score, grav: b.v2.grav, gravPresses: b.v2.gravPresses, dual: b.v2.dual, dualPresses: b.v2.dualPresses, asymPresses: b.asymPresses, flyRaw: b.flyRaw });
-    console.log(`official ${n} ${b.name}: v2 ${b.v2.score}, ${b.flyRaw.length} flown s`);
+    levels.push({ n, score: b.score, v2: b.v2.score, grav: b.v2.grav, gravPresses: b.v2.gravPresses, dual: b.v2.dual, dualPresses: b.v2.dualPresses, asymPresses: b.asymPresses, heldTicks: b.heldTicks, flyRaw: b.flyRaw });
+    console.log(`official ${n} ${b.name}: v2 ${b.v2.score}, ${b.flyRaw.length} flown s, ${(b.heldTicks || []).length} presses a hold takes`);
   }
   let commit = null; try { commit = require("child_process").execSync("git rev-parse --short HEAD", { cwd: R, windowsHide: true }).toString().trim(); } catch (e) {}
-  const out = { source: `tools/balance.js --write-mains on the PC (commit ${commit}): per main level the v1 score, the v2 score, gravity and dual cost with the presses they touch (asymPresses: the asymmetric dual ones), and flyRaw = per flown second [second, mode, min slack in the player's column in units (gap - player size; 270-294 = no ceiling in reach), ticks/4 sampled, speed index (0 = 0.5x, 1 = 1x ... 4 = 4x; the fastest in that second), min slack from the nearest hazard all round (2 x clearance - size, capped ${2 * 150} - size)]. Numbers only, measured by our sim on the user's PC. Input of tools/difficulty_fit_v2.js.`,
+  const out = { source: `tools/balance.js --write-mains on the PC (commit ${commit}): per main level the v1 score, the v2 score, gravity and dual cost with the presses they touch (asymPresses: the asymmetric dual ones; heldTicks: cube taps a hold through their staircase takes, lib/difficulty.js holdableOf), and flyRaw = per flown second [second, mode, min slack in the player's column in units (gap - player size; 270-294 = no ceiling in reach), ticks/4 sampled, speed index (0 = 0.5x, 1 = 1x ... 4 = 4x; the fastest in that second), min slack from the nearest hazard all round (2 x clearance - size, capped ${2 * 150} - size)]. Numbers only, measured by our sim on the user's PC. Input of tools/difficulty_fit_v2.js.`,
     measuredAt: new Date().toISOString().slice(0, 10), commit, levels };
   fs.writeFileSync(path.join(R, "knowledge", "balance_mains_v2.json"), JSON.stringify(out, null, 0).replace(/\{"n":/g, "\n{\"n\":") + "\n");
   console.log(`wrote knowledge/balance_mains_v2.json: ${levels.length} levels`);

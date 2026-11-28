@@ -33,4 +33,11 @@ ok(G.check(fake).length === 1, "check flags a 40-object group locked to the play
   let onSpike = 0; for (let t = 0; t < 4; t += 0.05) { const x = R.xAt(t) + w.dx(t); if (w.seen(t) && x > 594 && x < 906 && Math.abs(w.feet(t) - 120) < 1) onSpike++; }
   ok(onSpike === 0, "and never on the spiked part of a block (" + onSpike + " steps)");
 }
+// the view follows the player's REAL mode (Evgeni 2026-11-28: "when the cube moves off screen it gets super junky"):
+// a ship in a 300-600 band gets the band's camera, not the cube's follow of its y
+{
+  const st = [...Array(240 * 3)].map((_, i) => ({ x: i * 2.6, y: 330, mode: "ship", floorY: 300, ceilY: 600 }));
+  const [lo, hi] = G.view(G.route(st), 0, 2.9)(2.9), mid = (lo + hi) / 2;
+  ok(Math.abs(mid - 450) < 25, "the view in a ship band is the band's (centre " + Math.round(mid) + ", band 450)");
+}
 process.exit(fail ? 1 : 0);

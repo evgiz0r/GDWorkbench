@@ -86,9 +86,10 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 <div class="band head">
   <h1>Structure lego catalogue</h1>
-  <nav class="tabs"><button class="tab on" data-tab="pieces">Structures</button><button class="tab" data-tab="designs">Designs: blocks, structures, spikes, indicators</button><button class="tab" data-tab="themes">Themes</button></nav>
+  <nav class="tabs"><button class="tab on" data-tab="pieces">Structures</button><button class="tab" data-tab="designs">Designs: blocks, structures, spikes, indicators</button><button class="tab" data-tab="themes">Themes</button><button class="tab" data-tab="effects">Effects</button></nav>
 </div>
 <div class="band" id="designs" hidden></div>
+<div class="band" id="effects" hidden></div>
 <div class="band filters" id="filters" data-fold="filters">
   <h2 class="fold-h stitle" role="button" tabindex="0">Filters</h2>
   <select id="fgrain"><option value="brick">bricks (~1 s: one move)</option><option value="auto">auto bricks (no clicks: pads, portals, falls)</option><option value="piece">pieces (1-3 s: a screen)</option></select>
@@ -397,9 +398,12 @@ Promise.all(["pieces.json", "pieces_more.json"].map(f => fetch(f).then(r => r.ok
   const pieces = [...document.querySelectorAll(".band.filters,.band.drawer,.band.stats")], D = document.getElementById("designs");
   for (const b of document.querySelectorAll(".tab")) b.onclick = () => {
     const d = b.dataset.tab === "designs" || b.dataset.tab === "themes";   // Themes: the same cards, only the design themes
+    const fx = b.dataset.tab === "effects", E = document.getElementById("effects");   // Effects: tools/fxtab.js (fxtab.js + fx.json)
     for (const x of document.querySelectorAll(".tab")) x.classList.toggle("on", x === b);
-    for (const p of pieces) p.hidden = d;
-    D.hidden = !d;
+    for (const p of pieces) p.hidden = d || fx;
+    D.hidden = !d; E.hidden = !fx;
+    if (fx && !window._fxLoaded) window._fxLoaded = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "fxtab.js?v=" + Date.now(); s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+      .then(() => window.initEffects(E)).catch(() => { E.textContent = "fxtab.js did not load"; window._fxLoaded = null; });
     if (d && !loaded) loaded = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "designs.js?v=" + Date.now(); /* never a cached old copy */ s.onload = ok; s.onerror = no; document.head.appendChild(s); })
       .then(() => window.initDesigns(D)).catch(() => { D.textContent = "designs.js did not load"; loaded = null; });
     if (d && loaded) loaded.then(() => window.designsShow && window.designsShow(b.dataset.tab));

@@ -554,3 +554,30 @@ widened away from the skip; kept when the plan still clears and the skip dies. M
 physics): taps that can be left out mid-piece 62 of 141 -> 13 of 128 (the last tap at the exit stays open, as elsewhere).
 The reversed flappy's run-in is 11 columns (was 6): the flipped ufo reached the ceiling 3.5 columns late, mid-fall.
 **Check:** gencheck `unforced` (= the skip test, every type), `--page` for what the page makes.
+
+## Held rides and spike tips (2026-11-28, from the duals and decogeom threads)
+
+- gencheck **heldride** (cube taps): a hold begun at any column rides 3+ planned taps. 4 seeds: staircase and stairpath
+  100%, orbs 75%, open cube 50%. Not always wrong: a staircase that jumps right off each landing IS the held rhythm (and
+  holding into orbs presses them in GD 2.2). Shown, not fixed: Evgeni's call whether a held rhythm counts as a skip.
+- **No spike tip into a block** (tools/decogeom.js INTO / WEDGED came from the layouts): make() turns a floor spike under a
+  platform, a hanging spike over a floor and a spike in a 1-cell slot into block, and drops a spike tip to tip with a
+  hanging one; replayed in node, kept only if the plan still clears. gencheck **into** flags any left: 0 in every type
+  (it was ball 50%, spider 75%, ball portals 75%, grounds and robot).
+
+## Swing on a taller piece: one entry height (2026-11-28)
+
+Evgeni on 1890c: "the swing looks buggt the paths are not close on bigger heights". The lifted band drew its entry height
+twice (`entry()` draws a new value each call): the map was sized for one height, the path flown from another, so on taller
+pieces the path ran out of the map, off its corridor. Now the same entry is passed in (`e0`), and a lifted band gets a floor
+at its foot. **Check:** gencheck **offmap** (the drawn path leaves the map's rows): 38% of page pieces at height x2 before,
+0 now.
+
+## A portal never stands in for a click (2026-11-28)
+
+Evgeni on ball portals (8kaem): "we shouldnt replace a click with a portal, it feels like we skip clicks. portals are fine but
+instead of clicks". Measured: a portal flip cost 1.5 clicks a piece (4.5 vs the plain ball's 6.0, 36 draws at 50 columns),
+because the clicks around it came two flights and two rolls apart. Now the portal is decided a surface ahead, stands where
+the click it replaces would have been, both rolls around it are short (1 and 2 columns), its flip is 2 rows, and never two
+portal flips run: 5.6 clicks a piece with 1.0 portal. **Check:** gencheck **portalgap** (ball / spider: the clicks around a
+portal over 1.8x the piece's usual gap): 50% -> 13% of seeds. tracePath now lands on the ground under the map (row -1).
