@@ -14,7 +14,7 @@ function solveDoc(d) {
   // here with them (same key, seed, length, tier, rows, beat), and its map goes back as `xmap` for the page to draw
   let x = null;
   if (d.extras && Object.keys(d.extras).length) { const SG = require("./sectiongen.js"), log = console.log; console.log = () => {};
-    try { const r = SG.make(d.key, { cols: d.cols, seed: d.seed, tier: d.tier, rows: d.rows || undefined, ...(d.beats ? { beats: d.beats } : d.bpm ? { bpm: d.bpm } : {}), extras: d.extras, replay: true });
+    try { const r = SG.make(d.key, { cols: d.cols, seed: d.seed, tier: d.tier, rows: d.rows || undefined, ...(d.beats ? { beats: d.beats } : d.bpm ? { bpm: d.bpm } : {}), extras: d.extras, ...(d.base ? { base: d.base } : {}), replay: true });
       x = { xmap: r.map, xcount: Object.fromEntries(Object.keys(d.extras).map(k => [k, +(r[k] || 0)])) }; d = Object.assign({}, d, { map: r.map, presses: r.presses || d.presses, mode: r.mode || d.mode }); }
     catch (e) { x = { xmap: null, xerr: e.message }; } finally { console.log = log; } }
   const z = { key: d.key, name: d.key, mode: d.mode || "cube", map: d.map };

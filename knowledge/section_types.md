@@ -458,17 +458,21 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   slip. Aim later: one shared path both players read together (harder).
   **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
   (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
-  from DUAL_BASES: entrance, opencube, staircase, ship (my-mwz1s7po), wave, flappy), generates it at half the dual band's
+  from DUAL_BASES: entrance, opencube, staircase, ship (fly; the bar corridor my-mwz1s7po needs ~7 rows), wave, flappy; picked in the catalogue's 🎲 generator as "dual of"), generates it at half the dual band's
   height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
   \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
   (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
   the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
   band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
   side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
-  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece. Not yet: ball and spider (they flip
-  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), fly (no
-  piece 4 rows high), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece in node; the page's way (real-physics replayer, no layoutcheck), 54 pieces (6 types x 30 / 60 / 100 columns x 3 seeds): 53 clear, each its own type, 0.1-1.8 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
   The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
+  **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
+  ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
+  candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,
+  `out.dualFlat`). 12 seeds x 60 columns, longest flat stretch before -> after: entrance 27 -> 18, opencube 11.5 -> 7.5,
+  staircase 15 -> 8.6, ship 7.1 -> 6.3, wave 5.8 -> 3.8, flappy 10 -> 7.1 columns. Bigger swings need unmirrored sides (mixing).
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
