@@ -65,7 +65,7 @@ if (require.main === module) {
   writeGdlvl(o.out, rec, b.level);
   const R = readGdlvl(o.out);
   fs.writeFileSync(o.out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ made: "tools/hellgate_full.js", planned: b.ev.filter(e => e.type === "press").map(e => ({ t: +(e.tick / TPS).toFixed(4), what: "the gameplay part's route" })) }, null, 1));
-  if (b.res.clears) require("./solutions.js").put(R.levelStr, { ok: true, kind: "human", events: b.ev, name: o.name, why: "joined: the gameplay part's route, the auto and the ending with no press" }, R.level);
+  if (b.res.clears) require("./solutions.js").put(R.levelStr, { ok: true, kind: "human", events: b.ev, name: o.name, why: "joined: the gameplay part's route, the auto and the ending with no press" });   // no windows measured here: on 230 s with 266 presses that took 10 min+ (tools/solutions.js measureWindows); the viewer measures as it plays
   fs.writeFileSync(o.out.replace(/\.gdlvl$/, ".seams.json"), JSON.stringify(b.res, null, 1));
   console.log(JSON.stringify(b.res, null, 1));
   console.log("-> " + path.relative(ROOT, o.out) + (b.res.clears ? "  CLEARS" : "  DIES"));

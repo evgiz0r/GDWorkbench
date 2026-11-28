@@ -102,8 +102,10 @@ function splice(A, B, o) {
   // the wall: B's start state, portals stacked over the whole height just before the seam
   const wall = [];
   if (o.wall) {
-    const wx = xA - (o.wallLead ?? 45), top = o.wallTop ?? 1200;
-    for (let y = 15 + 30; y < top; y += 90) {
+    // one portal of each kind at the row A's player comes through (a portal's box is 90 tall); with no route (a sketch) a
+    // stack over the whole height -- the deco thread on Hellgate v13's end: walls of mixed portals read as "morse code"
+    const wx = xA - (o.wallLead ?? 45), top = o.wallTop ?? 1200, yA = pA ? pA[Math.max(0, tickA - Math.round(0.2 * TPS))].y : null;
+    for (const y of yA != null ? [Math.round((yA - 15) / 30) * 30 + 15] : Array.from({ length: Math.ceil((top - 45) / 90) }, (_, k) => 45 + 90 * k)) {
       if (o.wall.mode) wall.push({ id: MODE_ID[o.wall.mode], x: wx, y, rot: 0, props: {} });
       if (o.wall.speed) wall.push({ id: SPEED_ID[o.wall.speed], x: wx - 30, y, rot: 0, props: {} });
       if (o.wall.grav) wall.push({ id: o.wall.grav > 0 ? 10 : 11, x: wx + 30, y, rot: 0, props: {} });
