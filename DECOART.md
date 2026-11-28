@@ -597,4 +597,12 @@ easy its symmetrical. such demon is very awkward in its relation to the other ob
 - as move triggers (`grounded.moves`, Douglas-Peucker 2 units: ~12 triggers per second of jumping), never lock-to-player y.
 - `node tools/grounded.js check <level>` lists every 30+ object group locked to the player's y for 2 s+ (report.js note
   "floating creature"); every level in levels/ was clean after GDLM 44 auto was moved over. Test `node tests/grounded.js`.
-- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.runner`.
+- **Planned, in view, never through blocks** (Evgeni, on the first runner: "sometimes they drop off screen", "they go through a
+  lot of blocks"; then "maybe they are flying towards the player? from left to right ... pure movement"): `grounded.walker` --
+  a cheapest-path search over 0.05 s steps where the walker may run a little faster or slower than the player (its dx in a
+  range) so it always stands on a block top inside the camera window (lib/camera.js), with room for its body and never on a
+  spike; faded out only where nothing fits (GDLM 44 auto: ~12% of the time). `grounded.flyer` -- a hovering flyer's height
+  in view and clear of blocks. `grounded.pass` -- a fly-by: in from the left behind the player, out on the right, one sloped
+  line (+ a dip) clear of blocks along the whole sweep; a pass may come 0.3-0.6 s earlier or later to find open air.
+  hellgate_auto.js `--dragons flyby` (default) / `hover` builds both for a side-by-side look.
+- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.walker`.
