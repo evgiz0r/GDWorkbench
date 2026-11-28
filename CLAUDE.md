@@ -323,6 +323,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 
 ## Files
 
+- **LEVELPAGE.md -- one page per level being built** (Evgeni 2026-11-28: "a 'level in progress' page. where its dedicated to that level"): the stages as they land, every section playable alone or in the level the moment it is checked, the judge, now / next, notes to Claude. `tools/progress.js` (the store typebuild and make.js write as they go; `from-level`, `rows` for live db rows), `tools/levelpage.js <base>` (the page: the phone viewer for that level + `tools/levelpage_page.html`). Tell him "s3 is ready: <url>#s3". Test `node tests/levelpage.js`.
 - **PERSONAL.md** -- proposal (not done): what is fitted to Evgeni (difficulty, fairness, judge, votes, soft rules) vs general, and a profile layer so a cloner can use their own.
 - **PREFERENCES.md** -- Evgeni's interaction preferences in one short list (pages, messages, effects, experiments). Read it
   before building or changing a page or writing to him; add each new preference there in the same commit; `node tests/page_prefs.js` checks the mechanical ones (folds, dialogs) with a ratchet for older pages.
