@@ -441,6 +441,11 @@ a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with n
   its own group for the 3D (`edgeGroups`): a face overlapping another group's cell by over 3 units is left out
   (`foreignFace`). Re-dressing theme hellgate's blocks: MERGE3D 18 -> 0 with depth, long depth and depth + bevel.
 - WEDGED / INTO are the layout's (generators / older builds), reported to the generator thread.
+- **Theme hellgate rebuilt (2026-11-28, relaunch):** the committed lab predated the fixes (MERGE3D 18, LONG 463, BARE 106).
+  Rebuilt on today's code: clean. Two more: backdrop strips (tools/backdrops.js, 15 blocks wide near the ground) are cut by
+  `splitLong` in the structure deco pass too, and the 3D corner wedge (693 at an outer corner where the swept face turns)
+  takes the lit face's colour (right face at the bottom-right, top face at the top-left): in the body's dark shade it read
+  as a dark notch with the bevel line hanging below the corner (the joint sheet, cols 62 / 145 / 174 / 294 / 409).
 ## Design themes (2026-11-26)
 
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
