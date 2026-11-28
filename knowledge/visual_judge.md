@@ -45,3 +45,13 @@ portal runs at 29 s and 60 s (Evgeni's "weird portals", found again), crowded ce
 a broken-looking join at 47 s, low ground contrast at 56 s, the end sign covered by a ring at 60 s. Dead time and plain
 transitions (found in round 1) are not seen at crop scale: the 3x3 overview and the crops find different things, so the
 overview stays a later option. Still missed: the 6.53 s path bug, indicators. GD-art run on the PC: pending.
+
+## Round 3: a 3D / structure sweep (2026-11-28, Evgeni: "shoot some levels and analyze and see issues in structures 3d")
+
+`shots <level> --every 4 --max 12 --focus 3d` (a frame every 4 s, a prompt only about structure building and 3D dressing).
+7 levels (Hellgate, its theme lab and auto part, GDLM 73, 76, 78, design themes), cloud look render, ~15 s each. Haiku
+(one helper for all 21 sheets) flagged floating clusters, spike-on-box stacks, holders ending in mid-air, but said the 3D
+faces are "too small to confirm" and missed the 5 faults seen by eye (bevels running into pillars, an up spike wedged into a
+ceiling spike row, plain undesigned blocks, a spike in a ceiling notch, overlapping 3D faces). Findings + sheets went to the
+deco thread (/mnt/project-files/visual_judge/3d_sweep/). Verdict: 3D faults need a geometry check on the objects we place;
+the picture judge stays a second net. Not caught by a tool yet: 3D face overlapping another structure, hazard into hazard.

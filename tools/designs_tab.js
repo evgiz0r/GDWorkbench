@@ -413,6 +413,8 @@ window.initDesigns = async function (root) {
         // can remove the marker"): a "look here" pin with no gameplay (sampleOf ignores it); Claude removes it once fixed
         case "@": return `<g class="tl"><circle cx="${x + 0.5}" cy="${y + 0.38}" r="0.3" fill="#ff4d6d" stroke="#fff" style="stroke-width:1.5px;vector-effect:non-scaling-stroke" /><path d="M${x + 0.3} ${y + 0.55} L${x + 0.5} ${y + 0.98} L${x + 0.7} ${y + 0.55}Z" fill="#ff4d6d" /></g>`;
         case "W": case "R": case "H": case "U": case "A": case "L": case "P": return `<rect class="tl" x="${x + 0.3}" y="${y - 1}" width="0.4" height="3" rx="0.2" fill="none" stroke="#c77dff" stroke-dasharray="0.2 0.15" style="stroke-width:1.5px;vector-effect:non-scaling-stroke" />`;
+        // X dual portal (orange), Z solo portal (light blue): two players, one button, and back to one (lib/dual.js)
+        case "X": case "Z": return `<rect class="tl" x="${x + 0.25}" y="${y - 1}" width="0.5" height="3" rx="0.25" fill="${q.t === "X" ? "#ffb020" : "#9fe8ff"}" fill-opacity="0.85" stroke="#fff" stroke-dasharray="0.25 0.15" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`;
         case "G": case "N": return `<rect class="tl" x="${x + 0.25}" y="${y - 1}" width="0.5" height="3" rx="0.25" fill="${q.t === "G" ? "#ffe000" : "#38c8ff"}" fill-opacity="0.85" />`;
         // orbs (Y yellow, B blue, E green) and pads (J yellow, K blue)
         case "Y": case "B": case "E": return `<circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : "#40ff60"}" stroke-width="0.14" /><circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.18" fill="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : "#40ff60"}" />`;
@@ -452,7 +454,7 @@ window.initDesigns = async function (root) {
     const marks = H => SCENE_SEGS.map(z => z.join ? `<rect x="${z.c0}" y="0" width="${z.w}" height="${H}" fill="#ffffff0d" />`
       : `<line x1="${z.c0}" y1="0" x2="${z.c0}" y2="${H}" stroke="#ffd84d66" stroke-dasharray="0.3 0.3" style="stroke-width:1px;vector-effect:non-scaling-stroke" /><text x="${z.c0 + 0.2}" y="0.7" font-size="0.6" fill="#ffd84daa" style="pointer-events:none">${esc(z.name)}</text>`).join("");
     const n = LPARTS.filter(q => q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles).length;   // parts he has edited
-    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
+    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["X", "⧉ dual portal"], ["Z", "▯ solo portal"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
     const chips = `<span class="pens">` + LPARTS.map(q => `<button class="lpt${show(q[0]) ? " on" : ""}" data-p="${esc(q[0])}" title="${esc(q[5] || "")}">${show(q[0]) ? "☑" : "☐"} ${esc(q[1])}${q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles ? " ✏" : ""}</button>`).join("")
       + `<button class="lall">all</button><button class="lnone">none</button><button class="ladd">＋ section</button></span>`
       + (ADDFORM ? `<span class="pens laddf"><input class="lan" placeholder="name, e.g. robot stairs" maxlength="40">`
@@ -490,9 +492,9 @@ window.initDesigns = async function (root) {
   const GROUTE = {}, gid = gk => gk.replace(/[^A-Za-z0-9_\-.~:@+]/g, "_");
   async function askRoute(g, ping) { if (!DB || !g || !g.map) return; const gk = genKey(g), id = gid(gk);
     if (!GROUTE[id]) { GROUTE[id] = { state: "asked" };
-      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
+      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
     if (ping && CM && CM.sendToClaude) { const el = root.querySelector(".gpath"); try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || root), text: "〰 solve the path of " + gk + " (collection genroute)" }); GROUTE[id].pinged = true; } catch (e) { GROUTE[id].pinged = false; } render(); } }
-  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "");
+  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
   function generate(f) { const SG = window.SectionGen; if (!SG) return;
     const key = f.querySelector(".gk").value, cols = Math.max(12, Math.min(200, +f.querySelector(".gc").value || 40)), tier = f.querySelector(".gt").value, seed = 1 + Math.floor(Math.random() * 99999);
     // TALLER (Evgeni 2026-11-27: "can we increase the heights of the generations? by like 1.5 for now?"): the type's own
@@ -507,8 +509,12 @@ window.initDesigns = async function (root) {
     if (bv.startsWith("song:")) { song = (SONGS || []).find(q => q.key === bv.slice(5)); if (song) { const secs = cols * 30 / 311.58 + 1;
       bo = { beats: song.n.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })) }; if (!bo.beats.length) bo = {}; } }
     else { bpm = +bv; if (bpm) bo = { bpm }; }
+    // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes, and maybe we can control how much"): 0..1 each,
+    // passed to sectiongen.make as {extras}; a type that does not take one yet ignores it
+    const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
+    if (Object.keys(extras).length) bo.extras = extras;
     try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1) z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
-      GENS = { key, cols, tier, seed, hf, bpm, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "", path: z.path || null, presses: z.presses || null }; askRoute(GENS, false); }
+      GENS = { key, cols, tier, seed, hf, bpm, extras, beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "", path: z.path || null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
     try { localStorage.setItem("designs-gen", JSON.stringify(GENS)); } catch (e) {} render(); }
   // THE PLANNED PATH, NO SOLVE (Evgeni 2026-11-27: "can we draw the path? now we dont need to solve it right?"): a
@@ -520,11 +526,22 @@ window.initDesigns = async function (root) {
     if (P && P.length) out.push(`<polyline points="${P.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - z[1] - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#ffb35c" stroke-opacity="0.8" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
     for (const c of pr) { if (!(c >= 0 && c <= W)) continue; const y = yAt(c);
       out.push(y != null ? `<circle cx="${c.toFixed(2)}" cy="${(H - y - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />` : `<line x1="${c.toFixed(2)}" y1="0" x2="${c.toFixed(2)}" y2="${H}" stroke="#ffe36b" stroke-opacity="0.55" stroke-dasharray="0.3 0.3" style="stroke-width:1.5px;vector-effect:non-scaling-stroke" />`); }
+    // DUAL (Evgeni 2026-11-28 on the dual cubes: "what is dual cubes? i see only 1 part"): a piece with a dual portal X has
+    // a second cube on the roof that jumps on the same presses, mirrored; its path is the floor cube's turned about the
+    // band's middle (the floor's top f0 <-> the roof's underside), drawn in blue with the same press dots
+    const D = dualOf(g.map);
+    if (D && P && P.length) { const m = y => D.f0 + D.roof - 1 - y;
+      out.push(`<polyline points="${P.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - m(z[1]) - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#7bc8ff" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
+      for (const c of pr) { const y = yAt(c); if (c >= 0 && c <= W && y != null) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - m(y) - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />`); } }
     return `<g class="plan" style="pointer-events:none">${out.join("")}</g>`; };
   // A FAILED GENERATION SAYS SO (Evgeni 2026-11-28, opencube: "it dies, if the generation failed, it should say it (the
   // path should reach till the end). any failing generation of physics is obviously a bug"): a planned path that stops
   // short of the piece's end is shown in red as a failed generation, not as a plan
-  const PLANTXT = g => { if (!g) return ""; const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
+  // a dual piece's floor (the floor cube's top row f0) and roof (the row of the roof's underside), from its map; null if no X
+  const dualOf = map => { if (!map || !map.join("").includes("X")) return null; const H = map.length; let f0 = 0; while (f0 < H && "#^".includes(map[H - 1 - f0][0])) f0++;
+    let roof = H; while (roof > 0 && "#v".includes(map[H - roof][0])) roof--; return { f0, roof }; };
+  const PLANTXT = g => { if (!g) return ""; if (dualOf(g.map)) { const n = (g.presses || []).length;
+      return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (mirrored); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
     if (end != null && W && end < W - 1.5) return `<span style="color:#ff8a8a">❌ generation failed: the planned path stops at col ${end.toFixed(0)} of ${W} (a generator bug: tools/gencheck.js lists these as "short")</span> · `;
     return g.path ? `<span style="color:#ffb35c">planned path · ${n} presses (solved by design)</span> · ` : n ? `<span style="color:#ffe36b">${n} planned presses (ticks; this type has no drawn path yet)</span> · ` : `<span style="color:#999">no plan: an older shape-first type</span> · `; };
   // ⭐ HOW GOOD IS EACH GENERATOR (Evgeni 2026-11-28: "give me some controller on each of the generators, ill put a scale of
@@ -557,11 +574,18 @@ window.initDesigns = async function (root) {
       + `<select class="gb" title="beat: the presses land on this bpm's half beats, or go around a song's real hits">${[0, 100, 120, 130, 140, 150, 160, 175].map(v => `<option value="${v}"${!g.song && v === (g.bpm || 0) ? " selected" : ""}>${v ? v + " bpm" : "no beat"}</option>`).join("")}`
       + `${(SONGS || []).length ? `<optgroup label="a song's hits">${SONGS.map(q => `<option value="song:${esc(q.key)}"${g.song === q.key ? " selected" : ""}>♪ ${esc(q.name)} (${q.bpm} bpm)</option>`).join("")}</optgroup>` : ""}</select>`
       + `<label title="where in the song the section starts">from <input class="gfrom" type="number" min="0" step="0.5" value="${g.from || 0}" style="width:56px">s</label>`
-      + `<button class="ggo">🎲 generate</button></span></div>` + ratePanel(SG, nm);
+      + `<button class="ggo">🎲 generate</button></span></div>`
+      // the four extras behind one fold (the rule: more than ~4 controls in a row fold)
+      + `<details class="gxf" data-fold="genextras"><summary>▸ extras: pads, orbs, portals, dashes</summary><div class="lyh"><span class="pens">${["pads", "orbs", "portals", "dashes"].map(k => `<label title="how many ${k}: 0 none, 1 as many as the type can take">${k} <select class="gx-${k}">${[0, 0.25, 0.5, 0.75, 1].map(v => `<option value="${v}"${v === +((g.extras || {})[k] || 0) ? " selected" : ""}>${v ? Math.round(v * 100) + "%" : "none"}</option>`).join("")}</select></label>`).join("")}</span></div></details>`
+      + ratePanel(SG, nm);
     if (GENS && GENS.err) out += `<div class="lpn" style="color:#ff8a8a">${esc(GENS.err)}</div>`;
-    else if (GENS && GENS.map) { const H = GENS.map.length, W = GENS.map[0].length, cs = Math.round(26 * (open["zoom:layout"] || 1)), T = [];
-      GENS.map.forEach((l, i) => [...l].forEach((ch, c) => { if (ch !== ".") T.push({ t: ch, c, r: H - 1 - i }); }));
-      const gk = genKey(GENS), GR = GROUTE[gid(gk)];
+    else if (GENS && GENS.map) {
+      // EXTRAS need the sim (sectiongen replays each pad): the page can't, so the piece goes to genroute with its extras, the
+      // PC / cloud session makes it again in node (tools/genroute.js) and the page draws that map once it is back
+      const gk = genKey(GENS), GR = GROUTE[gid(gk)], XM = GR && Array.isArray(GR.xmap) && GR.xmap.length ? GR.xmap : null, MAP = XM || GENS.map;
+      const H = MAP.length, W = MAP[0].length, cs = Math.round(26 * (open["zoom:layout"] || 1)), T = [];
+      MAP.forEach((l, i) => [...l].forEach((ch, c) => { if (ch !== ".") T.push({ t: ch, c, r: H - 1 - i }); }));
+      if (GENS.extras && Object.keys(GENS.extras).length) out += `<div class="lpn">${XM ? "extras made in the sim: " + esc(Object.entries(GR.xcount || {}).map(([k, v]) => v + " " + k).join(", ") || "none fitted") : "extras: waiting for Claude to make it in the sim (〰 asks); the map below is without them"}</div>`;
       out += `<div class="lpn"><b>${esc(nm(GENS.key))}</b> · ${esc(GENS.mode || "")} · ${W} x ${H} · ${esc(GENS.tier)} · seed ${GENS.seed}${GENS.concept ? " · " + esc(GENS.concept) : ""}</div>`
         + `<div class="wide"><svg class="gtiles" viewBox="0 0 ${W} ${H + 0.25}" style="width:${W * cs}px;height:${(H + 0.25) * cs}px;background:#1a1636;display:block;max-width:none">`
         + `<g class="grid">${Array.from({ length: W + 1 }, (_, c) => `<line x1="${c}" y1="0" x2="${c}" y2="${H}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}${Array.from({ length: H + 1 }, (_, r) => `<line x1="0" y1="${r}" x2="${W}" y2="${r}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}</g>`

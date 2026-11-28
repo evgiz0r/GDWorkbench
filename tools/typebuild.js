@@ -54,6 +54,17 @@ const tilesOf = map => LS.tiles({ map });
 // ground under the "flying on the grounds" corridor, its own check took 0 presses; Evgeni: "the wrong path"): every column
 // whose lowest cell is a corridor floor (an open run of 2+ rows over it, something over that) is filled down to the ground
 const SOLIDC = /[#^vosq\/\\7r]/;
+// lazy slides blocked by construction (Evgeni on GDLM 78 v9/v10: the ship "could slide ... holding or releasing completely
+// skipping a lot of gameplay"; every ship seed of v10 slid): a slide's path runs 1.3+ rows off the route somewhere; a spike
+// there (hanging for a held slide that rides the roof, standing for a let-go one) kills the slide and not the route. Put in the
+// middle of the slide's off-route stretch, in an empty cell; kept only if the section still solves with fewer skipped presses.
+function blockSlide(map, q) {
+  const H = map.length, cells = (q.cells || []).filter(([c, r]) => r >= 0 && r < H && map[H - 1 - r][c] === ".");
+  if (!cells.length) return null;
+  const [c, r] = cells[Math.floor(cells.length / 2)], g = map.map(l => [...l]);
+  g[H - 1 - r][c] = q.input === "hold" ? "v" : "^";
+  return g.map(l => l.join(""));
+}
 function closeBelow(map) {
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => SOLIDC.test(g[H - 1 - r][c]);
   for (let c = 0; c < W; c++) { let r0 = -1; for (let r = 0; r < H; r++) if (at(c, r)) { r0 = r; break; }
@@ -68,6 +79,10 @@ function closeBelow(map) {
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
 // the presses a second a section should reach at its tier (rated levels: about 2 a second; the user: "not so sparse")
+// and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
+// CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
+const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
+const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
 const FLIPS = new Set(["ball", "spider", "wave", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 function joinPad(a, b) {
@@ -156,12 +171,16 @@ function build(brief, o = {}) {
     const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
     const beatCols = P * BPS[s.speed];
     let best = null, tier = s.tier;
-    const floor = CPS_FLOOR[s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
+    const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
       if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && STEP[tier] !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
       const seed = s.seed != null ? s.seed + k : seed0 * 100 + s.i * 10 + k;
-      const gen = W => { const z = SG.make(s.type, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"] });
+      // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
+      // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
+      // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
+      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
+      const gen = W => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"] }, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
             const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"] });
@@ -174,13 +193,20 @@ function build(brief, o = {}) {
       const jn = prev ? joinPad(prev.cur, cur).n : 0;
       z = gen(endCol - col - jn); if (!z) continue;
       if (o.dry) { best = { z, c: { ok: null, presses: 0 }, seed }; break; }
-      z.speedName = s.speed; const c = LC.check(z);   // checked at its own speed, not 1x
+      z.speedName = s.speed; let c = LC.check(z);   // checked at its own speed, not 1x
       // a seed whose own solve flies over or under its structure is a secret way (Evgeni 2026-11-28): scored down by the share
-      const around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
+      let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
       // lazy slides (Evgeni on GDLM 78 v9: the ship could hold / let go and slide past the gameplay): 8 a skipped press
-      const lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
+      let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
+      for (let round = 0; lazy && round < 4; round++) {
+        const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q); if (!m2) break;
+        const z2 = Object.assign({}, z, { map: m2 }), c2 = LC.check(z2), l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
+        console.log(`   s${s.i} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
+        if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
+        z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
+      }
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
-      const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? 100 + c.presses - 8 * lazy - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };
@@ -269,7 +295,7 @@ function build(brief, o = {}) {
   };
   return { spec, report, map, parts, aligned };
 }
-module.exports = { plan, build, TYPES, gapOf };
+module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow };
 
 if (require.main === module) {
   require("./heavy.js").claim();

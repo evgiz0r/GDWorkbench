@@ -7,7 +7,7 @@
 // ends. A SLIDE = it lives through `min` or more of the route's presses (default 3) and 1 s or more: those presses can be
 // skipped. tools/typebuild.js scores section seeds by layoutcheck lazyCheck (the section alone); this is the whole level's check,
 // run by typebuild --run beside skips.js and outside.js, and by the judge report.
-//   slides(w, events, path) -> [{t0, t1, mode, input: "hold" | "release", skipped, x0, x1}]
+//   slides(GD, w, events, path, {min, paths}) -> [{t0, t1, mode, input: "hold" | "release", skipped, x0, x1}]
 "use strict";
 const FLY = new Set(["ship", "ufo", "wave", "swing"]);
 
@@ -24,7 +24,10 @@ function slides(GD, w, events, path, o = {}) {
     let k = e.tick; while (k + 1 < p.length && !p[k + 1].dead && p[k + 1].mode === mode) k++;
     const skipped = presses.filter(t => t > e.tick && t <= k).length, secs = (k - e.tick) / TPS;
     if (skipped >= min && secs >= 1) {
-      out.push({ t0: +(e.tick / TPS).toFixed(2), t1: +(k / TPS).toFixed(2), mode, input, skipped, x0: +(path[e.tick].x / 30).toFixed(1), x1: +(p[k].x / 30).toFixed(1) });
+      const q = { t0: +(e.tick / TPS).toFixed(2), t1: +(k / TPS).toFixed(2), mode, input, skipped, x0: +(path[e.tick].x / 30).toFixed(1), x1: +(p[k].x / 30).toFixed(1) };
+      // o.paths: the slide's own path beside the route's, every 4 ticks ([x, y, routeY] units), for a blocker (tools/typebuild.js)
+      if (o.paths) { q.pts = []; for (let t = e.tick; t <= k; t += 4) q.pts.push([p[t].x, p[t].y, (path[Math.min(t, path.length - 1)] || {}).y]); }
+      out.push(q);
       coveredTo = k;
     }
   }

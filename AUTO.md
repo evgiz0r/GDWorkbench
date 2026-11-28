@@ -88,8 +88,12 @@ or killed). A stacked portal wall goes every 2 rows from under the roof to row 1
 ## Outro: the auto ending (2026-11-26)
 
 Evgeni: "i wanted to add some auto gameplay in the end, so its not just flat on the ground near our sign ... it could be
-a signature we iterate on". `tools/autobricks.js` family `outro` (seeds 1-6, ~6.5 s, ~70 columns): walls 24 rows high
-turn ANY arrival into a plain cube (cube portal, normal gravity, normal size, 1x), it lands, two pads and two mode
+a signature we iterate on". `tools/autobricks.js` family `outro` (seeds 1-6, ~6.5 s, ~70 columns): the arrival is turned
+into a plain cube by ONE portal per change (cube, normal gravity, normal size, 1x; 4 columns apart, on the arrival's row and
+the brick check's row) -- since 2026-11-28 (no stacked walls, tools/portalwalls.js): make.js reads the arrival from the last
+build's saved route at the outro's column (`outro(seed, arrive)`, or spec `"outro": {"seed", "arrive"}`); with none known
+yet it falls back to the old walls 24 rows high (build again to slim them). Inside the outro every portal is one portal on
+the auto run's row. The outro is built fresh on today's physics each time (the cached copy was placed by an older sim). It lands, two pads and two mode
 changes, a BIG UP (20-26 rows, off the screen) onto a high path, a 2x stretch up there, and a BIG DOWN to the ground in
 front of the signature. Checked from six arrivals (cube, ship high, wave, ball mini 2x, UFO, robot on a ledge): all clear
 with no press. **make.js: spec `"outro": true | <seed>`** puts it 3 columns after the last gameplay object; the
@@ -494,3 +498,65 @@ deco / final go to the viewer as it builds.
   - autobeat leaves GD's default magenta sky; the deco palettes need a dark one (autodeco sets the first look's sky).
 Open: the judge (tools/report.js) still reads an auto as a clicked level ("few clicks", presses); the opening is on the default
 ground (startramp would move the auto's path); deco coverage is thin in places (score WARN); Evgeni's look.
+
+## A piece inside a song (autobeat `--offset`, 2026-11-28)
+For Hellgate's auto part (HELLGATE.md, 180.7 - 215.4 s of song 343707): `opts.offset` / `--offset <song s>` = the song second
+the level starts at (GD's kA13). The grid's t0 and the song's notes, bars, impacts and speed plan move to level time
+(`shiftMusic`); beat numbers (`--from-beat`, `--beats`) stay the song's. The speed plan's changes before the first note set only
+the starting speed (one portal) -- before, every earlier change took one of the first notes (11 speed portals in 12 beats).
+Test in `node tests/autobeat.js`.
+
+## Hellgate's auto part: the chase (tools/hellgate_auto.js, 2026-11-28)
+Evgeni's pick for HELLGATE.md's auto part: "we are running, and some demons are chasing us. shooting at us, throwing fire ...
+dragons above flying. we avoid by some auto gameplay that avoid those things. and then on the beat we pass the gate, and it
+closes on them". `node tools/hellgate_auto.js [--seed 4]` -> `levels/gdlm_44_hellgate_auto.gdlvl` (+ `.dodges.json`), ~5 s:
+- autobeat `--offset 178.47 --from-beat 436 --beats 79` (song 180.5 - 213.2 s, rate 3/s), no ending; the home wall hands over the
+  agreed seam: at 215.4 s a plain 1x cube on the ground (the ending, tools/hellgate_ending.js, carries on from there).
+- 180.7 - 191.4 s raw (plain blocks: "the actual gameplay behind the scenes"); from 191.4 s the structure deco pass in the
+  `hellgate` design theme, its sky for the whole piece.
+- **Dodges**: for each trigger, the level with that one trigger taken out is run a beat past it; where the player would have
+  been then is the dodge's spot (`dodges()`; kept when it is 20+ units from where it really is). A shot lands there a beat
+  after the dodge, so each dodge reads as dodging something. Generic: any auto level can use it.
+- **The chase** from the shared kit tools/hellgate_chase.js (the ending thread's, Art Lab demon + dragon): 3 demons from the
+  start, 2 dragons from 190.4 s, up to 40 fireballs (the biggest dodges, 0.45 s apart; demons throw before 191.4, dragons spit
+  after). The kit locks x only; the player rides 9-12 blocks up for much of the piece, so the creatures also lock to the
+  player's y at 0.85 (`lockPlayer {y}`), and the dragons start 230 units over the player. Groups 4001-4031 (creatures),
+  5001+ (shots), channels 850-889; deco and move / rotate / alpha triggers only, the run unchanged (checked).
+- Seeds 1-4 measured (rise 11.5 - 20 blocks); seed 4 is the default (lowest). `--bandRows 8` broke it (the first gravity flip
+  throws the player to the roof: 592 band rejections, 16 triggers).
+- Measured: 86 triggers, 35% of the strong notes hit, 2.8 a second, modes cube / ufo / ball / ship, 55 dodges, clears with no
+  press; tools/autocheck.js: 8 stray-press leaks (2 holds at 26 s, the rest in the last half second). Test `node tests/hellgate_auto.js`.
+- Not checked in GD: the creatures' lock to the player's y, fireball flights, the whole piece (viewer only so far).
+
+## Calm auto (autobeat `calm`, tools/autojank.js, 2026-11-28)
+
+Evgeni on Hellgate's auto (v1, seed 4): "its a bit junky in the auto as it jumps". `tools/autojank.js <level>` measures it from
+the zero-press run: legs/s (turns), hops/s (up-down legs under 1.5 rows: the twitchy look), flips/s (gravity flips), mean leg
+height and 1 s windows with an 8+ row swing. `opts.calm` (`--calm [gap]` in hellgate_auto.js) = no rapid runs, notes at
+least `gap` s apart (0.3 by default), loudest bars at most 2.5x the mean share.
+
+| Hellgate auto 180.7-215.4 s | legs/s | hops/s | flips/s | mean leg | swing>8 | triggers | notes hit |
+|---|---|---|---|---|---|---|---|
+| v1 (seed 4, rate 3) | 1.91 | 0.69 | 1.17 | 2.7 rows | 4/154 | 86 | 0.37 |
+| calm (seed 5, rate 3, calm 0.22) | 1.87 | 0.26 | 0.23 | 4.3 rows | 23/153 | 72 | 0.31 |
+
+Tried and dropped: swapping the landing batches' gravity flips / icon toggles for pads -- flips went to 0 but pads made more
+turns (legs 1.9 -> 2.4). Lower rate alone (2.2 / 1.6) cut flips to 0.7 / 0.44 but kept the hops. Open: which numbers match
+"not junky" is a guess until Evgeni compares the two in the viewer; then put a threshold into autocheck.js.
+
+Shots fly 1.1 s (Evgeni 2026-11-28: "i want the shots to be slower, they are too fast now"; was 0.5): hellgate_auto `--flight`, the chase kit's default too. Shots that would launch before 0.4 s are left out.
+
+## The chase on the level and the mega drop (2026-11-28)
+
+GDLM 44 hellgate auto: the demons run on the blocks a few steps behind (tools/grounded.js runner, no y lock), the dragons
+glide a terrain line (grounded.glide) -- Evgeni: they were "jumping on air". The mega drop (Evgeni: "on 12.17sec there is a
+MEGA drop in the song ... the highlight of the song before the outro"; notes: silence 190.5-190.75 s, the hit at 190.81 s
+= level 12.34 s): the dragons are not there before it -- they wait 320 units up and dive in on the hit (0.45 s, ease out),
+breathe a 3-shot volley onto the blocks ahead (0.5-0.8 s after the dive), and all three demons leap 90 units with their
+arms up. No regular shots in 12.0-13.6 s so the volley stands alone. `--drop <song s>` moves it.
+Second round the same day ("sometimes they drop off screen", "they go through a lot of blocks", "maybe they are flying
+towards the player? from left to right"): demons are planned walkers (grounded.walker: always a block in view, never a
+spike, a little faster or slower than the player), dragons fly by left to right in turns (grounded.pass, 2.6 s a pass,
+both sweep in on the drop's hit); `--dragons hover` = levels/gdlm_44_hellgate_auto_hover.gdlvl for comparison.
+
+Round 3 (2026-11-28, Evgeni in GD: "when the cube moves off screen it gets super junky"): the walkers, flyers and passes were planned against the cube camera everywhere, but the auto is two thirds ufo / ball / ship, where GD's camera holds the flying band (up to 153 units off). `grounded.view` now follows the real mode (autobeat's path states carry floorY / ceilY); all three versions rebuilt, still clear with no press.

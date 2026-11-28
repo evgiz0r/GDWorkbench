@@ -317,6 +317,28 @@ function rocks(x0, x1, o = {}) {
   return out;
 }
 
-module.exports = { L, rng, obj, trig, colour, palette, alpha, move, lockX, rotate, pulse, zoom, toggle, channels, art,
+// LONG PIECES SPLIT (Evgeni 2026-11-28, the live scenery lab in GD: "the blocks sometimes lose their texture"): a structure's
+// design merged each row into one 211 up to 160 blocks wide, centred far from where it is seen. GD draws an object by the
+// section its CENTRE is in (likely; the viewer does not), so the floor's design vanished and the bare blocks showed. Every
+// unturned 211 / 1293 wider than `max` units is cut into equal pieces along x (each overlapping the next by a hair);
+// tools/decogeom.js flags LONG ones left. 1293 is a gradient along y, so only x is cut.
+function splitLong(objs, max = 270) {
+  const out = [];
+  for (const q of objs) {
+    const p = q.props || {};
+    if ((q.id !== 211 && q.id !== 1293) || (q.rot || 0) % 180) { out.push(q); continue; }
+    const base = q.id === 1293 ? 15 : 30, k = +p[32] || 1, sx = +p[128] || k, w = sx * base, n = Math.ceil(w / max);
+    if (n <= 1) { out.push(q); continue; }
+    const pw = w / n;
+    for (let i = 0; i < n; i++) {
+      const c = Object.assign({}, q, { props: Object.assign({}, p) });
+      c.x = +(q.x - w / 2 + pw * (i + 0.5)).toFixed(2); if (p[2] != null) c.props[2] = String(c.x);
+      c.props[128] = r3((pw + 0.3) / base); if (p[129] == null) c.props[129] = r3(k); delete c.props[32];
+      out.push(c);
+    }
+  }
+  return out;
+}
+module.exports = { splitLong, L, rng, obj, trig, colour, palette, alpha, move, lockX, rotate, pulse, zoom, toggle, channels, art,
   skyline, horizonGlow, topFrame, eclipse, starfield, cloudFrame, designBlocks, motes, lightRays, text, beatPulses,
   bob, sway, jellyfish, fishSchool, kelp, waterSurface, rocks };

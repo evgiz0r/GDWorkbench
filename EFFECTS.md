@@ -60,6 +60,17 @@ moments"): `gateShut`, `riseReveal`, `slabsFall`, `cameraBreath` ({t, y, size, h
 beat). Their triggers carry group 991 so the judge can tell them from the section effects' beat triggers. Not yet seen in the
 real game: the camera offset (1916) easing key 30 and the moves' bounce are from the trigger table, unchecked.
 
+## The Effects tab in the catalogue (2026-11-28, `tools/fxtab.js`)
+
+Evgeni: "give me one in strcutures after themes. where i can see on some small structure and play. and rate. and comment".
+The lego catalogue's **Effects** tab (after Themes) has one folded card per effect of this file, each on the same small
+auto structure (two pads, two pillars, 140 bpm, 8.5 s): ▶ plays it, the slider scrubs, a 0-10 rating (db `fxrating`) and a
+note (db `fxnotes`, part `fx:<name>`) save as they change, one 📨 sends what is new, Claude answers in `claudestatus` with
+part `fx:<name>`. The page plays the triggers with its own small interpreter (`tools/fxtab_page.js`: move with GD's easings,
+lock to player / camera, alpha, toggle, rotate and scale about a centre group, colour, pulse, zoom, camera offset, shake):
+a preview, GD is the truth. Built into the catalogue by `tools/designs.js page` (fx.json + fxtab.js); test `node tests/fxtab.js`.
+His ratings should steer which effects builders use (not wired yet: like `tools/genrating.js` for the generators).
+
 ## The gallery level (`node tools/fxgallery.js`)
 
 Electrodynamix, 76 s, no click. Flat ground; 15 yellow pads on beats (each moved by replays until the launch is on the
@@ -75,6 +86,7 @@ scale trigger, lock to camera, or text in the cloud render; most of the gallery 
 `node tools/install.js levels/lab/fx_gallery.gdlvl` with the game closed, play it from My Levels.
 
 ## Rules
+- Animated things with a ground or a flight path move by the level's objects, not by a lock to the player (Evgeni 2026-11-28: "animations should somewhat be together with the gameplay objects"): tools/grounded.js (runner / glide), DECOART.md "Creatures move by the level's objects".
 
 - Deco only: effect objects are decoration (no hitbox) or triggers, and groups are only on effect objects (the one
   exception: hidden pads, alpha only). A move or toggle never touches gameplay; tests/effects.js checks.
@@ -117,6 +129,38 @@ Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counte
 - alpha 1007: 35 opacity. toggle 1049: 56 on. spawn 1268: 63 delay.
 - pulse 1006: 7-9 rgb, 45 / 46 / 47 fade in / hold / fade out, 52 group (1) or channel (0), 48 HSV mode, 210 (on 87% of
   them, meaning unknown).
+
+## Used in
+
+- `tools/hellgate_ending.js` (HELLGATE.md): a whole animation from these triggers -- a stage locked to the player's x,
+  pieces that fly in and land ON a beat (move, exponential in 11, started `secs` before the beat), a ring turned about a
+  centre object that rides with the stage, alpha chases, colour 899 on the sky. Pattern for any no-gameplay scene.
+
+## Camera and player triggers (the cinema lab, 2026-11-28)
+
+Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
+1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
+
+| id | what | keys | helper in tools/effects.js |
+|---|---|---|---|
+| 1913 | zoom | 371 zoom | `T.zoomE(x, to, secs, ease)` |
+| 2015 | camera rotate | 68 degrees; 70 = 1 rotate BY (else TO); 394 snap? | `T.camRotate(x, deg, secs, {ease, add})` |
+| 1916 | camera offset | 28 dx, 29 dy; 101 axis (1 x only, 2 y only) | `T.camOffset(x, dx, dy, secs, ease)` |
+| 1914 | static camera | 71 centre group; 212 / 213 follow (probably) | not yet |
+| 1520 | shake | 75 strength, 10 seconds | `T.shake(x, strength, secs)` |
+| 1612 / 1613 | hide / show player | none | `T.hidePlayer(x)`, `T.showPlayer(x)` |
+| 32 / 33 | ghost trail on / off | none | `T.trailOn(x)`, `T.trailOff(x)` |
+| 2065 | particles | everything packed in key 145 | not yet |
+
+Recipes: a continuous spin = 2015 with 68 360, 70 1, re-fired every T seconds (ease in on the first, out on the last). A
+fake death = hide player + shards and a ring on channel 1005 (the player's colour) moved out + shake + a short zoom punch,
+then show player a second later. "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
+table"). v2, the fake 3D: a room + a table in true perspective (one eye, one vanishing point) covering the screen on T2, all
+locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
+as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
+(59, mod smaller with depth); every real spike under the cover a pyramid where the cube is when the player reaches it. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
+Lab: `node tools/cinemalab.js --make` -> levels/gdlm_cinema_lab.gdlvl (scene tools/scenes/cinema.js); Evgeni's ideas after
+playing a story level. Open: whether the game agrees with these readings (needs his run), static camera, particles.
 
 ## Open
 

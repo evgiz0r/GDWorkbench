@@ -427,6 +427,20 @@ Test: `node tests/structdeco.js`. CLI: `node tools/structdeco.js <level> --route
 Open: a palette from a theme kit's variant (today only ice / fire, or rgb by role), indicator colour away from the block
 hue too, a director that picks the per-section looks from the song's sections by itself.
 
+
+**Geometry, checked (2026-11-28, `tools/decogeom.js`).** After Evgeni's play of the live scenery lab ("the blocks sometimes
+lose their texture", "a lot of structures have 3d or merging issues") and the visual judge's 3D sweep, the deco is checked
+by geometry, not by picture: MERGE3D (a 3D side face in another structure's cells), WEDGED (hazards facing each other in
+a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with no design over it), LONG (a deco piece over
+10 blocks wide). Findings and fixes:
+- **Lost textures = LONG pieces.** The design merged each row of a structure into one 211 (Hellgate's floor: up to 160 blocks
+  wide, centre far from where it is seen). Every bare block in Hellgate (857) was covered only by such a piece; cut into
+  9-block pieces, 0 are left. The cause (GD draws an object by its centre's section) is likely, NOT confirmed in the game:
+  the live scenery lab v-after is the test. `dress()` now cuts every long 211 / 1293 (`scenekit.splitLong`, 270 units).
+- **3D into a neighbour.** A block meeting a structure only at a corner is one structure for the design (8-connected) but
+  its own group for the 3D (`edgeGroups`): a face overlapping another group's cell by over 3 units is left out
+  (`foreignFace`). Re-dressing theme hellgate's blocks: MERGE3D 18 -> 0 with depth, long depth and depth + bevel.
+- WEDGED / INTO are the layout's (generators / older builds), reported to the generator thread.
 ## Design themes (2026-11-26)
 
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
@@ -549,3 +563,60 @@ structure deco pass places them per section. **Background examples:** `node tool
 level with the theme's scene once per sky + background option (a, b, c), labelled, props on (`--no-props` to compare).
 Open: GD's art is only on the PC, so the cloud pictures show the props as shapes; his verdict in the viewer / game; the
 animated fire objects' speed; thorns not in hellgate yet (black on dark rock).
+
+## Living scenery (2026-11-28)
+
+Evgeni: "dragons flying shooting something behind us, war of zombies appearing here and there walking. initially can be just
+the surrounding, but as it gets better it can also become part of the hazards". Plan: the Claude Doc "Living scenery in
+gameplay" (https://claude.ai/artifact/N5GSsYnUvgbb1SLjKUJkvt). Tool: `tools/livescene.js` (test `node tests/livescene.js`).
+
+- **Events, deco only (phase 1):** `horde` (zombie silhouettes, ~9 objects each, standing on a real block top -- `ledgeAt()`:
+  a block-top run 3+ blocks long, clear above, in view, no hazard on it -- legs swung on half beats, walking in steps only
+  while on screen and only within their ledge), `flyby` (a chase-kit dragon flying a fixed line through the level, its
+  lock-to-player trigger taken out), `strafe` (a fly-by that spits fireballs into layer B2, aimed under and ahead of the
+  route). Groups 6001-6999, channels 1101+.
+- **Tied to the level, never to the player** (Evgeni 2026-11-28, a rule for every animation: "animations should somewhat be
+  together with the gameplay objects", no "akeward movements"): the first try locked dragons to the player (they copied
+  his jumps) and floated zombies in open air rising and sinking. Now walkers stand on block tops and flyers fly fixed world
+  lines; checked by FLOATING (a walker's feet not within 4 units of a solid's top) and LOCKED (a lock-to-player trigger on
+  our groups).
+- **Placed where it can be seen:** `openBand()` = a band in GD's cube camera view (player 205 over the view's bottom, view 320
+  tall, lib/camera.js) for the event's whole length, mostly clear of blocks and hazards, and (sky events) 35+ units off the
+  route's own heights. Finding: Hellgate 5-55 s has ONE strip of sky that passes (47-50 s, for a 62-unit dragon); dense
+  levels need small actors and short (3 s) sky events, or events in the open parts (auto, flights).
+- **Silhouettes:** the kit's creature colours pulled 70% to a dark backdrop tone (`hellgate_chase.kit({tint})`), so a
+  dragon behind the play never reads as a hazard (the first try, in the kit's red, sat by the spikes looking like one).
+- **Checks (`check()`, `node tools/livescene.js check <level> --route-of <base>`):** FAKE HAZARD (fire-coloured deco on a
+  front layer by the route), IN THE WAY (our pieces on a play layer within 60 units of the route), BUDGET (1500 in 10 s),
+  CROWDING (events under 8 s apart), HIDDEN (an event with no open band in view), FLOATING, LOCKED.
+- **Lab:** `node tools/livescene.js lab` -> `levels/lab/gdlm_lab_live_scenery.gdlvl` (GDLM 44 + a horde at 6-19 s and a
+  strafe at 47-50 s; same gameplay, its route copied). The viewer draws movers where they start: the walking and flying
+  show only in GD or video.js.
+- **Open:** placement by song impacts and feel (impacts.js, feel.js) and the theme kit's creatures; a make.js deco stage
+  `"live": true` (off by default); the zombie in GD art terms checked in the game; phase 2, events that turn into hazards
+  (presses first, a ~1 s warning glow).
+
+### Creatures move by the level's objects (tools/grounded.js, 2026-11-28)
+
+Evgeni, on Hellgate's chase: "it seems like they are jumping on air" (demons locked to the player's y), "the dragons are
+jumping too. they should be like part of the level", "if we follow the route, the gravity and motion will feel weird. cube is
+easy its symmetrical. such demon is very awkward in its relation to the other objects", and as a rule for every session:
+"animations should somewhat be together with the gameplay objects". So:
+- **walkers** (demons, zombies, anything with feet): `grounded.runner` -- on the player's own footing where the player is an
+  upright cube on the ground, else on the highest block top under them at or below the player's height (the ground if none);
+  a jump up (a cube's gravity, a little over the top), a fall down. Never floating, upside down, or flying with the ship.
+- **flyers** (dragons, birds): `grounded.glide` -- a terrain line (route height or the floor + 15, averaged over 1.6 s), eased
+  moves every ~0.6 s; no single jump shows. The kit's old +-30 drift is off by default (`drift: true` brings it back).
+- the running bob moves the body only (hellgate_chase.js `body` group): feet stay on the ground.
+- as move triggers (`grounded.moves`, Douglas-Peucker 2 units: ~12 triggers per second of jumping), never lock-to-player y.
+- `node tools/grounded.js check <level>` lists every 30+ object group locked to the player's y for 2 s+ (report.js note
+  "floating creature"); every level in levels/ was clean after GDLM 44 auto was moved over. Test `node tests/grounded.js`.
+- **Planned, in view, never through blocks** (Evgeni, on the first runner: "sometimes they drop off screen", "they go through a
+  lot of blocks"; then "maybe they are flying towards the player? from left to right ... pure movement"): `grounded.walker` --
+  a cheapest-path search over 0.05 s steps where the walker may run a little faster or slower than the player (its dx in a
+  range) so it always stands on a block top inside the camera window (lib/camera.js), with room for its body and never on a
+  spike; faded out only where nothing fits (GDLM 44 auto: ~12% of the time). `grounded.flyer` -- a hovering flyer's height
+  in view and clear of blocks. `grounded.pass` -- a fly-by: in from the left behind the player, out on the right, one sloped
+  line (+ a dip) clear of blocks along the whole sweep; a pass may come 0.3-0.6 s earlier or later to find open air.
+  hellgate_auto.js `--dragons flyby` (default) / `hover` builds both for a side-by-side look.
+- livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.walker`.
