@@ -1755,8 +1755,15 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
   for (let k = 0; k < 12; k++) { const base = pool[Math.floor(R() * pool.length)] || pool[0];
     const probe = GEN[base]({ cols: 8, rows: 5, seed: 1, tier: o.tier }), mode = probe.mode || "cube", H = DUAL_BAND[mode] || 10, div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
     const L = mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
-    let z = null; try { z = GEN[base](Object.assign({}, o, { cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k })); } catch (e) { z = null; }   // a type that can't be this low
+    // beats: the piece sits L columns in, so it gets the song's beats (or the bpm's half beats) moved L columns back;
+    // its presses land on them once shifted behind the lane
+    const bc = o.beatCols || (o.bpm ? COLS_PER_SEC * 60 / o.bpm : 0), dt = L / COLS_PER_SEC;
+    let bb = o.beats;
+    if (Array.isArray(o.beats)) bb = o.beats.map(b => typeof b === "number" ? { t: b - dt, s: 0.7 } : Object.assign({}, b, { t: b.t - dt })).filter(b => b.t >= 0);
+    else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
+    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k })); } catch (e) { z = null; }   // a type that can't be this low
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
+    if (div && z.path && z.path.some(p => p[1] > half - 0.95)) continue;   // a flight drawn above the piece's top (the planner's band is taller): it would hit the divider
     const bot = z.map.slice().reverse();   // bot[r] = row r from the bottom
     const rows = Array.from({ length: H }, () => Array(W).fill("."));
     // the lane in: a floor as high as the piece's first column's (and its mirror on the roof)
