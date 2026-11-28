@@ -1,0 +1,83 @@
+# How Evgeni likes to work with us: interaction preferences
+
+Evgeni, 2026-11-28: "lets make some project or repo or dunno rule, that we could iterate over my interaction preferences".
+This is that list: pages, messages, effects, experiments. It started after the Effects tab came out without folding
+sections twice.
+
+**How to use it:**
+- Every session reads this before building or changing a page, or before writing to him.
+- When he states a new preference, add it here in the same commit as the change, as one line with his words and the date.
+- If a tool can check it, add the check to `tests/page_prefs.js` and mark the line **[checked]**.
+- When he changes his mind, edit the line. Don't add a second line.
+
+CLAUDE.md "Rules" has the longer story for some of these. This file is the short list, and it wins if the two disagree.
+
+## Pages (workbooks, catalogues, boards, viewers)
+
+- **Everything folds.** [checked: `tests/page_prefs.js` folds] Every top-level section has a clickable header, and the
+  page remembers each fold per viewer. Long explanations start folded, and cards in a long list start folded to one line.
+  (2026-11-26 "need to UI of a top level section to be always collapsible"; 2026-11-28 "the effects are not collapible,
+  need to scroll a lot between these sections", and again the same day.)
+- **No long scrolls.** Only one big card is open at a time: opening one folds the others. Keep a "fold all" control near
+  the top. (2026-11-28)
+- **More than about 4 buttons in a row go behind one ▸.** The one or two main actions stay outside. (2026-11-27)
+- **Controls never sit on the gameplay or scene view.** They go above or below it. Only his own marks and the player draw
+  on it. (2026-11-27)
+- **Hovering over any UI highlights it somehow** (buttons, selects, chips, summaries). [checked: `tests/hover_rule.js`] (2026-11-27 "in all workbooks forever")
+- **⟳ refresh with "last refreshed HH:MM" on every page,** with a spin when clicked. Use `tools/snippets/refresh.html`.
+  (2026-11-27)
+- **The page keeps its view across reloads:** tab, scroll position and folds. Republish in batches. (2026-11-27)
+- **Notes autosave as he types,** with "saved" / "not saved: why". There is never a save button.
+- **One 📨 send to Claude per page.** It sends only what is new. Notes go open -> seen (folded) -> fixed (removed).
+  (2026-11-27)
+- **Jobs he starts are buttons on the thing they are about,** with "asked Claude HH:MM". (2026-11-27)
+- **Every main page shows its own done / in progress / to do** (2026-11-28 "on the main pages have the done/in-progress/todo
+  relevant to that page"), for the tab on show, with estimates from measurements only. Sessions write db collection
+  `pagework` ({tab, title, about, state: doing | waiting | todo | done, owner, est_min, basis, started, done_at}) when they
+  start, queue or finish work on that page. [checked: `tests/page_prefs.js` workpanel, main pages] Example:
+  tools/lego_page.html "THIS PAGE'S WORK". (Grew from the 2026-11-27 "🛠 being worked on" panel.)
+- **Each work item carries a picture of the issue or of what is being made, where one helps** (2026-11-28 "add something
+  visual if possible to represent the issue or what is being worked on", a general rule). Cheap way first: reuse a picture
+  the work already made (deco sheet, 🎲 generator shot, judge frame, level map); render a new one only when it says more than
+  a line; else none. `node tools/pagework.js doc ... --pic <image> [--crop x,y,w,h]` -> the doc's `pic` (480 px JPEG).
+- **He works in the claude.ai workbook pages, never localhost or another browser.** A page that fails in the app is our
+  bug. (2026-11-27)
+- **No native dialogs** (alert / confirm / prompt). [checked: `tests/no_dialogs.js`, `tests/page_prefs.js`]
+- **Short text on cards.** Show scores with a few sub-scores, not long prose.
+- **A place to comment on every page,** and **markers (📍 / ✎) wherever a spot can be pointed at.** (2026-11-28)
+- **No UI in viewer videos or pictures** (for now): renders, shots and recordings show only the level. (2026-11-28)
+- **When we talk about a task, suggest a workbook page for it, or an addition to an existing one.** (2026-11-28)
+- **Show a level in the viewer, a bit zoomed out,** so he can ✎ mark it. Don't send links while he is already working in
+  the viewer. (2026-11-25)
+
+## Messages
+
+- **Short.** A few lines, details only when he asks (2026-11-28 "too much text"). Lead with the result.
+- **Name a level with its link** (`tools/link.js --md`).
+- **Times come from measurements only.** Give the basis, or say "not measured". (2026-11-24)
+- **Each note he gives becomes a soft rule plus an AI check.** Reply with the rule, which check catches it now, and what
+  else it found. (CLAUDE.md "Every note he gives also asks: why didn't the AI catch it?")
+- **Merge to main once tests pass** without asking him. Installing into GD, uploading and launching GD still need his
+  yes.
+
+## Look of effects and levels
+
+- **Calm, not flashy.** Effects and block lights swell over 2 beats or more instead of flashing every beat. Pulses come
+  on bars or less often. Never white flashes. (2026-11-28 "too flashy ... prolong the animation")
+- **Background things stay in the background.** Clouds go behind the play, locked to the camera with parallax, never
+  attached to the player. (2026-11-28)
+- **Animations are tied to the level's objects.** Creatures stand on real blocks and fly fixed lines; nothing floats on
+  air. (2026-11-28)
+- **Riding along with the player: x only, pure deco, rare.** A scene in the blocks (pong, stick fight) rides with the
+  player along x, never on y ("we dont want some scene to be jumpy as its attached to the player"). Attaching to the
+  player is only for pure deco, sometimes, "and that as well pretty rare". (2026-11-28)
+- **His names win.** For example "moving colors" (not "nine circles") and "tetris" (not "up and down"). (2026-11-28)
+
+## Work and experiments
+
+- **Experiments can be peeked at any moment.** Each result is written as it finishes, with a running summary. Run broad
+  first, then deep. (2026-11-28)
+- **Self-healing generator loop.** A note becomes a gencheck flag, then many seeds, a fix, and the shares before and
+  after. He likes this loop. (2026-11-28)
+- **Viewer first.** Nothing is installed or uploaded until he has seen it and says so. (2026-11-24)
+- **Experiments are silent:** muted viewers, test actions marked as tests. (2026-11-24)

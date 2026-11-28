@@ -597,3 +597,106 @@ look again a third of a gap on when it didn't tap (else a falling ufo tapped a w
 2 short rests on the floor a piece (0.6-1.2 of a gap): 1.75 / 1.83 / 2.16 taps a second. A tall map (bands, H > 10) keeps
 the old rhythm (its band movers need it); its taps are not forced yet (open). A replay that ends with the level before the
 piece's end goes on with the planner's own path (no false "short").
+
+## Big flips in ball and spider (2026-11-28)
+
+Evgeni: "we can allow bigger spider patterns along the y, dont have to be such short jumps all the time" / "the spider
+patterns still dont do big jumps, max half screen im seeing. same for ball". Cause: `flipStep` capped a flip at BT - 3
+(5 rows for the ball's 8-row band) and a surface rarely sat at the band's edge. Now, now and then (18% of flips, 30% on a
+tall map) a flip goes to the band's edge and the next one crosses the whole band, floor to ceiling (7 rows ball, 8 spider).
+The band itself is physics (lib/physics.js BAND), so a flip can't be taller than it. Measured on the real route
+(gencheck, 8 seeds, 40 cols): flips of 6+ rows ball 0% -> 36% (x2 height 7% -> 11%), spider 9% -> 29% (x2 11% -> 19%);
+biggest ball 5 -> 7, spider 6.1 -> 8.1. Spec knob `bigFlip` (share). **Check:** gencheck **nobigflip** (5+ flips, none
+of 6 rows): 1-3 of 8 -> 0-1 of 8.
+
+## Staircase holds by tier (2026-11-28)
+
+Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
+like fake cps ... which is fine for easier levels. if you just hold on a click and it skips a click, then we could make it
+'proper' gameplay and block it, forcing a release ... the difficulty of a staircase is surely smaller due to the hold".
+Now a setting, `holds: "allow" | "block"`, default by tier: easy / normal allow (the chained steps jump right off each
+landing, the held rhythm; lib/difficulty.js `holdableOf` already scores such taps easier, `tools/holds.js` lists them), hard
+up block: each step is walked 1.7-2.5 columns before the next jump, under a low ceiling two rows over the step (one open
+row: the walking cube passes, a held one jumping the tick it lands hits it with its head); make() also runs its hold pass
+(unhold from every tap and every 2 columns) for cube-tap types with holds blocked. **Check:** gencheck **heldride** now only
+from hard up: staircase hard / harder 100% -> 13% of 8 seeds.
+
+## Squished triples (2026-11-28)
+
+Evgeni: "these thicc triples are bit too hard, can we squish triples a bit, like half a block or something like stereo.
+usually by making a small spike ... instead of the 3rd one". Below hard (`triples: "squish"`, the default there; `"full"`
+from hard up), make() turns three full spikes in a row on a surface (cube, robot; a dual's roof too) into two spikes and a
+small one: new map letters **i** (small spike, GD's 39) and **j** (the same, hanging), read by designthemes.js sampleOf, drawn
+on the board (designs_tab.js), counted as hazards by gencheck / outside / typebuild / layoutcheck. In node the plan is
+replayed after. **Check:** gencheck **triple** (three full floor or roof spikes below hard): entrance 25%, opencube 25%,
+dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
+spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
+
+## The page verifies its pieces too (2026-11-28)
+
+Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
+node, make() replays each plan with layoutcheck and retries the next seed when it dies; the page had no such loop, so it
+showed the first try's death. Now make() takes `opts.replayer` (lib/planreplay.js `replay` in the real physics, 0.2-2 s for
+200 columns in node) and uses it the same way when layoutcheck isn't there: the catalogue's 🎲 passes it, and gencheck's
+page mode too. Also closecube: at insane (target window 16 ticks) a press 2-3 ticks from its window's edge died upside down
+in the real physics (3 of 6 pieces); each side of a window is now at least 6 ticks (0 of 8 die at every tier, 100 cols).
+Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
+extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
+platform over a third of the piece retries the seed).
+
+## No free clicks from insane up (2026-11-28)
+
+Evgeni, at the top tier (ball portals, seed 43364, 100 cols, Jumper 178 bpm): "the clicks cannot be too free (the first 2
+and some more after) need something not to allow too easy timing", and the top tier is "insane" for now (TIERS insane 1.2;
+extreme hidden until timings can be controlled). Measured: each tap moved 0.75 columns (~70 ms) early or late with the
+other taps kept, replayed in the real physics -- at insane 92% of the ball's and 65% of the cube types' moved taps still
+cleared (the planned window is ~±56 ms). Cause in the ball: a surface ran on past the latest press, the next began before the
+earliest landing, and the band's bare edges caught a late or early flip. Now make() (`free: "tight"`, default from 1.15 up)
+runs a pass after the plan clears, for ball and cube taps (not duals): where a moved tap still clears, a hazard goes in the
+player's row just past the press (late) or just before the landing (early), or that surface's end block is taken away; kept
+only when the plan clears, the moved tap dies, and the tap moved ~21 ms either way still clears (never too tight). It uses
+layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 s a 60-column piece in node). Result,
+12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
+of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
+usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).
+
+## Dash: Evgeni's four patterns (2026-11-28, draft on the board)
+
+Evgeni drew a "dash (draw here)" section on the theme layout board (60 x 8, `knowledge/layout_sections.json` "dash"; Q = green
+dash orb 1704, M = pink 1751). His note: "few patterns. dash over obstacle that i cant jump over. then a corridor i cant jump i
+have to dash through. then a corridor from both sides im dashing though. then a series of dashes i have to take. i block all
+dashes so have to release and cant skip (maybe this spike doesnt fully block ingame)".
+- **over**: a dash orb before a spike field too long to jump (cols 5-11).
+- **through**: a corridor too low to jump in, the dash carries the cube through (cols 13-24).
+- **both sides**: spikes below and above the dash line (cols 27-35).
+- **series**: dash after dash, each ended by a hanging spike in its line, so the player must release, fall, and take the next
+  (cols 44-59).
+The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while held, release ends it). First check
+(`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
+jumps around the rest: the drawing does not force them yet. After his update (18:41, more blocks behind each dash): 10 presses,
+Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
+past the last one (col 54). Evgeni: "i guess the spike hitboxes are allowing a lot of skips" -- yes: a spike kills only on its
+6 x 12 centre box, so a cube passes its corners and a wall of spikes leaks; to force a dash, block the way around with blocks
+(#, the whole cell) and keep spikes where a touch surely kills (the dash's own line). Done for the both-sides corridor (a
+block roof with hanging spikes over cols 30-33, his ask "put a hazard there on the blocking path"): now 5 of 6 dashes taken;
+col 54 is still left (release after the col-49 dash, fall onto the exit). His rule for such skips: "if its like a 1 frame skip
+sometimes its whatever depending on what it skips" -- a skip counts by its window and by what it leaves out, not just that
+it exists (tools/skippress.js reports the window; a skip under ~1 frame (17 ms) of a minor piece is fine). And: "better to
+block path after intended release (thats part of the timing)" -- the place you land if you let go early or late gets a hazard,
+so the release is a timed input too. With spikes where the col-49 dash's release lands: all 6 dashes taken, 6 dash presses. The spike in a dash's line does block (the cube's box meets a
+hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
+Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
+a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
+
+## Explanation-only sections, and wave dashes (2026-11-28)
+
+Evgeni: "(not for generation - lets mark those somehow, just explanation for now)". A board section with `"explain": true` in
+`knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
+"explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
+tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
+**Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
+The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
+the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
+attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
+release-and-hold-again is not forced yet in the sim.
