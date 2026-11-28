@@ -49,8 +49,12 @@ function check(n, opts) {
   const under = a => a.filter(x => x.type !== "release" && x.ms < floor);
   const before = under(acts);
   let log = [];
-  if (opts.fix && before.length) {
-    const res = GD.easierRoute(w, events, acts, { below: floor });
+  // the search reaches past the floor: every press under SEARCH ms (100, Demon 60) gets its local re-search, and a change is kept
+  // only when it is easier -- Evgeni 2026-11-28 on Electrodynamix's UFO (83 ms, over the Insane floor): "not clicking and clicking
+  // later is a bit easier, merging into the same path"
+  const search = Math.max(floor, face === "Demon" ? 60 : 100);
+  if (opts.fix && acts.some(a => a.type !== "release" && a.ms < search)) {
+    const res = GD.easierRoute(w, events, acts, { below: search });
     if (res.changed) {
       const r2 = GD.run(w, res.events), sk = r2.done ? GD.skipCheck(w, r2.path, res.events) : true;
       if (r2.done && !sk) {
