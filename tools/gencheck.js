@@ -1,4 +1,4 @@
-// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
+// node tools/gencheck.js [type ...] [--seeds 8] [--seed S (first seed: one piece the page showed)] [--from s (song start)] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
 // Runs AS THE PAGE DOES by default (2026-11-28: a 68-piece sweep found 0 deaths while Evgeni saw cube / stairpath pieces die
 // on the catalogue: node replays each plan and re-makes a dying piece from the next seed, the page has no replay and keeps
 // the first try). --verified = the node way (what typebuild gets).
@@ -185,11 +185,11 @@ function checkPiece(z, tier) {
 function run(keys, o) {
   const res = {};
   for (const key of keys) { const rows = [];
-    for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
+    for (let seed = o.seed || 1; seed < (o.seed || 1) + o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
         if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: zz => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }) });   // the page verifies with the real-physics replay too
-        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
+        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = o.from != null ? o.from : (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
         let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)
         if (o.hf && o.hf !== 1) q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, rows: Math.round(q.map.length * o.hf) }); return q; }); } catch (e) { rows.push({ seed, err: e.message }); continue; }
@@ -209,7 +209,7 @@ function run(keys, o) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
-  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: !a.includes("--verified") };
+  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), seed: +opt("seed", 0) || 0, from: opt("from") != null ? +opt("from") : null, page: !a.includes("--verified") };
   if (opt("song")) { const f = path.join(__dirname, "..", "knowledge", "song_notes", opt("song").replace(/\.json$/, "") + ".json"); o.song = JSON.parse(fs.readFileSync(f, "utf8")).notes.filter(x => x[1] >= 0.3); }
   const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page", "--verified"].includes(a[i - 1])));
   const res = run(keys.length ? keys : SG.KEYS.filter(k => k !== "hanging"), o);

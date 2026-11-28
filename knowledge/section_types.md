@@ -659,3 +659,19 @@ layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 
 12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
 of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
 usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).
+
+## Pieces run to their end; parameters stop at harder (2026-11-28)
+
+- **Orb gameplay loops** (Evgeni on a 200-column insane piece that stopped at column 114: "it should loop then or
+  something"): wherever the orb chain gets stuck before the last 16 columns (no spot for an orb, an orb on an earlier
+  one, a landing that didn't fit) it lands somewhere in the height (high rows first: a ground landing gives a jump too
+  low for any orb) and starts a new set. Seed 85572: orbs to column 176 of 200. gencheck `empty` flags a piece whose
+  gameplay stops early.
+- **A tier past harder does not stretch every number past harder's.** `mix(easy, harder)` runs on past harder at
+  insane (d 1.2); for spider corridors the teleport window went to 0.72 columns and 8 seeds of 8 died (catalogue,
+  seed 94272, Clubstep from 0 s). The window now stops at harder's 1.0 column; insane gets its harder timing from the
+  faster rhythm and make()'s tighten pass, not from geometry the surfaces' whole columns can't hold. Check any knob of a
+  new type at insane with `node tools/gencheck.js <type> --tier insane --cols 200`.
+- **Entrance and dual spikes are spikes in the checks.** They were stored as `{c, r: row}`, and cubeTry reads any
+  hazard with an `r` as a saw's radius, so the arcs were checked against circles. The field is `row` now.
+- `tools/gencheck.js --seed S --seeds 1 --from <s>` reproduces one piece the page showed (its seed and song start).
