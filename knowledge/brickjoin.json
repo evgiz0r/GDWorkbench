@@ -1,0 +1,643 @@
+{
+ "made": "2026-11-28",
+ "physics": "520dc99",
+ "pairs": 30,
+ "seed": 1,
+ "direct": {
+  "clean": 97,
+  "secret": 3,
+  "broken": 0,
+  "sameMode": {
+   "n": 15,
+   "clean": 93
+  },
+  "modeChange": {
+   "n": 15,
+   "clean": 100
+  }
+ },
+ "connector": {
+  "clean": 93,
+  "secret": 3,
+  "broken": 3,
+  "sameMode": {
+   "n": 15,
+   "clean": 93
+  },
+  "modeChange": {
+   "n": 15,
+   "clean": 93
+  }
+ },
+ "causes": {
+  "direct clean": 29,
+  "connector clean": 28,
+  "direct secret: around the structures": 1,
+  "connector secret: around the structures": 1,
+  "connector broken: sky": 1
+ },
+ "rows": [
+  {
+   "a": "spider-steps",
+   "b": "pit-run~mirror",
+   "how": "direct",
+   "modes": "spider>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -6
+  },
+  {
+   "a": "spider-steps",
+   "b": "pit-run~mirror",
+   "how": "connector",
+   "modes": "spider>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": -6
+  },
+  {
+   "a": "pit-spike-mix~ud",
+   "b": "spike-train~ud",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pit-spike-mix~ud",
+   "b": "spike-train~ud",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "ledge-drop",
+   "b": "wave-gap",
+   "how": "direct",
+   "modes": "cube>wave",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 2
+  },
+  {
+   "a": "ledge-drop",
+   "b": "wave-gap",
+   "how": "connector",
+   "modes": "cube>wave",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 2
+  },
+  {
+   "a": "lantern-orb~mirror",
+   "b": "descend-steps",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "lantern-orb~mirror",
+   "b": "descend-steps",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "capped-hop-armed",
+   "b": "lego-wave-flip",
+   "how": "direct",
+   "modes": "cube>wave",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 2
+  },
+  {
+   "a": "capped-hop-armed",
+   "b": "lego-wave-flip",
+   "how": "connector",
+   "modes": "cube>wave",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 2
+  },
+  {
+   "a": "double-rhythm",
+   "b": "slope-down-spike",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "double-rhythm",
+   "b": "slope-down-spike",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pit-spike-mix-armed",
+   "b": "mini-ship",
+   "how": "direct",
+   "modes": "cube>ship",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 6
+  },
+  {
+   "a": "pit-spike-mix-armed",
+   "b": "mini-ship",
+   "how": "connector",
+   "modes": "cube>ship",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 6
+  },
+  {
+   "a": "lego-wave-rapid-teeth",
+   "b": "wave-gap",
+   "how": "direct",
+   "modes": "wave>wave",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "lego-wave-rapid-teeth",
+   "b": "wave-gap",
+   "how": "connector",
+   "modes": "wave>wave",
+   "kind": "corridor",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pink-orb-pit",
+   "b": "wave-zigzag",
+   "how": "direct",
+   "modes": "cube>wave",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 3
+  },
+  {
+   "a": "pink-orb-pit",
+   "b": "wave-zigzag",
+   "how": "connector",
+   "modes": "cube>wave",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 3
+  },
+  {
+   "a": "double-train~mirror",
+   "b": "mini-low-roof~ud",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  },
+  {
+   "a": "double-train~mirror",
+   "b": "mini-low-roof~ud",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  },
+  {
+   "a": "sk1706-swing",
+   "b": "double-train~ud",
+   "how": "direct",
+   "modes": "swing>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "sk1706-swing",
+   "b": "double-train~ud",
+   "how": "connector",
+   "modes": "swing>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "pink-pad-step",
+   "b": "gravity-tunnel",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "pink-pad-step",
+   "b": "gravity-tunnel",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "lego-wave-rapid",
+   "b": "ball-orb",
+   "how": "direct",
+   "modes": "wave>ball",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  },
+  {
+   "a": "lego-wave-rapid",
+   "b": "ball-orb",
+   "how": "connector",
+   "modes": "wave>ball",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  },
+  {
+   "a": "orb-ladder-2",
+   "b": "blue-orb-bounce",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "orb-ladder-2",
+   "b": "blue-orb-bounce",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "steps",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "lego-wave-teeth",
+   "b": "double-rhythm",
+   "how": "direct",
+   "modes": "wave>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "lego-wave-teeth",
+   "b": "double-rhythm",
+   "how": "connector",
+   "modes": "wave>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "spike-slab-spike~mirror",
+   "b": "pillar-climb",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "spike-slab-spike~mirror",
+   "b": "pillar-climb",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "spike-pit-train~mirror",
+   "b": "ufo-orb",
+   "how": "direct",
+   "modes": "cube>ufo",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "spike-pit-train~mirror",
+   "b": "ufo-orb",
+   "how": "connector",
+   "modes": "cube>ufo",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "pillar-pair~mirror",
+   "b": "orb-pit",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "pillar-pair~mirror",
+   "b": "orb-pit",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "steps",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "ship-weave",
+   "b": "upside-pit-run",
+   "how": "direct",
+   "modes": "ship>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -6
+  },
+  {
+   "a": "ship-weave",
+   "b": "upside-pit-run",
+   "how": "connector",
+   "modes": "ship>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": -6
+  },
+  {
+   "a": "slope-up-jump~mirror",
+   "b": "pink-pad-step",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "slope-up-jump~mirror",
+   "b": "pink-pad-step",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "ship-dense",
+   "b": "pit-spike-mix-armed",
+   "how": "direct",
+   "modes": "ship>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "ship-dense",
+   "b": "pit-spike-mix-armed",
+   "how": "connector",
+   "modes": "ship>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "pit-run-high~mirror",
+   "b": "blue-orb-ceiling",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pit-run-high~mirror",
+   "b": "blue-orb-ceiling",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "ufo-tunnel",
+   "b": "lego-wave-rapid-teeth",
+   "how": "direct",
+   "modes": "ufo>wave",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "ufo-tunnel",
+   "b": "lego-wave-rapid-teeth",
+   "how": "connector",
+   "modes": "ufo>wave",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pillar-hop~mirror",
+   "b": "pink-pad-step~mirror",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "pillar-hop~mirror",
+   "b": "pink-pad-step~mirror",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "steps",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "stairs-up",
+   "b": "lego-ship-rapid-spikes",
+   "how": "direct",
+   "modes": "cube>ship",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "stairs-up",
+   "b": "lego-ship-rapid-spikes",
+   "how": "connector",
+   "modes": "cube>ship",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 1
+  },
+  {
+   "a": "red-orb-wall",
+   "b": "descend-steps~ud",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": true,
+   "dRow": 1
+  },
+  {
+   "a": "red-orb-wall",
+   "b": "descend-steps~ud",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "steps",
+   "ok": true,
+   "secret": true,
+   "dRow": 1
+  },
+  {
+   "a": "ufo-pillars",
+   "b": "spike-train",
+   "how": "direct",
+   "modes": "ufo>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "ufo-pillars",
+   "b": "spike-train",
+   "how": "connector",
+   "modes": "ufo>cube",
+   "kind": "gate",
+   "ok": true,
+   "secret": false,
+   "dRow": 0
+  },
+  {
+   "a": "pit-run~mirror",
+   "b": "pink-orb-pit~mirror",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "pit-run~mirror",
+   "b": "pink-orb-pit~mirror",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": -1
+  },
+  {
+   "a": "ball-orb",
+   "b": "sk1706-ship",
+   "how": "direct",
+   "modes": "ball>ship",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": 6
+  },
+  {
+   "a": "ball-orb",
+   "b": "sk1706-ship",
+   "how": "connector",
+   "modes": "ball>ship",
+   "kind": "gate",
+   "ok": false,
+   "secret": false,
+   "dRow": 6,
+   "dieAt": 63,
+   "why": "sky"
+  },
+  {
+   "a": "upside-hops",
+   "b": "slope-up-jump~ud",
+   "how": "direct",
+   "modes": "cube>cube",
+   "kind": "direct",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  },
+  {
+   "a": "upside-hops",
+   "b": "slope-up-jump~ud",
+   "how": "connector",
+   "modes": "cube>cube",
+   "kind": "run",
+   "ok": true,
+   "secret": false,
+   "dRow": -2
+  }
+ ]
+}

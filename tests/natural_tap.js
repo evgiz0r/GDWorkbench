@@ -24,4 +24,9 @@ assert.strictEqual(len({ player: "user" }), Math.round(120 * 0.24), "the user's 
   const t0 = Date.now(), n2 = N.naturalPlan(w2, r2, w2.objects, { budgetMs: 40 }), dt = Date.now() - t0;
   assert(n2 && n2.path[n2.path.length - 1].done, "the route returned finishes");
   assert(dt < 1500, "stopped near its budget: " + dt + " ms"); }
+// tap bursts are spaced (spaceTaps; Evgeni 2026-11-28: "humans cant do such adjustant clicks"): two cube taps 20 ticks apart
+// on open ground -> 36+ ticks apart, the route still finishing
+{ const w3 = GD.makeWorld([{ id: 1, x: 1500, y: 315 }]), ev = [{ type: "press", tick: 100 }, { type: "release", tick: 104 }, { type: "press", tick: 120 }, { type: "release", tick: 124 }];
+  const out = N.spaceTaps(w3, ev, GD.run(w3, ev).path), pr = out.filter(e => e.type === "press").map(e => e.tick);
+  assert(pr[1] - pr[0] >= 36, "spaced: " + pr.join(",")); }
 console.log("natural_tap: ok");

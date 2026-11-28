@@ -33,4 +33,8 @@ assert.ok(pads >= 10, "pads: " + pads);
   assert.ok(objs.filter(o => o.id === 901).length >= 12, "fall: too few moves"); }
 // every effect documented
 for (const k of Object.keys(FX.doc)) assert.strictEqual(typeof FX[k], "function", k);
+// groups hidden from the start are hidden by triggers BEHIND the start (x < 0), so GD never draws them on the first frames
+// (Evgeni 2026-11-28, held items lab: "in the beginning i see the knife" -- the hide sat at x 3)
+{ const c = FX.context({ path: [{ x: 0, y: 15 }, { x: 1, y: 15 }] }); c.hideAtStart(c.group()); c.offAtStart(c.group());
+  for (const t of c.prelude()) assert.ok(t.x < 0, "a start-hide trigger at x " + t.x + ": put it behind the start"); }
 console.log(`ok effects: gallery ${b.measures.secs} s, ${b.measures.triggers} triggers, ${b.measures.groups} groups, ${pads} launches on the beat, run unchanged`);

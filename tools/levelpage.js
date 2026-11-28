@@ -41,6 +41,11 @@ function build(base, o = {}) {
   for (const [name, st] of Object.entries(p.stages || {})) {
     if (!st.file || name === "final" && pushed) continue;
     let sol = null; try { const idx = JSON.parse(fs.readFileSync(path.join(ROOT, path.dirname(st.file), "index.json"), "utf8")); const s2 = (idx.stages || []).find(x => x.stage === name); if (s2 && s2.data && s2.data.events) sol = { ok: true, events: s2.data.events }; } catch (e) {}
+    // the level's human route where it clears this stage too (deco / path stages share the final gameplay): the builder's
+    // raw plan can hold taps no person presses (Evgeni 2026-11-28 on the deco stage's UFO: 3 taps 33 ms apart)
+    if (pushed && pushed.solution && pushed.solution.ok && pushed.solution.events) try {
+      const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(path.join(ROOT, st.file)), w = GD.makeWorld(L.level.objects, L.level.header), r = GD.run(w, pushed.solution.events);
+      if (!r.dead && r.path[r.path.length - 1].done) sol = pushed.solution; } catch (e) {}
     const e = gdlvlEntry(st.file, `${p.name} (${name} stage)`, { song, solution: sol || { ok: false, events: [], why: "the " + name + " stage: no route yet (the solve runs after it)", pending: true } });
     if (e) { e.file = "lp/stage_" + name + ".gdlvl"; entries.push(e); }
   }

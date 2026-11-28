@@ -23,6 +23,7 @@
 //                   window, under 150 ms) or busier (UNEVEN_CPS x) than the rest ("some seem mega hard")
 //   too much cube   over CUBE_MAX of the play is cube (75% for an Easy tier: opt.tier) ("still too much cube")
 //   no reverse      under REVERSE_MIN of the play upside down ("almost no reverse"; the mains ~17%)
+//   no gravity reset  a mode change out of a both-ways stretch (ball, spider, swing, flown upside down) with no gravity portal at the join
 //   walked portal   a mode change walked into on the ground (official: 7%) ("no proper transitions")
 //   abrupt switch   a press under 0.15 s before a mode change or under 0.25 s after it (official p20)
 //   no rests        under RESTS_MIN breathers (REST s with nothing pressed) a minute ("some places just nothing for few
@@ -62,6 +63,14 @@ function judge(file, opt = {}) {
     const cs = secs.filter(s => s.dur >= 2 && s.n > 0).map(wc).sort((a, b) => a - b), med = cs.length ? cs[cs.length >> 1] : 0;
     for (const s of secs) if (med && s.dur >= 2 && wc(s) > BUSYCPS * med)
       at((s.a + s.b) >> 1, "busy section", `${s.mode} ${s.sp}: ${s.cps.toFixed(1)} clicks/s${MW[s.mode] ? " (weighs " + wc(s).toFixed(1) + ")" : ""}, the level's typical section ${med.toFixed(1)}/s: ease it (more room, fewer turns) or lift the others`, s.a, s.b); }
+  // tap burst (Evgeni 2026-11-28 on GDLM 44's UFO at 18.2 s: "this 3 hit spam instantly is by human path? humans cant do such
+  // adjustant clicks"): two taps in a tap mode (UFO, cube, robot, ball, spider) under 150 ms press to press (~7 clicks a
+  // second); the human route spaces them where it can (lib/natural.js spaceTaps), so one left here is the level's ask
+  { const TAPM = new Set(["ufo", "cube", "robot", "ball", "spider"]);
+    for (let i = 0; i + 1 < presses.length; i++) { const a = presses[i], b = presses[i + 1], m = P_(a).mode;
+      if (b - a < 0.15 * TPS && TAPM.has(m) && P_(b).mode === m) { const c = presses[i + 2] != null && presses[i + 2] - b < 0.15 * TPS && P_(presses[i + 2]).mode === m;
+        at(a, "tap burst", `${m}: ${c ? 3 : 2} taps ${Math.round((b - a) / TPS * 1000)} ms apart${c ? " and " + Math.round((presses[i + 2] - b) / TPS * 1000) + " ms" : ""} (a person taps ~6-7 a second at most, and not in a calm part): give the gap more room or space the taps`, a, c ? presses[i + 2] : b);
+        if (c) i++; } } }
   // few clicks
   for (const s of secs) if (s.dur >= 2 && s.cps < FEWCPS * levelCps && !(s.n === 0 && s.b >= p.length - 1))   // (the auto outro at the end: no clicks by design)
     at((s.a + s.b) >> 1, "few clicks", `${s.mode} ${s.sp}: ${s.n} click${s.n === 1 ? "" : "s"} in ${s.dur.toFixed(1)} s (${s.cps.toFixed(1)}/s; the level ${levelCps.toFixed(1)}/s)`, s.a, s.b);
@@ -152,6 +161,14 @@ function judge(file, opt = {}) {
   for (const k of changes) { const before = presses.filter(t => t < k).pop(), after = presses.find(t => t >= k);
     if ((before != null && (k - before) / TPS < 0.15) || (after != null && (after - k) / TPS < 0.25))
       at(k, "abrupt switch", `${p[k - 1].mode} -> ${p[k].mode}: ${before != null ? Math.round((k - before) / TPS * 1000) + " ms after the last press" : ""}${after != null ? ", " + Math.round((after - k) / TPS * 1000) + " ms to the next" : ""} (official: ~0.37 s quiet before, ~0.48 s after)`); }
+  // gravity set at the join (Evgeni 2026-11-28: "that we put the correct gravity after things that can be both ways"): a mode
+  // change out of a stretch that can end either way up (ball, spider, swing, or any stretch the route flew upside down)
+  // needs a gravity portal (10 / 11) at the join, within 4 blocks, so the next part starts the way it was built for
+  { const gp = L.level.objects.filter(o => o.id === 10 || o.id === 11).map(o => o.x), BOTH = new Set(["ball", "spider", "swing"]);
+    for (const k of changes) { const sec = secs.find(s => s.a <= k - 1 && s.b >= k - 1); const a = sec ? sec.a : Math.max(0, k - TPS);
+      let flipped = BOTH.has(p[k - 1].mode); for (let j = a; j < k && !flipped; j++) if (p[j].grav < 0) flipped = true;
+      if (!flipped) continue; const x = prog(p[k]);
+      if (!gp.some(gx => Math.abs(gx - x) <= 120)) at(k, "no gravity reset", `${p[k - 1].mode} -> ${p[k].mode}: the ${p[k - 1].mode} can end either way up, and no gravity portal sets it at the join (the next part starts ${p[k].grav < 0 ? "upside down" : "the right way up"} only by chance)`); } }
   let walked = 0; for (const k of changes) { const q = p[Math.max(0, k - 2)]; if (q.grounded && !held[k - 1] && !held[Math.max(0, k - 30)]) { walked++; at(k, "walked portal", `${p[k - 1].mode} -> ${p[k].mode} walked into on the ground (official portals: 93% taken on the move)`); } }
   // the start: Evgeni (2026-11-26) "by default not make levels starting on the default ground, but immediately on some
   // height on top of blocks": a cube still on the default ground a second in (tools/startramp.js builds the opening)

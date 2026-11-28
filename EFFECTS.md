@@ -195,3 +195,21 @@ the knife ... in the middle the screen"). v2 gives the item's colour channels op
 out with colour triggers (key 35 opacity, 17 blending kept for the cone). Why the prelude missed is not known yet (likely the
 trigger sits before the player's real start x and never fires) -- use channel opacity for anything that must be unseen until
 later. The viewer now plays a colour trigger's opacity too (lib/look.js `chop`).
+Confirmed in GD 2026-11-28 20:24 (Evgeni on v2: "ok no sword at start"). On the prelude: v1's hide sat at x 3, AFTER the
+start, so GD drew the first frames before the player crossed it; since PR 34 the prelude sits at x -15. Triggers behind the
+start do fire on load in GD: Rage Quit keeps 109 triggers at x < 0, and its toggle at x -285 that switches off the early End
+group worked (Evgeni's first attempts there ran past 10.7 s; only after the persistent counter turned it back on did a run end
+at 10.7 s). Not yet seen on our own level: an x -15 alpha alone, without channel opacity.
+
+### Sword fight: foes that meet the blade
+
+Evgeni (2026-11-28): "add the element of interaction with some deco, like something moving on my path or flies to me ... and
+once we hit them, they do some death animation". Scene `tools/scenes/swordfight.js` (on top of `held.js`), lab
+`node tools/swordlab.js --make` -> `levels/gdlm_sword_fight_lab.gdlvl` (goblins hop at the cube along the ground, bats dive at it).
+- A foe is deco only (no hitbox, B1, behind the player). The hit is TIMED ON THE ROUTE: the death triggers sit at x(t), the
+  foe is placed so it reaches the blade (player x + ~24) at t. GD has no "deco touched the player" event for plain deco, so
+  keep hits on flat stretches (no spike within 0.9 s: swordlab.js throws) so the cube really is at blade height.
+- The approach starts out of view (~1 s before the hit is when it enters: player 311 u/s + foe speed against ~360 units ahead).
+- Death: the blade swings (rotate the sword group about its grip group, -75 then back), a slash arc and 7 sparks (hidden at
+  start), the foe's top half flies up and spins about its own centre object, the bottom slumps, both fade. All of it plays in
+  the viewer too (move / rotate / alpha triggers).
