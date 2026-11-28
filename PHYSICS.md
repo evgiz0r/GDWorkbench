@@ -454,10 +454,16 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 replayed with their own presses (`node tools/probe.js diff <log> --level levels/gdlm_79_dual_lab.gdlvl`), die on the
 game's own death step in our sim, every one: cube and ship mirrors, cube holes, ufo holes, cube + ship -- so the dual
 portal's spawn, the mirrored gravity, the 10-row band and mode portals in dual match. One rule was wrong: **after a solo
-portal the band centres on the LAST mode portal either player touched in the dual** (GD has one m_lastActivatedPortal), not
-the survivor's own. In "2 wave + cube" player 2's cube portal at y 255 set the solo wave's floor to y 90: the wave jumped
+portal a flyer's band centres on the last CUBE (no-band) mode portal either player touched in the dual**, else on the
+survivor's own last mode portal; the solo portal itself does not count, and that portal becomes the survivor's last portal
+(so a same-mode portal at another height re-bands it). Fitted on three solos of the hands-off run (2026-11-28 night, log
+1795908590815): ship + cube and wave + cube lift the flyer 3 rows (player 2's cube portal at y 255 -> floor 90), ship + wave
+does not (player 2's wave portal at the roof leaves floor 0), and the lifted ship falls back at the next station's ship
+portal (y 75). With it the whole 192-press run dies on the game's own step (16687, the spike at block 722). Open: the game
+takes the solo portal ~7 steps earlier than the sim (portal box width?), and player 2 rises a little faster just after a
+dual portal in "ship + wave" (2.58 / 3.44 vs 2.46 / 2.82 rows a block in); neither changed the outcome. In "2 wave + cube" player 2's cube portal at y 255 set the solo wave's floor to y 90: the wave jumped
 3 rows up off the ground, the camera with it (his "screen switch"), and it flew over the ground-only cube and dual
-portals of the next station to the end. Fixed in lib/dual.js (`dualPY`); the lab's cube portals between stations now
+portals of the next station to the end. Fixed in lib/dual.js (`dualPY`, `soloY`); the lab's cube portals between stations now
 fill the band. Practice attempts (from a checkpoint) are not diffed yet: `probe.js diff` replays from the level start only.
 -> levels/gdlm_79_dual_lab.gdlvl, 13 stations from GEN.dual (styles 1-5: cube / ship / wave / ufo mirrors and holes, cube + ship /
 wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a cube run-up and back to an upright cube. Its
