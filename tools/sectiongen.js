@@ -1833,6 +1833,8 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
     let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : {})); } catch (e) { z = null; }   // a type that can't be this low
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
+    // portal gates (gateFill) inside the half only: over the whole band a stack would reach the other player too
+    if (o.gates !== false) z = Object.assign({}, z, { map: gateFill(z.map) });
     if (div && z.path && z.path.some(p => p[1] > half - 0.95)) continue;   // a flight drawn above the piece's top (the planner's band is taller): it would hit the divider
     let topB = null, zp = z.presses;
     const halfB = modeB && div ? H - half - 1 : half;   // a flying floor piece under a roof of another mode: a one-row divider
@@ -2154,6 +2156,7 @@ function gateFill(map) {
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
+  if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
   // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)
   const DS = +opts.dualStyle || 0; if (typeof opts.top === "string") o.top = opts.top;
@@ -2178,7 +2181,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    const q = g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map);
+    const q = g(ok); if (q && q.map && key !== "dual" && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map);
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
