@@ -36,6 +36,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Fly corridors are smooth: no one-block stair steps in a ship or wave wall** (2026-11-25: GDLM 44's ship died in the real
   game at a stepped roof's corner where our sim passed, PHYSICS.md "probe mod"). Build them with `fly-path` (45-degree slopes
   on both walls), not `ship-tunnel`; the margin our sim gives at a block corner is not to be trusted.
+- [ ] **No wave jitter: a wave leg under 100 ms where one hold or a slide flies it** (Evgeni 2026-11-28, Blast Processing's diamond). Caught by score.js route gate (our levels) and `tools/tight.js` (mains, --fix merges with lib/natural.js mergeLegs).
 - [ ] **A wave never touches a block face (top or underside), slides off an end or into a slope without a D block** (2026-11-28 probe logs: GD kills a wave on ANY block face, live scenery 90% death) (Evgeni 2026-11-28: "the merges between sections
   still bit wierd, probably worst on the wave as it just crashes the grounds"): joins put D cells at every wave portal by
   themselves (lib/scenejoin.js); inside a wave section use a seam block or a D cell. The table of where each mode can
