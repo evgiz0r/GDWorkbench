@@ -1931,10 +1931,12 @@ function dualFlat(z, half) { const W = z.map[0].length, bot = z.map.slice().reve
 // up to the roof and the roof player falls to the floor: their paths cross, and each plays the other's half after it.
 function dualSwap(o) { const W = o.cols || 48, W1 = Math.max(16, Math.floor(W * 0.45));
   const a = GEN.dual(Object.assign({}, o, { _inner: true, cols: W1, top: "same" }));
-  if (!a || !a.dualBase || ["ship", "swing"].includes(a.mode)) return a;   // a ship's divider: no way across
+  // no swap (a ship's divider has no way across, or the halves don't fit): the whole-width piece, unswapped, saying so
+  const whole = () => { const z = GEN.dual(Object.assign({}, o, { _inner: true, swap: 0, top: "same" })); if (z) z.dualSwapFailed = 1; return z; };
+  if (!a || !a.dualBase || ["ship", "swing"].includes(a.mode)) return whole();
   const b = GEN.dual(Object.assign({}, o, { _inner: true, cols: W - W1, top: "same", base: a.dualBase, seed: (o.seed ?? 1) + 977 }));
-  if (!b || !b.dualBase) return a;
-  const H = a.map.length; if (b.map.length !== H) return a;
+  if (!b || !b.dualBase) return whole();
+  const H = a.map.length; if (b.map.length !== H) return whole();
   const A = a.map.map(l => l.slice(0, -1)), B = b.map.map(l => l.replace("X", "."));
   // the swap column: the floor under the floor player's last step, a G portal on it, and its mirror (N) on the roof
   let f = 0; while (f < H / 2 - 1 && A[H - 1 - f][A[0].length - 1] === "#") f++;
@@ -1971,7 +1973,7 @@ function dualWrap(z, modeA, modeB, half, R, chk, H) { const W = z.map[0].length,
     presses = ps; const q = run(zb()); if (!low(q)) continue;
     if (lens && k && !run(Object.assign({ key: "wrap" }, z, { presses: ps })).ok) continue;
     open = q; break; }
-  if (!open) { if (process.env.DW) console.log("dualWrap: no presses keep", modeB, "in its half"); return null; }
+  if (!open) { if (typeof process !== "undefined" && process.env && process.env.DW) console.log("dualWrap: no presses keep", modeB, "in its half"); return null; }
   const P = open.path;
   const lo = [], hi = []; for (const [c, y] of P) for (const k of [Math.floor(c - 0.5), Math.floor(c), Math.floor(c + 0.5)]) if (k >= 0 && k < W) { lo[k] = Math.min(lo[k] ?? 99, y); hi[k] = Math.max(hi[k] ?? -99, y + 1); }
   const f = modeB === "wave" ? 0 : 1;
@@ -2254,7 +2256,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
   // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)
   const DS = +opts.dualStyle || 0; if (typeof opts.top === "string") o.top = opts.top;
-  if (DS === 1 || DS === 3) o.top = "same"; else if ((DS === 2 || DS === 4) && (!o.top || o.top === "same")) o.top = "auto";
+  // a top mode picked by hand wins over the style (Evgeni 2026-11-28: "even if i pick different mode in the duals sometimes
+  // its the same"): 1 -> 2, 3 -> 4 (5, the swap, is same-mode only: it says so)
+  const pick = o.top && o.top !== "same";
+  if (pick && (DS === 1 || DS === 3)) { /* keep the picked top */ } else if (DS === 1 || DS === 3) o.top = "same"; else if ((DS === 2 || DS === 4) && (!o.top || o.top === "same")) o.top = "auto";
   if (DS === 1 || DS === 2) opts = Object.assign({}, opts, { thin: 0 });
   if (DS === 5) { o.swap = 1; o.top = "same"; }
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
@@ -2309,6 +2314,17 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         const nearHaz = (c.path || []).some(([pc2, pr]) => pc2 >= W - 3 && pc2 <= W && [-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[\^vosq]/.test((r.map[H - 1 - Math.round(pr + dr)] || "")[Math.round(pc2 - 0.5 + dc)] || ""))));
         if (c.ok && !nearHaz) { r.presses = z2.presses; r.path = c.path; r.dropped = (r.dropped || 0) + 1; } } }
+    // NO FREE CLICK LEFT (Evgeni 2026-11-28, a ship dual whose late click the catalogue rang red, "whats the circle surrounded
+    // with red": a no-click skip): an input nothing above could force is left out when the piece still clears without it and
+    // no gap of more than 12 columns opens (a longer one would be a slide); the page rings only what is left
+    if (["ship", "wave", "ufo", "swing"].includes(r.mode)) for (let pass = 0; pass < 3; pass++) { let any = false;
+      for (let i = r.presses.length - 1; i >= 0 && r.presses.length > 2; i--) {
+        const P = r.presses, st = q => [].concat(q)[0], en = q => [].concat(q).slice(-1)[0];
+        const gap = (i + 1 < P.length ? st(P[i + 1]) : r.map[0].length) - (i > 0 ? en(P[i - 1]) : 0); if (gap > 12) continue;
+        const z2 = Object.assign({}, r, { presses: P.filter((_, k) => k !== i) });
+        const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
+        if (c && c.ok) { r.presses = z2.presses; if (c.path && c.path.length) r.path = c.path; r.dropped = (r.dropped || 0) + 1; any = true; } }
+      if (!any) break; }
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
@@ -2437,10 +2453,17 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (!r.path && r.presses && ["cube", "ball", "spider"].includes(r.mode)) r.path = tracePath(r);
   // DUAL: BOTH CUBES' PATHS (the duals thread, 2026-11-28): r.paths = [floor cube, roof cube]; the roof cube's is the floor
   // one's turned about the band's middle (the floor's top f0 <-> the roof's underside), as the board draws it
-  if (r.dual && r.path2 && !r.dualBase) r.paths = [r.path, r.path2];   // dual cubes: the roof cube has its own terrain
+  // DUAL PATHS AS PLAYED (Evgeni 2026-11-28: "seems bugged, did we run any of those in real physics"): both players' paths
+  // from one last two-player replay of the finished piece (layoutcheck / the page's replayer), not the planner's lines
+  if (r.dual && LC2 && r.presses && r.map) { const log = console.log; console.log = () => {}; let c = null;
+    try { c = LC2.planCheck(Object.assign({ key }, r)); } catch (e) { c = null; } finally { console.log = log; }
+    if (c && c.path && c.path.length) { r.planOk = !!c.ok; r.path = c.path; r.pathFrom = "replay"; if (c.path2 && c.path2.length) r.path2 = c.path2;
+      if (!c.ok) r.planDies = { col: c.dieCol, row: c.dieRow, why: c.why }; else delete r.planDies; } }
+  if (r.dual && r.path2 && (!r.dualBase || r.pathFrom === "replay")) r.paths = [r.path, r.path2];   // dual cubes: the roof cube has its own terrain
   else if (r.dual && r.path && r.map) { const Hm = r.map.length; let f0 = 0; while (f0 < Hm && "#^i".includes(r.map[Hm - 1 - f0][0])) f0++;
     let roof = Hm; while (roof > 0 && "#vj".includes(r.map[Hm - roof][0])) roof--;
     r.paths = [r.path, r.path.map(([c, y, ...rest]) => [c, +(f0 + roof - 1 - y).toFixed(3), ...rest])]; }
+  if (pick && DS === 5 && r && !r.dualTopFailed) r.dualTopFailed = String(opts.top);   // the swap is same-mode only (style 6 not yet)
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
