@@ -254,7 +254,7 @@ window.initDesigns = async function (root) {
       catch (x) { DST.layout = "not saved: " + (x && (x.code || x.message) || String(x)); } }
     render(); }
   let LPARTS = [];   // [key, name, w, h, mode, note]: set by layoutSection() from the theme entry
-  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s"]);
+  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s", "i", "j"]);
   // a part's tiles: Evgeni's edited copy once he changed it, else the layout as built (designs.json tiles0)
   const tilesOf = k => k === "layout:play" ? sceneTiles() : (DRAW[k] && DRAW[k].tiles) || ((L.find(d => d.tiles0) || {}).tiles0 || {})[k.slice(7)] || [];
   // THE CURRENT SCENE = the sections joined in order (Evgeni 2026-11-27: "lets make the current scene the combination of the
@@ -360,7 +360,7 @@ window.initDesigns = async function (root) {
       switch (q.t) {
         case "/": return P([[0, 1], [1, 1], [1, 0]]); case "\\": return P([[0, 0], [0, 1], [1, 1]]);
         case "7": return P([[0, 0], [1, 0], [1, 1]]); case "r": return P([[0, 0], [1, 0], [0, 1]]);
-        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
+        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "i": return P([[0.15, 1], [0.5, 0.5], [0.85, 1]]); case "j": return P([[0.15, 0], [0.5, 0.5], [0.85, 0]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
         // gravity portals (Evgeni 2026-11-27: "i need also reverse gravity portals in the layouts"): G upside down (yellow),
         // N back to normal (blue); drawn 3 rows tall like the game's portal, centred on its cell
         // a hidden portal of the section's own mode: it moves the band (the room) to its height

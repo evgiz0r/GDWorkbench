@@ -99,7 +99,7 @@ function check(z) {
     // mode never leaves its 10 rows unless a hidden same-mode portal moves the band: W H U A L P R in the map); `used`
     // is the share of those (Evgeni 2026-11-27: "can we try 100% spread or close in all generations")
     const movers = z.map.some(l => /[WHUALPR]/.test(l)), cap = movers ? H : Math.min(H, room);
-    const open = [...Array(cap).keys()].filter(r => [...z.map[H - 1 - r]].some(ch => !"#/\\7r^vosq".includes(ch))).length || H;
+    const open = [...Array(cap).keys()].filter(r => [...z.map[H - 1 - r]].some(ch => !"#/\\7r^vosqij".includes(ch))).length || H;
     out.spread = { used: +Math.min(1, used.length / open).toFixed(2), playable: open, even: +(H > 1 ? ent / Math.log(H) : 1).toFixed(2), rows: per,
       low: used.length ? used[0] <= 1 : false, high: used.length ? used[used.length - 1] >= top - 1 : false }; }
   // SKIPPABLE PORTALS (--skips; Evgeni 2026-11-27: "need to be careful in flying modes, that we cant skip the portal after
