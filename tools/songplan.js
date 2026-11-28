@@ -21,7 +21,9 @@ function plan(song, o = {}) {
   const P = j.period, t0 = j.t0, from = o.from != null ? o.from : t0, to = o.to || 75;
   // a level that starts mid-song (o.from: GDLM 80 from 195.4 s) cuts only from there on; it used to plan from 0 s and
   // ignore `from` (30 sections for a 20 s level)
-  let cuts = SX.cuts(music, songEnd);
+  // cuts on the song's 4-bar phrases (tools/sections.js cuts with its grid; o.grid === false = the old free cuts)
+  const grid = o.grid === false ? null : { period: P, t0: j.t0 };
+  let cuts = SX.cuts(music, songEnd, grid ? { grid } : {});
   if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
@@ -32,8 +34,13 @@ function plan(song, o = {}) {
   const out = [];
   for (const c of secs) { const d = c.t1 - c.t0;
     if (d > (c.type === "break" ? 12.5 : SPLIT)) { const n = Math.ceil(d / SPLIT), step = d / n;
-      for (let k = 0; k < n; k++) { const a = c.t0 + k * step, b = k === n - 1 ? c.t1 : c.t0 + (k + 1) * step;
-        const ba = k ? Math.round((beat(a) - 1) / 4) * 4 + 1 : beat(a);
+      // the split points on the song's phrase starts too (within a bar of the even split), else on a bar
+      const at = x => { if (!grid) return x; const bb = (x - grid.t0) / P, pb = Math.round(bb / 16) * 16;
+        return grid.t0 + (Math.abs(bb - pb) <= 8 ? pb : Math.round(bb / 4) * 4) * P; };
+      const pts = [c.t0]; for (let k = 1; k < n; k++) { const x = at(c.t0 + k * step); if (x - pts[pts.length - 1] >= 3 && c.t1 - x >= 3) pts.push(x); }
+      pts.push(c.t1);
+      for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], b = pts[k + 1];
+        const ba = k ? (grid ? beat(a) : Math.round((beat(a) - 1) / 4) * 4 + 1) : beat(a);
         out.push(Object.assign({}, c, { t0: a, t1: b, b0: ba, part: k, type: k && c.type !== "break" ? "groove" : c.type })); } }
     else out.push(Object.assign({}, c, { b0: beat(c.t0) })); }
   for (let i = 0; i < out.length; i++) out[i].b1 = i + 1 < out.length ? out[i + 1].b0 : beat(endCut);
@@ -55,7 +62,21 @@ function plan(song, o = {}) {
     // a rest in a calm section over 8 s, in its middle bar
     if (s.type === "break" && d > 8) { const mid = Math.round(((s.b0 + s.b1) / 2 - 1) / 4) * 4 + 1; s.rest = [[mid, mid + 4]]; }
   }
-  return { from, period: P, t0, sections: out.map(s => ({ b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  // drop sizes (Evgeni 2026-11-29: "some drops should be bigger than others ... decided by the orchestrator"): every drop
+  // gets a weight from the song (sections.js dropWeight) and a rank in the level -- "main" (the one biggest; a level has
+  // one), "big" (at least 3/4 of the main's weight), "small" -- and size 0..1 against the main. The feel (tools/feel.js)
+  // and the transition moments (tools/moments.js) scale with it. o.drops = {<section index>: "main" | "big" | "small"}
+  // overrides the song's reading (a brief that wants its climax elsewhere).
+  const dropsIn = out.filter(s => s.type === "drop" && !s.part);
+  for (const s of dropsIn) s.drop = SX.dropWeight(music, s.t0, s.t1);
+  const wMax = Math.max(0, ...dropsIn.map(s => s.drop.w));
+  const main = dropsIn.slice().sort((a, b) => b.drop.w - a.drop.w)[0];
+  for (const s of dropsIn) { const size = wMax ? s.drop.w / wMax : 1;
+    s.drop = Object.assign(s.drop, { size: +size.toFixed(2), rank: s === main ? "main" : size >= 0.75 ? "big" : "small" }); }
+  for (const [k, rank] of Object.entries(o.drops || {})) { const s = out[+k]; if (!s) continue;
+    if (rank === "main") for (const x of out) if (x.drop && x.drop.rank === "main") x.drop.rank = "big";
+    s.drop = Object.assign(s.drop || { w: 0 }, { rank, size: rank === "main" ? 1 : rank === "big" ? Math.max(0.75, (s.drop && s.drop.size) || 0.75) : Math.min(0.6, (s.drop && s.drop.size) || 0.5), set: "brief" }); }
+  return { from, period: P, t0, sections: out.map(s => ({ ...(s.drop ? { drop: s.drop } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 
@@ -63,5 +84,5 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
   if (!a[0]) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const r = plan(a[0], { to: opt("--to"), from: opt("--from") });
-  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}`);
+  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}${s.drop ? `  [${s.drop.rank} drop, size ${s.drop.size}]` : ""}`);
 }

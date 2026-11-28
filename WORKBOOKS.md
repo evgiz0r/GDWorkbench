@@ -13,6 +13,7 @@ workbooks we want to know always on all sessions everywhere") that every session
 
 | # | What he saw | Why | Fix / rule |
 |---|---|---|---|
+| 14 | (Claude, 2026-11-29) songs on a private page: the Artifact tool's asset upload refuses `.mp3` (audio is not an asset type) | The asset store takes images, video, PDF, fonts, text -- no audio | Convert to audio-only mp4: `ffmpeg -i x.mp3 -vn -c:a aac -b:a 128k -movflags +faststart x.mp4`, upload the mp4s (`asset: true`, up to 25 a call, page declares `assets`), and play them in an `<audio>` tag by their `/_blob/` url. tools/cutcompare_page.js reads the urls from local/cutcompare/songs.json. Songs too big for the 16 MB page that way. |
 | 13 | "level viewer artifact cannot be loaded"; "once an artifact is attached to a thread it seems like a copy, and I can't remove it" (2026-11-28) | A card in a thread is a link to the one artifact in his account, not a copy; it can't be removed (it is part of a message). The phone viewer 7bXiT1gG... had been deleted, but its old thread cards and the project's artifact list still named it, so every link led to "not found". | When a page won't load: `Artifact read` it; "not found" = deleted, rebuild under a new link (`tools/web.js --private` + levels.local.js + songs, PHONE.md) and update local/phone/url.txt, the docs and the boards. New viewer 2026-11-28: https://claude.ai/artifact/7H1RG2YT5Qmn4jZUPdpM27 . |
 | 10 | A note typed after a send stayed "not sent yet" after 📨 and ⟳ (2026-11-27) | Each card's 📨 sent only that card's things, so pressing a theme card's 📨 skipped the layout notes. Drawings' sent state lived only in memory, so after a refresh they showed as new again. | One send for everything new on the page, whichever 📨 is pressed: a top 📨 "N new" beside ⟳, and ⟳ sends first (`window.rfBeforeReload` in tools/snippets/refresh.html; false = stay and show why). Save the sent state in the db too (a revision with `sentAt`). tools/designs_tab.js `sendNew`. |
 | 11 | A revision Claude wrote into the db lost to his older one (2026-11-27) | The page and tools/designs.js pick the newest revision by comparing `at` as text; Claude wrote `at` as a number (Date.now()), and an ISO string always sorts after it. | Every revision doc's `at` (and `sentAt`) is an ISO string (`new Date().toISOString()`), also when Claude writes it with ArtifactData. |
@@ -29,6 +30,8 @@ workbooks we want to know always on all sessions everywhere") that every session
 
 ## Patterns that work
 
+- The feature board (FEATURES.md, `features/page.html`): a card's file data with a live db doc on top (`features/<id>`), so
+  sessions move a card with one ArtifactData write and no republish; the file stays the long-term record.
 - A job he starts (build, apply ...) is a button on the thing it is about. The button sends Claude a one-line request with
   `CM.sendToClaude({anchor: await CM.anchorFor(card), text})`. The ~6 s hold after typing applies to it too.
 - Notes save as they are typed (revision docs). 📨 sends only what changed since the last send, for the whole page at once,

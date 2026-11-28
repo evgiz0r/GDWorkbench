@@ -86,6 +86,7 @@ function sheet(file, opt = {}) {
   const job = path.join(out, "points.json"); fs.writeFileSync(job, JSON.stringify(P.map(p => ({ px: p.x * S, py: geo.sceneH - geo.GROUND * S - (p.y - geo.camY0) * S, lab: `col ${Math.round(p.x / 30)} · ${p.kind}${p.note ? " " + p.note : ""}` }))));
   const py = `import sys,json,os
 from PIL import Image,ImageDraw,ImageFont
+Image.MAX_IMAGE_PIXELS=None  # a full-level map is ~200 Mpx (GDLM 78 v12): not a bomb
 src,job,out,S=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4]);im=Image.open(src).convert("RGB");P=json.load(open(job))
 try: font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",22)
 except Exception: font=ImageFont.load_default()
