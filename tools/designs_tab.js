@@ -484,10 +484,13 @@ window.initDesigns = async function (root) {
     // DUAL (Evgeni 2026-11-28 on the dual cubes: "what is dual cubes? i see only 1 part"): a piece with a dual portal X has
     // a second cube on the roof that jumps on the same presses, mirrored; its path is the floor cube's turned about the
     // band's middle (the floor's top f0 <-> the roof's underside), drawn in blue with the same press dots
+    // round 2 (each side its own terrain): the generator gives the roof player's own path, g.path2 ([col, row] in board
+    // rows); older pieces without it are a mirror of the floor cube's
     const D = dualOf(g.map);
-    if (D && P && P.length) { const m = y => D.f0 + D.roof - 1 - y;
-      out.push(`<polyline points="${P.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - m(z[1]) - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#7bc8ff" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
-      for (const c of pr) { const y = yAt(c); if (c >= 0 && c <= W && y != null) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - m(y) - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />`); } }
+    if (D && P && P.length) { const m = y => D.f0 + D.roof - 1 - y, P2 = g.path2 && g.path2.length ? g.path2 : P.map(z => [z[0], m(z[1])]);
+      const y2At = c => { let i = 0; while (i + 1 < P2.length && P2[i + 1][0] < c) i++; const a = P2[i], b = P2[i + 1] || a, u = b[0] > a[0] ? (c - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, u)); };
+      out.push(`<polyline points="${P2.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - z[1] - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#7bc8ff" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
+      for (const c of pr) if (c >= 0 && c <= W) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - y2At(c) - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />`); }
     return `<g class="plan" style="pointer-events:none">${out.join("")}</g>`; };
   // A FAILED GENERATION SAYS SO (Evgeni 2026-11-28, opencube: "it dies, if the generation failed, it should say it (the
   // path should reach till the end). any failing generation of physics is obviously a bug"): a planned path that stops
@@ -496,7 +499,7 @@ window.initDesigns = async function (root) {
   const dualOf = map => { if (!map || !map.join("").includes("X")) return null; const H = map.length; let f0 = 0; while (f0 < H && "#^".includes(map[H - 1 - f0][0])) f0++;
     let roof = H; while (roof > 0 && "#v".includes(map[H - roof][0])) roof--; return { f0, roof }; };
   const PLANTXT = g => { if (!g) return ""; if (dualOf(g.map)) { const n = (g.presses || []).length;
-      return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (mirrored); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
+      return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof, each with its own steps and obstacles; every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
     if (end != null && W && end < W - 1.5) return `<span style="color:#ff8a8a">❌ generation failed: the planned path stops at col ${end.toFixed(0)} of ${W} (a generator bug: tools/gencheck.js lists these as "short")</span> · `;
     return g.path ? `<span style="color:#ffb35c">planned path · ${n} presses (solved by design)</span> · ` : n ? `<span style="color:#ffe36b">${n} planned presses (ticks; this type has no drawn path yet)</span> · ` : `<span style="color:#999">no plan: an older shape-first type</span> · `; };
   // ⭐ HOW GOOD IS EACH GENERATOR (Evgeni 2026-11-28: "give me some controller on each of the generators, ill put a scale of
