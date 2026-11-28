@@ -13,7 +13,7 @@
     "mode": "ufo",
     "sp": 1,
     "grav": 1,
-    "y": 126,
+    "y": 124.2,
     "grounded": false
    },
    "stateB": {
@@ -140,7 +140,7 @@
  "dies": null,
  "secs": 231.7,
  "songTo": 232.8,
- "presses": 259,
+ "presses": 256,
  "objects": 57907,
  "autoDrift": [
   {
