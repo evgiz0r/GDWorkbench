@@ -707,3 +707,9 @@ The first is taken from a release (easier). The second is harder: you hold into 
 the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
 attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
 release-and-hold-again is not forced yet in the sim.
+- **Robot platforms jump from the ground and go upside down** (Evgeni 2026-11-28 on the 🎲: "never jumps on the
+  ground, no reverse play"): the ground is a landing now and then (blocks in place of the spike floor, 35% when an arc
+  reaches it), and in about half the pieces a jump flies through a yellow gravity portal onto platforms hanging from a
+  roof of hanging spikes, two or more of them, until a blue portal on a later jump brings it back (always before the
+  end). The page's robot stand-in (robotStep) flips with the portals. Measured: ground jumps in 11 of 12 pieces,
+  upside down in 5 of 12, none dying, page and node. `o.reverse` = the share of pieces with it (0 = never).
