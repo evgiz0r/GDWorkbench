@@ -31,7 +31,15 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **One 📨 send to Claude per page.** It sends only what is new. Notes go open -> seen (folded) -> fixed (removed).
   (2026-11-27)
 - **Jobs he starts are buttons on the thing they are about,** with "asked Claude HH:MM". (2026-11-27)
-- **A "🛠 being worked on" panel** shows what sessions are doing, with estimates from measurements only. (2026-11-27)
+- **Every main page shows its own done / in progress / to do** (2026-11-28 "on the main pages have the done/in-progress/todo
+  relevant to that page"), for the tab on show, with estimates from measurements only. Sessions write db collection
+  `pagework` ({tab, title, about, state: doing | waiting | todo | done, owner, est_min, basis, started, done_at}) when they
+  start, queue or finish work on that page. [checked: `tests/page_prefs.js` workpanel, main pages] Example:
+  tools/lego_page.html "THIS PAGE'S WORK". (Grew from the 2026-11-27 "🛠 being worked on" panel.)
+- **Each work item carries a picture of the issue or of what is being made, where one helps** (2026-11-28 "add something
+  visual if possible to represent the issue or what is being worked on", a general rule). Cheap way first: reuse a picture
+  the work already made (deco sheet, 🎲 generator shot, judge frame, level map); render a new one only when it says more than
+  a line; else none. `node tools/pagework.js doc ... --pic <image> [--crop x,y,w,h]` -> the doc's `pic` (480 px JPEG).
 - **He works in the claude.ai workbook pages, never localhost or another browser.** A page that fails in the app is our
   bug. (2026-11-27)
 - **No native dialogs** (alert / confirm / prompt). [checked: `tests/no_dialogs.js`, `tests/page_prefs.js`]
@@ -39,6 +47,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **A place to comment on every page,** and **markers (📍 / ✎) wherever a spot can be pointed at.** (2026-11-28)
 - **No UI in viewer videos or pictures** (for now): renders, shots and recordings show only the level. (2026-11-28)
 - **When we talk about a task, suggest a workbook page for it, or an addition to an existing one.** (2026-11-28)
+- **A level being built has its own page, and he's told when a part is ready to look at** (2026-11-28 "in the process i dont
+  play enough. or view ... 'your layout is ready to view', or 'here is a view per section' while they are progressing"):
+  LEVELPAGE.md. Send the section's link (`<page>#s3`) the moment it lands.
 - **Show a level in the viewer, a bit zoomed out,** so he can ✎ mark it. Don't send links while he is already working in
   the viewer. (2026-11-25)
 
@@ -60,6 +71,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   attached to the player. (2026-11-28)
 - **Animations are tied to the level's objects.** Creatures stand on real blocks and fly fixed lines; nothing floats on
   air. (2026-11-28)
+- **Riding along with the player: x only, pure deco, rare.** A scene in the blocks (pong, stick fight) rides with the
+  player along x, never on y ("we dont want some scene to be jumpy as its attached to the player"). Attaching to the
+  player is only for pure deco, sometimes, "and that as well pretty rare". (2026-11-28)
 - **His names win.** For example "moving colors" (not "nine circles") and "tetris" (not "up and down"). (2026-11-28)
 
 ## Work and experiments

@@ -55,3 +55,41 @@ faces are "too small to confirm" and missed the 5 faults seen by eye (bevels run
 ceiling spike row, plain undesigned blocks, a spike in a ceiling notch, overlapping 3D faces). Findings + sheets went to the
 deco thread (/mnt/project-files/visual_judge/3d_sweep/). Verdict: 3D faults need a geometry check on the objects we place;
 the picture judge stays a second net. Not caught by a tool yet: 3D face overlapping another structure, hazard into hazard.
+
+## The joint sheet (2026-11-28)
+
+Evgeni: "maybe worth giving some connection/holding points without anything else to find the issues, some more zoomed
+detailed bugs". Full frames hide small faults, so `node tools/joints.js <level> [--max 18] [--shapes]` finds the JOINTS from
+the level's objects -- decogeom issues (a third of the crops at most), holders meeting a block's top or bottom edge, 1-2
+block seams between structures, inner corners -- renders the level once (levelmap --clean), cuts an 8 x 5 block crop around
+each with cyan brackets and a "col N · kind" label, and makes 3 x 3 sheets + prompt.txt in local/visual_judge/<level>_joints/.
+Review with a Haiku helper, store with `visualjudge.js put <level> <answer.txt> --focus joints`; report.js shows a "Joints"
+line and up to 5 notes by column (warnings, never a gate). Test `node tests/joints.js`.
+
+First run, gdlm_holders (13 joints, ~24 s, 15 notes): lit top stripes that stop short of the block's corners (4 tiles),
+white-outlined strips with a line on every inner edge (5 -- also decogeom BARE), a hollow rectangle and dark circles with no
+hold, one small block with no holder. The full-frame review had found none of these. Open: crops in the level's own
+render (GD art) on the PC; run it in typebuild --run beside the deco sheet; check whether "stripe short of the corner" is a
+real fault or the design's highlight -- Evgeni: "this looks fine, the issues were with the 3d usually". So the prompt now says
+the short lit stripe, dark round shapes and hollow background outlines are the look, not faults, and asks about the 3D faces
+first; `--3d` keeps only the 3D kinds (3D issues, seams, inner corners, and `edge`: outer corners where the side and bottom
+faces turn). gdlm_theme_hellgate --3d (17 crops, 34 s): 6 notes -- the side face of a big block meeting the next structure's
+face with a step (cols 74, 76, 186: the same spots decogeom calls MERGE3D), a doubled depth strip in a 1-block gap (col 300),
+a spike and a saw against a structure's 3D edge (cols 270, 286).
+
+## The deco sheet (2026-11-28)
+
+Evgeni: "do we do screenshots of deco on passes" -> "lets do 2 per section". `node tools/visualjudge.js shots <level> --sections`:
+two frames per song section of a typebuild level (spec `sectionsInfo`), at 30% and 70% of it, no route drawn, one section per
+sheet row, judged with the deco prompt (plain, same as the next section, contrast, mixed designs, floating, clash). The times
+come from the speed portals, not the route, so a stale route still gets a sheet (shoot.js then runs a ghost camera: the
+height framing is off). `typebuild.js --run` makes it after the deco pass and names the sheets in the report; `review
+--sections` / `put ... --focus deco` stores the review as `knowledge/visual_judge/<level>_deco.json`; report.js shows it as
+"Deco look" warnings, never a score. First run, GDLM 78 (6 sheets, cloud look render): Haiku flagged 36 s and 41 s backdrops
+fighting the lane, 44 s plain, 29 s ceiling spikes hard to read. Its first try compared the two tiles of one section as "same":
+the prompt now says a row is one section.
+
+Open: **effects are not judged.** Stills can't show flow, sudden changes or pace (Evgeni: "those are hard to judge ... will
+need to think how to express flow, sudden changes and pace ... slowly"). Ideas, not built: a short strip of frames per
+transition, or measures from the trigger timeline (changes per bar, how sudden a colour / alpha change is, against the song's
+energy).

@@ -69,6 +69,10 @@ button.vote.on.up{background:#1f6b3a;border-color:#7dff9c}button.vote.on.down{ba
 .chk input{min-height:0;width:auto;flex:none}
 /* tabs, and every top-level section folds (Evgeni 2026-11-26: "UI of a top level section to be always collapsible") */
 .tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pw .pwc{display:flex;flex-wrap:wrap;gap:10px}.pw .pwcol{flex:1 1 220px;min-width:0}.pw .pwh{margin:4px 0;font-size:14px;font-weight:700;color:var(--mute)}
+.pw .wrow{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:4px 0;font-size:14px}
+.pw .pwpic{display:block;width:100%;height:84px;object-fit:cover;border-radius:4px;margin-bottom:5px;cursor:zoom-in;background:#0f0c2b}
+.pw .pwpic.big{height:auto;max-height:70vh;object-fit:contain;cursor:zoom-out}
 .tab{background:var(--panel);color:var(--ink);border:1px solid var(--line);min-height:38px;padding:6px 14px}
 .tab.on{background:var(--path);color:#0c0a24;border-color:var(--path)}
 .fold-h{cursor:pointer;user-select:none}
@@ -88,6 +92,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <h1>Structure lego catalogue</h1>
   <nav class="tabs"><button class="tab on" data-tab="pieces">Structures</button><button class="tab" data-tab="designs">Designs: blocks, structures, spikes, indicators</button><button class="tab" data-tab="themes">Themes</button><button class="tab" data-tab="effects">Effects</button></nav>
 </div>
+<div class="band pw" id="pagework" data-fold="pagework"><h2 class="fold-h stitle" role="button" tabindex="0">🛠 This page's work <span class="ds" id="pwsum"></span></h2><div id="pwbody"><div class="ds">loading ...</div></div></div>
 <div class="band" id="designs" hidden></div>
 <div class="band" id="effects" hidden></div>
 <div class="band filters" id="filters" data-fold="filters">
@@ -226,7 +231,7 @@ async function loadVotes() {
   for (let k = 0; k < 15 && !(window.claude && window.claude.use); k++) await new Promise(r => setTimeout(r, 200));
   if (!window.claude || !window.claude.use) return;
   const db = await window.claude.use("db"); if (!db) return;
-  DB = db;
+  DB = db; window.PAGE_DB = db;   // the page's work panel (THIS PAGE'S WORK) reads it from another script
   db.collection("legovotes").onSnapshot(snap => { const v = {}; for (const d of snap.docs) { const b = d.data(); if (b && b.id) v[b.id] = b; } VOTES = v; refreshVotes(); }, () => {});
 }
 async function saveVote(p, vote, comment) {
@@ -396,6 +401,35 @@ Promise.all(["pieces.json", "pieces_more.json"].map(f => fetch(f).then(r => r.ok
   }
   let loaded = null;
   const pieces = [...document.querySelectorAll(".band.filters,.band.drawer,.band.stats")], D = document.getElementById("designs");
+  // THIS PAGE'S WORK (Evgeni 2026-11-28: "on the main pages have the done/in-progress/todo relevant to that page"; PREFERENCES.md):
+  // one panel under the tabs, for the tab on show. Sessions write db collection "pagework" (doc per item: {tab: pieces |
+  // designs | themes | effects, title, about, state: doing | waiting | todo | done, owner, est_min, basis, started, done_at,
+  // at}); the Themes tab also shows "themework" (working -> doing, queued -> todo). est_min only from a measurement.
+  const PW = {}, TW = {}; let PWTAB = "pieces", pwSeen = false;
+  function pwRender() {
+    const B = document.getElementById("pwbody"), S = document.getElementById("pwsum"); if (!B) return;
+    const esc = x => String(x == null ? "" : x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const t = x => { const v = Date.parse(x || ""); return isNaN(v) ? 0 : v; }, now = Date.now();
+    const tw = PWTAB === "themes" ? Object.values(TW).map(w => Object.assign({}, w, { state: { working: "doing", queued: "todo" }[w.state] || w.state })) : [];
+    const all = Object.values(PW).filter(w => w && w.title && (w.tab || "pieces") === PWTAB).concat(tw.filter(w => w && w.title));
+    const col = st => all.filter(w => st.includes(w.state)).sort((a, b) => t(b.done_at || b.started || b.at) - t(a.done_at || a.started || a.at));
+    const doing = col(["doing", "waiting"]), todo = col(["todo"]), done = col(["done"]).filter(w => now - t(w.done_at || w.at) < 3 * 864e5);
+    const eta = w => w.est_min ? `~${w.est_min} min` + (w.basis ? ` (${esc(w.basis)})` : "") : "not measured";
+    // a picture of the issue or of what is being made (Evgeni 2026-11-28: "add something visual if possible to represent the
+    // issue or what is being worked on"): doc field pic = an uploaded asset's url (preferred: Artifact asset upload), a
+    // data:image URL (tools/pagework.js --pic) or a published path
+    const pic = w => { const u = String(w.pic || ""); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u) || /^[\w\/.-]+\.(jpg|jpeg|png|webp)$/.test(u) || /^\/_blob\/[\w-]+$/.test(u) || /^https:\/\/[\w.-]+\/[\w\/.?=&%-]+$/.test(u) ? `<img class="pwpic" src="${u}" alt="" loading="lazy">` : ""; };
+    const row = w => `<div class="wrow">${pic(w)}<b>${esc(w.title)}</b>${w.about ? ` <span class="ds">· ${esc(w.about)}</span>` : ""}<div class="ds">${w.state === "waiting" ? "⏸ waiting on you · " : ""}${w.state === "done" ? "✓ " + esc((w.done_at || w.at || "").slice(5, 16).replace("T", " ")) : eta(w)}${w.owner ? " · " + esc(w.owner) : ""}</div></div>`;
+    const C = (h, xs) => `<div class="pwcol"><div class="pwh">${h} (${xs.length})</div>${xs.length ? xs.map(row).join("") : `<div class="ds">nothing</div>`}</div>`;
+    S.textContent = `· ${doing.length} in progress · ${todo.length} to do · ${done.length} done`;
+    B.innerHTML = pwSeen || all.length ? `<div class="pwc">${C("⚙️ in progress", doing)}${C("🕒 to do", todo)}${C("✓ done (3 days)", done)}</div>` : `<div class="ds">nothing listed for this tab yet</div>`;
+  }
+  window.pageWorkTab = tab => { PWTAB = tab; pwRender(); };
+  document.addEventListener("click", e => { const im = e.target.closest && e.target.closest(".pwpic"); if (im) im.classList.toggle("big"); });
+  (async () => { for (let k = 0; k < 50 && !window.PAGE_DB; k++) await new Promise(r => setTimeout(r, 200));
+    const DB = window.PAGE_DB; if (!DB) { const B = document.getElementById("pwbody"); if (B) B.innerHTML = '<div class="ds">shows on the claude.ai page</div>'; return; }
+    const sub = (c, M) => DB.collection(c).onSnapshot(snap => { for (const k of Object.keys(M)) delete M[k]; for (const x of snap.docs) M[x.id] = JSON.parse(JSON.stringify(x.data() || {})); pwSeen = true; pwRender(); }, () => {});
+    sub("pagework", PW); sub("themework", TW); })();
   for (const b of document.querySelectorAll(".tab")) b.onclick = () => {
     const d = b.dataset.tab === "designs" || b.dataset.tab === "themes";   // Themes: the same cards, only the design themes
     const fx = b.dataset.tab === "effects", E = document.getElementById("effects");   // Effects: tools/fxtab.js (fxtab.js + fx.json)
@@ -407,7 +441,7 @@ Promise.all(["pieces.json", "pieces_more.json"].map(f => fetch(f).then(r => r.ok
     if (d && !loaded) loaded = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "designs.js?v=" + Date.now(); /* never a cached old copy */ s.onload = ok; s.onerror = no; document.head.appendChild(s); })
       .then(() => window.initDesigns(D)).catch(() => { D.textContent = "designs.js did not load"; loaded = null; });
     if (d && loaded) loaded.then(() => window.designsShow && window.designsShow(b.dataset.tab));
-    keep({ tab: b.dataset.tab });
+    keep({ tab: b.dataset.tab }); window.pageWorkTab(b.dataset.tab);
   };
   // KEEP THE VIEW across reloads (Evgeni 2026-11-27: "when u update my workbook ... my page resets ... i lose what i look
   // at"): a republish reloads every open view, so the tab and the scroll spot are kept per viewer and put back on load

@@ -6,7 +6,7 @@ const SG = require("../tools/sectiongen.js");
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 for (const key of SG.KEYS) for (const cols of [20, 75]) for (const tier of ["easy", "harder"]) {
   const a = SG.make(key, { verify: false, cols, seed: 3, tier }), b = SG.make(key, { verify: false, cols, seed: 3, tier }), c = SG.make(key, { verify: false, cols, seed: 4, tier });
-  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEJKWHUALPXZ]+$/.test(a.map.join(""));
+  const rect = a.map.every(l => l.length === cols) && /^[.#/\\7r^voqsGNRYBEJKWHUALPXZij]+$/.test(a.map.join(""));
   ok(rect && a.mode && a.concept && a.map.join() === b.map.join() && (cols < 30 || a.map.join() !== c.map.join()), `${key} ${cols} cols ${tier}`);
 }
 // PRESSES FIRST: a type that carries its planned presses must be cleared by exactly those taps, no search (each a sim run:
@@ -56,5 +56,5 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
 for (const key of SG.KEYS) { const hs = new Set(); let pr = false;
   for (let seed = 1; seed <= 12; seed++) { const z = SG.make(key, { verify: false, cols: 60, rows: 20, seed, tier: "normal" }), H = z.map.length; if (z.presses) pr = true;
     let f = 0; while (f < H && "#/\\".includes(z.map[H - 1 - f][0])) f++; hs.add(f); }
-  if (pr && key !== "flappy" && key !== "entrance") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground
+  if (pr && key !== "flappy" && key !== "entrance" && key !== "dual") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground; a dual comes in on its band's floor
 process.exit(bad ? 1 : 0);

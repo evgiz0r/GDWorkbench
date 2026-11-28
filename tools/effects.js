@@ -94,7 +94,9 @@ function context(o) {
     channel(rgb, o = {}) { const ch = nextCh++; chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
-    prelude() { const x = (p[0].x || 0) + 3, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
+    // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items
+    // lab: "in the beginning i see the knife"); rated levels keep their start setup at x < 0 too (Rage Quit)
+    prelude() { const x = (p[0].x || 0) - 15, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
     header: h => K.channels(h, chans),
   };
   return ctx;
@@ -292,14 +294,21 @@ FX.pulseFlash = (c, o) => { const P = c.grid.period, ev = o.every ?? 2;
 const host = (c, o) => { const top = o.top ?? 0, rows = o.rows ?? 5; return { top, rows, bot: top - rows * 30, mid: top - rows * 15 }; };
 const ln = (x1, y1, x2, y2, o) => { const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
   return D(1753, (x1 + x2) / 2, (y1 + y2) / 2, Object.assign({ sx: L / 30, rot: -a, z: "T1" }, o)); };
+// a scene that rides along: every drawn piece also joins group g (key 57), and g is locked to the camera's x from x0
+const ride = (out, g, x0, o) => { for (const q of out) if (q.id !== 901 && q.id !== 1346 && q.props) q.props[57] = q.props[57] ? q.props[57] + "." + g : String(g);
+  out.push(T.lockCamera(x0, g, o.t1 - o.t0, { y: false })); return out; };
 const spots = (c, o, n) => Array.from({ length: n }, (_, i) => o.t0 + (o.t1 - o.t0) * (i + 0.5) / n);   // where the camera is, spread over the run
 
 doc.pong = "IN THE BLOCKS: a game of pong drawn inside a strip of blocks -- two paddles and a ball bouncing across on every beat, the paddles sliding to meet it: {top, rows (the host strip), n (fields), rgb}";
 FX.pong = (c, o) => {
   const out = [], H = host(c, o), P = c.grid.period, ch = c.channel(o.rgb || c.pal.light, { opacity: 0.85 }), chD = c.channel(o.rgb || c.pal.light, { opacity: 0.3 });
   const h = H.rows * 30 - 24, w = 220;
-  for (const ts of spots(c, o, o.n ?? 3)) {
-    const xc = c.xAt(ts) + 140, gB = c.group(), gL = c.group(), gR = c.group(), pl = 34;
+  // ONE FIELD THAT RIDES ALONG (Evgeni 2026-11-28: "when i mean pong or stick i mean the whole scene moves with the
+  // player"): every piece also sits in `all`, locked to the camera's x, so the game stays under the player while the blocks
+  // scroll past; the ball and paddles still move inside it
+  const all = c.group(), x0 = c.xAt(o.t0);
+  for (const ts of [o.t0]) {
+    const xc = x0 + (o.dx ?? 140), gB = c.group(), gL = c.group(), gR = c.group(), pl = 34;
     for (let k = -2; k <= 2; k++) out.push(D(1753, xc, H.mid + k * h / 5, { ch: chD, z: "T1", sx: 0.25, rot: 90 }));   // the dashed net
     out.push(D(1753, xc - w / 2, H.mid, { ch, z: "T1", sx: pl / 30, sy: 2.5, rot: 90, groups: [gL] }), D(1753, xc + w / 2, H.mid, { ch, z: "T1", sx: pl / 30, sy: 2.5, rot: 90, groups: [gR] }));
     out.push(D(1764, xc - w / 2 + 6, H.mid, { ch, z: "T1", s: 0.9, groups: [gB] }));
@@ -312,7 +321,7 @@ FX.pong = (c, o) => {
       by = ny; side = to; k++;
     }
   }
-  return out;
+  return ride(out, all, x0, o);
 };
 
 doc.stickFight = "IN THE BLOCKS: two stick figures fighting inside the blocks -- punches on the beats, a kick on every 4th, the one hit leaning back; arms and legs turn on hinge dots: {top, rows, n (fights), rgb, rgb2}";
@@ -331,8 +340,9 @@ FX.stickFight = (c, o) => {
     out.push(ln(Hx, Hy, Hx - f * 8, gy, oo([G.all])));                                               // back leg
     return G;
   };
-  for (const ts of spots(c, o, o.n ?? 2)) {
-    const xc = c.xAt(ts) + 140, A = fighter(xc - 24, 1, chs[0]), B = fighter(xc + 24, -1, chs[1]);
+  const all = c.group(), x0 = c.xAt(o.t0);   // one fight that rides along with the player (as pong)
+  for (const ts of [o.t0]) {
+    const xc = x0 + (o.dx ?? 140), A = fighter(xc - 24, 1, chs[0]), B = fighter(xc + 24, -1, chs[1]);
     let k = 0;
     for (const t of c.beats(o.t0, o.t1, 1)) {
       const x = c.xAt(t), att = k % 2 ? B : A, def = k % 2 ? A : B, f = k % 2 ? -1 : 1, kick = k % 4 === 3;
@@ -345,7 +355,7 @@ FX.stickFight = (c, o) => {
       k++;
     }
   }
-  return out;
+  return ride(out, all, x0, o);
 };
 
 doc.ants = "IN THE BLOCKS: small ants walking along the seams between the blocks, each its own way, turning at the corners, one block every half beat or so: {top, rows, n (ants), rgb}";

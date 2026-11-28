@@ -1,7 +1,7 @@
 // node tools/genroute.js <dir of genroute docs> [--out <dir>]
 // The path of a 🎲 generated piece (Evgeni 2026-11-27: "its generated with a path? show it, or give a button to see").
 // The catalogue page can't solve, so each piece he generates is queued in the artifact's db collection "genroute"
-// ({gen, key, seed, cols, tier, map, mode, state: "asked"}). Fetch them (ArtifactData list genroute, out_dir), run this:
+// ({gen, key, seed, cols, tier, map, mode, state: "asked", quick?}; quick = only the real replay of the plan, no solver search). Fetch them (ArtifactData list genroute, out_dir), run this:
 // it solves every "asked" doc with tools/layoutcheck.js check() -- the same check as the board's 〰 solver path -- and
 // writes <out>/<doc id>.json ({state: "done", ok, presses, label, tight, route, taps | dieCol, why}); then ArtifactData
 // update each doc from its file (file_path), and the page draws the route. WORKBOOKS.md "genroute".
@@ -14,10 +14,19 @@ function solveDoc(d) {
   // here with them (same key, seed, length, tier, rows, beat), and its map goes back as `xmap` for the page to draw
   let x = null;
   if (d.extras && Object.keys(d.extras).length) { const SG = require("./sectiongen.js"), log = console.log; console.log = () => {};
-    try { const r = SG.make(d.key, { cols: d.cols, seed: d.seed, tier: d.tier, rows: d.rows || undefined, ...(d.beats ? { beats: d.beats } : d.bpm ? { bpm: d.bpm } : {}), extras: d.extras, replay: true });
+    try { const r = SG.make(d.key, { cols: d.cols, seed: d.seed, tier: d.tier, rows: d.rows || undefined, ...(d.beats ? { beats: d.beats } : d.bpm ? { bpm: d.bpm } : {}), extras: d.extras, ...(d.base ? { base: d.base } : {}), replay: true });
       x = { xmap: r.map, xcount: Object.fromEntries(Object.keys(d.extras).map(k => [k, +(r[k] || 0)])) }; d = Object.assign({}, d, { map: r.map, presses: r.presses || d.presses, mode: r.mode || d.mode }); }
     catch (e) { x = { xmap: null, xerr: e.message }; } finally { console.log = log; } }
   const z = { key: d.key, name: d.key, mode: d.mode || "cube", map: d.map };
+  // QUICK (Evgeni 2026-11-28: "give me option there in the generation to have 'quick', just for details"): d.quick skips
+  // the solver's search (minutes on big pieces) and only replays the planned presses in real physics -- the real path,
+  // where it dies, the extras -- in seconds
+  if (d.quick) { const out = { state: "done", quick: true, solvedAt: new Date().toISOString(), ok: false };
+    if (Array.isArray(d.presses) && d.presses.length) { try { const r = LC.planCheck(Object.assign({}, z, { presses: d.presses }));
+      out.real = { ok: !!r.ok, path: r.path || [], dieCol: r.dieCol, why: r.why || "" }; out.ok = !!r.ok; if (!r.ok) Object.assign(out, { dieCol: r.dieCol, why: "quick replay: " + (r.why || "dies") }); }
+      catch (e) { out.real = { ok: false, path: [], why: "replay failed: " + e.message }; } }
+    else out.why = "quick: no planned presses to replay";
+    return x ? Object.assign(out, x) : out; }
   const c = LC.check(z), out = { state: "done", solvedAt: new Date().toISOString(), ok: !!c.ok };
   if (c.ok) Object.assign(out, { presses: c.presses, label: c.label || "", tight: c.tight || [], route: c.route || [], taps: c.taps || [] });
   else Object.assign(out, { dieCol: c.dieCol, why: c.why || "" });

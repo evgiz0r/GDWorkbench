@@ -254,7 +254,7 @@ window.initDesigns = async function (root) {
       catch (x) { DST.layout = "not saved: " + (x && (x.code || x.message) || String(x)); } }
     render(); }
   let LPARTS = [];   // [key, name, w, h, mode, note]: set by layoutSection() from the theme entry
-  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s"]);
+  let LACT = "layout:play", TOOL = "#", painting = null; const HIST = [], HAZ = new Set(["^", "v", "o", "q", "s", "i", "j"]);
   // a part's tiles: Evgeni's edited copy once he changed it, else the layout as built (designs.json tiles0)
   const tilesOf = k => k === "layout:play" ? sceneTiles() : (DRAW[k] && DRAW[k].tiles) || ((L.find(d => d.tiles0) || {}).tiles0 || {})[k.slice(7)] || [];
   // THE CURRENT SCENE = the sections joined in order (Evgeni 2026-11-27: "lets make the current scene the combination of the
@@ -360,7 +360,7 @@ window.initDesigns = async function (root) {
       switch (q.t) {
         case "/": return P([[0, 1], [1, 1], [1, 0]]); case "\\": return P([[0, 0], [0, 1], [1, 1]]);
         case "7": return P([[0, 0], [1, 0], [1, 1]]); case "r": return P([[0, 0], [1, 0], [0, 1]]);
-        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
+        case "^": return P([[0.1, 1], [0.5, 0.1], [0.9, 1]]); case "i": return P([[0.15, 1], [0.5, 0.5], [0.85, 1]]); case "j": return P([[0.15, 0], [0.5, 0.5], [0.85, 0]]); case "v": return P([[0.1, 0], [0.5, 0.9], [0.9, 0]]);
         // gravity portals (Evgeni 2026-11-27: "i need also reverse gravity portals in the layouts"): G upside down (yellow),
         // N back to normal (blue); drawn 3 rows tall like the game's portal, centred on its cell
         // a hidden portal of the section's own mode: it moves the band (the room) to its height
@@ -373,6 +373,8 @@ window.initDesigns = async function (root) {
         case "G": case "N": return `<rect class="tl" x="${x + 0.25}" y="${y - 1}" width="0.5" height="3" rx="0.25" fill="${q.t === "G" ? "#ffe000" : "#38c8ff"}" fill-opacity="0.85" />`;
         // orbs (Y yellow, B blue, E green) and pads (J yellow, K blue)
         case "Y": case "B": case "E": return `<circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : "#40ff60"}" stroke-width="0.14" /><circle class="tl" cx="${x + 0.5}" cy="${y + 0.5}" r="0.18" fill="${q.t === "Y" ? "#ffe000" : q.t === "B" ? "#38c8ff" : "#40ff60"}" />`;
+        // dash orbs (Evgeni 2026-11-28: "add me dash to the layout options"): Q green, M pink (flips gravity); a ring with an arrow
+        case "Q": case "M": { const col = q.t === "Q" ? "#40ff60" : "#ff5ad2"; return `<g class="tl"><circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.4" fill="none" stroke="${col}" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" /><polygon points="${x + 0.3},${y + 0.3} ${x + 0.75},${y + 0.5} ${x + 0.3},${y + 0.7}" fill="${col}" /></g>`; }
         case "J": case "K": return `<rect class="tl" x="${x + 0.1}" y="${y + 0.8}" width="0.8" height="0.2" rx="0.08" fill="${q.t === "J" ? "#ffe000" : "#38c8ff"}" />`;
         // D: the wave's slide-safe cell (lib/scenejoin.js puts them at wave portals; GD's invisible D block): a faint dashed square
         case "D": return `<rect class="tl" x="${x + 0.1}" y="${y + 0.1}" width="0.8" height="0.8" fill="#40ff60" fill-opacity="0.12" stroke="#40ff60" stroke-dasharray="2 2" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`;
@@ -409,8 +411,8 @@ window.initDesigns = async function (root) {
     const marks = H => SCENE_SEGS.map(z => z.join ? `<rect x="${z.c0}" y="0" width="${z.w}" height="${H}" fill="#ffffff0d" />`
       : `<line x1="${z.c0}" y1="0" x2="${z.c0}" y2="${H}" stroke="#ffd84d66" stroke-dasharray="0.3 0.3" style="stroke-width:1px;vector-effect:non-scaling-stroke" /><text x="${z.c0 + 0.2}" y="0.7" font-size="0.6" fill="#ffd84daa" style="pointer-events:none">${esc(z.name)}</text>`).join("");
     const n = LPARTS.filter(q => q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles).length;   // parts he has edited
-    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["X", "⧉ dual portal"], ["Z", "▯ solo portal"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
-    const chips = `<span class="pens">` + LPARTS.map(q => `<button class="lpt${show(q[0]) ? " on" : ""}" data-p="${esc(q[0])}" title="${esc(q[5] || "")}">${show(q[0]) ? "☑" : "☐"} ${esc(q[1])}${q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles ? " ✏" : ""}</button>`).join("")
+    const TOOLS = [["#", "▭ block"], ["/", "◢ slope"], ["\\", "◣ slope"], ["7", "◥ ceiling slope"], ["r", "◤ ceiling slope"], ["^", "▲ spike"], ["v", "▼ hanging spike"], ["o", "⚙ saw"], ["G", "🟡 gravity up"], ["N", "🔵 gravity back"], ["X", "⧉ dual portal"], ["Z", "▯ solo portal"], ["W", "┊ swing room mover"], ["H", "┊ ship room mover"], ["U", "┊ ufo room mover"], ["Y", "◎ yellow orb"], ["B", "◎ blue orb"], ["E", "◎ green orb"], ["Q", "➤ dash orb"], ["M", "➤ pink dash orb"], ["D", "▢ D block (the wave slides)"], ["J", "▬ yellow pad"], ["K", "▬ blue pad"], ["@", "📍 marker"], ["erase", "⌫ erase"]];
+    const chips = `<span class="pens">` + LPARTS.map(q => `<button class="lpt${show(q[0]) ? " on" : ""}" data-p="${esc(q[0])}" title="${esc(q[5] || "")}">${show(q[0]) ? "☑" : "☐"} ${/^📖/.test(q[5] || "") ? "📖 " : ""}${esc(q[1])}${q[0] !== "play" && (DRAW["layout:" + q[0]] || {}).tiles ? " ✏" : ""}</button>`).join("")
       + `<button class="lall">all</button><button class="lnone">none</button><button class="ladd">＋ section</button></span>`
       + (ADDFORM ? `<span class="pens laddf"><input class="lan" placeholder="name, e.g. robot stairs" maxlength="40">`
         + `<select class="lam">${MODES.map(m => `<option>${m}</option>`).join("")}</select>`
@@ -445,11 +447,13 @@ window.initDesigns = async function (root) {
   // Claude solves it with tools/genroute.js (the same check as the board's 〰 solver path) and writes the route back into
   // that doc, and the page draws it as soon as it lands. 〰 path also pings Claude so it is solved now, not at the next wake.
   const GROUTE = {}, gid = gk => gk.replace(/[^A-Za-z0-9_\-.~:@+]/g, "_");
-  async function askRoute(g, ping) { if (!DB || !g || !g.map) return; const gk = genKey(g), id = gid(gk);
-    if (!GROUTE[id]) { GROUTE[id] = { state: "asked" };
-      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
-    if (ping && CM && CM.sendToClaude) { const el = root.querySelector(".gpath"); try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || root), text: "〰 solve the path of " + gk + " (collection genroute)" }); GROUTE[id].pinged = true; } catch (e) { GROUTE[id].pinged = false; } render(); } }
-  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
+  // QUICK (Evgeni 2026-11-28: "give me option there in the generation to have 'quick', just for details"): ⚡ asks only the
+  // real-physics replay of the planned clicks (seconds), no solver search; a full 〰 check afterwards asks again
+  async function askRoute(g, ping, quick) { if (!DB || !g || !g.map) return; const gk = genKey(g), id = gid(gk);
+    if (!GROUTE[id] || (!quick && GROUTE[id].quick)) { GROUTE[id] = { state: "asked", quick: !!quick };
+      try { await DB.collection("genroute").doc(id).set({ gen: gk, key: g.key, seed: g.seed, cols: g.cols, tier: g.tier, map: g.map, mode: g.mode || "", presses: g.presses || null, quick: !!quick, ...(g.base ? { base: g.base } : {}), ...(g.extras && Object.keys(g.extras).length ? { extras: g.extras, rows: g.map.length, bpm: g.bpm || 0, beats: g.beats || null } : {}), state: "asked", at: new Date().toISOString() }); } catch (e) { GROUTE[id] = null; } }
+    if (ping && CM && CM.sendToClaude) { const el = root.querySelector(".gpath"); try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || root), text: (quick ? "⚡ quick replay of " : "〰 solve the path of ") + gk + " (collection genroute" + (quick ? ", quick: replay only" : "") + ")" }); GROUTE[id].pinged = true; } catch (e) { GROUTE[id].pinged = false; } render(); } }
+  const genKey = g => "gen:" + g.key + ":" + g.seed + ":" + g.cols + ":" + g.tier + (g.hf && g.hf !== 1 ? ":h" + g.hf : "") + (g.bpm ? ":b" + g.bpm : "") + (g.song ? ":s" + g.song + "@" + g.from : "") + (g.base ? ":d" + g.base : "") + (g.extras && Object.keys(g.extras).length ? ":x" + Object.keys(g.extras).sort().map(k => k[0] + g.extras[k]).join("") : "");
   function generate(f) { const SG = window.SectionGen; if (!SG) return;
     const key = f.querySelector(".gk").value, cols = Math.max(12, Math.min(200, +f.querySelector(".gc").value || 40)), tier = f.querySelector(".gt").value, seed = 1 + Math.floor(Math.random() * 99999);
     // TALLER (Evgeni 2026-11-27: "can we increase the heights of the generations? by like 1.5 for now?"): the type's own
@@ -468,8 +472,18 @@ window.initDesigns = async function (root) {
     // passed to sectiongen.make as {extras}; a type that does not take one yet ignores it
     const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
     if (Object.keys(extras).length) bo.extras = extras;
-    try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1) z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
-      GENS = { key, cols, tier, seed, hf, bpm, extras, beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "", path: z.path || null, presses: z.presses || null }; askRoute(GENS, false); }
+    const base = key === "dual" ? ((f.querySelector(".gdb") || {}).value || "") : ""; if (base) bo.base = base;
+    // the real-physics replay also VERIFIES the piece (sectiongen make's `replayer`): a plan that dies is made again from the
+    // next seeds, as node does with layoutcheck
+    if (window.PlanReplay && window.GD && window.GD.run) bo.replayer = zz => window.PlanReplay.replay(zz, { GD: window.GD, SJ: window.SceneJoin });
+    try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1 && key !== "dual") z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
+      // THE REAL PATH (Evgeni 2026-11-28: "i did get some deaths in cube ( on the top ), and some in the stairpath"): the planned
+      // presses replayed in the real physics (lib/planreplay.js, the same level node's layoutcheck builds); its path is drawn,
+      // and a death is said, with the column -- never the planner's own estimate
+      let real = null; try { if (z.presses && z.presses.length && window.PlanReplay && window.GD && window.GD.run) real = window.PlanReplay.replay(Object.assign({ key }, z), { GD: window.GD, SJ: window.SceneJoin }); } catch (e) { real = { err: String(e && e.message || e) }; }
+      GENS = { key, cols, tier, seed, hf, bpm, extras, base, dualBase: z.dualBase || "", beats: bo.beats || null, song: song ? song.key : "", from: song ? from : 0, map: z.map, mode: z.mode, concept: z.concept || "",
+        path: real && real.path && real.path.length ? (real.ok ? real.path.concat((z.path || []).filter(p => p[0] > real.path[real.path.length - 1][0] + 0.1)) : real.path) : z.path || null,
+        real: real ? { ok: !!real.ok, dieCol: real.dieCol, dieRow: real.dieRow, why: real.why || "", err: real.err } : null, presses: z.presses || null }; askRoute(GENS, false); }
     catch (x) { GENS = { key, cols, tier, seed, err: String(x && x.message || x) }; }
     try { localStorage.setItem("designs-gen", JSON.stringify(GENS)); } catch (e) {} render(); }
   // THE PLANNED PATH, NO SOLVE (Evgeni 2026-11-27: "can we draw the path? now we dont need to solve it right?"): a
@@ -484,10 +498,13 @@ window.initDesigns = async function (root) {
     // DUAL (Evgeni 2026-11-28 on the dual cubes: "what is dual cubes? i see only 1 part"): a piece with a dual portal X has
     // a second cube on the roof that jumps on the same presses, mirrored; its path is the floor cube's turned about the
     // band's middle (the floor's top f0 <-> the roof's underside), drawn in blue with the same press dots
+    // round 2 (each side its own terrain): the generator gives the roof player's own path, g.path2 ([col, row] in board
+    // rows); older pieces without it are a mirror of the floor cube's
     const D = dualOf(g.map);
-    if (D && P && P.length) { const m = y => D.f0 + D.roof - 1 - y;
-      out.push(`<polyline points="${P.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - m(z[1]) - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#7bc8ff" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
-      for (const c of pr) { const y = yAt(c); if (c >= 0 && c <= W && y != null) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - m(y) - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />`); } }
+    if (D && P && P.length) { const m = y => D.f0 + D.roof - 1 - y, P2 = g.path2 && g.path2.length ? g.path2 : P.map(z => [z[0], m(z[1])]);
+      const y2At = c => { let i = 0; while (i + 1 < P2.length && P2[i + 1][0] < c) i++; const a = P2[i], b = P2[i + 1] || a, u = b[0] > a[0] ? (c - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, u)); };
+      out.push(`<polyline points="${P2.filter(z => z[0] >= 0 && z[0] <= W).map(z => z[0].toFixed(2) + "," + (H - z[1] - 0.5).toFixed(2)).join(" ")}" fill="none" stroke="#7bc8ff" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:2.5px;vector-effect:non-scaling-stroke" />`);
+      for (const c of pr) if (c >= 0 && c <= W) out.push(`<circle cx="${c.toFixed(2)}" cy="${(H - y2At(c) - 0.5).toFixed(2)}" r="0.26" fill="#ffe36b" />`); }
     return `<g class="plan" style="pointer-events:none">${out.join("")}</g>`; };
   // A FAILED GENERATION SAYS SO (Evgeni 2026-11-28, opencube: "it dies, if the generation failed, it should say it (the
   // path should reach till the end). any failing generation of physics is obviously a bug"): a planned path that stops
@@ -496,7 +513,9 @@ window.initDesigns = async function (root) {
   const dualOf = map => { if (!map || !map.join("").includes("X")) return null; const H = map.length; let f0 = 0; while (f0 < H && "#^".includes(map[H - 1 - f0][0])) f0++;
     let roof = H; while (roof > 0 && "#v".includes(map[H - roof][0])) roof--; return { f0, roof }; };
   const PLANTXT = g => { if (!g) return ""; if (dualOf(g.map)) { const n = (g.presses || []).length;
-      return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (mirrored); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
+      return `<span style="color:#7bc8ff">two players, one button: the orange cube runs the floor, the blue one the roof (the same piece upside down, some hazards off one side); every press jumps both · ${n} presses (solved by design)</span> · `; } const n = (g.presses || []).length, W = g.map ? g.map[0].length : 0, end = g.path && g.path.length ? g.path[g.path.length - 1][0] : null;
+    if (g.real && g.real.ok === false && !g.real.err) return `<span style="color:#ff8a8a">❌ dies in real physics at col ${g.real.dieCol} (${g.real.why || "hit"}): a generator bug, sent to Claude with 📨 or tools/gencheck.js</span> · `;
+    if (g.real && g.real.ok) return `<span style="color:#9be39b">✓ real physics: the planned presses clear it</span> · ${n} presses · `;
     if (end != null && W && end < W - 1.5) return `<span style="color:#ff8a8a">❌ generation failed: the planned path stops at col ${end.toFixed(0)} of ${W} (a generator bug: tools/gencheck.js lists these as "short")</span> · `;
     return g.path ? `<span style="color:#ffb35c">planned path · ${n} presses (solved by design)</span> · ` : n ? `<span style="color:#ffe36b">${n} planned presses (ticks; this type has no drawn path yet)</span> · ` : `<span style="color:#999">no plan: an older shape-first type</span> · `; };
   // ⭐ HOW GOOD IS EACH GENERATOR (Evgeni 2026-11-28: "give me some controller on each of the generators, ill put a scale of
@@ -522,9 +541,12 @@ window.initDesigns = async function (root) {
   function genPanel() { const SG = window.SectionGen; if (!SG) return "";
     const nm = k => ((SECS().find(q => q[0] === "sec:" + k) || [])[1]) || k, g = GENS || { key: SG.KEYS[0], cols: 40, tier: "normal" };
     let out = `<div class="lpn" style="margin-top:14px"><b>🎲 generator</b> · a new section from a type's concept, any length and difficulty · your comment goes to Claude with 📨</div>`
-      + `<div class="lyh gform"><span class="pens"><select class="gk">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
+      + `<div class="lyh gform"><span class="pens"><select class="gk" onchange="var w=this.closest('.gform').querySelector('.gdbw');if(w)w.style.display=this.value==='dual'?'':'none'">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
+      // DUAL OF (Evgeni 2026-11-28: "we wanted to generate duals by selecting the gamemodes no?"): which of our types the dual
+      // is made of (the same piece on both halves, upside down on the roof); "any" draws one
+      + `<label class="gdbw" style="${g.key === "dual" ? "" : "display:none"}" title="the dual is this section type on the floor, the same upside down on the roof">dual of <select class="gdb">${[["", "any"], ["entrance", "entrance (cube)"], ["opencube", "open cube"], ["staircase", "staircase (cube)"], ["fly", "ship"], ["wave", "wave"], ["flappy", "flappy (ufo)"], ["cubes", "own cubes (old)"]].map(([v, t]) => `<option value="${v}"${v === (g.base || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>length <input class="gc" type="number" min="12" max="200" value="${g.cols}" style="width:56px"></label>`
-      + `<select class="gt">${["easy", "normal", "hard", "harder", "extreme"].map(t => `<option${t === g.tier ? " selected" : ""}>${t}</option>`).join("")}</select>`
+      + `<select class="gt">${["easy", "normal", "hard", "harder", "insane"].map(t => `<option${t === (g.tier === "extreme" ? "insane" : g.tier) ? " selected" : ""}>${t}</option>`).join("")}</select>`
       + `<select class="gh" title="height: the type's own times this">${[1, 1.25, 1.5, 2].map(v => `<option value="${v}"${v === (g.hf || 1.5) ? " selected" : ""}>height ×${v}</option>`).join("")}</select>`
       + `<select class="gb" title="beat: the presses land on this bpm's half beats, or go around a song's real hits">${[0, 100, 120, 130, 140, 150, 160, 175].map(v => `<option value="${v}"${!g.song && v === (g.bpm || 0) ? " selected" : ""}>${v ? v + " bpm" : "no beat"}</option>`).join("")}`
       + `${(SONGS || []).length ? `<optgroup label="a song's hits">${SONGS.map(q => `<option value="song:${esc(q.key)}"${g.song === q.key ? " selected" : ""}>♪ ${esc(q.name)} (${q.bpm} bpm)</option>`).join("")}</optgroup>` : ""}</select>`
@@ -545,7 +567,7 @@ window.initDesigns = async function (root) {
         + `<div class="wide"><svg class="gtiles" viewBox="0 0 ${W} ${H + 0.25}" style="width:${W * cs}px;height:${(H + 0.25) * cs}px;background:#1a1636;display:block;max-width:none">`
         + `<g class="grid">${Array.from({ length: W + 1 }, (_, c) => `<line x1="${c}" y1="0" x2="${c}" y2="${H}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}${Array.from({ length: H + 1 }, (_, r) => `<line x1="0" y1="${r}" x2="${W}" y2="${r}" stroke="#ffffff30" style="stroke-width:1px;vector-effect:non-scaling-stroke" />`).join("")}</g>`
         + `<rect x="0" y="${H}" width="${W}" height="0.25" fill="#7be38a55" />` + T.map(z => TILE(z, H)).join("") + PLANSVG(GR && GR.real && GR.real.path ? Object.assign({}, GENS, { path: GR.real.path }) : GENS, H, W) + (GR && GR.ok ? ROUTE1(GR, H, W, 0, false) : "") + `</svg></div>`
-        + `<div class="lyh"><button class="gplan${open.gplan === false ? "" : " on"}" title="show or hide the planned path (solved by design, drawn at once)">〰 path</button><button class="gpath" title="the planned path is drawn at once (solved by design); this asks Claude to also solve it, to look for secret ways">〰 solver check</button><button class="guse" title="put this piece in the layout as the ${esc(nm(GENS.key))} section, to see it in the scene and edit it there (the old drawing stays in the history)">✏ use in layout</button><span class="ds">${PLANTXT(GENS)}${GR && GR.real ? (GR.real.ok ? `<span style="color:#7be38a">✓ path = real physics replay</span> · ` : `<span style="color:#ff8a8a">❌ the planned clicks die in real physics (col ${GR.real.dieCol}): ${esc(GR.real.why || "")}</span> · `) : GENS.presses ? `<span style="color:#999">path is the generator's sketch (can be ~1 row off) until Claude replays it in real physics</span> · ` : ""}${!GR ? "solver check not asked yet" : GR.state === "done" ? (GR.ok ? `〰 ${GR.presses} presses · ${esc(GR.label || "")}${(GR.tight || [])[0] ? " · tightest " + GR.tight[0].ms + " ms" : ""}` : `<span style="color:#ff8a8a">❌ does not solve (col ${GR.dieCol}): ${esc(GR.why || "")}</span>`) : "asked Claude" + (GR.pinged === false ? " (the app held the ping back: it is solved at Claude's next look)" : "") + " · the path shows here when solved"}</span></div>`
+        + `<div class="lyh"><button class="gplan${open.gplan === false ? "" : " on"}" title="show or hide the planned path (solved by design, drawn at once)">〰 path</button><button class="gpath" title="the planned path is drawn at once (solved by design); this asks Claude to also solve it, to look for secret ways">〰 solver check</button><button class="gquick" title="quick: only replays the planned clicks in real physics (seconds), for the details -- no search for secret ways">⚡ quick</button><button class="guse" title="put this piece in the layout as the ${esc(nm(GENS.key))} section, to see it in the scene and edit it there (the old drawing stays in the history)">✏ use in layout</button><span class="ds">${PLANTXT(GENS)}${GR && GR.real ? (GR.real.ok ? `<span style="color:#7be38a">✓ path = real physics replay</span> · ` : `<span style="color:#ff8a8a">❌ the planned clicks die in real physics (col ${GR.real.dieCol}): ${esc(GR.real.why || "")}</span> · `) : GENS.presses && !GENS.real ? `<span style="color:#999">path is the generator's sketch (can be ~1 row off) until Claude replays it in real physics</span> · ` : ""}${!GR ? "solver check not asked yet" : GR.state === "done" && GR.quick ? (GR.ok ? "⚡ quick: the planned clicks clear it in real physics (no solver search)" : `<span style="color:#ff8a8a">⚡ quick: dies at col ${GR.dieCol}: ${esc(GR.why || "")}</span>`) : GR.state === "done" ? (GR.ok ? `〰 ${GR.presses} presses · ${esc(GR.label || "")}${(GR.tight || [])[0] ? " · tightest " + GR.tight[0].ms + " ms" : ""}` : `<span style="color:#ff8a8a">❌ does not solve (col ${GR.dieCol}): ${esc(GR.why || "")}</span>`) : "asked Claude" + (GR.pinged === false ? " (the app held the ping back: it is solved at Claude's next look)" : "") + " · the path shows here when solved"}</span></div>`
         + rateRow(GENS.key, "⭐ " + nm(GENS.key) + " generator")
         + (tk => `<div class="lnr"><input class="lnote" data-n="${esc(tk)}" placeholder="feedback on the ${esc(nm(GENS.key))} generator: saves as you type, Claude reads it (no need to send) ..." value="${esc((NOTES[tk] || {}).note || "")}"><span class="ds lnst" data-n="${esc(tk)}">${esc(NST[tk] || "")}</span></div>${stLine(tk)}`)("genT:" + GENS.key); }
     return out; }
@@ -658,7 +680,7 @@ window.initDesigns = async function (root) {
       const isOpen = open[k] !== false;
       return `<section data-g="${k}"><h2 class="stitle fold-h" role="button" tabindex="0" aria-expanded="${isOpen}">${isOpen ? "▾" : "▸"} ${title} <span class="ds">${ds.length}${sub ? " · " + sub : ""}</span></h2>
         <div class="dgrid"${isOpen ? "" : " hidden"}>${ds.map(card).join("")}</div></section>`;
-    }).join("") + (MODE === "themes" ? workSection() : "");
+    }).join("");   // the 🛠 panel moved to the page: lego_page.html "THIS PAGE'S WORK" (themework shows there on Themes)
     root.querySelector("#dcount").textContent = `${n} designs`;
     putScroll(); if (PLAY && PLAY.paused) requestAnimationFrame(stepPlay);
     if (Date.now() - lastKey < HOLD) holdSend();
@@ -690,6 +712,7 @@ window.initDesigns = async function (root) {
     if (e.target.closest(".ggo")) { generate(e.target.closest(".gform")); return; }
     if (e.target.closest(".gplan")) { open.gplan = open.gplan === false; try { localStorage.setItem("designs-open", JSON.stringify(open)); } catch (x) {} render(); return; }
     if (e.target.closest(".gpath")) { askRoute(GENS, true); return; }
+    if (e.target.closest(".gquick")) { askRoute(GENS, true, true); return; }
     // a generated piece into the layout editor (Evgeni 2026-11-27: "i cant see them in the editor (the layout for example
     // ball corridor)"): it becomes that section's newest drawing, at its size, so it shows in the current scene and can be edited
     if (e.target.closest(".guse") && GENS && GENS.map) { const H = GENS.map.length, W = GENS.map[0].length, id = "layout:sec:" + GENS.key, T = [];

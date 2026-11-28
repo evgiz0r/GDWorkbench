@@ -1,0 +1,35 @@
+{
+ "level": "GDLM 78 two moons rising",
+ "ver": "f34be1809a",
+ "model": "haiku-5.5",
+ "at": "2026-11-28T17:46Z",
+ "render": "look, ghost camera",
+ "overall": "Most sections are dressed with a clear theme; 36 s and 41 s fight the lane, 44 s is plain, 29 s hides the ceiling spikes.",
+ "notes": [
+  {
+   "t": 29,
+   "cat": "contrast",
+   "note": "Dark navy backdrop with dark spikes along the ceiling makes them hard to read."
+  },
+  {
+   "t": 36,
+   "cat": "contrast",
+   "note": "Busy brown backdrop behind the purple structures and top spikes crowds the play lane."
+  },
+  {
+   "t": 41,
+   "cat": "contrast",
+   "note": "Dark spikes and purple blocks sit on a bright teal backdrop with weak separation."
+  },
+  {
+   "t": 44,
+   "cat": "plain",
+   "note": "Plain purple block floor under a flat dark sky, only spikes, nothing dresses the section."
+  },
+  {
+   "t": 59,
+   "cat": "floating",
+   "note": "Pink orb chain hangs in the lane over the pillars."
+  }
+ ]
+}

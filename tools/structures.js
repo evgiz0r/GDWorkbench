@@ -521,7 +521,11 @@ function variants() {
     S(st.id + "~ud", { mode: "cube", tags: [...tags, "variant", "upside down", "gravity", "gravity portal", "ceiling run"], tier: st.tier, variantOf: st.id,
       doc: "upside down: " + st.doc, args: st.args, needs: st.needs, leaves: st.leaves,
       build: a => { const r = st.build(a), top = Math.max(0, ...r.objects.map(e => e[2])), H = Math.max(5, top + 3), L = 3, o = [];
-        o.push(["gravity down", 0, 1]);
+        // gravity portals stacked over the whole height under the ceiling (rows 1, 4, 7 ...; a stretched one, key 129, broke 5 of
+        // them in the sim, 2026-11-28): one 3-row
+        // portal at row 1 let a cube arriving high (off a pillar) fly over it and run under the upside-down body
+        // (tools/brickjoin.js, 2026-11-28: stepped-pyramid + slab-steps~ud, red-orb-wall + descend-steps~ud)
+        for (let r = 1; ; r += 3) { o.push(["gravity down", 0, r]); if (r + 1 >= H - 1) break; }   // the top one reaches row H-1
         o.push(...blocks(0, L + r.width + 2, H, H + 1));
         for (const [t, c, row, x] of r.objects) { const e = Object.assign({}, x || {}); e.flipY = !e.flipY; o.push([t, L + c, H - 1 - row, e]); }
         o.push(["gravity up", L + r.width + 1, H - 2]);

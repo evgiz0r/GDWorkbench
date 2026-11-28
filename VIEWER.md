@@ -219,3 +219,37 @@ softer "up" sound (a held ship press is two sounds, like a real button). The sam
 sample), no recorded or third-party audio, so they ship on the phone page and the public site too. `?mute=1` silences
 them like every sound. Videos: `node tools/video.js <level> --clicks mouse|keyboard` mixes the same clicks under the song
 (the shoot page hands video.js the presses and releases in its `.done`). Test: `node tests/clicks.js`.
+
+## Steering the timeline (2026-11-28)
+
+Evgeni, on the level-in-progress page: "i cant steer the timeline". The press strip (the yellow ticks) took only a click,
+so dragging along it did nothing, and on a touch screen the page read the drag as a scroll. The thin scrub bar was hard
+to hit, and while 🎮 you play was on, a seek landed in the live attempt's short path. Now both the strip and the scrub
+seek on a tap or a drag (`seekFrac`, pointer capture, `touch-action:none` on the strip). The scrub is 26 px tall, and a
+seek during you play stops the play first. Checked headless on both level pages with a mouse drag and a touch drag
+(Pixel 7): the strip drag lands at 50 %, and a scrub during you play lands at 70 %.
+
+## Motion: what the triggers move (2026-11-28)
+
+Evgeni: "our weakness that its like a 2nd layer - you need to see the triggers or something to understand whats supposed to
+move, and even after that you cant rly see it". The viewer already played the triggers (lib/vfx.js poses every moved, turned,
+faded or switched group in both looks); what was missing was seeing *that* something moves, where to, and which trigger does it.
+**🎬 motion** (⚙ view, key T, `?motion=0|1`; on by default, an exception to "minimal by default" because this layer is the point):
+
+- **On the level**: each group a trigger is acting on right now (started up to 0.25 s ahead, ended up to 0.5 s ago) gets an
+  outline in its kind's colour (move cyan, turn orange, fade violet, switch red, pulse yellow). A move adds a dashed ghost
+  where it starts and where it ends, its path (with the easing) and a white dot where it is now; a turn an arc around its
+  centre (×N for several turns); fades and switches a short label. The trigger that fired it is a diamond where it sits in the
+  level, for 0.8 s. At most the 14 groups with the most travel are drawn (Hellgate's ending has 110 at once); groups as big as
+  the view (backdrops) and parallax layers that ride with the player are left out. Labels on the 4 biggest.
+- **The trigger lane** under the timeline (only for a level whose triggers move something): a row per kind, 2 s back and 6 s
+  ahead, a bar per fired trigger as long as it runs. Its top line says what runs now, or what the hovered bar does in words
+  ("move group 2021 by 11.9 left blocks in 1.1 s"). Hover a bar: its group alone, bright, with a line to its trigger. Click
+  (or tap) a bar: jump there.
+- **Hover an object** on the level that a trigger moves: its group (the smallest one with a trigger on it), bright, with every
+  trigger acting on it in the next 6 s, and the lane dims every other group.
+
+Never in shots, videos or level maps (SHOOT / MAPCAM). Costs ~1 ms a frame on Hellgate's ending. Code: `drawMotion`, `drawLane`
+in viewer/index.html; `GD.VFX.events / groupOffset / members / motionAt / describe` in lib/vfx.js. Test: `node tests/motion.js`.
+The level-in-progress pages (LEVELPAGE.md) and the phone page get it with the viewer. Open: GD's random / counter / touch
+triggers are not modelled (lib/vfx.js header), so what they move doesn't show; move-to-target and follow neither.

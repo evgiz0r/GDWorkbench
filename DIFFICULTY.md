@@ -908,6 +908,26 @@ units past the centre -- humanCost's `orbOff` term now prefers the centre) and s
 3 s, Jumper 8: "too pro" -- the ship controller tries 96 / 64 tick dwells first). `node tools/orbskip.js [n]` lists orbs
 passed untaken, orbs fired over 24 units off centre and flying stretches over the tier's presses a second.
 
+### Where it stands (handoff, 2026-11-28 evening)
+- Running: `mains.js replan` over all 21 on today's rules (orbOff, long ship holds, tight re-search under 100 ms); log
+  local/mains/replan.txt, routes pushed by its export at the end. A stale raw solve is resumed first.
+- Electrodynamix's 83 ms UFO click at block 371.5: tight --fix of 18:14 UTC re-routed it ("two taps -33 and 100 ms", then
+  "add tap 817 ms"); Insane's floor is 60, so it no longer counts as under. The lenient rule (tight.js) also needs the
+  tightest press to open up by 8 ms, so it no longer adds taps for nothing.
+- **The loose ("same corridor") rejoin** (2026-11-28, for Evgeni's "don't click, click later"): in mid-air modes (UFO, ball,
+  robot) a different click almost never meets the route's EXACT state again (Electrodynamix: 5 of 1580 tries). With
+  `opts.loose` (on with `lenient`, so tools/tight.js uses it; score() does not) a candidate that comes back to the same x,
+  mode, gravity, speed and grounded with y within `REPAIR.LOOSE_Y` (12 units) is kept, and the rest is re-planned from there
+  by a narrow sweep (`LOOSE_CAP` 100 states a tick) until it meets the old route exactly, at most 2 s on; at most
+  `LOOSE_MAX` (8) such re-plans per tight press, measured after the exact ones. Check: `node tools/loosejoin.js [type ...]
+  [--seeds N] [--below ms]` (generated UFO / ball pieces, loose off vs on): flappy seed 1 at --below 400 -- exact 0 fixes,
+  loose 2 (tightest 233 -> 292 ms); ~1.5 min a flappy piece, ~8 s a ball piece. Next on the mains: Can't Let Go x 19144
+  (drop then jump) and ToE 2 0:03 (take the orb) with `tight.js --fix` after the replan.
+- Failing after resumes (physics leads): Hexagon Force 48%; Geometrical Dominator 48% (robot into thin line 468 turned 90 at
+  ground level, x 15419); Deadlocked's route skips the 0.5x portal at x 27399 (mains runner on it). Dash owned by its thread.
+- Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
+  coin pass after the plain routes.
+
 ## Main levels kept current (tools/mains.js)
 
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level

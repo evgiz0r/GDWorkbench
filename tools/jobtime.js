@@ -25,6 +25,7 @@ const RUNAWAY = 10;
 const isRunaway = (secs, est) => est != null && est > 0 && secs > 60 && secs > RUNAWAY * est;
 // tools whose first word is a subcommand that makes another job (wip put = write a file, wip solve = a whole solve)
 const SUBCMD = { wip: true };
+const SIZED = { gencheck: ["--cols", "--seeds", "--hf"], genheight: ["--cols", "--seeds", "--scale"], secretways: ["--rows"] };
 const STEP_TOOL = { make: "make", compose: "compose", score: "score", render: "shoot", map: "levelmap", wip: "wip", "solve-official": "difficulty_solve" };
 
 function key(cmd) {
@@ -32,11 +33,15 @@ function key(cmd) {
   const ti = args.findIndex(a => /tools[\\/]\w+\.js$/.test(a));
   const tool = ti >= 0 ? /(\w+)\.js$/.exec(args[ti])[1] : (args[0] || "").replace(/\.js$/, "");
   const rest = args.slice(ti + 1);
-  let level = "", flags = [], kb = null;
+  let level = "", flags = [], kb = null, types = 0;
   if (SUBCMD[tool] && rest[0] && /^[a-z]+$/.test(rest[0])) flags.push(":" + rest[0]);
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
-    if (a.startsWith("--")) { flags.push(a.replace(/=.*$/, "")); continue; }
+    // generator checks: their size is in their arguments (a 500-column gencheck takes minutes, a 40-column one seconds),
+    // so the values of --cols / --seeds / --hf and the number of types are part of the key
+    if (SIZED[tool] && a.startsWith("--") && SIZED[tool].includes(a.replace(/=.*$/, ""))) { const v = a.includes("=") ? a.split("=")[1] : rest[i + 1]; flags.push(a.replace(/=.*$/, "") + "=" + v); if (!a.includes("=")) i++; continue; }
+    if (a.startsWith("--")) { flags.push(a.replace(/=.*$/, "")); if (SIZED[tool] && !a.includes("=") && /^--(tier|bpm|song|rows|scale|write)$/.test(a) && rest[i + 1] && !rest[i + 1].startsWith("--") && a !== "--write") i++; continue; }
+    if (SIZED[tool] && /^[a-z][\w-]*$/.test(a)) { types++; continue; }
     if (!level && /\.(gdlvl|json)$|^(official|save):/.test(a)) {
       const abs = path.isAbsolute(a) ? a : path.join(ROOT, a);
       level = /^(official|save):/.test(a) ? a : path.basename(a).replace(/\.(gdlvl|json)$/, "");
@@ -47,6 +52,7 @@ function key(cmd) {
       kb = sizeOf(level, /\.gdlvl$/.test(a) ? abs : null);
     }
   }
+  if (SIZED[tool]) flags.push("types=" + (types || "all"));
   return { tool, level, flags: [...new Set(flags)].sort(), kb };
 }
 // a level's size in kB (levels/<level>.gdlvl, or the file given), null when there is no such file

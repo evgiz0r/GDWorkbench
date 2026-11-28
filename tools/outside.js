@@ -38,7 +38,8 @@ function outside(objects, header, events, o = {}) {
   const out = []; let cur = null; const MIN = o.min || 0.4, dt = 1 / 240;
   for (const p of P) {
     const wxy = GD.worldXY ? GD.worldXY(p) : [p.x, p.y], xy = { x: wxy[0], y: wxy[1] }, e = near(xy.x);   // worldXY gives [x, y]
-    const off = e && ((e.top > -Infinity && xy.y - 15 > e.top + 15) || (e.bot < Infinity && xy.y < e.bot - 2)) ? (xy.y > e.top ? "above" : "below") : null;
+    // upside down the player stands 15 under a block: not "below" (tools/brickjoin.js 2026-11-28: a ~ud brick's own route was flagged)
+    const off = e && ((e.top > -Infinity && xy.y - 15 > e.top + 15) || (e.bot < Infinity && xy.y < e.bot - (p.grav < 0 ? 17 : 2))) ? (xy.y > e.top ? "above" : "below") : null;
     if (off && cur && cur.side === off) { cur.x1 = xy.x; cur.n++; }
     else { if (cur && cur.n * dt * (o.stride || 1) >= MIN) out.push(cur); cur = off ? { side: off, x0: xy.x, x1: xy.x, n: 1, mode: p.mode, t0: p.t != null ? p.t : null } : null; }
   }
@@ -55,7 +56,7 @@ function file(f) {
 // the same test on a section map (tools/sectiongen.js rows, top row first) and a layoutcheck route ([col, row] points, 8
 // ticks apart): the share of route points above or below every cell of a corridor around them -- typebuild.js scores a seed
 // down by it, so a generated section whose own solve flies around its structure is not picked
-const FILLED = /[#^vosq\/\\7r]/;
+const FILLED = /[#^vosqij\/\\7r]/;
 function outsideMap(map, route, R = 5) {
   const H = map.length, W = map[0].length, filled = (c, r) => c >= 0 && c < W && r >= 0 && r < H && FILLED.test(map[H - 1 - r][c]);
   const colInfo = []; for (let c = 0; c < W; c++) { let top = -1, bot = H, cor = false, below = -1;

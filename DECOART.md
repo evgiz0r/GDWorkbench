@@ -441,6 +441,11 @@ a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with n
   its own group for the 3D (`edgeGroups`): a face overlapping another group's cell by over 3 units is left out
   (`foreignFace`). Re-dressing theme hellgate's blocks: MERGE3D 18 -> 0 with depth, long depth and depth + bevel.
 - WEDGED / INTO are the layout's (generators / older builds), reported to the generator thread.
+- **Theme hellgate rebuilt (2026-11-28, relaunch):** the committed lab predated the fixes (MERGE3D 18, LONG 463, BARE 106).
+  Rebuilt on today's code: clean. Two more: backdrop strips (tools/backdrops.js, 15 blocks wide near the ground) are cut by
+  `splitLong` in the structure deco pass too, and the 3D corner wedge (693 at an outer corner where the swept face turns)
+  takes the lit face's colour (right face at the bottom-right, top face at the top-left): in the body's dark shade it read
+  as a dark notch with the bevel line hanging below the corner (the joint sheet, cols 62 / 145 / 174 / 294 / 409).
 ## Design themes (2026-11-26)
 
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
@@ -620,3 +625,18 @@ easy its symmetrical. such demon is very awkward in its relation to the other ob
   line (+ a dip) clear of blocks along the whole sweep; a pass may come 0.3-0.6 s earlier or later to find open air.
   hellgate_auto.js `--dragons flyby` (default) / `hover` builds both for a side-by-side look.
 - livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.walker`.
+
+## Block lights: a calm light on the blocks, by section (2026-11-28)
+
+Evgeni, on Hellgate's gameplay: "i want some kind of effect on the blocks on the whole level. changing per sections or
+sometimes less. maybe gradiant in change" -- "not too junky for this one, usually fitting the style" -- "(no pong)".
+`tools/blocklights.js`, run by the structure deco pass (spec `"structures": {"lights": true | false | {amount, styles}}`,
+on by default). Only colour triggers on the section palette's light roles (line, glow, inner, core, hi), group 992. The
+bodies never change, and there are no pulses or flashes. Styles: **breathe** (glow swells and settles over 2 bars),
+**bar** (rims warm on each bar's first beat, then settle), **drift** (glow and rims slide 25° in hue over half the section
+and back), **rise** (glow builds bar by bar toward the section's end), still (only when asked). Picked by section kind:
+break and calm sections breathe or drift, drops get bar or rise, grooves drift or bar. One section in three keeps the style
+before it, never three in a row. Every section opens with a one-bar fade to its palette, so neighbouring sections blend.
+`node tools/blocklights.js <level> --spec <spec> --apply` puts them into a finished level without a rebuild (GDLM 44 v13:
+drift, drift, breathe, drift, breathe, bar, drift, 80 triggers, gameplay identical). Test `node tests/blocklights.js`.
+Open: his look in GD (the viewer shows colour triggers; GD is the truth), and a rating per style like the Effects tab.
