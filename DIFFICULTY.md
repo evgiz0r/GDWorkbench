@@ -841,13 +841,19 @@ Our levels by tier floor (2026-11-24): 41/43 Normal; 45, 46 sketch, 62 Harder (b
 ## Too tight for the level (2026-11-25)
 
 The user: "in the main levels, wherever a timing is too hard for the level, its probably not the path". A press whose player
-window is under the level's tier floor -- 40 ms Easy to Harder, 30 Insane, 20 Demon (the board's first cut) -- marks a
+window is under the level's tier floor -- 100 ms Easy / Normal, 90 Hard, 80 Harder, 60 Insane, 30 Demon (raised
+2026-11-28 from the board's first cut 40/30/20 after Evgeni's notes: Jumper's 71 ms jump "clearly wrong, the path should have
+been falling down", Electroman's 83 ms) -- marks a
 spot where the route is probably not the intended one. `node tools/tight.js [n ...] [--fix] [--coins]` lists them per
 main level; --fix re-searches each (lib/difficulty.js easierRoute with `below: floor`: drop / move / add taps nearby that
 rejoin the route, judged by windows and joint chance) and saves the route when it is easier and still takes every portal.
 What stays under the floor is a physics lead or a branch further back than the local search reaches. Flagged first
 (board, 2026-11-25): xStep 25 ms, Electroman Adventures 8, Hexagon Force 8, Deadlocked 17, Dash 8. tools/mains.js runs
 --fix after every job. Results: local/mains/tight.json.
+Also from his notes on the showcase pictures (2026-11-28): orbs taken at the edge of their reach (Electroman's blue orbs 28-34
+units past the centre -- humanCost's `orbOff` term now prefers the centre) and ship stretches flown too busy (ToE 11 inputs in
+3 s, Jumper 8: "too pro" -- the ship controller tries 96 / 64 tick dwells first). `node tools/orbskip.js [n]` lists orbs
+passed untaken, orbs fired over 24 units off centre and flying stretches over the tier's presses a second.
 
 ## Main levels kept current (tools/mains.js)
 
