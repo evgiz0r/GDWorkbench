@@ -705,7 +705,9 @@ the tunnel. Paths are blocked again after each intended release. First check (la
 attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
 release-and-hold-again is not forced yet in the sim. Evgeni: "for the wave i just spammed spikes, it should be blocked properly
 hazards or blocks whatever" and "it should be able to slide the ground in this layout and the roof, lets add D blocks somehow
-... otherwise the solver will spam there". Redrawn from col 19: two solid block walls (cols 19-25, 31-37) with one hole each on
-the dash line, a block across the second dash's line after the tunnel (cols 41-43) so you release under it and hold again over
-the floor block, and a D tile (1755, the board's ▢ D block, new in the tool row) in every empty cell against a block's top or
-bottom. layoutcheck: 3 presses, Harder (~13 attempts), both dashes taken, the release under the block forced.
+... otherwise the solver will spam there". Then his picture of the path ("thats the desired pattern here": up, down into dash 1, dash, dive to the ground, slide, up
+into dash 2, dash, climb out the top, come down on the right) and "maybe in the double hold there is a small release so its a
+small jiggle". So his own drawing was kept with every spike turned into a block (spikes leak), D tiles along the band's floor
+and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
+taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
+with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
