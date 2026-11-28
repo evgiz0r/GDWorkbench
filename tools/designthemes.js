@@ -70,6 +70,11 @@ const SCENE = [
 function withOffsets(objs, offsets) { if (!offsets || !Object.keys(offsets).length) return objs;
   return objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
     const ex = Object.assign({}, o[3] || {}); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
+// a run of one gravity letter up a column = ONE portal stretched over it (key 129 scale y; GD's box grows with the scale,
+// lib/objects.js hitbox): its sprite spans the run, its 75-tall box 30/85 of it -- not a chain of copies (Evgeni 2026-11-28)
+function portalRun(MAP, c, r, ch) { const H = MAP.length, at = q => q < 0 || q >= H ? "" : MAP[H - 1 - q][c];
+  if (at(r - 1) === ch) return null; let k = 1; while (at(r + k) === ch) k++;
+  return k === 1 ? {} : { dy: (k - 1) * 15, props: { "129": String(+(k * 30 / 85).toFixed(3)) } }; }
 function sampleOf(MAP) { const SAMPLE = [];
 MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
   [...line].forEach((ch, c) => {
@@ -82,8 +87,8 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);
-    else if (ch === "G") SAMPLE.push([11, c, r]);   // gravity portal, upside down (the board's 🟡)
-    else if (ch === "N") SAMPLE.push([10, c, r]);   // gravity portal, back to normal (🔵)
+    else if (ch === "G" || ch === "N") { const e = portalRun(MAP, c, r, ch); if (e) SAMPLE.push([ch === "G" ? 11 : 10, c, r].concat(Object.keys(e).length ? [e] : [])); }   // gravity portal, upside down (the board's 🟡)
+    // (G gravity portal upside down, the board's 🟡; N back to normal, 🔵)
     // D: the wave's slide-safe cell (lib/scenejoin.js, GD's D block 1755, invisible): 3 rows tall, so it covers the floor or
     // ceiling cell it sits against as well as its own
     else if (ch === "D") SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);

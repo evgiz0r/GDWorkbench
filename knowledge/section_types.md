@@ -785,3 +785,14 @@ small jiggle". So his own drawing was kept with every spike turned into a block 
 and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
 taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
 with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
+
+## Portal play and portal looks (2026-11-28, on the list)
+
+Evgeni: "will need to worry about visuals of such portal chain. we didnt talk about portals btw, we can play with them too,
+thats what 'modern' levels do". Done: a gate that must span a corridor is ONE portal stretched over the run (key 129 = span/85,
+sectiongen `gateFill` letters -> designthemes / planreplay `portalRun`, portalpass `--fix`), never a stack of copies; ball / spider
+keep one portal and get guard spikes instead. Open, as generator work: portal play as gameplay -- the ideas with his votes are on the
+portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portalideas`, page `tools/portalideas_page.html`):
+portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
+teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
+grows with key 129 as our sim assumes.

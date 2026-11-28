@@ -2242,11 +2242,9 @@ function gateFill(map, mode) {
   for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
     if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
     let lo = r, hi = r; while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++;
-    // copies 2 rows apart from the portal's own row, the last one within a row of the end (75-unit boxes overlap)
-    for (let y = r - 2; y >= lo; y -= 2) rows[H - 1 - y][c] = ch;
-    if ((r - lo) % 2 === 1 && lo < r) rows[H - 1 - lo][c] = ch;
-    for (let y = r + 2; y <= hi; y += 2) rows[H - 1 - y][c] = ch;
-    if ((hi - r) % 2 === 1 && hi > r) rows[H - 1 - hi][c] = ch; }
+    // the whole open run in its column (Evgeni 2026-11-28 on a stack of copies: "will need to worry about visuals of such
+    // portal chain"): sampleOf turns a run of one portal letter into ONE portal stretched over it (scale y), not copies
+    for (let y = lo; y <= hi; y++) rows[H - 1 - y][c] = ch; }
   return rows.map(l => l.join(""));
 }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
