@@ -465,6 +465,12 @@ wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a c
 `node tools/probe.js play save:"GDLM 79 dual lab" --launch --events levels/gdlm_79_dual_lab.probe.json` (the probe logs p2
 every tick in a dual). Not run in GD yet: a station that dies there and not in the sim is the first dual fact from the game.
 
+**Band kept on the dual portal, every tick (2026-11-29, Hexagon Force at 48%):** a player touching a portal of the mode it is
+already in (the second of a stacked pair) used to re-centre the band on THAT portal (the single-player rule), so Hexagon
+Force's dual ships flew a 300-600 band instead of 240-540 and both ended in the top lane (Evgeni: "the ships ended on the same
+side"). Its spikes sit on 240 and hang from 540, so 240-540 is the level's own band. dualStep now re-sets the band from the
+dual portal after every dual tick. Unchecked in GD (no probe log of it yet).
+
 Two players, one button. A level with dual portals (286 on, 287 off) steps through `GD.dualStep`; a level
 without them runs exactly the old code (`w.hasDual` false). Player 1's fields stay at the top of the state
 (`s.y`, `s.mode`...), player 2's are in `s.p2` (a fresh object every tick); x, tick, speed, triggers and the

@@ -510,7 +510,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   ("GD art" button). Tables: `lib/objects_art.js` (`tools/import_art.js`, OpenGD) and
   `lib/objects_frames.js` (`tools/import_frames.js`, GD 2.2's own id -> frame table from the exe).
   Test: `node tests/art_tables.js`. **See your level as the game draws it:** `node tools/shoot.js
-  <level.gdlvl | save:<name> | official:N> [--at 2,5] [--rec <video> --t0 <s>]` -> PNGs in `local/shots/`.
+  <level.gdlvl | save:<name> | official:N> [--at 2,5 | --x <block> | --pct <%> | --death] [--rec <video> --t0 <s>]` -> PNGs in `local/shots/`.
   **The whole level as one picture with its path:** `node tools/levelmap.js <level> [--brief briefs/NN.json]`
   -> `local/maps/<name>.jpg` (viewer: "level map").
   **Every level ends with the signature** (a human with a Claude wand, "Made by humans, with Claude"; quiet, the last 5 s):
