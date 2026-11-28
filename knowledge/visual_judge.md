@@ -70,7 +70,12 @@ First run, gdlm_holders (13 joints, ~24 s, 15 notes): lit top stripes that stop 
 white-outlined strips with a line on every inner edge (5 -- also decogeom BARE), a hollow rectangle and dark circles with no
 hold, one small block with no holder. The full-frame review had found none of these. Open: crops in the level's own
 render (GD art) on the PC; run it in typebuild --run beside the deco sheet; check whether "stripe short of the corner" is a
-real fault or the design's highlight (ask Evgeni).
+real fault or the design's highlight -- Evgeni: "this looks fine, the issues were with the 3d usually". So the prompt now says
+the short lit stripe, dark round shapes and hollow background outlines are the look, not faults, and asks about the 3D faces
+first; `--3d` keeps only the 3D kinds (3D issues, seams, inner corners, and `edge`: outer corners where the side and bottom
+faces turn). gdlm_theme_hellgate --3d (17 crops, 34 s): 6 notes -- the side face of a big block meeting the next structure's
+face with a step (cols 74, 76, 186: the same spots decogeom calls MERGE3D), a doubled depth strip in a 1-block gap (col 300),
+a spike and a saw against a structure's 3D edge (cols 270, 286).
 
 ## The deco sheet (2026-11-28)
 

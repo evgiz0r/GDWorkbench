@@ -1,4 +1,4 @@
-// node tools/joints.js <level.gdlvl> [--max 18] [--scale 3] [--shapes]   -- the joint sheet: zoomed crops of every place
+// node tools/joints.js <level.gdlvl> [--max 18] [--scale 3] [--shapes] [--3d] -- the joint sheet: zoomed crops of every place
 //                                                                          where pieces meet, for the visual judge
 //
 // Evgeni 2026-11-28: "how do we judge deco, structure? just small patches, screenshot where the AI looks? connections?
@@ -11,6 +11,8 @@
 //     attach   a deco piece meeting a block's top or bottom edge and reaching away from it (holders: chains, rods, ropes)
 //     seam     two structures with a 1-2 block gap between them on one row (where 3D faces and outlines meet)
 //     corner   an inner corner of a structure (notches, 3D faces turning, outlines on inner edges)
+//     edge     an outer corner of a structure, where its 3D side and bottom faces turn
+//   --3d: only the 3D kinds (3D issues, seams, corners, edges; Evgeni 2026-11-28: "the issues were with the 3d usually")
 //   joints closer than 2 blocks are one; the list is cut to --max, issues first, the rest spread over the level.
 // -> local/visual_judge/<level>_joints/: crops/jNN.png, sheet_N.jpg (3 x 3, each tile labelled "col N · kind"),
 //    prompt.txt, manifest.json; review with a Haiku helper, store with
@@ -20,17 +22,19 @@
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), io = require("./io.js"), GD = io.GD;
 
-const PROMPT = (name, n) => `You are checking the JOINTS of a Geometry Dash level (${name}) in ${n} contact sheets of zoomed crops. Each tile is 8 x 5 blocks around one place where pieces meet; its label says the column and the kind of joint (attach = a holder meeting a block, seam = two structures close together, corner = an inner corner of a structure, issue = a spot a geometry check flagged). Look closely, like a level creator checking details.
+const PROMPT = (name, n) => `You are checking the JOINTS of a Geometry Dash level (${name}) in ${n} contact sheets of zoomed crops. Each tile is 8 x 5 blocks around one place where pieces meet; its label says the column and the kind of joint (attach = a holder meeting a block, seam = two structures close together, corner = an inner corner of a structure, issue = a spot a geometry check flagged). Look closely, like a level creator checking details. Most faults are in the 3D: the side and bottom faces that give a structure depth.
+Not faults (the design's own look): a lit stripe on a block's top that stops before the corners; dark round background shapes; a hollow outline shape in the background.
 Report only faults you can actually see:
 - a holder (chain, rod, rope, pillar) that stops short of the block it holds, passes through it, or ends in mid-air
-- a 3D side face or shading that pokes past a corner, overlaps another structure, or is missing on one block of a structure
+- a 3D side / bottom face that pokes past a corner, sticks out into the air or into the path, overlaps another structure or its 3D, is cut off, runs the wrong way (one block's depth going left, the next's right), or is missing on part of a structure's edge
+- 3D faces of two structures (or of a structure and a slope) that meet badly: a gap, a doubled face, a step in the depth
 - outlines or edge lines drawn on an inner edge, or missing on an outer edge; a seam or a one-block step inside a structure
 - deco that floats with no hold, or covers a block's edge so the play surface reads wrong
 - spikes inside / overlapping blocks or other spikes
 Max 15 lines, each exactly: <col> | <category> | <one short sentence saying where in the tile>
 category one of: holder, 3d, outline, seam, floating, overlap, other. Then "OVERALL: <one sentence>".`;
 
-function points(level, max) {
+function points(level, max, opt3d) {
   const ob = level.objects, kind = id => (GD.objInfo(id) || {}).kind;
   const solids = ob.filter(q => kind(q.id) === "solid" || kind(q.id) === "slope");
   const cell = new Set(solids.map(q => Math.round((q.x - 15) / 30) + "," + Math.round((q.y - 15) / 30)));
@@ -50,17 +54,21 @@ function points(level, max) {
     // inner corner: an empty cell with solids on two sides that meet (left or right, and below or above) and the diagonal
     for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (!has(c + dx, r + dy) && has(c + dx, r) && has(c, r + dy))
       out.push({ x: (c + 0.5 + dx * 0.5) * 30, y: (r + 0.5 + dy * 0.5) * 30, kind: "corner" }); }
+  // outer corner: a structure's top-right / bottom-right / top-left / bottom-left block where its 3D faces turn
+  for (const k of cell) { const [c, r] = k.split(",").map(Number);
+    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (!has(c + dx, r) && !has(c, r + dy) && !has(c + dx, r + dy) && (has(c - dx, r) || has(c, r - dy)))
+      out.push({ x: (c + 0.5 + dx * 0.5) * 30, y: (r + 0.5 + dy * 0.5) * 30, kind: "edge" }); }
   // one joint per 2 blocks, by priority; then cut to max: issues first, the rest spread over the level by x
-  const pri = { issue: 0, attach: 1, seam: 2, corner: 3 }, kept = [];
+  const pri = { issue: 0, attach: 1, seam: 2, corner: 3, edge: 4 }, kept = [];
   for (const p of out.sort((a, b) => pri[a.kind] - pri[b.kind])) if (!kept.some(k => Math.abs(k.x - p.x) < 60 && Math.abs(k.y - p.y) < 60)) kept.push(p);
   // issues get a third of the crops at most (one kind of check, e.g. dozens of BARE blocks, must not crowd out the rest),
   // spread over their kinds and the level
-  const IS = kept.filter(p => p.kind === "issue").sort((a, b) => a.x - b.x), iq = Math.min(IS.length, Math.ceil(max / 3)), byK = {};
+  const IS = kept.filter(p => p.kind === "issue" && (!opt3d || /3D|WEDGED|INTO/.test(p.note))).sort((a, b) => a.x - b.x), iq = Math.min(IS.length, Math.ceil(max / 3)), byK = {};
   for (const p of IS) (byK[p.note] = byK[p.note] || []).push(p);
   const iss = []; for (let i = 0; iss.length < iq; i++) { let any = false; for (const L of Object.values(byK)) { const j = Math.round(i * (L.length - 1) / Math.max(1, Math.ceil(iq / Object.keys(byK).length) - 1)); if (i < Math.ceil(iq / Object.keys(byK).length) && L[j] && !iss.includes(L[j]) && iss.length < iq) { iss.push(L[j]); any = true; } } if (!any) break; }
   const rest = kept.filter(p => p.kind !== "issue").sort((a, b) => a.x - b.x), n = max - iss.length, pick = [];
   // spread: each kind gets its share, evenly over x
-  const kinds = ["attach", "seam", "corner"].filter(k => rest.some(p => p.kind === k));
+  const kinds = (opt3d ? ["seam", "corner", "edge"] : ["attach", "seam", "corner", "edge"]).filter(k => rest.some(p => p.kind === k));
   for (const k of kinds) { const L = rest.filter(p => p.kind === k), m = Math.min(L.length, Math.ceil(n / kinds.length));
     for (let i = 0; i < m; i++) pick.push(L[Math.round(i * (L.length - 1) / Math.max(1, m - 1))]); }
   return iss.concat(pick.slice(0, n)).sort((a, b) => a.x - b.x);
@@ -68,7 +76,7 @@ function points(level, max) {
 
 function sheet(file, opt = {}) {
   const L = io.readGdlvl(file), base = path.basename(file, ".gdlvl"), max = opt.max || 18, S = opt.scale || 3;
-  const P = points(L.level, max); if (!P.length) throw new Error("no joints found");
+  const P = points(L.level, max, opt.only3d); if (!P.length) throw new Error("no joints found");
   const out = path.join(ROOT, "local", "visual_judge", base + "_joints"); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "crops"), { recursive: true });
   const name = "joints_" + base;
   cp.execFileSync(process.execPath, [path.join(__dirname, "levelmap.js"), file, "--clean", "--scale", String(S), "--name", name].concat(opt.shapes ? ["--shapes"] : []),
@@ -104,7 +112,7 @@ if (require.main === module) {
   require("./heavy.js").claim();
   const a = process.argv.slice(2), oi = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0] || a[0].startsWith("--")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const r = sheet(a[0], { max: +(oi("--max") || 18), scale: +(oi("--scale") || 3), shapes: a.includes("--shapes") });
+  const r = sheet(a[0], { max: +(oi("--max") || 18), scale: +(oi("--scale") || 3), shapes: a.includes("--shapes"), only3d: a.includes("--3d") });
   const by = {}; for (const p of r.joints) by[p.kind] = (by[p.kind] || 0) + 1;
   console.log(`${r.joints.length} joints (${Object.entries(by).map(([k, n]) => k + " " + n).join(", ")}) -> ${r.sheets.length} sheets\n` + r.sheets.join("\n") + "\nprompt: " + path.join(r.out, "prompt.txt"));
 }
