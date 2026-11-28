@@ -20,6 +20,7 @@
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
+//   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
 //   offmap    the generator's own drawn path leaves the map's rows
 //   drawn     the generator's own drawn path is over half a row off the real replay
 //   shortflip ball / spider: over 30% of the flips move under 3 rows
@@ -63,6 +64,14 @@ function checkPiece(z, tier) {
     for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) { const ch = cell(c, r);
       if ((ch === "^" && (cell(c, r + 1) === "#" || cell(c, r + 1) === "v")) || (ch === "v" && r > 0 && cell(c, r - 1) === "#")) bad.push(c); }
     if (bad.length) f.into = { n: bad.length, col: bad[0] }; }
+  // portalgap: a gravity portal in place of a click (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a
+  // portal, it feels like we skip clicks"): ball / spider, the gap between the clicks around a portal over 1.8x the
+  // piece's median gap between clicks with no portal in it
+  if (["ball", "spider"].includes(z.mode)) { const ps = z.presses.map(p => [].concat(p)[0]).sort((a, b) => a - b), pc = [];
+    for (let c = 0; c < W; c++) for (let r2 = 0; r2 < H; r2++) if ("GN".includes(z.map[H - 1 - r2][c])) pc.push(c);
+    if (pc.length && ps.length > 2) { const gaps = []; for (let i = 0; i + 1 < ps.length; i++) gaps.push({ g: ps[i + 1] - ps[i], p: pc.some(c => c > ps[i] && c < ps[i + 1]) });
+      const plain = gaps.filter(x => !x.p).map(x => x.g).sort((a, b) => a - b), med = plain[plain.length >> 1];
+      const bad = med ? gaps.filter(x => x.p && x.g > 1.8 * med) : []; if (bad.length) f.portalgap = { n: bad.length, ratio: +(bad[0].g / med).toFixed(1) }; } }
   // heldride: cube taps only -- a hold begun at any column (not only from the start or at a tap) that rides 3+ planned taps
   // (the duals thread, 2026-11-28: the solver found a hold begun out of phase with the taps riding several obstacles).
   // Not always wrong: a staircase whose plan jumps right off each landing IS the held rhythm; shown so it can be judged
@@ -151,7 +160,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "offmap", "into", "heldride", "cliff", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "portalgap", "offmap", "into", "heldride", "cliff", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

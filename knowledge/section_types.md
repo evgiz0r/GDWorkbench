@@ -572,3 +572,12 @@ twice (`entry()` draws a new value each call): the map was sized for one height,
 pieces the path ran out of the map, off its corridor. Now the same entry is passed in (`e0`), and a lifted band gets a floor
 at its foot. **Check:** gencheck **offmap** (the drawn path leaves the map's rows): 38% of page pieces at height x2 before,
 0 now.
+
+## A portal never stands in for a click (2026-11-28)
+
+Evgeni on ball portals (8kaem): "we shouldnt replace a click with a portal, it feels like we skip clicks. portals are fine but
+instead of clicks". Measured: a portal flip cost 1.5 clicks a piece (4.5 vs the plain ball's 6.0, 36 draws at 50 columns),
+because the clicks around it came two flights and two rolls apart. Now the portal is decided a surface ahead, stands where
+the click it replaces would have been, both rolls around it are short (1 and 2 columns), its flip is 2 rows, and never two
+portal flips run: 5.6 clicks a piece with 1.0 portal. **Check:** gencheck **portalgap** (ball / spider: the clicks around a
+portal over 1.8x the piece's usual gap): 50% -> 13% of seeds. tracePath now lands on the ground under the map (row -1).
