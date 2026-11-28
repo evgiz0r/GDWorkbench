@@ -7966,7 +7966,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "6c5e153"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM 74 icy part",
@@ -8874,7 +8874,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM 74 icy part v2",
@@ -9798,7 +9798,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM 74 icy part v3",
@@ -10721,7 +10721,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM 75 held together",
@@ -10743,7 +10743,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "6c5e153"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM 76 night shift",
@@ -20643,7 +20643,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-28T18:45:17.000Z"
+  "made": "2026-11-28T21:12:55.000Z"
  },
  {
   "name": "GDLM auto ending quiet",
@@ -31041,7 +31041,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM indicator styles",
@@ -32773,7 +32773,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM lab brickgen2 ball",
@@ -36846,7 +36846,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM lab clickfirst ball",
@@ -38520,7 +38520,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "520dc99"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM lab clickfirst corridor",
@@ -40779,7 +40779,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM lab room mover",
@@ -41771,7 +41771,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM lab zoom out",
@@ -43127,7 +43127,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T19:24:41.000Z"
+  "made": "2026-11-27T19:32:55.000Z"
  },
  {
   "name": "GDLM spike designs",
@@ -43138,7 +43138,7 @@ window.GD_LEVELS = [
    "official": 14,
    "offset": 0
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM structure designs",
@@ -45478,7 +45478,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  },
  {
   "name": "GDLM sword fight lab",
@@ -48639,6 +48639,6 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "62ec280"
   },
-  "made": "2026-11-27T18:46:50.000Z"
+  "made": "2026-11-27T19:33:01.000Z"
  }
 ];
