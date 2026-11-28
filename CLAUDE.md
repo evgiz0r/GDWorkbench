@@ -324,6 +324,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 ## Files
 
 - **PERSONAL.md** -- proposal (not done): what is fitted to Evgeni (difficulty, fairness, judge, votes, soft rules) vs general, and a profile layer so a cloner can use their own.
+- **`showcase/` -- the first-contact page** (Evgeni 2026-11-28: a public page to point people to with Hellgate, and an intro message): draft only, not on Pages until he says so; public rules and how to rebuild in showcase/README.md. Its main-level cards: `tools/mainmoments.js` (hardest jump and most intense stretch per main, numbers -> knowledge/mains/moments.json), `tools/mainshots.js` (gameplay-only crops, no deco), `tools/showcase_mains.js`.
 - **PREFERENCES.md** -- Evgeni's interaction preferences in one short list (pages, messages, effects, experiments). Read it
   before building or changing a page or writing to him; add each new preference there in the same commit; `node tests/page_prefs.js` checks the mechanical ones (folds, dialogs) with a ratchet for older pages.
 - **WORKBOOKS.md** -- the claude.ai workbook pages: every bug found in the app, the limits, how to test.
