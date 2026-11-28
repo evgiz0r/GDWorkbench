@@ -108,8 +108,10 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .ladder li:not(:last-child)::before{content:none}
 .ladder .lbl{color:var(--mute);padding:3px 2px;border:0}
 .hero2 p{font-size:18px;max-width:52ch;margin:.6em 0 1.2em}
-.hero2 .sign{border-radius:18px;width:100%;max-width:420px;justify-self:end;box-shadow:0 0 0 1px var(--line)}
-@media(max-width:760px){.hero2 .wrap{grid-template-columns:1fr}.hero2 .sign{justify-self:start;max-width:300px}}
+.hero2 .sign{position:relative;border-radius:18px;overflow:hidden;width:100%;max-width:440px;justify-self:end;box-shadow:0 0 0 1px var(--line)}
+.hero2 .sign img{display:block;width:100%;height:auto}
+.hero2 .sign video{position:absolute;left:6%;top:53.64%;width:88%;height:45%;object-fit:cover;border-radius:6px;background:#000}
+@media(max-width:760px){.hero2 .wrap{grid-template-columns:1fr}.hero2 .sign{justify-self:start;max-width:340px}}
 .tool{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;padding-block:22px;border-bottom:1px solid var(--line)}
 .tool:last-child{border-bottom:0}
 .tool:nth-child(even) .shot{order:2}
@@ -166,7 +168,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     <a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a>
    </div>
   </div>
-  <img class="sign" src="img/sign_crop.jpg" alt="A person holding a wand tipped with the Claude spark, under the words made by humans, with Claude">
+  <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: make demons chase me at the end. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="Hellgate: a few seconds of gameplay, then demons chase the player through the gate, then thanks for playing"></video></div>
  </div>
 </header>
 
