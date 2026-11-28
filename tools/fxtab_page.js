@@ -150,15 +150,21 @@
       const rs = r && r.score != null && r.score !== r.sentScore, ns = n && n.note && n.note !== n.sentNote;
       if (rs || ns) out.push({ name: e.name, r, n, rs, ns }); }
     return out; }
+  // every section folds (Evgeni 2026-11-28: "the effects are not collapible, need to scroll a lot between these sections"),
+  // remembered with the cards' folds; a folded section shows how many of its cards are rated
+  function sec(k, title, sub, body) { const open = FOLD[k] !== 0, list = D.effects.filter(e => (k === "sec:blocks") === (e.kind === "blocks")), nr = list.filter(e => RATE[e.name] && RATE[e.name].score != null).length;
+    return `<div class="fxsec" data-sec="${k}"><h3 class="fxsub" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> ${esc(title)} <span class="fxk">${nr} rated</span></h3>`
+      + (open ? (sub ? `<p class="fxd" style="padding:0 0 8px">${esc(sub)}</p>` : "") + body : "") + `</div>`; }
   function render() {
     if (playing) { cancelAnimationFrame(playing.raf); playing = null; }
     const u = unsent();
     root.innerHTML = `<div class="fxtop"><h2 class="stitle" style="margin:0">Effects</h2>`
       + `<button id="fxsend">📨 send to Claude${u.length ? " (" + u.length + " new)" : ""}</button><span id="fxsst" class="fxst"></span></div>`
       + `<details class="fxabout"><summary>what this is</summary><p>Every effect of tools/effects.js on the same small auto structure (two pads, two pillars, 140 bpm). ▶ plays it; the preview copies GD's triggers roughly, so GD is the truth. Rate 0-10 and leave a note: both save as you change them, 📨 sends only what is new.</p></details>`
-      + `<div class="fxgrid">${D.effects.filter(e => e.kind !== "blocks").map(card).join("")}</div>`
-      + `<h3 class="fxsub">On the blocks</h3><p class="fxd" style="padding:0 0 8px">the theme cards' block light styles, here lighting the ground blocks and the pillars (fire colours)</p>`
-      + `<div class="fxgrid">${D.effects.filter(e => e.kind === "blocks").map(card).join("")}</div>`;
+      + sec("sec:effects", `Effects (${D.effects.filter(e => e.kind !== "blocks").length})`, "",
+        `<div class="fxgrid">${D.effects.filter(e => e.kind !== "blocks").map(card).join("")}</div>`)
+      + sec("sec:blocks", `On the blocks (${D.effects.filter(e => e.kind === "blocks").length})`, "the theme cards' block light styles, here lighting the ground blocks and the pillars (fire colours)",
+        `<div class="fxgrid">${D.effects.filter(e => e.kind === "blocks").map(card).join("")}</div>`);
     root.querySelectorAll(".fxc.open").forEach(still);
   }
   const effect = name => D.effects.find(e => e.name === name);
@@ -199,11 +205,12 @@
   }
   function wire() {
     root.addEventListener("click", ev => {
+      const sh = ev.target.closest(".fxsub"); if (sh) { const k = sh.parentNode.dataset.sec; FOLD[k] = FOLD[k] === 0 ? 1 : 0; saveFold(); render(); return; }
       const h = ev.target.closest(".fxh"); if (h) { const k = h.parentNode.dataset.fx; FOLD[k] = !FOLD[k]; saveFold(); render(); return; }
       if (ev.target.closest(".fxplay")) { play(ev.target.closest(".fxc")); return; }
       if (ev.target.closest("#fxsend")) send();
     });
-    root.addEventListener("keydown", ev => { const h = ev.target.closest && ev.target.closest(".fxh"); if (h && ev.key === "Enter") h.click(); });
+    root.addEventListener("keydown", ev => { const h = ev.target.closest && ev.target.closest(".fxh, .fxsub"); if (h && ev.key === "Enter") h.click(); });
     root.addEventListener("input", ev => { const el = ev.target.closest(".fxc"); if (!el) return; const k = el.dataset.fx;
       if (ev.target.classList.contains("fxt")) { if (playing && playing.el === el) play(el); still(el); }
       else if (ev.target.classList.contains("fxrate")) { el.querySelector(".fxrv").textContent = ev.target.value; ev.target.style.opacity = 1; }
@@ -215,7 +222,7 @@
 #effects .fxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:10px;align-items:start}
 #effects .fxc{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}#effects .fxc.open{grid-column:1/-1}#effects .fxb{max-width:820px}
 #effects .fxh{padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#effects .fxsub{margin:18px 0 4px;font-size:15px}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+#effects .fxsub{margin:14px 0 6px;font-size:15px;cursor:pointer;display:flex;gap:8px;align-items:baseline}#effects .fxsub:hover{color:#fff}#effects .fxk{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 6px}
 #effects .fxr{margin-left:auto;font-size:12px;color:var(--mute)}
 #effects .fxcv{display:block;width:100%;aspect-ratio:${W}/${H};background:#0f0c2b}
 #effects .fxctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;font-size:12px}#effects .fxt{flex:1;min-width:120px}
