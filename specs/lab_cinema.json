@@ -1,16 +1,16 @@
 {
  "name": "GDLM cinema lab",
- "desc": "Cinema lab: a 3D cube jumping across a table. Made by humans, with Claude",
+ "desc": "Cinema lab: a 3D cube running along a table, seen from the side. Made by humans, with Claude",
  "colours": {
   "bg": [
+   34,
    28,
-   40,
-   70
+   40
   ],
   "ground": [
-   40,
-   58,
-   96
+   150,
+   98,
+   52
   ]
  },
  "song": {
@@ -22,8 +22,8 @@
  },
  "scene": "tools/scenes/cinema.js",
  "cinema": {
-  "table": [
-   1,
+  "side": [
+   0,
    12
   ],
   "hideFrom": 0.05,

@@ -11,17 +11,18 @@ const ROOT = path.join(__dirname, ".."), V = 311.58 / 30;      // columns a seco
 const col = t => Math.round(t * V);
 const o = [], put = (type, c, r, e) => o.push(e ? [type, c, r, e] : [type, c, r]);
 
+// v4: the same gameplay, the table seen from the side (tools/scenes/cinema.js station S).
 // v3 (Evgeni 2026-11-28: "keep only the table one. make some easier obsticles" / "make the original cube gone"): the whole
 // level is the 3D table; the real icon is hidden from the start, only the drawn 3D cube is seen. 5 single spikes 2 s apart.
 for (const t of [2.8, 4.8, 6.8, 8.8, 10.8]) put("spike", col(t), 0);
 
 const spec = {
   name: "GDLM cinema lab",
-  desc: "Cinema lab: a 3D cube jumping across a table. Made by humans, with Claude",
-  colours: { bg: [28, 40, 70], ground: [40, 58, 96] },
+  desc: "Cinema lab: a 3D cube running along a table, seen from the side. Made by humans, with Claude",
+  colours: { bg: [34, 28, 40], ground: [150, 98, 52] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/cinema.js",
-  cinema: { table: [1.0, 12.0], hideFrom: 0.05, keepHidden: true },
+  cinema: { side: [0.0, 12.0], hideFrom: 0.05, keepHidden: true },
   objects: o,
 };
 const out = path.join(ROOT, "specs", "lab_cinema.json");
