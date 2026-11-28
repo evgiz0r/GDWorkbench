@@ -819,7 +819,7 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
       if (rest <= 0) { if (row < tgt + 0.6 && st.y < top - 75) { tap = true; taps.push(+c.toFixed(4)); } }   // above the target: let it fall a beat
       // climbing to a higher target takes quicker taps (one every 0.55 s can't hold a ufo up)
       // (no tap this time: look again a third of a gap on, so a falling ufo taps once it is down to its target, not a gap late)
-      nextTap = onBeat(c + gap0 * (!tap && H <= 10 ? 0.35 : row < tgt - 0.5 ? (H > 10 ? 0.55 : 0.45) : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 6 / TPC); }
+      nextTap = onBeat(c + gap0 * (!tap && H <= 10 ? 0.35 : row < tgt - 0.5 ? (H > 10 ? 0.55 : 0.45) : 1) * (0.8 + R() * 0.4) / style.pace(c), c + 0.15 * COLS_PER_SEC); }   // never two taps under 150 ms apart (gencheck burst: "humans cant do such adjustant clicks")
     if (H > 10) { const row = st.y / 30 - 0.5, lastM = movers.length ? movers[movers.length - 1].c : -9;
       if (c > 3 && c < W - 3 && c - lastM >= 3 && ((row > bandLo + 8 && bandLo + 10 < H) || (row < bandLo + 2 && bandLo > 0))) {
         const r = Math.round(st.y / 30 - 0.5), cc = Math.round(c); movers.push({ c: cc, r }); bandLo = Math.max(0, Math.floor((r * 30 + 15 - 150) / 30)); } }
