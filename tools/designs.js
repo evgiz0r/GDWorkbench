@@ -216,8 +216,10 @@ function page(out) {
   const SG = "window.SectionGen = (function () { const module = { exports: {} }; " + gridSrc + "\n const require = n => n === './layoutsections.js' || n === \"./layoutsections.js\" ? { grid, SECTIONS: [] } : {};\n"
     + fs.readFileSync(path.join(__dirname, "sectiongen.js"), "utf8").replace(/^"use strict";/m, "") + "\n return module.exports; })();\n";
   fs.writeFileSync(path.join(out, "designs.js"), fs.readFileSync(path.join(__dirname, "..", "lib", "scenejoin.js"), "utf8") + "\n" + SG + fs.readFileSync(path.join(__dirname, "designs_tab.js"), "utf8"));
-  console.log(`${L.length} designs -> ${out} (designs.json, designs.js, cards/)`);
-  return { out, files: ["designs.json", "designs.js", "layout_check.json"].concat(L.flatMap(d => [d.card, d.layout, ...Object.values(d.parts || {})].filter(Boolean))) };
+  // the Effects tab (tools/fxtab.js): every effect on one small structure, to play, rate and note
+  const FXT = require("./fxtab.js").write(out);
+  console.log(`${L.length} designs -> ${out} (designs.json, designs.js, cards/; ${FXT.n} effects: fx.json, fxtab.js)`);
+  return { out, files: ["designs.json", "designs.js", "layout_check.json"].concat(FXT.files).concat(L.flatMap(d => [d.card, d.layout, ...Object.values(d.parts || {})].filter(Boolean))) };
 }
 
 function load() { try { return JSON.parse(fs.readFileSync(VOTESK, "utf8")).votes || []; } catch (e) { return []; } }

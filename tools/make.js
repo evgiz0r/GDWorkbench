@@ -303,6 +303,20 @@ function checkDesc(desc, name) {
   if (m) console.log(`   WARN description reads like an internal note ("${m[0]}"): it is shown to players; notes go in "notes"`);
 }
 
+// the player's state at a column of the last build of this level (its saved route replayed): the outro's arrival
+function outroArrival(spec, col) {
+  try {
+    const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
+    if (!fs.existsSync(f)) return null;
+    const ls = require("./io.js").readGdlvl(f).levelStr, sol = require("./solutions.js").get(ls, true);
+    if (!sol || !sol.ok || !sol.events) return null;
+    const lv = GD.parseLevel(ls), w = GD.makeWorld(lv.objects, lv.header), path_ = GD.run(w, sol.events).path;
+    const s = path_.find(q => GD.progressX(q) >= col * 30) || null;
+    if (!s || s.dead) return null;
+    const SP = { 0: "0.5x", 1: "1x", 2: "2x", 3: "3x", 4: "4x" }, sp = typeof s.sp === "string" ? s.sp : SP[s.sp] || "1x";
+    return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
+  } catch (e) { return null; }
+}
 function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
@@ -423,7 +437,11 @@ function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: s
   if (spec.outro) {
     const seed = typeof spec.outro === "number" ? spec.outro : spec.outro.seed || 1;
     const col = Math.ceil(Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x)) / 30) + 3;
-    const o = require("./autobricks.js").outro(seed);
+    // where the player comes in: spec.outro.arrive, else the last build's saved route at that column (the reset is then
+    // one portal per change, never the old full-height walls: 2026-11-28, tools/portalwalls.js)
+    const arrive = (spec.outro && spec.outro.arrive) || outroArrival(spec, col);
+    if (!arrive) console.log("   outro: arrival not known yet (no saved route of the last build) -- full-height reset walls; build again to slim them");
+    const o = require("./autobricks.js").outro(seed, arrive);
     for (const e of o.entries(col)) objects.push(toObj(e, specFile));
     console.log(`   outro ${seed}: ${o.width} columns (${o.secs} s, no click) from column ${col}`);
   }
