@@ -1811,13 +1811,20 @@ const DUAL_OK = /^[.#^v\/7\\rGNoYBE]*$/;   // letters that turn upside down clea
 const DUAL_BASES = ["entrance", "opencube", "staircase", "fly", "wave", "flappy"];   // ship: "fly" (its corridor fits a half; the bar corridor my-mwz1s7po needs ~7 rows and plans for a full band)
 CONCEPT.dual = "a dual of one of our sections: the piece on the floor, the same piece upside down on the roof, played by the same clicks; some hazards come off one side";
 GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
+  if (o.swap && !o._inner) return dualSwap(o);
   const R = rng(((o.seed ?? 1) * 104729 + 7) >>> 0), W = o.cols || 48;
   const pool = o.base ? [o.base] : DUAL_BASES.filter(k => GEN[k] && k !== "entrance");   // the entrance climbs once and stays up: only on request
   const cands = [];
   const first = pool[Math.floor(R() * pool.length)] || pool[0];   // "any": one type drawn, the others only if it keeps failing
   for (let k = 0; k < 12; k++) { const base = k < 8 ? first : pool[Math.floor(R() * pool.length)] || pool[0];
-    const probe = GEN[base]({ cols: 8, rows: 5, seed: 1, tier: o.tier }), mode = probe.mode || "cube", H = DUAL_BAND[mode] || 10, div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
-    const L = mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
+    const probe = GEN[base]({ cols: 8, rows: 5, seed: 1, tier: o.tier }), mode = probe.mode || "cube";
+    // THE TOP PLAYER IN ANOTHER MODE (Evgeni 2026-11-28: "i can select dual only of 1 mode"; his styles 2 and 4: "different
+    // mode fully synced gameplay"): o.top = a mode, or "auto" = one of the others; the roof gets a piece of that mode built
+    // around the same presses (dualWrap), entered by its mode portal in the way in
+    const tops = DUAL_TOPS.filter(m => m !== mode), modeB = !o.top || o.top === "same" || o.top === mode ? null : o.top === "auto" ? tops[Math.floor(R() * tops.length)] : DUAL_TOPS.includes(o.top) ? o.top : null;
+    if (modeB && !o._check) break;   // no physics to build the top piece in: dual cubes below
+    const H = Math.min(DUAL_BAND[mode] || 10, modeB ? DUAL_BAND[modeB] || 10 : 99), div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
+    const L = modeB ? 10 : mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
     // beats: the piece sits L columns in, so it gets the song's beats (or the bpm's half beats) moved L columns back;
     // its presses land on them once shifted behind the lane
     const bc = o.beatCols || (o.bpm ? COLS_PER_SEC * 60 / o.bpm : 0), dt = L / COLS_PER_SEC;
@@ -1827,27 +1834,37 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : {})); } catch (e) { z = null; }   // a type that can't be this low
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
     if (div && z.path && z.path.some(p => p[1] > half - 0.95)) continue;   // a flight drawn above the piece's top (the planner's band is taller): it would hit the divider
+    let topB = null, zp = z.presses;
+    const halfB = modeB && div ? H - half - 1 : half;   // a flying floor piece under a roof of another mode: a one-row divider
+    if (modeB) { const w = dualWrap(z, mode, modeB, halfB, R, o._check, H); if (!w) continue; topB = w.map.slice().reverse(); zp = w.presses; z = Object.assign({}, z, { pathB: w.path }); }
     const bot = z.map.slice().reverse();   // bot[r] = row r from the bottom
     const rows = Array.from({ length: H }, () => Array(W).fill("."));
     // the lane in: a floor as high as the piece's first column's (and its mirror on the roof)
     // (none for the wave: it dies on a block's face, the band's floor holds it); a flying piece's own ceiling is a divider
     // through the middle (ship, swing: their planners fly up to the piece's top, and the band goes on above it)
     let f0 = 0; while (f0 < half - 1 && bot[f0][0] === "#") f0++; f0 = mode === "wave" ? 0 : Math.max(1, f0);
-    for (let c = 0; c < L; c++) for (let r = 0; r < f0; r++) { rows[r][c] = "#"; rows[H - 1 - r][c] = "#"; }
-    if (div) for (let c = L; c < W; c++) for (let r = half; r < H - half; r++) rows[r][c] = "#";   // not over the way in (the join reads its height there)
+    let f1 = f0; if (topB) { f1 = 0; while (f1 < halfB - 1 && topB[f1][0] === "#") f1++; f1 = modeB === "wave" ? 0 : Math.max(1, f1); }
+    for (let c = 0; c < L; c++) { for (let r = 0; r < f0; r++) rows[r][c] = "#"; for (let r = 0; r < f1; r++) rows[H - 1 - r][c] = "#"; }
+    if (div) for (let c = L; c < W; c++) for (let r = half; r < H - halfB; r++) rows[r][c] = "#";   // not over the way in (the join reads its height there)
     for (let r = 0; r < half; r++) for (let c = 0; c < bot[r].length; c++) { const ch = bot[r][c]; if (ch === ".") continue;
-      rows[r][L + c] = ch; rows[H - 1 - r][L + c] = DUAL_FLIP[ch] || ch; }
+      rows[r][L + c] = ch; if (!topB) rows[H - 1 - r][L + c] = DUAL_FLIP[ch] || ch; }
+    if (topB) { for (let r = 0; r < halfB; r++) for (let c = 0; c < topB[r].length; c++) { const ch = topB[r][c]; if (ch !== ".") rows[H - 1 - r][L + c] = DUAL_FLIP[ch] || ch; }
+      rows[H - 1 - f1][L - 3] = DUAL_PORTAL[modeB]; }   // the roof player's mode portal, once it has risen to the roof
     rows[f0][1] = "X"; for (let r = 0; r < half; r++) if (rows[r][W - 1] === ".") rows[r][W - 1] = "Z";
     const sh = v => Array.isArray(v) ? v.map(q => +(q + L).toFixed(4)) : +(v + L).toFixed(4);
     const map = rows.map(l => l.join("")).reverse();
-    const out = { map, mode, dual: true, dualBase: base, presses: z.presses.map(sh) };
-    if (z.path) { out.path = z.path.map(([c, y]) => [c + L, y]); out.path2 = out.path.map(([c, y]) => [c, +(H - 1 - y).toFixed(2)]); }
+    const out = { map, mode, dual: true, dualBase: base, presses: zp.map(sh) };
+    if (modeB) out.dualTop = modeB;
+    if (z.path) { out.path = z.path.map(([c, y]) => [c + L, y]); out.path2 = (z.pathB || z.path).map(([c, y]) => [c + L, +(H - 1 - y).toFixed(2)]); }
     // HEIGHT THAT KEEPS MOVING (Evgeni 2026-11-28: "the height still doesnt change almost at all. they start far but then its
     // the same after 20 columns"): of up to 6 pieces the one whose height line moves most -- the widest range and the
     // shortest flat stretch (dualFlat, columns), not the first that fits (the entrance climbed once and parked on its top)
     const fl = dualFlat(z, half); out.dualFlat = fl.flat; out.dualRange = fl.range; cands.push([fl.range * 3 - fl.flat / 4, out]);
     if (cands.length >= (o.dualFirst ? 1 : 6)) break; }   // dualFirst: the old way (the first that fits), for measuring
   if (cands.length) return cands.sort((a, b) => b[0] - a[0])[0][1];
+  // the top mode asked for could not be built over this piece (a wave's long holds lift a ship out of its half): the same
+  // mode on both sides, saying so
+  if (o.top && o.top !== "same" && o._check) { const z = GEN.dual(Object.assign({}, o, { top: "same" })); if (z) z.dualTopFailed = o.top; return z; }
   return dualCubes(o); };
 // a dual piece's height line (the planner's path, else the floor under each column) -> {range in rows, flat: the longest
 // run of columns it stays within half a row}
@@ -1857,6 +1874,74 @@ function dualFlat(z, half) { const W = z.map[0].length, bot = z.map.slice().reve
   const v = h.map((x, i) => x ?? h[i - 1] ?? 0); let flat = 0, run = 0, a = v[0];
   for (const x of v) { if (Math.abs(x - a) <= 0.5) run++; else { a = x; run = 1; } flat = Math.max(flat, run); }
   return { range: Math.max(...v) - Math.min(...v), flat }; }
+// DUAL STYLE 5, INTERTWINED (Evgeni 2026-11-28: "same mode, gameplay interwined ( might swap top and bottom initial
+// players )"; "if paths intertwine in a dual its a 'bonus' effect, and an increase in diffiulty"): two mirrored pieces with
+// a gravity portal pair between them. GD flips the other player the opposite way (lib/dual.js), so the floor player flies
+// up to the roof and the roof player falls to the floor: their paths cross, and each plays the other's half after it.
+function dualSwap(o) { const W = o.cols || 48, W1 = Math.max(16, Math.floor(W * 0.45));
+  const a = GEN.dual(Object.assign({}, o, { _inner: true, cols: W1, top: "same" }));
+  if (!a || !a.dualBase || ["ship", "swing"].includes(a.mode)) return a;   // a ship's divider: no way across
+  const b = GEN.dual(Object.assign({}, o, { _inner: true, cols: W - W1, top: "same", base: a.dualBase, seed: (o.seed ?? 1) + 977 }));
+  if (!b || !b.dualBase) return a;
+  const H = a.map.length; if (b.map.length !== H) return a;
+  const A = a.map.map(l => l.slice(0, -1)), B = b.map.map(l => l.replace("X", "."));
+  // the swap column: the floor under the floor player's last step, a G portal on it, and its mirror (N) on the roof
+  let f = 0; while (f < H / 2 - 1 && A[H - 1 - f][A[0].length - 1] === "#") f++;
+  const col = Array.from({ length: H }, (_, i) => { const r = H - 1 - i; return r < f || r > H - 1 - f ? "#" : r === f ? "G" : r === H - 1 - f ? "N" : "."; });
+  const map = A.map((l, i) => l + col[i] + B[i]), dx = A[0].length + 1;
+  const sh = v => Array.isArray(v) ? v.map(q => +(q + dx).toFixed(4)) : +(v + dx).toFixed(4), shp = p => (p || []).map(([c, y]) => [c + dx, y]);
+  return { map, mode: a.mode, dual: true, dualBase: a.dualBase, dualSwap: 1, presses: a.presses.concat(b.presses.map(sh)),
+    path: (a.path || []).concat(shp(b.path2)), path2: (a.path2 || []).concat(shp(b.path)) }; }
+// The roof piece in another mode, built around the floor piece's presses (dual styles 2 and 4). chk(z) = the real physics
+// (layoutcheck planCheck in node, the page's replayer): {ok, path, dieCol, dieRow}.
+//  - a cube's taps become holds while it is in the air (the same jump for the cube; a flyer on the roof gets real legs);
+//  - the roof mode plays those presses over an open half -> its path; a flyer gets a corridor of blocks around it, a cube
+//    spikes on the floor under its jumps; whatever its replay dies on is taken out again (up to 24 times).
+const DUAL_TOPS = ["cube", "ship", "wave", "ufo"], DUAL_PORTAL = { cube: "C", ship: "H", wave: "A", ufo: "U" };
+function dualWrap(z, modeA, modeB, half, R, chk, H) { const W = z.map[0].length, fly = modeB !== "cube";
+  const run = q => { try { return chk(q) || { ok: false }; } catch (e) { return { ok: false }; } };
+  const g = Array.from({ length: half }, () => Array(W).fill("."));   // g[r] = row r from the bottom
+  if (modeB !== "wave") for (let c = 0; c < W; c++) g[0][c] = "#";
+  let presses = z.presses.slice();
+  const zb = () => ({ key: "wrap", mode: modeB, map: g.map(l => l.join("")).reverse(), presses });
+  const low = q => q.path && q.path.length && !q.path.some(([, y]) => y > half - 1.15);   // stays in its half
+  // a cube's longest holds (released before it lands) -> scaled down until the roof flyer stays in its half
+  let lens = null; const a = run(Object.assign({ key: "wrap" }, z)), PA = a.path || [];
+  // the floor player's top per column: the roof piece keeps out of it (row r of the roof piece is band row H-1-r)
+  const topA = []; for (const [c, y] of PA) for (const k of [Math.floor(c - 0.5), Math.floor(c), Math.floor(c + 0.5)]) if (k >= 0 && k < W) topA[k] = Math.max(topA[k] ?? 0, y + 1);
+  const freeOfA = (r, c) => !((topA[c] ?? 0) > H - 1 - r - 0.3);
+  if (modeA === "cube" && fly) { const P = PA;
+    if (a.ok && P.length > 4) lens = presses.map((p, i) => { if (Array.isArray(p)) return 0;
+        const nx = i + 1 < presses.length ? [].concat(presses[i + 1])[0] : W; let e = nx;
+        for (let j = 1; j + 2 < P.length; j++) if (P[j][0] > p + 0.4 && Math.abs(P[j + 1][1] - P[j][1]) < 0.01 && Math.abs(P[j + 2][1] - P[j][1]) < 0.01) { e = P[j][0]; break; }
+        return Math.max(0, Math.min(e, nx) - p - 0.35) * (0.5 + 0.5 * R()); }); }
+  let open = null;
+  for (const k of lens ? [1, 0.6, 0.35, 0.2, 0] : [0]) { const ps = lens ? z.presses.map((p, i) => lens[i] * k > 0.25 ? [p, +(p + lens[i] * k).toFixed(3)] : p) : z.presses.slice();
+    presses = ps; const q = run(zb()); if (!low(q)) continue;
+    if (lens && k && !run(Object.assign({ key: "wrap" }, z, { presses: ps })).ok) continue;
+    open = q; break; }
+  if (!open) { if (process.env.DW) console.log("dualWrap: no presses keep", modeB, "in its half"); return null; }
+  const P = open.path;
+  const lo = [], hi = []; for (const [c, y] of P) for (const k of [Math.floor(c - 0.5), Math.floor(c), Math.floor(c + 0.5)]) if (k >= 0 && k < W) { lo[k] = Math.min(lo[k] ?? 99, y); hi[k] = Math.max(hi[k] ?? -99, y + 1); }
+  const f = modeB === "wave" ? 0 : 1;
+  if (fly) { for (let c = 2; c < W; c++) { if (lo[c] == null) continue;
+      for (let r = f; r < half; r++) if ((r + 1 < lo[c] - 1 || r > hi[c] + 1) && freeOfA(r, c)) g[r][c] = "#"; }
+    // spikes on the corridor's walls where the path passes close: something to read on the roof (the replay below takes
+    // out any it hits)
+    for (let c = 3; c < W - 1; c++) { if (lo[c] == null || R() > 0.45) continue;
+      for (let r = f; r < half; r++) if (g[r][c] === "." && freeOfA(r, c)) {
+        const below = r === 0 ? modeB === "wave" : g[r - 1][c] === "#", above = r + 1 < half && g[r + 1][c] === "#";
+        if (below && r + 0.8 < lo[c] && lo[c] - r < 1.6 && g[r][c - 1] !== "^") { g[r][c] = "^"; break; }
+        if (above && r + 0.2 > hi[c] && r - hi[c] < 0.6 && g[r][c - 1] !== "v") { g[r][c] = "v"; break; } } } }
+  else { let runN = 0; for (let c = 2; c < W - 1; c++) { const air = [c - 1, c, c + 1].every(k => (lo[k] ?? 0) >= 1.25) && (lo[c] ?? 0) >= 1.5;
+      if (air && runN < 2 && R() < 0.85 && freeOfA(1, c)) { g[1][c] = "^"; runN++; } else runN = 0; } }
+  let c0 = null;
+  for (let t = 0; t < 24; t++) { c0 = run(zb()); if (c0.ok) break; if (c0.dieCol == null) return null;
+    let best = null; for (let r = f; r < half; r++) for (let c = Math.max(0, Math.floor(c0.dieCol) - 2); c <= Math.min(W - 1, Math.floor(c0.dieCol) + 2); c++)
+      if (g[r][c] !== ".") { const d = Math.abs(c + 0.5 - c0.dieCol) + Math.abs(r + 0.5 - (c0.dieRow ?? r)) * 0.7; if (!best || d < best[0]) best = [d, r, c]; }
+    if (!best) return null; g[best[1]][best[2]] = "."; }
+  if (!c0 || !c0.ok) return null;
+  return { map: g.map(l => l.join("")).reverse(), presses, path: c0.path || P }; }
 const KEYS = Object.keys(GEN);
 // THE PLANNED PATH FOR THE TAP TYPES (the board thread, 2026-11-27, on Evgeni's "can we draw the path? now we dont need to
 // solve it right?"): fly, wave and flappy return `path` from their own planner; the cube, ball and spider types return
@@ -2037,11 +2122,12 @@ function dualUnhold(key, r, LC) { const q = (z, o) => { const log = console.log;
 // Up to a share `thin` (default 0.4) of the runs; r.thinned = how many went.
 function dualThin(key, r, LC, share = 0.4) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z)); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, Rr = rng(((r.presses.length * 13 + W) * 2654435761) >>> 0), runs = [];
-  for (let li = 0; li < H; li++) { const row = H - 1 - li; if (row >= H / 2) continue;   // runs in the floor half; the roof's mirror is li' = H-1-li
+  const asym = !!r.dualTop;   // two modes: every run on either side, as it is (no mirror)
+  for (let li = 0; li < H; li++) { const row = H - 1 - li; if (row >= H / 2 && !asym) continue;   // runs in the floor half; the roof's mirror is li' = H-1-li
     for (let c = 0; c < W; c++) if ("^vo".includes(r.map[li][c])) { let e = c; while (e + 1 < W && r.map[li][e + 1] === r.map[li][c]) e++; runs.push([li, c, e]); c = e; } }
   for (let i = runs.length - 1; i > 0; i--) { const j = Math.floor(Rr() * (i + 1)); [runs[i], runs[j]] = [runs[j], runs[i]]; }
   let n = 0; const goal = Math.round(runs.length * share);
-  for (const [li0, a, b] of runs) { if (n >= goal) break; const li = Rr() < 0.5 ? li0 : H - 1 - li0;
+  for (const [li0, a, b] of runs) { if (n >= goal) break; const li = asym ? li0 : Rr() < 0.5 ? li0 : H - 1 - li0;
     const m = r.map.slice(); m[li] = m[li].slice(0, a) + ".".repeat(b - a + 1) + m[li].slice(b + 1); const z = Object.assign({}, r, { map: m });
     if (!q(z).ok) continue;
     if (r.presses.some((_, k) => q(Object.assign({}, z, { presses: z.presses.filter((_, j) => j !== k) })).ok)) continue;
@@ -2050,6 +2136,12 @@ function dualThin(key, r, LC, share = 0.4) { const q = z => { const log = consol
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
+  // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
+  // mode, some hazards missing on one side; 4 different modes, some missing; (5, 6 intertwined: not yet)
+  const DS = +opts.dualStyle || 0; if (typeof opts.top === "string") o.top = opts.top;
+  if (DS === 1 || DS === 3) o.top = "same"; else if ((DS === 2 || DS === 4) && (!o.top || o.top === "same")) o.top = "auto";
+  if (DS === 1 || DS === 2) opts = Object.assign({}, opts, { thin: 0 });
+  if (DS === 5) { o.swap = 1; o.top = "same"; }
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
   if (opts.holds != null) o.holds = String(opts.holds);   // "allow" | "block": a held button riding the taps (default by tier)
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
@@ -2066,6 +2158,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // the caller) plays the role of planCheck: a piece whose plan dies is made again from the next seeds, as in node
   const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
   let r = null;
+  if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     const q = g(ok); if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
