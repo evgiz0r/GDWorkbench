@@ -532,7 +532,7 @@ window.initDesigns = async function (root) {
     let out = `<div class="lpn" style="margin-top:14px"><b>🎲 generator</b> · a new section from a type's concept, any length and difficulty · your comment goes to Claude with 📨</div>`
       + `<div class="lyh gform"><span class="pens"><select class="gk">${SG.KEYS.filter(k => !GEN_HIDDEN.includes(k)).map(k => `<option value="${esc(k)}"${k === g.key ? " selected" : ""}>${esc(nm(k))}</option>`).join("")}</select>`
       + `<label>length <input class="gc" type="number" min="12" max="200" value="${g.cols}" style="width:56px"></label>`
-      + `<select class="gt">${["easy", "normal", "hard", "harder", "extreme"].map(t => `<option${t === g.tier ? " selected" : ""}>${t}</option>`).join("")}</select>`
+      + `<select class="gt">${["easy", "normal", "hard", "harder", "insane"].map(t => `<option${t === (g.tier === "extreme" ? "insane" : g.tier) ? " selected" : ""}>${t}</option>`).join("")}</select>`
       + `<select class="gh" title="height: the type's own times this">${[1, 1.25, 1.5, 2].map(v => `<option value="${v}"${v === (g.hf || 1.5) ? " selected" : ""}>height ×${v}</option>`).join("")}</select>`
       + `<select class="gb" title="beat: the presses land on this bpm's half beats, or go around a song's real hits">${[0, 100, 120, 130, 140, 150, 160, 175].map(v => `<option value="${v}"${!g.song && v === (g.bpm || 0) ? " selected" : ""}>${v ? v + " bpm" : "no beat"}</option>`).join("")}`
       + `${(SONGS || []).length ? `<optgroup label="a song's hits">${SONGS.map(q => `<option value="song:${esc(q.key)}"${g.song === q.key ? " selected" : ""}>♪ ${esc(q.name)} (${q.bpm} bpm)</option>`).join("")}</optgroup>` : ""}</select>`

@@ -36,7 +36,7 @@ if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SG = require("./sectiongen.js"), LC = require("./layoutcheck.js"), OU = require("./outside.js");
 const { GD } = require("./io.js"), { build } = require("./make.js");
-const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, extreme: 30 };   // ms: a guess from DIFFICULTY.md's tier ladder
+const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, insane: 35, extreme: 30 };   // ms: a guess from DIFFICULTY.md's tier ladder
 const SLIDE = 0.35, SLIDEOK = 0.6;
 const FLY = new Set(["ship", "wave", "ufo", "swing"]);
 const HAZ = /[\^vosq]/;
