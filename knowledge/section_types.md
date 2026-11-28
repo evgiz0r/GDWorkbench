@@ -675,3 +675,35 @@ usual slack (a spike in front of the take-off would close it, as the orbs' lip s
 - **Entrance and dual spikes are spikes in the checks.** They were stored as `{c, r: row}`, and cubeTry reads any
   hazard with an `r` as a saw's radius, so the arcs were checked against circles. The field is `row` now.
 - `tools/gencheck.js --seed S --seeds 1 --from <s>` reproduces one piece the page showed (its seed and song start).
+## Dash: Evgeni's four patterns (2026-11-28, draft on the board)
+
+Evgeni drew a "dash (draw here)" section on the theme layout board (60 x 8, `knowledge/layout_sections.json` "dash"; Q = green
+dash orb 1704, M = pink 1751). His note: "few patterns. dash over obstacle that i cant jump over. then a corridor i cant jump i
+have to dash through. then a corridor from both sides im dashing though. then a series of dashes i have to take. i block all
+dashes so have to release and cant skip (maybe this spike doesnt fully block ingame)".
+- **over**: a dash orb before a spike field too long to jump (cols 5-11).
+- **through**: a corridor too low to jump in, the dash carries the cube through (cols 13-24).
+- **both sides**: spikes below and above the dash line (cols 27-35).
+- **series**: dash after dash, each ended by a hanging spike in its line, so the player must release, fall, and take the next
+  (cols 44-59).
+The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while held, release ends it). First check
+(`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
+jumps around the rest: the drawing does not force them yet. After his update (18:41, more blocks behind each dash): 10 presses,
+Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
+past the last one (col 54). The spike in a dash's line does block (the cube's box meets a
+hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
+Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
+a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
+
+## Explanation-only sections, and wave dashes (2026-11-28)
+
+Evgeni: "(not for generation - lets mark those somehow, just explanation for now)". A board section with `"explain": true` in
+`knowledge/layout_sections_added.json` is an explanation of an idea, not a section type: the board shows it with 📖 and the note
+"explanation only, not generated", it gets no 🎲 generator and typebuild never picks it (typebuild builds only from
+tools/sectiongen.js GEN keys). `tools/designs.js layout --apply` keeps the flag and keeps sections only the repo has. Marked so
+far: `dash` (the four cube dash patterns above) and `my-mx0r2s2c` "wave dashes".
+**Wave dashes** (50 x 15, after dual): two places the wave cannot fly (it would need very high cps) and must dash through a hole.
+The first is taken from a release (easier). The second is harder: you hold into a hold, then must release and hold again after
+the tunnel. Paths are blocked again after each intended release. First check (layoutcheck): solves in 2 presses, Insane (~37
+attempts) -- but the route takes the first dash and rides it straight through the second tunnel without the release, so the
+release-and-hold-again is not forced yet in the sim.

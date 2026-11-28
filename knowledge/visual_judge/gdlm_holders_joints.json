@@ -1,0 +1,85 @@
+{
+ "level": "GDLM holders",
+ "ver": "2c2ff9abc3",
+ "model": "haiku",
+ "at": "2026-11-28T18:28Z",
+ "render": "",
+ "overall": "The holders look attached in most tiles, but the lit top stripes stop short of the corners, the block strips outline every inner edge, and several hollow shapes and dark circles float with no hold.",
+ "notes": [
+  {
+   "t": 14,
+   "cat": "3d",
+   "note": "The red block's lit top stripe covers only the middle of the top edge, so a dark gap shows at both corners."
+  },
+  {
+   "t": 33,
+   "cat": "3d",
+   "note": "The right red block's lit top stripe stops well short of its left and right corners."
+  },
+  {
+   "t": 89,
+   "cat": "3d",
+   "note": "The red block's lit top stripe covers only the middle span, leaving the ends dark."
+  },
+  {
+   "t": 110,
+   "cat": "3d",
+   "note": "The L-shaped block's lit top stripes are broken in pieces with a gap between them."
+  },
+  {
+   "t": 128,
+   "cat": "holder",
+   "note": "The small blue block has no holder reaching it, so it sits unsupported."
+  },
+  {
+   "t": 128,
+   "cat": "floating",
+   "note": "Four dark circles above the blue block hang with no hold."
+  },
+  {
+   "t": 149,
+   "cat": "floating",
+   "note": "Dark circles above the L-shaped blue block hang with no hold."
+  },
+  {
+   "t": 153,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, so lines are drawn on the inner edges between them."
+  },
+  {
+   "t": 153,
+   "cat": "floating",
+   "note": "A hollow blue rectangle under the strip hangs with no hold."
+  },
+  {
+   "t": 170,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, drawing lines on the inner edges between them."
+  },
+  {
+   "t": 188,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, drawing lines on the inner edges between them."
+  },
+  {
+   "t": 200,
+   "cat": "floating",
+   "note": "A hollow green rectangle under the strip hangs with no hold."
+  },
+  {
+   "t": 200,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, drawing lines on the inner edges between them."
+  },
+  {
+   "t": 208,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, drawing lines on the inner edges between them."
+  },
+  {
+   "t": 224,
+   "cat": "outline",
+   "note": "The strip's squares each have their own white outline, drawing lines on the inner edges between them."
+  }
+ ]
+}
