@@ -1,4 +1,4 @@
-// node tools/hellgate_ending.js [--out levels/gdlm_44_hellgate_ending.gdlvl] [--from 213.8] [--quiet]
+// node tools/hellgate_ending.js [--out levels/gdlm_44_hellgate_ending.gdlvl] [--from 213.8] [--quiet] [--play]
 //   -> Hellgate's ending animation (HELLGATE.md: song 215.4 - 231 s, no gameplay): "THE GATE CLOSES", Evgeni's pick
 //      (2026-11-28) of four ideas. A standalone auto level on the Hellgate song (custom 343707) that starts at song second
 //      --from (kA13), so it can be looked at alone now and stitched after the auto part later (build() works in SONG seconds).
@@ -387,6 +387,45 @@ function parts(ctx, songT, o = {}) {
   return { objects: out, log };
 }
 
+// --play (Evgeni 2026-11-28, for the showcase clip: "just the last scene with demons chasing, but with some actual gameplay
+// that requires clicks, and some deco (blocks, spikes)"): the fire lands on spikes the player jumps (single / double, in
+// turn), with short block steps between the shots; the presses are planned here, each in the middle of its window, and
+// the obstacles end a beat before the gate (beat 30) so the slam scene stays as it was.
+const PLAYCH = 890;   // the obstacles' colour: the gate's molten rim
+const STEPS = [216.0, 217.1, 221.35, 226.75];    // song seconds of the block steps (between the shots)
+function playObstacles(header, end, xFlat, songT) {
+  const B = 30, add = (id, x, y) => end.push({ id, x: +x.toFixed(2), y, rot: 0, props: { 21: PLAYCH } });   // molten rims (hellgate)
+  const obs = [];
+  fireTimes().forEach((t, i) => { const x = Math.round(xFlat(songT(t)) / 15) * 15, n = i % 2 ? 2 : 1;
+    for (let k = 0; k < n; k++) add(8, x + k * B, 15); obs.push({ x, x1: x + n * B }); });
+  for (const t of STEPS) { const x = Math.round(xFlat(songT(t)) / 30) * 30 + 15;
+    for (let k = 0; k < 3; k++) add(1, x + k * B, 15);   // a 3-block step, one high: jump on, run, drop off
+    add(8, x + 3 * B + 45, 15);                          // and a spike just past it
+    obs.push({ x: x - 15, x1: x + 3 * B + 60 }); }
+  obs.sort((a, b) => a.x - b.x);
+  const lv = GD.parseLevel(levelStr(header, end)), w = GD.makeWorld(lv.objects, lv.header);
+  const events = [];
+  const survives = (ev, x1) => { const r = GD.run(w, ev); return !r.path.some(s => s.dead && s.x < x1 + 90) && r.path[r.path.length - 1].x >= Math.min(x1 + 90, end[0].x - 30) || (!r.dead); };
+  for (const ob of obs) {
+    // presses still needed to get past this one (a step: on, and over its spike)
+    for (let guard = 0; guard < 3; guard++) {
+      const r = GD.run(w, events); const d = r.path.find(s => s.dead);
+      if (!d || d.x > ob.x1 + 90) break;
+      const last = events.length ? events[events.length - 1] + 30 : 0, tDie = r.path.indexOf(d);
+      const ok = [];
+      for (let k = Math.max(last, tDie - 140); k < tDie; k++) {
+        const r2 = GD.run(w, events.concat([k])), d2 = r2.path.find(s => s.dead);
+        if (!d2 || d2.x > d.x + 40) ok.push(k);
+      }
+      if (!ok.length) throw new Error("no press clears the obstacle at x " + ob.x);
+      events.push(ok[Math.floor(ok.length / 2)]);
+    }
+  }
+  const r = GD.run(w, events);
+  if (r.dead) throw new Error("the planned presses die at x " + r.path[r.path.length - 1].x.toFixed(0));
+  return { events };
+}
+
 function build(o = {}) {
   const from = o.from ?? 213.8, songTo = o.songTo ?? 232.5;
   const songT = s => s - from;
@@ -397,8 +436,11 @@ function build(o = {}) {
   const end = [{ id: 1764, x: endX, y: 1500, rot: 0, props: {} }];
   // the dodges: a pink pad under each shot's landing (x from the flat run, 1x: the path before any pad is the same)
   const flat = runOf(header, end).path, xFlat = t => flat[Math.min(flat.length - 1, Math.round(t * TPS))].x;
-  for (const t of fireTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
-  const base = runOf(header, end);
+  let plan = null;
+  if (o.play) header = K.channels(header, { [PLAYCH]: { rgb: COL.rim } });
+  if (o.play) { const r = playObstacles(header, end, xFlat, songT); plan = r.events; }
+  else for (const t of fireTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
+  const base = plan ? (() => { const lv = GD.parseLevel(levelStr(header, end)); return GD.run(GD.makeWorld(lv.objects, lv.header), plan); })() : runOf(header, end);
   if (base.dead) throw new Error("the empty run dies: " + base.why);
   const ctx = FX.context({ path: base.path, grid: { t0: NOTES.t0 - from, period: NOTES.period } });
   const show = parts(ctx, songT, o);
@@ -408,27 +450,33 @@ function build(o = {}) {
   const sign = sg.overlay({ endX: ctx.xAt(songT(232.3)), xOfT: xAt, tOfX, secs: 3.5, cam: 0, dx: 290 });   // v4: after the slam (228.8 s), not over the chase
   header = kitHeader(sg.header(ctx.header(header), {}));
   const objs = end.concat(show.objects, ctx.prelude(), sign);
-  const withFx = runOf(header, objs);
+  const withFx = plan ? (() => { const lv = GD.parseLevel(levelStr(header, objs)); return GD.run(GD.makeWorld(lv.objects, lv.header), plan); })() : runOf(header, objs);
   const same = withFx.path.length === base.path.length && withFx.path.every((s, i) => Math.abs(s.x - p[i].x) < 1e-6 && Math.abs(s.y - p[i].y) < 1e-6);
   const measures = { secs: +(p.length / TPS).toFixed(2), songFrom: from, objects: objs.length,
     triggers: objs.filter(q => (GD.objInfo(q.id) || {}).kind === "trigger").length, groups: ctx.group() - 2001,
-    clears: !!withFx.done || !withFx.dead, showChangesRun: !same };
-  return { header, objects: objs, measures, log: show.log };
+    clears: !!withFx.done || !withFx.dead, showChangesRun: !same, presses: plan ? plan.length : 0 };
+  return { header, objects: objs, measures, log: show.log, plan };
 }
 
 module.exports = { build, parts, beatS, SLAM, fireTimes, FLIGHT };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const r = build({ from: opt("--from") != null ? +opt("--from") : undefined });
-  const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_44_hellgate_ending.gdlvl"));
+  const play = a.includes("--play");
+  const r = build({ from: opt("--from") != null ? +opt("--from") : undefined, play });
+  const out = path.resolve(opt("--out") || path.join(ROOT, "levels", play ? "gdlm_44_hellgate_ending_play.gdlvl" : "gdlm_44_hellgate_ending.gdlvl"));
   const sg = require("./signature.js");
   const rec = GD.newRecord("GDLM 44 hellgate ending", sg.describe("Hellgate's ending: chased to the gate, it closes on them (no gameplay, song 213.8-232 s; tools/hellgate_ending.js, HELLGATE.md)"));
   GD.setField(rec, "k45", "i", SONG);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   writeGdlvl(out, rec, { header: r.header, objects: r.objects });
-  if (r.measures.clears) require("./planned.js").writeAuto(out, "tools/hellgate_ending.js: no gameplay, clears with no press");
+  if (r.plan) {   // the planned presses: saved as the level's route, so the viewer and shoot.js replay them
+    const fps = r.plan.map(k => +(k / TPS).toFixed(4));
+    fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ planned: fps.map(t => ({ t, what: "jump" })) }));
+    const ls = require("./shoot.js").levelOf(out).levelStr;   // the key is the level string as written
+    require("./solutions.js").put(ls, { ok: true, kind: "planned", name: "GDLM 44 hellgate ending play", events: r.plan.flatMap(k => [{ tick: k, type: "press" }, { tick: k + 12, type: "release" }]) });
+  } else if (r.measures.clears) require("./planned.js").writeAuto(out, "tools/hellgate_ending.js: no gameplay, clears with no press");
   if (!a.includes("--quiet")) console.log(r.log.join("\n"));
   console.log(JSON.stringify(r.measures));
-  console.log(`${r.measures.clears && !r.measures.showChangesRun ? "CLEARS with no press (pads hop the player over the fire), the show leaves the run unchanged" : "PROBLEM"} -> ${path.relative(ROOT, out)}`);
+  console.log(`${r.measures.clears && !r.measures.showChangesRun ? (r.plan ? `CLEARS with its ${r.plan.length} planned presses` : "CLEARS with no press (pads hop the player over the fire)") + ", the show leaves the run unchanged" : "PROBLEM"} -> ${path.relative(ROOT, out)}`);
 }

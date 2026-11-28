@@ -232,7 +232,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
 | swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
-| dual cubes | cube (dual) | two cubes, one button: one on the floor, one on the roof, mirrored; the same clicks move both | one tap = one obstacle on the floor, the roof or both | which side gets it (`split`), spike / double spike / spike pit (`pits`), the gap to the next tap | more taps, more one-sided ones; the path is read from both players at once |
+| dual | the base's (dual) | the dual of one of our types: its piece on the floor half, the same piece upside down on the roof half, the same clicks; some hazards off one side (round 2's own-terrain dual cubes: `base: "cubes"`) | one tap = an obstacle on the floor side, the roof side or both, each side's own kind | which side needs it (`split`), the kind per side (spike, two spikes, pit `pits`, step up / bump / jump down `steps`), the same kind both sides (`same`), the gap to the next tap | more taps, more one-sided ones; later: one path read from both together |
 
 ## Orb and pad sets (a mechanic any type can use)
 
@@ -446,6 +446,29 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
   construction would need fewer of them. Solver on 3 pieces after it: normal and easy at the plan's own press count, harder
   4 for 5 (a held landing jump over two pits right after each other: a 2-tap hold, below the 3-tap line). The same out-of-phase hold may exist in the single cube types (not swept yet).
+  **Round 2, 2026-11-28** (Evgeni on the catalogue: "too dim, no height changes on sides. just jumps. no different
+  obsicles. making their path together might be a harder task (we should aim there). but making them for now more
+  distant. giving room for some variad but inconnected"): each side is now its own cube section planned in its own frame
+  (the roof side mirrored, its terrain hanging from the band's top) -- its own steps up, bumps, drops on the walk, jumps
+  down over a spike, spikes, double spikes, spike pits -- and the same taps play both. Per tap one side needs it (or
+  both); a side that doesn't may drop a row. The two terrains never take more than 5 of the 10 rows together (5+ open
+  rows: a jump never reaches the other side's hazards). The card draws the roof player's own path (`path2`). Found on
+  the way: the planner's spike boxes carried `r: <row>`, which cubeTry reads as a saw's radius, so the page physics
+  never saw those spikes (only the real-sim replay did); dual now uses `row`. The entrance type (line ~169) has the same
+  slip. Aim later: one shared path both players read together (harder).
+  **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
+  (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
+  from DUAL_BASES: entrance, opencube, staircase, ship (my-mwz1s7po), wave, flappy), generates it at half the dual band's
+  height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
+  \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
+  (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
+  the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
+  band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
+  side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), fly (no
+  piece 4 rows high), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 

@@ -56,5 +56,5 @@ if (!process.argv.includes("--quick")) { const LC = require("../tools/layoutchec
 for (const key of SG.KEYS) { const hs = new Set(); let pr = false;
   for (let seed = 1; seed <= 12; seed++) { const z = SG.make(key, { verify: false, cols: 60, rows: 20, seed, tier: "normal" }), H = z.map.length; if (z.presses) pr = true;
     let f = 0; while (f < H && "#/\\".includes(z.map[H - 1 - f][0])) f++; hs.add(f); }
-  if (pr && key !== "flappy" && key !== "entrance") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground
+  if (pr && key !== "flappy" && key !== "entrance" && key !== "dual") ok(hs.size >= 4, `entry ${key}: ${hs.size} heights over 12 seeds (${[...hs].sort((a, b) => a - b).join(" ")})`); }   // the entrance starts the level: always from the ground; a dual comes in on its band's floor
 process.exit(bad ? 1 : 0);

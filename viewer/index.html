@@ -48,8 +48,10 @@
   #vz { display:inline-flex; gap:2px; }
   #vz button { padding:6px 8px; min-width:2em; }
   canvas { display:block; width:100%; height:min(60vh, 460px); background:#0e0828; touch-action:none; }
-  #scrub { width:100%; margin:0; accent-color:var(--cube); }
-  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; }
+  #scrub { width:100%; margin:0; min-height:26px; accent-color:var(--cube); touch-action:pan-y; cursor:pointer; }
+  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; touch-action:none; }
+  #mlane { display:block; width:100%; height:80px; background:#0f0826; cursor:pointer; border-top:1px solid #2b2060; }
+  #mlane[hidden] { display:none; }
   #notice { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:60; max-width:min(92vw, 640px); background:#24184f; border:1px solid #6b5bd0; border-radius:8px; padding:8px 12px; font-size:13px; box-shadow:0 4px 18px rgba(0,0,0,.5); }
   #notice[hidden] { display:none; }
   #notice a { color:#9cf5c4; }
@@ -110,7 +112,7 @@
      showed 44 blocks across and only 10 up, the top of the level cut at the canvas edge) */
   @media (min-width: 900px) {
     :root { --col: min(100%, max(640px, calc((100vh - 230px) * 16 / 9))); }
-    #views:not(.split), #strip, #scrub, #clock, main, #labbar, #ver { width:var(--col); max-width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; }
+    #views:not(.split), #strip, #mlane, #scrub, #clock, main, #labbar, #ver { width:var(--col); max-width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; }
     #views:not(.split) { margin-top:10px; }
     #scrub, #clock { display:block; }
     #views:not(.split) #cv { height:auto; aspect-ratio:16/9; }
@@ -208,6 +210,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <button id="artBtn" title="draw objects, background, ground and icon with GD's own sprites from your game install (needs tools/serve.js; VISUALS.md)">GD art</button>
   <button id="mapBtn" title="the whole level as one picture with its path (make it with node tools/levelmap.js <level>)">level map</button>
   <button id="hit">hitboxes</button>
+  <button id="motionBtn" title="what the triggers move (key T): each moving group outlined, where it starts and ends, its path or turn, the trigger that fires it, and a lane of every trigger under the timeline. Hover a bar or an object to see what it does">🎬 motion</button>
   <button id="cmpBtn" hidden title="a frame of your recording next to the replay (needs tools/serve.js)">compare</button>
   <button id="markBtn" title="pause, then click where something should change (key M)">✎ mark</button>
   <button id="sound" class="on" title="a click on each press of the replay">click sound</button><select id="soundKind" title="what the click sounds like: a mouse button, a mechanical key, or the old beep"><option value="mouse">🖱 mouse</option><option value="keyboard">⌨ keyboard</option><option value="beep">beep</option></select>
@@ -239,6 +242,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 <textarea id="noteText" rows="3" placeholder="what should change here?"></textarea>
 <div class="row"><button id="noteSave" class="on">save mark</button><button id="noteCancel">cancel</button></div></div></div>
 <canvas id="strip"></canvas>
+<canvas id="mlane" hidden title="the triggers: one row per kind, 2 s back and 6 s ahead. Hover a bar to see what it does and where it goes; click to jump there"></canvas>
 <input id="scrub" type="range" min="0" max="1000" value="0"><div id="clock" class="muted" style="font-size:12px;padding:2px 16px 0"></div>
 <main>
   <div class="card"><h2>Level</h2><div id="summary"></div><div id="runsRow" hidden></div></div>
@@ -659,7 +663,9 @@ const ALL = (window.GD_LEVELS || []).concat(window.GD_LEVELS_LOCAL || []);
 // only when it is relevant (stages, sections, variants, runs, the plan break)
 const VPREF = (k, def) => { try { const v = localStorage.getItem("gdlm.v." + k); return v == null ? def : v === "1"; } catch (e) { return def; } };
 const VSET = (k, on) => { try { localStorage.setItem("gdlm.v." + k, on ? "1" : "0"); } catch (e) {} };
-const VIEW = { windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false) };
+const VIEW = { windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true) };
+const MOT = { hg: null, hev: null, posed: null, err: "", lane: null };   // 🎬 motion (below, "what the triggers move")
+if (new URLSearchParams(location.search).get("motion")) VIEW.motion = new URLSearchParams(location.search).get("motion") === "1";
 if (window.GD_PAGES) localReady.then(ok => { if (!ok || !LOCALBASE) return;
   const sc = document.createElement("script"); sc.src = LOCALBASE + "/viewer/levels.local.js";
   sc.onload = () => { for (const l of (window.GD_LEVELS_LOCAL || []).filter(l => /official/.test(String(l.file)))) { ALL.push(l); pick.add(new Option(l.name + "  —  " + l.file, ALL.length - 1)); }
@@ -1372,7 +1378,16 @@ function setLight(on) {
 document.getElementById("lightBtn").onclick = () => setLight(!LIGHT);
 try { if (localStorage.getItem("gdlm.light") === "1") setTimeout(() => setLight(true), 0); } catch (e) {}
 const scrub = document.getElementById("scrub");
-scrub.oninput = () => { t = scrub.value / 1000 * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw(); };
+// the timeline (Evgeni 2026-11-28: "i cant steer the timeline"): the scrub bar and the press strip both seek, by tap or drag
+// (the strip was click-only, so a drag on it -- or a touch, which the page took as a scroll -- did nothing), and a seek
+// during 🎮 you play leaves the play first (its live path was too short to seek in)
+function seekFrac(f) {
+  if (!L) return;
+  if (typeof PLAY !== "undefined" && PLAY.on) playStop();
+  if (!L.path || L.path.length < 2) return;
+  t = Math.max(0, Math.min(1, f)) * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
+}
+scrub.oninput = () => seekFrac(scrub.value / 1000);
 // the replay keys, never while typing (the user, 2026-11-25: typing a mark's note "repeats the levels and hangs the ui":
 // every space toggled play and every "r" restarted the replay)
 const typing = e => /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "") || !!(e.target && e.target.isContentEditable);
@@ -2306,6 +2321,7 @@ function draw() {
     ctx.strokeStyle = L.held[i] ? "rgba(255,225,77,.8)" : "rgba(61,255,176,.35)";
     ctx.beginPath(); ctx.moveTo(sx(p.x), sy(p.y)); ctx.lineTo(sx(q.x), sy(q.y)); ctx.stroke();
   } }
+  if (VIEW.motion && !SHOOT && !MAPCAM) try { drawMotion(k / P.TPS, objsNow); } catch (e) { MOT.err = String(e); }
   if (!SHOOT) { drawDeaths(); drawMarks(); drawInput(k); } else if (window.SHOOT_INPUT) drawInput(k);
   // ship corridor
   if ((s.mode === "ship" || s.dualBand) && !SHOOT) {
@@ -2378,6 +2394,7 @@ function draw() {
   if (endAge > 0 && !MAPCAM && !window.SHOOT_DECO_ONLY && (!SHOOT || window.SHOOT_VIDEO)) endFx(s, endAge, drawPL);
   document.getElementById("clock").textContent = `${(k / P.TPS).toFixed(2)} s · block ${(s.x / 30).toFixed(1)}` + (L.beats ? ` · beat ${beatOf(k / P.TPS).toFixed(1)}` : "") + ` · ${speed}×` + perfText();
   drawStrip(k);
+  try { drawLane(k / P.TPS); } catch (e) { MOT.err = String(e); }
   cmpUpdate();
   scrub.value = Math.round(k / Math.max(1, L.path.length - 1) * 1000);
 }
@@ -2539,11 +2556,190 @@ function drawStrip(k) {
   for (const c of L.sol.clicks) if (c.type === "press") { sctx.fillStyle = "#ffe14d"; sctx.fillRect(Math.round(X(c.tick / P.TPS)) - d, SH * 0.55, 2 * d, SH * 0.45); }
   sctx.fillStyle = "#3dffb0"; sctx.fillRect(Math.round(X(k / P.TPS)) - d, 0, 2 * d, SH);
 }
-strip.onclick = e => {
-  if (!L) return;
-  const r = strip.getBoundingClientRect();
-  t = (e.clientX - r.left) / r.width * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
-};
+{ let sd = null; const at = e => { const r = strip.getBoundingClientRect(); seekFrac((e.clientX - r.left) / Math.max(1, r.width)); };
+  strip.addEventListener("pointerdown", e => { if (!L || e.button > 0) return; sd = e.pointerId; try { strip.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); at(e); });
+  strip.addEventListener("pointermove", e => { if (sd === e.pointerId) { e.preventDefault(); at(e); } });
+  const end = e => { if (sd === e.pointerId) sd = null; };
+  strip.addEventListener("pointerup", end); strip.addEventListener("pointercancel", end); }
+// ---------- 🎬 motion: what the triggers move, made visible (Evgeni 2026-11-28: "its like a 2nd layer - you need to see the
+// triggers or something to understand whats supposed to move, and even after that you cant rly see it"). VIEWER.md "Motion".
+// On the level: each group a trigger is moving, turning, fading or switching right now gets an outline in its kind's colour;
+// a move shows a dashed ghost where the group starts and where it ends, the path between and a dot where it is now; a turn
+// an arc around its centre; the trigger that fired it is a diamond with a line to the group for 0.8 s. The lane under the
+// timeline: every trigger, a row per kind, 2 s back and 6 s ahead. Hover a lane bar or an object on the level: that group
+// alone, bright, with every trigger acting on it in the next seconds and one line saying what it does. Click a bar: jump to it.
+// Never in shots or videos (SHOOT), level maps, or the game's own look: only an overlay drawn while the toggle is on.
+const MKIND = { move: "#4dd2ff", rotate: "#ffb84d", alpha: "#c58bff", toggle: "#ff6b8b", pulse: "#ffe14d", colour: "#7dffb0", spawn: "#ff9ae6", zoom: "#9fb4ff", camera: "#9fb4ff" };
+const MROWS = ["move", "rotate", "alpha", "toggle", "pulse", "colour", "spawn", "zoom", "camera"];
+function motionV() {
+  if (!L || !GD.VFX || !L.path || !L.look) return null;
+  if (!L.vfx) { L.vfx = GD.VFX.build(L.level, L.path, L.look); L.vfxDyn = new Set(L.vfx.dynamic); }
+  return L.vfx;
+}
+const isRide = v => v.kind === "move" && (v.e.lockX || v.e.lockY);
+// a group's box in world units: its members where they are now (posed this frame), else where they start moved by the
+// group's own offset. Objects switched off are left out.
+function motionBox(V, g, tNow) {
+  const objs = L.level.objects, mem = GD.VFX.members(V, g); if (!mem.length) return null;
+  const off = GD.VFX.groupOffset(V, g, tNow, false);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
+  for (const i of mem.length > 600 ? mem.filter((_, j) => j % Math.ceil(mem.length / 600) === 0) : mem) {
+    const q = MOT.posed && MOT.posed.get(i), o = objs[i];
+    const x = q ? q.x : o.x + off[0], y = q ? q.y : o.y + off[1], p = o.props || {};
+    const hw = 15 * (+p[32] || 1) * (+p[128] || 1), hh = 15 * (+p[32] || 1) * (+p[129] || 1), r = Math.min(600, Math.max(hw, hh) * (o.rot ? 1.2 : 1));
+    if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r; n++;
+  }
+  return n ? { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, n } : null;
+}
+function mRect(b, dx, dy, col, dash, w) {
+  const d = DPR(); ctx.strokeStyle = col; ctx.lineWidth = (w || 1.5) * d; ctx.setLineDash(dash ? [5 * d, 4 * d] : []);
+  ctx.strokeRect(sx(b.x0 + dx), sy(b.y1 + dy), (b.x1 - b.x0) * scale, (b.y1 - b.y0) * scale); ctx.setLineDash([]);
+}
+function mTag(x, y, txt, col) {
+  const d = DPR(); ctx.font = `${11 * d}px system-ui`; const w = ctx.measureText(txt).width + 8 * d;
+  x = Math.max(2 * d, Math.min(W - w - 2 * d, x)); y = Math.max(14 * d, Math.min(groundY - 2 * d, y));
+  ctx.fillStyle = "rgba(11,6,32,.78)"; ctx.fillRect(x, y - 13 * d, w, 15 * d); ctx.fillStyle = col; ctx.fillText(txt, x + 4 * d, y - 2 * d);
+}
+const mShort = v => { const e = v.e, r = x => Math.round(x * 10) / 10;
+  if (v.kind === "move") { const a = []; if (e.dx) a.push(r(Math.abs(e.dx / 30)) + (e.dx > 0 ? "→" : "←")); if (e.dy) a.push(r(Math.abs(e.dy / 30)) + (e.dy > 0 ? "↑" : "↓")); return "move " + a.join(" ") + (v.dur > 0 ? " " + r(v.dur) + "s" : ""); }
+  if (v.kind === "rotate") return (e.deg >= 0 ? "↻ " : "↺ ") + Math.abs(Math.round(e.deg)) + "°" + (v.dur > 0 ? " " + r(v.dur) + "s" : "");
+  if (v.kind === "alpha") return "fade " + Math.round(e.to * 100) + "%";
+  if (v.kind === "toggle") return e.on ? "on" : "off";
+  return v.kind; };
+// one group: outline now, and per kind its ghosts / path / arc. full: the hovered one (bright, labelled, a longer look ahead)
+function motionGroup(V, g, evs, tNow, full) {
+  const b = motionBox(V, g, tNow); if (!b) return false;
+  // a group as big as the view (a backdrop, a whole scene layer) would box the screen: not drawn unless looked at
+  if (!full && ((b.x1 - b.x0) * scale > W * 0.6 || (b.y1 - b.y0) * scale > groundY * 0.8)) return false;
+  const d = DPR(), on = (x, y) => x > -200 && x < W + 200 && y > -200 && y < H + 200;
+  const kinds = new Set(evs.map(v => v.kind)), main = kinds.has("move") ? "move" : kinds.has("rotate") ? "rotate" : evs[0].kind, col = MKIND[main];
+  const moves = evs.filter(v => v.kind === "move" && !isRide(v));
+  let end = null, drawn = false;
+  if (moves.length) {
+    const ta = Math.min(...moves.map(v => v.t)), tb = Math.max(...moves.map(v => v.t + Math.max(0, v.dur)));
+    const now = GD.VFX.groupOffset(V, g, tNow, true), at = tt => { const o = GD.VFX.groupOffset(V, g, tt, true); return [o[0] - now[0], o[1] - now[1]]; };
+    const a = at(ta), z = at(tb); end = z;
+    if (on(sx(b.cx + a[0]), sy(b.cy + a[1])) || on(sx(b.cx + z[0]), sy(b.cy + z[1])) || on(sx(b.cx), sy(b.cy))) {
+      ctx.globalAlpha = full ? 1 : 0.75;
+      mRect(b, a[0], a[1], "rgba(77,210,255,.45)", true, 1);          // where it starts
+      mRect(b, z[0], z[1], col, true, full ? 2 : 1.3);                // where it ends
+      ctx.strokeStyle = col; ctx.lineWidth = (full ? 2.5 : 1.6) * d; ctx.beginPath();
+      const N = 24; let px = 0, py = 0;
+      for (let i = 0; i <= N; i++) { const o = at(ta + (tb - ta) * i / N); px = sx(b.cx + o[0]); py = sy(b.cy + o[1]); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.stroke();
+      const o1 = at(ta + (tb - ta) * 0.94), ang = Math.atan2(py - sy(b.cy + o1[1]), px - sx(b.cx + o1[0])), ah = 7 * d;
+      if (Math.hypot(px - sx(b.cx + a[0]), py - sy(b.cy + a[1])) > 10 * d) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - ah * Math.cos(ang - 0.45), py - ah * Math.sin(ang - 0.45)); ctx.lineTo(px - ah * Math.cos(ang + 0.45), py - ah * Math.sin(ang + 0.45)); ctx.fill(); }
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx(b.cx), sy(b.cy), 3 * d, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1; drawn = true;
+    }
+  }
+  if (!on(sx(b.cx), sy(b.cy)) && !drawn) return false;
+  mRect(b, 0, 0, col, false, full ? 2.5 : 1.4);
+  for (const v of evs) if (v.kind === "rotate") {
+    const c = v.e.center && V.groupObj.get(v.e.center), co = c ? (() => { const off = GD.VFX.groupOffset(V, v.e.center, tNow, false); return [c.x + off[0], c.y + off[1]]; })() : [b.cx, b.cy];
+    const cxp = sx(co[0]), cyp = sy(co[1]), rr = Math.max(9 * d, Math.min(160 * d, c ? Math.hypot(sx(b.cx) - cxp, sy(b.cy) - cyp) : Math.max(b.x1 - b.x0, b.y1 - b.y0) * scale * 0.6));
+    const turns = Math.abs(v.e.deg) / 360, a0 = -Math.PI / 2, sweep = Math.min(2 * Math.PI * 0.97, Math.abs(v.e.deg) * Math.PI / 180) * Math.sign(v.e.deg || 1);
+    ctx.strokeStyle = MKIND.rotate; ctx.lineWidth = (full ? 2.2 : 1.4) * d; ctx.globalAlpha = full ? 1 : 0.8;
+    ctx.beginPath(); ctx.arc(cxp, cyp, rr, a0, a0 + sweep, sweep < 0); ctx.stroke();
+    const ae = a0 + sweep, tx = cxp + rr * Math.cos(ae), ty = cyp + rr * Math.sin(ae), tang = ae + (sweep >= 0 ? Math.PI / 2 : -Math.PI / 2), ah = 6 * d;
+    ctx.fillStyle = MKIND.rotate; ctx.beginPath(); ctx.moveTo(tx + ah * Math.cos(tang), ty + ah * Math.sin(tang)); ctx.lineTo(tx - ah * Math.cos(tang) + ah * 0.8 * Math.cos(ae), ty - ah * Math.sin(tang) + ah * 0.8 * Math.sin(ae)); ctx.lineTo(tx - ah * Math.cos(tang) - ah * 0.8 * Math.cos(ae), ty - ah * Math.sin(tang) - ah * 0.8 * Math.sin(ae)); ctx.fill();
+    const k = Math.max(0, Math.min(1, v.dur > 0 ? (tNow - v.t) / v.dur : 1)), ap = a0 + sweep * ((turns > 1 ? (k * turns) % 1 : k));
+    ctx.beginPath(); ctx.arc(cxp + rr * Math.cos(ap), cyp + rr * Math.sin(ap), 2.5 * d, 0, 7); ctx.fill();
+    if (c) { ctx.beginPath(); ctx.arc(cxp, cyp, 3 * d, 0, 7); ctx.stroke(); }
+    if (turns > 1 && full) mTag(cxp + rr + 4 * d, cyp, "×" + Math.round(turns * 10) / 10, MKIND.rotate);
+    ctx.globalAlpha = 1;
+  }
+  // the trigger that fired it: a diamond where it sits in the level, a line to the group, for 0.8 s after it fires
+  for (const v of evs) { const age = tNow - v.t; if (age < -0.05 || age > 0.8) { if (!(full && v === MOT.hev)) continue; } const o = L.level.objects[v.src]; if (!o || (o.props && o.props[62] === "1")) continue;
+    const tx = sx(o.x), ty = sy(o.y), r = 5 * d; ctx.globalAlpha = 1 - Math.max(0, age) / 0.8;
+    ctx.strokeStyle = MKIND[v.kind]; ctx.fillStyle = MKIND[v.kind]; ctx.lineWidth = 1.2 * d; ctx.setLineDash([3 * d, 3 * d]);
+    if (full && (v === MOT.hev || !MOT.hev)) { ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sx(b.cx), sy(b.cy)); ctx.stroke(); }   // the line only for the one looked at
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r, ty); ctx.lineTo(tx, ty + r); ctx.lineTo(tx - r, ty); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+  if (full || evs.length) {
+    const txt = (full ? "group " + g + ": " : "") + [...new Map(evs.filter(v => !isRide(v)).map(v => [v.kind, mShort(v)])).values()].join(" · ");
+    if (full || MOT.labels-- > 0) mTag(sx(b.x0), sy(b.y1) - 4 * d, txt, col);
+  }
+  return true;
+}
+function drawMotion(tNow, objsNow) {
+  const V = motionV(); if (!V || !V.events.length) return;
+  // this frame's posed objects, by index (members are drawn from them)
+  MOT.posed = new Map(); for (const o of objsNow) if (o && o._i !== undefined && L.vfxDyn.has(o._i)) MOT.posed.set(o._i, o);
+  const by = new Map();
+  for (const v of GD.VFX.motionAt(V, tNow, 0.25, 0.5)) { if (!v.g || isRide(v) || v.kind === "colour" || v.kind === "spawn" || (v.kind === "pulse" && !v.e.grp)) continue; (by.get(v.g) || by.set(v.g, []).get(v.g)).push(v); }
+  // the busiest moments (Hellgate's ending: 110 groups at once) would be a scribble: the largest travel and turns first
+  const rank = [...by].map(([g, evs]) => [g, evs, evs.reduce((s, v) => s + (v.kind === "move" ? Math.hypot(v.e.dx, v.e.dy) * scale : v.kind === "rotate" ? 30 : 8) / (1 + Math.max(0, tNow - v.t - v.dur)), 0)]).sort((a, b) => b[2] - a[2]);
+  MOT.labels = 4; let n = 0;
+  for (const [g, evs] of rank) { if (g === MOT.hg) continue; if (n >= 14) break; if (motionGroup(V, g, evs, tNow, false)) n++; }
+  if (MOT.hg) { const evs = V.events.filter(v => v.g === MOT.hg && !isRide(v) && v.t <= tNow + 6 && v.t + Math.max(0, v.dur) >= tNow - 1);
+    ctx.save(); ctx.shadowColor = "#fff"; ctx.shadowBlur = 8 * DPR(); motionGroup(V, MOT.hg, evs.length ? evs : [{ kind: "move", g: MOT.hg, t: tNow, dur: 0, e: { dx: 0, dy: 0 }, src: -1 }], tNow, true); ctx.restore(); }
+  MOT.shown = by.size;
+}
+// the lane: one row per kind of trigger this level has, 2 s back and 6 s ahead of now
+function drawLane(tNow) {
+  const lane = document.getElementById("mlane"), V = VIEW.motion && !MAPCAM ? motionV() : null;
+  // only for a level whose triggers do something here (parallax layers that ride with the view alone don't count)
+  if (V && V.anyMotion === undefined) V.anyMotion = V.events.some(v => v.g && !isRide(v) && v.kind !== "colour");
+  const show = !!(V && V.anyMotion);
+  if (lane.hidden === show) { lane.hidden = !show; }
+  if (!show) return;
+  const d = DPR(), r = lane.getBoundingClientRect(), rows = MROWS.filter(k => V.events.some(v => v.kind === k)), RH = 11 * d, top = 17 * d;
+  const want = Math.round((17 + rows.length * 11 + 3) * d);
+  if (lane.width !== Math.round(r.width * d) || lane.height !== want) { lane.style.height = want / d + "px"; lane.width = Math.round(r.width * d); lane.height = want; }
+  const c = lane.getContext("2d"), LW = lane.width, LH = lane.height, LBL = 50 * d, t0 = tNow - 2, t1 = tNow + 6, X = tt => LBL + (tt - t0) / (t1 - t0) * (LW - LBL);
+  c.fillStyle = "#0f0826"; c.fillRect(0, 0, LW, LH);
+  MOT.lane = { rows, RH, top, LBL, t0, t1, d };
+  c.font = `${10 * d}px system-ui`;
+  rows.forEach((k, ri) => { const y = top + ri * RH; c.fillStyle = ri % 2 ? "#140b33" : "#110a2c"; c.fillRect(0, y, LW, RH); c.fillStyle = MKIND[k]; c.fillText(k, 4 * d, y + RH - 2 * d); });
+  const evs = GD.VFX.motionAt(V, tNow + 2, 4, 2).filter(v => v.t <= t1 && v.t + Math.max(0, v.dur) >= t0);
+  for (const v of evs) { const ri = rows.indexOf(v.kind); if (ri < 0) continue;
+    const xa = Math.max(LBL, X(v.t)), xb = Math.min(LW, Math.max(xa + 2 * d, X(v.t + Math.max(0, v.dur)))), y = top + ri * RH;
+    const hl = MOT.hg ? v.g === MOT.hg : true;
+    c.globalAlpha = isRide(v) ? 0.25 : hl ? (MOT.hg ? 1 : 0.55) : 0.12; c.fillStyle = MKIND[v.kind];
+    c.fillRect(xa, y + 1.5 * d, xb - xa, RH - 3 * d);
+    if (v === MOT.hev) { c.globalAlpha = 1; c.strokeStyle = "#fff"; c.lineWidth = 1.5 * d; c.strokeRect(xa, y + 0.5 * d, xb - xa, RH - d); } }
+  c.globalAlpha = 1;
+  const nx = X(tNow); c.fillStyle = "#3dffb0"; c.fillRect(nx - d, top, 2 * d, LH - top);
+  c.fillStyle = "rgba(255,255,255,.35)"; for (let s = Math.ceil(t0); s <= t1; s++) c.fillRect(X(s), top - 3 * d, 1, 3 * d);
+  // the line on top: what the hovered bar or object does, or what is moving now
+  let info;
+  if (MOT.hev) info = `${MOT.hev.t.toFixed(2)} s · ${GD.VFX.describe(MOT.hev)}` + (MOT.hev.src >= 0 && L.level.objects[MOT.hev.src] && L.level.objects[MOT.hev.src].props && L.level.objects[MOT.hev.src].props[62] === "1" ? " (spawned)" : "");
+  else if (MOT.hg) { const n = V.events.filter(v => v.g === MOT.hg); const nx2 = n.find(v => v.t >= tNow); info = `group ${MOT.hg}: ${GD.VFX.members(V, MOT.hg).length} objects, ${n.length} triggers` + (nx2 ? ` · next at ${nx2.t.toFixed(2)} s: ${GD.VFX.describe(nx2)}` : ""); }
+  else { const by = {}; for (const v of GD.VFX.motionAt(V, tNow, 0, 0)) if (!isRide(v)) by[v.kind] = (by[v.kind] || 0) + 1;
+    const parts = Object.entries(by).map(([k, n]) => n + " " + k); info = parts.length ? "now: " + parts.join(", ") + (MOT.shown > 14 ? ` · ${MOT.shown} groups, the 14 biggest drawn` : "") : "no trigger running now"; info += " · hover a bar or an object"; }
+  c.fillStyle = "#cfc6ff"; c.font = `${10.5 * d}px system-ui`; c.fillText(info.length > 160 ? info.slice(0, 157) + "…" : info, 4 * d, 11.5 * d);
+}
+function laneHit(e) {
+  const lane = document.getElementById("mlane"), m = MOT.lane, V = L && L.vfx; if (!m || !V) return null;
+  const r = lane.getBoundingClientRect(), px = (e.clientX - r.left) * m.d, py = (e.clientY - r.top) * m.d, ri = Math.floor((py - m.top) / m.RH), k = m.rows[ri];
+  if (!k || px < m.LBL) return null;
+  const tt = m.t0 + (px - m.LBL) / (lane.width - m.LBL) * (m.t1 - m.t0), slop = 4 * m.d / (lane.width - m.LBL) * (m.t1 - m.t0);
+  let best = null, bs = Infinity;
+  for (const v of GD.VFX.motionAt(V, tt, slop, slop)) { if (v.kind !== k) continue; const a = v.t - slop, b = v.t + Math.max(0, v.dur) + slop; if (tt < a || tt > b) continue;
+    const sc = (b - a) + (isRide(v) ? 1e6 : 0); if (sc < bs) { bs = sc; best = v; } }
+  return best;
+}
+{ const lane = document.getElementById("mlane");
+  lane.addEventListener("mousemove", e => { const v = laneHit(e); if (v !== MOT.hev) { MOT.hev = v; MOT.hg = v && v.g ? v.g : null; if (!playing) draw(); } });
+  lane.addEventListener("mouseleave", () => { if (MOT.hev || MOT.hg) { MOT.hev = null; MOT.hg = null; if (!playing && L) draw(); } });
+  lane.addEventListener("click", e => { const v = laneHit(e); if (!v || !L) return; MOT.hev = v; MOT.hg = v.g || null; t = Math.max(0, v.t - 0.2); lastTick = tick(); playing = false; setPlay(); syncSong(); draw(); });
+  // an object on the level under the pointer that a trigger moves: its group (the smallest one with a trigger on it)
+  cv.addEventListener("mousemove", e => {
+    if (!VIEW.motion || !L || !L.vfx || !MOT.posed || MAPCAM) return;
+    const r = cv.getBoundingClientRect(), d = DPR(), px = (e.clientX - r.left) * d, py = (e.clientY - r.top) * d, V = L.vfx;
+    let best = null, bd = 18 * d;
+    for (const [i, o] of MOT.posed) { const dd = Math.hypot(sx(o.x) - px, sy(o.y) - py); if (dd < bd) { bd = dd; best = i; } }
+    let g = null;
+    if (best != null) { let bn = Infinity; for (const q of V.groups[best]) { if (!V.events.some(v => v.g === q && !isRide(v))) continue; const n = GD.VFX.members(V, q).length; if (n < bn) { bn = n; g = q; } } }
+    if (g !== MOT.hg || MOT.hev) { MOT.hg = g; MOT.hev = null; if (!playing) draw(); }
+  });
+  cv.addEventListener("mouseleave", () => { if (MOT.hg && !MOT.hev) { MOT.hg = null; if (!playing && L) draw(); } });
+  const mb = document.getElementById("motionBtn");
+  const set = on => { VIEW.motion = on; VSET("motion", on); mb.classList.toggle("on", on); if (!on) { MOT.hg = MOT.hev = null; } if (L) draw(); };
+  mb.classList.toggle("on", VIEW.motion); mb.onclick = () => set(!VIEW.motion);
+  addEventListener("keydown", e => { if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey && !typing(e)) set(!VIEW.motion); });
+}
 function rectW(b) { ctx.strokeRect(sx(b.x0), sy(b.y1), (b.x1 - b.x0) * scale, (b.y1 - b.y0) * scale); }
 function local(o, fn) {
   ctx.save(); ctx.translate(sx(o.x), sy(o.y)); ctx.rotate((o.rot || 0) * Math.PI / 180);
@@ -2931,7 +3127,7 @@ hdrIcons();
   if (cb && cmpEl) { ctx.appendChild(cb); const sync = () => { cb.hidden = cmpEl.hidden; }; sync(); new MutationObserver(sync).observe(cmpEl, { attributes: true, attributeFilter: ["hidden"] }); }
   const chip = document.getElementById("taskChip"); if (chip) hdr.insertBefore(chip, document.getElementById("viewBtn")); }
 { const menu = document.getElementById("viewMenu"), vb = document.getElementById("viewBtn");
-  const extras = [...document.querySelectorAll("header [data-speed]"), document.getElementById("file").parentElement, ...["lookBtn", "artBtn", "mapBtn", "hit", "cmpBtn", "sound", "soundKind", "music", "addSongPc", "lightBtn", "beatsBtn", "windowsBtn", "legendBtn", "camBtn"].map(id => document.getElementById(id))].filter(Boolean);
+  const extras = [...document.querySelectorAll("header [data-speed]"), document.getElementById("file").parentElement, ...["lookBtn", "artBtn", "mapBtn", "hit", "motionBtn", "cmpBtn", "sound", "soundKind", "music", "addSongPc", "lightBtn", "beatsBtn", "windowsBtn", "legendBtn", "camBtn"].map(id => document.getElementById(id))].filter(Boolean);
   for (const e of extras) menu.appendChild(e);
   // the whiteboard (viewer/draw.html, DRAW.md): where this viewer itself is served (the PC, the home Wi-Fi, a file)
   if (location.protocol === "file:" || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) {

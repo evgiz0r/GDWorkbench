@@ -127,7 +127,7 @@ const hm = t => { try { return new Date(t).toLocaleString([], { month: "short", 
 const errs = [];
 const err = (where, e) => { errs.push(where + ": " + (e && e.message || e)); $("err").textContent = errs.join(" · "); };
 addEventListener("error", e => err("page", e.message));
-let D = null, DB = null, CM = null, WORK = [], MARKS = {}, LAST = "", lastKey = 0;
+let D = null, DB = null, CM = null, WORK = [], THR = null, MARKS = {}, LAST = "", lastKey = 0;
 const FOLD = "b2:folds";
 let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
 const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
@@ -185,6 +185,15 @@ function workSec() {
   const body = DB ? `<div class="work">${col("working", "Being worked on")}${col("waiting", "Waiting on you")}${col("next", "Next")}${col("done", "Done today")}</div>` : '<div class="note">The work list lives in this page\'s database; it shows on the claude.ai page.</div>';
   return sec("work", "Now", `${G.working.length} working · ${G.waiting.length} waiting on you`, body);
 }
+function threadsSec() {
+  if (!THR || !THR.rows) return "";
+  const R = THR.rows, n = k => R.filter(r => r.size === k).length, re = R.filter(r => r.relaunch);
+  const fmt = h => h < 1 ? "just started" : h < 48 ? Math.round(h) + " h" : Math.round(h / 24) + " days";
+  const rows = R.map(r => `<tr><td>${esc(r.title)}</td><td>${tag(r.size, r.size === "heavy" ? "warn" : r.size === "light" ? "ok" : "")}</td><td class="num">${fmt(r.age_h)}</td><td>${esc(String(r.state).replace("_", " "))}</td><td>${r.relaunch ? tag("relaunch suggested", "bad") : ""}</td></tr>`).join("");
+  return sec("threads", "Threads and usage", `${R.length} open · ${n("heavy")} heavy${re.length ? " · " + re.length + " to relaunch" : ""}`,
+    `<div class="scroll"><table><thead><tr><th>thread</th><th>usage</th><th>running</th><th>state</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">A rough guess from how long each thread has run, not real usage (threads can't read it): ${esc(THR.rule || "")}. A long thread costs more per message; relaunching starts it fresh from the repo's notes. Updated ${hm(THR.at)}.</div>`);
+}
 function mainsSec() {
   const m = D.mains || {}; if (!m.rows) return sec("mains", "Main levels", "no data", `<div class="note">${esc(m.error || "")}</div>`);
   const rows = m.rows.map(r => `<tr><td class="num">${r.n}</td><td>${esc(r.name)} ${pin("main:" + r.n, r.name)}</td><td>${esc(r.rating)}</td><td class="num">${r.route_pct}%</td><td>${r.need === "ok" ? tag("ok", "ok") : tag(r.need, "bad")}</td><td class="num">${r.min_ms ?? ""} ms${r.route_bugs && r.route_bugs.length ? ` <span class="note" title="${esc(r.route_bugs.map(b => b.t + " s " + b.mode + " " + (b.kind === "double" ? "double tap" : b.ms + " ms")).join(", "))}">+${r.route_bugs.length} route bug${r.route_bugs.length > 1 ? "s" : ""}</span>` : ""}</td><td class="num">${r.tight ?? ""}</td><td class="num" title="${r.score_parts ? "presses " + r.score_parts.presses + " + flight " + r.score_parts.flight : ""}">${r.score ?? ""}${r.est_stars != null ? ` <span class="note">≈${r.est_stars}★ ${esc(r.label || "")}</span>` : ""}</td><td>${r.flag ? tag(r.flag, "warn") : ""}</td><td class="num">${r.attempts ?? ""}</td></tr>`).join("");
@@ -228,7 +237,7 @@ function render() {
   if (!D) return;
   try { kpis(); } catch (e) { err("figures", e); }
   const parts = [];
-  for (const f of [workSec, mainsSec, typesSec, joinsSec, levelsSec, marksSec]) { try { parts.push(f()); } catch (e) { err(f.name, e); } }
+  for (const f of [workSec, threadsSec, mainsSec, typesSec, joinsSec, levelsSec, marksSec]) { try { parts.push(f()); } catch (e) { err(f.name, e); } }
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return; // never lose typing
   $("secs").innerHTML = parts.join("");
   for (const d of document.querySelectorAll("details.sec")) d.addEventListener("toggle", () => { folds[d.dataset.id] = d.open; saveFolds(); });
@@ -244,6 +253,7 @@ fetch("data.json", { cache: "no-store" }).then(r => r.json()).then(d => { D = d;
   if (!DB) { render(); return; }
   const copy = x => JSON.parse(JSON.stringify(x));   // db data comes back frozen (WORKBOOKS.md 9)
   DB.collection("work").onSnapshot(s => { WORK = s.docs.map(d => Object.assign({ id: d.id }, copy(d.data()))); render(); }, e => err("work", e));
+  DB.collection("threads").onSnapshot(s => { const d = s.docs.find(x => x.id === "now"); THR = d ? copy(d.data()) : null; render(); }, e => err("threads", e));
   DB.collection("marks").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.item] || String(m.at) > String(by[m.item].at)) by[m.item] = m; } MARKS = by; render(); }, e => err("marks", e));
   DB.collection("send").onSnapshot(s => { LAST = s.docs.map(d => d.data().at).sort().pop() || ""; topSend(); }, e => {});
 })();
