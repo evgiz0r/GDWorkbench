@@ -51,7 +51,10 @@ function build(base, o = {}) {
       if (so && so.grid) so.grid = Object.assign({}, so.grid, { t0: (so.grid.t0 || 0) - (s.t0 || 0) + (s.lead || 0) });
       entries.push({ name: `${short} · s${s.i} ${s.mode || ""}${s.type ? " (" + s.type + ")" : ""}`, file: "lp/s" + s.i + ".gdlvl", level: s.level, song: so, made: s.at,
         solution: s.solution && s.solution.events ? s.solution : { ok: false, events: [], why: "no route saved", pending: true } }); }
-    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, s.label || s.file); if (e) entries.push(e); }
+    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, s.label || s.file);
+      // an auto part with no saved route plays its no-press route (else the viewer showed only a ghost camera)
+      if (e && !(e.solution && e.solution.events)) try { const ev = require("./planned.js").plannedEvents(e.name, path.join(ROOT, s.file)); if (ev && !ev.length) e.solution = { ok: true, events: [], kind: "auto", fromPlan: true }; } catch (err) {}
+      if (e) entries.push(e); }
   }
   fs.writeFileSync(path.join(out, "levels.js"), "// built by tools/levelpage.js for " + base + " -- do not edit\nwindow.GD_LEVELS = " + JSON.stringify(entries) + ";\n");
   const data = JSON.parse(JSON.stringify(p)); data.songInfo = song;

@@ -232,7 +232,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
 | swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
-| dual cubes | cube (dual) | two cubes, one button: one on the floor, one on the roof, mirrored; the same clicks move both | one tap = one obstacle on the floor, the roof or both | which side gets it (`split`), spike / double spike / spike pit (`pits`), the gap to the next tap | more taps, more one-sided ones; the path is read from both players at once |
+| dual | the base's (dual) | the dual of one of our types: its piece on the floor half, the same piece upside down on the roof half, the same clicks; some hazards off one side (round 2's own-terrain dual cubes: `base: "cubes"`) | one tap = an obstacle on the floor side, the roof side or both, each side's own kind | which side needs it (`split`), the kind per side (spike, two spikes, pit `pits`, step up / bump / jump down `steps`), the same kind both sides (`same`), the gap to the next tap | more taps, more one-sided ones; later: one path read from both together |
 
 ## Orb and pad sets (a mechanic any type can use)
 
@@ -446,6 +446,29 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
   construction would need fewer of them. Solver on 3 pieces after it: normal and easy at the plan's own press count, harder
   4 for 5 (a held landing jump over two pits right after each other: a 2-tap hold, below the 3-tap line). The same out-of-phase hold may exist in the single cube types (not swept yet).
+  **Round 2, 2026-11-28** (Evgeni on the catalogue: "too dim, no height changes on sides. just jumps. no different
+  obsicles. making their path together might be a harder task (we should aim there). but making them for now more
+  distant. giving room for some variad but inconnected"): each side is now its own cube section planned in its own frame
+  (the roof side mirrored, its terrain hanging from the band's top) -- its own steps up, bumps, drops on the walk, jumps
+  down over a spike, spikes, double spikes, spike pits -- and the same taps play both. Per tap one side needs it (or
+  both); a side that doesn't may drop a row. The two terrains never take more than 5 of the 10 rows together (5+ open
+  rows: a jump never reaches the other side's hazards). The card draws the roof player's own path (`path2`). Found on
+  the way: the planner's spike boxes carried `r: <row>`, which cubeTry reads as a saw's radius, so the page physics
+  never saw those spikes (only the real-sim replay did); dual now uses `row`. The entrance type (line ~169) has the same
+  slip. Aim later: one shared path both players read together (harder).
+  **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
+  (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
+  from DUAL_BASES: entrance, opencube, staircase, ship (my-mwz1s7po), wave, flappy), generates it at half the dual band's
+  height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
+  \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
+  (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
+  the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
+  band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
+  side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), fly (no
+  piece 4 rows high), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
@@ -482,6 +505,18 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   to the end, and blocks any such run that gets more than 8 columns on. Measured by `node tools/genslides.js <types>`
   (6 seeds, 40 cols): fly 33 of 60 slides -> 0; flying on the grounds 38 -> 26 (open: it rides its floor and roof by
   design and its slopes leave no cell for a spike; it needs shorter rides by construction). Level side: tools/slides.js.
+  **Flying on the grounds, forced by construction** (GDLM 78 v11's first ship, harder, 3-row corridor: held from block 54
+  through 7 presses and from 76 through 13; 2026-11-28): (1) every ride reaches its side -- on a flat stretch a ride's
+  clock starts only once the ship touches the floor or roof it rides (up to 3 columns' wait), so the side it is not on is
+  free for spikes; (2) a column the plan crosses gets its spike where the wrong input lands (climbing: on the floor,
+  falling: under the roof), not on a random side; (3) in node the corridor's slopes are 3 rows at most with a flat run
+  between (the real ship slides a slope whichever way it is pressed, and a spike never stands on one); (4) unhold's slide
+  blocker also takes a floor / hanging spike a row off the plan (not 1.1 rows), kept only if the plan's inputs near it,
+  moved ~21 ms either way, still clear. `node tools/genslides.js my-mwz1s7po --tier harder --cols 76 --seeds 4 --solve`:
+  long slides 47 -> 26 of 88 starts, longest 33 -> 18 columns, lazy slides on the solver's route 60 -> 43 skipped presses;
+  gencheck (8 seeds) harder: lazy 13% -> 0, slideable 25% -> 0, unforced 100% -> 88%; normal: unforced 100% -> 38%.
+  Still open: the solver's route for these pieces has ~3x the planned presses (20-24 vs 7-8), so the level's lazy-slide
+  count (route presses) runs high even where the plan's slide is only ~1.5 s; and sunk 25% -> 38%.
 - **Longer ball / spider flips** (Evgeni 2026-11-28: "not some, like all"): a flip steps 3-6 rows, 4-5 most often
   (`flipStep`, a distribution; the band's edges still clamp). Legs under 3 rows: ball 41% -> 0%, spider 40% -> 12%, ball
   portals 68% -> 14% (6 seeds, 48 cols). gencheck flag `shortflip` (over 30% of a piece's flips under 3 rows).
