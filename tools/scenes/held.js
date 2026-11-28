@@ -16,7 +16,8 @@ module.exports = function ({ spec, xOfT, header }) {
   const poly = (pts, ch, z, zo, groups) => { const r = []; for (let i = 1; i + 1 < pts.length; i++)
     for (const t of SV.triToRight([pts[0], pts[i], pts[i + 1]].map(([x, y]) => [x, -y]), null, 1, 0.6))
       r.push(D(693, t.x, -t.y, { ch, z, zo, sx: t.w / 30, sy: t.h / 30, rot: ((t.rot % 360) + 360) % 360, flipX: !!t.fx, groups })); return r; };
-  const rect = (x, y, w, h, ch, z, zo, g) => D(211, x, y, { ch, z, zo, sx: w / 30, sy: h / 30, groups: [g] });
+  const rect = (x, y, w, h, ch, z, zo, g) => D(211, x, y, { ch, z, zo, sx: w / 30, sy: h / 30, groups: [].concat(g) });
+  let swordGroup = null, handGroup = null;   // returned, so a scene on top (tools/scenes/swordfight.js) can swing the sword
   // The item's channels start at opacity 0 in the header and fade in / out by colour triggers: an alpha-0 prelude left the
   // sword visible in the middle of the screen at the level start in GD (Evgeni 2026-11-28, "in the beginnign i see the knife").
   const chans = [], ich = (rgb, o = {}) => { const ch = ctx.channel(rgb, Object.assign({}, o, { opacity: 0 })); chans.push([ch, rgb, o.opacity ?? 1, !!o.blend]); return ch; };
@@ -26,10 +27,10 @@ module.exports = function ({ spec, xOfT, header }) {
     for (const [ch, rgb, op, bl] of cs) add([fade(x0, ch, rgb, 0.25, op, bl), fade(x1, ch, rgb, 0.3, 0, bl)]); };
 
   if (H.sword) {   // a short blade held up and forward at the cube's front edge
-    const g = ctx.group(), cx = xOfT(H.sword[0]), cy = 15;
+    const g = ctx.group(), gh = ctx.group(), cx = xOfT(H.sword[0]), cy = 15; swordGroup = g; handGroup = gh;
     const steel = ich([214, 224, 236]), edge = ich([255, 255, 255]), hilt = ich([96, 58, 30]), gold = ich([236, 186, 60]);
     const hx = cx + 17, hy = cy + 2;                              // the hand: at the cube's front, a bit up
-    add([rect(hx, hy - 4, 4, 9, hilt, "T2", 1, g), rect(hx, hy - 9.5, 6, 3, gold, "T2", 2, g),   // grip + pommel
+    add([rect(hx, hy - 4, 4, 9, hilt, "T2", 1, [g, gh]), rect(hx, hy - 9.5, 6, 3, gold, "T2", 2, g),   // grip + pommel
          rect(hx, hy + 1.5, 14, 3, gold, "T2", 3, g)]);                                          // cross-guard
     add(poly([[hx - 2.5, hy + 3], [hx + 2.5, hy + 3], [hx + 2.5, hy + 30], [hx, hy + 36], [hx - 2.5, hy + 30]], steel, "T2", 4, [g]));
     add([rect(hx + 0.8, hy + 16, 0.9, 24, edge, "T2", 5, g)]);
@@ -51,5 +52,5 @@ module.exports = function ({ spec, xOfT, header }) {
       add(poly([[x - 9, -0.5], [x + 9, -0.5], [x, 20]], rim, "B1", 3)); }
   }
   add(ctx.prelude());
-  return { objects: out, header: ctx.header(header) };
+  return { objects: out, header: ctx.header(header), swordGroup, handGroup };
 };

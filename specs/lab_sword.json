@@ -1,0 +1,105 @@
+{
+ "name": "GDLM sword fight lab",
+ "desc": "Sword fight lab: goblins and bats come at the cube, the sword cuts them down. Made by humans, with Claude",
+ "colours": {
+  "bg": [
+   40,
+   46,
+   70
+  ],
+  "ground": [
+   60,
+   70,
+   110
+  ]
+ },
+ "song": {
+  "official": 7
+ },
+ "grid": {
+  "bpm": 178.001,
+  "t0": 0.0099
+ },
+ "scene": "tools/scenes/swordfight.js",
+ "held": {
+  "sword": [
+   1,
+   26.6
+  ],
+  "foes": [
+   {
+    "t": 3.5,
+    "kind": "walker"
+   },
+   {
+    "t": 5.4,
+    "kind": "flyer"
+   },
+   {
+    "t": 7,
+    "kind": "walker"
+   },
+   {
+    "t": 10,
+    "kind": "flyer"
+   },
+   {
+    "t": 13,
+    "kind": "walker"
+   },
+   {
+    "t": 16.1,
+    "kind": "flyer"
+   },
+   {
+    "t": 19.3,
+    "kind": "walker"
+   },
+   {
+    "t": 22.4,
+    "kind": "flyer"
+   },
+   {
+    "t": 25.4,
+    "kind": "walker"
+   }
+  ]
+ },
+ "objects": [
+  [
+   "spike",
+   89,
+   0
+  ],
+  [
+   "spike",
+   119,
+   0
+  ],
+  [
+   "spike",
+   152,
+   0
+  ],
+  [
+   "spike",
+   185,
+   0
+  ],
+  [
+   "spike",
+   216,
+   0
+  ],
+  [
+   "spike",
+   249,
+   0
+  ],
+  [
+   "spike",
+   296,
+   0
+  ]
+ ]
+}
