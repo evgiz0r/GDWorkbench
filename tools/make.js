@@ -566,7 +566,10 @@ const STAGE_PLAY = new Set(["solid", "hazard", "orb", "pad", "mode", "gravity", 
 function putStages(spec, level, ctx, which) {
   let STG; try { STG = require("./stages.js"); } catch (e) { return; }
   const session = spec.session || process.env.GDLM_SESSION || path.basename(path.join(__dirname, "..")).replace(/-[0-9a-f]{6}$/, "") || "make";
-  const base = slug(spec.name), put = (stage, extra) => { try { STG.put(Object.assign({ session, base, name: spec.name, stage }, extra)); } catch (e) {} };
+  const base = slug(spec.name), put = (stage, extra) => { try { const idx = STG.put(Object.assign({ session, base, name: spec.name, stage }, extra));
+    // the level's page (tools/progress.js, LEVELPAGE.md), when this level has one: the stage is there to view at once
+    const PG = require("./progress.js"); if (PG.read(base)) PG.stage(base, stage, { file: path.relative(path.join(__dirname, ".."), path.join(STG.dirOf ? STG.dirOf(session, base) : "", stage + ".gdlvl")).replace(/\\/g, "/"), note: extra && extra.note, session });
+  } catch (e) {} };
   if (which.includes("layout") || which.includes("path")) {
     const layout = { header: level.header, objects: level.objects.filter(o => STAGE_PLAY.has(GD.objInfo(o.id).kind)) };
     const ls = GD.serializeLevel(layout);
