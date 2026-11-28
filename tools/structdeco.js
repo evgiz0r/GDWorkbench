@@ -47,7 +47,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, skies: opts.skies !== false && !spec.theme };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, skies: opts.skies !== false && !spec.theme };
 }
 
 function pass(level, events, opts, spec) {
@@ -130,6 +130,18 @@ function pass(level, events, opts, spec) {
     const objs = require("./scenekit.js").splitLong(BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }));   // long backdrop strips cut too (decogeom LONG) out.push(...objs); nb += objs.length;
   });
   if (ns || nb) notes.push(`backdrops: ${ns} skies, ${nb} background pieces`);
+  // block lights: a calm light on the play blocks over the whole level, by section (tools/blocklights.js; Evgeni 2026-11-28)
+  if (o.lights !== false) try {
+    const BL = require("./blocklights.js"), GD = require("./io.js").GD; Object.assign(GD, require("../lib/sync.js"));
+    const tl = GD.SYNC.timeline(GD.makeWorld(level.objects, level.header)), info = (spec && spec.sectionsInfo) || [];
+    const parts = info.length ? info.map((s, i) => ({ from: s.from, to: info[i + 1] ? info[i + 1].from : null, kind: s.kind || s.look }))
+      : o.secs.map((s, i) => ({ from: s.from, to: o.secs[i + 1] ? o.secs[i + 1].from : null, kind: s.kind }));
+    const secs = parts.map(p => { const k = secOf(p.from * 30 + 1), s = o.secs[k], P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, ch = pals.get(palKey(s.pal));
+      return { x0: p.from * 30, x1: p.to != null ? p.to * 30 : end, kind: p.kind, C: ch.C, defs: ch.defs, pal: P }; });
+    const g = (spec && spec.grid) || {}, lo = typeof o.lights === "object" ? o.lights : {};
+    const objs = BL.lights(Object.assign({ secs, bpm: g.bpm, t0: (g.t0 || 0) - ((spec && spec.offset) || 0), xOfT: t => GD.SYNC.xOfT(tl, t), tOfX: x => GD.SYNC.tOfX(tl, x), seed: 7 }, lo));
+    out.push(...objs); notes.push(`block lights: ${BL.lights.last.styles.join(", ")} (${objs.length} colour triggers)`);
+  } catch (e) { notes.push("block lights skipped: " + e.message); }
   // spikes and saws: each in its section's design and palette (deco only, the hazard untouched)
   let nh = 0, fireN = 0;
   o.secs.forEach((s, i) => { if (!s.spikes && !s.saws) return; const C = hpals.get(palKey(s.pal)).C;
@@ -163,6 +175,13 @@ function apply(level, events, spec) {
   try {
     const r = pass(level, events, spec.structures, spec);
     level.objects.push(...r.objects); level.header = r.header;
+    // NO GLOW ON DRESSED BLOCKS (Evgeni 2026-11-28: "why is our block design not crisp?"): GD draws its own soft glow
+    // sprite round blocks 1-7 (square_0N_glow) unless the object's key 96 ("no glow") is 1. Our design covers the block,
+    // but the glow spills a few units past every edge: a blur round each structure, in the game and in the viewer. A
+    // block under our design gets no glow; decogeom.js GLOW counts the ones left
+    const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]); let ng = 0;
+    for (const b of level.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; if (b.props[96] !== "1") { b.props[96] = "1"; ng++; } }
+    if (ng) console.log(`   structures: glow off on ${ng} blocks (key 96)`);
     for (const n of r.notes) console.log("   " + n);
   } catch (e) { console.log("   structures: skipped (" + e.message + ")"); }
 }

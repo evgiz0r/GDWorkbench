@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if
 const quiet = f => { const log = console.log; console.log = () => {}; try { return f(); } finally { console.log = log; } };
 let thinned = 0;
 const ev = (z, S, dx, T0) => { const tk = c => T0 + Math.round(c * 30 / dx), E = []; for (const q of z.presses) if (Array.isArray(q)) { const a = tk(q[0]); E.push({ tick: a, type: "press" }, { tick: Math.max(a + 1, tk(q[1])), type: "release" }); } else E.push(tk(q)); return E; };
-for (const base of ["entrance", "opencube", "staircase", "my-mwz1s7po", "wave", "flappy", "cubes"]) {
+for (const base of ["entrance", "opencube", "staircase", "fly", "wave", "flappy", "cubes"]) {
   const z = SG.make("dual", { cols: 48, seed: 1, tier: "normal", base }), H = z.map.length, tag = base;
   ok(z.dual && z.map.join("").includes("X") && z.map.join("").includes("Z"), `${tag}: a dual piece (${z.dualBase || "dual cubes"}, ${z.mode}) with its portals`);
   ok(z.planOk && z.presses.length >= 2, `${tag}: ${z.presses.length} presses, the plan clears`);
@@ -27,4 +27,13 @@ for (const base of ["entrance", "opencube", "staircase", "my-mwz1s7po", "wave", 
     ok(!z.thinned || diff > 0, `${tag}: ${z.thinned || 0} hazard runs off one side (${diff} cells differ)`); }
 }
 ok(thinned >= 3, `${thinned} hazard runs taken off one side over the set`);
+// dual styles 2 / 4 (Evgeni 2026-11-28): the roof in another mode on the same clicks, its mode portal in the way in
+for (const [base, top] of [["opencube", "ship"], ["staircase", "wave"], ["flappy", "cube"]]) {
+  const z = SG.make("dual", { cols: 48, seed: 1, tier: "normal", base, top, dualStyle: 1 }), all = z.map.join("");
+  ok(z.dualTop === top && z.planOk, `${base} + ${top}: two modes, the plan clears both (${z.presses.length} presses)`);
+  ok(all.includes({ cube: "C", ship: "H", wave: "A", ufo: "U" }[top]), `${base} + ${top}: the roof's mode portal`);
+  ok(!z.thinned, `${base} + ${top}: symmetric + a picked top takes nothing off`); }
+{ const z = SG.make("dual", { cols: 48, seed: 1, tier: "normal", base: "opencube", dualStyle: 1 });
+  let diff = 0; const H = z.map.length; for (let i = 0; i < H; i++) for (let c = 0; c < z.map[0].length; c++) if (c > 1 && c < z.map[0].length - 1 && (z.map[i][c] === ".") !== (z.map[H - 1 - i][c] === ".")) diff++;
+  ok(!z.dualTop && !z.thinned && diff === 0, `style 1: a plain mirror (${diff} cells differ)`); }
 console.log(bad ? bad + " FAILED" : "all ok"); process.exit(bad ? 1 : 0);

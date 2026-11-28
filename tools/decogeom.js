@@ -10,6 +10,9 @@
 //             two tips meeting (Hellgate 29 s)
 //   INTO      a spike's tip pushed into a solid (gap under 4 units): an up spike in a ceiling notch (Hellgate 13 s)
 //   BARE      a play block with no design object on it: GD draws its default block (Hellgate 29 s, the ground)
+//   HOLLOW3D  a 3D corner wedge in the dark body colour, not its lit face's (a hollow notch); PLAIN3D a lit side face
+//             with no groove: the front's pattern not carried onto the sides (Two Moons 46 s, 2026-11-28)
+//   GLOW      designed blocks that keep GD's own glow sprite (key 96 not set): a blur round every structure
 //   LONG      a deco piece over 300 units (10 blocks) wide: GD likely draws an object only while its CENTRE's section is
 //             near the view, so a 160-block floor strip vanishes and the bare blocks show -- "the blocks sometimes lose
 //             their texture". scenekit.splitLong cuts them (structdesign dress() does); a LONG piece does not count as
@@ -69,6 +72,28 @@ function check(level) {
       if (ex > 3 && ey > 3) { issues.push({ kind: "MERGE3D", x: f.x, y: f.y, note: `3D face of the structure at ${Math.round(solids.find(t => find(t.i) === owner).q.x)} runs into another at ${Math.round(s.q.x)},${Math.round(s.q.y)}` }); break; }
     }
   }
+  // HOLLOW3D / PLAIN3D (Evgeni 2026-11-28, Two Moons 46 s: "the 3d looks hollow again, with the sides not having the
+  // pattern"). The lit faces are thin strips (one side about d / 3 + 0.5 = 2.8 or 5.2 units) on B1; the sweep under them
+  // is whole-cell copies. HOLLOW3D: a corner wedge (693 on B1) in the colour of the dark sweep and of no lit strip it
+  // touches -- the dark notch at the top of a side face (the deco dressed before PR 25). PLAIN3D: a lit strip with no
+  // groove (211 on B1 at zo 3, structdesign.js depth()) inside it -- a flat side face, the front's pattern not carried on
+  const B1 = ob.filter(q => q.props && q.props[24] === "3" && q.props[43]);
+  const thin = q => { const b = box(q); return Math.min(b.x1 - b.x0, b.y1 - b.y0) < 6 && Math.max(b.x1 - b.x0, b.y1 - b.y0) > 8; };
+  const lit = B1.filter(q => q.id === 211 && thin(q) && +q.props[25] === 1).map(q => ({ q, b: box(q) }));
+  const grooves = B1.filter(q => q.id === 211 && +q.props[25] === 3).map(q => ({ q, b: box(q) }));
+  const nearL = grid(lit), nearG = grid(grooves), spot = new Set(), once = (k, x, y) => { const s = k + Math.round(x / 90) + "," + Math.round(y / 90); if (spot.has(s)) return false; spot.add(s); return true; };
+  for (const w of B1.filter(q => q.id === 693 && +q.props[25] === 1 && +q.props[128] > 0 && +q.props[128] < 0.9)) {
+    const b = box(w), pad = { x0: b.x0 - 1, x1: b.x1 + 1, y0: b.y0 - 1, y1: b.y1 + 1 }, touch = nearL(pad).filter(s => ov(pad, s.b) > 0);
+    if (touch.length && !touch.some(s => s.q.props[21] === w.props[21]) && once("H", w.x, w.y))
+      issues.push({ kind: "HOLLOW3D", x: w.x, y: w.y, note: "3D corner wedge in the dark body colour, not its lit face's: a hollow notch" });
+  }
+  if (grooves.length || lit.length) for (const s of lit) {
+    if (nearG(s.b).some(g => ov(s.b, g.b) > 0)) continue;
+    // a strip whose face has a groove in a neighbouring strip of the same stack counts as patterned
+    const wide = { x0: s.b.x0 - 6, x1: s.b.x1 + 6, y0: s.b.y0 - 6, y1: s.b.y1 + 6 };
+    if (nearG(wide).some(g => ov(wide, g.b) > 0)) continue;
+    if (once("P", s.q.x, s.q.y)) issues.push({ kind: "PLAIN3D", x: s.q.x, y: s.q.y, note: "3D side face with no pattern on it (flat fill)" });
+  }
   // WEDGED / INTO: spikes (hazards with a spike shape)
   const spikes = ob.filter(q => { const k = GD.objInfo(q.id); return k && k.kind === "hazard" && /spike/.test(k.shape || ""); }).map(q => ({ q, b: box(q), f: facing(q) }));
   const nearH = grid(spikes);
@@ -101,6 +126,11 @@ function check(level) {
     const cov = nearD(inner).reduce((t, d) => t + ov(inner, d.b), 0);
     if (cov < need) issues.push({ kind: "BARE", x: s.q.x, y: s.q.y, note: "play block with no design over it" });
   }
+  // GLOW: a designed play block that keeps GD's own glow (key 96 not 1): its soft sprite spills past the design's edge,
+  // a blur round the structure ("why is our block design not crisp?", 2026-11-28); one count per level, not per spot
+  const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);
+  const glowing = solids.filter(s => GLOWS.has(s.q.id) && !(s.q.props && s.q.props[96] === "1")).length;
+  if (glowing && decos.length) issues.push({ kind: "GLOW", x: 0, y: 0, note: `${glowing} designed blocks keep GD's glow (key 96): a soft halo round every edge` });
   // a level with no design pass at all (a plain lab: over 80% of its blocks bare) is not judged on BARE
   const bare = issues.filter(i => i.kind === "BARE").length, plain = solids.length && bare > 0.8 * solids.length;
   if (plain) for (let k = issues.length - 1; k >= 0; k--) if (issues[k].kind === "BARE") issues.splice(k, 1);

@@ -448,6 +448,13 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
 
+**The dual lab, GDLM 79 (2026-11-28; Evgeni: "Can we set some auto lab about duals i will run in gd")**: `node tools/duallab.js`
+-> levels/gdlm_79_dual_lab.gdlvl, 13 stations from GEN.dual (styles 1-5: cube / ship / wave / ufo mirrors and holes, cube + ship /
+wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a cube run-up and back to an upright cube. Its
+53 planned presses clear with both players in the sim (`--check`); `.probe.json` holds them as ticks for
+`node tools/probe.js play save:"GDLM 79 dual lab" --launch --events levels/gdlm_79_dual_lab.probe.json` (the probe logs p2
+every tick in a dual). Not run in GD yet: a station that dies there and not in the sim is the first dual fact from the game.
+
 Two players, one button. A level with dual portals (286 on, 287 off) steps through `GD.dualStep`; a level
 without them runs exactly the old code (`w.hasDual` false). Player 1's fields stay at the top of the state
 (`s.y`, `s.mode`...), player 2's are in `s.p2` (a fresh object every tick); x, tick, speed, triggers and the
@@ -599,6 +606,29 @@ their dumps on Dash; code in lib/physics.js, objects in lib/objects.js; `node te
   move and the velocity change of each tick shrink by that factor (a scale above 1 does nothing to them: GD speeds the
   scheduler instead). Dash: 0.2 from x 4535 to 4615 (gdsolver: dx 1.950 -> 0.390, dvy 0.215 -> 0.043). Read off the
   player's world x, in levels that have one (w.warps); not a channel-queue trigger here (Dash's sit in channel 0).
+
+## Orbs and pads per mode (2026-11-28)
+
+Evgeni: "need to remember some gamemodes dont interact or i dont remember how exactly, with orbs (for example wave)".
+`node tools/orbmatrix.js` prints what each orb / pad does in each mode in our sim (mid-air press for orbs, ground touch for
+pads, against the same run without it); `--write` -> `knowledge/orb_modes.json`, which `works(mode, thing)` reads for the
+generators; test `node tests/orbmatrix.js`.
+
+| | cube, ship, ball, ufo, robot, spider | wave | swing |
+|---|---|---|---|
+| yellow / pink / red orb | launch (pink none in UFO) | **nothing** | takes the press instead of the swing's own flip, then the launch |
+| black orb | down | **nothing** | as yellow |
+| blue / green orb | flip | flip | flip |
+| dash orbs (1704, 1751) | dash | dash | dash |
+| spider orb (3004) | flip + teleport | flip + teleport | as blue |
+| yellow / pink / red pad | launch | **nothing** | launch |
+| blue / spider pad | flip | flip | flip |
+
+Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/buttons.hpp) still sets a jump orb's
+velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
+Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
+flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
+wave, and every swing row.** A GD lab station per row closes it (GDLM 77-style).
 
 ## Not in the sim yet (the game has it)
 
@@ -1188,6 +1218,14 @@ or holds longer than needed (over 0.15 s outside ship/wave where a tap finishes)
   to it wins over one hovering above it with corrections. A slide off an edge shows in the planner's look-ahead as a death,
   so a slide ends with a press before the corner. Our levels, re-planned: GDLM 45 presses 18 -> 16, slides 37 -> 76 ticks;
   GDLM 64 39 -> 37, slides 45 -> 88; GDLM 47 and 52 unchanged in presses.
+- **Runs of short legs merge whole** (Evgeni 2026-11-28 on Blast Processing's second wave, blocks 517-520: "is this how we
+  solve blast processing now? there are blocks on the ground it has to slide"): the route had 8 inputs 17-33 ms apart over the
+  diamond where one hold rides up and slides along the band's roof (that line clears the level). mergeLegs took out one short
+  pair at a time and each single merge died, so it now tries a whole run of consecutive short legs first (all of them when
+  the run is even, else all but the first or the last), then pairs. Blast Processing: short legs 9 -> 0, wave presses 27 ->
+  22, near-wall ticks 54 -> 31, its 8 ms press gone; ToE 2: 8 -> 1; Fingerdash 5 -> 3. Deadlocked's 3x waves keep their 91
+  (legs under 100 ms at 3x may be the real pattern: open). Caught by `tools/tight.js` ("wave jitter", --fix merges and saves),
+  which tools/mains.js runs after every main-level job; score.js's route gate already warned on our own levels.
 - **Off the pattern** (routeCheck `offPattern`, score.js route gate WARN "N inputs for M corridor turns (off the
   pattern)"): a wave stretch's inputs beyond the corridor's turns + 2 (turns: the free space's middle changing
   direction by 20+ units, sampled every 8 ticks, open air over 280 units skipped), counted only up to the number of

@@ -41,15 +41,18 @@
   #markBar { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; height:38px; box-sizing:border-box; padding:0 10px; background:#120a2e; border-top:1px solid #2b2060; overflow-x:auto; overflow-y:hidden; white-space:nowrap; font-size:13px; scrollbar-width:thin; }
   #markBar button, #markBar select { padding:3px 8px; font-size:12px; flex:0 0 auto; }
   #markBar #mkPart { max-width:210px; }
-  #markBar .mkAt { color:#ffe14d; flex:0 0 auto; }
+  /* the note box never moves while he types (Evgeni 2026-11-28: "as i type the text boxes sometimes moves"): the spot label and the
+     save status keep a fixed width, so "📍 -> 📍8" and "… -> saved ✓ -> not saved: ..." do not push or squeeze the box */
+  #markBar .mkAt { color:#ffe14d; flex:0 0 auto; min-width:15em; font-variant-numeric:tabular-nums; }
   #markBar .mkHint { overflow:hidden; text-overflow:ellipsis; flex:1 1 auto; min-width:0; }
   #mkNote { flex:1 1 220px; min-width:120px; background:#0b0620; color:var(--ink); border:1px solid #6b5bd0; border-radius:6px; padding:5px 8px; font:inherit; }
   #markBar #mkSt { flex:0 0 auto; }
+  #markBar .mkAt ~ #mkSt { flex:0 0 8em; width:8em; overflow:hidden; text-overflow:ellipsis; }
   #vz { display:inline-flex; gap:2px; }
   #vz button { padding:6px 8px; min-width:2em; }
   canvas { display:block; width:100%; height:min(60vh, 460px); background:#0e0828; touch-action:none; }
-  #scrub { width:100%; margin:0; accent-color:var(--cube); }
-  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; }
+  #scrub { width:100%; margin:0; min-height:26px; accent-color:var(--cube); touch-action:pan-y; cursor:pointer; }
+  #strip { display:block; width:100%; height:34px; background:#120a2e; cursor:pointer; touch-action:none; }
   #mlane { display:block; width:100%; height:80px; background:#0f0826; cursor:pointer; border-top:1px solid #2b2060; }
   #mlane[hidden] { display:none; }
   #notice { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:60; max-width:min(92vw, 640px); background:#24184f; border:1px solid #6b5bd0; border-radius:8px; padding:8px 12px; font-size:13px; box-shadow:0 4px 18px rgba(0,0,0,.5); }
@@ -1399,7 +1402,16 @@ function setLight(on) {
 document.getElementById("lightBtn").onclick = () => setLight(!LIGHT);
 try { if (localStorage.getItem("gdlm.light") === "1") setTimeout(() => setLight(true), 0); } catch (e) {}
 const scrub = document.getElementById("scrub");
-scrub.oninput = () => { t = scrub.value / 1000 * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw(); };
+// the timeline (Evgeni 2026-11-28: "i cant steer the timeline"): the scrub bar and the press strip both seek, by tap or drag
+// (the strip was click-only, so a drag on it -- or a touch, which the page took as a scroll -- did nothing), and a seek
+// during 🎮 you play leaves the play first (its live path was too short to seek in)
+function seekFrac(f) {
+  if (!L) return;
+  if (typeof PLAY !== "undefined" && PLAY.on) playStop();
+  if (!L.path || L.path.length < 2) return;
+  t = Math.max(0, Math.min(1, f)) * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
+}
+scrub.oninput = () => seekFrac(scrub.value / 1000);
 // the replay keys, never while typing (the user, 2026-11-25: typing a mark's note "repeats the levels and hangs the ui":
 // every space toggled play and every "r" restarted the replay)
 const typing = e => /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "") || !!(e.target && e.target.isContentEditable);
@@ -2000,7 +2012,7 @@ async function markSave(m) {
   if (MK.edit === m) { MK.st = ok ? "saved ✓" : (window.GD_PHONE ? "not saved: no database here" : "saved in this browser only (the PC's serve.js did not answer)"); markStatus(); }
   markBar.count();
 }
-function markStatus() { const s = document.getElementById("mkSt"); if (s) s.textContent = MK.st; }
+function markStatus() { const s = document.getElementById("mkSt"); if (s) { s.textContent = MK.st; s.title = MK.st || ""; } }
 // new = never sent, or its note / drawing changed since it was sent
 const markSig = m => JSON.stringify([m.note || "", m.kind || "", m.stroke ? m.stroke.length : 0, m.deleted ? 1 : 0]);
 const markUnsent = m => !m.fresh && ((m.note || "").trim() || m.stroke || m.kind) && m.sentSig !== markSig(m);
@@ -2568,11 +2580,11 @@ function drawStrip(k) {
   for (const c of L.sol.clicks) if (c.type === "press") { sctx.fillStyle = "#ffe14d"; sctx.fillRect(Math.round(X(c.tick / P.TPS)) - d, SH * 0.55, 2 * d, SH * 0.45); }
   sctx.fillStyle = "#3dffb0"; sctx.fillRect(Math.round(X(k / P.TPS)) - d, 0, 2 * d, SH);
 }
-strip.onclick = e => {
-  if (!L) return;
-  const r = strip.getBoundingClientRect();
-  t = (e.clientX - r.left) / r.width * (L.path.length - 1) / P.TPS; lastTick = tick(); playing = false; setPlay(); syncSong(); draw();
-};
+{ let sd = null; const at = e => { const r = strip.getBoundingClientRect(); seekFrac((e.clientX - r.left) / Math.max(1, r.width)); };
+  strip.addEventListener("pointerdown", e => { if (!L || e.button > 0) return; sd = e.pointerId; try { strip.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); at(e); });
+  strip.addEventListener("pointermove", e => { if (sd === e.pointerId) { e.preventDefault(); at(e); } });
+  const end = e => { if (sd === e.pointerId) sd = null; };
+  strip.addEventListener("pointerup", end); strip.addEventListener("pointercancel", end); }
 // ---------- 🎬 motion: what the triggers move, made visible (Evgeni 2026-11-28: "its like a 2nd layer - you need to see the
 // triggers or something to understand whats supposed to move, and even after that you cant rly see it"). VIEWER.md "Motion".
 // On the level: each group a trigger is moving, turning, fading or switching right now gets an outline in its kind's colour;

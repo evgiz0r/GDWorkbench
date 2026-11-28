@@ -67,6 +67,35 @@ Each number is relative to the level's own mean, so tiers pool:
   Evgeni's taste on top of RobTop's habit, so it is a soft rule here, not a measured one.
 - sections.js types most main sections "entry" (97 of 180): its typing is coarse; a better typer would sharpen this.
 
+## Where the cuts fall: our split against the mains (tools/cutcompare.js, 2026-11-28)
+
+Evgeni (2026-11-28): "lets take the main levels, just cutting. how would the orchestrators split the levels to sections vibe
+and where exactly". `node tools/cutcompare.js [n ...] [--rows] [--page out.html]` runs songplan (sections.js cuts +
+character) on each main's song and puts it beside where the real level changes: the game mode, speed, size, dual and
+gravity (through a gravity portal only) the saved human route takes, and background colour changes that hold 2 s+. Streams
+one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy.
+19 mains (Hexagon Force, Geometrical Dominator, Dash have no clean saved route), cuts within 1 s:
+
+| cutter | F1 | note |
+|---|---|---|
+| our free cuts (before) | 0.37 | no better than the same number of cuts evenly spaced (0.35) |
+| a cut every 16 beats from the song's first beat | 0.44 | a dumb grid, the reference |
+| **ours on the phrase grid (now)** | **0.43** | recall 0.41, precision 0.57 |
+
+- **RobTop changes his level on 4-bar phrase starts**, counted from the song's first beat (j.t0): 39% of his mode / colour
+  changes sit on beat 0 of an 8-beat phrase, and our cuts on 16-beat starts land on a real change 64% of the time, on
+  other bars 38%, on 8-beat (half-phrase) starts 28%. So sections.js `cuts(music, end, {grid})` snaps every cut to the
+  nearest 16-beat start, except a drop more than a bar from one (a song with a pickup: Hellgate's 12 s drop), which keeps
+  its bar; songplan splits long sections on phrase starts too. `grid: false` = the old free cuts.
+- Reading the phrase phase from the music (which of beats 0/4/8/12 the impacts favour) did worse than the song's first
+  beat (0.38 vs 0.44); an oracle phase would give 0.52, so the phase is the next thing to read better.
+- His portals sit about a beat early: real changes one beat before a phrase start outnumber one beat after it 37 to 10
+  (the player is in the new mode as the phrase starts). A builder rule, not checked by a tool yet.
+- He changes something every 5.7 s on average (later mains every 4-5 s, the first six every 12-15 s); we cut every 6.9 s.
+- Vibe: the real level does what our type says 63% of the time; entries are the best read (a real change at their start
+  two times in three); breaks the worst (50%: his breaks are as dense as the rest, 1.01x). Mode picks match his 26% (fly vs
+  ground 55%, chance): our modes are our design (cube under half, a flight per drop), not his.
+
 ## Results
 
 **GDLM 76 golden feel, first cut** (Golden Haze 557117, 75 s, Normal, sunny kit; `node tools/feel.js 557117 --to 75 --tier
@@ -92,3 +121,19 @@ denser bricks per mode.
 - The upside-down cube (`cube-ud`) is planned by songplan but planbuild builds it upright.
 - A check in score.js / judge.js: the realized clicks a second and on-hit share per section (on the human route) against the
   feel's targets. GDLM 76's first cut is the case that needs it.
+
+## Drop sizes: the orchestrator ranks each drop (2026-11-29)
+
+Evgeni: "some drops should be bigger than others in a way, decided by the orchestrator". `tools/songplan.js` gives every drop
+section a `drop: {w, rise, heavy, loud, hit, size, rank}`. The weight is `tools/sections.js dropWeight`: 0.35 for the loudness jump into
+it (2 bars after vs 2 before), 0.2 for how heavy and 0.2 for how loud it is (percentiles in the song), 0.15 for the impact at its start
+and 0.1 for how late it comes. Rank: `main` is the top one (one per level), `big` is at least 0.75 of the main's weight, `small` is the rest.
+`size` is the weight over the main's weight. A brief overrides it with `drops: {<section index>: "main" | "big" | "small"}`.
+
+What follows from the rank:
+- **feel.js:** only main and big drops step a speed faster. Density is 1 + 0.18 × (0.5 + size). hitWeight is 1.2 + 0.6 × size and onHit is 0.65 + 0.2 × size. Main and big drops look "intense"; small ones don't.
+- **moments.js:** the main drop always gets the peak moment (size 1.3), a big drop gets the big set, and a small drop gets a normal moment.
+- **typebuild:** carries `drop` into its parts.
+
+Hellgate (557117, to 176 s): 5.2 s small (0.22), 34.3 s small (0.41), 68.6 s big (0.98), 96 s main, 137.2 s small (0.61).
+Clubstep has one drop (main). 1086693 has 8 drops: the main is 147.9 s, the big one is 188.1 s. Test: `node tests/feel.js`.

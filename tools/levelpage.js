@@ -48,6 +48,11 @@ function build(base, o = {}) {
   for (const [name, st] of Object.entries(p.stages || {})) {
     if (!st.file || name === "final" && pushed) continue;
     let sol = null; try { const idx = JSON.parse(fs.readFileSync(path.join(ROOT, path.dirname(st.file), "index.json"), "utf8")); const s2 = (idx.stages || []).find(x => x.stage === name); if (s2 && s2.data && s2.data.events) sol = { ok: true, events: s2.data.events }; } catch (e) {}
+    // the level's human route where it clears this stage too (deco / path stages share the final gameplay): the builder's
+    // raw plan can hold taps no person presses (Evgeni 2026-11-28 on the deco stage's UFO: 3 taps 33 ms apart)
+    if (pushed && pushed.solution && pushed.solution.ok && pushed.solution.events) try {
+      const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(path.join(ROOT, st.file)), w = GD.makeWorld(L.level.objects, L.level.header), r = GD.run(w, pushed.solution.events);
+      if (!r.dead && r.path[r.path.length - 1].done) sol = pushed.solution; } catch (e) {}
     const e = gdlvlEntry(st.file, `${p.name} (${name} stage)`, { song, solution: sol || { ok: false, events: [], why: "the " + name + " stage: no route yet (the solve runs after it)", pending: true } });
     if (e) { e.file = "lp/stage_" + name + ".gdlvl"; entries.push(e); }
   }
@@ -58,7 +63,10 @@ function build(base, o = {}) {
       if (so && so.grid) so.grid = Object.assign({}, so.grid, { t0: (so.grid.t0 || 0) - (s.t0 || 0) + (s.lead || 0) });
       entries.push({ name: `${short} · s${s.i} ${s.mode || ""}${s.type ? " (" + s.type + ")" : ""}`, file: "lp/s" + s.i + ".gdlvl", level: s.level, song: so, made: s.at,
         solution: s.solution && s.solution.events ? s.solution : { ok: false, events: [], why: "no route saved", pending: true } }); }
-    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, null); if (e) entries.push(e); }   // its own GDLM name: the picker groups it with the level
+    else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, null);   // its own GDLM name: the picker groups it with the level
+      // an auto part with no saved route plays its no-press route (else the viewer showed only a ghost camera)
+      if (e && !(e.solution && e.solution.events)) try { const ev = require("./planned.js").plannedEvents(e.name, path.join(ROOT, s.file)); if (ev && !ev.length) e.solution = { ok: true, events: [], kind: "auto", fromPlan: true }; } catch (err) {}
+      if (e) entries.push(e); }
   }
   fs.writeFileSync(path.join(out, "levels.js"), "// built by tools/levelpage.js for " + base + " -- do not edit\nwindow.GD_LEVELS = " + JSON.stringify(entries) + ";\n");
   const data = JSON.parse(JSON.stringify(p)); data.songInfo = song;

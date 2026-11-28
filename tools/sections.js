@@ -57,24 +57,57 @@ function drops(music) {
 }
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
-function cuts(music, end) {
-  const cand = [...drops(music).map(d => ({ ...d, pri: 2 + d.strength })),
-    ...music.impacts.filter(im => /drop|entry|change/.test(im.kind)).map(im => ({ ...im, pri: (im.kind === "drop" ? 2 : 1) + (im.strength || 0) })),
+function cuts(music, end, o = {}) {
+  const GAP = o.gap != null ? o.gap : 6, DGAP = o.dropGap != null ? o.dropGap : 5, SNAP = o.dropSnap != null ? o.dropSnap : 0;
+  // a loudness drop is read per bar (two bars after vs two before), so it can sit a bar or so off the note where the music
+  // really turns; with dropSnap it moves onto the strongest entry / change / drop impact within dropSnap s (note-accurate)
+  const ims = music.impacts.filter(im => /drop|entry|change/.test(im.kind));
+  const dropAt = d => { if (!SNAP) return d.t; const nb = ims.filter(im => Math.abs(im.t - d.t) <= SNAP).sort((a, b) => b.strength - a.strength)[0]; return nb ? nb.t : d.t; };
+  const cand = [...drops(music).map(d => ({ ...d, t: dropAt(d), pri: 2 + d.strength })),
+    ...ims.map(im => ({ ...im, pri: (im.kind === "drop" ? 2 : 1) + (im.strength || 0) })),
     ...music.impacts.filter(im => !/drop|entry|change/.test(im.kind) && im.strength >= 0.5).map(im => ({ ...im, pri: im.strength, far: true }))]
     .filter(c => c.t > 2 && c.t < end - 3).sort((a, b) => b.pri - a.pri);
   const kept = [{ t: 0, kind: "start" }, { t: end, kind: "end" }];
   for (const c of cand) {
     const ok = kept.every(k => { const gap = Math.abs(k.t - c.t), drop = c.kind === "drop" || k.kind === "drop";
-      return gap >= (c.far ? 16 : drop ? 5 : 6) || (k.kind === "start" && gap >= 3); });
+      return gap >= (c.far ? 16 : drop ? DGAP : GAP) || (k.kind === "start" && gap >= 3); });
     if (ok) kept.push(c);
   }
-  return kept.map(k => k.t).sort((a, b) => a - b);
+  kept.sort((a, b) => a.t - b.t); let out = kept.map(k => k.t);
+  // on the song's phrases (o.grid = {period, t0}): RobTop changes his levels on 4-bar phrase starts counted from the song's
+  // first beat (tools/cutcompare.js, 19 mains: a plain 16-beat grid matched his changes better than our music-read cuts,
+  // F1 0.44 vs 0.37), so a cut moves onto the phrase start within a bar of it, else onto its bar
+  if (o.grid && o.grid.period) { const P = o.grid.period, g0 = o.grid.t0 || 0, ph = o.phrase || 16, snapped = [];
+    // a drop keeps its own bar when the phrase start is more than a bar away (a song with a pickup: Hellgate's 12 s drop
+    // sits 4 beats off its phrase grid, and Evgeni wants the drop itself to be the transition)
+    for (const k of kept) { const t = k.t; if (t === 0 || t === end) { snapped.push(t); continue; }
+      const lim = k.kind === "drop" ? 4 : (o.snapBeats != null ? o.snapBeats : ph / 2);
+      const b = (t - g0) / P, pb = Math.round(b / ph) * ph, s = g0 + (Math.abs(b - pb) <= lim ? pb : Math.round(b / 4) * 4) * P;
+      if (s > 2 && s < end - 2 && snapped.every(x => Math.abs(x - s) >= 2)) snapped.push(s); }
+    out = snapped.sort((a, b) => a - b); }
+  return out;
 }
 // the typed sections between the cuts
-function sections(song) { const { j, music, end } = load(song), cs = cuts(music, end), out = []; let prev = null;
+function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: j.t0 } }), out = []; let prev = null;
   for (let i = 0; i + 1 < cs.length; i++) { prev = character(music, cs[i], cs[i + 1], prev); out.push(prev); }
   return { notes: j, music, cuts: cs, sections: out }; }
-module.exports = { character, load, cuts, drops, sections };
+// How BIG a drop is (Evgeni 2026-11-29: "some drops should be bigger than others in a way, decided by the orchestrator"):
+// the raw weight of the drop starting a section at t0 -- the loudness jump into it (2 bars after vs 2 before), how heavy and
+// loud it is against the whole song (percentiles), the strongest impact right at its start, and a little for coming later
+// (songs build to their last big drop). tools/songplan.js ranks a level's drops by it: one main drop, big ones, small ones.
+function dropWeight(music, t0, t1) {
+  const B = music.bars || [], avg = (a, b, k) => { const x = B.filter(q => q.t >= a - 0.01 && q.t < b); return x.length ? x.reduce((s, q) => s + q[k], 0) / x.length : 0; };
+  const barLen = B.length > 1 ? (B[B.length - 1].t - B[0].t) / (B.length - 1) : 2;
+  const rise = Math.max(0, avg(t0, t0 + 2 * barLen, "intensity") - avg(t0 - 2 * barLen, t0, "intensity"));
+  const pctOf = (v, k) => B.length ? B.filter(q => q[k] <= v).length / B.length : 0.5;
+  const heavy = pctOf(avg(t0, t1, "heavy"), "heavy"), loud = pctOf(avg(t0, t1, "intensity"), "intensity");
+  const ims = [...(music.impacts || []), ...drops(music)].filter(i => Math.abs(i.t - t0) <= 0.75);
+  const hit = Math.min(1.5, Math.max(0, ...ims.map(i => i.strength || 0))) / 1.5;
+  const end = B.length ? B[B.length - 1].t : t1, late = Math.min(1, t0 / Math.max(1, end));
+  const w = 0.35 * Math.min(1, rise / 0.4) + 0.2 * heavy + 0.2 * loud + 0.15 * hit + 0.1 * late;
+  return { w: +w.toFixed(3), rise: +rise.toFixed(2), heavy: +heavy.toFixed(2), loud: +loud.toFixed(2), hit: +hit.toFixed(2) };
+}
+module.exports = { character, load, cuts, drops, sections, dropWeight };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";

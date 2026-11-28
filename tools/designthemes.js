@@ -70,6 +70,11 @@ const SCENE = [
 function withOffsets(objs, offsets) { if (!offsets || !Object.keys(offsets).length) return objs;
   return objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
     const ex = Object.assign({}, o[3] || {}); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
+// a run of one gravity letter up a column = ONE portal stretched over it (key 129 scale y; GD's box grows with the scale,
+// lib/objects.js hitbox): its sprite spans the run, its 75-tall box 30/85 of it -- not a chain of copies (Evgeni 2026-11-28)
+function portalRun(MAP, c, r, ch) { const H = MAP.length, at = q => q < 0 || q >= H ? "" : MAP[H - 1 - q][c];
+  if (at(r - 1) === ch) return null; let k = 1; while (at(r + k) === ch) k++;
+  return k === 1 ? {} : { dy: (k - 1) * 15, props: { "129": String(+(k * 30 / 85).toFixed(3)) } }; }
 function sampleOf(MAP) { const SAMPLE = [];
 MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
   [...line].forEach((ch, c) => {
@@ -82,14 +87,14 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);
-    else if (ch === "G") SAMPLE.push([11, c, r]);   // gravity portal, upside down (the board's 🟡)
-    else if (ch === "N") SAMPLE.push([10, c, r]);   // gravity portal, back to normal (🔵)
+    else if (ch === "G" || ch === "N") { const e = portalRun(MAP, c, r, ch); if (e) SAMPLE.push([ch === "G" ? 11 : 10, c, r].concat(Object.keys(e).length ? [e] : [])); }   // gravity portal, upside down (the board's 🟡)
+    // (G gravity portal upside down, the board's 🟡; N back to normal, 🔵)
     // D: the wave's slide-safe cell (lib/scenejoin.js, GD's D block 1755, invisible): 3 rows tall, so it covers the floor or
     // ceiling cell it sits against as well as its own
     else if (ch === "D") SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);
     // a portal of the mode you are already in moves the band (Evgeni 2026-11-27: "people put invisible ones to move further
     // in the screens"; lib/physics.js): W swing, H ship, U ufo, A wave, L ball, P spider
-    else if ("WHUALP".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331 }[ch], c, r]);
+    else if ("WHUALPC".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331, C: 12 }[ch], c, r]);
     // orbs and pads (Evgeni 2026-11-27: sets of yellow / blue / green orbs, "and pads i guess"): Y yellow orb, B blue orb,
     // E green orb, J yellow pad, K blue pad (pads sit on the cell's floor)
     // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
@@ -98,6 +103,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);
+    else if (ch === "O") SAMPLE.push([1333, c, r]); else if (ch === "F") SAMPLE.push([1330, c, r]);   // red orb, black orb (Evgeni 2026-11-28)
     else if (ch === "Q") SAMPLE.push([1704, c, r]); else if (ch === "M") SAMPLE.push([1751, c, r]);   // dash orbs: green, pink (gravity flips)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);

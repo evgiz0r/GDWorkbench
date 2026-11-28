@@ -318,7 +318,7 @@ the level first. Soft: a low type is rare, never banned. The level's opening cub
 - **The three newest board sections** (Evgeni: "dont have the last 3 sections in the generator"): **spider corridors**
   (the ball's surfaces in a 9-row band, the next surface right where the last ends: the spider teleports), **ball portals**
   (the ball corridor, ~45% of flips made by a G / N at a surface's end), both via `rollers()` in tools/sectiongen.js, 12/12
-  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green and mixes, easy yellow only, each
+  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green / red / black and mixes (red and black a little, 2026-11-28), easy yellow and red only, each
   orb on the cube's own arc computed in the generator with GD's numbers -- the page can't run the sim --, a flip orb only
   where the flipped arc has a next orb, a blue at the end if the gravity is still reversed, the end platform where the
   last arc comes down). 12/12 solve.
@@ -458,17 +458,44 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   slip. Aim later: one shared path both players read together (harder).
   **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
   (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
-  from DUAL_BASES: entrance, opencube, staircase, ship (my-mwz1s7po), wave, flappy), generates it at half the dual band's
+  from DUAL_BASES: entrance, opencube, staircase, ship (fly; the bar corridor my-mwz1s7po needs ~7 rows), wave, flappy; picked in the catalogue's 🎲 generator as "dual of"), generates it at half the dual band's
   height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
   \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
   (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
   the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
   band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
   side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
-  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece. Not yet: ball and spider (they flip
-  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), fly (no
-  piece 4 rows high), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece in node; the page's way (real-physics replayer, no layoutcheck), 54 pieces (6 types x 30 / 60 / 100 columns x 3 seeds): 53 clear, each its own type, 0.1-1.8 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
   The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
+  **Dual styles (Evgeni, 2026-11-28, his ladder "for starters", easiest first; `dualStyle` in make(), the catalogue's
+  "style" next to "bottom" / "top")**: 1 same mode, a plain mirror (no thinning); 2 two modes, the same clicks: the roof is
+  a piece of `top` (cube / ship / wave / ufo, or `auto`) built AROUND the floor piece's presses (`dualWrap`: a cube's taps
+  become holds while it is in the air, scaled until the roof flyer stays in its half; a corridor of blocks around a flyer's
+  path, spikes on its walls, spikes under a cube's jumps; whatever its replay dies on comes out; the roof player's mode
+  portal C / H / A / U in the way in; cells the floor player's jumps pass through stay open); 3 same mode, holes on one
+  side (the old default); 4 two modes + holes (dualThin over both halves as they are); 5 intertwined (`dualSwap`): two
+  mirrored pieces with a G / N gravity portal pair between them -- GD flips the other player the opposite way, so the two
+  cross and each plays the other's half after it; 6 (two modes intertwined) not yet. Page mode, 96 pieces of styles 2 / 4
+  (6 bottoms x 4 tops x 2 seeds): 90 clear; a wave bottom cannot carry a ship / ufo roof (its long holds lift it out of
+  its half), so it falls back to the same mode and says so (`dualTopFailed`). Difficulty: a press within 1 s after the
+  two players changed places pays DUAL_CROSS_PEN (lib/difficulty.js, a prior; Evgeni: "if paths intertwine in a dual its
+  a 'bonus' effect, and an increase in diffiulty").
+  **Fixes after his first tries (2026-11-28 evening)**: a top mode picked by hand wins over the style (style 3 had forced
+  the same mode: "even if i pick different mode in the duals sometimes its the same"), so the catalogue's style menu is
+  only symmetric / holes / intertwined and the top select picks the mode (1 + a top = 2, 3 + a top = 4); intertwined is
+  same-mode only and a ship (divider) gets the whole unswapped piece with a note (`dualSwapFailed`); both drawn paths are
+  the last two-player replay of the finished piece (layoutcheck / planreplay `path2`), not the planner's lines ("did we
+  run any of those in real physics": our sim, yes; GD itself, not yet); a flying piece's input that nothing forces is left
+  out when the piece still clears and no gap over 12 columns opens (the page rang it red). Page sweep, 132 pieces (6
+  bottoms x same / cube / ship / wave / ufo x styles 1, 3 + style 5, 2 seeds, harder): 132 clear, 8 fall back (wave
+  bottom + ship / ufo top). `node tests/sectiongen_page.js` runs every type and these duals as the page does (no
+  `process`, no layoutcheck): a node-only line once broke the 🎲 generator ("process is not defined").
+  **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
+  ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
+  candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,
+  `out.dualFlat`). 12 seeds x 60 columns, longest flat stretch before -> after: entrance 27 -> 18, opencube 11.5 -> 7.5,
+  staircase 15 -> 8.6, ship 7.1 -> 6.3, wave 5.8 -> 3.8, flappy 10 -> 7.1 columns. Bigger swings need unmirrored sides (mixing).
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
@@ -505,6 +532,18 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   to the end, and blocks any such run that gets more than 8 columns on. Measured by `node tools/genslides.js <types>`
   (6 seeds, 40 cols): fly 33 of 60 slides -> 0; flying on the grounds 38 -> 26 (open: it rides its floor and roof by
   design and its slopes leave no cell for a spike; it needs shorter rides by construction). Level side: tools/slides.js.
+  **Flying on the grounds, forced by construction** (GDLM 78 v11's first ship, harder, 3-row corridor: held from block 54
+  through 7 presses and from 76 through 13; 2026-11-28): (1) every ride reaches its side -- on a flat stretch a ride's
+  clock starts only once the ship touches the floor or roof it rides (up to 3 columns' wait), so the side it is not on is
+  free for spikes; (2) a column the plan crosses gets its spike where the wrong input lands (climbing: on the floor,
+  falling: under the roof), not on a random side; (3) in node the corridor's slopes are 3 rows at most with a flat run
+  between (the real ship slides a slope whichever way it is pressed, and a spike never stands on one); (4) unhold's slide
+  blocker also takes a floor / hanging spike a row off the plan (not 1.1 rows), kept only if the plan's inputs near it,
+  moved ~21 ms either way, still clear. `node tools/genslides.js my-mwz1s7po --tier harder --cols 76 --seeds 4 --solve`:
+  long slides 47 -> 26 of 88 starts, longest 33 -> 18 columns, lazy slides on the solver's route 60 -> 43 skipped presses;
+  gencheck (8 seeds) harder: lazy 13% -> 0, slideable 25% -> 0, unforced 100% -> 88%; normal: unforced 100% -> 38%.
+  Still open: the solver's route for these pieces has ~3x the planned presses (20-24 vs 7-8), so the level's lazy-slide
+  count (route presses) runs high even where the plan's slide is only ~1.5 s; and sunk 25% -> 38%.
 - **Longer ball / spider flips** (Evgeni 2026-11-28: "not some, like all"): a flip steps 3-6 rows, 4-5 most often
   (`flipStep`, a distribution; the band's edges still clamp). Legs under 3 rows: ball 41% -> 0%, spider 40% -> 12%, ball
   portals 68% -> 14% (6 seeds, 48 cols). gencheck flag `shortflip` (over 30% of a piece's flips under 3 rows).
@@ -756,3 +795,14 @@ small jiggle". So his own drawing was kept with every spike turned into a block 
 and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
 taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
 with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
+
+## Portal play and portal looks (2026-11-28, on the list)
+
+Evgeni: "will need to worry about visuals of such portal chain. we didnt talk about portals btw, we can play with them too,
+thats what 'modern' levels do". Done: a gate that must span a corridor is ONE portal stretched over the run (key 129 = span/85,
+sectiongen `gateFill` letters -> designthemes / planreplay `portalRun`, portalpass `--fix`), never a stack of copies; ball / spider
+keep one portal and get guard spikes instead. Open, as generator work: portal play as gameplay -- the ideas with his votes are on the
+portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portalideas`, page `tools/portalideas_page.html`):
+portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
+teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
+grows with key 129 as our sim assumes.

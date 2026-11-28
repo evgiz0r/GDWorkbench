@@ -47,6 +47,11 @@ for secret ways. Every note from Evgeni also gets a check (`tools/gencheck.js` o
 
 ## Open
 
+- **GDLM 78's ship slides** (asked by the "Generate a new 1-minute level" thread, v12 waits on it): flying on the grounds
+  is now forced by construction (knowledge/section_types.md "No long ship slide"); slides roughly halved, not gone. Left:
+  the solver's route there has ~3x the planned presses, so tools/slides.js on the level counts many skipped presses.
+- **Dash sections:** explanation only for now (his words, 2026-11-28); no GEN.dash until he asks.
+
 - **tests/dualgen.js** "normal: no hold gets past 3 taps" fails. It already failed on main before today; it fails on
   seeds 1 and 2 now. Holds are allowed at normal, so the test may be stale. Ask, or check with the dual thread
   ("Build a dual gameplay generator").

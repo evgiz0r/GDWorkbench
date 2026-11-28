@@ -1,0 +1,138 @@
+<title>Portal ideas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- tools/portalideas_page.html -- the portal ideas workbook page (Evgeni 2026-11-28: "we didnt talk about portals btw, we can play
+     with them too, thats what 'modern' levels do"). Each idea: a small drawing, what it is, whether the sim has it; 👍 / 👎 and a
+     note per idea (db collection `portalideas`, autosave), 📨 send to Claude (comments sendToClaude, only what changed).
+     Publish: Artifact publish of this file with capabilities {db:{}, user:{}, comments:{}}. Read: ArtifactData list portalideas. -->
+<style>
+/* VOICE everyday  IDEA a sheet of game-design cards, each a small level sketch
+   PICTURE per card a sketch: the path line and the portals as GD draws them
+   COLOUR night ground, white ink, portal colours (orange ship, blue gravity, green speed, pink mini)
+   TYPE Figtree 800 + Figtree  LAYOUT title row, then a grid of cards (3 / 2 / 1 columns) */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#12141b);--panel:light-dark(#fff,#1b1f29);--ink:light-dark(#14161c,#eef0f5);--dim:light-dark(#5b6170,#9aa1b2);--line:light-dark(#d9dce4,#2c3240);--acc:light-dark(#1b5cff,#6aa7ff);--blk:light-dark(#2b2f3a,#3a4152)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1300px;margin:auto}
+h1{font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--dim);max-width:68ch;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar button{font:600 15px Figtree,system-ui;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--acc);color:#fff}
+#st{color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card svg{display:block;width:100%;height:120px;background:light-dark(#e9ecf3,#0d0f15)}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h2{font-size:18px;margin:0;line-height:1.2}
+.card p{margin:0;font-size:15px}
+.sim{font-size:13px;color:var(--dim)}
+.sim b{font-weight:600;color:var(--ink)}
+.vote{display:flex;gap:8px;align-items:center;margin-top:auto}
+.vote button{font-size:18px;width:44px;height:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.vote button.on{background:var(--acc);border-color:var(--acc)}
+.vote textarea{flex:1;font:15px Figtree,system-ui;min-height:38px;height:38px;resize:vertical;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.saved{font-size:12px;color:var(--dim);min-height:1em}
+details{margin-top:22px;color:var(--dim)}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+#rf{position:fixed;top:8px;right:10px;z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#rf.go button{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div>
+<div class="band">
+  <h1>Portal ideas</h1>
+  <p class="lead">Ways modern levels play with portals, beyond a mode switch. Vote 👍 or 👎 on each and add a note; it saves as you type. 📨 sends Claude what changed since your last send.</p>
+  <div class="bar"><button id="send">📨 send to Claude</button><span id="st"></span></div>
+  <div class="grid" id="grid"></div>
+  <details><summary>How this page works</summary><p>Votes and notes are kept per idea in the page's store; Claude reads them with the rest of your notes. The sim column says whether our physics can play it today.</p></details>
+</div>
+<script>
+{
+const IDEAS = [
+  { id: "stretch", t: "One tall gate", d: "A portal stretched over the whole corridor (one sprite, scaled), so it can't be flown past. Replaces stacks of copies.", sim: "yes, in the generators now", draw: "stretch" },
+  { id: "orbportal", t: "Portal off an orb", d: "The portal hangs where only an orb jump reaches it: the mode changes mid-air, and missing the orb misses the change.", sim: "yes", draw: "orb" },
+  { id: "choice", t: "Two ways, two portals", d: "The path splits: high through a ship portal, low through a ufo portal. Both fair, both rejoin; the choice is the gameplay.", sim: "yes (both branches get solved)", draw: "choice" },
+  { id: "rapid", t: "Mode rush on the drop", d: "Three or four portals in a bar on a strong drop: cube, ship, ball, wave, each a beat or two long.", sim: "yes", draw: "rapid" },
+  { id: "zipper", t: "Gravity zipper", d: "Gravity portals alternate along a corridor, floor and ceiling, flipping the player with no click while hazards force the line.", sim: "yes", draw: "zipper" },
+  { id: "mini", t: "Mini squeeze", d: "A mini portal into a tunnel only a small icon fits, a big portal on the way out.", sim: "yes (mini measured by gdsolver)", draw: "mini" },
+  { id: "speed", t: "Speed on the music", d: "Speed portals follow the song: faster into a build-up, slower in a break, synced to bar starts.", sim: "yes", draw: "speed" },
+  { id: "moving", t: "Moving portal", d: "A portal slides up and down on the beat (move trigger); you meet it where it is when you get there.", sim: "yes (move triggers)", draw: "moving" },
+  { id: "teleport", t: "Teleport hop", d: "A blue and orange pair moves the player up a level or through a wall; the path continues somewhere else.", sim: "the basic pair yes; 2902 / 2064 / the teleport trigger not yet", draw: "teleport" },
+  { id: "dual", t: "Dual split", d: "A dual portal sends a twin to the roof for a stretch, the same clicks top and bottom, then a solo portal joins them.", sim: "yes", draw: "dual" },
+  { id: "mirror", t: "Mirror flip", d: "The screen flips left to right for a section; the level reads backwards.", sim: "not yet (mirror portals are not simulated)", draw: "mirror" },
+  { id: "padportal", t: "Pad into a portal", d: "A yellow pad launches the cube into a ship portal: the mode change happens at the top of the launch.", sim: "yes", draw: "pad" }
+];
+const COL = { ship: "#ff9b2f", ufo: "#ffcf2a", grav: "#38c8ff", gravU: "#ffe000", speed: "#40ff60", mini: "#ff5ad2", ball: "#ff4d4d", wave: "#2fd3ff", tele: "#2f8bff", tele2: "#ff8a2f", dual: "#ff7a2f", mirror: "#9a7bff", path: "var(--ink)" };
+const P = (x, y, c, h = 44, w = 10) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5" fill="none" stroke="${c}" stroke-width="3"/>`;
+const L = d => `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+const B = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--blk)"/>`;
+const S = (x, y, up = true) => up ? `<path d="M${x - 7} ${y}L${x} ${y - 13}L${x + 7} ${y}Z" fill="var(--ink)"/>` : `<path d="M${x - 7} ${y}L${x} ${y + 13}L${x + 7} ${y}Z" fill="var(--ink)"/>`;
+const O = (x, y, c = "#ffe000") => `<circle cx="${x}" cy="${y}" r="8" fill="none" stroke="${c}" stroke-width="3"/>`;
+const DRAW = {
+  stretch: B(0, 0, 320, 14) + B(0, 106, 320, 14) + `<rect x="150" y="16" width="14" height="88" rx="7" fill="none" stroke="${COL.grav}" stroke-width="3"/>` + L("M10 80L60 40L110 80L150 40L200 80L250 40L310 80"),
+  orb: B(0, 106, 320, 14) + S(120, 106) + S(134, 106) + S(148, 106) + O(110, 62) + P(170, 40, COL.ship) + L("M20 100Q70 60 110 62Q150 30 170 40L310 30"),
+  choice: B(0, 106, 320, 14) + B(120, 56, 90, 10) + P(110, 30, COL.ship) + P(110, 84, COL.ufo) + L("M10 96L80 70L110 30L210 28L250 70") + L("M80 70L110 84L210 88L250 70L310 70"),
+  rapid: B(0, 106, 320, 14) + P(70, 70, COL.ship) + P(140, 60, COL.ball) + P(210, 60, COL.wave) + P(270, 70, "#9fe870") + L("M10 96L70 70Q100 40 140 60L175 100L210 60L240 30L270 70L310 96"),
+  zipper: B(0, 0, 320, 14) + B(0, 106, 320, 14) + [60, 120, 180, 240].map((x, i) => P(x, 60, i % 2 ? COL.grav : COL.gravU, 80)).join("") + S(90, 106) + S(150, 14, false) + S(210, 106) + L("M10 96L60 96L60 24L120 24L120 96L180 96L180 24L240 24L240 96L310 96"),
+  mini: B(0, 106, 320, 14) + B(120, 0, 110, 72) + B(120, 92, 110, 14) + P(100, 82, COL.mini, 30) + P(250, 82, "#38ff9a", 30) + L("M10 96L100 82L230 82L310 96"),
+  speed: B(0, 106, 320, 14) + `<text x="80" y="58" fill="${COL.speed}" font-size="18" font-weight="800">»</text><text x="200" y="58" fill="#ffd23a" font-size="18" font-weight="800">‹</text>` + P(90, 70, COL.speed) + P(205, 70, "#ffd23a") + L("M10 96L40 70L90 70L130 40L170 90L205 70L310 70"),
+  moving: B(0, 106, 320, 14) + `<line x1="170" y1="20" x2="170" y2="96" stroke="var(--dim)" stroke-width="2" stroke-dasharray="3 4"/>` + P(170, 36, COL.ship) + `<path d="M182 30l6 8h-12z" fill="var(--dim)"/><path d="M182 92l6 -8h-12z" fill="var(--dim)"/>` + L("M10 96L120 60L170 36L310 30"),
+  teleport: B(0, 106, 320, 14) + B(150, 40, 16, 66) + B(180, 40, 140, 10) + P(120, 84, COL.tele) + P(210, 22, COL.tele2, 30) + L("M10 96L120 84") + L("M210 22L310 22"),
+  dual: B(0, 0, 320, 14) + B(0, 106, 320, 14) + P(60, 60, COL.dual, 80) + P(270, 60, "#40d0ff", 80) + S(140, 106) + S(200, 14, false) + L("M10 96L60 96L130 96Q140 70 150 96L270 96") + L("M60 24L190 24Q200 50 210 24L270 24"),
+  mirror: B(0, 106, 320, 14) + P(150, 70, COL.mirror) + `<path d="M190 60h60m0 0l-10 -8m10 8l-10 8" stroke="${COL.mirror}" stroke-width="3" fill="none"/><path d="M110 60h-60m0 0l10 -8m-10 8l10 8" stroke="${COL.mirror}" stroke-width="3" fill="none"/>` + L("M10 96L150 70"),
+  pad: B(0, 106, 320, 14) + `<rect x="92" y="100" width="26" height="6" fill="#ffe000"/>` + P(150, 28, COL.ship) + L("M10 100L105 100Q125 30 150 28L310 36")
+};
+const grid = document.getElementById("grid"), st = document.getElementById("st");
+const say = t => { st.textContent = t; };
+let db = null, CM = null, rows = {}, sent = {};
+try { sent = JSON.parse(localStorage.getItem("pi:sent") || "{}"); } catch (e) {}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+grid.innerHTML = IDEAS.map(i => `<article class="card" data-id="${i.id}"><svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${DRAW[i.draw]}</svg>
+  <div class="body"><h2>${esc(i.t)}</h2><p>${esc(i.d)}</p><div class="sim">In our sim: <b>${esc(i.sim)}</b></div>
+  <div class="vote"><button class="up" title="I like it">👍</button><button class="dn" title="not for us">👎</button><textarea placeholder="a note…" aria-label="note on ${esc(i.t)}"></textarea></div><div class="saved"></div></div></article>`).join("");
+const cardOf = id => grid.querySelector(`.card[data-id="${id}"]`);
+const paint = id => { const r = rows[id] || {}, c = cardOf(id); if (!c) return;
+  c.querySelector(".up").classList.toggle("on", r.vote === 1); c.querySelector(".dn").classList.toggle("on", r.vote === -1);
+  const ta = c.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (r.note || "")) ta.value = r.note || ""; };
+const timers = {};
+const save = (id, patch) => { rows[id] = Object.assign({}, rows[id] || {}, patch); paint(id); const sv = cardOf(id).querySelector(".saved");
+  if (!db) { sv.textContent = "not saved: only on the claude.ai page"; return; }
+  clearTimeout(timers[id]); sv.textContent = "saving…";
+  timers[id] = setTimeout(async () => { try { await db.doc("portalideas/" + id).set(Object.assign({ idea: id, at: new Date().toISOString() }, rows[id])); sv.textContent = "saved"; }
+    catch (e) { sv.textContent = "not saved: " + (e && (e.code || e.message) || "error"); } }, 500); };
+grid.addEventListener("click", e => { const b = e.target.closest(".up,.dn"); if (!b) return; const id = b.closest(".card").dataset.id, v = b.classList.contains("up") ? 1 : -1;
+  save(id, { vote: (rows[id] || {}).vote === v ? 0 : v }); });
+grid.addEventListener("input", e => { if (e.target.tagName !== "TEXTAREA") return; save(e.target.closest(".card").dataset.id, { note: e.target.value }); });
+const changed = () => IDEAS.filter(i => { const r = rows[i.id]; if (!r || (!r.vote && !r.note)) return false; return sent[i.id] !== JSON.stringify([r.vote || 0, r.note || ""]); });
+document.getElementById("send").onclick = async () => {
+  const ch = changed(); if (!ch.length) { say("nothing new to send"); return; }
+  if (!CM || !CM.sendToClaude) { say("not sent: only on the claude.ai page"); return; }
+  const text = "Portal ideas, my votes:\n" + ch.map(i => { const r = rows[i.id]; return `${r.vote === 1 ? "👍" : r.vote === -1 ? "👎" : "·"} ${i.t}${r.note ? ": " + r.note : ""}`; }).join("\n");
+  try { const anchor = await CM.anchorFor(grid); await CM.sendToClaude({ anchor, text });
+    for (const i of ch) sent[i.id] = JSON.stringify([rows[i.id].vote || 0, rows[i.id].note || ""]); try { localStorage.setItem("pi:sent", JSON.stringify(sent)); } catch (e) {}
+    say("sent " + ch.length + " to Claude at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })); }
+  catch (e) { say("not sent: " + (e && (e.code || e.message) || "error") + " (wait a few seconds after typing, then try again)"); } };
+(async () => {
+  const c = window.claude; if (!c || !c.use) { say("votes save only on the claude.ai page"); return; }
+  const to = setTimeout(() => say("the store did not answer; votes may not save"), 10000);
+  try { CM = await c.use("comments"); } catch (e) {}
+  try { db = await c.use("db"); } catch (e) {}
+  if (!db) { clearTimeout(to); say("votes save only when signed in on claude.ai"); return; }
+  db.collection("portalideas").onSnapshot(snap => { clearTimeout(to); const docs = snap.docs || snap;
+    for (const d of docs) { const v = typeof d.data === "function" ? d.data() : d.data || d; const id = v && v.idea; if (!id) continue; rows[id] = Object.assign({}, v); paint(id); } },
+    err => { clearTimeout(to); say("could not read votes: " + (err && (err.code || err.message) || "error")); });
+})();
+const K = "rf:portal ideas", hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+let rs = {}; try { rs = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+rs.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(rs)); } catch (e) {}
+document.getElementById("rfl").textContent = "last refreshed " + hm(rs.at);
+document.getElementById("rfb").onclick = () => { document.getElementById("rf").classList.add("go"); try { localStorage.setItem("pi:y", String(scrollY)); } catch (e) {} setTimeout(() => location.reload(), 350); };
+try { const y = +localStorage.getItem("pi:y"); if (y) setTimeout(() => scrollTo(0, y), 50); } catch (e) {}
+addEventListener("scroll", () => { try { localStorage.setItem("pi:y", String(scrollY)); } catch (e) {} }, { passive: true });
+}
+</script>

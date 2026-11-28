@@ -1,0 +1,469 @@
+{
+ "about": "tools/orbmatrix.js: what each orb / pad does in each mode in our sim (eff: up / down N units vs the same run without it, flip, dash, none = taken but nothing changes). Swing: the orb runs are compared with a plain press, which itself flips a swing. PHYSICS.md 'Orbs and pads per mode'.",
+ "modes": {
+  "cube": {
+   "yellow orb": {
+    "eff": "up 57",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "up 34",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 89",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 42",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 118",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 55",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 165",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "ship": {
+   "yellow orb": {
+    "eff": "up 72",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "up 20",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 72",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 27",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 150",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 34",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 85",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "ball": {
+   "yellow orb": {
+    "eff": "up 43",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "up 29",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 65",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 70",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 71",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 39",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 99",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "ufo": {
+   "yellow orb": {
+    "eff": "up 31",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "none",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 63",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 49",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 54",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 36",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 72",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "wave": {
+   "yellow orb": {
+    "eff": "none",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "none",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "none",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "none",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "none",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "none",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "none",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "robot": {
+   "yellow orb": {
+    "eff": "up 60",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "up 36",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 91",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 49",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 124",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 61",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 172",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "spider": {
+   "yellow orb": {
+    "eff": "up 43",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "up 29",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "up 65",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "down 70",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 70",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 38",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 98",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  },
+  "swing": {
+   "yellow orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "pink orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "red orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "black orb": {
+    "eff": "flip",
+    "dead": null
+   },
+   "blue orb": {
+    "eff": "up 45",
+    "dead": null
+   },
+   "green orb": {
+    "eff": "down 44",
+    "dead": null
+   },
+   "green dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "pink dash": {
+    "eff": "dash",
+    "dead": null
+   },
+   "spider orb": {
+    "eff": "up 142",
+    "dead": null
+   },
+   "yellow pad": {
+    "eff": "up 66",
+    "dead": null
+   },
+   "pink pad": {
+    "eff": "up 46",
+    "dead": null
+   },
+   "red pad": {
+    "eff": "up 67",
+    "dead": null
+   },
+   "blue pad": {
+    "eff": "flip",
+    "dead": null
+   },
+   "spider pad": {
+    "eff": "flip",
+    "dead": null
+   }
+  }
+ }
+}
