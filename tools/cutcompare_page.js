@@ -55,7 +55,9 @@ h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:
 .seg.bad{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(0,0,0,.22) 5px 7px)}
 .gap{position:relative;height:18px}
 .tl{position:relative;cursor:pointer}.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink,#fff);opacity:.85;pointer-events:none;display:none;z-index:3}
-.pl{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pl audio{height:32px;width:min(100%,420px)}.pl small{opacity:.7}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 6px}.pl audio{height:32px;width:min(100%,360px)}.pl small{opacity:.7}
+.sk{display:flex;align-items:center;gap:8px;width:100%}.sk input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.sk b{font:600 14px ui-monospace,monospace;min-width:64px;text-align:right}
+.sk button{font:12px ui-monospace,monospace;padding:2px 7px}td.jt{cursor:pointer;color:var(--acc);text-decoration:underline dotted}
 .tk{position:absolute;top:0;width:2px;height:18px;margin-left:-1px;background:var(--miss)}.tk.hit{background:var(--acc)}
 .rk{position:absolute;bottom:-4px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}.rk.minor{border-top-color:var(--miss)}.rk.hit{border-top-color:var(--acc)}
 .axis{position:relative;height:14px;font-size:11px;color:var(--dim);margin-top:2px}.axis span{position:absolute;transform:translateX(-50%)}
@@ -102,15 +104,21 @@ L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  let ax="";for(let t=0;t<T;t+=T>120?30:15)ax+='<span style="left:'+pct(t,T)+'">'+t+'s</span>';
  const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+"</td><td>"+x[3]+"</td><td>"+esc(x[4])+"</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
  return '<div class="lv"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+' · mode '+f(s.modeExact)+'</span></div>'+
-  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes to jump there</small></div>':'')+
+  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes or a time in the table to jump there</small><div class="sk"><button data-d="-0.1">-0.1</button><input type="range" min="0" max="'+T+'" step="0.1" value="0" data-i="'+i+'"><button data-d="0.1">+0.1</button><b>0.0 s</b></div></div>':'')+
   '<div class="tl" data-i="'+i+'"><div class="ph"></div><div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div></div><div class="axis">'+ax+'</div>'+
-  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>Δ</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;return "<tr><td>"+(x[0]!=null?x[0].toFixed(1)+" s":"·")+"</td><td>"+(x[1]!=null?x[1].toFixed(1)+" s":"·")+"</td><td"+(ok?" class=ok":"")+">"+(x[2]!=null?(x[2]>=0?"+":"")+x[2].toFixed(1):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
+  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>Δ</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;const jt=v=>v!=null?'<td class="jt" data-i="'+i+'" data-t="'+v+'">'+v.toFixed(1)+" s</td>":"<td>·</td>";return "<tr>"+jt(x[0])+jt(x[1])+"<td"+(ok?" class=ok":"")+">"+(x[2]!=null?(x[2]>=0?"+":"")+x[2].toFixed(1):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
   '<details class="det"><summary>sections</summary><div class="scroll"><table><tr><th>s</th><th>our type</th><th>our mode</th><th>his mode</th><th>vibe</th></tr>'+rows+'</table></div></details></div>';}).join("");
 // songs: one plays at a time, a playhead runs over the lanes, a click on the lanes jumps the song there
 const AU=[...document.querySelectorAll(".pl audio")];
-AU.forEach(a=>{const i=+a.dataset.i,T=D.data[i].T,ph=document.querySelector('.tl[data-i="'+i+'"] .ph');
+AU.forEach(a=>{const i=+a.dataset.i,T=D.data[i].T,ph=document.querySelector('.tl[data-i="'+i+'"] .ph'),pl=a.parentNode,rg=pl.querySelector("input"),rd=pl.querySelector(".sk b");
+ a.addEventListener("loadedmetadata",()=>{if(isFinite(a.duration))rg.max=a.duration.toFixed(1);});
  a.addEventListener("play",()=>AU.forEach(b=>{if(b!==a)b.pause();}));
- a.addEventListener("timeupdate",()=>{const t=a.currentTime;ph.style.display=t>0&&t<=T?"block":"none";ph.style.left=pct(t,T);});});
+ const show=()=>{const t=a.currentTime;ph.style.display=t>0&&t<=T?"block":"none";ph.style.left=pct(Math.min(t,T),T);rd.textContent=t.toFixed(1)+" s";};
+ let drag=false;a.addEventListener("timeupdate",()=>{show();if(!drag)rg.value=a.currentTime.toFixed(1);});
+ rg.addEventListener("input",()=>{drag=true;a.currentTime=+rg.value;show();});rg.addEventListener("change",()=>{drag=false;});
+ pl.querySelectorAll(".sk button").forEach(b=>b.onclick=()=>{a.currentTime=Math.max(0,a.currentTime+ +b.dataset.d);rg.value=a.currentTime.toFixed(1);show();});
+ const tick=()=>{if(!a.paused){show();}requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("td.jt");if(!c)return;const a=AU.find(b=>+b.dataset.i===+c.dataset.i);if(!a)return;a.currentTime=Math.max(0,+c.dataset.t);a.play().catch(()=>{});});
 document.querySelectorAll(".tl").forEach(tl=>tl.addEventListener("click",e=>{const i=+tl.dataset.i,a=AU.find(b=>+b.dataset.i===i);if(!a)return;
  const R=tl.getBoundingClientRect();a.currentTime=Math.max(0,(e.clientX-R.left)/R.width*D.data[i].T);a.play().catch(()=>{});}));
 const tip=document.getElementById("tip");

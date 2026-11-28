@@ -62,7 +62,21 @@ function plan(song, o = {}) {
     // a rest in a calm section over 8 s, in its middle bar
     if (s.type === "break" && d > 8) { const mid = Math.round(((s.b0 + s.b1) / 2 - 1) / 4) * 4 + 1; s.rest = [[mid, mid + 4]]; }
   }
-  return { from, period: P, t0, sections: out.map(s => ({ b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  // drop sizes (Evgeni 2026-11-29: "some drops should be bigger than others ... decided by the orchestrator"): every drop
+  // gets a weight from the song (sections.js dropWeight) and a rank in the level -- "main" (the one biggest; a level has
+  // one), "big" (at least 3/4 of the main's weight), "small" -- and size 0..1 against the main. The feel (tools/feel.js)
+  // and the transition moments (tools/moments.js) scale with it. o.drops = {<section index>: "main" | "big" | "small"}
+  // overrides the song's reading (a brief that wants its climax elsewhere).
+  const dropsIn = out.filter(s => s.type === "drop" && !s.part);
+  for (const s of dropsIn) s.drop = SX.dropWeight(music, s.t0, s.t1);
+  const wMax = Math.max(0, ...dropsIn.map(s => s.drop.w));
+  const main = dropsIn.slice().sort((a, b) => b.drop.w - a.drop.w)[0];
+  for (const s of dropsIn) { const size = wMax ? s.drop.w / wMax : 1;
+    s.drop = Object.assign(s.drop, { size: +size.toFixed(2), rank: s === main ? "main" : size >= 0.75 ? "big" : "small" }); }
+  for (const [k, rank] of Object.entries(o.drops || {})) { const s = out[+k]; if (!s) continue;
+    if (rank === "main") for (const x of out) if (x.drop && x.drop.rank === "main") x.drop.rank = "big";
+    s.drop = Object.assign(s.drop || { w: 0 }, { rank, size: rank === "main" ? 1 : rank === "big" ? Math.max(0.75, (s.drop && s.drop.size) || 0.75) : Math.min(0.6, (s.drop && s.drop.size) || 0.5), set: "brief" }); }
+  return { from, period: P, t0, sections: out.map(s => ({ ...(s.drop ? { drop: s.drop } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 
@@ -70,5 +84,5 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
   if (!a[0]) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const r = plan(a[0], { to: opt("--to"), from: opt("--from") });
-  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}`);
+  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}${s.drop ? `  [${s.drop.rank} drop, size ${s.drop.size}]` : ""}`);
 }

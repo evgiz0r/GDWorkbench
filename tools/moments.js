@@ -39,10 +39,13 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     const tb = (p.b0 - 1) * P;   // level seconds of the section change
     const cand = beats.filter(b => Math.abs(b.t - from - tb) <= near).sort((a, b) => b.s - a.s)[0];
     if (!cand || cand.s < min) continue;
-    const isBig = cand.s >= big || cand.kind === "drop";
+    // a drop section's own rank (tools/songplan.js: main | big | small) decides how big its moment is: the main drop
+    // always takes the peak, a big one the big set and size, a small drop a normal moment
+    const dr = p.drop && p.drop.rank;
+    const isBig = dr ? dr !== "small" : cand.s >= big || cand.kind === "drop";
     const effects = Array.isArray(p.moment) ? p.moment : sets[k++ % sets.length];
-    out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
-      why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change`, section: p.i, s: cand.s });
+    out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (dr === "main" ? 1.3 : isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change${dr ? ` (${dr} drop)` : ""}`, section: p.i, s: dr === "main" ? 99 : cand.s });
   }
   // the strongest of them: all three (one peak a level, so it stays special)
   const top = out.filter(m => !Array.isArray((parts.find(p => p.i === m.section) || {}).moment)).sort((a, b) => b.s - a.s)[0];
