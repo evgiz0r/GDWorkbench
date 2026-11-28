@@ -72,7 +72,7 @@ function checkPiece(z, tier) {
     if (bad.length) f.into = { n: bad.length, col: bad[0] }; }
   // triple: three full floor spikes in a row on a surface, cube / robot, below hard (Evgeni 2026-11-28: "these thicc triples
   // are bit too hard, can we squish triples ... a small spike instead of the 3rd one"); make() squishes them
-  { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, extreme: 1.4 })[tier] ?? 0.2;
+  { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
     if (["cube", "robot"].includes(z.mode) && td < 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
       for (const [t, d, sup] of [["^", -1, "#/\\"], ["v", 1, "#7r"]]) for (let r = 0; r < H; r++) for (let c = 0; c + 2 < W; c++) if ([0, 1, 2].every(k => cell(c + k, r) === t && sup.includes(d > 0 && r + 1 >= H ? "#" : cell(c + k, r + d))) && cell(c - 1, r) !== t && cell(c + 3, r) !== t && cell(c - 1, r) !== "#" && cell(c + 3, r) !== "#") bad.push(c);
       if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
@@ -91,7 +91,7 @@ function checkPiece(z, tier) {
   // (the duals thread, 2026-11-28: the solver found a hold begun out of phase with the taps riding several obstacles).
   // Not always wrong: a staircase whose plan jumps right off each landing IS the held rhythm; shown so it can be judged
   // By tier (Evgeni 2026-11-28: holding a staircase "is fine for easier levels"; from hard up it is a skip): only from hard up
-  const tierD = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, extreme: 1.4 })[tier] ?? 0.2;
+  const tierD = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
   if (z.mode === "cube" && tierD >= 0.7 && z.presses.every(p => !Array.isArray(p))) for (let a = 2; a < W - 8; a++) {
     const ev2 = acts.filter((x, i) => [].concat(z.presses[i])[0] < a).flat().concat([{ tick: tk(a), type: "press" }, { tick: tk(W + 2), type: "release" }]).sort((x, y) => x.tick - y.tick);
     const r3 = GD.run(w, ev2), e3 = r3.path[r3.path.length - 1], end = r3.done && !r3.dead ? W + 1 : col(e3), cov = z.presses.filter(p => p >= a - 0.3 && p < end - 1).length;
@@ -171,7 +171,7 @@ function run(keys, o) {
     for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
-        if (o.page) Object.assign(bo, { verify: false, pageSim: true });
+        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: zz => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }) });   // the page verifies with the real-physics replay too
         if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
         let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)

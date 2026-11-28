@@ -378,7 +378,9 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
         if (!a1 || a1.up == null) continue; s = Math.ceil(a1.land - 1 + off * 0.4); if (s <= a1.up + 0.6 || s <= x + 1 || h + 1 > hi) continue; for (let c = s; c < T2.length; c++) T2[c] = h + 2; keep = () => { setF(s, h + 1); lastStep = s; }; }
       const L = cubeTry(T2, H2, x - 2, x, arc.land + 2.5); if (!L.ok) continue;
       const w = cubeWin(T2, H2, x - 2, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w) continue;
-      const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
+      // each side of the window at least 6 ticks (25 ms): at insane (target 16 ticks) a press 2-3 ticks from its window's
+      // edge died in the real physics upside down (gencheck --tier insane, 3 of 6 pieces at col 16-34)
+      const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot); if (Math.min(w.e, w.l) < 6) continue;
       cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15, w, keep, k, n, s, land: L.land, T2, H2 }); }
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0];
@@ -1832,7 +1834,7 @@ function dualUnhold(key, r, LC) { const q = (z, o) => { const log = console.log;
   if (fixes) { r.holdFix = fixes; const c = q(r); if (c.path) r.path = c.path; r.planOk = !!c.ok; }
   if (left.length) r.holdLeft = left; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits"]) if (opts[k] != null) o[k] = +opts[k];
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
   if (opts.holds != null) o.holds = String(opts.holds);   // "allow" | "block": a held button riding the taps (default by tier)
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
@@ -1844,10 +1846,15 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // (the browser has no layoutcheck and keeps the first piece, the planner's path). A piece whose 8 tries all die comes
   // back with planOk false and planDies {col, row, why}.
   let LC = null; if (opts.verify !== false) try { LC = require("./layoutcheck.js"); if (typeof LC.planCheck !== "function") LC = null; } catch (e) { LC = null; }
+  // THE PAGE VERIFIES TOO (Evgeni 2026-11-28, deaths near the start on a song's hits: stairpath seed 73794 at col 6.9): with
+  // no layoutcheck (the browser, or node's page mode) a `replayer` (lib/planreplay.js replay in the real physics, given by
+  // the caller) plays the role of planCheck: a piece whose plan dies is made again from the next seeds, as in node
+  const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
   let r = null;
-  for (let k = 0; k < (LC ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    const q = g(ok); if (!q.presses || !LC) { r = q; break; }
-    const log = console.log; console.log = () => {}; let c; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; }
+  for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
+    const q = g(ok); if (!q.presses || (!LC && !RP)) { r = q; break; }
+    let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
+    else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
     if (c.ok || !r) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
         // a replay that ends with the level a little before the piece's end (nothing after the last pole) goes on with the
         // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)

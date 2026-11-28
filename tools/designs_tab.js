@@ -468,6 +468,9 @@ window.initDesigns = async function (root) {
     // passed to sectiongen.make as {extras}; a type that does not take one yet ignores it
     const extras = {}; for (const k of ["pads", "orbs", "portals", "dashes"]) { const v = +((f.querySelector(".gx-" + k) || {}).value || 0); if (v) extras[k] = v; }
     if (Object.keys(extras).length) bo.extras = extras;
+    // the real-physics replay also VERIFIES the piece (sectiongen make's `replayer`): a plan that dies is made again from the
+    // next seeds, as node does with layoutcheck
+    if (window.PlanReplay && window.GD && window.GD.run) bo.replayer = zz => window.PlanReplay.replay(zz, { GD: window.GD, SJ: window.SceneJoin });
     try { let z = SG.make(key, { cols, seed, tier, ...bo }); if (hf !== 1) z = SG.make(key, { cols, seed, tier, ...bo, rows: Math.round(z.map.length * hf) });
       // THE REAL PATH (Evgeni 2026-11-28: "i did get some deaths in cube ( on the top ), and some in the stairpath"): the planned
       // presses replayed in the real physics (lib/planreplay.js, the same level node's layoutcheck builds); its path is drawn,

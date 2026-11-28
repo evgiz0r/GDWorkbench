@@ -631,3 +631,15 @@ on the board (designs_tab.js), counted as hazards by gencheck / outside / typebu
 replayed after. **Check:** gencheck **triple** (three full floor or roof spikes below hard): entrance 25%, opencube 25%,
 dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
 spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
+
+## The page verifies its pieces too (2026-11-28)
+
+Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
+node, make() replays each plan with layoutcheck and retries the next seed when it dies; the page had no such loop, so it
+showed the first try's death. Now make() takes `opts.replayer` (lib/planreplay.js `replay` in the real physics, 0.2-2 s for
+200 columns in node) and uses it the same way when layoutcheck isn't there: the catalogue's 🎲 passes it, and gencheck's
+page mode too. Also closecube: at insane (target window 16 ticks) a press 2-3 ticks from its window's edge died upside down
+in the real physics (3 of 6 pieces); each side of a window is now at least 6 ticks (0 of 8 die at every tier, 100 cols).
+Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
+extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
+platform over a third of the piece retries the seed).
