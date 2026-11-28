@@ -494,6 +494,8 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   **Copy a sim state with `{ ...s }`, never `Object.assign({}, s)`** (V8 makes the latter a slow dictionary object:
   every solver ran 2-5x slower); `node tests/fast_states.js` checks.
 - `viewer/index.html` -- the replay viewer; `viewer/levels.js` is generated, do not edit.
+  **🎬 motion** (key T): what the triggers move, outlined on the level with start / end ghosts, paths and turn arcs, plus a trigger lane under
+  the timeline; hover a bar or an object for its group (VIEWER.md "Motion: what the triggers move"; lib/vfx.js `motionAt`, `describe`; `node tests/motion.js`).
 - `lib/camera.js` -- the viewer's vertical camera (cube follow, flying bands), measured on the user's recordings;
   `tools/camfit.js <attempt> <track.csv> --fit-shift` checks it against a recording frame by frame (VISUALS.md "Camera").
 - `lib/look.js` -- how a level LOOKS (viewer's "game look", on by default): header colours, colour

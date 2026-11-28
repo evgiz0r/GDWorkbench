@@ -15,7 +15,7 @@ The phone viewer (tools/web.js), built for this one level, with a panel around i
 - **Top** (above the viewer): the name, **now** / **next**, and the **stages** strip: song plan, sections generated, layout
   joined, solved + route, deco pass, judge report, deco sheets, your look. Each stage is ✓ / ✱ / ○ / ✗ / … , with a note and a
   measured estimate while it runs. Stages with a level (layout, deco, final) have **▶ view**.
-- **The level** (the viewer itself): play, 🎮 you play, ✎ marks with their own 📨, beats, the button strip.
+- **The level** (the viewer itself): play, 🎮 you play, ✎ marks with their own 📨, beats, the button strip, 🎬 motion (what the triggers move, with the trigger lane: VIEWER.md "Motion").
 - **Under the canvas**:
   - **Sections**: one card per section with mode, type, time span, presses, difficulty label and tightest window.
     **▶ alone** plays the section by itself, as it was generated and checked. **🎮** lets him play that section.
