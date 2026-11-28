@@ -1,4 +1,7 @@
-// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--page] [--song <key>] [--write]
+// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
+// Runs AS THE PAGE DOES by default (2026-11-28: a 68-piece sweep found 0 deaths while Evgeni saw cube / stairpath pieces die
+// on the catalogue: node replays each plan and re-makes a dying piece from the next seed, the page has no replay and keeps
+// the first try). --verified = the node way (what typebuild gets).
 //   -- the AI's own critic of the section generators: every type over many seeds, its problems found without Evgeni
 //
 // Evgeni (2026-11-28, after finding unneeded spider clicks, a path drawn through saws, wave corridors you can slide along
@@ -175,9 +178,9 @@ function run(keys, o) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
-  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: a.includes("--page") };
+  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: !a.includes("--verified") };
   if (opt("song")) { const f = path.join(__dirname, "..", "knowledge", "song_notes", opt("song").replace(/\.json$/, "") + ".json"); o.song = JSON.parse(fs.readFileSync(f, "utf8")).notes.filter(x => x[1] >= 0.3); }
-  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page"].includes(a[i - 1])));
+  const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page", "--verified"].includes(a[i - 1])));
   const res = run(keys.length ? keys : SG.KEYS.filter(k => k !== "hanging"), o);
   if (a.includes("--write")) { const F = path.join(__dirname, "..", "knowledge", "gencheck.json"), old = (() => { try { return JSON.parse(fs.readFileSync(F, "utf8")); } catch (e) { return {}; } })();
     fs.writeFileSync(F, JSON.stringify(Object.assign(old, res), null, 1) + "\n"); console.log("-> knowledge/gencheck.json"); }
