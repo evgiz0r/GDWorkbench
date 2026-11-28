@@ -476,6 +476,31 @@ tight triples (71 / 88 ms; the 71 ms is the same on Base After Base and Cant Let
 from its 168 clicks being free. Open: a stamina term over long dense runs needs runs the mains have little of (Clubstep,
 ToE2) and is not fitted.
 
+### Modes are not equal: per-mode press costs (2026-11-28)
+
+Evgeni's notes per mode (in short): ball -- "hard to time, the more distant we need to get", its launch accelerates a little;
+spider -- instant, "hard to see where exactly you will land", "the further it is the harder"; robot -- "its hold is hard to
+master exactly"; swing -- "you cant tell which direction you are, if there are a lot of cps its disaster", mini "crazy
+fast"; wave -- clear visuals, hard at quick speeds, "reverse might be very awkward"; ship -- easy to control, so levels push
+it furthest (tight corridors, straight flying, holds, orbs: the flight room already scores that); ufo -- fine in open places,
+"one of the most impossible" when several clicks must be planned, touchy next to gravity. In lib/difficulty.js DIFF_V2:
+- `MODE_K` {ball 1.5, robot 1.5, spider 1.5}: that mode's press window reads k times narrower, its slip k times likelier.
+  Ball / robot are fitted (the fit is flat from 1 to 1.5; 1.5 lifts xStep, which was too easy); spider is a prior.
+- `FLIP_DIST` {ball 0, spider 0.5} past `FLIP_FREE` 3 blocks (`flipBlocks`: height from the press to standing again):
+  k x (1 + d x blocks past 3 / 3). Ball is 0 until the PC's re-measure carries the mains' flip heights.
+- swing: a slip per press x (1 + `SWING_CPS_K` 0.5 x clicks a second past `SWING_CPS0` 2) x `SWING_MINI` 1.5. Priors (no
+  main has swing).
+- wave: its timing x `WAVE_REV` upside down, x `WAVE_FAST` at 3x+. Both 1 (off) until the PC re-measure has the mains'
+  wave speed and gravity.
+- ufo: a press in a chain of `UFO_CHAIN0` 3+ presses each under `UFO_GAP_MS` 450 apart pays a slip x (1 + `UFO_CHAIN_K` 0.5
+  x presses past 2), x `UFO_GRAV` 2 within 250 ms of a gravity flip. Open ufo costs what it did. Priors; the mains' longest
+  chains are ToE 7, ToE 2 6.
+Mains before -> after (fit 0.880 -> 0.883, his ladder holds; `node tests/difficulty_modes.js`): xStep 0.90 -> 1.03,
+Cycles 1.35 -> 1.62, Electroman 1.40 -> 1.64, Geometrical Dominator 1.31 -> 1.96, Dash 1.41 -> 2.18, Hexagon Force 2.36 ->
+2.57, Deadlocked 2.61 -> 3.48 (he ranks it hardest), ToE 3.05 -> 3.12, Clubstep 3.61 -> 3.65; the cube-and-ship levels do
+not move. Open: ball flip distance, wave reverse / speed and ufo near gravity are measured on the PC (balance.js
+--write-mains), then fitted.
+
 ### Why each main level is hard: Evgeni's reasons (2026-11-28)
 
 The features a score must see; each line says whether v2 sees it.
