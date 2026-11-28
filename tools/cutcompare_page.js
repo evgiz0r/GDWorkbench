@@ -1,0 +1,126 @@
+// tools/cutcompare_page.js -- the page for tools/cutcompare.js (`node tools/cutcompare.js --page out.html`): one timeline per
+// main level, our orchestrator's sections (type + mode) over where RobTop's level really changes (mode spans, change marks),
+// with the agreement scores and the baselines. Private page only: it carries RobTop's mode timelines (times and modes).
+"use strict";
+const fs = require("fs"), path = require("path");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function write(rows, sum, out, o = {}) {
+  const data = rows.filter(r => !r.skip).map(r => ({ n: r.n, name: r.name, T: r.tEnd, score: r.score, before: r.before, base: r.base,
+    secs: r.sections.map(s => [s.t0, s.t1, s.type, s.mode, s.real.mode, s.vibeOk ? 1 : 0, s.why]),
+    real: r.real.map(c => [c.t, c.what.join(", "), c.hit ? 1 : 0, c.kinds.includes("mode") || c.kinds.includes("bg") ? 1 : 0]),
+    cuts: r.ourCuts.map(c => [c.t, c.hit ? 1 : 0]), spans: r.spans,
+    times: require("./cutcompare.js").pairTimes(r.ourCuts.map(c => c.t), r.real).map(x => [x.ours, x.his, x.d == null ? null : x.d, x.what ? x.what.join(", ") : ""]) }));
+  const skipped = rows.filter(r => r.skip).map(r => `${r.name} (${r.skip})`);
+  // the songs to play beside each level (Evgeni 2026-11-29: "the play song button with the full length near each song"):
+  // {<level n>: <url>} -- the private page's uploaded assets (RobTop's songs: private artifact only, never git)
+  let songs = o.songs || {}; try { if (!o.songs) songs = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "local", "cutcompare", "songs.json"), "utf8")); } catch (e) {}
+  const html = PAGE.replace("/*DATA*/", JSON.stringify({ data, sum, skipped, songs, tol: o.tol || 1, made: new Date().toISOString().slice(0, 16).replace("T", " ") }).replace(/</g, "\\u003c"))
+    .replace("/*HOVER*/", fs.readFileSync(path.join(__dirname, "snippets", "hover.css"), "utf8"))
+    .replace("<!--REFRESH-->", fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8"));
+  fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, html);
+}
+module.exports = { write, esc };
+
+const PAGE = `<title>Section cuts vs mains</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a test report of the orchestrator's cut step
+   IDEA a mixing desk's arrangement view: song lanes stacked, ours above, RobTop's below
+   PICTURE per level a two-lane timeline at true time scale, our cuts dropped as ticks onto his changes
+   COLOUR white / near-black, one green for "agrees", warm red for drops; mode colours on his lane
+   TYPE Inter Tight + Inter
+   LAYOUT finding + figures row, then the level lanes full width; phone: lanes full width, labels above */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1114);--ink:light-dark(#111318,#e9ebef);--dim:light-dark(#5d6470,#9aa1ad);--line:light-dark(#e2e5ea,#2a2f37);--panel:light-dark(#f5f6f8,#171a1f);--acc:light-dark(#0a8f55,#2fc17f);--miss:light-dark(#b9bec7,#4a505a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:44px 28px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 8px;max-width:22em}
+.lede{color:var(--dim);max-width:62em;margin:0 0 18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-bottom:6px}
+.fg{border-top:2px solid var(--ink);padding-top:6px}.fg.k{border-color:var(--acc)}
+.fg b{display:block;font:600 28px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.fg span{font-size:13px;color:var(--dim)}
+.fold-h{cursor:pointer;user-select:none;font:600 19px/1.2 "Inter Tight",sans-serif;margin:22px 0 10px;display:flex;gap:8px;align-items:baseline}
+.fold-h::before{content:"▾";font-size:13px;color:var(--dim)}.folded>.fold-h::before{content:"▸"}.folded>.fold-b{display:none}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim);margin-bottom:10px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.lv{border-top:1px solid var(--line);padding:10px 0 12px}
+.lh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.lh strong{font:600 16px "Inter Tight",sans-serif}
+.sc{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}.sc em{font-style:normal;color:var(--ink);font-weight:600}
+.lane{position:relative;height:30px;border-radius:3px;background:var(--panel);overflow:hidden}
+.lane.r{height:22px}
+.seg{position:absolute;top:0;bottom:0;border-right:1px solid var(--bg);font-size:11px;line-height:30px;padding-left:4px;white-space:nowrap;overflow:hidden;color:#fff}
+.lane.r .seg{line-height:22px}
+.seg.bad{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(0,0,0,.22) 5px 7px)}
+.gap{position:relative;height:18px}
+.tl{position:relative;cursor:pointer}.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink,#fff);opacity:.85;pointer-events:none;display:none;z-index:3}
+.pl{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pl audio{height:32px;width:min(100%,420px)}.pl small{opacity:.7}
+.tk{position:absolute;top:0;width:2px;height:18px;margin-left:-1px;background:var(--miss)}.tk.hit{background:var(--acc)}
+.rk{position:absolute;bottom:-4px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}.rk.minor{border-top-color:var(--miss)}.rk.hit{border-top-color:var(--acc)}
+.axis{position:relative;height:14px;font-size:11px;color:var(--dim);margin-top:2px}.axis span{position:absolute;transform:translateX(-50%)}
+.det{font-size:13px;margin-top:8px}.det summary{color:var(--dim)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ok{color:var(--acc);font-weight:600}
+.note{font-size:13px;color:var(--dim);max-width:62em}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:4px;max-width:300px;z-index:50;display:none}
+/*HOVER*/
+</style>
+<!--REFRESH-->
+<div class="band">
+  <h1 id="title"></h1>
+  <p class="lede" id="lede"></p>
+  <div class="figs" id="figs"></div>
+  <section data-fold="how"><div class="fold-h" role="button">How it is measured</div><div class="fold-b note" id="how"></div></section>
+  <section data-fold="types"><div class="fold-h" role="button">Does the real level do what our section type says?</div><div class="fold-b"><div class="scroll"><table id="types"></table></div><p class="note" id="typenote"></p></div></section>
+  <section data-fold="levels"><div class="fold-h" role="button">Level by level</div><div class="fold-b"><div class="key" id="key"></div><div id="levels"></div></div></section>
+</div>
+<div id="tip"></div>
+<script>
+{
+const D=/*DATA*/;
+const TYPE={drop:"#d8452b",build:"#e0941c",entry:"#1d9a5b",groove:"#7d8592",break:"#3b73c8"};
+const MODE={cube:"#4a5260",ship:"#c2417f",ball:"#c0392b",ufo:"#d48a12",wave:"#2b8fc4",robot:"#8b7fd1",spider:"#7a45b8",swing:"#b9a21a"};
+const mc=m=>MODE[m.replace("-ud","")]||"#666";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const S=D.sum,f=x=>(+x).toFixed(2);
+document.getElementById("title").textContent="Cut on the song's 4-bar phrases, our sections line up with RobTop's: F1 "+f(S.beforeF1)+" → "+f(S.f1);
+document.getElementById("lede").textContent="The orchestrator's split step (songplan: sections.js cuts + character) run on "+S.levels+" main levels' songs, against where each real level changes (mode, speed, gravity, size, dual portals the route takes, and background colour changes). Free cuts read from the music scored no better than evenly spaced cuts; RobTop changes on 4-bar phrase starts, so cuts now snap there.";
+const figs=[["F1 now",S.f1,"cuts within "+D.tol+" s of a real change",1],["F1 before",S.beforeF1,"free cuts (old songplan)"],["every 4 bars",S.grid16F1,"a dumb grid, for scale"],["evenly spaced",S.evenF1,"same count, no music"],["vibe agrees",S.vibe,"real level does what our type says"],["mode",S.modeExact,"same mode as RobTop (fly vs ground "+f(S.modeClass)+")"]];
+document.getElementById("figs").innerHTML=figs.map(x=>'<div class="fg'+(x[3]?" k":"")+'"><b>'+f(x[1])+'</b><span>'+esc(x[0])+' · '+esc(x[2])+'</span></div>').join("");
+document.getElementById("how").innerHTML="<p>Real changes come from replaying each main's saved human route (knowledge/mains/routes.json) in the sim: a change in game mode, speed, size, dual, or gravity <i>through a gravity portal</i> (orb flips are gameplay), and a background colour change that holds 2 s+. Changes within 0.6 s merge. Recall = real changes we cut within "+D.tol+" s; precision = our cuts that land on one. A real change comes every "+f(S.realGap)+" s on average, ours every "+f(S.ourGap)+" s, so chance alone lands about a third of cuts.</p><p>Vibe: drop = the real section is denser or faster than the level's own; break = not denser, not faster; build = busier second half or dense; entry = a real change at its start (±1.5 s); groove = 0.8-1.25x the level's density. Mode is our songplan's pick against the mode RobTop plays most there; it is our design (cube under half, a flight per drop), so a low number is expected.</p><p>Skipped (no clean saved route): "+esc(D.skipped.join("; ")||"none")+". Made "+esc(D.made)+" UTC.</p>";
+const bt=S.byType;document.getElementById("types").innerHTML="<tr><th>our type</th><th>sections</th><th>real agrees</th><th>real clicks vs level</th></tr>"+Object.keys(bt).map(k=>"<tr><td><i style='display:inline-block;width:10px;height:10px;background:"+TYPE[k]+";margin-right:6px'></i>"+k+"</td><td>"+bt[k].n+"</td><td>"+f(bt[k].okShare)+"</td><td>"+f(bt[k].cpsMedian)+"x</td></tr>").join("");
+document.getElementById("typenote").textContent="RobTop's density hardly follows the song: his breaks and drops both sit near 1.0x the level's clicks a second. Entries are the best read (a real change at the start two times in three).";
+document.getElementById("key").innerHTML=Object.entries(TYPE).map(([k,c])=>"<span><i style='background:"+c+"'></i>"+k+"</span>").join("")+"<span>top lane: ours (hatched = real level disagrees) · ticks: our cuts, green = on a real change · ▼ his changes (grey = speed/gravity/size only) · bottom lane: his modes</span>";
+const pct=(t,T)=>(100*t/T).toFixed(3)+"%";
+const L=document.getElementById("levels");
+L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
+ const top=r.secs.map(x=>'<div class="seg'+(x[5]?"":" bad")+'" data-tip="'+esc(x[0]+"-"+x[1]+" s · ours: "+x[2]+", "+x[3]+" · his: "+x[4]+" · "+(x[5]?"agrees":"disagrees")+" ("+x[6]+")")+'" style="left:'+pct(x[0],T)+';width:'+pct(Math.min(x[1],T)-x[0],T)+';background:'+TYPE[x[2]]+'">'+esc(x[2]+" · "+x[3])+'</div>').join("");
+ const ticks=r.cuts.map(c=>'<div class="tk'+(c[1]?" hit":"")+'" data-tip="our cut '+c[0].toFixed(1)+' s'+(c[1]?" · on a real change":" · no real change near")+'" style="left:'+pct(c[0],T)+'"></div>').join("");
+ const sp=r.spans.map((x,k)=>{const e=k+1<r.spans.length?r.spans[k+1][0]:T;return '<div class="seg" data-tip="'+esc(x[0]+"-"+e.toFixed(1)+" s · "+x[1]+" "+x[2])+'" style="left:'+pct(x[0],T)+';width:'+pct(e-x[0],T)+';background:'+mc(x[1])+'">'+(e-x[0]>T*0.05?esc(x[1]):"")+'</div>';}).join("");
+ const rk=r.real.map(c=>'<div class="rk'+(c[2]?" hit":c[3]?"":" minor")+'" data-tip="'+esc(c[0].toFixed(1)+" s · "+c[1]+(c[2]?" · we cut here":""))+'" style="left:'+pct(c[0],T)+'"></div>').join("");
+ let ax="";for(let t=0;t<T;t+=T>120?30:15)ax+='<span style="left:'+pct(t,T)+'">'+t+'s</span>';
+ const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+"</td><td>"+x[3]+"</td><td>"+esc(x[4])+"</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
+ return '<div class="lv"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+' · mode '+f(s.modeExact)+'</span></div>'+
+  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes to jump there</small></div>':'')+
+  '<div class="tl" data-i="'+i+'"><div class="ph"></div><div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div></div><div class="axis">'+ax+'</div>'+
+  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>Δ</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;return "<tr><td>"+(x[0]!=null?x[0].toFixed(1)+" s":"·")+"</td><td>"+(x[1]!=null?x[1].toFixed(1)+" s":"·")+"</td><td"+(ok?" class=ok":"")+">"+(x[2]!=null?(x[2]>=0?"+":"")+x[2].toFixed(1):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
+  '<details class="det"><summary>sections</summary><div class="scroll"><table><tr><th>s</th><th>our type</th><th>our mode</th><th>his mode</th><th>vibe</th></tr>'+rows+'</table></div></details></div>';}).join("");
+// songs: one plays at a time, a playhead runs over the lanes, a click on the lanes jumps the song there
+const AU=[...document.querySelectorAll(".pl audio")];
+AU.forEach(a=>{const i=+a.dataset.i,T=D.data[i].T,ph=document.querySelector('.tl[data-i="'+i+'"] .ph');
+ a.addEventListener("play",()=>AU.forEach(b=>{if(b!==a)b.pause();}));
+ a.addEventListener("timeupdate",()=>{const t=a.currentTime;ph.style.display=t>0&&t<=T?"block":"none";ph.style.left=pct(t,T);});});
+document.querySelectorAll(".tl").forEach(tl=>tl.addEventListener("click",e=>{const i=+tl.dataset.i,a=AU.find(b=>+b.dataset.i===i);if(!a)return;
+ const R=tl.getBoundingClientRect();a.currentTime=Math.max(0,(e.clientX-R.left)/R.width*D.data[i].T);a.play().catch(()=>{});}));
+const tip=document.getElementById("tip");
+document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.display="none";return;}tip.textContent=t.dataset.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-310)+"px";tip.style.top=(e.clientY+14)+"px";});
+// folds + keep the view
+const K="cutcmp:view";let V={};try{V=JSON.parse(localStorage.getItem(K)||"{}");}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(V));}catch(e){}};
+V.f=V.f||{how:1};
+document.querySelectorAll("[data-fold]").forEach(s=>{const k=s.dataset.fold;if(V.f[k])s.classList.add("folded");s.querySelector(".fold-h").onclick=()=>{s.classList.toggle("folded");V.f[k]=s.classList.contains("folded")?1:0;save();};});
+addEventListener("scroll",()=>{V.y=scrollY;save();},{passive:true});
+if(V.y)requestAnimationFrame(()=>scrollTo(0,V.y));
+}
+</script>`;

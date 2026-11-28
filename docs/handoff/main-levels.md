@@ -33,6 +33,11 @@ coins per level as a second route; routes in git; timings too hard for the level
 - Coin routes: 18 of 21 had 3/3 on the 2026-11-26 physics (missed: Stereo Madness 2/3, xStep 1/3, Deadlocked 0/3); most
   broke with that night's physics; the coin pass redoes them (one try per physics commit, local/mains/coins_tried.json).
 
+## Wave jitter (2026-11-28 evening)
+Evgeni flagged Blast Processing's wave jittering over the diamond (blocks 517-520). lib/natural.js mergeLegs now merges whole runs of
+short legs; tools/tight.js reports "wave jitter" and --fix applies it. Cloud check on the PC's routes: Blast 9 -> 0, ToE 2 8 -> 1,
+Fingerdash 5 -> 3, Deadlocked 91 unchanged (3x). The PC picks it up on its next `mains.js` job (tight --fix runs after each).
+
 ## Next steps
 1. DONE 2026-11-28 (relaunched thread): the loose "same corridor" rejoin is in easierRoute (opts.loose, on with lenient;
    DIFFICULTY.md "Too tight for the level"; tools/loosejoin.js). Electrodynamix's 83 ms click had already been re-routed by

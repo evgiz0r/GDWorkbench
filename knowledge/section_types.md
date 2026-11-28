@@ -481,6 +481,16 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   its half), so it falls back to the same mode and says so (`dualTopFailed`). Difficulty: a press within 1 s after the
   two players changed places pays DUAL_CROSS_PEN (lib/difficulty.js, a prior; Evgeni: "if paths intertwine in a dual its
   a 'bonus' effect, and an increase in diffiulty").
+  **Fixes after his first tries (2026-11-28 evening)**: a top mode picked by hand wins over the style (style 3 had forced
+  the same mode: "even if i pick different mode in the duals sometimes its the same"), so the catalogue's style menu is
+  only symmetric / holes / intertwined and the top select picks the mode (1 + a top = 2, 3 + a top = 4); intertwined is
+  same-mode only and a ship (divider) gets the whole unswapped piece with a note (`dualSwapFailed`); both drawn paths are
+  the last two-player replay of the finished piece (layoutcheck / planreplay `path2`), not the planner's lines ("did we
+  run any of those in real physics": our sim, yes; GD itself, not yet); a flying piece's input that nothing forces is left
+  out when the piece still clears and no gap over 12 columns opens (the page rang it red). Page sweep, 132 pieces (6
+  bottoms x same / cube / ship / wave / ufo x styles 1, 3 + style 5, 2 seeds, harder): 132 clear, 8 fall back (wave
+  bottom + ship / ufo top). `node tests/sectiongen_page.js` runs every type and these duals as the page does (no
+  `process`, no layoutcheck): a node-only line once broke the 🎲 generator ("process is not defined").
   **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
   ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
   candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,
