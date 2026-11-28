@@ -3370,7 +3370,7 @@ window.GD_LEVELS = [
    "physics": "df2a908",
    "solvedAt": "2026-11-28T14:53:54.786Z"
   },
-  "made": "2026-11-28T14:53:27.487Z"
+  "made": "2026-11-28T14:54:27.000Z"
  },
  {
   "name": "GDLM 44 hellgate auto calm",
@@ -3390,7 +3390,7 @@ window.GD_LEVELS = [
    "physics": "df2a908",
    "solvedAt": "2026-11-28T14:53:55.214Z"
   },
-  "made": "2026-11-28T14:53:53.987Z"
+  "made": "2026-11-28T14:54:27.000Z"
  },
  {
   "name": "GDLM 44 hellgate auto hover",
@@ -3410,7 +3410,7 @@ window.GD_LEVELS = [
    "physics": "df2a908",
    "solvedAt": "2026-11-28T14:53:55.641Z"
   },
-  "made": "2026-11-28T14:53:48.735Z"
+  "made": "2026-11-28T14:54:27.000Z"
  },
  {
   "name": "GDLM 44 hellgate ending",
