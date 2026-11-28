@@ -7,10 +7,13 @@
 //   const kit = require("./hellgate_chase.js").kit({ g0: 4001, ch0: 850 });   // its own groups and colour channels
 //   kit.chasers(ctx, { t0, t1, behind, n, beat: {t0, period} })  -> { objects, group, demons }   running demons locked to the
 //        player's x from t0 to t1 (level seconds), `behind` units behind (the lead one; default 125), legs and bob on the beat.
-//        demons[i] = { group, dx, arms } so a caller can move them (crash into a gate, reach, fall back).
+//        demons[i] = { group, dx, h, arm, legs, hip, body } so a caller can move them (crash into a gate, reach, fall back);
+//        the running bob moves `body` only (torso, arms, head), the feet stay where `group` puts them. Put them on the
+//        level's blocks with tools/grounded.js runner, not a lock to the player's y.
 //        runTo: the legs stop at this level second (default t1); z: layers per demon (default ["B1", "B2"]).
-//   kit.dragons(ctx, { t0, t1, n, y })                         -> { objects, groups, mouth(i, t) }   dragons flying with the
+//   kit.dragons(ctx, { t0, t1, n, y, drift })                  -> { objects, groups, mouth(i, t) }   dragons flying with the
 //        player in the sky (default y 235 = top of the art), flapping; mouth(i, t) = the world point of dragon i's mouth at t.
+//        drift: the old +-30 / +-18 wander, off by default (fly a terrain line instead: tools/grounded.js glide).
 //   kit.attack(ctx, { t, at: {x, y}, from: {x, y}, flight, size }) -> objects   (flight default 1.1 s: Evgeni 2026-11-28, 0.5 was
 //        "too fast") a fireball from `from` (world, at launch
 //        t - flight) to `at` (world) landing at t, bursting there. Aim `at` where the run WOULD have been without its dodge.
@@ -39,25 +42,26 @@ function kit(o = {}) {
 
   // one running demon: feet at (fx, 0), height h; parts in their own groups (legs turn about the hip)
   function demon(fx, h, groups, z) {
-    const out = [], s = h / 70, gL = grp(), gR = grp(), gHip = grp(), gArm = grp();
+    const out = [], s = h / 70, gL = grp(), gR = grp(), gHip = grp(), gArm = grp(), gBody = grp();
+    const body = groups.concat([gBody]);   // torso, arms, head: bobbed on their own so the feet stay on the ground
     const hipY = 26 * s, legL = 26 * s;
     out.push(D(211, fx, hipY, { ch: 1010, s: 0.01, groups: [gHip, ...groups] }));                                        // the hip: legs turn about it
     for (const [gl, off] of [[gL, -4 * s], [gR, 4 * s]])
       out.push(D(211, fx + off, hipY - legL / 2, { ch: C.limb, z, zo: 1, sx: 7 * s / 30, sy: legL / 30, groups: [gl, ...groups] }));
-    out.push(D(497, fx, hipY + 14 * s, { ch: C.bodyD, z, zo: 2, sx: 30 * s / 50, sy: 34 * s / 50, groups }));  // torso, rim
-    out.push(D(497, fx + 1, hipY + 15 * s, { ch: C.body, z, zo: 3, sx: 26 * s / 50, sy: 30 * s / 50, groups }));
+    out.push(D(497, fx, hipY + 14 * s, { ch: C.bodyD, z, zo: 2, sx: 30 * s / 50, sy: 34 * s / 50, groups: body }));  // torso, rim
+    out.push(D(497, fx + 1, hipY + 15 * s, { ch: C.body, z, zo: 3, sx: 26 * s / 50, sy: 30 * s / 50, groups: body }));
     // arms reaching forward (to the right, at the player), talons on the ends
     for (const [dy, len] of [[22 * s, 26 * s], [16 * s, 22 * s]]) {
       const x1 = fx + 6 * s, y1 = hipY + dy;
-      out.push(D(211, x1 + len / 2, y1 + 4 * s, { ch: C.limb, z, zo: 4, sx: len / 30, sy: 5 * s / 30, rot: -12, groups: [gArm, ...groups] }));
-      for (let f = 0; f < 3; f++) out.push(D(693, x1 + len + 3 * s, y1 + 8 * s - f * 4 * s, { ch: C.talon, z, zo: 5, sx: 8 * s / 30, sy: 3 * s / 30, groups: [gArm, ...groups] }));
+      out.push(D(211, x1 + len / 2, y1 + 4 * s, { ch: C.limb, z, zo: 4, sx: len / 30, sy: 5 * s / 30, rot: -12, groups: [gArm, ...body] }));
+      for (let f = 0; f < 3; f++) out.push(D(693, x1 + len + 3 * s, y1 + 8 * s - f * 4 * s, { ch: C.talon, z, zo: 5, sx: 8 * s / 30, sy: 3 * s / 30, groups: [gArm, ...body] }));
     }
     // the head: the art lab's demon, small, on the shoulders (300 px art -> h * 0.55 wide)
     const upp = 0.6 * h / 300, headY0 = hipY + 26 * s + 280 * upp;   // the chin (art y ~280) on the torso's top
     const hd = require("./artlab.js").demonObjects({ upp, x0: fx - 150 * upp, y0: headY0, layer: ({ B2: 1, B1: 3, T1: 5 })[z] ?? 3, ch0: headCh || ch, all: groups[0], zo0: 10 });
     if (!headCh) { headCh = ch; for (const [c, d] of Object.entries(hd.channels)) chans[c] = d; ch = Math.max(ch, ...Object.keys(hd.channels).map(Number)) + 1; }
-    for (const ob of hd.objects) { const extra = groups.slice(1); if (extra.length) ob.props[57] += "." + extra.join("."); out.push(ob); }
-    return { objects: out, legs: [gL, gR], hip: gHip, arm: gArm };
+    for (const ob of hd.objects) { const extra = body.slice(1); if (extra.length) ob.props[57] += "." + extra.join("."); out.push(ob); }
+    return { objects: out, legs: [gL, gR], hip: gHip, arm: gArm, body: gBody };
   }
 
   kitObj.chasers = (ctx, p) => {
@@ -69,13 +73,13 @@ function kit(o = {}) {
       const gD = grp(), z = p.z ? p.z[i] || p.z[0] : i === 0 ? "B1" : "B2";
       const d = demon(x0 + sp.dx, sp.h, [gD, ALL], z);
       out.push(...d.objects);
-      demons.push({ group: gD, dx: sp.dx, h: sp.h, arm: d.arm, legs: d.legs, hip: d.hip });
-      // running: legs swing on every half beat, the body bobs, the arms claw on the beats
+      demons.push({ group: gD, dx: sp.dx, h: sp.h, arm: d.arm, legs: d.legs, hip: d.hip, body: d.body });
+      // running: legs swing on every half beat, the body (not the feet: they stay on the ground) bobs
       let k = Math.ceil((t0 - bt0) / (per / 2)), flip = i % 2;
       for (let t = bt0 + k * per / 2; t < runTo; t += per / 2, flip ^= 1) {
         const a = flip ? 46 : -46, x = ctx.xAt(t), dt = per / 2 * 0.9;
         out.push(T.rotate(x, d.legs[0], a, dt, { centre: d.hip, ease: E.settle }), T.rotate(x, d.legs[1], -a, dt, { centre: d.hip, ease: E.settle }));
-        out.push(T.move(x, gD, 0, flip ? 5 : -5, dt, E.settle));
+        out.push(T.move(x, d.body, 0, flip ? 5 : -5, dt, E.settle));
       }
     });
     out.push(T.lockPlayer(x0 - 1, ALL, t1 - t0));
@@ -97,9 +101,10 @@ function kit(o = {}) {
       out.push(...body.objects, ...wing.objects);
       const hx = left + (DRAGON.w - DRAGON.hinge[0]) * upp, hy = top - DRAGON.hinge[1] * upp;
       out.push(D(211, hx, hy, { ch: 1010, s: 0.01, groups: [gA, gH, ALL] }));
-      // flap every 0.3 s; drift and dip slowly (each its own phase)
+      // flap every 0.3 s
       for (let t = t0, k = 0; t < t1; t += 0.3, k++) out.push(T.rotate(ctx.xAt(t), gW, k % 2 ? 34 : -34, 0.3, { centre: gH, ease: E.settle }));
-      for (let t = t0 + i * 0.7, k = 0; t < t1; t += 1.4, k++) out.push(T.move(ctx.xAt(t), gA, k % 2 ? 30 : -30, k % 2 ? 18 : -18, 1.4, E.settle));
+      // p.drift: a slow wander of +-30 / +-18 (off by default: creatures fly the level's lines, tools/grounded.js glide)
+      if (p.drift) for (let t = t0 + i * 0.7, k = 0; t < t1; t += 1.4, k++) out.push(T.move(ctx.xAt(t), gA, k % 2 ? 30 : -30, k % 2 ? 18 : -18, 1.4, E.settle));
       groups.push(gA);
       // the mouth: the head end of the art (mirrored: right side), a third down
       mouths.push({ dx: left - x0 + (DRAGON.w - 30) * upp, y: top - 0.38 * DRAGON.h * upp });
