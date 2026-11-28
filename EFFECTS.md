@@ -71,6 +71,12 @@ lock to player / camera, alpha, toggle, rotate and scale about a centre group, c
 a preview, GD is the truth. Built into the catalogue by `tools/designs.js page` (fx.json + fxtab.js); test `node tests/fxtab.js`.
 His ratings should steer which effects builders use (not wired yet: like `tools/genrating.js` for the generators).
 
+**On the blocks** (Evgeni 2026-11-28: "i also meant in effects, the thing we do on the blocks"): the theme cards' block light
+styles (moving colors, moving colors along, rotating, pulse, slices, up and down, on the beat, on the jumps) are cards too, under their own
+heading, lighting the structure's two ground rows and pillars in the fire colours. One copy of the styles: `tools/blockfx.js`
+(`window.BlockFX`), shared by the Themes tab (designs.js) and this tab (fxtab.js); ratings and notes use the style's name as
+the key, like the effects.
+
 ## The gallery level (`node tools/fxgallery.js`)
 
 Electrodynamix, 76 s, no click. Flat ground; 15 yellow pads on beats (each moved by replays until the launch is on the
