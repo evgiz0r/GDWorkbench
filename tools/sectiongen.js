@@ -665,14 +665,14 @@ CONCEPT.wave = "a 45-degree zigzag tunnel; slow legs, a quick middle, slow again
 // fitted around it (fitCorridor). The gravity pair makes two of the turns itself (Evgeni: "portals in waves should usually
 // be on connecting points of clicks or holds"): the portal stands where the wave touches it at that turn. Taller than the
 // band: a hidden A portal re-bands as in fly. Presses as [press, release] column pairs, plus the planned path.
-function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false) {   // b0: the entry floor's row (as flyPlan)
+function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = false, noGrav = false) {   // b0: the entry floor's row (as flyPlan)
   const hiNear = y => y > Math.min(H * 30, band0 * 30 + 300) - 10 - 45 && Math.min(H * 30, band0 * 30 + 300) < H * 30;   // a portal turn there would overshoot the band
   const TPC = 30 / CUBE.X, T = Math.floor(W * TPC), DY = CUBE.X, top = H * 30, GR = 10, RF = 10;   // the wave rests 10 above the ground
   // NO PLANNED SLIDES (Evgeni 2026-11-28: "the wave corridors now stay a bit too much on the grounds. could basically slide
   // most the path there", and on GDLM 78 "the wave doesnt slide like this, it dies for us"): the ground slide is gone
   // (o.slide brings it back), every leg turns a row before any floor or roof, and the way out reaches the ground only in
   // the last column or two
-  const gp = gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
+  const gp = noGrav ? null : gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99, slid = false, sliding = 0;
   let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
   for (let t = 0; t < T; t++) { const c = t / TPC, row = y / 30;
@@ -716,10 +716,12 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   return { e, ys, TPC, presses, movers, portals }; }
 let pend = null;
 CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs of every size, a quick middle, a ground slide, two turns made by gravity portals";
+// o.gap: the tunnel's rows (default by tier, 6 -> 4); o.grav === false: no gravity pair (Evgeni on GDLM 78 v10: "the wave is a bit
+// too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
 GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o, 13), gap = o.gap ?? room(6, 4), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
-  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide); }
+  let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
   if (!P) return waveShape(o);
   const E = x => P.e[clamp(x, 0, P.e.length - 1)]; tunnel(G, W, E, gap, H - 1);
   for (const [c, r] of P.movers) G.put(c, r, "A");

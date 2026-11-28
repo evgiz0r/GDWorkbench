@@ -558,3 +558,5 @@ Second round the same day ("sometimes they drop off screen", "they go through a 
 towards the player? from left to right"): demons are planned walkers (grounded.walker: always a block in view, never a
 spike, a little faster or slower than the player), dragons fly by left to right in turns (grounded.pass, 2.6 s a pass,
 both sweep in on the drop's hit); `--dragons hover` = levels/gdlm_44_hellgate_auto_hover.gdlvl for comparison.
+
+Round 3 (2026-11-28, Evgeni in GD: "when the cube moves off screen it gets super junky"): the walkers, flyers and passes were planned against the cube camera everywhere, but the auto is two thirds ufo / ball / ship, where GD's camera holds the flying band (up to 153 units off). `grounded.view` now follows the real mode (autobeat's path states carry floorY / ceilY); all three versions rebuilt, still clear with no press.
