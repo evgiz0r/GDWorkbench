@@ -1142,7 +1142,7 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
   // UP OFF THE GROUND (Evgeni 2026-11-28 on a generated one: "better, still bit too low on the screen maybe"): a taller
   // piece (rows over 12, the page's height x1.5) lifts the band to the middle of its rows, the entry coming in up there
   const lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0;
-  const e = lift ? entry(lift + 2, lift + 6) : entry(0, 3), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
+  const e = C.e0 ?? (lift ? entry(lift + 2, lift + 6) : entry(0, 3)), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
   const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? room(6, 5), m = 7, RK = 15 + 21.6;
   const next = tour(R, bandLo + 2, H - 3); let tgt = Math.max(next(e + 3), bandLo + 5);   // the first climb goes past the band's middle
   const st = { y: e * 30 + 15, vy: 0, grav: 1, pend: false }, ys = [], taps = []; let last = -1e9, want = null;
@@ -1164,6 +1164,9 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
     loR.push(l); hiR.push(h); }
   for (let it = 0; it < 3; it++) for (let c = 1; c < W; c++) { loR[c] = Math.min(loR[c], loR[c - 1] + 1); loR[c - 1] = Math.min(loR[c - 1], loR[c] + 1); hiR[c] = Math.max(hiR[c], hiR[c - 1] - 1); hiR[c - 1] = Math.max(hiR[c - 1], hiR[c] - 1); }
   G.box(0, 1, 0, e - 1);   // the entry floor (the join ramps to it)
+  // a lifted band is closed under (Evgeni 2026-11-28, swing on a taller piece: "the paths are not close on bigger heights"):
+  // a floor at the band's foot, so the corridor reads closed as it does on the ground
+  if (bandLo > 0) G.box(2, W - 1, bandLo - 1, bandLo - 1);
   for (let c = 0; c < W; c++) { const ch = c % 2 ? "q" : "o", l = loR[c], h = hiR[c];
     if (c >= 2 && l >= bandLo) G.put(c, l, ch); if (h < H) G.put(c, h, ch);
     if (c >= 12 && c < W - 2 && c % 8 === 0) { for (let r = l - 1; r >= bandLo; r--) G.put(c, r, "q"); for (let r = h + 1; r < H; r++) G.put(c, r, "q"); } }
@@ -1171,7 +1174,7 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
 GEN["my-mwz1890c"] = o => { if (o.shape) return swingShape(o);
   for (let k = 0; k < 6; k++) {
     const pre = ctx(Object.assign({ cols: 48 }, o, { seed: (o.seed ?? 1) + 1000 * k }), 10), lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0, e = lift ? pre.entry(lift + 2, lift + 6) : pre.entry(0, 3), H = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)) + 10;
-    const z = swingPlan(o, Object.assign({}, pre, { G: LS.grid(pre.W, H) })); if (z && (!o.verify || o.verify(z))) return z; }
+    const z = swingPlan(o, Object.assign({}, pre, { G: LS.grid(pre.W, H), e0: e }));   /* e0: the same entry (a second entry() draws another) */ if (z && (!o.verify || o.verify(z))) return z; }
   return swingShape(o); };
 // the shape-first swing (before 2026-11-28), kept for o.shape and as the last fallback
 function swingShape(o) { const { R, imix, room, len, W, H: HH, G } = ctx(Object.assign({ cols: 48 }, o), 20);

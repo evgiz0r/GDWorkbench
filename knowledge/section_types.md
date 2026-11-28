@@ -564,3 +564,11 @@ The reversed flappy's run-in is 11 columns (was 6): the flipped ufo reached the 
   platform, a hanging spike over a floor and a spike in a 1-cell slot into block, and drops a spike tip to tip with a
   hanging one; replayed in node, kept only if the plan still clears. gencheck **into** flags any left: 0 in every type
   (it was ball 50%, spider 75%, ball portals 75%, grounds and robot).
+
+## Swing on a taller piece: one entry height (2026-11-28)
+
+Evgeni on 1890c: "the swing looks buggt the paths are not close on bigger heights". The lifted band drew its entry height
+twice (`entry()` draws a new value each call): the map was sized for one height, the path flown from another, so on taller
+pieces the path ran out of the map, off its corridor. Now the same entry is passed in (`e0`), and a lifted band gets a floor
+at its foot. **Check:** gencheck **offmap** (the drawn path leaves the map's rows): 38% of page pieces at height x2 before,
+0 now.
