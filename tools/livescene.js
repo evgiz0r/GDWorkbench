@@ -194,6 +194,9 @@ if (require.main === module) {
     const cp = run.path.find(p => p.tick / 240 >= cutT), cx = cp ? GD.progressX(cp) : Infinity;
     L.level.objects = L.level.objects.filter(q => q.x <= cx);
   }
+  // the base level's merged design rows (up to 160 blocks wide) vanish in GD once their centre is far off: cut them
+  // (scenekit.splitLong; Evgeni: "the blocks sometimes lose their texture"; tools/decogeom.js LONG / BARE)
+  L.level.objects = require("./scenekit.js").splitLong(L.level.objects);
   const lastX = Math.max(...L.level.objects.filter(q => { const k = (OB.objInfo(q.id) || {}).kind; return k === "solid" || k === "hazard"; }).map(q => q.x));
   const t0 = +arg("from", 5), t1 = Math.min(+arg("to", 80), ctx.tAt(lastX) - 1);
   const sc = scene({}), objs = L.level.objects.slice(), span = t1 - t0;
