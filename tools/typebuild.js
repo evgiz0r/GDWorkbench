@@ -53,7 +53,7 @@ const tilesOf = map => LS.tiles({ map });
 // a ship / wave corridor floating over open ground is flown UNDER along the ground (GDLM 78 at 6.5 s: the ship rode the
 // ground under the "flying on the grounds" corridor, its own check took 0 presses; Evgeni: "the wrong path"): every column
 // whose lowest cell is a corridor floor (an open run of 2+ rows over it, something over that) is filled down to the ground
-const SOLIDC = /[#^vosq\/\\7r]/;
+const SOLIDC = /[#^vosqij\/\\7r]/;
 // lazy slides blocked by construction (Evgeni on GDLM 78 v9/v10: the ship "could slide ... holding or releasing completely
 // skipping a lot of gameplay"; every ship seed of v10 slid): a slide's path runs 1.3+ rows off the route somewhere; a spike
 // there (hanging for a held slide that rides the roof, standing for a let-go one) kills the slide and not the route. Put in the
