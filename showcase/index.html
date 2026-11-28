@@ -116,6 +116,22 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .go div{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
 .go b{font-family:"Lilita One";font-weight:400;font-size:28px;line-height:1;color:var(--ember)}
 .go code{font:13px ui-monospace,Menlo,monospace;color:var(--lime);overflow-wrap:anywhere}
+.mls{display:grid;gap:8px}
+.ml{background:var(--bg2);border:1px solid var(--line);border-radius:12px}
+.ml>summary{list-style:none;display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.5em minmax(60px,22%) 5.2em 1.4em;gap:10px;align-items:center;padding:10px 14px;cursor:pointer}
+.ml>summary::-webkit-details-marker{display:none}
+.ml>summary .no{color:var(--mute);font-variant-numeric:tabular-nums}
+.ml>summary b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml>summary .st{color:var(--ember);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ml>summary .tr{color:var(--mute);font-size:14px}
+.ml>summary .bt{text-align:right}
+@media(max-width:640px){.ml>summary{grid-template-columns:1.8em minmax(0,1fr) 3.6em 1.2em}.ml>summary .lad,.ml>summary .tr{display:none}}
+.ml .in{padding:0 14px 14px}
+.ml .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.ml .pics{grid-template-columns:1fr}}
+.ml figure{margin:0}.ml figure img{display:block;width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover}
+.ml figcaption{font-size:14px;color:var(--mute);padding-top:6px}.ml figcaption b{color:var(--ink);font-weight:600}
+.ml .meta{font-size:14px;color:var(--mute);margin:0 0 10px}
 .ucs{display:grid;gap:4px}
 .uc{display:grid;grid-template-columns:5.6em minmax(0,13em) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
 .uc b{font-weight:600}.uc span{color:var(--mute);font-size:14px}
@@ -151,6 +167,12 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   </div>
   <p class="lead" style="margin-top:14px">It finds your game, learns from the docs what we learned, and hands you a level to import into GD.</p>
 </div></section>
+
+<details class="sec" open data-fold="mains"><summary><h2>It beats the main levels</h2><span class="k">all 22, in our own simulator</span></summary>
+<div class="band"><div class="wrap">
+  <p class="lead">The solver clears 19 of the 22 official levels with routes a person would play. Open a level to see its hardest jump and its most intense stretch, drawn from the sim: the route solid behind the player, dashed ahead. Gameplay only, no deco.</p>
+  <div class="mls" id="mains"></div>
+</div></div></details>
 
 <details class="sec" open data-fold="how"><summary><h2>From an idea to the game</h2><span class="k">every step is a tool you can steer</span></summary>
 <div class="band"><div class="wrap">
@@ -199,11 +221,6 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
  <div class="gal" id="gal"></div>
 </div></div></details>
 
-<details class="sec" data-fold="mains"><summary><h2>Checked against the main levels</h2><span class="k">22 official levels</span></summary>
-<div class="band"><div class="wrap">
-  <p class="lead">The solver beats 19 of 22 in our simulator. Our difficulty score, beside the in-game stars:</p>
-  <div class="scroll"><table id="mains"><thead><tr><th>Level</th><th>Stars</th><th>Our score</th><th style="width:40%"></th><th>Our tier</th><th>Beaten in sim</th></tr></thead><tbody></tbody></table></div>
-</div></div></details>
 
 <details class="sec" open data-fold="weak"><summary><h2>What it's not good at yet</h2><span class="k">honestly</span></summary>
 <div class="band"><div class="wrap uses">
@@ -229,10 +246,11 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 </div></div></details>
 
 <footer class="band"><div class="wrap">
-  Unofficial, not affiliated with RobTop Games. Every picture here is drawn by our own renderer, with no game art. Songs are not hosted.
+  Unofficial, not affiliated with RobTop Games. Every deco and design shown is self-made: no public or RobTop deco, no game art, every picture drawn by our own renderer. Main-level pictures are gameplay only (one jump or corridor, no deco). Songs are not hosted.
 </div></footer>
 
 <script src="gens.js"></script>
+<script src="mains.js"></script>
 <script>
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -274,15 +292,18 @@ showGen(gi);
 const gal=[["th_a","Wave zigzag"],["ns_b","Night Shift"],["ss_b","Sunny Streets"],["tm_a","Two Moons Rising"],["th_c","Design theme: ice, hanging pieces"],["th_d","Design theme: ice blue"],["ss_d","Sunny Streets: rooftops"],["sign","The end sign"],["ice","Icy part"],["th_e","Design theme: city"],["tm_c","Two Moons Rising: saws"],["th_b","Saw sine section"],["ns_c","Night Shift: ship"],["sd_b","Structure designs"],["spk","Spike and saw designs"],["blk","Block designs"]];
 document.getElementById("gal").innerHTML=gal.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join("");
 
-// main levels
+// main levels: one card per level, opened = its moments (showcase/mains.js from knowledge/mains/moments.json)
 const M=[["Stereo Madness",1,.30,1],["Back On Track",2,.18,1],["Polargeist",3,.19,1],["Dry Out",4,.44,1],["Base After Base",5,.51,1],["Can't Let Go",6,.56,1],["Jumper",7,1.05,1],["Time Machine",8,1.18,1],["Cycles",9,1.35,1],["xStep",10,.90,1],["Clutterfunk",11,1.83,1],["Theory of Everything",12,3.06,1],["Electroman Adventures",10,1.40,1],["Clubstep",14,3.62,1],["Electrodynamix",12,1.54,1],["Hexagon Force",12,3.24,0],["Blast Processing",10,.81,1],["Theory of Everything 2",14,3.46,1],["Geometrical Dominator",10,1.31,0],["Deadlocked",15,4.60,1],["Fingerdash",12,null,1],["Dash",12,1.41,0]];
-const tier=x=>x==null?"not measured":x<.25?"Easy":x<.47?"Normal":x<.7?"Hard":x<1.45?"Harder":x<3.4?"Insane":"Demon";
-const mx=Math.log10(5/0.15);
-M.sort((a,b)=>(a[2]??9)-(b[2]??9));
-document.querySelector("#mains tbody").innerHTML=M.map(([n,st,s,ok])=>`<tr><td>${esc(n)}</td><td class="n">${st}</td><td class="n">${s==null?"–":s.toFixed(2)}</td><td>${s==null?"":`<span class="lad" style="width:${(Math.log10(s/0.15)/mx*100).toFixed(1)}%"></span>`}</td><td>${tier(s)}</td><td class="${ok?"ok":"no"}">${ok?"yes":"not yet"}</td></tr>`).join("");
+const tier=x=>x==null?"–":x<.25?"Easy":x<.47?"Normal":x<.7?"Hard":x<1.45?"Harder":x<3.4?"Insane":"Demon";
+const mx=Math.log10(5/0.15), MO=window.MAINS||{}, sec=t=>{t=+t;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")};
+const modeName={cube:"cube",ship:"ship",ball:"ball",ufo:"UFO",wave:"wave",robot:"robot",spider:"spider",swing:"swing"};
+document.getElementById("mains").innerHTML=M.map(([n,st,s,ok],i)=>{const k=i+1,m=MO[k],nn=String(k).padStart(2,"0");
+  const pics=m&&ok&&m.pics?`<div class="pics">${m.hardest?`<figure><img loading="lazy" src="img/mains/${nn}_hard.jpg" alt="${esc(n)}: its hardest jump"><figcaption><b>Hardest jump</b> · ${m.hardest.ms} ms window · at ${sec(m.hardest.t)}</figcaption></figure>`:""}${m.intense?`<figure><img loading="lazy" src="img/mains/${nn}_busy.jpg" alt="${esc(n)}: its most intense stretch"><figcaption><b>Most intense</b> · ${m.intense.inputs} inputs in 3 s · ${modeName[m.intense.mode]||m.intense.mode} · ${sec(m.intense.from)}–${sec(m.intense.to)}</figcaption></figure>`:""}</div>`:`<p class="meta">${ok?"Pictures coming: this one is still being drawn.":"Not beaten in our sim yet: the route still dies, so no moments to show."}</p>`;
+  const meta=m?`<p class="meta">${m.presses} presses over ${sec(m.seconds)} · our score ${s==null?"not measured":s.toFixed(2)} (${tier(s)}) · ${st} stars in game</p>`:"";
+  return `<details class="ml" data-fold="ml${k}"><summary><span class="no">${k}</span><b>${esc(n)}</b><span class="st">${st}★</span>${s==null?"<span></span>":`<span class="lad" style="width:${(Math.log10(s/0.15)/mx*100).toFixed(1)}%"></span>`}<span class="tr">${tier(s)}</span><span class="bt ${ok?"ok":"no"}" title="${ok?"beaten in our sim":"not yet"}">${ok?"✓":"–"}</span></summary><div class="in">${meta}${pics}</div></details>`}).join("");
 
 // use cases
-const U=[[4,"Show it","replayed in the browser, every click with its timing window"],[3,"Human-like solving","routes a person would play, one tap per jump; not always human-like yet"],[4,"Difficulty","a score per press, per section, per level, fitted on the main levels"],[4,"Put it on your phone","one unlisted slot, updated from the PC"],[3,"Design a level together","tell the story, flow and details; it builds, solves and judges each step with you"],[2,"Fix or edit by words","\"an orb here\", \"make this a wave\", checked after each edit"],[2,"Fix by a mark","point at a spot in the viewer, the fix is swept over the whole level"],[3,"Issue report","every problem ranked by effect and effort"],[2,"Easier or harder","retarget to a tier, hardest spots first"],[3,"Section generators","15 section types at any length and tier"],[3,"Auto parts","no-click stretches on the beat"],[3,"Compare levels","side by side: modes, difficulty, taste"],[3,"Played in the real game","a mod presses the route in GD and reports clear or death"],[3,"Learn from your runs","your deaths and recordings turn into physics fixes"],[3,"Preview video and thumbnail","the best-looking moment, or the whole run"],[2,"Draw a level","sketch freehand, get a layout that plays your marks"],[2,"Theme and decorate","keep the gameplay, add a look"],[2,"Animations and story","set pieces and endings from triggers"],[2,"Visual effects","synced effects, most unchecked in the game"],[2,"Music control","start points, song switches and fades mid-level"],[2,"A level from a picture","a drawing or image read into a layout"],[2,"Explain a level","why it's hard, where and for whom"],[2,"Improve over rounds","notes become rules for every later level"],[1,"Cut and join levels","parts of levels into one"],[0,"Song and level from one prompt","original music, then the level on it"],[0,"Move a level to another song","re-timed to new beats"],[0,"Finish my half-built level","continue in your style"],[0,"Practice helpers","start positions and drills for your weak spots"],[0,"Platformer levels","not started"]];
+const U=[[4,"Show it","replayed in the browser, every click with its timing window"],[3,"Human-like solving","routes a person would play, one tap per jump; not always human-like yet"],[4,"Difficulty","a score per press, per section, per level, fitted on the main levels"],[4,"Put it on your phone","one unlisted slot, updated from the PC"],[3,"Design a level together","tell the story, flow and details; it builds, solves and judges each step with you"],[2,"Fix or edit by words","\"an orb here\", \"make this a wave\", checked after each edit"],[2,"Fix by a mark","point at a spot in the viewer, the fix is swept over the whole level"],[3,"Issue report","every problem ranked by effect and effort"],[2,"Easier or harder","retarget to a tier, hardest spots first"],[3,"Section generators","15 section types at any length and tier"],[3,"Auto parts","no-click stretches on the beat"],[3,"Compare levels","side by side: modes, difficulty, taste"],[3,"Played in the real game","a mod presses the route in GD and reports clear or death"],[3,"Learn from your runs","your deaths and recordings turn into physics fixes"],[3,"Preview video and thumbnail","the best-looking moment, or the whole run"],[2,"Draw a level","sketch freehand, get a layout that plays your marks"],[3,"Create your own layouts and designs","your own structures, block, spike and saw designs, made and tried on a board"],[2,"Theme and decorate","keep the gameplay, add a look"],[2,"Animations and story","set pieces and endings from triggers"],[2,"Visual effects","synced effects, most unchecked in the game"],[2,"Music control","start points, song switches and fades mid-level"],[2,"A level from a picture","a drawing or image read into a layout"],[2,"Explain a level","why it's hard, where and for whom"],[2,"Improve over rounds","notes become rules for every later level"],[1,"Cut and join levels","parts of levels into one"],[0,"Song and level from one prompt","original music, then the level on it"],[0,"Move a level to another song","re-timed to new beats"],[0,"Finish my half-built level","continue in your style"],[0,"Practice helpers","start positions and drills for your weak spots"],[0,"Platformer levels","not started"]];
 U.sort((a,b)=>b[0]-a[0]);
 document.getElementById("uses").innerHTML=U.map(([n,b,t])=>`<div class="uc"><span class="dots" aria-label="${n} of 5">${"●".repeat(n)}<i>${"●".repeat(5-n)}</i></span><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
 

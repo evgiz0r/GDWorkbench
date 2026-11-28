@@ -16,3 +16,7 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
   `gens.js` = `tools/sectiongen.js` GEN[key]({cols: 60, seed, tier}) for 10 types x easy/normal/hard.
 - Numbers on it: Hellgate's judge card = `levels/gdlm_44_hellgate.report.txt`; the main-level ladder = DIFFICULTY.md
   "v2 is the score"; beaten in sim = `knowledge/mains/routes.json` `ok`. Refresh them when those change.
+
+## Main levels (2026-11-28)
+Evgeni OK'd gameplay-only crops of the main levels in public ("enlarging a single jump or a corridor is totally fine, without the deco"): our own shapes renderer, decoration objects removed, one jump or stretch per picture. Never their level files, videos or whole maps.
+Rebuild: `node tools/mainmoments.js <levels.local.js>` (the private viewer's file; windows take 15 s to 15 min a level, Deadlocked ~14 min) -> knowledge/mains/moments.json, `node tools/mainshots.js` -> img/mains/, `node tools/showcase_mains.js` -> mains.js.
