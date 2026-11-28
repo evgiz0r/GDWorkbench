@@ -12,7 +12,10 @@ function write(rows, sum, out, o = {}) {
     cuts: r.ourCuts.map(c => [c.t, c.hit ? 1 : 0]), spans: r.spans,
     times: require("./cutcompare.js").pairTimes(r.ourCuts.map(c => c.t), r.real).map(x => [x.ours, x.his, x.d == null ? null : x.d, x.what ? x.what.join(", ") : ""]) }));
   const skipped = rows.filter(r => r.skip).map(r => `${r.name} (${r.skip})`);
-  const html = PAGE.replace("/*DATA*/", JSON.stringify({ data, sum, skipped, tol: o.tol || 1, made: new Date().toISOString().slice(0, 16).replace("T", " ") }).replace(/</g, "\\u003c"))
+  // the songs to play beside each level (Evgeni 2026-11-29: "the play song button with the full length near each song"):
+  // {<level n>: <url>} -- the private page's uploaded assets (RobTop's songs: private artifact only, never git)
+  let songs = o.songs || {}; try { if (!o.songs) songs = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "local", "cutcompare", "songs.json"), "utf8")); } catch (e) {}
+  const html = PAGE.replace("/*DATA*/", JSON.stringify({ data, sum, skipped, songs, tol: o.tol || 1, made: new Date().toISOString().slice(0, 16).replace("T", " ") }).replace(/</g, "\\u003c"))
     .replace("/*HOVER*/", fs.readFileSync(path.join(__dirname, "snippets", "hover.css"), "utf8"))
     .replace("<!--REFRESH-->", fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8"));
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, html);
@@ -51,6 +54,8 @@ h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:
 .lane.r .seg{line-height:22px}
 .seg.bad{background-image:repeating-linear-gradient(135deg,transparent 0 5px,rgba(0,0,0,.22) 5px 7px)}
 .gap{position:relative;height:18px}
+.tl{position:relative;cursor:pointer}.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink,#fff);opacity:.85;pointer-events:none;display:none;z-index:3}
+.pl{display:flex;align-items:center;gap:8px;margin:0 0 6px}.pl audio{height:32px;width:min(100%,420px)}.pl small{opacity:.7}
 .tk{position:absolute;top:0;width:2px;height:18px;margin-left:-1px;background:var(--miss)}.tk.hit{background:var(--acc)}
 .rk{position:absolute;bottom:-4px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}.rk.minor{border-top-color:var(--miss)}.rk.hit{border-top-color:var(--acc)}
 .axis{position:relative;height:14px;font-size:11px;color:var(--dim);margin-top:2px}.axis span{position:absolute;transform:translateX(-50%)}
@@ -97,9 +102,17 @@ L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  let ax="";for(let t=0;t<T;t+=T>120?30:15)ax+='<span style="left:'+pct(t,T)+'">'+t+'s</span>';
  const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+"</td><td>"+x[3]+"</td><td>"+esc(x[4])+"</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
  return '<div class="lv"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+' · mode '+f(s.modeExact)+'</span></div>'+
-  '<div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div><div class="axis">'+ax+'</div>'+
+  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes to jump there</small></div>':'')+
+  '<div class="tl" data-i="'+i+'"><div class="ph"></div><div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div></div><div class="axis">'+ax+'</div>'+
   '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>Δ</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;return "<tr><td>"+(x[0]!=null?x[0].toFixed(1)+" s":"·")+"</td><td>"+(x[1]!=null?x[1].toFixed(1)+" s":"·")+"</td><td"+(ok?" class=ok":"")+">"+(x[2]!=null?(x[2]>=0?"+":"")+x[2].toFixed(1):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
   '<details class="det"><summary>sections</summary><div class="scroll"><table><tr><th>s</th><th>our type</th><th>our mode</th><th>his mode</th><th>vibe</th></tr>'+rows+'</table></div></details></div>';}).join("");
+// songs: one plays at a time, a playhead runs over the lanes, a click on the lanes jumps the song there
+const AU=[...document.querySelectorAll(".pl audio")];
+AU.forEach(a=>{const i=+a.dataset.i,T=D.data[i].T,ph=document.querySelector('.tl[data-i="'+i+'"] .ph');
+ a.addEventListener("play",()=>AU.forEach(b=>{if(b!==a)b.pause();}));
+ a.addEventListener("timeupdate",()=>{const t=a.currentTime;ph.style.display=t>0&&t<=T?"block":"none";ph.style.left=pct(t,T);});});
+document.querySelectorAll(".tl").forEach(tl=>tl.addEventListener("click",e=>{const i=+tl.dataset.i,a=AU.find(b=>+b.dataset.i===i);if(!a)return;
+ const R=tl.getBoundingClientRect();a.currentTime=Math.max(0,(e.clientX-R.left)/R.width*D.data[i].T);a.play().catch(()=>{});}));
 const tip=document.getElementById("tip");
 document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.display="none";return;}tip.textContent=t.dataset.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-310)+"px";tip.style.top=(e.clientY+14)+"px";});
 // folds + keep the view
