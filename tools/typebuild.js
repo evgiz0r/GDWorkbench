@@ -63,7 +63,8 @@ function blockSlide(map, q) {
   if (!cells.length) return null;
   const [c, r] = cells[Math.floor(cells.length / 2)], g = map.map(l => [...l]);
   g[H - 1 - r][c] = q.input === "hold" ? "v" : "^";
-  return g.map(l => l.join(""));
+  // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
+  return require("./sectiongen.js").orientHazards(g.map(l => l.join(""))).map;
 }
 function closeBelow(map) {
   const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => SOLIDC.test(g[H - 1 - r][c]);

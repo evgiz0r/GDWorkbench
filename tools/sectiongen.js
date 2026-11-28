@@ -385,7 +385,7 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0];
     c.keep(); haz.splice(0, haz.length, ...c.H2);
-    presses.push(+x.toFixed(4)); wins.push(c.w); prevJ = { c0: Math.max(x - 2, settle), x, end: arc.land + 2.5, land: c.land }; settle = c.land;
+    presses.push(+x.toFixed(4)); wins.push(c.w); settle = c.land;
     x = onBeat(x + gapS(x) * COLS_PER_SEC, c.land + 0.6);
   }
   // hanging spikes come down between jumps (out of step with the floor's): a block at f+4, the spike at f+3. Kept only if
@@ -2014,6 +2014,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
         const near = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 0.7); if (!near.length || near.some(p => Math.abs(p[1] - row) < clr)) continue;
         const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o";
         if (clr < 1.1 && ch === "o") continue;
+        if (ch === "o" && (at(cell - 1, row) === "#" || at(cell + 1, row) === "#")) continue;   // a saw beside a block cuts into it (GDLM 78 flappy, 2026-11-28)
         const k = cell + "," + row + "," + ch + (clr < 1.1 ? ",c" : "");
         if (!cand.some(x => x.startsWith(cell + "," + row + ","))) cand.push(k); break; } }
     if (cand.length - n0 > 20) cand.splice(n0 + 20); } }
@@ -2102,6 +2103,21 @@ function dualThin(key, r, LC, share = 0.4) { const q = z => { const log = consol
     if (r.presses.some((_, k) => q(Object.assign({}, z, { presses: z.presses.filter((_, j) => j !== k) })).ok)) continue;
     r.map = m; n++; }
   if (n) { r.thinned = n; const c = q(r); if (c.path) r.path = c.path; r.planOk = !!c.ok; } }
+// a spike's point away from what holds it: "v" on a floor (row 0 or a block under it) with no block over it -> "^", "^"
+// under a block with nothing under it (and not on row 0) -> "v". Hitbox-neutral (GD's spike box is centred). -> {map, n}
+function orientHazards(map) { const H = map.length, m = map.map(l => [...l]), at = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c]; let n = 0;
+  for (let q = 0; q < H; q++) for (let c = 0; c < m[0].length; c++) { const ch = at(c, q), dn = q === 0 || "#/\\".includes(at(c, q - 1)), up = "#7r".includes(at(c, q + 1)) && at(c, q + 1) !== ".";
+    if (ch === "v" && dn && !up) { m[H - 1 - q][c] = "^"; n++; } else if (ch === "^" && up && !dn) { m[H - 1 - q][c] = "v"; n++; } }
+  return { map: n ? m.map(l => l.join("")) : map, n }; }
+// hazards that sit wrong: a misoriented spike (as orientHazards) or a saw with a block beside it (its round edge cut into
+// the block, "a saw merged into a structure"; a saw half sunk in a pit's floor by its wall is GD's usual look: not counted).
+// -> [{c, r, ch, why}]
+function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "." : map[H - 1 - q][c], out = [];
+  for (let q = 0; q < H; q++) for (let c = 0; c < W; c++) { const ch = at(c, q), dn = q === 0 || "#/\\".includes(at(c, q - 1)), up = "#7r".includes(at(c, q + 1)) && at(c, q + 1) !== ".";
+    if (ch === "v" && dn && !up) out.push({ c, r: q, ch, why: "hanging spike on a floor" });
+    else if (ch === "^" && up && !dn) out.push({ c, r: q, ch, why: "floor spike under a roof" });
+    else if (ch === "o" && q > 0 && (at(c - 1, q) === "#" || at(c + 1, q) === "#")) out.push({ c, r: q, ch, why: "saw in a block's side" }); }
+  return out; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -2253,6 +2269,18 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (n) { const old = r.map; r.map = m.map(l => l.join(""));
       if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) r.map = old; else r.intoFixed = n; } finally { console.log = log; } }
       else r.intoFixed = n; } }
+  // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
+  // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
+  // under it a hanging one. Same 6 x 12 box either way, so the plan is untouched (orientHazards, typebuild uses it too)
+  if (r.map) { const f = orientHazards(r.map); if (f.n) { r.map = f.map; r.oriented = f.n; } }
+  // NO SAW CUT INTO A BLOCK'S SIDE (the same note: "a saw merged into a structure"): an air saw beside a block becomes a
+  // spike on what holds it (or goes, when nothing does); kept when the plan still clears (no replay: as it is)
+  if (r.map) for (const h of hazardFaults(r.map).filter(h => h.ch === "o")) { const H = r.map.length, rowI = H - 1 - h.r, at = q => q < 0 || q >= H ? "." : r.map[H - 1 - q][h.c];
+    for (const ch of ["#/\\".includes(at(h.r - 1)) ? "^" : "#7r".includes(at(h.r + 1)) && at(h.r + 1) !== "." ? "v" : null, "."].filter(Boolean)) {
+      const old = r.map, m = r.map.slice(); m[rowI] = m[rowI].slice(0, h.c) + ch + m[rowI].slice(h.c + 1); r.map = m;
+      if (!(LC2 && r.presses && r.planOk)) { r.sawsFixed = (r.sawsFixed || 0) + 1; break; }
+      const log = console.log; console.log = () => {}; let ok = false; try { ok = LC2.planCheck(Object.assign({ key }, r)).ok; } finally { console.log = log; }
+      if (ok) { r.sawsFixed = (r.sawsFixed || 0) + 1; break; } r.map = old; } }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
@@ -2276,7 +2304,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { orientHazards, hazardFaults, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
