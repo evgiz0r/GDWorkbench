@@ -357,7 +357,11 @@ if (require.main === module) {
     // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
     // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
     const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
-    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Secret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
+    // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
+    const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+    const geo = run(["tools/decogeom.js", lv], "deco geometry");
+    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
+      "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
       "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
     try { PG.judge(PB, fs.readFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), "utf8")); PG.fromLevel(lv, { spec: brief.out, base: PB }); } catch (e) {}
     pg("judge", "done"); pg("sheets", sheets.length ? "done" : "failed", { note: sheets.length + " sheet(s)" }); pg("review", "waiting", { now: "", next: "your look: play it, mark it" });
