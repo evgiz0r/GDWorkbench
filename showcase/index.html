@@ -37,10 +37,11 @@ details.sec>summary:hover h2{color:var(--ember)}
 .lead{color:var(--mute);max-width:70ch;margin:0 0 18px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 @media(max-width:640px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.step{position:relative;padding:14px 14px 14px 0}
+.step{position:relative;padding:14px 7px}
 .step b{display:block;font-family:"Lilita One";font-weight:400;font-size:21px;color:var(--ember)}
 .step span{color:var(--mute);font-size:14.5px}
-.step:before{content:"";display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--mag),var(--ember));margin-bottom:12px;margin-right:6px}
+.step img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-bottom:10px}
+.step:before{content:"";display:block;height:4px;border-radius:3px;background:linear-gradient(90deg,var(--mag),var(--ember));margin-bottom:10px}
 .two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:820px){.two{grid-template-columns:1fr}}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -131,6 +132,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 @media(max-width:640px){.ml .pics{grid-template-columns:1fr}}
 .ml figure{margin:0}.ml figure img{display:block;width:100%;border-radius:10px;aspect-ratio:16/9;object-fit:cover}
 .ml figcaption{font-size:14px;color:var(--mute);padding-top:6px}.ml figcaption b{color:var(--ink);font-weight:600}
+.ml .qk{color:var(--ember)}
 .ml .meta{font-size:14px;color:var(--mute);margin:0 0 10px}
 .ucs{display:grid;gap:4px}
 .uc{display:grid;grid-template-columns:5.6em minmax(0,13em) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -168,23 +170,23 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <p class="lead" style="margin-top:14px">It finds your game, learns from the docs what we learned, and hands you a level to import into GD.</p>
 </div></section>
 
-<details class="sec" open data-fold="mains"><summary><h2>It beats the main levels</h2><span class="k">all 22, in our own simulator</span></summary>
+<details class="sec" open data-fold="mains"><summary><h2>It plays the main levels</h2><span class="k">19 of 22 beaten in our own simulator</span></summary>
 <div class="band"><div class="wrap">
-  <p class="lead">The solver clears 19 of the 22 official levels with routes a person would play. Open a level to see its hardest jump and its most intense stretch, drawn from the sim: the route solid behind the player, dashed ahead. Gameplay only, no deco.</p>
+  <p class="lead">The solver's route clears 19 of the 22 official levels; on the other 3 it still dies somewhere. Open a level to see our route's tightest jump and its busiest stretch, drawn from the sim: solid behind the player, dashed ahead. Gameplay only, no deco. Our route is not always the one a person would pick, and we mark those quirks.</p>
   <div class="mls" id="mains"></div>
 </div></div></details>
 
 <details class="sec" open data-fold="how"><summary><h2>From an idea to the game</h2><span class="k">every step is a tool you can steer</span></summary>
 <div class="band"><div class="wrap">
   <div class="steps">
-    <div class="step"><b>Song</b><span>beats, hits and drops measured</span></div>
-    <div class="step"><b>Plan</b><span>sections cut where the music changes</span></div>
-    <div class="step"><b>Presses first</b><span>clicks on the beat, then the blocks</span></div>
-    <div class="step"><b>Generators</b><span>15 section types, any length</span></div>
-    <div class="step"><b>Solver</b><span>proves it can be beaten, hunts skips</span></div>
-    <div class="step"><b>Judge</b><span>layout, difficulty, fairness, taste</span></div>
-    <div class="step"><b>Theme</b><span>blocks, spikes, skies, set pieces</span></div>
-    <div class="step"><b>Your game</b><span>installed, and replayed in real GD</span></div>
+    <div class="step"><img src="img/steps/song.jpg" alt="" loading="lazy"><b>Song</b><span>beats, hits and drops measured</span></div>
+    <div class="step"><img src="img/steps/plan.jpg" alt="" loading="lazy"><b>Plan</b><span>sections cut where the music changes</span></div>
+    <div class="step"><img src="img/steps/presses.jpg" alt="" loading="lazy"><b>Presses first</b><span>clicks on the beat, then the blocks</span></div>
+    <div class="step"><img src="img/steps/gens.jpg" alt="" loading="lazy"><b>Generators</b><span>15 section types, any length</span></div>
+    <div class="step"><img src="img/steps/solver.jpg" alt="" loading="lazy"><b>Solver</b><span>proves it can be beaten, hunts skips</span></div>
+    <div class="step"><img src="img/steps/judge.jpg" alt="" loading="lazy"><b>Judge</b><span>layout, difficulty, fairness, taste</span></div>
+    <div class="step"><img src="img/steps/theme.jpg" alt="" loading="lazy"><b>Theme</b><span>blocks, spikes, skies, set pieces</span></div>
+    <div class="step"><img src="img/steps/game.jpg" alt="" loading="lazy"><b>Your game</b><span>installed, and replayed in real GD</span></div>
   </div>
 </div></div></details>
 
@@ -298,7 +300,7 @@ const tier=x=>x==null?"–":x<.25?"Easy":x<.47?"Normal":x<.7?"Hard":x<1.45?"Hard
 const mx=Math.log10(5/0.15), MO=window.MAINS||{}, sec=t=>{t=+t;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")};
 const modeName={cube:"cube",ship:"ship",ball:"ball",ufo:"UFO",wave:"wave",robot:"robot",spider:"spider",swing:"swing"};
 document.getElementById("mains").innerHTML=M.map(([n,st,s,ok],i)=>{const k=i+1,m=MO[k],nn=String(k).padStart(2,"0");
-  const pics=m&&ok&&m.pics?`<div class="pics">${m.hardest?`<figure><img loading="lazy" src="img/mains/${nn}_hard.jpg" alt="${esc(n)}: its hardest jump"><figcaption><b>Hardest jump</b> · ${m.hardest.ms} ms window · at ${sec(m.hardest.t)}</figcaption></figure>`:""}${m.intense?`<figure><img loading="lazy" src="img/mains/${nn}_busy.jpg" alt="${esc(n)}: its most intense stretch"><figcaption><b>Most intense</b> · ${m.intense.inputs} inputs in 3 s · ${modeName[m.intense.mode]||m.intense.mode} · ${sec(m.intense.from)}–${sec(m.intense.to)}</figcaption></figure>`:""}</div>`:`<p class="meta">${ok?"Pictures coming: this one is still being drawn.":"Not beaten in our sim yet: the route still dies, so no moments to show."}</p>`;
+  const pics=m&&ok&&m.pics?`<div class="pics">${m.hardest?`<figure><img loading="lazy" src="img/mains/${nn}_hard.jpg" alt="${esc(n)}: its hardest jump"><figcaption><b>Our route's tightest jump</b> · ${m.hardest.ms} ms window · at ${sec(m.hardest.t)}</figcaption></figure>`:""}${m.intense?`<figure><img loading="lazy" src="img/mains/${nn}_busy.jpg" alt="${esc(n)}: its most intense stretch"><figcaption><b>Busiest stretch</b> · ${m.intense.inputs} inputs in 3 s · ${modeName[m.intense.mode]||m.intense.mode} · ${sec(m.intense.from)}–${sec(m.intense.to)}${m.intense.quirk?`<br><span class="qk">solver quirk: ${esc(m.intense.quirk)}</span>`:""}</figcaption></figure>`:""}</div>`:`<p class="meta">${ok?"Pictures coming: this one is still being drawn.":"Not beaten in our sim yet: the route still dies, so no moments to show."}</p>`;
   const meta=m?`<p class="meta">${m.presses} presses over ${sec(m.seconds)} · our score ${s==null?"not measured":s.toFixed(2)} (${tier(s)}) · ${st} stars in game</p>`:"";
   return `<details class="ml" data-fold="ml${k}"><summary><span class="no">${k}</span><b>${esc(n)}</b><span class="st">${st}★</span>${s==null?"<span></span>":`<span class="lad" style="width:${(Math.log10(s/0.15)/mx*100).toFixed(1)}%"></span>`}<span class="tr">${tier(s)}</span><span class="bt ${ok?"ok":"no"}" title="${ok?"beaten in our sim":"not yet"}">${ok?"✓":"–"}</span></summary><div class="in">${meta}${pics}</div></details>`}).join("");
 

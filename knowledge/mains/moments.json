@@ -14,6 +14,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
     "tick": 9074,
     "t": 37.81,
     "from": 36.35,
@@ -38,6 +39,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
     "tick": 12225,
     "t": 50.94,
     "from": 49.45,
@@ -158,6 +160,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
     "tick": 5673,
     "t": 23.64,
     "from": 22.19,
@@ -230,6 +233,7 @@
     "mode": "ball"
    },
    "intense": {
+    "quirk": "our route takes 3 orbs at the edge of reach, so the path looks like it skips them",
     "tick": 15284,
     "t": 63.68,
     "from": 62.27,
@@ -254,6 +258,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
     "tick": 14712,
     "t": 61.3,
     "from": 59.82,
@@ -278,6 +283,7 @@
     "mode": "ufo"
    },
    "intense": {
+    "quirk": "our route presses 11 times here; a person flies it with fewer",
     "tick": 2044,
     "t": 8.52,
     "from": 7.02,
@@ -292,16 +298,35 @@
   "13": {
    "name": "Electroman Adventures",
    "presses": 135,
+   "edgeOrbs": [
+    {
+     "t": 32.98,
+     "dx": 34
+    },
+    {
+     "t": 33.17,
+     "dx": 31
+    },
+    {
+     "t": 33.35,
+     "dx": 28
+    },
+    {
+     "t": 81.02,
+     "dx": 28
+    }
+   ],
    "seconds": 83.8,
    "hardest": {
-    "tick": 8004,
-    "t": 33.35,
-    "ms": 83,
-    "x": 10393,
-    "y": 227,
-    "mode": "ball"
+    "tick": 17196,
+    "t": 71.65,
+    "ms": 104,
+    "x": 22340,
+    "y": 9,
+    "mode": "cube"
    },
    "intense": {
+    "quirk": "our route takes 3 orbs at the edge of reach, so the path looks like it skips them",
     "tick": 7656,
     "t": 31.9,
     "from": 30.45,
@@ -326,6 +351,7 @@
     "mode": "ufo"
    },
    "intense": {
+    "quirk": "our route takes 1 orb at the edge of reach, so the path looks like it skips them",
     "tick": 7720,
     "t": 32.17,
     "from": 30.73,
@@ -350,6 +376,7 @@
     "mode": "ufo"
    },
    "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
     "tick": 8332,
     "t": 34.72,
     "from": 33.23,
@@ -374,6 +401,7 @@
     "mode": "ufo"
    },
    "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
     "tick": 11704,
     "t": 48.77,
     "from": 47.47,
@@ -398,6 +426,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 15 times here; a person flies it with fewer",
     "tick": 19242,
     "t": 80.17,
     "from": 78.72,
@@ -422,6 +451,7 @@
     "mode": "cube"
    },
    "intense": {
+    "quirk": "our route presses 22 times here; a person flies it with fewer",
     "tick": 3860,
     "t": 16.08,
     "from": 14.6,
