@@ -6,8 +6,8 @@
 // Per portal the route takes (and that changes something): the route's inputs in the second before it dropped, moved (12-48
 // ticks) or the button held / let go for good from a tick there; PASS when one of them lives 2 blocks past the portal
 // without the sim firing it (and doesn't die in the sky after), nor a copy of it in the same column (the way it got by is printed). ~10-20 s a level.
-// --fix: stack copies of each PASS portal over its corridor (between the nearest block / slope / hazard below and above,
-// copies 60 apart, boxes 75 tall), the way RobTop's tall gates are built; the generators do the same as they build
+// --fix: stretch each PASS portal over its corridor (between the nearest block / slope / hazard below and above: one portal,
+// scale y; was a stack of copies, which looked bad), or in ball / spider guard spikes; the generators do the same as they build
 // (tools/sectiongen.js gateFill). gencheck flag "pass". Exported: passOf(objects, header, events) -> [{x, y, block, t, kind,
 // name, mode, how, passY, portal}], fixGate(objects, header, events) -> {objects, added, rows}.
 "use strict";
@@ -66,20 +66,30 @@ function passOf(objects, header, events, o = {}) {
   const seen = new Set(); return out.filter(r => { const k = r.id + "@" + Math.round(r.x / 30); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-// stack copies of each PASS portal over its corridor (centres every 60 units, the portal is 75 tall), keeping its keys
+// stretch each PASS portal over its corridor (one portal, scale y), keeping its keys;
+// in a ball / spider stretch spikes on the surfaces in its column instead
 function fixGate(objects, header, events, o = {}) {
-  const rows = passOf(objects, header, events, o), add = [], w = GD.makeWorld(objects, header);
+  const rows = passOf(objects, header, events, o), add = [], w = GD.makeWorld(objects, header), stretched = new Map();
   for (const r of rows) {
     const b = w.items.find(q => q.i === r.i); [r.lo, r.hi] = corridor(w, b.x0, b.x1, r.passY, b);
     if (!isFinite(r.hi)) r.hi = Math.max(r.passY, b.y1) + 60;
     const src = objects.find(q => q.id === r.id && q.x === r.x && q.y === r.y); if (!src) continue;
-    // copies 60 apart from the portal itself, down while the lowest box's bottom is above the floor and up while the
-    // highest box's top is under the roof (each box is 75 tall: they overlap, so no gap is left)
-    const h = 37.5, put = yy => { if (add.concat([src]).some(q => q.x === src.x && q.id === src.id && Math.abs(q.y - yy) < 20)) return; add.push(Object.assign({}, src, { y: yy, props: Object.assign({}, src.props || {}) })); };
-    let y = src.y; while (y - h > r.lo + 1) { y -= 60; put(Math.max(y, r.lo + h)); }
-    y = src.y; while (y + h < r.hi - 1) { y += 60; put(Math.min(y, r.hi - h)); }
+    // BALL / SPIDER: no floor-to-roof gate (Evgeni 2026-11-28: "in these dual gravity modes 'skipping' or trying to skip is
+    // common. we should block it, but forcing on the whole corridor is bit ugly"): the portal stays one portal and the
+    // surfaces in its column get a spike (on the floor, hanging from the roof), each kept only if the route still clears
+    if (r.mode === "ball" || r.mode === "spider") {
+      for (const [yy, rot] of [[r.lo + 15, 0], [isFinite(r.hi) && r.hi - 15 > r.lo + 45 ? r.hi - 15 : null, 180]]) { if (yy == null || Math.abs(yy - src.y) < 45) continue;
+        const sp = { id: 8, x: src.x, y: yy, rot, flipX: false, flipY: false, props: {} }, trial = objects.concat(add, [sp]), run = GD.run(GD.makeWorld(trial, header), events);
+        if (run.done && !run.dead) { add.push(sp); r.guards = (r.guards || 0) + 1; } }
+      continue; }
+    // ONE portal stretched over the corridor (Evgeni 2026-11-28 on a stack of copies: "will need to worry about visuals of
+    // such portal chain"): centred on [lo, hi], scale y so its sprite (90 tall) spans it and its 75-tall box covers all
+    // but ~1/12 at each end (the player's 30-tall box still meets it there). Was: copies 60 apart
+    const span = r.hi - r.lo; if (span <= 90) continue;
+    const big = Object.assign({}, src, { y: +((r.lo + r.hi) / 2).toFixed(2), props: Object.assign({}, src.props || {}, { "129": String(+(span / 85).toFixed(3)) }) });
+    stretched.set(src, big); r.stretched = +(span / 85).toFixed(2);
   }
-  return { objects: objects.concat(add), added: add.length, rows };
+  return { objects: objects.map(q => stretched.get(q) || q).concat(add), added: add.length + stretched.size, rows };
 }
 module.exports = { passOf, fixGate, corridor };
 
@@ -92,7 +102,7 @@ if (require.main === module) {
     const ev = rf ? (j => Array.isArray(j) ? j : j.events)(JSON.parse(fs.readFileSync(rf, "utf8"))) : require("./autoclose.js").routeOf(f, L.levelStr);
     if (!ev) { console.log(f + ": no saved route"); continue; }
     if (a.includes("--fix")) { const { writeGdlvl } = require("./io.js"), fx = fixGate(L.level.objects, L.level.header, ev); L.level.objects = fx.objects;
-      writeGdlvl(opt("--out") || f, L.rec, L.level); console.log(`${path.basename(f)}: ${fx.rows.length} gates stretched over their corridor (${fx.added} portal copies) -> ${opt("--out") || f}`); continue; }
+      writeGdlvl(opt("--out") || f, L.rec, L.level); console.log(`${path.basename(f)}: ${fx.rows.length} gates stretched over their corridor (${fx.added} portals stretched or guard spikes) -> ${opt("--out") || f}`); continue; }
     const r = passOf(L.level.objects, L.level.header, ev); all[f] = r;
     console.log(`${path.basename(f)}: ${r.length} portal${r.length === 1 ? "" : "s"} you can pass by`);
     for (const p of r) console.log(`  PASS ${p.name} at block ${p.block} (${p.t}s, ${p.mode}): ${p.how} passes it at y ${p.passY} (portal ${p.portal[0]}-${p.portal[1]})`);

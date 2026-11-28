@@ -1,0 +1,46 @@
+{
+ "level": "levels/lab/gdlm_hellgate_chase_lab.gdlvl",
+ "vibe": "menacing, fast, never in the way",
+ "ver": "755719384e",
+ "at": "2026-11-28T22:41Z",
+ "model": "claude (session look)",
+ "results": [
+  {
+   "id": "three",
+   "say": "3 demons visible while they chase",
+   "check": "visible",
+   "pass": true,
+   "got": "100% of the time 3+ in view"
+  },
+  {
+   "id": "clear",
+   "say": "never covering the player",
+   "check": "clear",
+   "pass": true,
+   "got": "closest 3.12 blocks"
+  },
+  {
+   "id": "chase",
+   "say": "they keep moving the whole time",
+   "check": "moves",
+   "pass": true,
+   "got": "g4002 2816 u, g4007 2816 u, g4012 2816 u"
+  },
+  {
+   "id": "dark",
+   "say": "the demons read as dark silhouettes behind the play",
+   "check": "vision",
+   "pending": false,
+   "pass": false,
+   "got": "the demons are bright red with lit faces, not dark silhouettes; at 7 s the back one is half cut by the left edge"
+  },
+  {
+   "id": "vibe",
+   "say": "feels menacing, fast, never in the way",
+   "check": "vision",
+   "pending": false,
+   "pass": true,
+   "got": "menacing and close behind the cube, dragons overhead, nothing in the play lane"
+  }
+ ]
+}
