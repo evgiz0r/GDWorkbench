@@ -643,3 +643,19 @@ in the real physics (3 of 6 pieces); each side of a window is now at least 6 tic
 Also fixed: the basic staircase stayed flat on its top at a fast pace (the walk-down never fired: seed 50004, 200 cols,
 extreme, 178 bpm), and robot platforms ran flat to the end after three platforms (each platform gets 4 tries, a last
 platform over a third of the piece retries the seed).
+
+## No free clicks from insane up (2026-11-28)
+
+Evgeni, at the top tier (ball portals, seed 43364, 100 cols, Jumper 178 bpm): "the clicks cannot be too free (the first 2
+and some more after) need something not to allow too easy timing", and the top tier is "insane" for now (TIERS insane 1.2;
+extreme hidden until timings can be controlled). Measured: each tap moved 0.75 columns (~70 ms) early or late with the
+other taps kept, replayed in the real physics -- at insane 92% of the ball's and 65% of the cube types' moved taps still
+cleared (the planned window is ~±56 ms). Cause in the ball: a surface ran on past the latest press, the next began before the
+earliest landing, and the band's bare edges caught a late or early flip. Now make() (`free: "tight"`, default from 1.15 up)
+runs a pass after the plan clears, for ball and cube taps (not duals): where a moved tap still clears, a hazard goes in the
+player's row just past the press (late) or just before the landing (early), or that surface's end block is taken away; kept
+only when the plan clears, the moved tap dies, and the tap moved ~21 ms either way still clears (never too tight). It uses
+layoutcheck in node and the page's real-physics `replayer` in the browser (~0.5 s a 60-column piece in node). Result,
+12 pieces each: ball 92% -> 40%, cube types 65% -> 47%; no tight windows. **Check:** gencheck **loose** (insane up: over 30%
+of taps moved ~70 ms still clear). Open: the cube types still show loose on most pieces; the walk before a jump is the
+usual slack (a spike in front of the take-off would close it, as the orbs' lip spikes do).

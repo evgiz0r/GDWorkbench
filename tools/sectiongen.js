@@ -1903,6 +1903,47 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (r.presses.every(p => !Array.isArray(p))) for (let i = 0; i < r.presses.length; i++) { const u = unhold(key, r, LC, i);
       if (u === false && r.presses.length > 1) { r.presses = r.presses.filter((_, k) => k !== i); i--; dropped++; } }
     if (dropped) { const log = console.log; console.log = () => {}; try { const c = LC.planCheck(Object.assign({ key }, r)); if (c.ok && c.path) r.path = c.path; else r.planOk = !!c.ok; } finally { console.log = log; } r.dropped = dropped; } }
+  // NO FREE CLICKS FROM INSANE UP (Evgeni 2026-11-28: "if we are in extreme, the clicks cannot be too free (the first 2 and
+  // some more after) need something not to allow too easy timing"): the ball's real windows were 250-400 ms at insane (a
+  // surface ran on past the latest press, the next began before the earliest landing, and the band's bare edges caught a
+  // late or early flip). After the plan clears, each flip is tried 0.75 columns (~70 ms) late and early in the real physics;
+  // where that still clears, a hazard goes in the ball's own row just past the press (late: a spike on its surface, a
+  // hanging one under a roof) or just before where the flip lands (early), the first spot that kills the shifted run and
+  // keeps the plan clearing. r.tightened = hazards added
+  { const RPc = LC ? z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } } : RP;
+    const dT = typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2;
+    if (RPc && r.presses && r.planOk && (r.mode === "ball" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= 1.15 ? "tight" : "allow")) === "tight") {
+      const H = r.map.length, W = r.map[0].length, at = (m, c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c];
+      const put = (m, c, q, ch) => { const n = m.slice(); n[H - 1 - q] = n[H - 1 - q].slice(0, c) + ch + n[H - 1 - q].slice(c + 1); return n; };
+      const run = (map, ps) => { try { return RPc(Object.assign({}, r, { map, presses: ps })) || {}; } catch (e) { return {}; } };
+      let cut = 0, base = run(r.map, r.presses); const D = 0.75;
+      // never too tight: the tap moved 0.22 columns (~21 ms) either way must still clear on the new map
+      const roomy = (m, i) => [-0.22, 0.22].every(d => { const ps = r.presses.slice(); ps[i] = [].concat(ps[i])[0] + d; return !!run(m, ps).ok; });
+      // the row the ball is in at column c (its path), and the hazard that fits there (a spike on a floor, a hanging one under a roof)
+      const rowAt = (path, c) => { const q = path.reduce((a, b) => Math.abs(b[0] - c) < Math.abs(a[0] - c) ? b : a, path[0]); return Math.round(q[1]); };
+      const hz = (m, c, y) => at(m, c, y) !== "." ? null : "#/\\".includes(at(m, c, y - 1)) ? "^" : "#7r".includes(at(m, c, y + 1)) ? "v" : null;
+      for (let round = 0; round < 2; round++) for (let i = 0; i < r.presses.length - 1 && base.ok; i++) for (const sgn of [1, -1]) {
+        const shifted = () => { const ps = r.presses.slice(); ps[i] = [].concat(ps[i])[0] + sgn * D; return ps; };
+        if (!run(r.map, shifted()).ok) continue;
+        const path = base.path || [], pc = [].concat(r.presses[i])[0], spots = [];
+        if (sgn > 0) { const y = rowAt(path, pc - 0.2); for (const c of [Math.ceil(pc + 0.6), Math.ceil(pc + 0.6) + 1, Math.ceil(pc + 0.6) + 2]) spots.push([c, y]); }
+        else { // where the plan's flip lands: the first column after the press where the path is level again, rows away
+          const y0 = rowAt(path, pc - 0.2), after = path.filter(q => q[0] > pc + 0.3); let L = null;
+          for (let k = 1; k < after.length; k++) if (Math.abs(after[k][1] - after[k - 1][1]) < 0.02 && Math.abs(after[k][1] - y0) > 1.5) { L = after[k]; break; }
+          if (!L) continue; const y = Math.round(L[1]); for (const c of [Math.floor(L[0] - 0.9), Math.floor(L[0] - 1.9), Math.floor(L[0] - 2.9)]) spots.push([c, y]); }
+        // ... or the surface itself made shorter: its block at the near end (early) or the far end (late) taken away, where
+        // it is a thin surface (not a mass's inside), when no hazard fits
+        const sup = (m, c, y) => "#".includes(at(m, c, y + 1)) && at(m, c, y + 1) === "#" && c >= 0 && c < W ? y + 1 : at(m, c, y - 1) === "#" && y - 1 >= 0 ? y - 1 : null;
+        const trims = []; { const [c0, y] = spots[0] || [], row = c0 == null ? null : sup(r.map, c0 + (sgn > 0 ? -1 : 1), y);
+          if (row != null && row < H) { let c = c0 + (sgn > 0 ? -1 : 1); if (sgn > 0) { while (c + 1 < W && at(r.map, c + 1, row) === "#") c++; } else { while (c - 1 >= 0 && at(r.map, c - 1, row) === "#") c--; }
+            for (let k = 0; k < 2; k++) { const cc = c - sgn * k; if (at(r.map, cc, row) === "#" && !(at(r.map, cc, row - 1) === "#" && at(r.map, cc, row + 1) === "#")) trims.push([cc, row]); } } }
+        let done = false;
+        for (const [c, y] of spots) { const ch = hz(r.map, c, y); if (!ch || c < 2 || c > W - 3) continue; const m = put(r.map, c, y, ch);
+          const b2 = run(m, r.presses); if (!b2.ok) continue; const ps = shifted(); if (run(m, ps).ok || !roomy(m, i)) continue;
+          r.map = m; base = b2; cut++; done = true; break; }
+        if (!done) { let m = r.map; for (const [c, row] of trims) { if (c < 2 || c > W - 3) break; m = put(m, c, row, "."); const b2 = run(m, r.presses); if (!b2.ok) break;
+            if (!run(m, shifted()).ok) { if (!roomy(m, i)) break; r.map = m; base = b2; cut++; break; } } } }
+      if (cut) { r.tightened = cut; if (base.path && base.path.length) r.path = base.path; } } }
   // SQUISHED TRIPLES (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
   // block or something like stereo. usually by making a small spike ... instead of the 3rd one"): below hard (or
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
