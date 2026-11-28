@@ -677,7 +677,11 @@ jumps around the rest: the drawing does not force them yet. After his update (18
 Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
 past the last one (col 54). Evgeni: "i guess the spike hitboxes are allowing a lot of skips" -- yes: a spike kills only on its
 6 x 12 centre box, so a cube passes its corners and a wall of spikes leaks; to force a dash, block the way around with blocks
-(#, the whole cell) and keep spikes where a touch surely kills (the dash's own line). The spike in a dash's line does block (the cube's box meets a
+(#, the whole cell) and keep spikes where a touch surely kills (the dash's own line). Done for the both-sides corridor (a
+block roof with hanging spikes over cols 30-33, his ask "put a hazard there on the blocking path"): now 5 of 6 dashes taken;
+col 54 is still left (release after the col-49 dash, fall onto the exit). His rule for such skips: "if its like a 1 frame skip
+sometimes its whatever depending on what it skips" -- a skip counts by its window and by what it leaves out, not just that
+it exists (tools/skippress.js reports the window; a skip under ~1 frame (17 ms) of a minor piece is fine). The spike in a dash's line does block (the cube's box meets a
 hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
 Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
 a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
