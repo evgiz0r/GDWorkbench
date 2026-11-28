@@ -1579,6 +1579,14 @@ function deathFx(ps) {
 // "LEVEL COMPLETE!" and a card with attempt, jumps, time and coins. Driven by t past the clear (END_LEN seconds): the page
 // plays on through it (frame()), a video records it (shootVideo), scrubbing back shows the level again. VISUALS.md "The end".
 const END_LEN = 4.5, END_FLY = 0.6;
+// hide player 1612 / show player 1613 crossed by x (not spawn- or touch-triggered ones): is the icon hidden at x? Cached per level.
+function playerHidden(x) {
+  const lv = L && L.level; if (!lv || !lv.objects) return false;
+  if (lv._hideSpans === undefined) { const ev = lv.objects.filter(o => (o.id === 1612 || o.id === 1613) && !(o.props && (o.props[62] === "1" || o.props[11] === "1"))).sort((a, b) => a.x - b.x);
+    lv._hideSpans = ev.length ? ev : null; }
+  if (!lv._hideSpans) return false;
+  let hid = false; for (const o of lv._hideSpans) { if (o.x > x) break; hid = o.id === 1612; } return hid;
+}
 function endTime() {
   if (!L || !L.path || !L.path.length || MAPCAM || (PLAY && PLAY.on)) return null;
   if (L._endFor === L.path) return L._endT;
@@ -2347,6 +2355,7 @@ function draw() {
     continue; }
   if (MAPCAM || window.SHOOT_DECO_ONLY) {} else if (LS && s.dead && (!SHOOT || window.SHOOT_VIDEO)) {}   // the burst replaces the player; drawn on top of everything below
   else if (endAge > 0) {}   // the end: endFx flies the player into the wall
+  else if (LS && playerHidden(ps.x)) {}   // hide player 1612 / show player 1613 (x-triggered): the game draws no icon there
   else if (LS) { if (s0.lost) ctx.globalAlpha = 0.6; drawPL(ps); ctx.globalAlpha = 1; }
   else if (ps.mode === "ship") drawShip(ps);
   else if (ps.mode === "wave") drawWave(ps);

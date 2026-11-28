@@ -90,6 +90,9 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if ("WHUALP".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331 }[ch], c, r]);
     // orbs and pads (Evgeni 2026-11-27: sets of yellow / blue / green orbs, "and pads i guess"): Y yellow orb, B blue orb,
     // E green orb, J yellow pad, K blue pad (pads sit on the cell's floor)
+    // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
+    else if (ch === "X") SAMPLE.push([286, c, r]);
+    else if (ch === "Z") SAMPLE.push([287, c, r]);
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);
