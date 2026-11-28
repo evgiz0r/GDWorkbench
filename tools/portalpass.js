@@ -5,7 +5,7 @@
 // the SAVED route touched each portal; this says whether a nearby route could miss it.
 // Per portal the route takes (and that changes something): the route's inputs in the second before it dropped, moved (12-48
 // ticks) or the button held / let go for good from a tick there; PASS when one of them lives 2 blocks past the portal
-// without the sim firing it, nor a copy of it in the same column (the way it got by is printed). ~10-20 s a level.
+// without the sim firing it (and doesn't die in the sky after), nor a copy of it in the same column (the way it got by is printed). ~10-20 s a level.
 // --fix: stack copies of each PASS portal over its corridor (between the nearest block / slope / hazard below and above,
 // copies 60 apart, boxes 75 tall), the way RobTop's tall gates are built; the generators do the same as they build
 // (tools/sectiongen.js gateFill). gencheck flag "pass". Exported: passOf(objects, header, events) -> [{x, y, block, t, kind,
@@ -55,6 +55,9 @@ function passOf(objects, header, events, o = {}) {
     let hit = null;
     for (const [how, e2] of tries) { const r = GD.run(w, e2), q = r.path;
       if (q.length - 1 < kx) continue;   // dead before it got past
+      // falling into the sky is no way past (the lattice's upside-down stretch, 2026-11-28: a missed underside lets the cube
+      // fall up past the gate's top copy, alive 2 blocks on, then dead in the sky): GD kills it too ("you cant just fly to the sky")
+      if (r.dead && r.why === "sky") continue;
       let took = false; for (let t = k0; t <= kx && !took; t++) if ((q[t].used || []).some(i => twins.has(i))) took = true;
       if (!took) { hit = { how, y: Math.round(Y(q[tickAt(b.x0)] || q[kx])) }; break; } }
     if (hit) out.push({ i: b.i, id: b.o.id, x: b.o.x, y: b.o.y, block: +(b.o.x / 30).toFixed(1), t: +(kb / 240).toFixed(2), kind: b.kind, name: d.name,

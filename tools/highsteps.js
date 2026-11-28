@@ -17,7 +17,10 @@ function highSteps(key, o = {}) {
     let z; try { z = SG.make(key, { verify: false, cols: o.cols || 60, seed, tier: o.tier || "normal", ...(o.base ? { base: o.base } : {}) }); } catch (e) { continue; }
     if (!z || !z.presses) continue;
     const r = PR.replay(Object.assign({ key }, z), { GD, SJ }); if (!r || !r.path) continue;
-    for (const [d, c] of rises(r.path)) { n++; if (d >= (o.rows || 2.4)) big.push({ seed, col: Math.round(c), rise: d }); }
+    // a gravity portal between two rests flips the cube onto the roof: no jump (closecube's G at col ~21-27 on every seed
+    // was the 3-row "step", 2026-11-28)
+    const H = z.map.length, flipAt = c0 => { const a = Math.floor(c0) - 4; for (let c = a; c <= Math.ceil(c0); c++) for (let rr = 0; rr < H; rr++) if ("GN".includes((z.map[rr] || "")[c] || "")) return true; return false; };
+    for (const [d, c] of rises(r.path)) { n++; if (d >= (o.rows || 2.4) && !flipAt(c)) big.push({ seed, col: Math.round(c), rise: d }); }
   }
   return { key, landings: n, high: big };
 }
