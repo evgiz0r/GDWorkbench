@@ -54,7 +54,10 @@ function check(z) {
   const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= -1 && c <= S.x1 - S.x0 + 1; };
   const presses = ev.filter(e => e.type === "press" && inSec(e.tick)).length;
   // lazy slides (tools/slides.js): holding or letting go from a point of the route skips 3+ of its presses
-  try { out.slides = require("./slides.js").slides(GD, w, ev, p).filter(q => inSec(Math.round(q.t0 * 240))); } catch (e) { out.slides = []; }
+  try { out.slides = require("./slides.js").slides(GD, w, ev, p, { paths: true }).filter(q => inSec(Math.round(q.t0 * 240)));
+    // each slide's cells in section columns / rows where it runs 1.3+ rows off the route: where a blocker can go (typebuild blockSlides)
+    for (const q of out.slides) { q.cells = q.pts.filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y]) => [Math.floor(x / 30 - S.x0), Math.floor(y / 30)])
+      .filter(([c]) => c >= 2 && c < z.map[0].length - 2); delete q.pts; } } catch (e) { out.slides = []; }
   let d = null; try { d = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false }); } catch (e) { d = null; }
   let tight = [];
   try { tight = require("../lib/windows.js").inputWindows(w, ev, p, {}).filter(x => inSec(x.tick)).map(x => ({ col: +colOf(x.tick).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000), type: x.type }))

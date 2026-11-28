@@ -79,7 +79,7 @@ clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... 
 before it; `typebuild --run` makes a second pass with each lead set from the first pass's join lengths, half a column early); the
 speed portal stands 2 columns before the mode portal, the gravity reset 1 before (the next mode is never entered reversed); joins
 are LEAD 3 + ramp + TAIL 3 with a 3-column hazard-free apron. Seeds whose route can be held or let go through 3+ presses are
-scored down 8 a press (layoutcheck `slides`, tools/slides.js). The judge notes "dead transition" (over 1.6 s with no press around
+scored down 8 a press (layoutcheck `slides`, tools/slides.js). A seed that slides gets spikes on the slide's off-route path (typebuild `blockSlide`, up to 4 rounds, kept only while it still solves with fewer skips and stays inside its structure); `tools/slideblock.js` for one section. The judge notes "dead transition" (over 1.6 s with no press around
 a change), "late portal" (more than 0.15 s after its strong beat) and "lazy slide".
 
 **Transition moments** (Evgeni, 2026-11-28: "we have many moments in the game with really strong beat. if its in a transition,

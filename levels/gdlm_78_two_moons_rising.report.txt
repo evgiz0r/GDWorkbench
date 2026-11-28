@@ -1,13 +1,13 @@
-GDLM 78 two moons rising: 65 s, 88 presses, 7 modes
-Layout     2.8/10  balance 2.3 · modes 10 · transitions 1.5 · rests 10 · flow 10 · variety 5 · pacing 0 · clarity 4 · height 10 · ending 10
-Difficulty Hard (~8 attempts, tightest 83 ms)
-Fairness   6 unfair spots: switch at block 225, chain at block 320, markw at block 331
-Taste      60/100
+GDLM 78 two moons rising: 64.4 s, 113 presses, 7 modes
+Layout     1.8/10  balance 5.4 · modes 10 · transitions 0 · rests 4.8 · flow 10 · variety 7.5 · pacing 0 · clarity 0 · height 10 · ending 10
+Difficulty Normal (~6 attempts, tightest 71 ms)
+Fairness   11 unfair spots: switch at block 149, switch at block 193, switch at block 208
+Taste      71/100
 Deco       not judged yet
-Top notes (5 of 17):
-  1. 30.27 s, block 314.4: uneven piece: a piece 83 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  2. 33.85 s, block 351.6: uneven piece: a piece at 4.5 clicks/s, the level's typical piece 2.4
-  3. 48.52 s, block 517.2: uneven piece: a piece 92 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  4. 5.72 s, block 59.5: walked portal: cube -> ship walked into on the ground (official portals: 93% taken on the move)
-  5. 35.77 s, block 371.5: walked portal: cube -> ball walked into on the ground (official portals: 93% taken on the move)
-Secret ways: GDLM 78 two moons rising: takes all 30 portals (1 passed that change nothing, are another lane, a stack of cancelling portals or lie over 2 blocks off the route), 0 of 9 orbs/pads untouched; GDLM 78 two moons rising: the route stays inside the structures
+Top notes (5 of 35):
+  1. 5.4 s, block 56.1: lazy slide: ship: hold the whole way from here skips 14 presses (to 9.81 s)
+  2. 9.93 s, block 103.2: lazy slide: ship: release the whole way from here skips 5 presses (to 12.17 s)
+  3. 15.02 s, block 156: lazy slide: wave: hold the whole way from here skips 3 presses (to 16.37 s)
+  4. 19.82 s, block 205.8: lazy slide: wave: release the whole way from here skips 3 presses (to 21.64 s)
+  5. 40.42 s, block 420.4: lazy slide: ship: release the whole way from here skips 9 presses (to 45.64 s)
+Secret ways: GDLM 78 two moons rising: takes all 32 portals, 0 of 9 orbs/pads untouched; GDLM 78 two moons rising: the route stays inside the structures

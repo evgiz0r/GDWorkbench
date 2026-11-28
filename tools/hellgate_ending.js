@@ -318,8 +318,8 @@ function parts(ctx, songT, o = {}) {
     FX.T.alpha(xs(beatS(0) - 0.3), d.group, 1, 0.2), FX.T.move(xs(beatS(0) - 0.3), d.group, 160, 0, 1.6, FX.E.sineOut));   // they burst in from the left
   cs.demons.forEach((d, i) => {
     out.push(FX.T.move(xs(beatS(24)), d.group, -40, 0, beatS(28) - beatS(24), FX.E.sineOut));     // fall back as the music thins
-    // the bars come down on them: knocked back, then they claw at the bars on the beats after
-    out.push(FX.T.move(xs(SLAM), d.group, -22 - 6 * i, -6, 0.12, FX.E.hit), FX.T.move(xs(SLAM + 0.14), d.group, 14, 6, 0.35, FX.E.settle));
+    // the bars come down on them: knocked back along the ground (feet stay on it: Evgeni 2026-11-28, no awkward motion), then they claw at the bars on the beats after
+    out.push(FX.T.move(xs(SLAM), d.group, -22 - 6 * i, 0, 0.12, FX.E.hit), FX.T.move(xs(SLAM + 0.14), d.group, 14, 0, 0.35, FX.E.settle));
     for (let k = 32; k < 36; k++) { const t = beatS(k) + i * 0.07; if (t > 230.4) break;
       out.push(FX.T.move(xs(t), d.arm, 8, 4, 0.06, FX.E.hit), FX.T.move(xs(t + 0.08), d.arm, -8, -4, 0.22, FX.E.settle)); }
   });

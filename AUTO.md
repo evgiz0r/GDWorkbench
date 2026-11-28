@@ -541,3 +541,12 @@ turns (legs 1.9 -> 2.4). Lower rate alone (2.2 / 1.6) cut flips to 0.7 / 0.44 bu
 "not junky" is a guess until Evgeni compares the two in the viewer; then put a threshold into autocheck.js.
 
 Shots fly 1.1 s (Evgeni 2026-11-28: "i want the shots to be slower, they are too fast now"; was 0.5): hellgate_auto `--flight`, the chase kit's default too. Shots that would launch before 0.4 s are left out.
+
+## The chase on the level and the mega drop (2026-11-28)
+
+GDLM 44 hellgate auto: the demons run on the blocks a few steps behind (tools/grounded.js runner, no y lock), the dragons
+glide a terrain line (grounded.glide) -- Evgeni: they were "jumping on air". The mega drop (Evgeni: "on 12.17sec there is a
+MEGA drop in the song ... the highlight of the song before the outro"; notes: silence 190.5-190.75 s, the hit at 190.81 s
+= level 12.34 s): the dragons are not there before it -- they wait 320 units up and dive in on the hit (0.45 s, ease out),
+breathe a 3-shot volley onto the blocks ahead (0.5-0.8 s after the dive), and all three demons leap 90 units with their
+arms up. No regular shots in 12.0-13.6 s so the volley stands alone. `--drop <song s>` moves it.
