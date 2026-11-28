@@ -449,11 +449,33 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
 
 **The dual lab, GDLM 79 (2026-11-28; Evgeni: "Can we set some auto lab about duals i will run in gd")**: `node tools/duallab.js`
+
+**The dual lab in GD, Evgeni's hand runs (2026-11-28, probe logs 1795906518138..752187)**: his 7 runs from the level start,
+replayed with their own presses (`node tools/probe.js diff <log> --level levels/gdlm_79_dual_lab.gdlvl`), die on the
+game's own death step in our sim, every one: cube and ship mirrors, cube holes, ufo holes, cube + ship -- so the dual
+portal's spawn, the mirrored gravity, the 10-row band and mode portals in dual match. One rule was wrong: **after a solo
+portal a flyer's band centres on the last CUBE (no-band) mode portal either player touched in the dual**, else on the
+survivor's own last mode portal; the solo portal itself does not count, and that portal becomes the survivor's last portal
+(so a same-mode portal at another height re-bands it). Fitted on three solos of the hands-off run (2026-11-28 night, log
+1795908590815): ship + cube and wave + cube lift the flyer 3 rows (player 2's cube portal at y 255 -> floor 90), ship + wave
+does not (player 2's wave portal at the roof leaves floor 0), and the lifted ship falls back at the next station's ship
+portal (y 75). With it the whole 192-press run dies on the game's own step (16687, the spike at block 722). Open: the game
+takes the solo portal ~7 steps earlier than the sim (portal box width?), and player 2 rises a little faster just after a
+dual portal in "ship + wave" (2.58 / 3.44 vs 2.46 / 2.82 rows a block in); neither changed the outcome. In "2 wave + cube" player 2's cube portal at y 255 set the solo wave's floor to y 90: the wave jumped
+3 rows up off the ground, the camera with it (his "screen switch"), and it flew over the ground-only cube and dual
+portals of the next station to the end. Fixed in lib/dual.js (`dualPY`, `soloY`); the lab's cube portals between stations now
+fill the band. Practice attempts (from a checkpoint) are not diffed yet: `probe.js diff` replays from the level start only.
 -> levels/gdlm_79_dual_lab.gdlvl, 13 stations from GEN.dual (styles 1-5: cube / ship / wave / ufo mirrors and holes, cube + ship /
 wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a cube run-up and back to an upright cube. Its
 53 planned presses clear with both players in the sim (`--check`); `.probe.json` holds them as ticks for
 `node tools/probe.js play save:"GDLM 79 dual lab" --launch --events levels/gdlm_79_dual_lab.probe.json` (the probe logs p2
 every tick in a dual). Not run in GD yet: a station that dies there and not in the sim is the first dual fact from the game.
+
+**Band kept on the dual portal, every tick (2026-11-29, Hexagon Force at 48%):** a player touching a portal of the mode it is
+already in (the second of a stacked pair) used to re-centre the band on THAT portal (the single-player rule), so Hexagon
+Force's dual ships flew a 300-600 band instead of 240-540 and both ended in the top lane (Evgeni: "the ships ended on the same
+side"). Its spikes sit on 240 and hang from 540, so 240-540 is the level's own band. dualStep now re-sets the band from the
+dual portal after every dual tick. Unchecked in GD (no probe log of it yet).
 
 Two players, one button. A level with dual portals (286 on, 287 off) steps through `GD.dualStep`; a level
 without them runs exactly the old code (`w.hasDual` false). Player 1's fields stay at the top of the state
@@ -606,6 +628,36 @@ their dumps on Dash; code in lib/physics.js, objects in lib/objects.js; `node te
   move and the velocity change of each tick shrink by that factor (a scale above 1 does nothing to them: GD speeds the
   scheduler instead). Dash: 0.2 from x 4535 to 4615 (gdsolver: dx 1.950 -> 0.390, dvy 0.215 -> 0.043). Read off the
   player's world x, in levels that have one (w.warps); not a channel-queue trigger here (Dash's sit in channel 0).
+
+## Orbs and pads per mode (2026-11-28)
+
+Evgeni: "need to remember some gamemodes dont interact or i dont remember how exactly, with orbs (for example wave)".
+`node tools/orbmatrix.js` prints what each orb / pad does in each mode in our sim (mid-air press for orbs, ground touch for
+pads, against the same run without it); `--write` -> `knowledge/orb_modes.json`, which `works(mode, thing)` reads for the
+generators; test `node tests/orbmatrix.js`.
+
+| | cube, ship, ball, ufo, robot, spider | wave | swing |
+|---|---|---|---|
+| yellow / pink / red orb | launch (pink none in UFO) | **nothing** | takes the press instead of the swing's own flip, then the launch |
+| black orb | down | **nothing** | as yellow |
+| blue / green orb | flip | flip | flip |
+| dash orbs (1704, 1751) | dash | dash | dash |
+| spider orb (3004) | flip + teleport | flip + teleport | as blue |
+| yellow / pink / red pad | launch | **nothing** | launch |
+| blue / spider pad | flip | flip | flip |
+
+Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/buttons.hpp) still sets a jump orb's
+velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
+Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
+flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
+wave, and every swing row.**
+
+**The lab: GDLM 80 orb lab** (`node tools/orblab.js [--check]` -> `levels/lab/gdlm_80_orb_lab.gdlvl` + `.probe.json`): 17
+stations, one row each (wave over yellow / pink / red / blue / spider pads and tapping a yellow / spider orb; swing tapping
+yellow / pink / red / black / blue / green orbs and over the yellow / red pad; the black orb's dive in cube and ship, put on
+the sim's own path). No hazards, a roof, every station reset to an upright cube, so a different answer never ends the run.
+Each station's sim prediction (taken, vy the tick after, y range, gravity) is in the probe file's `sim`. The sim's black
+orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read. Played: not yet.
 
 ## Not in the sim yet (the game has it)
 

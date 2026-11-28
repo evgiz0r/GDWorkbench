@@ -118,6 +118,10 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     $("lpName").textContent = st.name;
     $("lpNow").innerHTML = st.now ? "now: <b>" + esc(st.now) + "</b>" : "nothing running"; $("lpNext").innerHTML = st.next ? "next: <b>" + esc(st.next) + "</b>" : ""; $("lpNext").hidden = !st.next;
     $("lpAt").textContent = st.at ? "updated " + hm(st.at) + (LIVE && st === LIVE ? " (live)" : "") : "";
+    // stale: a step still "doing" with no word for over an hour (or past 3x its estimate) -- its job may have stopped
+    { const age = (Date.now() - Date.parse(st.at || 0)) / 60000, run = (st.steps || []).filter(s => s.state === "doing");
+      const late = run.some(s => s.est_min && (Date.now() - Date.parse(s.started || s.at || st.at)) / 60000 > 3 * s.est_min);
+      if (run.length && (age > 60 || late)) $("lpAt").textContent += ` · ⚠ no update for ${Math.round(age)} min: this may be out of date`; }
     const steps = st.steps || [], done = steps.filter(s => s.state === "done").length;
     $("lpStSum").textContent = `${done} of ${steps.length} done`;
     const STAGE_OF = { layout: "layout", deco: "deco", solve: "final" };

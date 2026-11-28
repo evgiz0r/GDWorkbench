@@ -91,7 +91,23 @@ function cuts(music, end, o = {}) {
 function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: j.t0 } }), out = []; let prev = null;
   for (let i = 0; i + 1 < cs.length; i++) { prev = character(music, cs[i], cs[i + 1], prev); out.push(prev); }
   return { notes: j, music, cuts: cs, sections: out }; }
-module.exports = { character, load, cuts, drops, sections };
+// How BIG a drop is (Evgeni 2026-11-29: "some drops should be bigger than others in a way, decided by the orchestrator"):
+// the raw weight of the drop starting a section at t0 -- the loudness jump into it (2 bars after vs 2 before), how heavy and
+// loud it is against the whole song (percentiles), the strongest impact right at its start, and a little for coming later
+// (songs build to their last big drop). tools/songplan.js ranks a level's drops by it: one main drop, big ones, small ones.
+function dropWeight(music, t0, t1) {
+  const B = music.bars || [], avg = (a, b, k) => { const x = B.filter(q => q.t >= a - 0.01 && q.t < b); return x.length ? x.reduce((s, q) => s + q[k], 0) / x.length : 0; };
+  const barLen = B.length > 1 ? (B[B.length - 1].t - B[0].t) / (B.length - 1) : 2;
+  const rise = Math.max(0, avg(t0, t0 + 2 * barLen, "intensity") - avg(t0 - 2 * barLen, t0, "intensity"));
+  const pctOf = (v, k) => B.length ? B.filter(q => q[k] <= v).length / B.length : 0.5;
+  const heavy = pctOf(avg(t0, t1, "heavy"), "heavy"), loud = pctOf(avg(t0, t1, "intensity"), "intensity");
+  const ims = [...(music.impacts || []), ...drops(music)].filter(i => Math.abs(i.t - t0) <= 0.75);
+  const hit = Math.min(1.5, Math.max(0, ...ims.map(i => i.strength || 0))) / 1.5;
+  const end = B.length ? B[B.length - 1].t : t1, late = Math.min(1, t0 / Math.max(1, end));
+  const w = 0.35 * Math.min(1, rise / 0.4) + 0.2 * heavy + 0.2 * loud + 0.15 * hit + 0.1 * late;
+  return { w: +w.toFixed(3), rise: +rise.toFixed(2), heavy: +heavy.toFixed(2), loud: +loud.toFixed(2), hit: +hit.toFixed(2) };
+}
+module.exports = { character, load, cuts, drops, sections, dropWeight };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";

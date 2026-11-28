@@ -7,6 +7,8 @@
 //               or "save:<name>" -- a level from the user's own save (CCLocalLevels.dat, read only),
 //               e.g. "save:GDLM 41 classic": what is really installed, not the repo's copy
 //   --at        level times in seconds (default: every 2 s through the level, at most 30 frames)
+//   --x 495,512 blocks along the level (or --pct 47.8 percent): the frames where the route is at that spot (its replay
+//               finds the time; past where the route ends, the camera's speed). --death: the spot where the saved route dies.
 //   --rec, --t0 a recording in ~/Videos/Captures and the video second where this attempt starts:
 //               each frame becomes render | game side by side (VISUALS.md "Facts" for how to find t0)
 //   --shapes    the shape drawing instead of GD art; --hitboxes overlays hitboxes
@@ -49,6 +51,7 @@ if (require.main === module) (async () => {
   const lenS = (() => { const P = require("../lib/physics.js"); const xs = require("../lib/gd.js").parseLevel(lv.levelStr).objects.map(o => o.x); return Math.max(2, xs.reduce((m, v) => v > m ? v : m, 0) / ((P.PHYS || P).SPEED || 311.58)); })();
   let times;
   if (opt("--at")) times = opt("--at").split(",").map(Number).filter(isFinite);
+  else if (opt("--x") || opt("--pct") || args.includes("--death")) times = timesAtSpots(lv, opt("--x"), opt("--pct"), args.includes("--death"));
   else { const step = +(opt("--every") || 2); times = []; for (let s = 0; s <= lenS && times.length < 30; s += step) times.push(+s.toFixed(2)); }
   const id = "j" + Date.now().toString(36);
   const dir = path.join(ROOT, "local", "shoot"); fs.mkdirSync(dir, { recursive: true });
@@ -71,3 +74,23 @@ if (require.main === module) (async () => {
   for (const f of files) console.log("  " + f);
   process.exit(r.ok ? 0 : 1);
 })().catch(e => { console.error(e.message); process.exit(1); });
+
+// level times for spots in blocks / percent (and the sim's death spot), from a replay of the saved route
+function timesAtSpots(lv, xs, pcts, death) {
+  const GD = require("../lib/gd.js"), G = require("../lib/physics.js");
+  const L = GD.parseLevel(lv.levelStr), W = G.makeWorld(L.objects, L.header);
+  const r = G.run(W, (lv.solution && lv.solution.events) || []), p = r.path || [];
+  const prog = s => (G.progressX ? G.progressX(s) : s.x);
+  const spd = ((G.PHYS || G).SPEED || 311.58);
+  const want = [];
+  if (xs) for (const v of xs.split(",").map(Number).filter(isFinite)) want.push(v * 30);
+  if (pcts) for (const v of pcts.split(",").map(Number).filter(isFinite)) want.push(W.endX * v / 100);
+  const out = [];
+  for (const X of want) {
+    let i = p.findIndex(s => prog(s) >= X);
+    if (i < 0) { const endX = p.length ? prog(p[p.length - 1]) : 0; out.push(+((p.length + (X - endX) / spd * 240) / 240).toFixed(2)); console.log(`  x ${(X / 30).toFixed(1)}: past where the route ends (${r.dead ? "dies" : "stops"} at block ${(endX / 30).toFixed(1)}): a ghost camera there`); }
+    else out.push(+(i / 240).toFixed(2));
+  }
+  if (death) { if (r.dead) { const t = p.length / 240; out.push(+Math.max(0, t - 0.6).toFixed(2), +Math.max(0, t - 0.1).toFixed(2)); console.log(`  dies at block ${(r.end.x / 30).toFixed(1)} (${r.why}), ${t.toFixed(2)} s`); } else console.log("  the saved route does not die"); }
+  return out;
+}

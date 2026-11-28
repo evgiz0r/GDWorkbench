@@ -403,6 +403,9 @@ What it showed first (FROSTBITE 2.66 vs Electrodynamix 2.65, same model):
   (1.18: its hit-timed ship corridor, flight 0.98 over 13 s).
 - Also open: a press whose window starts well before the portal (the 69 s one opens ~200 ms before it) can be pressed
   before the switch; the rule still counts it as forced.
+  Hold vs tap (Evgeni 2026-11-28, after playing GDLM 79: "any assymetircal 'hold' vs no hold is very hard", "ship cube where you
+  need to predict how many clicks and what to hold"; the other asymmetric pairs "are not so bad"): a press in a dual of a hold
+  mode (ship, wave) and a tap mode pays DUAL_HOLDTAP_PEN 0.04 on top of DUAL_ASYM_PEN -- his words, not fitted.
 
 ## v2 is the score (2026-11-28)
 

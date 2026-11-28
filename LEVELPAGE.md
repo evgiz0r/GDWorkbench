@@ -62,6 +62,21 @@ node tools/progress.js rows <base> -> one ArtifactData batch (collection "progre
 - A level built before this page existed: `progress.js from-level levels/<x>.gdlvl --spec specs/<x>.json` fills the sections
   from the spec's sectionsInfo, the times from the saved route, and the judge from `<level>.report.txt`.
 
+## Keeping it live (why a page went stale, 2026-11-28)
+
+Evgeni saw Hellgate's page say "updated 10:25 PM, judge report running" at 1:07 AM. The cause: **node jobs cannot write the
+page's database.** progress.js writes only the local file, and only a Claude session's ArtifactData call reaches the page.
+The judge report was stopped after 2.5 h with no output. Its step stayed "doing" locally, and nobody pushed the rows.
+So the rules are:
+- **After every progress change, and whenever a background job ends** (its notification wakes the session), push the rows
+  in the same turn: `node tools/progress.js rows <base>` and its ArtifactData batch. A job that is stopped or dies sets its
+  step to failed or waiting before the push.
+- **On every wake**, run `node tools/progress.js pending`. It lists the level pages whose local progress is newer than their
+  last push; push each one.
+- **The page warns by itself**: a step still "doing" with no update for over an hour (or past 3x its est_min) shows
+  "⚠ no update for N min: this may be out of date" next to "updated".
+- Never write the db's state by hand without also writing the local file. The next `rows` would overwrite it.
+
 ## What a session does
 
 1. **Building a level with typebuild:** nothing extra. The progress file fills in by itself. After the plan, and again each

@@ -35,7 +35,9 @@ function make() {
     const T = LS.tiles(z), w = z.map[0].length, h = z.map.length, flat = { T: [], w: 1, h };
     // between stations: back to an upright cube on the ground (a swap leaves player 1 on the roof, a flyer in the air)
     for (let r = 0; r < 10; r++) { objects.push([10, col, r]); }
-    objects.push(["cube portal", col + 2, 1]);
+    // a cube portal over the whole band: after a solo portal GD may lift a flyer's band off the ground (the LAST mode
+    // portal either player touched sets it: Evgeni's run 2026-11-28 flew a wave over a ground-only cube portal to the end)
+    for (const r of [1, 4, 7]) objects.push(["cube portal", col + 2, r]);
     objects.push([914, col + 4, 6.5, { props: { "31": b64(label), "32": "0.5" } }]);
     col += 8;
     const a = SJ.join(Object.assign({ mode: "cube" }, flat), { T, w, h, mode: z.mode }), b = SJ.join({ T, w, h }, flat), x0 = col + a.n;

@@ -22,6 +22,7 @@
 //   node tools/progress.js now <base> "<now>" ["<next>"]
 //   node tools/progress.js from-level <levels/x.gdlvl> [--spec specs/x.json] [--base b]   backfill a level built before this
 //        existed: sections from the spec's sectionsInfo, times from the saved route, the judge from <level>.report.txt
+//   node tools/progress.js pending                         levels changed since their last push (run on every wake, and when a job ends)
 //   node tools/progress.js rows <base> [--out dir]         the page's live database rows (collection "progress": doc
 //        "state" + one doc "sec-<i>" per section with its own level), as files for one ArtifactData batch; prints the call
 //
@@ -123,6 +124,7 @@ function fromLevel(file, o = {}) {
 // the page's live rows: doc "state" (everything but the section levels) + "sec-<i>" (a section's own level + route)
 function rows(base, out) {
   const p = read(base); if (!p) throw new Error("no progress for " + base);
+  p.pushedAt = p.at; { const f = fileOf(base), tmp = f + ".tmp" + process.pid; fs.writeFileSync(tmp, JSON.stringify(p, null, 1)); fs.renameSync(tmp, f); }   // written by the session that runs the call
   fs.mkdirSync(out, { recursive: true });
   const st = JSON.parse(JSON.stringify(p)); for (const s of st.sections) { s.hasLevel = !!s.level; delete s.level; delete s.solution; }
   const docs = [["state", st]];
@@ -133,7 +135,14 @@ function rows(base, out) {
   return ops;
 }
 
-module.exports = { start, step, section, stage, judge, now, meta, read, write, fromLevel, rows, parseReport, fileOf, STEPS };
+// levels whose local progress changed since their rows were last made: the page shows them stale until a session pushes
+// (node jobs cannot write the page's database -- only a Claude session's ArtifactData call can; LEVELPAGE.md "Keeping it live")
+function pending() {
+  let ds = []; try { ds = fs.readdirSync(DIR); } catch (e) {}
+  return ds.map(b => ({ base: b, p: read(b) })).filter(x => x.p && x.p.at && (!x.p.pushedAt || x.p.pushedAt < x.p.at)).map(x => ({ base: x.base, at: x.p.at, pushedAt: x.p.pushedAt || null }));
+}
+
+module.exports = { pending, start, step, section, stage, judge, now, meta, read, write, fromLevel, rows, parseReport, fileOf, STEPS };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
@@ -149,6 +158,8 @@ if (require.main === module) {
   } else if (cmd === "meta") { meta(a[1], JSON.parse(a[2] || "{}")); console.log("ok");
   } else if (cmd === "now") { now(a[1], a[2], a[3]); console.log("ok");
   } else if (cmd === "from-level") { const p = fromLevel(a[1], { spec: opt("--spec"), base: opt("--base"), now: opt("--now"), next: opt("--next") }); console.log(fileOf(p.base) + ": " + p.sections.length + " sections");
+  } else if (cmd === "pending") { const l = pending(); if (!l.length) console.log("every level page is up to date");
+    for (const x of l) console.log(`${x.base}: changed ${x.at}, last pushed ${x.pushedAt || "never"} -> node tools/progress.js rows ${x.base}, then run its ArtifactData batch`);
   } else if (cmd === "rows") { const out = opt("--out") || path.join(path.dirname(fileOf(a[1])), "rows"), ops = rows(a[1], out);
     console.log("ArtifactData batch on the level page's url, operations:\n" + JSON.stringify(ops, null, 1));
   } else { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }

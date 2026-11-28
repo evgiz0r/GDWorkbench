@@ -68,7 +68,11 @@ function feel(sections, o = {}) {
     let l = base;
     const vote = voteAt(votes, s.t0, s.t1), dh = prev ? (s.heavy ?? 0.5) - (prev.heavy ?? 0.5) : 0;
     const fly = /ship|wave|swing|ufo/.test(s.mode || "");
-    if (type === "drop" && (s.heavy ?? 0) >= hq(0.6)) { l = base + 1; why.push("a heavy drop: a step faster"); }
+    // drop sizes (tools/songplan.js s.drop: rank main | big | small, size 0..1): only the main and big drops step faster;
+    // without a rank (an older plan) a heavy drop does
+    const dr = s.drop && s.drop.rank, dsz = type === "drop" ? (s.drop && s.drop.size != null ? s.drop.size : 0.75) : 0;
+    if (type === "drop" && (dr ? dr !== "small" : (s.heavy ?? 0) >= hq(0.6))) { l = base + 1; why.push(dr ? `the ${dr} drop: a step faster` : "a heavy drop: a step faster"); }
+    else if (type === "drop" && dr === "small") why.push("a small drop: kept at speed");
     else if (dh >= 0.15 && (s.heavy ?? 0) >= hq(0.7)) { l = base + 1; why.push(`the music jumps (+${dh.toFixed(2)} heavy): a step faster`); }
     else if (vote != null && vote - vMed >= 1 && (s.heavy ?? 0) >= hMean) { l = base + 1; why.push("the song speeds up here (impacts.js)"); }
     // slower: rare in the mains (13% of their calmest quarter): one slow section a level, a long calm break the song also
@@ -85,7 +89,7 @@ function feel(sections, o = {}) {
     if (l > base) fastT += d;
     const speed = SPEEDS[l];
     // ---- density: the type's ratio, nudged by the section's heaviness against the level's mean
-    let dens = (DENS[type] || 1) * (1 + 0.25 * ((s.heavy ?? hMean) - hMean));
+    let dens = (type === "drop" ? 1 + 0.18 * (0.5 + dsz) : (DENS[type] || 1)) * (1 + 0.25 * ((s.heavy ?? hMean) - hMean));
     // ---- difficulty budget: cost = density x the speed's cost; kept in BUDGET by moving the clicks, never the windows
     const clamp = x => Math.max(BUDGET[0] / SPCOST[speed], Math.min(BUDGET[1] / SPCOST[speed], x));
     if (clamp(dens) !== dens) { why.push(dens > clamp(dens) ? `fewer clicks at ${speed} (budget)` : "a floor of clicks (budget)"); dens = clamp(dens); }
@@ -104,8 +108,10 @@ function feel(sections, o = {}) {
     let shape = SHAPE[type] || "flat";
     if (prev && (shape === prev.feel.shape || forceShape) && (shape === "flat" || forceShape)) { const alt = ["rise", "front", "dip"].filter(x => x !== prev.feel.shape && (type !== "drop" || x !== "dip"));
       shape = alt[Math.floor(R() * alt.length)]; why.push(`shaped ${shape}, unlike the one before`); }
-    const look = type === "drop" || l > base ? "intense" : type === "break" || l < base ? "calm" : "normal";
-    const f = { speed, density: +dens.toFixed(2), cps: +(tier.cps * dens).toFixed(2), hitWeight: HITW[type] ?? 1, onHitTarget: ONHIT[type] ?? 0.55,
+    const look = (type === "drop" && dr !== "small") || l > base ? "intense" : type === "break" || l < base ? "calm" : "normal";
+    // a drop chases the hits by its size: the main drop 1.8 / 0.85, a small one ~1.3 / 0.7
+    const hitW = type === "drop" ? +(1.2 + 0.6 * dsz).toFixed(2) : HITW[type] ?? 1, onHit = type === "drop" ? +(0.65 + 0.2 * dsz).toFixed(2) : ONHIT[type] ?? 0.55;
+    const f = { speed, density: +dens.toFixed(2), cps: +(tier.cps * dens).toFixed(2), hitWeight: hitW, onHitTarget: onHit, ...(s.drop ? { drop: s.drop.rank, dropSize: s.drop.size } : {}),
       shape, look, windowMin: tier.win, cost: +cost.toFixed(2), why: why.join("; ") || type };
     const r = Object.assign({}, s, { feel: f }); prev = r; return r;
   });

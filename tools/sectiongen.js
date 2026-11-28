@@ -1870,7 +1870,12 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     // THE TOP PLAYER IN ANOTHER MODE (Evgeni 2026-11-28: "i can select dual only of 1 mode"; his styles 2 and 4: "different
     // mode fully synced gameplay"): o.top = a mode, or "auto" = one of the others; the roof gets a piece of that mode built
     // around the same presses (dualWrap), entered by its mode portal in the way in
-    const tops = DUAL_TOPS.filter(m => m !== mode), modeB = !o.top || o.top === "same" || o.top === mode ? null : o.top === "auto" ? tops[Math.floor(R() * tops.length)] : DUAL_TOPS.includes(o.top) ? o.top : null;
+    // HOLD vs TAP is the hard pair (Evgeni 2026-11-28, after GDLM 79: "any assymetircal 'hold' vs no hold is very hard";
+    // "ship cube where you need to predict how many clicks and what to hold"): "auto" draws a top of the SAME kind (hold:
+    // ship / wave; tap: cube / ufo) below hard, and a hold-vs-tap pair only at hard / harder; a picked top is kept
+    const KIND = m => (m === "ship" || m === "wave" ? "hold" : "tap"), hardTier = /^hard/.test(String(o.tier || "")) || +o.tier >= 0.6;
+    const tops0 = DUAL_TOPS.filter(m => m !== mode), same = tops0.filter(m => KIND(m) === KIND(mode));
+    const tops = hardTier || !same.length ? tops0 : same, modeB = !o.top || o.top === "same" || o.top === mode ? null : o.top === "auto" ? tops[Math.floor(R() * tops.length)] : DUAL_TOPS.includes(o.top) ? o.top : null;
     if (modeB && !o._check) break;   // no physics to build the top piece in: dual cubes below
     const H = Math.min(DUAL_BAND[mode] || 10, modeB ? DUAL_BAND[modeB] || 10 : 99), div = ["ship", "swing"].includes(mode), half = Math.floor(H / 2) - (div ? 1 : 0);
     const L = modeB ? 10 : mode === "cube" || mode === "robot" ? 6 : 10;   // the way in: player 2 rises to the roof (a flipped ship floats up slower)
@@ -1880,7 +1885,7 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     let bb = o.beats;
     if (Array.isArray(o.beats)) bb = o.beats.map(b => typeof b === "number" ? { t: b - dt, s: 0.7 } : Object.assign({}, b, { t: b.t - dt })).filter(b => b.t >= 0);
     else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
-    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : {})); } catch (e) { z = null; }   // a type that can't be this low
+    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : base === "wave" ? { gap: Math.max(3, half - 1 - (k % 2)) } : {})); } catch (e) { z = null; }   // a type that can't be this low; the wave's corridor (7-5 rows since 2026-11-28) is cut to the half band
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
     // portal gates (gateFill) inside the half only: over the whole band a stack would reach the other player too
     if (o.gates !== false) z = Object.assign({}, z, { map: gateFill(z.map) });
@@ -1950,6 +1955,9 @@ function dualSwap(o) { const W = o.cols || 48, W1 = Math.max(16, Math.floor(W * 
 //  - a cube's taps become holds while it is in the air (the same jump for the cube; a flyer on the roof gets real legs);
 //  - the roof mode plays those presses over an open half -> its path; a flyer gets a corridor of blocks around it, a cube
 //    spikes on the floor under its jumps; whatever its replay dies on is taken out again (up to 24 times).
+// tools/orbmatrix.js works(mode, thing), where it loads (node); the catalogue page has no orbmatrix.js: there an orb or pad
+// counts as working (the only caller asks about the cube, where every one works) -- tests/sectiongen_page.js
+const orbWorks = (mode, thing) => { try { return require("./orbmatrix.js").works(mode, thing); } catch (e) { return true; } };
 const DUAL_TOPS = ["cube", "ship", "wave", "ufo"], DUAL_PORTAL = { cube: "C", ship: "H", wave: "A", ufo: "U" };
 function dualWrap(z, modeA, modeB, half, R, chk, H) { const W = z.map[0].length, fly = modeB !== "cube";
   const run = q => { try { return chk(q) || { ok: false }; } catch (e) { return { ok: false }; } };
@@ -2331,8 +2339,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // (the page has no layoutcheck: its real-physics replayer checks the thinning there, LC2)
   if (LC2 && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LC2, opts.thin != null ? +opts.thin : 0.4);
   // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes ... control how much ... not all at once"):
-  // opts.extras = {pads: 0..1, ...}; pads first, in the cube types
-  if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
+  // opts.extras = {pads: 0..1, ...}; pads first, in the cube types. Before an orb / pad goes into a mode, ask
+  // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
+  if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
