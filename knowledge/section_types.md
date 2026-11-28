@@ -514,3 +514,25 @@ Evgeni: "it is common to put 0,1,2 spikes just before the staircase jump. it som
 more clear". An up-jump takes 0, 1 or 2 spikes on its floor right before the step (drawn 0.5 / 0.4 / 0.1 easy to 0.35 / 0.4
 / 0.25 harder, a count that doesn't fit the arc falls back to fewer); measured on 60 draws' steps: 0 / 1 / 2 = 32 / 32 / 36%
 (the landings' own spike pairs count too). gencheck staircase: clean (node and page).
+
+## A spike on the lip: no free cliff jumps (2026-11-28)
+
+Evgeni on the orb generator: "we should make the jumps off the plantform to be more determined with a spike. those free jumps
+off the cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
+robot/cube sometimes". The take-off platform runs a column or two past the jump and that last column carries a spike (85%,
+kept only where the planned arc clears it by 4 units, and the plan still clears): orbs (start platform and each landing,
+hanging spikes on ceiling landings), robot platforms, open cube. **Check:** gencheck `cliff` = a planned grounded jump with
+the support gone within 2 columns and no hazard on the platform's last 3 columns or the 2 past it (platforms of 1-2 columns
+count as set already). After, 8 seeds: orbs 13%, open cube 63% (where the next platform starts right after), robot 100%
+(platforms a column apart leave no room: open), stairpath's entry jump flagged (open).
+
+## Flappy: no skipped tap, in the page too (2026-11-28)
+
+Evgeni: "in some places where i am on the ground, i dont need to jump. need to apply those (if i dont click im getting to the
+next point test - making it a 'skip to intended')". The page has no replay, so flappy forces its own taps with its stepper
+(`ufoRun`: blocks landed on from above, hit from the side = death, spikes by GD's box): each tap left out, and if the ufo
+still lives a column past the next tap, a floor spike where it sits, else a one-column pole pair fitted to the plan and
+widened away from the skip; kept when the plan still clears and the skip dies. Measured in page mode (16 pieces, real
+physics): taps that can be left out mid-piece 62 of 141 -> 13 of 128 (the last tap at the exit stays open, as elsewhere).
+The reversed flappy's run-in is 11 columns (was 6): the flipped ufo reached the ceiling 3.5 columns late, mid-fall.
+**Check:** gencheck `unforced` (= the skip test, every type), `--page` for what the page makes.

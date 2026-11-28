@@ -307,7 +307,15 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
     const c0 = Math.ceil(arc.land - Math.max(0.3, e));
     if (r === s.r && c0 <= s.c1 + 1) {   // no gap: one floor, a spike to jump where the arc is high
       const sp = Math.round(x + 2); G.put(sp, r, "^"); s.c1 = null; }
-    else { surf.push({ r, c0: Math.max(c0, s.c1 + 1), c1: null });
+    else { // A SPIKE ON THE LIP (Evgeni 2026-11-28: "a spike on that cliff will force us to a bit more specific path ...
+      // happens in robot/cube sometimes"): the take-off platform's last column (or one more) carries a spike the jump
+      // clears by 4 units, so it can't come late or walk off (85%; not where the next platform starts right after)
+      if (R.chance(0.85)) for (const k of [Math.max(s.c1, Math.floor(x) + 1), Math.max(s.c1, Math.floor(x) + 1) + 1]) {
+        if (k >= c0 - 1 || k > W - 4) break; let px = x * 30, py = s.r * 30, vy = CUBE.J, ok = true;
+        for (let n = 0; n < 200 && px - 15 < (k + 1) * 30; n++) { vy = Math.max(-15, vy - CUBE.g * CUBE.DTS); px += CUBE.X; py += vy * CUBE.DTS;
+          if (px + 15 > k * 30 + 8 && px - 15 < k * 30 + 22 && py < s.r * 30 + 25) { ok = false; break; } }
+        if (ok) { s.c1 = k; G.put(k, s.r, "^"); break; } }
+      surf.push({ r, c0: Math.max(c0, s.c1 + 1), c1: null });
       // a drop a walk-off would also make: a spike where the walk-off lands, if the jump lands further on
       if (r < s.r) { const f = cubeFall((s.c1 + 1) * 30, s.r * 30, r); if (f != null && f >= c0 && f < arc.land - 1.2) G.put(Math.floor(f), r, "^"); } }
     x = onBeat(arc.land + gapS(arc.land) * COLS_PER_SEC - 4.46, arc.land + 1);   // the next click: the rhythm's gap after this one
@@ -762,10 +770,10 @@ function ufoStep(st, tap) { if (tap && st.vy < 7) st.vy = 7; const falling = st.
 // it a gravity portal on the ground the ufo flies through, so it plays the mirrored plan hanging from the roof; make()'s
 // replay keeps only seeds whose plan clears that way.
 GEN.flappy = o => { const W0 = o.cols ?? 48, rev = o.reverse != null ? !!o.reverse : rng(((o.seed ?? 1) * 6151 + 3) >>> 0)() < 0.4;
-  const PF = 6; if (!rev || W0 < 20 || (o.rows ?? 10) > 10) return flappyUp(o);
+  const PF = 11; if (!rev || W0 < 20 || (o.rows ?? 10) > 10) return flappyUp(o);
   const z = flappyUp(Object.assign({}, o, { cols: W0 - PF, entry: 0 })), H = z.map.length, sw = { "^": "v", "v": "^" };
   const body = z.map.slice().reverse().map(l => [...l].map(ch => sw[ch] || ch).join(""));
-  const map = ["#".repeat(W0)].concat(body.map((l, i) => (i === H - 2 ? ".G" + ".".repeat(PF - 2) : i === H - 1 ? "#".repeat(PF) : ".".repeat(PF)) + l));
+  const map = ["#".repeat(W0)].concat(body.map((l, i) => (i === H - 2 ? ".G" + ".".repeat(PF - 2) : i === H - 1 ? "#".repeat(PF) : ".".repeat(PF)) + l));   // PF 11 (was 6): the flipped ufo reaches the ceiling at the body's start, as its plan has it (it arrived 3.5 columns late, mid-fall)
   return { map, mode: "ufo", presses: z.presses.map(c => +(c + PF).toFixed(4)), reverse: true,
     path: (z.path || []).map(([c, r]) => [+(c + PF).toFixed(2), +(H - 1 - r).toFixed(2)]) }; };
 function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, onBeat, entry } = ctx(o, 10), gh = room(5, 3);
@@ -802,6 +810,41 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
     if (g1 < H) G.box(c, c + pw - 1, g1, H - 1);
     c += pw + len(room(5, 3), room(7, 4)); }
   for (const v of movers) G.put(v.c, v.r, "U");
+  // NO SKIPPED TAP (Evgeni 2026-11-28 on the 🎲 flappy: "in some places where i am on the ground, i dont need to jump. need
+  // to apply those (if i dont click im getting to the next point test - making it a 'skip to intended')"): each tap left
+  // out, the ufo stepped as the plan was (ufoRun: blocks are landed on from above, hit from the side or below = death,
+  // spikes by GD's 6 x 12 box); if it still lives a column past the next tap, a spike goes on the floor where it sits
+  // and the plan doesn't pass, kept when the plan still clears and the skip now dies. In the page too (no replay needed).
+  if (H <= 10) { const map0 = () => G.rows();
+    const ufoRun = (mp, tp, until) => { const ticks = new Set(tp.map(c => Math.round(c * TPC))), st = { y: b0 * 30 + 15, vy: 0 };
+      const cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : mp[H - 1 - r][c];
+      for (let t = 0; t < T; t++) { const c = t / TPC; if (c > until) return true; const y0 = st.y; ufoStep(st, ticks.has(t));
+        const fl = (c + 0.5 < 3 ? b0 : 0) * 30 + 15; if (st.y < fl) { st.y = fl; st.vy = 0; } if (st.y > top - 15) { st.y = top - 15; st.vy = 0; }
+        const x = c * 30; for (let cc = Math.floor(c - 0.6); cc <= Math.floor(c + 0.6); cc++) for (let r = Math.floor(st.y / 30) - 1; r <= Math.floor(st.y / 30) + 1; r++) { const ch = cell(cc, r);
+          if (ch === "#" && x + 15 > cc * 30 + 2 && x - 15 < cc * 30 + 28 && st.y + 15 > r * 30 && st.y - 15 < r * 30 + 30) {
+            if (y0 - 15 >= r * 30 + 30 - 1 && st.vy <= 0) { st.y = r * 30 + 45; st.vy = 0; } else return false; }
+          if ((ch === "^" || ch === "v") && x + 15 > cc * 30 + 12 && x - 15 < cc * 30 + 18 && st.y + 15 > r * 30 + 9 && st.y - 15 < r * 30 + 21) return false; } }
+      return true; };
+    const altY = (tp, until) => { const ticks = new Set(tp.map(c => Math.round(c * TPC))), st = { y: b0 * 30 + 15, vy: 0 }, out = [];
+      for (let t = 0; t < T && t / TPC <= until; t++) { ufoStep(st, ticks.has(t)); const c = t / TPC, fl = (c + 0.5 < 3 ? b0 : 0) * 30 + 15; if (st.y < fl) { st.y = fl; st.vy = 0; } out.push([c, st.y]); } return out; };
+    if (ufoRun(map0(), taps, W)) for (let i = 0; i < taps.length; i++) { const until = Math.min(W - 1, (taps[i + 1] ?? W - 2) + 1), alt = taps.filter((_, j) => j !== i);
+      if (!ufoRun(map0(), alt, until)) continue;
+      const cands = altY(alt, until).filter(([c, y]) => c > taps[i] + 0.5 && c < W - 3 && y < 15 + 30 * 0.6).map(([c]) => Math.floor(c));
+      let done = false;
+      for (const cc of [...new Set(cands)]) { if (map0()[H - 1][cc] !== "." || !(yb[cc] > 21 + 8 && (yb[cc - 1] ?? 1e9) > 21 + 8 && (yb[cc + 1] ?? 1e9) > 21 + 8)) continue;
+        G.put(cc, 0, "^"); if (ufoRun(map0(), taps, W) && !ufoRun(map0(), alt, until)) { done = true; break; } G.put(cc, 0, "."); }
+      if (done) continue;
+      // in the air: a pole pair of one column where the skipped run is over a row off the plan, its gap fitted to the plan
+      // (margin m) and widened to gh away from the skipped run, so the skip hits a pole
+      const ay = altY(alt, until), aAt = cc => { const q = ay.filter(([c]) => Math.floor(c) === cc); return q.length ? [Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[1]))] : null; };
+      for (let cc = Math.ceil(taps[i] + 1); cc <= Math.min(until, W - 3) && !done; cc++) { const mp = map0(); if ([cc - 1, cc, cc + 1].some(x => x >= 0 && x < W && mp.some(l => l[x] === "#"))) continue;
+        const a = aAt(cc); if (!a) continue; const lo = Math.min(yb[cc], yb[cc - 1] ?? 1e9, yb[cc + 1] ?? 1e9), hi = Math.max(yt[cc], yt[cc - 1] ?? -1e9, yt[cc + 1] ?? -1e9);
+        let g0 = Math.floor((lo - m) / 30), g1 = Math.ceil((hi + m) / 30); const below = a[0] - 15 < lo - 30;
+        while (g1 - g0 < gh) { if (below ? g1 < H : g0 <= 0) g1++; else g0--; }
+        g0 = Math.max(0, g0); g1 = Math.min(H, g1); if (g0 <= 0 && g1 >= H) continue;
+        const sv = mp.map(l => l); if (g0 > 0) G.box(cc, cc, 0, g0 - 1); if (g1 < H) G.box(cc, cc, g1, H - 1);
+        if (ufoRun(map0(), taps, W) && !ufoRun(map0(), alt, until)) done = true;
+        else for (let r = 0; r < H; r++) G.put(cc, r, sv[H - 1 - r][cc]); } } }
   // a spike tip replaces the pole's top block, so the gap stays as fitted (the block under it carries it)
   return { map: G.rows(), mode: "ufo", presses: taps, path: (() => { const p = []; for (let t = 0; t < ys.length; t += 8) p.push([+(t / TPC).toFixed(2), +(ys[t] / 30 - 0.5).toFixed(2)]); return p; })() }; }
 // the shape-first flappy (taller than the band: its hidden U portals)
@@ -1353,6 +1396,18 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
   G.box(0, W - 1, H - 1, H - 1); for (let c = 0; c < W; c += 1) if (R.chance(0.85)) G.put(c, H - 2, "v");
   const step = q => { q.vy -= g * DTS * q.grav; if (q.vy * q.grav < -15) q.vy = -15 * q.grav; q.x += X; q.y += q.vy * DTS; };
   const row = q => (q.y - 15) / 30, col = q => (q.x - 15) / 30;
+  // A SPIKE ON THE LIP (Evgeni 2026-11-28: "we should make the jumps off the plantform to be more determined with a spike.
+  // those free jumps off the cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific
+  // path"): the platform runs a column or two past the take-off and that last column carries a spike (hanging, reversed),
+  // so the jump can't come late or walk off; kept only where the planned arc clears the spike's box by 4 units (85%)
+  const lip = (q0, cEnd, rr, up) => { if (!R.chance(0.85)) return;
+    for (const k of [cEnd + 1, cEnd + 2]) { if (k > W - 10) return; let q = { ...q0 }, ok = true;
+      const sx0 = k * 30 + 12 - 4, sx1 = k * 30 + 18 + 4, sy0 = up ? rr * 30 + 9 - 4 : rr * 30 + 9 - 4, sy1 = up ? rr * 30 + 21 + 4 : rr * 30 + 21 + 4;
+      for (let n = 0; n < 200 && q.x - 15 < (k + 1) * 30; n++) { step(q); if (q.x + 15 > sx0 && q.x - 15 < sx1 && q.y + 15 > sy0 && q.y - 15 < sy1) { ok = false; break; }
+        // nor the extension's block (the arc must be above / below it as it passes)
+        if (q.x + 15 > (cEnd + 1) * 30 && q.x - 15 < (k + 1) * 30 && (up ? q.y + 15 > (rr + 1) * 30 : q.y - 15 < rr * 30)) { ok = false; break; } }
+      if (!ok) continue;
+      G.box(cEnd + 1, k, up ? rr + 1 : rr - 1, up ? rr + 1 : rr - 1); G.put(k, rr, up ? "v" : "^"); return k; } };
   // the spots on the arc from q where an orb of `kind` can go: past the gap (shorter right after a flip: a flipped cube
   // crosses the band in ~3 columns), in the middle rows, not in the last 8 columns; a flip orb on the side it flips away
   // from (normal -> reversed in the lower part, reversed -> normal in the upper part), so the flipped arc has room
@@ -1378,6 +1433,7 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
   // PRESSES FIRST: the plan is the presses the arcs were built from: the jump off the start platform, a tap at each orb
   // as the cube passes its centre, the jump off each landing's end (columns of the player's centre)
   const presses = [st.x / 30];
+  { const k = lip(st, e0, hP, false); if (k != null) lastC = Math.max(lastC, k - 2); }
   // the landing goes anywhere in the height (Evgeni: "100% spread or close"): on the ground itself (blocks in place of
   // the spike floor), low or middle, and with the gravity reversed on a ceiling platform up to the top bar; the cube
   // runs along it and jumps off its end. want: the row to come down to (or up to, reversed)
@@ -1401,6 +1457,7 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
     G.box(c0, c0 + len, up ? rr + 1 : rr - 1, up ? rr + 1 : rr - 1); for (let x = c0; x <= c0 + len; x++) G.put(x, rr, ".");
     cur = { x: bx != null ? bx * 30 : (c0 + len) * 30 + 15, y: rr * 30 + 15, vy: up ? -J : J, grav: up ? -1 : 1, flipped: false }; lastC = c0 + len - 1; since = 0;
     presses.push(cur.x / 30);
+    { const k = lip(cur, c0 + len, rr, up); if (k != null) lastC = Math.max(lastC, k - 2); }
     // a ceiling landing: the hanging spikes just past its end sit where the jump off it still passes (the cube leaves at
     // the top row and drops ~0.3 of a row in its first column), so the spikes under that first stretch of the arc go
     if (up) { let q = { ...cur }; for (let k = 0; k < 400 && row(q) > top - 1.6; k++) { step(q); const cc = Math.floor(col(q) + 0.5); for (let x = cc - 1; x <= cc + 1; x++) if (x > c0 + len && x < W) G.put(x, H - 2, "."); } }
@@ -1468,6 +1525,9 @@ function robotStep(map, presses, e) { const H = map.length, W = map[0].length, T
     if (gr && !cs.some(c => solid(c, Math.round(y / 30) - 1))) gr = false;
     if (!gr && vy <= 0) { const r = Math.floor(y0 / 30 + 1e-6); if (y <= r * 30 && cs.some(c => solid(c, r - 1))) { y = r * 30; vy = 0; gr = true; } }
     if (cs.some(c => solid(c, Math.floor(y / 30 + 0.05)) || solid(c, Math.floor((y + 29) / 30)))) return { ok: false, path };
+    // spikes: GD's 6 x 12 box at the cell's centre against the robot's 30 x 30 (the spike floor at row 0 is y < 0 anyway)
+    for (let c = Math.floor(cx - 1); c <= Math.floor(cx + 1); c++) for (let r = Math.max(1, Math.floor(y / 30) - 1); r <= Math.floor(y / 30) + 1; r++)
+      if (c >= 0 && c < W && r < H && map[H - 1 - r][c] === "^" && x + 15 > c * 30 + 12 && x - 15 < c * 30 + 18 && y + 30 > r * 30 + 9 && y < r * 30 + 21) return { ok: false, path };
     if (y < 0) return { ok: false, path };
     path.push([+(cx).toFixed(2), +(y / 30).toFixed(2)]); if (cx > W) return { ok: true, path }; }
   return { ok: true, path }; }
@@ -1493,6 +1553,12 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     presses.push(ps[ps.length - 1]); plats.push({ a, b, h: t.h }); land = on[0]; }
   const last = plats[plats.length - 1]; if (plats.length < 3) return null;
   G.box(last.a, W - 1, last.h - 1, last.h - 1);   // the last one runs out to the end (the join after starts there)
+  // A SPIKE ON THE LIP (Evgeni 2026-11-28: "we should make the jumps off the plantform to be more determined with a spike
+  // ... happens in robot/cube sometimes"): each platform left by a jump runs a column on and carries a spike there (85%),
+  // kept where the plan still clears; the take-off can't come late or walk off
+  for (let i = 0; i + 1 < plats.length; i++) { const P = plats[i], nx = plats[i + 1]; if (!R.chance(0.85) || P.b + 1 >= nx.a - 1) continue;
+    G.box(P.b + 1, P.b + 1, P.h - 1, P.h - 1); G.put(P.b + 1, P.h, "^");
+    if (!q(withSpikes(), presses).ok) { G.put(P.b + 1, P.h, "."); G.put(P.b + 1, P.h - 1, "."); } }
   const map = withSpikes(), c = q(map, presses); if (!c.ok) return null;
   return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined }; }
 GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
