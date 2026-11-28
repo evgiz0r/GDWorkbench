@@ -1,40 +1,25 @@
 {
  "level": "GDLM theme hellgate",
- "ver": "cffb92f6c0",
- "model": "haiku",
- "at": "2026-11-28T18:35Z",
+ "ver": "5b61ed1287",
+ "model": "haiku+review",
+ "at": "2026-11-28T19:02Z",
  "render": "",
- "overall": "Most joints look clean; the faults are small 3D depth strips where two structures meet (cols 74, 76, 186, 300) plus a spike and a saw against structure edges (cols 270, 286).",
+ "overall": "The 3D joins are clean after the fixes (MERGE3D 18 -> 0, LONG 463 -> 0, BARE 106 -> 0, corner wedges in the side face's colour); what is left is spikes and a saw placed tight by the layout.",
  "notes": [
   {
-   "t": 74,
-   "cat": "3d",
-   "note": "the dark side face at the right edge of the big block runs down into the neighbouring structure's face with no clean join and a faint step where they meet"
-  },
-  {
-   "t": 186,
-   "cat": "3d",
-   "note": "same join as col 74: the big block's side face meets the upper-right structure's face at a slight step"
-  },
-  {
-   "t": 76,
-   "cat": "3d",
-   "note": "the side face on the left block's right edge runs down past its top and meets the brick structure's face awkwardly"
-  },
-  {
-   "t": 300,
-   "cat": "3d",
-   "note": "a dark vertical depth strip sits in the gap between two adjacent structures and reads as a doubled face"
+   "t": 68,
+   "cat": "overlap",
+   "note": "Two ground spikes in the gap between blocks touch at their bases (layout, not deco)."
   },
   {
    "t": 270,
    "cat": "overlap",
-   "note": "the left spike's base sits against the block's right side face and touches its 3D edge"
+   "note": "Two ground spikes in the seam touch at their bases (layout, not deco)."
   },
   {
    "t": 286,
    "cat": "overlap",
-   "note": "the gear saw sits tight under the bottom-left corner of the brick structure and touches its 3D face"
+   "note": "The saw sits tight under the structure's bottom-left corner, against its 3D face."
   }
  ]
 }

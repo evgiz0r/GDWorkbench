@@ -25,7 +25,7 @@ const BASELINE = { "viewer/balance.html": { folds: 1 }, "viewer/catalogue.html":
   "tools/deco_page.js": { folds: 1 },
   // workpanel: main pages owned by other threads when the rule came (2026-11-28)
   "viewer/index.html": { folds: 10, workpanel: 1 }, "board2/page.html": { folds: 1, workpanel: 1 }, "workboard/board.html": { workpanel: 1 }, "tools/lego_page.html": { folds: 1 }, "tools/lego_page.js": { folds: 1 } };
-const MAIN = ["tools/lego_page.html", "viewer/index.html", "board2/page.html", "workboard/board.html"];
+const MAIN = ["tools/lego_page.html", "tools/levelpage_page.html", "viewer/index.html", "board2/page.html", "workboard/board.html"];
 const checks = {
   workpanel(s, f) { return MAIN.includes(f) && !/pagework|THIS PAGE'S WORK/.test(s) ? "no done / in progress / to do panel for this page (PREFERENCES.md)" : null; },
   folds(s) {

@@ -52,10 +52,11 @@ thread owns GEN.dual.
 
 ## Open / next
 
-1. Run `tools/joints.js --3d` in typebuild --run beside the deco sheet, and on GDLM 78 once it has a current route.
-2. Fix the 3D joins the crops found (structdesign / structdeco: a side face meeting another structure's face with a step;
-   doubled depth strip in a 1-block gap); then re-run joints and decogeom.
-3. tools/slides.js should cover dash holds too (it looks only at flying modes); a "dash orb left out" count in layoutcheck.
+1. DONE 2026-11-28 (relaunch): typebuild --run writes the 3D joint sheet + decogeom line into the report; theme hellgate
+   rebuilt clean (DECOART.md "Geometry, checked"); slides.js tests a held dash. Still open: joints on GDLM 78 once it has a
+   current route; a "dash orb left out" count in layoutcheck.
+2. Spikes / saws placed tight against structures (theme hellgate cols 68, 270, 286): layout's, not deco's.
+3. make.js falls back to viewer/song_grids.js when local/beats has no grid (cloud sessions can make song levels now).
 4. The real game is unchecked for: a hanging spike blocking a dash, D blocks (1755) under the wave.
 5. Effects are not judged yet (he: "will need to think how to express flow, sudden changes and pace... slowly").
 6. tests/dualgen.js "normal: no hold gets past 3 taps" fails on main (likely stale: holds are allowed at normal); the dual
