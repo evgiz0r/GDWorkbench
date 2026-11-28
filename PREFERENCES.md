@@ -36,6 +36,10 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   `pagework` ({tab, title, about, state: doing | waiting | todo | done, owner, est_min, basis, started, done_at}) when they
   start, queue or finish work on that page. [checked: `tests/page_prefs.js` workpanel, main pages] Example:
   tools/lego_page.html "THIS PAGE'S WORK". (Grew from the 2026-11-27 "🛠 being worked on" panel.)
+- **Each work item carries a picture of the issue or of what is being made, where one helps** (2026-11-28 "add something
+  visual if possible to represent the issue or what is being worked on", a general rule). Cheap way first: reuse a picture
+  the work already made (deco sheet, 🎲 generator shot, judge frame, level map); render a new one only when it says more than
+  a line; else none. `node tools/pagework.js doc ... --pic <image> [--crop x,y,w,h]` -> the doc's `pic` (480 px JPEG).
 - **He works in the claude.ai workbook pages, never localhost or another browser.** A page that fails in the app is our
   bug. (2026-11-27)
 - **No native dialogs** (alert / confirm / prompt). [checked: `tests/no_dialogs.js`, `tests/page_prefs.js`]

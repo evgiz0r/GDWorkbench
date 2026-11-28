@@ -71,6 +71,8 @@ button.vote.on.up{background:#1f6b3a;border-color:#7dff9c}button.vote.on.down{ba
 .tabs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .pw .pwc{display:flex;flex-wrap:wrap;gap:10px}.pw .pwcol{flex:1 1 220px;min-width:0}.pw .pwh{margin:4px 0;font-size:14px;font-weight:700;color:var(--mute)}
 .pw .wrow{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:4px 0;font-size:14px}
+.pw .pwpic{display:block;width:100%;height:84px;object-fit:cover;border-radius:4px;margin-bottom:5px;cursor:zoom-in;background:#0f0c2b}
+.pw .pwpic.big{height:auto;max-height:70vh;object-fit:contain;cursor:zoom-out}
 .tab{background:var(--panel);color:var(--ink);border:1px solid var(--line);min-height:38px;padding:6px 14px}
 .tab.on{background:var(--path);color:#0c0a24;border-color:var(--path)}
 .fold-h{cursor:pointer;user-select:none}
@@ -413,12 +415,17 @@ Promise.all(["pieces.json", "pieces_more.json"].map(f => fetch(f).then(r => r.ok
     const col = st => all.filter(w => st.includes(w.state)).sort((a, b) => t(b.done_at || b.started || b.at) - t(a.done_at || a.started || a.at));
     const doing = col(["doing", "waiting"]), todo = col(["todo"]), done = col(["done"]).filter(w => now - t(w.done_at || w.at) < 3 * 864e5);
     const eta = w => w.est_min ? `~${w.est_min} min` + (w.basis ? ` (${esc(w.basis)})` : "") : "not measured";
-    const row = w => `<div class="wrow"><b>${esc(w.title)}</b>${w.about ? ` <span class="ds">· ${esc(w.about)}</span>` : ""}<div class="ds">${w.state === "waiting" ? "⏸ waiting on you · " : ""}${w.state === "done" ? "✓ " + esc((w.done_at || w.at || "").slice(5, 16).replace("T", " ")) : eta(w)}${w.owner ? " · " + esc(w.owner) : ""}</div></div>`;
+    // a picture of the issue or of what is being made (Evgeni 2026-11-28: "add something visual if possible to represent the
+    // issue or what is being worked on"): doc field pic = an uploaded asset's url (preferred: Artifact asset upload), a
+    // data:image URL (tools/pagework.js --pic) or a published path
+    const pic = w => { const u = String(w.pic || ""); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u) || /^[\w\/.-]+\.(jpg|jpeg|png|webp)$/.test(u) || /^\/_blob\/[\w-]+$/.test(u) || /^https:\/\/[\w.-]+\/[\w\/.?=&%-]+$/.test(u) ? `<img class="pwpic" src="${u}" alt="" loading="lazy">` : ""; };
+    const row = w => `<div class="wrow">${pic(w)}<b>${esc(w.title)}</b>${w.about ? ` <span class="ds">· ${esc(w.about)}</span>` : ""}<div class="ds">${w.state === "waiting" ? "⏸ waiting on you · " : ""}${w.state === "done" ? "✓ " + esc((w.done_at || w.at || "").slice(5, 16).replace("T", " ")) : eta(w)}${w.owner ? " · " + esc(w.owner) : ""}</div></div>`;
     const C = (h, xs) => `<div class="pwcol"><div class="pwh">${h} (${xs.length})</div>${xs.length ? xs.map(row).join("") : `<div class="ds">nothing</div>`}</div>`;
     S.textContent = `· ${doing.length} in progress · ${todo.length} to do · ${done.length} done`;
     B.innerHTML = pwSeen || all.length ? `<div class="pwc">${C("⚙️ in progress", doing)}${C("🕒 to do", todo)}${C("✓ done (3 days)", done)}</div>` : `<div class="ds">nothing listed for this tab yet</div>`;
   }
   window.pageWorkTab = tab => { PWTAB = tab; pwRender(); };
+  document.addEventListener("click", e => { const im = e.target.closest && e.target.closest(".pwpic"); if (im) im.classList.toggle("big"); });
   (async () => { for (let k = 0; k < 50 && !window.PAGE_DB; k++) await new Promise(r => setTimeout(r, 200));
     const DB = window.PAGE_DB; if (!DB) { const B = document.getElementById("pwbody"); if (B) B.innerHTML = '<div class="ds">shows on the claude.ai page</div>'; return; }
     const sub = (c, M) => DB.collection(c).onSnapshot(snap => { for (const k of Object.keys(M)) delete M[k]; for (const x of snap.docs) M[x.id] = JSON.parse(JSON.stringify(x.data() || {})); pwSeen = true; pwRender(); }, () => {});
