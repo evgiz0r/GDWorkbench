@@ -1,4 +1,4 @@
-// node tools/gencheck.js [type ...] [--seeds 8] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
+// node tools/gencheck.js [type ...] [--seeds 8] [--seed S (first seed: one piece the page showed)] [--from s (song start)] [--cols 40] [--tier normal] [--hf 2] [--bpm 120] [--verified] [--song <key>] [--write]
 // Runs AS THE PAGE DOES by default (2026-11-28: a 68-piece sweep found 0 deaths while Evgeni saw cube / stairpath pieces die
 // on the catalogue: node replays each plan and re-makes a dying piece from the next seed, the page has no replay and keeps
 // the first try). --verified = the node way (what typebuild gets).
@@ -24,6 +24,7 @@
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
+//   empty     the gameplay stops early: a stretch with no press over max(24 cols, 20% of the piece), the end counting
 //   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
 //   triple    cube / robot below hard: three full floor spikes in a row (make() squishes the third to a small one)
 //   nobigflip ball / spider: 5+ flips, none of 6 rows or more
@@ -160,6 +161,13 @@ function checkPiece(z, tier) {
   // short: the generator's own drawn path stops before the piece's end (Evgeni 2026-11-28: "the path should reach till the
   // end. any failing generation of physics is obviously a bug")
   if (z.path && z.path.length && z.path[z.path.length - 1][0] < W - 1.5) f.short = { col: +z.path[z.path.length - 1][0].toFixed(1) };
+  // empty: the gameplay stops and the rest is a flat run with nothing to do (Evgeni 2026-11-28, orb gameplay 200 cols on
+  // Clubstep: "maybe generations just end without anything ... it should loop then or something"): the longest stretch with
+  // no press (the end of the piece counts) over max(24 cols, 20% of the piece)
+  { const ps = (z.presses || []).slice().sort((a, b) => a - b), gaps = []; let prev = 0;
+    for (const c of ps.concat([W])) { gaps.push([prev, c]); prev = c; }
+    const g = gaps.reduce((a, b) => b[1] - b[0] > a[1] - a[0] ? b : a, [0, 0]), lim = Math.max(24, W * 0.2);
+    if (ps.length && g[1] - g[0] > lim) f.empty = { col: +g[0].toFixed(1), cols: [+(g[1] - g[0]).toFixed(0)] }; }
   // offmap: the generator's own drawn path leaves the map's rows (Evgeni 2026-11-28, swing on a taller piece: "the paths are
   // not close on bigger heights": the corridor was built for one entry height and the path flown from another)
   if (z.path && z.path.some(([, y]) => y < -0.6 || y > H - 0.4)) { const q = z.path.find(([, y]) => y < -0.6 || y > H - 0.4); f.offmap = { col: +q[0].toFixed(1), row: +q[1].toFixed(1) }; }
@@ -177,11 +185,11 @@ function checkPiece(z, tier) {
 function run(keys, o) {
   const res = {};
   for (const key of keys) { const rows = [];
-    for (let seed = 1; seed <= o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
+    for (let seed = o.seed || 1; seed < (o.seed || 1) + o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
         if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: zz => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }) });   // the page verifies with the real-physics replay too
-        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
+        if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = o.from != null ? o.from : (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
         let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo });
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)
         if (o.hf && o.hf !== 1) q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, rows: Math.round(q.map.length * o.hf) }); return q; }); } catch (e) { rows.push({ seed, err: e.message }); continue; }
@@ -191,7 +199,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "triple", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
@@ -201,7 +209,7 @@ function run(keys, o) {
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
-  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), page: !a.includes("--verified") };
+  const o = { seeds: +opt("seeds", 8), cols: +opt("cols", 40), tier: opt("tier", "normal"), hf: +opt("hf", 1), bpm: +opt("bpm", 0), seed: +opt("seed", 0) || 0, from: opt("from") != null ? +opt("from") : null, page: !a.includes("--verified") };
   if (opt("song")) { const f = path.join(__dirname, "..", "knowledge", "song_notes", opt("song").replace(/\.json$/, "") + ".json"); o.song = JSON.parse(fs.readFileSync(f, "utf8")).notes.filter(x => x[1] >= 0.3); }
   const keys = a.filter((x, i) => !x.startsWith("--") && !(i && a[i - 1].startsWith("--") && !["--write", "--page", "--verified"].includes(a[i - 1])));
   const res = run(keys.length ? keys : SG.KEYS.filter(k => k !== "hanging"), o);
