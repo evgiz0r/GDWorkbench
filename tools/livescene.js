@@ -43,6 +43,28 @@ function openBand(ctx, objects, t0, t1, h, prefer = "high", away = 60, min) {
   return best && best.f >= (min ?? 0.55) ? best : null;
 }
 
+// A LEDGE to stand on (Evgeni 2026-11-28: "animations should somewhat be together with the gameplay objects" -- creatures
+// stand on real block tops, never on air): the solid block tops in [x0, x1] grouped into runs at one height, 3+ blocks
+// long, with h units clear above, whose top is in view over [t0, t1]. The run nearest x0 + 0.3 of the window wins.
+function ledgeAt(ctx, objects, t0, t1, h, dx = 260) {
+  const x0 = ctx.xAt(t0) + 60, x1 = ctx.xAt(t1) + dx + 200, ys = []; for (let t = t0; t <= t1; t += 0.1) ys.push(ctx.yAt(t));
+  const lo = Math.max(0, ...ys.map(y => Math.max(-65, y - 205))), hi = Math.min(...ys.map(y => Math.max(-65, y - 205) + 320)) - h;
+  const solid = objects.filter(q => q.x > x0 - 60 && q.x < x1 + 60 && (OB.objInfo(q.id) || {}).kind === "solid");
+  const haz = objects.filter(q => q.x > x0 - 60 && q.x < x1 + 60 && (OB.objInfo(q.id) || {}).kind === "hazard");
+  const cols = new Map();   // top y -> set of 30-unit columns
+  for (const q of solid) { const top = Math.round(q.y + 15), c = Math.round((q.x - 15) / 30);
+    if (top < lo || top > hi) continue;
+    const clear = !solid.some(r => Math.abs(r.x - q.x) < 20 && r.y > q.y + 5 && r.y - 15 < top + h) && !haz.some(r => Math.abs(r.x - q.x) < 25 && r.y > q.y && r.y < top + 40);
+    if (!clear) continue; if (!cols.has(top)) cols.set(top, new Set()); cols.get(top).add(c); }
+  let best = null; const want = ctx.xAt(t0) + dx;
+  for (const [top, set] of cols) { const cs = [...set].sort((a, b) => a - b);
+    for (let i = 0; i < cs.length;) { let j = i; while (j + 1 < cs.length && cs[j + 1] === cs[j] + 1) j++;
+      if (j - i + 1 >= 3) { const xa = cs[i] * 30 + 30, xb = cs[j] * 30 + 30 - 30 + 30, mid = Math.min(Math.max(want, xa + 15), xb - 15), d = Math.abs(mid - want);
+        if (!best || d < best.d) best = { y: top, xa, xb: cs[j] * 30 + 30, x: mid, d }; }
+      i = j + 1; } }
+  return best;
+}
+
 function scene(o = {}) {
   let g = o.g0 || G0, ch = o.ch0 || C0; const chans = {}, grp = () => g++, events = [];
   const channel = rgb => { const c = ch++; chans[c] = { rgb, blend: false, opacity: 1 }; return c; };
@@ -73,24 +95,25 @@ function scene(o = {}) {
     horde(ctx, p) {
       const out = [], n = p.n ?? 8, t0 = p.t0, t1 = p.t1, R = K.rng(p.seed ?? 7), ALL = grp(), z = p.z || "B3";
       const xa = ctx.xAt(t0), xb = ctx.xAt(t1), ys = []; for (let t = t0; t <= t1; t += 0.1) ys.push(ctx.yAt(t));
-      const per = ctx.grid ? ctx.grid.period : 0.5; let placed = 0, opens = [];
+      const per = ctx.grid ? ctx.grid.period : 0.5; let placed = 0; const feet = [];
       const walk = p.speed ?? 60;   // units a second toward the player
       for (let i = 0; i < n; i++) {
-        // each one where the player meets it: ~1 s after it comes into view, on open ground in view and off the route's band
-        const ti = t0 + (t1 - t0) * (0.08 + 0.9 * (i + R() * 0.6) / n), h = (p.h ?? 54) * (0.85 + R() * 0.3), fx = ctx.xAt(ti) + 260;
-        const ob = p.y == null && p.objects ? openBand(ctx, p.objects, ti, ti + 1.5, h * 1.15, "low", null) : null;
-        if (p.y == null && p.objects && !ob) continue;   // nowhere to stand in view: leave this one out
-        if (ob) opens.push(ob.f); placed++;
-        const gZ = grp(), zb = zombie(fx, (p.y ?? ob.y) + 2, h, z, [gZ, ALL]); out.push(...zb.objects);
-        for (let t = t0, k = i % 2; t < t1; t += per / 2, k ^= 1) {
-          const x = ctx.xAt(t), dt = per / 2 * 0.9, a = k ? 28 : -28;
+        // each one where the player meets it: on a real block top in view (ledgeAt), walking toward the player along that
+        // ledge only -- it stops at the ledge's end, never steps onto air
+        const ti = t0 + (t1 - t0) * (0.08 + 0.9 * (i + R() * 0.6) / n), h = (p.h ?? 54) * (0.85 + R() * 0.3);
+        const lg = p.y != null ? { y: p.y, x: ctx.xAt(ti) + 260, xa: -1e9, xb: 1e9 } : p.objects ? ledgeAt(ctx, p.objects, ti, ti + 1.5, h * 1.15) : null;
+        if (!lg) continue;   // nothing to stand on in view: leave this one out
+        placed++; feet.push({ x: lg.x, y: lg.y, xa: lg.xa, xb: lg.xb });
+        const gZ = grp(), zb = zombie(lg.x, lg.y, h, z, [gZ, ALL]); out.push(...zb.objects);
+        // walking while it is on screen (from 1.5 s before the player meets it), as far as the ledge goes
+        let room = Math.max(0, lg.x - lg.xa - 12);
+        for (let t = Math.max(t0, ti - 1.5), k = i % 2; t < Math.min(t1, ti + 1.5) && room > 1; t += per / 2, k ^= 1) {
+          const x = ctx.xAt(t), dt = per / 2 * 0.9, a = k ? 28 : -28, step = Math.min(room, walk * per / 2); room -= step;
           out.push(T.rotate(x, zb.legs[0], a, dt, { centre: zb.hip, ease: E.settle }), T.rotate(x, zb.legs[1], -a, dt, { centre: zb.hip, ease: E.settle }));
-          out.push(T.move(x, gZ, -walk * per / 2, k ? 3 : -3, per / 2, E.settle));
+          out.push(T.move(x, gZ, -step, 0, per / 2, E.settle));
         }
       }
-      // they rise into view as the stretch starts and sink back at its end
-      out.push(T.move(ctx.xAt(t0) - 1, ALL, 0, -60, 0), T.move(ctx.xAt(t0), ALL, 0, 60, 0.6, E.hit), T.move(ctx.xAt(t1 - 0.6), ALL, 0, -60, 0.6, E.settle));
-      events.push({ kind: "horde", t0, t1, n: placed, group: ALL, y: null, open: placed ? +(opens.reduce((a, b) => a + b, 0) / Math.max(1, opens.length)).toFixed(2) : null });
+      events.push({ kind: "horde", t0, t1, n: placed, group: ALL, y: null, open: placed ? 1 : null, feet });
       return out;
     },
     // dragons crossing the sky with the player: locked to its x, starting `from` units behind and drifting to `to` ahead
@@ -98,16 +121,22 @@ function scene(o = {}) {
       const t0 = p.t0, t1 = p.t1, ys = []; for (let t = t0; t <= t1; t += 0.1) ys.push(ctx.yAt(t));
       // a small dragon (h ~62 units: the chase kit's art is ~110 at upp 0.32) fits the strips of sky a dense level has
       const H = p.h ?? 62, ob = p.y == null && p.objects ? openBand(ctx, p.objects, t0, t1, H, "high", 35, 0.4) : null;
-      const y = p.y ?? (ob ? ob.y + H : Math.max(...ys) + 120), dr = kit.dragons(ctx, { t0, t1, n: p.n ?? 1, y, dx: p.from ?? -420, upp: p.upp ?? 0.32 * H / 110 });
-      const out = dr.objects.slice(); out.push(T.move(ctx.xAt(t0), dr.group, (p.to ?? 380) - (p.from ?? -420), 0, t1 - t0, E.settle));
+      const y = p.y ?? (ob ? ob.y + H : Math.max(...ys) + 120), dr = kit.dragons(ctx, { t0, t1, n: p.n ?? 1, y, dx: p.from ?? 360, upp: p.upp ?? 0.32 * H / 110 });
+      // a fixed line with the level (Evgeni: animation "together with the gameplay objects"): the kit locks its dragons to
+      // the player; that lock is dropped, and the dragon flies its own straight line in the world at `speed` of the player's
+      // pace (default 0.55: met ahead, it is overtaken), so it never copies the player's moves
+      const lockOf = q => q.id === 901 && q.props && q.props[58] === "1" && String(q.props[51]) === String(dr.group);
+      const out = dr.objects.filter(q => !lockOf(q)), run = (ctx.xAt(t1) - ctx.xAt(t0)) * (p.speed ?? 0.55);
+      out.push(T.move(ctx.xAt(t0), dr.group, run, 0, t1 - t0, E.none));
       events.push({ kind: p.kind || "flyby", t0, t1, group: dr.group, y, open: ob ? +ob.f.toFixed(2) : null });
       return { objects: out, dr, y, from: p.from ?? -420, to: p.to ?? 380 };
     },
     // a fly-by that shoots into the background: each shot from the mouth down to a spot well under / behind the route
     strafe(ctx, p) {
       const f = api.flyby(ctx, Object.assign({ kind: "strafe" }, p)), out = f.objects, shots = p.shots || [p.t0 + (p.t1 - p.t0) * 0.4, p.t0 + (p.t1 - p.t0) * 0.7];
-      for (const t of shots) { const fl = 0.5, frac = (t - fl - p.t0) / (p.t1 - p.t0), m = f.dr.mouth(0, t - fl);
-        const from = { x: m.x + (f.to - f.from) * frac, y: m.y }, at = { x: ctx.xAt(t) + 150, y: ctx.yAt(t) - 150 };
+      const run = (ctx.xAt(p.t1) - ctx.xAt(p.t0)) * (p.speed ?? 0.55);
+      for (const t of shots) { const fl = 0.5, frac = (t - fl - p.t0) / (p.t1 - p.t0), m = f.dr.mouth(0, p.t0);
+        const from = { x: m.x + run * frac, y: m.y }, at = { x: ctx.xAt(t) + 150, y: ctx.yAt(t) - 150 };
         out.push(...kit.attack(ctx, { t, from, at, flight: fl, z: "B2", size: 0.8 })); }
       return out;
     },
@@ -132,6 +161,11 @@ function check(objects, routePath, o = {}) {
   for (const [k, n] of per10) if (n > (o.budget || 1500)) issues.push({ kind: "BUDGET", x: k * 3116, why: n + " objects in 10 s" });
   const ev = (o.events || []).slice().sort((a, b) => a.t0 - b.t0);
   for (let i = 1; i < ev.length; i++) if (ev[i].t0 - ev[i - 1].t0 < 8) issues.push({ kind: "CROWDING", t: ev[i].t0, why: `${ev[i - 1].kind} at ${ev[i - 1].t0} s and ${ev[i].kind} at ${ev[i].t0} s` });
+  // tied to the gameplay objects: every walker's feet on a block top, every flyer free of the player lock
+  const tops = objects.filter(q => (OB.objInfo(q.id) || {}).kind === "solid");
+  for (const e of ev) for (const f of e.feet || []) if (!tops.some(q => Math.abs(q.x - f.x) < 20 && Math.abs(q.y + 15 - f.y) < 4)) issues.push({ kind: "FLOATING", x: Math.round(f.x), y: Math.round(f.y), why: "a walker with no block under its feet" });
+  const inRange = g => (g >= G0 && g <= G1);
+  for (const ob of objects) if (ob.id === 901 && ob.props && ob.props[58] === "1" && inRange(+ob.props[51])) issues.push({ kind: "LOCKED", x: Math.round(ob.x), why: "scenery locked to the player: it copies the player instead of moving with the level" });
   for (const e of ev) if (e.open == null) issues.push({ kind: "HIDDEN", t: e.t0, why: `${e.kind}: no stretch of open sky in view (blocks cover it); move the event or pass y` });
   return { objects: ours.length, issues };
 }
