@@ -444,7 +444,8 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   the plan is in the air (floor or roof), or a low block over one walker where the plan walks. 6 of 6 test pieces then
   have no such hold; a piece's make takes ~25-40 s for it (was ~2 s). A solve of a dual piece takes 2-10 min (two players
   double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
-  construction would need fewer of them. The same out-of-phase hold may exist in the single cube types (not swept yet).
+  construction would need fewer of them. Solver on 3 pieces after it: normal and easy at the plan's own press count, harder
+  4 for 5 (a held landing jump over two pits right after each other: a 2-tap hold, below the 3-tap line). The same out-of-phase hold may exist in the single cube types (not swept yet).
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
 
