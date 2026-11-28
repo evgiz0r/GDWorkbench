@@ -673,7 +673,9 @@ dashes so have to release and cant skip (maybe this spike doesnt fully block ing
   (cols 44-59).
 The sim plays dash orbs (lib/physics.js: horizontal at the orb's angle while held, release ends it). First check
 (`node tools/layoutcheck.js dash --show`): it solves, 6 presses, Easy, but the route dashes on only about 2 of the 6 orbs and
-jumps around the rest: the drawing does not force them yet. The spike in a dash's line does block (the cube's box meets a
+jumps around the rest: the drawing does not force them yet. After his update (18:41, more blocks behind each dash): 10 presses,
+Easy, the route now dashes on 4 of 6 (cols 5, 20, 44, 49); it still goes over the both-sides corridor's orb (col 29) and rides
+past the last one (col 54). The spike in a dash's line does block (the cube's box meets a
 hanging spike's 6 x 12 box at any height the orb's 36 x 36 reach lets it start from) -- in the sim; in the game not checked.
 Open: a generator `GEN.dash` (presses first: the dash press and release ticks, then the blocks that make jumping around fail),
 a gencheck kind "dash skipped" (a dash orb the plan uses that the solver's route leaves out), the game check of the blocking spike.
