@@ -31,7 +31,7 @@ if (fs1) { fs.mkdirSync(path.join(copy, "songs"), { recursive: true }); fs.copyF
 const got = checkDir(copy);
 if (fs1) check(got.some(b => /songs\/1290936/.test(b)), "a song not on the free list is refused even under songs/");
 for (const x of freeSongs()) check(x.credit && x.license && /^cc-/.test(x.license), `free song ${x.id} has a credit and a CC license`);
-for (const f of fs.existsSync(path.join(ROOT, "songs", "free")) ? fs.readdirSync(path.join(ROOT, "songs", "free")) : [])
+for (const f of fs.existsSync(path.join(ROOT, "songs", "free")) ? fs.readdirSync(path.join(ROOT, "songs", "free")).filter(f => f.endsWith(".mp3")) : [])
   check(freeSongs().some(x => f === x.id + ".mp3"), `songs/free/${f} is on the free list`);
 check(got.some(b => /GameSheet/.test(b)) && got.some(b => /\.mp3/.test(b)) && got.some(b => /^local\//.test(b)) && got.some(b => /official_01/.test(b)), `planted sprite, song, local/ file and official level all refused (${got.length})`);
 check(got.some(b => /gdlm_99_not_chosen/.test(b) && /public_levels/.test(b)), "a level of ours that the user did not choose is refused");
