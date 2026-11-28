@@ -87,10 +87,10 @@ bb = (420, 214, 960, 420)
 d.rounded_rectangle(bb, radius=34, fill=(250, 248, 255), outline=(14, 12, 20), width=6)
 d.polygon([(424, 300), (424, 360), (250, 300)], fill=(250, 248, 255))   # the tail, to his mouth
 d.line([(427, 300), (250, 300), (427, 360)], fill=(14, 12, 20), width=6)
-f1 = font(44)
-for i, line in enumerate(["“Make demons chase", "me at the end!”"]):
-    d.text((452, 238 + i * 62), line, font=f1, fill=(30, 20, 40))
-f2 = font(30); d.text((452, 364), "a level idea, in your words", font=font(26), fill=(120, 110, 140))
+f1 = font(35)
+for i, line in enumerate(["\u201cThree demons chase me", "when I play, and a gate", "closes on them in the end\u201d"]):
+    d.text((450, 232 + i * 46), line, font=f1, fill=(30, 20, 40))
+d.text((450, 372), "his idea, after a few rounds with Claude", font=font(24), fill=(120, 110, 140))
 
 # the screen frame (the clip is laid over it by the page)
 x0, y0, x1, y1 = SCREEN
