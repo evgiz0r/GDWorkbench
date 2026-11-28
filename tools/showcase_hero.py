@@ -43,7 +43,7 @@ def grid(gr, x0, y0, s):
 # the title, as on the in-game sign
 def ctext(y, txt, f, fill):
     w = d.textlength(txt, font=f); d.text(((W - w) / 2, y), txt, font=f, fill=fill)
-ctext(36, "MADE BY HUMANS", font(78), (255, 214, 92))
+ctext(36, "made by evgiz0r", font(78), (255, 214, 92))
 ctext(128, "with Claude", font(44), (236, 228, 246))
 
 # ground blocks under the person
