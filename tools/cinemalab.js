@@ -11,14 +11,14 @@ const ROOT = path.join(__dirname, ".."), V = 311.58 / 30;      // columns a seco
 const col = t => Math.round(t * V);
 const o = [], put = (type, c, r, e) => o.push(e ? [type, c, r, e] : [type, c, r]);
 
-// v3 (Evgeni 2026-11-28 15:03: "can we make the original cube, and keep only the table one. make some easier obstacles"):
-// only the table, with the player's own icon and real spikes on it: single spikes 1.6 s apart (one jump each, lots of
-// room) and a one-block step 4 long to hop up, walk along and drop off. --all = v2 (the drawn 3D cube, the wall, the spinning ship).
-const ALL = process.argv.includes("--all");
+// v3 (Evgeni 2026-11-28 15:03: "can we make the original cube gone, and keep only the table one. make some easier
+// obstacles"): only the table with the drawn 3D cube (the real icon hidden), 3 single spikes 1.8 s apart (each a pyramid
+// the drawn cube jumps; no steps: the drawn cube can't climb). --real = the player's own icon and real spikes on the table
+// instead (a first misreading of the note, kept as an option); --all = v2 (the table, the wall, the spinning ship).
+const ALL = process.argv.includes("--all"), REAL = process.argv.includes("--real");
 if (!ALL) {
-  for (const t of [3.2, 4.8, 6.4]) put("spike", col(t), 0);
-  for (let c = col(7.6); c < col(7.6) + 4; c++) put("block", c, 0);   // a low step: hop up, walk along, drop off
-  for (const t of [9.2, 10.6]) put("spike", col(t), 0);
+  for (const t of [3.0, 4.8, 6.6]) put("spike", col(t), 0);
+  for (const t of [9.6, 11.4]) put("spike", col(t), 0);   // after the table: a plain tail, so the quiet end signature (last 5 s) stays off the table
 } else {
   // 0-2 s: a plain start; 2-8.5 s: on the table (a few single spikes and a step); 10.5 s: the wall (deco only)
   // on the table (2-8.6 s) only single spikes: each becomes a pyramid the drawn 3D cube jumps (no steps: the cube can't climb)
@@ -38,11 +38,11 @@ if (!ALL) {
 }
 const spec = {
   name: "GDLM cinema lab",
-  desc: ALL ? "Cinema lab: onto a table, a fake death at a wall, a spinning ship. Made by humans, with Claude" : "Cinema lab: your cube on a 3D table. Made by humans, with Claude",
+  desc: ALL ? "Cinema lab: onto a table, a fake death at a wall, a spinning ship. Made by humans, with Claude" : "Cinema lab: a 3D cube on a 3D table. Made by humans, with Claude",
   colours: { bg: [28, 40, 70], ground: [40, 58, 96] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/cinema.js",
-  cinema: ALL ? { table: [2.0, 8.6], wall: 10.5, spin: [13.6, 25.6] } : { table: [1.6, 10.8], realCube: true },
+  cinema: ALL ? { table: [2.0, 8.6], wall: 10.5, spin: [13.6, 25.6] } : { table: [1.6, 7.8], realCube: REAL },
   objects: o,
 };
 const out = path.join(ROOT, "specs", "lab_cinema.json");

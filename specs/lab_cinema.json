@@ -1,6 +1,6 @@
 {
  "name": "GDLM cinema lab",
- "desc": "Cinema lab: your cube on a 3D table. Made by humans, with Claude",
+ "desc": "Cinema lab: a 3D cube on a 3D table. Made by humans, with Claude",
  "colours": {
   "bg": [
    28,
@@ -24,14 +24,14 @@
  "cinema": {
   "table": [
    1.6,
-   10.8
+   7.8
   ],
-  "realCube": true
+  "realCube": false
  },
  "objects": [
   [
    "spike",
-   33,
+   31,
    0
   ],
   [
@@ -41,37 +41,17 @@
   ],
   [
    "spike",
-   66,
-   0
-  ],
-  [
-   "block",
-   79,
-   0
-  ],
-  [
-   "block",
-   80,
-   0
-  ],
-  [
-   "block",
-   81,
-   0
-  ],
-  [
-   "block",
-   82,
+   69,
    0
   ],
   [
    "spike",
-   96,
+   100,
    0
   ],
   [
    "spike",
-   110,
+   118,
    0
   ]
  ]
