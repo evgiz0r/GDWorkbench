@@ -150,6 +150,10 @@ as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow
 (59, mod smaller with depth); every real spike under the cover a pyramid where the cube is when the player reaches it. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
 Lab: `node tools/cinemalab.js --make` -> levels/gdlm_cinema_lab.gdlvl (scene tools/scenes/cinema.js); Evgeni's ideas after
 playing a story level. Open: whether the game agrees with these readings (needs his run), static camera, particles.
+Versions: v1 flat desk + turned camera ("not like you imagine"); v2 a table in perspective with a drawn 3D cube walking
+into the depth; v3 (default now; `--all` = v2) his note "can we make the original cube, and keep only the table one. make
+some easier obstacles": only the table, drawn on the B layers behind the gameplay with its near edge at the ground line, so
+his own icon and the real spikes play on it (spec cinema.realCube); 5 single spikes 1.6 s apart and a low step.
 
 ## Open
 
