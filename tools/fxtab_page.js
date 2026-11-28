@@ -135,7 +135,7 @@
   function card(e) {
     const r = RATE[e.name], n = NOTE[e.name], a = ANS[e.name], open = !!FOLD[e.name];
     return `<div class="fxc${open ? " open" : ""}" data-fx="${esc(e.name)}">`
-      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : e.kind === "blocks" ? "on the blocks" : "effect"}</span>`
+      + `<div class="fxh" role="button" tabindex="0"><span class="fxar">${open ? "▾" : "▸"}</span> <b>${esc(e.kind === "blocks" && window.BlockFX && BlockFX.FXS[e.name] ? BlockFX.FXS[e.name].name : e.name)}</b> <span class="fxk">${e.kind === "moment" ? "moment" : e.kind === "blocks" ? "on the blocks" : "effect"}</span>`
       + `<span class="fxr">${r && r.score != null ? "⭐ " + r.score + "/10" : "not rated"}${n && n.note ? " · 💬" : ""}${a ? " · Claude answered" : ""}</span></div>`
       + (open ? `<div class="fxb"><canvas class="fxcv" width="1120" height="660"></canvas>`
         + `<div class="fxctl"><button class="fxplay">▶ play</button><input class="fxt" type="range" min="0" max="${D.dur}" step="0.01" value="${e.kind === "moment" ? 4.2 : 3}"><span class="fxtt"></span></div>`

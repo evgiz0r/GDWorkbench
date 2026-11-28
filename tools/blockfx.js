@@ -20,8 +20,9 @@ const FXS = {
   // MORE COLOURS = THINNER SLICES (Evgeni 2026-11-27: "when we mean 8 colors, we want the slices smaller. not just
   // increasing the number of colors"): one turn of the pattern keeps its length, so N colours make bands 8 / N columns
   // wide, and a "fine" style cuts each block into strips (N / 4 of them) so a band can be thinner than a block
-  nine: { name: "nine circles", fine: true, light: ([x, y, col], F) => flow((col + Math.round(y / 22.5)) * F.N / 8, F.b * 2, F.N) },
-  nineAlong: { name: "nine circles, along", fine: true, light: ([x, y, col], F) => flow(col * F.N / 8, F.b, F.N) },
+  // "nine" is the key (saved choices and ratings use it); Evgeni 2026-11-28: "lets not call it nine, lets call it moving colors"
+  nine: { name: "moving colors", fine: true, light: ([x, y, col], F) => flow((col + Math.round(y / 22.5)) * F.N / 8, F.b * 2, F.N) },
+  nineAlong: { name: "moving colors, along", fine: true, light: ([x, y, col], F) => flow(col * F.N / 8, F.b, F.N) },
   // ROTATING (Evgeni 2026-11-27: "should be many small rotating structures not 1"): the scene cut into 4 x 4 block
   // tiles, each a little wheel turning round its own centre, neighbours turning the other way
   rotate: { name: "rotating", fine: true, light: ([x, y], F) => { const T = 90, i = Math.floor(x / T), j = Math.floor(y / T), dir = (i + j) % 2 ? 1 : -1;
