@@ -14,9 +14,13 @@
 //   tight     a planned click's player window is under the tier's floor (TIGHT ms below)
 //   slide     flying modes: share of the section's ticks spent touching the floor or ceiling (sliding) over SLIDE
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
+//   into      a spike tip against a block or another spike's tip (^ under # or v, v over #): as tools/decogeom.js INTO / WEDGED
+//   heldride  cube taps: a hold begun at any column rides 3+ planned taps (sometimes the design: a staircase's held rhythm)
+//   cliff     cube / robot: a planned jump off a platform's edge with no hazard on the lip (a free cliff jump)
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
+//   offmap    the generator's own drawn path leaves the map's rows
 //   drawn     the generator's own drawn path is over half a row off the real replay
 //   shortflip ball / spider: over 30% of the flips move under 3 rows
 //   end       the last 3 columns of the route pass within a block of a hazard (an ending that lands on death)
@@ -53,6 +57,32 @@ function checkPiece(z, tier) {
   for (let i = 0; i + 1 < acts.length; i++) { if (un.includes(cOf(i)) || un.includes(cOf(i + 1))) continue;
     const r2 = GD.run(w, evOf(i, i + 1)); if (r2.done && !r2.dead) un.push(cOf(i) + "+" + cOf(i + 1)); }
   if (un.length) f.unforced = { n: un.length, of: acts.length, cols: un };
+  // into: a spike whose tip touches a block or another spike's tip (the decogeom thread, 2026-11-28: tools/decogeom.js INTO /
+  // WEDGED on built levels, "these come from the layouts, not the deco"): ^ with # or v right over it, v with # right under
+  { const cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
+    for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) { const ch = cell(c, r);
+      if ((ch === "^" && (cell(c, r + 1) === "#" || cell(c, r + 1) === "v")) || (ch === "v" && r > 0 && cell(c, r - 1) === "#")) bad.push(c); }
+    if (bad.length) f.into = { n: bad.length, col: bad[0] }; }
+  // heldride: cube taps only -- a hold begun at any column (not only from the start or at a tap) that rides 3+ planned taps
+  // (the duals thread, 2026-11-28: the solver found a hold begun out of phase with the taps riding several obstacles).
+  // Not always wrong: a staircase whose plan jumps right off each landing IS the held rhythm; shown so it can be judged
+  if (z.mode === "cube" && z.presses.every(p => !Array.isArray(p))) for (let a = 2; a < W - 8; a++) {
+    const ev2 = acts.filter((x, i) => [].concat(z.presses[i])[0] < a).flat().concat([{ tick: tk(a), type: "press" }, { tick: tk(W + 2), type: "release" }]).sort((x, y) => x.tick - y.tick);
+    const r3 = GD.run(w, ev2), e3 = r3.path[r3.path.length - 1], end = r3.done && !r3.dead ? W + 1 : col(e3), cov = z.presses.filter(p => p >= a - 0.3 && p < end - 1).length;
+    if (cov >= 3) { f.heldride = { col: a, taps: cov, to: r3.done && !r3.dead ? "the end" : +end.toFixed(1) }; break; } }
+  // cliff: a jump taken off a platform's edge with nothing on the lip (Evgeni 2026-11-28, orbs: "those free jumps off the
+  // cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
+  // robot/cube sometimes"): a planned press, grounded, the support gone within 2 columns ahead, and no hazard on the
+  // platform's last 3 columns or the 2 past it (rows on its top; hanging, under it)
+  if (["cube", "robot"].includes(z.mode)) { const cl = [], cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : z.map[H - 1 - r][c];
+    for (const a of acts) { const s = r.path[a[0].tick]; if (!s || !s.grounded) continue; const c = col(s), up = s.grav < 0;
+      const sr = up ? Math.round((s.y + 15) / 30) : Math.round((s.y - 15) / 30) - 1, on = up ? sr - 1 : sr + 1, k = Math.floor(c);
+      if (c < 1 || c > W - 4) continue;
+      const edge = [k + 1, k + 2].find(x => cell(x, sr) !== "#"); if (edge == null) continue;
+      let len = 0; while (len < 4 && cell(edge - 1 - len, sr) === "#") len++; if (len <= 2) continue;   // a 1-2 wide block: the spot is set already
+      let haz = false; for (let x = k - 2; x <= edge + 1; x++) if (HAZ.test(cell(x, on)) || HAZ.test(cell(x, sr))) haz = true;
+      if (!haz) cl.push(+c.toFixed(1)); }
+    if (cl.length) f.cliff = { n: cl.length, cols: cl }; }
   // lazy: the piece clears with NO press, or with the button held the whole way (Evgeni 2026-11-28, wave: "could
   // basically slide most the path there (either top or bot)") -- a skipped gameplay, the worst kind of unforced
   const T1 = tk(W + 2), lazy = [];
@@ -90,6 +120,9 @@ function checkPiece(z, tier) {
   // short: the generator's own drawn path stops before the piece's end (Evgeni 2026-11-28: "the path should reach till the
   // end. any failing generation of physics is obviously a bug")
   if (z.path && z.path.length && z.path[z.path.length - 1][0] < W - 1.5) f.short = { col: +z.path[z.path.length - 1][0].toFixed(1) };
+  // offmap: the generator's own drawn path leaves the map's rows (Evgeni 2026-11-28, swing on a taller piece: "the paths are
+  // not close on bigger heights": the corridor was built for one entry height and the path flown from another)
+  if (z.path && z.path.some(([, y]) => y < -0.6 || y > H - 0.4)) { const q = z.path.find(([, y]) => y < -0.6 || y > H - 0.4); f.offmap = { col: +q[0].toFixed(1), row: +q[1].toFixed(1) }; }
   // drawn vs real
   if (z.path && z.path.length && z.pathFrom !== "replay") { let worst = 0, at = 0;
     for (const [c, row] of z.path) { const s = inSec.find(q => col(q) >= c); if (!s) continue; const d = Math.abs(s.y / 30 - 0.5 - row); if (d > worst) { worst = d; at = c; } }
@@ -118,7 +151,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "lazy", "slideable", "unforced", "tight", "slide", "outside", "offmap", "into", "heldride", "cliff", "low", "sunk", "shortflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

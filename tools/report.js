@@ -26,7 +26,7 @@
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
 "use strict";
 const fs = require("fs"), path = require("path");
-const RANK = { "uneven piece": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -76,7 +76,7 @@ function report(file, opt = {}) {
   // transitions: walked-in and abrupt portals; rests: breathers a minute. The total is the mean minus 0.2 per point any
   // sub-score falls under 6 (one bad axis pulls the level down, as it does when he plays it)
   const st = j.stats || {};
-  const sub = { balance: cl(10 * (1 - Math.min(1, (cv + (st.cpsCv || 0) + 0.8 * (st.winSd || 0)) / 2)) - Math.min(3, 0.75 * n("uneven piece").length)),
+  const sub = { balance: cl(10 * (1 - Math.min(1, (cv + (st.cpsCv || 0) + 0.8 * (st.winSd || 0)) / 2)) - Math.min(3, 0.75 * n("uneven piece").length) - 1.5 * n("busy section").length),
     modes: cl(10 - (st.cubeShare > 0.5 ? 25 * (st.cubeShare - 0.5) + 2 : 0) - (n("no reverse").length ? 6 * (1 - Math.min(1, (st.upShare || 0) / 0.15)) + 2 : 0)),
     transitions: cl(10 - 2 * n("walked portal").length - 1.5 * n("abrupt switch").length - 2 * n("ground start").length - 1.5 * n("flat transition").length - 1 * n("dead transition").length - 1.5 * n("late portal").length),
     rests: cl(10 * Math.min(1, (st.restsPerMin || 0) / 8)), flow: cl(10 - 3 * gapS), variety: cl(10 - 2.5 * (n("no variety").length + n("same corridor").length)),
@@ -94,6 +94,11 @@ function report(file, opt = {}) {
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
     note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
+  // the structure deco's geometry (tools/decogeom.js; Evgeni 2026-11-28 "a lot of structures have 3d or merging issues",
+  // "the blocks sometimes lose their texture"): counts on the Deco line, one note per kind at its first spot; never a score
+  try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;
+    const seen = new Set(); for (const i of g.issues) if (!seen.has(i.kind)) { seen.add(i.kind);
+      j.notes.push({ kind: "deco " + i.kind.toLowerCase(), t: 0, x: i.x / 30, note: `${i.note} (${g.counts[i.kind]} such; tools/decogeom.js)` }); } } catch (e) {}
   out.notes = j.notes.slice().sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || a.t - b.t).slice(0, 5);
   out.allNotes = j.notes.length;
   // pins on the level map: --geo <map>.geo.json (tools/levelmap.js writes it) -> fx, fy (0-1 on the picture) per note
@@ -121,7 +126,7 @@ function text(r) {
     f("Difficulty", d.error ? "(error) " + d.error : `${d.label} (~${d.attempts} attempts, tightest ${d.tightestMs} ms)`),
     fa ? f("Fairness", fa.error ? "(error) " + fa.error : fa.flags ? `${fa.flags} unfair spot${fa.flags > 1 ? "s" : ""}: ${fa.worst.join(", ")}` : "no unfair spots") : null,
     f("Taste", r.taste.error ? "(error)" : `${r.taste.score}/100`),
-    f("Deco", "not judged yet"),
+    f("Deco", "not judged yet" + (r.decogeom && Object.keys(r.decogeom).length ? "; geometry: " + Object.entries(r.decogeom).map(([k, n]) => k + " " + n).join(", ") : "; geometry clean")),
     r.visual ? f("Visual", `${r.visual.notes.length} warning${r.visual.notes.length === 1 ? "" : "s"} (${r.visual.model}, ${r.visual.render || "?"} render, ${r.visual.at}${r.visual.current ? "" : ", STALE: level changed since"}; never a gate)`) : f("Visual", "not reviewed (node tools/visualjudge.js shots <level>)"),
     ...(r.visual ? r.visual.notes.slice(0, 5).map(x => `  ! ${x.t} s ${x.kind}: ${x.note}`) : []),
     `Top notes (${r.notes.length} of ${r.allNotes}):`, ...r.notes.map((x, i) => `  ${i + 1}. ${x.t} s, block ${x.x}: ${x.kind}: ${x.note}`)];

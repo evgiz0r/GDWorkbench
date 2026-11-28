@@ -80,19 +80,21 @@ module.exports = function ({ spec, xOfT, header, objects }) {
     // the real spikes as pyramids on the table, each where the cube's base is when the real player reaches the spike
     const spikes = (objects || []).filter(o => o.id === 8 && o.x > xOfT(t0) && o.x < xOfT(t1)).map(o => tOf(o.x));
     for (const ts of spikes) {
-      const [X, Z] = at(ts), b = e * 0.42, ap = P(X, e * 0.95, Z), q = (dx, dz) => P(X + dx, 0, Z + dz);
+      const [X, Z] = at(ts), b = e * 0.34, ap = P(X, e * 0.72, Z), q = (dx, dz) => P(X + dx, 0, Z + dz);
       add(poly([q(-b, -b), q(b, -b), ap], spk, "T2", 10, [sTab]), poly([q(b, -b), q(b, b), ap], dark, "T2", 10, [sTab]));
       add(poly([q(-b, -b), q(-b + 0.012, -b), ap], spkL, "T2", 11, [sTab]), poly([q(b - 0.006, -b), q(b + 0.006, -b), ap], spkL, "T2", 11, [sTab]));
     }
     // everything rides the screen, fades in, the real icon goes and comes back; the ground takes the table's front colour
     for (const g of [sTab, sCube, sShadow]) add([T.lockCamera(xL, g, dur), T.alpha(xL, g, 1, 0.6), T.alpha(xOfT(t1 + 0.1), g, 0, 0.5)]);
-    add([T.hidePlayer(xOfT(t0 - 0.15)), T.showPlayer(xOfT(t1 + 0.15))]);
+    // the real icon is gone the whole time the table shows (from C.hideFrom, default just before it); C.keepHidden = never back
+    add([T.hidePlayer(xOfT(C.hideFrom != null ? C.hideFrom : t0 - 0.15)), T.trailOff(xOfT(C.hideFrom != null ? C.hideFrom : t0 - 0.15))]);
+    if (!C.keepHidden) add([T.showPlayer(xOfT(t1 + 0.15))]);
     add([K.colour(xL, 1001, [120, 76, 40], 0.6), K.colour(xL, 1009, [100, 62, 32], 0.6), K.colour(xOfT(t1 + 0.1), 1001, spec.colours.ground, 0.5), K.colour(xOfT(t1 + 0.1), 1009, spec.colours.ground, 0.5)]);
     console.log(`   cinema: 3D table, ${spikes.length} pyramids at ${spikes.map(t => t.toFixed(2)).join(", ")} s`);
   }
 
   // ---- B: the fake death at a wall
-  {
+  if (C.wall != null) {
     const xw = xOfT(C.wall), xh = xw - 30, ht = C.wall - 30 / 311.58;   // the player's right edge reaches the wall
     const brick = ctx.channel([120, 54, 44]), mortar = ctx.channel([60, 30, 28]), gW = ctx.group();
     for (let r = 0; r < 12; r++) for (let c = 0; c < 2; c++) add([D(211, xw + 15 + c * 30 + (r % 2 ? 15 : 0), 12 + r * 24, { ch: brick, z: "B1", zo: 10, sx: 0.93, sy: 0.75, groups: [gW] })]);
@@ -113,11 +115,11 @@ module.exports = function ({ spec, xOfT, header, objects }) {
   }
 
   // ---- C: the spin
-  {
+  if (C.spin) {
     const [t0, t1] = C.spin, n = Math.max(1, Math.round((t1 - t0) / 4)), per = (t1 - t0) / n;
     for (let k = 0; k < n; k++) add([T.camRotate(xOfT(t0 + k * per), 360, per, { add: true, ease: k === 0 ? 14 : k === n - 1 ? 15 : 0 })]);
   }
   add(ctx.prelude());
-  console.log(`   cinema: table ${C.table.join("-")} s, wall ${C.wall} s, spin ${C.spin.join("-")} s; ${out.length} objects`);
+  console.log(`   cinema: table ${C.table.join("-")} s${C.wall != null ? `, wall ${C.wall} s` : ""}${C.spin ? `, spin ${C.spin.join("-")} s` : ""}; ${out.length} objects`);
   return { objects: out, header: ctx.header(header) };
 };

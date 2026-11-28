@@ -37,6 +37,7 @@ function levelOf(objs, a) {
   const all = [], put = (t, c, r, o = {}) => all.push({ id: idOf(t), x: (c + RUNIN) * B + 15, y: r * B + 15, flipY: !!o.flipY, rot: o.rot || 0 });
   if (a.mode && a.mode !== "cube") put(MODE_PORTAL[a.mode], -RUNIN + 3, 1);
   if (a.grav === -1) put("gravity down", -RUNIN + 4, 1);
+  if (a.mini) put("mini portal", -RUNIN + 5, 1);
   for (const o of objs) { if (!idOf(o.t)) throw new Error("unknown object " + o.t); put(o.t, o.c, o.r, o); }
   put(211, FAR, 30);   // a far decoration: the sim keeps running past the brick (the world ends 3 blocks after the last object)
   const str = header + ";" + all.map(o => `1,${o.id},2,${o.x},3,${o.y}` + (o.flipY ? ",5,1" : "") + (o.rot ? ",6," + o.rot : "")).join(";") + ";";
@@ -111,6 +112,11 @@ const MOVES = {
     // from just under the roof down to row 1, every 2 rows (a portal's box is 2.5 rows tall: a mini player cannot slip
     // between two)
     const rows = []; for (let r = Math.max(1, H - 1); r >= 1; r -= 2) rows.push(r); if (rows[rows.length - 1] !== 1) rows.push(1);
+    // slim (the outro, 2026-11-28: "one portal per needed mode or gravity change, never stacked walls"): one portal on the
+    // row the auto run passes there (its box is 2.5 rows tall), or the rows the arrival is known to come in on
+    if (m.rows) rows.splice(0, rows.length, ...m.rows);
+    else if (m.slim) { const r = Math.max(1, Math.min(H - 1, Math.round((p[i].y - 15) / B))); rows.splice(0, rows.length, r);
+      if (m.also != null && Math.abs(Math.round(m.also) - r) >= 2) rows.push(Math.max(1, Math.round(m.also))); }
     for (const r of rows) objs.push({ t, c: want, r });
     return { col: want };
   },
@@ -479,16 +485,26 @@ F("long", { doc: "round 4: the never-twice mix with room between effects, long p
 function outroScript(a) {
   const R = rng(a.seed), pick = arr => arr[R() * arr.length | 0];
   const out = [{ roof: true, h: 24, n: a.cols + 80 }];
-  for (const w of ["cube portal", "gravity up", "normal size", "1x speed"]) out.push({ wall: w, gap: 0, force: true, strict: true });
+  // the reset to a plain cube: with a known arrival (make.js passes the route's state where the outro starts) only the
+  // portals that change something, one each on the arrival's rows, 4 columns apart; with none, the old walls over the
+  // whole height (any arrival goes through them; tools/portalwalls.js flags them)
+  const ar = a.arrive;
+  if (ar) {
+    // on the row the brick's own check passes there, and the arrival's row when it is another
+    const need = [ar.mode && ar.mode !== "cube" && "cube portal", ar.grav < 0 && "gravity up", ar.mini && "normal size", ar.speed && ar.speed !== "1x" && "1x speed"].filter(Boolean);
+    need.forEach((w, k) => out.push({ wall: w, gap: k ? 3 : 0, force: true, strict: true, slim: true, also: k ? null : ar.row }));
+  } else for (const w of ["cube portal", "gravity up", "normal size", "1x speed"]) out.push({ wall: w, gap: 0, force: true, strict: true });
   out.push({ walk: 8 }, { ceil: 7 + (R() * 3 | 0), strict: true });
   const modes = MODES.filter(m => m !== "cube"), m1 = pick(modes), m2 = pick(modes.filter(m => m !== m1));
   const pads = ["yellow", "pink", "red", "blue", "spider"], p1 = pick(pads), p2 = pick(pads.filter(p => p !== p1));
   const T = 20 + (R() * 7 | 0), h = 4 + (R() * 2 | 0);
-  out.push({ pad: p1, gap: 1 }, { gwall: "flip", gap: 3 }, { wall: MODE_PORTAL[m1], gap: 2 }, { pad: p2, gap: 1 },
-    { wall: "cube portal", gap: 2, force: true }, { ceil: T }, { gwall: "down", gap: 1, force: true }, { floor: T - h, n: 26 },
-    { wall: MODE_PORTAL[m2], gap: 3 }, { gwall: "up", gap: 3, force: true }, { wall: "2x speed", gap: 2 },
-    { wall: "cube portal", gap: 2, force: true, strict: true }, { gwall: "up", gap: 0, force: true, strict: true },
-    { endfloor: true, gap: 3, strict: true }, { wall: "1x speed", gap: 2, force: true, strict: true }, { ceil: 12, strict: true }, { walk: 3 });
+  out.push({ pad: p1, gap: 1 }, { gwall: "flip", gap: 3 }, { wall: MODE_PORTAL[m1], gap: 3 }, { pad: p2, gap: 1 },
+    { wall: "cube portal", gap: 3, force: true }, { ceil: T }, { gwall: "down", gap: 1, force: true }, { floor: T - h, n: 26 },
+    { wall: MODE_PORTAL[m2], gap: 3 }, { gwall: "up", gap: 3, force: true }, { wall: "2x speed", gap: 3 },
+    { wall: "cube portal", gap: 3, force: true, strict: true }, { gwall: "up", gap: 3, force: true, strict: true },
+    { endfloor: true, gap: 3, strict: true }, { wall: "1x speed", gap: 3, force: true, strict: true }, { ceil: 12, strict: true }, { walk: 3 });
+  // inside the outro the auto run's state is known: every wall is one portal on the run's row
+  for (const m of out) if ((m.wall || m.gwall) && !m.rows) m.slim = true;
   return out;
 }
 F("outro", { doc: "the auto ending before our signature: any arrival -> a plain cube, a few effects, a big fall up off the screen onto a high path, a big fall down in front of the sign",
@@ -496,11 +512,12 @@ F("outro", { doc: "the auto ending before our signature: any arrival -> a plain 
   variants: [1, 2, 3, 4, 5, 6].map(seed => ({ id: `outro-${seed}`, args: { seed, cols: 140 }, doc: `the auto ending, seed ${seed}` })),
   script: outroScript });
 // the outro for a level: its objects as make.js spec entries from column `col` (the brick's own col 0 -> col), its width;
-// from the built bricks (knowledge/autobricks.json) when that variant is there, else built now
-function outro(seed = 1) {
-  let b = null;
-  try { b = JSON.parse(fs.readFileSync(OUT, "utf8")).bricks.find(x => x.id === "outro-" + seed && x.ok); } catch (e) {}
-  if (!b) { const f = FAM.find(x => x.id === "outro"), v = { id: "outro-" + seed, args: { seed, cols: 140 } }; b = buildBrick(f, v); }
+// always built now on today's physics (1-2 s): the copy in knowledge/autobricks.json was placed by an older sim, and
+// GDLM 44 v13's outro-3 wave flew into a ceiling row in the game once the wave stopped sliding on block faces (2026-11-28)
+// arrive {mode, grav, mini, speed, row}: the player's state where the outro starts (make.js: from the level's route); the
+// brick is then built and checked entering that way, and its reset is only the portals that change something
+function outro(seed = 1, arrive = null) {
+  const f = FAM.find(x => x.id === "outro"), v = { id: "outro-" + seed, args: Object.assign({ seed, cols: 140 }, arrive ? { arrive, mode: arrive.mode || "cube", grav: arrive.grav || 1, speed: arrive.speed || "1x", mini: !!arrive.mini } : {}) }, b = buildBrick(f, v);
   if (!b.ok) throw new Error("outro " + seed + " does not clear: " + b.why);
   return { width: b.width, secs: b.secs, entries: col => b.objects.filter(([t]) => t !== 211).map(([t, c, r, e]) => [idOf(t), col + c, r, e || undefined].filter(x => x !== undefined)) };
 }

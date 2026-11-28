@@ -265,6 +265,14 @@ function scoreLevel0(level, brief, opts = {}) {
     } catch (e) { /* skippress.js missing */ }
   }
 
+  // stacked portal walls (2026-11-28, GDLM 44 v13 ~52-56 s: columns of 12 portals, four columns side by side): the officials
+  // change mode in one portal, a speed / gravity one beside it at most. tools/portalwalls.js. WARN.
+  try {
+    const q = require("./portalwalls.js").walls(level.objects || GD.parseLevel(level).objects);
+    gate("portalwalls", q.length ? "WARN" : "PASS", q.length ? `${q.filter(w => w.kind === "TALL").length} tall portal wall(s), ${q.filter(w => w.kind === "STACK").length} stack(s) of portal columns` : "no stacked portals",
+      q.slice(0, 6).map(w => w.kind === "TALL" ? `block ${(w.x / 30).toFixed(0)}: ${w.n} portals in a column` : `blocks ${(w.x / 30).toFixed(0)}-${(w.x1 / 30).toFixed(0)}: ${w.n} columns`).join("; "));
+  } catch (e) { /* portalwalls.js missing */ }
+
   // hazards that follow the path (Evgeni 2026-11-26: auto levels' saws "look random and don't follow the path"): the role
   // mix of the level's hazards around its own route -- threat (within a block), guard (1-3 blocks: the lane's frame,
   // shuts secret ways), fill -- and jumps with something under them, against rated levels. tools/hazards.js, HAZARDS.md. WARN.

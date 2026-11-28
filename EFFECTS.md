@@ -60,6 +60,17 @@ moments"): `gateShut`, `riseReveal`, `slabsFall`, `cameraBreath` ({t, y, size, h
 beat). Their triggers carry group 991 so the judge can tell them from the section effects' beat triggers. Not yet seen in the
 real game: the camera offset (1916) easing key 30 and the moves' bounce are from the trigger table, unchecked.
 
+## The Effects tab in the catalogue (2026-11-28, `tools/fxtab.js`)
+
+Evgeni: "give me one in strcutures after themes. where i can see on some small structure and play. and rate. and comment".
+The lego catalogue's **Effects** tab (after Themes) has one folded card per effect of this file, each on the same small
+auto structure (two pads, two pillars, 140 bpm, 8.5 s): ▶ plays it, the slider scrubs, a 0-10 rating (db `fxrating`) and a
+note (db `fxnotes`, part `fx:<name>`) save as they change, one 📨 sends what is new, Claude answers in `claudestatus` with
+part `fx:<name>`. The page plays the triggers with its own small interpreter (`tools/fxtab_page.js`: move with GD's easings,
+lock to player / camera, alpha, toggle, rotate and scale about a centre group, colour, pulse, zoom, camera offset, shake):
+a preview, GD is the truth. Built into the catalogue by `tools/designs.js page` (fx.json + fxtab.js); test `node tests/fxtab.js`.
+His ratings should steer which effects builders use (not wired yet: like `tools/genrating.js` for the generators).
+
 ## The gallery level (`node tools/fxgallery.js`)
 
 Electrodynamix, 76 s, no click. Flat ground; 15 yellow pads on beats (each moved by replays until the launch is on the
