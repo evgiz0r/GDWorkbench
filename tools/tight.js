@@ -54,7 +54,7 @@ function check(n, opts) {
   // later is a bit easier, merging into the same path"
   const search = Math.max(floor, face === "Demon" ? 60 : 100);
   if (opts.fix && acts.some(a => a.type !== "release" && a.ms < search)) {
-    const res = GD.easierRoute(w, events, acts, { below: search });
+    const res = GD.easierRoute(w, events, acts, { below: search, lenient: true, debug: opts.debug ? m => console.log("   " + m) : null });
     if (res.changed) {
       const r2 = GD.run(w, res.events), sk = r2.done ? GD.skipCheck(w, r2.path, res.events) : true;
       if (r2.done && !sk) {
@@ -72,7 +72,7 @@ function check(n, opts) {
 module.exports = { check, FLOOR };
 if (require.main === module) {
   const a = process.argv.slice(2), ns = a.filter(x => /^\d+$/.test(x)).map(Number), list = ns.length ? ns : Array.from({ length: 22 }, (_, i) => i + 1);
-  const opts = { fix: a.includes("--fix"), coins: a.includes("--coins") };
+  const opts = { fix: a.includes("--fix"), coins: a.includes("--coins"), debug: a.includes("--debug") };
   const out = [];
   for (const n of list) {
     let r; try { r = check(n, opts); } catch (e) { console.log(`${n}: ${e.message.split("\n")[0]}`); continue; }
