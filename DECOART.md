@@ -702,4 +702,4 @@ the whole level; the song's energy moves along a ladder inside the theme, never 
 (dim wine reds, still) -> embers (a few drifting) -> hellfire (red horizon, lava glow on the ground) -> inferno (flame tongues
 behind the far range, dense embers) -> inferno, fast (hottest horizon, ember streaks, fastest drift). "Faster paced" = more
 pieces and quicker drift (bob triggers, 3 s -> 1.1 s), never flashes. Pick a rung per section from its feel (FEEL.md energy);
-neighbours one or two rungs apart. Waiting on his verdict before it goes into the theme kits.
+neighbours one or two rungs apart. His verdict (2026-11-29): "all look ok in backdrop. depending on the vibe (very dark, very lively hell)" -- all five rungs are good; the rung follows the vibe wanted, from very dark to very lively hell.
