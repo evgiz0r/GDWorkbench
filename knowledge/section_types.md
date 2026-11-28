@@ -554,3 +554,13 @@ widened away from the skip; kept when the plan still clears and the skip dies. M
 physics): taps that can be left out mid-piece 62 of 141 -> 13 of 128 (the last tap at the exit stays open, as elsewhere).
 The reversed flappy's run-in is 11 columns (was 6): the flipped ufo reached the ceiling 3.5 columns late, mid-fall.
 **Check:** gencheck `unforced` (= the skip test, every type), `--page` for what the page makes.
+
+## Held rides and spike tips (2026-11-28, from the duals and decogeom threads)
+
+- gencheck **heldride** (cube taps): a hold begun at any column rides 3+ planned taps. 4 seeds: staircase and stairpath
+  100%, orbs 75%, open cube 50%. Not always wrong: a staircase that jumps right off each landing IS the held rhythm (and
+  holding into orbs presses them in GD 2.2). Shown, not fixed: Evgeni's call whether a held rhythm counts as a skip.
+- **No spike tip into a block** (tools/decogeom.js INTO / WEDGED came from the layouts): make() turns a floor spike under a
+  platform, a hanging spike over a floor and a spike in a 1-cell slot into block, and drops a spike tip to tip with a
+  hanging one; replayed in node, kept only if the plan still clears. gencheck **into** flags any left: 0 in every type
+  (it was ball 50%, spider 75%, ball portals 75%, grounds and robot).

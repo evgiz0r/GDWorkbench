@@ -1818,6 +1818,17 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (r.presses.every(p => !Array.isArray(p))) for (let i = 0; i < r.presses.length; i++) { const u = unhold(key, r, LC, i);
       if (u === false && r.presses.length > 1) { r.presses = r.presses.filter((_, k) => k !== i); i--; dropped++; } }
     if (dropped) { const log = console.log; console.log = () => {}; try { const c = LC.planCheck(Object.assign({ key }, r)); if (c.ok && c.path) r.path = c.path; else r.planOk = !!c.ok; } finally { console.log = log; } r.dropped = dropped; } }
+  // NO SPIKE TIP INTO A BLOCK (the decogeom thread, 2026-11-28: tools/decogeom.js flags INTO / WEDGED on built levels, from
+  // the layouts): a spike whose tip touches a block (a floor spike under a platform, a hanging one over a floor, one in a
+  // 1-cell slot) becomes part of the block; one tip to tip with a hanging spike goes. In node the plan is replayed after;
+  // if it no longer clears, the old map stays
+  if (r.map) { const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), cell = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c]; let n = 0;
+    for (let c = 0; c < W; c++) for (let q = 0; q < H; q++) { const ch = cell(c, q);
+      if (ch === "^" && cell(c, q + 1) === "#") { m[H - 1 - q][c] = "#"; n++; } else if (ch === "^" && cell(c, q + 1) === "v") { m[H - 1 - q][c] = "."; n++; }
+      else if (ch === "v" && q > 0 && cell(c, q - 1) === "#") { m[H - 1 - q][c] = "#"; n++; } }
+    if (n) { const old = r.map; r.map = m.map(l => l.join(""));
+      if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) r.map = old; else r.intoFixed = n; } finally { console.log = log; } }
+      else r.intoFixed = n; } }
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
