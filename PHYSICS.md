@@ -111,7 +111,19 @@ not seen in the user's game yet.
 - Moves in straight lines: up while held, down when not, 1 unit of height per unit forward (45
   degrees), mini 2 (63.4 degrees); y is moved by the line, and the stored vy (what the next mode
   inherits) is +-speed with no mini factor. Contact box half 5 (mini 3), dies when its 1.5 half box
-  enters a solid, slides along solid faces, keeps 10 (mini 6) off the band's floor and roof.
+  enters a solid, keeps 10 (mini 6) off the band's floor and roof.
+- **No slide on a block face (2026-11-28, measured; was: slides along solid faces).** Probe logs of the live scenery lab
+  (GDLM 44 v13 gameplay; attempts `*_live_scenery_7/10/16`): an upside-down cube under a ceiling row takes a wave portal,
+  the wave rises at 45 degrees into the row's underside with no press and GD does not snap it: it flies on into the face
+  and dies with its centre 1.97 from the face (alive at 3.27); attempt 10 the same down onto a block row's top (dies at
+  2.49, alive at 3.79). No probe log has a wave held flat on a block -- every flat wave tick in 9 logs sits on the band's
+  floor or roof (y 10 / 290 off the band). So without a D block (1755) armed, a wave whose centre comes within
+  `WAVE_FACE_KILL` 3 (measured: 2.49-3.27) of a flat block face dies ("block face"); with D armed it slides as before.
+  Slopes keep the glancing / head-on rule below. The sim now dies on the game's step (13567 -> game tick 13568, x 18507.1)
+  on attempt 16's own presses. `GDLM_WAVE_SLIDE=old` = the old slide. This settles the GDLM 78 note below (Evgeni: "the
+  wave doesnt slide like this, it dies for us") and likely the GDLM 44 "3 frames of flat trail" (unexplained; the
+  end-of-block death rule stays for D-armed slides). Routes that slid on a face now die: 44 (x 18507), 76 (6541), 78
+  (4358), design themes (7322) -- re-solved or fixed with D blocks. `node tests/wave_face.js`.
 - Sliding off a block's end kills: once the wave has slid on a block, the tick its centre passes
   that face's end (no block of the same face continuing under it) is a death, not a fall. Measured:
   the user's GDLM 44 runs (2026-11-23_02-51-50.mkv): the cube lands on a block, takes the wave
@@ -127,7 +139,7 @@ not seen in the user's game yet.
   rising floor slope; the sim had let it ride up the slope (its zigzag windows of ~500 ms were
   fake). The 67.5 cut is not measured (between 45: slides, and 90: dies). Slope contact for the
   wave now uses its own 5-wide box, not the cube's 15.
-- OPEN (2026-11-28, GDLM 78 two moons rising, Evgeni: "the wave doesnt slide like this, it dies for us", with a picture
+- SETTLED 2026-11-28 by the probe logs ("No slide on a block face" above): the game kills a wave on a block face. Was OPEN (2026-11-28, GDLM 78 two moons rising, Evgeni: "the wave doesnt slide like this, it dies for us", with a picture
   of the wave's flat trail on the floor just after its portals): the saved route takes the ship -> wave portal at block
   143.5 (2x, just after a normal-gravity portal) falling at vy -6.5, lands on the block row's top (y 35) and slides 0.28 s
   to 147.5 before it presses up; the sim lives, the game kills it. Four more slides of 0.2-0.5 s in that route (161.7,

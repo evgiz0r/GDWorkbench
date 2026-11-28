@@ -90,6 +90,10 @@ function report(file, opt = {}) {
   try { const v = require("./visualjudge.js").stored(file, L.levelStr);
     if (v) out.visual = { current: v.current, model: v.model, at: v.at, render: v.render, overall: v.overall,
       notes: v.notes.map(x => ({ kind: "visual: " + x.cat, t: x.t, note: x.note })) }; } catch (e) {}
+  // creatures tied to the player's height (tools/grounded.js check; Evgeni 2026-11-28 "animations should somewhat be together
+  // with the gameplay objects"): a warning note per group, never a score
+  try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
+    note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
   out.notes = j.notes.slice().sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || a.t - b.t).slice(0, 5);
   out.allNotes = j.notes.length;
   // pins on the level map: --geo <map>.geo.json (tools/levelmap.js writes it) -> fx, fy (0-1 on the picture) per note

@@ -35,9 +35,9 @@ type, so a builder can make a new one of any length, synced to the song, and so 
   | cube, robot | the floor side (tops; ceilings upside down), slopes up and down | its 9x9 kill box in a block: a wall, a head hit from below (a graze of the outer box is fine) | H block (1859): head hits bump |
   | ball, spider | both sides (it flips), slopes | the kill box in a block (walls) | H block (1859) for the spider |
   | ship, ufo, swing | floors and ceilings both, ceiling slopes (a ship slides one and is launched off its low end) | head-on into a wall | none needed |
-  | wave | flat tops and bottoms, a slope met at a glancing angle (45 degrees onto flat) | sliding off a block's END (no block of the same face after it), flying head-on into a slope (down into a rising one: 90 degrees), its 3x3 kill box in a block | **D block (1755)**: ends and slopes slide |
+  | wave | only the band's floor and roof; with a D block armed also flat tops and bottoms and glancing slopes | ANY block face it reaches without a D block (2026-11-28 probe logs: centre ~3 from the face), sliding off a D-slid block's END, flying head-on into a slope | **D block (1755)**: faces, ends and slopes slide |
 
-  So: a wave must never be left to slide where the surface ends or turns into a slope. Joins (lib/scenejoin.js) do it by
+  So: a wave must never touch a block face without a D block (nor slide where a surface ends or turns into a slope). Joins (lib/scenejoin.js) do it by
   themselves: into or out of a wave, every floor top and ceiling bottom from 5 columns before the portal to 4 after
   (into) or from 4 columns before the join to the portal (out of) gets a "D" cell (3 rows tall in the level, invisible,
   drawn faint green on the board). Inside a wave section the plan must not slide off an end: give the surface a seam
@@ -499,3 +499,36 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   upside down under a ceiling row, a 6-column run-in with a gravity portal on the ground; 8 of 8 seeds clear on their own
   seed. gencheck: robot platforms shows `outside` 75% -- its route flies over floating platforms with open sky above by
   design (his drawing), not a skip.
+
+## The page's own pieces never fail either (2026-11-28)
+
+Evgeni on the catalogue's 🎲 stairpath: "some failed generations". The page runs the generators with no replay (no
+layoutcheck in the browser), so a piece is only as good as the generator's own stepper. Found and fixed:
+- stairpath: with a song's hits, a press was pulled to the very edge of its window (where the page's cube run and the real
+  one part): 5 of 72 died. The press now stays a sixth of a column inside: 0 of 216.
+- robot platforms had no page version (a plain floor): `robotStep` steps the robot as lib/physics.js does (half a cube
+  jump, a 67-tick hover while held, 0.9 gravity); 0 of 24 die in the real sim. A song whose hits leave no room for three
+  platforms gets the same piece off the beat.
+- swing (1890c): the stepper left the entry pillar half a column early; with a song's hits 1 in 3 died. Fixed: 0.
+- **Check:** `node tools/gencheck.js --page [--song <key>] [--hf 1.5]` runs every type as the page does (`verify:false,
+  pageSim:true`; `--song` = a song's real hits from a start second per seed). Run it after any generator change.
+
+## Swing up off the ground; "sunk" (2026-11-28)
+
+Evgeni on 1890c: "better, still bit too low on the screen maybe". A taller piece (rows > 12, the page's x1.5) lifts the
+band to the middle of its rows, and the first climb goes past the band's middle. Mean height 0.48 -> 0.64 of the rows.
+gencheck's new **sunk** flag: the route's mean height in the lowest 35% of the rows.
+
+## Fly: real holds and releases (2026-11-28)
+
+Evgeni: "the flying has no holds or releases properly, the pattern is too straight". Measured on 36 draws: a state lasted
+1.6 columns and moved the ship 0.36 rows (3.2 presses a second, a feathered line: the 3.2 climb cap cut each state
+short). Now states of 100 / 110 ticks (easy) to 60 / 66 (harder) and a cap of 4.2 to 5.2: peak-to-trough swings 0.51 ->
+1.44 rows (median), 1.6 presses a second; slides 1 / 60 (genslides), no deaths. Knobs: `flyCap`, `flyH0`, `flyR0`.
+
+## Staircase: spikes before a step (2026-11-28)
+
+Evgeni: "it is common to put 0,1,2 spikes just before the staircase jump. it sometimes even helps as it makes the gameplay
+more clear". An up-jump takes 0, 1 or 2 spikes on its floor right before the step (drawn 0.5 / 0.4 / 0.1 easy to 0.35 / 0.4
+/ 0.25 harder, a count that doesn't fit the arc falls back to fewer); measured on 60 draws' steps: 0 / 1 / 2 = 32 / 32 / 36%
+(the landings' own spike pairs count too). gencheck staircase: clean (node and page).

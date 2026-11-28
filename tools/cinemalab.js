@@ -12,9 +12,8 @@ const col = t => Math.round(t * V);
 const o = [], put = (type, c, r, e) => o.push(e ? [type, c, r, e] : [type, c, r]);
 
 // 0-2 s: a plain start; 2-8.5 s: on the table (a few single spikes and a step); 10.5 s: the wall (deco only)
-for (const t of [1.2, 3.4, 4.6, 5.8]) put("spike", col(t), 0);
-for (let c = col(6.8); c < col(6.8) + 3; c++) put("block", c, 0);
-put("spike", col(7.9), 0);
+// on the table (2-8.6 s) only single spikes: each becomes a pyramid the drawn 3D cube jumps (no steps: the cube can't climb)
+for (const t of [1.0, 3.4, 4.6, 5.8, 7.0, 8.0]) put("spike", col(t), 0);
 put("spike", col(12.0), 0);
 // 12.8 s: the ship, in a wide corridor (ceiling at row 10), with soft pillars to steer round while the view spins
 const s0 = col(12.8), s1 = col(26.6);
