@@ -448,6 +448,8 @@ a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with n
   as a dark notch with the bevel line hanging below the corner (the joint sheet, cols 62 / 145 / 174 / 294 / 409).
 ## Design themes (2026-11-26)
 
+**The sides carry the design (2026-11-28, Two Moons 46 s).** Evgeni: "the 3d looks hollow again, with the sides not having the pattern". Two causes. GDLM 78 v11 was dressed on a branch without PR 25, so its corner wedges were still the body's dark shade (a notch at the top of each side face); and the lit faces were flat fills while the front runs the theme's inline inside its edge. depth() now draws the inline as a groove down the middle of each lit face (top and right, meeting at the far corner). `tools/decogeom.js` flags both: HOLLOW3D (a corner wedge whose channel matches no lit strip it touches) and PLAIN3D (a lit strip with no groove). Before the fix: GDLM 78 HOLLOW3D 79 / PLAIN3D 224, Hellgate 166 / 190, theme hellgate 0 / 68.
+
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
 spikes and saw. (and holders and indicators)"; "in the theme we might already include [...] background or a set of
 backgrounds. and background deco ( stars/clouds/geometrical stricutures) maybe also few options"; "we dont always have to
@@ -640,3 +642,54 @@ before it, never three in a row. Every section opens with a one-bar fade to its 
 `node tools/blocklights.js <level> --spec <spec> --apply` puts them into a finished level without a rebuild (GDLM 44 v13:
 drift, drift, breathe, drift, breathe, bar, drift, 80 triggers, gameplay identical). Test `node tests/blocklights.js`.
 Open: his look in GD (the viewer shows colour triggers; GD is the truth), and a rating per style like the Effects tab.
+
+
+## Asymmetry around obstacles (2026-11-28, round 1)
+
+Evgeni: "i wanna think how assymetrical structures around spikes or blocks can help". Our deco is symmetric round every
+obstacle (the same frame both sides), so it tells the player nothing about direction or timing. `tools/asymlab.js`
+(-> levels/lab/gdlm_asym_lab.gdlvl, `--shots` -> local/shots/asym_lab/) puts six stations side by side, deco only:
+1 symmetric (today), 2 heavy behind (a slanted mass after the spike, a light lip before), 3 narrows in (steps shrinking to
+the take-off block: the shape is the timing cue), 4 own crowns (each spike of a triple dressed differently), 5 leans up
+(wedges tilting up before a rise), 6 leans down (wedges tilting down after a drop). Lit edges on slants: the line-colour
+copy of the wedge 3 units up, behind it (`litTri`). Open: his pick, then the chosen ones as options in the deco pass
+(structdeco.js), placed from the route (take-off points, rises, drops).
+
+## Glow and light on blocks, and hazards that stand out (2026-11-28, round 1)
+
+Evgeni: "what about glowy designs? the current thing in the themes like nested is not bad. but we can explore more. the
+blocks have room for improvement in some glowy or some lighting"; and "our saws are really dim hazards. we could make much
+more energetic, and highlighter things". GD's own block glow (the blur round every block) is off since the same day (key 96,
+"Geometry, checked"): light is placed on purpose, from the soft strip 1293 on blending channels.
+
+`node tools/glowlab.js [--pal toxic] [--design "nested frames"] [--shots]` -> levels/lab/gdlm_glow_lab.gdlvl (auto), frames in
+local/shots/glow_lab/. Seven block lights on one set of structures (shelf, step, slope, hanging piece): today, halo (thin glow
+outside every edge), inner rim (light inside every edge), top light (hot top, soft wash down, shadow from the bottom), neon
+(one bright tube inset, glow both sides), lamps (small lamps in inside blocks), backlight (wide soft glow behind). Then five
+hazard looks on a shelf: H1 today (layers / sawforge in the blocks' palette), H2 own hue (a hot hue against the blocks),
+H3 blazing (opaque glow, white cores), H4 white-hot (white edges), H5 lights up (H4 + a glow it throws on the shelf and the air).
+
+Findings so far: hazards in the blocks' own hue are what made them dim -- a hazard needs its own hue (and value) against the
+structures, as "Colour by role" says for the sky. Open: the halo / backlight strips end square at outer corners (1293 has no
+round piece; a corner piece is needed), and the viewer draws glows weaker than GD. Waiting for his pick; the chosen ones go
+into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that). In the catalogue's Designs tab as "Block lights" and "Hazard looks" (cards: `node tools/designs.js cards --glow`; run it before a page build on a computer that has no glow cards yet, or the build leaves them out).
+
+## Backgrounds that carry the vibe (2026-11-28, backdrop lab)
+
+Evgeni: "we could really project the vibe with effects, the layout and layoutdeco is like the book we need to 'color'
+around to provide the vibe. our backgrounds are pretty weak so far too." `node tools/backdroplab.js [--round 2] [--shots]`
+-> levels/lab/gdlm_backdrop_lab.gdlvl (round 1: five backgrounds behind the same structures) and gdlm_backdrop_lab2.gdlvl
+(round 2: the depth background in five colour schemes, `SCHEMES`); cards in the catalogue's "Backgrounds" group
+(`designs.js cards --glow`).
+
+His verdicts on round 1:
+- **2 depth: the most solid** -- "it is 'clear' in its contrast view. with crisp separation of objects (doesnt look
+  pixelated). the colors are not amazing as its close to the blocks but its decent." A sky bright at the horizon, three
+  flat ranges each a step darker toward the viewer, big plain moons: few large flat shapes with clean edges read as crisp.
+- **4 graphic: out** -- "just unclear everything, both colors and its all bad" (striped sun + grid floor: thin lines and a
+  warm disk fighting the blocks).
+- **3 light + fog: too chaotic** -- "without clear pattern like random lights, without a feel to the pattern": shafts at
+  random angles and widths read as noise; light needs a rule (even spacing, one fan, a rhythm).
+- **5 a place: not bad, "bit more empty"** -- one ruin is not enough; a place wants more of itself in view.
+Rules from it: background colour away from the blocks' hue (round 2 tries teal, ember, cold dawn, green); big flat layers
+with clean edges over many thin lines; no thin line patterns behind gameplay; light in a clear pattern (a rhythm or one ordered fan), never random.
