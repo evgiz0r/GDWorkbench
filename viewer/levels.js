@@ -3357,7 +3357,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-28T15:05:39.000Z"
+  "made": "2026-11-28T19:45:34.000Z"
  },
  {
   "name": "GDLM 44 hellgate auto",
@@ -3436,7 +3436,7 @@ window.GD_LEVELS = [
    "id": 343707,
    "offset": 213.8
   },
-  "made": "2026-11-28T19:22:48.957Z"
+  "made": "2026-11-28T18:10:51.000Z"
  },
  {
   "name": "GDLM 73 sunny streets",
@@ -7966,7 +7966,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "6c5e153"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM 74 icy part",
@@ -8874,7 +8874,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM 74 icy part v2",
@@ -9798,7 +9798,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM 74 icy part v3",
@@ -10721,7 +10721,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM 75 held together",
@@ -10743,7 +10743,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "6c5e153"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM 76 night shift",
@@ -29861,9 +29861,9 @@ window.GD_LEVELS = [
     }
    ],
    "kind": "human",
-   "plan": "a0cec1ea",
+   "plan": "ebd19c63",
    "physics": "520dc99a",
-   "solvedAt": "2026-11-28T19:16:32.592Z",
+   "solvedAt": "2026-11-28T20:22:17.605Z",
    "windows": [
     [
      0,
@@ -29915,7 +29915,7 @@ window.GD_LEVELS = [
      13
     ]
    ],
-   "win": "a0cec1ea",
+   "win": "ebd19c63",
    "checkpoints": [
     [
      0,
@@ -30380,7 +30380,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-28T19:22:48.957Z"
+  "made": "2026-11-28T20:22:12.578Z"
  },
  {
   "name": "GDLM holders",
@@ -31041,7 +31041,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM indicator styles",
@@ -32773,7 +32773,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM lab brickgen2 ball",
@@ -36846,7 +36846,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM lab clickfirst ball",
@@ -38520,7 +38520,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "520dc99"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM lab clickfirst corridor",
@@ -40779,7 +40779,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM lab room mover",
@@ -41771,7 +41771,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM lab zoom out",
@@ -43127,7 +43127,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T19:25:59.000Z"
+  "made": "2026-11-27T19:24:41.000Z"
  },
  {
   "name": "GDLM spike designs",
@@ -43138,7 +43138,7 @@ window.GD_LEVELS = [
    "official": 14,
    "offset": 0
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM structure designs",
@@ -45478,7 +45478,7 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "df2a908"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  },
  {
   "name": "GDLM theme hellgate",
@@ -47310,7 +47310,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-11-28T19:22:48.957Z"
+  "made": "2026-11-28T19:03:42.000Z"
  },
  {
   "name": "cube timings",
@@ -47833,6 +47833,6 @@ window.GD_LEVELS = [
    "stale": true,
    "replayedOn": "62ec280"
   },
-  "made": "2026-11-27T18:52:46.000Z"
+  "made": "2026-11-27T18:46:50.000Z"
  }
 ];

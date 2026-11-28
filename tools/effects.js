@@ -94,7 +94,9 @@ function context(o) {
     channel(rgb, o = {}) { const ch = nextCh++; chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
-    prelude() { const x = (p[0].x || 0) + 3, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
+    // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items
+    // lab: "in the beginning i see the knife"); rated levels keep their start setup at x < 0 too (Rage Quit)
+    prelude() { const x = (p[0].x || 0) - 15, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
     header: h => K.channels(h, chans),
   };
   return ctx;
