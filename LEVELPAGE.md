@@ -15,7 +15,7 @@ The phone viewer (tools/web.js), built for this one level, with a panel around i
 - **Top** (above the viewer): the name, **now** / **next**, and the **stages** strip: song plan, sections generated, layout
   joined, solved + route, deco pass, judge report, deco sheets, your look. Each stage is ✓ / ✱ / ○ / ✗ / … , with a note and a
   measured estimate while it runs. Stages with a level (layout, deco, final) have **▶ view**.
-- **The level** (the viewer itself): play, 🎮 you play, ✎ marks with their own 📨, beats, the button strip.
+- **The level** (the viewer itself): play, 🎮 you play, ✎ marks with their own 📨, beats, the button strip, 🎬 motion (what the triggers move, with the trigger lane: VIEWER.md "Motion").
 - **Under the canvas**:
   - **Sections**: one card per section with mode, type, time span, presses, difficulty label and tightest window.
     **▶ alone** plays the section by itself, as it was generated and checked. **🎮** lets him play that section.
@@ -95,3 +95,7 @@ node tools/progress.js rows <base> -> one ArtifactData batch (collection "progre
 - During a build, section times come from the plan's beats. They're replaced by the route's times once the level is
   solved (fromLevel), which can shift them by ~1 s (GDLM 78: s1 planned at 4.7 s, played at 3.8 s).
 - The stage levels (layout / deco) have no route while the solve runs. They play as a ghost, a camera at the level's speed.
+
+Fixed 2026-11-28: an auto part (Hellgate's auto and ending) had no saved route, so it played as a ghost camera with no
+player. Now an auto level (`.planned.json` `{auto: true}`) gets its no-press route in tools/index_levels.js and on the
+level page, and it plays to the end (Hellgate auto: clears at x 12983 of 12982).

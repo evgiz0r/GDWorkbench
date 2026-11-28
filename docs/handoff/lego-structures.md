@@ -20,8 +20,9 @@ generators on the theme layout board (generator thread "Generate our own structu
 ## Open / next
 1. After the 50-level batch: re-run `node tools/brickstats.js --write` on the PC (needs the PC's local/ bricks),
    then refresh the private catalogue's community bricks. Needs PC data: only when Evgeni asks in the thread.
-2. Optional, not asked: GDLM 73 has a 6.6 s gap with no press (density gate flags it); joins / connectors between
-   bricks; flying breathers.
+2. Joins between our bricks (asked 2026-11-28): `tools/brickjoin.js` built, 97% of 30 joins clean direct (LEGO.md
+   "Connectors between our bricks"). Next: use `connector()` in a picker where exit / entry rows differ by 2+, the dash-orb
+   hold check, flying breathers. Still optional: GDLM 73's 6.6 s gap with no press.
 3. Comment routing on the catalogue artifact: most comments now are Themes / theme layout / Effects / generator
    notes (#designs, #dgroups, #fxsend, collections designdraw / genroute). Those belong to the deco and generator
    threads, which get the same wakes; this thread only acts on comments about lego bricks or structures.
