@@ -73,9 +73,9 @@ function scoreOf(L, w) {
   const flySec = L.flySec !== undefined ? L.flySec : (L.flySec = L.flyRaw.reduce((t, f) => t + f[3] / 60, 0));
   let s = L.settle + lapse * (L.jump.length + (w.FLYLAPSE === false ? 0 : L.flyN) + (w.FLYSEC || 0) * flySec);
   if (w.timing !== false) for (const ms of L.jump) s += lg(erf(ms / 2 / (w.SIGMA * Math.SQRT2)));
-  // presses a hold through their staircase takes: w.HOLD (default 1) of their slip + timing
+  // presses a hold through their staircase takes: their full slip (a click is a click) + w.HOLD (default 1) of their timing
   const hk = w.HOLD === undefined ? 1 : w.HOLD;
-  for (const ms of L.jumpHeld || []) s += hk * (lapse + (w.timing !== false ? lg(erf(ms / 2 / (w.SIGMA * Math.SQRT2))) : 0));
+  for (const ms of L.jumpHeld || []) s += lapse + hk * ((w.timing !== false ? lg(erf(ms / 2 / (w.SIGMA * Math.SQRT2))) : 0));
   s += L.grav * lg(1 - w.GRAV) + L.dual * lg(1 - w.DUAL) + L.asym * lg(1 - Math.min(0.9, 2 * w.DUAL));
   // w.CLEAR / w.SPEED: the flight room's all-round hazard view and speed scaling (lib/difficulty.js flySlack)
   if (w.FLY) { let fly = L.fly;
