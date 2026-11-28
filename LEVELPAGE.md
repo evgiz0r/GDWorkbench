@@ -95,3 +95,7 @@ node tools/progress.js rows <base> -> one ArtifactData batch (collection "progre
 - During a build, section times come from the plan's beats. They're replaced by the route's times once the level is
   solved (fromLevel), which can shift them by ~1 s (GDLM 78: s1 planned at 4.7 s, played at 3.8 s).
 - The stage levels (layout / deco) have no route while the solve runs. They play as a ghost, a camera at the level's speed.
+
+Fixed 2026-11-28: an auto part (Hellgate's auto and ending) had no saved route, so it played as a ghost camera with no
+player. Now an auto level (`.planned.json` `{auto: true}`) gets its no-press route in tools/index_levels.js and on the
+level page, and it plays to the end (Hellgate auto: clears at x 12983 of 12982).

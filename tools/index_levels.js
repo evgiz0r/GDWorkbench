@@ -57,6 +57,9 @@ function buildIndex() {
       // hung, and replayed a death when its solve failed (the user: "why when I play the cube timings it dies").
       let solution; try { solution = savedRoute(L) || undefined; } catch (e) {}
       const was = prev[dir + "/" + f]; if (!solution && was && was.level === L.levelStr) solution = was.solution;
+      // an AUTO level (its .planned.json says {auto: true}: no press clears it) needs no solve: its route is no press
+      // (Evgeni 2026-11-28, Hellgate's auto part on its level page: "we have path but it doesnt play in the viewer")
+      if (!solution) try { const ev = require("./planned.js").plannedEvents(L.name, file); if (ev && !ev.length) solution = { ok: true, events: [], kind: "auto", fromPlan: true }; } catch (e) {}
       // when this level was made: the last commit that changed its file (not mtimes, index rebuilds or re-solves)
       // -- unless the file differs from HEAD (a level being committed: index_levels runs before the commit, so git log
       // gave the PREVIOUS version's time and GDLM 44 v4 showed "made" as v3's, 2026-11-26): then the file's own time

@@ -220,6 +220,15 @@ sample), no recorded or third-party audio, so they ship on the phone page and th
 them like every sound. Videos: `node tools/video.js <level> --clicks mouse|keyboard` mixes the same clicks under the song
 (the shoot page hands video.js the presses and releases in its `.done`). Test: `node tests/clicks.js`.
 
+## Steering the timeline (2026-11-28)
+
+Evgeni, on the level-in-progress page: "i cant steer the timeline". The press strip (the yellow ticks) took only a click,
+so dragging along it did nothing, and on a touch screen the page read the drag as a scroll. The thin scrub bar was hard
+to hit, and while 🎮 you play was on, a seek landed in the live attempt's short path. Now both the strip and the scrub
+seek on a tap or a drag (`seekFrac`, pointer capture, `touch-action:none` on the strip). The scrub is 26 px tall, and a
+seek during you play stops the play first. Checked headless on both level pages with a mouse drag and a touch drag
+(Pixel 7): the strip drag lands at 50 %, and a scrub during you play lands at 70 %.
+
 ## Motion: what the triggers move (2026-11-28)
 
 Evgeni: "our weakness that its like a 2nd layer - you need to see the triggers or something to understand whats supposed to
