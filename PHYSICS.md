@@ -1188,6 +1188,14 @@ or holds longer than needed (over 0.15 s outside ship/wave where a tap finishes)
   to it wins over one hovering above it with corrections. A slide off an edge shows in the planner's look-ahead as a death,
   so a slide ends with a press before the corner. Our levels, re-planned: GDLM 45 presses 18 -> 16, slides 37 -> 76 ticks;
   GDLM 64 39 -> 37, slides 45 -> 88; GDLM 47 and 52 unchanged in presses.
+- **Runs of short legs merge whole** (Evgeni 2026-11-28 on Blast Processing's second wave, blocks 517-520: "is this how we
+  solve blast processing now? there are blocks on the ground it has to slide"): the route had 8 inputs 17-33 ms apart over the
+  diamond where one hold rides up and slides along the band's roof (that line clears the level). mergeLegs took out one short
+  pair at a time and each single merge died, so it now tries a whole run of consecutive short legs first (all of them when
+  the run is even, else all but the first or the last), then pairs. Blast Processing: short legs 9 -> 0, wave presses 27 ->
+  22, near-wall ticks 54 -> 31, its 8 ms press gone; ToE 2: 8 -> 1; Fingerdash 5 -> 3. Deadlocked's 3x waves keep their 91
+  (legs under 100 ms at 3x may be the real pattern: open). Caught by `tools/tight.js` ("wave jitter", --fix merges and saves),
+  which tools/mains.js runs after every main-level job; score.js's route gate already warned on our own levels.
 - **Off the pattern** (routeCheck `offPattern`, score.js route gate WARN "N inputs for M corridor turns (off the
   pattern)"): a wave stretch's inputs beyond the corridor's turns + 2 (turns: the free space's middle changing
   direction by 20+ units, sampled every 8 ticks, open air over 280 units skipped), counted only up to the number of

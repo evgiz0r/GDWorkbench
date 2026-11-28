@@ -7,7 +7,7 @@
 // move / add taps around it that rejoin the route, judged by the windows and the joint chance) and saves the route when
 // it got easier and still clears every portal. What stays under the floor is listed: a physics lead or a path the local
 // search cannot reach (a different branch further back). Steering inputs (ship / wave / swing) are not re-searched.
-// Windows are cached in local/mains/windows/ keyed by route + physics + windows commits. DIFFICULTY.md "Too tight for
+// Also wave jitter (legs under 100 ms; --fix merges them, lib/natural.js mergeLegs). Windows are cached in local/mains/windows/ keyed by route + physics + windows commits. DIFFICULTY.md "Too tight for
 // the level". tools/mains.js runs --fix after every job it does.
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -65,8 +65,28 @@ function check(n, opts) {
       }
     }
   }
+  // wave jitter: wave legs under 100 ms (Evgeni 2026-11-28 on Blast Processing's wave over the diamond: "is this how we solve
+  // blast processing now?" -- 8 inputs 17-33 ms apart where one hold slides along the roof). --fix merges them (lib/natural.js
+  // mergeLegs: a whole run of short legs, then pairs) and keeps the route when it still clears every portal with fewer
+  const N = require("../lib/natural.js");
+  const jitter = evs => N.routeCheck(w, evs, L.objects).filter(x => x.mode === "wave" && x.shortLegs)
+    .map(x => ({ legs: x.shortLegs, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1) }));
+  const legs = j => j.reduce((m, x) => m + x.legs, 0);
+  const jBefore = jitter(events);
+  let jAfter = jBefore;
+  if (opts.fix && jBefore.length) {
+    const ev2 = N.mergeLegs(w, events, L.objects), r2 = GD.run(w, ev2), sk = r2.done ? GD.skipCheck(w, r2.path, ev2) : true;
+    const j2 = r2.done && !sk ? jitter(ev2) : jBefore;
+    if (r2.done && !sk && legs(j2) < legs(jBefore)) {
+      events = ev2; r = r2; jAfter = j2; acts = actsOf(events, r);
+      doc.solution.events = events; doc.solution.waveMerged = { at: new Date().toISOString(), before: legs(jBefore), after: legs(j2) };
+      fs.writeFileSync(file, JSON.stringify(doc));
+      require("./index_levels.js").buildIndex();
+    }
+  }
   const after = under(acts);
-  return { n, name: RATED[n][0], face, floor, before: before.length, after: after.map(a => ({ ms: Math.round(a.ms), block: +(a.x / 30).toFixed(1), mode: a.mode })), fixed: log };
+  return { n, name: RATED[n][0], face, floor, before: before.length, after: after.map(a => ({ ms: Math.round(a.ms), block: +(a.x / 30).toFixed(1), mode: a.mode })), fixed: log,
+    waveJitter: { before: legs(jBefore), after: legs(jAfter), where: jAfter } };
 }
 
 module.exports = { check, FLOOR };
@@ -83,6 +103,9 @@ if (require.main === module) {
       (opts.fix ? `, ${r.fixed.length} re-routed, ${r.after.length} left` : "") +
       (r.after.length ? "  -- " + r.after.map(x => `${x.ms} ms @ block ${x.block} (${x.mode})`).join("; ") : ""));
     for (const f of r.fixed || []) console.log(`     re-routed block ${(f.x / 30).toFixed(1)} (${Math.round(f.was)} ms): ${f.why}`);
+    const wj = r.waveJitter;
+    if (wj && wj.before) console.log(`     wave jitter: ${wj.before} legs under 100 ms` + (opts.fix ? `, ${wj.after} left` : "") +
+      (wj.where.length ? " -- " + wj.where.map(x => `${x.legs} in blocks ${x.from}-${x.to}`).join("; ") : ""));
   }
   fs.mkdirSync(path.join(ROOT, "local", "mains"), { recursive: true });
   // one row per level, kept across runs (a run on one level used to wipe the others')
