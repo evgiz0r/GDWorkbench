@@ -20,11 +20,7 @@ module.exports = function ({ spec, xOfT, header, objects }) {
   // across the table into the depth -- moved and scaled in 4 legs that follow the projection -- and lifts by the real
   // player's y (lock to player y, smaller the farther it is). Every real spike under the cover is a pyramid on the table at
   // the depth the cube has when the real player reaches it, so jumping the pyramid IS jumping the spike.
-  // v3 (Evgeni 2026-11-28 15:03: "can we make the original cube, and keep only the table one. make some easier obstacles"):
-  // spec.cinema.realCube = the player's own icon and the real spikes play ON the table (it is drawn behind the gameplay, on
-  // the B layers, its near edge at the ground line); no drawn cube, no pyramids, the player is never hidden.
-  if (C.table) {
-    const real = !!C.realCube, Z2 = real ? "B2" : "T2";
+  {
     const [t0, t1] = C.table, tL = t0 - 0.8, xL = xOfT(tL), dur = t1 + 0.8 - tL;
     // the eye: screen x = VX + F X / Z, y = VY + F (Y - 1) / Z; the table top is Y = 0 from Z = 1 (near edge) to Z = 3
     const VX = 110, VY = 300, F = 340, P = (X, Y, Z) => [xL + VX + F * X / Z, VY + F * (Y - 1) / Z];
@@ -43,21 +39,21 @@ module.exports = function ({ spec, xOfT, header, objects }) {
       return out;
     };
     // the room: one cover over the whole screen (hides the real level under it), a wall band, the table and its front edge
-    add([D(211, xL + 85, 75, { ch: room, z: Z2, zo: 0, sx: 22, sy: 13, groups: [sTab] }), D(211, xL + 85, 232, { ch: wall, z: Z2, zo: 1, sx: 22, sy: 3.2, groups: [sTab] })]);
+    add([D(211, xL + 85, 75, { ch: room, z: "T2", zo: 0, sx: 22, sy: 13, groups: [sTab] }), D(211, xL + 85, 232, { ch: wall, z: "T2", zo: 1, sx: 22, sy: 3.2, groups: [sTab] })]);
     const corner = (X, Z) => P(X, 0, Z);
-    add(poly([corner(-1.2, 1), corner(1.05, 1), corner(1.05, 3), corner(-1.2, 3)], wood, Z2, 2, [sTab]));
-    add(poly([corner(-1.2, 1), corner(1.05, 1), [P(1.05, 0, 1)[0], P(1.05, 0, 1)[1] - 26], [P(-1.2, 0, 1)[0], P(-1.2, 0, 1)[1] - 26]], woodD, Z2, 3, [sTab]));
-    add(poly([corner(-1.2, 2.96), corner(1.05, 2.96), corner(1.05, 3), corner(-1.2, 3)], lip, Z2, 3, [sTab]));
-    for (let X = -1.0; X < 1.0; X += 0.25) add(poly([corner(X - 0.006, 1), corner(X + 0.006, 1), corner(X + 0.006, 3), corner(X - 0.006, 3)], grain, Z2, 3, [sTab]));
-    for (const Z of [1.4, 1.9, 2.5]) add(poly([corner(-1.2, Z), corner(1.05, Z), corner(1.05, Z + 0.012), corner(-1.2, Z + 0.012)], grain, Z2, 3, [sTab]));
+    add(poly([corner(-1.2, 1), corner(1.05, 1), corner(1.05, 3), corner(-1.2, 3)], wood, "T2", 2, [sTab]));
+    add(poly([corner(-1.2, 1), corner(1.05, 1), [P(1.05, 0, 1)[0], P(1.05, 0, 1)[1] - 26], [P(-1.2, 0, 1)[0], P(-1.2, 0, 1)[1] - 26]], woodD, "T2", 3, [sTab]));
+    add(poly([corner(-1.2, 2.96), corner(1.05, 2.96), corner(1.05, 3), corner(-1.2, 3)], lip, "T2", 3, [sTab]));
+    for (let X = -1.0; X < 1.0; X += 0.25) add(poly([corner(X - 0.006, 1), corner(X + 0.006, 1), corner(X + 0.006, 3), corner(X - 0.006, 3)], grain, "T2", 3, [sTab]));
+    for (const Z of [1.4, 1.9, 2.5]) add(poly([corner(-1.2, Z), corner(1.05, Z), corner(1.05, Z + 0.012), corner(-1.2, Z + 0.012)], grain, "T2", 3, [sTab]));
     // a mug at the far right corner (it reads the scale: something you know the size of)
     { const [mx, my] = P(0.75, 0, 2.6), h = F * 0.32 / 2.6, w = F * 0.22 / 2.6;
-      add([D(211, mx, my + h / 2, { ch: cer, z: Z2, zo: 6, sx: w / 30, sy: h / 30, groups: [sTab] }), D(497, mx, my + h, { ch: coffee, z: Z2, zo: 7, sx: w / 50, sy: w / 150, groups: [sTab] }),
-        D(497, mx, my, { ch: cer, z: Z2, zo: 5, sx: w / 50, sy: w / 150, groups: [sTab] }), D(497, mx + w * 0.55, my + h * 0.55, { ch: cer, z: Z2, zo: 4, s: h * 0.5 / 50, groups: [sTab] })]); }
+      add([D(211, mx, my + h / 2, { ch: cer, z: "T2", zo: 6, sx: w / 30, sy: h / 30, groups: [sTab] }), D(497, mx, my + h, { ch: coffee, z: "T2", zo: 7, sx: w / 50, sy: w / 150, groups: [sTab] }),
+        D(497, mx, my, { ch: cer, z: "T2", zo: 5, sx: w / 50, sy: w / 150, groups: [sTab] }), D(497, mx + w * 0.55, my + h * 0.55, { ch: cer, z: "T2", zo: 4, s: h * 0.5 / 50, groups: [sTab] })]); }
     // the cube's walk: base centre from (X, Z) = (-0.78, 1.25) to (-0.16, 2.75), at an even 3D speed
     const e = 0.18, A0 = [-0.78, 1.25], A1 = [-0.16, 2.75], at = t => { const u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))); return [A0[0] + (A1[0] - A0[0]) * u, A0[1] + (A1[1] - A0[1]) * u]; };
     // the drawn cube, as seen from its start: silhouette outline, top, front, the side facing the middle
-    if (!real) { const [X, Z] = A0, c = (dx, y, dz) => P(X + dx, y, Z + dz * 0.55), h = e / 2;   // depth drawn at 0.55: seen this close, a true-depth cube reads as a long box
+    { const [X, Z] = A0, c = (dx, y, dz) => P(X + dx, y, Z + dz * 0.55), h = e / 2;   // depth drawn at 0.55: seen this close, a true-depth cube reads as a long box
       const top = [c(-h, e, -h), c(h, e, -h), c(h, e, h), c(-h, e, h)], front = [c(-h, 0, -h), c(h, 0, -h), c(h, e, -h), c(-h, e, -h)], side = [c(h, 0, -h), c(h, 0, h), c(h, e, h), c(h, e, -h)];
       const hull = [c(-h, 0, -h), c(h, 0, -h), c(h, 0, h), c(h, e, h), c(-h, e, h), c(-h, e, -h)], [bx, by] = P(X, 0, Z);
       const grow = pts => pts.map(([x, y]) => [bx + (x - bx) * 1.05, by + (y - by) * 1.04 - 1]);
@@ -72,25 +68,27 @@ module.exports = function ({ spec, xOfT, header, objects }) {
       [[0.66, dark], [0.5, cF], [0.32, dark], [0.22, cEye]].forEach(([k, ch], i) => add([D(211, fcx, fcy, { ch, z: "T3", zo: 4 + i, s: fw * k / 30, groups: [sCube] })]));
       add([D(211, bx, by + F * e / 2 / Z, { ch: dark, z: "T3", zo: -5, s: 0.05, groups: [sCube, cC] })]);
       // its shadow on the table: a dark ellipse that stays down when the cube jumps
-      add([D(497, bx + 2, by + 1, { ch: shade, z: Z2, zo: 8, sx: F * e * 1.5 / Z / 50, sy: F * e * 0.5 / Z / 50, groups: [sShadow, cS] })]);
+      add([D(497, bx + 2, by + 1, { ch: shade, z: "T2", zo: 8, sx: F * e * 1.5 / Z / 50, sy: F * e * 0.5 / Z / 50, groups: [sShadow, cS] })]);
     }
     // the walk in 4 legs: move the cube's base point along the projection, scale by the depth (about its own centre)
-    const legs = real ? 0 : 4;
+    const legs = 4;
     for (let k = 0; k < legs; k++) {
       const ta = t0 + (t1 - t0) * k / legs, tb = t0 + (t1 - t0) * (k + 1) / legs, [Xa, Za] = at(ta), [Xb, Zb] = at(tb), pa = P(Xa, 0, Za), pb = P(Xb, 0, Zb), x = xOfT(ta), secs = tb - ta;
       for (const [g, cen] of [[sCube, cC], [sShadow, cS]]) add([T.move(x, g, pb[0] - pa[0], pb[1] - pa[1], secs), T.scale(x, g, Za / Zb, Za / Zb, secs, { centre: cen })]);
       add([T.lockPlayer(x, sCube, secs, { x: false, y: true, modY: 1.3 / ((Za + Zb) / 2) })]);   // a jump lifts it, less when far
     }
     // the real spikes as pyramids on the table, each where the cube's base is when the real player reaches the spike
-    const spikes = real ? [] : (objects || []).filter(o => o.id === 8 && o.x > xOfT(t0) && o.x < xOfT(t1)).map(o => tOf(o.x));
+    const spikes = (objects || []).filter(o => o.id === 8 && o.x > xOfT(t0) && o.x < xOfT(t1)).map(o => tOf(o.x));
     for (const ts of spikes) {
-      const [X, Z] = at(ts), b = e * 0.42, ap = P(X, e * 0.95, Z), q = (dx, dz) => P(X + dx, 0, Z + dz);
-      add(poly([q(-b, -b), q(b, -b), ap], spk, Z2, 10, [sTab]), poly([q(b, -b), q(b, b), ap], dark, Z2, 10, [sTab]));
-      add(poly([q(-b, -b), q(-b + 0.012, -b), ap], spkL, Z2, 11, [sTab]), poly([q(b - 0.006, -b), q(b + 0.006, -b), ap], spkL, Z2, 11, [sTab]));
+      const [X, Z] = at(ts), b = e * 0.34, ap = P(X, e * 0.72, Z), q = (dx, dz) => P(X + dx, 0, Z + dz);
+      add(poly([q(-b, -b), q(b, -b), ap], spk, "T2", 10, [sTab]), poly([q(b, -b), q(b, b), ap], dark, "T2", 10, [sTab]));
+      add(poly([q(-b, -b), q(-b + 0.012, -b), ap], spkL, "T2", 11, [sTab]), poly([q(b - 0.006, -b), q(b + 0.006, -b), ap], spkL, "T2", 11, [sTab]));
     }
     // everything rides the screen, fades in, the real icon goes and comes back; the ground takes the table's front colour
-    for (const g of real ? [sTab] : [sTab, sCube, sShadow]) add([T.lockCamera(xL, g, dur), T.alpha(xL, g, 1, 0.6), T.alpha(xOfT(t1 + 0.1), g, 0, 0.5)]);
-    if (!real) add([T.hidePlayer(xOfT(t0 - 0.15)), T.showPlayer(xOfT(t1 + 0.15))]);
+    for (const g of [sTab, sCube, sShadow]) add([T.lockCamera(xL, g, dur), T.alpha(xL, g, 1, 0.6), T.alpha(xOfT(t1 + 0.1), g, 0, 0.5)]);
+    // the real icon is gone the whole time the table shows (from C.hideFrom, default just before it); C.keepHidden = never back
+    add([T.hidePlayer(xOfT(C.hideFrom != null ? C.hideFrom : t0 - 0.15)), T.trailOff(xOfT(C.hideFrom != null ? C.hideFrom : t0 - 0.15))]);
+    if (!C.keepHidden) add([T.showPlayer(xOfT(t1 + 0.15))]);
     add([K.colour(xL, 1001, [120, 76, 40], 0.6), K.colour(xL, 1009, [100, 62, 32], 0.6), K.colour(xOfT(t1 + 0.1), 1001, spec.colours.ground, 0.5), K.colour(xOfT(t1 + 0.1), 1009, spec.colours.ground, 0.5)]);
     console.log(`   cinema: 3D table, ${spikes.length} pyramids at ${spikes.map(t => t.toFixed(2)).join(", ")} s`);
   }
@@ -122,6 +120,6 @@ module.exports = function ({ spec, xOfT, header, objects }) {
     for (let k = 0; k < n; k++) add([T.camRotate(xOfT(t0 + k * per), 360, per, { add: true, ease: k === 0 ? 14 : k === n - 1 ? 15 : 0 })]);
   }
   add(ctx.prelude());
-  console.log(`   cinema: table ${C.table ? C.table.join("-") + " s" : "none"}${C.realCube ? " (the real cube)" : ""}, wall ${C.wall ?? "none"}, spin ${C.spin ? C.spin.join("-") + " s" : "none"}; ${out.length} objects`);
+  console.log(`   cinema: table ${C.table.join("-")} s${C.wall != null ? `, wall ${C.wall} s` : ""}${C.spin ? `, spin ${C.spin.join("-")} s` : ""}; ${out.length} objects`);
   return { objects: out, header: ctx.header(header) };
 };
