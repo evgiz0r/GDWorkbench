@@ -189,7 +189,7 @@ https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; 
 Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
 toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
 `node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`
-(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `genprof/latest` = local/genprof/summary.json of
+(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `mains/mNN` = one row per main level for "All 22 main levels" ({n, name, cpu s, ok, pct, state done | running | queued, where, label}: update it when a PC full solve lands; Evgeni 2026-11-30 asked for all mains there, in short bar rows, no long tables); `genprof/latest` = local/genprof/summary.json of
 `node tools/genprof.js` (one section of each type through make + planCheck + lazyCheck + layoutcheck.check, time split by
 stage). First generator run (60 cols, normal, 2 seeds, cloud, 16 min): solve 77%, difficulty 11%, natural plan 10%, the
 generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 s. The section check solves each piece
