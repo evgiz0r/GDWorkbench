@@ -11,6 +11,8 @@
 // page solves it. Writes local/maps/<name>.png (full) and <name>.jpg (phone: <= 1600 px wide, ~1 MB),
 // both never committed (GD art is RobTop's; official levels are RobTop's). The viewer's "level map"
 // button opens local/maps/<file name>.jpg. Shapes maps (--shapes) are art-free: <name>_shapes.*
+// --at 1,1.1,...: the map at those level times (every part at that moment, not when the player passes it): NNN.png each
+//          in local/maps/<name>_frames/ (tools/decoanim.js makes clips of them).
 // --clean: the scene alone (no path, labels or header), its rows side by side: a seamless picture of a stretch.
 // --pieces: a bracket per piece and where it joins the next ([{x0, x1, name}] in blocks, from tools/pieces.js).
 // VISUALS.md "Level map".
@@ -56,8 +58,16 @@ if (!args[0] || args[0].startsWith("--")) { console.log(fs.readFileSync(__filena
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, id + ".json"), JSON.stringify({ level: lv, times: [0], map: true, ghost: false, art: !shapes,
     rows: +(opt("--rows") || 0) || null, scale: +(opt("--scale") || 0) || null, clean: args.includes("--clean"), sections,
+    ats: opt("--at") ? opt("--at").split(",").map(Number) : null,
     pieces: opt("--pieces") ? JSON.parse(fs.readFileSync(opt("--pieces"), "utf8")) : null }));
   const r = await headless(`viewer/?shoot=${id}`, path.join(dir, id, ".done"), { port: +(opt("--port") || 8767), timeoutMs: 15 * 60e3 });
+  if (opt("--at")) {   // frames at fixed times
+    const n = opt("--at").split(",").length, safe0 = (opt("--name") || path.basename(args[0]).replace(/\.(gdlvl|json)$/, "")).replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") + (args.includes("--shapes") ? "_shapes" : "");
+    const fd = path.join(ROOT, "local", "maps", safe0 + "_frames"); fs.rmSync(fd, { recursive: true, force: true }); fs.mkdirSync(fd, { recursive: true });
+    let got = 0; for (let i = 0; i < n; i++) { const f = path.join(dir, id, String(i).padStart(3, "0") + ".png"); if (fs.existsSync(f)) { fs.copyFileSync(f, path.join(fd, String(i).padStart(3, "0") + ".png")); got++; } }
+    try { fs.rmSync(path.join(dir, id), { recursive: true, force: true }); fs.unlinkSync(path.join(dir, id + ".json")); } catch (e) {}
+    console.log(`${got}/${n} frames in ${r.seconds.toFixed(0)} s: ${path.relative(ROOT, fd)}`); process.exit(got === n ? 0 : 1);
+  }
   const src = path.join(dir, id, "000.png");
   if (!fs.existsSync(src)) { console.log("no map made" + (r.ok ? "" : " (timed out)")); process.exit(1); }
   // official:N -> official_NN_<name> (as local/official_NN.json maps were named), lower case

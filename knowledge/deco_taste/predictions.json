@@ -3,8 +3,7 @@
   "id": "backdrop1:a place",
   "score": 10,
   "reasons": [
-   "spread",
-   "white"
+   "spread"
   ]
  },
  {
@@ -22,7 +21,7 @@
  },
  {
   "id": "block:bevel",
-  "score": 10,
+  "score": 9.9,
   "reasons": []
  },
  {
@@ -34,42 +33,26 @@
   ]
  },
  {
-  "id": "backdrop1:today",
-  "score": 9.2,
-  "reasons": [
-   "spread",
-   "white"
-  ]
- },
- {
   "id": "hell:hellfire",
-  "score": 9.2,
+  "score": 9.4,
   "reasons": [
    "oddangle",
    "crisp"
   ]
  },
  {
+  "id": "backdrop1:today",
+  "score": 9.3,
+  "reasons": [
+   "spread"
+  ]
+ },
+ {
   "id": "backdrop1:depth",
-  "score": 8.4,
+  "score": 8.7,
   "reasons": [
    "oddangle",
    "spread"
-  ]
- },
- {
-  "id": "block:drawn key",
-  "score": 8.2,
-  "reasons": [
-   "edges",
-   "spread"
-  ]
- },
- {
-  "id": "block:split",
-  "score": 7.7,
-  "reasons": [
-   "banding"
   ]
  },
  {
@@ -81,31 +64,52 @@
   ]
  },
  {
-  "id": "light:today",
+  "id": "block:split",
   "score": 7.4,
   "reasons": [
    "banding"
   ]
  },
  {
-  "id": "backdrop1:graphic",
-  "score": 6.7,
+  "id": "block:drawn key",
+  "score": 7.4,
   "reasons": [
-   "oddangle",
-   "white"
+   "edges",
+   "spread"
   ]
  },
  {
-  "id": "block:inner base",
-  "score": 6.6,
+  "id": "light:today",
+  "score": 7.1,
   "reasons": [
-   "edges",
    "banding"
   ]
  },
  {
-  "id": "block:inner diamond",
-  "score": 6.2,
+  "id": "page:glow lab: today",
+  "score": 7.1,
+  "reasons": [
+   "banding"
+  ]
+ },
+ {
+  "id": "backdrop1:graphic",
+  "score": 6.9,
+  "reasons": [
+   "oddangle"
+  ]
+ },
+ {
+  "id": "hell:inferno, fast",
+  "score": 6.1,
+  "reasons": [
+   "oddangle",
+   "reach"
+  ]
+ },
+ {
+  "id": "block:inner base",
+  "score": 5.8,
   "reasons": [
    "edges",
    "banding"
@@ -113,93 +117,69 @@
  },
  {
   "id": "block:drawn moon",
-  "score": 6.2,
+  "score": 5.6,
   "reasons": [
    "oddangle",
    "edges"
   ]
  },
  {
-  "id": "hell:inferno, fast",
-  "score": 6,
-  "reasons": [
-   "oddangle",
-   "crisp"
-  ]
- },
- {
-  "id": "block:drawn eye",
-  "score": 5.9,
-  "reasons": [
-   "edges",
-   "spread"
-  ]
- },
- {
-  "id": "block:window",
-  "score": 5.8,
-  "reasons": [
-   "edges",
-   "spread"
-  ]
- },
- {
-  "id": "block:glow core",
+  "id": "block:inner diamond",
   "score": 5.5,
   "reasons": [
    "edges",
-   "spread"
-  ]
- },
- {
-  "id": "hazard:H2 own hue",
-  "score": 5.1,
-  "reasons": [
    "banding"
   ]
  },
  {
+  "id": "block:window",
+  "score": 5,
+  "reasons": [
+   "edges",
+   "spread"
+  ]
+ },
+ {
+  "id": "block:drawn eye",
+  "score": 4.9,
+  "reasons": [
+   "edges",
+   "spread"
+  ]
+ },
+ {
   "id": "hellvoid:calm smoulder",
-  "score": 5.1,
+  "score": 4.8,
   "reasons": [
    "hueclash",
    "spread"
   ]
  },
  {
+  "id": "hazard:H2 own hue",
+  "score": 4.7,
+  "reasons": [
+   "banding"
+  ]
+ },
+ {
+  "id": "light:inner rim",
+  "score": 4.6,
+  "reasons": [
+   "squareglow",
+   "crisp"
+  ]
+ },
+ {
   "id": "light:lamps",
-  "score": 5,
+  "score": 4.6,
   "reasons": [
    "banding",
    "edges"
   ]
  },
  {
-  "id": "hazard:H3 blazing",
-  "score": 4.9,
-  "reasons": [
-   "banding",
-   "oddangle"
-  ]
- },
- {
-  "id": "block:nested frames",
-  "score": 4.8,
-  "reasons": [
-   "edges",
-   "banding"
-  ]
- },
- {
-  "id": "hazard:H1 today",
-  "score": 4.7,
-  "reasons": [
-   "oddangle",
-   "banding"
-  ]
- },
- {
-  "id": "block:drawn skull",
+  "id": "block:glow core",
   "score": 4.6,
   "reasons": [
    "edges",
@@ -207,19 +187,11 @@
   ]
  },
  {
-  "id": "hellvoid:embers",
+  "id": "hazard:H3 blazing",
   "score": 4.5,
   "reasons": [
-   "hueclash",
+   "banding",
    "oddangle"
-  ]
- },
- {
-  "id": "light:inner rim",
-  "score": 4.3,
-  "reasons": [
-   "squareglow",
-   "crisp"
   ]
  },
  {
@@ -231,32 +203,64 @@
   ]
  },
  {
-  "id": "block:corner brackets",
+  "id": "hazard:H1 today",
   "score": 4.3,
   "reasons": [
-   "banding",
-   "crisp"
+   "oddangle",
+   "banding"
   ]
  },
  {
-  "id": "block:drawn flame",
-  "score": 4.1,
+  "id": "hellvoid:embers",
+  "score": 4.2,
+  "reasons": [
+   "hueclash",
+   "spread"
+  ]
+ },
+ {
+  "id": "block:nested frames",
+  "score": 4,
   "reasons": [
    "edges",
    "banding"
   ]
  },
  {
-  "id": "block:3D",
-  "score": 3.8,
+  "id": "page:outside/6/round/0.9/all",
+  "score": 4,
   "reasons": [
    "banding",
-   "edges"
+   "squareglow"
+  ]
+ },
+ {
+  "id": "block:corner brackets",
+  "score": 3.7,
+  "reasons": [
+   "banding",
+   "crisp"
+  ]
+ },
+ {
+  "id": "hazard:H4 white-hot",
+  "score": 3.6,
+  "reasons": [
+   "banding",
+   "oddangle"
+  ]
+ },
+ {
+  "id": "block:drawn skull",
+  "score": 3.6,
+  "reasons": [
+   "edges",
+   "spread"
   ]
  },
  {
   "id": "hellvoid:hellfire",
-  "score": 3.6,
+  "score": 3.3,
   "reasons": [
    "hueclash",
    "oddangle"
@@ -264,23 +268,39 @@
  },
  {
   "id": "block:layered",
-  "score": 3.5,
+  "score": 3.3,
   "reasons": [
    "squareglow",
-   "crisp"
+   "flat"
+  ]
+ },
+ {
+  "id": "block:3D",
+  "score": 3.2,
+  "reasons": [
+   "banding",
+   "edges"
+  ]
+ },
+ {
+  "id": "block:drawn flame",
+  "score": 3.2,
+  "reasons": [
+   "edges",
+   "banding"
   ]
  },
  {
   "id": "backdrop1:light + fog",
-  "score": 3.4,
+  "score": 3,
   "reasons": [
-   "oddangle",
-   "reach"
+   "reach",
+   "oddangle"
   ]
  },
  {
   "id": "light:neon",
-  "score": 2.8,
+  "score": 2.5,
   "reasons": [
    "banding",
    "edges"
@@ -288,7 +308,7 @@
  },
  {
   "id": "block:vein",
-  "score": 2.8,
+  "score": 2,
   "reasons": [
    "edges",
    "oddangle"
@@ -296,74 +316,66 @@
  },
  {
   "id": "block:dots",
-  "score": 2.7,
+  "score": 2,
   "reasons": [
    "banding",
    "flat"
   ]
  },
  {
+  "id": "hazard:H5 lights up",
+  "score": 1.8,
+  "reasons": [
+   "oddangle",
+   "squareglow"
+  ]
+ },
+ {
   "id": "block:double glow",
-  "score": 2.1,
+  "score": 1.8,
   "reasons": [
    "squareglow",
    "flat"
   ]
  },
  {
-  "id": "block:facets",
-  "score": 1.8,
-  "reasons": [
-   "banding",
-   "edges"
-  ]
- },
- {
   "id": "light:backlight",
-  "score": 1.7,
+  "score": 1.5,
   "reasons": [
    "flat",
-   "squareglow"
+   "reach"
   ]
  },
  {
   "id": "hellvoid:inferno",
-  "score": 1.5,
+  "score": 1.1,
   "reasons": [
    "hueclash",
    "oddangle"
   ]
  },
  {
+  "id": "block:facets",
+  "score": 0.8,
+  "reasons": [
+   "banding",
+   "edges"
+  ]
+ },
+ {
   "id": "block:cross",
-  "score": 1.2,
+  "score": 0.6,
   "reasons": [
    "banding",
    "flat"
   ]
  },
  {
-  "id": "hazard:H4 white-hot",
-  "score": 0.9,
-  "reasons": [
-   "white",
-   "banding"
-  ]
- },
- {
   "id": "light:halo",
-  "score": 0.5,
-  "reasons": [
-   "squareglow",
-   "flat"
-  ]
- },
- {
-  "id": "hazard:H5 lights up",
   "score": 0,
   "reasons": [
-   "white",
-   "oddangle"
+   "flat",
+   "squareglow"
   ]
  },
  {
