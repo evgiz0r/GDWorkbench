@@ -1,4 +1,4 @@
-// node tools/towerlab.js [--check] [--seed 5] [--floors 5]   (also: node tools/towergen.js lab)
+// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same]   (also: node tools/towergen.js lab)
 // -> levels/lab/gdlm_84_tower_lab.gdlvl + .probe.json: GDLM 84 tower lab, for the probe mod to play hands-off from its file
 // (LABS.md). One generated tower climb (tools/towergen.js: back and forth, one floor higher each turn, red-pad and pad+orb
 // climbs, low ceilings) with the static camera rising a floor per climb. Questions for the game:
@@ -14,15 +14,22 @@
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js");
 const T = require("./towergen.js");
-const NAME = "GDLM 84 tower lab", OUT = path.join(__dirname, "..", "levels", "lab", "gdlm_84_tower_lab.gdlvl"), HOLD = 18;
+const HOLD = 18;
+// --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
+// exit 2064's spot, keep its speed, and fire nothing twice?)
+const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["GDLM 85 same side tower lab", "gdlm_85_same_side_tower_lab.gdlvl"] };
 
 function make(o = {}) {
-  const z = T.gen({ floors: o.floors ?? 5, cols: o.cols ?? 22, seed: o.seed ?? 5, tier: o.tier ?? "hard", climb: "mix" });
+  const z = T.gen({ floors: o.floors ?? (o.side === "same" ? 4 : 5), cols: o.cols ?? 22, seed: o.seed ?? 5, tier: o.tier ?? "hard", climb: "mix", side: o.side });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: "static" });
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991" } });
   L.objects.push({ id: 901, x: L.x0 + (z.cols + 3) * 30, y: (z.floors - 1) * z.pitch * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "51": "9991", "28": "0", "29": "60", "10": "0.5", "30": "1", "85": "2" } });
+  // same side, question 4: an x-walk trigger mid-room on floor 0 (group 9992's marker up 30): does it fire again when the
+  // teleport brings the cube back past its x (marker up 60+) or once only (30, what the sim does)?
+  if (o.side === "same") { L.objects.push({ id: 211, x: L.x0 + z.cols * 15, y: z.rows * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "57": "9992" } });
+    L.objects.push({ id: 901, x: L.x0 + z.cols * 15, y: 75, rot: 0, flipX: false, flipY: false, props: { "51": "9992", "28": "0", "29": "30", "10": "0.25", "30": "1", "85": "2" } }); }
   const events = L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + HOLD, type: "release" }]);
   const w = GD.makeWorld(L.objects, L.header), r = GD.run(w, events);
   // stations: each floor's landing (world x, y in level units; tick) and each turn
@@ -35,17 +42,18 @@ function make(o = {}) {
 
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
-  const M = make({ seed: +arg("seed", 5), floors: +arg("floors", 5) });
+  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", "lab", FILE);
+  const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side });
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, "Tower climb lab: back and forth, one floor up a turn. Made by humans, with Claude");
+  const rec = GD.newRecord(NAME, (side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by humans, with Claude");
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/towerlab.js", stations: M.stations, events: M.events,
-    watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991]), every: 4, shots, half: true } }, null, 1));
+    watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991, 9992]), every: 4, shots, half: true } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), OUT), "+ .probe.json");
 }
 module.exports = { make, main };

@@ -1,0 +1,130 @@
+{
+ "level": "GDLM 85 same side tower lab",
+ "from": "tools/towerlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "label": "lands on floor 0",
+   "at": 0,
+   "sim": {
+    "X": 0,
+    "Y": 15,
+    "hd": 0
+   }
+  },
+  {
+   "n": 2,
+   "label": "lands on floor 1",
+   "at": 671,
+   "sim": {
+    "X": 346.3,
+    "Y": 165,
+    "hd": 0
+   }
+  },
+  {
+   "n": 3,
+   "label": "lands on floor 2",
+   "at": 1075,
+   "sim": {
+    "X": 346.3,
+    "Y": 315,
+    "hd": 0
+   }
+  },
+  {
+   "n": 4,
+   "label": "lands on floor 3",
+   "at": 1479,
+   "sim": {
+    "X": 346.3,
+    "Y": 465,
+    "hd": 0
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 275,
+   "type": "press"
+  },
+  {
+   "tick": 293,
+   "type": "release"
+  },
+  {
+   "tick": 444,
+   "type": "press"
+  },
+  {
+   "tick": 462,
+   "type": "release"
+  },
+  {
+   "tick": 736,
+   "type": "press"
+  },
+  {
+   "tick": 754,
+   "type": "release"
+  },
+  {
+   "tick": 902,
+   "type": "press"
+  },
+  {
+   "tick": 920,
+   "type": "release"
+  },
+  {
+   "tick": 1101,
+   "type": "press"
+  },
+  {
+   "tick": 1119,
+   "type": "release"
+  },
+  {
+   "tick": 1266,
+   "type": "press"
+  },
+  {
+   "tick": 1284,
+   "type": "release"
+  },
+  {
+   "tick": 1567,
+   "type": "press"
+  },
+  {
+   "tick": 1585,
+   "type": "release"
+  },
+  {
+   "tick": 1729,
+   "type": "press"
+  },
+  {
+   "tick": 1747,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [
+   9970,
+   9971,
+   9972,
+   9973,
+   9991,
+   9992
+  ],
+  "every": 4,
+  "shots": [
+   60,
+   731,
+   1135,
+   1539
+  ],
+  "half": true
+ }
+}
