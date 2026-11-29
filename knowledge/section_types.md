@@ -948,6 +948,13 @@ zoomed to 0.92 of the room fit. A 22-column room only fits 2 jumps a floor whate
 not the section generators' types (a ship or ball room needs a portal in and out inside a sealed room); a "demon" floor of ~2 s
 is demon in look and density, not in length.
 
+**A song for the tower: one that builds in five steps** (Evgeni 2026-11-29: a Newgrounds song per level whose section changes
+land on our transitions, not RobTop's). `python3 tools/songsteps.py` fits five rising stem-layer segments into every song with
+stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- lead alone, drums enter 52, full drums + melody
+56, busier 60, bass drop 68-94 (the demon floor); Glorious Morning 2 (Waterflame, 554504) 0-42 s -- melody, more melody 4,
+drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
+180, vocals 194. Floor lengths then follow the song (towergen cols per floor), the 3-2-1 sitting on the change. Open: his pick.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
@@ -983,3 +990,23 @@ thin ledge carries a hazard on the face that is NOT played (one in the middle, o
 hanging spikes under a ledge rolled on top, spikes on a ledge rolled under. `node tools/gencheck.js ball --seeds 24` flags a
 played ledge with no hazard on the other face (`ambig`): easy 17% -> 0%, hard 21% -> 0%, no new deaths or other flags.
 
+
+## Wave shapes (2026-11-29)
+
+Evgeni: "all wave sections suffer from major gameplay issues and transitions into them. all very basic, no wave shapes almost
+just open space." Measured with `tools/wavestudy.js` along the replayed flight, column by column:
+
+| | room p50 (rows) | open share | slope-lined | spike-lined | inputs/s |
+|---|---|---|---|---|---|
+| RobTop mains 7-9 stars | 5 | 0.24 | 0.76 | 0.65 | 2.8 |
+| RobTop mains 10 stars | 3 | 0.17 | 0.92 | 0.28 | 3.9 |
+| ours before (easy / normal / hard / harder) | 6 / 5 / 5 / 4 | 0.51 / 0.32 / 0.40 / 0.23 | ~0.55 | 0.01-0.05 | |
+| ours now | 5 / 4 / 3.4 / 3 | 0.25 / 0.22 / 0.16 / 0.14 | ~0.8 | 0.15 / 0.21 / 0.30 / 0.24 | 1.8 / 2.0 / 2.9 / 3.7 |
+
+How (sectiongen `hugWave`, after the planned flight is fitted): for every column edge the flight's lowest / highest y, a
+clearance by tier (1.3 rows easy down to 0.4 at the top), then 45-degree envelopes so floor and roof are slopes the wave can
+follow; column 0 keeps its floor (the player starts resting on it), portals / D / band movers stay. Flats the flight passes
+clear of get a spike, full where it passes 18+ over the tip, else a small one of the tier's size (0.4 / 0.5 / 0.6, z.offsets).
+Wave entries get D blocks from typebuild `waveArm`. `GDLM_WAVEHUG=0` (or `hug: false`) = the old open tunnel. gencheck
+`openwave` flags a piece that is still open. Open: the flight itself rides low in tall pieces (gencheck `sunk`, before and
+after) and the hard tiers are `busy` on some seeds (before and after).

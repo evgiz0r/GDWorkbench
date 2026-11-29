@@ -189,7 +189,7 @@ https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; 
 Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
 toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
 `node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`
-(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `genprof/latest` = local/genprof/summary.json of
+(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `mains/mNN` = one row per main level for "All 22 main levels" ({n, name, cpu s, ok, pct, state done | running | queued, where, label}: update it when a PC full solve lands; Evgeni 2026-11-30 asked for all mains there, in short bar rows, no long tables); `genprof/latest` = local/genprof/summary.json of
 `node tools/genprof.js` (one section of each type through make + planCheck + lazyCheck + layoutcheck.check, time split by
 stage). First generator run (60 cols, normal, 2 seeds, cloud, 16 min): solve 77%, difficulty 11%, natural plan 10%, the
 generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 s. The section check solves each piece
@@ -236,6 +236,23 @@ a 3-row corridor that turns every few blocks: Clutterfunk-like) and gdlm_flylab_
 with one 5-row gap far from the last: Clubstep-like aiming). The flying planner is worked on these in the cloud; the
 mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
 the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).
+
+Layout M (`--only m [--speedm 2] [--coinsm 0.8]`, 2026-11-30): a mini cube over steps, pits, floor spikes and low
+ceilings, for Clutterfunk's mini-cube cost (Evgeni: "i wonder why its hard"). It solves in 0.4-0.9 s on the seeds that
+clear (10-15 presses), so it does NOT reproduce Clutterfunk's last stretch (blocks 814-986: 1528 states at once, grain 20).
+Coins (`--coinsm`: secret coins over the spikes) cost under 0.01% of the steps; their bit now enters the merge keys only
+when the solve must take coins (needCoins; lib/physics.js COINKEY), since a plain solve need not keep twins apart by a coin.
+
+### What keeps the front wide
+
+`node tools/frontwhy.js <level | official:N> [--from B --to B]`: at the widest fronts in a window, how the states differ
+per part of the merge key and how many would be left with that part left out or made coarser (numbers only, so it runs
+on the mains on the PC). Clutterfunk (official:11 --from 814 --to 986, PC 2026-11-30, coarse: clears, 2.23 M steps): the
+widest fronts there are ~215-230 states (not the 1528 the sweepgrain run logged; its options differ, open), all distinct,
+at ~50 heights over 5 blocks (y 87-394) and vy -15..15. Left out of the key, y leaves 21-30% of them, the orb flag `ring`
+53-62%, y to 15 units 69-74%, vy 93%; held, gravity, used objects and coins ~100% (they split nothing). So the mini cube's
+cost there is many live heights with orbs, not twins: the next try is a looser y bucket in open air for the cube (as
+flyMerge does for flyers).
 
 ### Aiming, round 2 (same day)
 

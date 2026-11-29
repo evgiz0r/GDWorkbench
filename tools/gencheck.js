@@ -28,6 +28,7 @@
 //   ambig     ball / spider: a thin ledge floating in the middle that the route plays on one face with no hazard on the
 //             other (floor or ceiling? unclear)
 //   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
+//   openwave   a wave piece mostly open space, too roomy for its tier or hardly lined (RobTop's mains, wave_study.json)
 //   smallspike a small spike (the squished third of a triple) floating or not next to a full spike
 //   triple    cube / robot up to hard (GDLM 86, 2026-11-29): three full floor spikes in a row (make() squishes the third to a small one)
 //   nobigflip ball / spider: 5+ flips, none of 6 rows or more
@@ -143,6 +144,13 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     if (["cube", "robot"].includes(z.mode) && td <= 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
       for (const [t, d, sup] of [["^", -1, "#/\\"], ["v", 1, "#7r"]]) for (let r = 0; r < H; r++) for (let c = 0; c + 2 < W; c++) if ([0, 1, 2].every(k => cell(c + k, r) === t && sup.includes(d > 0 && r + 1 >= H ? "#" : cell(c + k, r + d))) && cell(c - 1, r) !== t && cell(c + 3, r) !== t && cell(c - 1, r) !== "#" && cell(c + 3, r) !== "#") bad.push(c);
       if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
+  // openwave: a wave piece that is mostly open space (Evgeni 2026-11-29: "all very basic, no wave shapes almost just open
+  // space"): along the replayed flight, the share of columns with 7+ rows of room or no side at all over 0.35, or the
+  // median room over the tier's (RobTop's mains: 3 rows at 10 stars, 5 at 7-9; knowledge/wave_study.json), or hardly any
+  // spike or slope lining (under 0.4 of columns)
+  if (z.mode === "wave") { const m = require("./wavestudy.js").measure(w, ev)[0], td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.35;
+    const maxRoom = td <= 0.2 ? 7 : td <= 0.5 ? 6 : td <= 0.8 ? 5 : 4;
+    if (m && (m.open > 0.35 || m.room[1] > maxRoom || m.slope + m.spike < 0.4)) f.openwave = { n: +m.open.toFixed(2), room: m.room[1], lining: +(m.slope + m.spike).toFixed(2), col: 0 }; }
   // smallspike: a small spike (i, hanging j) not on a surface, or not next to a full spike (Evgeni 2026-11-29: "3rd spike has
   // to be smaller, on the floor, tight to the other spike"); the converters push it against its neighbour, but only when
   // it HAS one on the same surface (built levels: tools/floatspikes.js)
@@ -150,7 +158,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = cell(c, r); if (!"ijmn".includes(ch)) continue;
       const hang = ch === "j" || ch === "n", sup = hang ? (r + 1 >= H ? "#" : cell(c, r + 1)) : cell(c, r - 1), big = hang ? "vjn" : "^im";
       if (!(hang ? "#7r" : "#/\\").includes(sup)) bad.push({ c, why: "floating" });
-      else if (!big.includes(cell(c - 1, r)) && !big.includes(cell(c + 1, r))) bad.push({ c, why: "apart" }); }
+      else if (!FLY.has(z.mode) && !big.includes(cell(c - 1, r)) && !big.includes(cell(c + 1, r))) bad.push({ c, why: "apart" }); }   // a flying piece's lone small spike is its size, not a squished triple
     if (bad.length) f.smallspike = { n: bad.length, col: bad[0].c, why: bad[0].why }; }
   // ambig: ball / spider, a thin ledge floating in the middle (1-2 rows, 3+ columns, touching neither the map's top / bottom
   // nor another block) with no hazard on either face: it reads neither as floor nor as ceiling (Evgeni 2026-11-29 on the full
@@ -293,7 +301,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "burst", "pass", "heldride", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

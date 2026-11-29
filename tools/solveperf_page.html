@@ -49,6 +49,18 @@ tr.hot td{background:color-mix(in srgb,var(--warn) 10%,transparent)}
 .gen{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;padding:3px 0}
 .gen .strip{height:16px}
 .note{color:var(--dim);font-size:13px;margin:8px 0}
+.mr{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 4.2em 8.5em;gap:10px;align-items:center;padding:4px 0;font-size:14px;border-top:1px solid var(--line)}
+.mr:first-of-type{border-top:0}
+.mr .n{color:var(--dim);font-variant-numeric:tabular-nums;margin-right:6px;font-size:12px}
+.mr .b{height:12px;background:var(--line);border-radius:3px;overflow:hidden}
+.mr .b i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.mr .b i.run{background:repeating-linear-gradient(90deg,var(--warn) 0 6px,transparent 6px 10px)}
+.mr .st{font-size:12px;color:var(--dim);text-align:right}
+.mr .st.ok{color:var(--ball)} .mr .st.run{color:var(--warn)}
+.big{display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 10px}
+.big div{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.big small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+details.more>summary{color:var(--dim);font-size:12px;cursor:pointer;margin-top:8px}
 .mk{display:flex;gap:8px;align-items:center;margin-top:10px}
 .mk input{flex:1;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:14px system-ui}
 .mk small{color:var(--dim);font-size:12px;white-space:nowrap}
@@ -83,7 +95,7 @@ const col = m => MODES.includes(m) ? `var(--${m})` : "var(--q)";
 const SPEED = ["0.5x", "1x", "2x", "3x", "4x"];
 // the main levels Evgeni asked for first (2026-11-29); their numbers come from the PC (main levels stay local)
 const WANT = [["stereo-madness", "Stereo Madness", 1], ["jumper", "Jumper", 7], ["clutterfunk", "Clutterfunk", 11], ["clubstep", "Clubstep", 14], ["deadlocked", "Deadlocked", 20]];
-let DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], BENCH = [], LAST = "", lastKey = 0, loaded = false;
+let MAINS = [], DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], BENCH = [], LAST = "", lastKey = 0, loaded = false;
 const FOLD = "sp:folds"; let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
 const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
 // keep the view: scroll spot (folds above)
@@ -106,11 +118,11 @@ function levelCard(id, name, d) {
   const rows = S.map(p => `<tr class="${p === hot ? "hot" : ""}"><td><span class="bar" style="width:10px;background:${col(p.mode)}"></span>${esc(p.mode)}${p.speed != null && p.speed !== 1 ? " " + esc(SPEED[p.speed] || p.speed) : ""}${p.mini ? " mini" : ""}${p.dual ? " dual" : ""}</td><td>${p.x0}-${p.x1}</td><td>${esc(p.levelSecs)} s</td><td>${Math.round(p.lenShare * 100)}%</td><td>${Math.round(p.stepShare * 100)}%</td><td>${esc(p.estSecs)} s</td><td>${p.lenShare ? (p.stepShare / p.lenShare).toFixed(1) + "x" : "–"}</td><td title="${p.grain ? "clears with a click allowed every " + p.grain / 4 + " frames" : ""}">${p.grain ? (p.grain / 4) + " fr" : p.grain === null ? "&lt;1 fr" : "–"}</td><td>${p.peakFront != null ? esc(p.peakFront) : "–"}</td></tr>`).join("");
   const other = runs.filter(x => x !== r).map(x => `grain ${esc(x.every)}: ${esc(x.secs)} s`).join(" · ");
   const body = `${S.length ? `<div class="sl">level length${strip(S, "lenShare")}</div><div class="sl">solver work${strip(S, "stepShare")}</div>${legend([...new Set(S.map(p => p.mode))])}` : ""}
-    <div class="note">${hot ? `Costliest for its length: <b>${esc(hot.mode)}</b>, blocks ${hot.x0}-${hot.x1} (${Math.round(hot.stepShare * 100)}% of the work for ${Math.round(hot.lenShare * 100)}% of the level).` : ""}
-    ${S.some(p => "grain" in p) ? "Grain = the coarsest click spacing that still clears the section alone (20 fr = a click every third of a second; 1 fr = frame-perfect): a difficulty signal. " : ""}Search grain ${esc(r.used || r.every)} ticks${r.zones && r.zones.length ? ", fine zones at blocks " + r.zones.map(z => z.join("-")).join(", ") : ""} · ${esc(r.usPerStep)} µs a state step · ${esc(d.host || "")} ${hm(d.at)}${other ? " · " + other : ""}</div>
-    ${S.some(p => p.detail) ? `<div class="sl" style="margin-top:10px">what the steps did</div><div class="scroll"><table><tr><th>section</th><th>blocks</th><th title="real seconds the search spent here">time</th><th title="microseconds for one state step here (moving objects, duals and slopes cost more)">µs / step</th><th title="mean states held per tick">mean front</th><th title="of the work that led nowhere, the share whose line ended by dying (obstacles)">ended: died</th><th title="... by losing a merge to a twin state (the same spot reached two ways: duplicate work)">merged</th><th title="... by being cut by the flying or front cap">cut</th><th title="share of the steps run again in a later pass (fine zones, the K8 / K4 ladder, the skip check)">re-run</th></tr>${S.map(p => { const D = p.detail || {}, pc = v => v == null ? "–" : (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
+    <div class="note">${hot ? `Hardest part for the solver: <b>${esc(hot.mode)}</b>, blocks ${hot.x0}-${hot.x1} (${Math.round(hot.stepShare * 100)}% of the work for ${Math.round(hot.lenShare * 100)}% of the level).` : ""}
+    <small>${esc(d.host || "")} ${hm(d.at)}${other ? " · " + other : ""}</small></div>
+    ${S.length ? `<details class="more"><summary>all the numbers</summary>` : ""}${S.some(p => p.detail) ? `<div class="sl" style="margin-top:10px">what the steps did</div><div class="scroll"><table><tr><th>section</th><th>blocks</th><th title="real seconds the search spent here">time</th><th title="microseconds for one state step here (moving objects, duals and slopes cost more)">µs / step</th><th title="mean states held per tick">mean front</th><th title="of the work that led nowhere, the share whose line ended by dying (obstacles)">ended: died</th><th title="... by losing a merge to a twin state (the same spot reached two ways: duplicate work)">merged</th><th title="... by being cut by the flying or front cap">cut</th><th title="share of the steps run again in a later pass (fine zones, the K8 / K4 ladder, the skip check)">re-run</th></tr>${S.map(p => { const D = p.detail || {}, pc = v => v == null ? "–" : (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
       return `<tr><td><span class="bar" style="width:10px;background:${col(p.mode)}"></span>${esc(p.mode)}${p.mini ? " mini" : ""}${p.dual ? " dual" : ""}</td><td>${p.x0}-${p.x1}</td><td>${D.secs != null ? esc(D.secs) + " s" : "–"}</td><td>${esc(D.usPerStep ?? "–")}</td><td>${esc(D.avgFront ?? "–")}</td>${(() => { const t = (D.wDead || 0) + (D.wMerge || 0) + (D.wCut || 0); return t ? `<td>${pc(D.wDead / t)}</td><td>${pc(D.wMerge / t)}</td><td>${pc(D.wCut / t)}</td>` : `<td>–</td><td>–</td><td>–</td>`; })()}<td>${pc(D.retry)}</td></tr>`; }).join("")}</table></div><div class="note">${(S.find(p => p.detail) || {}).detail.passes > 1 ? `The search ran ${esc(S.find(p => p.detail).detail.passes)} passes; re-run = how much of a section was searched again after an earlier pass failed further on. ` : ""}µs / step shows where one step is dear (moving objects, duals); mean front shows where the search holds many states. The ended columns split the work that led nowhere by how its line ended: died = obstacles weed it out, merged = two branches reached the same state (duplicate work a coarser grain or earlier merge would save), cut = the caps threw it away.</div>` : ""}
-    ${S.length ? `<div class="scroll"><table><tr><th>section</th><th>blocks</th><th>length</th><th>of level</th><th>of work</th><th>solve</th><th>cost / length</th><th title="the coarsest click grain that still clears this section alone: fewer frames = harder to fly">grain</th><th title="the most states the search held at once here (flying is capped at 16 in the coarse pass)">front</th></tr>${rows}</table></div>` : ""}${mk(item, name)}`;
+    ${S.length ? `<div class="scroll"><table><tr><th>section</th><th>blocks</th><th>length</th><th>of level</th><th>of work</th><th>solve</th><th>cost / length</th><th title="the coarsest click grain that still clears this section alone: fewer frames = harder to fly">grain</th><th title="the most states the search held at once here (flying is capped at 16 in the coarse pass)">front</th></tr>${rows}</table></div></details>` : ""}${mk(item, name)}`;
   return `<details class="lv" data-id="${esc(item)}"${folds[item] ? " open" : ""}><summary>${sum}</summary>${body}</details>`;
 }
 function genSec() {
@@ -131,14 +143,47 @@ function genSec() {
     <div class="note">${esc(GEN.finding || "")} ${hm(GEN.at)}</div>${mk("gen", "the generator profile")}`;
   return sec("gen", "Generator, per section type", T.length + " types", body, false);
 }
+// ALL MAIN LEVELS: db mains, one doc per level {n, name, cpu, ok, pct, state: done | running, where, at} (Evgeni 2026-11-30:
+// "the updated main levels ... with the latest results"; short rows, one bar each, no tables)
+const fmtS = v => v == null ? "–" : v < 10 ? v.toFixed(1) + " s" : v < 120 ? Math.round(v) + " s" : v < 7200 ? Math.round(v / 60) + " min" : (v / 3600).toFixed(1) + " h";
+function allMainsSec() {
+  if (!MAINS.length) return sec("all", "All 22 main levels", "not loaded", `<div class="note">Waiting for the PC's numbers.</div>`, true);
+  const M = MAINS.slice().sort((a, b) => a.n - b.n), done = M.filter(m => m.state === "done"), run = M.filter(m => m.state === "running");
+  const mx = Math.max(...done.map(m => m.cpu || 0)) || 1, tot = done.reduce((a, m) => a + (m.cpu || 0), 0);
+  const med = done.map(m => m.cpu).sort((a, b) => a - b)[Math.floor(done.length / 2)];
+  const rows = M.map(m => `<div class="mr"><span><span class="n">${esc(m.n)}</span>${esc(m.name)}</span><div class="b">${m.state === "done" ? `<i style="width:${Math.max(1, m.cpu / mx * 100).toFixed(1)}%"></i>` : (m.state === "running" ? `<i class="run" style="width:100%"></i>` : "")}</div><span class="num">${m.state === "done" ? (m.label || fmtS(m.cpu)) : ""}</span><span class="st ${m.state === "done" && m.ok ? "ok" : m.state === "running" ? "run" : ""}">${m.state === "done" ? (m.ok ? "✓ cleared" : "✗ " + esc(m.pct) + "%") : (m.state === "running" ? "running" : "up next") + (m.where ? " · " + esc(m.where) : "")}</span></div>`).join("");
+  const at = done.map(m => m.at).sort().pop();
+  const body = `<div class="big"><div>${done.filter(m => m.ok).length} / ${M.length}<small>cleared</small></div><div>${fmtS(med)}<small>typical level</small></div><div>${fmtS(tot)}<small>all ${done.length} together</small></div></div>
+    ${rows}<div class="note">One full solve of each level on the PC with the fast (coarse) solver, CPU time. ${run.length ? run.map(m => esc(m.name)).join(", ") + " still running. " : ""}${hm(at)}</div>${mk("all-mains", "the main levels")}`;
+  return sec("all", "All 22 main levels", `${done.filter(m => m.ok).length} cleared · ${run.length} running`, body, true);
+}
+// PER MODE (Evgeni 2026-11-30: "next level details (per mode, what spent, grains, states ..)" -- from the levels already
+// measured, no new runs): every section of every measured level summed by its mode
+function modeSec() {
+  const L = Object.values(LV).filter(d => d.kind === "main"); if (!L.length) return "";   // main levels only (Evgeni 2026-11-30)
+  const by = {}, names = [], old = [];
+  // only runs the new (coarse) solver finished at its own grain; a run that fell back to the old fine ladder is left out
+  for (const d of L) { const runs = d.runs || [], r = runs.find(x => x.every === "coarse") || {}; if (!(r.sections || []).length) continue;
+    if (r.used && r.used !== 40) { old.push(d.name || d.id); continue; } names.push(d.name || d.id);
+    for (const p of r.sections) { const k = p.mode + (p.dual ? " dual" : "") + (p.mini ? " mini" : ""), m = by[k] || (by[k] = { mode: p.mode, k, lv: 0, est: 0, steps: 0, grains: [], front: 0, us: [], dead: 0, merge: 0, cut: 0, n: 0, levels: new Set() });
+      m.lv += p.levelSecs || 0; m.est += p.estSecs || 0; m.steps += p.steps || 0; m.n++; m.levels.add(d.name || d.id);
+      if (p.grain) m.grains.push(p.grain / 4); else if (p.grain === null) m.grains.push(0.25);
+      m.front = Math.max(m.front, p.peakFront || 0);
+      const D = p.detail; if (D) { if (D.usPerStep != null) m.us.push(D.usPerStep); m.dead += D.wDead || 0; m.merge += D.wMerge || 0; m.cut += D.wCut || 0; } } }
+  const M = Object.values(by).sort((a, b) => b.est - a.est), mx = Math.max(...M.map(m => m.est)) || 1, tot = M.reduce((a, m) => a + m.est, 0) || 1;
+  const med = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const rows = M.map(m => { const g = med(m.grains), us = med(m.us), w = m.dead + m.merge + m.cut, pc = v => Math.round(v / w * 100) + "%";
+    const facts = [(q => q < 1 ? `${Math.max(1, Math.round(q * 1000))} ms of solve per s of level` : `${q.toFixed(1)} s of solve per s of level`)(m.est / Math.max(0.1, m.lv)), g != null ? `clicks every ${g < 1 ? "&lt;1" : g} frames` : "", m.front ? `up to ${m.front} states at once` : "", us != null ? `${us} µs a step` : "", w ? `dead branches: ${pc(m.dead)} died, ${pc(m.merge)} twins, ${pc(m.cut)} cut` : ""].filter(Boolean).join(" · ");
+    return `<div class="mr" title="${esc([...m.levels].join(", "))}"><span><span class="bar" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${col(m.mode)}"></span>${esc(m.k)}</span><div class="b"><i style="width:${Math.max(1, m.est / mx * 100).toFixed(1)}%;background:${col(m.mode)}"></i></div><span class="num">${fmtS(m.est)}</span><span class="st">${Math.round(m.est / tot * 100)}% of all</span></div><div class="note" style="margin:0 0 6px">${esc(m.levels.size)} level${m.levels.size > 1 ? "s" : ""}, ${fmtS(m.lv)} of play · ${facts}</div>`; }).join("");
+  return sec("modes", "Per mode", `${M.length} modes · ${names.length} levels`, `<div class="note">Main levels solved by the new solver, every section summed by its mode. Bar = solver time spent on that mode. Grain = how often a click can be allowed and still clear (fewer frames = tighter). Twins = two branches reaching the same spot (wasted work). Hover a row for its levels. New solver only: ${esc(names.join(", "))}.${old.length ? " Left out until they are re-run (their runs fell back to the old fine search): " + esc(old.join(", ")) + "." : ""}</div>${rows}${mk("modes", "per mode")}`, true);
+}
 // CLOUD BENCH: db bench, one doc per case (node tools/solvebench.js rows <label>)
 function benchSec() {
-  if (!BENCH.length) return sec("bench", "Cloud bench layouts", "not loaded", `<div class="note">No bench run in the database yet.</div>`, false);
+  if (!BENCH.length) return sec("bench", "Cloud test layouts", "not loaded", `<div class="note">No bench run in the database yet.</div>`, false);
   const B = BENCH.slice().sort((a, b) => b.secs - a.secs), tot = B.reduce((a, b) => a + (b.secs || 0), 0), mx = Math.max(...B.map(b => b.secs || 0)) || 1;
-  const rows = B.map(b => `<tr><td><b>${esc(b.name)}</b><br><small>${esc(b.about)}</small></td><td><span class="bar" style="width:${Math.max(2, b.secs / mx * 80).toFixed(0)}px;background:var(--ship)"></span> ${esc(b.secs)} s${b.prev != null ? `<br><small>was ${esc(b.prev)} s</small>` : ""}</td><td>${b.ok ? "✓" : "✗"}</td><td>${esc(b.presses)}</td><td>${esc(b.front)}</td><td><small>${esc(b.file)}</small></td></tr>`).join("");
-  const body = `<div class="note">Small layouts the cloud solves in seconds, so solver changes are timed without the PC. Files in <b>levels/bench/</b> (made by <code>node tools/solvebench.js make</code>), run with <code>node tools/solvebench.js run --label NEW --vs OLD</code>. Flying layouts from tools/flylab.js, generated sections from tools/sectiongen.js, plus our own levels. Last run: ${esc(B[0].label)} ${hm(B[0].at)}, all ${B.length} cases ${tot.toFixed(1)} s.</div>
-    <div class="scroll"><table><tr><th>case</th><th>solve</th><th>clears</th><th>presses</th><th title="the most states the search held at once">front</th><th>file</th></tr>${rows}</table></div>${mk("bench", "the cloud bench")}`;
-  return sec("bench", "Cloud bench layouts", `${B.length} cases · ${tot.toFixed(0)} s`, body, true);
+  const rows = B.map(b => `<div class="mr" title="${esc(b.about)}"><span>${esc(b.name)}</span><div class="b"><i style="width:${Math.max(1, b.secs / mx * 100).toFixed(1)}%"></i></div><span class="num">${fmtS(b.secs)}</span><span class="st ${b.ok ? "ok" : ""}">${b.ok ? "✓" : "✗"}${b.prev != null ? " · was " + fmtS(b.prev) : ""}</span></div>`).join("");
+  const body = `<div class="note">Small test layouts the cloud solves, so solver changes are timed without the PC. Hover a row for what it is. ${hm(B[0].at)}</div>${rows}${mk("bench", "the cloud bench")}`;
+  return sec("bench", "Cloud test layouts", `${B.length} cases · ${fmtS(tot)}`, body, false);
 }
 function workSec() {
   const G = { doing: [], waiting: [], todo: [], done: [] }, day = Date.now() - 864e5;
@@ -157,7 +202,8 @@ function render() {
   const ours = Object.values(LV).filter(d => d.kind !== "main").sort((a, b) => String(a.name).localeCompare(b.name)).map(d => levelCard(d.id, d.name, d)).join("");
   const nm = WANT.filter(([id]) => LV[id]).length;
   const parts = [
-    sec("mains", "Main levels", `${nm} of ${WANT.length} measured`, `<div class="note">Top level: each level's solve split by section (cut at mode and speed portals). The two strips line up: where the level spends its time, and where the search spends its work. Open a level for its table.</div>${mains}`, true),
+    allMainsSec(), modeSec(),
+    sec("mains", "Where a solve spends its time", `${nm} levels`, `<div class="note">Top strip: the level, cut where its mode or speed changes. Bottom strip: the solver's work over the same stretch. A part much wider below is where the solver struggles.</div>${mains}`, false),
     sec("ours", "Our levels", Object.values(LV).filter(d => d.kind !== "main").length + " measured", ours || `<div class="note">None yet.</div>`, false),
     benchSec(), genSec(), workSec(), marksSec()];
   $("secs").innerHTML = parts.join("");
@@ -204,6 +250,7 @@ render();
   const to = setTimeout(() => { loaded = true; $("sub").textContent = "the database is slow to answer"; }, 10000);
   DB.collection("levels").onSnapshot(s => { clearTimeout(to); const L = {}; for (const d of s.docs) L[d.id] = Object.assign({ id: d.id }, copy(d.data())); LV = L; loaded = true; render(); }, e => { clearTimeout(to); err("levels", e); });
   DB.collection("genprof").onSnapshot(s => { const d = s.docs.find(x => x.id === "latest"); GEN = d ? copy(d.data()) : null; render(); }, e => err("genprof", e));
+  DB.collection("mains").onSnapshot(s => { MAINS = s.docs.map(d => copy(d.data())); render(); }, e => err("mains", e));
   DB.collection("bench").onSnapshot(s => { BENCH = s.docs.map(d => copy(d.data())); render(); }, e => err("bench", e));
   DB.collection("pagework").onSnapshot(s => { WORK = s.docs.map(d => Object.assign({ id: d.id }, copy(d.data()))); render(); }, e => err("pagework", e));
   DB.collection("marks").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.item] || String(m.at) >= String(by[m.item].at)) by[m.item] = Object.assign({}, by[m.item], m); } MARKS = by; render(); }, e => err("marks", e));
