@@ -7,9 +7,9 @@
 //   Then `node tools/fxvs.js levels/lab/gdlm_82_trigger_lab.probe.json` lays the game over the sim tick by tick.
 //   Stations (keys from EFFECTS.md "Trigger keys" and PHYSICS.md "Triggers"; ASSUMED ones say so in their note):
 //     move (linear, 5 easings, sideways), lock to player x, move to target, rotate (about a centre / own centre),
-//     follow, toggle off / on, spawn with delay, pause / resume (580 assumed), scale 2067 (not in the sim), alpha 1007,
+//     follow, toggle off / on, spawn with delay, pause / resume (580 assumed), scale 2067, alpha 1007,
 //     camera zoom 1913 / rotate 2015 / offset 1916 (the sim's vfx only), time warp 1935 with a move inside it,
-//     random 1912 (51 / 71 / 10 = groups A / B / chance %: assumed; not in the sim), colour 899 + pulse 1006 (pictures).
+//     random 1912 (51 / 71 / 10 = groups A / B / chance %; a seeded branch in the sim), colour 899 + pulse 1006 (pictures).
 //   Writes the level, <level>.probe.json ({level, stations, events: [], watch: {groups, every, shots}}) and its route
 //   (no presses). In GD (Evgeni's go first, LABS.md):
 //     node tools/probe.js play file:levels/lab/gdlm_82_trigger_lab.gdlvl --launch --events levels/lab/gdlm_82_trigger_lab.probe.json
@@ -86,10 +86,10 @@ station("pause, then resume", "a 1.5 s move up 3 blocks; 1616 with 580 = 1 (paus
   T(1616, c + FIRE + 4, { 51: String(mg), 580: "1" }); T(1616, c + FIRE + 10, { 51: String(mg), 580: "2" });
 }, { secs: 2.4 });
 // ---- not in the sim, or looks only
-station("scale x2, 1 s", "scale 2067: 150 / 151 = 2 in 1 s about the centre group 71 (NOT in the sim: the game's numbers are the model)", (c, g) => {
+station("scale x2, 1 s", "scale 2067: 150 / 151 = 2 in 1 s about the centre group 71 (in the sim since GDLM 82's first run: linear factor, offsets from the centre grow with it)", (c, g) => {
   const a = g(), ctr = g(); block(c + 10, 5, a); block(c + 12, 5, a); block(c + 11, 5, ctr);
   T(2067, c + FIRE, { 51: String(a), 71: String(ctr), 150: "2", 151: "2", 10: "1", 30: "0", 85: "2" });
-}, { sim: "none" });
+});
 station("alpha to 20 %, 1 s", "alpha 1007: 35 = 0.2 in 1 s (vfx only; hitboxes stay)", (c, g) => {
   const a = g(); block(c + 10, 4, a); block(c + 11, 4, a); T(1007, c + FIRE, { 51: String(a), 35: "0.2", 10: "1" });
 }, { sim: "vfx" });
@@ -106,14 +106,14 @@ station("time warp 0.5 with a move inside", "time warp 1935 (120 = 0.5) then a 1
   const a = g(); block(c + 10, 3, a);
   T(1935, c + FIRE - 1, { 120: "0.5" }); move(c + FIRE, a, 0, 60, 1); T(1935, c + FIRE + 14, { 120: "1" });
 }, { secs: 2.4 });
-station("random 50 / 50, six times", "random 1912 (51 = group A, 71 = group B, 10 = 50 %: ASSUMED keys) spawns A (up) or B (down) for six markers; not in the sim", (c, g) => {
+station("random 50 / 50, six times", "random 1912 (51 = group A, 71 = group B, 10 = 50 %: keys confirmed) spawns A (up) or B (down) for six markers; the sim takes a branch by its seed, fxvs.js finds the seed whose branches are the game's", (c, g) => {
   for (let k = 0; k < 6; k++) {
     const m = g(), A = newG(), B = newG(); block(c + 8 + 2 * k, 4, m);
     objs.push([901, c + FIRE + 1, 10, { props: { 36: "1", 57: String(A), 62: "1", 51: String(m), 28: "0", 29: "30", 10: "0.3", 30: "0", 85: "2" } }]);
     objs.push([901, c + FIRE + 1.5, 10, { props: { 36: "1", 57: String(B), 62: "1", 51: String(m), 28: "0", 29: "-30", 10: "0.3", 30: "0", 85: "2" } }]);
     T(1912, c + FIRE + k * 0.25, { 51: String(A), 71: String(B), 10: "50" });
   }
-}, { sim: "none" });
+});
 station("colour to red + pulse", "colour 899 on channel 850 to red in 1 s (the markers use it), then a group pulse 1006 to white; pictures only", (c, g) => {
   const a = g(), b = g(); objs.push([1, c + 10, 4, { group: a, props: { 21: "850" } }], [1, c + 12, 4, { group: b }]);
   T(899, c + FIRE, { 23: "850", 7: "255", 8: "40", 9: "40", 10: "1", 35: "1" });

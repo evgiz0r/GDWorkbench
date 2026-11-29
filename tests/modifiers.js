@@ -41,18 +41,20 @@ ok(c.flipAt && c.jumps === 1, `with 1813 (no auto jump) armed too, the held butt
   for (let t = 0; t < 200 && !s.dead; t++) GD.step(w, s, t === 50 ? PRESS : NONE);
   ok(!s.dead, `with the H block the cube's head bumps the ceiling and it lives (${s.dead ? s.why : "alive"})`); }
 
-// the D block (1755, UNCHECKED in the game): a wave sliding along a block top dies off its end; with a D block there it lives
+// the D block (1755, UNCHECKED in the game): without one, a wave flying into a ledge dies at its face (GD does not slide
+// the wave on a block face: probe logs 2026-11-28, PHYSICS.md "No slide on a block face"); with a D block along the
+// ledge it slides the top and off the end and lives. (Before 2026-11-28 this test slid the top and died "block edge".)
 function waveEdge(withD) {
   const objs = [{ id: 660, x: 15, y: 15, props: {} }];                          // wave portal
   for (let x = 75; x <= 255; x += 30) objs.push({ id: 1, x, y: 45, props: {} });     // a ledge, top y 60, ends at x 270
   objs.push({ id: 1, x: 1500, y: 300, props: {} });
-  if (withD) objs.push({ id: 1755, x: 270, y: 75, props: { "128": "3", "129": "2" } });
+  if (withD) objs.push({ id: 1755, x: 165, y: 70, props: { "128": "8", "129": "1" } });   // D block along the ledge
   const w = GD.makeWorld(objs, "kA4,0"), s = GD.startState(w);
   for (let t = 0; t < 300 && !s.dead; t++) GD.step(w, s, t < 50 ? HOLD : NONE);
   return s; }
 { const a = waveEdge(false), b = waveEdge(true);
-  ok(a.dead && a.why === "block edge", `a wave sliding off a ledge's end dies (${a.dead ? a.why : "alive"})`);
-  ok(!(b.dead && b.why === "block edge"), `with a D block at the end it slides off and lives (${b.dead ? b.why : "alive"})`); }
+  ok(a.dead && a.why === "block face", `a wave flying into a ledge with no D block dies at its face (${a.dead ? a.why : "alive"})`);
+  ok(!b.dead, `with a D block along the ledge it slides the top, off the end, and lives (${b.dead ? b.why : "alive"})`); }
 
 // time warp: 0.2 from x 300, back to 1 at x 600
 {

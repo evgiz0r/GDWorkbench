@@ -281,6 +281,11 @@ function cubeWin(T, haz, c0, p, c1, max = 60) { const t = CUBE.X / 30; if (!cube
   let e = 0, l = 0; while (e < max && cubeTry(T, haz, c0, p - (e + 1) * t, c1).ok) e++; while (l < max && cubeTry(T, haz, c0, p + (l + 1) * t, c1).ok) l++;
   return { e, l }; }
 
+// THE TIER'S RHYTHM (genstudy cycle 1, 2026-11-29: the cube types asked the same inputs a second at every tier --
+// closecube 0.83 easy to extreme, staircase 1.25 -- so a harder tier was only tighter windows). A click gap scales with
+// the tier, easy x1, harder x0.6, extreme x0.44, never under x0.3 (Evgeni: "requiered cps/timings for the difficulties
+// (they differ gradually ... a path to add more difficulties)").
+const tierGap = mix => Math.max(0.3, mix(1, 0.6));
 // OPEN CUBE, presses first. The idea stays: open sky, platforms at changing heights over spike pits. Now: each click is a
 // jump whose landing height is drawn first (up 1-2 rows, the same, down 1-3), the arc found, the platform put where it comes
 // down. Same-height jumps with no gap get a spike to jump (so the click is needed); drops a walk-off would also reach get a
@@ -290,7 +295,7 @@ CONCEPT.opencube = "open sky: jumps from platform to platform at changing height
 GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } = ctx(o, 8), half = 0;   // beats: onBeat picks each press
   const late = mix(1.6, 0.6), early = mix(1.6, 0.6), hiRow = H - 2;   // the player's row: 1 (on the ground) .. H - 2
   // one base gap per generation (its click style), each click +-15% around it, a rest (x1.6-2) one click in 8
-  const gap0 = R.pick([0.5, 0.6, 0.7, 0.8, 1.0].map(v => v - mix(0, 0.15)));
+  const gap0 = R.pick([0.5, 0.6, 0.7, 0.8, 1.0].map(v => v * tierGap(mix)));
   const gapS = c => { let g = gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c); if (half) g = Math.max(1, Math.round(g * COLS_PER_SEC / half)) * half / COLS_PER_SEC; return g; };
   const surf = [{ r: entry(1, H - 3), c0: 0, c1: null }], presses = [];   // r: the row the player runs in (block under it at r - 1)
   let x = onBeat(R.int(4, 6) + 0.5, 3.5), tgt = null;   // the first click's column; tgt: tall maps head for it
@@ -348,7 +353,7 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   const f = Array(W + 12).fill(0), T = Array(W + 12).fill(1), haz = [], draw = [], presses = [], wins = [];
   const setF = (c, h) => { for (let x = c; x < f.length; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, hi));   // the corridor comes in at a random height (its floor's top row)
-  const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v - mix(0, 0.15)));
+  const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v * tierGap(mix)));
   const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
   const portals = gp ? [gp[0], gp[1]] : [];
   const nearP = (a, b) => portals.some(g => b > g - 1.5 && a < g + 3.5);   // a jump or hazard across a portal's flip
@@ -422,7 +427,7 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   const N = W + 12, f = Array(N).fill(0), T = Array(N).fill(1), mir = Array(N).fill(false), haz = [], draw = [], presses = [], wins = [], portals = [];
   const setF = (c, h) => { for (let x = c; x < N; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, Math.max(0, topU - 3)));   // it comes in at a random height, with a climb still ahead
-  const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v - mix(0, 0.15)));
+  const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v * tierGap(mix)));
   const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
   let x = onBeat(R.int(4, 6) + 0.5, 3.5), dir = 1, flips = 0, settle = 0, lastStep = -9, hangFrom = null, chain = 0, chainN = 2, prevJ = null;
   const blockHold = (o.holds ?? (mix(0, 1) >= TIERS.hard - 1e-9 ? "block" : "allow")) === "block";
@@ -501,21 +506,65 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   for (let c = 0; c < W; c++) if (!mir[c] && f[c] + 1 <= H - 6 && !portals.some(p => Math.abs(p[0] - c) < 3)) { G.put(c, H - 1, "#"); if (R.chance(0.35)) G.put(c, H - 2, "v"); }
   return { map: G.rows(), mode: "cube", presses }; };
 
-// HANGING (cube). Idea: masses hang from the top over a spiked floor; jump between and under them. Motif: one hanging
-// mass + a pit. Varies: mass width, how low it hangs, its hanging spikes, the gap to the next.
-CONCEPT.hanging = "masses hang from the top over a floor with spike pits; their width and depth change";
-GEN.hanging = o => { const { R, imix, room, len, chance, W, H, G } = ctx(o, 12); let c = 2;
-  G.box(0, W - 1, 0, 1);
-  while (c < W - 4) { const w = R.int(3, 7), low = R.int(imix(8, 6), imix(9, 7)), e = Math.min(W - 2, c + w - 1);
-    G.box(c, e, low, H - 1); if (w >= 5) G.box(c + 1, e - 1, low - 1, low - 1);
-    if (chance(0.5, 0.9)) G.put(c, low - 1, "v"); if (e - c >= 3 && chance(0.4, 0.9)) G.put(e, low - 1, "v");
-    // never three spikes in a row (Evgeni 2026-11-27 on a generated one: "i dont like triple spikes ... pretty bland"):
-    // one or two spikes on the floor's top, or an open pit with a saw in it
-    const pit = c + w + 1, n = R.int(1, room(1, 2));
-    if (pit < W - 3) { if (R.chance(0.4)) { for (let x = pit; x < pit + n + 1; x++) { G.put(x, 0, "."); G.put(x, 1, "."); } G.put(pit, 0, "o"); }
-      else G.box(pit, pit + n - 1, 2, 2, "^"); }
-    c += w + len(room(5, 3), room(6, 4)); }
-  return { map: G.rows(), mode: "cube" }; };
+// HANGING (cube), PRESSES FIRST (2026-11-29; the shape-first one made no plan at all: genstudy cycle 1, 36 of 36 "noplan").
+// The idea stays: masses hang from the top over a floor with spike pits. Now the clicks come first, as in the closer cube:
+// a press on the rhythm, its jump played in the page's cube physics (cubeTry), the floor hazard under it (1-2 spikes or a
+// 2-3 wide pit) picked so the window is near the tier's size and centred. Then the masses: over each jump one hangs with its
+// bottom a row over the arc's top (the jump passes just under it: a late or held second jump hits it), and in the walk
+// between two jumps one comes down low, a spike under it a row over the cube's head (walking passes, a stray jump dies).
+// Each mass is kept only while every planned press still clears and keeps most of its window. The floor climbs a row now
+// and then in tall maps (a press onto a step), so play is not stuck at the bottom.
+CONCEPT.hanging = "masses hang from the top over a floor with spike pits; jump just under the high ones, walk under the low ones";
+GEN.hanging = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 12);
+  const target = mix(64, 24), hi = Math.max(1, H - 7);   // the window to aim for (ticks); the floor's highest top row
+  const f = Array(W + 12).fill(0), T = Array(W + 12).fill(1), haz = [], draw = [], presses = [], wins = [], lands = [];
+  const setF = (c, h) => { for (let x = c; x < f.length; x++) { f[x] = h; T[x] = h + 1; } };
+  setF(0, entry(0, hi));
+  const gap0 = R.pick([0.45, 0.55, 0.65, 0.8].map(v => v * tierGap(mix)));
+  const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
+  let x = onBeat(R.int(4, 6) + 0.5, 3.5), lastStep = -9, settle = 0, tgt = null;
+  while (x < W - 7) { const h = f[Math.floor(x)];
+    // tall maps: head for a far floor height -- up a row a press, down a row a walk-off (gencheck "low": rows 5-8 of 12)
+    let up = false;
+    if (H > 9 && x - lastStep > 2.5) { if (tgt == null || tgt === h) tgt = h < hi / 2 ? R.int(Math.ceil(hi / 2), hi) : R.int(0, Math.floor(hi / 2));
+      if (tgt > h && R.chance(0.7)) up = true;
+      else if (tgt < h && R.chance(0.7) && x - settle > 3.5) { const m = Math.ceil(x - 2.2);
+        if (m > settle + 1) { setF(m, Math.max(tgt, h - R.int(1, 2))); lastStep = m; const fc = cubeFall((m + 0.5) * 30, 30, 0); settle = fc ?? m + 2; x = onBeat(Math.max(x, settle + 1.2), settle + 1); continue; } } }
+    const arc = cubeArc(x * 30, 0, 0); if (!arc || arc.land > W - 3) break;
+    const opts = up ? [["up", 1], ...(tgt - h >= 2 && h + 2 <= hi ? [["up", 2]] : [])] : [["sp", 1], ["sp", 2], ["pit", 2], ["pit", 3]], cands = [];
+    for (const [k, n] of opts) for (let off = -1.5; off <= 1.5; off += 0.5) {
+      const T2 = T.slice(), H2 = haz.slice(), mid = (x + arc.land) / 2 + off; let s = Math.round(mid - n / 2), keep;
+      if (k === "sp") { for (let i = 0; i < n; i++) H2.push(spikeBox(s + i, h + 1)); keep = () => { for (let i = 0; i < n; i++) draw.push([s + i, h + 1, "^"]); }; }
+      else if (k === "pit") { for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } }; }
+      else { const a1 = cubeArc(x * 30, 0, n); if (!a1 || a1.up == null) continue; s = Math.ceil(a1.land - 1 + off * 0.4); if (s <= a1.up + 0.6 || s <= x + 1) continue; for (let c = s; c < T2.length; c++) T2[c] = h + 1 + n; keep = () => { setF(s, h + n); lastStep = s; }; }
+      const L = cubeTry(T2, H2, x - 2, x, arc.land + 2.5); if (!L.ok) continue;
+      const w = cubeWin(T2, H2, x - 2, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w || Math.min(w.e, w.l) < 6) continue;
+      const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
+      cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15, w, keep, H2, land: L.land }); }
+    if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
+    cands.sort((a, b) => a.sc - b.sc); const c = cands[0]; c.keep(); haz.splice(0, haz.length, ...c.H2);
+    presses.push(+x.toFixed(4)); wins.push(c.w); lands.push(c.land); settle = c.land;
+    x = onBeat(x + gapS(x) * COLS_PER_SEC, c.land + 0.6); }
+  // a mass (columns a..b, bottom row r, optionally a spike under it at column g): kept if every press still clears with
+  // 70% of its window
+  const massBox = (a, b, r) => ({ x0: a * 30, x1: (b + 1) * 30, y0: r * 30, y1: H * 30 });
+  const tryMass = (extra) => { const H2 = haz.concat(extra);
+    const ok = presses.every((p, j) => { const w = cubeWin(T, H2, p - 2, p, (presses[j + 1] ?? W) - 0.3); return w && w.e + w.l >= 0.7 * (wins[j].e + wins[j].l); });
+    if (ok) haz.push(...extra); return ok; };
+  const top = cubeArc(0, 0, 0).top;   // the jump's height in rows
+  presses.forEach((p, i) => {
+    // over the jump: the bottom a row over the arc's top, a few columns around its middle
+    const mid = Math.round((p + lands[i]) / 2), h = Math.max(f[Math.floor(p)], f[Math.ceil(lands[i])]), r = Math.ceil(h + 1 + top + 1);
+    if (r < H - 1 && R.chance(mix(0.75, 0.95))) { const a = mid - R.int(1, 2), b = mid + R.int(0, 2);
+      if (tryMass([massBox(a, b, r)])) draw.push(["box", a, b, r]); }
+    // in the walk to the next press: a low one, a spike under it a row over the cube's head
+    const nx = presses[i + 1] ?? W - 2, la = lands[i]; if (nx - la < 3.4 || !R.chance(mix(0.5, 0.85))) return;
+    const g = Math.round((la + nx) / 2 - 0.5), hh = f[g]; if (f[g - 1] !== hh || f[g + 1] !== hh || T[g] < 0 || hh + 4 >= H - 1) return;
+    const a = g - R.int(0, 1), b = g + R.int(0, 1);
+    if (tryMass([spikeBox(g, hh + 3), massBox(a, b, hh + 4)])) draw.push(["box", a, b, hh + 4], [g, hh + 3, "v"]); });
+  for (let c = 0; c < W; c++) { if (T[c] >= 0) G.box(c, c, 0, f[c]); else if (f[c] > 0) G.box(c, c, 0, f[c] - 1); }
+  for (const d of draw) if (d[0] === "box") G.box(d[1], d[2], d[3], H - 1); else G.put(d[0], d[1], d[2]);
+  return { map: G.rows(), mode: "cube", presses }; };
 
 // FLYING (ship). Idea: a floor and a ceiling that rise and fall together. Motif: a hill (leg up, flat, leg down). Varies:
 // hill height and flat length, spikes in valleys and hanging at the crests, a saw in the open gap. Harder: a narrower gap,
@@ -729,7 +778,13 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
         if (gp && gpi < 2 && c >= gp[gpi] && !(hiNear(y))) { const pc = Math.round((c * 30 + 17.5 - 15) / 30), xt = pc * 30 + 15 - 12.5 - 5;
           if (pc < W - 2 && xt >= c * 30) { const wait = Math.ceil((xt - c * 30) / DY); left = wait; pend = { tick: t + wait, pc }; gpi++; } }
         if (!pend) { held = !held; ev.push([+c.toFixed(4), held ? "press" : "release"]);
-          left = Math.max(4, Math.round(onBeat(c + amp, c + 4 / TPC) * TPC) - t); } } }
+          // a leg that would reach the band's edge is cut to the last beat before it (the edge turn below is off the beat:
+          // tests/sectiongen.js "beats wave" 8/12 once the legs got longer, 2026-11-29)
+          const dn = (held ? 1 : -1) * grav, lo0 = band0 * 30 + GR, hi0 = Math.min(top, band0 * 30 + 300) - RF;
+          const roomC = (dn > 0 ? hi0 - 30 - y : y - lo0 - 30) / 30;
+          let end = onBeat(c + amp, c + 4 / TPC);
+          for (let a = Math.min(amp, roomC); end > c + roomC && a >= 4 / TPC; a -= 0.25) end = onBeat(c + a, c + 4 / TPC);
+          left = Math.max(4, Math.round(end * TPC) - t); } } }
     if (pend && t === pend.tick) { grav = -grav; portals.push([pend.pc, Math.floor(y / 30), grav < 0 ? "G" : "N"]); pend = null;
       left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
     y += (held ? 1 : -1) * grav * DY; left--;
@@ -1220,7 +1275,16 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
     if (want == null && c > 1.5 && c < W - 3) { const up = st.grav === -1;
       // near the band's edge, flip now (a swing at full speed runs ~55 units on past its flip, and a saw is at the edge)
       const edge = since >= gMin * k * 0.5 && (st.grav === 1 ? st.y < lo + 75 + Math.max(0, -st.vy) * 4 : st.y > hi - 75 - Math.max(0, st.vy) * 4) && (st.grav === 1 ? st.vy < 0 : st.vy > 0);
-      if (edge) want = t;
+      // ... and a beat before it gets there, on that beat (the edge flip itself is off the beat: tests/sectiongen.js "beats
+      // my-mwz1890c" 3/10 once the chains moved in, 2026-11-29): the swing's height at the next beat, if it is in the edge
+      // zone then and still clear of the saws, flips on that beat
+      const nb = onBeat(c, c), n = Math.max(0, Math.round((nb - c) * TPC)), ga = -SWING.g * SWING.DTS * st.grav;
+      const yp = st.y + (st.vy * n + ga * n * (n + 1) / 2) * SWING.DTS;
+      const zone = y => st.grav === 1 ? y < lo + 75 + Math.max(0, -st.vy) * 4 : y > hi - 75 - Math.max(0, st.vy) * 4;
+      const soon = since + n >= gMin * k * 0.5 && (st.grav === 1 ? st.vy < 0 : st.vy > 0) && zone(yp) && (st.grav === 1 ? yp > lo + 20 : yp < hi - 20);
+      const safe = st.grav === 1 ? yp > lo + 20 : yp < hi - 20;
+      if (soon && !edge) want = Math.round(nb * TPC);
+      else if (edge) want = safe ? Math.round(nb * TPC) : t;
       else if ((since >= gMin * k && (up ? row > tgt : row < tgt)) || since >= gMax * k) {
         want = Math.round(onBeat(c, c) * TPC); } }   // the next beat (no beats: now)
     let press = false; if (want != null && t >= want) { press = true; want = null; last = t; taps.push(+c.toFixed(4)); if (Math.abs(tgt - row) < 1.5 || R.chance(0.3)) tgt = next(Math.round(row)); }
@@ -1445,6 +1509,9 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
     // and then a flip to the band's edge, then one across the whole band (8 rows)
     const bigNow = !!q.bigNext && !q.mover, bigNext = !bigNow && !q.bigNext && R.chance(o.bigFlip ?? (tall ? 0.3 : 0.18));
     if (bigNow || bigNext) y = side < 0 ? BT - 1 : 0;
+    // ... but never across nearly all of it (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty
+    // spike"; gencheck "longflip": over 80% of the height): a teleport is at most 3/4 of the band
+    { const maxD = Math.max(3, Math.floor(0.75 * BT)); if (Math.abs(y - qy) > maxD) y = side < 0 ? qy + maxD : qy - maxD; }
     // EVERY TAP FORCED (Evgeni 2026-11-28: "the spides does some clicks that are not needed. no hazards are there force
     // this gameplay"): a spider that skips the tap walks off its surface and falls; if the fall still meets the next
     // surface on the same side (no higher floor / no lower ceiling, close enough) it lives and the tap was free (seed 1:
