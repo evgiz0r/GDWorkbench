@@ -15,7 +15,7 @@ function status(base, now = Date.now()) {
   const name = (p.name || base).replace(/^GDLM 44 /, "");
   // a make.js still running on this level's spec (make does not always mark its steps): say so, with its time so far
   const tag = base.replace(/^gdlm_/, ""), job = running(tag);
-  if (job) return `${name}: solving (make.js), ${min(job * 1000)} min in; last measured whole make of the 180 s gameplay: 50 min`;
+  if (job) return `${name}: solving (make.js), ${min(job * 1000)} min in; last measured seeded make of the 180 s gameplay: solve 3.4 min, whole make 50 min`;
   if (!cur) { const last = steps.filter(s => s.state === "done").pop(), failed = steps.find(s => s.state === "failed");
     return failed ? `${name}: ${failed.label} failed${failed.note ? " -- " + failed.note : ""}` : `${name}: ${last ? "done to " + last.label : "not started"}${p.now && p.now !== "-" ? " -- " + p.now : ""}`; }
   const t0 = Date.parse(cur.started || cur.at || p.at), el = now - t0;
