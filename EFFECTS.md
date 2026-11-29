@@ -156,8 +156,19 @@ after entering a level the camera stays at x 15 for ~0.65 s, then catches up; on
 moves at once. From 0.75 s (x ~ 240) both are the same (24.185). A lock-to-camera move (141 / 142) that fires earlier keeps
 the offset it found, so on the first attempt the whole camera-locked scene sat ~193 units off: Evgeni, "the first attempt
 is offscreen and dies, attempts after are on the gameplay". Rule: start a camera-locked scene (lock, fade-in, its moves) at
-x >= 0.8 s of the level, or hold the view with a static camera (1914) on a group instead of a lock. Not caught by a tool
-yet: a 141 / 142 move trigger at a level time under 0.8 s.
+x >= 0.8 s of the level, or hold the view with a static camera (1914) on a group instead of a lock. Caught since
+2026-11-29 by `tools/earlylock.js` (a 141 / 142 move trigger under 0.8 s; it found 9 levels, mostly the `clouds` effect at
+x 93), and `T.lockCamera` in tools/effects.js now never fires before x 250. It bit again in Hellgate lives v6: the lives HUD,
+locked at the lane's x 3, was off screen on every session's first attempt ("lives didnt show on 1st attempt").
+
+**Checked in GD (GDLM 87 lives lab run 2, 2026-11-29, probe screenshots; PC local/labs/lives87_run2/):**
+- Lock to camera (901, 141 / 142, 143 / 144 = 1) WORKS, and a group locked after a 2902 teleport keeps its place on the
+  screen at the teleport's far end (a lock fired after the camera is moving: see the first-attempt rule above).
+- Time warp 1935 (120 = 0.1) in a group toggled on only for a respawn: the game runs at 0.1x until the 1935 with 120 = 1,
+  ~2.4 s real for 75 units at 1x, as the sim (lib/physics.js warpAt honours a warp's toggled-off groups since that day).
+- A 2902 / 2064 faded to alpha 0 (1007, 35 = 0, 10 = 0) still teleports; nothing of it is seen. Key 135 alone does not
+  hide them (the tower thread, GDLM 86 v3).
+- Text (914) and counters (1615) on top layer 24 = 9, z 60 show over the deco.
 
 Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
 1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
@@ -191,7 +202,7 @@ playing a story level. Open: whether the game agrees with these readings (needs 
 - Evgeni on v1: "the control is nice", "the quality is still lacking". v2 = the numbers above; his look at v2 in the game.
 - Quality beyond the numbers: composition (where effects sit against the path, framing, restraint per section), shapes
   that look good in GD art (needs GD-art pictures from the PC: tools/shoot.js), with the deco-art thread's taste rules.
-- Not checked in GD yet: lock to camera (141 / 142), scale with a centre group while the group is locked to the player,
+- Not checked in GD yet (lock to camera: checked 2026-11-29, above): scale with a centre group while the group is locked to the player,
   rotate about a centre that is itself moving, text locked to the screen, the 236 circle's look (a ring or a disk?).
 - More effects: spawn-loops (one spawn trigger repeating a pattern without a trigger per beat), particles (2065),
   camera shake (1520), area triggers (2.2's "move near the player"), shaders. Effects that follow a whole auto level's
