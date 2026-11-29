@@ -1,0 +1,541 @@
+{
+ "level": "GDLM 82 trigger lab",
+ "from": "tools/triglab.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "move up 2 blocks, 1 s, linear",
+   "note": "move 901 dy 60 in 1 s, easing 0: the sim's physics and vfx both move it",
+   "from": 22,
+   "to": 48,
+   "fire": 25,
+   "groups": [
+    101
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    590,
+    734,
+    878
+   ],
+   "span": [
+    509,
+    1110
+   ]
+  },
+  {
+   "n": 2,
+   "name": "move easings: in-out, elastic out, bounce out, expo out, back in-out",
+   "note": "five blocks, each up 2 blocks in 1 s with easing 1 / 6 / 9 / 12 / 16",
+   "from": 48,
+   "to": 74,
+   "fire": 51,
+   "groups": [
+    102,
+    103,
+    104,
+    105,
+    106
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    1191,
+    1335,
+    1479
+   ],
+   "span": [
+    1110,
+    1710
+   ]
+  },
+  {
+   "n": 3,
+   "name": "move sideways 3 blocks, 1 s, ease out",
+   "note": "move dx 90 in 1 s, easing 3",
+   "from": 74,
+   "to": 100,
+   "fire": 77,
+   "groups": [
+    107
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    1791,
+    1935,
+    2079
+   ],
+   "span": [
+    1710,
+    2311
+   ]
+  },
+  {
+   "n": 4,
+   "name": "lock to player x, 1 s",
+   "note": "move 901 with 58 (lock x), 143 = 1: rides with the player for 1 s, then stays",
+   "from": 100,
+   "to": 126,
+   "fire": 103,
+   "groups": [
+    108
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    2392,
+    2536,
+    2680
+   ],
+   "span": [
+    2311,
+    2912
+   ]
+  },
+  {
+   "n": 5,
+   "name": "move to target",
+   "note": "move 901 + 100 (target mode), 71 = the target group, 395 = the centre group: the block goes to the marker's place in 1 s",
+   "from": 126,
+   "to": 152,
+   "fire": 129,
+   "groups": [
+    109,
+    110
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    2993,
+    3137,
+    3281
+   ],
+   "span": [
+    2912,
+    3513
+   ]
+  },
+  {
+   "n": 6,
+   "name": "rotate 180 about a centre, 1 s",
+   "note": "rotate 1346: 68 = 180, 71 = the centre block's group; the pair turns about it",
+   "from": 152,
+   "to": 178,
+   "fire": 155,
+   "groups": [
+    111,
+    112
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    3594,
+    3738,
+    3882
+   ],
+   "span": [
+    3513,
+    4114
+   ]
+  },
+  {
+   "n": 7,
+   "name": "rotate 90 on its own centre, 1 s",
+   "note": "rotate 1346 with no centre group: each object turns 90 about itself",
+   "from": 178,
+   "to": 204,
+   "fire": 181,
+   "groups": [
+    113
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    4194,
+    4338,
+    4482
+   ],
+   "span": [
+    4114,
+    4714
+   ]
+  },
+  {
+   "n": 8,
+   "name": "follow",
+   "note": "a leader moves up 2 blocks in 1 s; follow 1347 (71 = the leader, 72 / 73 = 1, 10 = 1.5 s) makes the follower copy it (72 / 73 ASSUMED)",
+   "from": 204,
+   "to": 230,
+   "fire": 207,
+   "groups": [
+    114,
+    115
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    4795,
+    4939,
+    5083
+   ],
+   "span": [
+    4714,
+    5315
+   ]
+  },
+  {
+   "n": 9,
+   "name": "toggle off, then on",
+   "note": "toggle 1049 56 = 0 at the start, 56 = 1 nine blocks on: the block goes and comes back",
+   "from": 230,
+   "to": 256,
+   "fire": 233,
+   "groups": [
+    116
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    5396,
+    5540,
+    5684
+   ],
+   "span": [
+    5315,
+    5916
+   ]
+  },
+  {
+   "n": 10,
+   "name": "spawn, 0.5 s delay",
+   "note": "spawn 1268 (63 = 0.5) calls a spawn-triggered (62) move: the block rises 0.5 s after the player passes",
+   "from": 256,
+   "to": 282,
+   "fire": 259,
+   "groups": [
+    117,
+    118
+   ],
+   "sim": "phys+vfx",
+   "secs": 1.2,
+   "ticks": [
+    5997,
+    6141,
+    6285
+   ],
+   "span": [
+    5916,
+    6517
+   ]
+  },
+  {
+   "n": 11,
+   "name": "pause, then resume",
+   "note": "a 1.5 s move up 3 blocks; 1616 with 580 = 1 (pause, ASSUMED key) 4 blocks on, 580 = 2 (resume) 10 blocks on",
+   "from": 282,
+   "to": 308,
+   "fire": 285,
+   "groups": [
+    119,
+    120
+   ],
+   "sim": "phys+vfx",
+   "secs": 2.4,
+   "ticks": [
+    6598,
+    6886,
+    7174
+   ],
+   "span": [
+    6517,
+    7118
+   ]
+  },
+  {
+   "n": 12,
+   "name": "scale x2, 1 s",
+   "note": "scale 2067: 150 / 151 = 2 in 1 s about the centre group 71 (NOT in the sim: the game's numbers are the model)",
+   "from": 308,
+   "to": 334,
+   "fire": 311,
+   "groups": [
+    121,
+    122
+   ],
+   "sim": "none",
+   "secs": 1.2,
+   "ticks": [
+    7199,
+    7343,
+    7487
+   ],
+   "span": [
+    7118,
+    7719
+   ]
+  },
+  {
+   "n": 13,
+   "name": "alpha to 20 %, 1 s",
+   "note": "alpha 1007: 35 = 0.2 in 1 s (vfx only; hitboxes stay)",
+   "from": 334,
+   "to": 360,
+   "fire": 337,
+   "groups": [
+    123
+   ],
+   "sim": "vfx",
+   "secs": 1.2,
+   "ticks": [
+    7800,
+    7944,
+    8088
+   ],
+   "span": [
+    7719,
+    8320
+   ]
+  },
+  {
+   "n": 14,
+   "name": "camera zoom 1.5, then back",
+   "note": "zoom 1913: 371 = 1.5 in 1 s, then 1 again 12 blocks on (vfx camera; our shots and the game's side by side)",
+   "from": 360,
+   "to": 386,
+   "fire": 363,
+   "groups": [
+    124
+   ],
+   "sim": "vfx",
+   "secs": 2.2,
+   "ticks": [
+    8401,
+    8665,
+    8929
+   ],
+   "span": [
+    8320,
+    8921
+   ]
+  },
+  {
+   "n": 15,
+   "name": "camera rotate 30, then back",
+   "note": "camera rotate 2015: 68 = 30 in 1 s, then 0 (the viewer does not turn the camera yet)",
+   "from": 386,
+   "to": 412,
+   "fire": 389,
+   "groups": [
+    125
+   ],
+   "sim": "vfx",
+   "secs": 2.2,
+   "ticks": [
+    9002,
+    9266,
+    9530
+   ],
+   "span": [
+    8921,
+    9522
+   ]
+  },
+  {
+   "n": 16,
+   "name": "camera offset up 2 blocks, then back",
+   "note": "camera offset 1916: 29 = 60 in 1 s, then 0",
+   "from": 412,
+   "to": 438,
+   "fire": 415,
+   "groups": [
+    126
+   ],
+   "sim": "vfx",
+   "secs": 2.2,
+   "ticks": [
+    9603,
+    9867,
+    10131
+   ],
+   "span": [
+    9522,
+    10123
+   ]
+  },
+  {
+   "n": 17,
+   "name": "time warp 0.5 with a move inside",
+   "note": "time warp 1935 (120 = 0.5) then a 1 s move up 2 blocks; warp back to 1 at +14. In the sim the warp slows the player; does it slow the move too?",
+   "from": 438,
+   "to": 464,
+   "fire": 441,
+   "groups": [
+    127
+   ],
+   "sim": "phys+vfx",
+   "secs": 2.4,
+   "ticks": [
+    10227,
+    10515,
+    10803
+   ],
+   "span": [
+    10123,
+    11070
+   ]
+  },
+  {
+   "n": 18,
+   "name": "random 50 / 50, six times",
+   "note": "random 1912 (51 = group A, 71 = group B, 10 = 50 %: ASSUMED keys) spawns A (up) or B (down) for six markers; not in the sim",
+   "from": 464,
+   "to": 490,
+   "fire": 467,
+   "groups": [
+    128,
+    131,
+    134,
+    137,
+    140,
+    143
+   ],
+   "sim": "none",
+   "secs": 1.2,
+   "ticks": [
+    11151,
+    11295,
+    11439
+   ],
+   "span": [
+    11070,
+    11671
+   ]
+  },
+  {
+   "n": 19,
+   "name": "colour to red + pulse",
+   "note": "colour 899 on channel 850 to red in 1 s (the markers use it), then a group pulse 1006 to white; pictures only",
+   "from": 490,
+   "to": 516,
+   "fire": 493,
+   "groups": [
+    146,
+    147
+   ],
+   "sim": "vfx",
+   "secs": 1.2,
+   "ticks": [
+    11752,
+    11896,
+    12040
+   ],
+   "span": [
+    11671,
+    12272
+   ]
+  }
+ ],
+ "events": [],
+ "watch": {
+  "groups": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   131,
+   134,
+   137,
+   140,
+   143,
+   146,
+   147
+  ],
+  "every": 4,
+  "shots": [
+   590,
+   734,
+   878,
+   1191,
+   1335,
+   1479,
+   1791,
+   1935,
+   2079,
+   2392,
+   2536,
+   2680,
+   2993,
+   3137,
+   3281,
+   3594,
+   3738,
+   3882,
+   4194,
+   4338,
+   4482,
+   4795,
+   4939,
+   5083,
+   5396,
+   5540,
+   5684,
+   5997,
+   6141,
+   6285,
+   6598,
+   6886,
+   7174,
+   7199,
+   7343,
+   7487,
+   7800,
+   7944,
+   8088,
+   8401,
+   8665,
+   8929,
+   9002,
+   9266,
+   9530,
+   9603,
+   9867,
+   10131,
+   10227,
+   10515,
+   10803,
+   11151,
+   11295,
+   11439,
+   11752,
+   11896,
+   12040
+  ],
+  "half": true
+ }
+}

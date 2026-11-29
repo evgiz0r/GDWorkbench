@@ -11,6 +11,8 @@
 //            routeCheck offPattern, flystyle.js OFF PATTERN)
 //     orbs   orbs passed TOUCHED or NEAR (tools/orbskip.js)
 //     empty  pointless cube jumps (lib/natural.js pointlessJumps)
+//     ride   a ship / UFO stretch in a narrow corridor (<= 150 units) with a safe floor or roof, flown mid-air (3+ presses, under
+//            20% of it riding): Evgeni 2026-11-29, a person rides the floor / roof there (lib/natural.js riding)
 //   Each level's row goes to the --out file the moment it is done (peekable), with its total; the summary line is
 //   "levels with 0 quirks / 22". Read-only (tight.js without --fix). The definition of done for the mains:
 //   DIFFICULTY.md "Main levels kept current". Measured: ~1-10 min a level the first time (windows), seconds once cached.
@@ -41,12 +43,16 @@ function quirks(n) {
     if (!FLY.test(modeAt(a)) && !FLY.test(modeAt(b)) && (b - a) * 1000 / 240 < 80) tiny.push({ kind: "double", ms: Math.round((b - a) * 1000 / 240), block: +(P[Math.min(b, P.length - 1)].x / 30).toFixed(1) }); }
   const H = require("./holds.js").holds(level, ev);
   const O = require("./orbskip.js").check(w, ev, face);
-  const rc = GD.routeCheck(w, ev, L.objects).filter(x => x.mode === "wave" && x.offPattern > 0).map(x => ({ off: x.offPattern, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1) }));
+  const RC = GD.routeCheck(w, ev, L.objects);
+  const rc = RC.filter(x => x.mode === "wave" && x.offPattern > 0).map(x => ({ off: x.offPattern, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1) }));
+  // RIDE: a ship / UFO stretch mostly in a narrow corridor with a safe floor or roof, flown mid-air with 3+ presses
+  const ride = RC.filter(x => (x.mode === "ship" || x.mode === "ufo") && x.narrow >= 120 && x.rode < 0.2 * x.narrow && x.presses >= 3)
+    .map(x => ({ mode: x.mode, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1), presses: x.presses, narrowS: +(x.narrow / 240).toFixed(1), rodeS: +(x.rode / 240).toFixed(1) }));
   const empty = (GD.pointlessJumps(w, ev) || []).map(e => ({ block: e.x != null ? +(e.x / 30).toFixed(1) : e.block, tick: e.tick }));
   const row = { n, name: RATED[n][0], face, floor: T.floor,
     hold: H.held, holdRuns: H.runs, tight: T.after || [], tiny, jitter: (T.waveJitter && T.waveJitter.after) || 0, offPattern: rc,
-    orbs: O.orbs, empty };
-  row.total = row.hold + row.tight.length + row.tiny.length + row.jitter + rc.reduce((m, x) => m + x.off, 0) + row.orbs.length + row.empty.length;
+    orbs: O.orbs, empty, ride };
+  row.total = row.hold + row.tight.length + row.tiny.length + row.jitter + rc.reduce((m, x) => m + x.off, 0) + row.orbs.length + row.empty.length + ride.length;
   return row;
 }
 
@@ -63,7 +69,7 @@ if (require.main === module) {
     if (row.total === 0) zero++;
     fs.appendFileSync(out, JSON.stringify(row) + "\n");
     const parts = row.none || row.notClear || row.error || [`hold ${row.hold}`, `tight ${row.tight.length}${row.tight.length ? " (" + row.tight.map(x => x.ms + " ms @" + x.block).join(", ") + ")" : ""}`,
-      `tiny ${row.tiny.length}`, `jitter ${row.jitter}`, `offpattern ${row.offPattern.reduce((m, x) => m + x.off, 0)}`, `orbs ${row.orbs.length}`, `empty ${row.empty.length}`].join(", ");
+      `tiny ${row.tiny.length}`, `jitter ${row.jitter}`, `offpattern ${row.offPattern.reduce((m, x) => m + x.off, 0)}`, `orbs ${row.orbs.length}`, `empty ${row.empty.length}`, `ride ${row.ride.length}`].join(", ");
     console.log(`${String(n).padStart(2)} ${String(row.name || "").padEnd(24)} total ${String(row.total ?? "-").padStart(3)}  ${parts}  (${row.secs} s)`);
     fs.writeFileSync(out.replace(/\.jsonl$/, ".summary.txt"), `levels with 0 quirks: ${zero} / ${done} done of ${ns.length}\n`);
   }

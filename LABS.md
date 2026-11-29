@@ -26,6 +26,7 @@ node tools/labvs.js <lab.probe.json>
 
 | lab | files | what it tests (open question) | status | last result |
 |---|---|---|---|---|
+| GDLM 82 trigger lab | `tools/triglab.js` -> `levels/lab/gdlm_82_trigger_lab.gdlvl` + `.probe.json` (with a `watch` block) | every trigger / effect against the sim, tick by tick and in pictures (section "Trigger coverage" below): move + 5 easings, lock to player, move to target, rotate, follow, toggle, spawn, pause / resume, scale, alpha, camera zoom / rotate / offset, time warp, random, colour + pulse | ran 2026-11-29 10:29 (from its record, Evgeni's go; complete, 57 frames) | hitboxes agree on 13 of 15 modelled stations; differ: time warp also slows moves (30 units), a square block is never turned by rotate; no model: scale, random (keys confirmed), camera angle; the viewer is wrong for move to target, follow, pause (PHYSICS.md "GDLM 82 trigger lab"). Re-run after the fixes |
 | GDLM 79 dual lab | `tools/duallab.js` -> `levels/gdlm_79_dual_lab.gdlvl` + `.probe.json` | our dual physics (lib/dual.js, from the decompile) in every dual style and mode pair: band, mirroring, player 2's deaths | ran 2026-11-29 10:58 (from its record, Evgeni's go) | complete in the game and the sim; `labvs.js`: 0 of 13 stations differ (both players within 5 units; x identical to the step). Re-run after the next dual change |
 | GDLM 77 missing physics lab | `tools/lab77.js` -> `specs/77_missing_physics_lab.json`, `levels/gdlm_77_missing_physics_lab.probe.json` | PHYSICS.md mismatch queue: mirror portal, pink pad in cube / ball / ship (6), pink orb (5), ship entry (7), UFO / robot / spider / swing (14), ball and ship on a 45-degree slope (4c), teleport at 0 / 45 / 90 (10), a block that lifts the cube, the green orb throw into the ground upside down (11) | ran 2026-11-29 11:44 (from its record, Evgeni's go) | death at station 19 as feared (flipped cube into the ground at vy -1.68; the sim lives); 17 of 19 agree, 12 swing differs by 5 (PHYSICS.md mismatch queue). Re-run after the fixes |
 | GDLM 80 orb lab (re-run) | `tools/orblab.js` -> `levels/lab/gdlm_80_orb_lab.gdlvl` + `.probe.json` | the 8 DIFF rows after the physics fix: swing yellow / pink / red orb, swing red pad, black orb in cube and ship, wave blue pad, swing green orb | waiting for the fix | ran 2026-11-29: complete, 9 of 17 agree, 8 differ (PHYSICS.md "Orbs and pads per mode") |
@@ -33,3 +34,24 @@ node tools/labvs.js <lab.probe.json>
 | turned slopes | to build | mismatch 4c: a mini ship against a 22-degree slope turned 90 degrees (Bloodbath), an upside-down dual wave sliding into a floor slope | to build | - |
 | teleport variants | to build after the ids are known | 2902 / 2064 and the teleport trigger 3022 (never guess an id: ask Evgeni what they are in the editor first) | to build | - |
 | rotated gameplay tap timing | to build | mismatch 8: spider taps 2-3 ticks early after Dash's turn (tools/tas_trace.js) | to build | - |
+
+## Trigger coverage: the game against the sim for every effect (2026-11-29; thread "Match sim to game for triggers and effects")
+
+Evgeni (2026-11-29): close the gaps so any effect or trigger can be used safely, even the random trigger "just for fun".
+- **Probe mod v0.8.0 "watch"** (GEODE.md "Watch"): a play.json entry's `watch: {groups, every, ticks, shots, half}` logs
+  every object of those groups each k-th tick (`objs` lines: node and m_position x / y, rotation, scale, opacity, visible,
+  toggled off; camera position, zoom, angle, offset; time warp) and saves a raw frame at each `shots` tick (frame end,
+  `shot` lines, `attempts/shots/*.rgba`, halved to 960 x 540). Playback only: nothing extra runs while Evgeni plays.
+  `probe.js play ... --events <lab.probe.json>` passes the lab's `watch` block.
+- **`tools/fxvs.js <lab.probe.json> [log] [--shots]`**: per station and object, the game against PHYS (lib/physics.js
+  posedObjects: the hitboxes) and VFX (lib/vfx.js: what the viewer draws); DIFF over 2 units / 2 degrees / 5 % opacity or
+  scale / on-off apart; NOSIM where no model exists. Streams `local/fxvs/<lab>/results.jsonl` (a line per station + a
+  summary line), page `local/fxvs/<lab>/index.html` (with --shots: the game's frame under the sim's render of the same
+  tick, an opacity slider; GD art in both, so local only). `--self` = the vfx sim as the game (tests/fxvs.js).
+- **What the --self run already shows** (no game needed): the viewer's vfx does not model move to target, follow or
+  pause / resume, so it draws those groups where the hitboxes are not (phys 150 / 60 / 35 units apart). Fix: draw dynamic
+  groups from physics posedObjects, or teach vfx those three.
+- **Next after the first run**: each DIFF row goes into PHYSICS.md "Triggers"; scale (2067) and random (1912) get a
+  model from the game's numbers (random as seeded branches: the solver checks every branch, the viewer picks one);
+  stations for what is still missing (count / pickup, collision, area triggers, keyframes, rotate with lock, follow
+  player Y 1814, shake, camera static / edge, gravity trigger) go into a second lab.
