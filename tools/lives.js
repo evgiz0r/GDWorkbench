@@ -15,7 +15,7 @@
 //   The start lane needs a level that starts as a cube on the ground (no start mode in the header).
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
-const LV = require("../lib/lives.js");
+const LV = require("../lib/lives.js"), CAM = require("../lib/camera.js");
 const args = process.argv.slice(2), cmd = args[0], file = args[1];
 const opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : d; };
 if (!cmd || !file) { console.log("usage: node tools/lives.js add|check|spots <level.gdlvl> [--lives N] [--every s | --at x,..] [--out f]"); process.exit(2); }
@@ -62,7 +62,7 @@ function spots(R, events) {
       if (ahead.some(q => Math.abs(q.y - s.y) > 25 || q.mode !== s.mode)) continue;
       if (hit(x - 30, x + 0.6 * TPS * GD.PHYS.SPEEDS[s.sp].x, y - ROOM, y + ROOM)) continue;
     }
-    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2) });
+    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
   }
   return { list: out, endT: P.length / TPS, w };
 }
@@ -98,7 +98,7 @@ if (cmd === "spots" || cmd === "add") {
   let startSeek = null;
   if (off >= laneT) L.header = /(^|,)kA13,/.test(L.header) ? L.header.replace(/((?:^|,)kA13,)[-0-9.]+/, "$1" + (off - laneT).toFixed(3)) : L.header + ",kA13," + (off - laneT).toFixed(3);
   else if (song) startSeek = { song, ms: Math.round(off * 1000) };
-  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
@@ -131,7 +131,12 @@ if (cmd === "check") {
       let jump = P2.findIndex((s, i) => i && s.x - P2[i - 1].x > 100), t2 = -1;
       for (let i = Math.max(jump, 0); i < P2.length; i++) if (P2[i].grounded) { t2 = i; break; }
       if (jump < 0 || t2 < 0) { console.log(`checkpoint ${k}: no respawn landing found (teleport at tick ${jump})`); continue; }
-      const x2 = P2[t2].x, t1 = P.findIndex(s => s.x >= x2);
+      const x2 = P2[t2].x;
+      // after a slow-motion respawn (lib/lives.js RS: a time warp right after the exit) the clocks only match once it is
+      // over: align both runs where they first pass the warp's end (+ a block), not at the landing
+      const wb = L.objects.filter(o => o.id === 1935 && +(o.props || {})["120"] === 1 && o.x > x2 && o.x < x2 + 400).map(o => o.x)[0];
+      const xa = wb != null ? wb + 30 : x2, t1 = P.findIndex(s => s.x >= xa);
+      if (wb != null) t2 = P2.findIndex((s, i) => i > t2 && s.x >= xa);
       let best = null;
       for (const d of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
         const sh = t2 - t1 + d, ev2 = ev.filter(e => e.tick > t1 + 2).map(e => ({ tick: e.tick + sh, type: e.type }));
