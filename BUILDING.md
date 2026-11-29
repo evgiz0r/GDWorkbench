@@ -81,7 +81,7 @@ hard-coded choice is a knob not yet exposed.
 **A new place is shown before the player gets there** (Evgeni, 2026-11-29: "when there is a new place where we come out and its
 not clear, we should give some indication. usually its moving the camera early to that location, and marking where the gameplay
 will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). The joins builder does it at
-every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the last exit): a settle tail of 0.5 s with nothing
+every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the last exit): a settle tail of 0.25 s with nothing
 to press after the portal (joinPad's `settle`), a camera offset trigger (1916) about 1 s before the portal toward the new
 height, eased back once the player is in, and a small start mark at the way in (group 7590). Brief `"settle": false` turns it
 off, a number sets the seconds. The judge's `tools/joinarrival.js` flags "rushed arrival" and "unseen arrival" (report.js). Same rule

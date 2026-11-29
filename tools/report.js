@@ -27,9 +27,9 @@
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
 "use strict";
 const fs = require("fs"), path = require("path");
-// no press around a section change for more than this is a dead transition (1.6 s from GDLM 78 v9, + the 0.5 s settle a new
-// place gets since 2026-11-29: "that small delay gives the adjusting", tools/arrival.js)
-const DEAD_GAP = 2.1;
+// no press around a section change for more than this is a dead transition (GDLM 78 v9; the settle a new place gets
+// is kept inside it: Evgeni 2026-11-29 found 2.1 s "a bit too long")
+const DEAD_GAP = 1.6;
 const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
