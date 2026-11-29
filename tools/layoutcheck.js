@@ -46,7 +46,9 @@ function check(z) {
   const t0 = Date.now(), S = specOf(z);
   let level;
   try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, name: z.name, mode: z.mode, ok: false, why: "build failed: " + e.message }; }
-  const w = GD.makeWorld(level.objects, level.header), r = GD.solveAny(w), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
+  // coarse to fine (lib/physics.js solveSweep opts.coarse): the full 1-frame sweep was 77% of a generated section's time
+  // (tools/genprof.js, PERF.md); the natural plan re-times the route after, and the planned presses already clear it
+  const w = GD.makeWorld(level.objects, level.header), r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" }), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
   if (!r.ok) { const bx = r.dieAt.x / 30 - S.x0; return Object.assign(out, { ok: false, dieCol: +bx.toFixed(1), dieRow: +(r.dieAt.y / 30).toFixed(1), why: r.why + (r.killer ? " (" + (r.killer.name || r.killer.id || JSON.stringify(r.killer)) + ")" : "") }); }
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
   // definition score.js, the viewer and difficulty share); only the section's own inputs count, not the run-up's

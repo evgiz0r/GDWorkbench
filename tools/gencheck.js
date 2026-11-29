@@ -130,7 +130,8 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     for (let c = 0; c < W; c++) for (let r2 = 0; r2 < H; r2++) if ("GN".includes(z.map[H - 1 - r2][c])) pc.push(c);
     if (pc.length && ps.length > 2) { const gaps = []; for (let i = 0; i + 1 < ps.length; i++) gaps.push({ g: ps[i + 1] - ps[i], p: pc.some(c => c > ps[i] && c < ps[i + 1]) });
       const plain = gaps.filter(x => !x.p).map(x => x.g).sort((a, b) => a - b), med = plain[plain.length >> 1];
-      const bad = med ? gaps.filter(x => x.p && x.g > 1.8 * med) : []; if (bad.length) f.portalgap = { n: bad.length, ratio: +(bad[0].g / med).toFixed(1) }; } }
+      const ref = z.plainGap || med, lim = z.plainGap ? 1.25 : 1.8;   // against the plain twin's gap when the generator gives it (2026-11-29), else the piece's own
+      const bad = ref ? gaps.filter(x => x.p && x.g > lim * ref) : []; if (bad.length) f.portalgap = { n: bad.length, ratio: +(bad[0].g / ref).toFixed(1) }; } }
   // portalclicks: a portal piece with fewer clicks than the plain ball at the same seed, length and tier (Evgeni's pick
   // 2026-11-28: "keep all clicks, portal on top"); sectiongen gives the plain count as z.plainClicks
   if (z.plainClicks != null && z.presses.length < z.plainClicks) f.portalclicks = { n: z.presses.length, of: z.plainClicks };
