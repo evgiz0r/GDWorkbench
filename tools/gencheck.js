@@ -55,7 +55,7 @@ const HAZ = /[\^vosqij]/;
 
 function quiet(f) { const log = console.log, warn = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = log; console.warn = warn; } }
 
-function checkPiece(z, tier) {
+function checkPiece(z, tier, stats) {   // stats: an object filled with the piece's numbers (tools/genstudy.js)
   const S = LC.specOf(z), level = quiet(() => build(S.spec, "gencheck:" + z.key, {}).level);
   const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx);
@@ -66,6 +66,13 @@ function checkPiece(z, tier) {
   const f = {};
   if (r.dead || !r.done) { const e = r.path[r.path.length - 1]; f.dies = { col: +col(e).toFixed(1), why: r.why || "" }; return f; }
   const inSec = r.path.filter(s => col(s) >= 0 && col(s) <= W);
+  if (stats) { const secs = W * 30 / dx / GD.PHYS.TPS, tks = acts.flat().map(a => a.tick).filter(t => t >= T0 && t <= tk(W)).sort((a, b) => a - b);
+    const taps = acts.map(a => a[0].tick).filter(t => t >= T0 && t <= tk(W)), flying = FLY.has(z.mode);
+    let gap = 0, prev = T0; for (const t of (flying ? tks : taps)) { gap = Math.max(gap, t - prev); prev = t; } gap = Math.max(gap, tk(W) - prev);
+    const flips = []; let y0 = null; for (let i = 1; i < inSec.length; i++) if (inSec[i].grav !== inSec[i - 1].grav) { if (y0 != null) flips.push(+(Math.abs(inSec[i].y - y0) / 30).toFixed(1)); y0 = inSec[i].y; }
+    const ys = inSec.map(s => s.y / 30);
+    Object.assign(stats, { mode: z.mode, secs: +secs.toFixed(2), inputs: flying ? tks.length : taps.length, ips: +((flying ? tks.length : taps.length) / secs).toFixed(2),
+      gapS: +(gap / GD.PHYS.TPS).toFixed(2), flips, rows: H, spanRows: ys.length ? +(Math.max(...ys) - Math.min(...ys)).toFixed(1) : 0 }); }
   // burst: two planned taps too close for a person
   { const TAPM = new Set(["ufo", "cube", "robot", "ball", "spider"]), pt = acts.map(a => a[0].tick), lim = (BURST[tier] || 150) * 0.24, bad = [];
     for (let i = 0; i + 1 < pt.length; i++) { const s = r.path[pt[i]] || {}; if (pt[i + 1] - pt[i] < lim && TAPM.has(s.mode)) bad.push(+(col(s)).toFixed(1)); }
@@ -151,8 +158,10 @@ function checkPiece(z, tier) {
     const bot = far([{ tick: T0 - 2, type: "release" }]), top = far([{ tick: T0, type: "press" }, { tick: T1, type: "release" }]);
     if (Math.max(bot, top) > SLIDEOK) f.slideable = { share: +Math.max(bot, top).toFixed(2), how: bot >= top ? "along the floor" : "along the ceiling" }; }
   // tight windows
-  try { const win = require("../lib/windows.js").inputWindows(w, ev, r.path, {}).map(x => ({ col: +col(r.path[Math.min(x.tick, r.path.length - 1)]).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }))
-      .filter(x => x.col >= -1 && x.col <= W + 1 && x.ms < (TIGHT[tier] || 60)).sort((a, b) => a.ms - b.ms);
+  try { let win = require("../lib/windows.js").inputWindows(w, ev, r.path, {}).map(x => ({ col: +col(r.path[Math.min(x.tick, r.path.length - 1)]).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }))
+      .filter(x => x.col >= -1 && x.col <= W + 1);
+    if (stats && win.length) { const ms = win.map(x => x.ms).sort((a, b) => a - b); stats.winMin = ms[0]; stats.winMed = ms[ms.length >> 1]; }
+    win = win.filter(x => x.ms < (TIGHT[tier] || 60)).sort((a, b) => a.ms - b.ms);
     if (win.length) f.tight = { n: win.length, ms: win[0].ms, col: win[0].col }; } catch (e) {}
   // loose (Evgeni 2026-11-28 at the top tier: "the clicks cannot be too free (the first 2 and some more after) need
   // something not to allow too easy timing"): from insane up, tap types: each planned tap moved 0.75 columns (~70 ms) early

@@ -29,6 +29,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Fair (the user's playtests: a death must be the player's fault)
 
+- [ ] **Generate, never build from the lego library** (archived 2026-11-29, BRICKGEN.md "Archived"): a new level or a patch comes from the section generators; library pieces only on request. Checked by default: compose adds none, feel.js ignores the brick count.
 - [ ] **No lone hard press among easy ones** (the user, 2026-11-25: "like jogging for 2 miles, and then having to jump
   2 meters. yes its hard ... but it feels unfair"): no jumping press under 60 ms whose neighbours within 5 s have a
   median window of 150 ms or more. FROSTBITE's triple spike at 8.2 s (46 ms among ~296 ms) is one. Check:
@@ -634,3 +635,4 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - A person's song marks beat our cut detector: brief `marks` (song seconds) are cuts on their beat, music-read cuts kept only 4 s+ from them; brief `rests` ([[t0, t1]]) make a calm cube breath where the song goes silent (Evgeni's Hellgate marks, knowledge/song_notes/hellgate_marks.json: our grid cuts were 1-2.5 s off at 13.5, 40.5, 136, 162 s). Not caught by a tool yet: a cut off the song's real change (measure the detector against hand marks).
 - A narrow flying corridor with a safe floor or roof plays as a ride, not as flying (Evgeni 2026-11-29: "when the corridor is narrow, but not full with spikes, we might want to just fly on ground/roofs as that will be easier"): its real difficulty is the ride's, under what its CPS says; to make it need flying, put hazards along the floor and roof of that stretch. Caught by: gencheck `slideable` / `slide` and tools/slides.js on whole rides; not caught by a tool yet: a partial ride (a few columns of floor riding inside a corridor) counted as easier in the difficulty.
 - Deco looks are judged against his verdicts (Evgeni 2026-11-29: crisp, glow capped to the block, no rectangular or wide radiation, no red on purple, no visible light steps): `node tools/decotaste.js score <png>` gives 0-10 with the knob to move (knowledge/deco_taste/README.md). Not caught by a tool yet: glows ending square at corners (squareglow counts any straight glow), empty backgrounds.
+- Flying duals reset both players on floor / roof before symmetric parts (Evgeni 2026-11-29). Caught by: sectiongen dualReset lane + tests/dualgen.js alignment check; solver keeps aligned states (physics.js alignErr).

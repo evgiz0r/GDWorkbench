@@ -1,5 +1,19 @@
 # Lego -- structure research: levels as pieces
 
+**ARCHIVED 2026-11-29: the lego / structure-library approach** (Evgeni: "I think we can archive for now our whole Lego
+structure approach. It's not that bad, but probably just limits what you can do with more dynamic gameplay, like a ball
+spider ... if we need to patch ... some very smallest thing ... it would be easier just generating something we need rather
+than using those"). Levels and patches are GENERATED (tools/sectiongen.js through tools/typebuild.js, BUILDING.md section 0);
+no default path builds from library pieces. What was switched off, all kept and opt-in:
+- compose.js no longer adds a library structure to each plain cube section (brief `"libraryStructures": true` = the old way;
+  a section's own `use: ["s:<id>"]` still works).
+- feel.js decides which speeds a ground mode takes from a fixed table (cube up to 2x, other ground modes 1x), not from the
+  count of mined bricks (`useLibrary: true` = the old count).
+- difficulty_solve.js no longer mines every saved route into bricks (`GDLM_LEGO=1` = on).
+- planbuild.js / hellgate_build.js (brickpick, lego_pick, fly-path) are archived builders: run only when asked.
+Still used, as MEASURES not as parts: the lego cut of a route (score.js variety, density.js, knowledge/brick_tiers.json) and
+the official bricks as the judge's reference numbers. The catalogue page stays as a reference only.
+
 The user (2026-11-25), after drawing small patterns on the whiteboard (sketch 11-25 17:06: a wave and reverse wave with
 gravity portals where the paths meet, ship slopes, gates, a swing corridor): "ship wave and swing have some similarity in
 their possible structures. a path, a path with some spikes, corridors. corridors with paths. there are of course orbs and
@@ -531,7 +545,7 @@ breather (an open corridor of the right length).
 Evgeni: "do we have a plan to keep collecting structures? part of each level analysys. if its fast enough, just grab". It is:
 cutting one level with its route takes ~0.35 s (`node tools/lego.js mine official --level 18`: ToE2, cached windows). So
 `tools/difficulty_solve.js` cuts every route it saves -- a main level's solve, resume or `--replan`, and a community level's
-solve (`c<id>`) -- into bricks itself (`lego.mineLevel`; `GDLM_LEGO=0` skips it). A level whose route was re-planned gets its
+solve (`c<id>`) -- into bricks itself (`lego.mineLevel`; since 2026-11-29 only with `GDLM_LEGO=1`). A level whose route was re-planned gets its
 bricks re-cut, so Evgeni's notes are checked against the new path (a note older than the route lets the brick back in).
 
 Community levels (`src: "community"`, ids `c-...`): the solver's raw run is turned into a human route once (lib/natural.js,

@@ -1884,6 +1884,7 @@ const DUAL_BASES = ["entrance", "opencube", "staircase", "fly", "wave", "flappy"
 CONCEPT.dual = "a dual of one of our sections: the piece on the floor, the same piece upside down on the roof, played by the same clicks; some hazards come off one side";
 GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
   if (o.swap && !o._inner) return dualSwap(o);
+  if (!o._inner && o.reset !== false && (o.cols || 48) >= DUAL_RESET_MIN && (!o.top || o.top === "same") && dualFlyBase(o)) { const z = dualReset(o); if (z) return z; }
   const R = rng(((o.seed ?? 1) * 104729 + 7) >>> 0), W = o.cols || 48;
   const pool = o.base ? [o.base] : DUAL_BASES.filter(k => GEN[k] && k !== "entrance");   // the entrance climbs once and stays up: only on request
   const cands = [];
@@ -1973,6 +1974,31 @@ function dualSwap(o) { const W = o.cols || 48, W1 = Math.max(16, Math.floor(W * 
   const sh = v => Array.isArray(v) ? v.map(q => +(q + dx).toFixed(4)) : +(v + dx).toFixed(4), shp = p => (p || []).map(([c, y]) => [c + dx, y]);
   return { map, mode: a.mode, dual: true, dualBase: a.dualBase, dualSwap: 1, presses: a.presses.concat(b.presses.map(sh)),
     path: (a.path || []).concat(shp(b.path2)), path2: (a.path2 || []).concat(shp(b.path)) }; }
+// RESET SPOTS (Evgeni 2026-11-29: "the point of some duals (anything that flies) is that usually we need to reset both sides on
+// ground/roof, to create the full symmetry. otherwise if they are not aligned sometimes its just impossible"): a long flying
+// dual (ship / wave / ufo, DUAL_RESET_MIN+ columns) is two pieces with a press-free lane between them, where both players
+// settle on the band's floor and roof, so the second half starts mirrored again whatever the first left. The lane is the
+// second piece's own way in (its dual portal taken out). o.reset === false = one piece.
+const DUAL_RESET_MIN = 40, DUAL_FLYM = { ship: 1, wave: 1, ufo: 1 };
+function dualFlyBase(o) { const bs = o.base ? [o.base] : null; if (!bs) return true;
+  try { const p = GEN[bs[0]]({ cols: 8, rows: 5, seed: 1, tier: o.tier }); return !!(p && DUAL_FLYM[p.mode]); } catch (e) { return false; } }
+function dualReset(o) { const W = o.cols || 48, W1 = Math.floor(W / 2);
+  const a = GEN.dual(Object.assign({}, o, { _inner: true, cols: W1 + 1, top: "same" }));   // +1: its last column (the solo portal) is cut
+  if (!a || !a.dualBase || !DUAL_FLYM[a.mode] || a.dualTop) return null;
+  // the second half's presses were planned from its own start: where the joined replay dies (a tick of phase can tip a tight
+  // ship leg), another seed for it, up to 4; none clears -> null (the caller makes one whole piece)
+  for (let k = 0; k < 4; k++) {
+    const b = GEN.dual(Object.assign({}, o, { _inner: true, cols: W - W1, top: "same", base: a.dualBase, seed: (o.seed ?? 1) + 613 + 97 * k }));
+    if (!b || b.mode !== a.mode || b.map.length !== a.map.length) continue;
+    const A = a.map.map(l => l.slice(0, -1)), B = b.map.map(l => l.replace("X", "."));
+    const map = A.map((l, i) => l + B[i]), dx = A[0].length;
+    const sh = v => Array.isArray(v) ? v.map(q => +(q + dx).toFixed(4)) : +(v + dx).toFixed(4), shp = p => (p || []).map(([c, y]) => [c + dx, y]);
+    const z = { map, mode: a.mode, dual: true, dualBase: a.dualBase, dualReset: [dx, dx + 10], presses: a.presses.concat(b.presses.map(sh)),
+      path: (a.path || []).concat(shp(b.path)), path2: (a.path2 || []).concat(shp(b.path2)) };
+    if (!o._check) return z;
+    let r = null; try { r = o._check(Object.assign({ key: "dual" }, z)); } catch (e) { r = null; }
+    if (r && r.ok) return z; }
+  return null; }
 // The roof piece in another mode, built around the floor piece's presses (dual styles 2 and 4). chk(z) = the real physics
 // (layoutcheck planCheck in node, the page's replayer): {ok, path, dieCol, dieRow}.
 //  - a cube's taps become holds while it is in the air (the same jump for the cube; a flyer on the roof gets real legs);
@@ -2296,6 +2322,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (pick && (DS === 1 || DS === 3)) { /* keep the picked top */ } else if (DS === 1 || DS === 3) o.top = "same"; else if ((DS === 2 || DS === 4) && (!o.top || o.top === "same")) o.top = "auto";
   if (DS === 1 || DS === 2) opts = Object.assign({}, opts, { thin: 0 });
   if (DS === 5) { o.swap = 1; o.top = "same"; }
+  if (opts.reset === false || opts.reset === "false" || opts.reset === 0 || opts.reset === "0") o.reset = false;   // dual: no reset lane in a long flying dual
   if (Array.isArray(opts.beats)) o.beats = opts.beats;   // a song's beats in the section (seconds, or {t, s})
   if (opts.holds != null) o.holds = String(opts.holds);   // "allow" | "block": a held button riding the taps (default by tier)
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
