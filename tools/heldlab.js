@@ -10,7 +10,7 @@ const SPIKES = [3.0, 5.0, 7.0, 11.8, 13.8, 15.8, 19.5];
 const o = SPIKES.map(t => ["spike", col(t), 0]);
 const spec = {
   name: "GDLM held items lab",
-  desc: "Held items lab: the cube holds a sword, then a flashlight in the dark. Made by humans, with Claude",
+  desc: "Held items lab: the cube holds a sword, then a flashlight in the dark. Made by evgiz0r, with Claude",
   colours: { bg: [40, 46, 70], ground: [60, 70, 110] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/held.js",

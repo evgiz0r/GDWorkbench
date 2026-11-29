@@ -1,0 +1,135 @@
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>]
+// node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
+// node tools/lives.js spots <level.gdlvl> [--every <s>]
+//   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
+//   add    shifts the level right by the start lane (lib/lives.js LANE, ~0.5 s of flat run at the start speed, the player hidden until it is placed; the saved
+//          route's ticks shift with it), puts the start logic in the lane, a checkpoint at each spot and the reset before
+//          the end. --lives N (default 5). Spots: --at x (units, in the ORIGINAL level), --every s (one about every s seconds
+//          of the route), or auto (= --every 15). Each spot is a calm moment of the saved route: a cube on its floor at the
+//          start speed and normal gravity, no press for 0.4 s either side, the column above clear.
+//   check  plays a session in the sim (every attempt runs the saved route's presses until the death that the route
+//          itself never meets, so it dies where the level kills a player who stops pressing -- a session, not a skill
+//          model), and with --solve solves the level once from each checkpoint (persistent items set as a respawn
+//          there would have them): every checkpoint must be a start the level can be beaten from.
+//   spots  prints the candidate spots only.
+//   The start lane needs a level that starts as a cube on the ground (no start mode in the header).
+const fs = require("fs"), path = require("path");
+const { GD, readGdlvl, writeGdlvl } = require("./io.js");
+const LV = require("../lib/lives.js");
+const args = process.argv.slice(2), cmd = args[0], file = args[1];
+const opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : d; };
+if (!cmd || !file) { console.log("usage: node tools/lives.js add|check|spots <level.gdlvl> [--lives N] [--every s | --at x,..] [--out f]"); process.exit(2); }
+
+function routeOf(R) {
+  const sol = R.level.solution || require("./solutions.js").get(R.levelStr, true);
+  if (sol && sol.ok && sol.events) return sol.events;
+  // no saved solve: the build's planned presses beside the level (<level>.planned.json), used only if they clear it
+  const pl = file.replace(/\.gdlvl$/, ".planned.json");
+  if (!fs.existsSync(pl)) return null;
+  const ev = (JSON.parse(fs.readFileSync(pl, "utf8")).events || []);
+  const r = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev);
+  if (r.dead) { console.log(`planned presses (${pl}) die at x ${Math.round(GD.progressX ? GD.progressX(r.path[r.path.length - 1]) : r.path[r.path.length - 1].x)}: not used`); return null; }
+  console.log(`no saved solve: using the planned presses (${pl}, ${ev.length} events, they clear)`);
+  return ev;
+}
+// calm spots on the route: cube, grounded on a floor, start speed, gravity 1, no press within QUIET ticks, room above
+function spots(R, events) {
+  const w = GD.makeWorld(R.level.objects, R.level.header), r = GD.run(w, events), P = r.path, TPS = GD.PHYS.TPS, QUIET = 0.4 * TPS;
+  const presses = events.filter(e => e.type === "press").map(e => e.tick), sp0 = w.startSpeed;
+  const out = [];
+  for (let t = Math.round(2 * TPS); t < P.length - 3 * TPS; t += 6) {
+    const s = P[t];
+    if (s.mode !== "cube" || !s.grounded || s.grav !== 1 || s.sp !== sp0 || s.mini || s.p2) continue;
+    if (presses.some(p => Math.abs(p - t) < QUIET)) continue;
+    const floor = Math.round(s.y - 15), x = Math.round(s.x / 30) * 30 + 15;
+    const clear = !w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || b.kind === "slope") && b.x1 > x - 60 && b.x0 < x + 120 && b.y1 > floor + 1 && b.y0 < floor + LV.EXIT_DY + 60);
+    if (clear) out.push({ x, floor, t: +(t / TPS).toFixed(2) });
+  }
+  return { list: out, endT: P.length / TPS, w };
+}
+function pick(S, o) {
+  if (o.at) return o.at.split(",").map(Number).map(x => S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).filter(Boolean);
+  const every = +(o.every || 15), got = [];
+  for (let T = every; T < S.endT - 3; T += every) {
+    const c = S.list.filter(s => Math.abs(s.t - T) < every / 2 && !got.includes(s));
+    if (c.length) got.push(c.reduce((a, b) => Math.abs(b.t - T) < Math.abs(a.t - T) ? b : a));
+  }
+  return got.filter((s, i) => !i || s.x > got[i - 1].x + 300);
+}
+
+const R = readGdlvl(file);
+if (/(^|,)kA2,[1-7]/.test(R.level.header)) { console.log("!! the level starts in another mode than cube: the start lane is not built for that yet"); process.exit(1); }
+if (cmd === "spots" || cmd === "add") {
+  const ev = routeOf(R);
+  if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
+  const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every") });
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, floor ${c.floor})`).join(", ") || "none"}`);
+  if (cmd === "spots") process.exit(0);
+  const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
+  for (const o of L.objects) o.x += dx;
+  const endX = Math.max(...L.objects.map(o => o.x)) + 90;
+  // the song seeks to each checkpoint's moment on a respawn (custom songs only: GD's Song trigger cannot play RobTop's)
+  const song = +(GD.getField(R.rec, "k45") || 0), off = +((/(?:^|,)kA13,([-0-9.]+)/.exec(L.header) || [])[1] || 0);
+  if (!song) console.log("note: no custom song (k45): a respawn restarts the song from its start");
+  // the route's ticks move by the lane's run time: the ticks the original start takes to reach x = LANE (no press)
+  const P0 = GD.run(GD.makeWorld([{ id: 1, x: dx + 3000, y: 300, props: {} }], L.header), []).path, shift = P0.findIndex(q => q.x >= dx);
+  // the lane must not push the music late: the song starts laneT earlier (kA13 - laneT); a level whose song starts
+  // before laneT instead seeks back to its start at the lane's end (only on a run from the start)
+  const laneT = shift / GD.PHYS.TPS;
+  let startSeek = null;
+  if (off >= laneT) L.header = /(^|,)kA13,/.test(L.header) ? L.header.replace(/((?:^|,)kA13,)[-0-9.]+/, "$1" + (off - laneT).toFixed(3)) : L.header + ",kA13," + (off - laneT).toFixed(3);
+  else if (song) startSeek = { song, ms: Math.round(off * 1000) };
+  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, songMs: (off + c.t) * 1000 })), endX, song: song || null, startSeek });
+  L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
+  const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
+  if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
+  writeGdlvl(out, R.rec, L);
+  // the old route, shifted by the lane, as the new level's planned presses (the viewer replays it at once)
+  fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: ev.map(e => ({ tick: e.tick + shift, type: e.type })), from: "tools/lives.js add", lives: N, checkpoints: sys.marks }, null, 1));
+  console.log(`wrote ${out} (+ .planned.json): ${N} lives, ${sys.marks.length} checkpoints, route shifted ${shift} ticks`);
+  process.exit(0);
+}
+if (cmd === "check") {
+  const L = R.level, keep = LV.persistentItems(L.objects);
+  if (!keep.length) { console.log("no persistent items: not a lives level (node tools/lives.js add first)"); process.exit(1); }
+  const pl = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs.existsSync(pl) ? JSON.parse(fs.readFileSync(pl, "utf8")).events : (routeOf(R) || []);
+  // each attempt: the route's presses, cut a little earlier every time, so attempts die further and further on
+  const n = +opt("attempts", 6), presses = ev.filter(e => e.type === "press").length;
+  const S = LV.session(GD, L.objects, L.header, { attempts: n, events: (k, it) => {
+    if (it[LV.ITEMS.C]) return [];   // from a checkpoint the route's ticks no longer fit: no presses (dies at the first need)
+    const keepN = Math.round(presses * (k / n)); let seen = 0; return ev.filter(e => e.type !== "press" || ++seen <= keepN).filter((e, i, a) => e.type === "press" || a.slice(0, i).some(q => q.type === "press")); } });
+  for (const a of S) console.log(`attempt ${a.k}: lives ${a.items[LV.ITEMS.L] || 0} checkpoint ${a.items0[LV.ITEMS.C] || 0} -> starts x ${a.startX}, ${a.done ? "clears" : "dies x " + a.deathX}`);
+  // --route: the cheap check (no solve) -- from each checkpoint, does the level's own route still clear? The respawn lands
+  // on the checkpoint's floor at the start speed, where the route is a grounded cube too, so the route's presses after
+  // that x are moved onto the respawn's clock (a few ticks either way tried) and played to the end.
+  if (args.includes("--route")) {
+    const fresh = GD.run(GD.makeWorld(L.objects, L.header), ev), P = fresh.path;
+    console.log(`from the start: the route ${fresh.done ? "clears" : "DIES at x " + Math.round(P[P.length - 1].x)}`);
+    const K = L.objects.filter(o => o.id === 2902).length;
+    for (let k = 1; k <= K; k++) {
+      const mk = () => { const w = GD.makeWorld(L.objects, L.header); w.itemStart = { [LV.ITEMS.L]: 2, [LV.ITEMS.S]: 1, [LV.ITEMS.C]: k }; return w; };
+      const P2 = GD.run(mk(), []).path;
+      let jump = P2.findIndex((s, i) => i && s.x - P2[i - 1].x > 100), t2 = -1;
+      for (let i = Math.max(jump, 0); i < P2.length; i++) if (P2[i].grounded) { t2 = i; break; }
+      if (jump < 0 || t2 < 0) { console.log(`checkpoint ${k}: no respawn landing found (teleport at tick ${jump})`); continue; }
+      const x2 = P2[t2].x, t1 = P.findIndex(s => s.x >= x2);
+      let best = null;
+      for (const d of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
+        const sh = t2 - t1 + d, ev2 = ev.filter(e => e.tick > t1 + 2).map(e => ({ tick: e.tick + sh, type: e.type }));
+        while (ev2.length && ev2[0].type === "release") ev2.shift();
+        const r = GD.run(mk(), ev2);
+        if (r.done) { best = { d, n: ev2.filter(e => e.type === "press").length }; break; }
+        if (!best || r.path.length > best.len) best = { d, len: r.path.length, x: Math.round(r.path[r.path.length - 1].x), dead: true };
+      }
+      console.log(`checkpoint ${k}: respawn lands x ${Math.round(x2)} (tick ${t2}, teleport tick ${jump}); ${best.dead ? "the route DIES at x " + best.x + " (try --solve)" : "the route clears from it (" + best.n + " presses, clock " + (best.d >= 0 ? "+" : "") + best.d + ")"}`);
+    }
+  }
+  if (args.includes("--solve")) {
+    const K = L.objects.filter(o => o.id === 2902).length;
+    for (let k = 0; k <= K; k++) {
+      const w = GD.makeWorld(L.objects, L.header); w.itemStart = { [LV.ITEMS.L]: 2, [LV.ITEMS.S]: 1, [LV.ITEMS.C]: k };
+      const t0 = Date.now(), r = GD.solve(w);
+      console.log(`from ${k ? "checkpoint " + k : "the start"}: ${r.ok ? "beatable, " + r.clicks.length + " presses" : "NOT beatable: dies x " + Math.round((r.dieAt || {}).x || 0) + " " + (r.why || "")} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    }
+  }
+}
