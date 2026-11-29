@@ -1,0 +1,144 @@
+{
+ "level": "GDLM 87 lives lab",
+ "from": "tools/liveslab.js",
+ "attempts": 5,
+ "events": [],
+ "stations": [
+  {
+   "n": 1,
+   "label": "attempt 1",
+   "sim": {
+    "startX": 0,
+    "startTick": 0,
+    "done": false,
+    "deathX": 2398,
+    "itemsIn": {},
+    "itemsOut": {
+     "10": 3,
+     "11": 1,
+     "12": 1
+    }
+   }
+  },
+  {
+   "n": 2,
+   "label": "attempt 2",
+   "sim": {
+    "startX": 1815,
+    "startTick": 312,
+    "done": false,
+    "deathX": 2398,
+    "itemsIn": {
+     "10": 3,
+     "11": 1,
+     "12": 1
+    },
+    "itemsOut": {
+     "10": 2,
+     "11": 1,
+     "12": 1
+    }
+   }
+  },
+  {
+   "n": 3,
+   "label": "attempt 3",
+   "sim": {
+    "startX": 1815,
+    "startTick": 312,
+    "done": false,
+    "deathX": 2398,
+    "itemsIn": {
+     "10": 2,
+     "11": 1,
+     "12": 1
+    },
+    "itemsOut": {
+     "10": 1,
+     "11": 1,
+     "12": 1
+    }
+   }
+  },
+  {
+   "n": 4,
+   "label": "attempt 4",
+   "sim": {
+    "startX": 0,
+    "startTick": 0,
+    "done": true,
+    "deathX": null,
+    "itemsIn": {
+     "10": 1,
+     "11": 1,
+     "12": 1
+    },
+    "itemsOut": {
+     "10": 0,
+     "11": 0,
+     "12": 0,
+     "13": 1
+    }
+   }
+  },
+  {
+   "n": 5,
+   "label": "attempt 5",
+   "sim": {
+    "startX": 0,
+    "startTick": 0,
+    "done": true,
+    "deathX": null,
+    "itemsIn": {
+     "13": 1
+    },
+    "itemsOut": {
+     "10": 0,
+     "11": 0,
+     "12": 0,
+     "13": 1
+    }
+   }
+  }
+ ],
+ "items": {
+  "L": 10,
+  "C": 11,
+  "S": 12,
+  "G": 13
+ },
+ "groups": {
+  "init": 9700,
+  "dec": 9701,
+  "over": 9702,
+  "tp1": 9705,
+  "reset1": 9706,
+  "cp1": 9707,
+  "label": 9703,
+  "kill": 9690
+ },
+ "watch": {
+  "groups": [
+   9700,
+   9701,
+   9702,
+   9705,
+   9706,
+   9707,
+   9703,
+   9690
+  ],
+  "every": 0,
+  "ticks": [
+   20,
+   60,
+   300,
+   700
+  ],
+  "shots": [
+   240,
+   700
+  ],
+  "half": true
+ }
+}

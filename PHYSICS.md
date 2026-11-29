@@ -1696,3 +1696,11 @@ it. Test: `node tests/fix_radius.js` (the room-mover clear: clears with it, dies
 by a saw is ~4-6 units more forgiving in our levels than the rect test said; the mains (no kA39) and Dash's plan (stops at
 block 75, before any saw that differs) are unchanged. Open: gdsolver adds a per-mode margin and a measured player half for
 some modes (`sawRectHalfB`); we use the player's own half and no margin.
+
+## Items: pickup and instant count (2026-11-29, LIVES.md; UNCHECKED in GD)
+
+`lib/physics.js` keeps item values in `s.it` (item id -> value). Pickup 1817 (x / touch / spawn fired like any trigger):
+item 80 += 77 (139 = 1: set to 77, ASSUMED). Instant count 1811: when item 80 compares to 77 by 88 (0 equal, 1 larger,
+2 smaller), group 51 is toggled on (56 = 1) or off, at once. Keys from 2.1's format and the census of 50 rated 2.2
+levels (`tools/itemkeys.js`). An attempt starts with `w.itemStart` (lib/lives.js sets it from the persistent items, 3641
+491 = 1, of the attempt before); the solver's state key includes the items. The lives lab GDLM 87 (LABS.md) checks it.

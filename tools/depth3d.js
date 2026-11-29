@@ -40,10 +40,11 @@ const GD = require("../lib/gd.js"); require("../lib/objects.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const V1X = 311.58;                                                   // units a second at 1x
 const d2r = Math.PI / 180, U = [Math.cos(25 * d2r), Math.sin(25 * d2r)], V = [Math.cos(35 * d2r), -Math.sin(35 * d2r)];
-const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 80, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
+const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 0, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
 // v6 (Evgeni on v5: "the landing on the spike is still a bit wierd ... the jump curve is not big enough to tell exactly where you
 // land"): 0.6 -> 0.9, and the shadow shrinks while the cube is up (build), so height and landing spot read apart
-const LIFT = 0.9;
+// v7d (Evgeni on v7c: "can we jump even more, like 1.5 distance of now"): 0.9 -> 1.35
+const LIFT = 1.35;
 
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
@@ -301,6 +302,13 @@ function build(st, ctx, o = {}) {
     }
   }
 
+  // props on the table (tools/depthprops.js: the closet behind it, the cat and the cup), deco only, scrolling with the table
+  let propNotes = [];
+  if (o.props) { const PR = require("./depthprops.js"), floorH = -(tb.thick + tb.legs);
+    const r = PR.build({ st, stw, Sw, ctx, gT, C, poly, prism, U, V, xOfT, T, floorH, Lv }, o.props);
+    add(r.objects); propNotes = PR.propCheck(st, o.props, r.scene);
+    for (const n of propNotes) console.log(`   depth3d ${t0}-${t1} s: ${n.level} ${n.what}`); }
+  st.propNotes = propNotes;
   // the drawn cube (side 18) at the path's start, and its shadow; moved leg by leg, lifted by the real player's y x LIFT
   const [cu, cv] = st.at(st.tL), e = 9;
   // the roll (Evgeni: "can we make the cube turn and rotate similarly to the game itself? just in 3d"): GD can't turn a shape
