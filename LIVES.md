@@ -118,7 +118,18 @@ him to the start ("maybe checkpoint too far"). So:
 Evgeni: "we want the implementation to feel part of the level, not some trick of teleports or visible triggers". Hiding the
 machinery is the floor. The goal is that a checkpoint reads as part of the level's world: a themed object (a torch or lantern
 in Hellgate) that lights up when you pass it, the respawn appearing there with a short calm moment, and the HUD styled like
-the level. That is next, after v3 is played.
+the level. Started (2026-11-29, Evgeni: "for checkpoints in a level we must have some visual indication"): every checkpoint gets
+a marker by default -- an iron torch beside the spot (a lantern over the route in a flying mode), its flame off until the
+player passes it (an x toggle just before) or respawns there or later (the lane lights 1..C); colours 990 (warm, blending) /
+991 (iron) set at load; `marker: false` = none, `marker: (c, k, ctx) => {stand, light}` = a theme's own.
+
+### Same attempt or a new one?
+
+Evgeni: "this death counts as next attempt? ... i want it to be the same if possible". In a classic level every real death
+restarts the level and counts an attempt; persistent items survive, the attempt count still goes up ("Attempt N" is hidden).
+A true same attempt needs no real death: hazards that do not kill but fire a fake death (EFFECTS.md) and a teleport back to
+the checkpoint (collision blocks / touch triggers on every hazard). Open: a lab first, a few such hazards, to see whether
+GD 2.2 does it cleanly.
 
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
