@@ -217,6 +217,9 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
 - **freshness**: with its slot, a job checks its worktree against origin/main (fetch at most once a minute): clean
   and behind -> fast-forward and run again on the new code; dirty or diverged -> a loud `!!! heavy: ... behind main`
   warning listing the tools/lib commits it lacks. `GDLM_HEAVY_NOSYNC=1` skips it;
+- **a worktree without `local/` takes a lock of its own** (2026-11-29: a scratch `git worktree add` has no local/ link, so its
+  heavy.js used <worktree>/local/locks/heavy and would have run beside the shared slots): run `node tools/link_local.js` in
+  it first, or pass `GDLM_LOCKDIR=<main checkout>/local/locks/heavy` (a Windows path, not an MSYS one) to its jobs;
 - the slot is a file in the shared `local/locks/heavy/` (real path, all worktrees); a dead pid's slot is
   cleared, a child of a holder runs in its parent's slot. `node tools/heavy.js` shows who holds it.
 - **Overdue holders get reported** (the user, 2026-11-25, after a presslib rollout held a slot 17 h: "lets check whats
