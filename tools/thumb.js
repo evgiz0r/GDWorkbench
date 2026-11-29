@@ -1,5 +1,5 @@
 // node tools/thumb.js <level.gdlvl | "GDLM NN" | official:N | save:<name>> [--gif] [--size 1280x720] [--cands 8]
-//                     [--at <s>] [--shapes] [--out <dir>] [--port 8767]
+//                     [--at <s>[,<s>...]] [--shapes] [--out <dir>] [--port 8767]
 // A level -> one picture that shows it at its best (and, with --gif, a short loop around that moment), for sharing, the
 // board and level lists (the user, 2026-11-25: "Level -> thumbnail"). THUMBS.md: how the moment is picked, numbers, open.
 //   1. Every half second of the route (the saved one: tools/solutions.js or viewer/levels.js; none -> a ghost at the
@@ -119,7 +119,7 @@ async function thumb(arg, o = {}) {
   const { L, w, path: pth } = pathOf(lv);
   let cands = dataScores(L, w, pth);
   if (!cands.length) cands = [{ t: Math.max(0, (pth.length - 1) / TPS / 2), data: 0, objects: 0, kinds: 0, play: 0, mode: "cube" }];
-  const picked = o.at != null ? [{ t: +o.at, data: 0 }] : pickSpaced(cands, o.cands || 8, 2);
+  const picked = o.at != null ? String(o.at).split(",").map(t => ({ t: +t, data: 0 })) : pickSpaced(cands, o.cands || 8, 2);
   const safe = String(lv.name).replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "level";
   const out = o.out || path.join(ROOT, "local", "thumbs", safe); fs.mkdirSync(path.join(out, "cands"), { recursive: true });
   for (const f of fs.readdirSync(path.join(out, "cands"))) fs.unlinkSync(path.join(out, "cands", f));
