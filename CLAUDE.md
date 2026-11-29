@@ -777,6 +777,12 @@ Confirmed:
   Hexagon Force / Deadlocked runs".
 - A cube falling past a rising slope's foot (feet more than 10 under the foot's level) is not caught by the slope: it hits
   the block under it (Evgeni's auto hellgate probe logs, 2026-11-28; PHYSICS.md "A cube falling past a slope's foot").
+- A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at
+  c.x - 66 and a "show player" at x 75 fired on every respawn teleporting from x 63 to c.x). A backward one does not re-fire
+  them (GDLM 85). The sim does not model it yet (open). LIVES.md "v7".
+- A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is
+  parked; the object stays where it was: GDLM 87 run 2); fired later, or on any later attempt, it works and rides a teleport.
+  EFFECTS.md "The camera on the FIRST attempt is parked".
 - Flipping gravity halves vertical speed (blue orb and ceiling blue pad in the recording move at
   half the decompile's velocity). The decompile's ringJump alone does not show this.
 
