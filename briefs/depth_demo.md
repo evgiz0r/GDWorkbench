@@ -17,7 +17,7 @@ A drawn 3D view makes heights hard to read (the depth lab: jumps were hard to ti
 - **Ground modes with little height (cube, robot)**: on a surface seen at a mild angle, iso, like the depth lab.
 - **Height modes (ship, ball, later wave / ufo / swing)**: the gameplay is FLAT, drawn on a screen inside the scene -- a
   TV, a monitor, the tabletop itself as a screen. The screen faces the camera almost head-on, so heights inside it are
-  exact; the 3D is only the room around it.
+  exact; the room around it is 3D, and the picture inside is 2.5D (see the next section).
 - **Transitions are where the 3D shows off**: big camera moves between scenes (push into a screen, pull out, drop from
   the sky to a field), covered so the real level never shows.
 
@@ -38,7 +38,8 @@ with volume, like a side-scroller made of 3D models:
 1. **Cube -- the kitchen table.** The depth lab's table, dressed as a kitchen: a mug, a plate, a cutting board with a
    knife, a salt shaker, a fruit bowl, crumbs. Pyramids, boxes, pads, orbs on the dashed path between the props.
 2. **Ship -- inside a TV, flying between clouds.** A TV on the kitchen counter / wall. The camera pushes into it
-   (transition 1), and inside it is flat 2D ship gameplay: a sky with cloud corridors, the TV's bezel framing the view.
+   (transition 1); inside, the ship plays on one flat plane but drawn in 2.5D: a 3D ship model between cloud banks with
+   depth, parallax sky, the TV bezel and glass glare around it.
 3. **Ball -- a football field.** Like the table but bigger, seen from a broadcast angle. The ball's gravity flips are the
    two touchlines: it rolls along the near sideline and flips to the far one. Goals, corner flags, the centre circle as
    landmarks; defenders / cones as hazards.
