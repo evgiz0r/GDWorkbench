@@ -296,3 +296,11 @@ Aim as a default, measured on the bench (`GDLM_AIM=1 node tools/solvebench.js ru
 aiming band (2.7 -> 1.1 s), flappy insane (1.7 -> 0.6 s), fly insane (1.6 -> 1.3 s); losses on GDLM 77 (1.7 -> 5.2
 s) and 78 (2.3 -> 3.4 s); the bench total about the same. So it stays opt-in: `GDLM_AIM=1` (or `line`) turns it on
 for any solve. On the PC, Clubstep: 97 s plain -> 41 s with aim.
+
+### Dual: one copy of player 2 a tick, not two (2026-11-29)
+
+lib/dual.js dualStep copied player 2's fields twice a tick (own() into q, then own() again into s.p2) with for-in loops and
+a fresh key array. Now q (a `{ ...p2 }` spread, shared fields overwritten) IS the next p2, and the copy loops are indexed
+over hoisted arrays. Same fronts and presses (GDLM 79: 101). Cloud bench: gen_dual_insane 7.3 -> 5.4 s, GDLM 79 dual lab
+31.6 -> 25.7 s. What is left (profile): dualStep self 27%, GC 21%, clone 11% -- the state copies themselves; next would
+be a smaller state (player fields in a flat sub-object stepped in place).
