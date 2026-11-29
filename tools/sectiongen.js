@@ -1576,12 +1576,28 @@ CONCEPT["my-mwz8kaem"] = "ball surfaces on both sides; some flips are gravity po
 // are fine but instead of clicks": keep all clicks, portal on top): a piece has at least the clicks the plain ball has at
 // the same seed, length and tier, and its portals come between them: drawn again (the next seeds, the rolls a little
 // shorter each time) until it does; the one with the most clicks otherwise
-GEN["my-mwz8kaem"] = o => { const P = rollers(o, { mode: "ball", band: 8, travel: ballTravel }), plain = (P.presses || []).length; let best = null;
-  for (let k = 0; k < 14; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.07 * k }), { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
-    const n = (z.presses || []).length, np = (z.map.join("").match(/[GN]/g) || []).length; z.plainClicks = plain;
-    if (n >= plain && np) return z; if (!best || n > (best.presses || []).length) best = z; }
-  /* no try kept every click: the plain ball (no portals) rather than a piece that dropped clicks (Evgeni: portals on top, never instead) */
-  P.plainClicks = plain; return P; };
+// AND THE PORTAL TAKES NO CLICK'S TIME (Evgeni 2026-11-29, on "almost any ball portal generation": "is that intended portal
+// instead of a click? or its that bug where portals replace clicks"): counting clicks was not enough -- a piece with a long
+// roll had as few clicks as its plain twin and a portal flip sat in the click's place. Now every portal stands between two
+// clicks no further apart than PORTAL_GAP x the plain piece's median click gap (the portal is squeezed in between the clicks
+// the player would make anyway), as well as the click count; gencheck portalgap measures the same against z.plainGap.
+const PORTAL_GAP = 1.25;
+const clickGaps = z => { const ps = (z.presses || []).map(p => [].concat(p)[0]).sort((a, b) => a - b), H = z.map.length, W = z.map[0].length, pc = [];
+  for (let c = 0; c < W; c++) for (let r = 0; r < H; r++) if ("GN".includes(z.map[H - 1 - r][c])) pc.push(c);
+  const g = []; for (let i = 0; i + 1 < ps.length; i++) g.push({ g: ps[i + 1] - ps[i], p: pc.some(c => c > ps[i] && c < ps[i + 1]) });
+  return { gaps: g, portals: pc.length, unbracketed: pc.filter(c => !(ps.length && c > ps[0] && c < ps[ps.length - 1])).length }; };
+const medOf = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+GEN["my-mwz8kaem"] = o => { const P = rollers(o, { mode: "ball", band: 8, travel: ballTravel }), plain = (P.presses || []).length;
+  const pg = medOf(clickGaps(P).gaps.map(x => x.g)); let best = null, bestScore = -1e9;
+  for (let k = 0; k < 40; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.05 * (k % 10) }), { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+    const n = (z.presses || []).length, cg = clickGaps(z); z.plainClicks = plain; z.plainGap = pg;
+    if (!cg.portals) continue;
+    const worst = Math.max(0, ...cg.gaps.filter(x => x.p).map(x => x.g)), ok = n >= plain && !cg.unbracketed && (!pg || worst <= PORTAL_GAP * pg);
+    if (ok) return z;
+    const score = (n - plain) * 10 - (pg ? worst / pg : 0) - cg.unbracketed * 5; if (score > bestScore) { bestScore = score; best = z; } }
+  /* no try kept every click with its portals squeezed in: the plain ball (no portals) rather than a piece where a portal
+     stands in for a click (Evgeni: portals on top, never instead) */
+  P.plainClicks = plain; P.plainGap = pg; return P; };
 
 // ORB GAMEPLAY (cube, his my-mwz2haf0). Idea: over a spike floor, the cube goes from orb to orb; sets of one kind (yellow:
 // up, blue: flip and fly the other way, green: flip and launch forward) and mixes. The page can't run the sim, so the
@@ -2488,7 +2504,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         const W = r.map[0].length, H = r.map.length, z2 = Object.assign({}, r, { presses: r.presses.slice(0, -1) });
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         const nearHaz = (c.path || []).some(([pc2, pr]) => pc2 >= W - 3 && pc2 <= W && [-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[\^vosq]/.test((r.map[H - 1 - Math.round(pr + dr)] || "")[Math.round(pc2 - 0.5 + dc)] || ""))));
-        if (c.ok && !nearHaz) { r.presses = z2.presses; r.path = c.path; r.dropped = (r.dropped || 0) + 1; } } }
+        if (c.ok && !nearHaz) { r.presses = z2.presses; r.path = c.path; r.dropped = (r.dropped || 0) + 1; if (r.plainClicks != null) r.plainClicks--; } } }   // (the plain twin's exit tap would go the same way)
     // NO FREE CLICK LEFT (Evgeni 2026-11-28, a ship dual whose late click the catalogue rang red, "whats the circle surrounded
     // with red": a no-click skip): an input nothing above could force is left out when the piece still clears without it and
     // no gap of more than 12 columns opens (a longer one would be a slide); the page rings only what is left
