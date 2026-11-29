@@ -6,7 +6,8 @@
 //   like Clubstep's ship: you live anywhere in between, but only a climb started early gets you to the next gap.
 //   D "up and down": a normal ship in a 7-row corridor walled both sides that climbs and dives the whole band (--gapd,
 //   --speedd); E patterns of a spiked corridor (spikes on both walls), free-mode ship up to ~2 screens high,
-//   straights, open rooms with a far exit, gravity portals at some joins (--gape, 9 rows). Writes levels/lab/gdlm_flylab_<a|b|d|e>.gdlvl; --check solves each (coarse) and prints time, presses, steps.
+//   straights, open rooms with a far exit, gravity portals at some joins (--gape, 9 rows); M a mini cube run (steps, spike
+//   pits, floor spikes, low ceilings; --speedm 1|2). --only m builds just those. Writes levels/lab/gdlm_flylab_<a|b|d|e>.gdlvl; --check solves each (coarse) and prints time, presses, steps.
 //   PERF.md "Aiming ahead, tried".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -160,6 +161,38 @@ function layoutE(seed, { cols = 260, gap = 9, speed = 1, height = 40, grav = 0.4
   return o;
 }
 
+// M: a MINI CUBE run (Evgeni 2026-11-30: "make a layout just for the minicubes, i wonder why its hard" -- the mini cube
+// was the costliest mode per second in the mains' per-mode breakdown): floors that step up and down a block, spike pits,
+// single and double spikes on the floor, low ceilings over some runs (a mini cube fits under 1.5 rows), at `speed` (1, 2)
+function layoutM(seed, { cols = 200, speed = 1, ceil = 0.35, coins = 0 } = {}) {
+  const R = rng(seed), CR = rng(seed + 777), o = [ob(101, 285, 45)];
+  if (speed === 2) o.push(ob(202, 315, 45));
+  let h = 0, c = 12;   // floor height in rows (blocks under the floor top; 0 = the ground), column
+  const floor = (col, hh) => { for (let r = 0; r < hh; r++) o.push(ob(1, col * 30 + 15, r * 30 + 15)); };
+  while (c < cols) {
+    const kind = R(), len = 3 + Math.floor(R() * 4);
+    if (kind < 0.25) {                                   // step up or down a row
+      h = Math.max(0, Math.min(5, h + (R() < 0.55 ? 1 : -1))); for (let k = 0; k < len; k++) floor(c + k, h); c += len;
+    } else if (kind < 0.45) {                            // a pit 2-3 wide with spikes in it, the floor back at h after
+      const w = 2 + Math.floor(R() * 2); for (let k = 0; k < w; k++) o.push(ob(8, (c + k) * 30 + 15, 15));
+      c += w; for (let k = 0; k < 2; k++) floor(c + k, h); c += 2;
+    } else if (kind < 0.75) {                            // one or two spikes on the floor, room after
+      const n = R() < 0.4 ? 2 : 1; for (let k = 0; k < len + n; k++) floor(c + k, h);
+      for (let k = 0; k < n; k++) o.push(ob(8, (c + 1 + k) * 30 + 15, h * 30 + 15));
+      // --coinsm: a secret coin (142) over the spikes, where some jumps touch it and some do not (Evgeni 2026-11-30: "maybe
+      // because you take the coin route"): a coin a branch took was a different state from one it missed, so they never merged
+      if (coins && CR() < coins) o.push(ob(142, (c + 1) * 30 + 15, h * 30 + 50));
+      c += len + n;
+    } else {                                             // a low ceiling run (2 rows clear: a mini jump fits, a full one does not)
+      for (let k = 0; k < len + 2; k++) { floor(c + k, h); if (k > 0 && k < len + 1) o.push(ob(1, (c + k) * 30 + 15, (h + 2) * 30 + 15)); }
+      if (R() < ceil * 2) o.push(ob(8, (c + 1 + Math.floor(len / 2)) * 30 + 15, h * 30 + 15));
+      c += len + 2;
+    }
+  }
+  for (let k = 0; k < 8; k++) floor(c + k, h);
+  return o;
+}
+
 function write(file, name, objects) {
   const t = readGdlvl(path.join(__dirname, "..", "levels", "gdlm_77_missing_physics_lab.gdlvl"));   // its record and header
   t.level.objects = objects; GD.setField(t.rec, "k2", "s", name);
@@ -172,9 +205,11 @@ if (require.main === module) {
   const [ga, gb] = opt("gap", "3,5").split(",").map(Number), sp = +opt("speed", 3);
   const L = { a: ["GDLM flylab A mini corridor", layoutA(seed, 160, ga, sp)], b: ["GDLM flylab B aiming", layoutB(seed, 14, 12, gb)],
     d: ["GDLM flylab D ship up and down", layoutD(seed, 180, +opt("gapd", 7), +opt("speedd", 1))],
-    e: ["GDLM flylab E spiked ship patterns", layoutE(seed, { gap: +opt("gape", 9), speed: +opt("speedd", 1) })] };
+    e: ["GDLM flylab E spiked ship patterns", layoutE(seed, { gap: +opt("gape", 9), speed: +opt("speedd", 1) })],
+    m: ["GDLM flylab M mini cube", layoutM(seed, { speed: +opt("speedm", 1), coins: +opt("coinsm", 0) })] };
+  const only = opt("only", null); if (only) for (const k of Object.keys(L)) if (!only.includes(k)) delete L[k];
   for (const k in L) {
-    const f = path.join(out, `gdlm_flylab_${k}${a.includes("--seed") || a.includes("--gap") || a.includes("--speed") ? "_" + seed + "_" + (k === "a" ? ga + "_" + sp : k === "b" ? gb : k === "d" ? opt("gapd", 7) : opt("gape", 9)) : ""}.gdlvl`); write(f, L[k][0], L[k][1]);
+    const f = path.join(out, `gdlm_flylab_${k}${a.includes("--seed") || a.includes("--gap") || a.includes("--speed") ? "_" + seed + "_" + (k === "a" ? ga + "_" + sp : k === "b" ? gb : k === "d" ? opt("gapd", 7) : k === "m" ? opt("speedm", 1) : opt("gape", 9)) : ""}.gdlvl`); write(f, L[k][0], L[k][1]);
     let line = `${k}: ${L[k][1].length} objects -> ${path.relative(process.cwd(), f)}`;
     if (a.includes("--check")) {
       const lv = readGdlvl(f), w = GD.makeWorld(lv.level.objects, lv.level.header), t0 = Date.now();
@@ -184,4 +219,4 @@ if (require.main === module) {
     console.log(line);
   }
 }
-module.exports = { layoutA, layoutB, layoutC, layoutD, layoutE };
+module.exports = { layoutA, layoutB, layoutC, layoutD, layoutE, layoutM };

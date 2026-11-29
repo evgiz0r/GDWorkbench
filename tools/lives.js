@@ -98,7 +98,10 @@ if (cmd === "spots" || cmd === "add") {
   let startSeek = null;
   if (off >= laneT) L.header = /(^|,)kA13,/.test(L.header) ? L.header.replace(/((?:^|,)kA13,)[-0-9.]+/, "$1" + (off - laneT).toFixed(3)) : L.header + ",kA13," + (off - laneT).toFixed(3);
   else if (song) startSeek = { song, ms: Math.round(off * 1000) };
-  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  // the hearts HUD's first-attempt copy locks at x 280 (~0.9 s in): its height follows the camera's ground row there
+  const hudLockX = 280, Pr = GD.run(GD.makeWorld(R.level.objects.map(o => Object.assign({}, o, { x: o.x - dx })), L.header), ev).path;
+  const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = Math.round(CAM.want(sH));
+  const sys = LV.build({ lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

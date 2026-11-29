@@ -177,7 +177,7 @@ function gapOf(map, c, row) {
 const dist = (x, r) => r < x.a ? x.a - r : r > x.b ? r - x.b : 0;
 
 function plan(brief, o = {}) {
-  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests });
+  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;

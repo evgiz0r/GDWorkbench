@@ -794,7 +794,7 @@ function beatReport(objects, header, r, ctx) {
 }
 
 // exported before the CLI runs: tools/autobricks.js (the outro) requires this file back while make() is running
-module.exports = { make, build, slug, TYPES, songOf, gridOf, checkDesc, putStages };
+module.exports = { make, build, slug, TYPES, toObj, songOf, gridOf, checkDesc, putStages };
 if (require.main === module) {
   const specs = process.argv.slice(2).filter(a => a !== "--look" && a !== "--full");
   if (!specs.length) { console.log("usage: node tools/make.js specs/<name>.json [...]"); process.exit(1); }

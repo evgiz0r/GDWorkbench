@@ -1,0 +1,184 @@
+{
+ "level": "GDLM 89 tower of faces",
+ "from": "tools/towerlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "label": "lands on floor 0",
+   "at": 0,
+   "sim": {
+    "X": 0,
+    "Y": 15,
+    "hd": 0
+   }
+  },
+  {
+   "n": 2,
+   "label": "lands on floor 2",
+   "at": 3324,
+   "sim": {
+    "X": 346.3,
+    "Y": 675,
+    "hd": 0
+   }
+  },
+  {
+   "n": 3,
+   "label": "lands on floor 4",
+   "at": 7245,
+   "sim": {
+    "X": 1466.69,
+    "Y": 1335,
+    "hd": 0
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 455,
+   "type": "press"
+  },
+  {
+   "tick": 473,
+   "type": "release"
+  },
+  {
+   "tick": 624,
+   "type": "press"
+  },
+  {
+   "tick": 642,
+   "type": "release"
+  },
+  {
+   "tick": 793,
+   "type": "press"
+  },
+  {
+   "tick": 811,
+   "type": "release"
+  },
+  {
+   "tick": 1991,
+   "type": "press"
+  },
+  {
+   "tick": 2009,
+   "type": "release"
+  },
+  {
+   "tick": 2161,
+   "type": "press"
+  },
+  {
+   "tick": 2179,
+   "type": "release"
+  },
+  {
+   "tick": 2330,
+   "type": "press"
+  },
+  {
+   "tick": 2348,
+   "type": "release"
+  },
+  {
+   "tick": 3661,
+   "type": "press"
+  },
+  {
+   "tick": 3679,
+   "type": "release"
+  },
+  {
+   "tick": 3831,
+   "type": "press"
+  },
+  {
+   "tick": 3849,
+   "type": "release"
+  },
+  {
+   "tick": 4000,
+   "type": "press"
+  },
+  {
+   "tick": 4018,
+   "type": "release"
+  },
+  {
+   "tick": 5077,
+   "type": "press"
+  },
+  {
+   "tick": 5095,
+   "type": "release"
+  },
+  {
+   "tick": 5247,
+   "type": "press"
+  },
+  {
+   "tick": 5265,
+   "type": "release"
+  },
+  {
+   "tick": 5416,
+   "type": "press"
+  },
+  {
+   "tick": 5434,
+   "type": "release"
+  },
+  {
+   "tick": 6635,
+   "type": "press"
+  },
+  {
+   "tick": 6653,
+   "type": "release"
+  },
+  {
+   "tick": 6804,
+   "type": "press"
+  },
+  {
+   "tick": 6822,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [
+   9970,
+   9971,
+   9972,
+   9973,
+   9974,
+   9991,
+   9992,
+   9800,
+   9801,
+   9802,
+   9803,
+   9804,
+   9805,
+   9806,
+   9807,
+   9808,
+   9809,
+   9810,
+   9811
+  ],
+  "every": 4,
+  "shots": [
+   60,
+   3384,
+   7305,
+   1325,
+   2854,
+   4383,
+   5912
+  ],
+  "half": true
+ }
+}

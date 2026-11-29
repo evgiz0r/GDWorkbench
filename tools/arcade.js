@@ -1,0 +1,202 @@
+// node tools/arcade.js [--seeds 1,2,3] [--out levels/gdlm_93_highscore_auto.gdlvl] [--session arcade] [--stage gameplay|all]
+//   -> GDLM 93, the release catalogue's AUTO level (Evgeni 2026-11-29, ARCADE.md): an auto on Highscore (657019, song 43-142 s)
+//      that plays normally, then moves to the TOP half of the screen while a pong game rises in the bottom half ("BORING"),
+//      pong closes, then the auto drops to the BOTTOM half while a tetris game comes down in the top half ("THIS AUTO IS STILL
+//      GOING?"), tetris clears, and the auto ends. Built from three autobeat pieces (tools/autobeat.js) joined with
+//      tools/splice.js: a ramp up to a raised lane for the pong part, a fall back to the ground on the 96.4 s drop.
+// Library: build(o) -> {level, report}. The parts' seams sit on the song's cuts (tools/sections.js 657019).
+"use strict";
+if (require.main === module) require("./heavy.js").claim();
+const fs = require("fs"), path = require("path");
+const { GD, readGdlvl, writeGdlvl } = require("./io.js");
+const AB = require("./autobeat.js"), SP = require("./splice.js");
+const ROOT = path.join(__dirname, "..");
+const TPS = GD.PHYS.TPS, B = 30;
+const SONG = "657019", OFFSET = 43.0;
+const G = { t0: 0.419, P: 0.545434 };            // the song's beat grid (viewer/song_grids.js): beat b at t0 + b * P song s
+const tb = b => G.t0 + b * G.P;                  // song second of beat b
+const lt = b => tb(b) - OFFSET;                  // level second of beat b
+// the story on the song's cuts (beats; tools/sections.js 657019: 44.1 drop-in, 62.6, 70.2, 87.7 groove, 96.4 drop, 124.8 break,
+// 131.3 drop, 142.2)
+const PLAN = {
+  aFrom: 80, aTo: 107,          // part A: the normal auto, 44.1-60 s
+  rampAt: 111, seam1: 113.6,    // the ramp up to the lane (beat 111-113), part B from beat 114
+  bFrom: 114, bTo: 170,         // part B on the top half (pong 62.6-96 s)
+  land: 176, seam2: 176.6,      // the fall onto the ground lands on the 96.4 s drop
+  cFrom: 177, cTo: 252,         // part C on the bottom half (tetris 96.4-124.8 s), the ending to 142.2 s
+  pongIn: 114, pongPlay: 128, pongOut: 160, pongGone: 166,
+  tetIn: 176, tetPlay: 196, tetDone: 228, tetGone: 234,
+  zoomBack: 240, end: 260,
+};
+const LANE = 10 * B;            // the raised lane's top (part B), 10 rows over the ground
+
+function piece(o) {
+  const b = AB.buildInSong(Object.assign({ song: SONG, quiet: true, calm: 0.3 }, o));
+  const tmp = path.join(ROOT, "local", "tmp", "arcade"); fs.mkdirSync(tmp, { recursive: true });
+  const f = path.join(tmp, `part_${o.tag}_${o.seed}.gdlvl`);
+  AB.write(f, b, "GDLM 93 part " + o.tag);
+  const r = readGdlvl(f);
+  return { b, file: f, level: r.level, levelStr: r.levelStr, rec: r.rec };
+}
+function zeroRun(level) { const w = GD.makeWorld(level.objects, level.header); return GD.run(w, []); }
+const block = (x, y, id = 1) => ({ id, x, y, rot: 0, props: {} });
+
+// the ramp: 45-degree slopes (1338) from the ground up to the lane, filled below; x0 = the slope's foot
+function ramp(x0, rows) {
+  const out = [];
+  for (let i = 0; i < rows; i++) {
+    out.push({ id: 1338, x: x0 + 15 + i * B, y: 15 + i * B, rot: 0, props: {} });
+    for (let j = 0; j < i; j++) out.push(block(x0 + 15 + i * B, 15 + j * B));
+  }
+  return out;
+}
+
+function build(o = {}) {
+  const seeds = o.seeds || [1, 2, 1];
+  const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true });
+  const offB = tb(PLAN.bFrom - 1), offC = tb(PLAN.cFrom - 1);
+  const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"] });
+  const C = piece({ tag: "c", seed: seeds[2], offset: offC, from: PLAN.cFrom, beats: PLAN.cTo - PLAN.cFrom, rate: 2.0, ending: "quiet", maxY: 225, modes: ["cube", "robot"], mirror: true });
+  // C's own quiet signature (signature.js overlay, group 965) comes off: a new one is placed for the held view (stageFx)
+  if (!o.keepSign) { const SG = "965", inG = q => q.props && q.props[57] && String(q.props[57]).split(".").includes(SG);
+    C.level.objects = C.level.objects.filter(q => !inG(q) && !(GD.objInfo(q.id).kind === "trigger" && q.props && String(q.props[51]) === SG)); }
+  const report = { parts: {} };
+  // "not too aggressive with many consecutive" (Evgeni): the longest run of triggers less than a beat apart
+  const streak = pl => { const ts = pl.filter(t => t.kind !== "none").map(t => t.beat).sort((a, b) => a - b); let best = 1, cur = 1;
+    for (let i = 1; i < ts.length; i++) { cur = ts[i] - ts[i - 1] < 0.6 ? cur + 1 : 1; best = Math.max(best, cur); } return best; };
+  for (const [k, p] of Object.entries({ A, B: Bp, C })) report.parts[k] = Object.assign({ seed: p.b.seed, longestRun: streak(p.b.placed) }, (({ triggers, onBeat, clears, modesSeen, riseBlocks, perSec }) => ({ triggers, onBeat, clears, modesSeen, riseBlocks, perSec }))(p.b.measures));
+  // A's own run: where the ramp goes
+  const pA = zeroRun(A.level).path, xAt = (p, songT, start) => p[Math.min(p.length - 1, Math.round((songT - start) * TPS))].x;
+  // the ramp's foot: at beat rampAt, or later once A's run has settled (cube, 1x, on the ground for 0.3 s after its home wall)
+  const rows = LANE / B, settled = (() => { for (let t = Math.round(lt(PLAN.aTo) * TPS); t < pA.length; t++) {
+      let ok = true; for (let u = t; u < t + 0.3 * TPS && ok; u++) { const q = pA[Math.min(u, pA.length - 1)]; ok = q.mode === "cube" && q.sp === 1 && q.y < 16; }
+      if (ok) return pA[t].x + 0.3 * 311; } return Infinity; })();
+  const rampX = Math.ceil(Math.max(xAt(pA, tb(PLAN.rampAt), OFFSET), settled) / B) * B;
+  report.ramp = { x: rampX, beat: +((OFFSET + pA.findIndex(q => q.x >= rampX) / TPS - G.t0) / G.P).toFixed(2) };
+  // A keeps nothing on the ramp's ground (its run there is plain ground after the home wall)
+  const rampObjs = ramp(rampX, rows);
+  // seam 1: B (made on the ground) raised onto the lane
+  const s1 = SP.splice({ level: A.level, levelStr: A.levelStr }, { level: Bp.level, levelStr: Bp.levelStr }, { at: tb(PLAN.seam1), dy: LANE, pathA: pA });
+  report.seam1 = s1.report;
+  let L1 = s1.level;
+  L1.objects = L1.objects.filter(q => !(q.x > rampX - 15 && q.x < rampX + rows * B + 15 && q.y < LANE + 15 && GD.objInfo(q.id).kind !== "trigger")).concat(rampObjs);
+  // the lane under all of B, ending where the fall lands on the drop's beat
+  const laneFrom = rampX + rows * B, laneY = LANE - 15;
+  // a far deco square keeps the run going past B's end while the drop is searched (splice drops it: it lies past seam 2)
+  const far = { id: 211, x: 60000, y: 600, rot: 0, props: {} };
+  const withLane = (xEnd, keep) => { const lane = []; for (let x = laneFrom + 15; x < xEnd; x += B) lane.push(block(x, laneY)); return { header: L1.header, objects: L1.objects.concat(lane, keep ? [far] : []) }; };
+  const landTick = Math.round(lt(PLAN.land) * TPS);
+  // find the lane's end: the first landing on the ground after it at the drop's tick
+  let lo = laneFrom + 30 * 20, hi = xAt(zeroRun(withLane(1e6, true)).path, tb(PLAN.land), OFFSET), best = null;
+  for (let it = 0; it < 30; it++) {
+    const mid = Math.round((lo + hi) / 2 / B) * B, p = zeroRun(withLane(mid, true)).path;
+    let land = -1, t = 1; while (t < p.length && p[t].x < mid) t++;
+    for (; t < p.length; t++) if (p[t].y < 20 && p[t - 1].y >= 20) { land = t; break; }
+    if (land < 0 || land > landTick) hi = mid; else lo = mid;
+    if (!best || Math.abs(land - landTick) < Math.abs(best.land - landTick)) best = { x: mid, land };
+    if (hi - lo <= B) break;
+  }
+  report.drop = { laneEnd: best.x, landErrMs: Math.round((best.land - landTick) / TPS * 1000) };
+  L1 = withLane(best.x, true);
+  const p1 = zeroRun(L1).path;
+  report.l1 = { dead: !!p1[p1.length - 1].dead, why: p1[p1.length - 1].why || null, secs: +(p1.length / TPS).toFixed(1) };
+  if (process.env.ARCADE_DEBUG) console.error(JSON.stringify(report));
+  // seam 2: C on the ground after the landing
+  const s2 = SP.splice({ level: L1, levelStr: GD.serializeLevel(L1) }, { level: C.level, levelStr: C.levelStr }, { at: tb(PLAN.seam2), pathA: p1 });
+  report.seam2 = s2.report;
+  const level = s2.level;
+  const pf = zeroRun(level).path, last = pf[pf.length - 1];
+  report.final = { dead: !!last.dead, why: last.why || null, secs: +(pf.length / TPS).toFixed(1), maxRows: +(Math.max(...pf.map(s => s.y)) / B).toFixed(1) };
+  if (o.stage === "gameplay") return { level, report, rec: C.rec, path: pf };
+  const staged = stageFx(level, pf, report);
+  return { level: staged, report, rec: C.rec, path: pf };
+}
+
+// ---- the show: zoom, the held view, the two games, the signature ----
+const CH = { glass: 700, frame: 701, glow: 702, ink: 703, word: 704, dim: 705, glass2: 706, frame2: 707, glow2: 708, word2: 709, dim2: 710 };
+const PIECE = { I: 711, O: 712, T: 713, L: 714, J: 715, S: 716, Z: 717 }, PIECE_HI = { I: 721, O: 722, T: 723, L: 724, J: 725, S: 726, Z: 727 };
+const COLS = {
+  [CH.glass]: [8, 10, 22], [CH.frame]: [80, 230, 255], [CH.glow]: [40, 160, 255, true, 0.35], [CH.ink]: [235, 250, 255], [CH.word]: [255, 220, 90], [CH.dim]: [40, 70, 110],
+  [CH.glass2]: [14, 8, 22], [CH.frame2]: [255, 90, 200], [CH.glow2]: [255, 60, 170, true, 0.35], [CH.word2]: [255, 235, 120], [CH.dim2]: [40, 26, 54],
+  [PIECE.I]: [40, 210, 240], [PIECE.O]: [245, 210, 40], [PIECE.T]: [170, 80, 230], [PIECE.L]: [245, 140, 30], [PIECE.J]: [50, 100, 240], [PIECE.S]: [70, 210, 90], [PIECE.Z]: [235, 60, 70],
+};
+for (const k of Object.keys(PIECE)) COLS[PIECE_HI[k]] = COLS[PIECE[k]].map(v => Math.round(v + (255 - v) * 0.35));
+const ZOOM = 0.5, VIEW_W = 30 * 19 / ZOOM, CAM_Y = 300, AHEAD = Math.round(VIEW_W * 0.14);   // the view centre 14% of its width ahead of the player
+function stageFx(level, path, report) {
+  const K = require("./scenekit.js"), FX = require("./arcadefx.js");
+  const xAt = t => { const i = Math.max(0, Math.min(path.length - 1, Math.round(t * TPS))); return path[i].x; };
+  const out = [];
+  let g = Math.max(100, ...SP.usage(level.objects).G) + 1;
+  const take = n => { const a = g; g += n; return a; };
+  // the parts' own sky colours (splice turned B's and C's headers into colour triggers at the seams): off, one arcade sky
+  const SKYCH = new Set(["1000", "1001", "1002", "1009", "1013", "1014"]);
+  let objects = level.objects.filter(q => !(q.id === 899 && q.props && SKYCH.has(String(q.props[23]))));
+  // 1. zoom out as the lift starts, and the view held at CAM_Y: a chain of static cameras (1914) on hidden aims, one a second,
+  //    each easing linearly to where the view centre should be a second later (the first one eases in with the zoom)
+  const MACH = take(1), tLift = lt(PLAN.rampAt - 1), tEnd = path.length / TPS;
+  out.push(K.alpha(-200, MACH, 0, 0));
+  out.push(K.zoom(xAt(tLift), ZOOM, 2.2)); out[out.length - 1].props[30] = "1";
+  const aimG0 = take(Math.ceil(tEnd - tLift) + 4);
+  let n = 0;
+  for (let t = tLift; t < tEnd; t += n ? 1 : 2.2, n++) {
+    const dur = n ? 1 : 2.2, ag = aimG0 + n;
+    out.push(K.obj(211, xAt(t + dur) + AHEAD, CAM_Y, { groups: [MACH, ag], props: { 135: "1" } }));
+    out.push(K.trig(1914, xAt(t), { 71: String(ag), 10: String(dur), 30: n ? "0" : "1", 85: "2" }));
+  }
+  report.cameras = n;
+  // machinery: autobeat's reset walls (portal columns: more than 3 portals in one column) faded out with the aims
+  // (clusters: portals within 60 units of the next one in x; a cluster of more than 3 is a wall, not gameplay)
+  const ports = objects.filter(q => ["mode", "speed", "gravity", "size", "dual"].includes(GD.objInfo(q.id).kind)).sort((a, b) => a.x - b.x);
+  const clusters = []; for (const q of ports) { const c = clusters[clusters.length - 1]; if (c && q.x - c[c.length - 1].x <= 60) c.push(q); else clusters.push([q]); }
+  let hid = 0; for (const list of clusters) if (list.length > 3) for (const q of list) { q.props = Object.assign({}, q.props, { 57: [q.props && q.props[57], MACH].filter(Boolean).join(".") }); hid++; }
+  report.hiddenPortals = hid;
+  // 2. the ground hidden while part B plays up on its lane (the pong screen rises where it was), back for part C
+  out.push(K.trig(2899, xAt(lt(PLAN.pongIn - 2)), { 161: "1" }), K.trig(2899, xAt(lt(PLAN.land - 3)), { 161: "-1" }));
+  // 3. pong under the lane, tetris over the ground lane
+  const beat = b => lt(b);
+  const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
+    word: "BORING", G0: take(30), seed: 5, ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim } });
+  out.push(...pg.objects);
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3,
+    cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
+    ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
+  out.push(...tt.objects);
+  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length };
+  // 4. the quiet signature, in the held view's top right, riding with the camera's x
+  const sg = require("./signature.js");
+  const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
+  const tOfX = x => { let i = path.findIndex(s => s.x >= x); if (i < 0) i = path.length - 1; return i / TPS; };
+  const so = sg.overlay({ endX, xOfT: xAt, tOfX, secs: 5, cam: CAM_Y + 320 - 227, dx: AHEAD + VIEW_W / 2 - 230, scale: 1.2, group0: take(10) });
+  for (const q of so) if (q.id === 901) { delete q.props[142]; delete q.props[144]; }
+  out.push(...so);
+  // 5. the deco: the structure pass (tools/structdeco.js) with one look per part -- violet neon for the normal auto, the pong
+  //    screen's cyan up on the lane, the tetris well's magenta-violet down on the ground -- and a dark arcade sky
+  const SDC = require("./structdeco.js"), col = t => Math.floor(xAt(t) / B);
+  const looks = [{ from: 0, design: "corner brackets", pal: "void", effects: ["bevel"] },
+    { from: col(lt(PLAN.rampAt - 2)), design: "nested frames", pal: "ice", effects: ["bevel"] },
+    { from: col(lt(PLAN.land - 1)), design: "corner brackets", pal: "void", effects: ["bevel"] }];
+  const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true }, {});
+  report.deco = dressed.notes.slice(0, 3);
+  // the games' halves stay clear: no holder or deco reaching down into the pong screen or up into the tetris well
+  const xB0 = xAt(lt(PLAN.pongIn - 2)), xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
+  const clear = dressed.objects.filter(q => GD.objInfo(q.id).kind === "trigger" || !((q.x > xB0 && q.x < xB1 && q.y < LANE - 35) || (q.x > xC0 && q.y > CAM_Y - 10)));
+  report.decoClipped = dressed.objects.length - clear.length;
+  out.push(...clear);
+  const SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
+  // colours
+  const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
+  const header = K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs);
+  return { header, objects: objects.concat(out) };
+}
+
+if (require.main === module) {
+  const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const t0 = Date.now();
+  const r = build({ stage: opt("--stage") || "all", seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
+  const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
+  const rec = r.rec; GD.setField(rec, "k2", "s", "GDLM 93 highscore auto");
+  writeGdlvl(out, rec, r.level);
+  console.log(JSON.stringify(r.report, null, 1));
+  console.log(`${r.report.final.dead ? "DIES: " + r.report.final.why : "CLEARS with no press"} -> ${path.relative(ROOT, out)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+}
+module.exports = { build, PLAN, tb, lt, LANE, OFFSET };
