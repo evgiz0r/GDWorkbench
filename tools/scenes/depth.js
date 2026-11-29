@@ -30,6 +30,7 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
       const probe = D3.station(Object.assign({ xOfT, tOfX, objects, air }, s, { table: Object.assign({}, s.table, { x: 0, y: 0 }) }));
       const want = prev.st.screen(prev.st.t[1]), got = probe.S(...probe.at(s.tL));
       s.table = Object.assign({}, s.table, { x: want[0] - got[0], y: want[1] - got[1] });
+      s.inVel = D3.tableVel(prev.st, prev.st.t[1]);
     }
     built.push({ st: D3.station(Object.assign({ xOfT, tOfX, objects, air }, s)), o: s });
   }
@@ -42,8 +43,11 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
   const spans = [], first = built[0].st, xFirst = xOfT(first.tL);
   if (first.tL < 4) {
     const gW = ctx.group();
-    for (const q of D3.tiles(-420, xFirst + 760, -240, 480, ctx.channel([28, 22, 34]), "T2", -31, [gW])) out.push(q);
-    out.push(FX.T.hidePlayer(1), FX.T.trailOff(1), FX.T.alpha(xOfT(first.tL + 0.5), gW, 0, 0));
+    // v5 (Evgeni on v4: "there is still initial screen. cant we just black everything or something and start from our
+    // gameplay"): the start is black, GD's ground / middle ground / attempt text are switched off at load, and the table
+    // fades in out of the black
+    for (const q of D3.tiles(-420, xFirst + 760, -240, 480, ctx.channel([0, 0, 0]), "T2", -31, [gW])) out.push(q);
+    out.push(FX.T.hideGameUI(-2), FX.T.hidePlayer(1), FX.T.trailOff(1), FX.T.alpha(xOfT(first.tL), gW, 0, 0.6));
     spans.push([0, first.tL + 0.5]);
   }
   for (const { st, o } of built) {

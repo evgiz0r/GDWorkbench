@@ -51,6 +51,10 @@ const T = {
   // camera rotate 2015: to deg (or BY deg with o.add, key 70); a continuous spin = add 360 re-fired every secs
   camRotate: (x, deg, secs, o = {}) => K.trig(2015, x, Object.assign({ 68: r3(deg), 10: r3(secs), 30: String(o.ease || 0), 85: "2" }, o.add ? { 70: "1" } : {})),
   // camera offset 1916: shift the view by (dx, dy) units (0, 0 = back to normal)
+  // options 2899 at x < 0 (fires at load): hide GD's ground (161), its middle ground (195) and the "Attempt N" text (532);
+  // keys matched from the 2.2081 decompile's field order against 3,104 options triggers in community levels (Rage Quit puts
+  // 532:1 at x -2), 1 = on, -1 = off -- unconfirmed in our game until a probe run (DEPTH3D.md)
+  hideGameUI: (x = -2, o = {}) => K.trig(2899, x, Object.assign({ 161: "1", 195: "1", 532: "1" }, o)),
   camOffset: (x, dx, dy, secs, ease = 0) => K.trig(1916, x, { 28: r3(dx), 29: r3(dy), 10: r3(secs), 30: String(ease), 85: "2" }),
   // shake 1520: strength 75 (1-5 in rated levels), for secs
   shake: (x, strength, secs) => K.trig(1520, x, { 75: r3(strength), 10: r3(secs) }),

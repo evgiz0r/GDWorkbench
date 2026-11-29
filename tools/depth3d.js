@@ -213,6 +213,12 @@ function convexHull(pts) {
   return lo.slice(0, -1).concat(hi.slice(0, -1));
 }
 
+// the table's screen velocity (units a second) at time t: what the follow takes off the cube's own motion
+const GLIDE_OUT = 3;
+function tableVel(st, t) {
+  const a = st.S(...st.at(t - 0.05)), b = st.S(...st.at(t)), fo = st.follow || 0, fy = st.followY != null ? st.followY : 1;
+  return [-fo * (b[0] - a[0]) / 0.05, -fy * (b[1] - a[1]) / 0.05];
+}
 function build(st, ctx, o = {}) {
   const out = [], add = a => { for (const x of a) out.push(x); }, { xOfT, tOfX, tb } = st, [t0, t1] = st.t;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
@@ -226,7 +232,11 @@ function build(st, ctx, o = {}) {
   // a joined station arrives EARLY (Evgeni: "when there is a new place where we come out and its not clear, we should give some
   // indication. usually its moving the camera early to that location, and marking where the gameplay will begin"): its table
   // slides in over `preview` s before the hand-over, a start gate on it blinking where the cube will step on
-  const pre = o.joinIn ? (o.preview != null ? o.preview : 0.9) : 0;
+  // v5 (Evgeni on v4: "the transition between the tables was pretty weak, they like merged for a second"; "if the table would
+  // approach its location slowly during the previous part"; "so the transitions are not jumpy 'poof next phase'"): the new
+  // table rides along with the old one's scroll for `preview` (3) s while gliding in from below-right, easing out onto its
+  // dock end to end with the old table; the old one keeps scrolling away after the hand-over (GLIDE_OUT s) and fades
+  const pre = o.joinIn ? (o.preview != null ? o.preview : 3) : 0;
   const xL = xOfT(st.tL - pre), xH = xOfT(st.tL), xOut = xOfT(t1 + 0.1), place = (q) => [q[0] + xL, q[1]];
   const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCube = ctx.hideAtStart(ctx.group()), gSh = ctx.hideAtStart(ctx.group());
   const Sx = (u, v, h = 0) => place(st.S(u, v, h));
@@ -295,7 +305,7 @@ function build(st, ctx, o = {}) {
   sets.forEach((fr, si) => fr.forEach((objs, k) => { for (const q of objs) { q.props[57] = [gCube, gF[si][k]].join("."); out.push(q); } if (si || k) ctx.hideAtStart(gF[si][k]); }));
   add(poly(hz(cu, cv, e + 2).map(([a, b]) => Sw(a, b, 0)), ch.shade, "T2", 10, [gSh]));
   const tEnd = o.coverUntil != null ? o.coverUntil : t1 + 0.6;
-  const dur = tEnd + 0.6 - st.tL + pre, fo = st.follow || 0;
+  const dur = Math.max(tEnd, o.joinOut ? t1 + GLIDE_OUT : 0) + 0.6 - st.tL + pre, fo = st.follow || 0;
   for (const g of [gT, gCube, gSh]) add([T.lockCamera(xL, g, dur, { y: false })]);
   add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xL, gCube, dur, { x: false, y: true, modY: st.lift })]);
   for (let i = 0; i < P.length; i++) { const ta = i ? P[i - 1][0] : st.tL, tb4 = P[i][0]; if (tb4 <= ta) continue;
@@ -312,10 +322,12 @@ function build(st, ctx, o = {}) {
   // back to the original gameplay view. i dont want to see anything from the original gameplay in such mode") hands over
   // with no gap: the old cube hides on the very tick the new one shows on the same spot, the old table slides out to the left
   // while the new one slides in from the right, and the old cover stays until the new one is up.
-  const SL = 640, sls = 0.5, xT1 = xOfT(t1);
+  const xT1 = xOfT(t1), G = o.glide || [U[0] * 450, U[1] * 450 + 40], vin = o.inVel || [0, 0], vout = tableVel(st, t1);
   if (o.joinIn) {
-    for (const q of out) if ((q.props[57] || "").split(".").includes(String(gT))) q.x += SL;
-    add([T.move(xL, gT, -SL, 0, pre, 3), T.alpha(xL, gT, 1, pre * 0.6), T.alpha(xL, gCv, 1, 0), T.alpha(xH, gCube, 1, 0), T.alpha(xH, gSh, 1, 0)]);
+    const off = [G[0] - vin[0] * pre, G[1] - vin[1] * pre];
+    for (const q of out) if ((q.props[57] || "").split(".").includes(String(gT))) { q.x += off[0]; q.y += off[1]; }
+    add([T.move(xL, gT, vin[0] * pre, vin[1] * pre, pre), T.move(xL, gT, -G[0], -G[1], pre, 3), T.alpha(xL, gT, 1, pre * 0.5),
+      T.alpha(xL, gCv, 1, 0), T.alpha(xH, gCube, 1, 0), T.alpha(xH, gSh, 1, 0)]);
     // the start gate: two posts and a bar across the lane where the cube steps on, blinking until it does, then gone
     const [, u0, v0] = P[0], [, u1, v1] = P[1], L0 = Math.hypot(u1 - u0, v1 - v0), du = (u1 - u0) / L0, dv = (v1 - v0) / L0, nu = -dv * (lw / 2 + 3), nv = du * (lw / 2 + 3), gG = ctx.group();
     const gate = [];
@@ -323,12 +335,13 @@ function build(st, ctx, o = {}) {
       gate.push(...poly([a, c, [c[0], c[1] + 22], [a[0], a[1] + 22]], ch.mark, "T2", 6, [gT, gG])); }
     { const l = Sw(u0 + 6 * du + nu, v0 + 6 * dv + nv, 22), r = Sw(u0 + 6 * du - nu, v0 + 6 * dv - nv, 22);
       gate.push(...poly([[l[0], l[1] - 2], [r[0], r[1] - 2], [r[0], r[1] + 2], [l[0], l[1] + 2]], ch.mark, "T2", 6, [gT, gG])); }
-    for (const q of gate) { q.props[57] = [gT, gG].join("."); q.x += SL; out.push(q); }
+    for (const q of gate) { q.props[57] = [gT, gG].join("."); q.x += off[0]; q.y += off[1]; out.push(q); }
     for (let k = 1; k <= 3; k++) { const tk = st.tL - pre + k * pre / 3.5; add([T.alpha(xOfT(tk), gG, 0.3, 0.1), T.alpha(xOfT(tk + 0.13), gG, 1, 0.1)]); }
     add([T.alpha(xOfT(st.tL + 0.3), gG, 0, 0.3)]);
   } else for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xL, g, 1, 0.4)]);
   if (o.joinOut) {
-    add([T.move(xT1, gT, -SL, 0, sls, 2), T.alpha(xT1, gT, 0, sls), T.alpha(xT1 + 1, gCube, 0, 0), T.alpha(xT1 + 1, gSh, 0, 0), T.alpha(xOfT(t1 + 0.3), gCv, 0, 0)]);
+    add([T.move(xT1, gT, vout[0] * GLIDE_OUT, vout[1] * GLIDE_OUT, GLIDE_OUT), T.alpha(xOfT(t1 + GLIDE_OUT - 1), gT, 0, 1),
+      T.alpha(xT1 + 1, gCube, 0, 0), T.alpha(xT1 + 1, gSh, 0, 0), T.alpha(xOfT(t1 + 0.3), gCv, 0, 0)]);
   } else if (o.coverUntil == null) {
     for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xOfT(t1 + 0.1), g, 0, 0.4)]);
     add([T.showPlayer(xOfT(t1 + 0.2))]);
@@ -355,7 +368,7 @@ function coverGaps(spans, from, to) {
   return gaps.filter(([a, b]) => b - a > 1 / 240);
 }
 
-module.exports = { RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps };
+module.exports = { RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
 
 if (require.main === module) {
   // node tools/depth3d.js check <spec.json> [level.gdlvl]: the rules on the spec's stations, against the built level's objects

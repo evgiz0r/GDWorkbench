@@ -131,3 +131,16 @@ set of the leg the cube is on.
   | swing | sway with a tilt and the gravity flip |
 
   Portals are drawn as 3D frames standing on the path.
+
+## v5 (Evgeni on v4, 2026-11-29)
+
+- "better to stay around the same place in the view": stations use follow 1 -- the cube holds one screen spot, the table moves under it.
+- "the transition between the tables was pretty weak, they like merged for a second ... if the table would approach its location
+  slowly during the previous part ... so the transitions are not jumpy": a joined table rides along with the old table's scroll for
+  `preview` (3) s while gliding in from beyond the far end along the path (ease out), docking end to end; the old table keeps
+  scrolling away for 3 s after the hand-over and fades (`tableVel`, `GLIDE_OUT` in tools/depth3d.js). General rule: no
+  "poof, next phase" -- the next scene is seen coming.
+- "there is still initial screen ... black everything and start from our gameplay": the start cover is black and an options
+  trigger 2899 at x -2 hides GD's ground (161), middle ground (195) and the "Attempt N" text (532) -- keys inferred from the
+  decompile's field order against community levels (Rage Quit uses 532 at x -2), unconfirmed in our game until v5's run.
+  The viewer does not honour 2899 yet (it still draws the ground).
