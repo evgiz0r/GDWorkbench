@@ -22,7 +22,7 @@ function plan(song, o = {}) {
   // a level that starts mid-song (o.from: GDLM 80 from 195.4 s) cuts only from there on; it used to plan from 0 s and
   // ignore `from` (30 sections for a 20 s level)
   // cuts on the song's 4-bar phrases (tools/sections.js cuts with its grid; o.grid === false = the old free cuts)
-  const grid = o.grid === false ? null : { period: P, t0: j.t0 };
+  const grid = o.grid === false ? null : { period: P, t0: SX.barZero(j) };
   let cuts = SX.cuts(music, songEnd, grid ? { grid } : {});
   // HAND MARKS (o.marks: song seconds where a person hears the song change; Evgeni on the full Hellgate, 2026-11-29: "we dont
   // swap gameplay on clear melody change", "we are off in the transitions a lot"): each mark is a cut, put on its nearest

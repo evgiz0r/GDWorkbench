@@ -155,3 +155,12 @@ event its much much better than before". `cuts` snaps a cut to a phrase start or
 (`o.early`) ahead of the music's change; it takes the next one at or after the change instead. F1 against RobTop goes
 0.45 -> 0.43, because his portals often come about a beat early. His rule wins: it is about what feels right, not about
 matching RobTop.
+
+## One drop, not two (2026-11-29)
+
+Evgeni on Stereo Madness: "ours is 1.7 sec wrong" -- our cut at 27.2 s, his change at 25.5 s. The loudness rises over two bars
+(25.0 and 26.5 s); both read as drops, the later one is louder, so it won and the earlier was thrown out as too close. Now
+two drop bars in a row are one drop at the FIRST bar (tools/sections.js `drops`): Stereo's cut is 25.7 s (0.2 s after his,
+never early). All 21 mains: F1 0.42 -> 0.43 (Polargeist 0.11 -> 0.21, Time Machine 0.30 -> 0.35, Electrodynamix 0.54 ->
+0.59; Clutterfunk 0.57 -> 0.50, Dominator 0.56 -> 0.52). Counting the phrase grid from the measured downbeat instead of the
+first beat was tried too and not kept (helps the downbeat-2 songs, hurts the odd ones: sections.js `barZero`).
