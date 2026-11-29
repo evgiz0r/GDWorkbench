@@ -41,7 +41,7 @@ route on exact ticks, the game logged every tick): mirror portal (missing), pink
 turned 0 / 45 / 90 (10), a block that lifts the cube (missing), the green orb throw into the ground upside down (11, last:
 it may kill). Each station's note says what the sim predicts; `node tools/lab77.js --check` prints the sim's numbers per
 station. Run: install it (with the user's yes), `node tools/probe.js play save:"GDLM 77 missing physics lab" --launch`,
-then `probe.js result` and `tools/probe_frames.js` against the sim. Left out on purpose: teleport 2902 / 2064 / 3022
+then `probe.js result` and `tools/probe_frames.js` against the sim. Left out on purpose: teleport 3022 (2902 -> 2064 is in since 2026-11-29 as a guess: x, y = the target's centre, speed kept, grounded off; GDLM 85 checks it, LABS.md)
 (unknown ids, never guessed) and turned slopes (a lab of their own).
 
 ## How physics is checked

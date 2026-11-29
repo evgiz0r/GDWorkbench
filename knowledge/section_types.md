@@ -836,6 +836,13 @@ better than drifting on.
 
 ## Tower climb (2026-11-29, thread "Build a tower climb section")
 
+**Always the same side (built 2026-11-29, unchecked in GD):** `towergen.make({side: "same"})` / `node tools/towerlab.js --side same`
+-> GDLM 85. Every floor runs left to right; at its right end a teleport portal 2902 (key 51 = target group 9950+k) sends the cube
+to a 2064 exit at the left end of the floor above (keys from knowledge/teleport_keys.md). The sim's 2902 (lib/physics.js) sets x
+and y to the target's centre and keeps speed: a guess. GDLM 85 asks it: where the cube comes out, its vy, and whether a move
+trigger it walks past on floor 0 fires again after the jump back in x (marker 9992). Board map letters "@" (2902) and "%" (2064)
+are not in lib/planreplay.js yet, so a same-side tower is not a board piece until GD confirms the teleport.
+
 Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
 Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
 always same side, each time 1 level higher. obviously this is just a template for many things."

@@ -34,7 +34,7 @@ const path = require("path");
 const { GD } = require("./io.js");
 const SG = require("./sectiongen.js");
 
-const TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
+const TP_G = 9950, TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
 const PAD = { pad: 1332 }, ORB = 36;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -48,9 +48,14 @@ function turnObj(k, F, x, y, base) {
 }
 
 // the room's static parts for F floors: outer walls (open at the entrance and the exit), the slabs with their shafts, a roof
-function shell(W, F, S, P) {
+function shell(W, F, S, P, same) {
   const cells = [];   // [col, row] of blocks
   const top = F * P;  // the roof's row
+  if (same) {   // same side: full slabs (no shafts), the walls open only at the entrance (floor 0, left) and the exit (top floor, right)
+    for (let r = 0; r <= top; r++) { if (r >= P - 1) cells.push([0, r]); if (!(r >= (F - 1) * P && r < F * P - 1)) cells.push([W - 1, r]); }
+    for (let k = 1; k < F; k++) for (let c = 1; c < W - 1; c++) cells.push([c, k * P - 1]);
+    for (let c = 1; c < W - 1; c++) cells.push([c, top]);
+    return cells; }
   for (let r = 0; r <= top; r++) {
     const entr = r >= 0 && r < P - 1, exit = r >= (F - 1) * P && r < F * P - 1;
     if (!entr) cells.push([0, r]);
@@ -64,14 +69,18 @@ function shell(W, F, S, P) {
 
 function gen(o = {}) {
   const seed = o.seed ?? 1, R = SG.rng(seed), d = typeof o.tier === "number" ? o.tier : (TIERS[o.tier] ?? 0.2);
-  let F = o.floors ?? 5; if (F % 2 === 0) F++;   // odd: the top floor runs right, out of the room's right side
+  // SAME SIDE (o.side "same", round 2): every floor runs right; at its right end a teleport portal (2.2's 2902, key 51 = its
+  // exit 2064's group) puts the cube back at the left wall one floor up -- no climb, no turn, any F. UNCHECKED in GD (the
+  // sim's 2902: to the target's x and y, speed kept; knowledge/teleport_keys.md): GDLM 85 lab asks it.
+  const SAME = o.side === "same";
+  let F = o.floors ?? 5; if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
   // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
   // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
   // leaves its turn a 4-8 tick window there (fragile), the red pad 14-20; pitch 5 gives 32-50.
   const tall = o.pitch ? o.pitch >= 6 : (d >= 0.5 && o.climb !== "orb" && R.chance(0.5));
   const W = o.cols ?? 22, P = o.pitch ?? (tall ? 6 : PITCH), climbKind = P >= 6 ? "pad" : (o.climb || "mix");
   const S = o.shaft ?? (climbKind === "pad" ? 3 : 4), base = o.chanBase ?? CHAN_BASE;
-  const blocks = shell(W, F, S, P), parts = [], ticks = [], floors = [];
+  const blocks = shell(W, F, S, P, SAME), parts = [], ticks = [], floors = [];
   const fy = k => k * P * 30;   // floor k's top, units
   const room = { W, F, P, S, chanBase: base };
   // world sim of what is built so far, the player starting RUNUP columns before the room
@@ -80,7 +89,7 @@ function gen(o = {}) {
     const r = GD.run(w, (tk || ticks).map(t => t + T0));
     return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0, Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
   for (let k = 0; k < F; k++) {
-    const right = k % 2 === 0, dir = right ? 1 : -1, top = fy(k);
+    const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k);
     // where floor k's run starts: the entrance (floor 0) or where the climb from below landed
     let start;
     if (k === 0) start = { X: 0, t: null };
@@ -89,7 +98,12 @@ function gen(o = {}) {
       start = { X: land.X, t: land.t - q.T0 }; }
     // the climb at the far end (not on the top floor): a red pad (auto) or a jump to an orb, in the shaft
     let padX = null;
-    if (k < F - 1) {
+    if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
+      padX = (W - 3) * 30 + 15; const G = TP_G + k;
+      parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(G), "11": "1", "36": "1", "350": "1" } }) });
+      parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G) } }) });
+      floors[k] = { k, right, start, padX, kind: "tp" };
+    } else if (k < F - 1) {
       const e = right ? W - 2 - S : S + 1;   // the next slab's last column on this side
       const cPad = right ? e + 2 : e - 2; padX = cPad * 30 + 15;
       // the climb: "pad" = a red pad, no press (it alone clears the next floor); "orb" = a yellow pad (short of the next
@@ -134,7 +148,7 @@ function gen(o = {}) {
         const p0 = runPath.find(p => uOf(p) >= tu && p.hd === (right ? 0 : 1) && p.g);
         if (!p0) break;   // the run ran out (an earlier step carried it on): fewer jumps
         const jt = p0.t - q0.T0; ticks.push(jt); ticks.sort((a, b) => a - b);
-        const q1 = sim(), padHit = q1.wp.some(p => p.vy > 10 && p.t > (start.t == null ? 0 : start.t + q1.T0));   // the climb has no turn yet: a death after the pad is the wall, not the plan
+        const q1 = sim(), padHit = q1.wp.some(p => (p.vy > 10 || (SAME && p.Y > top + (P - 1) * 30)) && p.t > (start.t == null ? 0 : start.t + q1.T0));   // the climb has no turn yet: a death after the pad is the wall, not the plan
         if (q1.r.dead && !(k < F - 1 && padHit)) return fail("plan dies on floor " + k + " (" + kd + ")", q1);
         const arcAll = q1.wp.filter(p => p.t > jt + q1.T0 && p.t < jt + q1.T0 + 140);
         const landI = arcAll.findIndex((p, i) => i > 5 && p.g); const air = landI > 0 ? arcAll.slice(0, landI) : arcAll;
@@ -201,7 +215,7 @@ function gen(o = {}) {
     // landing arc from below included, and not by the pad. Count and length by the tier.
     { const ql = sim(), band = ql.wp.filter(p => p.Y > top && p.Y < top + (P - 1) * 30 && !(p.t < (start.t == null ? 0 : start.t + ql.T0) - 400));
       const lowOK = c => { const x0 = c * 30 - 15, x1 = c * 30 + 45, over = band.filter(p => p.X > x0 && p.X < x1);
-        return over.length > 0 && over.every(p => p.Y <= top + 20) && (padX == null || Math.abs(c * 30 + 15 - padX) > 75); };
+        return over.length > 0 && over.every(p => p.Y <= top + 20) && (padX == null || Math.abs(c * 30 + 15 - padX) > 75) && !(SAME && k > 0 && c <= 4); };   // not over the teleport's arrival
       const okCols = []; for (let c = 1; c < W - 1; c++) if (lowOK(c)) okCols.push(c);
       const runs = []; for (const c of okCols) { const L = runs[runs.length - 1]; if (L && c === L[L.length - 1] + 1) L.push(c); else runs.push([c]); }
       const nLow = R.chance(0.25 + 0.5 * Math.min(1, d)) ? (d > 0.6 && R.chance(0.5) ? 2 : 1) : 0;
@@ -210,8 +224,12 @@ function gen(o = {}) {
         for (let c = c0; c < c0 + len; c++) { parts.push({ k, part: "low", o: obj(1, c * 30 + 15, top + 3 * 30 + 15) });
           parts.push(spike ? { k, part: "lowspike", o: obj(8, c * 30 + 15, top + 2 * 30 + 15, { rot: 180 }) } : { k, part: "low", o: obj(1, c * 30 + 15, top + 2 * 30 + 15) }); }
         floors[k].low = (floors[k].low || 0) + 1; } }
+    if (k < F - 1 && SAME) {   // where the teleport put it: the next floor's start is read from there
+      const qt = sim(), at = qt.wp.find(p => p.t > (start.t == null ? 0 : start.t + qt.T0) && p.Y > top + (P - 1) * 30);
+      if (!at) return fail("the teleport on floor " + k + " is not taken", qt);
+      floors[k].climbT = at.t; }
     // the turn: tuned on the climb's real arc -- the first tick the feet are 6 above the next floor's top
-    if (k < F - 1) {
+    else if (k < F - 1) {
       let q2 = sim(); let padT = q2.wp.findIndex(p => p.t > (start.t == null ? 0 : start.t + q2.T0) && p.vy > 10 && p.hd === (right ? 0 : 1) && Math.abs(p.X - padX) < 30 && p.Y < top + 40);
       if (padT < 0) return fail("pad not reached on floor " + k, q2);
       if (floors[k].kind === "orb") {   // the orb a little under the yellow pad's apex, where the cube is on that tick; the press there
@@ -239,7 +257,7 @@ function gen(o = {}) {
     }
   }
   const q = sim();
-  const z = { key: "tower", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(),
+  const z = { key: "tower", side: SAME ? "same" : "back", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(),
     exitRow: (F - 1) * P, tier: o.tier, seed, info: floors.map(f => ({ k: f.k, turnWindow: f.turnWindow, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length), kinds: (f.jumps || []).map(j => j.kind) })) };
   z.ok = !!q.r.done && !q.r.dead; if (!z.ok) z.why = q.r.why || "not done";
   z.map = mapOf(z);
@@ -258,7 +276,7 @@ function mapOf(z) {
   const put = (c, r, ch) => { if (r >= 0 && r < H && c >= 0 && c < Wd) g[H - 1 - r][c] = ch; };
   for (const [c, r] of z.blocks) put(c, r, "#");
   for (const p of z.parts) { const c = Math.floor(p.o.x / 30), r = Math.floor(p.o.y / 30);
-    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "low" || p.part === "step" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
+    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "tp" ? "@" : p.part === "tpexit" ? "%" : p.part === "low" || p.part === "step" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
   return g.map(l => l.join(""));
 }
 // the sub-cell places a map cell can't hold: {"col,row": [dx, dy]} from the cell's centre (pads, spikes and blocks sit on
@@ -306,9 +324,9 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
   // UNCHECKED in GD (EFFECTS.md keys read off rated levels): the GDLM 84 lab v3 asks it.
   const z = zoomOf(W); if (z < 1) { out.push(obj(1913, dx - 4 * 30, 120, { props: { "371": String(z), "10": "0.5", "30": "1", "85": "2" } }));
     out.push(obj(1913, dx + (W + 2) * 30, (F - 1) * P * 30 + 90, { props: { "371": "1", "10": "0.5", "30": "1", "85": "2" } })); }
-  const pads = room.parts.filter(p => p.part === "pad");
-  for (const p of pads) { const k = p.k, right = k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
-    if (k + 1 < F) out.push(cam(x + dx, k * P * 30 + 75, k + 1, ch(k))); }
+  const pads = room.parts.filter(p => p.part === "pad" || p.part === "tp"), same = pads.some(p => p.part === "tp");
+  for (const p of pads) { const k = p.k, right = same || k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
+    if (k + 1 < F) out.push(cam(x + dx, k * P * 30 + 75, k + 1, same ? 0 : ch(k))); }
   return out;
 }
 
@@ -366,9 +384,10 @@ function svg(z, o = {}) {
     else if (ob.id === 8 || ob.id === 39) { const f = ob.rot === 180 ? -1 : 1, t = ob.id === 39 ? 0.45 : 1; out.push(`<path d="M${x - h} ${y + h * f} L${x} ${y + h * f - S * t * f} L${x + h} ${y + h * f}Z" fill="#e8e8f0"/>`); }
     else if (ob.id === 1332 || ob.id === 35) out.push(`<rect x="${x - h}" y="${y + h - 4}" width="${S}" height="4" fill="${ob.id === 35 ? "#ffd400" : "#ff3b3b"}"/>`);
     else if (ob.id === 36) out.push(`<circle cx="${x}" cy="${y}" r="${h * 0.8}" fill="none" stroke="#ffd400" stroke-width="3"/>`);
+    else if (ob.id === 2902 || ob.id === 2064) out.push(`<rect x="${x - h * 0.5}" y="${y - S * 1.5}" width="${S}" height="${S * 3}" rx="4" fill="none" stroke="${ob.id === 2902 ? "#38c8ff" : "#ff9f43"}" stroke-width="3"/>`);
     else if (ob.id === 2900) out.push(`<text x="${x}" y="${y + 5}" font-size="${S}" fill="#7fe0ff" text-anchor="middle" font-family="sans-serif">${ob.props["167"] === "3" ? "\u2190" : "\u2192"}</text>`); }
-  let d = "", hd = -1; const segs = [];
-  for (let i = 0; i < r.path.length; i += 3) { const s = r.path[i], [x, y] = GD.worldXY(s); if ((s.hd || 0) !== hd) { if (d) segs.push([hd, d]); hd = s.hd || 0; d = "M"; } else d += " L"; d += X(x).toFixed(1) + " " + Y(y).toFixed(1); }
+  let d = "", hd = -1, px = null; const segs = [];
+  for (let i = 0; i < r.path.length; i += 3) { const s = r.path[i], [x, y] = GD.worldXY(s), jump = px !== null && Math.abs(x - px) > 90; px = x; if ((s.hd || 0) !== hd || jump) { if (d) segs.push([hd, d]); hd = s.hd || 0; d = "M"; } else d += " L"; d += X(x).toFixed(1) + " " + Y(y).toFixed(1); }
   if (d) segs.push([hd, d]);
   for (const [h, dd] of segs) out.push(`<path d="${dd}" fill="none" stroke="${h ? "#ff9f43" : "#5ef08a"}" stroke-width="2" stroke-dasharray="${h ? "5 3" : ""}"/>`);
   for (const t of L.ticks) { const [x, y] = GD.worldXY(r.path[Math.min(t, r.path.length - 1)]); out.push(`<circle cx="${X(x)}" cy="${Y(y)}" r="3.5" fill="#fff"/>`); }
@@ -388,6 +407,6 @@ if (require.main === module) {
       const c = z.map ? check(z, { solve: a.includes("--solve") }) : { ok: false, flags: ["gen: " + z.why] };
       if (!c.ok) { bad++; for (const f of c.flags) { const k = f.replace(/[\d.,-]+/g, "N"); byFlag[k] = (byFlag[k] || 0) + 1; } console.log(`BAD ${tier} F${F} W${W} s${seed}: ${c.flags.join("; ")}`); } }
     console.log(`${n - bad}/${n} towers pass (${((Date.now() - t0) / 1000).toFixed(0)} s)`, JSON.stringify(byFlag)); }
-  else if (cmd === "svg") process.stdout.write(svg(gen({ floors: +arg("floors", 5), cols: +arg("cols", 18), seed: +arg("seed", 1), tier: arg("tier", "normal"), climb: arg("climb", "mix") })));
+  else if (cmd === "svg") process.stdout.write(svg(gen({ floors: +arg("floors", 5), cols: +arg("cols", 18), seed: +arg("seed", 1), tier: arg("tier", "normal"), climb: arg("climb", "mix"), side: arg("side", "back") })));
   else if (cmd === "lab") require("./towerlab.js").main(a);
 }
