@@ -147,7 +147,7 @@ Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counte
 Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
 1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
 
-**Checked in GD (GDLM 84 tower lab, 2026-11-29):** a static camera (1914, key 71) eases to its target group over key 10 and stays. Moving the target object later with move triggers does NOT move the view (the object moved +150 three times, the view held). To pan again, fire another 1914 aimed at another object (tools/towergen.js `cameraObjs`).
+**Checked in GD (GDLM 84 tower lab, 2026-11-29):** a static camera (1914, key 71) eases to its target group over key 10 and stays. Moving the target object later with move triggers does NOT move the view (the object moved +150 three times, the view held). To pan again, fire another 1914 aimed at another object (tools/towergen.js `cameraObjs`): checked in run 2, each one eases over key 10 as the first did.
 
 | id | what | keys | helper in tools/effects.js |
 |---|---|---|---|
