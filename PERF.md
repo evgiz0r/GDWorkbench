@@ -119,7 +119,7 @@ explores far less. `node tools/sweepgrain.js <level | official:N> --every coarse
 | GDLM 73 Sunny Streets | 13.6 s | 0 | 260 s (K8 160 s) | 76 / 69 |
 | GDLM 44 Hellgate | 10.1 s | 0 | 154 s (K8 112 s) | 54 / 58 |
 | GDLM 77 physics lab | 12.6 s | 0 | 100 s | 24 / 21 |
-| GDLM 79 dual lab | 61.6 s | 0 | K4_79 | 101 / - |
+| GDLM 79 dual lab | 61.6 s | 0 | not done in 25 min | 101 / - |
 
 Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every press after, so the sweep's route only seeds
 it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
@@ -137,6 +137,10 @@ UFO 29%, swing 22%, wave 20% of the steps; cube 3% of the steps for 18% of the t
 of the loose 40-tick pass. GDLM 78 9.1 -> 14.7 s (one fine zone opened), 73 8.1 -> 8.1 s, 44 7.4 -> 6.1 s; ship + UFO at
 80: 49 s / 8.6 s / 22 s (fine zones everywhere). Not a win on our tight corridors, so off by default; worth trying on
 open mains (Stereo Madness).
+
+**The grain as a tier check** (Evgeni: pros press frame-perfect at 60 fps, finer is impossible): no search goes under
+1 frame, and check.js prints the grain that found the way. "only the 1-frame search found a way" = too tight for Easy /
+Normal; fine zones name the spots that needed 1 frame.
 
 **Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
 `node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
