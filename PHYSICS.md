@@ -666,7 +666,21 @@ stations, one row each (wave over yellow / pink / red / blue / spider pads and t
 yellow / pink / red / black / blue / green orbs and over the yellow / red pad; the black orb's dive in cube and ship, put on
 the sim's own path). No hazards, a roof, every station reset to an upright cube, so a different answer never ends the run.
 Each station's sim prediction (taken, vy the tick after, y range, gravity) is in the probe file's `sim`. The sim's black
-orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read. Played: not yet.
+orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read.
+
+**Played 2026-11-29** (probe mod v0.7.0, from its record, not installed; Evgeni's go; hands-off, the lab's 12 presses):
+complete. `node tools/labvs.js levels/lab/gdlm_80_orb_lab.probe.json` lays the log over each station (game y = node y - 90;
+highest / lowest y from half a block before the object to the next station). **Agree (9):** the wave ignores the yellow /
+pink / red pad and the yellow orb; the swing ignores the black orb; the swing's yellow pad (100); the wave's spider pad and
+spider orb flip it to the roof (game 295, sim 290: the wave keeps 5 off a block roof in the game, our 10 is the band's
+clamp); the swing's blue orb (285). **Differ (8):**
+- swing yellow / pink / red orb: game peaks 73 / 45 / 126, sim ~100 for all three -- the game gives the orb's own launch
+  (pink < yellow < red), our sim does not scale it by the orb;
+- swing red pad: game 202, sim 100 (the sim treats it as the yellow pad);
+- black orb: cube 77 vs 67, ship 146 vs 137 (the highest point before the dive, ~10 higher in the game);
+- wave blue pad: game reaches the roof (290), sim stops at 251;
+- swing green orb: game 285, sim 245 (both end upside down).
+Not fixed yet: these rows are for the physics session (lib/physics.js orbs / pads in swing and wave).
 
 ## Not in the sim yet (the game has it)
 

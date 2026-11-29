@@ -125,14 +125,18 @@ After a stopped run, check `play.json` is not left waiting in the mod's folder (
 - **What the logs hold (2026-11-25):** `m_yVelocity` is per step; `m_position` moves once per 60 fps frame; GameObject's
   `m_positionX/Y` stay 0 on the player (the px, py fields are useless; a true per-step position is still open: try
   PlayerObject's own fields or read it inside PlayerObject::update). **Settled in v0.5.0: the node position (`getPosition()`) is per step.** Findings: PHYSICS.md "The probe mod".
-- **v0.7.0 (2026-11-29, built and installed, not yet run in the game): labs with no install.** `node tools/probe.js play
+- **v0.7.0 (2026-11-29, built, installed and run once in the game): labs with no install.** `node tools/probe.js play
   file:<lvl.gdlvl> --launch [--events <file>]` puts the level's plist record (install.js's, with the spec description and
   length label; the song's mp3 copied from local/songs) in the play.json entry. The mod builds the level from it with
   `GJGameLevel::createWithCoder` (as the install inbox does), opens it with `PlayLayer::scene`, never adds it to
   LocalLevelManager's list, and quits without saving: nothing is left in My Levels or the save. GDLM names only; an older
   mod ignores "record" (probe.js warns when the last seen mod is under v0.7.0). Test without GD: `node tests/probe_record.js`.
-  First run to do: GDLM 80 orb lab (not in the save) with its `.probe.json`, the save's level names and the hashes of
-  CCLocalLevels.dat / CCGameManager.dat compared before and after (snapshot in local/tmp/save_before.json).
+  **First run, 2026-11-29 09:55 local (Evgeni's "go" for it):** GDLM 80 orb lab (not in the save) with its `.probe.json`.
+  The Geode log says "opening 'GDLM 80 orb lab' from its record (not in My Levels)"; complete after 9416 ticks; 53 s for
+  the whole command. Afterwards My Levels held the same 36 levels, and CCLocalLevels.dat and CCGameManager.dat were byte
+  for byte the same (sha1 before / after): no level, no stats, nothing saved. Station results: PHYSICS.md "Orbs and pads
+  per mode" (`tools/labvs.js`). `probe.js result` cannot compare with the sim for a level not in the save yet (it looks the
+  name up there); use labvs.js. The rule above still holds: each real-game run is announced and gets his go.
   Fallback without the new mod: `install.js` -> `probe.js play save:<name> --launch` -> `uninstall.js --only <name>`.
 - Open: a level opened from its record in a batch (one launch per level is what `--launch` does anyway). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
 
