@@ -82,7 +82,12 @@ function cuts(music, end, o = {}) {
     // sits 4 beats off its phrase grid, and Evgeni wants the drop itself to be the transition)
     for (const k of kept) { const t = k.t; if (t === 0 || t === end) { snapped.push(t); continue; }
       const lim = k.kind === "drop" ? 4 : (o.snapBeats != null ? o.snapBeats : ph / 2);
-      const b = (t - g0) / P, pb = Math.round(b / ph) * ph, s = g0 + (Math.abs(b - pb) <= lim ? pb : Math.round(b / 4) * 4) * P;
+      // never well BEFORE what the music does (Evgeni 2026-11-29: "we usually want to have the effect after we visually
+      // see it ... even if happens slightly after the event its much much better than before"): a phrase start or bar more
+      // than o.early beats (default 1) ahead of the music's change is passed over for the next one at or after it
+      const early = o.early != null ? o.early : 1, b = (t - g0) / P;
+      const pick = (unit, lim2) => { let q = Math.round(b / unit) * unit; if (b - q > early) q += unit; return Math.abs(b - q) <= lim2 ? q : null; };
+      const q = pick(ph, lim), s = g0 + (q != null ? q : pick(4, 4)) * P;
       if (s > 2 && s < end - 2 && snapped.every(x => Math.abs(x - s) >= 2)) snapped.push(s); }
     out = snapped.sort((a, b) => a - b); }
   return out;
@@ -107,7 +112,19 @@ function dropWeight(music, t0, t1) {
   const w = 0.35 * Math.min(1, rise / 0.4) + 0.2 * heavy + 0.2 * loud + 0.15 * hit + 0.1 * late;
   return { w: +w.toFixed(3), rise: +rise.toFixed(2), heavy: +heavy.toFixed(2), loud: +loud.toFixed(2), hit: +hit.toFixed(2) };
 }
-module.exports = { character, load, cuts, drops, sections, dropWeight };
+// BRIDGES: short drop-outs between two sections -- one or two bars much quieter than the bar before (and the bar after),
+// a riser / noise / build-up hanging between them (Evgeni 2026-11-29 on Base After Base 27.3-31 s: "transitions between
+// sections ... the middle is some kind of noise or trance of buildup"). RobTop changes the level at the START of the
+// drop-out (21 of 24 such dips in the mains have a real change from a bar before to 1 s after it, most within 0.25 s
+// before its start: tools/cutcompare.js), not at the re-entry after it. -> [{t0, t1, bars, depth}]
+function bridges(music) {
+  const B = music.bars || [], out = [];
+  for (let i = 1; i < B.length - 1; i++) for (const L of [1, 2]) { if (i + L >= B.length) continue;
+    const dip = B.slice(i, i + L), before = B[i - 1].intensity, after = B[i + L].intensity, q = Math.max(...dip.map(b => b.intensity));
+    if (before > 0.5 && q < 0.45 * before && q < 0.6 * after) { out.push({ t0: B[i].t, t1: B[i + L].t, bars: L, depth: +(1 - q / before).toFixed(2) }); i += L; break; } }
+  return out;
+}
+module.exports = { character, load, cuts, drops, sections, dropWeight, bridges };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";
