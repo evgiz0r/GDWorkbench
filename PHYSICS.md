@@ -406,6 +406,32 @@ sideways by a moving block, scale (2067), follow player Y (1814), count/pickup, 
 keyframes and the 2.2 area triggers (no official level moves a hitbox with them).
 The viewer draws moved, turned and switched-off objects where they are at each moment (GD.posedObjects).
 
+### GDLM 82 trigger lab: the game's own numbers (2026-11-29, probe mod v0.8.0 "watch", `tools/fxvs.js`)
+
+Played once from its record (Evgeni's go), complete; every watched object logged each frame, 57 frames. Against the sim
+(log step n vs sim tick n-1, m_position; LABS.md "Trigger coverage"):
+- **Agree to under 2 units (hitboxes, lib/physics.js):** move (linear and easings 1 / 6 / 9 / 12 / 16, sideways), lock to
+  player x, move to target (100 / 71 / 395), rotate about a centre group (positions), follow (71, 72 / 73 = 1: keys
+  confirmed), toggle off / on, spawn with 63 delay, **stop trigger 580: 1 pause / 2 resume confirmed** (was assumed).
+- **A triggered move acts one tick later in the game than in the sim** (exact at n-2, ~0.25 unit off at n-1); lock to
+  player is on the same tick. Too small for gameplay at 1x; not changed yet.
+- **Time warp slows move triggers too**: under 1935 (120 = 0.5) a 1 s move took 2 s in the game (0.125 units a tick); the
+  sim slows only the player. Open in physics.js and vfx.js: trigger durations divided by the warp.
+- **Scale 2067 (not in the sim):** 150 / 151 = 2 about centre group 71 doubles each object's scale and doubles its offset
+  from the centre (positions 30 -> 60 out). Model: x' = cx + (x - cx) * s, hitbox scaled.
+- **Random 1912 keys confirmed:** 51 = group A, 71 = group B, 10 = chance %; six 50 % triggers gave A, B, B, A, B, A.
+  Model: a seeded branch (the solver must clear every branch; the viewer picks one).
+- **Rotate and the square block:** a plain block (id 1) turned on its own centre (rotate 1346, 90 degrees) is drawn
+  unturned and reads rotation 0 the whole way (frame game_4340.png); a spike in the same group turns as the sim says. About
+  a centre group the block moves along the arc but is not turned either. Whether its hitbox turns is open (a square's
+  turned box differs only at 45 degrees).
+- **Camera:** zoom 1913 and offset 1916 as vfx.js has them; camera rotate 2015 turns the game's camera 30 degrees
+  (`cam` angle), which neither the viewer nor shoot.js draws.
+- **The viewer's vfx (not the hitboxes) is wrong for** move to target, follow and pause / resume: it draws those groups
+  where the game does not (35-150 units off). Fix: teach lib/vfx.js the three, or draw dynamic groups from posedObjects.
+- GD fades objects in and out at the screen edges (opacity 0-255 over ~1 block) and toggled-on objects come back with a
+  short fade; fxvs.js compares opacity only well inside the view.
+
 ## Moving objects (2026-11-23; owner: the dual/moving-objects session)
 
 Hazards, solids, orbs, pads and portals in a group a trigger reaches are "dynamic" (w.dyn): every tick

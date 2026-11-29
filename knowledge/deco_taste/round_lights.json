@@ -1,0 +1,1536 @@
+{
+ "note": "tools/decoround.js: block lights driven by the deco taste judge",
+ "at": "2026-11-29T10:05:09.198Z",
+ "minLight": 0.03,
+ "rounds": [
+  {
+   "name": "before",
+   "best": {
+    "id": "glow lab: inner rim",
+    "score": 4.35,
+    "file": "local/decotaste/crops/before_inner_rim.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round"
+     },
+     {
+      "feature": "crisp",
+      "bad": "soft, smeared edges",
+      "knob": "light.opacity / light.where"
+     },
+     {
+      "feature": "banding",
+      "bad": "light falls off in visible steps (rings, scallops)",
+      "knob": "light.rings / light.step"
+     }
+    ]
+   },
+   "median": 4.27,
+   "n": 7
+  },
+  {
+   "name": "r1",
+   "best": {
+    "id": "inside/14/strip/0.35/all",
+    "score": 6.15,
+    "file": "local/decotaste/crops/inside_14_strip_0_35_all.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round",
+      "where": [
+       0.438,
+       0.125
+      ]
+     },
+     {
+      "feature": "flat",
+      "bad": "too little calm area",
+      "knob": "design.detail",
+      "where": null
+     },
+     {
+      "feature": "reach",
+      "bad": "light spills far past the block",
+      "knob": "light.where=inside / light.width",
+      "where": [
+       0.438,
+       0.125
+      ]
+     }
+    ]
+   },
+   "median": 4.46,
+   "n": 16
+  },
+  {
+   "name": "r2",
+   "best": {
+    "id": "inside/14/strip/0.7/all",
+    "score": 6.79,
+    "file": "local/decotaste/crops/inside_14_strip_0_7_all.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round",
+      "where": [
+       0.438,
+       0.125
+      ]
+     },
+     {
+      "feature": "crisp",
+      "bad": "soft, smeared edges",
+      "knob": "light.opacity / light.where",
+      "where": null
+     },
+     {
+      "feature": "flat",
+      "bad": "too little calm area",
+      "knob": "design.detail",
+      "where": null
+     }
+    ]
+   },
+   "median": 6.67,
+   "n": 8,
+   "from": "inside/14/strip/0.35/all",
+   "moved": [
+    "light.shape=round",
+    "design.detail",
+    "light.where=inside / light.width"
+   ]
+  },
+  {
+   "name": "r3",
+   "best": {
+    "id": "inside/14/strip/0.7/all",
+    "score": 6.79,
+    "file": "local/decotaste/crops/inside_14_strip_0_7_all.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round",
+      "where": [
+       0.438,
+       0.125
+      ]
+     },
+     {
+      "feature": "crisp",
+      "bad": "soft, smeared edges",
+      "knob": "light.opacity / light.where",
+      "where": null
+     },
+     {
+      "feature": "flat",
+      "bad": "too little calm area",
+      "knob": "design.detail",
+      "where": null
+     }
+    ]
+   },
+   "median": 4.31,
+   "n": 7,
+   "from": "inside/14/strip/0.7/all",
+   "moved": [
+    "light.shape=round",
+    "light.opacity / light.where",
+    "design.detail"
+   ]
+  },
+  {
+   "name": "r4",
+   "best": {
+    "id": "inside/14/strip/0.7/all",
+    "score": 6.79,
+    "file": "local/decotaste/crops/inside_14_strip_0_7_all.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round",
+      "where": [
+       0.438,
+       0.125
+      ]
+     },
+     {
+      "feature": "crisp",
+      "bad": "soft, smeared edges",
+      "knob": "light.opacity / light.where",
+      "where": null
+     },
+     {
+      "feature": "flat",
+      "bad": "too little calm area",
+      "knob": "design.detail",
+      "where": null
+     }
+    ]
+   },
+   "median": 5.53,
+   "n": 3,
+   "from": "inside/14/strip/0.7/all",
+   "moved": [
+    "light.shape=round",
+    "light.opacity / light.where",
+    "design.detail"
+   ]
+  },
+  {
+   "name": "r5",
+   "best": {
+    "id": "inside/14/strip/0.7/all",
+    "score": 6.79,
+    "file": "local/decotaste/crops/inside_14_strip_0_7_all.png",
+    "reasons": [
+     {
+      "feature": "squareglow",
+      "bad": "glow in straight rectangular strips (square ends)",
+      "knob": "light.shape=round",
+      "where": [
+       0.438,
+       0.125
+      ]
+     },
+     {
+      "feature": "crisp",
+      "bad": "soft, smeared edges",
+      "knob": "light.opacity / light.where",
+      "where": null
+     },
+     {
+      "feature": "flat",
+      "bad": "too little calm area",
+      "knob": "design.detail",
+      "where": null
+     }
+    ]
+   },
+   "median": 4.65,
+   "n": 3,
+   "from": "inside/14/strip/0.7/all",
+   "moved": [
+    "light.shape=round",
+    "light.opacity / light.where",
+    "design.detail"
+   ]
+  }
+ ],
+ "all": [
+  {
+   "id": "glow lab: today",
+   "score": 7.36,
+   "lit": 0.0157,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    }
+   ],
+   "file": "local/decotaste/crops/before_today.png"
+  },
+  {
+   "id": "glow lab: halo",
+   "score": 0.47,
+   "lit": 0.1305,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    }
+   ],
+   "file": "local/decotaste/crops/before_halo.png"
+  },
+  {
+   "id": "glow lab: inner rim",
+   "score": 4.35,
+   "lit": 0.0661,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    }
+   ],
+   "file": "local/decotaste/crops/before_inner_rim.png"
+  },
+  {
+   "id": "glow lab: top light",
+   "score": 4.27,
+   "lit": 0.0517,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    }
+   ],
+   "file": "local/decotaste/crops/before_top_light.png"
+  },
+  {
+   "id": "glow lab: neon",
+   "score": 2.8,
+   "lit": 0.037,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "edges",
+     "bad": "busy thin lines",
+     "knob": "design.detail / backdrop.lines"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    }
+   ],
+   "file": "local/decotaste/crops/before_neon.png"
+  },
+  {
+   "id": "glow lab: lamps",
+   "score": 4.96,
+   "lit": 0.0216,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "edges",
+     "bad": "busy thin lines",
+     "knob": "design.detail / backdrop.lines"
+    }
+   ],
+   "file": "local/decotaste/crops/before_lamps.png"
+  },
+  {
+   "id": "glow lab: backlight",
+   "score": 1.68,
+   "lit": 0.2214,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "soft",
+     "bad": "too much of the picture glows",
+     "knob": "light.width / light.amount"
+    }
+   ],
+   "file": "local/decotaste/crops/before_backlight.png"
+  },
+  {
+   "id": "outside/2/round/0.5/corners",
+   "knobs": {
+    "where": "outside",
+    "width": 2,
+    "shape": "round",
+    "opacity": 0.5,
+    "pattern": "corners",
+    "id": "outside/2/round/0.5/corners"
+   },
+   "score": 6.74,
+   "lit": 0.0158,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/outside_2_round_0_5_corners.png"
+  },
+  {
+   "id": "outside/2/round/0.7/mids",
+   "knobs": {
+    "where": "outside",
+    "width": 2,
+    "shape": "round",
+    "opacity": 0.7,
+    "pattern": "mids",
+    "id": "outside/2/round/0.7/mids"
+   },
+   "score": 5,
+   "lit": 0.0193,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/outside_2_round_0_7_mids.png"
+  },
+  {
+   "id": "inside/9/round/0.2/all",
+   "knobs": {
+    "where": "inside",
+    "width": 9,
+    "shape": "round",
+    "opacity": 0.2,
+    "pattern": "all",
+    "id": "inside/9/round/0.2/all"
+   },
+   "score": 1.96,
+   "lit": 0.0746,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    },
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern",
+     "where": null
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_9_round_0_2_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.35/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "all",
+    "id": "inside/14/strip/0.35/all"
+   },
+   "score": 6.15,
+   "lit": 0.0652,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width",
+     "where": [
+      0.438,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_35_all.png"
+  },
+  {
+   "id": "inside/14/round/0.9/mids",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "round",
+    "opacity": 0.9,
+    "pattern": "mids",
+    "id": "inside/14/round/0.9/mids"
+   },
+   "score": 6.53,
+   "lit": 0.0158,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_round_0_9_mids.png"
+  },
+  {
+   "id": "inside/2/round/0.5/corners",
+   "knobs": {
+    "where": "inside",
+    "width": 2,
+    "shape": "round",
+    "opacity": 0.5,
+    "pattern": "corners",
+    "id": "inside/2/round/0.5/corners"
+   },
+   "score": 6.53,
+   "lit": 0.0166,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_2_round_0_5_corners.png"
+  },
+  {
+   "id": "behind/14/strip/0.2/corners",
+   "knobs": {
+    "where": "behind",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.2,
+    "pattern": "corners",
+    "id": "behind/14/strip/0.2/corners"
+   },
+   "score": 5.93,
+   "lit": 0.0384,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width",
+     "where": [
+      0.188,
+      0.125
+     ]
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/behind_14_strip_0_2_corners.png"
+  },
+  {
+   "id": "outside/9/round/0.9/top",
+   "knobs": {
+    "where": "outside",
+    "width": 9,
+    "shape": "round",
+    "opacity": 0.9,
+    "pattern": "top",
+    "id": "outside/9/round/0.9/top"
+   },
+   "score": 0,
+   "lit": 0.0311,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "white",
+     "bad": "too much pure white",
+     "knob": "hazard.core",
+     "where": null
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/outside_9_round_0_9_top.png"
+  },
+  {
+   "id": "outside/20/round/0.7/corners",
+   "knobs": {
+    "where": "outside",
+    "width": 20,
+    "shape": "round",
+    "opacity": 0.7,
+    "pattern": "corners",
+    "id": "outside/20/round/0.7/corners"
+   },
+   "score": 2.09,
+   "lit": 0.0404,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/outside_20_round_0_7_corners.png"
+  },
+  {
+   "id": "outside/9/round/0.35/top",
+   "knobs": {
+    "where": "outside",
+    "width": 9,
+    "shape": "round",
+    "opacity": 0.35,
+    "pattern": "top",
+    "id": "outside/9/round/0.35/top"
+   },
+   "score": 4.84,
+   "lit": 0.0378,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/outside_9_round_0_35_top.png"
+  },
+  {
+   "id": "behind/6/strip/0.35/top",
+   "knobs": {
+    "where": "behind",
+    "width": 6,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "top",
+    "id": "behind/6/strip/0.35/top"
+   },
+   "score": 5.89,
+   "lit": 0.0264,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "edges",
+     "bad": "busy thin lines",
+     "knob": "design.detail / backdrop.lines",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/behind_6_strip_0_35_top.png"
+  },
+  {
+   "id": "outside/6/round/0.9/all",
+   "knobs": {
+    "where": "outside",
+    "width": 6,
+    "shape": "round",
+    "opacity": 0.9,
+    "pattern": "all",
+    "id": "outside/6/round/0.9/all"
+   },
+   "score": 0,
+   "lit": 0.047,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "white",
+     "bad": "too much pure white",
+     "knob": "hazard.core",
+     "where": null
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/outside_6_round_0_9_all.png"
+  },
+  {
+   "id": "behind/9/round/0.35/mids",
+   "knobs": {
+    "where": "behind",
+    "width": 9,
+    "shape": "round",
+    "opacity": 0.35,
+    "pattern": "mids",
+    "id": "behind/9/round/0.35/mids"
+   },
+   "score": 4.46,
+   "lit": 0.0382,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/behind_9_round_0_35_mids.png"
+  },
+  {
+   "id": "inside/4/strip/0.9/all",
+   "knobs": {
+    "where": "inside",
+    "width": 4,
+    "shape": "strip",
+    "opacity": 0.9,
+    "pattern": "all",
+    "id": "inside/4/strip/0.9/all"
+   },
+   "score": 2.97,
+   "lit": 0.0293,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_4_strip_0_9_all.png"
+  },
+  {
+   "id": "inside/6/strip/0.9/corners",
+   "knobs": {
+    "where": "inside",
+    "width": 6,
+    "shape": "strip",
+    "opacity": 0.9,
+    "pattern": "corners",
+    "id": "inside/6/strip/0.9/corners"
+   },
+   "score": 4.09,
+   "lit": 0.0237,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_6_strip_0_9_corners.png"
+  },
+  {
+   "id": "inside/20/strip/0.7/mids",
+   "knobs": {
+    "where": "inside",
+    "width": 20,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "mids",
+    "id": "inside/20/strip/0.7/mids"
+   },
+   "score": 5.5,
+   "lit": 0.0456,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width",
+     "where": [
+      0.438,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_20_strip_0_7_mids.png"
+  },
+  {
+   "id": "inside/14/round/0.35/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "round",
+    "opacity": 0.35,
+    "pattern": "all",
+    "id": "inside/14/round/0.35/all"
+   },
+   "score": 4.1,
+   "lit": 0.1048,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width",
+     "where": [
+      0.438,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_round_0_35_all.png"
+  },
+  {
+   "id": "inside/9/strip/0.35/all",
+   "knobs": {
+    "where": "inside",
+    "width": 9,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "all",
+    "id": "inside/9/strip/0.35/all"
+   },
+   "score": 6.76,
+   "lit": 0.0471,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_9_strip_0_35_all.png"
+  },
+  {
+   "id": "behind/14/strip/0.35/all",
+   "knobs": {
+    "where": "behind",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "all",
+    "id": "behind/14/strip/0.35/all"
+   },
+   "score": 5.68,
+   "lit": 0.111,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.812,
+      0.625
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width",
+     "where": [
+      0.188,
+      0.875
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/behind_14_strip_0_35_all.png"
+  },
+  {
+   "id": "inside/2/strip/0.35/all",
+   "knobs": {
+    "where": "inside",
+    "width": 2,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "all",
+    "id": "inside/2/strip/0.35/all"
+   },
+   "score": 4.83,
+   "lit": 0.0244,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_2_strip_0_35_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.7/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "inside/14/strip/0.7/all"
+   },
+   "score": 6.79,
+   "lit": 0.0687,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.35/mids",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.35,
+    "pattern": "mids",
+    "id": "inside/14/strip/0.35/mids"
+   },
+   "score": 6.67,
+   "lit": 0.0331,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_35_mids.png"
+  },
+  {
+   "id": "inside/14/round/0.7/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "round",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "inside/14/round/0.7/all"
+   },
+   "score": 0,
+   "lit": 0.0739,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "white",
+     "bad": "too much pure white",
+     "knob": "hazard.core",
+     "where": null
+    },
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.812,
+      0.625
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_round_0_7_all.png"
+  },
+  {
+   "id": "inside/9/strip/0.7/all",
+   "knobs": {
+    "where": "inside",
+    "width": 9,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "inside/9/strip/0.7/all"
+   },
+   "score": 4.31,
+   "lit": 0.0589,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_9_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.5/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.5,
+    "pattern": "all",
+    "id": "inside/14/strip/0.5/all"
+   },
+   "score": 6.26,
+   "lit": 0.0709,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_5_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.9/all",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.9,
+    "pattern": "all",
+    "id": "inside/14/strip/0.9/all"
+   },
+   "score": 3.31,
+   "lit": 0.0766,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_9_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.7/mids",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "mids",
+    "id": "inside/14/strip/0.7/mids"
+   },
+   "score": 6.5,
+   "lit": 0.0342,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_7_mids.png"
+  },
+  {
+   "id": "outside/14/strip/0.7/all",
+   "knobs": {
+    "where": "outside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "outside/14/strip/0.7/all"
+   },
+   "score": 5.53,
+   "lit": 0.1197,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/outside_14_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/4/strip/0.7/all",
+   "knobs": {
+    "where": "inside",
+    "width": 4,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "inside/4/strip/0.7/all"
+   },
+   "score": 4.16,
+   "lit": 0.0253,
+   "ok": false,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    }
+   ],
+   "file": "local/decotaste/crops/inside_4_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.7/corners",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "corners",
+    "id": "inside/14/strip/0.7/corners"
+   },
+   "score": 3.25,
+   "lit": 0.0381,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_7_corners.png"
+  },
+  {
+   "id": "behind/14/strip/0.7/all",
+   "knobs": {
+    "where": "behind",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "behind/14/strip/0.7/all"
+   },
+   "score": 4.65,
+   "lit": 0.1157,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail",
+     "where": null
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/behind_14_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/6/strip/0.7/all",
+   "knobs": {
+    "where": "inside",
+    "width": 6,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "all",
+    "id": "inside/6/strip/0.7/all"
+   },
+   "score": 4.12,
+   "lit": 0.0474,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.312,
+      0.125
+     ]
+    },
+    {
+     "feature": "crisp",
+     "bad": "soft, smeared edges",
+     "knob": "light.opacity / light.where",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_6_strip_0_7_all.png"
+  },
+  {
+   "id": "inside/14/strip/0.7/top",
+   "knobs": {
+    "where": "inside",
+    "width": 14,
+    "shape": "strip",
+    "opacity": 0.7,
+    "pattern": "top",
+    "id": "inside/14/strip/0.7/top"
+   },
+   "score": 6.58,
+   "lit": 0.0349,
+   "ok": true,
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round",
+     "where": [
+      0.438,
+      0.125
+     ]
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step",
+     "where": null
+    }
+   ],
+   "file": "local/decotaste/crops/inside_14_strip_0_7_top.png"
+  }
+ ]
+}

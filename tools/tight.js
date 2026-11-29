@@ -7,7 +7,8 @@
 // move / add taps around it that rejoin the route, judged by the windows and the joint chance) and saves the route when
 // it got easier and still clears every portal. What stays under the floor is listed: a physics lead or a path the local
 // search cannot reach (a different branch further back). Steering inputs (ship / wave / swing) are not re-searched.
-// Also wave jitter (legs under 100 ms; --fix merges them, lib/natural.js mergeLegs). Windows are cached in local/mains/windows/ keyed by route + physics + windows commits. DIFFICULTY.md "Too tight for
+// Also holdable staircases (--fix folds each run of cube taps a hold takes into one hold: lib/difficulty.js holdRoute,
+// Evgeni 2026-11-29 "fake" busiest cards; --fix keeps it when the route still clears every portal). And wave jitter (legs under 100 ms; --fix merges them, lib/natural.js mergeLegs). Windows are cached in local/mains/windows/ keyed by route + physics + windows commits. DIFFICULTY.md "Too tight for
 // the level". tools/mains.js runs --fix after every job it does.
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -84,9 +85,25 @@ function check(n, opts) {
       require("./index_levels.js").buildIndex();
     }
   }
+  // holdable staircases: a run of cube taps a hold takes becomes one hold, as a person plays it (Evgeni 2026-11-29: the
+  // showcase's "busiest stretch" of tapped slabs is "fake"; lib/difficulty.js holdRoute). --fix keeps it when it still clears
+  // every portal.
+  let held = 0;
+  if (opts.fix && (opts.holds !== false)) {
+    const hr = require("../lib/difficulty.js").holdRoute(w, events);
+    if (hr.merged) {
+      const r2 = GD.run(w, hr.events), sk = r2.done ? GD.skipCheck(w, r2.path, hr.events) : true;
+      if (r2.done && !sk) {
+        events = hr.events; r = r2; held = hr.merged; acts = actsOf(events, r);
+        doc.solution.events = events; doc.solution.holds = { at: new Date().toISOString(), merged: hr.merged };
+        fs.writeFileSync(file, JSON.stringify(doc));
+        require("./index_levels.js").buildIndex();
+      }
+    }
+  }
   const after = under(acts);
   return { n, name: RATED[n][0], face, floor, before: before.length, after: after.map(a => ({ ms: Math.round(a.ms), block: +(a.x / 30).toFixed(1), mode: a.mode })), fixed: log,
-    waveJitter: { before: legs(jBefore), after: legs(jAfter), where: jAfter } };
+    waveJitter: { before: legs(jBefore), after: legs(jAfter), where: jAfter }, held };
 }
 
 module.exports = { check, FLOOR };
@@ -103,6 +120,7 @@ if (require.main === module) {
       (opts.fix ? `, ${r.fixed.length} re-routed, ${r.after.length} left` : "") +
       (r.after.length ? "  -- " + r.after.map(x => `${x.ms} ms @ block ${x.block} (${x.mode})`).join("; ") : ""));
     for (const f of r.fixed || []) console.log(`     re-routed block ${(f.x / 30).toFixed(1)} (${Math.round(f.was)} ms): ${f.why}`);
+    if (r.held) console.log(`     holds: ${r.held} cube taps folded into holds (staircases a person holds)`);
     const wj = r.waveJitter;
     if (wj && wj.before) console.log(`     wave jitter: ${wj.before} legs under 100 ms` + (opts.fix ? `, ${wj.after} left` : "") +
       (wj.where.length ? " -- " + wj.where.map(x => `${x.legs} in blocks ${x.from}-${x.to}`).join("; ") : ""));

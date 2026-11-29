@@ -451,6 +451,18 @@ Hexagon 3.24 -> 2.36; the fit drops 0.901 -> 0.880, because those bugs were stan
 routes at those spots (`difficulty_solve.js N --replan`), and check why Stereo Madness, Base After Base and Cant Let Go
 all have the same 70.8 ms (17-tick) tightest jump -- likely a measuring quirk (later presses kept fixed), not the levels.
 
+### The earlier press is free to move too (2026-11-29)
+
+A player's window was measured with every EARLIER input fixed at the route's tick (only later inputs re-planned). A person times
+a jump knowing where the jump before it left them, so a tight input read tighter than it is: the showcase thread found Jumper's
+71 ms at 0:34 is 79 with the earlier jump free, Can't Let Go 50 -> 88, ToE2 33 -> 75 (Evgeni: "this timing is fake as well").
+Now `measureWindows` (lib/difficulty.js `prevFree`) gives every tight input (under D.TIGHT) the best window over shifts of the
+input before it (D.PREV_SHIFT 24 ticks each way, every D.PREV_STEP 2, only when it is within D.PREV_REACH 1 s), each replayed
+to the end of the look-ahead. The fixed-earlier window stays as `fixedMs`, the shift used as `prevShift`; `opts.prevFree: false`
+= the old rule. It is the one window definition (lib/windows.js), so score.js gates, tools/tight.js, mainquirks.js, the viewer
+strip and the v2 score all get it. `node tests/prev_free.js`: a made-up spike-floor stretch, 46 -> 221 ms. Open: re-check the
+v2 fit (difficulty_fit_v2.js) on the mains once their windows are re-measured.
+
 ### Holdable staircases are easier (2026-11-28)
 
 Evgeni: "in some staircases in early levels you can just hold and thats the intended human way. pros just click but its
@@ -963,6 +975,10 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   from 418.5 never kept the orb branch; `tools/greedyroute.js 19 --from-tick 9790 --seed 9840:3` (the orb press, then
   one best press a round) got to block 565 in 14 rounds, and `difficulty_solve.js 19 --resume --from 16200 --no-traps`
   beat the level from there (348 s solve, 21 min with windows and lego). Open: why the sweep loses that branch.
+- **Deadlocked's "skips 0.5x speed at x 27399" was the skip check, not the route** (2026-11-29): three slanted 0.5x portals at
+  x 27399 / 27421 / 27429 form one stack, but stacks were grouped pairwise (< 30 apart) and 27399-27429 is exactly 30, so a
+  route that took 27429 "skipped" 27399. lib/physics.js `stackGroups` now groups stacks transitively (skipCheck and both
+  sweeps); Deadlocked's routes clear with no skip.
 - A `--from` resume no longer replaces the saved route with one that dies sooner (2026-11-29: Hexagon Force's resume from
   block 940 stopped at 961 and overwrote the saved route that reached 978; restored from knowledge/mains/routes.json).
   `greedyroute.js` (one press per round) does not help in ship / dual ship: it got 978 -> 992 and stuck.

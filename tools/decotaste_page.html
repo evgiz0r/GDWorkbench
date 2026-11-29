@@ -1,0 +1,169 @@
+<title>Deco taste judge</title>
+<style>
+:root{--bg:#0f1218;--panel:#181d26;--panel2:#1f2530;--ink:#e8ecf2;--dim:#8f98a8;--line:#2f3644;--acc:#6aa7ff;--good:#5fd38a;--bad:#ff7a7a;--warn:#f2c35b}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f5f6f8;--panel:#fff;--panel2:#eef1f5;--ink:#1b2029;--dim:#5f6878;--line:#d6dbe3;--acc:#2f6fd6;--good:#1f8f4c;--bad:#c93b3b;--warn:#a87b00}}
+:root[data-theme="dark"]{--bg:#0f1218;--panel:#181d26;--panel2:#1f2530;--ink:#e8ecf2;--dim:#8f98a8;--line:#2f3644;--acc:#6aa7ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px 16px 60px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:12px;padding-right:150px}
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+details.sec>summary{list-style:none;padding:10px 14px;font-weight:650;font-size:15px;display:flex;gap:8px;align-items:center}
+details.sec>summary::before{content:"▸";color:var(--dim);transition:transform .15s}
+details.sec[open]>summary::before{transform:rotate(90deg)}
+details.sec>summary .r{margin-left:auto;color:var(--dim);font-weight:400;font-size:12px}
+.in{padding:0 14px 14px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.kpi{background:var(--panel2);border-radius:8px;padding:8px 12px;min-width:120px}
+.kpi b{display:block;font-size:20px}.kpi span{color:var(--dim);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--dim);font-weight:500}
+.note{color:var(--dim);font-size:12.5px}
+.bars{display:flex;flex-direction:column;gap:5px;margin:6px 0}
+.bar{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;font-size:12.5px}
+.bar .t{height:14px;background:var(--panel2);border-radius:7px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:7px}
+.bar .t u{position:absolute;top:0;bottom:0;width:3px;background:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;overflow:hidden;display:flex;flex-direction:column}
+.card .pic{position:relative;line-height:0;cursor:crosshair}
+.card .pic img{width:100%;display:block}
+.pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--warn);border:2px solid #000;line-height:1}
+.card .body{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.card .nm{font-weight:600;font-size:13px;word-break:break-word}
+.chip{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:9px;background:var(--panel);border:1px solid var(--line);margin:0 4px 2px 0}
+.score{font-weight:700}
+.why{font-size:12px;color:var(--dim)}
+.rate{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.rate input[type=range]{flex:1}
+.rate b{min-width:26px;text-align:right}
+textarea{width:100%;min-height:34px;resize:vertical;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:13px system-ui}
+.st{font-size:11.5px;color:var(--dim);min-height:14px}
+button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font:13px system-ui}
+button.main{background:var(--acc);color:#fff;border-color:transparent}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}.sub{padding-right:0;padding-top:30px}}
+.work li{margin:3px 0}
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27: "all UI buttons should have some hover effect, in all workbooks forever").
+   Paste once into every page we make (catalogues, boards, viewers, artifacts); tests/hover_rule.js checks the pages. */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+</style>
+<!--REFRESH-->
+<div class="wrap">
+<h1>Deco taste judge</h1>
+<div class="sub" id="sub"></div>
+<div class="row" style="margin:6px 0 4px"><button class="main" id="send">📨 send ratings to Claude</button><button id="foldall">fold all</button><span class="st" id="sendst"></span></div>
+
+<details class="sec" data-k="judge"><summary>How often the judge agrees with you<span class="r" id="judger"></span></summary><div class="in" id="judge"></div></details>
+<details class="sec" data-k="loop"><summary>Block lights: judge-driven rounds, before → after<span class="r" id="loopr"></span></summary><div class="in" id="loop"></div></details>
+<details class="sec" data-k="clips" open><summary>Animated combos: glow, light running round, a sweep inside, spikes that beat (rate 0-10, tap to pin)<span class="r" id="clipr"></span></summary><div class="in"><div class="note" style="margin-bottom:8px">Each clip loops one 4 s cycle. "look" is the still judge on the clip's average frame, "motion" is your words as rules (soft or less soft, never jumpy, a pattern that moves), not fitted yet: your ratings here fit it. Slopes are lit now.</div><div class="grid" id="clips"></div></div></details>
+<details class="sec" data-k="rate"><summary>Rate these lights (0-10, tap the picture to pin a spot)<span class="r" id="rater"></span></summary><div class="in"><div class="note" style="margin-bottom:8px">Your ratings become new labels: the judge is refit on them, and the next round is made from that.</div><div class="grid" id="cards"></div></div></details>
+<details class="sec" data-k="work"><summary>This page's work<span class="r" id="workr"></span></summary><div class="in" id="work"></div></details>
+</div>
+<script>
+const DATA = /*DATA*/null;
+const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem("dtj:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("dtj:" + k, JSON.stringify(v)); } catch (e) {} } };
+let db = null, CM = null, ME = "me";
+const R = {};   // ratings by card id: {rating, note, pins, sentAt, at}
+
+// ---- keep the view: folds and scroll
+document.querySelectorAll("details.sec").forEach(d => { const k = d.dataset.k, v = LS.get("fold:" + k, null); if (v != null) d.open = v; d.addEventListener("toggle", () => LS.set("fold:" + k, d.open)); });
+addEventListener("scroll", () => LS.set("scroll", scrollY), { passive: true });
+$("#foldall").onclick = () => document.querySelectorAll("details.sec").forEach(d => d.open = false);
+
+function header() {
+  const M = DATA.model, h = M.heldout, ru = M.rulesOnly;
+  $("#sub").textContent = `Fit ${M.fitted} on ${M.pairs} pairs from your verdicts. Built ${DATA.built}.`;
+  $("#judger").textContent = `${h.ok}/${h.n} held-out pairs`;
+  const rows = M.byGroup.map(g => `<tr><td>${esc(g.group)}</td><td>${g.held.ok}/${g.held.n}</td><td>${g.rules.ok}/${g.rules.n}</td></tr>`).join("");
+  const W = Object.entries(M.weights).filter(([, w]) => w).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  $("#judge").innerHTML = `<div class="kpis"><div class="kpi"><b>${Math.round(100 * h.ok / h.n)}%</b><span>held out (${h.ok}/${h.n})</span></div>
+    <div class="kpi"><b>${Math.round(100 * ru.ok / ru.n)}%</b><span>your rules alone, no fit</span></div><div class="kpi"><b>50%</b><span>chance</span></div></div>
+    <table><tr><th>held-out group</th><th>judge</th><th>rules alone</th></tr>${rows}</table>
+    <p class="note">Each group is left out in turn: the judge is fit on the rest and tested on it. It reads 11 things off the picture, each one a thing you said ("crisp", "radiates", "too rectangular", "ugliest red on purple", "thin lines", "random"). Weak spot: backgrounds (depth vs a place look the same to it).</p>
+    <div class="row">${W.map(([k, w]) => `<span class="chip">${esc(k)} ${w > 0 ? "+" : ""}${w}</span>`).join("")}</div>`;
+}
+function loop() {
+  const L = DATA.round; if (!L) return;
+  const max = 10, rs = L.rounds;
+  $("#loopr").textContent = `best ${rs[0].best ? rs[0].best.score.toFixed(1) : "-"} → ${rs[rs.length - 1].best.score.toFixed(1)}`;
+  const bars = rs.map(r => `<div class="bar"><span>${esc(r.name)}</span><span class="t"><i style="width:${(r.best ? r.best.score : 0) / max * 100}%"></i>${r.median != null ? `<u style="left:${r.median / max * 100}%"></u>` : ""}</span><span>${r.best ? r.best.score.toFixed(1) : "-"} <span class="note">med ${r.median == null ? "-" : r.median.toFixed(1)}</span></span></div>`).join("");
+  const b0 = rs[0].best, b1 = rs[rs.length - 1].best;
+  const card = (t, b) => `<div><div class="note">${t}</div><img style="width:100%;border-radius:6px" src="${esc(DATA.img[b.id])}" alt=""><div class="nm">${esc(b.id)} <span class="score">${b.score.toFixed(1)}</span></div><div class="why">${(b.reasons || []).map(r => esc(r.bad) + " → " + esc(r.knob)).join("<br>") || "no reason against it"}</div></div>`;
+  $("#loop").innerHTML = `<div class="bars">${bars}</div><div class="note">Bar: best per round, yellow tick: median. A light must add visible light (lit area ≥ ${L.minLight}), or "no light" would win.</div>
+    <div class="pair" style="margin-top:10px">${card("before: best of the glow lab", b0)}${card("after: the judge's pick", b1)}</div>
+    <p class="note">Each round: the best variant's reasons become knob moves (rectangular glow → round, spills far → inside / narrower, too soft → lower opacity), then the judge scores the new variants. It stalls after round 2: the moves it knows run out.</p>`;
+}
+function cards() {
+  $("#cards").innerHTML = ""; const cl = $("#clips"); if (cl) cl.innerHTML = "";
+  for (const c of DATA.cards) {
+    const el = c.clip && cl ? cl : $("#cards");
+    const r = R[c.id] || {}, d = document.createElement("div"); d.className = "card"; d.dataset.id = c.id;
+    d.innerHTML = `<div class="pic">${c.clip ? `<video src="${esc(c.clip)}" poster="${esc(DATA.img[c.id] || "")}" autoplay loop muted playsinline style="width:100%;display:block"></video>` : `<img src="${esc(DATA.img[c.id])}" alt="">`}</div><div class="body">
+      <div class="nm">${esc(c.label)}</div>
+      <div><span class="chip">judge <span class="score">${c.score.toFixed(1)}</span></span>${c.look != null ? `<span class="chip">look ${c.look.toFixed(1)} · motion ${c.motion.toFixed(1)}</span>` : ""}${c.tag ? `<span class="chip">${esc(c.tag)}</span>` : ""}</div>
+      <div class="why">${(c.reasons || []).slice(0, 2).map(x => esc(x.bad)).join("; ") || "nothing against it"}</div>
+      <div class="rate"><span>you</span><input type="range" min="-1" max="10" step="1" value="${r.rating == null ? -1 : r.rating}"><b>${r.rating == null ? "–" : r.rating}</b></div>
+      <textarea placeholder="note (saves as you type)">${esc(r.note || "")}</textarea><div class="st"></div></div>`;
+    const st = d.querySelector(".st"), rg = d.querySelector("input"), tb = d.querySelector("b"), ta = d.querySelector("textarea"), pic = d.querySelector(".pic");
+    const drawPins = () => { pic.querySelectorAll(".pin").forEach(p => p.remove()); for (const p of (R[c.id] || {}).pins || []) { const s = document.createElement("span"); s.className = "pin"; s.style.left = p[0] * 100 + "%"; s.style.top = p[1] * 100 + "%"; s.title = "tap to remove";
+      s.onclick = e => { e.stopPropagation(); const q = R[c.id]; q.pins = q.pins.filter(x => x !== p); save(c.id, st); drawPins(); }; pic.appendChild(s); } };
+    drawPins();
+    rg.oninput = () => { tb.textContent = rg.value < 0 ? "–" : rg.value; };
+    rg.onchange = () => { (R[c.id] = R[c.id] || {}).rating = rg.value < 0 ? null : +rg.value; save(c.id, st); };
+    let t = 0; ta.oninput = () => { clearTimeout(t); st.textContent = "…"; t = setTimeout(() => { (R[c.id] = R[c.id] || {}).note = ta.value; save(c.id, st); }, 700); };
+    ta.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); clearTimeout(t); (R[c.id] = R[c.id] || {}).note = ta.value; save(c.id, st); } };
+    pic.onclick = e => { const b = pic.getBoundingClientRect(); const q = R[c.id] = R[c.id] || {}; (q.pins = q.pins || []).push([+((e.clientX - b.left) / b.width).toFixed(3), +((e.clientY - b.top) / b.height).toFixed(3)]); save(c.id, st); drawPins(); };
+    el.appendChild(d);
+  }
+  const n = Object.values(R).filter(r => r.rating != null).length; $("#rater").textContent = `${n}/${DATA.cards.length} rated`;
+}
+const keyOf = id => id.replace(/[^A-Za-z0-9_\-.~:@+]/g, "_").slice(0, 190);
+async function save(id, st) {
+  const r = R[id]; r.at = new Date().toISOString(); r.id = id;
+  LS.set("r:" + id, r);
+  if (!db) { st.textContent = "saved here only: the page's database is not reachable in this view"; return; }
+  try { await db.collection("ratings").doc(keyOf(id)).set(Object.assign({}, r, { by: ME })); st.textContent = "saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+  catch (e) { st.textContent = "not saved: " + (e && (e.code || e.message) || e); }
+  const n = Object.values(R).filter(r => r.rating != null).length; $("#rater").textContent = `${n}/${DATA.cards.length} rated`;
+}
+async function send() {
+  const s = $("#sendst"), fresh = Object.values(R).filter(r => r.id && (!r.sentAt || r.at > r.sentAt) && (r.rating != null || r.note || (r.pins || []).length));
+  if (!fresh.length) { s.textContent = "nothing new to send"; return true; }
+  if (!CM || !CM.sendToClaude) { s.textContent = "not sent: only on the claude.ai page (your ratings are saved)"; return false; }
+  const text = "Deco taste ratings (collection ratings): " + fresh.map(r => `${r.id}: ${r.rating == null ? "-" : r.rating}${r.note ? " \"" + r.note.slice(0, 80) + "\"" : ""}${(r.pins || []).length ? " +" + r.pins.length + " pins" : ""}`).join("; ");
+  try { await CM.sendToClaude({ anchor: await CM.anchorFor($("#cards")), text: text.slice(0, 3900) }); const now = new Date().toISOString();
+    for (const r of fresh) { r.sentAt = now; LS.set("r:" + r.id, r); if (db) try { await db.collection("ratings").doc(keyOf(r.id)).update({ sentAt: now }); } catch (e) {} }
+    s.textContent = "sent " + fresh.length + " · " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); return true; }
+  catch (e) { s.textContent = "not sent: " + (e && (e.code || e.message) || e) + (e && e.code === "rate_limited" ? " (wait a few seconds after typing)" : ""); return false; }
+}
+$("#send").onclick = send;
+window.rfBeforeReload = async () => { const fresh = Object.values(R).filter(r => r.id && (!r.sentAt || r.at > r.sentAt)); return fresh.length ? send() : true; };
+function work(rows) {
+  const by = { doing: [], waiting: [], todo: [], done: [] }; for (const r of rows) (by[r.state] || by.todo).push(r);
+  $("#workr").textContent = `${by.doing.length} doing · ${by.todo.length} to do · ${by.done.length} done`;
+  $("#work").innerHTML = ["doing", "waiting", "todo", "done"].filter(k => by[k].length).map(k => `<div class="note">${k}</div><ul class="work">${by[k].map(r => `<li>${esc(r.title)}${r.est_min ? ` <span class="note">~${esc(r.est_min)} min (${esc(r.basis || "")})</span>` : ""}</li>`).join("")}</ul>`).join("") || `<div class="note">nothing yet</div>`;
+}
+// ---- start: render from the data at once, then light up the db
+for (const c of DATA.cards) { const v = LS.get("r:" + c.id, null); if (v) R[c.id] = v; }
+header(); loop(); cards(); work(DATA.work || []);
+requestAnimationFrame(() => { const y = LS.get("scroll", 0); if (y) setTimeout(() => scrollTo(0, y), 60); });
+(async () => {
+  if (!window.claude || !claude.use) return;
+  try { const u = await claude.use("user"); if (u && u.id) ME = await u.id(); } catch (e) {}
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try { db = await claude.use("db"); } catch (e) {}
+  if (!db) return;
+  const timer = setTimeout(() => {}, 10000);
+  try { const snap = await db.collection("ratings").get(); clearTimeout(timer);
+    for (const d of snap.docs || []) { const v = Object.assign({}, d.data ? d.data() : d); if (v.id && (!R[v.id] || (v.at || "") >= (R[v.id].at || ""))) R[v.id] = v; } cards(); } catch (e) {}
+  try { db.collection("pagework").onSnapshot(s => work((s.docs || []).map(d => Object.assign({}, d.data ? d.data() : d)))); } catch (e) {}
+})();
+</script>
