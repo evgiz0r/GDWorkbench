@@ -13,6 +13,7 @@
 //   --shots: turn the mod's raw frames into PNGs (ffmpeg) and render the sim at the same ticks (tools/shoot.js, heavy).
 //   --lag k: compare the game's log step n with the sim's tick n - k (default 1, as labvs.js); --node: the drawn node's
 //            position instead of m_position (it lags by a frame)
+//   --seed N: the random triggers' branch (lib/physics.js randPick); default: the seed whose branches match the game's
 //   --self:  no game log: the "game" is the vfx sim itself (checks this tool end to end; every row must AGREE except
 //            the PHYS / VFX split, which is real). tests/fxvs.js runs it.
 const fs = require("fs"), path = require("path"), cp = require("child_process");
@@ -25,8 +26,9 @@ const TPS = 240, TOL = { pos: 2, rot: 2, sc: 0.05, op: 0.05 };
 function groupsOf(o) { const g = o.props && o.props[57]; return g ? String(g).split(".").map(Number).filter(n => n > 0) : []; }
 
 // the sim side: the level, its zero-press (or saved) run, both models at any tick
-function simOf(J, lvlFile) {
+function simOf(J, lvlFile, seed = 0) {
   const L = io.readGdlvl(lvlFile), w = GD.makeWorld(L.level.objects, L.level.header);
+  L.level.rseed = w.rseed = seed;   // random triggers (1912): which branch (lib/physics.js randPick)
   const ev = J.events || [], run = GD.run(w, ev), P = run.path, V = GD.VFX.build(L.level, P, null);
   const base = { col: {}, alpha: {}, zoom: 1 };
   const phys = k => { const m = new Map(); for (const q of GD.posedObjects(w, P[Math.max(0, Math.min(P.length - 1, k))])) m.set(q.i, q); return m; };
@@ -38,9 +40,11 @@ function simOf(J, lvlFile) {
 function simObj(S, i, pm, st) {
   const o = S.objs[i], gs = groupsOf(o), q = pm.get(i);
   const phys = q ? { x: q.o.x, y: q.o.y, rot: q.o.rot || 0, off: q.off } : { x: o.x, y: o.y, rot: o.rot || 0, off: false };
-  const p = GD.VFX.pose(S.V, st, o, i);
+  // as the viewer draws it: physics-only motions (vfx physGroups) from the physics pose, the rest from vfx
+  const p = S.V.physIdx && S.V.physIdx.includes(i) ? (q ? (q.off ? null : q.o) : o) : GD.VFX.pose(S.V, st, o, i);
   let op = 1; for (const g of gs) if (st.alpha[g] != null) op *= st.alpha[g];
-  const vfx = p ? { x: p.x, y: p.y, rot: p.rot || 0, off: false, op, sc: 1 } : { x: o.x, y: o.y, rot: o.rot || 0, off: true, op, sc: 1 };
+  const sc = p && p.props && p.props["128"] !== undefined && p !== o ? +p.props["128"] / (+(o.props || {})["128"] || +(o.props || {})["32"] || 1) : 1;
+  const vfx = p ? { x: p.x, y: p.y, rot: p.rot || 0, off: false, op, sc } : { x: o.x, y: o.y, rot: o.rot || 0, off: true, op, sc: 1 };
   return { phys, vfx };
 }
 
@@ -68,9 +72,9 @@ function gameLog(J, S, logFile) {
   if (!logFile) {
     const watch = new Set(J.watch.groups), out = [];
     for (let n = 4; n < S.P.length; n += 4) {
-      const st = S.vfx(n - 1), o = [];
+      const st = S.vfx(n - 1), pm = S.phys(n - 1), o = [];
       S.objs.forEach((ob, i) => { for (const g of groupsOf(ob)) if (watch.has(g) && ![901, 1346, 1347, 1049, 1268, 1616, 2067, 1007, 1912, 1006, 899].includes(ob.id)) {
-        const v = simObj(S, i, new Map(), st).vfx; o.push([g, ob.id, i, ob.x, ob.y + 90, v.x, v.y + 90, v.x, v.y + 90, v.rot, 1, 1, Math.round(v.op * 255), 1, v.off ? 1 : 0]); } });
+        const v = simObj(S, i, pm, st).vfx; o.push([g, ob.id, i, ob.x, ob.y + 90, v.x, v.y + 90, v.x, v.y + 90, v.rot, v.sc, v.sc, Math.round(v.op * 255), 1, v.off ? 1 : 0]); } });
       out.push({ t: "objs", n, lt: n / TPS, cam: [0, 0, st.zoom || 1, 0, (st.camOff || [0, 0])[0], (st.camOff || [0, 0])[1]], tw: 1, o });
     }
     return { objs: out, shots: [], end: { result: "self" }, file: "(self: the vfx sim)" };
@@ -119,7 +123,7 @@ function compare(J, S, G, outDir) {
           if (kind === "vfx" && inView) d.vfx.op = Math.max(d.vfx.op, Math.abs(gop - s.op));
           if (first === null && (dp > TOL.pos || dr > TOL.rot || doff)) first = { n: L.n, kind, obj: m.i };
         }
-        d.sc = Math.max(d.sc, Math.abs(scx - 1), Math.abs(scy - 1));
+        d.sc = Math.max(d.sc, Math.abs(scx - sim.vfx.sc), Math.abs(scy - sim.vfx.sc));
       }
     }
     const objs = [...per.values()];
@@ -145,8 +149,29 @@ function compare(J, S, G, outDir) {
   return rows;
 }
 
+// random triggers: which branch the game took for each (from where the moves its groups spawn left their target), and a
+// seed whose randPick gives the same branches -- the game's run is then one of the sim's branches, compared exactly
+function seedOf(S, G) {
+  const objs = S.objs, last = G.objs[G.objs.length - 1], rnd = [];
+  if (!last) return null;
+  const spawned = g => objs.filter(o => o.id === 901 && (o.props || {})[62] === "1" && groupsOf(o).includes(g));
+  objs.forEach((o, i) => {
+    if (o.id !== 1912) return;
+    const p = o.props || {}, A = spawned(+p[51] || 0)[0], B = spawned(+p[71] || 0)[0];
+    if (!A || !B) return;
+    const g = +A.props[51], a = last.o.find(q => q[0] === g);
+    if (!a) return;
+    const dy = (a[6] - a[4]), dA = +A.props[29] || 0, dB = +B.props[29] || 0;
+    rnd.push({ i, A: Math.abs(dy - dA) < Math.abs(dy - dB), chance: p[10] !== undefined ? +p[10] : 50 });
+  });
+  if (!rnd.length) return null;
+  for (let seed = 0; seed < 1 << 20; seed++)
+    if (rnd.every(r => (GD.randPick(seed, r.i, 0) * 100 < r.chance) === r.A)) return { seed, branches: rnd.map(r => r.A ? "A" : "B").join("") };
+  return { seed: null, branches: rnd.map(r => r.A ? "A" : "B").join("") };
+}
+
 // the pictures: the mod's raw frames -> PNG, the sim rendered at the same ticks
-function pictures(J, S, G, outDir, lvlFile) {
+function pictures(J, S, G, outDir, lvlFile, render = true) {
   const shotDir = path.join(path.dirname(G.file), "shots"), pairs = [];
   for (const s of G.shots) {
     const raw = path.join(shotDir, s.file), png = path.join(outDir, `game_${s.n}.png`);
@@ -156,7 +181,7 @@ function pictures(J, S, G, outDir, lvlFile) {
   }
   if (pairs.length) {
     const simDir = path.join(outDir, "sim");
-    cp.spawnSync(process.execPath, [path.join(__dirname, "shoot.js"), lvlFile, "--at", pairs.map(p => p.t.toFixed(4)).join(","), "--out", simDir], { stdio: "inherit", windowsHide: true });
+    if (render) cp.spawnSync(process.execPath, [path.join(__dirname, "shoot.js"), lvlFile, "--at", pairs.map(p => p.t.toFixed(4)).join(","), "--out", simDir], { stdio: "inherit", windowsHide: true });
     for (const p of pairs) { const f = `t${p.t.toFixed(2).padStart(6, "0")}.png`; p.sim = fs.existsSync(path.join(simDir, f)) ? "sim/" + f : null; }
   }
   return pairs;
@@ -190,7 +215,7 @@ if (require.main === module) {
   if (!probe) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(2); }
   if (has("--shots")) require("./heavy.js").claim();
   const J = JSON.parse(fs.readFileSync(probe, "utf8")), lvl = probe.replace(/\.probe\.json$/, ".gdlvl");
-  const S = simOf(J, lvl);
+  let S = simOf(J, lvl, +(opt("--seed") || 0));
   let logFile = args.find(a => a.endsWith(".jsonl"));
   if (!logFile && !has("--self")) {
     const P = require("./probe.js"), safe = String(J.level).replace(/[^A-Za-z0-9]/g, "_");
@@ -198,12 +223,18 @@ if (require.main === module) {
     if (!logFile) { console.log(`no attempt log of ${J.level} in ${P.defaultDir()} (play it first, or --self)`); process.exit(1); }
   }
   const G = gameLog(J, S, has("--self") ? null : logFile);
+  if (!has("--self") && opt("--seed") === null) {
+    const R = seedOf(S, G);
+    if (R) { console.log(`random triggers: the game took ${R.branches}; ${R.seed !== null ? "the sim's branch seed " + R.seed + " is the same (compared under it)" : "no seed under 2^20 matches"}`);
+      if (R.seed) S = simOf(J, lvl, R.seed); }
+  }
   if (!has("--self") && !G.objs.length) { console.log(`${path.basename(logFile)} has no "objs" lines: was it played with the probe mod v0.8.0 and --events ${path.basename(probe)}?`); process.exit(1); }
   const outDir = opt("--out") || path.join(ROOT, "local", "fxvs", path.basename(probe, ".probe.json") + (has("--self") ? "_self" : ""));
   fs.mkdirSync(outDir, { recursive: true });
   console.log(`${J.level}: ${G.file}, ${G.objs.length} objs lines, ${G.shots.length} shots`);
   const rows = compare(J, S, G, outDir);
-  const pairs = has("--shots") && !has("--self") ? pictures(J, S, G, outDir, lvl) : [];
+  // the frames: --shots converts and renders; without it, whatever an earlier --shots run left is shown again
+  const pairs = has("--self") ? [] : pictures(J, S, G, outDir, lvl, has("--shots"));
   page(J, rows, pairs, G, outDir);
   console.log("page:", path.relative(ROOT, path.join(outDir, "index.html")));
 }
