@@ -448,6 +448,15 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
 
+**The solver's rank counts both players' wall hugging (2026-11-29, Hexagon Force dual ships).** The sweep ranked states by
+skipped portals, then wall hugging of player 1 only. At block 443.1 player 2 (upside down, y 389.6 = diamond 2's tip) was
+caught by the diamond's lower face and slid to the band floor while player 1 fell free under it, so both ships took the
+lower lane and player 1 died on the corridor's top spike at 458.6. That route looked clean (player 2's slide was free) and
+the passing one (player 1 slides diamond 2's top face, player 2 stays low) was cut. With player 2's hug counted, the resume
+from block 410 gets to block 978 (~94%) instead of 459. `GDLM_DUALHUG=0` = the old rank. Open: the sim catches a ship
+meeting a slope tip centre-first with a 15-unit snap onto the face; in GD its 9x9 inner box may reach the tip 2-3 ticks
+later and kill it (probe mod question).
+
 **The dual lab, GDLM 79 (2026-11-28; Evgeni: "Can we set some auto lab about duals i will run in gd")**: `node tools/duallab.js`
 
 **The dual lab in GD, Evgeni's hand runs (2026-11-28, probe logs 1795906518138..752187)**: his 7 runs from the level start,
