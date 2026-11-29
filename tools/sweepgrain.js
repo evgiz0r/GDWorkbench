@@ -3,7 +3,8 @@
 //   part's share of the search's state steps and its estimated seconds -- for the solving performance workboard,
 //   tools/solveperf_page.html; one entry per grain; --grains: each section's coarsest grain that still clears it alone
 //   (80, 40, 20, 12, 8, 4 ticks; 4 = every frame) from the route's state there; --nofallback: coarse only, no K8 / K4 after a failed coarse pass;
-//   each section's `detail`: shares of its steps that died / merged / were cut by the caps / were kept, the share run in a later
+//   each section's `detail`: shares of its steps that died / merged / were cut by the caps, the work on lines that later ended, by
+//   how they ended (wDead / wMerge / wCut: steps since the line split off, as a share of the section's steps), the share run in a later
 //   pass (retry), ticks, the mean front, its real seconds and µs a step (lib/physics.js SWEEPSTATS *ByCol);
 //   --keep: each grain's route as <dir>/sweep_<K>.json {events}, e.g. for tools/longhold.js --events)
 //   -- how fine the solver's sweep needs to be: solveSweep with the button allowed to change every K ticks (K=4 is one
@@ -41,7 +42,7 @@ function sections(K, r, q, secs, w) {
     const S = GD.SWEEPSTATS, sum = a => { let v = 0; if (a) for (let c = p.x0; c < p.x1; c++) v += a[c] || 0; return v; };
     if (S.deadByCol) { const dead = sum(S.deadByCol), merged = sum(S.mergeByCol), cut = sum(S.cutByCol), ticks = sum(S.ticksByCol), ms = sum(S.msByCol);
       p.detail = { dead: n ? +(dead / n).toFixed(3) : 0, merged: n ? +(merged / n).toFixed(3) : 0, cut: n ? +(cut / n).toFixed(3) : 0,
-        kept: n ? +(Math.max(0, n - dead - merged - cut) / n).toFixed(3) : 0, retry: n ? +(sum(S.retryByCol) / n).toFixed(3) : 0,
+        wDead: n ? +(sum(S.wDeadByCol) / n).toFixed(3) : 0, wMerge: n ? +(sum(S.wMergeByCol) / n).toFixed(3) : 0, wCut: n ? +(sum(S.wCutByCol) / n).toFixed(3) : 0, retry: n ? +(sum(S.retryByCol) / n).toFixed(3) : 0,
         ticks, avgFront: ticks ? Math.round(n / 2 / ticks) : 0, secs: +(ms / 1000).toFixed(2), usPerStep: n ? +(ms * 1000 / n).toFixed(1) : 0, passes: S.pass || 1 }; }
     p.estSecs = +(secs * n / tot).toFixed(2); p.levelSecs = +((p.t1 - p.t0) / 240).toFixed(1); p.lenShare = 0; delete p.k; }
   const L = out.reduce((a, p) => a + (p.t1 - p.t0), 0) || 1; for (const p of out) p.lenShare = +((p.t1 - p.t0) / L).toFixed(3);
@@ -60,7 +61,7 @@ function sections(K, r, q, secs, w) {
     zones: r.zones ? r.zones.map(z => z.map(v => Math.round(v / 30))) : [], dieCol: r.ok ? null : r.dieAt && Math.round(GD.progressX(r.dieAt) / 30), beyondRoute: restSteps, sections: out, bins10: bins };
 }
 for (const K of Ks) {
-  const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {}, byCol: [], frontByCol: [], deadByCol: [], mergeByCol: [], cutByCol: [], retryByCol: [], ticksByCol: [], msByCol: [], pass: 0 });
+  const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {}, byCol: [], frontByCol: [], deadByCol: [], wDeadByCol: [], wMergeByCol: [], wCutByCol: [], mergeByCol: [], cutByCol: [], retryByCol: [], ticksByCol: [], msByCol: [], pass: 0 });
   const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}, process.argv.includes("--aim") ? { aim: arg("--aim") && !arg("--aim").startsWith("-") ? arg("--aim") : true } : {}));
   const s = (Date.now() - t0) / 1000, q = r.ok ? GD.run(w, r.events) : null;
   if (arg("--keep") && r.ok) { const fs = require("fs"), d = arg("--keep"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(require("path").join(d, `sweep_${K}.json`), JSON.stringify({ events: r.events })); }
