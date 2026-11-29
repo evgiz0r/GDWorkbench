@@ -27,7 +27,13 @@ const spec = {
   depth: { stations: [
     // v5 (Evgeni on v4: "it moves the view bit too fast and we ended on the edge of the screen. better to stay around the same
     // place in the view"): follow 1 -- the cube holds its spot, the table moves under it
-    { t: [1.7, 8.2], follow: 1, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -185, y: 130 } },
+    { t: [1.7, 8.2], follow: 1, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -185, y: 130 },
+      // v7 (Evgeni: "a closed closet just behind the table / on table as we play there is a cat pushing a cup slowly of the
+      // table ... until it falls and breaks. then the cat notices us and starts chasing a bit, when we are about to finish it
+      // jumps on us. and thats the transition where we escape from the cat"): between the pad (4.2 s) and the spike (5.5 s) on
+      // the front strip; the cube passes it at 4.95 s; it pounces onto the cube's spot at the hand-over (tools/depthprops.js)
+      props: { closet: { u0: 360, u1: 540 },
+        cat: { u: 470, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [690, 101], pounce: [7.45, 8.2], land: [846, 57], leap: 46 } } },
     // v5 (Evgeni on v4: "the transition between the tables was pretty weak, they like merged for a second ... if the table
     // would approach its location slowly during the previous part"): the second table glides in over the first one's last 3 s
     // and docks end to end; the first scrolls away after (tools/depth3d.js build)

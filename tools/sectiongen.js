@@ -175,7 +175,12 @@ function entrancePlan(o) { const { R, mix, chance, W, H, G, style, onBeat } = ct
       done = { T2, haz2, h2, land: r.land }; break; } }
     if (done) { T.splice(0, T.length, ...done.T2); haz.splice(0, haz.length, ...done.haz2); h = done.h2; land = done.land; taps.push(+p.toFixed(4)); next = land; }
     else next = p + 2; }
-  for (let c = 3; c < W; c++) if (T[c] > 0) G.box(c, c, 0, T[c] - 1); else if (T[c] === -9) G.put(c, 0, "^");
+  // A PIT IS A SUNKEN SPIKE ROW, one row under the lip (the coordinator 2026-11-29, standing rule: "edge jumps off platforms
+  // get a spike on the lip"): blocks to two rows under the floor and spikes on top, so the jump off the edge has a hazard
+  // right at it (gencheck cliff) and the pit reads like Stereo Madness's; the sim's pit (T = -9) still kills the same way
+  let lastH = 3;
+  for (let c = 3; c < W; c++) if (T[c] > 0) { G.box(c, c, 0, T[c] - 1); lastH = T[c]; }
+    else if (T[c] === -9) { if (lastH >= 2) G.box(c, c, 0, lastH - 2); G.put(c, Math.max(0, lastH - 1), "^"); }
   for (const z of haz) G.put(z.c, z.row, "^");
   return { map: G.rows(), mode: "cube", presses: taps }; }
 GEN.entrance = o => o.shape ? entranceShape(o) : entrancePlan(o);
@@ -320,11 +325,14 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
     else { // A SPIKE ON THE LIP (Evgeni 2026-11-28: "a spike on that cliff will force us to a bit more specific path ...
       // happens in robot/cube sometimes"): the take-off platform's last column (or one more) carries a spike the jump
       // clears by 4 units, so it can't come late or walk off (85%; not where the next platform starts right after)
-      if (R.chance(0.85)) for (const k of [Math.max(s.c1, Math.floor(x) + 1), Math.max(s.c1, Math.floor(x) + 1) + 1]) {
+      for (const k of [Math.max(s.c1, Math.floor(x) + 1), Math.max(s.c1, Math.floor(x) + 1) + 1]) {
         if (k >= c0 - 1 || k > W - 4) break; let px = x * 30, py = s.r * 30, vy = CUBE.J, ok = true;
         for (let n = 0; n < 200 && px - 15 < (k + 1) * 30; n++) { vy = Math.max(-15, vy - CUBE.g * CUBE.DTS); px += CUBE.X; py += vy * CUBE.DTS;
           if (px + 15 > k * 30 + 8 && px - 15 < k * 30 + 22 && py < s.r * 30 + 25) { ok = false; break; } }
-        if (ok) { s.c1 = k; G.put(k, s.r, "^"); break; } }
+        if (ok) { s.c1 = k; G.put(k, s.r, "^"); s.lip = true; break; } }
+      // no room for a spike on the lip itself (a jump up from the platform's last column): a SUNKEN spike in the gap right
+      // past it, its tip under the lip (a block under it), so a late take-off walks off into it; never under a drop's arc
+      if (!s.lip && r >= s.r && s.r >= 2 && s.c1 + 1 < c0 && s.c1 + 1 <= W - 4) { G.put(s.c1 + 1, s.r - 1, "^"); G.put(s.c1 + 1, s.r - 2, "#"); }
       surf.push({ r, c0: Math.max(c0, s.c1 + 1), c1: null });
       // a drop a walk-off would also make: a spike where the walk-off lands, if the jump lands further on
       if (r < s.r) { const f = cubeFall((s.c1 + 1) * 30, s.r * 30, r); if (f != null && f >= c0 && f < arc.land - 1.2) G.put(Math.floor(f), r, "^"); } }
