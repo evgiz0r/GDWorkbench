@@ -247,7 +247,12 @@ when the solve must take coins (needCoins; lib/physics.js COINKEY), since a plai
 
 `node tools/frontwhy.js <level | official:N> [--from B --to B]`: at the widest fronts in a window, how the states differ
 per part of the merge key and how many would be left with that part left out or made coarser (numbers only, so it runs
-on the mains on the PC). Next: run it on Clutterfunk (official:11 --from 814 --to 986).
+on the mains on the PC). Clutterfunk (official:11 --from 814 --to 986, PC 2026-11-30, coarse: clears, 2.23 M steps): the
+widest fronts there are ~215-230 states (not the 1528 the sweepgrain run logged; its options differ, open), all distinct,
+at ~50 heights over 5 blocks (y 87-394) and vy -15..15. Left out of the key, y leaves 21-30% of them, the orb flag `ring`
+53-62%, y to 15 units 69-74%, vy 93%; held, gravity, used objects and coins ~100% (they split nothing). So the mini cube's
+cost there is many live heights with orbs, not twins: the next try is a looser y bucket in open air for the cube (as
+flyMerge does for flyers).
 
 ### Aiming, round 2 (same day)
 
