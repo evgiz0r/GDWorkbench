@@ -179,14 +179,14 @@
    "song": "Sheol (Xtrullor, CC BY-SA), five parts 48-68 s",
    "level": "levels/gdlm_89_tower_of_faces.gdlvl",
    "base": "gdlm_89_tower_of_faces",
-   "version": "GDLM 89 v2",
+   "version": "GDLM 89 v3",
    "stage": "viewer",
    "thread": {
     "title": "Build a tower climb section",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
    },
    "done": [
-    "Floors from our section generators, harder each floor (windows 238 to 96 ms)",
+    "Floors from our section generators (rebuilt on the faster cube pieces), harder each floor (windows 238 to 88 ms)",
     "Sheol jumps to each floor's part over the 3-2-1",
     "View glides up 1.2 s; a 1-5 strip in face colours",
     "Rooms, teleports, 3-2-1 checked in GD on GDLM 86"
@@ -194,7 +194,7 @@
    "open": [
     "Song jumps not checked in GD yet (say \"play 89\")",
     "Rooms look empty above the run: deco around the tower",
-    "Harder floors only by timing: cube generators cap ~1 press/s"
+    "Floors are 30 columns: even the faster cube pieces give 3 presses there (~1 a second); more needs wider rooms, which means zooming out further"
    ],
    "shots": [
     {
@@ -345,6 +345,6 @@
    ]
   }
  ],
- "at": "2026-11-29T23:31:16.725Z",
- "commit": "1971883"
+ "at": "2026-11-29T23:58:56.081Z",
+ "commit": "01078ad"
 }
