@@ -243,6 +243,9 @@ function checkMany(zs, jobs) {
 }
 
 function build(brief, o = {}) {
+  // the level's description is checked by make.js at the very end (GD's limit ~180): fail now, not after the sections (2026-11-29:
+  // a 30 s chunk failed there after 38 min of section building)
+  if (brief.desc && brief.desc.length > 180) throw new Error(`brief "desc" is ${brief.desc.length} characters (GD's limit is about 180): one or two short sentences for players; notes go in "notes"`);
   const { SP, P, secs } = plan(brief, o);
   // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
   const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };

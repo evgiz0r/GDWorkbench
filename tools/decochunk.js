@@ -84,7 +84,8 @@ function page() {
 function specOf(v) {
   const s = JSON.parse(fs.readFileSync(BASE_SPEC, "utf8"));
   s.name = `GDLM 44 deco chunk ${v.id} ${v.name}`;
-  s.desc = `Deco variant ${v.id} (${v.name}) of the 30 s Hellgate chunk: ${v.idea}. Gameplay identical to GDLM 44 deco chunk.`;
+  s.desc = `Deco variant ${v.id.toUpperCase()} (${v.name}) of a 30 s Hellgate stretch.`;
+  s.notes = `${v.idea}. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). ` + (s.notes || "");
   s.structures = Object.assign({}, s.structures, v.structures || {});
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
