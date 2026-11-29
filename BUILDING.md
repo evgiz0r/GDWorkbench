@@ -9,6 +9,13 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**The join check (2026-11-29).** Right after the portal-on-the-beat passes, `typebuild` builds the joined layout (make.js
+`build`, no solve) and runs the seeded solve on it (tools/seedsolve.js, the same one make.js runs). A dead join (seen first at
+Hellgate's 159 s, found by make 1.5 h into a build) makes that section take another seed; the layout is rebuilt from the check
+cache in seconds and the solve goes on from the route it had before the section ahead of it. The clearing route goes into the
+spec's `seedPresses` with exact times, so make.js replays it instead of solving again. Up to 4 rounds; `--no-joincheck` or
+brief `"joinCheck": false` turns it off.
+
 **2026-11-29: the lego is archived** (BRICKGEN.md "Archived"): sections are generated (typebuild), never filled from
 library pieces; the text below about the lego is history.
 
