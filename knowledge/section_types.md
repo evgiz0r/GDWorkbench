@@ -862,3 +862,27 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
 - More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
+
+## The timing knob: every click's window to a target (2026-11-29)
+
+Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
+a way to change it ... to make the timing as tight or as big as we want"; "We cannot change structures for timings ... by
+extending the spikes or removing spikes or extending the block"; and speed is not the answer ("2x ... is just a different
+gameplay").
+
+- **What sets a window:** each side (early, late) of a click's window ends at one object: the one the run shifted a tick past
+  that side dies on (a spike, a block edge, a pit lip). `sectiongen.tuneWindows` finds it by replaying the shifted run in the
+  real physics and taking the cells next to where it dies.
+- **The knob:** that object is nudged off the grid (`z.offsets`, `{"c,r": [dx, dy]}` units, at most 15 = half a block; a spike
+  keeps what holds it) until the side is at half the target window; a side under 60% of that is widened the same way. The
+  structure, the cells and the plan stay; only sub-block positions change. Target in ms per tier, `WINDOW_MS`: easy 300,
+  normal 250, hard 200, harder 160, insane 125, extreme 100; `make(type, {window: ms | false})`.
+- **Where it runs:** `make()` in node (layoutcheck present) on tap types (cube, ball, robot, spider taps; not holds, not
+  duals); typebuild runs it only on each section's chosen seed (`window: false` for the seeds it tries) and checks it again.
+  The page does not run it (~5-25 s a piece: some hundreds of replays) unless `window` is set.
+- **Measured (genstudy cycle 5 vs 2, knowledge/genstudy/c5-knob.md):** "loose" at insane / extreme (a 70 ms early or late
+  press still clears) closecube 4/4 -> 0/4, hanging 4/4 -> 0/4, opencube 4/4 -> 0-1/4, entrance 4/4 -> 0-1/4; median windows
+  at extreme now 96-113 ms. Still loose: staircase (its steps bound the window from both sides), ball 2-3/4, spider 4/4
+  (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
+- **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
+  orchestrator (a hard click on the drop, easy ones around it); the page.
