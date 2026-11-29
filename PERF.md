@@ -236,3 +236,24 @@ a 3-row corridor that turns every few blocks: Clutterfunk-like) and gdlm_flylab_
 with one 5-row gap far from the last: Clubstep-like aiming). The flying planner is worked on these in the cloud; the
 mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
 the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).
+
+### Aiming, round 2 (same day)
+
+Three fixes to the grid: a block shuts only the cells whose middle its box covers (it had shut its neighbours too, so a
+turning 3-row corridor read as solid); speed and size portals no longer end the look-ahead (the ship portal's band
+started with no aim at all, and the open-air rule sent every flyer up); and flyers within 8 blocks of a corridor under
+6 rows (`tight`) are never capped -- the cap is for open air only. `aim: "line"` ranks by distance to the grid's best
+line (the middle of the cheapest rows) instead of the cost. Coarse solve, cloud:
+
+| level | plain cap | aim | aim line |
+|---|---|---|---|
+| flylab B (aiming, Clubstep-like) | 2.7 s | **0.8 s** | 0.9 s |
+| flylab A (3x mini corridor) | 7.3 s | 7.8 s | 7.1 s |
+| GDLM 78 | 2.6 s | 4.7 s | 4.7 s |
+| Hellgate 44 | 3.2 s | 3.3 s | 3.5 s |
+| GDLM 73 | 2.7 s | 3.2 s | 3.4 s |
+
+All clear. So aiming pays where the answer is "be at the right height early" (B), costs where the plain cap already
+had it right (78: more flyers kept by `tight`). Still opt-in (`--aim` in sweepgrain). A (the tight fast corridor) is
+not a ranking problem: the whole level is tight, and the K8 front (2504 states) is the real cost there -- merging
+near-twin states in a corridor (by y and vy relative to the line) is the next thing to try for it.
