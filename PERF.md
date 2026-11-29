@@ -237,6 +237,18 @@ with one 5-row gap far from the last: Clubstep-like aiming). The flying planner 
 mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
 the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).
 
+Layout M (`--only m [--speedm 2] [--coinsm 0.8]`, 2026-11-30): a mini cube over steps, pits, floor spikes and low
+ceilings, for Clutterfunk's mini-cube cost (Evgeni: "i wonder why its hard"). It solves in 0.4-0.9 s on the seeds that
+clear (10-15 presses), so it does NOT reproduce Clutterfunk's last stretch (blocks 814-986: 1528 states at once, grain 20).
+Coins (`--coinsm`: secret coins over the spikes) cost under 0.01% of the steps; their bit now enters the merge keys only
+when the solve must take coins (needCoins; lib/physics.js COINKEY), since a plain solve need not keep twins apart by a coin.
+
+### What keeps the front wide
+
+`node tools/frontwhy.js <level | official:N> [--from B --to B]`: at the widest fronts in a window, how the states differ
+per part of the merge key and how many would be left with that part left out or made coarser (numbers only, so it runs
+on the mains on the PC). Next: run it on Clutterfunk (official:11 --from 814 --to 986).
+
 ### Aiming, round 2 (same day)
 
 Three fixes to the grid: a block shuts only the cells whose middle its box covers (it had shut its neighbours too, so a
