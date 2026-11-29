@@ -257,3 +257,10 @@ All clear. So aiming pays where the answer is "be at the right height early" (B)
 had it right (78: more flyers kept by `tight`). Still opt-in (`--aim` in sweepgrain). A (the tight fast corridor) is
 not a ranking problem: the whole level is tight, and the K8 front (2504 states) is the real cost there -- merging
 near-twin states in a corridor (by y and vy relative to the line) is the next thing to try for it.
+
+### The backtrack tries loose K8 first (same day)
+
+When the coarse pass fails, the fallback now runs K8 with the loose buckets (y 3 units, vy 1) before the plain K8
+(`opts.ladder` default `["8L", 8]`). flylab A (3x mini corridor): 7.3 -> 3.0 s (front 2504 -> 575 states, 116
+presses instead of 107). A failed loose pass costs about a third of the plain one. Clutterfunk on the PC fell back to
+K8 (75.6 s): the first main to re-time with it.
