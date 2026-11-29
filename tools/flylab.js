@@ -4,7 +4,8 @@
 //   A "mini corridor": a fast (3x) mini ship in a 3-row (45 unit) corridor that turns every few blocks, like Clutterfunk's ship;
 //   B "aiming": an open ship band crossed by walls every 12 blocks, each with one 5-row (75 unit) gap far from the last one,
 //   like Clubstep's ship: you live anywhere in between, but only a climb started early gets you to the next gap.
-//   Writes levels/lab/gdlm_flylab_<a|b>.gdlvl; --check solves each (coarse) and prints time, presses, steps.
+//   D "up and down": a normal ship in a 7-row corridor walled both sides that climbs and dives the whole band (--gapd,
+//   --speedd). Writes levels/lab/gdlm_flylab_<a|b|d>.gdlvl; --check solves each (coarse) and prints time, presses, steps.
 //   PERF.md "Aiming ahead, tried".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -73,6 +74,27 @@ function layoutC(seed, jumps = 30, every = 6, bob = 2, crowd = 0) {
   return o;
 }
 
+// D: a normal (not mini) ship in a corridor of `gap` rows walled above and below, swinging up and down the whole band in
+// long climbs and dives (runs of 4-10 blocks, a row a block), a short flat now and then (Evgeni 2026-11-29: "tight ship
+// gameplay up and down, blocked by both sides, not too closed")
+function layoutD(seed, cols = 180, gap = 7, speed = 1) {
+  const R = rng(seed), o = [ob(13, 285, 135)]; if (speed !== 1) o.push(ob(speed === 3 ? 203 : 202, 315, 135));
+  const lo0 = Math.ceil(gap / 2) + 1, hi0 = TOP / 15 - Math.ceil(gap / 2) - 1;
+  let mid = 9, dir = 1, run = 0;
+  for (let c = 14; c < 14 + cols; c++) {
+    if (run-- <= 0) { if (dir) { dir = R() < 0.3 ? 0 : (mid > (lo0 + hi0) / 2 ? -1 : 1); run = dir ? 4 + Math.floor(R() * 7) : 2 + Math.floor(R() * 2); }
+      else { dir = mid > (lo0 + hi0) / 2 ? -1 : 1; run = 4 + Math.floor(R() * 7); } }
+    const nm = mid + dir; if (nm < lo0 || nm > hi0) { dir = -dir; run = 4 + Math.floor(R() * 7); } else mid = nm;
+    const x = c * 30 + 15, lo = (mid - gap / 2) * 15, hi = (mid + gap / 2) * 15;
+    for (let y = 15; y + 15 <= lo; y += 30) o.push(ob(1, x, y));
+    if (lo % 30) o.push(ob(1, x, lo - 15));
+    for (let y = TOP - 15; y - 15 >= hi; y -= 30) o.push(ob(1, x, y));
+    if (hi % 30) o.push(ob(1, x, hi + 15));
+  }
+  o.push(ob(12, (14 + cols) * 30 + 60, 135));
+  return o;
+}
+
 function write(file, name, objects) {
   const t = readGdlvl(path.join(__dirname, "..", "levels", "gdlm_77_missing_physics_lab.gdlvl"));   // its record and header
   t.level.objects = objects; GD.setField(t.rec, "k2", "s", name);
@@ -83,9 +105,10 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
   const seed = +opt("seed", 1), out = opt("out", path.join(__dirname, "..", "levels", "lab"));
   const [ga, gb] = opt("gap", "3,5").split(",").map(Number), sp = +opt("speed", 3);
-  const L = { a: ["GDLM flylab A mini corridor", layoutA(seed, 160, ga, sp)], b: ["GDLM flylab B aiming", layoutB(seed, 14, 12, gb)] };
+  const L = { a: ["GDLM flylab A mini corridor", layoutA(seed, 160, ga, sp)], b: ["GDLM flylab B aiming", layoutB(seed, 14, 12, gb)],
+    d: ["GDLM flylab D ship up and down", layoutD(seed, 180, +opt("gapd", 7), +opt("speedd", 1))] };
   for (const k in L) {
-    const f = path.join(out, `gdlm_flylab_${k}${a.includes("--seed") || a.includes("--gap") || a.includes("--speed") ? "_" + seed + "_" + (k === "a" ? ga + "_" + sp : gb) : ""}.gdlvl`); write(f, L[k][0], L[k][1]);
+    const f = path.join(out, `gdlm_flylab_${k}${a.includes("--seed") || a.includes("--gap") || a.includes("--speed") ? "_" + seed + "_" + (k === "a" ? ga + "_" + sp : k === "b" ? gb : opt("gapd", 7)) : ""}.gdlvl`); write(f, L[k][0], L[k][1]);
     let line = `${k}: ${L[k][1].length} objects -> ${path.relative(process.cwd(), f)}`;
     if (a.includes("--check")) {
       const lv = readGdlvl(f), w = GD.makeWorld(lv.level.objects, lv.level.header), t0 = Date.now();
@@ -95,4 +118,4 @@ if (require.main === module) {
     console.log(line);
   }
 }
-module.exports = { layoutA, layoutB, layoutC };
+module.exports = { layoutA, layoutB, layoutC, layoutD };
