@@ -963,6 +963,10 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   from 418.5 never kept the orb branch; `tools/greedyroute.js 19 --from-tick 9790 --seed 9840:3` (the orb press, then
   one best press a round) got to block 565 in 14 rounds, and `difficulty_solve.js 19 --resume --from 16200 --no-traps`
   beat the level from there (348 s solve, 21 min with windows and lego). Open: why the sweep loses that branch.
+- **Deadlocked's "skips 0.5x speed at x 27399" was the skip check, not the route** (2026-11-29): three slanted 0.5x portals at
+  x 27399 / 27421 / 27429 form one stack, but stacks were grouped pairwise (< 30 apart) and 27399-27429 is exactly 30, so a
+  route that took 27429 "skipped" 27399. lib/physics.js `stackGroups` now groups stacks transitively (skipCheck and both
+  sweeps); Deadlocked's routes clear with no skip.
 - A `--from` resume no longer replaces the saved route with one that dies sooner (2026-11-29: Hexagon Force's resume from
   block 940 stopped at 961 and overwrote the saved route that reached 978; restored from knowledge/mains/routes.json).
   `greedyroute.js` (one press per round) does not help in ship / dual ship: it got 978 -> 992 and stuck.
