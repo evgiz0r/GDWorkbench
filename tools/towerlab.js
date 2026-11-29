@@ -56,7 +56,7 @@ function make(o = {}) {
 
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
-  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", "lab", FILE);
+  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);
   const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side });
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
