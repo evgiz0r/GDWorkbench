@@ -64,3 +64,12 @@ depending on the level. its pretty common story telling or "hype" moment".
   pass (read the route after the solve, re-aim, `--look`) to typebuild.
 - Drawings for robot, spider, swing; a story per level theme (hell: a demon throws the ball; space: a rocket for the ship).
 - Story moments that are not mode changes: a reveal of a new place, a camera turn.
+
+## Scene cut: a full shutdown (2026-11-29)
+
+Evgeni: "for transitions in the 3d if it feels too akward (or in general i guess), we can shutdown completely the screen and
+move what we need where we need for the new scene, just keeping what we need, and 'start' over after the previous scene is
+gone". `SF.sceneCut(ctx, {t, fade, hold, lift, out: [groups], in: [groups], zoom, bg, keepPlayer})`: black on T4 over
+everything, the player hidden; in the full dark the old scene's groups go, the new one's come, zoom and background set; it
+lifts on the new scene. `SF.sceneCutCheck(objects, xOfT, o, kindOf)`: no hazard, block, orb or pad in the dark's x range (no
+input asked blind). First use: GDLM 90's ending (into the monitor -> THE END).
