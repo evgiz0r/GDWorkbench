@@ -77,7 +77,7 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.7, clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.15],
+  tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.5, tilt: -8, glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2 }, planes },
   room: ROOM,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show

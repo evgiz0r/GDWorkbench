@@ -2255,6 +2255,9 @@ function draw() {
   if (sc) { if (!AR.drawBackground(ctx, view, LS, sc)) GD.LOOK.drawBackground(ctx, view, LS); if (!LS.hideMG) AR.drawMiddleground(ctx, view, LS, sc); }
   else if (LS) { GD.LOOK.drawBackground(ctx, view, LS); if (!LS.hideMG) GD.LOOK.drawMiddleground(ctx, view, LS); }
   else { ctx.fillStyle = "#0e0828"; ctx.fillRect(0, 0, W, H); }
+  // camera rotate 2015 (lib/look.js camRot): everything after the background turns about the screen's centre
+  const camRot = LS && LS.camRot && !MAPCAM ? LS.camRot : 0;
+  if (camRot) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(camRot * Math.PI / 180); ctx.translate(-W / 2, -H / 2); }
   // grid
   if (!LS) for (const _ of [0]) { ctx.strokeStyle = "rgba(120,100,220,.10)"; ctx.lineWidth = 1;
   for (let gx = Math.floor(camX / 30) * 30; sx(gx) < W; gx += 30) { ctx.beginPath(); ctx.moveTo(sx(gx), 0); ctx.lineTo(sx(gx), groundY); ctx.stroke(); }
@@ -2412,6 +2415,7 @@ function draw() {
   else if (ps.mode === "ufo") drawUfo(ps);
   else drawCube(ps);
   }
+  if (camRot) ctx.restore();
   if (showHit) { const hh = s.mini ? 9 : 15; ctx.strokeStyle = "#fff"; rectW({ x0: s.x - hh, x1: s.x + hh, y0: s.y - hh, y1: s.y + hh }); ctx.strokeStyle = "#f0f"; rectW({ x0: s.x - 4.5, x1: s.x + 4.5, y0: s.y - 4.5, y1: s.y + 4.5 }); }
   // the click table row of the input just made (the button strip shows it in the view)
   L.sol.clicks.forEach((c, i) => {
