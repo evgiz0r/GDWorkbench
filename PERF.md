@@ -90,3 +90,19 @@ stretch), the solve (298 s), window measuring (242 s); `fireTriggers` is still 2
 4. The serial re-checks in typebuild (slide spikes, facing spikes) as a batch in lc_batch.js (8%).
 5. Mains: Deadlocked / Fingerdash resumes take 2-6 h; the trigger fix should help them (not measured on the PC yet);
    their estimate keys are 10-40x off (runaway flags every time).
+
+## Sweep grain (2026-11-29, Evgeni: "how grained do we test the clicks in the solver")
+
+The sweep (lib/physics.js solveSweep) lets the button change every K = 4 ticks (one 60 fps frame: the game's own input
+grain with Click Between Steps off) and keeps the best 6000 states, merged by y (1 unit) and vy (0.5). Timing windows
+are then measured tick by tick (240 Hz). `node tools/sweepgrain.js <level> --every 4,8,12` on GDLM 78 (cloud):
+
+| every | s | clears | presses |
+|---|---|---|---|
+| 4 (1 frame) | 357 | yes | 113 |
+| 8 | 258 | yes | 118 |
+| 12 | 182 | yes | 123 |
+
+check.js (make's solve) now asks `solveAny(w, { coarse: true })`: every 8 first, the 4-tick sweep only when that finds no
+way (a tight level pays ~0.7x extra once). The human plan re-times every press afterwards, so the coarser route only seeds
+it. Mains (difficulty_solve) keep the fine sweep.
