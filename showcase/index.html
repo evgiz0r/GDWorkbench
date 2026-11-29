@@ -184,9 +184,9 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <p class="lead" style="margin-top:14px">It finds your game, learns from the docs what we learned, and hands you a level to import into GD.</p>
 </div></section>
 
-<details class="sec" open data-fold="mains"><summary><h2>It plays the main levels</h2><span class="k">19 of 22 beaten in our own simulator</span></summary>
+<details class="sec" open data-fold="mains"><summary><h2>It plays the main levels</h2><span class="k">21 of 22 beaten in our own simulator</span></summary>
 <div class="band"><div class="wrap">
-  <p class="lead">The solver's route clears 19 of the 22 official levels; on the other 3 it still dies somewhere. Open a level to see our route's tightest jump and its busiest stretch, drawn from the sim: solid behind the player, dashed ahead. Gameplay only, no deco. Our route is not always the one a person would pick, and we mark those quirks.</p>
+  <p class="lead">The solver's route clears 21 of the 22 official levels; on Dash it still dies somewhere. Open a level to see our route's tightest jump and its busiest stretch, drawn from the sim: solid behind the player, dashed ahead. Gameplay only, no deco. Our route is not always the one a person would pick, and we mark those quirks.</p>
   <div class="mls" id="mains"></div>
 </div></div></details>
 
@@ -245,7 +245,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
  <div class="use"><span class="tag t-n">weak</span><b>Taste</b><span>it can score a level, but can't yet tell when one feels great; our own judge gives our layouts 1 to 4 out of 10</span></div>
  <div class="use"><span class="tag t-n">weak</span><b>Hard gameplay</b><span>tight, demon-style parts aren't solid yet</span></div>
  <div class="use"><span class="tag t-n">weak</span><b>Reworking gameplay</b><span>small edits (a spike, a triple, a cloud) are easy; "make it a bit harder" or "fix this gameplay" are not: no tools yet to rework a layout in place, only delete and replace</span></div>
- <div class="use"><span class="tag t-n">weak</span><b>The solver</b><span>not perfect: its routes are not always human-like (a too-tight press here, an odd hold there), and it still misses 3 of the 22 main levels</span></div>
+ <div class="use"><span class="tag t-n">weak</span><b>The solver</b><span>not perfect: its routes are not always human-like (a too-tight press here, an odd hold there), and it still misses 1 of the 22 main levels (Dash)</span></div>
  <div class="use"><span class="tag t-n">weak</span><b>The UI</b><span>it works, but it's a workshop, not a polished app</span></div>
 </div></div></details>
 
@@ -309,7 +309,7 @@ const gal=[["th_a","Wave zigzag"],["ns_b","Night Shift"],["ss_b","Sunny Streets"
 document.getElementById("gal").innerHTML=gal.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`).join("");
 
 // main levels: one card per level, opened = its moments (showcase/mains.js from knowledge/mains/moments.json)
-const M=[["Stereo Madness",1,.30,1],["Back On Track",2,.18,1],["Polargeist",3,.19,1],["Dry Out",4,.44,1],["Base After Base",5,.51,1],["Can't Let Go",6,.56,1],["Jumper",7,1.05,1],["Time Machine",8,1.18,1],["Cycles",9,1.35,1],["xStep",10,.90,1],["Clutterfunk",11,1.83,1],["Theory of Everything",12,3.06,1],["Electroman Adventures",10,1.40,1],["Clubstep",14,3.62,1],["Electrodynamix",12,1.54,1],["Hexagon Force",12,3.24,0],["Blast Processing",10,.81,1],["Theory of Everything 2",14,3.46,1],["Geometrical Dominator",10,1.31,0],["Deadlocked",15,4.60,1],["Fingerdash",12,null,1],["Dash",12,1.41,0]];
+const M=[["Stereo Madness",1,.30,1],["Back On Track",2,.18,1],["Polargeist",3,.19,1],["Dry Out",4,.44,1],["Base After Base",5,.51,1],["Can't Let Go",6,.56,1],["Jumper",7,1.05,1],["Time Machine",8,1.18,1],["Cycles",9,1.35,1],["xStep",10,.90,1],["Clutterfunk",11,1.83,1],["Theory of Everything",12,3.06,1],["Electroman Adventures",10,1.40,1],["Clubstep",14,3.62,1],["Electrodynamix",12,1.54,1],["Hexagon Force",12,3.24,1],["Blast Processing",10,.81,1],["Theory of Everything 2",14,3.46,1],["Geometrical Dominator",10,1.31,1],["Deadlocked",15,4.60,1],["Fingerdash",12,null,1],["Dash",12,1.41,0]];
 const tier=x=>x==null?"–":x<.25?"Easy":x<.47?"Normal":x<.7?"Hard":x<1.45?"Harder":x<3.4?"Insane":"Demon";
 const mx=Math.log10(5/0.15), MO=window.MAINS||{}, sec=t=>{t=+t;return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0")};
 const modeName={cube:"cube",ship:"ship",ball:"ball",ufo:"UFO",wave:"wave",robot:"robot",spider:"spider",swing:"swing"};

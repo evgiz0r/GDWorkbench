@@ -660,6 +660,66 @@
     "mode": "ufo"
    }
   },
+  "16": {
+   "name": "Hexagon Force",
+   "presses": 226,
+   "edgeOrbs": [
+    {
+     "t": 10.62,
+     "dx": -35
+    },
+    {
+     "t": 22.95,
+     "dx": -24
+    },
+    {
+     "t": 43.38,
+     "dx": 32
+    },
+    {
+     "t": 44.85,
+     "dx": -30
+    },
+    {
+     "t": 46.76,
+     "dx": 28
+    },
+    {
+     "t": 71.32,
+     "dx": 29
+    },
+    {
+     "t": 72.63,
+     "dx": 28
+    },
+    {
+     "t": 75.92,
+     "dx": 30
+    }
+   ],
+   "seconds": 87.4,
+   "hardest": {
+    "tick": 18168,
+    "t": 75.7,
+    "ms": 113,
+    "asRouted": 113,
+    "x": 28021,
+    "y": 610,
+    "mode": "cube"
+   },
+   "intense": {
+    "quirk": "our route presses 52 times here; a person flies it with fewer",
+    "tick": 18854,
+    "t": 78.56,
+    "from": 77.1,
+    "to": 80.02,
+    "inputs": 52,
+    "cps": 17.8,
+    "x": 28842,
+    "y": 680,
+    "mode": "ship"
+   }
+  },
   "17": {
    "name": "Blast Processing",
    "presses": 145,
@@ -790,6 +850,86 @@
     "x": 15244,
     "y": 152,
     "mode": "wave"
+   }
+  },
+  "19": {
+   "name": "Geometrical Dominator",
+   "presses": 128,
+   "edgeOrbs": [
+    {
+     "t": 3,
+     "dx": 28
+    },
+    {
+     "t": 5.82,
+     "dx": 21
+    },
+    {
+     "t": 11.28,
+     "dx": 21
+    },
+    {
+     "t": 12.38,
+     "dx": 34
+    },
+    {
+     "t": 18.53,
+     "dx": -30
+    },
+    {
+     "t": 36.08,
+     "dx": 32
+    },
+    {
+     "t": 36.47,
+     "dx": 34
+    },
+    {
+     "t": 37.7,
+     "dx": 32
+    },
+    {
+     "t": 41,
+     "dx": -37
+    },
+    {
+     "t": 50.7,
+     "dx": -21
+    },
+    {
+     "t": 65.72,
+     "dx": 29
+    },
+    {
+     "t": 72.05,
+     "dx": 24
+    },
+    {
+     "t": 74.5,
+     "dx": -21
+    }
+   ],
+   "seconds": 96,
+   "hardest": {
+    "tick": 22284,
+    "t": 92.85,
+    "ms": 63,
+    "asRouted": 63,
+    "x": 31171,
+    "y": 81,
+    "mode": "robot"
+   },
+   "intense": {
+    "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "tick": 5212,
+    "t": 21.72,
+    "from": 20.27,
+    "to": 23.17,
+    "inputs": 9,
+    "cps": 3.1,
+    "x": 6767,
+    "y": 354,
+    "mode": "ship"
    }
   },
   "20": {
