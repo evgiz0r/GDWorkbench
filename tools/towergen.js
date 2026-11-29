@@ -233,13 +233,14 @@ function assemble(room, o = {}) {
 // aimed at its own centre object a floor higher, just before that floor's pad, in that floor's channel (channel 0 on floor
 // 0; GD only walks the active channel).
 // GDLM 84 lab, 2026-11-29 (LABS.md): moving ONE centre object up with move triggers does NOT move the view -- GD's static
-// camera reads its target once and stays (the object moved, the view held the bottom room). Hence one trigger per floor.
+// camera reads its target once and stays (the object moved, the view held the bottom room). Hence one trigger per floor:
+// run 2 (v2) rose 150 a climb, eased 0.5 s, each rise done before the landing, the cube in view on every floor.
 // How a static camera is let go again after the exit is not known yet. Viewer and sim ignore all of it: view only.
-const CAM_G = 9970;
+const CAM_G = 9970, CAM_Y = 110; // centre 110 above the floor: run 2 at 150 put the floor on the screen's bottom edge
 function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
   const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
-  for (let k = 0; k < F; k++) out.push(obj(211, cx, 150 + k * P * 30, { props: { "57": String(CAM_G + k) } }));
+  for (let k = 0; k < F; k++) out.push(obj(211, cx, CAM_Y + k * P * 30, { props: { "57": String(CAM_G + k) } }));
   out.push(cam(dx - 4 * 30, 90, 0, 0));
   const pads = room.parts.filter(p => p.part === "pad");
   for (const p of pads) { const k = p.k, right = k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
