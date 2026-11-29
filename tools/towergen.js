@@ -366,6 +366,13 @@ function assemble(room, o = {}) {
   const exitY = (F - 1) * P * 30;   // the top floor's top: a run out at that height, then the end
   for (let c = W; c < W + after; c++) objs.push(obj(1, c * 30 + 15 + dx, exitY - 15));
   if (o.camera && o.camera !== "none") objs.push(...cameraObjs(room, dx, o.camera, room.chanBase));
+  // hide the machinery in GD too: key 135 alone did not hide the teleports there (GDLM 86 v3, 2026-11-29),
+  // so every teleport and camera aim also joins MACH_G and an alpha trigger at the run start sets it to 0
+  for (const m of objs) {
+    if (!m.props || m.props["135"] !== "1" || ![2902, 2064, 211].includes(m.id)) continue;
+    const g = m.props["57"]; m.props["57"] = g ? g + "." + MACH_G : String(MACH_G);
+  }
+  objs.push(obj(1007, -runup * 30 + dx + 30, 15, { props: { "51": String(MACH_G), "35": "0", "10": "0", "11": "1" } }));
   const header = GD.DEFAULT_HEADER;
   // T0: the tick the player's centre crosses the room's x 0 (it starts at x 0 of the level, on the flat run-up)
   const T0 = Math.ceil(dx / 1.2982501983642578 - 1e-9);
@@ -381,6 +388,7 @@ function assemble(room, o = {}) {
 // camera reads its target once and stays (the object moved, the view held the bottom room). Hence one trigger per floor:
 // run 2 (v2) rose 150 a climb, eased 0.5 s, each rise done before the landing, the cube in view on every floor.
 // How a static camera is let go again after the exit is not known yet. Viewer and sim ignore all of it: view only.
+const MACH_G = 9940;   // every hidden helper (teleports, camera aims): faded to 0 at the start
 const CAM_G = 9970, CAM_Y = 110; // centre 110 above the floor: run 2 at 150 put the floor on the screen's bottom edge
 const zoomOf = W => Math.min(1, +(560 / (W * 30)).toFixed(3));
 function cameraObjs(room, dx, how, base = CHAN_BASE) {

@@ -159,6 +159,31 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 - **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
   groups back on a respawn; a different path from the lane, for later.
 
+## v6: after Evgeni played Hellgate lives v5 (2026-11-29)
+
+His notes: "i still dont see the lives, they just flash when i die"; "i still see the animation of the port ... i would prefer
+to have time to react, like in the tower levels ... some transition that shows my life is down, not instantly continueing";
+"the checkpoint is very very very dim, it has to be much more energetic and explosive in its effect. its big part of this
+level concept". What changed in lib/lives.js:
+- **The HUD after a respawn.** The lane's HUD was locked to the camera from the load; the respawn's teleport takes the camera
+  away and the HUD stayed in the lane (seen only for the lane's ~0.2 s: the "flash"). Now each checkpoint has its own copy
+  (group hud_k, off at load), placed where the view will be at its exit (`c.cam` = lib/camera.js want() at the spot, from
+  tools/lives.js) and shown + locked to the camera by x triggers at the exit in tp_k. The lane's lock is an x trigger at x 3
+  (crossed), not a load-fired one. UNCHECKED in GD: whether the camera eases to the respawn or snaps (an easing camera at
+  the lock would offset the copy).
+- **A life lost, with time to react.** The respawn comes in slow motion: a time warp (1935 key 120, CONFIRMED in GD) of 0.1
+  from the exit for ~2.4 real s (`respawn: {pause, warp}`; false = off), "-1 LIFE" and a 3 / 2 / 1 over it, a glow under the
+  cube; then the warp back to 1. All in tp_k, so only a respawn at k meets it. The song seeks pause * (1 - warp) s earlier so
+  it is on time when play resumes (ASSUMED: GD's time warp does not slow the music). The sim honours a warp's groups now
+  (lib/physics.js warpAt: a warp in a toggled-off group does nothing), so runs past a checkpoint are not slowed; checked:
+  a run past it 231 ticks, a respawn 748 (+2.15 s, as planned). `check --route` aligns the clocks after the warp.
+- **The checkpoint burst.** Passing a checkpoint: 12 rays and a big glow fly out of the torch's flame (move 110 units, 0.45 s,
+  easing 18) and fade (alpha 0 over 0.7 s), "CHECKPOINT" pops over it (group burst_k, toggled on by the pass, off after;
+  a respawn crosses none of those x triggers, so no burst there); the torch's flame and glow are bigger (1.1 / 3).
+- **Machinery faded, not only 135** (the tower thread, PR 161: key 135 alone did not hide teleports in GD): every 2902, 2064
+  and state portal is in one group, faded to 0 at once by an alpha trigger at x 3 (x and touch). Whether a faded 2902 still
+  teleports: GDLM 86 v4 answers it.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,54045,56685 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
