@@ -12,7 +12,9 @@ for (const song of ["557117", "StereoMadness", "Clubstep"]) {
     assert(on16 || onBar, `${song}: cut ${t} is not on a bar`);
     // off the phrase grid only for a drop or where the phrase start would come before the music (never early): a minority
     if (!on16 && !drops.some(d => Math.abs(d - t) < 2.5)) off16++; n16++; }
-  assert(off16 <= 0.4 * n16, `${song}: ${off16} of ${n16} cuts off the phrase grid`);
+  // half at most: since cuts are ranked by how much the music changes (sections.js contrastOf), a real turn mid-phrase may
+  // keep its own bar (Stereo Madness: 4 of 9); the phrase grid is RobTop's habit, a guide, not the truth (Evgeni 2026-11-29)
+  assert(off16 <= 0.5 * n16, `${song}: ${off16} of ${n16} cuts off the phrase grid`);
   // songplan's sections start on bars of the song grid, and grid:false still gives the old free cuts
   const p = SP.plan(song, { to: 80 }); for (const s of p.sections) assert(s.t1 > s.t0, song + ": empty section");
   assert(SP.plan(song, { to: 80, grid: false }).sections.length > 0);
@@ -36,6 +38,22 @@ console.log("cutcompare ok:", main);
   const ms = M.plan({ music, from: pl.from, P, parts });
   if (!ms.some(m => Math.abs(m.t + pl.from - b.bridge[1]) < 1.5)) throw new Error("no moment on the hit after the bridge");
   // two drop bars in a row are one drop at the first (Evgeni 2026-11-29: Stereo's cut sat at 27.2 s, his change 25.5 s)
-  const sm = SP.plan("StereoMadness", { to: 60 }); if (!sm.sections.some(s => s.t0 > 24.9 && s.t0 < 26.1)) throw new Error("Stereo Madness: no cut at the 25 s drop: " + sm.sections.map(s => s.t0).join(","));
+  const sm = SP.plan("StereoMadness", { to: 60 }); if (!sm.sections.some(s => s.t0 > 24.6 && s.t0 < 26.1)) throw new Error("Stereo Madness: no cut at the 25 s drop: " + sm.sections.map(s => s.t0).join(","));
   console.log("cutcompare bridges ok: BAB " + b.bridge.join("-") + ", moments " + ms.map(m => m.t.toFixed(1)).join(","));
+}
+// drum fills (Evgeni 2026-11-29, Polargeist: "the drums on 78%", "the drums in 19 seconds"): the 19 s roll and the 67.7 s
+// fill are found and get a small in-game moment; the 78% drop (68.7 s) is cut on its bar, not half a bar late
+{
+  const SP = require("../tools/songplan.js"), M = require("../tools/moments.js"), SX = require("../tools/sections.js");
+  const pl = SP.plan("Polargeist", { to: 95 }), { music } = SX.load("Polargeist");
+  for (const t of [18.9, 67.7]) if (!pl.fills.some(f => Math.abs(f - t) < 0.3)) throw new Error("Polargeist: no drum fill near " + t + ": " + pl.fills.join(","));
+  if (!pl.sections.some(s => Math.abs(s.t0 - 68.7) < 0.3)) throw new Error("Polargeist: no cut at 68.7 s: " + pl.sections.map(s => s.t0).join(","));
+  // Dry Out 54.7 s: the mids drop and the bass takes over (contrast 3x the song's median); Base After Base 57.0 s: the bass
+  // cuts and the highs rise -- a riser no onset shows (Evgeni 2026-11-29, both "we have nothing")
+  if (!SP.plan("DryOut", { to: 90 }).sections.some(s => Math.abs(s.t0 - 54.7) < 0.3)) throw new Error("Dry Out: no cut at 54.7 s");
+  const bab = SX.load("BaseAfterBase"); if (!SX.fills(bab.music, bab.j.period).some(f => /riser/.test(f.kind || "") && Math.abs(f.t - 57) < 0.4)) throw new Error("Base After Base: no riser at 57 s");
+  const parts = pl.sections.map((s, i) => ({ i, b0: s.b0, b1: s.b1, floor: 2 }));
+  const ms = M.plan({ music, from: pl.from, P: pl.period, parts });
+  if (!ms.some(m => Math.abs(m.t + pl.from - 18.92) < 1.5) || !ms.some(m => m.fill)) throw new Error("no moment at the 18.9 s fill");
+  console.log("cutcompare fills ok: " + pl.fills.length + " fills, " + ms.filter(m => m.fill).length + " fill moments");
 }

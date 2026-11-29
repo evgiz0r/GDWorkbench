@@ -106,8 +106,17 @@ const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
-const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
-function joinPad(a, b) {
+const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, TAIL0 = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
+// A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
+// not clear, we should give some indication. usually its moving the camera early to that location, and marking where the
+// gameplay will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). An arrival is
+// new at a mode / speed / gravity change, or where the floor or the player's row moves 3+ rows. Then: the join's flat tail
+// after the portal runs SETTLE_S seconds (nothing to press, no hazard: a flat floor or the corridor carried on), the camera
+// slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
+// (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
+const SETTLE_S = 0.5, ARRIVE_G = 7590;
+function joinPad(a, b, settle = 0) {
+  const TAIL = TAIL0 + settle;
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
   for (const q of j.tiles) out.push({ t: q.t, c: q.c + LEAD, r: q.r });
@@ -211,7 +220,7 @@ function build(brief, o = {}) {
   const LC = require("./layoutcheck.js"), nSeeds = o.seeds || 9, minSeeds = Math.min(nSeeds, o.minSeeds ?? 6), seed0 = brief.seed || 7;
   // columns: each section ends where its song section ends (joins come out of the section's own length)
   let col = 0, prev = null, prevSpeed = "1x";
-  const chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {};
+  const chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [];
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
   // start AT the song's section change, so its portal came LEAD + join + 1 columns late (13 columns, 1.2 s, at 40.5 s). Now each
@@ -230,6 +239,10 @@ function build(brief, o = {}) {
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map();
+    // is this section's arrival new (see joinPad)? then the extra tail columns after the portal
+    const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
+      Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
+    const settleOf = cur => brief.settle === false || !isNew(cur) ? 0 : Math.max(0, Math.ceil((typeof brief.settle === "number" ? brief.settle : SETTLE_S) * BPS[s.speed]) - (TAIL0 - 2));
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
       if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
@@ -248,7 +261,7 @@ function build(brief, o = {}) {
         return z; };
       const genBoth = (sd, kk = k) => { let z = gen(endCol - col - 4, sd, kk); if (!z) return null;
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length };
-        const jn = prev ? joinPad(prev.cur, cur).n : 0;
+        const jn = prev ? joinPad(prev.cur, cur, settleOf(cur)).n : 0;
         z = gen(endCol - col - jn, sd, kk); if (z) z.speedName = s.speed; return z; };
       // --jobs N: the seeds of a batch (0-2, then 3-5 after the tier step) generated in order, as one at a time would, and
       // checked in parallel (tools/lc_batch.js); the choice below reads them in order, so the result is the same
@@ -308,7 +321,7 @@ function build(brief, o = {}) {
     const z = best.z, cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
     const mode = s.mode === "cube-ud" ? "cube" : s.mode;
     let jn = 0, j = null;
-    if (prev) { j = joinPad(prev.cur, cur); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur)); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -325,12 +338,24 @@ function build(brief, o = {}) {
     for (const q of cur.T) if (!(q.c < apron && HAZ.has(q.t))) tiles.push({ t: q.t, c: q.c + c0, r: q.r });
     // the section's sub-block offsets (z.offsets {"c,r": [dx, dy]} units), moved to the level's columns
     if (z.offsets) for (const k in z.offsets) { const [c, r] = k.split(",").map(Number); offsets[(Math.floor(c0) + c) + "," + r] = z.offsets[k]; }
+    // the camera ahead and the start mark (see joinPad): where the player comes out, from the section's own checked route
+    { const rt0 = best.c && best.c.route, ep = rt0 && rt0.find(q => q[0] >= 1), entry = ep ? Math.round(ep[1]) : null;
+      if (prev && entry != null && brief.settle !== false && (isNew(cur) || (prev.exitRow != null && Math.abs(entry - prev.exitRow) >= 3))) {
+        const d = prev.exitRow != null ? entry - prev.exitRow : 0, pc = col + (j ? j.portalAt : 0), ahead = Math.ceil(1.0 * BPS[prevSpeed]);
+        if (Math.abs(d) >= 3) { const dy = Math.max(-150, Math.min(150, Math.round(d * 30 * 0.7)));
+          extra.push([1916, pc - ahead, (z.map.length + 4), { props: { 28: "0", 29: String(dy), 10: "0.8", 30: "2", 85: "2" } }]);
+          extra.push([1916, c0 + 1, (z.map.length + 4), { props: { 28: "0", 29: "0", 10: "0.6", 30: "2", 85: "2" } }]); }
+        // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in
+        extra.push([1764, c0, entry + 1, { group: ARRIVE_G, ch: 1011, dy: 8, props: { 32: "0.8" } }]);
+        extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]);
+        arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
   }
+  if (arrivals.length) console.log(`   arrivals shown: ${arrivals.map(q => `s${q.i} at col ${Math.round(q.c)}${q.camera ? " (camera " + (q.camera > 0 ? "+" : "") + q.camera + " rows)" : ""}`).join(", ")}`);
   // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the
   // solver searches only where it dies (the joins). A check from the cache made before routes were kept is redone here.
   const seedPresses = [];
@@ -349,7 +374,7 @@ function build(brief, o = {}) {
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const extra = [], wallCells = [];
+  const wallCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
     const c = p.c; let run0 = gapOf(map, c, p.row);

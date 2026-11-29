@@ -53,14 +53,62 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
 5. No turn within 0.45 s of a hazard, orb or pad.
 6. The path stays on the table, 12 units in from the edge.
 7. Every real object has a stand-in. A kind with no drawing is a FAIL, because an invisible hazard is unfair.
+8. Nothing of the 2D level ever shows (Evgeni on v2: "i dont want to see anything from the original gameplay in such
+   mode"). From the level's start to the depth part's end, some cover is always up (`coverGaps`, the scene stops on a gap):
+   a cover placed IN the level for the first ticks (GD's camera is not settled before ~0.8 s), then each station's
+   camera-locked room, and to the level's end when the last station ends within 3 s of it.
+9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
+   for the new gameplay").
+
+## Holding the view (v4)
+
+Evgeni on v3: "the gameplay slowly goes up and away off screen" and "the ground of the real gameplay still seen".
+- `followY` (default 1): the table also moves down by the path's climb on the screen, so the cube keeps one height. The view
+  still follows only `follow` of the forward move, so the cube walks right. Rule 3 now fails a station whose cube drifts
+  more than 45 units up or down (`RULES.drift`).
+- GD draws its ground over every object below about y 0, so the scene sits higher. The cube stays at y 80 or more (the
+  frame's y0), and the ground, its second layer and its line take the room's colour from the first tick (the scene sets the
+  header). Still open: the far end of the table behind the cube goes under that dark band at the bottom left. Hiding the
+  ground outright (options trigger 2899, or a camera offset) is untested.
+
+## Transitions (v3)
+
+Evgeni (2026-11-29, for every new place, not only towers): "when there is a new place where we come out and its not clear,
+we should give some indication. usually its moving the camera early to that location, and marking where the gameplay will
+begin"; "that small delay gives the adjusting for the new gameplay". So a joined table arrives EARLY: it slides in over
+0.9 s (`preview`) BEFORE the hand-over and docks against the old table's end, with a start gate blinking where the cube
+steps on (gone 0.3 s after). And rule 9: no hazard, orb or pad in a scene's first second (`RULES.settle`).
+
+
+Stations less than 3 s apart are JOINED (tools/scenes/depth.js): the next one takes over at the first one's end. Its table
+is placed so its cube starts on the very spot where the first cube ends, and the two cubes swap on the same tick, so the
+player never jumps. The old table slides out to the left (0.5 s, ease in) and the new one slides in from the right
+(0.5 s, ease out), while the old room cover stays until the new one is up. Not yet: other kinds of hand-over (a fade to
+black on a strong beat, a wipe, the cube driving off the edge). A transition lab that compares them in GD is proposed.
+
+## Drawing pieces stay small
+
+GD stops drawing an object once its CENTRE is off screen, whatever its size. So v2's long table, drawn as a few huge
+triangles, lost pieces near the end and showed a bare triangle (Evgeni: "the table is wrapped in some cases"). `poly()`
+now cuts every triangle until no edge is over `MAX_EDGE` (90 units), and the start cover is tiled the same way
+(`tiles()`). The same cause as the LONG check in tools/decogeom.js.
+
+## The cube turns with the path
+
+Evgeni on v2: "when the cube moves to the sides in diagonal, it doesnt turn, it stays the same plane". `cubePoses()` keeps
+one set of roll views per leg heading, and two in-between headings shown across each bend (0.12 s). The roll runs in the
+set of the leg the cube is on.
 
 ## Status
 
 - **v1 (2026-11-29), played by Evgeni:** "it works". Two issues, both fixed in v2:
   - the first attempt was off screen (rule 3);
   - it was too slow (rule 4).
-- **v2:** 120 u/s along the table with follow 0.75, the stations start at 1.7 s, and the cube rolls in 3D. Viewer frames
-  look right. GD not played yet.
+- **v2, played by Evgeni** (cleared on the first try, the first-attempt fix confirmed): the 2D level showed at the start
+  and between the tables, the cube did not turn at the bends, the table end broke into a triangle, and the roll read as a
+  tilt (a 30-45 degree lean, not GD's half turn).
+- **v3:** rule 8 with joined stations and a start cover, small pieces, the cube turning at the bends. Roll speed is
+  unchanged (430 degrees a second, 6 views per quarter turn); check in GD whether the tilt still reads short.
 - **Open in GD:**
   - The table is locked to the camera's x only, so it may bob on screen when GD's camera follows a high jump (the pad).
     If it does, use a static camera (1914, checked in the tower lab) or lock y too.

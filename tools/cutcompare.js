@@ -114,7 +114,10 @@ function compare(n, o = {}) {
   }
   const share = f => ours.length ? r2(ours.filter(f).length / ours.length) : 0;
   const byType = {}; for (const s of ours) { const b = byType[s.type] = byType[s.type] || { n: 0, ok: 0, cps: [] }; b.n++; if (s.vibeOk) b.ok++; b.cps.push(s.real.cpsRel); }
-  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours,
+  // drum fills (tools/sections.js fills): how many sit within 1 s of one of his changes, against chance
+  const fl = (plan.fills || []).filter(t => t < R.tEnd), fillNear = fl.filter(t => real.some(c => Math.abs(c.t - t) <= 1)).length;
+  const chanceNear = R.tEnd ? Math.min(1, real.length * 2 / R.tEnd) : 0;
+  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, fills: fl.map(r2), fillNear, chanceNear: r2(chanceNear),
     real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
     score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
       nReal: real.length, nOurs: cutsOurs.length, meanRealGap: real.length > 1 ? r2(R.tEnd / (real.length + 1)) : null, meanOurGap: r2(R.tEnd / (cutsOurs.length + 1)) },
