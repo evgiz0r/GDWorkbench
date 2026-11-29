@@ -50,6 +50,29 @@ function layoutB(seed, walls = 14, every = 12, gap = 6) {
   return o;
 }
 
+// C: a 2x cube run past moving hazards, like Deadlocked's cube parts: a floor spike every `every` blocks to jump, and over
+// each one a bar of spikes that bobs between a low row (the jump dies on it) and a high row on move triggers placed along
+// the path, so a jump only clears while its bar is up -- tight windows near moving objects. `bob` = rows the bar moves.
+// (Held, the cube bounces under the bars: few presses, but every step meets the moving objects -- a per-step cost case.)
+function layoutC(seed, jumps = 30, every = 6, bob = 2, crowd = 0) {
+  const R = rng(seed), o = [ob(202, 285, 15)];
+  const g = (o2, grp) => { o2.props["57"] = String(grp); return o2; };
+  const mv = (x, grp, dy, dur) => { const t = ob(901, x, 200); Object.assign(t.props, { 51: String(grp), 29: String(dy * 30), 10: String(dur), 30: "0" }); return t; };
+  for (let k = 0; k < jumps; k++) {
+    const col = 16 + k * every, x = col * 30 + 15, grp = k + 1;
+    o.push(ob(8, x, 15));                                  // the floor spike
+    const low = 3;                                         // the bar's low row: 3 blocks up, in a jump's way
+    for (const dc of [-1, 0, 1]) { const sp = ob(8, x + dc * 30, low * 30 + 15); sp.rot = 180; sp.props["6"] = "180"; o.push(g(sp, grp)); }
+    // `crowd` more moving blocks per bar, high up out of the way (Deadlocked moves hundreds of objects at once)
+    for (let n = 0; n < crowd; n++) o.push(g(ob(1, x + (n % 5 - 2) * 30, (8 + Math.floor(n / 5)) * 30 + 15), grp));
+    // the bar goes up and down every ~1.5 blocks of travel, phase by seed
+    const ph = Math.floor(R() * 3);
+    for (let c = col - every + 1 + ph, up = true; c <= col + 1; c += 3, up = !up) o.push(mv(c * 30 + 15, grp, up ? bob : -bob, 0.2));
+  }
+  o.push(ob(1, (16 + jumps * every + 4) * 30 + 15, 15));
+  return o;
+}
+
 function write(file, name, objects) {
   const t = readGdlvl(path.join(__dirname, "..", "levels", "gdlm_77_missing_physics_lab.gdlvl"));   // its record and header
   t.level.objects = objects; GD.setField(t.rec, "k2", "s", name);
@@ -72,4 +95,4 @@ if (require.main === module) {
     console.log(line);
   }
 }
-module.exports = { layoutA, layoutB };
+module.exports = { layoutA, layoutB, layoutC };

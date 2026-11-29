@@ -304,3 +304,15 @@ a fresh key array. Now q (a `{ ...p2 }` spread, shared fields overwritten) IS th
 over hoisted arrays. Same fronts and presses (GDLM 79: 101). Cloud bench: gen_dual_insane 7.3 -> 5.4 s, GDLM 79 dual lab
 31.6 -> 25.7 s. What is left (profile): dualStep self 27%, GC 21%, clone 11% -- the state copies themselves; next would
 be a smaller state (player fields in a flat sub-object stepped in place).
+
+### Moving objects: a list per column, not a scan of all (2026-11-29)
+
+Evgeni: "work on smaller sections on layouts ... no need to wait on pc for full main levels". Deadlocked's cube parts cost
+57 us a step on the PC; the cloud stand-in is tools/flylab.js layout C (a 2x cube held under bobbing spike bars on move
+triggers; `crowd` = more moving blocks a bar), bench cases `move_c_1` (90 moving objects) and `move_c_crowd_1` (990).
+The step cost grew with the level's moving-object count: nearDyn scanned every moving object each call (9 us a step with
+90, 32 with 990). Now it keeps, per 30-unit column, the moving objects whose reach meets it (built on first visit, in the
+same order), and a moved copy is kept on its object while its offset stays (no copy a step for a parked group). Bench,
+same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
+68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
+Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
