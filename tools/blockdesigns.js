@@ -19,6 +19,10 @@ const K = require("./scenekit.js");
 
 const ROLES = ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow", "detail", "core"];
 const PAL = {
+  // charred rock with ember lines (Evgeni 2026-11-29: the hell ladder's blocks -- dark blocks on a dark-red sky, the fire in
+  // the lines; tools/backdroplab.js round 3 HELLBLK)
+  charred: { base: [26, 8, 8], deep: [12, 3, 4], inner: [200, 70, 30], line: [255, 120, 40], inline: [4, 0, 0],
+    glow: [255, 110, 30], hi: [255, 205, 120], shadow: [6, 1, 2], detail: [255, 235, 170], core: [255, 170, 60] },
   ice: { base: [34, 74, 128], deep: [14, 30, 66], inner: [120, 190, 235], line: [150, 225, 255], inline: [2, 6, 20],
     glow: [110, 210, 255], hi: [190, 240, 255], shadow: [8, 16, 40], detail: [240, 252, 255], core: [150, 235, 255] },
   fire: { base: [92, 24, 22], deep: [44, 8, 10], inner: [255, 150, 60], line: [255, 150, 70], inline: [10, 0, 0],

@@ -21,6 +21,7 @@
 //                  height   the route's spread over the rows (tools/heightspread.js): cover + evenness vs 0.6, -1.5 never
 //                           at the bottom / top, -1 per mode stuck in <= 3 rows
 //   Deco         not judged yet (a second section, to come: the deco thread's checks)
+//   Colour       sections that break a GD colour rule (tools/palettecheck.js built: dominant family, one accent, discord, ground)
 //   Top notes    judge.js's five worst, each with its time and block (the marks page pins them).
 //   The scores go into knowledge/measurements.jsonl (tools/measures.js: "layout"), stamped with the level's version.
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
@@ -114,6 +115,10 @@ function report(file, opt = {}) {
   try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;
     const seen = new Set(); for (const i of g.issues) if (!seen.has(i.kind)) { seen.add(i.kind);
       j.notes.push({ kind: "deco " + i.kind.toLowerCase(), t: 0, x: i.x / 30, note: `${i.note} (${g.counts[i.kind]} such; tools/decogeom.js)` }); } } catch (e) {}
+  // colour combinations (tools/palettecheck.js; Evgeni 2026-11-29: "it's like PowerPoint"): one dominant hue family per
+  // section, one accent in a scheme, few families per level -- read from the built level's colours; a warning, never a score
+  try { const c = require("./palettecheck.js").judgeLevel(L.level); out.colour = { bad: c.bad, sections: c.sections, hues: c.level.bases, level: c.level.issues.map(i => i.say) };
+    if (c.first) j.notes.push({ kind: "colour", t: 0, x: c.first.x0 / 30, note: `${c.first.issues[0].say} (${c.bad} of ${c.sections} sections; tools/palettecheck.js built)` }); } catch (e) {}
   out.notes = j.notes.slice().sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || a.t - b.t).slice(0, 5);
   out.allNotes = j.notes.length;
   // pins on the level map: --geo <map>.geo.json (tools/levelmap.js writes it) -> fx, fy (0-1 on the picture) per note
@@ -142,6 +147,7 @@ function text(r) {
     fa ? f("Fairness", fa.error ? "(error) " + fa.error : fa.flags ? `${fa.flags} unfair spot${fa.flags > 1 ? "s" : ""}: ${fa.worst.join(", ")}` : "no unfair spots") : null,
     f("Taste", r.taste.error ? "(error)" : `${r.taste.score}/100`),
     f("Deco", "not judged yet" + (r.decogeom && Object.keys(r.decogeom).length ? "; geometry: " + Object.entries(r.decogeom).map(([k, n]) => k + " " + n).join(", ") : "; geometry clean")),
+    r.colour ? f("Colour", `${r.colour.bad} of ${r.colour.sections} sections break a colour rule; hues ${r.colour.hues.join(" > ")}${r.colour.level.length ? "; " + r.colour.level.join("; ") : ""}`) : null,
     r.visual ? f("Visual", `${r.visual.notes.length} warning${r.visual.notes.length === 1 ? "" : "s"} (${r.visual.model}, ${r.visual.render || "?"} render, ${r.visual.at}${r.visual.current ? "" : ", STALE: level changed since"}; never a gate)`) : f("Visual", "not reviewed (node tools/visualjudge.js shots <level>)"),
     r.decoVisual ? f("Deco look", `${r.decoVisual.notes.length} warning${r.decoVisual.notes.length === 1 ? "" : "s"} from the deco sheet (${r.decoVisual.model}, ${r.decoVisual.at}${r.decoVisual.current ? "" : ", STALE"}): ${r.decoVisual.overall || ""}`) : f("Deco look", "no deco sheet review (node tools/visualjudge.js shots <level> --sections)"),
     r.joints ? f("Joints", `${r.joints.notes.length} warning${r.joints.notes.length === 1 ? "" : "s"} from the joint crops (${r.joints.model}, ${r.joints.at}${r.joints.current ? "" : ", STALE"}): ${r.joints.overall || ""}`) : f("Joints", "no joint review (node tools/joints.js <level>)"),

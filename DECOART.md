@@ -708,6 +708,16 @@ in every station; on a red sky they clash. **A backdrop is judged with blocks an
 uses charred blocks with ember lines and gold spikes. (Not caught by a tool yet: roles.js checks contrast, not whether the
 block hue belongs with the sky's.)
 
+### The hell ladder in the level (2026-11-29)
+Evgeni on the full Hellgate: "make the background a bit more darkish and lava-ish. Today it's the basic or something very not
+that exciting. It has to feel dark and fiery as a background." The hellgate theme had purple skies and the generic
+mountains / geometry backdrop. Now (`tools/hellsky.js`, test `node tests/hellsky.js`): the theme carries `ladder: "hell"` and
+charred blocks (`pal: "charred"`, round 3's HELLBLK: dark rock, fire in the lines); the structure deco pass draws round 3's depth
+background over each hellgate section on ONE set of channels (860-868, embers group 7900+), each section fading to its rung's
+colours over 1 s at its start. The rung comes from typebuild (`hellsky.rungOf`: break 0, entry 1, groove 2, build / drop 3, the
+main drop 4, the silence 0), so the heat follows the song inside the theme. ~7k pieces on a 180 s level. Open: his verdict in
+the game; the background colour 1000 is near black, check it is not lost behind the dark ground.
+
 ## Deco taste judge and judge-driven lights (2026-11-29)
 
 A judge fit on his verdicts (knowledge/deco_taste/README.md): 11 picture features from his own words, 76% agreement held out
@@ -751,6 +761,17 @@ white; most important thing = most contrast. Rules as data: knowledge/deco_taste
 `levelPlan` = the harmonised version: sky + ground in the blocks' family, one small split-complement accent for orbs /
 portals, one theme family per level with a small hue walk between sections); `decoguide.adviseColours` says it in plain
 words. Before / after on the deco taste page ("Colour combinations"): 0 of 15 harmonised skies break a rule.
+**The orchestrator decides the colours** (Evgeni 2026-11-29: "color should be decisions, I guess, by the orchestrator
+providing a palette or whatever, and maybe for the section to do whatever it needs with that subset"). typebuild makes ONE
+level palette (`palettecheck.levelPalette`: a base hue -- the drop look's block hue unless the brief says `"palette": {hue,
+accent, walk}` --, one accent at the split complement, and a subset per section: a small hue walk and a value step by its
+kind, the drop brightest, one sky per kind so structdeco's 5 backdrop slots hold). Each section keeps its look's design, 3D,
+spikes and holders and recolours its blocks into the level hue (`sectionTheme`, `recolour`: every role keeps its value and
+saturation and its offset from the base, clamped to 22 deg). `"palette": false` = the old per-look skies. The palette goes
+into the spec (`spec.palette`) for later stages (backdrops, effects, Hellgate's hell sky). The judge reads the colours back
+from the built level (`palettecheck.js built <level>`, `judgeLevel`: sections cut at the sky's colour triggers): report.js
+"Colour" line + a "colour" note, never a gate. GDLM 76's gameplay dressed both ways (tests/palettecheck.js): 3 of 9 sections
+and 2 level issues before, 0 after.
 **Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
 on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
 monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.

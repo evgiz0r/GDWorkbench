@@ -110,8 +110,10 @@ function pass(level, events, opts, spec) {
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;
   const end = Math.max(...level.objects.map(b => b.x)) + 300;
+  const hell = [];   // sections of a theme with ladder "hell": drawn by tools/hellsky.js after this loop
   o.secs.forEach((s, i) => {
     const x0 = s.from * 30, x1 = i + 1 < o.secs.length ? o.secs[i + 1].from * 30 : end;
+    if (s.ladder === "hell" && o.backdrops) { hell.push({ x0, x1, rung: s.rung ?? 2, hue: s.hue }); return; }
     const skies = s.skies || [], sky0 = skies.length ? skies[(s.sky != null ? s.sky : i) % skies.length] : null;
     // lifted until the blocks stand out of it (backdrops.fit); what still fails the contrast rules is a warning
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, sky = sky0 && P ? BD.fit(P, sky0) : sky0;
@@ -129,6 +131,9 @@ function pass(level, events, opts, spec) {
       bgs.set(key, C); }
     const objs = require("./scenekit.js").splitLong(BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }));   // long backdrop strips cut too (decogeom LONG) out.push(...objs); nb += objs.length;
   });
+  if (hell.length) { const HS = require("./hellsky.js").draw(hell, { ch0: 860, group: 7900 });
+    out.push(...HS.objects); header = K.channels(header, HS.defs);
+    notes.push(`hell sky: ${hell.length} sections, rungs ${hell.map(h => h.rung).join(" ")}, ${HS.objects.length} pieces`); }
   if (ns || nb) notes.push(`backdrops: ${ns} skies, ${nb} background pieces`);
   // block lights: a calm light on the play blocks over the whole level, by section (tools/blocklights.js; Evgeni 2026-11-28)
   if (o.lights !== false) try {

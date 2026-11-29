@@ -71,7 +71,58 @@ function harmonSection(th, k = 0) {
 }
 // a level's palette plan: ONE theme family; section kinds differ by value and a small hue walk, not by a new theme
 function levelPlan(th, kinds) { const n = {}; return kinds.map(kind => { const k = n[kind] = (n[kind] ?? -1) + 1; return harmonSection(th, { calm: 0, break: 1, drop: 2 }[kind] ?? k); }); }
-module.exports = { hsv, rgbOf, dh, families, scheme, check, checkLevel, themeSection, harmonSky, harmonSection, levelPlan };
+// ---- the orchestrator's palette (Evgeni 2026-11-29: "color should be decisions ... by the orchestrator providing a palette
+// or whatever, and maybe for the section to do whatever it needs with that subset") ----
+// recolour(pal, hue, spread): a theme's block palette moved into the level's family -- every role keeps its saturation and
+// value and its hue offset from the palette's base, clamped to +-spread (so a theme's own two-tone stays, inside the family)
+function recolour(pal, hue, spread = 22) {
+  const P = typeof pal === "string" ? require("./blockdesigns.js").PAL[pal] : pal, [h0] = hsv(P.base), out = {};
+  for (const [k, v] of Object.entries(P)) { if (!Array.isArray(v) || v.length < 3) { out[k] = v; continue; }
+    const [h, s, val] = hsv(v); if (s < 0.12) { out[k] = v.slice(); continue; }   // greys and whites stay as they are
+    let off = ((h - h0 + 540) % 360) - 180; off = Math.max(-spread, Math.min(spread, off)); out[k] = rgbOf((hue + off + 360) % 360, s, val); }
+  return out;
+}
+// levelPalette({hue, accent, kinds, walk}) -> the level's palette: one base hue, one accent (split complement by default),
+// and per section its SUBSET {hue, sky, ground, accent}: a small hue walk and a value step by section kind, the drop
+// brightest. Sections dress themselves with it (sectionTheme) and keep their own designs.
+const KIND_STEP = { calm: [0, 0.32], groove: [8, 0.34], build: [-10, 0.36], entry: [-6, 0.3], break: [-16, 0.26], drop: [14, 0.42], ride: [6, 0.36], outro: [0, 0.28] };
+function levelPalette(o = {}) {
+  const hue = ((o.hue ?? 15) + 360) % 360, accent = o.accent != null ? o.accent : (hue + 150) % 360, walk = o.walk ?? 1;
+  // one sky per section KIND (structdeco has 5 backdrop palette slots, 3 block palettes: the blocks take the level hue, per look)
+  const sections = (o.kinds || []).map(kind => { const [dhh, v] = KIND_STEP[kind] || [0, 0.32];
+    const h = (hue + walk * dhh + 360) % 360;
+    return { kind, hue: Math.round(h), sky: { bg: rgbOf(h, 0.55, v), ground: rgbOf(h, 0.6, v * 0.36) }, accent: rgbOf(accent, 0.75, 1) }; });
+  return { hue: Math.round(hue), accent: Math.round(accent), sections };
+}
+// a section's theme entry inside its subset: the theme's design, 3D, spikes, holders kept; its block palette recoloured into
+// the level's hue (palHue; one palette per look) and its sky = the subset's sky (structdeco's backdrops.fit still lifts it)
+function sectionTheme(theme, sub, palHue = sub.hue) {
+  const T = require("./designthemes.js").resolve(theme);
+  return { theme: T.name !== "custom" ? T.name : undefined, ...(typeof theme === "object" ? theme : {}), pal: recolour(T.pal, palHue), skies: [sub.sky], sky: 0 };
+}
+// a built level's section palettes, read from the level itself (any level, ours or rated): sections cut at the sky's colour
+// triggers (channel 1000), sky / ground / block / deco colours from the header and the colour triggers before each cut
+function fromLevel(L) {
+  const head = {}, m = /(?:^|,)kS38,([^,]*)/.exec(L.header || "");
+  if (m) for (const c of m[1].split("|")) { const a = c.split("_"), f = {}; for (let i = 0; i + 1 < a.length; i += 2) f[a[i]] = +a[i + 1]; if (f[6] != null) head[f[6]] = [f[1] || 0, f[2] || 0, f[3] || 0]; }
+  const O = require("../lib/objects.js"), trig = L.objects.filter(o => o.id === 899 && o.props && o.props[23] != null).sort((a, b) => a.x - b.x);
+  const colAt = (ch, x) => { let c = head[ch]; for (const t of trig) { if (t.x > x) break; if (+t.props[23] === ch) c = [+t.props[7] || 0, +t.props[8] || 0, +t.props[9] || 0]; } return c; };
+  const end = Math.max(...L.objects.map(o => o.x)), cuts = [0];
+  for (const t of trig) if (+t.props[23] === 1000 && t.x - cuts[cuts.length - 1] > 600 && t.x < end - 300) cuts.push(t.x);
+  return cuts.map((x0, i) => { const x1 = cuts[i + 1] ?? end + 1, at = Math.min(x1 - 1, x0 + 90), tally = (kind, w) => {
+      const n = {}; let tot = 0; for (const o of L.objects) { if (o.x < x0 || o.x >= x1) continue; const k = (O.objInfo(o.id) || {}).kind;
+        if (kind === "solid" ? !(k === "solid" || k === "slope") : !(k === "decoration" || k === "deco")) continue;
+        const ch = o.props && o.props[21] != null && o.props[21] !== "" ? +o.props[21] : (kind === "solid" ? 1004 : 1); n[ch] = (n[ch] || 0) + 1; tot++; }
+      return Object.entries(n).map(([ch, c]) => ({ role: kind === "solid" ? "block" : "deco", rgb: colAt(+ch, at) || [255, 255, 255], w: w * c / (tot || 1) })).filter(x => x.w >= 0.01); };
+    const sec = [{ role: "bg", rgb: colAt(1000, at) || [40, 125, 255], w: 0.45 }, { role: "ground", rgb: colAt(1001, at) || [0, 102, 255], w: 0.08 }, ...tally("solid", 0.33), ...tally("deco", 0.14)];
+    return { x0, x1, sec }; });
+}
+// the judge's colour line for a built level: issues per section + the level's families
+function judgeLevel(L) {
+  const S = fromLevel(L), per = S.map(s => ({ x0: s.x0, ...check(s.sec) })), lv = checkLevel(S.map(s => s.sec));
+  return { sections: per.length, bad: per.filter(p => p.issues.length).length, first: per.find(p => p.issues.length), level: lv };
+}
+module.exports = { hsv, rgbOf, dh, families, scheme, check, checkLevel, themeSection, harmonSky, harmonSection, levelPlan, recolour, levelPalette, sectionTheme, fromLevel, judgeLevel };
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "themes", T = require("./designthemes.js");
   const show = (name, sec) => { const r = check(sec); console.log(`${name.padEnd(22)} base ${String(r.base).padStart(3)}  families ${r.families.map(f => `${f.h}:${Math.round(f.share * 100)}%`).join(" ")}`); for (const i of r.issues) console.log(`   - ${i.rule}: ${i.say}`); return r; };
@@ -82,5 +133,10 @@ if (require.main === module) {
     const secs = order.map(kind => { const th = T.resolve(looks[kind] || looks.calm), k = n[kind] = (n[kind] ?? -1) + 1; return themeSection(th, th.skies[k % 3]); });
     const r = checkLevel(secs); console.log("today, section base hues:", r.bases.join(" -> ")); for (const i of r.issues) console.log("  - " + i.say);
     const h = checkLevel(levelPlan(T.resolve(looks.drop || "hellgate"), order)); console.log("harmonised plan:", h.bases.join(" -> ")); for (const i of h.issues) console.log("  - " + i.say);
+  }
+  if (cmd === "built") {   // node tools/palettecheck.js built <level.gdlvl>: the judge's colour check on a finished level
+    const L = require("./io.js").readGdlvl(a[1]).level, j = judgeLevel(L);
+    for (const s of fromLevel(L)) show("x " + Math.round(s.x0 / 30), s.sec);
+    console.log(`${j.bad} of ${j.sections} sections break a colour rule; level hues ${j.level.bases.join(" -> ")}`); for (const i of j.level.issues) console.log("  - " + i.say);
   }
 }
