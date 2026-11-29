@@ -751,6 +751,17 @@ white; most important thing = most contrast. Rules as data: knowledge/deco_taste
 `levelPlan` = the harmonised version: sky + ground in the blocks' family, one small split-complement accent for orbs /
 portals, one theme family per level with a small hue walk between sections); `decoguide.adviseColours` says it in plain
 words. Before / after on the deco taste page ("Colour combinations"): 0 of 15 harmonised skies break a rule.
+**The orchestrator decides the colours** (Evgeni 2026-11-29: "color should be decisions, I guess, by the orchestrator
+providing a palette or whatever, and maybe for the section to do whatever it needs with that subset"). typebuild makes ONE
+level palette (`palettecheck.levelPalette`: a base hue -- the drop look's block hue unless the brief says `"palette": {hue,
+accent, walk}` --, one accent at the split complement, and a subset per section: a small hue walk and a value step by its
+kind, the drop brightest, one sky per kind so structdeco's 5 backdrop slots hold). Each section keeps its look's design, 3D,
+spikes and holders and recolours its blocks into the level hue (`sectionTheme`, `recolour`: every role keeps its value and
+saturation and its offset from the base, clamped to 22 deg). `"palette": false` = the old per-look skies. The palette goes
+into the spec (`spec.palette`) for later stages (backdrops, effects, Hellgate's hell sky). The judge reads the colours back
+from the built level (`palettecheck.js built <level>`, `judgeLevel`: sections cut at the sky's colour triggers): report.js
+"Colour" line + a "colour" note, never a gate. GDLM 76's gameplay dressed both ways (tests/palettecheck.js): 3 of 9 sections
+and 2 level issues before, 0 after.
 **Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
 on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
 monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.
