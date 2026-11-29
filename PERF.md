@@ -264,3 +264,15 @@ When the coarse pass fails, the fallback now runs K8 with the loose buckets (y 3
 (`opts.ladder` default `["8L", 8]`). flylab A (3x mini corridor): 7.3 -> 3.0 s (front 2504 -> 575 states, 116
 presses instead of 107). A failed loose pass costs about a third of the plain one. Clutterfunk on the PC fell back to
 K8 (75.6 s): the first main to re-time with it.
+
+### The coarse pass resumes from a save, and refines longer (same day)
+
+Evgeni on Deadlocked (coarse 40 + five fine zones, still dead after 4 rounds, then the whole level at 2 and 1 frames:
+51 min): "we straight go down from 10->1?", "the whole point of checkpoints and sections is just to redo things
+quicker". Now: the sweep saves its front every 480 ticks (`opts.snaps`; nodes never change, so a save is a list copy),
+and each zone round carries on from the last save before the zone that changed (`opts.resume`) instead of from the
+level's start; up to 8 rounds (was 4); and it stops refining when the zones cover a third of the level (hard all
+through: the whole-level ladder is cheaper then). Tried and dropped: making a zone's merge stricter on each death in
+it -- under the 6000 cap the bigger front loses the good states (flylab A 2.7 -> 31.6 s). Cloud: no change on levels
+that clear in the first rounds (GDLM 76 8.3 -> 7.9 s, its prefix is cheap); the gain is on many-round levels like
+Deadlocked (PC re-time pending). `GDLM_NORESUME=1` = the old full reruns, `GDLM_ZDBG=1` prints each round's zones.
