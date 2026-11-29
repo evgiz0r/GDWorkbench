@@ -125,7 +125,16 @@ After a stopped run, check `play.json` is not left waiting in the mod's folder (
 - **What the logs hold (2026-11-25):** `m_yVelocity` is per step; `m_position` moves once per 60 fps frame; GameObject's
   `m_positionX/Y` stay 0 on the player (the px, py fields are useless; a true per-step position is still open: try
   PlayerObject's own fields or read it inside PlayerObject::update). **Settled in v0.5.0: the node position (`getPosition()`) is per step.** Findings: PHYSICS.md "The probe mod".
-- Open: levels not in the save (import a .gmd). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
+- **v0.7.0 (2026-11-29, built and installed, not yet run in the game): labs with no install.** `node tools/probe.js play
+  file:<lvl.gdlvl> --launch [--events <file>]` puts the level's plist record (install.js's, with the spec description and
+  length label; the song's mp3 copied from local/songs) in the play.json entry. The mod builds the level from it with
+  `GJGameLevel::createWithCoder` (as the install inbox does), opens it with `PlayLayer::scene`, never adds it to
+  LocalLevelManager's list, and quits without saving: nothing is left in My Levels or the save. GDLM names only; an older
+  mod ignores "record" (probe.js warns when the last seen mod is under v0.7.0). Test without GD: `node tests/probe_record.js`.
+  First run to do: GDLM 80 orb lab (not in the save) with its `.probe.json`, the save's level names and the hashes of
+  CCLocalLevels.dat / CCGameManager.dat compared before and after (snapshot in local/tmp/save_before.json).
+  Fallback without the new mod: `install.js` -> `probe.js play save:<name> --launch` -> `uninstall.js --only <name>`.
+- Open: a level opened from its record in a batch (one launch per level is what `--launch` does anyway). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
 
 
 ## Overnight batch 2026-11-26: every main level and our GDLM levels in the real game (mod v0.5.1)

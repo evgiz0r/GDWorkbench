@@ -963,6 +963,9 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   from 418.5 never kept the orb branch; `tools/greedyroute.js 19 --from-tick 9790 --seed 9840:3` (the orb press, then
   one best press a round) got to block 565 in 14 rounds, and `difficulty_solve.js 19 --resume --from 16200 --no-traps`
   beat the level from there (348 s solve, 21 min with windows and lego). Open: why the sweep loses that branch.
+- A `--from` resume no longer replaces the saved route with one that dies sooner (2026-11-29: Hexagon Force's resume from
+  block 940 stopped at 961 and overwrote the saved route that reached 978; restored from knowledge/mains/routes.json).
+  `greedyroute.js` (one press per round) does not help in ship / dual ship: it got 978 -> 992 and stuck.
 - Scoring them (`node tools/difficulty.js`, all 22): levels 1-20 took ~16 min (scored_NN.json 01:28-01:44 local), then
   Fingerdash's new route ran 60+ min without finishing and was killed (it held a heavy slot others waited on). Open:
   why scoring Fingerdash hangs (its replays fire 256 triggers; the 42 min replan points the same way). Until then score
