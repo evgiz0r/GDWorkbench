@@ -53,14 +53,40 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 the same portal offsets and the same chosen seeds (only a rejected seed's "sky at col" moved: the sky limit counts the
 highest object, and the badge was one).
 
+**Make and judge report, second round (2026-11-29, cloud, GDLM 78 Two Moons, no saved route):**
+- make.js plans the human route ONCE (tools/solutions.js `humanPlan`) and uses it for the jump indicators, the saved
+  solution and the prejump check; sightread judges the saved route with its windows (`routeOf`) instead of solving the
+  level again. **Cold make 42 -> 19 min** (natural plan 1432 -> 597 s, sightread 398 -> ~0 s, the solve 298 s). The
+  indicators now follow the human route (the one the viewer replays), not a plain naturalPlan; on GDLM 78 the prejump
+  check still reads "sight-readable".
+- report.js judged fairness on a third natural plan and measured every window again: 77% of its 12.7 min. It now
+  judges a saved human route as it is, as score.js does. **Report 12.7 -> 1.7 min**, same layout score, same 6 unfair
+  spots (one moved a block), ~43 -> ~44 attempts.
+- So Two Moons v12's 2.5 h after its sections (make + judge, before these fixes and the end-sign fix): ~42 min make,
+  ~13 min report per run, more than one run of each (the v12 build was redone after portalpass --fix and re-dressed),
+  plus the deco checks. Today the same make + report is ~21 min.
+
+Where a make goes now: the natural plan's flying stretches (lib/natural.js `fly`, 574 s: it runs solveSweep per
+stretch), the solve (298 s), window measuring (242 s); `fireTriggers` is still 27% of all stepping.
+
+## Ideas weighed (Evgeni, 2026-11-29)
+
+- **"Solve it like a human sightreading, one pass"**: that is what the planned presses already are (typebuild's
+  `seedPresses`, tools/seedsolve.js: the plan is played and the search runs only where it dies). On Hellgate the solve
+  itself is 3.4 min of a 50 min make; the rest was repeat work (now cut). A softer first pass for levels with no plan
+  (presslib's learned presses) helps the solve, but the solve is no longer the big part.
+- **Solve by section, in parallel**: cut where the state is known (a cube on flat ground: y and vy fixed; right after a
+  mode / speed / gravity portal), solve each part in its own process (tools/lc_batch.js already runs parallel
+  checks), join with lib/incsolve.js solveWithCache, re-solve a seam locally where exit and entry states differ. The
+  best target is the natural plan's `fly` (the biggest stage, and its stretches are independent between portals),
+  then main-level solves (Hexagon Force, Deadlocked: hours). Not built yet.
+
 ## Next wins (not done)
 
-1. Plan the human route once in make.js and use it for the indicators too (~26% of a make). The two plans differ today
-   (indicators: plain naturalPlan; saved route: `cost: true, planned`), so the indicators would move to the human route:
-   a choice, not a pure speed-up.
+1. ~~Plan the human route once in make.js~~ done (2026-11-29, above).
 2. Beat-alignment passes: keep each section's chosen seed and only re-check sections whose length changed (4 passes
    on Hellgate; the on-disk MEMO misses because the lengths move).
-3. sightread.js re-solves the whole level: start from the route make already has (16%).
+3. ~~sightread.js re-solves the whole level~~ done: make.js hands it the saved route.
 4. The serial re-checks in typebuild (slide spikes, facing spikes) as a batch in lc_batch.js (8%).
 5. Mains: Deadlocked / Fingerdash resumes take 2-6 h; the trigger fix should help them (not measured on the PC yet);
    their estimate keys are 10-40x off (runaway flags every time).
