@@ -19,6 +19,7 @@
 //   slide     flying modes: share of the section's ticks spent touching the floor or ceiling (sliding) over SLIDE
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
 //   into      a spike tip against a block or another spike's tip (^ under # or v, v over #): as tools/decogeom.js INTO / WEDGED
+//   slowcube  cube taps: presses a second over the piece under the tier's floor (sectiongen CUBE_CPS; the mains' cube pieces run 1.35-1.65)
 //   heldride  cube taps, hard tiers up: a hold begun at any column rides 3+ planned taps (easy / normal: allowed, the held rhythm)
 //   cliff     cube / robot: a planned jump off a platform's edge with no hazard on the lip (a free cliff jump)
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
@@ -186,6 +187,10 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     const ev2 = acts.filter((x, i) => [].concat(z.presses[i])[0] < a).flat().concat([{ tick: tk(a), type: "press" }, { tick: tk(W + 2), type: "release" }]).sort((x, y) => x.tick - y.tick);
     const r3 = GD.run(w, ev2), e3 = r3.path[r3.path.length - 1], end = r3.done && !r3.dead ? W + 1 : col(e3), cov = z.presses.filter(p => p >= a - 0.3 && p < end - 1).length;
     if (cov >= 3) { f.heldride = { col: a, taps: cov, to: r3.done && !r3.dead ? "the end" : +end.toFixed(1) }; break; } }
+  // slowcube (the tower thread, 2026-11-29: "the cube section generators top out at about 1 press per second at any tier"):
+  // a cube piece's planned presses a second (W columns at 1x) under its tier's floor
+  if (z.mode === "cube" && !z.ticks && typeof tier === "string" && SG.CUBE_CPS[tier] && z.presses.length) { const cps = z.presses.length / (W * 30 / 311.58);
+    if (cps < SG.CUBE_CPS[tier] - 1e-9) f.slowcube = { cps: +cps.toFixed(2), floor: SG.CUBE_CPS[tier] }; }
   // cliff: a jump taken off a platform's edge with nothing on the lip (Evgeni 2026-11-28, orbs: "those free jumps off the
   // cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
   // robot/cube sometimes"): a planned press, grounded, the support gone within 2 columns ahead, and no hazard on the
@@ -301,7 +306,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

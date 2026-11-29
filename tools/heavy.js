@@ -379,12 +379,16 @@ const release = () => { if (held) { try { fs.unlinkSync(held); } catch (e) {} he
 
 // PINNED CODE (the coordinator, 2026-11-29, after a Hellgate typebuild died 24 min in: a merge into its worktree mid-run
 // gave it a new tools/moments.js calling an export the already-loaded old tools/sections.js lacked -- node loads modules
-// lazily). A heavy job started from a script in this worktree re-runs itself from local/pins/<key>/: a copy of tools/ and
+// lazily). A heavy job started from a script in this worktree re-runs itself from ~/.gdlm/pins/<key>/ (pinBase): a copy of tools/ and
 // lib/ as they are now (uncommitted edits too), with every other entry of the worktree linked back to the live one, so
 // path.join(__dirname, "..") still finds the live specs, levels, knowledge and local/ and the outputs land there. The key
 // is the worktree's path + every code file's size and mtime, so an unchanged tree reuses its pin; pins unused for 2 days
 // are removed. GDLM_HEAVY_PIN=0 runs from the live tree (the old way). Returns the pinned script, or null.
 const PIN_DIRS = ["tools", "lib"];
+// where pins live: OUTSIDE every git work tree (2026-11-29: under local/pins -- inside the checkout -- a pinned job's git ran
+// with the prefix local/pins/<key>/, so `git log -- lib/physics.js` found nothing and every coarse solve was stamped with an
+// empty physics commit; the showcase then called all of them "old solver"). GDLM_PIN_DIR overrides.
+const pinBase = () => process.env.GDLM_PIN_DIR || path.join(require("os").homedir(), ".gdlm", "pins");
 // a pinned job's git commands (commit stamps, measures.js, mains.js exports) act on the live worktree, never on the pin
 function gitEnv() { try { const g = require("child_process").execFileSync("git", ["rev-parse", "--absolute-git-dir"], { cwd: ROOT, encoding: "utf8", windowsHide: true }).trim();
   return { GIT_DIR: g, GIT_WORK_TREE: ROOT }; } catch (e) { return {}; } }
@@ -401,7 +405,7 @@ function pin(script = process.argv[1]) {
     const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
       const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== "node_modules") walk(f); } else if (e.isFile()) { const st = fs.statSync(f); h.update(`${path.relative(ROOT, f)}:${st.size}:${st.mtimeMs}\n`); } } };
     for (const d of PIN_DIRS) walk(path.join(ROOT, d));
-    const key = h.digest("hex").slice(0, 12), base = path.join(ROOT, "local", "pins"), P = path.join(base, key);
+    const key = h.digest("hex").slice(0, 12), base = pinBase(), P = path.join(base, key);
     if (!fs.existsSync(path.join(P, ".ready"))) {
       dropPin(P); fs.mkdirSync(P, { recursive: true });
       for (const d of PIN_DIRS) fs.cpSync(path.join(ROOT, d), path.join(P, d), { recursive: true, filter: s => !/node_modules/.test(s) });
@@ -420,7 +424,7 @@ function pin(script = process.argv[1]) {
     fs.utimesSync(path.join(P, ".ready"), new Date(), new Date());
     try { for (const k of fs.readdirSync(base)) { const r = path.join(base, k, ".ready");
       if (k !== key && fs.existsSync(r) && Date.now() - fs.statSync(r).mtimeMs > 2 * 86400e3) dropPin(path.join(base, k)); } } catch (e) {}
-    console.log(`heavy: running from pinned code local/pins/${key} (merges into this worktree can't reach it; GDLM_HEAVY_PIN=0 = live)`);
+    console.log(`heavy: running from pinned code ${P} (merges into this worktree can't reach it; GDLM_HEAVY_PIN=0 = live)`);
     return path.join(P, rel);
   } catch (e) { console.log("heavy: could not pin the code (" + e.message + "); running from the live tree"); return null; }
 }

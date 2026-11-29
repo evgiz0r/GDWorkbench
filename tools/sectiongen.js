@@ -158,8 +158,8 @@ CONCEPT.entrance = "up a ramp onto blocks, then flat runs each with one hazard (
 // obstacle that fits stays flat (a rest). The shape-first entrance is entranceShape (o.shape).
 function entrancePlan(o) { const { R, mix, chance, W, H, G, style, onBeat } = ctx(o, 7), T = Array(W + 12).fill(3), haz = [], taps = [], minWin = Math.round(mix(10, 4));
   for (let k = 0; k < 3; k++) { G.put(k, k, "/"); G.box(k + 1, k + 1, 0, k); T[k] = k; }
-  let h = 3, land = 8, next = 9;
-  while (true) { const want = next + mix(0.55, 0.3) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, land + 0.8);
+  let h = 3, land = 8, next = 9; const after = cubeAfter(R, mix(0, 1), style);
+  while (true) { const want = next + Math.max(0.8, after(next)), p = onBeat(want, land + 0.8);   // CUBE PRESS RATE BY TIER
     if (p > W - 4) break;   // was W - 9: ~1 s with no press at every entrance end (Evgeni 2026-11-29: the pause between sections "a bit too long")
     const kinds = R.chance(0.08) ? ["rest"] : [R.pick(["spike", "spike", "pit", "step"]), "spike", "pit", "step"];
     let done = null;
@@ -296,6 +296,22 @@ function cubeWin(T, haz, c0, p, c1, max = 60) { const t = CUBE.X / 30; if (!cube
 // the tier, easy x1, harder x0.6, extreme x0.44, never under x0.3 (Evgeni: "requiered cps/timings for the difficulties
 // (they differ gradually ... a path to add more difficulties)").
 const tierGap = mix => Math.max(0.3, mix(1, 0.6));
+// CUBE PRESS RATE BY TIER (the tower thread, 2026-11-29: "the cube section generators top out at about 1 press per second
+// at any tier ... make press rate scale with tier, measured against the main levels' cube press rates"). The rhythm was a
+// press-to-press gap the jump's own air time (~0.43 s) already swallowed from normal up, so every tier ran at the same
+// pace. Now the gap is counted from the LANDING: easy walks ~0.4 s on each floor, harder ~0.08 s, extreme jumps almost the
+// tick it lands -- ~1.2 presses/s at easy up to ~2 at extreme (the mains' cube pieces: 1.35-1.65, intense stretches 2.1-2.5
+// with orbs). CLOSECUBE keeps its old rhythm (~0.8/s at every tier): its limit is the gravity pair -- no jump may cross a
+// flip, ~1 s with no press around each portal -- and moving the portal to the last landing let a held button ride 100% of
+// the pieces (gencheck heldride, hard up), so a faster close corridor needs another way past its portals (open). One gap per generation (its click style), +-15% a click, a rest (x1.6-2) one click in 8 at easy, 1 in 30 at
+// extreme. tools/gencps.js measures it; gencheck "slowcube" flags a cube piece under its tier's rate (CUBE_CPS).
+// NOT HELD THROUGH at that pace (gencheck heldride, hard up): a held button jumps the tick it lands, so a press closer to the
+// landing than its window's early side is one a hold also makes. From hard up the press waits past the early side of the last jump's window (+5 ticks), and an obstacle a hold from the
+// last landing also clears is the last choice among the candidates; easy / normal may be held.
+const holdGapOf = d => { const on = d >= TIERS.hard - 1e-9, f = on ? w => w ? (w.e + 5) * CUBE.X / 30 : 0 : () => 0; f.on = on; return f; };
+const cubeAfter = (R, d, style) => { const g0 = R.pick([0.7, 0.85, 1, 1.2]) * 0.4 * Math.exp(-1.6 * d), rest = 0.12 - 0.065 * Math.min(1.4, d);
+  return c => Math.max(0.05, g0 * (0.85 + R() * 0.3) * (R.chance(rest) ? 1.6 + R() * 0.4 : 1) / style.pace(c)) * COLS_PER_SEC; };
+const CUBE_CPS = { easy: 0.7, normal: 0.9, hard: 1.05, harder: 1.2, insane: 1.25, extreme: 1.3 };   // gencheck "slowcube": the floor per tier (presses/s over the piece)
 // TIGHT PITS (genstudy 2026-11-29: a jump over 1-3 spikes or a 2-3 pit has a window of 35 ticks at best, ~145 ms, so
 // insane / extreme were as loose as harder -- gencheck "loose" on 13 of 17 types): from hard up a pit can carry a spike on
 // its near lip (a late take-off hits it), on its far lip (an early landing does) or both; the candidates' score picks
@@ -310,8 +326,7 @@ CONCEPT.opencube = "open sky: jumps from platform to platform at changing height
 GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } = ctx(o, 8), half = 0;   // beats: onBeat picks each press
   const late = mix(1.6, 0.6), early = mix(1.6, 0.6), hiRow = H - 2;   // the player's row: 1 (on the ground) .. H - 2
   // one base gap per generation (its click style), each click +-15% around it, a rest (x1.6-2) one click in 8
-  const gap0 = R.pick([0.5, 0.6, 0.7, 0.8, 1.0].map(v => v * tierGap(mix)));
-  const gapS = c => { let g = gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c); if (half) g = Math.max(1, Math.round(g * COLS_PER_SEC / half)) * half / COLS_PER_SEC; return g; };
+  const after = cubeAfter(R, mix(0, 1), style);   // columns from a landing to the next press (CUBE PRESS RATE BY TIER)
   const surf = [{ r: entry(1, H - 3), c0: 0, c1: null }], presses = [];   // r: the row the player runs in (block under it at r - 1)
   let x = onBeat(R.int(4, 6) + 0.5, 3.5), tgt = null;   // the first click's column; tgt: tall maps head for it
   while (x < W - 8) { const s = surf[surf.length - 1];
@@ -341,7 +356,7 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
       surf.push({ r, c0: Math.max(c0, s.c1 + 1), c1: null });
       // a drop a walk-off would also make: a spike where the walk-off lands, if the jump lands further on
       if (r < s.r) { const f = cubeFall((s.c1 + 1) * 30, s.r * 30, r); if (f != null && f >= c0 && f < arc.land - 1.2) G.put(Math.floor(f), r, "^"); } }
-    x = onBeat(arc.land + gapS(arc.land) * COLS_PER_SEC - 4.46, arc.land + 1);   // the next click: the rhythm's gap after this one
+    x = onBeat(arc.land + Math.max(1, after(arc.land)), arc.land + 1);   // the next click: the rhythm's gap after this one
   }
   surf[surf.length - 1].c1 = W - 1;
   // draw: the ground is blocks where the path runs on it, spikes in groups (a saw now and then) where it doesn't
@@ -447,10 +462,12 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   const N = W + 12, f = Array(N).fill(0), T = Array(N).fill(1), mir = Array(N).fill(false), haz = [], draw = [], presses = [], wins = [], portals = [];
   const setF = (c, h) => { for (let x = c; x < N; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, Math.max(0, topU - 3)));   // it comes in at a random height, with a climb still ahead
-  const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v * tierGap(mix)));
-  const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
+  const after = cubeAfter(R, mix(0, 1), style), holdGap = holdGapOf(mix(0, 1));   // columns from a landing to the next press (CUBE PRESS RATE BY TIER)
   let x = onBeat(R.int(4, 6) + 0.5, 3.5), dir = 1, flips = 0, settle = 0, lastStep = -9, hangFrom = null, chain = 0, chainN = 2, prevJ = null;
   const blockHold = (o.holds ?? (mix(0, 1) >= TIERS.hard - 1e-9 ? "block" : "allow")) === "block";
+  // the walk that beats a held button: 1.7-2.5 columns at hard, down to 1.25-1.7 at extreme (CUBE PRESS RATE BY TIER: the
+  // fixed walk held the climb at ~1.2 presses/s whatever the tier; the head-hit ceiling over it still catches a hold)
+  const hw = Math.max(0, mix(0, 1) - TIERS.hard), holdWalk = () => 1.7 - hw * 0.65 + R() * (0.8 - hw * 0.5); holdWalk.min = 1.6 - hw * 0.5;
   while (x < W - 6) { const h = f[Math.floor(x)], m = mir[Math.floor(x)], top = m ? topM : topU;
     // the turn at the top: upright -> G and the hanging staircase (if there is room), hanging -> N back to the floor
     // (hanging near the section's end: back down now, whatever the level, so the section ends upright on the floor)
@@ -467,7 +484,7 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
     // (at a fast pace -- extreme, 178 bpm -- the next press always came under 3.5 columns after the landing, so the walk-off
     // never happened and the top went flat to the end with spike pairs: Evgeni 2026-11-28, seed 50004, 200 cols; now the
     // press waits for the walk-off most of the time)
-    if (dir < 0 && x - settle <= 3.5 && R.chance(0.7)) x = onBeat(settle + 3.6, settle + 3.55);
+    if (dir < 0 && x - settle <= 3.5 && R.chance(mix(0.7, 0.45))) x = onBeat(settle + 3.6, settle + 3.55);
     if (dir < 0 && x - settle > 3.5) { const c = Math.ceil(x - 2.2); if (c > settle + 1) { setF(c, h - 1); lastStep = c;
         settle = cubeFall((c + 0.5) * 30, 30, 0) ?? c + 2; x = onBeat(Math.max(x, settle + 1.2), settle + 1); continue; } }
     // BIG FALLS (Evgeni 2026-11-28 on the catalogue: "these straicases just go up, they should do some bigger falls at times
@@ -508,8 +525,8 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
     // up-jumps chain (1-3 in a row, a jump right off each landing), then a landing walked on the rhythm's gap
     // (holds blocked, from hard up: a walk of 1.7-2.5 columns on each step before the next jump, so a held button -- which jumps
     // the tick it lands -- takes off early)
-    if (c.up && chain < chainN) { chain++; x = blockHold ? onBeat(c.land + 1.7 + R() * 0.8, c.land + 1.6) : onBeat(c.land + 0.25 + R() * 0.5, c.land + 0.2); }
-    else { chain = 0; chainN = R.int(1, 3); x = onBeat(x + gapS(x) * COLS_PER_SEC, c.land + 0.6); }
+    if (c.up && chain < chainN) { chain++; x = blockHold ? onBeat(c.land + holdWalk(), c.land + holdWalk.min) : onBeat(c.land + 0.25 + R() * 0.5, c.land + 0.2); }
+    else { chain = 0; chainN = R.int(1, 3); x = onBeat(c.land + Math.max(0.6, after(c.land), holdGap(c.w)), c.land + 0.6); }
     // and (holds blocked) a low ceiling over the walk after an up-jump, two rows over the step (one open row: the walking
     // cube passes under it, a held one jumping the tick it lands hits it with its head), from the landing for up to 2
     // columns, ending before the planned jump
@@ -540,8 +557,7 @@ GEN.hanging = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 12
   const f = Array(W + 12).fill(0), T = Array(W + 12).fill(1), haz = [], draw = [], presses = [], wins = [], lands = [];
   const setF = (c, h) => { for (let x = c; x < f.length; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, hi));
-  const gap0 = R.pick([0.45, 0.55, 0.65, 0.8].map(v => v * tierGap(mix)));
-  const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
+  const after = cubeAfter(R, mix(0, 1), style), holdGap = holdGapOf(mix(0, 1));   // columns from a landing to the next press (CUBE PRESS RATE BY TIER)
   let x = onBeat(R.int(4, 6) + 0.5, 3.5), lastStep = -9, settle = 0, tgt = null;
   while (x < W - 7) { const h = f[Math.floor(x)];
     // tall maps: head for a far floor height -- up a row a press, down a row a walk-off (gencheck "low": rows 5-8 of 12)
@@ -562,11 +578,12 @@ GEN.hanging = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 12
       const L = cubeTry(T2, H2, x - 2, x, arc.land + 2.5); if (!L.ok) continue;
       const w = cubeWin(T2, H2, x - 2, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w || Math.min(w.e, w.l) < 6) continue;
       const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
-      cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15, w, keep, H2, land: L.land }); }
-    if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
+      cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15 + (holdGap.on && heldClears(T2, H2, Math.max(0, settle), arc.land + 2.5) ? 1 : 0),   // a hold clears it: last choice
+        w, keep, H2, land: L.land }); }
+    if (!cands.length) { x = onBeat(x + 0.5, x + 0.25); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0]; c.keep(); haz.splice(0, haz.length, ...c.H2);
     presses.push(+x.toFixed(4)); wins.push(c.w); lands.push(c.land); settle = c.land;
-    x = onBeat(x + gapS(x) * COLS_PER_SEC, c.land + 0.6); }
+    x = onBeat(c.land + Math.max(0.6, after(c.land), holdGap(c.w)), c.land + 0.6); }
   // a mass (columns a..b, bottom row r, optionally a spike under it at column g): kept if every press still clears with
   // 70% of its window
   const massBox = (a, b, r) => ({ x0: a * 30, x1: (b + 1) * 30, y0: r * 30, y1: H * 30 });
@@ -2807,7 +2824,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
