@@ -823,6 +823,7 @@ better than drifting on.
 
 ## Tower climb (2026-11-29, thread "Build a tower climb section")
 
+Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2, not run yet).
 Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
 always same side, each time 1 level higher. obviously this is just a template for many things."
 

@@ -227,20 +227,23 @@ function assemble(room, o = {}) {
   return { objects: objs, header, T0, x0: dx, end: (W + after) * 30 + dx };
 }
 
-// THE CAMERA (UNCHECKED in GD: keys from EFFECTS.md "Camera and player triggers", read off rated levels, never seen work):
-// a static camera trigger (1914, key 71 = the centre group) a few columns before the room, aimed at a centre object
-// (group 9990, a deco square 211 the sim never touches) a screen's middle above floor 0. The room is taller than a screen
-// (F * 150 units against ~320), so the centre object rises a floor (150 units, 0.6 s) as each climb starts: a move trigger
-// just before each floor's pad, in that floor's own channel (channel 0 on floor 0; GD only walks the active channel).
-// How a static camera is let go again after the exit is not known (no key read yet): the lab's question.
-// Viewer and sim ignore all of it: view only.
+// THE CAMERA (keys from EFFECTS.md "Camera and player triggers"): a static camera trigger (1914, key 71 = the centre group)
+// a few columns before the room, aimed at a centre object (a deco square 211 the sim never touches) a screen's middle above
+// floor 0. The room is taller than a screen (F * 150 units against ~320), so each climb gets its OWN static camera trigger,
+// aimed at its own centre object a floor higher, just before that floor's pad, in that floor's channel (channel 0 on floor
+// 0; GD only walks the active channel).
+// GDLM 84 lab, 2026-11-29 (LABS.md): moving ONE centre object up with move triggers does NOT move the view -- GD's static
+// camera reads its target once and stays (the object moved, the view held the bottom room). Hence one trigger per floor.
+// How a static camera is let go again after the exit is not known yet. Viewer and sim ignore all of it: view only.
+const CAM_G = 9970;
 function cameraObjs(room, dx, how, base = CHAN_BASE) {
-  const { W, F, P } = room, G = 9990, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
-  out.push(obj(211, cx, 150, { props: { "57": String(G) } }));
-  out.push(obj(1914, dx - 4 * 30, 90, { props: { "71": String(G), "10": "0.5", "30": "1", "85": "2" } }));
+  const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
+  const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
+  for (let k = 0; k < F; k++) out.push(obj(211, cx, 150 + k * P * 30, { props: { "57": String(CAM_G + k) } }));
+  out.push(cam(dx - 4 * 30, 90, 0, 0));
   const pads = room.parts.filter(p => p.part === "pad");
   for (const p of pads) { const k = p.k, right = k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
-    out.push(obj(901, x + dx, k * P * 30 + 75, { props: { "51": String(G), "28": "0", "29": String(P * 30), "10": "0.6", "30": "1", "85": "2", "170": String(ch(k)) } })); }
+    if (k + 1 < F) out.push(cam(x + dx, k * P * 30 + 75, k + 1, ch(k))); }
   return out;
 }
 
@@ -307,7 +310,7 @@ function svg(z, o = {}) {
   out.push("</svg>"); return out.join("\n");
 }
 
-module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH };
+module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G };
 
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "show", arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };
