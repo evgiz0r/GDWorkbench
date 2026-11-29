@@ -347,10 +347,26 @@ function build(brief, o = {}) {
     // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
     // camera framed another band than the next corridor's; one portal at the row the player arrives at sets one band, and the
     // portal's 90-unit box covers the whole gate. The speed and gravity columns before it are gated the same way, so none is missed.
-    const rp = Math.max(run.a + 1, Math.min(run.b - 1, p.row != null ? p.row : Math.round((run.a + run.b) / 2))), gate = { a: Math.max(run.a, rp - 1), b: Math.min(run.b, rp + 1) };
-    if (p.mode) extra.push([PORTAL[p.mode], c, rp]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, rp]); if (p.grav) extra.push([10, c - 1, rp]);
+    // Out of a mode that flips (ball, spider, swing, the wave's gravity): the section's own route says where it left, but in the
+    // joined level the player can come out on the other side (Hellgate's rebuild, 13.3 s: the ball rolled out on the roof, the
+    // 3-row gate sat on the floor and the wall killed it). Then the gate is the whole open run, with ONE portal of each kind
+    // stretched over it (scale y, key 129; Evgeni: a tall gate is one portal stretched, never a stack of copies).
+    // And a flip mode can leave in ANY open run of the column (Hellgate's rebuild, 13.1 s: the ball came out under a slope on
+    // the floor while its own route had left on the roof, and the gate sat in the roof run): then every open run of the column
+    // gets its gate, one portal of each kind per run, so whichever way it leaves it changes mode.
+    const runsHere = FLIPS.has(p.from) ? runsOf(map, c).filter(x => x.closed && x.b >= x.a && x.a <= top) : [run];
+    if (FLIPS.has(p.from) && !runsHere.some(x => x.a <= run.b && x.b >= run.a)) runsHere.push(run);
+    const gates = runsHere.map(rn => {
+      const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
+      const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
+      const gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
+      const mid = (gate.a + gate.b) / 2, at = tall ? Math.floor(mid) : rp, ex = tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
+      if (p.mode) extra.push([PORTAL[p.mode], c, at, ex]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, at, ex]); if (p.grav) extra.push([10, c - 1, at, ex]);
+      return gate;
+    });
+    const inGate = r => gates.some(g => r >= g.a && r <= g.b);
     for (const cc of [c, p.grav ? c - 1 : null, p.speed ? c - 2 : null]) if (cc != null)
-      for (let r = 0; r <= top; r++) if ((r < gate.a || r > gate.b) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) extra.push(["block", cc, r]);
+      for (let r = 0; r <= top; r++) if (!inGate(r) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) extra.push(["block", cc, r]);
   }
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(map), offsets)) objects.push(e);
