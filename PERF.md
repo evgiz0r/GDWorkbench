@@ -125,5 +125,9 @@ Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every pr
 it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
 
 **Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
-`node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). Not measured yet.
+`node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
+e0be5dbb, PC with 1-2 other heavy jobs running): coarse 47.8 s (clears, 59 presses; it used every 40 ticks, no fine zones),
+every 4 ticks 110.1 s (clears, 39 presses).** Against the 1.3 s target: 37x off for coarse, 85x for the fine sweep. The coarse
+route takes 20 more presses than the fine one (a coarser grid lands presses where a finer one would hold through), so it is
+a start, not the human route. Log: local/logs/mains_run/sweepgrain1.log.
 Mains (difficulty_solve) still use the fine sweep.
