@@ -962,3 +962,23 @@ gameplay").
   (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
 - **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
   orchestrator (a hard click on the drop, easy ones around it); the page.
+
+## Wave shapes (2026-11-29)
+
+Evgeni: "all wave sections suffer from major gameplay issues and transitions into them. all very basic, no wave shapes almost
+just open space." Measured with `tools/wavestudy.js` along the replayed flight, column by column:
+
+| | room p50 (rows) | open share | slope-lined | spike-lined | inputs/s |
+|---|---|---|---|---|---|
+| RobTop mains 7-9 stars | 5 | 0.24 | 0.76 | 0.65 | 2.8 |
+| RobTop mains 10 stars | 3 | 0.17 | 0.92 | 0.28 | 3.9 |
+| ours before (easy / normal / hard / harder) | 6 / 5 / 5 / 4 | 0.51 / 0.32 / 0.40 / 0.23 | ~0.55 | 0.01-0.05 | |
+| ours now | 5 / 4 / 3.4 / 3 | 0.25 / 0.22 / 0.16 / 0.14 | ~0.8 | 0.15 / 0.21 / 0.30 / 0.24 | 1.8 / 2.0 / 2.9 / 3.7 |
+
+How (sectiongen `hugWave`, after the planned flight is fitted): for every column edge the flight's lowest / highest y, a
+clearance by tier (1.3 rows easy down to 0.4 at the top), then 45-degree envelopes so floor and roof are slopes the wave can
+follow; column 0 keeps its floor (the player starts resting on it), portals / D / band movers stay. Flats the flight passes
+clear of get a spike, full where it passes 18+ over the tip, else a small one of the tier's size (0.4 / 0.5 / 0.6, z.offsets).
+Wave entries get D blocks from typebuild `waveArm`. `GDLM_WAVEHUG=0` (or `hug: false`) = the old open tunnel. gencheck
+`openwave` flags a piece that is still open. Open: the flight itself rides low in tall pieces (gencheck `sunk`, before and
+after) and the hard tiers are `busy` on some seeds (before and after).
