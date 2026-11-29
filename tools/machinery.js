@@ -1,0 +1,28 @@
+// node tools/machinery.js [level.gdlvl ...]   (no args: every levels/*.gdlvl)
+//   Visible machinery: objects that only make a feature work and that the player should never see (Evgeni 2026-11-29: "if
+//   something is to implement a feature like tower/checkpoints/lives, we dont want to see the implementation"):
+//   2.2 teleports (2902) and their exits (2064) not hidden (key 135), checkpoint flags (2063) in a classic level.
+//   Prints one line per level with counts; exit 1 when any level has some. knowledge/checklist.md.
+const fs = require("fs"), path = require("path");
+const { readGdlvl } = require("./io.js");
+const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join("levels", f));
+function check(level) {
+  const plat = /(^|,)kA22,1/.test(level.header), out = {};
+  for (const o of level.objects) {
+    const hidden = o.props && o.props["135"] === "1";
+    if ((o.id === 2902 || o.id === 2064) && !hidden) out[o.id] = (out[o.id] || 0) + 1;
+    if (o.id === 2063 && !plat && !hidden) out[2063] = (out[2063] || 0) + 1;
+  }
+  return out;
+}
+if (require.main === module) {
+  let bad = 0;
+  for (const f of files) {
+    let R; try { R = readGdlvl(f); } catch (e) { continue; }
+    const c = check(R.level), n = Object.values(c).reduce((a, b) => a + b, 0);
+    if (n) { bad++; console.log(`${path.basename(f)}: visible machinery ${Object.entries(c).map(([k, v]) => `${v} x ${k}`).join(", ")}`); }
+  }
+  console.log(bad ? `${bad} level(s) show machinery` : "no visible machinery");
+  process.exit(bad ? 1 : 0);
+}
+module.exports = { check };

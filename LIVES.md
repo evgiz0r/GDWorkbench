@@ -100,6 +100,19 @@ the max lives from the start" (the second already held in run 1: attempt 4). Run
 Still to see in GD: whether the 0.15 s before the teleport shows (an empty start, then the view jumps); if it does, the
 next step is a camera that starts at the checkpoint (static camera trigger at load) or a short fade-in.
 
+## v3: after Evgeni played Hellgate with lives (2026-11-29)
+
+His notes: "the lives are invisible", "they should be on top of the deco on the corner", "not moving", "i see that trick
+portal in the start ... we dont want to see the implementation", and a death before the first checkpoint (29.6 s) sent
+him to the start ("maybe checkpoint too far"). So:
+- the HUD ("LIVES" + the counter) sits in the view's top left on the top layer (24 = 9, z order 60), locked to the camera's
+  x and y from the load (move 141 / 142, as the end signature);
+- every teleport, exit and helper portal is hidden (135); no checkpoint flag by default (`flags: true` brings it back);
+  `tools/machinery.js` finds visible machinery in any level;
+- checkpoints in any mode but wave / swing (no mini, no dual): a ground mode on its floor or ceiling with no press near, a
+  ship / UFO where the route holds its height 0.4 s with room around; the respawn's mode, speed and gravity come from
+  hidden portals at the exit, on only in that checkpoint's respawn; default one about every 8 s (was 15).
+
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
 From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.

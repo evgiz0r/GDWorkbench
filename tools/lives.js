@@ -32,29 +32,41 @@ function routeOf(R) {
   console.log(`no saved solve: using the planned presses (${pl}, ${ev.length} events, they clear)`);
   return ev;
 }
-// calm spots on the route: cube, grounded on a floor, start speed, gravity 1, no press within QUIET ticks, room above
+// calm spots on the route, in any mode but wave / swing (they move at once on arrival), never mini or dual:
+//   a ground mode (cube, ball, robot, spider): on its floor (or ceiling), no press within QUIET ticks, room around;
+//   a flying mode (ship, ufo): the route holds its height (+-25 units) for QUIET ticks after, nothing solid or deadly within
+//   ROOM units above / below for the next ~0.6 s. The respawn's mode, speed and gravity are set by portals at the spot.
+const GROUND = { cube: 1, ball: 1, robot: 1, spider: 1 }, FLY = { ship: 1, ufo: 1 }, ROOM = 55;
 function spots(R, events) {
   const w = GD.makeWorld(R.level.objects, R.level.header), r = GD.run(w, events), P = r.path, TPS = GD.PHYS.TPS, QUIET = 0.4 * TPS;
-  const presses = events.filter(e => e.type === "press").map(e => e.tick), sp0 = w.startSpeed;
+  const presses = events.filter(e => e.type === "press").map(e => e.tick);
+  const hit = (x0, x1, y0, y1) => w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || b.kind === "slope") && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
   const out = [];
   for (let t = Math.round(2 * TPS); t < P.length - 3 * TPS; t += 6) {
     const s = P[t];
-    if (s.mode !== "cube" || !s.grounded || s.grav !== 1 || s.sp !== sp0 || s.mini || s.p2) continue;
-    if (presses.some(p => Math.abs(p - t) < QUIET)) continue;
-    const floor = Math.round(s.y - 15), x = Math.round(s.x / 30) * 30 + 15;
-    const clear = !w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || b.kind === "slope") && b.x1 > x - 60 && b.x0 < x + 120 && b.y1 > floor + 1 && b.y0 < floor + LV.EXIT_DY + 60);
-    if (clear) out.push({ x, floor, t: +(t / TPS).toFixed(2) });
+    if (s.mini || s.p2 || !(GROUND[s.mode] || FLY[s.mode])) continue;
+    const x = Math.round(s.x / 30) * 30 + 15, y = Math.round(s.y);
+    if (GROUND[s.mode]) {
+      if (!s.grounded || presses.some(p => Math.abs(p - t) < QUIET)) continue;
+      const up = s.grav === 1;   // room on the open side of the floor / ceiling
+      if (hit(x - 60, x + 120, up ? y - 14 : y - 75, up ? y + 75 : y + 14)) continue;
+    } else {
+      const ahead = P.slice(t, t + QUIET);
+      if (ahead.some(q => Math.abs(q.y - s.y) > 25 || q.mode !== s.mode)) continue;
+      if (hit(x - 30, x + 0.6 * TPS * GD.PHYS.SPEEDS[s.sp].x, y - ROOM, y + ROOM)) continue;
+    }
+    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2) });
   }
   return { list: out, endT: P.length / TPS, w };
 }
 function pick(S, o) {
   if (o.at) return o.at.split(",").map(Number).map(x => S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).filter(Boolean);
-  const every = +(o.every || 15), got = [];
+  const every = +(o.every || 8), got = [];
   for (let T = every; T < S.endT - 3; T += every) {
     const c = S.list.filter(s => Math.abs(s.t - T) < every / 2 && !got.includes(s));
     if (c.length) got.push(c.reduce((a, b) => Math.abs(b.t - T) < Math.abs(a.t - T) ? b : a));
   }
-  return got.filter((s, i) => !i || s.x > got[i - 1].x + 300);
+  return got.filter((s, i) => !i || s.x > got[i - 1].x + 240);
 }
 
 const R = readGdlvl(file);
@@ -63,7 +75,7 @@ if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
   const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every") });
-  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, floor ${c.floor})`).join(", ") || "none"}`);
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""})`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
@@ -79,7 +91,7 @@ if (cmd === "spots" || cmd === "add") {
   let startSeek = null;
   if (off >= laneT) L.header = /(^|,)kA13,/.test(L.header) ? L.header.replace(/((?:^|,)kA13,)[-0-9.]+/, "$1" + (off - laneT).toFixed(3)) : L.header + ",kA13," + (off - laneT).toFixed(3);
   else if (song) startSeek = { song, ms: Math.round(off * 1000) };
-  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, songMs: (off + c.t) * 1000 })), endX, song: song || null, startSeek });
+  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
