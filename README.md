@@ -12,6 +12,9 @@ prefix stays "GDLM", and the owner's PC checkout keeps its folder name `GDLevelM
 
 Unofficial; not affiliated with RobTop Games.
 
+If you make something with it, a mention of the repo (https://github.com/evgiz0r/GDWorkbench) is appreciated -- not
+required.
+
 ## Welcome: what it can do
 
 Each row is a flow you can run: what goes in, what comes out, the command, how far along it is, and how long a run

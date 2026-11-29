@@ -316,3 +316,54 @@ same order), and a moved copy is kept on its object while its offset stays (no c
 same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
 68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
 Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+## Per section, one level deeper (2026-11-29)
+
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, the share searched again in a later
+pass (fine zones, the K8 / K4 ladder, the skip check), and the work that led nowhere split by how its line ended (wDead /
+wMerge / wCut: when a line dies, loses a merge to a twin or is cut, the steps it ran since it split off at a click point).
+A first "kept" column (steps alive at the next tick) sat at ~98% everywhere -- a line only splits at click points, so
+nearly every step lives one more tick -- and was dropped. Counters in lib/physics.js (`SWEEPSTATS.*ByCol`), only when the
+caller gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
+75-100% of everything after its UFO was searched twice. Dead-end work ends mostly in merges in ship (GDLM 76: 96% of its
+ship dead ends are twins: duplicate work) and in deaths in wave / ball / swing (61-73%): the ship is where a coarser grain
+or an earlier merge would save work; wave and ball pay for obstacles.
+
+## Deadlocked on the PC, before the moving-object fix (2026-11-29, PC run f7dd15d9, `sweepgrain --grains`)
+
+3783 s, clears, 223 presses. The coarse pass's 8 fine-zone rounds reached blocks 16 / 37 / 82 / 204 / 309 / 385 / 399 /
+424 / 439 -- from round 5 each gains only 15-25 blocks -- then it stalled at 439 and the every-4 fallback ran the whole
+level: 85.3M steps at 44.3 µs a step, the front at the cap. That fallback is most of the hour. Steps vs level time per
+mode: ship .29 / .08, ufo .24 / .10, robot .18 / .07, wave .18 / .14, cube .07 / .44, ball .04 / .17. Section 16 needs
+grain 4. Next: a zone round that gains under ~30 blocks should widen its zone or resume from a checkpoint near the stall,
+not hand the whole level to the every-4 pass. The PR 119 re-run (39fda66d) gives the after numbers.
+
+## A rebuilt level took the incremental path (2026-11-29)
+
+Hellgate's 180 s gameplay make (`specs/44_hellgate_gameplay_seeded.json`, 205 seedPresses) ran 70+ min with no output.
+The level file already existed with a saved route, so tools/check.js tried `incsolve.fromBase` before the seeds. A
+typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep from the first change to the end, up to
+6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
+and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
+deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.
+
+## Refine from the save (2026-11-29)
+
+When the coarse pass's fine zones cover a third of the level, it gave up and ran the K8 / K4 ladder over the whole level
+from the start. Now the ladder first carries on from the coarse pass's save ~2 zone lengths (5 s) before the death that
+stopped it (`bailX`); only when that finds nothing does it start over. The resumed front is real states, so a route found
+is a real run. flylab E (spiked ship patterns, 27 s): 61.5 -> 38.1 s (steps 5.1 M -> 3.5 M); the 24-case bench otherwise
+unchanged (label `tail` vs `dyn1`: 68.7 -> 71.6 s on the same 21 cases, noise). What is left on E is the coarse zone
+rounds themselves (~34 s): open rooms where the coarse pass keeps every height, then dies at the tight corridor after a
+gravity flip -- the case for aiming in the coarse pass (Evgeni: "in such stuff we need to somehow see ahead and aim").
+
+Seeded repairs (tools/seedsolve.js) now try the coarse ladder before the 1-tick sweep (flylab E with 6 of 53 seeds dropped: one repair to the end of the ship stretch, 155 s at 1 tick -> 5.9 s coarse), and print each repair as it ends
+(make.js / check.js pass `verbose`). Hellgate's seeded make had sat 30+ min silent in 1-tick repairs; its seeds first die
+at block 191.9 in a UFO stretch, which a repair searches to the stretch's end.
+
+A dead join ends fast (2026-11-29, Hellgate make10: a generated join at block 1926 with no way through cost 169 s + 365 s of
+1-tick repairs and still failed). Once a 1-tick repair finds nothing past the death spot, the further-back windows try only
+the coarse ladder, and the repair ends with "nothing gets past it: likely a dead join" (the join is the generator's to
+fix, typebuild's BANDED gate there). Test: `node tests/seedsolve.js`.

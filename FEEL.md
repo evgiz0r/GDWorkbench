@@ -188,3 +188,40 @@ Evgeni on Polargeist: "the drums on 78%, we dont get that info at all in the spl
   `moments.plan` gives the first fill of each section a small in-game event (size 0.7, `fill: true`) where no other moment
   is within 1.5 s; brief `"moments": {fills: false}` turns it off, `fillSize` sizes it. The cut-compare page shows them as ♪.
 - Open: whether a fill should change the gameplay itself (a quick burst of clicks) rather than only the deco.
+
+## Reading the sound, not only the hits (2026-11-29)
+
+Evgeni: Dry Out ~53 s "there is a transition but we dont mark it"; Base After Base 57 s "there are drums ... we have
+nothing"; and on how to judge it: "neither robtop or me are perfect, but these are the general vibes" -- the rules come
+from the music, RobTop's levels and his marks are a loose check, never the truth to fit.
+- The song notes now carry `env` (tools/impacts.js `--env <dir>`, numbers only): the sound per band (low / mid / high /
+  top) every 0.1 s, in dB over the song's own median. Onsets miss what smears: a roll or a riser, a bass drop-out.
+- **Contrast** (`sections.js contrastOf`): how different the 3.3 s after a moment are from the 3.3 s before (loudness,
+  heaviness, onset rate and sound per band), over the song's median. Every cut candidate's rank adds it, so a quiet turn into
+  another texture beats a loud entry where nothing changes. Dry Out: 54.7 s (mids out, bass in) is 3x the median, the loud
+  entry at 59.6 s 0.7x -- the cut moved 53.0 -> 54.7 s (his ship: 54.4 s).
+- **Risers** (`fills`, kind "riser"): 0.3 s+ where high + top sit 4 dB over their last 4 beats while the low end sits 6 dB
+  under its own. Base After Base 57.0-57.7 s (low -18 dB, top +8); 13 in all 22 mains, so it stays rare. They get the
+  small in-game moment fills get.
+- Loose check on the 21 mains: F1 0.45 -> 0.43 (Dry Out 0.32 -> 0.44); not tuned to move it.
+- The custom songs (Hellgate 343707, 1086693, 1175526, 557117) got `env` on the PC (PR 125). A new song: `node tools/impacts.js --env local/songs/<id>.mp3 --key custom_<id>` (or `--commit` writes it with everything else).
+
+## Bass steps, build-ups and the level's end (2026-11-29)
+
+Evgeni: ToE2 "11 seconds big drop", Deadlocked "14s big drop" and 42.7 s (we cut 1.8 s late), Fingerdash 32-35 s "a buildup
+for a drop ... faster and faster ... then releases the tension", xStep "7 seconds big transition", Dominator's plan ending
+before the level does. Causes and the general fixes (all from `env`, the sound per band):
+- **The bar loudness reads a drop a bar or two off the note.** ToE2's drop sat at 7.3 s, where the build starts; the bass
+  lands at 9.8 s. Deadlocked's sat at 44.5 s; the bass dropped out at 42.7 s. `sections.js landings()`: where the low
+  band's next bar is 8+ dB over its bar before (and at or over the song median), or 10+ dB under it from near the median.
+  `drops()` moves a drop onto the nearest one from 2 bars before it to 3 s after (a drop-out only before); a landing with
+  no drop near it is a drop of its own; a moved drop keeps its beat (no bar snap: it is note-accurate). 22 mains: 25 steps.
+- **Build-ups** (`sections.js builds()`): the 2 bars before a strong drop that wind up -- onsets speed up 1.3x, a riser
+  (top +4 dB), the bass pulled 8+ dB out while the top holds, both part way (bass dB / 8 + top dB / 4 >= 1: Time Machine
+  80-82 s, "this speeding up effect with release into the drop"), or a bass landing after it. songplan makes each its own
+  short `build` section ending on the drop (Fingerdash 30.0-34.3 s, Time Machine 78.5-82.3 s; 42 builds in the 22 mains).
+- **A bridge never moves a cut another bridge placed** (xStep: the 7.4 s change was moved on to 11.1 s by the next one).
+  xStep's alternating loud / quiet bars still make 1.8 s sections there: open.
+- `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
+- Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
+  chroma novelty read; a change the reading can't see yet).

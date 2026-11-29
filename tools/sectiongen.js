@@ -155,7 +155,7 @@ function entrancePlan(o) { const { R, mix, chance, W, H, G, style, onBeat } = ct
   for (let k = 0; k < 3; k++) { G.put(k, k, "/"); G.box(k + 1, k + 1, 0, k); T[k] = k; }
   let h = 3, land = 8, next = 9;
   while (true) { const want = next + mix(0.55, 0.3) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, land + 0.8);
-    if (p > W - 9) break;
+    if (p > W - 4) break;   // was W - 9: ~1 s with no press at every entrance end (Evgeni 2026-11-29: the pause between sections "a bit too long")
     const kinds = R.chance(0.08) ? ["rest"] : [R.pick(["spike", "spike", "pit", "step"]), "spike", "pit", "step"];
     let done = null;
     // NOT HELD THROUGH (gencheck 2026-11-28: 75% of entrances cleared holding the button all the way): an obstacle that a
@@ -1790,7 +1790,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // (a platform that finds no next one gets up to 4 tries -- another hold, another row -- before the piece stops: Evgeni
   // 2026-11-28, extreme seed 79081, 67 cols: after three platforms the last ran flat to the end)
   for (let k = 0, tries = 0; k < 60; k++) { const cur = plats[plats.length - 1];
-    const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 8) break;
+    const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 6) break;
     const fail = () => ++tries < 4;
     // the release on a beat too (a full hold only needs to outlast the boost: ~3 columns)
     const full = R() < mix(0.35, 0.5), hold = full ? 4 : R.pick([0.3, 0.9, 1.6]), rel = onBeat(p + hold, p + (full ? 3 : 0.25)), ps = presses.concat([[+p.toFixed(4), +rel.toFixed(4)]]);
@@ -1918,7 +1918,7 @@ const dualCubes = o => { const { R, mix, chance, W, G, style, onBeat, entry } = 
     ks.push(R.chance(pitP) ? "pit" : chance(0, 0.5) ? "spike2" : "spike"); ks.push(...["spike", "pit", "bump", "up", "down", "spike2"].filter(k => !ks.includes(k))); return ks; };
   const taps = []; let next = 8, fails = 0;
   while (true) { const landMax = Math.max(S.bot.land, S.top.land), want = next + mix(0.32, 0.1) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, landMax + 0.8);
-    if (p > W - 8) break;
+    if (p > W - 4) break;
     const one = R.chance(split), need = one ? [R.chance(0.5) ? "bot" : "top"] : ["bot", "top"];
     const kinds = { bot: kindsFor("bot"), top: kindsFor("top") };
     if (need.length === 2 && R.chance(sameP)) kinds.top = kinds.bot.slice();

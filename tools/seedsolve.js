@@ -52,6 +52,8 @@ function despam(w, events, win = 0.4) {
 function solveSeeded(w, seeds, opts = {}) {
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
+  // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
+  const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
@@ -61,18 +63,29 @@ function solveSeeded(w, seeds, opts = {}) {
     repairs++;
     const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
     if (Math.abs(xd - lastDie) < 1) sameDie++; else sameDie = 0; lastDie = xd;
-    let back = 0, fixed = false;
+    let back = Infinity, fixed = false, wall = false;
     for (const secs of sameDie ? [2.5, 6, 12] : [1, 2.5, 6]) {
       let c = Math.max(0, td - Math.round(secs * GD.PHYS.TPS));
       while (c > 0 && !I.calm(w, p[c])) c--;
-      if (back && c >= back) continue; back = c;   // only a calm point further back than the last try
+      if (c >= back) continue; back = c;   // only a calm point further back than the last try
       let goalX = xd + 180;
       if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
         const out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
         goalX = Math.max(goalX, out ? out.x1 + 60 : w.endX);
       }
       const h = heldAt(events, c);
-      const sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal: st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]) });
+      const goal = st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]);
+      // the coarse ladder first (10-frame presses, refined where it dies: PERF.md "Sweep grain"), then the 1-tick sweep: a
+      // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
+      const ts = Date.now();
+      let sv = opts.fine ? null : GD.solveSweep(w, { start: p[c], held: h, coarse: true, cap: opts.cap || 6000, goal });
+      // the 1-tick sweep is the slow part (169 s on a Hellgate join): once one has found nothing past the death spot, the
+      // further-back windows only try the coarse ladder -- a wall that no 1-tick move gets past is most likely a dead join
+      if ((!sv || !sv.ok) && !wall) {
+        sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal });
+        if (!sv.ok && !(sv.dieAt && (GD.progressX ? GD.progressX(sv.dieAt) : sv.dieAt.x) > xd + 30)) wall = true;
+      }
+      say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
       if (!sv || !sv.ok) continue;
       const T = sv.goalTick != null ? sv.goalTick : (sv.events.length ? sv.events[sv.events.length - 1].tick + 1 : c);
       const prefix = events.filter(e => e.tick < c).concat(sv.events.filter(e => e.tick >= c && e.tick < T));
@@ -82,7 +95,7 @@ function solveSeeded(w, seeds, opts = {}) {
       log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
       fixed = true; break;
     }
-    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
+    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? " (no 1-tick move gets past it: a dead join?)" : ""}`); say(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? ", nothing gets past it: likely a dead join" : ""}`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
   }
 }
 
