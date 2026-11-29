@@ -564,3 +564,28 @@ Round 3 (2026-11-28, Evgeni in GD: "when the cube moves off screen it gets super
 Round 4 (2026-11-28): his GD run, frames every 0.25 s (local/shots/hellgate_auto_rec/ on the PC): demons still cut at the top-left in the flying stretches (11-24 s), dragons along the top. The creatures now plan inside a safe frame (view less 55 top / 15 bottom, walkers no further back than 175); in the flying stretches there is often no block top low enough, so the demons fade out (0.35 s) and run in again on the ground parts (hidden ~33-50% now, was 11%). His deco note ("effects on blocks, color changes, more designs"): two looks after the raw part -- the drop in layered molten rock, the break (203.4 s) in nested frames, long depth, a hotter palette, sky 3 and the rocks backdrop -- the rims and glows of the blocks flare on strong hits (48, at least 0.3 s apart, settling in 0.35 s) and the sky eases up to 12% brighter on loud bars (`blockLights` in tools/hellgate_auto.js). The white square by the cube at the end was autobeat's end marker (now in the sky on channel 1000).
 
 Round 5 (2026-11-29), the mega bang: Evgeni marked the song by ear (knowledge/song_notes/hellgate_marks.json): "~189 - MEGA bang in the song, the climax before the outro. cannot be just the normal gameplay, it also changes completely the style. has to be some kind of change in the game and an effect on that boom". Read as the hit after the silence (190.5-190.75 s), 190.81 s -- the same one his earlier "12.17 s" mark named. The judge already saw it: `tools/moments.js check` gave FLAT on both strong beats there (190.19 entry, 191.43 drop) -- it was simply never run on the auto part. Now `megaBang` in tools/hellgate_auto.js makes three moments (triggers in group 991): the HUSH (190.19: sky, ground and blocks sink to ~15% over the silence), the BOOM (190.81: the decorated look starts here instead of 191.4, rims ignite white-hot and settle in 1.1 s, the sky turns blood red and eases back in 1.6 s, a gate slams shut behind, cameraBreath; the dragons dive in, the demons leap), the KICK (191.43: the music's 2x portal, slabs fall ahead and land on it). blockLights stays quiet through it. 0 flat of 2 (tests/hellgate_auto.js checks it). Run `moments.js check` on every auto part too.
+
+## GDLM 93 Highscore: an auto level that plays arcade games around itself (tools/arcade.js, 2026-11-29)
+
+Evgeni's design (release catalogue level 4): a normal auto for 10-20 s, symmetrical patterns round the beats; then the
+auto plays only on the top of the screen while a full structure under it plays pong and types "BORING"; pong closes, a
+short stretch, the auto moves to the bottom half and a well over it plays tetris ("THIS AUTO IS STILL GOING?"); always
+on the beat, never many quick triggers in a row, always visible, zoomed out, smooth transitions, nothing pops in.
+Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts (96.4 s drop = the lift, 131.3 s = the land).
+
+- `node tools/arcade.js [--seeds a,b,c]` builds it (~14 s): three autobeat pieces (`--offset` in the song) -- A normal
+  (`mirror`: the second half of each 64-beat phrase echoes the first), B cube / robot raised 10 rows onto a lane
+  (`splice.js` `dy`, a 1338 ramp up to it), C on the ground -- joined with `splice.js`. The lane's length is searched so
+  the fall lands on beat 176 (0 ms off). `calm: 0.3` keeps the longest run of quick triggers at 2-3 (it was 11-27).
+- The view: zoom 0.5 (1913) eased at the lift, then a chain of static cameras (1914, one a second, each aimed at a
+  hidden 211 a second ahead of the player at y 300), so the view holds both halves while it pans. The viewer now draws
+  1914 (lib/vfx.js `static`; viewer/index.html). **Unchecked in GD: a pan made of chained 1914s on a moving player.**
+- The games (`tools/arcadefx.js`): `pong` (screen rises from below, locked to the player's x, a rally on the beats,
+  "BORING" typed letter by letter, closes and sinks), `tetris` (well comes down from above, pieces planned by a greedy
+  player, a row a half beat, cleared lines fade and the rows drop, text beside it, then all fades and the well rises).
+  `node tools/arcadefx.js tetris` prints the plan.
+- Machinery hidden: the camera aims and autobeat's portal walls (clusters of 4+ portals) in one group faded to 0 at the
+  start; the ground hidden (2899 key 161) while pong sits where it was; deco clipped out of both game zones; the
+  splice's seam colour triggers for the sky channels removed; the signature placed for the held view.
+- Checked in the viewer / video: clears with no press, 0 PORT / 0 FLASH (popin.js), hops 0.46/s (autojank).
+  Open: the GD run (LABS.md "GDLM 93").

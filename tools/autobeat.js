@@ -1,5 +1,6 @@
 // node tools/autobeat.js [--song Electrodynamix] [--seed 1] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
 //                        [--offset <song s>: the level starts that far into its song, kA13; --from-beat stays a song beat]
+//                        [--modes cube,robot] [--max-y <units>] [--calm <gap s>]
 //                        [--name "GDLM auto beat"] [--rate R] [--ending quiet|beat|outro|none] [--end-look floating|ground|plain] [--end-dress floating|ice|ground] [--quiet]
 //   -> an AUTO level (no click at all) built BEAT-FIRST on an official song: every change of movement fires on a beat.
 //      Prints each trigger (beat, kind, how far off the beat it fired) and the measures; writes the .gdlvl with the song set.
@@ -437,9 +438,11 @@ const KIND = {
     if (m && m === s.mode) return null;
     if (!m) {
       const icons = (st.icons || []).filter(x => x !== s.mode);
-      const opts = icons.length ? icons : MODES.filter(x => x !== s.mode && !(st.lastMode && x === st.lastMode));
+      let opts = icons.length ? icons : MODES.filter(x => x !== s.mode && !(st.lastMode && x === st.lastMode));
+      if (st.allowModes) { opts = opts.filter(x => st.allowModes.includes(x)); if (!opts.length) opts = st.allowModes.filter(x => x !== s.mode); }
       m = opts[Math.floor(st.r() * opts.length)];
     }
+    if (st.allowModes && !st.allowModes.includes(m)) return null;
     // on the ground a mode portal alone changes no movement: it comes with a gravity flip there (a GD classic)
     const flip = s.g ? [{ id: s.grav > 0 ? ID.gravDown : ID.gravUp, dx: 0 }] : [];
     return { label: m + " portal" + (flip.length ? " + flip" : ""), dx0: 22, tune: dx => ({ objs: [{ id: ID[m], x: s.x + dx, y: Math.max(45, s.y), kind: "mode" }].concat(flip.map(f => ({ id: f.id, x: s.x + dx, y: Math.max(45, s.y), kind: "grav" }))), segs: [] }) };
@@ -568,7 +571,9 @@ function build(opts = {}) {
   if (off && opts.music && !opts.music.offset) opts.music = shiftMusic(opts.music, off);
   if (opts.calm) { if (opts.rapid === undefined) opts.rapid = false; if (opts.minGap === undefined) opts.minGap = +opts.calm > 0.1 ? +opts.calm : 0.3; if (opts.rateHigh === undefined) opts.rateHigh = 2.5; }
   const plan = opts.music ? notePlan(g, opts.music, opts.from || 4, lastBeat, opts) : triggerBeats(g, opts.from || 4, lastBeat);
-  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes };
+  // opts.modes: the only icons the piece may use (tools/arcade.js keeps half-screen parts to the modes with no camera band)
+  // opts.maxY: the player's centre never above this (units), for a piece that must stay inside a strip of the screen
+  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes, allowModes: opts.modes || null };
   const farX = () => 20000 + (plan.length ? 0 : 0);   // far enough for any song at 3x: replaced by the real end at the end
   const FAR = 400 * B * 4;
   const placed = [];            // per trigger: {beat, tick, kind, label, fired, off}
@@ -604,6 +609,8 @@ function build(opts = {}) {
         motifLog.push(`${p.t.toFixed(1)} s: low=${low} mid=${mid} top=${top} rapid=${rapid} icons=${ic.join("/")}`);
         }
       }
+      // opts.mirror (tools/arcade.js, Evgeni 2026-11-29: "symmetrical patterns around beats"): the response plays the call
+      // backwards -- its 16th p wants what the call did on 16th 64 - p, so each pair of phrases is a palindrome around their seam
       // ECHO (round 9, Evgeni: "it feels very random"): phrases of 16 beats come in pairs, call and response; a note of the
       // response wants what the call did on the same 16th of its phrase, so a repeated bar of music draws a repeated shape
       if (opts.shape !== false && !p.newBatch) {
@@ -612,7 +619,7 @@ function build(opts = {}) {
           for (let q = placed.length - 1; q >= 0 && q > placed.length - 200; q--) {
             const e = placed[q], eph = Math.floor((e.beat - (opts.from || 4)) / 16);
             if (eph < ph - 1) break;
-            if (eph === ph - 1 && Math.round(((e.beat - (opts.from || 4)) % 16) * 4) === pos && e.kind !== "none" && e.kind !== "speed") return { want: e.kind, others: [batch.low, batch.mid, batch.top].filter(k => k !== e.kind), batch, echo: true };
+            if (eph === ph - 1 && Math.round(((e.beat - (opts.from || 4)) % 16) * 4) === (opts.mirror ? (64 - pos) % 64 : pos) && e.kind !== "none" && e.kind !== "speed") return { want: e.kind, others: [batch.low, batch.mid, batch.top].filter(k => k !== e.kind), batch, echo: true };
           }
         }
       }
@@ -747,6 +754,7 @@ function build(opts = {}) {
         const t1 = Math.min(i + 1 < plan.length ? tickOf(plan[i + 1].beat) : tb + 120, res.p.length - 1);
         // the CAMERA BAND: within a batch the path never climbs more than 12 rows over the band's floor (the GD camera shows
         // ~10 blocks); it may come down (the band follows it down), and a new batch may move it up: big rises belong to section changes
+        if (opts.maxY != null) { let out = false; for (let t = tb; t < res.p.length && !out; t++) if (res.p[t].y > opts.maxY) out = true; if (out) { REJ.band++; continue; } }
         if (!plan[i].newBatch && st.band != null) { let out = false; for (let t = tb; t <= t1 && !out; t++) if (res.p[t].y > st.band + (opts.bandRows || 14) * B) out = true; if (out) { REJ.band++; continue; } }
         // SPIDER only across short gaps (Evgeni: "for spider portals - only to very small distance"): 4 rows at most
         if (s.mode === "spider" || res.p[Math.min(tb + 2, t1)].mode === "spider") { let mx = 0; for (let t = tb; t <= t1; t++) mx = Math.max(mx, Math.abs(res.p[t].y - s.y)); if (mx > 4 * B) { REJ.spider++; continue; } }
@@ -1013,7 +1021,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
   const notes = opt("--notes") ? JSON.parse(fs.readFileSync(opt("--notes"), "utf8")) : a.includes("--beats-only") ? null : undefined;
-  const b = buildInSong({ ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, quiet: a.includes("--quiet") });
+  const b = buildInSong({ ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, modes: opt("--modes") ? opt("--modes").split(",") : undefined, maxY: opt("--max-y") ? +opt("--max-y") : undefined, calm: opt("--calm") ? +opt("--calm") : undefined, quiet: a.includes("--quiet") });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "lab", "auto_beat.gdlvl"));
   write(out, b, opt("--name") || "GDLM auto beat");
   console.log("motifs (blocks of AAAA, BBBB, a mix):\n  " + b.motifs.join("\n  "));

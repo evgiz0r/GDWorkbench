@@ -2242,6 +2242,13 @@ function draw() {
   if (MAPCAM) { scale = MAPCAM.scale; camX = MAPCAM.x; camY = MAPCAM.y; groundY = MAPCAM.groundY; } else
   if (SHOOT && !window.SHOOT_VIDEO) camY = want + (LS && LS.camOff ? LS.camOff[1] : 0); else
   camY = GD.CAM.ease(camY, want, drawDt, s, !!LS); // measured rates (lib/camera.js), at any frame rate
+  // a static camera (1914, lib/vfx.js st.static): the view centred on its aim, eased from where the view was (the follow
+  // camera for the first one); GD holds it there until another one pans on
+  if (LS && LS.static && !MAPCAM) {
+    const cxF = camX + W / scale / 2, cyF = camY + (groundY - H / 2) / scale, S = LS.static;
+    const from = S.from || [cxF, cyF], c = from.map((v, i) => v + (S.to[i] - v) * S.k);
+    camX = c[0] - W / scale / 2; camY = c[1] - (groundY - H / 2) / scale;
+  }
   const view = { W, H, scale, camX, sx, sy };
   const AR = GD.ART_LIB, sc = artOn() ? (L.scenery = L.scenery || AR.scenery(L.level.header)) : null;
   // options trigger 2899 (lib/vfx.js stateAt): hide ground / middleground as the game does
