@@ -83,7 +83,8 @@ function recordSolve(n, level, res) {
     measure: "solved", value: !!res.ok, stamps: { physics: res.physics },
     detail: { pct: res.ok ? 100 : res.dieX != null && res.endX ? Math.round(1000 * res.dieX / res.endX) / 10 : null,
       dieBlock: res.ok || res.dieX == null ? null : Math.round(res.dieX / 3) / 10, why: res.why || null,
-      how: res.resumedFrom != null ? "resume" : res.sweep ? "sweep" : "solve", secs: Math.round(res.secs) } });
+      how: res.resumedFrom != null ? "resume" : res.sweep ? "sweep" : "solve", mode: res.mode || null, secs: Math.round(res.secs * 10) / 10,
+      cpu: res.cpu != null ? Math.round(res.cpu * 10) / 10 : null } });   // cpu: this process's CPU seconds in the solve (a shared PC: wall time grows with other jobs, CPU time much less)
 }
 
 function solveOfficial(n, opts) {
@@ -94,10 +95,12 @@ function solveOfficial(n, opts) {
   const w = mkW(L);
   const t0 = Date.now(), physics = physicsCommit();   // read at the start: a physics commit landing mid-solve must not stamp this run
   const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}) };
-  const r = opts.sweep ? GD.solveSweep(w) : GD.solveAny(w, ck);
+  const c0 = process.cpuUsage(), mode = opts.sweep ? (opts.coarse ? "coarse" : "sweep") : "solve";
+  const r = opts.sweep ? GD.solveSweep(w, opts.coarse ? { coarse: true } : undefined) : GD.solveAny(w, ck);
+  const cu = process.cpuUsage(c0), cpu = (cu.user + cu.system) / 1e6;
   if (!opts.sweep && fs.existsSync(partFile(n))) fs.unlinkSync(partFile(n));
   const res = {
-    n, ok: r.ok, sweep: !!r.sweep, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
+    n, ok: r.ok, sweep: !!r.sweep, mode, cpu, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
     events: r.ok ? r.events : (r.trail || []),
     clicks: r.ok ? r.clicks : [],
     dieX: r.ok ? null : r.dieAt && GD.progressX(r.dieAt), why: r.ok ? null : r.why,
@@ -105,7 +108,9 @@ function solveOfficial(n, opts) {
   };
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, tag(n) + (opts.sweep ? "_sweep" : "") + ".json"), JSON.stringify(res));
-  toViewer(n, level, res); recordSolve(n, level, res);
+  // a --sweep run is a measurement (tools/mains_solvetime.sh): its own file only, never the viewer's human route (2026-11-29:
+  // toViewer rewrote local/official_NN.json, throwing away the held staircases and RIDE fixes)
+  if (!opts.sweep) toViewer(n, level, res); recordSolve(n, level, res);
   return res;
 }
 
@@ -196,10 +201,19 @@ function toViewer(n, level, res) {
   const stars = NAMES[n] ? NAMES[n][2] : null;
   // the solve is saved: say so now (the viewer route below can take minutes; Fingerdash's ran 36+ min and looked stalled)
   console.log(`${n}: solve saved (${res.ok ? "beaten" : "stops at block " + (res.dieX / 30).toFixed(1)}); planning the viewer route (budget 10 min)...`);
-  try { const n = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
-    if (n && (res.ok ? n.path[n.path.length - 1].done : true)) events = n.events; } catch (e) {}
-  const kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
-  if (!events) events = require("../lib/difficulty.js").humanize(w, res.events).events;
+  // THE HUMAN ROUTE TAKES EVERY PORTAL THE RAW ROUTE TAKES (2026-11-29, Hexagon Force: its natural plan cleared but flew past
+  // the normal gravity portal at x 12123 the raw solve takes, so mains.js status read "route skips" after every replan): a
+  // plan that skips a portal the raw route does not is refused, then humanize's is tried, then the raw route itself (kind "raw")
+  const GDp = GD, skipsOf = evs => { try { const q = GDp.run(w, evs, { path: true }); return q.done ? GDp.skipCheck(w, q.path, evs) : null; } catch (e) { return null; } };
+  const rawSkip = res.ok ? skipsOf(res.events) : null;
+  const clean = evs => !res.ok || rawSkip || !skipsOf(evs);
+  try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
+    if (np && (res.ok ? np.path[np.path.length - 1].done : true)) {
+      if (clean(np.events)) events = np.events;
+      else console.log(`${n}: the natural plan skips ${skipsOf(np.events).skipped} the raw route takes: refused`); } } catch (e) {}
+  let kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
+  if (!events) { const h = require("../lib/difficulty.js").humanize(w, res.events).events;
+    if (clean(h)) events = h; else { console.log(`${n}: humanize skips a portal too: the raw route is the viewer route`); events = res.events; kind = "raw"; } }
   // stamped with the route planner's commit (tools/solutions.js planCommit) and the date, so a reader (tools/lego.js) can tell
   // a route planned before a planner change (e.g. the wave planner, 2026-11-25) from a current one
   let plan = null; try { plan = require("./solutions.js").planCommit() || null; } catch (e) {}
@@ -238,7 +252,7 @@ if (require.main === module) {
       toViewer(n, level, r); const v = JSON.parse(fs.readFileSync(path.join(OUT, "..", `official_${tag(n)}${COINS ? "_coins" : ""}.json`), "utf8"));
       console.log(`${n}: viewer route re-planned: ${r.events.filter(e => e.type === "press").length} raw presses -> ${v.solution.events.filter(e => e.type === "press").length}`); return;
     }
-    const fi = args.indexOf("--from"), o = { sweep: args.includes("--sweep"), fresh: args.includes("--fresh"), fine: args.includes("--fine"), noTraps: args.includes("--no-traps"), maxStates: args.includes("--max-states") ? +args[args.indexOf("--max-states") + 1] : null, from: fi < 0 ? null : +args[fi + 1] };
+    const fi = args.indexOf("--from"), o = { sweep: args.includes("--sweep") || args.includes("--coarse"), coarse: args.includes("--coarse"), fresh: args.includes("--fresh"), fine: args.includes("--fine"), noTraps: args.includes("--no-traps"), maxStates: args.includes("--max-states") ? +args[args.indexOf("--max-states") + 1] : null, from: fi < 0 ? null : +args[fi + 1] };
     const r = args.includes("--resume") || fi >= 0 ? resumeOfficial(n, o) : solveOfficial(n, o);
     console.log(`${n}: ${r.ok ? "beaten" : "stops at block " + (r.dieX / 30).toFixed(1) + " (" + r.why + ")"}, ${r.events.length} events, ${r.secs.toFixed(0)} s, physics ${r.physics}` +
       (r.resumedFrom != null ? `, resumed from block ${(r.resumedFrom / 30).toFixed(1)}` : r.resumedOver !== undefined ? ", old inputs still hold" : ""));

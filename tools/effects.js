@@ -26,6 +26,7 @@ const TPS = 240;
 const r3 = v => String(Math.round(v * 1000) / 1000);
 
 // ------------------------------------------------------------------ triggers (keys: EFFECTS.md "Trigger keys")
+const LOCK_MIN_X = 250;
 const T = {
   alpha: (x, g, to, secs) => K.trig(1007, x, { 51: String(g), 35: r3(to), 10: r3(secs) }),
   // move by (dx, dy) units over secs; easing 0 none, 1 in-out, 2 in, 3 out, ... 13 sine in-out, 14 sine in, 15 sine out
@@ -34,8 +35,12 @@ const T = {
   lockPlayer: (x, g, secs, o = {}) => K.trig(901, x, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(secs), 85: "2" },
     o.x !== false ? { 58: "1", 143: r3(o.modX ?? 1) } : {}, o.y ? { 59: "1", 144: r3(o.modY ?? 1) } : {})),
   // follow the camera's x / y (141 / 142): the group keeps its place on the screen (mod < 1: a slow far layer)
-  lockCamera: (x, g, secs, o = {}) => K.trig(901, x, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(secs), 85: "2", 141: "1", 143: r3(o.modX ?? 1) },
-    o.y !== false ? { 142: "1", 144: r3(o.modY ?? 1) } : {})),
+  // Never before ~0.8 s of the level (x 250 at 1x): GD parks the camera ~0.65 s on the FIRST attempt and a lock fired then
+  // keeps the wrong offset, its group off screen on that attempt (EFFECTS.md "parked"; Hellgate lives v6, GDLM 87 run 2;
+  // tools/earlylock.js finds them). An earlier lock is moved to LOCK_MIN_X and shortened by the time it lost.
+  lockCamera: (x, g, secs, o = {}) => { const x2 = Math.max(x, LOCK_MIN_X), s2 = Math.max(0.1, secs - (x2 - x) / 311.6);
+    return K.trig(901, x2, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(s2), 85: "2", 141: "1", 143: r3(o.modX ?? 1) },
+    o.y !== false ? { 142: "1", 144: r3(o.modY ?? 1) } : {})); },
   // turn by deg over secs about the centre group (71) or each object's own centre
   rotate: (x, g, deg, secs, o = {}) => K.rotate(x, g, deg, secs, o),
   // scale by (sx, sy) over secs about the centre group (71); o.div: divide instead (undo an earlier scale exactly)

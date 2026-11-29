@@ -100,6 +100,41 @@ the max lives from the start" (the second already held in run 1: attempt 4). Run
 Still to see in GD: whether the 0.15 s before the teleport shows (an empty start, then the view jumps); if it does, the
 next step is a camera that starts at the checkpoint (static camera trigger at load) or a short fade-in.
 
+## v3: after Evgeni played Hellgate with lives (2026-11-29)
+
+His notes: "the lives are invisible", "they should be on top of the deco on the corner", "not moving", "i see that trick
+portal in the start ... we dont want to see the implementation", and a death before the first checkpoint (29.6 s) sent
+him to the start ("maybe checkpoint too far"). So:
+- the HUD ("LIVES" + the counter) sits in the view's top left on the top layer (24 = 9, z order 60), locked to the camera's
+  x and y from the load (move 141 / 142, as the end signature);
+- every teleport, exit and helper portal is hidden (135); no checkpoint flag by default (`flags: true` brings it back);
+  `tools/machinery.js` finds visible machinery in any level;
+- checkpoints in any mode but wave / swing (no mini, no dual): a ground mode on its floor or ceiling with no press near, a
+  ship / UFO where the route holds its height 0.4 s with room around; the respawn's mode, speed and gravity come from
+  hidden portals at the exit, on only in that checkpoint's respawn; default one about every 8 s (was 15).
+
+### The rule behind it
+
+Evgeni: "we want the implementation to feel part of the level, not some trick of teleports or visible triggers". Hiding the
+machinery is the floor. The goal is that a checkpoint reads as part of the level's world: a themed object (a torch or lantern
+in Hellgate) that lights up when you pass it, the respawn appearing there with a short calm moment, and the HUD styled like
+the level. Started (2026-11-29, Evgeni: "for checkpoints in a level we must have some visual indication"): every checkpoint gets
+a marker by default -- an iron torch beside the spot (a lantern over the route in a flying mode), its flame off until the
+player passes it (an x toggle just before) or respawns there or later (the lane lights 1..C); colours 990 (warm, blending) /
+991 (iron) set at load; `marker: false` = none, `marker: (c, k, ctx) => {stand, light}` = a theme's own.
+
+### Same attempt or a new one?
+
+Evgeni: "this death counts as next attempt? ... i want it to be the same if possible". In a classic level every real death
+restarts the level and counts an attempt; persistent items survive, the attempt count still goes up ("Attempt N" is hidden).
+A true same attempt needs no real death: hazards that do not kill but fire a fake death (EFFECTS.md) and a teleport back to
+the checkpoint (collision blocks / touch triggers on every hazard). Evgeni (2026-11-29): "removing the death trigger and replacing
+with our own that has an effect of death or teleport". The plan: every hazard made non-lethal (no touch / passable, keys 121 /
+134, ASSUMED), each with a hidden collision block (1816) of ONE shared block id, and ONE collision trigger (1815: player vs
+that id) spawning the fake death group (effect, L -= 1, teleport to the checkpoint's exit): one rule for the whole level,
+not a trigger per spike (GD has no object references: every object is written out). Open: a lab first, to see whether
+GD 2.2 does it cleanly (collision keys, hitbox shapes of spikes and saws vs blocks).
+
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
 From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
@@ -116,19 +151,76 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 - **Fake deaths** (tools/effects.js, EFFECTS.md: hide player + shards + shake) for story beats that look like a death but
   keep the run.
 - **Song at the checkpoint** (BUILT 2026-11-29, unchecked in GD): a Song trigger 1934 on the main song's id with a start
-  point (a seek, MUSIC.md) per checkpoint, in its teleport's group, so a respawn hears the song from that checkpoint's moment.
+  point (a seek, MUSIC.md) per checkpoint, spawned (1268, the 1934 with 62 = 1) from its teleport's group, so a respawn hears the song from that
+  checkpoint's moment; spawn-fired because lib/music.js skips spawned Song triggers, so the viewer does not seek a run from
+  the start to the last checkpoint (it reads x-fired 1934s and ignores group toggles).
   `tools/lives.js add` also moves the song start (kA13) earlier by the lane's run time, so the lane does not make the music
   late; a song that starts before that gets a seek back to its start at the lane's end instead. Custom songs only.
 - **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
   groups back on a respawn; a different path from the lane, for later.
 
+## v6: after Evgeni played Hellgate lives v5 (2026-11-29)
+
+His notes: "i still dont see the lives, they just flash when i die"; "i still see the animation of the port ... i would prefer
+to have time to react, like in the tower levels ... some transition that shows my life is down, not instantly continueing";
+"the checkpoint is very very very dim, it has to be much more energetic and explosive in its effect. its big part of this
+level concept". What changed in lib/lives.js:
+- **The HUD after a respawn.** The lane's HUD was locked to the camera from the load; the respawn's teleport takes the camera
+  away and the HUD stayed in the lane (seen only for the lane's ~0.2 s: the "flash"). Now each checkpoint has its own copy
+  (group hud_k, off at load), placed where the view will be at its exit (`c.cam` = lib/camera.js want() at the spot, from
+  tools/lives.js) and shown + locked to the camera by x triggers at the exit in tp_k. The lane's lock is an x trigger at x 3
+  (crossed), not a load-fired one. UNCHECKED in GD: whether the camera eases to the respawn or snaps (an easing camera at
+  the lock would offset the copy).
+- **A life lost, with time to react.** The respawn comes in slow motion: a time warp (1935 key 120, CONFIRMED in GD) of 0.1
+  from the exit for ~2.4 real s (`respawn: {pause, warp}`; false = off), "-1 LIFE" and a 3 / 2 / 1 over it, a glow under the
+  cube; then the warp back to 1. All in tp_k, so only a respawn at k meets it. The song seeks pause * (1 - warp) s earlier so
+  it is on time when play resumes (ASSUMED: GD's time warp does not slow the music). The sim honours a warp's groups now
+  (lib/physics.js warpAt: a warp in a toggled-off group does nothing), so runs past a checkpoint are not slowed; checked:
+  a run past it 231 ticks, a respawn 748 (+2.15 s, as planned). `check --route` aligns the clocks after the warp.
+- **The checkpoint burst.** Passing a checkpoint: 12 rays and a big glow fly out of the torch's flame (move 110 units, 0.45 s,
+  easing 18) and fade (alpha 0 over 0.7 s), "CHECKPOINT" pops over it (group burst_k, toggled on by the pass, off after;
+  a respawn crosses none of those x triggers, so no burst there); the torch's flame and glow are bigger (1.1 / 3).
+- **Machinery faded, not only 135** (the tower thread, PR 161: key 135 alone did not hide teleports in GD): every 2902, 2064
+  and state portal is in one group, faded to 0 at once by an alpha trigger at x 3 (x and touch). Whether a faded 2902 still
+  teleports: GDLM 86 v4 answers it.
+
+## v7: the hearts HUD and a real pause (2026-11-29, GDLM 87 runs 2 and 3 in GD)
+
+Evgeni on v6: "i still dont see lives", "make a nice UI for lives, like with hearts on top of the real game in the corner. like
+doom", "the countdown started when the gameplay was already on", plus "text over text" and "it jumped from 3 to 0". Run 2 (v6, 5
+attempts hands-off with screenshots, local/labs/lives87_run2/) gave the cause of each:
+- **No HUD on the first attempt (CONFIRMED):** a camera lock (move 141 / 142) fired at x 3 never engages on the first attempt
+  after entering a level -- GD parks the camera ~0.65 s there (EFFECTS.md); the HUD stayed at x -103, off screen. Every later
+  attempt locked fine, and the lock RIDES A TELEPORT (the lane HUD was still in the corner after the respawn).
+- **Text over text:** v6's per-checkpoint HUD copy AND the lane HUD were both shown after a respawn (3 units apart).
+- **3 -> 0:** the end reset zeroes L near the end and the counter showed it.
+- **Play going on during the countdown, burst on a respawn:** GD FIRES THE X TRIGGERS A FORWARD TELEPORT JUMPS OVER (CONFIRMED:
+  the burst at c.x - 66 and the lane's "show player" at x 75 fired on every respawn at c.x). Not in the sim yet (lib/physics.js
+  2902 skips them): open.
+v7 (run 3 in GD, local/labs/lives87_run3/: all five attempts where the sim puts them):
+- **Hearts:** a dark panel top left, one heart per life (two balls + a turned square, an edge behind), on the top layer, locked
+  to the camera. Two copies: A for a first attempt (init, S == 0) locks at x 280 (~0.9 s in, tools/lives.js passes the camera's
+  row there), B for every later attempt locks at x 21; each fades in as it locks. Heart j shows while L > j - 1 (1811, 88 = 1).
+  SEEN in run 3: 3 hearts on attempt 1 from ~1 s, 2 after the first death.
+- **A lost life breaks its heart:** the halves fall apart and fade under the slow motion (seen, subtle).
+- **The pause:** the cube is hidden again at the exit (in tp_k) and shown at the end of the slow motion; a glow marks where it
+  comes out; "-1 LIFE" + 3 / 2 / 1 over the empty spot (seen: no cube during the countdown).
+- **Burst only on foot:** its toggle is an instant count C == k - 1 (a respawn at k has C == k). Seen: no burst on a respawn.
+- **No more 3 -> 0:** the HUD fades out before the end reset. No per-checkpoint copies.
+- lib/liveplay.js finds the lives item without a counter (the '>' instant counts).
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
-`node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 9255,32355,41085 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
-the full Hellgate (gameplay, auto chase, gate ending; no saved solve, so its planned presses) with 5 lives and 3 checkpoints at
-29.6 s, 92.9 s and 120.9 s. Those are the only calm cube spots in the gameplay: none from 32 to 93 s (flying) or from 126 to 177 s;
-the rest are in the auto part / ending, where nobody dies. `check --route`: the route clears from the start and from each
-checkpoint (respawn lands on the floor 1 tick after the teleport). Not played in GD yet.
+v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
+17 checkpoints in the gameplay at 8.6 (ball), 26.6, 39.7 (ball), 48.5, 54.0, 66.3, 71.8, 79.5, 85.7, 92.9, 98.1, 99.5 (ball),
+120.9, 125.2, 136.7 (ball), 159.3 (ball), 167.8 s (ball upside down); the rest cube; 48.5-85.7 at 2x. Dropped because the
+route did not clear from their respawn (`check --route`): 32.0, 94.7, 101.9 / 104.8 (ball upside down) and every spot in the
+auto part / ending (no deaths there; one, 201 s robot, died). Evgeni's first copy had 3 checkpoints, the first at 29.6 s: he
+died at ~17 s and ~24 s and went back to the start ("checkpoint too far"). No spot fits 12-26 s (ufo / ship, nothing calm).
+`machinery.js`: no visible machinery. v5: rebuilt from the full level with the 5 tight ship saws fixed (tools/shiproom.js: 0
+under 40 units), `--route` = the old solve's events, which still clear the fixed level (the full level has no new solve and its
+planned.json dies at x 418). v6 (lives v6: slow-motion respawn, -1 LIFE / 3 2 1, burst): the same list but 159.3 s -> 164.4 s
+(x 54045 -> 55605): from 159.3 the route died after the slow-motion respawn (x 54472). Not played in GD yet.
 
 ## Open
 

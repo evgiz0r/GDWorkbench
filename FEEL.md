@@ -91,6 +91,21 @@ one line per level to local/cutcompare/results.jsonl (+ summary.txt); private pa
   beat (0.38 vs 0.44); an oracle phase would give 0.52, so the phase is the next thing to read better.
 - His portals sit about a beat early: real changes one beat before a phrase start outnumber one beat after it 37 to 10
   (the player is in the new mode as the phrase starts). A builder rule, not checked by a tool yet.
+- **A big instrument change is a transition** (Evgeni 2026-11-29: "instrumental change, and a big one should usually be a
+  transition in the level, between sections or subsections at some level"; Blast Processing 14 s, where the synths swell in
+  and he goes to the wave). tools/sections.js `layers()` now gives each change its arrival `ta` (the first beat within 2 dB
+  of the level the stem holds after it: BP's synths 13.9 s, where the old point sat mid-swell at 12.8 s), and in `cuts()` a
+  layer change of 20+ dB is a cut candidate at `ta` that may sit 3.5 s from another cut (others keep 6 s). Knobs:
+  `GDLM_LAYMIN` (20), `GDLM_LAYGAP` (3.5), `GDLM_LAYARR=0` = the old point. On the 21 mains: F1 0.45 either way (25 dB:
+  0.44, 4.5 s: 0.44), Blast Processing 0.31 -> 0.39; it is a rule from the music, not fitted to him. Smaller layer changes
+  stay in-section events (moments.js, now at `ta` too, so never before the music).
+- **Gameplay changes in the same mode count too** (Evgeni 2026-11-29: "robtop doesnt always change modes, but something
+  special happens (intense gameplay) introduction for something in the level, even with the same game mode"):
+  realChanges also reads `new` (the route meets an orb / pad kind, saws, dash orbs or a teleport for the first time) and
+  `play` (inputs + hazards passed per second over the next 4 s against the 4 s before: 2x up or down, by 1.2+ a second,
+  6 s apart). On the 21 mains that adds 91 intensity steps and 51 introductions (433 -> 581 changes); precision goes
+  0.56 -> 0.64 (many of our "missed" cuts sit on one of these), recall 0.43 -> 0.36, F1 0.44 either way. We cut 27% of
+  the intensity steps and 25% of the introductions. Orange marks on the page; `GDLM_PLAYCHG=0` = the old reference.
 - He changes something every 5.7 s on average (later mains every 4-5 s, the first six every 12-15 s); we cut every 6.9 s.
 - Vibe: the real level does what our type says 63% of the time; entries are the best read (a real change at their start
   two times in three); breaks the worst (50%: his breaks are as dense as the rest, 1.01x). Mode picks match his 26% (fly vs
@@ -225,3 +240,41 @@ before the level does. Causes and the general fixes (all from `env`, the sound p
 - `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
 - Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
   chroma novelty read; a change the reading can't see yet).
+
+## Instrument layers (Demucs stems, 2026-11-29)
+
+Evgeni: "do you have layers of instruments per music?" -- and Blast Processing 14 s ("music completely changes") showed in
+no band. The PC thread split every song with Demucs (tools/stems.js, PR 149: drums / bass / vocals / other, numbers only).
+- `sections.js layers()`: one stem's 2 bars after 12+ dB over or under its 2 bars before, the louder side audible; 2 bars so
+  a bar-by-bar alternating bass (Hexagon Force) cancels out. It reads what the bands could not: Blast Processing 12.8 s (the
+  synths swell in to full by 14 s), xStep 7.4 s (drums in), Deadlocked 15.1 / 42.3 s (vocals out), Fingerdash 34.2 s.
+- They rank as cut candidates (like an entry); one that is not a cut becomes an in-section event (`songplan` `layers`,
+  `moments.js` size 0.85, one a section), so a change 3 s after a drop is played, not lost to the 5-6 s gap. The cut
+  compare page marks them ▲ / ▼.
+- Loose F1 on the 21 mains unchanged (0.44): RobTop does not change his level on most layer changes either.
+
+## Hand-off: the song splitter (2026-11-29, end of the "split songs at real transitions" thread)
+
+Where it stands (all on main, PRs 149-163): cuts in tools/sections.js `cuts()` from drops, impacts, contrast, bass steps,
+build-ups, drum fills (events, not cuts) and Demucs instrument layers; a 20+ dB layer change is a cut at its arrival `ta`
+(may sit 3.5 s from another cut); cuts snap onto 4-bar phrases, never well before the music. The reference
+(tools/cutcompare.js) counts RobTop's mode / speed / gravity / size / dual / background changes and, since PR 156, his
+in-mode gameplay changes (orange on the page: intensity steps -- presses + 0.5 hazards a second, 2x over 4 s windows --
+and first appearances of an orb / pad / saw kind; `GDLM_PLAYCHG=0` off). Numbers: 21 mains F1 0.45 (recall 0.37,
+precision 0.63; a real change every 3.6 s, ours every 6.1 s; baselines even 0.41, every 4 bars 0.47). Page
+https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy (each song folds), rebuilt with
+`node tools/cutcompare.js --page <out.html>` (~25 s in the cloud with GD_LEVELS set) then republished.
+His rule throughout: the music decides; RobTop's levels and his marks are a loose check, never fitted to.
+
+Open:
+- **xStep's alternating short sections**: RobTop switches every few seconds there; our 6 s gap and phrase snap give one
+  long section. Likely a "subsection" level (a cut inside a section that changes the gameplay, not the mode) -- the big
+  layer rule above is the first step; xStep needs reading per bar (what alternates in its stems / bands).
+- **In-mode change matching**: the orange changes are counted as real changes but our plan has no subsection output to
+  match them with; songplan could mark subsections (layer arrivals, bass steps) and the builder change density / a new
+  element there. Thresholds (2x, 1.2/s, 6 s apart) set by eye on a few mains, not checked against his notes.
+- **Stems usage**: layers() reads only big 2-bar level changes per stem (12 dB, arrival within 2 dB). Not used yet: which
+  instrument leads (for the section's look / mode), vocals-only stretches (Fingerdash alternates vocals every ~4 s: that
+  should stay events, not cuts -- check the 20 dB rule there), and the stems for songs without notes (104 songs have them,
+  PR 149). Weak arrows on the page (12-20 dB) are still drawn; he said some "dont feel like events": a next step is to
+  rank them by contrastOf() and draw only the strong ones.

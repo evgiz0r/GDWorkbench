@@ -24,3 +24,20 @@ Rebuild: `node tools/mainmoments.js <levels.local.js>` (the private viewer's fil
 ## Released levels
 
 The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html` (name, GD ID, picture, a short note), five slots, empty ones shown as "next release". Add a level when Evgeni publishes it on the server or shares it with someone (2026-11-29). Hellgate (152848491) is the first.
+
+## Solve times on the main cards (2026-11-29)
+
+Each card shows the newest clearing solve of that main from knowledge/measurements.jsonl (tools/showcase_mains.js):
+"solved in" for a full solve (sweep / plain), "re-solved in" for a resume from the saved route; CPU seconds when the row
+has `detail.cpu`. Hovering it shows the mode, date, physics and route commits, and whether those files changed on main
+since (tools/measures.js `staleWhy`); a changed one gets a small "old solver" tag.
+
+## Where it stands / open (handoff 2026-11-29, v38)
+
+- All 20 measured times carry "old solver": physics and route changed after each one. Waiting on the PC's full solves
+  (`tools/mains_solvetime.sh`); when they land: `node tools/showcase_mains.js`, republish with `files: {"mains.js": ...}`, push.
+- Fingerdash (21) and Dash (22) have no card moments: `mainmoments.js` timed out on 21; Dash still dies in the sim.
+- Hexagon Force (16) and Geometrical Dominator (19) have no pictures: `mainshots.js` loses the player in their crops.
+- Polargeist's 76 s is a cloud sweep, not a PC run.
+- Released levels: Hellgate only; 4 slots wait for the next releases (add when Evgeni publishes or shares one).
+- The page stays private until he says to make it public.

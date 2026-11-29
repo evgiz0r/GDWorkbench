@@ -3,6 +3,7 @@
 //      level's kA13 says where in the song it starts). Library: splice(A, B, o) -> {level, report}.
 // The general join of two levels made apart (USE_CASES "combine"): written for Hellgate's full stitch
 // (tools/hellgate_full.js: gameplay -> auto -> ending), usable for any two parts of one song.
+//   - o.dy: B's objects also move up by dy (B made on the ground, played on a raised lane the caller builds).
 //   - x: B's objects move so that B's player at song --seam-b (default --at) lands on A's player at song --at
 //     (A's player position from A's route, or from a zero-press run when A is auto). Both are taken at 1x after the
 //     seam, so the parts must hand over at 1x (a portal wall makes sure, below).
@@ -83,7 +84,7 @@ function splice(A, B, o) {
   const G_ = v => gMap[v] ?? v, C_ = v => cMap[v] ?? v;
   const moved = keepB.map(q0 => {
     const q = { ...q0, props: { ...(q0.props || {}) } }, p = q.props;
-    q.x = q0.x + dx;
+    q.x = q0.x + dx; if (o.dy) q.y = q0.y + o.dy;   // o.dy: B raised (tools/arcade.js: a part played on a lane up the screen)
     if (p[57] != null) p[57] = String(p[57]).split(".").filter(Boolean).map(v => G_(+v)).join(".");
     if (kindOf(q) === "trigger") { if (q.id !== 899 && p[51] != null) p[51] = G_(+p[51]); if (p[71] != null) p[71] = G_(+p[71]); }
     if (p[21] != null) p[21] = C_(+p[21]); if (p[22] != null) p[22] = C_(+p[22]);

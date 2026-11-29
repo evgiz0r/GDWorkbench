@@ -58,12 +58,45 @@ function realChanges(L, route) {
     if (next - bg[i].t >= 2 && d >= 60) { if (bg[i].t > 0.5) raw.push({ t: bg[i].t, what: "bg colour", kind: "bg" }); }
     if (next - bg[i].t >= 2) held = bg[i].c;
   }
+  if (process.env.GDLM_PLAYCHG !== "0") raw.push(...playChanges(L, route, P, fireAt, tEnd));
   raw.sort((a, b) => a.t - b.t);
   const out = [];
   for (const c of raw) { if (c.t < 0.3) continue; const l = out[out.length - 1];
     if (l && c.t - l.t <= 0.6) { l.what.push(c.what); l.kinds.add(c.kind); } else out.push({ t: c.t, what: [c.what], kinds: new Set([c.kind]) }); }
   const presses = route.events.filter(e => e.type === "press").map(e => e.tick / 240);
   return { changes: out.map(c => ({ t: r2(c.t), what: c.what, kinds: [...c.kinds] })), spans, presses, tEnd, dead: res.dead };
+}
+
+// gameplay changes inside one mode (Evgeni 2026-11-29: "robtop doesnt always change modes, but something special happens
+// (intense gameplay) introduction for something in the level"): a thing the route meets for the first time (an orb or pad
+// kind, saws, dash orbs, teleports) and steps in intensity (inputs + hazards passed per second, the next 3 s against the
+// 4 s before: 2x up or down, by 1.2+ a second, 6 s apart)
+const EX = require("../lib/objects_extra.js").EXTRA;
+function thingOf(o) { const k = (GD.OBJECTS && GD.OBJECTS[o.id] || {}).kind;
+  if (k === "orb") return (o.id === 1704 || o.id === 1751) ? "dash orb" : (GD.OBJECTS[o.id].name || "orb");
+  if (k === "pad") return GD.OBJECTS[o.id].name || "pad"; if (k === "teleport") return "teleport";
+  const e = EX[o.id]; if (e && e[0] === "hazard" && e[5] > 0) return "saw"; return null; }
+function playChanges(L, route, P, fireAt, tEnd) {
+  const out = [], yAt = x => { let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return P[lo]; };
+  const met = [], haz = [];
+  for (const o of L.objects) { const p = o.props || {}; if (p[121] === "1" || p[135] === "1") continue;
+    const th = thingOf(o), k = (GD.OBJECTS && GD.OBJECTS[o.id] || {}).kind, isHaz = k === "hazard" || th === "saw";
+    if (!th && !isHaz) continue; const t = fireAt(o.x); if (!isFinite(t)) continue; const s = yAt(o.x);
+    if (Math.abs((s.y || 0) - o.y) > (th ? 90 : 75)) continue;
+    if (th) met.push({ t, th }); if (isHaz) haz.push(t); }
+  met.sort((a, b) => a.t - b.t); const seen = new Set();
+  for (const m of met) { if (seen.has(m.th)) continue; seen.add(m.th); if (m.t > 2 && m.t < tEnd - 2) out.push({ t: m.t, what: "new: " + m.th, kind: "new" }); }
+  const press = route.events.filter(e => e.type === "press").map(e => e.tick / 240); haz.sort((a, b) => a - b);
+  const cnt = (arr, a, b) => arr.filter(t => t >= a && t < b).length, W = 4;
+  const rate = (a, b) => (cnt(press, a, b) + cnt(haz, a, b) * 0.5) / (b - a);
+  const cand = [];
+  for (let t = W; t < tEnd - W; t += 0.25) { const b = rate(t - W, t), f = rate(t, t + W), d = f - b;
+    if (Math.abs(d) >= 1.2 && (f >= 2 * b || b >= 2 * f)) cand.push({ t, d, s: Math.abs(d) * Math.log(Math.max(f, b) / Math.max(0.2, Math.min(f, b))) }); }
+  cand.sort((a, b) => b.s - a.s); const pick = [];
+  for (const c of cand) if (pick.every(q => Math.abs(q.t - c.t) >= 6)) pick.push(c);
+  for (const c of pick) { const t0 = press.find(t => t >= c.t - 0.5) ; const t = c.d > 0 && t0 != null && t0 < c.t + 1 ? t0 : c.t;
+    out.push({ t, what: c.d > 0 ? "more intense" : "calmer", kind: "play" }); }
+  return out;
 }
 
 function modeAt(spans, t) { let m = spans[0]; for (const s of spans) if (s.t <= t) m = s; return m; }
@@ -117,7 +150,7 @@ function compare(n, o = {}) {
   // drum fills (tools/sections.js fills): how many sit within 1 s of one of his changes, against chance
   const fl = (plan.fills || []).filter(t => t < R.tEnd), fillNear = fl.filter(t => real.some(c => Math.abs(c.t - t) <= 1)).length;
   const chanceNear = R.tEnd ? Math.min(1, real.length * 2 / R.tEnd) : 0;
-  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, fills: fl.map(r2), fillNear, chanceNear: r2(chanceNear),
+  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, fills: fl.map(r2), layers: (plan.layers || []).filter(l => (l.ta ?? l.t) < R.tEnd).map(l => [r2(l.ta ?? l.t), l.stem, l.d]), fillNear, chanceNear: r2(chanceNear),
     real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
     score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
       nReal: real.length, nOurs: cutsOurs.length, meanRealGap: real.length > 1 ? r2(R.tEnd / (real.length + 1)) : null, meanOurGap: r2(R.tEnd / (cutsOurs.length + 1)) },

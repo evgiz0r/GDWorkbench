@@ -42,7 +42,7 @@ function character(music, t0, t1, prev) {
 function load(song) {
   const j = require("./impacts.js").loadNotes(/^\d+$/.test(String(song)) ? "custom_" + song : "official_" + song);
   const music = { notes: j.notes.map(([t, s, band]) => ({ t, strength: s, band })), bars: j.bars.map(b => ({ t: b[0], heavy: b[2], intensity: b[4] })),
-    impacts: j.impacts.map(([t, beat, strength, kind]) => ({ t, beat, strength, kind })), env: j.env || null, period: j.period };
+    impacts: j.impacts.map(([t, beat, strength, kind]) => ({ t, beat, strength, kind })), env: j.env || null, stems: j.stems || null, period: j.period };
   return { j, music, end: j.notes[j.notes.length - 1][0] };
 }
 // Where the music drops: a bar whose loudness (bars[].intensity, two bars after vs two before) rises by 0.2+ to 0.4+.
@@ -142,6 +142,32 @@ function builds(music, P) {
     if (why) out.push({ t0: +(d.build && d.build > t0 && t1 - d.build >= bar ? d.build : t0).toFixed(2), t1: +t1.toFixed(2), why }); }
   return out;
 }
+// LAYERS (Evgeni 2026-11-29: "do you have layers of instruments per music?"; Blast Processing 14 s "music completely
+// changes" showed in no band): music.stems (tools/stems.js, Demucs: drums / bass / vocals / other, dB over each stem's own
+// median every 0.1 s). A layer change = one stem's 2 bars after 12+ dB over or under its 2 bars before, the louder side
+// audible (>= -6 dB); the sharpest point of each run. Two bars, not one: a bass that alternates bar by bar (Hexagon Force)
+// cancels out. -> [{t, stem, d}] song seconds, d in dB (+ in, - out). 22 mains: 0-17 a song in the first 60 s; it finds
+// xStep 7.4 s (drums in), Deadlocked 15.1 / 42.3 s (vocals out), Blast Processing 12.8 s (the synths swell in),
+// Fingerdash 34.2 s (bass in).
+function layers(music, P) {
+  const S = music.stems; P = P || music.period; if (!S || !P) return [];
+  const st = S.step, nb = Math.max(1, Math.round(8 * P / st)), out = [];
+  const m = (k, a, b) => { let x = 0, n = 0; for (let i = Math.max(0, a); i < Math.min(S.db.length, b); i++) { x += Math.max(S.db[i][k], -40); n++; } return n ? x / n : -40; };
+  for (let k = 0; k < S.names.length; k++) { let best = null;
+    for (let i = nb; i + nb < S.db.length; i++) { const A = m(k, i - nb, i), B = m(k, i, i + nb), d = B - A;
+      if (Math.abs(d) < 12 || Math.max(A, B) < -6) continue;
+      if (best && i - best.i <= nb && Math.sign(d) === Math.sign(best.d)) { if (Math.abs(d) > Math.abs(best.d)) { best.i = i; best.d = d; } continue; }
+      if (best) out.push(best); best = { i, d, k }; }
+    if (best) out.push(best); }
+  // ta = where the change ARRIVES (Evgeni 2026-11-29, Blast Processing 14 s: the synths swell from 11 s and are fully in at
+  // ~14 s, where he switches to the wave; t, the sharpest point of the 2-bar comparison, sits mid-swell at 12.8 s): the
+  // first beat whose level is within 2 dB of the level the stem holds for the 2 bars after t
+  const nq = Math.max(1, Math.round(P / st));
+  const arrive = e => { const L = m(e.k, e.i, e.i + nb);
+    for (let j = e.i - nb; j <= e.i + nb; j++) { const v = m(e.k, j, j + nq); if (e.d > 0 ? v >= L - 2 : v <= L + 2) return Math.max(j, e.i - nq); }
+    return e.i; };
+  return out.map(e => ({ t: +(e.i * st).toFixed(2), ta: +(arrive(e) * st).toFixed(2), stem: S.names[e.k], d: Math.round(e.d) })).sort((a, b) => a.t - b.t);
+}
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
 // CONTRAST: how different the music is in the w seconds after t than in the w before -- loudness, heaviness and the
@@ -163,6 +189,7 @@ function contrastOf(music, o = {}) {
   return t => Math.min(3, raw(t) / med);
 }
 function cuts(music, end, o = {}) {
+  const LAYMIN = o.layMin != null ? o.layMin : (+process.env.GDLM_LAYMIN || 20), LAYGAP = o.layGap != null ? o.layGap : (+process.env.GDLM_LAYGAP || 3.5);
   const GAP = o.gap != null ? o.gap : 6, DGAP = o.dropGap != null ? o.dropGap : 5, SNAP = o.dropSnap != null ? o.dropSnap : 0;
   // a loudness drop is read per bar (two bars after vs two before), so it can sit a bar or so off the note where the music
   // really turns; with dropSnap it moves onto the strongest entry / change / drop impact within dropSnap s (note-accurate)
@@ -173,12 +200,18 @@ function cuts(music, end, o = {}) {
   const K = o.contrast != null ? o.contrast : (+process.env.GDLM_CONTRAST || 1), cx = contrastOf(music);
   const cand = [...drops(music).map(d => ({ ...d, t: dropAt(d), pri: 2 + d.strength })),
     ...ims.map(im => ({ ...im, pri: (im.kind === "drop" ? 2 : 1) + (im.strength || 0) })),
-    ...music.impacts.filter(im => !/drop|entry|change/.test(im.kind) && im.strength >= 0.5).map(im => ({ ...im, pri: im.strength, far: true }))]
+    ...music.impacts.filter(im => !/drop|entry|change/.test(im.kind) && im.strength >= 0.5).map(im => ({ ...im, pri: im.strength, far: true })),
+    // a layer coming in or dropping out (layers(): music.stems) ranks as an entry / change; o.layers === false = off
+    // at its ARRIVAL (ta), and a BIG one (|d| >= LAYMIN, default 20 dB) may sit LAYGAP (3.5 s) from another cut: Evgeni
+    // 2026-11-29, "instrumental change, and a big one should usually be a transition in the level, between sections or
+    // subsections at some level" (Blast Processing 14 s, 3.7 s after the bass drop, was lost to the 6 s gap)
+    ...(o.layers === false || process.env.GDLM_LAYERS === "0" ? [] : layers(music)).map(l => ({ t: l.ta != null && process.env.GDLM_LAYARR !== "0" ? l.ta : l.t, kind: "layer", stem: l.stem, d: l.d,
+      big: Math.abs(l.d) >= LAYMIN, pri: 1 + Math.min(1, Math.abs(l.d) / 30) }))]
     .filter(c => c.t > 2 && c.t < end - 3).map(c => ({ ...c, pri: c.pri + K * cx(c.t) })).sort((a, b) => b.pri - a.pri);
   const kept = [{ t: 0, kind: "start" }, { t: end, kind: "end" }];
   for (const c of cand) {
     const ok = kept.every(k => { const gap = Math.abs(k.t - c.t), drop = c.kind === "drop" || k.kind === "drop";
-      return gap >= (c.far ? 16 : drop ? DGAP : GAP) || (k.kind === "start" && gap >= 3); });
+      return gap >= (c.far ? 16 : drop ? DGAP : GAP) || (k.kind === "start" && gap >= 3) || ((c.big || k.big) && gap >= LAYGAP); });
     if (ok) kept.push(c);
   }
   kept.sort((a, b) => a.t - b.t); let out = kept.map(k => k.t);
@@ -233,7 +266,7 @@ function bridges(music) {
     if (before > 0.5 && q < 0.45 * before && q < 0.6 * after) { out.push({ t0: B[i].t, t1: B[i + L].t, bars: L, depth: +(1 - q / before).toFixed(2) }); i += L; break; } }
   return out;
 }
-module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero, fills, contrastOf, landings, builds };
+module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero, fills, contrastOf, landings, builds, layers };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";
