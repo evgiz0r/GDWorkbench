@@ -654,6 +654,16 @@ portals vs the plain 6.0 (36 draws). **Check:** gencheck **portalclicks** (a por
 `plainClicks`): 6% of 16 seeds in node (the verifier dropped a click the portal made unneeded), 0 of 8 on the page.
 gencheck's shortflip no longer counts a leg with a portal flip in it.
 
+Still seen by Evgeni on 2026-11-29 ("almost any ball portal generation", harder seed 28622: three clicks and two portal flips in
+40 columns): matching the plain ball's click COUNT was not enough. A portal flip still took the time of a click, and the
+clicks around it ran up to 2x the plain gap apart (gencheck portalgap 31% of seeds). The rule now: every portal stands
+between two clicks that are at most 1.25x the plain twin's median click gap apart (`PORTAL_GAP`, z.plainGap), as well as the
+count; 40 tries, then the plain ball. gencheck portalgap now measures against z.plainGap at 1.25x: 31% -> 0, portalclicks
+38% -> 0 (16 seeds, normal and harder). The catch: pieces that keep a portal fell to 14/24 at normal and 6/24 at harder,
+because a ball flip takes time and a portal flip in the click rhythm nearly always stretches the gap. Next idea (his call):
+"click into a portal", where the click lifts the ball and a portal mid-flight brings it back down past a pit, so the
+portal adds a move and no click goes.
+
 ## Flappy: fewer clicks (2026-11-28)
 
 Evgeni: "this is way too much cps and clicks for intended path". Measured 2.0 / 2.2 / 2.6 taps a second (easy / normal /
