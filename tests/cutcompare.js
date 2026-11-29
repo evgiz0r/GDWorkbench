@@ -35,5 +35,7 @@ console.log("cutcompare ok:", main);
   const parts = pl.sections.map((s, i) => ({ i, b0: s.b0, b1: s.b1, bridge: s.bridge, floor: 2 }));
   const ms = M.plan({ music, from: pl.from, P, parts });
   if (!ms.some(m => Math.abs(m.t + pl.from - b.bridge[1]) < 1.5)) throw new Error("no moment on the hit after the bridge");
+  // two drop bars in a row are one drop at the first (Evgeni 2026-11-29: Stereo's cut sat at 27.2 s, his change 25.5 s)
+  const sm = SP.plan("StereoMadness", { to: 60 }); if (!sm.sections.some(s => s.t0 > 24.9 && s.t0 < 26.1)) throw new Error("Stereo Madness: no cut at the 25 s drop: " + sm.sections.map(s => s.t0).join(","));
   console.log("cutcompare bridges ok: BAB " + b.bridge.join("-") + ", moments " + ms.map(m => m.t.toFixed(1)).join(","));
 }

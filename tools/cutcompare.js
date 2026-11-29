@@ -128,7 +128,7 @@ function f1Of(cuts, real, tol) { const near = (t, arr) => arr.reduce((b, x) => M
   return rc + pr ? 2 * rc * pr / (rc + pr) : 0; }
 function baselines(song, real, n, T, tol) { const { j } = SX.load(song), even = [], grid = [];
   for (let i = 1; i <= n; i++) even.push(i * T / (n + 1));
-  for (let t = j.t0 + 16 * j.period; t < T - 1; t += 16 * j.period) grid.push(t);
+  for (let t = SX.barZero(j) + 16 * j.period; t < T - 1; t += 16 * j.period) grid.push(t);
   return { even: r2(f1Of(even, real, tol)), grid16: r2(f1Of(grid, real, tol)) }; }
 
 function summary(rows) {
