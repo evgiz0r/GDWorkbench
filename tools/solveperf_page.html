@@ -83,7 +83,7 @@ const col = m => MODES.includes(m) ? `var(--${m})` : "var(--q)";
 const SPEED = ["0.5x", "1x", "2x", "3x", "4x"];
 // the main levels Evgeni asked for first (2026-11-29); their numbers come from the PC (main levels stay local)
 const WANT = [["stereo-madness", "Stereo Madness", 1], ["jumper", "Jumper", 7], ["clutterfunk", "Clutterfunk", 11], ["clubstep", "Clubstep", 14], ["deadlocked", "Deadlocked", 20]];
-let DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], LAST = "", lastKey = 0, loaded = false;
+let DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], BENCH = [], LAST = "", lastKey = 0, loaded = false;
 const FOLD = "sp:folds"; let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
 const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
 // keep the view: scroll spot (folds above)
@@ -129,6 +129,15 @@ function genSec() {
     <div class="note">${esc(GEN.finding || "")} ${hm(GEN.at)}</div>${mk("gen", "the generator profile")}`;
   return sec("gen", "Generator, per section type", T.length + " types", body, false);
 }
+// CLOUD BENCH: db bench, one doc per case (node tools/solvebench.js rows <label>)
+function benchSec() {
+  if (!BENCH.length) return sec("bench", "Cloud bench layouts", "not loaded", `<div class="note">No bench run in the database yet.</div>`, false);
+  const B = BENCH.slice().sort((a, b) => b.secs - a.secs), tot = B.reduce((a, b) => a + (b.secs || 0), 0), mx = Math.max(...B.map(b => b.secs || 0)) || 1;
+  const rows = B.map(b => `<tr><td><b>${esc(b.name)}</b><br><small>${esc(b.about)}</small></td><td><span class="bar" style="width:${Math.max(2, b.secs / mx * 80).toFixed(0)}px;background:var(--ship)"></span> ${esc(b.secs)} s${b.prev != null ? `<br><small>was ${esc(b.prev)} s</small>` : ""}</td><td>${b.ok ? "✓" : "✗"}</td><td>${esc(b.presses)}</td><td>${esc(b.front)}</td><td><small>${esc(b.file)}</small></td></tr>`).join("");
+  const body = `<div class="note">Small layouts the cloud solves in seconds, so solver changes are timed without the PC. Files in <b>levels/bench/</b> (made by <code>node tools/solvebench.js make</code>), run with <code>node tools/solvebench.js run --label NEW --vs OLD</code>. Flying layouts from tools/flylab.js, generated sections from tools/sectiongen.js, plus our own levels. Last run: ${esc(B[0].label)} ${hm(B[0].at)}, all ${B.length} cases ${tot.toFixed(1)} s.</div>
+    <div class="scroll"><table><tr><th>case</th><th>solve</th><th>clears</th><th>presses</th><th title="the most states the search held at once">front</th><th>file</th></tr>${rows}</table></div>${mk("bench", "the cloud bench")}`;
+  return sec("bench", "Cloud bench layouts", `${B.length} cases · ${tot.toFixed(0)} s`, body, true);
+}
 function workSec() {
   const G = { doing: [], waiting: [], todo: [], done: [] }, day = Date.now() - 864e5;
   for (const w of WORK) { if (w.state === "done" && !(w.done_at && Date.parse(w.done_at) > day)) continue; (G[w.state] || G.todo).push(w); }
@@ -148,7 +157,7 @@ function render() {
   const parts = [
     sec("mains", "Main levels", `${nm} of ${WANT.length} measured`, `<div class="note">Top level: each level's solve split by section (cut at mode and speed portals). The two strips line up: where the level spends its time, and where the search spends its work. Open a level for its table.</div>${mains}`, true),
     sec("ours", "Our levels", Object.values(LV).filter(d => d.kind !== "main").length + " measured", ours || `<div class="note">None yet.</div>`, false),
-    genSec(), workSec(), marksSec()];
+    benchSec(), genSec(), workSec(), marksSec()];
   $("secs").innerHTML = parts.join("");
   for (const d of document.querySelectorAll("details[data-id]")) d.addEventListener("toggle", () => { folds[d.dataset.id] = d.open; saveFolds(); });
   $("sub").textContent = DB ? `live · ${Object.keys(LV).length} levels` : "open on claude.ai for the live data";
@@ -193,6 +202,7 @@ render();
   const to = setTimeout(() => { loaded = true; $("sub").textContent = "the database is slow to answer"; }, 10000);
   DB.collection("levels").onSnapshot(s => { clearTimeout(to); const L = {}; for (const d of s.docs) L[d.id] = Object.assign({ id: d.id }, copy(d.data())); LV = L; loaded = true; render(); }, e => { clearTimeout(to); err("levels", e); });
   DB.collection("genprof").onSnapshot(s => { const d = s.docs.find(x => x.id === "latest"); GEN = d ? copy(d.data()) : null; render(); }, e => err("genprof", e));
+  DB.collection("bench").onSnapshot(s => { BENCH = s.docs.map(d => copy(d.data())); render(); }, e => err("bench", e));
   DB.collection("pagework").onSnapshot(s => { WORK = s.docs.map(d => Object.assign({ id: d.id }, copy(d.data()))); render(); }, e => err("pagework", e));
   DB.collection("marks").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.item] || String(m.at) >= String(by[m.item].at)) by[m.item] = Object.assign({}, by[m.item], m); } MARKS = by; render(); }, e => err("marks", e));
   DB.collection("send").onSnapshot(s => { LAST = s.docs.map(d => d.data().at).sort().pop() || ""; topSend(); }, () => {});

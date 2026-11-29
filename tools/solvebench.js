@@ -4,7 +4,7 @@
 //   of layouts so we dont have to wait for pc"). A fixed set of hard levels of our own -- flying corridors (tools/flylab.js),
 //   the section generators at the insane tier, our own full levels -- solved one by one the way make/layoutcheck do
 //   (GD.solveAny coarse), each result streamed to local/solvebench/<label>/results.jsonl and summary.md as it lands (peek
-//   any time). --vs <label>: each case's time against an earlier run (a solver change measured on the same set).
+//   any time). `rows <label>` = that run as db rows for the solving performance board (collection bench). --vs <label>: each case's time against an earlier run (a solver change measured on the same set).
 //   The bench levels are frozen files, so a generator change never moves the benchmark; `make` only when you mean to.
 //   Env passes through, so GDLM_NORESUME=1 / GDLM_GAMEONLY=0 etc. compare one switch. PERF.md "The cloud bench".
 "use strict";
@@ -37,6 +37,27 @@ function make(only) {
     z.key = key; const lv = build(LC.specOf(z).spec, "bench:" + key, {}).level;
     put("gen_" + key + "_insane", lv.objects, lv.header);
   }
+}
+
+// what each case stands in for (the board's "Cloud bench" section shows it)
+function about(name) {
+  const m = [[/^fly_a_g(\d)_s(\d)/, (g, sp) => `mini ship at ${sp}x in a ${g}-row corridor that turns (Clutterfunk-like)`],
+    [/^fly_b_g(\d)/, g => `ship band with walls, one ${g}-row gap each, far apart (Clubstep-like aiming)`],
+    [/^move_c_crowd/, () => "cube under bobbing spike bars, 990 moving objects (Deadlocked-like)"],
+    [/^move_c/, () => "cube under bobbing spike bars on move triggers, 90 moving objects"],
+    [/^gen_(\w+)_insane/, k => `generated ${k} section, insane tier, 120 columns`],
+    [/^lv_/, () => "one of our full levels, as it is in levels/"]];
+  for (const [re, f] of m) { const r = re.exec(name); if (r) return f(...r.slice(1)); }
+  return "";
+}
+// the board's db rows for a finished run: node tools/solvebench.js rows <label> -> an ArtifactData batch (collection bench)
+function rows(label) {
+  const R = path.join(ROOT, "local", "solvebench", label, "results.jsonl");
+  const at = new Date(fs.statSync(R).mtime).toISOString(), byName = {}; for (const c of cases()) byName[c.name] = c;
+  const ops = fs.readFileSync(R, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)).map(j => ({ op: "set", collection: "bench",
+    doc_id: j.name, data: { name: j.name, about: about(j.name), file: byName[j.name] ? path.relative(ROOT, byName[j.name].file).replace(/\\/g, "/") : "",
+      ok: j.ok, secs: j.secs, prev: j.prev != null ? j.prev : null, presses: j.presses, steps: j.steps, front: j.maxFront, grain: j.every || null, label, at } }));
+  return ops;
 }
 
 function cases() {
@@ -75,7 +96,8 @@ function run(o) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf("--" + n); return i >= 0 ? a[i + 1] : d; };
   if (a[0] === "make") make(opt("only"));
+  else if (a[0] === "rows") console.log(JSON.stringify(rows(a[1] || "latest")));
   else if (a[0] === "run") run({ only: opt("only"), label: opt("label", "latest"), vs: opt("vs"), every: opt("every", "coarse") });
   else console.log("usage: node tools/solvebench.js make | run [--only re] [--label L] [--vs L] [--every coarse|8|4]");
 }
-module.exports = { cases, run, make };
+module.exports = { cases, run, make, rows, about };
