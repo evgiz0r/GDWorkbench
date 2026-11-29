@@ -136,7 +136,12 @@ After a stopped run, check `play.json` is not left waiting in the mod's folder (
   the whole command. Afterwards My Levels held the same 36 levels, and CCLocalLevels.dat and CCGameManager.dat were byte
   for byte the same (sha1 before / after): no level, no stats, nothing saved. Station results: PHYSICS.md "Orbs and pads
   per mode" (`tools/labvs.js`). `probe.js result` cannot compare with the sim for a level not in the save yet (it looks the
-  name up there); use labvs.js. The rule above still holds: each real-game run is announced and gets his go.
+  name up there); use labvs.js.
+  **When a lab run may start (Evgeni, 2026-11-29 10:00: "if im not sleeping said you can run for a bit, then ask please
+  before playing. dont need to be muted if sound is needed. i might give permissions for some time window"):** ask him
+  before each real-game play, unless he has said "you can run for a bit" or given a time window -- then runs inside it
+  go ahead, each announced in the thread. Sound may stay on when the lab needs it. A go comes from his own typed message
+  in the thread (the PC's permission check refuses a relayed one).
   Fallback without the new mod: `install.js` -> `probe.js play save:<name> --launch` -> `uninstall.js --only <name>`.
 - Open: a level opened from its record in a batch (one launch per level is what `--launch` does anyway). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
 
