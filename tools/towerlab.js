@@ -17,10 +17,10 @@ const T = require("./towergen.js");
 const HOLD = 18;
 // --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
 // exit 2064's spot, keep its speed, and fire nothing twice?)
-const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["GDLM 85 same side tower lab", "gdlm_85_same_side_tower_lab.gdlvl"] };
+const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["GDLM 85 same side tower lab", "gdlm_85_same_side_tower_lab.gdlvl"], rooms: ["GDLM 86 tower rooms lab", "gdlm_86_tower_rooms_lab.gdlvl"] };
 
 function make(o = {}) {
-  const z = T.gen({ floors: o.floors ?? (o.side === "same" ? 4 : 5), cols: o.cols ?? 22, seed: o.seed ?? 5, tier: o.tier ?? "hard", climb: "mix", side: o.side });
+  const z = T.gen({ floors: o.floors ?? (o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? 22, seed: o.seed ?? 5, tier: o.tier ?? "hard", climb: "mix", side: o.side });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: "static" });
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
@@ -49,11 +49,15 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by humans, with Claude");
+  const rec = GD.newRecord(NAME, (side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by humans, with Claude");
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
+  // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
+  const top = M.z.floors * M.z.pitch * 30, cd = [];
+  if (M.z.room && M.z.room.pause) { let py = null; M.r.path.forEach((st, i) => { const y = GD.worldXY(st)[1]; if (py != null && py < top && y > top) shots.push(i + 240); py = y; });
+    for (let k = 0; k < M.z.floors - 1; k++) for (let i = 0; i < 3; i++) cd.push(T.CD_G + k * 3 + i); }
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/towerlab.js", stations: M.stations, events: M.events,
-    watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991, 9992]), every: 4, shots, half: true } }, null, 1));
+    watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991, 9992], cd), every: 4, shots, half: true } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), OUT), "+ .probe.json");
 }
 module.exports = { make, main };

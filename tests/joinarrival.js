@@ -1,7 +1,7 @@
-// node tests/arrival.js -- tools/arrival.js on made-up routes: a press right after a portal (rushed), a band far up with no
+// node tests/joinarrival.js -- tools/joinarrival.js on made-up routes: a press right after a portal (rushed), a band far up with no
 // camera trigger before it (unseen), the same with a 1916 ahead and the press moved out of the settle (clean).
 "use strict";
-const { arrivals } = require("../tools/arrival.js");
+const { arrivals } = require("../tools/joinarrival.js");
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 const V = 10.386 * 30 / 240;   // 1x, units a tick
 function path(n, band) { const p = []; for (let t = 0; t < n; t++) { const x = t * V, fly = x >= 600;

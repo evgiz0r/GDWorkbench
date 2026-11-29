@@ -1,61 +1,60 @@
-// node tools/arrival.js <level.gdlvl> [--json]  -- is every new place shown before the player gets there?
-//
-// Evgeni (2026-11-29): "when there is a new place where we come out and its not clear, we should give some indication.
-// usually its moving the camera early to that location, and marking where the gameplay will begin"; "that small delay
-// gives the adjusting for the new gameplay"; "not only for towers". Per arrival (a mode / speed / gravity portal the saved
-// route takes, a cluster of them within 1 s counted once at its last one), from the route:
-//   RUSHED  a press, or a hazard within 1.5 blocks of the player, in the first SETTLE s after it (nothing to press, no
-//           hazard while the player adjusts; want SETTLE = 0.4 s, a hair under typebuild's 0.5 s tail)
-//   UNSEEN  GD's camera (lib/camera.js) ends up 3+ rows away from where it was within 1.5 s after it, and no camera
-//           offset trigger (1916) fires in the 1.5 s before it, so the new place comes into view only on arrival
-// A start mark (typebuild's group 7590, or any object of that group near the way in) is listed but not required yet.
-// -> [{t, x, kind: "rushed" | "unseen", what}]; tools/report.js notes each ("rushed arrival" / "unseen arrival").
-// Built by: tools/typebuild.js joinPad / settleOf (the settle tail, camera ahead, start mark). Test: node tests/arrival.js
+// node tools/arrival.js <level.gdlvl> [--json]  -- arrivals without a lead-in: every place the player COMES OUT somewhere new
+//   (a teleport: the world position jumps more than 60 units in one tick) is checked for what Evgeni asked (2026-11-29, on the
+//   tower: "when there is a new place where we come out and its not clear, we should give some indication. usually its moving
+//   the camera early to that location, and marking where the gameplay will begin", "that small delay gives the adjusting for
+//   the new gameplay", "not only for towers"):
+//     calm    the first press after it at least 0.35 s later, and no hazard on the way in that time (the adjusting delay)
+//     mark    a deco object (a door, a frame) within 60 units of where the player comes out
+//     camera  a camera trigger (1914 static / 1916 offset) the player meets in the 0.6 s BEFORE it leaves (the view moves early);
+//             a level with no camera trigger at all is noted "game camera" (GD follows on its own: weaker, not a fault)
+//   -> [{t, from: [x, y], to: [x, y], calm, firstPress, hazard, mark, camera, ok}]; towergen's check and report.js use it.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
-const CAM = require("../lib/camera.js");
-const PORTAL = new Set([12, 13, 47, 111, 660, 745, 1331, 1933, 200, 201, 202, 203, 1334, 10, 11]);
-const SETTLE = 0.4, LOOK = 1.5, ROWS = 3, NEAR = 45, TPS = 240, MARK_G = "7590";
+const OBJ = require("../lib/objects.js");
+const TPS = 240, JUMP = 60, CALM = 0.35, EARLY = 0.6;
 
-function arrivals({ w, objects, path, events }) {
-  const tOfX = x => { let lo = 0, hi = path.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].x >= x) hi = m; else lo = m + 1; } return lo; };
-  const last = path.length - 1, end = path[last] && path[last].x;
-  // the portals the route reaches (a portal past where it ends, or one it flies over, still counts by its x)
-  const ticks = objects.filter(o => PORTAL.has(o.id) && o.x < end).map(o => tOfX(o.x)).sort((a, b) => a - b), arr = [];
-  for (const t of ticks) { if (arr.length && t - arr[arr.length - 1] <= TPS) arr[arr.length - 1] = t; else arr.push(t); }
-  const presses = events.filter(e => typeof e === "number" || e.type === "press").map(e => typeof e === "number" ? e : e.tick), cams = objects.filter(o => o.id === 1916).map(o => tOfX(o.x));
-  const marks = objects.filter(o => String((o.props || {})[57] || "").split(".").includes(MARK_G)).map(o => o.x);
-  const haz = (w.items || []).filter(b => b.kind === "hazard");
-  // the camera's centre along the route
-  const camAt = []; let cam = null;
-  for (let t = 0; t <= last; t++) { const s = path[t]; const want = CAM.want(s); cam = cam == null ? want : CAM.ease(cam, want, 1 / TPS, s); camAt.push(cam); }
-  const out = [];
-  for (const ta of arr) {
-    const s0 = path[ta], t = +(ta / TPS).toFixed(2), x = +(s0.x / 30).toFixed(1), t1 = Math.min(last, ta + Math.round(SETTLE * TPS));
-    const pr = presses.find(p => p > ta && p <= t1);
-    if (pr != null) out.push({ t, x, kind: "rushed", what: `a press ${((pr - ta) / TPS).toFixed(2)} s after the change (want none in the first ${SETTLE} s)` });
-    else { let hit = null;
-      for (let k = ta; k <= t1 && !hit; k += 4) { const s = path[k]; if (!s || s.dead) break;
-        hit = haz.find(b => b.x0 - NEAR <= s.x && s.x <= b.x1 + NEAR && b.y0 - NEAR <= s.y && s.y <= b.y1 + NEAR) ? k : null; }
-      if (hit != null) out.push({ t, x, kind: "rushed", what: `a hazard by the player ${((hit - ta) / TPS).toFixed(2)} s after the change (want none in the first ${SETTLE} s)` }); }
-    const ka = Math.min(last, ta + Math.round(LOOK * TPS)); let far = 0;
-    for (let k = ta; k <= ka; k++) far = Math.max(far, Math.abs(camAt[k] - camAt[ta]));
-    const shown = cams.some(c => c >= ta - Math.round(LOOK * TPS) && c <= ta + 12);
-    if (far >= ROWS * 30 && !shown) out.push({ t, x, kind: "unseen", what: `the view moves ${(far / 30).toFixed(1)} rows after the change and nothing showed it before (camera offset ahead)`, mark: marks.some(m => Math.abs(m - s0.x) < 600) });
-  }
+function arrivals(GD, objects, path, events) {
+  const presses = (events || []).map(e => typeof e === "number" ? e : e.type === "press" ? e.tick : null).filter(t => t != null).sort((a, b) => a - b);
+  const kindOf = o => { const d = OBJ.objInfo(o.id); return d ? d.kind : null; };
+  const hazards = objects.filter(o => kindOf(o) === "hazard"), cams = objects.filter(o => o.id === 1914 || o.id === 1916);
+  const decos = objects.filter(o => { const k = kindOf(o); return o.id !== 2064 && (o.id === 211 || k === "decoration" || k === "deco" || k === "scenery") && !(o.props && o.props["57"] && !o.props["129"]); });
+  // the player HIDDEN (1612 hide / 1613 show, met by x or by touch): an arrival while hidden is a holding lane, not a place
+  // the player sees (tools/towergen.js PAUSE); the camera's "early" window counts only ticks the player was seen
+  const pt = u => GD.worldXY ? GD.worldXY(path[u]) : [path[u].x, path[u].y], hs = objects.filter(o => o.id === 1612 || o.id === 1613);
+  const hidden = new Uint8Array(path.length); { let h = 0, px = null;
+    for (let u = 0; u < path.length; u++) { const [x, y] = pt(u);
+      for (const o of hs) { const touch = o.props && o.props["11"] === "1";
+        if (touch ? Math.abs(o.x - x) < 30 && Math.abs(o.y - y) < 30 : px != null && px < o.x && x >= o.x) h = o.id === 1612 ? 1 : 0; }
+      hidden[u] = h; px = x; } }
+  const out = []; let prev = null;
+  for (let t = 0; t < path.length; t++) { const s = path[t], XY = GD.worldXY ? GD.worldXY(s) : [s.x, s.y];
+    if (prev && Math.hypot(XY[0] - prev[0], XY[1] - prev[1]) > JUMP && !s.dead) {
+      if (hidden[t]) { prev = XY; continue; }
+      const a = { t: +(t / TPS).toFixed(2), tick: t, from: prev.map(v => +v.toFixed(1)), to: XY.map(v => +v.toFixed(1)) };
+      const fp = presses.find(q => q >= t); a.firstPress = fp == null ? null : +((fp - t) / TPS).toFixed(2);
+      // the stretch it travels in CALM s: any hazard within 45 units of it
+      const seg = []; for (let u = t; u < Math.min(path.length, t + CALM * TPS); u += 4) seg.push(GD.worldXY ? GD.worldXY(path[u]) : [path[u].x, path[u].y]);
+      a.hazard = hazards.some(h => seg.some(([x, y]) => Math.abs(h.x - x) < 45 && Math.abs(h.y - y) < 45));
+      a.calm = (a.firstPress == null || a.firstPress >= CALM) && !a.hazard;
+      a.mark = decos.some(d => Math.abs(d.x - XY[0]) < 60 && Math.abs(d.y - XY[1]) < 60);
+      // camera triggers met before leaving: by touch (within 45 of the path) or by x in the last EARLY s
+      const before = []; for (let u = t - 1, n = 0; u >= 0 && n < EARLY * TPS; u--) if (!hidden[u]) { n++; if (n % 2 === 0) before.push(pt(u)); }
+      a.camera = !cams.length ? "game camera" : cams.some(c => before.some(([x, y]) => Math.abs(c.x - x) < 45 && (c.props && c.props["11"] === "1" ? Math.abs(c.y - y) < 45 : true))) ? "early" : "late";
+      a.ok = a.calm && a.mark && a.camera !== "late";
+      out.push(a); }
+    prev = XY; }
   return out;
 }
+module.exports = { arrivals };
 
 if (require.main === module) {
-  const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), f = process.argv[2];
+  const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));
   if (!f) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const L = readGdlvl(f); let sol = S.get(L.levelStr, true), src = "saved route";
-  if (!sol || !sol.events) { const ev = require("./planned.js").plannedEvents(L.name, f); if (ev && ev.length) { sol = { events: ev }; src = "planned presses"; } }
-  if (!sol || !sol.events) { console.log("no saved route: node tools/solutions.js " + f); process.exit(1); }
-  const w = GD.makeWorld(L.level.objects, L.level.header), run = GD.run(w, sol.events);
-  const r = arrivals({ w, objects: L.level.objects, path: run.path, events: sol.events });
-  if (process.argv.includes("--json")) console.log(JSON.stringify(r));
-  else { console.log(`${L.name} (${src}): ${r.filter(q => q.kind === "rushed").length} rushed, ${r.filter(q => q.kind === "unseen").length} unseen arrival(s)`);
-    for (const q of r) console.log(`  ${q.kind.toUpperCase().padEnd(6)} ${q.t} s, block ${q.x}: ${q.what}`); }
+  const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(f), S = require("./solutions.js").get(L.levelStr, true);
+  let events = S && S.events; if (!events) { try { const pr = JSON.parse(require("fs").readFileSync(f.replace(/\.gdlvl$/, ".probe.json"), "utf8")); events = pr.events || pr.ticks; } catch (e) {} }
+  if (!events) { console.log("no saved route: node tools/solutions.js " + f); process.exit(1); }
+  const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, events).path, r = arrivals(GD, L.level.objects, path, events);
+  if (a.includes("--json")) { console.log(JSON.stringify(r)); process.exit(0); }
+  console.log(`${L.name}: ${r.length} arrival(s), ${r.filter(q => !q.ok).length} without a lead-in`);
+  for (const q of r) console.log(`   ${q.t} s -> (${q.to.join(", ")}): ${q.ok ? "ok" : "NO LEAD-IN"}  first press +${q.firstPress} s${q.hazard ? ", a hazard on the way in" : ""}, mark ${q.mark ? "yes" : "no"}, camera ${q.camera}`);
 }
-module.exports = { arrivals, SETTLE };

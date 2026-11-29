@@ -56,15 +56,34 @@ function drops(music) {
   const B = music.bars || [], I = i => (B[i] && B[i].intensity) || 0, out = [];
   for (let i = 2; i + 1 < B.length; i++) { const before = (I(i - 2) + I(i - 1)) / 2, after = (I(i) + I(i + 1)) / 2, rise = after - before;
     if (rise >= 0.2 && after >= 0.4) { const d = { t: B[i].t, kind: "drop", strength: Math.min(1.5, 0.6 + rise * 2), rise }, last = out[out.length - 1];
-      if (last && last.i === i - 1) { last.strength = Math.max(last.strength, d.strength); last.rise = Math.max(last.rise, rise); last.i = i; }
-      else out.push({ ...d, i }); } }
-  return out.map(({ i, ...d }) => d);
+      // a run of drop bars is one drop, placed on the bar with the biggest one-bar step (a sharp step at bar k also lifts
+      // the two-bar average at k-1; a slow two-bar rise keeps its first bar, Stereo Madness 25.7 s)
+      const step = I(i) - I(i - 1);
+      if (last && last.i === i - 1) { if (step > last.step + 0.1) { last.t = d.t; last.step = step; }
+        last.strength = Math.max(last.strength, d.strength); last.rise = Math.max(last.rise, rise); last.i = i; }
+      else out.push({ ...d, i, step }); } }
+  return out.map(({ i, step, ...d }) => d);
 }
-// The phrase grid counts from the song's first beat j.t0, NOT from its measured downbeat (j.downbeat, beats to the first
-// bar). Tried 2026-11-29 on the 21 mains (tools/cutcompare.js): counting from the downbeat raised Polargeist 0.21 -> 0.30
-// but dropped Dominator (downbeat 3) 0.52 -> 0.30 and Electroman (1) 0.71 -> 0.63, all 21: 0.43 -> 0.42. The odd
-// downbeats look mis-read; open. o.fromDownbeat (or GDLM_DOWNBEAT=1) = count from it.
-function barZero(j, o = {}) { return (o.fromDownbeat || process.env.GDLM_DOWNBEAT) ? j.t0 + ((j.downbeat || 0) % 4) * j.period : j.t0; }
+// The phrase grid counts from the song's first BAR: j.t0 + j.downbeat beats -- but only when the downbeat is even (2: half
+// a bar in; Stereo Madness, Polargeist, Clubstep). Odd downbeats (Dominator 3, Electroman / ToE 1) look mis-read: counting
+// from them dropped Dominator 0.52 -> 0.30. 21 mains (tools/cutcompare.js): from t0 0.43, from every downbeat 0.42, even
+// only 0.44 (Polargeist 0.21 -> 0.30: its 68.7 s drums had been snapped half a bar late, to 69.4 s). o.downbeat /
+// GDLM_DOWNBEAT = even (default) | all | off.
+function barZero(j, o = {}) { const db = (j.downbeat || 0) % 4, mode = o.downbeat || process.env.GDLM_DOWNBEAT || "even";
+  if (mode === "off") return j.t0; if (mode === "all" || db % 2 === 0) return j.t0 + db * j.period; return j.t0; }
+// DRUM FILLS (Evgeni 2026-11-29, Polargeist 19 s and 78%: "these high drum or something else must be accounted somehow"):
+// a burst of mid / high onsets -- 3+ within one beat, at least twice the rate of the 4 beats before plus one -- merged when
+// under 2 beats apart. -> [{t, t1, n, base}] song seconds. RobTop does NOT change his level on them (21 mains: 41% of 235
+// fills sit within 1 s of a real change, chance 47%), so they are not cuts: tools/moments.js gives each a small in-game event.
+function fills(music, P, o = {}) {
+  const hi = (music.notes || []).filter(n => n.band !== "low"), out = [], back = o.back || 4;
+  for (let i = 0; i < hi.length; i++) { const t = hi[i].t; let k = i; while (k + 1 < hi.length && hi[k + 1].t < t + P) k++;
+    const c = k - i + 1, base = hi.filter(n => n.t >= t - back * P && n.t < t).length / back;
+    if (t > back * P && c >= (o.min || 3) && c >= 2 * base + 1) { const last = out[out.length - 1];
+      if (last && t - last.t1 < 2 * P) { last.t1 = hi[k].t; last.n = Math.max(last.n, c); continue; }
+      out.push({ t: +t.toFixed(2), t1: hi[k].t, n: c, base: +base.toFixed(2) }); } }
+  return out;
+}
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
 function cuts(music, end, o = {}) {
@@ -134,7 +153,7 @@ function bridges(music) {
     if (before > 0.5 && q < 0.45 * before && q < 0.6 * after) { out.push({ t0: B[i].t, t1: B[i + L].t, bars: L, depth: +(1 - q / before).toFixed(2) }); i += L; break; } }
   return out;
 }
-module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero };
+module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero, fills };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";
