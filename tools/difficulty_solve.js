@@ -201,10 +201,19 @@ function toViewer(n, level, res) {
   const stars = NAMES[n] ? NAMES[n][2] : null;
   // the solve is saved: say so now (the viewer route below can take minutes; Fingerdash's ran 36+ min and looked stalled)
   console.log(`${n}: solve saved (${res.ok ? "beaten" : "stops at block " + (res.dieX / 30).toFixed(1)}); planning the viewer route (budget 10 min)...`);
-  try { const n = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
-    if (n && (res.ok ? n.path[n.path.length - 1].done : true)) events = n.events; } catch (e) {}
-  const kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
-  if (!events) events = require("../lib/difficulty.js").humanize(w, res.events).events;
+  // THE HUMAN ROUTE TAKES EVERY PORTAL THE RAW ROUTE TAKES (2026-11-29, Hexagon Force: its natural plan cleared but flew past
+  // the normal gravity portal at x 12123 the raw solve takes, so mains.js status read "route skips" after every replan): a
+  // plan that skips a portal the raw route does not is refused, then humanize's is tried, then the raw route itself (kind "raw")
+  const GDp = GD, skipsOf = evs => { try { const q = GDp.run(w, evs, { path: true }); return q.done ? GDp.skipCheck(w, q.path, evs) : null; } catch (e) { return null; } };
+  const rawSkip = res.ok ? skipsOf(res.events) : null;
+  const clean = evs => !res.ok || rawSkip || !skipsOf(evs);
+  try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
+    if (np && (res.ok ? np.path[np.path.length - 1].done : true)) {
+      if (clean(np.events)) events = np.events;
+      else console.log(`${n}: the natural plan skips ${skipsOf(np.events).skipped} the raw route takes: refused`); } } catch (e) {}
+  let kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
+  if (!events) { const h = require("../lib/difficulty.js").humanize(w, res.events).events;
+    if (clean(h)) events = h; else { console.log(`${n}: humanize skips a portal too: the raw route is the viewer route`); events = res.events; kind = "raw"; } }
   // stamped with the route planner's commit (tools/solutions.js planCommit) and the date, so a reader (tools/lego.js) can tell
   // a route planned before a planner change (e.g. the wave planner, 2026-11-25) from a current one
   let plan = null; try { plan = require("./solutions.js").planCommit() || null; } catch (e) {}
