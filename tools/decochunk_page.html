@@ -1,0 +1,126 @@
+<title>Deco chunk variants</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a side-by-side review sheet for one designer
+   IDEA a director's dailies: the same take dressed five ways, played in lockstep
+   PICTURE the five clips themselves, large, in one synced grid
+   COLOUR near-black hell ground, ember orange accent, cold white ink
+   TYPE system sans, tabular numbers for times
+   LAYOUT laptop: toolbar then 2-3 column clip grid; phone: one column, toolbar sticky */
+:root{color-scheme:dark;--bg:#110c0e;--panel:#1c1518;--line:#3a2c30;--ink:#f1e9e6;--dim:#a8979a;--acc:#ff7a2e;--ok:#7fd49a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--dim);margin:0;max-width:70ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;padding-bottom:10px}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-height:36px}
+button.main{background:var(--acc);border-color:var(--acc);color:#1a0d06;font-weight:600}
+#scrub{flex:1 1 220px;accent-color:var(--acc)}
+#tnow{font-variant-numeric:tabular-nums;color:var(--dim);min-width:4.5em}
+#nst{color:var(--dim);font-size:13px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.best{border-color:var(--acc)}
+.card video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+.cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ch b{font-size:17px}.ch .id{color:var(--acc);font-weight:700}
+.idea{color:var(--dim);font-size:13px;margin:0}
+.rate{display:flex;align-items:center;gap:8px}.rate input{flex:1;accent-color:var(--acc)}.rate output{font-variant-numeric:tabular-nums;width:2.2em;text-align:right;font-weight:600}
+input[type=text]{font:16px/1.3 inherit;font-size:15px;color:var(--ink);background:#0d0a0b;border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+small{color:var(--dim);font-size:12px;display:block}
+.rep{color:var(--ok);font-size:13px}
+.tn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:start}
+.tn .jt{color:var(--acc);cursor:pointer;font-variant-numeric:tabular-nums;padding-top:7px;white-space:nowrap}
+.fold>h2{font-size:18px;margin:0;cursor:pointer;user-select:none}
+.fold>h2::before{content:"▾ ";color:var(--dim)}.fold.shut>h2::before{content:"▸ "}
+.fold.shut>.fb{display:none}
+.fb{margin-top:10px}
+.how{color:var(--dim);max-width:80ch}.how li{margin-bottom:4px}
+code{font-size:13px;overflow-wrap:anywhere}
+</style>
+<style>/* HOVER ON EVERY BUTTON: tools/snippets/hover.css pasted here by tools/decochunk.js page */ /*HOVER*/</style>
+<!--REFRESH-->
+<div class="band"><h1>Deco chunk variants</h1><p class="sub" id="lead"></p></div>
+<div class="band bar"><button class="main" id="play">▶ play all</button><button id="sync" title="line every clip up at the same moment">⟲ sync</button><input type="range" id="scrub" min="0" max="30" step="0.1" value="0"><span id="tnow">0.0 s</span><button id="nsend">📨 send notes to Claude</button><span id="nst"></span></div>
+<div class="band fold" data-fold data-f="clips"><h2 class="fold-h">The five looks, same gameplay</h2><div class="fb"><div class="grid" id="grid"></div></div></div>
+<div class="band fold shut" data-fold data-f="how"><h2 class="fold-h">How they were made</h2><div class="fb how" id="how"></div></div>
+<script>
+window.DATA = /*DATA*/;
+window.DATA_AT = window.DATA.at;
+{
+const D = window.DATA, esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+document.getElementById("lead").textContent = D.lead;
+document.getElementById("how").innerHTML = "<ul>" + D.how.map(h => "<li>" + esc(h) + "</li>").join("") + "</ul>";
+const G = document.getElementById("grid");
+G.innerHTML = D.variants.map(v => `<div class="card" data-v="${esc(v.id)}"><video src="${esc(v.video)}" muted playsinline preload="auto"></video><div class="cb">
+ <div class="ch"><span class="id">${esc(v.id.toUpperCase())}</span><b>${esc(v.name)}</b><small>${esc(v.stats || "")}</small></div>
+ <p class="idea">${esc(v.idea)}</p>
+ <div class="rate"><span>rating</span><input type="range" min="0" max="10" step="1" value="5" data-k="${esc(v.id)}_rate" data-v="${esc(v.id)}" data-kind="rate"><output>–</output></div>
+ <div><input type="text" data-k="${esc(v.id)}_note" data-v="${esc(v.id)}" data-kind="note" placeholder="what works, what doesn't"><small></small></div>
+ <div class="tn" data-tn="${esc(v.id)}"></div>
+ <button class="nat" data-v="${esc(v.id)}">📍 note at this moment</button></div></div>`).join("");
+const VS = [...G.querySelectorAll("video")], scrub = document.getElementById("scrub"), tnow = document.getElementById("tnow"), playB = document.getElementById("play");
+const lead = () => VS[0];
+VS.forEach(v => v.addEventListener("loadedmetadata", () => { if (isFinite(v.duration)) scrub.max = Math.max(+scrub.max === 30 ? 0 : +scrub.max, v.duration).toFixed(1); }));
+const setT = t => { VS.forEach(v => { try { v.currentTime = t; } catch (e) {} }); scrub.value = t; tnow.textContent = (+t).toFixed(1) + " s"; };
+let playing = false;
+playB.onclick = () => { playing = !playing; if (playing) { const t = lead().currentTime; VS.forEach(v => { v.currentTime = t; v.play().catch(() => {}); }); } else VS.forEach(v => v.pause()); playB.textContent = playing ? "⏸ pause" : "▶ play all"; };
+document.getElementById("sync").onclick = () => setT(lead().currentTime);
+scrub.addEventListener("input", () => setT(+scrub.value));
+VS.forEach(v => v.addEventListener("ended", () => { if (v === lead()) { playing = false; playB.textContent = "▶ play all"; } }));
+setInterval(() => { const v = lead(); if (!v.paused) { scrub.value = v.currentTime; tnow.textContent = v.currentTime.toFixed(1) + " s";
+  VS.forEach(o => { if (o !== v && Math.abs(o.currentTime - v.currentTime) > 0.25) o.currentTime = v.currentTime; }); } }, 250);
+document.addEventListener("click", e => { const j = e.target.closest && e.target.closest(".jt"); if (j) setT(+j.dataset.t); });
+// NOTES: rating + a note per look, notes at a moment; saved as typed (db chunknotes), one 📨 sends what is new (db chunksend/last)
+const N = {}, NS = {}; let DB = null, CM = null, LAST = "";
+const nst = document.getElementById("nst"), say = t => { nst.textContent = t; };
+const isNew = x => x && (x.note || x.kind === "rate") && x.by !== "claude" && String(x.at) > String(LAST);
+const status = () => { const k = Object.values(N).filter(isNew).length; document.getElementById("nsend").textContent = "📨 send " + (k ? k + " new " : "") + "notes to Claude"; };
+const paint = k => { const x = N[k]; document.querySelectorAll('[data-k="' + k + '"]').forEach(inp => {
+  if (inp.type === "range") { if (x) inp.value = x.rate; inp.parentNode.querySelector("output").textContent = x ? x.rate : "–"; return; }
+  if (document.activeElement !== inp) inp.value = (x && x.note) || "";
+  const sm = inp.parentNode.querySelector("small"); if (sm) sm.innerHTML = (NS[k] ? esc(NS[k]) : x && x.note ? (isNew(x) ? "saved · not sent yet" : "sent") : "") + (x && x.reply ? '<div class="rep">Claude' + (x.state ? " (" + esc(x.state) + ")" : "") + ": " + esc(x.reply) + "</div>" : ""); }); };
+const timed = () => { document.querySelectorAll("[data-tn]").forEach(el => { const v = el.dataset.tn, xs = Object.values(N).filter(x => x.v === v && x.kind === "at").sort((a, b) => a.t - b.t);
+  const have = [...el.querySelectorAll("input")].map(q => q.dataset.k).join(); if (have === xs.map(x => x.k).join()) return;
+  el.innerHTML = xs.map(x => `<span class="jt" data-t="${x.t}">${x.t.toFixed(1)} s</span><div><input type="text" data-k="${esc(x.k)}" data-v="${esc(v)}" data-kind="at" data-t="${x.t}" placeholder="note at ${x.t.toFixed(1)} s"><small></small></div>`).join(""); });
+  Object.keys(N).forEach(paint); };
+const name = v => (D.variants.find(q => q.id === v) || {}).name || v;
+const T0 = {};
+const put = async (k, inp) => { const kind = inp.dataset.kind, x = { k, v: inp.dataset.v, name: name(inp.dataset.v), kind, at: new Date().toISOString() };
+  if (kind === "rate") x.rate = +inp.value; else { x.note = inp.value.trim(); if (kind === "at") x.t = +inp.dataset.t; }
+  const old = N[k]; if (old && old.reply) { x.reply = old.reply; x.state = old.state || ""; } N[k] = x;
+  try { if (!DB) throw new Error("saves on the claude.ai page"); await DB.collection("chunknotes").doc(k).set(x); NS[k] = ""; } catch (e) { NS[k] = "not saved: " + (e.message || e); }
+  paint(k); status(); };
+document.addEventListener("input", e => { const inp = e.target.closest && e.target.closest("[data-k]"); if (!inp) return; const k = inp.dataset.k;
+  if (inp.type === "range") inp.parentNode.querySelector("output").textContent = inp.value; else { NS[k] = "saving…"; paint(k); }
+  clearTimeout(T0[k]); T0[k] = setTimeout(() => put(k, inp), 700); });
+document.addEventListener("keydown", e => { const inp = e.target.closest && e.target.closest("input[type=text][data-k]"); if (!inp || e.key !== "Enter") return; clearTimeout(T0[inp.dataset.k]); put(inp.dataset.k, inp); inp.blur(); });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".nat"); if (!b) return; const v = b.dataset.v, t = Math.round(lead().currentTime * 10) / 10, k = v + "_at_" + Math.round(t * 10);
+  if (!N[k]) N[k] = { k, v, name: name(v), kind: "at", t, note: "", at: "" }; timed(); const inp = document.querySelector('input[data-k="' + k + '"]'); if (inp) inp.focus(); });
+const send = async () => { const nw = Object.values(N).filter(isNew); if (!nw.length) { say("nothing new to send"); return true; }
+  if (!CM || !CM.sendToClaude) { say("not sent: only on the claude.ai page"); return false; }
+  const text = "Deco chunk notes (db chunknotes):\n" + nw.sort((a, b) => a.v < b.v ? -1 : a.v > b.v ? 1 : (a.t || 0) - (b.t || 0)).map(x => x.v.toUpperCase() + " " + x.name + (x.kind === "rate" ? ": rating " + x.rate + "/10" : x.kind === "at" ? " at " + x.t.toFixed(1) + " s: " + x.note : ": " + x.note)).join("\n");
+  try { const el = document.querySelector('[data-k="' + nw[0].k + '"]') || document.body; await CM.sendToClaude({ anchor: await CM.anchorFor(el), text: text.slice(0, 4000) }); }
+  catch (e) { say("not sent (" + ((e && e.code) || e.message || e) + "): press 📨 again in a few seconds"); return false; }
+  LAST = new Date().toISOString(); try { if (DB) await DB.collection("chunksend").doc("last").set({ at: LAST }); } catch (e) {}
+  say("sent " + nw.length + " to Claude"); Object.keys(N).forEach(paint); status(); return true; };
+document.getElementById("nsend").onclick = send; window.rfBeforeReload = async () => Object.values(N).some(isNew) ? send() : true;
+(async () => { try { if (window.claude && window.claude.use) { DB = await window.claude.use("db"); try { CM = await window.claude.use("comments"); } catch (e) {} } } catch (e) {}
+  if (!DB) { say("notes save on the claude.ai page only"); return; }
+  const tm = setTimeout(() => say("notes can't be reached yet"), 10000);
+  DB.collection("chunksend").doc("last").onSnapshot(sn => { const d = sn.exists ? JSON.parse(JSON.stringify(sn.data())) : null; LAST = (d && d.at) || ""; Object.keys(N).forEach(paint); status(); }, () => {});
+  DB.collection("chunknotes").onSnapshot(sn => { clearTimeout(tm); say("notes save as you type");
+    for (const d of sn.docs) { const x = JSON.parse(JSON.stringify(d.data())); if (!x || !x.k || NS[x.k] === "saving…") continue; if (!N[x.k] || String(x.at) >= String(N[x.k].at) || x.reply) N[x.k] = x; }
+    timed(); status(); }, e => { clearTimeout(tm); say("notes not loaded: " + ((e && e.code) || e)); }); })();
+// folds + keep the view (tab-less page: folds and scroll)
+const K = "decochunk:view"; let V = {}; try { V = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem(K, JSON.stringify(V)); } catch (e) {} };
+V.f = V.f || {};
+document.querySelectorAll(".fold").forEach(f => { const id = f.dataset.f; if (V.f[id] != null) f.classList.toggle("shut", !!V.f[id]);
+  f.querySelector("h2").onclick = () => { f.classList.toggle("shut"); V.f[id] = f.classList.contains("shut") ? 1 : 0; save(); }; });
+if (V.y) setTimeout(() => scrollTo(0, V.y), 300);
+addEventListener("scroll", () => { V.y = scrollY; clearTimeout(V._t); V._t = setTimeout(save, 300); });
+}
+</script>
