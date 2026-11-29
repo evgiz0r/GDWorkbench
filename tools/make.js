@@ -129,12 +129,22 @@ function songOf(spec) {
   if (!(n >= 1 && n <= 22)) throw new Error("unknown official song " + JSON.stringify(s.official));
   return { url: "/song/official/" + OFFICIAL[n - 1] + ".mp3", k8: String(n - 1) };
 }
+function committedGrid(url) {
+  try {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "..", "viewer", "song_grids.js"), "utf8");
+    const m = src.match(/window\.SONG_GRIDS = (\{[\s\S]*?\n\});/);
+    const g = m && JSON.parse(m[1])[url];
+    return g && g.period ? Object.assign({ ok: true }, g) : null;
+  } catch (e) { return null; }
+}
 function gridOf(spec, song) {
   if (spec.grid) {
     const period = spec.grid.period || 60 / spec.grid.bpm;
     return { period, t0: spec.grid.t0 || 0, bpm: 60 / period };
   }
-  const b = require("./beats.js").loadBeats(song.url);
+  let b = require("./beats.js").loadBeats(song.url);
+  // no measured grid on this computer (a cloud session, a fresh clone): the committed numbers in viewer/song_grids.js
+  if (!b || !b.ok) b = committedGrid(song.url) || b;
   if (!b || !b.ok) throw new Error(`no beat grid for ${song.url}: run "node tools/beats.js" (the song must be on this PC) or put "grid": {"bpm", "t0"} in the spec`);
   console.log(`   grid from local/beats: "grid": {"bpm": ${b.bpm}, "t0": ${b.t0}}  (${b.conf} confidence; paste it into the spec to pin it)`);
   return { period: b.period, t0: b.t0, bpm: b.bpm, conf: b.conf };
@@ -556,7 +566,10 @@ const STAGE_PLAY = new Set(["solid", "hazard", "orb", "pad", "mode", "gravity", 
 function putStages(spec, level, ctx, which) {
   let STG; try { STG = require("./stages.js"); } catch (e) { return; }
   const session = spec.session || process.env.GDLM_SESSION || path.basename(path.join(__dirname, "..")).replace(/-[0-9a-f]{6}$/, "") || "make";
-  const base = slug(spec.name), put = (stage, extra) => { try { STG.put(Object.assign({ session, base, name: spec.name, stage }, extra)); } catch (e) {} };
+  const base = slug(spec.name), put = (stage, extra) => { try { const idx = STG.put(Object.assign({ session, base, name: spec.name, stage }, extra));
+    // the level's page (tools/progress.js, LEVELPAGE.md), when this level has one: the stage is there to view at once
+    const PG = require("./progress.js"); if (PG.read(base)) PG.stage(base, stage, { file: path.relative(path.join(__dirname, ".."), path.join(STG.dirOf ? STG.dirOf(session, base) : "", stage + ".gdlvl")).replace(/\\/g, "/"), note: extra && extra.note, session });
+  } catch (e) {} };
   if (which.includes("layout") || which.includes("path")) {
     const layout = { header: level.header, objects: level.objects.filter(o => STAGE_PLAY.has(GD.objInfo(o.id).kind)) };
     const ls = GD.serializeLevel(layout);
@@ -617,15 +630,22 @@ function make(specFile, specObj) {
   } catch (err) { console.log("   hazards along the route: skipped (" + err.message + ")"); }
   // the structure deco pass (tools/structdeco.js), before the indicators so their colour sees the dressed hazards
   if (r.ok) { require("./structdeco.js").apply(level, r.events, spec); writeGdlvl(out, rec, level); }
+  // the human route, planned once: the jump indicators, the saved solution and the prejump check all use it (before
+  // 2026-11-29 the natural plan ran twice and sightread solved the whole level again: ~70% of a make, PERF.md)
+  let human = { events: [], kind: "unbeaten" };
+  if (r.ok) try { const L1 = { objects: level.objects, header: level.header }; human = require("./solutions.js").humanPlan(L1, r, { name: spec.name, file: out }); }
+    catch (e) { console.log("   (human plan failed: " + e.message + ")"); }
   if (spec.indicators && r.ok) {
     // jump indicators come from the solved run, so they go in after the first check (no hitbox:
     // the solution does not change); then the file is written again. Without the arrow's id yet,
     // only say where they would go.
     const iid = spec.indicators.id || deco.INDICATOR.id;
     // from the natural plan (taps, no empty jumps), not the solver's held-button run
+    // the human route (the one saved below and replayed in the viewer), planned once for all three (PERF.md)
     const wI = GD.makeWorld(level.objects, header);
     let plan = r;
-    try { const n = require("../lib/natural.js").naturalPlan(wI, r, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; } catch (e) {}
+    if (human.kind === "human") plan = { ok: true, events: human.events };
+    else try { const n = require("../lib/natural.js").naturalPlan(wI, r, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; } catch (e) {}
     const ind = deco.jumpIndicators(wI, plan, iid || 0, GD, spec.indicators);
     if (iid) {
       { const IS = require("./indstyles.js"); spec.indicators = require("./structdeco.js").indicators(spec); const c = IS.applyColour(level.objects, level.header, spec.indicators);
@@ -638,18 +658,21 @@ function make(specFile, specObj) {
   }
   if (r.ok) { lanePass(level, r.events, spec); writeGdlvl(out, rec, level); }
   if (ctx.grid && r.ok) beatReport(objects, header, r, ctx);
+  // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
+  // r: the check's solve (indicators have no hitbox, so it still holds)
+  let saved = null;
+  try { const L2 = require("./io.js").readGdlvl(out); saved = require("./solutions.js").fromRun(L2.level, L2.levelStr, r, { name: L2.name, file: out, human: human.w ? human : undefined }); } catch (e) { console.log("   (solution not saved: " + e.message + ")"); }
   // spec "sightread": false skips the prejump check (galleries and labs: on the 123 s design-themes gallery it ran 30+ min
-  // after the solve, 2026-11-27); every real level keeps it
+  // after the solve, 2026-11-27); every real level keeps it. It judges the saved route with its windows (no new solve);
+  // only when those are missing does it solve the level itself.
   if (r.ok && spec.sightread === false) console.log("   prejump check skipped (spec sightread: false)");
   else if (r.ok) { // the user's fairness rule: no prejumps (see tools/sightread.js)
-    const s = sightread(level);
+    const route = require("./solutions.js").routeOf(saved);
+    const s = sightread(level, 1.5, route ? { route } : {});
     const bad = s.ok ? s.presses.filter(p => p.flag) : [];
     for (const p of bad) console.log(`   PREJUMP at block ${p.from.toFixed(1)}-${p.to.toFixed(1)}: jump ${p.lead.toFixed(1)} blocks before ${p.cue} at ${p.cueAt.toFixed(1)}`);
     console.log(bad.length ? `   NOT sight-readable: ${bad.length} prejump(s)` : "   sight-readable: every press is cued by what is right in front");
   }
-  // save the solution (natural replay) so the viewer and the phone replay it, not solve it again
-  // r: the check's solve (indicators have no hitbox, so it still holds)
-  try { const L2 = require("./io.js").readGdlvl(out); require("./solutions.js").fromRun(L2.level, L2.levelStr, r, { name: L2.name, file: out }); } catch (e) { console.log("   (solution not saved: " + e.message + ")"); }
   putStages(spec, level, ctx, Object.assign(["final"], { note: r && r.ok ? "beaten" : "not beaten", events: r && r.ok ? r.events : null }));
   buildIndex();
   return { out, r };

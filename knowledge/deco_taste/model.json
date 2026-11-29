@@ -1,0 +1,175 @@
+{
+ "note": "deco taste judge (tools/decotaste.js); weights on z-scored features; score = 10 * (raw - lo) / (hi - lo), clamped",
+ "fitted": "2026-11-29",
+ "features": [
+  "crisp",
+  "soft",
+  "reach",
+  "squareglow",
+  "banding",
+  "edges",
+  "flat",
+  "oddangle",
+  "hueclash",
+  "white",
+  "spread"
+ ],
+ "weights": {
+  "crisp": 0.343,
+  "soft": -0.13,
+  "reach": -0.355,
+  "squareglow": -0.42,
+  "banding": -1.151,
+  "edges": -0.9,
+  "flat": 0.578,
+  "oddangle": -0.728,
+  "hueclash": -1.077,
+  "white": 0,
+  "spread": -0.492
+ },
+ "rules": {
+  "crisp": 1,
+  "soft": -0.5,
+  "reach": -1,
+  "squareglow": -1,
+  "banding": -1,
+  "edges": -0.5,
+  "flat": 0.5,
+  "oddangle": -0.5,
+  "hueclash": -1,
+  "white": -0.3,
+  "spread": -0.5
+ },
+ "z": {
+  "mu": {
+   "crisp": 0.7842192684902864,
+   "soft": 0.02790433960858796,
+   "reach": 0.138086269876781,
+   "squareglow": 0.3483221225397153,
+   "banding": 0.40717902040603365,
+   "edges": 0.043032528775992826,
+   "flat": 0.8999470771451978,
+   "oddangle": 0.08200108433114832,
+   "hueclash": 0.07328790490555197,
+   "white": 0.0010931524675397224,
+   "spread": 0.7526496243548296
+  },
+  "sd": {
+   "crisp": 0.09377525439825457,
+   "soft": 0.03689465372595888,
+   "reach": 0.1928814558407249,
+   "squareglow": 0.273433388883518,
+   "banding": 0.13110003536840537,
+   "edges": 0.02154625828530143,
+   "flat": 0.05168651208660488,
+   "oddangle": 0.04845995183369524,
+   "hueclash": 0.22370293864332313,
+   "white": 0.003992674881274124,
+   "spread": 0.10524725181481712
+  }
+ },
+ "scale": {
+  "lo": -2.981791545833068,
+  "hi": 3.2724071346940478
+ },
+ "pairs": 34,
+ "heldout": {
+  "ok": 25,
+  "n": 34
+ },
+ "rulesOnly": {
+  "ok": 26,
+  "n": 34
+ },
+ "inSample": {
+  "ok": 29,
+  "n": 34,
+  "rate": 0.8529411764705882
+ },
+ "byGroup": [
+  {
+   "group": "lights",
+   "held": {
+    "ok": 5,
+    "n": 5,
+    "rate": 1
+   },
+   "rules": {
+    "ok": 5,
+    "n": 5,
+    "rate": 1
+   },
+   "chance": 0.5
+  },
+  {
+   "group": "hazards",
+   "held": {
+    "ok": 5,
+    "n": 7,
+    "rate": 0.7142857142857143
+   },
+   "rules": {
+    "ok": 5,
+    "n": 7,
+    "rate": 0.7142857142857143
+   },
+   "chance": 0.5
+  },
+  {
+   "group": "backdrops",
+   "held": {
+    "ok": 3,
+    "n": 6,
+    "rate": 0.5
+   },
+   "rules": {
+    "ok": 3,
+    "n": 6,
+    "rate": 0.5
+   },
+   "chance": 0.5
+  },
+  {
+   "group": "hellblocks",
+   "held": {
+    "ok": 5,
+    "n": 5,
+    "rate": 1
+   },
+   "rules": {
+    "ok": 5,
+    "n": 5,
+    "rate": 1
+   },
+   "chance": 0.5
+  },
+  {
+   "group": "blocks",
+   "held": {
+    "ok": 7,
+    "n": 10,
+    "rate": 0.7
+   },
+   "rules": {
+    "ok": 8,
+    "n": 10,
+    "rate": 0.8
+   },
+   "chance": 0.5
+  },
+  {
+   "group": "page 2026-11-29",
+   "held": {
+    "ok": 0,
+    "n": 1,
+    "rate": 0
+   },
+   "rules": {
+    "ok": 0,
+    "n": 1,
+    "rate": 0
+   },
+   "chance": 0.5
+  }
+ ]
+}

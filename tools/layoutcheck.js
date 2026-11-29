@@ -35,7 +35,7 @@ function specOf(z) {
   if (on.length) put(mapOf(on, w).map(l => l.replace(/[^D]/g, ".")), x0);
   const end = x0 + w + b.n;
   if (z.mode !== "cube") objects.unshift(a.portal ? [PORTAL[z.mode], RUN + a.portal.c, a.portal.r] : [PORTAL[z.mode], RUN - 3, 1]);
-  return { spec: { name: "GDLM layout check " + z.key, desc: "Layout check", objects, speed: z.speedName || "1x", endCol: end + 12, structures: false, outro: false },
+  return { spec: { name: "GDLM layout check " + z.key, desc: "Layout check", objects, speed: z.speedName || "1x", endCol: end + 12, structures: false, outro: false, signature: false },
     x0, x1: x0 + w, end };
 }
 
@@ -46,11 +46,15 @@ function check(z) {
   const t0 = Date.now(), S = specOf(z);
   let level;
   try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, name: z.name, mode: z.mode, ok: false, why: "build failed: " + e.message }; }
-  const w = GD.makeWorld(level.objects, level.header), r = GD.solveAny(w), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
+  // coarse to fine (lib/physics.js solveSweep opts.coarse): the full 1-frame sweep was 77% of a generated section's time
+  // (tools/genprof.js, PERF.md); the natural plan re-times the route after, and the planned presses already clear it
+  const w = GD.makeWorld(level.objects, level.header), r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" }), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
   if (!r.ok) { const bx = r.dieAt.x / 30 - S.x0; return Object.assign(out, { ok: false, dieCol: +bx.toFixed(1), dieRow: +(r.dieAt.y / 30).toFixed(1), why: r.why + (r.killer ? " (" + (r.killer.name || r.killer.id || JSON.stringify(r.killer)) + ")" : "") }); }
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
   // definition score.js, the viewer and difficulty share); only the section's own inputs count, not the run-up's
   let ev = r.events; try { const n = require("../lib/natural.js").naturalPlan(w, r, level.objects); if (n && n.path[n.path.length - 1].done) ev = n.events; } catch (e) {}
+  // the section alone as a level with its route (tools/progress.js: the level page plays each section the moment it exists)
+  try { out.levelStr = GD.serializeLevel(level); out.events = ev.map(e => ({ tick: e.tick, type: e.type })); out.x0 = S.x0; } catch (e) {}
   const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= -1 && c <= S.x1 - S.x0 + 1; };
   const presses = ev.filter(e => e.type === "press" && inSec(e.tick)).length;
   // lazy slides (tools/slides.js): holding or letting go from a point of the route skips 3+ of its presses
@@ -71,6 +75,11 @@ function check(z) {
   // the player's centre), every 8 ticks, inside the section only; presses marked; hash of the map it was solved on, so
   // the board can tell when he has drawn since (then the route is shown as old)
   out.route = []; for (let t = 0; t < p.length; t += 8) { const c = p[t].x / 30 - S.x0, rr = p[t].y / 30 - 0.5; if (c >= -0.5 && c <= z.map[0].length + 0.5) out.route.push([+c.toFixed(2), +rr.toFixed(2)]); }
+  // the section's own inputs as [press col, release col] (player centre, section cells): typebuild stitches them into the
+  // level's seed plan (spec.seedPresses, tools/seedsolve.js), so the whole level replays its sections' routes and the
+  // solver searches only the joins (Evgeni 2026-11-28: "we have a verify path? where we just play the intended path?")
+  out.inputs = []; { let pc = null; for (const e of ev) { const c = colOf(e.tick); if (e.type === "press") { if (inSec(e.tick)) pc = c; }
+    else if (pc != null) { out.inputs.push([+pc.toFixed(2), +c.toFixed(2)]); pc = null; } } if (pc != null) out.inputs.push([+pc.toFixed(2), +(pc + 0.5).toFixed(2)]); }
   out.taps = ev.filter(e => e.type === "press" && inSec(e.tick)).map(e => { const q = p[Math.min(e.tick, p.length - 1)]; return [+(q.x / 30 - S.x0).toFixed(2), +(q.y / 30 - 0.5).toFixed(2)]; });
   // MOVE SIZE (Evgeni 2026-11-27: "in the 'jumping' modes, the average length of movement is below the half of the full
   // length, just to have less updown from ground to floor"): the route's vertical legs (turning points of y inside the
@@ -123,7 +132,7 @@ if (require.main === module) {
     console.log(c.ok ? `${z.key.padEnd(14)} ${z.mode.padEnd(6)} solves: ${c.presses} presses, ${c.label} (~${c.attempts} attempts)${c.tight.length ? ", tightest " + c.tight.map(t => t.ms + " ms (" + t.type + ") at col " + t.col).join(", ") : ""} · moves ${c.move ? c.move.mean + " rows avg, " + Math.round(c.move.share * 100) + "% of " + c.move.room + (c.move.share > 0.5 ? " (OVER half)" : "") : "?"}${c.spread ? " · height: " + Math.round(c.spread.used * 100) + "% of rows, even " + c.spread.even + (c.spread.used < 0.6 || c.spread.even < 0.6 ? " (NARROW)" : "") + (!c.spread.low || !c.spread.high ? " · never at the " + [!c.spread.low && "bottom", !c.spread.high && "top"].filter(Boolean).join(" or ") : "") : ""}${c.skips ? (c.skips.length ? " · SKIPPABLE portal(s) at col " + c.skips.map(q => q.col).join(", ") : " · no portal can be skipped") : ""}  [${(c.ms / 1000).toFixed(0)} s]`
       : `${z.key.padEnd(14)} ${z.mode.padEnd(6)} DOES NOT SOLVE: dies at col ${c.dieCol}, row ${c.dieRow}: ${c.why}  [${((c.ms || 0) / 1000).toFixed(0)} s]`); }
   if (process.argv.includes("--show")) for (const c of out) if (c.show) console.log("\n" + c.key + ":\n" + c.show.map(l => "  " + l).join("\n"));
-  for (const c of out) delete c.show;
+  for (const c of out) { delete c.show; delete c.levelStr; delete c.events; }
   const f = path.join(__dirname, "..", "knowledge", "layout_check.json"), old = (() => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return {}; } })();
   for (const c of out) old[c.key] = Object.assign(c, { at: new Date().toISOString().slice(0, 16) });
   fs.writeFileSync(f, JSON.stringify(old, null, 1) + "\n"); console.log("-> knowledge/layout_check.json");
@@ -132,7 +141,7 @@ if (require.main === module) {
 // with the solver"): a generated section that carries its planned presses (z.presses, columns of the player's centre in
 // the section) is played with exactly those taps; ok = the plan alone clears it, else where it dies. No search.
 function planCheck(z, opts = {}) {
-  if (!z.presses) return { key: z.key, plan: false };
+  if (!z.presses && !z.ticks) return { key: z.key, plan: false };
   const S = specOf(z); let level;
   try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
   const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
@@ -141,12 +150,13 @@ function planCheck(z, opts = {}) {
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
   // opts.hold: the button held from the section's start to past its end instead of the plan (gencheck's "lazy")
   if (opts.hold) ev.push({ tick: T0, type: "press" }, { tick: tk(z.map[0].length + 2), type: "release" });
+  else if (z.ticks) for (const t of z.ticks) ev.push(T0 + t);   // a tower (tools/towergen.js): ticks after the section's start
   else for (const q of z.presses) if (Array.isArray(q)) { const a = tk(q[0]); ev.push({ tick: a, type: "press" }, { tick: Math.max(a + 1, tk(q[1])), type: "release" }); } else ev.push(tk(q));
   const r = GD.run(w, ev), end = r.path[r.path.length - 1];
   // the REAL path of the plan (the catalogue's 〰 line, Evgeni 2026-11-28: "we dont replay once with real physics?"): the
   // replay's centre in section cells (c across, r up from the ground), every 8 ticks, inside the section
-  const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const c = r.path[t].x / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) path.push([+c.toFixed(2), +(r.path[t].y / 30 - 0.5).toFixed(2)]); }
-  return { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: z.presses.length, path,
+  const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const XY = GD.worldXY(r.path[t]), c = XY[0] / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) { path.push([+c.toFixed(2), +(XY[1] / 30 - 0.5).toFixed(2)]); if (r.path[t].p2) (path.p2 = path.p2 || []).push([+c.toFixed(2), +(r.path[t].p2.y / 30 - 0.5).toFixed(2)]); } }
+  return { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
     dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined }; }
 // LAZY WAYS (Evgeni on GDLM 78 v9: "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
 // from being possible ( like holding or releaseing completely skipping a lot of gameplay )"): the section run with the button

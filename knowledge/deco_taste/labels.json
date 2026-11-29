@@ -1,0 +1,229 @@
+{
+ "note": "Evgeni's verdicts on our deco labs, as ranks inside a group (higher = better). Only pairs inside a group are compared; rank null = no verdict (the judge predicts it). Sources: the catalogue's designvotes db (2026-11-26 / 11-28) and DECOART.md. tools/decotaste.js fit.",
+ "groups": [
+  {
+   "name": "lights",
+   "source": "glowlab, catalogue votes 2026-11-28",
+   "items": [
+    {
+     "id": "light:today",
+     "rank": 2,
+     "said": "not bad crisp structure, not too \"radiating\""
+    },
+    {
+     "id": "light:halo",
+     "rank": 0,
+     "said": "no, the radiation looks wierd, unnatureal"
+    },
+    {
+     "id": "light:inner rim",
+     "rank": null
+    },
+    {
+     "id": "light:top light",
+     "rank": null
+    },
+    {
+     "id": "light:neon",
+     "rank": null
+    },
+    {
+     "id": "light:lamps",
+     "rank": 1,
+     "said": "the connection to the slopes is a bit bad. ... random deco where half of the structure is empty is meh ... distributed evenly or in some pattern"
+    },
+    {
+     "id": "light:backlight",
+     "rank": 0,
+     "said": "this as well radiates pretty badly ... maybe need much smaller raidations size, and distribute it in a radial manner"
+    }
+   ]
+  },
+  {
+   "name": "hazards",
+   "source": "glowlab hazard looks, catalogue votes 2026-11-28",
+   "items": [
+    {
+     "id": "hazard:H1 today",
+     "rank": 2,
+     "said": "same as others but colors look the most crisp"
+    },
+    {
+     "id": "hazard:H2 own hue",
+     "rank": 1,
+     "said": "similar to H4"
+    },
+    {
+     "id": "hazard:H3 blazing",
+     "rank": 1,
+     "said": "similar to H4"
+    },
+    {
+     "id": "hazard:H4 white-hot",
+     "rank": 1,
+     "said": "its not the worst but i dont like the effects cut in the line of the block. seems unnatural radiation"
+    },
+    {
+     "id": "hazard:H5 lights up",
+     "rank": 0,
+     "said": "bad, the effects go into the spike. they are too rectangular compared to \"real\" effects which are more radiating"
+    }
+   ]
+  },
+  {
+   "name": "backdrops",
+   "source": "backdroplab round 1, DECOART.md 2026-11-28",
+   "items": [
+    {
+     "id": "backdrop1:today",
+     "rank": null
+    },
+    {
+     "id": "backdrop1:depth",
+     "rank": 3,
+     "said": "the most solid ... clear in its contrast view. with crisp separation of objects"
+    },
+    {
+     "id": "backdrop1:a place",
+     "rank": 2,
+     "said": "not bad, bit more empty"
+    },
+    {
+     "id": "backdrop1:light + fog",
+     "rank": 1,
+     "said": "too chaotic ... without clear pattern like random lights"
+    },
+    {
+     "id": "backdrop1:graphic",
+     "rank": 0,
+     "said": "just unclear everything, both colors and its all bad"
+    }
+   ]
+  },
+  {
+   "name": "hellblocks",
+   "pairKey": "rung",
+   "source": "backdroplab round 3, 2026-11-29: charred blocks ok, void purple blocks on red 'the ugliest red on purple'",
+   "items": [
+    {
+     "id": "hell:calm smoulder",
+     "rung": 0,
+     "rank": 1,
+     "said": "all look ok in backdrop"
+    },
+    {
+     "id": "hell:embers",
+     "rung": 1,
+     "rank": 1
+    },
+    {
+     "id": "hell:hellfire",
+     "rung": 2,
+     "rank": 1
+    },
+    {
+     "id": "hell:inferno",
+     "rung": 3,
+     "rank": 1
+    },
+    {
+     "id": "hell:inferno, fast",
+     "rung": 4,
+     "rank": 1
+    },
+    {
+     "id": "hellvoid:calm smoulder",
+     "rung": 0,
+     "rank": 0,
+     "said": "you use this ugliest red on purple style just to trick me? -.-"
+    },
+    {
+     "id": "hellvoid:embers",
+     "rung": 1,
+     "rank": 0
+    },
+    {
+     "id": "hellvoid:hellfire",
+     "rung": 2,
+     "rank": 0
+    },
+    {
+     "id": "hellvoid:inferno",
+     "rung": 3,
+     "rank": 0
+    },
+    {
+     "id": "hellvoid:inferno, fast",
+     "rung": 4,
+     "rank": 0
+    }
+   ]
+  },
+  {
+   "name": "blocks",
+   "source": "single-block designs, catalogue votes 2026-11-26 (one 👎 only)",
+   "items": [
+    {
+     "id": "block:outline",
+     "rank": 1
+    },
+    {
+     "id": "block:layered",
+     "rank": 1
+    },
+    {
+     "id": "block:inner base",
+     "rank": 1
+    },
+    {
+     "id": "block:inner diamond",
+     "rank": 1
+    },
+    {
+     "id": "block:nested frames",
+     "rank": 1
+    },
+    {
+     "id": "block:corner brackets",
+     "rank": 1
+    },
+    {
+     "id": "block:drawn flame",
+     "rank": 1
+    },
+    {
+     "id": "block:drawn eye",
+     "rank": 1
+    },
+    {
+     "id": "block:drawn skull",
+     "rank": 1
+    },
+    {
+     "id": "block:drawn key",
+     "rank": 1
+    },
+    {
+     "id": "block:vein",
+     "rank": 0
+    }
+   ]
+  },
+  {
+   "name": "page 2026-11-29",
+   "source": "his ratings on the deco taste judge page",
+   "items": [
+    {
+     "id": "page:glow lab: today",
+     "rank": 0,
+     "said": "not bad, not the most sticking out, but solid colors and graident on the sides. the slope again a bit ruining the flow"
+    },
+    {
+     "id": "page:outside/6/round/0.9/all",
+     "rank": 1,
+     "said": "this is a bit more interesting, still the slope is weak has less width so it sticks out. maybe some small 3d with something like this is a step"
+    }
+   ]
+  }
+ ]
+}

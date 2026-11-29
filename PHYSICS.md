@@ -41,7 +41,7 @@ route on exact ticks, the game logged every tick): mirror portal (missing), pink
 turned 0 / 45 / 90 (10), a block that lifts the cube (missing), the green orb throw into the ground upside down (11, last:
 it may kill). Each station's note says what the sim predicts; `node tools/lab77.js --check` prints the sim's numbers per
 station. Run: install it (with the user's yes), `node tools/probe.js play save:"GDLM 77 missing physics lab" --launch`,
-then `probe.js result` and `tools/probe_frames.js` against the sim. Left out on purpose: teleport 2902 / 2064 / 3022
+then `probe.js result` and `tools/probe_frames.js` against the sim. Left out on purpose: teleport 3022 (2902 -> 2064 is in since 2026-11-29 as a guess: x, y = the target's centre, speed kept, grounded off; GDLM 85 checks it, LABS.md)
 (unknown ids, never guessed) and turned slopes (a lab of their own).
 
 ## How physics is checked
@@ -268,6 +268,11 @@ A flipped robot dies at ANY speed into the ground (2026-11-26, auto beat 2 v3's 
 thrown down by a flipped yellow pad, comes down at vy -1.94 and the game kills it (no object); the sim at the -4 cut had it touch
 and turn. The cube's soft touch in GDLM 67 (~-1.7) lived, so the robot has no cut (GDLM_FLIP_ROBOT=old = the cut). The game's
 path and the sim's match at every logged row up to that tick. A slow flipped cube between -1.7 and -4: not seen.
+**A flipped cube dies at -1.68 too (2026-11-29, GDLM 77 station 19, probe log played from its record):** after the green orb
+(press at step 9696, vy -8.804 the step after, game and sim equal to the 0.01 unit and 0.001 vy all the way), the upside-down
+cube decelerates to the ground and the game kills it at step 9741, y 14.85, vy -1.676, no object; the sim's -4 cut lets it
+touch and go on. With GDLM 67's live soft touch (~-1.7) that is one death and one life at the same speed: the line is not a
+speed (frame phase, the snap, or how it meets the ground). Open for the physics session; the lab's station 19 is the case.
 
 The released ship upside down (2026-11-26, auto lab v13 probe log, tick 17297): after a gravity portal a flipped ship at
 vy -1.22 pulls 0.069 a tick (0.8, the falling factor), not 0.103 (1.2): the falling threshold is mirrored upside down, as for
@@ -383,9 +388,10 @@ colour 29/30/899/105/221/744/915/900, pulse 1006, alpha 1007 (still collides), e
 | toggle | 1049 | 51, 56 on | yes | plans (lv19, 22) |
 | spawn | 1268 | 51, 63 delay | yes | plans |
 | rotate | 1346 | 51, 71 centre group, 68 deg + 69 turns, 70 lock | yes (hitboxes turn too) | fires in lv22; no plan depends on it yet |
-| stop / pause / resume | 1616 | 51 = group of the triggers; 580: 0 stop, 1 pause, 2 resume (ASSUMED key; 535 control ID: no) | yes | tests; GDLM 63 station 6 |
+| stop / pause / resume | 1616 | 51 = group of the triggers; 580: 0 stop, 1 pause, 2 resume (535 control ID: no) | yes | GDLM 82 station 11 (pause / resume, 0.25 unit) |
 | count / instant count / pickup | 1611 / 1811 / 1817 | items | no (lv21 at 630, lv22 at 95) | - |
-| scale | 2067 | 150/151 | no (lv22 from 70) | - |
+| scale | 2067 | 150/151 factors (153/154 divide), 71 centre group, 10 s, 30 easing | yes (2026-11-29: linear factor, offsets from the centre and hitboxes scale) | GDLM 82 station 12 (0.13 unit) |
+| random | 1912 | 51 group A, 71 group B, 10 chance % | yes: a seeded branch (w.rseed, randPick; vfx.js the same) | GDLM 82 station 18: the game's ABBABA = seed 108 |
 | on death | 1812 | | no | - |
 | follow | 1347 | 71 followed group, 72/73 x/y mods, 10 duration | yes (ASSUMED keys) | tests; lv22's one moves no hitbox |
 | multi-trigger | key 87 on any trigger | | yes: fires again each time it is spawned | tests; GDLM 63 station 7 |
@@ -400,6 +406,38 @@ stop is another "sky" death near the ball part, not looked at). Not modelled: th
 sideways by a moving block, scale (2067), follow player Y (1814), count/pickup, collision triggers,
 keyframes and the 2.2 area triggers (no official level moves a hitbox with them).
 The viewer draws moved, turned and switched-off objects where they are at each moment (GD.posedObjects).
+
+### GDLM 82 trigger lab: the game's own numbers (2026-11-29, probe mod v0.8.0 "watch", `tools/fxvs.js`)
+
+Played once from its record (Evgeni's go), complete; every watched object logged each frame, 57 frames. Against the sim
+(log step n vs sim tick n-1, m_position; LABS.md "Trigger coverage"):
+- **Agree to under 2 units (hitboxes, lib/physics.js):** move (linear and easings 1 / 6 / 9 / 12 / 16, sideways), lock to
+  player x, move to target (100 / 71 / 395), rotate about a centre group (positions), follow (71, 72 / 73 = 1: keys
+  confirmed), toggle off / on, spawn with 63 delay, **stop trigger 580: 1 pause / 2 resume confirmed** (was assumed).
+- **A triggered move acts one tick later in the game than in the sim** (exact at n-2, ~0.25 unit off at n-1); lock to
+  player is on the same tick. Too small for gameplay at 1x; not changed yet.
+- **Time warp slows move triggers too**: under 1935 (120 = 0.5) a 1 s move took 2 s in the game (0.125 units a tick).
+  FIXED the same day: physics.js keeps a warped trigger clock (s.wseg, wclk; only in warp levels), vfx.js the same (V.wc).
+- **Scale 2067 (not in the sim):** 150 / 151 = 2 about centre group 71 doubles each object's scale and doubles its offset
+  from the centre (positions 30 -> 60 out), the factor linear in time. IN the sim the same day (kind "scale" in
+  readTriggers, poseOf / nearDyn / posedObjects: offset x factor, keys 128 / 129 scaled).
+- **Random 1912 keys confirmed:** 51 = group A, 71 = group B, 10 = chance %; six 50 % triggers gave A, B, B, A, B, A.
+  IN the sim the same day as a seeded branch: `randPick(seed, object index, n-th firing)` in physics.js and vfx.js
+  (identical; tests/fxvs.js), the seed on the world (`w.rseed`, level.rseed for vfx, default 0). fxvs.js finds the seed
+  whose branches are the game's (108 for this run) and compares under it: 0.42 unit. A level with random triggers is
+  fair only if its route clears under every branch: run it under many seeds (not built yet: tools/randbranch.js).
+- **Rotate and the square block:** a plain block (id 1) turned on its own centre (rotate 1346, 90 degrees) is drawn
+  unturned and reads rotation 0 the whole way (frame game_4340.png); a spike in the same group turns as the sim says. About
+  a centre group the block moves along the arc but is not turned either. Whether its hitbox turns is open (a square's
+  turned box differs only at 45 degrees).
+- **Camera:** zoom 1913 and offset 1916 as vfx.js has them; camera rotate 2015 turns the game's camera 30 degrees
+  (`cam` angle), which neither the viewer nor shoot.js draws.
+- **The viewer's vfx (not the hitboxes) was wrong for** move to target, follow and pause / resume (35-150 units off).
+  FIXED the same day: vfx.js `physGroups` / `physIdx` (groups of 901 + 100, 1347, 2067, and moves a 1616 reaches) are
+  drawn from GD.posedObjects in the viewer and in fxvs.js. After the fixes: 16 of 19 stations agree; left: the block
+  rotation (below) and a short fade when a toggle switches a group back on.
+- GD fades objects in and out at the screen edges (opacity 0-255 over ~1 block) and toggled-on objects come back with a
+  short fade; fxvs.js compares opacity only well inside the view.
 
 ## Moving objects (2026-11-23; owner: the dual/moving-objects session)
 
@@ -447,6 +485,64 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
   lab: a roof right after the jump's apex so a second press cannot reach the orb), 12 (the press reached the orb).
 
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
+
+**GDLM 77 missing physics lab in the game 2026-11-29** (probe mod v0.7.0 from its record, Evgeni's go; `node tools/labvs.js
+levels/gdlm_77_missing_physics_lab.probe.json`): x equal to the step all through; **17 of 19 stations agree** within 5 units --
+mirror portal (jump unchanged), pink pad in cube / ball / ship, pink orb, ship entry rising / falling, UFO, robot, spider, ball
+and ship up a 45-degree slope, teleport turned 0 / 45 / 90, the rising platform. Differ: 12 swing (game peak 149, sim 144) and
+19 green orb into the ground (the game kills the flipped cube at vy -1.68: "Upside-down cube and the ground"). Small: in
+station 5 the game's ship sits at y 15 with vy 0 where the sim's has vy 0.648 (step 2213, half a unit). So the mismatch
+queue's rows 5, 6, 7, 10 and 14 (but the swing) look settled by this run.
+
+**Checked in the game 2026-11-29 (GDLM 79 dual lab, probe mod v0.7.0 from its record, main 4f3a3034):** the lab's 54 presses
+clear in GD and in the sim; `node tools/labvs.js levels/gdlm_79_dual_lab.probe.json`: all 13 stations (cube / ship / wave /
+UFO mirror and holes, cube + ship / wave / UFO, ship + cube / wave, wave + cube, cube and wave swap) agree, both players within
+5 units (player 2 one unit high in cube stations), x equal to the step; `probe.js diff`: fresh jumps 0 x19 / +1 x87 steps,
+one 1-step y jump at the solo portal (block 560). The earlier save run (2026-11-28) died at x 21664 before the dual fixes.
+
+**Flying duals keep their aligned states (2026-11-29, Evgeni: "reset both sides on ground/roof, to create the full
+symmetry").** When the sweep cuts its front to CAP, in a dual where both players fly it keeps 80% by rank and the other 20% by
+`alignErr` (mirrored: |(y1 - floor) - (roof - y2)| + 8 |vy1 + vy2|; same gravity: |y1 - y2| + 8 |vy1 - vy2|). A reset (both
+pushed to floor and roof) ranks no better than drifting on, so before it the cut could drop every aligned state.
+`GDLM_DUALALIGN=0` = the old cut. Not yet measured on Hexagon Force's mini dual ship (stuck at 94.5%).
+
+**The solver's rank counts both players' wall hugging (2026-11-29, Hexagon Force dual ships).** The sweep ranked states by
+skipped portals, then wall hugging of player 1 only. At block 443.1 player 2 (upside down, y 389.6 = diamond 2's tip) was
+caught by the diamond's lower face and slid to the band floor while player 1 fell free under it, so both ships took the
+lower lane and player 1 died on the corridor's top spike at 458.6. That route looked clean (player 2's slide was free) and
+the passing one (player 1 slides diamond 2's top face, player 2 stays low) was cut. With player 2's hug counted, the resume
+from block 410 gets to block 978 (~94%) instead of 459. `GDLM_DUALHUG=0` = the old rank. Open: the sim catches a ship
+meeting a slope tip centre-first with a 15-unit snap onto the face; in GD its 9x9 inner box may reach the tip 2-3 ticks
+later and kill it (probe mod question).
+
+**The dual lab, GDLM 79 (2026-11-28; Evgeni: "Can we set some auto lab about duals i will run in gd")**: `node tools/duallab.js`
+
+**The dual lab in GD, Evgeni's hand runs (2026-11-28, probe logs 1795906518138..752187)**: his 7 runs from the level start,
+replayed with their own presses (`node tools/probe.js diff <log> --level levels/gdlm_79_dual_lab.gdlvl`), die on the
+game's own death step in our sim, every one: cube and ship mirrors, cube holes, ufo holes, cube + ship -- so the dual
+portal's spawn, the mirrored gravity, the 10-row band and mode portals in dual match. One rule was wrong: **after a solo
+portal a flyer's band centres on the last CUBE (no-band) mode portal either player touched in the dual**, else on the
+survivor's own last mode portal; the solo portal itself does not count, and that portal becomes the survivor's last portal
+(so a same-mode portal at another height re-bands it). Fitted on three solos of the hands-off run (2026-11-28 night, log
+1795908590815): ship + cube and wave + cube lift the flyer 3 rows (player 2's cube portal at y 255 -> floor 90), ship + wave
+does not (player 2's wave portal at the roof leaves floor 0), and the lifted ship falls back at the next station's ship
+portal (y 75). With it the whole 192-press run dies on the game's own step (16687, the spike at block 722). Open: the game
+takes the solo portal ~7 steps earlier than the sim (portal box width?), and player 2 rises a little faster just after a
+dual portal in "ship + wave" (2.58 / 3.44 vs 2.46 / 2.82 rows a block in); neither changed the outcome. In "2 wave + cube" player 2's cube portal at y 255 set the solo wave's floor to y 90: the wave jumped
+3 rows up off the ground, the camera with it (his "screen switch"), and it flew over the ground-only cube and dual
+portals of the next station to the end. Fixed in lib/dual.js (`dualPY`, `soloY`); the lab's cube portals between stations now
+fill the band. Practice attempts (from a checkpoint) are not diffed yet: `probe.js diff` replays from the level start only.
+-> levels/gdlm_79_dual_lab.gdlvl, 13 stations from GEN.dual (styles 1-5: cube / ship / wave / ufo mirrors and holes, cube + ship /
+wave / ufo, ship + cube / wave, wave + cube, cube and wave swaps), each from a cube run-up and back to an upright cube. Its
+53 planned presses clear with both players in the sim (`--check`); `.probe.json` holds them as ticks for
+`node tools/probe.js play save:"GDLM 79 dual lab" --launch --events levels/gdlm_79_dual_lab.probe.json` (the probe logs p2
+every tick in a dual). Not run in GD yet: a station that dies there and not in the sim is the first dual fact from the game.
+
+**Band kept on the dual portal, every tick (2026-11-29, Hexagon Force at 48%):** a player touching a portal of the mode it is
+already in (the second of a stacked pair) used to re-centre the band on THAT portal (the single-player rule), so Hexagon
+Force's dual ships flew a 300-600 band instead of 240-540 and both ended in the top lane (Evgeni: "the ships ended on the same
+side"). Its spikes sit on 240 and hang from 540, so 240-540 is the level's own band. dualStep now re-sets the band from the
+dual portal after every dual tick. Unchecked in GD (no probe log of it yet).
 
 Two players, one button. A level with dual portals (286 on, 287 off) steps through `GD.dualStep`; a level
 without them runs exactly the old code (`w.hasDual` false). Player 1's fields stay at the top of the state
@@ -599,6 +695,50 @@ their dumps on Dash; code in lib/physics.js, objects in lib/objects.js; `node te
   move and the velocity change of each tick shrink by that factor (a scale above 1 does nothing to them: GD speeds the
   scheduler instead). Dash: 0.2 from x 4535 to 4615 (gdsolver: dx 1.950 -> 0.390, dvy 0.215 -> 0.043). Read off the
   player's world x, in levels that have one (w.warps); not a channel-queue trigger here (Dash's sit in channel 0).
+
+## Orbs and pads per mode (2026-11-28)
+
+Evgeni: "need to remember some gamemodes dont interact or i dont remember how exactly, with orbs (for example wave)".
+`node tools/orbmatrix.js` prints what each orb / pad does in each mode in our sim (mid-air press for orbs, ground touch for
+pads, against the same run without it); `--write` -> `knowledge/orb_modes.json`, which `works(mode, thing)` reads for the
+generators; test `node tests/orbmatrix.js`.
+
+| | cube, ship, ball, ufo, robot, spider | wave | swing |
+|---|---|---|---|
+| yellow / pink / red orb | launch (pink none in UFO) | **nothing** | takes the press instead of the swing's own flip, then the launch |
+| black orb | down | **nothing** | as yellow |
+| blue / green orb | flip | flip | flip |
+| dash orbs (1704, 1751) | dash | dash | dash |
+| spider orb (3004) | flip + teleport | flip + teleport | as blue |
+| yellow / pink / red pad | launch | **nothing** | launch |
+| blue / spider pad | flip | flip | flip |
+
+Why the wave ignores them: GD's ringJump (0x4f6f50, read in gdsolver dp/src/dp/buttons.hpp) still sets a jump orb's
+velocity, but the wave sets its own vertical step from the button every tick, so nothing shows; the gravity flip is kept.
+Flying modes (ship, UFO, wave, swing) take an orb only on a press, never by holding into it (gdsolver constants.hpp, "Rings in
+flight"). From the decompile and our sim only: **unchecked in the game for the wave with pads, the spider orb / pad in the
+wave, and every swing row.**
+
+**The lab: GDLM 80 orb lab** (`node tools/orblab.js [--check]` -> `levels/lab/gdlm_80_orb_lab.gdlvl` + `.probe.json`): 17
+stations, one row each (wave over yellow / pink / red / blue / spider pads and tapping a yellow / spider orb; swing tapping
+yellow / pink / red / black / blue / green orbs and over the yellow / red pad; the black orb's dive in cube and ship, put on
+the sim's own path). No hazards, a roof, every station reset to an upright cube, so a different answer never ends the run.
+Each station's sim prediction (taken, vy the tick after, y range, gravity) is in the probe file's `sim`. The sim's black
+orb in the ship gives vy -6.3 the tick after, not the decompile's -14: one of the rows to read.
+
+**Played 2026-11-29** (probe mod v0.7.0, from its record, not installed; Evgeni's go; hands-off, the lab's 12 presses):
+complete. `node tools/labvs.js levels/lab/gdlm_80_orb_lab.probe.json` lays the log over each station (game y = node y - 90;
+highest / lowest y from half a block before the object to the next station). **Agree (9):** the wave ignores the yellow /
+pink / red pad and the yellow orb; the swing ignores the black orb; the swing's yellow pad (100); the wave's spider pad and
+spider orb flip it to the roof (game 295, sim 290: the wave keeps 5 off a block roof in the game, our 10 is the band's
+clamp); the swing's blue orb (285). **Differ (8):**
+- swing yellow / pink / red orb: game peaks 73 / 45 / 126, sim ~100 for all three -- the game gives the orb's own launch
+  (pink < yellow < red), our sim does not scale it by the orb;
+- swing red pad: game 202, sim 100 (the sim treats it as the yellow pad);
+- black orb: cube 77 vs 67, ship 146 vs 137 (the highest point before the dive, ~10 higher in the game);
+- wave blue pad: game reaches the roof (290), sim stops at 251;
+- swing green orb: game 285, sim 245 (both end upside down).
+Not fixed yet: these rows are for the physics session (lib/physics.js orbs / pads in swing and wave).
 
 ## Not in the sim yet (the game has it)
 
@@ -1188,6 +1328,14 @@ or holds longer than needed (over 0.15 s outside ship/wave where a tap finishes)
   to it wins over one hovering above it with corrections. A slide off an edge shows in the planner's look-ahead as a death,
   so a slide ends with a press before the corner. Our levels, re-planned: GDLM 45 presses 18 -> 16, slides 37 -> 76 ticks;
   GDLM 64 39 -> 37, slides 45 -> 88; GDLM 47 and 52 unchanged in presses.
+- **Runs of short legs merge whole** (Evgeni 2026-11-28 on Blast Processing's second wave, blocks 517-520: "is this how we
+  solve blast processing now? there are blocks on the ground it has to slide"): the route had 8 inputs 17-33 ms apart over the
+  diamond where one hold rides up and slides along the band's roof (that line clears the level). mergeLegs took out one short
+  pair at a time and each single merge died, so it now tries a whole run of consecutive short legs first (all of them when
+  the run is even, else all but the first or the last), then pairs. Blast Processing: short legs 9 -> 0, wave presses 27 ->
+  22, near-wall ticks 54 -> 31, its 8 ms press gone; ToE 2: 8 -> 1; Fingerdash 5 -> 3. Deadlocked's 3x waves keep their 91
+  (legs under 100 ms at 3x may be the real pattern: open). Caught by `tools/tight.js` ("wave jitter", --fix merges and saves),
+  which tools/mains.js runs after every main-level job; score.js's route gate already warned on our own levels.
 - **Off the pattern** (routeCheck `offPattern`, score.js route gate WARN "N inputs for M corridor turns (off the
   pattern)"): a wave stretch's inputs beyond the corridor's turns + 2 (turns: the free space's middle changing
   direction by 20+ units, sampled every 8 ticks, open air over 280 units skipped), counted only up to the number of

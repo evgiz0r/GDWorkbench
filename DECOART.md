@@ -441,7 +441,14 @@ a row or tip to tip), INTO (a spike's tip in a block), BARE (a play block with n
   its own group for the 3D (`edgeGroups`): a face overlapping another group's cell by over 3 units is left out
   (`foreignFace`). Re-dressing theme hellgate's blocks: MERGE3D 18 -> 0 with depth, long depth and depth + bevel.
 - WEDGED / INTO are the layout's (generators / older builds), reported to the generator thread.
+- **Theme hellgate rebuilt (2026-11-28, relaunch):** the committed lab predated the fixes (MERGE3D 18, LONG 463, BARE 106).
+  Rebuilt on today's code: clean. Two more: backdrop strips (tools/backdrops.js, 15 blocks wide near the ground) are cut by
+  `splitLong` in the structure deco pass too, and the 3D corner wedge (693 at an outer corner where the swept face turns)
+  takes the lit face's colour (right face at the bottom-right, top face at the top-left): in the body's dark shade it read
+  as a dark notch with the bevel line hanging below the corner (the joint sheet, cols 62 / 145 / 174 / 294 / 409).
 ## Design themes (2026-11-26)
+
+**The sides carry the design (2026-11-28, Two Moons 46 s).** Evgeni: "the 3d looks hollow again, with the sides not having the pattern". Two causes. GDLM 78 v11 was dressed on a branch without PR 25, so its corner wedges were still the body's dark shade (a notch at the top of each side face); and the lit faces were flat fills while the front runs the theme's inline inside its edge. depth() now draws the inline as a groove down the middle of each lit face (top and right, meeting at the far corner). `tools/decogeom.js` flags both: HOLLOW3D (a corner wedge whose channel matches no lit strip it touches) and PLAIN3D (a lit strip with no groove). Before the fix: GDLM 78 HOLLOW3D 79 / PLAIN3D 224, Hellgate 166 / 190, theme hellgate 0 / 68.
 
 Evgeni: "lets set up themes, where we will see the combination of blocks, and then a sample segment with some structures
 spikes and saw. (and holders and indicators)"; "in the theme we might already include [...] background or a set of
@@ -620,3 +627,151 @@ easy its symmetrical. such demon is very awkward in its relation to the other ob
   line (+ a dip) clear of blocks along the whole sweep; a pass may come 0.3-0.6 s earlier or later to find open air.
   hellgate_auto.js `--dragons flyby` (default) / `hover` builds both for a side-by-side look.
 - livescene.js places its hordes in open space without a floor yet: next to move onto `grounded.walker`.
+
+## Block lights: a calm light on the blocks, by section (2026-11-28)
+
+Evgeni, on Hellgate's gameplay: "i want some kind of effect on the blocks on the whole level. changing per sections or
+sometimes less. maybe gradiant in change" -- "not too junky for this one, usually fitting the style" -- "(no pong)".
+`tools/blocklights.js`, run by the structure deco pass (spec `"structures": {"lights": true | false | {amount, styles}}`,
+on by default). Only colour triggers on the section palette's light roles (line, glow, inner, core, hi), group 992. The
+bodies never change, and there are no pulses or flashes. Styles: **breathe** (glow swells and settles over 2 bars),
+**bar** (rims warm on each bar's first beat, then settle), **drift** (glow and rims slide 25° in hue over half the section
+and back), **rise** (glow builds bar by bar toward the section's end), still (only when asked). Picked by section kind:
+break and calm sections breathe or drift, drops get bar or rise, grooves drift or bar. One section in three keeps the style
+before it, never three in a row. Every section opens with a one-bar fade to its palette, so neighbouring sections blend.
+`node tools/blocklights.js <level> --spec <spec> --apply` puts them into a finished level without a rebuild (GDLM 44 v13:
+drift, drift, breathe, drift, breathe, bar, drift, 80 triggers, gameplay identical). Test `node tests/blocklights.js`.
+Open: his look in GD (the viewer shows colour triggers; GD is the truth), and a rating per style like the Effects tab.
+
+
+## Asymmetry around obstacles (2026-11-28, round 1)
+
+Evgeni: "i wanna think how assymetrical structures around spikes or blocks can help". Our deco is symmetric round every
+obstacle (the same frame both sides), so it tells the player nothing about direction or timing. `tools/asymlab.js`
+(-> levels/lab/gdlm_asym_lab.gdlvl, `--shots` -> local/shots/asym_lab/) puts six stations side by side, deco only:
+1 symmetric (today), 2 heavy behind (a slanted mass after the spike, a light lip before), 3 narrows in (steps shrinking to
+the take-off block: the shape is the timing cue), 4 own crowns (each spike of a triple dressed differently), 5 leans up
+(wedges tilting up before a rise), 6 leans down (wedges tilting down after a drop). Lit edges on slants: the line-colour
+copy of the wedge 3 units up, behind it (`litTri`). Open: his pick, then the chosen ones as options in the deco pass
+(structdeco.js), placed from the route (take-off points, rises, drops).
+
+## Glow and light on blocks, and hazards that stand out (2026-11-28, round 1)
+
+Evgeni: "what about glowy designs? the current thing in the themes like nested is not bad. but we can explore more. the
+blocks have room for improvement in some glowy or some lighting"; and "our saws are really dim hazards. we could make much
+more energetic, and highlighter things". GD's own block glow (the blur round every block) is off since the same day (key 96,
+"Geometry, checked"): light is placed on purpose, from the soft strip 1293 on blending channels.
+
+`node tools/glowlab.js [--pal toxic] [--design "nested frames"] [--shots]` -> levels/lab/gdlm_glow_lab.gdlvl (auto), frames in
+local/shots/glow_lab/. Seven block lights on one set of structures (shelf, step, slope, hanging piece): today, halo (thin glow
+outside every edge), inner rim (light inside every edge), top light (hot top, soft wash down, shadow from the bottom), neon
+(one bright tube inset, glow both sides), lamps (small lamps in inside blocks), backlight (wide soft glow behind). Then five
+hazard looks on a shelf: H1 today (layers / sawforge in the blocks' palette), H2 own hue (a hot hue against the blocks),
+H3 blazing (opaque glow, white cores), H4 white-hot (white edges), H5 lights up (H4 + a glow it throws on the shelf and the air).
+
+Findings so far: hazards in the blocks' own hue are what made them dim -- a hazard needs its own hue (and value) against the
+structures, as "Colour by role" says for the sky. Open: the halo / backlight strips end square at outer corners (1293 has no
+round piece; a corner piece is needed), and the viewer draws glows weaker than GD. Waiting for his pick; the chosen ones go
+into tools/structdeco.js as options (STYLES / HAZARD_LOOKS are exported for that). In the catalogue's Designs tab as "Block lights" and "Hazard looks" (cards: `node tools/designs.js cards --glow`; run it before a page build on a computer that has no glow cards yet, or the build leaves them out).
+
+## Backgrounds that carry the vibe (2026-11-28, backdrop lab)
+
+Evgeni: "we could really project the vibe with effects, the layout and layoutdeco is like the book we need to 'color'
+around to provide the vibe. our backgrounds are pretty weak so far too." `node tools/backdroplab.js [--round 2] [--shots]`
+-> levels/lab/gdlm_backdrop_lab.gdlvl (round 1: five backgrounds behind the same structures) and gdlm_backdrop_lab2.gdlvl
+(round 2: the depth background in five colour schemes, `SCHEMES`); cards in the catalogue's "Backgrounds" group
+(`designs.js cards --glow`).
+
+His verdicts on round 1:
+- **2 depth: the most solid** -- "it is 'clear' in its contrast view. with crisp separation of objects (doesnt look
+  pixelated). the colors are not amazing as its close to the blocks but its decent." A sky bright at the horizon, three
+  flat ranges each a step darker toward the viewer, big plain moons: few large flat shapes with clean edges read as crisp.
+- **4 graphic: out** -- "just unclear everything, both colors and its all bad" (striped sun + grid floor: thin lines and a
+  warm disk fighting the blocks).
+- **3 light + fog: too chaotic** -- "without clear pattern like random lights, without a feel to the pattern": shafts at
+  random angles and widths read as noise; light needs a rule (even spacing, one fan, a rhythm).
+- **5 a place: not bad, "bit more empty"** -- one ruin is not enough; a place wants more of itself in view.
+Rules from it: background colour away from the blocks' hue (round 2 tries teal, ember, cold dawn, green); big flat layers
+with clean edges over many thin lines; no thin line patterns behind gameplay; light in a clear pattern (a rhythm or one ordered fan), never random.
+
+### Round 3: the hell ladder (2026-11-29)
+Evgeni: "For hellish theme with need hellish colors ... most/almost all the way. For softer music like in the beginning we can
+think to put something softer, but for the speedy we need more hellish and faster paced deco." **Rule: a theme's colours hold
+the whole level; the song's energy moves along a ladder inside the theme, never out of it.** `node tools/backdroplab.js
+--round 3 --shots` -> levels/lab/gdlm_backdrop_lab3.gdlvl: the depth background in five rungs (`HELL`, lvl 0-4): calm smoulder
+(dim wine reds, still) -> embers (a few drifting) -> hellfire (red horizon, lava glow on the ground) -> inferno (flame tongues
+behind the far range, dense embers) -> inferno, fast (hottest horizon, ember streaks, fastest drift). "Faster paced" = more
+pieces and quicker drift (bob triggers, 3 s -> 1.1 s), never flashes. Pick a rung per section from its feel (FEEL.md energy);
+neighbours one or two rungs apart. His verdict (2026-11-29): "all look ok in backdrop. depending on the vibe (very dark, very lively hell)" -- all five rungs are good; the rung follows the vibe wanted, from very dark to very lively hell.
+Then (2026-11-29): "you use this ugliest red on purple style just to trick me? -.-" -- the lab kept the void purple blocks
+in every station; on a red sky they clash. **A backdrop is judged with blocks and hazards of its own theme**: round 3 now
+uses charred blocks with ember lines and gold spikes. (Not caught by a tool yet: roles.js checks contrast, not whether the
+block hue belongs with the sky's.)
+
+### The hell ladder in the level (2026-11-29)
+Evgeni on the full Hellgate: "make the background a bit more darkish and lava-ish. Today it's the basic or something very not
+that exciting. It has to feel dark and fiery as a background." The hellgate theme had purple skies and the generic
+mountains / geometry backdrop. Now (`tools/hellsky.js`, test `node tests/hellsky.js`): the theme carries `ladder: "hell"` and
+charred blocks (`pal: "charred"`, round 3's HELLBLK: dark rock, fire in the lines); the structure deco pass draws round 3's depth
+background over each hellgate section on ONE set of channels (860-868, embers group 7900+), each section fading to its rung's
+colours over 1 s at its start. The rung comes from typebuild (`hellsky.rungOf`: break 0, entry 1, groove 2, build / drop 3, the
+main drop 4, the silence 0), so the heat follows the song inside the theme. ~7k pieces on a 180 s level. Open: his verdict in
+the game; the background colour 1000 is near black, check it is not lost behind the dark ground.
+
+## Deco taste judge and judge-driven lights (2026-11-29)
+
+A judge fit on his verdicts (knowledge/deco_taste/README.md): 11 picture features from his own words, 76% agreement held out
+(his rules alone 79%, chance 50%), each low score comes with what is wrong, where and the knob to move. `tools/decoround.js`
+runs it inside generation: block lights 4.3 (glow lab's best) -> 6.8 in two rounds, light kept inside the block ("capped to
+the block"). Page to rate them: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3vy; his ratings refit the judge.
+
+Round 2 (same day): animated combos -- breathe, a light running round the edges, a sweep through the blocks, spikes that beat,
+mixed -- as looping clips on the same page (`tools/decoanim.js`, knowledge/deco_taste/README.md "Animated combos"). Lights now
+cover slope slants (his marks on every round-1 light).
+
+## The goal: deco tools that guide a creator who is not an expert (2026-11-29)
+
+Evgeni: deco is likely the bottleneck ("there is a limit I can reach with deco that is infinite"), and the tools should
+"coherently help the user, even if he's maybe not the best, like me, and have some tools to assist with him and give the
+ideas to guide him" -- not open-ended, and "not an end state yet". So every deco tool answers three things for the person
+in the loop: what works, what to fix, what to try next -- each in plain words, with the principle and why.
+- `knowledge/deco_taste/guide.md` -- the principles (one lead motion, hazards match the blocks, light from the outline, never
+  empty, no popping, visible, palette colours, whole outline, smooth falloff, on the beat), each with the note it came from.
+- `tools/decoguide.js` -- `advise(look)` -> keep / fix / next lines; the deco taste page shows it as "💡 what to try" under
+  every clip. A new note of his becomes a principle in guide.md and a rule in decoguide.js in the same change.
+- `tools/decoprofile.js` -- whose eye the judge scores with: `evgeni` (knowledge/deco_taste/, his verdicts) or another
+  person's profile (knowledge/deco_taste/profiles/<name>/; `default` = rules only). `GDLM_DECO_PROFILE=<name>`.
+- `tools/decopacks.js` -- a deco style as data (palette, block / spike design, light, motion knobs), built-in `workbench` =
+  his best-rated so far. Later: packs others contribute; not wired into the generators yet.
+Next: round 3 built from the guide's "next" lines on his top picks, so each round is the guide's suggestion + his verdict.
+
+## Colour combinations: why ours looked like PowerPoint (2026-11-29)
+
+Evgeni: "I don't know if we are using anything specific or just randomly putting colors, but it's like PowerPoint."
+**What we did:** each design theme's block palette is one hue (fire, ice, toxic, void, gold), and each theme has three skies
+picked for contrast against the blocks, each a different hue (frost: orange, magenta, green). typebuild gives each section
+kind its own theme (calm = void, drop = hellgate, break = frost) and rotates the skies, so a level's section base hues went
+188 -> 288 -> 20 -> 210 -> 257 -> 40 -> 300 -> 328: 5 families, 4 of 7 changes to an unrelated hue. `tools/palettecheck.js
+themes`: 14 of 15 theme skies break a rule (no dominant family, or blocks 40-80 deg off the sky).
+**What GD creators do** (GD Creator School colour series C1-C4, the GJ editor guide, RobTop's Jumper / xStep in CRAFT.md):
+one dominant family with accents sparingly; schemes are analogous, complementary, split complementary, triadic; polychromatic
+"easily becomes messy"; ground the sky's hue and darker; one hue per section, switched at portals / phrases; glow not near
+white; most important thing = most contrast. Rules as data: knowledge/deco_taste/guide.md "Colour combinations".
+**The tools:** `tools/palettecheck.js` (`check` a section palette, `checkLevel` a level's sections, `harmonSection` /
+`levelPlan` = the harmonised version: sky + ground in the blocks' family, one small split-complement accent for orbs /
+portals, one theme family per level with a small hue walk between sections); `decoguide.adviseColours` says it in plain
+words. Before / after on the deco taste page ("Colour combinations"): 0 of 15 harmonised skies break a rule.
+**The orchestrator decides the colours** (Evgeni 2026-11-29: "color should be decisions, I guess, by the orchestrator
+providing a palette or whatever, and maybe for the section to do whatever it needs with that subset"). typebuild makes ONE
+level palette (`palettecheck.levelPalette`: a base hue -- the drop look's block hue unless the brief says `"palette": {hue,
+accent, walk}` --, one accent at the split complement, and a subset per section: a small hue walk and a value step by its
+kind, the drop brightest, one sky per kind so structdeco's 5 backdrop slots hold). Each section keeps its look's design, 3D,
+spikes and holders and recolours its blocks into the level hue (`sectionTheme`, `recolour`: every role keeps its value and
+saturation and its offset from the base, clamped to 22 deg). `"palette": false` = the old per-look skies. The palette goes
+into the spec (`spec.palette`) for later stages (backdrops, effects, Hellgate's hell sky). The judge reads the colours back
+from the built level (`palettecheck.js built <level>`, `judgeLevel`: sections cut at the sky's colour triggers): report.js
+"Colour" line + a "colour" note, never a gate. GDLM 76's gameplay dressed both ways (tests/palettecheck.js): 3 of 9 sections
+and 2 level issues before, 0 after.
+**Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
+on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
+monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.

@@ -1,0 +1,369 @@
+# Where the time goes: solver and generator (profiled 2026-11-29)
+
+The page: https://claude.ai/artifact/PeFbPiPRsYiW2AkMWfUAG4 (source `tools/perf_page.html`, republish after a new profile run).
+
+How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node tools/<tool>.js ...` writes one
+`.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
+[--under <function>]`: self + total time per function by default, `--by file`, or `--under <fn>` for the time under each of its callees.
+
+## Runs measured
+
+**Generator: `typebuild.js briefs/44_hellgate.types.json --run --jobs 4`, cloud, 48.6 min wall** (it stopped at make: the
+stairpath section did not solve alone). The main process held 2918 s; the parallel seed checks (tools/lc_batch.js) only
+327 s of wall in all. Inside the main process:
+
+| part | s | share |
+|---|---|---|
+| the end sign (signature.js overlay -> pixelart rects) drawn into every section-plan check | 2113 | 72% |
+| waiting on the parallel seed checks (checkMany) | 328 | 11% |
+| serial re-checks (slide spikes, facing spikes: LC.check in the main process) | 219 | 8% |
+| the rest of the plan checks (unhold, pits) | 77 | 3% |
+| make + judge + pictures (cut short) | 29 | 1% |
+
+The whole section loop ran 4 times (portals off the beat -> "pass 2/3/4 with the leads set").
+
+**Solver side: `make.js specs/78_two_moons_rising.json`, cloud, no saved route, 42 min wall, 2531 s CPU:**
+
+| part | s | share |
+|---|---|---|
+| natural plan for the jump indicators (make.js ~641) | 652 | 26% |
+| natural plan again when the route is saved (solutions.js fromRun) | 780 | 31% |
+| prejump check (sightread.js: solves the level again) | 398 | 16% |
+| the solve itself (check.js report -> solveAny) | 322 | 13% |
+| windows when saving (66) + beat report (40) | 106 | 4% |
+| deco, build, start-up, GC | 273 | 11% |
+
+Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every fired trigger key on every tick
+(a decorated level fires hundreds).
+
+**PC, heavy jobs since 2026-11-27 12:00 (local/timings.jsonl):** difficulty_solve 25 runs / 1412 min (Fingerdash resumes
+375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
+179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
+
+## Fixed (same results, checked)
+
+- **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js
+  drew the sign's pixel-art badge into every one of thousands of plan checks. Same maps (hash) for every type tried:
+  fly 21.0 -> 1.5 s, wave 6.7 -> 0.6 s, flappy 4.8 -> 0.2 s, ball 2.6 -> 0.2 s, ball portals 3.9 -> 0.3 s, stair path
+  11.2 -> 0.5 s per section at 60 cols. tests/sectiongen.js 38 s.
+- **Toggles walk only the toggles** (lib/physics.js fireTriggers). Same path tick for tick on GDLM 78's route (hash),
+  replay 215 -> 165 ms; tests mechanics / modifiers print the same as before.
+
+**Re-timed with the fix (2026-11-29, same command, empty check cache): 9.7 min against 48.6 min**, the same 4 passes,
+the same portal offsets and the same chosen seeds (only a rejected seed's "sky at col" moved: the sky limit counts the
+highest object, and the badge was one).
+
+**Make and judge report, second round (2026-11-29, cloud, GDLM 78 Two Moons, no saved route):**
+- make.js plans the human route ONCE (tools/solutions.js `humanPlan`) and uses it for the jump indicators, the saved
+  solution and the prejump check; sightread judges the saved route with its windows (`routeOf`) instead of solving the
+  level again. **Cold make 42 -> 19 min** (natural plan 1432 -> 597 s, sightread 398 -> ~0 s, the solve 298 s). The
+  indicators now follow the human route (the one the viewer replays), not a plain naturalPlan; on GDLM 78 the prejump
+  check still reads "sight-readable".
+- report.js judged fairness on a third natural plan and measured every window again: 77% of its 12.7 min. It now
+  judges a saved human route as it is, as score.js does. **Report 12.7 -> 1.7 min**, same layout score, same 6 unfair
+  spots (one moved a block), ~43 -> ~44 attempts.
+- So Two Moons v12's 2.5 h after its sections (make + judge, before these fixes and the end-sign fix): ~42 min make,
+  ~13 min report per run, more than one run of each (the v12 build was redone after portalpass --fix and re-dressed),
+  plus the deco checks. Today the same make + report is ~21 min.
+
+Where a make goes now: the natural plan's flying stretches (lib/natural.js `fly`, 574 s: it runs solveSweep per
+stretch), the solve (298 s), window measuring (242 s); `fireTriggers` is still 27% of all stepping.
+
+## Ideas weighed (Evgeni, 2026-11-29)
+
+- **"Solve it like a human sightreading, one pass"**: that is what the planned presses already are (typebuild's
+  `seedPresses`, tools/seedsolve.js: the plan is played and the search runs only where it dies). On Hellgate the solve
+  itself is 3.4 min of a 50 min make; the rest was repeat work (now cut). A softer first pass for levels with no plan
+  (presslib's learned presses) helps the solve, but the solve is no longer the big part.
+- **Solve by section, in parallel**: cut where the state is known (a cube on flat ground: y and vy fixed; right after a
+  mode / speed / gravity portal), solve each part in its own process (tools/lc_batch.js already runs parallel
+  checks), join with lib/incsolve.js solveWithCache, re-solve a seam locally where exit and entry states differ. The
+  best target is the natural plan's `fly` (the biggest stage, and its stretches are independent between portals),
+  then main-level solves (Hexagon Force, Deadlocked: hours). Not built yet.
+
+## Next wins (not done)
+
+1. ~~Plan the human route once in make.js~~ done (2026-11-29, above).
+2. Beat-alignment passes: keep each section's chosen seed and only re-check sections whose length changed (4 passes
+   on Hellgate; the on-disk MEMO misses because the lengths move).
+3. ~~sightread.js re-solves the whole level~~ done: make.js hands it the saved route.
+4. The serial re-checks in typebuild (slide spikes, facing spikes) as a batch in lc_batch.js (8%).
+5. Mains: Deadlocked / Fingerdash resumes take 2-6 h; the trigger fix should help them (not measured on the PC yet);
+   their estimate keys are 10-40x off (runaway flags every time).
+
+## Sweep grain (2026-11-29, Evgeni: "how grained do we test the clicks in the solver")
+
+The sweep (lib/physics.js solveSweep) lets the button change every K = 4 ticks (one 60 fps frame: the game's own input
+grain with Click Between Steps off) and keeps the best 6000 states, merged by y (1 unit) and vy (0.5). Timing windows
+are then measured tick by tick (240 Hz). `node tools/sweepgrain.js <level> --every 4,8,12` on GDLM 78 (cloud):
+
+| every | s | clears | presses |
+|---|---|---|---|
+| 4 (1 frame) | 357 | yes | 113 |
+| 8 | 258 | yes | 118 |
+| 12 | 182 | yes | 123 |
+| 20 | 116 | yes | 128 |
+| 40 (10 frames) | 12 | yes | 109 |
+
+### Coarse to fine (Evgeni: "start with some not that per frame search ( even like 10 frames !? ) ... if not backtrack to lower grained")
+
+`solveSweep(w, { coarse: true })` (check.js, so make.js): a 40-tick sweep; where it dies, a fine zone (every frame) from
+20 blocks before the death to 5 after, and the coarse sweep again (up to 4 zones, a zone widened when it dies inside one);
+then the 8-tick sweep, then the 4-tick one. Same 6000 states and merge, so a coarse sweep is cheaper per tick AND
+explores far less. `node tools/sweepgrain.js <level | official:N> --every coarse,4`, cloud, 2026-11-29:
+
+| level | coarse | zones | 1-frame (K4) | presses coarse / K4 |
+|---|---|---|---|---|
+| GDLM 78 Two Moons (60 s, many modes) | 13.5 s | 0 | 357 s | 109 / 113 |
+| GDLM 76 Night Shift | 27.5 s | 1 (blocks 116-141) | 278 s (K8 212 s) | 71 / 82 |
+| GDLM 73 Sunny Streets | 13.6 s | 0 | 260 s (K8 160 s) | 76 / 69 |
+| GDLM 44 Hellgate | 10.1 s | 0 | 154 s (K8 112 s) | 54 / 58 |
+| GDLM 77 physics lab | 12.6 s | 0 | 100 s | 24 / 21 |
+| GDLM 79 dual lab | 61.6 s | 0 | not done in 25 min | 101 / - |
+
+Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every press after, so the sweep's route only seeds
+it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
+
+**Bigger merge buckets** (Evgeni: "similar to Go and chess ... hash maps"; the sweep's state map is that table):
+`loose` merges y to 3 units and vy to 1 (was 1 and 0.5). Coarse pass, cloud: GDLM 78 13.0 -> 9.1 s, 73 16.4 -> 8.1 s,
+44 12.3 -> 7.4 s, 76 30.1 -> 11.8 s; all clear, presses within 4. On by default in the 40-tick pass (the fallback
+ladder keeps the fine buckets).
+
+**Where the steps go, by mode** (`sweepgrain` byMode: share of state steps vs share of sweep ticks). GDLM 78: ship 24%,
+UFO 29%, swing 22%, wave 20% of the steps; cube 3% of the steps for 18% of the ticks. GDLM 73: cube 23% of the steps for
+57% of the ticks, ship + UFO 62% for 17%. The flying modes hold most of the states (every height is open to them).
+
+**A coarser ship grain** (main-levels thread: the human ship plan dwells 64-96 ticks): `--modek '{"ship":80}'`, on top
+of the loose 40-tick pass. GDLM 78 9.1 -> 14.7 s (one fine zone opened), 73 8.1 -> 8.1 s, 44 7.4 -> 6.1 s; ship + UFO at
+80: 49 s / 8.6 s / 22 s (fine zones everywhere). Not a win on our tight corridors, so off by default; worth trying on
+open mains (Stereo Madness).
+
+**The grain as a tier check** (Evgeni: pros press frame-perfect at 60 fps, finer is impossible): no search goes under
+1 frame, and check.js prints the grain that found the way. "only the 1-frame search found a way" = too tight for Easy /
+Normal; fine zones name the spots that needed 1 frame.
+
+**Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
+`node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
+e0be5dbb, PC with 1-2 other heavy jobs running): coarse 47.8 s (clears, 59 presses; it used every 40 ticks, no fine zones),
+every 4 ticks 110.1 s (clears, 39 presses).** Against the 1.3 s target: 37x off for coarse, 85x for the fine sweep. The coarse
+route takes 20 more presses than the fine one (a coarser grid lands presses where a finer one would hold through), so it is
+a start, not the human route. Log: local/logs/mains_run/sweepgrain1.log.
+Mains (difficulty_solve) still use the fine sweep.
+
+### Deco triggers skipped in the search (2026-11-29)
+
+The profile showed 18% of a coarse sweep in `fireTriggers`: every state fired every deco move / rotate / spawn on its
+own and copied `s.fired` for each. `markLive` (lib/physics.js) marks the triggers that can touch gameplay (a group with
+a hitbox object, a live trigger's target / centre / followed group, spawns and toggles reaching live triggers); the
+sweep fires only those (`GDLM_GAMEONLY=0` = all). Same routes byte for byte, coarse sweep in the cloud:
+
+| level | before | after |
+|---|---|---|
+| GDLM 78 Two Moons | 8.4 s | 5.7 s |
+| GDLM 44 Hellgate | 7.0 s | 5.4 s |
+| GDLM 73 sunny streets | 7.5 s | 5.6 s |
+
+### Flying, the calmest corridor (2026-11-29)
+
+Evgeni: flying is "so free ... reduce the flying into a cube game". First step: in the coarse pass, the flying front
+(ship / wave / swing / UFO, not duals) keeps only its 16 calmest states (`flyCap`: fewest skips, most room to the nearest
+wall, fewest presses), the rest of the front as before; inside a fine zone the whole front. If that pass dies, the cap is
+dropped and the usual zones / ladder follow (a gamble: worst case about the uncapped time). Coarse sweep, cloud:
+
+| level | uncapped | flyCap 16 |
+|---|---|---|
+| GDLM 78 Two Moons | 5.4 s (414k steps) | 2.8 s (133k) |
+| GDLM 44 Hellgate | 5.4 s | 3.3 s |
+| GDLM 73 sunny streets | 4.9 s | 2.6 s |
+| GDLM 77 physics lab | 4.8 s | 1.7 s |
+| GDLM 76 night shift | 6.8 s | 6.9 s (capped pass died, uncapped after) |
+| GDLM 79 dual lab | 36.9 s | 31.7 s |
+
+Caps of 4-12 die more often and their reruns cost more; 24 was no better than 16. `--flycap N` / `--flymerge Q` in
+tools/sweepgrain.js (flyMerge, coarser buckets in open air, gave ~1.2x alone and nothing on top of the cap: off).
+Next: a corridor planner (which gap per column) and a controller that follows it, the fine search only where it fails.
+
+### The solving performance workboard (2026-11-29)
+
+https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; private: main-level numbers go on it).
+Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
+toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
+`node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`
+(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `genprof/latest` = local/genprof/summary.json of
+`node tools/genprof.js` (one section of each type through make + planCheck + lazyCheck + layoutcheck.check, time split by
+stage). First generator run (60 cols, normal, 2 seeds, cloud, 16 min): solve 77%, difficulty 11%, natural plan 10%, the
+generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 s. The section check solves each piece
+from scratch at K4 though its planned presses already clear it: the next generator win.
+Also from the Hellgate thread: typebuild's "portals off the beat" passes regenerate and re-check every section (~55 min a
+pass on the full 30-section brief) -- Next wins 2 above.
+
+### Section check: the coarse solve (2026-11-29)
+
+tools/layoutcheck.js check() now solves with `{coarse: true}` (`GDLM_LC_FULL=1` = the old full 1-frame sweep). genprof,
+60 cols, normal, seed 1, cloud: fly 101 -> 46 s, flappy 34 -> 7 s, my-mwz1890c 44 -> 2.6 s, dual 261 -> 28 s; wave and the
+cube types unchanged (wave's time is the natural plan; cube-only pieces use the exact solver). tests/sectiongen.js passes.
+New since 12:16 (0ae5858, tuneWindows): the generators' own planCheck calls -- 600-2000 per cube / ball piece, 6-18 s each,
+~75% of those pieces now; reported to the generators thread. genprof labels them "generator: plan check".
+
+Per-section grain (`sweepgrain.js --grains`): each section of the route solved alone from its start state at every 80, 40,
+20, 12, 8, 4 ticks; the coarsest that clears is its "grain" on the workboard (Evgeni: "its good indication for ship wave
+section how low grained can you go"). GDLM 78: cube / ball 20 frames, every flying section 10 frames; ~10 s for the level.
+
+## Aiming ahead, tried (2026-11-29)
+
+Evgeni: "reduce the flying into a cube game", "if i need to fly to a corridor up i see it early like 3 seconds ahead".
+Tried as a ranking inside the flyCap sweep: `GD.aimTable(w, lo, hi, h)` reads each flying band as a grid (blocks x
+15-unit rows, a cell shut where the player's box would touch, up to 2 rows a block, rows near a wall cost more, the
+middle free), a backward cost-to-go to the next portal, and the sweep (`opts.aim`) keeps the flyers with the lowest cost
+at where they are and where their line goes in 24 ticks (`aim: "dead"` = only drop the ones the grid calls a dead end).
+
+Result (cloud, coarse pass only, flyCap 16): GDLM 73 clears either way (2.7 -> 1.9-2.3 s), but GDLM 78 and Hellgate
+44 clear without aim and DIE with it, both variants. Two reasons: ranking by one line makes the 16 kept flyers alike
+(the cap needs them spread out), and the grid is wrong in places (it marks reachable states as dead ends: moving
+objects, passable objects, the coarse 2-rows-a-block climb). So it stays off; `--aim` in tools/sweepgrain.js tries it.
+
+Where it belongs instead: the human route, not the search. Evgeni (2026-11-29) on Clutterfunk's ship: "slightly easier
+to fly through the middle", and "i am not THAT good at controlling so sometimes i do 'adjust' with the ground/floor
+... flying perfectly through the middle is hard for me. its very possible by better players". So the search finds any
+clear fast; the route planner (lib/natural.js) picks the line by skill: a mid player rides floor / roof as resets, a
+better one holds the aim line through the middle. Next: aimTable as the target line in the natural ship / wave plan,
+with a skill knob, checked against his real ship inputs (the main-levels thread is pulling them from the PC logs).
+
+### Our own flying test layouts (cloud)
+
+`node tools/flylab.js [--seed N] [--gap A,B] [--speed 2|3] [--check]` -> levels/lab/gdlm_flylab_a.gdlvl (mini ship, 3x,
+a 3-row corridor that turns every few blocks: Clutterfunk-like) and gdlm_flylab_b.gdlvl (ship 1x, walls every 12 blocks
+with one 5-row gap far from the last: Clubstep-like aiming). The flying planner is worked on these in the cloud; the
+mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
+the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).
+
+### Aiming, round 2 (same day)
+
+Three fixes to the grid: a block shuts only the cells whose middle its box covers (it had shut its neighbours too, so a
+turning 3-row corridor read as solid); speed and size portals no longer end the look-ahead (the ship portal's band
+started with no aim at all, and the open-air rule sent every flyer up); and flyers within 8 blocks of a corridor under
+6 rows (`tight`) are never capped -- the cap is for open air only. `aim: "line"` ranks by distance to the grid's best
+line (the middle of the cheapest rows) instead of the cost. Coarse solve, cloud:
+
+| level | plain cap | aim | aim line |
+|---|---|---|---|
+| flylab B (aiming, Clubstep-like) | 2.7 s | **0.8 s** | 0.9 s |
+| flylab A (3x mini corridor) | 7.3 s | 7.8 s | 7.1 s |
+| GDLM 78 | 2.6 s | 4.7 s | 4.7 s |
+| Hellgate 44 | 3.2 s | 3.3 s | 3.5 s |
+| GDLM 73 | 2.7 s | 3.2 s | 3.4 s |
+
+All clear. So aiming pays where the answer is "be at the right height early" (B), costs where the plain cap already
+had it right (78: more flyers kept by `tight`). Still opt-in (`--aim` in sweepgrain). A (the tight fast corridor) is
+not a ranking problem: the whole level is tight, and the K8 front (2504 states) is the real cost there -- merging
+near-twin states in a corridor (by y and vy relative to the line) is the next thing to try for it.
+
+### The backtrack tries loose K8 first (same day)
+
+When the coarse pass fails, the fallback now runs K8 with the loose buckets (y 3 units, vy 1) before the plain K8
+(`opts.ladder` default `["8L", 8]`). flylab A (3x mini corridor): 7.3 -> 3.0 s (front 2504 -> 575 states, 116
+presses instead of 107). A failed loose pass costs about a third of the plain one. Clutterfunk on the PC fell back to
+K8 (75.6 s): the first main to re-time with it.
+
+### The coarse pass resumes from a save, and refines longer (same day)
+
+Evgeni on Deadlocked (coarse 40 + five fine zones, still dead after 4 rounds, then the whole level at 2 and 1 frames:
+51 min): "we straight go down from 10->1?", "the whole point of checkpoints and sections is just to redo things
+quicker". Now: the sweep saves its front every 480 ticks (`opts.snaps`; nodes never change, so a save is a list copy),
+and each zone round carries on from the last save before the zone that changed (`opts.resume`) instead of from the
+level's start; up to 8 rounds (was 4); and it stops refining when the zones cover a third of the level (hard all
+through: the whole-level ladder is cheaper then). Tried and dropped: making a zone's merge stricter on each death in
+it -- under the 6000 cap the bigger front loses the good states (flylab A 2.7 -> 31.6 s). Cloud: no change on levels
+that clear in the first rounds (GDLM 76 8.3 -> 7.9 s, its prefix is cheap); the gain is on many-round levels like
+Deadlocked (PC re-time pending). `GDLM_NORESUME=1` = the old full reruns, `GDLM_ZDBG=1` prints each round's zones.
+
+## The cloud bench (2026-11-29)
+
+Evgeni: "we need to make some layout which is not too easy. or sets of layouts so we dont have to wait for pc".
+`node tools/solvebench.js run [--label L] [--vs L] [--only re]` solves a fixed set of 19 cases the way layoutcheck
+does (`GD.solveAny` coarse) and streams local/solvebench/<L>/results.jsonl + summary.md; `--vs` gives each case's
+ratio against an earlier run. The set: 13 frozen files in levels/bench/ (`solvebench.js make` rewrites them: the
+flylab corridors -- 3x / 2x mini at 3 rows, 3x at 4 rows, two seeds; the aiming band at 5 and 4 rows -- and the
+generators fly, wave, flappy, ball, staircase, opencube, dual at the insane tier, 120 columns), plus GDLM 78, 44, 73,
+76, 77, 79 as they are. Whole run ~90 s in the cloud; run-to-run noise is about +-15% per case.
+
+First find: a cube-only piece went to the exact solver first (fewest presses), then firmUp (every click's window
+replayed tick by tick) and a skip check -- 8-9 s of extra work where the coarse sweep alone takes 0.5 s. With
+`coarse` (layoutcheck, the bench) solveAny now goes straight to the sweep: staircase insane 10.4 -> 0.4 s, open cube
+6.2 -> 1.0 s. make.js's own solve (no `coarse`) is unchanged.
+
+Aim as a default, measured on the bench (`GDLM_AIM=1 node tools/solvebench.js run --vs coarse-cube`): wins on the
+aiming band (2.7 -> 1.1 s), flappy insane (1.7 -> 0.6 s), fly insane (1.6 -> 1.3 s); losses on GDLM 77 (1.7 -> 5.2
+s) and 78 (2.3 -> 3.4 s); the bench total about the same. So it stays opt-in: `GDLM_AIM=1` (or `line`) turns it on
+for any solve. On the PC, Clubstep: 97 s plain -> 41 s with aim.
+
+### Dual: one copy of player 2 a tick, not two (2026-11-29)
+
+lib/dual.js dualStep copied player 2's fields twice a tick (own() into q, then own() again into s.p2) with for-in loops and
+a fresh key array. Now q (a `{ ...p2 }` spread, shared fields overwritten) IS the next p2, and the copy loops are indexed
+over hoisted arrays. Same fronts and presses (GDLM 79: 101). Cloud bench: gen_dual_insane 7.3 -> 5.4 s, GDLM 79 dual lab
+31.6 -> 25.7 s. What is left (profile): dualStep self 27%, GC 21%, clone 11% -- the state copies themselves; next would
+be a smaller state (player fields in a flat sub-object stepped in place).
+
+### Moving objects: a list per column, not a scan of all (2026-11-29)
+
+Evgeni: "work on smaller sections on layouts ... no need to wait on pc for full main levels". Deadlocked's cube parts cost
+57 us a step on the PC; the cloud stand-in is tools/flylab.js layout C (a 2x cube held under bobbing spike bars on move
+triggers; `crowd` = more moving blocks a bar), bench cases `move_c_1` (90 moving objects) and `move_c_crowd_1` (990).
+The step cost grew with the level's moving-object count: nearDyn scanned every moving object each call (9 us a step with
+90, 32 with 990). Now it keeps, per 30-unit column, the moving objects whose reach meets it (built on first visit, in the
+same order), and a moved copy is kept on its object while its offset stays (no copy a step for a parked group). Bench,
+same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
+68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
+Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+## Per section, one level deeper (2026-11-29)
+
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, the share searched again in a later
+pass (fine zones, the K8 / K4 ladder, the skip check), and the work that led nowhere split by how its line ended (wDead /
+wMerge / wCut: when a line dies, loses a merge to a twin or is cut, the steps it ran since it split off at a click point).
+A first "kept" column (steps alive at the next tick) sat at ~98% everywhere -- a line only splits at click points, so
+nearly every step lives one more tick -- and was dropped. Counters in lib/physics.js (`SWEEPSTATS.*ByCol`), only when the
+caller gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
+75-100% of everything after its UFO was searched twice. Dead-end work ends mostly in merges in ship (GDLM 76: 96% of its
+ship dead ends are twins: duplicate work) and in deaths in wave / ball / swing (61-73%): the ship is where a coarser grain
+or an earlier merge would save work; wave and ball pay for obstacles.
+
+## Deadlocked on the PC, before the moving-object fix (2026-11-29, PC run f7dd15d9, `sweepgrain --grains`)
+
+3783 s, clears, 223 presses. The coarse pass's 8 fine-zone rounds reached blocks 16 / 37 / 82 / 204 / 309 / 385 / 399 /
+424 / 439 -- from round 5 each gains only 15-25 blocks -- then it stalled at 439 and the every-4 fallback ran the whole
+level: 85.3M steps at 44.3 µs a step, the front at the cap. That fallback is most of the hour. Steps vs level time per
+mode: ship .29 / .08, ufo .24 / .10, robot .18 / .07, wave .18 / .14, cube .07 / .44, ball .04 / .17. Section 16 needs
+grain 4. Next: a zone round that gains under ~30 blocks should widen its zone or resume from a checkpoint near the stall,
+not hand the whole level to the every-4 pass. The PR 119 re-run (39fda66d) gives the after numbers.
+
+## A rebuilt level took the incremental path (2026-11-29)
+
+Hellgate's 180 s gameplay make (`specs/44_hellgate_gameplay_seeded.json`, 205 seedPresses) ran 70+ min with no output.
+The level file already existed with a saved route, so tools/check.js tried `incsolve.fromBase` before the seeds. A
+typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep from the first change to the end, up to
+6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
+and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
+deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.
+
+## Refine from the save (2026-11-29)
+
+When the coarse pass's fine zones cover a third of the level, it gave up and ran the K8 / K4 ladder over the whole level
+from the start. Now the ladder first carries on from the coarse pass's save ~2 zone lengths (5 s) before the death that
+stopped it (`bailX`); only when that finds nothing does it start over. The resumed front is real states, so a route found
+is a real run. flylab E (spiked ship patterns, 27 s): 61.5 -> 38.1 s (steps 5.1 M -> 3.5 M); the 24-case bench otherwise
+unchanged (label `tail` vs `dyn1`: 68.7 -> 71.6 s on the same 21 cases, noise). What is left on E is the coarse zone
+rounds themselves (~34 s): open rooms where the coarse pass keeps every height, then dies at the tight corridor after a
+gravity flip -- the case for aiming in the coarse pass (Evgeni: "in such stuff we need to somehow see ahead and aim").
+
+Seeded repairs (tools/seedsolve.js) now try the coarse ladder before the 1-tick sweep (flylab E with 6 of 53 seeds dropped: one repair to the end of the ship stretch, 155 s at 1 tick -> 5.9 s coarse), and print each repair as it ends
+(make.js / check.js pass `verbose`). Hellgate's seeded make had sat 30+ min silent in 1-tick repairs; its seeds first die
+at block 191.9 in a UFO stretch, which a repair searches to the stretch's end.
+
+A dead join ends fast (2026-11-29, Hellgate make10: a generated join at block 1926 with no way through cost 169 s + 365 s of
+1-tick repairs and still failed). Once a 1-tick repair finds nothing past the death spot, the further-back windows try only
+the coarse ladder, and the repair ends with "nothing gets past it: likely a dead join" (the join is the generator's to
+fix, typebuild's BANDED gate there). Test: `node tests/seedsolve.js`.

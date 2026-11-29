@@ -48,6 +48,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **A place to comment on every page,** and **markers (📍 / ✎) wherever a spot can be pointed at.** (2026-11-28)
 - **No UI in viewer videos or pictures** (for now): renders, shots and recordings show only the level. (2026-11-28)
 - **When we talk about a task, suggest a workbook page for it, or an addition to an existing one.** (2026-11-28)
+- **A level being built has its own page, and he's told when a part is ready to look at** (2026-11-28 "in the process i dont
+  play enough. or view ... 'your layout is ready to view', or 'here is a view per section' while they are progressing"):
+  LEVELPAGE.md. Send the section's link (`<page>#s3`) the moment it lands.
 - **Show a level in the viewer, a bit zoomed out,** so he can ✎ mark it. Don't send links while he is already working in
   the viewer. (2026-11-25)
 
@@ -82,3 +85,5 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   after. He likes this loop. (2026-11-28)
 - **Viewer first.** Nothing is installed or uploaded until he has seen it and says so. (2026-11-24)
 - **Experiments are silent:** muted viewers, test actions marked as tests. (2026-11-24)
+- **Real-game lab runs** (2026-11-29): ask before each play, unless he said "you can run for a bit" or gave a time window; sound is fine when needed. GEODE.md "Playback".
+- **Always some labs pending** (2026-11-29): "lets also have some pending labs in the pipeline always to test something that we dont know or not sure yet" -- LABS.md, at least 2 ready.

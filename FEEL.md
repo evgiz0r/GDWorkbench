@@ -67,6 +67,35 @@ Each number is relative to the level's own mean, so tiers pool:
   Evgeni's taste on top of RobTop's habit, so it is a soft rule here, not a measured one.
 - sections.js types most main sections "entry" (97 of 180): its typing is coarse; a better typer would sharpen this.
 
+## Where the cuts fall: our split against the mains (tools/cutcompare.js, 2026-11-28)
+
+Evgeni (2026-11-28): "lets take the main levels, just cutting. how would the orchestrators split the levels to sections vibe
+and where exactly". `node tools/cutcompare.js [n ...] [--rows] [--page out.html]` runs songplan (sections.js cuts +
+character) on each main's song and puts it beside where the real level changes: the game mode, speed, size, dual and
+gravity (through a gravity portal only) the saved human route takes, and background colour changes that hold 2 s+. Streams
+one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy.
+19 mains (Hexagon Force, Geometrical Dominator, Dash have no clean saved route), cuts within 1 s:
+
+| cutter | F1 | note |
+|---|---|---|
+| our free cuts (before) | 0.37 | no better than the same number of cuts evenly spaced (0.35) |
+| a cut every 16 beats from the song's first beat | 0.44 | a dumb grid, the reference |
+| **ours on the phrase grid (now)** | **0.43** | recall 0.41, precision 0.57 |
+
+- **RobTop changes his level on 4-bar phrase starts**, counted from the song's first beat (j.t0): 39% of his mode / colour
+  changes sit on beat 0 of an 8-beat phrase, and our cuts on 16-beat starts land on a real change 64% of the time, on
+  other bars 38%, on 8-beat (half-phrase) starts 28%. So sections.js `cuts(music, end, {grid})` snaps every cut to the
+  nearest 16-beat start, except a drop more than a bar from one (a song with a pickup: Hellgate's 12 s drop), which keeps
+  its bar; songplan splits long sections on phrase starts too. `grid: false` = the old free cuts.
+- Reading the phrase phase from the music (which of beats 0/4/8/12 the impacts favour) did worse than the song's first
+  beat (0.38 vs 0.44); an oracle phase would give 0.52, so the phase is the next thing to read better.
+- His portals sit about a beat early: real changes one beat before a phrase start outnumber one beat after it 37 to 10
+  (the player is in the new mode as the phrase starts). A builder rule, not checked by a tool yet.
+- He changes something every 5.7 s on average (later mains every 4-5 s, the first six every 12-15 s); we cut every 6.9 s.
+- Vibe: the real level does what our type says 63% of the time; entries are the best read (a real change at their start
+  two times in three); breaks the worst (50%: his breaks are as dense as the rest, 1.01x). Mode picks match his 26% (fly vs
+  ground 55%, chance): our modes are our design (cube under half, a flight per drop), not his.
+
 ## Results
 
 **GDLM 76 golden feel, first cut** (Golden Haze 557117, 75 s, Normal, sunny kit; `node tools/feel.js 557117 --to 75 --tier
@@ -92,3 +121,107 @@ denser bricks per mode.
 - The upside-down cube (`cube-ud`) is planned by songplan but planbuild builds it upright.
 - A check in score.js / judge.js: the realized clicks a second and on-hit share per section (on the human route) against the
   feel's targets. GDLM 76's first cut is the case that needs it.
+
+## Drop sizes: the orchestrator ranks each drop (2026-11-29)
+
+Evgeni: "some drops should be bigger than others in a way, decided by the orchestrator". `tools/songplan.js` gives every drop
+section a `drop: {w, rise, heavy, loud, hit, size, rank}`. The weight is `tools/sections.js dropWeight`: 0.35 for the loudness jump into
+it (2 bars after vs 2 before), 0.2 for how heavy and 0.2 for how loud it is (percentiles in the song), 0.15 for the impact at its start
+and 0.1 for how late it comes. Rank: `main` is the top one (one per level), `big` is at least 0.75 of the main's weight, `small` is the rest.
+`size` is the weight over the main's weight. A brief overrides it with `drops: {<section index>: "main" | "big" | "small"}`.
+
+What follows from the rank:
+- **feel.js:** only main and big drops step a speed faster. Density is 1 + 0.18 × (0.5 + size). hitWeight is 1.2 + 0.6 × size and onHit is 0.65 + 0.2 × size. Main and big drops look "intense"; small ones don't.
+- **moments.js:** the main drop always gets the peak moment (size 1.3), a big drop gets the big set, and a small drop gets a normal moment.
+- **typebuild:** carries `drop` into its parts.
+
+Hellgate (557117, to 176 s): 5.2 s small (0.22), 34.3 s small (0.41), 68.6 s big (0.98), 96 s main, 137.2 s small (0.61).
+Clubstep has one drop (main). 1086693 has 8 drops: the main is 147.9 s, the big one is 188.1 s. Test: `node tests/feel.js`.
+
+## Build-ups between sections, and never early (2026-11-29)
+
+Evgeni on Base After Base 27.3-31 s and Cycles 27.5 s: "transitions between sections ... the middle is some kind of noise or
+trance of buildup", "those buildup sections are usually the transitions or some section", and "the hit doesnt have to hit the
+portal itself, it could be an event in game".
+
+- **What counts as a build-up:** `tools/sections.js bridges` finds them. A build-up is 1-2 bars much quieter than the bar before it (under 0.45x) and the bar after it (under 0.6x).
+- **What RobTop does there:** in the mains, 21 of 24 build-ups have a real change from a bar before to 1 s after the start, and most of them land at the start.
+- **What songplan does:** it cuts at the build-up's start and again at the hit that ends it. The stretch between becomes its own section of type `bridge`, which plays calm: density 0.75, look calm, the break rules for its mode. The section carries `bridge: [t0, t1]`.
+- **The hit after it:** `tools/moments.js` gives the hit an in-game moment, whatever its strength.
+- **Vibe check:** in tools/cutcompare.js a bridge agrees when there is a real change at its start or end. That holds for 0.88 of bridges, the best of any type.
+
+**Never early.** Evgeni: "we usually want to have the effect after we visually see it ... even if happens slightly after the
+event its much much better than before". `cuts` snaps a cut to a phrase start or a bar, but never to one more than 1 beat
+(`o.early`) ahead of the music's change; it takes the next one at or after the change instead. F1 against RobTop goes
+0.45 -> 0.43, because his portals often come about a beat early. His rule wins: it is about what feels right, not about
+matching RobTop.
+
+## One drop, not two (2026-11-29)
+
+Evgeni on Stereo Madness: "ours is 1.7 sec wrong" -- our cut at 27.2 s, his change at 25.5 s. The loudness rises over two bars
+(25.0 and 26.5 s); both read as drops, the later one is louder, so it won and the earlier was thrown out as too close. Now
+two drop bars in a row are one drop at the FIRST bar (tools/sections.js `drops`): Stereo's cut is 25.7 s (0.2 s after his,
+never early). All 21 mains: F1 0.42 -> 0.43 (Polargeist 0.11 -> 0.21, Time Machine 0.30 -> 0.35, Electrodynamix 0.54 ->
+0.59; Clutterfunk 0.57 -> 0.50, Dominator 0.56 -> 0.52). Counting the phrase grid from the measured downbeat instead of the
+first beat for every song hurts the odd ones; from the even ones only is kept (see "Drum fills, and the grid" below).
+
+## His notes on the cut compare page (2026-11-29)
+
+Each row of "our times vs his times" has a note box, and 📍 note here adds one at the song's current time. They save as typed
+to the page's db collection `cutnotes` (doc `<level n>_<tenths of a second>`: {k, n, name, t, kind ours | his | at, note, at}),
+and 📨 sends what is new since `cutsend/last`. Answer one with ArtifactData `update` on that doc: `reply`, `state: "seen"`,
+`replyAt` (ISO); the page shows "Claude (seen): ..." under the note. Test: `node tests/cutcompare_notes.js <built page>`.
+
+## Drum fills, and the grid from the first bar (2026-11-29)
+
+Evgeni on Polargeist: "the drums on 78%, we dont get that info at all in the splitting? or the drums in 19 seconds?" --
+"these high drum or something else must be accounted somehow".
+- **The 78% drums (68.7 s)** were heard (a drop) but snapped half a bar late (69.4 s): the phrase grid counted from the
+  song's first beat, and Polargeist's first bar starts 2 beats in. `sections.js barZero` now counts from the first bar when
+  the measured downbeat is even (Stereo Madness, Polargeist, Clubstep); odd downbeats still look mis-read and stay on t0.
+  And a run of drop bars is placed on the bar with the biggest one-bar step (a sharp step also lifts the bar before it).
+  21 mains: F1 0.43 -> 0.45, Polargeist 0.21 -> 0.38.
+- **Drum fills** (`sections.js fills(music, P)`): 3+ mid / high onsets in one beat, at least twice the rate of the 4 beats
+  before plus one, merged under 2 beats apart. Polargeist: 17, incl. 18.9 s and 67.7 s. `songplan` returns them as `fills`.
+- **RobTop does not change his level on a fill**: of 235 fills over the 21 mains, 41% sit within 1 s of a real change,
+  chance 47% (`tools/cutcompare.js` fillNear / chanceNear; also with 5+ hits or a 4x burst). So fills are not cuts.
+  `moments.plan` gives the first fill of each section a small in-game event (size 0.7, `fill: true`) where no other moment
+  is within 1.5 s; brief `"moments": {fills: false}` turns it off, `fillSize` sizes it. The cut-compare page shows them as ♪.
+- Open: whether a fill should change the gameplay itself (a quick burst of clicks) rather than only the deco.
+
+## Reading the sound, not only the hits (2026-11-29)
+
+Evgeni: Dry Out ~53 s "there is a transition but we dont mark it"; Base After Base 57 s "there are drums ... we have
+nothing"; and on how to judge it: "neither robtop or me are perfect, but these are the general vibes" -- the rules come
+from the music, RobTop's levels and his marks are a loose check, never the truth to fit.
+- The song notes now carry `env` (tools/impacts.js `--env <dir>`, numbers only): the sound per band (low / mid / high /
+  top) every 0.1 s, in dB over the song's own median. Onsets miss what smears: a roll or a riser, a bass drop-out.
+- **Contrast** (`sections.js contrastOf`): how different the 3.3 s after a moment are from the 3.3 s before (loudness,
+  heaviness, onset rate and sound per band), over the song's median. Every cut candidate's rank adds it, so a quiet turn into
+  another texture beats a loud entry where nothing changes. Dry Out: 54.7 s (mids out, bass in) is 3x the median, the loud
+  entry at 59.6 s 0.7x -- the cut moved 53.0 -> 54.7 s (his ship: 54.4 s).
+- **Risers** (`fills`, kind "riser"): 0.3 s+ where high + top sit 4 dB over their last 4 beats while the low end sits 6 dB
+  under its own. Base After Base 57.0-57.7 s (low -18 dB, top +8); 13 in all 22 mains, so it stays rare. They get the
+  small in-game moment fills get.
+- Loose check on the 21 mains: F1 0.45 -> 0.43 (Dry Out 0.32 -> 0.44); not tuned to move it.
+- The custom songs (Hellgate 343707, 1086693, 1175526, 557117) got `env` on the PC (PR 125). A new song: `node tools/impacts.js --env local/songs/<id>.mp3 --key custom_<id>` (or `--commit` writes it with everything else).
+
+## Bass steps, build-ups and the level's end (2026-11-29)
+
+Evgeni: ToE2 "11 seconds big drop", Deadlocked "14s big drop" and 42.7 s (we cut 1.8 s late), Fingerdash 32-35 s "a buildup
+for a drop ... faster and faster ... then releases the tension", xStep "7 seconds big transition", Dominator's plan ending
+before the level does. Causes and the general fixes (all from `env`, the sound per band):
+- **The bar loudness reads a drop a bar or two off the note.** ToE2's drop sat at 7.3 s, where the build starts; the bass
+  lands at 9.8 s. Deadlocked's sat at 44.5 s; the bass dropped out at 42.7 s. `sections.js landings()`: where the low
+  band's next bar is 8+ dB over its bar before (and at or over the song median), or 10+ dB under it from near the median.
+  `drops()` moves a drop onto the nearest one from 2 bars before it to 3 s after (a drop-out only before); a landing with
+  no drop near it is a drop of its own; a moved drop keeps its beat (no bar snap: it is note-accurate). 22 mains: 25 steps.
+- **Build-ups** (`sections.js builds()`): the 2 bars before a strong drop that wind up -- onsets speed up 1.3x, a riser
+  (top +4 dB), the bass pulled 8+ dB out while the top holds, both part way (bass dB / 8 + top dB / 4 >= 1: Time Machine
+  80-82 s, "this speeding up effect with release into the drop"), or a bass landing after it. songplan makes each its own
+  short `build` section ending on the drop (Fingerdash 30.0-34.3 s, Time Machine 78.5-82.3 s; 42 builds in the 22 mains).
+- **A bridge never moves a cut another bridge placed** (xStep: the 7.4 s change was moved on to 11.1 s by the next one).
+  xStep's alternating loud / quiet bars still make 1.8 s sections there: open.
+- `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
+- Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
+  chroma novelty read; a change the reading can't see yet).

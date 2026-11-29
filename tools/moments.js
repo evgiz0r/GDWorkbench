@@ -9,7 +9,9 @@
 //       no flash): gateShut (a gate slams shut behind the player), riseReveal (the next skyline rises out of the ground),
 //       cameraBreath (the camera pulls back and lifts, then settles), slabsFall (slabs drop from the sky and land on the beat).
 //       Two a moment, the pairs rotating so two moments in a row differ; the level's strongest one gets three (`peak`).
-//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size}; per section "moment": "none" |
+//       A big moment at a MODE change gets a story hand-off (tools/storyfx.js: the new mode's world meets the player at the
+//       portal; the peak gets the blackout one), with m.to = the new mode; "moments": {story: false} turns that off.
+//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size, story}; per section "moment": "none" |
 //       [effects]) -- the orchestrator steers, the effects realise it.
 //   check(level, notes)  -> [{t, strength, ok, what}]   the judge's part: each strong beat near a mode / speed / gravity portal
 //       and whether a moment trigger (move, zoom, camera offset, colour, alpha in group 991, which tools/scenes/typefx.js puts on
@@ -39,15 +41,50 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     const tb = (p.b0 - 1) * P;   // level seconds of the section change
     const cand = beats.filter(b => Math.abs(b.t - from - tb) <= near).sort((a, b) => b.s - a.s)[0];
     if (!cand || cand.s < min) continue;
-    const isBig = cand.s >= big || cand.kind === "drop";
+    // a drop section's own rank (tools/songplan.js: main | big | small) decides how big its moment is: the main drop
+    // always takes the peak, a big one the big set and size, a small drop a normal moment
+    const dr = p.drop && p.drop.rank;
+    const isBig = dr ? dr !== "small" : cand.s >= big || cand.kind === "drop";
     const effects = Array.isArray(p.moment) ? p.moment : sets[k++ % sets.length];
-    out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
-      why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change`, section: p.i, s: cand.s });
+    out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (dr === "main" ? 1.3 : isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change${dr ? ` (${dr} drop)` : ""}`, section: p.i, s: dr === "main" ? 99 : cand.s });
   }
+  // BRIDGES (tools/songplan.js s.bridge = [t0, t1] song s: a 1-2 bar drop-out at the head of the section): the hit that
+  // ends it is an in-game event too, inside the section, not a mode change (Evgeni 2026-11-29: "the hit doesnt have to
+  // hit the portal itself, it could be an event in game"). The strongest beat within `near` of the re-entry, any strength.
+  for (const p of parts) { if (!p.bridge || p.moment === "none") continue;
+    const te = p.bridge[1] - from, cand = beats.filter(b => Math.abs(b.t - from - te) <= Math.max(near, P)).sort((a, b) => b.s - a.s)[0];
+    const t = cand ? cand.t - from : te;
+    if (out.some(m => Math.abs(m.t - t) < 1)) continue;
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.0, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `the hit after the s${p.i} bridge (${p.bridge.join("-")} s)`, section: p.i, s: cand ? cand.s : 0.5, bridge: true }); }
+  // DRUM FILLS (tools/sections.js fills; Evgeni 2026-11-29 on Polargeist's 19 s drum roll: "must be accounted somehow"):
+  // a small event at the first fill of a section where nothing else happens within 1.5 s. opts.fills === false = off.
+  if (opts.fills !== false) for (const f of require("./sections.js").fills(music, P)) { const t = f.t - from;
+    const p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P); if (!p || p.moment === "none" || t < P) continue;
+    if (out.some(m => Math.abs(m.t - t) < 1.5 || (m.fill && m.section === p.i))) continue;   // one fill moment a section
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.fillSize ?? 0.7, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `drum fill at ${f.t} s (${f.n} hits in a beat)`, section: p.i, s: 0.4, fill: true }); }
+  out.sort((a, b) => a.t - b.t);
   // the strongest of them: all three (one peak a level, so it stays special)
   const top = out.filter(m => !Array.isArray((parts.find(p => p.i === m.section) || {}).moment)).sort((a, b) => b.s - a.s)[0];
   if (top) top.effects = opts.peak || BIG;
-  for (const m of out) delete m.s;
+  // story hand-offs (tools/storyfx.js, STORY.md; Evgeni 2026-11-29: "a screen going black, an airplane flying and it
+  // "connects" with our ship gameplay"): a big moment where the MODE changes gets a drawing of the new mode's world that meets
+  // the player at the portal (plane -> ship, kicked ball -> ball, saucer -> ufo, dart -> wave, crate -> cube) in place of
+  // one of its events; the level's peak, if it is a mode change, gets the blackout version. Knob: "moments": {story: false}.
+  if (opts.story !== false) {
+    const SF = require("./storyfx.js"); let prev = null;
+    for (const p of parts) {
+      const m = out.find(m => m.section === p.i);
+      if (m && prev && p.mode && p.mode !== prev && SF.handoff.modes.includes(p.mode) && !Array.isArray(p.moment) && (m === top || m.size >= 1.15)) {
+        m.to = p.mode; m.effects = m === top ? ["darkHandoff", "cameraBreath"] : ["handoff", m.effects.find(e => e !== "riseReveal") || "cameraBreath"];
+        m.why += `, story hand-off -> ${p.mode}`;
+      }
+      if (p.mode) prev = p.mode;
+    }
+  }
+  for (const m of out) { delete m.s; }
   return out;
 }
 

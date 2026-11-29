@@ -261,7 +261,7 @@ function scoreLevel0(level, brief, opts = {}) {
     try {
       const q = require("./skippress.js").skips(level, (natural() || r).events);
       const sk = q.list.filter(p => p.kind === "SKIP" || p.kind === "SKIP2");
-      gate("skips", sk.length ? "WARN" : "PASS", `${sk.length} of ${q.presses} presses can be left out and the level still clears`, sk.slice(0, 6).map(p => `${p.kind === "SKIP2" ? "pair " : ""}press ${p.press} at ${p.t} s (${p.mode})`).join("; "));
+      gate("skippress", sk.length ? "WARN" : "PASS", `${sk.length} of ${q.presses} presses can be left out and the level still clears`, sk.slice(0, 6).map(p => `${p.kind === "SKIP2" ? "pair " : ""}press ${p.press} at ${p.t} s (${p.mode})`).join("; "));
     } catch (e) { /* skippress.js missing */ }
     // holdable staircases (Evgeni 2026-11-28: "if you just hold on a click and it skips a click, then we could make it
     // 'proper' gameplay and block it, forcing a release ... fine for easier levels"): tools/holds.js. WARN, a soft rule.

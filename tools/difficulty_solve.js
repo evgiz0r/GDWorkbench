@@ -167,6 +167,10 @@ function continueFrom(n, events, trouble, backs, opts, old) {
     // dual portals counted), the stitched route is a secret way. Check the whole route; then a full solve.
     if (r.ok) { const q = GD.run(w, evs), sk = GD.skipCheck(w, q.path, evs);
       if (sk) { if (!opts.quiet) console.log(`  (the kept old run skips ${sk.skipped}: solving from the start)`); return null; } }
+    // never trade the saved route for one that dies sooner (2026-11-29: a --from resume of Hexagon Force stopped at block 961
+    // and overwrote the saved one that reached 978)
+    const oldX = endS.dead ? GD.progressX(endS) : -Infinity;
+    if (!r.ok && dieX > trouble + 60 && dieX <= oldX) { if (!opts.quiet) console.log(`  (stuck at block ${(dieX / 30).toFixed(1)}, short of the saved route's ${(oldX / 30).toFixed(1)}: kept the saved one)`); continue; }
     if (r.ok || dieX > trouble + 60) return save({ ok: r.ok, clicks: r.clicks, dieX, why: r.why }, evs, +GD.progressX(start).toFixed(1));
     if (!opts.quiet) console.log(`  (stuck at block ${dieX && (dieX / 30).toFixed(1)}, backing off)`);
   }
@@ -176,8 +180,8 @@ function continueFrom(n, events, trouble, backs, opts, old) {
 // also show it in the viewer (local/official_NN.json, the format tools/official.js writes)
 function toViewer(n, level, res) {
   // every saved route is cut into lego bricks at once (Evgeni 2026-11-25: "part of each level analysis. if its fast
-  // enough, just grab"); GDLM_LEGO=0 skips it. Community bricks stay local and on the private catalogue page.
-  const lego = () => { if (process.env.GDLM_LEGO !== "0") require("./lego.js").mineLevel(isCommunity(n) ? "community" : "official", String(n)); };
+  // enough, just grab"); archived 2026-11-29 with the lego approach (BRICKGEN.md "Archived"): only with GDLM_LEGO=1. Community bricks stay local and on the private catalogue page.
+  const lego = () => { if (process.env.GDLM_LEGO === "1") require("./lego.js").mineLevel(isCommunity(n) ? "community" : "official", String(n)); };
   if (isCommunity(n)) { lego(); return; }   // a level not cleared gives bricks from the part its route survives (lego.js)   // other people's levels: numbers only, not in the viewer's official list
   const NAMES = require("./difficulty.js").RATED;
   // the viewer shows the route a person would play: the natural plan judged by humanCost (lib/natural.js:

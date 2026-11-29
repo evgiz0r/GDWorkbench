@@ -1,0 +1,130 @@
+<title>Story transitions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!-- tools/storyfx_page.html -- the story transitions workbook page (Evgeni 2026-11-29: "a screen going black, an airplane flying
+     and it "connects" with our ship gameplay. or somebody kicks a ball"; STORY.md). One clip per station of the story lab
+     (tools/storylab.js, levels/lab/gdlm_story_lab.gdlvl), rendered by tools/video.js into local/storyfx/clips/ and published
+     beside this page as clips/<id>.mp4. 👍 / 👎 + a note per clip (db collection `storyfx`, autosave), 📨 send to Claude
+     (comments sendToClaude, only what changed). Publish: capabilities {db:{}, user:{}, comments:{}}. Read: ArtifactData list storyfx. -->
+<style>
+/* VOICE everyday  IDEA a film editor's strip of shots, each a moment that cuts into the next part
+   PICTURE per card the clip itself, looping
+   COLOUR night ground, white ink, one warm accent (the plane's lights)
+   TYPE Figtree 800 + Figtree  LAYOUT title row, then a 2-column grid of clips (1 on a phone), folded notes below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#10121a);--panel:light-dark(#fff,#1a1e28);--ink:light-dark(#14161c,#eef0f5);--dim:light-dark(#5b6170,#9aa1b2);--line:light-dark(#d9dce4,#2c3240);--acc:light-dark(#d9531e,#ff8a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1300px;margin:auto}
+h1{font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--dim);max-width:70ch;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar button{font:600 15px Figtree,system-ui;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--acc);color:#fff}
+#st{color:var(--dim);font-size:14px}
+details.sec{margin-top:18px}
+details.sec>summary{font:800 22px Figtree,system-ui;list-style:none;padding:6px 0}
+details.sec>summary::before{content:"▸ ";color:var(--dim)}
+details.sec[open]>summary::before{content:"▾ "}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.reply{font-size:14px;opacity:.75;margin-top:6px}
+.card video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:18px;margin:0;line-height:1.2}
+.card p{margin:0;font-size:15px}
+.meta{font-size:13px;color:var(--dim)}
+.vote{display:flex;gap:8px;align-items:center;margin-top:auto}
+.vote button{font-size:18px;width:44px;height:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.vote button.on{background:var(--acc);border-color:var(--acc)}
+.vote textarea{flex:1;font:15px Figtree,system-ui;min-height:38px;height:38px;resize:vertical;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.saved{font-size:12px;color:var(--dim);min-height:1em}
+.notes{max-width:72ch;color:var(--ink)}
+.notes li{margin:4px 0}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+#rf{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#rf.go button{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div>
+<div class="band">
+  <h1>Story transitions</h1>
+  <p class="lead">A big moment that hands off into the next part: something from the new mode's world meets the player at the portal, on the beat. Round 1, four stations of the story lab, drawn by our viewer (in GD the look will differ). 👍 / 👎 and a note on each; it saves as you type.</p>
+  <div class="bar"><button id="send">📨 send to Claude</button><span id="st"></span></div>
+  <details class="sec" data-k="clips" open><summary>The four hand-offs</summary><div class="grid" id="grid"></div></details>
+  <details class="sec" data-k="how"><summary>How it is built</summary><ul class="notes">
+    <li>Templates in <b>tools/storyfx.js</b>: blackout, curtain, and a hand-off per mode (plane → ship, kicked ball → ball, saucer → ufo, paper dart → wave, crate → cube).</li>
+    <li>Each drawing flies to the spot where the saved route takes the portal, so it lands on the player (checked: 1 to 4 units off on all four).</li>
+    <li>The orchestrator gives a big beat at a mode change a hand-off; the level's peak gets the blackout one. Brief knob: <code>"moments": {"story": false}</code> turns it off.</li>
+    <li>Deco only: the dark covers the sky and the deco, never the blocks, hazards or the player.</li>
+  </ul></details>
+  <details class="sec" data-k="next"><summary>Not done yet</summary><ul class="notes">
+    <li>No drawings for robot, spider and swing yet.</li>
+    <li>Not seen in GD yet: a file lab run would check the dark layer and the moves there.</li>
+    <li>In a generated level the meeting height is the section's floor until the build reads it from the route, as the lab does.</li>
+  </ul></details>
+</div>
+<script>
+{
+const CLIPS = [
+  { id: "A", t: "Blackout → plane → ship", d: "The screen goes dark over a beat, a lit airplane glides in from behind and joins the player at the ship portal, the light comes back.", at: "5.4 s, cube → ship" },
+  { id: "B", t: "Kick → ball", d: "A figure behind the player kicks the ball forward, with the run; it arcs over, spinning, and lands on the player at the ball portal.", at: "12.1 s, cube → ball" },
+  { id: "C", t: "Curtain + saucer → ufo", d: "Soft panels in the level&#39;s deep colour slide in from top and bottom, a saucer comes down over the player with its beam, the panels part and fade on the beat (no black flash).", at: "18.9 s, cube → ufo" },
+  { id: "D", t: "Paper dart → wave", d: "A paper dart zig-zags in from behind like a wave and joins the player at the wave portal; the camera breathes out.", at: "25.6 s, cube → wave" },
+];
+const grid = document.getElementById("grid"), st = document.getElementById("st"), say = t => { st.textContent = t; };
+let db = null, CM = null, rows = {}, sent = {};
+try { sent = JSON.parse(localStorage.getItem("sf:sent") || "{}"); } catch (e) {}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+grid.innerHTML = CLIPS.map(c => `<article class="card" data-id="${c.id}"><video src="clips/${c.id}.mp4?v=2" poster="clips/${c.id}.jpg?v=2" autoplay muted loop playsinline controls></video>
+  <div class="body"><h3 class="title">${esc(c.t)}</h3><p>${esc(c.d)}</p><div class="meta">${esc(c.at)}</div>
+  <div class="vote"><button class="up" title="I like it">👍</button><button class="dn" title="not this">👎</button><textarea id="n-${c.id}" placeholder="a note…" aria-label="note on ${esc(c.t)}"></textarea></div><div class="saved"></div><div class="reply"></div></div></article>`).join("");
+const cardOf = id => grid.querySelector(`.card[data-id="${id}"]`);
+const paint = id => { const r = rows[id] || {}, c = cardOf(id); if (!c) return;
+  c.querySelector(".up").classList.toggle("on", r.vote === 1); c.querySelector(".dn").classList.toggle("on", r.vote === -1);
+  c.querySelector(".reply").textContent = r.reply ? "Claude: " + r.reply : "";
+  const ta = c.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (r.note || "")) ta.value = r.note || ""; };
+const timers = {};
+const save = (id, patch) => { rows[id] = Object.assign({}, rows[id] || {}, patch); paint(id); const sv = cardOf(id).querySelector(".saved");
+  if (!db) { sv.textContent = "not saved: only on the claude.ai page"; return; }
+  clearTimeout(timers[id]); sv.textContent = "saving…";
+  timers[id] = setTimeout(async () => { try { await db.doc("storyfx/" + id).set(Object.assign({ clip: id, at: new Date().toISOString() }, rows[id])); sv.textContent = "saved"; }
+    catch (e) { sv.textContent = "not saved: " + (e && (e.code || e.message) || "error"); } }, 500); };
+grid.addEventListener("click", e => { const b = e.target.closest(".up,.dn"); if (!b) return; const id = b.closest(".card").dataset.id, v = b.classList.contains("up") ? 1 : -1;
+  save(id, { vote: (rows[id] || {}).vote === v ? 0 : v }); });
+grid.addEventListener("input", e => { if (e.target.tagName !== "TEXTAREA") return; save(e.target.closest(".card").dataset.id, { note: e.target.value }); });
+const changed = () => CLIPS.filter(c => { const r = rows[c.id]; if (!r || (!r.vote && !r.note)) return false; return sent[c.id] !== JSON.stringify([r.vote || 0, r.note || ""]); });
+document.getElementById("send").onclick = async () => {
+  const ch = changed(); if (!ch.length) { say("nothing new to send"); return; }
+  if (!CM || !CM.sendToClaude) { say("not sent: only on the claude.ai page"); return; }
+  const text = "Story transitions, my notes:\n" + ch.map(c => { const r = rows[c.id]; return `${r.vote === 1 ? "👍" : r.vote === -1 ? "👎" : "·"} ${c.id} ${c.t}${r.note ? ": " + r.note : ""}`; }).join("\n");
+  try { const anchor = await CM.anchorFor(grid); await CM.sendToClaude({ anchor, text });
+    for (const c of ch) sent[c.id] = JSON.stringify([rows[c.id].vote || 0, rows[c.id].note || ""]); try { localStorage.setItem("sf:sent", JSON.stringify(sent)); } catch (e) {}
+    say("sent " + ch.length + " to Claude at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })); }
+  catch (e) { say("not sent: " + (e && (e.code || e.message) || "error") + " (wait a few seconds after typing, then try again)"); } };
+(async () => {
+  const c = window.claude; if (!c || !c.use) { say("notes save only on the claude.ai page"); return; }
+  const to = setTimeout(() => say("the store did not answer; notes may not save"), 10000);
+  try { CM = await c.use("comments"); } catch (e) {}
+  try { db = await c.use("db"); } catch (e) {}
+  if (!db) { clearTimeout(to); say("notes save only when signed in on claude.ai"); return; }
+  db.collection("storyfx").onSnapshot(snap => { clearTimeout(to); const docs = snap.docs || snap;
+    for (const d of docs) { const v = typeof d.data === "function" ? d.data() : d.data || d; const id = v && v.clip; if (!id) continue; rows[id] = Object.assign({}, v); paint(id); } },
+    err => { clearTimeout(to); say("could not read notes: " + (err && (err.code || err.message) || "error")); });
+})();
+// folds remembered per viewer
+let F = {}; try { F = JSON.parse(localStorage.getItem("sf:fold") || "{}"); } catch (e) {}
+document.querySelectorAll("details.sec").forEach(d => { const k = d.dataset.k; if (k in F) d.open = F[k];
+  d.addEventListener("toggle", () => { F[k] = d.open; try { localStorage.setItem("sf:fold", JSON.stringify(F)); } catch (e) {} }); });
+const K = "rf:story transitions", hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+let rs = {}; try { rs = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+rs.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(rs)); } catch (e) {}
+document.getElementById("rfl").textContent = "last refreshed " + hm(rs.at);
+document.getElementById("rfb").onclick = () => { document.getElementById("rf").classList.add("go"); try { localStorage.setItem("sf:y", String(scrollY)); } catch (e) {} setTimeout(() => location.reload(), 350); };
+try { const y = +localStorage.getItem("sf:y"); if (y) setTimeout(() => scrollTo(0, y), 50); } catch (e) {}
+addEventListener("scroll", () => { try { localStorage.setItem("sf:y", String(scrollY)); } catch (e) {} }, { passive: true });
+}
+</script>

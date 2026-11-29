@@ -49,17 +49,21 @@ function load() {
     let settle = 0;
     const flyMs = {};   // flying presses' windows by mode (scored only by w.FLYT: the wave's are not "fake", 2026-11-28)
     DF.routeBugsOf(acts);
-    const H = new Set(m.heldTicks || []); const jumpHeld = [];   // presses a hold takes (scored by w.HOLD)   // the route's 8 ms spots and jitter double taps are not the level's (lib/difficulty.js)
+    // ufo chains (lib UFO_*): presses in a row of ufo presses each under UFO_GAP_MS apart (the gravity-flip part needs the PC's path)
+    const ufoChain = []; { const V = DF.DIFF_V2; let n = 0, prev = null;
+      for (const a of acts) { if (a.mode !== "ufo") { prev = null; continue; } n = prev && (a.tick - prev.tick) / 240 * 1000 < V.UFO_GAP_MS ? n + 1 : 1; prev = a; ufoChain.push(n); } }
+    const H = new Set(m.heldTicks || []); const jumpHeld = [], jumpMode = [];   // presses a hold takes (scored by w.HOLD)   // the route's 8 ms spots and jitter double taps are not the level's (lib/difficulty.js)
     for (const a of acts) {
       if (FLY.has(a.mode)) { (flyMs[a.mode] = flyMs[a.mode] || []).push(a.ms); continue; }
       if (a.routeBug === "double") continue;
       const opensBefore = a.afterSwitchMs !== null && a.afterSwitchMs !== undefined && a.ms > a.afterSwitchMs + 1;
       if (!(opensBefore || DF.lateOpenOf(a))) settle += lg(DF.settleOf(a));
-      (H.has(a.tick) ? jumpHeld : jump).push(a.routeBug === "tiny" ? 1e4 : a.ms);   // a tiny-window bug keeps its slip, no timing
+      (H.has(a.tick) ? jumpHeld : jump).push(a.routeBug === "tiny" ? 1e4 : a.ms);
+      if (!H.has(a.tick)) jumpMode.push(a.mode);   // a tiny-window bug keeps its slip, no timing
     }
     // the dual count splits into plain and asymmetric from the cost at the assumed 0.05 / 0.10
     const c1 = lg(1 - 0.05), c2 = lg(1 - 0.10), nAsym = m.asymPresses != null ? m.asymPresses : Math.max(0, Math.round((m.dual - m.dualPresses * c1) / (c2 - c1)));
-    out.push({ n: m.n, name: NAME[m.n], settle, jump, jumpHeld, flyMs, seconds: JSON.parse(fs.readFileSync(f, "utf8")).seconds, nPress: acts.length, flyN, grav: m.gravPresses, dual: m.dualPresses - nAsym, asym: nAsym,
+    out.push({ n: m.n, name: NAME[m.n], settle, ufoChain, jump, jumpMode, jumpHeld, flyMs, seconds: JSON.parse(fs.readFileSync(f, "utf8")).seconds, nPress: acts.length, flyN, grav: m.gravPresses, dual: m.dualPresses - nAsym, asym: nAsym,
       fly: cleanFly(m.flyRaw), flyRaw: m.flyRaw, rank: rank[m.n], stars: STARS[m.n], att: us[m.n] ? us[m.n].attempts : null, v1: m.score, v2: m.v2 });
   }
   return out;
@@ -72,10 +76,14 @@ function scoreOf(L, w) {
   // w.FLYSEC: slips per flown second instead (route-independent: a route may fly one stretch with 2 or 8 presses)
   const flySec = L.flySec !== undefined ? L.flySec : (L.flySec = L.flyRaw.reduce((t, f) => t + f[3] / 60, 0));
   let s = L.settle + lapse * (L.jump.length + (w.FLYLAPSE === false ? 0 : L.flyN) + (w.FLYSEC || 0) * flySec);
-  if (w.timing !== false) for (const ms of L.jump) s += lg(erf(ms / 2 / (w.SIGMA * Math.SQRT2)));
+  // w.MODE = {ball: k, robot: k, ...}: that mode's press windows read k times narrower, its slip k times likelier (lib MODE_K)
+  const MK = w.MODE || {};
+  if (w.timing !== false) L.jump.forEach((ms, i) => { const k = MK[L.jumpMode[i]] || 1;
+    s += lg(erf(ms / k / 2 / (w.SIGMA * Math.SQRT2))) + (k !== 1 ? lg(1 - Math.min(0.5, k * (w.LAPSE === undefined ? D.LAPSE : w.LAPSE))) - lapse : 0); });
   // presses a hold through their staircase takes: their full slip (a click is a click) + w.HOLD (default 1) of their timing
   const hk = w.HOLD === undefined ? 1 : w.HOLD;
   for (const ms of L.jumpHeld || []) s += lapse + hk * ((w.timing !== false ? lg(erf(ms / 2 / (w.SIGMA * Math.SQRT2))) : 0));
+  if (w.UFO_CHAIN_K !== undefined) for (const n of L.ufoChain || []) if (n >= w.UFO_CHAIN0) s += lg(1 - Math.min(0.5, (1 + w.UFO_CHAIN_K * (n - w.UFO_CHAIN0 + 1)) * (w.LAPSE === undefined ? D.LAPSE : w.LAPSE)));
   s += L.grav * lg(1 - w.GRAV) + L.dual * lg(1 - w.DUAL) + L.asym * lg(1 - Math.min(0.9, 2 * w.DUAL));
   // w.CLEAR / w.SPEED: the flight room's all-round hazard view and speed scaling (lib/difficulty.js flySlack)
   if (w.FLY) { let fly = L.fly;
@@ -170,7 +178,7 @@ if (require.main === module) {
       fly: +flyCost(L.fly, best.w.FLY).toFixed(3) })) }, null, 1));
 }
 // the weights lib/difficulty.js scores with (DIFF_V2), in this file's terms
-function libWeights() { const V = DF.DIFF_V2; return { SIGMA: V.SIGMA, FLY: V.FLY_SPREAD, GRAV: V.GRAV_PEN, DUAL: V.DUAL_PEN, LAPSE: V.LAPSE, FLYLAPSE: false, FLYSEC: V.FLY_SLIPS, FLYT: { wave: V.WAVE_TIMING }, CLEAR: V.FLY_CLEAR, SPEED: V.FLY_SPEED, HOLD: V.HOLD }; }
+function libWeights() { const V = DF.DIFF_V2; return { SIGMA: V.SIGMA, FLY: V.FLY_SPREAD, GRAV: V.GRAV_PEN, DUAL: V.DUAL_PEN, LAPSE: V.LAPSE, FLYLAPSE: false, FLYSEC: V.FLY_SLIPS, FLYT: { wave: V.WAVE_TIMING }, CLEAR: V.FLY_CLEAR, SPEED: V.FLY_SPEED, HOLD: V.HOLD, MODE: V.MODE_K, UFO_CHAIN0: V.UFO_CHAIN0, UFO_CHAIN_K: V.UFO_CHAIN_K }; }
 // one main level's v2 score at the library's weights, from the cached presses + the PC's flight room (board, quality, ...):
 // {score, stars, label, parts: {presses, flight}} or null when not measured
 let LOADED = null;

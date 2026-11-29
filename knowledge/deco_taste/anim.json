@@ -1,0 +1,467 @@
+{
+ "note": "animated deco combos (tools/decoanim.js): still judge (median of 4 frames) + motion score from his words, ordered like his round-1 ratings",
+ "at": "2026-11-29T10:53:11.230Z",
+ "clips": [
+  {
+   "id": "static",
+   "slug": "static",
+   "fx": [],
+   "still": 3.67,
+   "motion": 0,
+   "total": 1.83,
+   "m": {
+    "change": 0,
+    "jerk": 0,
+    "moving": 0,
+    "period": 0,
+    "empty": 0,
+    "pop": 0
+   },
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "still",
+     "bad": "barely moves",
+     "knob": "fx.amplitude / fx.size"
+    }
+   ]
+  },
+  {
+   "id": "breathe soft",
+   "slug": "breathe_soft",
+   "fx": [
+    "breathe"
+   ],
+   "still": 3.07,
+   "motion": 6.97,
+   "total": 5.02,
+   "m": {
+    "change": 0.073,
+    "jerk": 0.49,
+    "moving": 0.0741,
+    "period": 1,
+    "empty": 0.15,
+    "pop": 0
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
+    }
+   ]
+  },
+  {
+   "id": "breathe strong",
+   "slug": "breathe_strong",
+   "fx": [
+    "breathe2"
+   ],
+   "still": 3.24,
+   "motion": 8.39,
+   "total": 5.82,
+   "m": {
+    "change": 0.312,
+    "jerk": 0.871,
+    "moving": 0.0781,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.457
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    }
+   ]
+  },
+  {
+   "id": "runner",
+   "slug": "runner",
+   "fx": [
+    "runner"
+   ],
+   "still": 3.14,
+   "motion": 3.95,
+   "total": 3.54,
+   "m": {
+    "change": 0.286,
+    "jerk": 1.848,
+    "moving": 0.1862,
+    "period": 1,
+    "empty": 0.775,
+    "pop": 0.999
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 78% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
+    }
+   ]
+  },
+  {
+   "id": "runner + breathe",
+   "slug": "runner_breathe",
+   "fx": [
+    "runner",
+    "breathe"
+   ],
+   "still": 3.29,
+   "motion": 6.73,
+   "total": 5.01,
+   "m": {
+    "change": 0.359,
+    "jerk": 1.584,
+    "moving": 0.197,
+    "period": 1,
+    "empty": 0.175,
+    "pop": 0.771
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
+    }
+   ]
+  },
+  {
+   "id": "sweep",
+   "slug": "sweep",
+   "fx": [
+    "sweep"
+   ],
+   "still": 3.4,
+   "motion": 7.72,
+   "total": 5.56,
+   "m": {
+    "change": 0.554,
+    "jerk": 0.5,
+    "moving": 0.2564,
+    "period": 1,
+    "empty": 0.6,
+    "pop": 0
+   },
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 60% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    }
+   ]
+  },
+  {
+   "id": "sweep + breathe",
+   "slug": "sweep_breathe",
+   "fx": [
+    "sweep",
+    "breathe"
+   ],
+   "still": 3.11,
+   "motion": 7.84,
+   "total": 5.47,
+   "m": {
+    "change": 0.621,
+    "jerk": 0.5,
+    "moving": 0.3077,
+    "period": 1,
+    "empty": 0.55,
+    "pop": 0
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 55% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    }
+   ]
+  },
+  {
+   "id": "spikes beat",
+   "slug": "spikes_beat",
+   "fx": [
+    "spikes"
+   ],
+   "still": 4.09,
+   "motion": 4.7,
+   "total": 4.39,
+   "m": {
+    "change": 0.06,
+    "jerk": 0.831,
+    "moving": 0.0083,
+    "period": 10,
+    "empty": 0.2,
+    "pop": 1
+   },
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "still",
+     "bad": "barely moves",
+     "knob": "fx.amplitude / fx.size"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
+    }
+   ]
+  },
+  {
+   "id": "breathe + spikes",
+   "slug": "breathe_spikes",
+   "fx": [
+    "breathe",
+    "spikes"
+   ],
+   "still": 4.04,
+   "motion": 7.43,
+   "total": 5.73,
+   "m": {
+    "change": 0.135,
+    "jerk": 0.644,
+    "moving": 0.0836,
+    "period": 1,
+    "empty": 0.075,
+    "pop": 0.096
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
+    }
+   ]
+  },
+  {
+   "id": "runner + spikes",
+   "slug": "runner_spikes",
+   "fx": [
+    "runner",
+    "spikes"
+   ],
+   "still": 3.59,
+   "motion": 4.45,
+   "total": 4.02,
+   "m": {
+    "change": 0.355,
+    "jerk": 1.677,
+    "moving": 0.1953,
+    "period": 1,
+    "empty": 0.625,
+    "pop": 0.998
+   },
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 63% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
+    }
+   ]
+  },
+  {
+   "id": "sweep + spikes",
+   "slug": "sweep_spikes",
+   "fx": [
+    "sweep",
+    "spikes"
+   ],
+   "still": 3.53,
+   "motion": 7.73,
+   "total": 5.63,
+   "m": {
+    "change": 0.614,
+    "jerk": 0.533,
+    "moving": 0.2644,
+    "period": 1,
+    "empty": 0.575,
+    "pop": 0.031
+   },
+   "reasons": [
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 57% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    }
+   ]
+  },
+  {
+   "id": "all",
+   "slug": "all",
+   "fx": [
+    "runner",
+    "sweep",
+    "breathe",
+    "spikes"
+   ],
+   "still": 2.65,
+   "motion": 7.28,
+   "total": 4.96,
+   "m": {
+    "change": 0.932,
+    "jerk": 0.903,
+    "moving": 0.3639,
+    "period": 1,
+    "empty": 0.525,
+    "pop": 0.391
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 53% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    }
+   ]
+  }
+ ]
+}

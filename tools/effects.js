@@ -51,6 +51,10 @@ const T = {
   // camera rotate 2015: to deg (or BY deg with o.add, key 70); a continuous spin = add 360 re-fired every secs
   camRotate: (x, deg, secs, o = {}) => K.trig(2015, x, Object.assign({ 68: r3(deg), 10: r3(secs), 30: String(o.ease || 0), 85: "2" }, o.add ? { 70: "1" } : {})),
   // camera offset 1916: shift the view by (dx, dy) units (0, 0 = back to normal)
+  // options 2899 at x < 0 (fires at load): hide GD's ground (161), its middle ground (195) and the "Attempt N" text (532);
+  // keys matched from the 2.2081 decompile's field order against 3,104 options triggers in community levels (Rage Quit puts
+  // 532:1 at x -2), 1 = on, -1 = off -- unconfirmed in our game until a probe run (DEPTH3D.md)
+  hideGameUI: (x = -2, o = {}) => K.trig(2899, x, Object.assign({ 161: "1", 195: "1", 532: "1" }, o)),
   camOffset: (x, dx, dy, secs, ease = 0) => K.trig(1916, x, { 28: r3(dx), 29: r3(dy), 10: r3(secs), 30: String(ease), 85: "2" }),
   // shake 1520: strength 75 (1-5 in rated levels), for secs
   shake: (x, strength, secs) => K.trig(1520, x, { 75: r3(strength), 10: r3(secs) }),
@@ -94,7 +98,9 @@ function context(o) {
     channel(rgb, o = {}) { const ch = nextCh++; chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
-    prelude() { const x = (p[0].x || 0) + 3, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
+    // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items
+    // lab: "in the beginning i see the knife"); rated levels keep their start setup at x < 0 too (Rage Quit)
+    prelude() { const x = (p[0].x || 0) - 15, out = []; for (const gr of hidden) out.push(T.alpha(x, gr, 0, 0)); for (const gr of off) out.push(T.toggle(x, gr, false)); return out; },
     header: h => K.channels(h, chans),
   };
   return ctx;

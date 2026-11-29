@@ -144,8 +144,18 @@ Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counte
 
 ## Camera and player triggers (the cinema lab, 2026-11-28)
 
+**The camera on the FIRST attempt is parked** (probe logs of the depth lab, 2026-11-29, 8 attempts): on the first attempt
+after entering a level the camera stays at x 15 for ~0.65 s, then catches up; on every later attempt it starts at -209 and
+moves at once. From 0.75 s (x ~ 240) both are the same (24.185). A lock-to-camera move (141 / 142) that fires earlier keeps
+the offset it found, so on the first attempt the whole camera-locked scene sat ~193 units off: Evgeni, "the first attempt
+is offscreen and dies, attempts after are on the gameplay". Rule: start a camera-locked scene (lock, fade-in, its moves) at
+x >= 0.8 s of the level, or hold the view with a static camera (1914) on a group instead of a lock. Not caught by a tool
+yet: a 141 / 142 move trigger at a level time under 0.8 s.
+
 Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
 1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
+
+**Checked in GD (GDLM 84 tower lab, 2026-11-29):** a static camera (1914, key 71) eases to its target group over key 10 and stays. Moving the target object later with move triggers does NOT move the view (the object moved +150 three times, the view held). To pan again, fire another 1914 aimed at another object (tools/towergen.js `cameraObjs`): checked in run 2, each one eases over key 10 as the first did.
 
 | id | what | keys | helper in tools/effects.js |
 |---|---|---|---|
@@ -165,6 +175,7 @@ table"). v2, the fake 3D: a room + a table in true perspective (one eye, one van
 locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
 as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
 (59, mod smaller with depth); every real spike under the cover a pyramid where the cube is when the player reaches it. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
+**v5 = DEPTH3D.md** (his sketch: a fixed iso view, the path marked, stand-ins for every real object; `tools/depth3d.js`).
 Lab: `node tools/cinemalab.js --make` -> levels/gdlm_cinema_lab.gdlvl (scene tools/scenes/cinema.js); Evgeni's ideas after
 playing a story level. Open: whether the game agrees with these readings (needs his run), static camera, particles.
 
@@ -187,4 +198,29 @@ Evgeni 2026-11-28: "can we also make our own cube different ingame, like holding
 flashlight's cone on B1, blended, 0.22 opacity), locked to the player x + y (`T.lockPlayer`) only for its window, faded in /
 out. Rules: fire the lock while the player is on the ground (the offset is taken when it fires: place the item at x(t0),
 y 15); the item does not turn with the cube's spin; fade out before the lock ends (after it, the item stays behind); in a
-dark part give each spike a pale rim behind it so nothing hides a hazard. Not checked in GD yet.
+dark part give each spike a pale rim behind it so nothing hides a hazard. Checked in GD 2026-11-28 (Evgeni: "it works").
+
+**Gotcha: hide by channel opacity, not by an alpha-0 prelude.** v1 hid the sword with `ctx.hideAtStart` (an alpha 0 trigger
+at the level start); in GD the sword still stood in the middle of the screen at the start (Evgeni: "in the beginnign i see
+the knife ... in the middle the screen"). v2 gives the item's colour channels opacity 0 in the header and fades them in /
+out with colour triggers (key 35 opacity, 17 blending kept for the cone). Why the prelude missed is not known yet (likely the
+trigger sits before the player's real start x and never fires) -- use channel opacity for anything that must be unseen until
+later. The viewer now plays a colour trigger's opacity too (lib/look.js `chop`).
+Confirmed in GD 2026-11-28 20:24 (Evgeni on v2: "ok no sword at start"). On the prelude: v1's hide sat at x 3, AFTER the
+start, so GD drew the first frames before the player crossed it; since PR 34 the prelude sits at x -15. Triggers behind the
+start do fire on load in GD: Rage Quit keeps 109 triggers at x < 0, and its toggle at x -285 that switches off the early End
+group worked (Evgeni's first attempts there ran past 10.7 s; only after the persistent counter turned it back on did a run end
+at 10.7 s). Not yet seen on our own level: an x -15 alpha alone, without channel opacity.
+
+### Sword fight: foes that meet the blade
+
+Evgeni (2026-11-28): "add the element of interaction with some deco, like something moving on my path or flies to me ... and
+once we hit them, they do some death animation". Scene `tools/scenes/swordfight.js` (on top of `held.js`), lab
+`node tools/swordlab.js --make` -> `levels/gdlm_sword_fight_lab.gdlvl` (goblins hop at the cube along the ground, bats dive at it).
+- A foe is deco only (no hitbox, B1, behind the player). The hit is TIMED ON THE ROUTE: the death triggers sit at x(t), the
+  foe is placed so it reaches the blade (player x + ~24) at t. GD has no "deco touched the player" event for plain deco, so
+  keep hits on flat stretches (no spike within 0.9 s: swordlab.js throws) so the cube really is at blade height.
+- The approach starts out of view (~1 s before the hit is when it enters: player 311 u/s + foe speed against ~360 units ahead).
+- Death: the blade swings (rotate the sword group about its grip group, -75 then back), a slash arc and 7 sparks (hidden at
+  start), the foe's top half flies up and spins about its own centre object, the bottom slumps, both fade. All of it plays in
+  the viewer too (move / rotate / alpha triggers).

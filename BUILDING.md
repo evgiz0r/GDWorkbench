@@ -9,6 +9,9 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**2026-11-29: the lego is archived** (BRICKGEN.md "Archived"): sections are generated (typebuild), never filled from
+library pieces; the text below about the lego is history.
+
 Theme -> sections (soft differences, cut at strong beats or small breaks in the song) -> fill each section from the big lego
 (verified pieces whose clicks match the section's beats) -> fill leftover gaps with hazards (no secret ways) = the layout and
 its path -> deco, the structural objects themed per section first. What exists per step and what is missing: LEGO.md
@@ -26,7 +29,9 @@ gaining later during the deco stage"): make.js runs the structure deco pass afte
 tools/structdeco.js; on by default in compose and planbuild): a design per whole structure (slopes too), one look per
 section and 2-3 a level, 3D, the inside of big structures (panels, a layer line, a top-lit gradient), holders for islands
 off the route; the jump indicators in one style and a colour away from the hazards (`"indicators": {"style", "colour":
-"auto"}`). A new deco finding goes into that pass (or the tool it calls), not into one level's copy. DECOART.md "The
+"auto"}`). **Colour is the orchestrator's** (Evgeni 2026-11-29): typebuild picks one level palette (a base hue, one accent)
+and hands each section its subset; sections recolour their look into it and never pick their own sky (brief `"palette"`,
+tools/palettecheck.js, DECOART.md "Colour combinations"); the judge's "Colour" line reads it back. A new deco finding goes into that pass (or the tool it calls), not into one level's copy. DECOART.md "The
 structure deco pass".
 
 **The second source: section types, one command end to end** (Evgeni, 2026-11-27: "lets use the generation of sections
@@ -73,6 +78,17 @@ skips.js, moments.js check) checks the intent was met and sends a failing part b
 rebuild. So every generator and join takes its choices as parameters the orchestrator can set, not hard-coded numbers; a new
 hard-coded choice is a knob not yet exposed.
 
+**A new place is shown before the player gets there** (Evgeni, 2026-11-29: "when there is a new place where we come out and its
+not clear, we should give some indication. usually its moving the camera early to that location, and marking where the gameplay
+will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). The joins builder does it at
+every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the last exit): a settle tail of 0.25 s with nothing
+to press after the portal (joinPad's `settle`), a camera offset trigger (1916) about 1 s before the portal toward the new
+height, eased back once the player is in, and a small start mark at the way in (group 7590). Brief `"settle": false` turns it
+off, a number sets the seconds. The judge's `tools/joinarrival.js` flags "rushed arrival" and "unseen arrival" (report.js). Same rule
+on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb. **No empty section ends either** (Evgeni: the pause between sections "a bit too long"): typebuild scores a seed down 30 a
+second for no-input time past 0.5 s at its end (and at its start, after a join), so the no-click gap across a join stays near
+the judge's 1.6 s ("dead transition"); the entrance and the dual cubes tap to 4 columns from their end (was 9 / 8).
+
 **Transitions on the beat, short, no lazy slide** (Evgeni on GDLM 78 v9, 2026-11-28: "the transitions are still bit too long without
 clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... entering the speed very slightly before the song";
 "the ship has a lot of places it could slide"): the portal wall lands on the song's section change (each section ends its lead
@@ -89,7 +105,7 @@ slamming shut behind the player, the next skyline rising out of the ground, slab
 pulling back and lifting -- two a moment, rotating, and the level's strongest change gets three. Deco only (moves, alpha, zoom,
 camera offset; no pulse, no flash). Knobs: brief `"moments": false | {min, big, near, kinds, peak, size}`, per section
 `"moment": "none" | [effects]`. The judge (report.js) notes each strong transition beat with nothing on it ("flat transition",
--1.5 on the transitions sub-score). Test: `node tests/moments.js`.
+-1.5 on the transitions sub-score). Test: `node tests/moments.js`. A big moment at a MODE change gets a story hand-off instead (the new mode's world meets the player at the portal: STORY.md, tools/storyfx.js); `"moments": {"story": false}` = off.
 
 ## 1. Sections first, like a collab
 
@@ -241,6 +257,11 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
 
 ## 4. Stages are shown as they happen
 
+- **The level's own page (LEVELPAGE.md, 2026-11-28)**: each level being built gets a page. typebuild writes its plan, every
+  section the moment it's checked (with that section's own level and route), the layout, the solve and the judge to
+  `tools/progress.js`. `node tools/levelpage.js <base>` builds the page, and `progress.js rows <base>` keeps it live without
+  a republish. Tell Evgeni what's ready with the section's link (`<page>#s3`): "your layout is ready to view", not only the
+  end result.
 - **Every stage carries its own working route** (data.events) once one exists: the viewer replays a stage's own route.
   compose attaches the final level's saved route to path / deco / final after replaying it on each stage's level
   (data.planned = its presses; the patterns' intents only as data.intended). GDLM 72's path stage had only the intents

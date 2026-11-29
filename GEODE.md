@@ -125,7 +125,25 @@ After a stopped run, check `play.json` is not left waiting in the mod's folder (
 - **What the logs hold (2026-11-25):** `m_yVelocity` is per step; `m_position` moves once per 60 fps frame; GameObject's
   `m_positionX/Y` stay 0 on the player (the px, py fields are useless; a true per-step position is still open: try
   PlayerObject's own fields or read it inside PlayerObject::update). **Settled in v0.5.0: the node position (`getPosition()`) is per step.** Findings: PHYSICS.md "The probe mod".
-- Open: levels not in the save (import a .gmd). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
+- **v0.7.0 (2026-11-29, built, installed and run once in the game): labs with no install.** `node tools/probe.js play
+  file:<lvl.gdlvl> --launch [--events <file>]` puts the level's plist record (install.js's, with the spec description and
+  length label; the song's mp3 copied from local/songs) in the play.json entry. The mod builds the level from it with
+  `GJGameLevel::createWithCoder` (as the install inbox does), opens it with `PlayLayer::scene`, never adds it to
+  LocalLevelManager's list, and quits without saving: nothing is left in My Levels or the save. GDLM names only; an older
+  mod ignores "record" (probe.js warns when the last seen mod is under v0.7.0). Test without GD: `node tests/probe_record.js`.
+  **First run, 2026-11-29 09:55 local (Evgeni's "go" for it):** GDLM 80 orb lab (not in the save) with its `.probe.json`.
+  The Geode log says "opening 'GDLM 80 orb lab' from its record (not in My Levels)"; complete after 9416 ticks; 53 s for
+  the whole command. Afterwards My Levels held the same 36 levels, and CCLocalLevels.dat and CCGameManager.dat were byte
+  for byte the same (sha1 before / after): no level, no stats, nothing saved. Station results: PHYSICS.md "Orbs and pads
+  per mode" (`tools/labvs.js`). `probe.js result` cannot compare with the sim for a level not in the save yet (it looks the
+  name up there); use labvs.js.
+  **When a lab run may start (Evgeni, 2026-11-29 10:00: "if im not sleeping said you can run for a bit, then ask please
+  before playing. dont need to be muted if sound is needed. i might give permissions for some time window"):** ask him
+  before each real-game play, unless he has said "you can run for a bit" or given a time window -- then runs inside it
+  go ahead, each announced in the thread. Sound may stay on when the lab needs it. A go comes from his own typed message
+  in the thread (the PC's permission check refuses a relayed one).
+  Fallback without the new mod: `install.js` -> `probe.js play save:<name> --launch` -> `uninstall.js --only <name>`.
+- Open: a level opened from its record in a batch (one launch per level is what `--launch` does anyway). Main levels: done in v0.5.0 (`official:N`, practice mode only; "Overnight batch 2026-11-26" below).
 
 
 ## Overnight batch 2026-11-26: every main level and our GDLM levels in the real game (mod v0.5.1)
@@ -195,6 +213,19 @@ Our GDLM levels in the save with a saved route (normal mode; the save's copies, 
 - GDLM 62 clears in the game again (3 of 3 runs now). FROSTBITE shares its opening, so both part at the same ship step (x 11148, -0.5 unit): a ship-x mismatch, not the snap; FROSTBITE then dies at x 23247 on a spike, sim clears.
 - The save's Hellgate dies at x 6638 as on 2026-11-25; with the snap our sim dies at 6640: the snap explains that death. Camera lab dies at 1371 (4.4 s) with no x gap: a y parting at 893 (+0.5), open. Necromancy (x 10765) parts in y at 3.3 s (-1.0), open.
 - GDLM colour test has no saved route (skipped).
+
+## Watch: object states and frames at chosen ticks (v0.8.0, 2026-11-29; built and installed, first run pending)
+
+For the trigger coverage labs (LABS.md "Trigger coverage", `tools/triglab.js`, `tools/fxvs.js`). A play.json entry may carry
+`"watch": {"groups": [..], "every": 4, "ticks": [..], "shots": [..], "half": true}`. During that playback the mod logs an
+`objs` line at every `every`-th tick and at each listed tick: for each object in each group (`GJBaseGameLayer::getGroup`)
+`[group, objectID, uniqueID, startX, startY, m_positionX, m_positionY, nodeX, nodeY, rotation, scaleX, scaleY, opacity
+0-255, visible, m_isGroupDisabled]`, plus `cam: [x, y, zoom, angle, offsetX, offsetY]` (GJGameState) and `tw` (time warp).
+At the first frame end (PlayLayer::postUpdate) with n past a `shots` tick it draws the running scene into a
+CCRenderTexture, reads it back (newCCImage, flipped top-first), halves it and writes raw RGBA on a thread to
+`attempts/shots/<attempt>_<n>.rgba`, with a `shot` line {n, lt, file, w, h}; fxvs.js turns them into PNGs with ffmpeg.
+Open: whether GD's ShaderLayer effects show in a render-texture capture, and node vs m_position for moved objects (both
+logged; fxvs.js uses the node).
 
 ## Practice -> full run (v0.4.0, 2026-11-25; USE_CASES 11)
 

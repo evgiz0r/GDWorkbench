@@ -24,7 +24,7 @@
 const SDZ = require("./structdesign.js");
 
 const THEMES = {
-  hellgate: { mood: "molten rock, hot rims", pal: "fire", design: "layered", effects: ["depth"], spikes: "ember", fire: 3, saws: "sawforge",
+  hellgate: { mood: "molten rock, hot rims, a dark lava sky", pal: "charred", ladder: "hell", design: "layered", effects: ["depth"], spikes: "ember", fire: 3, saws: "sawforge",
     holders: "brick", indicator: "caret", skies: [{ bg: [84, 36, 96], ground: [29, 12, 33] }, { bg: [60, 40, 110], ground: [21, 14, 38] }, { bg: [96, 40, 70], ground: [33, 14, 24] }],
     backdrops: { a: ["mountains", "horizon", "motes"], b: ["geometry", "rays"], c: ["rocks", "motes"] },
     props: ["fire", "skull", "smoke", "lava", "chain", "flame"] },
@@ -70,7 +70,20 @@ const SCENE = [
 function withOffsets(objs, offsets) { if (!offsets || !Object.keys(offsets).length) return objs;
   return objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
     const ex = Object.assign({}, o[3] || {}); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
-function sampleOf(MAP) { const SAMPLE = [];
+// a run of one gravity letter up a column = ONE portal stretched over it (key 129 scale y; GD's box grows with the scale,
+// lib/objects.js hitbox): its sprite spans the run, its 75-tall box 30/85 of it -- not a chain of copies (Evgeni 2026-11-28)
+function portalRun(MAP, c, r, ch) { const H = MAP.length, at = q => q < 0 || q >= H ? "" : MAP[H - 1 - q][c];
+  if (at(r - 1) === ch) return null; let k = 1; while (at(r + k) === ch) k++;
+  return k === 1 ? {} : { dy: (k - 1) * 15, props: { "129": String(+(k * 30 / 85).toFixed(3)) } }; }
+// TOWER letters (tools/towergen.js, knowledge/section_types.md "Tower climb"): T red pad (on the cell's floor), < > a rotate-
+// gameplay turn (2900) to travel left / right. The turns chain through GD's trigger channels, bottom row first: the k-th
+// sits in channel 40+k (the first in 0) and switches to the next; the last switches back to 0 (the rest of the level).
+function towerTurns(MAP) { const H = MAP.length, L = [];
+  MAP.forEach((line, i) => [...line].forEach((ch, c) => { if (ch === "<" || ch === ">") L.push({ c, r: H - 1 - i }); }));
+  L.sort((a, b) => a.r - b.r || a.c - b.c); const m = new Map(), chan = k => k === 0 ? 0 : 40 + k;
+  L.forEach((q, k) => m.set(q.c + "," + q.r, { "170": String(chan(k)), "171": "1", "173": String(k + 1 === L.length ? 0 : chan(k + 1)) }));
+  return m; }
+function sampleOf(MAP) { const SAMPLE = [], TURNS = towerTurns(MAP);
 MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
   [...line].forEach((ch, c) => {
     if (ch === "#" || ch === ":") SAMPLE.push(["block", c, r]);
@@ -82,14 +95,14 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);
-    else if (ch === "G") SAMPLE.push([11, c, r]);   // gravity portal, upside down (the board's 🟡)
-    else if (ch === "N") SAMPLE.push([10, c, r]);   // gravity portal, back to normal (🔵)
+    else if (ch === "G" || ch === "N") { const e = portalRun(MAP, c, r, ch); if (e) SAMPLE.push([ch === "G" ? 11 : 10, c, r].concat(Object.keys(e).length ? [e] : [])); }   // gravity portal, upside down (the board's 🟡)
+    // (G gravity portal upside down, the board's 🟡; N back to normal, 🔵)
     // D: the wave's slide-safe cell (lib/scenejoin.js, GD's D block 1755, invisible): 3 rows tall, so it covers the floor or
     // ceiling cell it sits against as well as its own
     else if (ch === "D") SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);
     // a portal of the mode you are already in moves the band (Evgeni 2026-11-27: "people put invisible ones to move further
     // in the screens"; lib/physics.js): W swing, H ship, U ufo, A wave, L ball, P spider
-    else if ("WHUALP".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331 }[ch], c, r]);
+    else if ("WHUALPC".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331, C: 12 }[ch], c, r]);
     // orbs and pads (Evgeni 2026-11-27: sets of yellow / blue / green orbs, "and pads i guess"): Y yellow orb, B blue orb,
     // E green orb, J yellow pad, K blue pad (pads sit on the cell's floor)
     // X dual portal (two players, one button: lib/dual.js), Z solo portal (back to one; the player that touches it stays)
@@ -98,9 +111,12 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "Y") SAMPLE.push([36, c, r]);
     else if (ch === "B") SAMPLE.push([84, c, r]);
     else if (ch === "E") SAMPLE.push([1022, c, r]);
+    else if (ch === "O") SAMPLE.push([1333, c, r]); else if (ch === "F") SAMPLE.push([1330, c, r]);   // red orb, black orb (Evgeni 2026-11-28)
     else if (ch === "Q") SAMPLE.push([1704, c, r]); else if (ch === "M") SAMPLE.push([1751, c, r]);   // dash orbs: green, pink (gravity flips)
     else if (ch === "J") SAMPLE.push([35, c, r, { dy: -13 }]);
     else if (ch === "K") SAMPLE.push([67, c, r, { dy: -13 }]);
+    else if (ch === "T") SAMPLE.push([1332, c, r, { dy: -13 }]);   // red pad (tower climbs)
+    else if (ch === "<" || ch === ">") SAMPLE.push([2900, c, r, { props: Object.assign({ "166": "2", "167": ch === "<" ? "3" : "4" }, TURNS.get(c + "," + r)) }]);
     // R: a swing re-centring pair (Evgeni 2026-11-27: "swing/ship/ufo portals in the middle of the gameplay recenter the
     // screen. people put invisible ones to move further in the screens"): a ship portal and right after it a swing portal,
     // so the swing's 10-block band is set again around this row (a swing portal alone does nothing in a swing: gdsolver,
@@ -185,6 +201,9 @@ function resolve(e) {
   const out = Object.assign({ name: e.theme || "custom" }, base);
   if (e.sky && !e.skies) out.skies = [e.sky];
   for (const [k, v] of Object.entries(e)) if (v !== undefined && k !== "theme") out[k] = v;
+  // the hell ladder background only on a theme that is hellgate's own (not a custom one built on it, nor one with its own
+  // backdrops; a level palette's sky is fine: hellsky takes the section's hue)
+  if (!e.ladder && (!e.theme || e.backdrops)) delete out.ladder;
   if (e.pal && typeof e.pal === "object" && e.pal.extends) {   // a palette that changes only some roles of another
     const B = require("./blockdesigns.js").PAL[e.pal.extends]; out.pal = Object.assign({}, B, e.pal); delete out.pal.extends; }
   return out;

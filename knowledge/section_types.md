@@ -232,7 +232,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
 | swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
-| dual cubes | cube (dual) | two cubes, one button: one on the floor, one on the roof, mirrored; the same clicks move both | one tap = one obstacle on the floor, the roof or both | which side gets it (`split`), spike / double spike / spike pit (`pits`), the gap to the next tap | more taps, more one-sided ones; the path is read from both players at once |
+| dual | the base's (dual) | the dual of one of our types: its piece on the floor half, the same piece upside down on the roof half, the same clicks; some hazards off one side (round 2's own-terrain dual cubes: `base: "cubes"`) | one tap = an obstacle on the floor side, the roof side or both, each side's own kind | which side needs it (`split`), the kind per side (spike, two spikes, pit `pits`, step up / bump / jump down `steps`), the same kind both sides (`same`), the gap to the next tap | more taps, more one-sided ones; later: one path read from both together |
 
 ## Orb and pad sets (a mechanic any type can use)
 
@@ -318,7 +318,7 @@ the level first. Soft: a low type is rare, never banned. The level's opening cub
 - **The three newest board sections** (Evgeni: "dont have the last 3 sections in the generator"): **spider corridors**
   (the ball's surfaces in a 9-row band, the next surface right where the last ends: the spider teleports), **ball portals**
   (the ball corridor, ~45% of flips made by a G / N at a surface's end), both via `rollers()` in tools/sectiongen.js, 12/12
-  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green and mixes, easy yellow only, each
+  each; **orb gameplay** (cube over a spike floor, orbs in sets of yellow / blue / green / red / black and mixes (red and black a little, 2026-11-28), easy yellow and red only, each
   orb on the cube's own arc computed in the generator with GD's numbers -- the page can't run the sim --, a flip orb only
   where the flipped arc has a next orb, a blue at the end if the gravity is still reversed, the end platform where the
   last arc comes down). 12/12 solve.
@@ -419,6 +419,9 @@ which the sim does not have yet (PHYSICS.md open).
 Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired designing for now"):
 - **ship orb play**: a ship corridor with orbs in it (yellow / blue / green) that are clicked while flying.
 - **pads**: some pad addition (yellow / blue pads launching the player between platforms; in cube, ball and ufo).
+- **orbs** (built 2026-11-29, `extras: {orbs: 0..1}`, cube types): a yellow orb on a planned jump's arc, its tap carrying the
+  run over the next ground jump (which is dropped; the later presses stay). Kept only when needed (its tap left out dies),
+  in the open and on the map. Pads (`extras.pads`) the same way: a pad at a jump's take-off.
 - **duals**: two players, one button (dual portals; lib/dual.js): mirrored or asymmetric halves.
 - **dash orbs** (Evgeni 2026-11-27: "we dont use dashes yet, that also adds a hold to the gameplay other than the flying and
   robot"): dash orb stretches (green / pink dash orbs: hold to dash at the orb's angle, release to stop), a hold in a
@@ -446,8 +449,61 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   double the solver's states). Open: the low blocks read as floating junk; a rhythm that is not the held cadence by
   construction would need fewer of them. Solver on 3 pieces after it: normal and easy at the plan's own press count, harder
   4 for 5 (a held landing jump over two pits right after each other: a 2-tap hold, below the 3-tap line). The same out-of-phase hold may exist in the single cube types (not swept yet).
+  **Round 2, 2026-11-28** (Evgeni on the catalogue: "too dim, no height changes on sides. just jumps. no different
+  obsicles. making their path together might be a harder task (we should aim there). but making them for now more
+  distant. giving room for some variad but inconnected"): each side is now its own cube section planned in its own frame
+  (the roof side mirrored, its terrain hanging from the band's top) -- its own steps up, bumps, drops on the walk, jumps
+  down over a spike, spikes, double spikes, spike pits -- and the same taps play both. Per tap one side needs it (or
+  both); a side that doesn't may drop a row. The two terrains never take more than 5 of the 10 rows together (5+ open
+  rows: a jump never reaches the other side's hazards). The card draws the roof player's own path (`path2`). Found on
+  the way: the planner's spike boxes carried `r: <row>`, which cubeTry reads as a saw's radius, so the page physics
+  never saw those spikes (only the real-sim replay did); dual now uses `row`. The entrance type (line ~169) has the same
+  slip. Aim later: one shared path both players read together (harder).
+  **Round 3, 2026-11-28: the dual of ANY section type** (Evgeni: "the whole point of duals is to reuse the other sections
+  (until we start mixing), dual cubes sounds like not it"). `GEN.dual` now takes one of our types (`base`, else drawn
+  from DUAL_BASES: entrance, opencube, staircase, ship (fly; the bar corridor my-mwz1s7po needs ~7 rows), wave, flappy; picked in the catalogue's 🎲 generator as "dual of"), generates it at half the dual band's
+  height with its own planned presses, and puts the same piece upside down in the other half (letters turned: ^ v, / 7,
+  \ r, G N). The way in is a short floor-and-roof lane after the dual portal: the floor player sits on the floor, player 2
+  (spawned on it, gravity flipped) rises to the roof, so they start as exact mirror images (checked: their heights sum to
+  the band every tick). Ship and swing get a divider through the middle (their planners fly up to the piece's top; the
+  band goes on above it); the wave gets no lane floor (it dies on a block face). Then `dualThin` takes hazard runs off one
+  side, at random, where the plan still clears and every press is still needed: the halves differ and the click is read
+  from both. Real physics, 12 pieces (6 types x 2 seeds): all clear, 3-43 s a piece in node; the page's way (real-physics replayer, no layoutcheck), 54 pieces (6 types x 30 / 60 / 100 columns x 3 seeds): 53 clear, each its own type, 0.1-1.8 s a piece. Not yet: ball and spider (they flip
+  between the band's floor and roof, so in a dual the two players swap halves; the piece must be the whole band), pads / room movers (letters that don't turn yet), and mixing (a different type per side, same clicks).
+  The own-terrain dual cubes of round 2 stay as `base: "cubes"`, demoted.
+  **Dual styles (Evgeni, 2026-11-28, his ladder "for starters", easiest first; `dualStyle` in make(), the catalogue's
+  "style" next to "bottom" / "top")**: 1 same mode, a plain mirror (no thinning); 2 two modes, the same clicks: the roof is
+  a piece of `top` (cube / ship / wave / ufo, or `auto`) built AROUND the floor piece's presses (`dualWrap`: a cube's taps
+  become holds while it is in the air, scaled until the roof flyer stays in its half; a corridor of blocks around a flyer's
+  path, spikes on its walls, spikes under a cube's jumps; whatever its replay dies on comes out; the roof player's mode
+  portal C / H / A / U in the way in; cells the floor player's jumps pass through stay open); 3 same mode, holes on one
+  side (the old default); 4 two modes + holes (dualThin over both halves as they are); 5 intertwined (`dualSwap`): two
+  mirrored pieces with a G / N gravity portal pair between them -- GD flips the other player the opposite way, so the two
+  cross and each plays the other's half after it; 6 (two modes intertwined) not yet. Page mode, 96 pieces of styles 2 / 4
+  (6 bottoms x 4 tops x 2 seeds): 90 clear; a wave bottom cannot carry a ship / ufo roof (its long holds lift it out of
+  its half), so it falls back to the same mode and says so (`dualTopFailed`). Difficulty: a press within 1 s after the
+  two players changed places pays DUAL_CROSS_PEN (lib/difficulty.js, a prior; Evgeni: "if paths intertwine in a dual its
+  a 'bonus' effect, and an increase in diffiulty").
+  **Fixes after his first tries (2026-11-28 evening)**: a top mode picked by hand wins over the style (style 3 had forced
+  the same mode: "even if i pick different mode in the duals sometimes its the same"), so the catalogue's style menu is
+  only symmetric / holes / intertwined and the top select picks the mode (1 + a top = 2, 3 + a top = 4); intertwined is
+  same-mode only and a ship (divider) gets the whole unswapped piece with a note (`dualSwapFailed`); both drawn paths are
+  the last two-player replay of the finished piece (layoutcheck / planreplay `path2`), not the planner's lines ("did we
+  run any of those in real physics": our sim, yes; GD itself, not yet); a flying piece's input that nothing forces is left
+  out when the piece still clears and no gap over 12 columns opens (the page rang it red). Page sweep, 132 pieces (6
+  bottoms x same / cube / ship / wave / ufo x styles 1, 3 + style 5, 2 seeds, harder): 132 clear, 8 fall back (wave
+  bottom + ship / ufo top). `node tests/sectiongen_page.js` runs every type and these duals as the page does (no
+  `process`, no layoutcheck): a node-only line once broke the 🎲 generator ("process is not defined").
+  **Height (Evgeni, 2026-11-28: "the height still doesnt change almost at all ... same after 20 columns")**: GD's dual band is
+  ~10 rows and mirrored, so each half has ~5 rows and a side's height line moves at most ~3 rows. GEN.dual now makes 6
+  candidates and keeps the one whose height line moves most (`dualFlat`: range x 3 - longest flat run / 4; `out.dualRange`,
+  `out.dualFlat`). 12 seeds x 60 columns, longest flat stretch before -> after: entrance 27 -> 18, opencube 11.5 -> 7.5,
+  staircase 15 -> 8.6, ship 7.1 -> 6.3, wave 5.8 -> 3.8, flappy 10 -> 7.1 columns. Bigger swings need unmirrored sides (mixing).
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
+  **After his GD run of the lab (2026-11-28 night)**: hold vs tap pairs (ship / wave with cube / ufo) are the hard ones, the
+  other asymmetric pairs "are not so bad": `top: "auto"` draws a top of the same kind (hold: ship, wave; tap: cube, ufo) below
+  hard, any pair at hard / harder; a hand-picked top is kept. Scored by DIFFICULTY.md's DUAL_HOLDTAP_PEN.
 
 ## Never a dying piece, sub-block offsets (2026-11-28)
 
@@ -482,6 +538,18 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   to the end, and blocks any such run that gets more than 8 columns on. Measured by `node tools/genslides.js <types>`
   (6 seeds, 40 cols): fly 33 of 60 slides -> 0; flying on the grounds 38 -> 26 (open: it rides its floor and roof by
   design and its slopes leave no cell for a spike; it needs shorter rides by construction). Level side: tools/slides.js.
+  **Flying on the grounds, forced by construction** (GDLM 78 v11's first ship, harder, 3-row corridor: held from block 54
+  through 7 presses and from 76 through 13; 2026-11-28): (1) every ride reaches its side -- on a flat stretch a ride's
+  clock starts only once the ship touches the floor or roof it rides (up to 3 columns' wait), so the side it is not on is
+  free for spikes; (2) a column the plan crosses gets its spike where the wrong input lands (climbing: on the floor,
+  falling: under the roof), not on a random side; (3) in node the corridor's slopes are 3 rows at most with a flat run
+  between (the real ship slides a slope whichever way it is pressed, and a spike never stands on one); (4) unhold's slide
+  blocker also takes a floor / hanging spike a row off the plan (not 1.1 rows), kept only if the plan's inputs near it,
+  moved ~21 ms either way, still clear. `node tools/genslides.js my-mwz1s7po --tier harder --cols 76 --seeds 4 --solve`:
+  long slides 47 -> 26 of 88 starts, longest 33 -> 18 columns, lazy slides on the solver's route 60 -> 43 skipped presses;
+  gencheck (8 seeds) harder: lazy 13% -> 0, slideable 25% -> 0, unforced 100% -> 88%; normal: unforced 100% -> 38%.
+  Still open: the solver's route for these pieces has ~3x the planned presses (20-24 vs 7-8), so the level's lazy-slide
+  count (route presses) runs high even where the plan's slide is only ~1.5 s; and sunk 25% -> 38%.
 - **Longer ball / spider flips** (Evgeni 2026-11-28: "not some, like all"): a flip steps 3-6 rows, 4-5 most often
   (`flipStep`, a distribution; the band's edges still clamp). Legs under 3 rows: ball 41% -> 0%, spider 40% -> 12%, ball
   portals 68% -> 14% (6 seeds, 48 cols). gencheck flag `shortflip` (over 30% of a piece's flips under 3 rows).
@@ -588,6 +656,16 @@ try) until it has at least the plain ball's clicks; if none does, it ships the p
 portals vs the plain 6.0 (36 draws). **Check:** gencheck **portalclicks** (a portal piece with fewer clicks than
 `plainClicks`): 6% of 16 seeds in node (the verifier dropped a click the portal made unneeded), 0 of 8 on the page.
 gencheck's shortflip no longer counts a leg with a portal flip in it.
+
+Still seen by Evgeni on 2026-11-29 ("almost any ball portal generation", harder seed 28622: three clicks and two portal flips in
+40 columns): matching the plain ball's click COUNT was not enough. A portal flip still took the time of a click, and the
+clicks around it ran up to 2x the plain gap apart (gencheck portalgap 31% of seeds). The rule now: every portal stands
+between two clicks that are at most 1.25x the plain twin's median click gap apart (`PORTAL_GAP`, z.plainGap), as well as the
+count; 40 tries, then the plain ball. gencheck portalgap now measures against z.plainGap at 1.25x: 31% -> 0, portalclicks
+38% -> 0 (16 seeds, normal and harder). The catch: pieces that keep a portal fell to 14/24 at normal and 6/24 at harder,
+because a ball flip takes time and a portal flip in the click rhythm nearly always stretches the gap. Next idea (his call):
+"click into a portal", where the click lifts the ball and a portal mid-flight brings it back down past a pit, so the
+portal adds a move and no click goes.
 
 ## Flappy: fewer clicks (2026-11-28)
 
@@ -733,3 +811,135 @@ small jiggle". So his own drawing was kept with every spike turned into a block 
 and roof rows, dash 2 one row lower (col 27, the rise from the ground reaches it centred) and the two blocks under its line
 taken out. layoutcheck: 9 presses, Harder (~6 attempts), both dashes taken, after dash 2 a release-press-release-press jiggle
 with ~100 ms windows, then the climb -- his line. (Before the move the solver needed two 8 ms presses there: sub-frame.)
+
+## Portal play and portal looks (2026-11-28, on the list)
+
+Evgeni: "will need to worry about visuals of such portal chain. we didnt talk about portals btw, we can play with them too,
+thats what 'modern' levels do". Done: a gate that must span a corridor is ONE portal stretched over the run (key 129 = span/85,
+sectiongen `gateFill` letters -> designthemes / planreplay `portalRun`, portalpass `--fix`), never a stack of copies; ball / spider
+keep one portal and get guard spikes instead. Open, as generator work: portal play as gameplay -- the ideas with his votes are on the
+portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portalideas`, page `tools/portalideas_page.html`):
+portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
+teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
+grows with key 129 as our sim assumes.
+
+
+### Reset spots in flying duals (Evgeni 2026-11-29)
+
+"the point of some duals (anything that flies), is that usually we need to reset both sides on ground/roof. to create the full
+symmetry. otherwise if they are not aligned sometimes its just impossible." A long flying dual (ship / wave / ufo, 40+ columns,
+same mode on both sides) is built as two pieces with a press-free lane between them (`dualReset` = its columns): both players
+settle on the band's floor and roof there, so the second half starts mirrored whatever the first left (tests/dualgen.js:
+off by 0.0 units at the lane's end). `reset: false` = one piece. The solver side: lib/physics.js keeps a fifth of each cut
+front for the best-aligned flying dual states (`alignErr`; `GDLM_DUALALIGN=0` = off), so a reset move is not cut for ranking no
+better than drifting on.
+
+## Tower climb (2026-11-29, thread "Build a tower climb section")
+
+**Always the same side (built 2026-11-29, unchecked in GD):** `towergen.make({side: "same"})` / `node tools/towerlab.js --side same`
+-> GDLM 85. Every floor runs left to right; at its right end a teleport portal 2902 (key 51 = target group 9950+k) sends the cube
+to a 2064 exit at the left end of the floor above (keys from knowledge/teleport_keys.md). The sim's 2902 (lib/physics.js) sets x
+and y to the target's centre and keeps speed: a guess. GDLM 85 asks it: where the cube comes out, its vy, and whether a move
+trigger it walks past on floor 0 fires again after the jump back in x (marker 9992). Board map letters "@" (2902) and "%" (2064)
+are not in lib/planreplay.js yet, so a same-side tower is not a board piece until GD confirms the teleport.
+**Checked in GD (GDLM 85 run 1, 2026-11-29):** the teleport is as the sim guessed -- the cube comes out at the 2064's centre (x and y), speed kept (1.298 units/tick), landings exact; an x trigger walked past again after the teleport does NOT fire again. That last fact breaks the same-side camera: its per-floor 1914s share one x in channel 0, so all fire on floor 0 and the top one wins (the view sits on floor 3 from floor 1 on). A same-side tower needs its cameras touch-triggered in each floor's lane (or at distinct x): done the same day (below).
+
+**Rooms (2026-11-29, Evgeni after GDLM 85: "you teleport (or something) to the next, not jumping into it. isolated parts", "the
+camera is static, goes 1 level at a time up", "small delay between the levels, and an entrance / exit which is marked"):**
+`towergen.gen({side: "rooms"})` / `node tools/towerlab.js --side rooms` -> GDLM 86. Each floor is its own sealed box (floor
+slab, ceiling, two walls) with an empty row between boxes (pitch + 2); a 2902 at the right end of each box sends the cube to the
+2064 at the left of the box above. Every arrival gets a LEAD-IN (also on the plain same-side tower): a touch-triggered static
+camera ~0.35 s before the teleport moves the view up a box early (eased 0.5 s), a door panel (211, colour 1005) behind the
+exit and one (1006) behind each way out, and a calm run-in (first jump >= 120 units after the arrival). tools/arrival.js checks
+it in towergen's check; the general rule is in knowledge/checklist.md. Checked in GD (GDLM 86 run 1): the touch camera moves
+94 / 94 / 54 ticks before each teleport, a room at a time; the doors show (drawn pale yellow / cyan).
+**The 3-2-1 pause** (Evgeni 2026-11-29, after run 1: "a delay in the gameplay, and a marker, and then the gameplay continues.
+lets say 3 2 1 countdown per level"): a normal GD cube can't stand still, so each teleport sends it to a hidden HOLDING LANE
+high above the tower (out of the static camera's view; hide player 1612 by touch at the teleport), it runs there `pause` s
+(default 3 in rooms, max 3.3), while the next room shows a big 3 / 2 / 1 (text 914, groups 9800 + 3k + i, toggled by touch
+triggers in the lane, one a second); 0.25 s before the lane's end the player is shown (1613) and a second 2902 puts it at
+the room's door. Every channel-0 trigger the lane would cross (first camera, zooms) is touch-triggered. tools/arrival.js
+skips arrivals while the player is hidden and counts the camera's "early" time only while seen. Other ways (the PC's
+suggestion, not built): a time warp 1935 at ~0.1 for the pause (sim has it; GD's lowest value and the song unchecked), or a
+longer calm runway. `pause: 0` = no pause. Unchecked in GD: hide / show player by touch, text toggles by touch, the lane
+out of view. GDLM 86 v2 asks it. Evgeni's reference for minigames inside a level: "glungus" (studied on the PC).
+
+Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
+Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
+always same side, each time 1 level higher. obviously this is just a template for many things."
+
+**Built: back and forth** -- `tools/towergen.js` (`show | check | svg | lab`), its own generator for now (not in sectiongen's
+GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see "Not yet" below).
+- One room a screen wide (18 cols = 540 units, a 16:9 screen is ~569), F floors stacked (odd F: the top floor runs right
+  and leaves on the right), pitch 5 rows (1-row slab + 4 rows of air: a cube jump's head reaches 3.1 rows).
+- At each floor's far end a shaft; the **climb**: a red pad (auto, no press) or a yellow pad + a yellow orb at its arc (one
+  press, needed: without it the cube falls back and runs into the outer wall). `climb: pad | orb | mix`.
+- The **turn**: a rotate-gameplay trigger 2900 (167 = 3 left / 4 right, the reverse Dash uses), its x picked in the middle of
+  the window of x's whose reversed run lands on the next floor (tried on the sim's own arc every 2 ticks).
+- **Channels**: turn k sits in channel 40+k and switches to the next; the last turn switches back to channel 0, so the rest of
+  the level's triggers run on after the tower (GD walks only the active channel). A second tower in one level needs another
+  `chanBase`.
+- **Floors presses first**: jumps drawn by the tier, the sim flies them, spikes (1-3, a squished third below hard) go where the
+  arc is high; low ceilings (2 rows of air, a block or a hanging spike) over stretches the plan runs flat, so stray jumps die
+  there; a floor that repeats an earlier floor's jumps is drawn again.
+- **Checks** (`check`): plan clears, no press dies, every press dropped dies, floors landed in order, fits a screen across,
+  screens tall, stray-tap survival share; `--solve`: the solver's fewest presses vs the plan (no secret way) + difficulty.
+  2026-11-29: 108/108 (F 3/5/7, easy/normal/hard, 12 seeds) pass; solver fewest = plan on the ones tried; ~1 s a tower.
+- **Camera** (view only, UNCHECKED in GD): static camera 1914 (key 71 = centre group) on a deco centre object that a move
+  trigger raises one floor as each climb starts (in that floor's channel). How to let a static camera go after the exit is
+  not known.
+- **Lab**: GDLM 84 tower lab (`tools/towerlab.js`, LABS.md) -- the reverse turns and channels in GD, channel 0 after the
+  tower, the static camera.
+- Picture: `node tools/towergen.js svg --seed 5 > t.svg` (green = running right, orange dashed = reversed, white dots = presses).
+
+**Round 2 (2026-11-29, richer floors)** -- Evgeni asked for the tower again: richer floors and the same-side variant.
+- **Jump kinds** per floor: `spike` (over 1-3 spikes), `step` (onto a 1-row block 2-4 long and walked off; no press = into its
+  face), `orb` (a jump, then a yellow orb on the way DOWN carries it over 2-4 spikes; no orb press = lands in them). Weights by
+  tier; never three of one kind in a row; `o.kinds` fixes the list (tests).
+- **Orbs need pitch 6**: an orb's hop is a fresh jump (centre +78.8, head +93.8), so under a 4-row ceiling it bonks; the orb
+  sits where centre y < top + (P-1)*30 - 97. Hard+ tiers pick pitch 6 half the time; a pitch-6 tower climbs by red pad only
+  (its turn window is 14-20 ticks; the yellow pad + orb climb's only 4-8 there). Every turn now needs a window of 12+ ticks.
+- **Wider rooms**: 22 cols by default (was 18): a zoom trigger (1913, 371 = 560 / room width, 0.85 at 22) fires with the
+  first static camera and back to 1 after the exit. UNCHECKED in GD: GDLM 84 lab v3 asks it.
+- **Every press needs room**: on top of "dropped, it dies", each press moved 3 ticks (12 ms) early or late must still get
+  through its floor, else the floor is drawn again (a board run-up 1 tick off once killed a step jump: the map form now
+  clears on 96 of 96).
+- One part per map cell (an orb low over a spike could not be held by the board's map).
+- 2026-11-29 sweep: 96 of 96 towers (18 / 22 cols, easy to harder, pad / orb / mix, 4 seeds) pass check and the map-form
+  replay; kinds 214 step / 359 spike / 34 orb; ~1 s a tower. Picture: /mnt/project-files/tower/towers_v3.png.
+
+**Not yet**
+- Into typebuild / the board's own list: the map form works since 2026-11-29 (letters T red pad, < > turns with their
+  channels from the map, `z.offsets` for exact turn / orb spots, `z.ticks` = presses in ticks after the section's start,
+  `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
+  tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
+  generator list) or typebuild's type picker.
+- More floor gameplay: other modes on floors (ship floors, ball), gaps, orb chains up the shaft, a "rising" room
+  with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
+- Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
+
+## The timing knob: every click's window to a target (2026-11-29)
+
+Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
+a way to change it ... to make the timing as tight or as big as we want"; "We cannot change structures for timings ... by
+extending the spikes or removing spikes or extending the block"; and speed is not the answer ("2x ... is just a different
+gameplay").
+
+- **What sets a window:** each side (early, late) of a click's window ends at one object: the one the run shifted a tick past
+  that side dies on (a spike, a block edge, a pit lip). `sectiongen.tuneWindows` finds it by replaying the shifted run in the
+  real physics and taking the cells next to where it dies.
+- **The knob:** that object is nudged off the grid (`z.offsets`, `{"c,r": [dx, dy]}` units, at most 15 = half a block; a spike
+  keeps what holds it) until the side is at half the target window; a side under 60% of that is widened the same way. The
+  structure, the cells and the plan stay; only sub-block positions change. Target in ms per tier, `WINDOW_MS`: easy 300,
+  normal 250, hard 200, harder 160, insane 125, extreme 100; `make(type, {window: ms | false})`.
+- **Where it runs:** opt-in since 2026-11-29 (the knob made every node `make()` ~3x slower: 600-2000 plan checks a cube /
+  ball piece, measured by tools/genprof.js): `make(type, {window: true | <ms>})` on tap types (cube, ball, robot, spider
+  taps; not holds, not duals); typebuild runs it only on each section's chosen seed and checks it again; genstudy passes
+  `window: true` (`--no-window` skips it); the page only when `window` is set. Next speed-up: build the world once a piece
+  and move only the nudged object, bisect the nudge.
+- **Measured (genstudy cycle 5 vs 2, knowledge/genstudy/c5-knob.md):** "loose" at insane / extreme (a 70 ms early or late
+  press still clears) closecube 4/4 -> 0/4, hanging 4/4 -> 0/4, opencube 4/4 -> 0-1/4, entrance 4/4 -> 0-1/4; median windows
+  at extreme now 96-113 ms. Still loose: staircase (its steps bound the window from both sides), ball 2-3/4, spider 4/4
+  (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
+- **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
+  orchestrator (a hard click on the drop, easy ones around it); the page.

@@ -1,0 +1,969 @@
+{
+ "made": "tools/hellgate_full.js",
+ "planned": [
+  {
+   "t": 1.2125,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 2.1208,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 2.9,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 3.5208,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 4.3417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 5.0167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 7.45,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 8.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 9.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 10.0333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 10.6167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 11.2333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 11.9333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 12.4667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 12.8333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 13.3333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 13.8333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 14.2333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 14.7167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 15.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 15.4667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 15.5167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 16.25,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 16.75,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 17.2333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 17.6,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 18.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 18.8333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 19.3833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 19.7833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 19.9,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 20.2,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 21.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 21.6,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 22.2,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 22.6833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 23.0833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 23.4333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 23.8833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 24.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 24.6333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 24.95,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 25.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 25.5667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 25.9833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 26.2,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 27.1625,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 27.95,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 29.0417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 30.0958,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 31.0167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 33.7917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 34.325,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 34.975,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 35.575,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 36.2417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 36.7917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 38.0417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 38.6583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 39.2917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 41.5833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 42.15,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 42.65,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 43.4833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 43.8833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 44.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 46.8167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 47.4333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 48.0625,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 49.0208,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 49.4917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 49.9625,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 50.6667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 52.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 53.0667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 54.5333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 54.7,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 55.4,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 56.0333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 56.5333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 57.5167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 58.2167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 58.9167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 59.6667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 60.3667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 60.9333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 61.7667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 62.5667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 63.0833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 63.6833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 64.2,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 65.1667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 65.8,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 66.7833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 67.2833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 67.775,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 68.4,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 69.0958,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 69.6375,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 70.275,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 72.8917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 73.5917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 74.2583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 74.6917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 75.5917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 76.3083,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 77.1917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 77.8583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 78.525,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 79.9417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 80.5583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 81.7917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 82.1833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 82.8542,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 83.4625,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 83.8375,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 84.4708,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 86.75,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 87.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 87.4167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 88.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 88.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 88.6,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 89.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 89.8167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 90.1833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 90.4667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 90.6833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 91.5333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 92.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 92.25,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 93.4833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 95.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 96.45,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 97.25,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 97.6875,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 99.9375,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 100.4583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 101.1083,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 102.3542,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 102.9542,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 103.575,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 104.3375,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 105.3167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 105.6833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 106.2,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 106.8167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 107.8,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 108.7833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 109.4833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 110.4167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 111.2167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 111.7333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 113.0833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 114.0667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 114.7667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 115.3333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 116.0667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 116.65,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 117.1,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 118.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 118.7667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 119.45,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 121.7,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 122.15,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 124.2167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 125.9667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 126.9667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 127.55,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 127.85,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 128.6,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 129.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 129.5333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 129.7167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 130.5,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 131.4833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 131.8833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 132.3833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 133.175,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 133.725,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 134.275,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 135.225,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 135.7417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 136.275,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 137.6083,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 139.3667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 139.85,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 140.5,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 141.45,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 142.1,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 142.7667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 143.4167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 144.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 144.7167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 145.3833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 146.0167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 146.7833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 147.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 147.75,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 148.2167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 148.7,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 148.8333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 149.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 149.4167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 149.85,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 150.1333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 150.6667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 151.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 151.3833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 151.6,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 152.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 152.8917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 153.7167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 154.3333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 155.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 155.9667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 156.5833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 157.15,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 159.6917,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 160.2583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 160.8583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 161.4583,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 162.0792,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 162.7417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 163.3625,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 163.9417,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 166.05,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 166.65,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 167.1792,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 168.3833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 169.1167,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 169.6833,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 170.35,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 172.4,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 173.2667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 173.8667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 174.9333,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 175.4,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 175.9667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 176.5667,
+   "what": "the gameplay part's route"
+  },
+  {
+   "t": 176.8,
+   "what": "the gameplay part's route"
+  }
+ ]
+}

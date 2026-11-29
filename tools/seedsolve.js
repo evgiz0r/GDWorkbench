@@ -5,7 +5,7 @@
 //   run dies it searches only from a calm point 1 / 2.5 / 6 s before the death to a bit past it (a flying stretch: to its
 //   end), keeps that, and goes on with the seeds after it -- presslib.js solveWithLib's repair loop with the bricks'
 //   presses in place of the press library. So only the joins and the stretches with no seed are searched.
-//   seed.json: [{ t: <level s>, hold?: <s> }] (hold default 0.02 s: a tap). make.js uses it when a spec has "seedPresses".
+//   seed.json: [{ t: <level s>, hold?: <s> }] or [{ x: <player x>, x1?: <x at release> }] (hold default 0.02 s: a tap). make.js uses it when a spec has "seedPresses".
 // As a module: solveSeeded(w, seeds, { maxRepairs, cap }) -> { ok, events, repairs, ms, log } (ok false: fall back to GD.solveAny).
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
@@ -29,29 +29,63 @@ function after(seeds, T, held) {
   return ev.filter((e, i) => !(held && e.type === "release" && i > 0 && e.tick <= T + 1));
 }
 
+// seeds given by place ({x, x1}: the player's centre at the press and the release, level units -- typebuild's sections)
+// become times through the level's speed portals (lib/sync.js timeline)
+function timed(w, seeds) {
+  if (!seeds.some(s => s.x != null)) return seeds;
+  const SY = require("../lib/sync.js").SYNC, tl = SY.timeline(w);
+  return seeds.map(s => s.x == null ? s : { t: SY.tOfX(tl, s.x), hold: s.x1 != null ? Math.max(0.01, SY.tOfX(tl, s.x1) - SY.tOfX(tl, s.x)) : s.hold });
+}
+// DESPAM (Evgeni on Hellgate's ufo: "3 clicks too fast in a row", "humans cant do such adjustant clicks"): a local search can
+// leave taps 30 ms apart; each press inside a chain of 3 within `win` s is dropped (with its release) when the run still
+// clears without it, and the next press of the chain is tried when it does not. -> {events, dropped, left}
+function despam(w, events, win = 0.4) {
+  const clears = ev => { const r = GD.run(w, ev), e = r.path[r.path.length - 1]; return !r.dead && !!e.done; };
+  let ev = events.slice(), dropped = 0;
+  const chains = () => { const ps = ev.filter(e => e.type === "press"), out = [];
+    for (let i = 0; i + 2 < ps.length; i++) if ((ps[i + 2].tick - ps[i].tick) / GD.PHYS.TPS < win) { out.push(ps.slice(i, i + 3)); i += 2; } return out; };
+  for (const ch of chains()) for (const pr of [ch[1], ch[2], ch[0]]) {
+    const k = ev.indexOf(pr); if (k < 0) continue; const rel = ev.findIndex((e, i) => i > k && e.type === "release");
+    const ev2 = ev.filter((e, i) => i !== k && i !== rel); if (clears(ev2)) { ev = ev2; dropped++; break; } }
+  return { events: ev, dropped, left: chains().length };
+}
 function solveSeeded(w, seeds, opts = {}) {
+  seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
+  // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
+  const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     const skip = !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
-    if (end.done && !skip) return { ok: true, events, repairs, ms: Date.now() - t0, log };
+    if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
     if (repairs >= (opts.maxRepairs || 120)) return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x };
     repairs++;
     const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
     if (Math.abs(xd - lastDie) < 1) sameDie++; else sameDie = 0; lastDie = xd;
-    let back = 0, fixed = false;
+    let back = Infinity, fixed = false, wall = false;
     for (const secs of sameDie ? [2.5, 6, 12] : [1, 2.5, 6]) {
       let c = Math.max(0, td - Math.round(secs * GD.PHYS.TPS));
       while (c > 0 && !I.calm(w, p[c])) c--;
-      if (back && c >= back) continue; back = c;   // only a calm point further back than the last try
+      if (c >= back) continue; back = c;   // only a calm point further back than the last try
       let goalX = xd + 180;
       if (FLY[p[td].mode] || FLY[p[Math.max(0, td - 60)].mode]) {   // a flying stretch: searched to its end in one go
         const out = w.items.filter(b => b.kind === "mode" && b.x0 > xd && !FLY[b.d.mode]).sort((x, y) => x.x0 - y.x0)[0];
         goalX = Math.max(goalX, out ? out.x1 + 60 : w.endX);
       }
       const h = heldAt(events, c);
-      const sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal: st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]) });
+      const goal = st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]);
+      // the coarse ladder first (10-frame presses, refined where it dies: PERF.md "Sweep grain"), then the 1-tick sweep: a
+      // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
+      const ts = Date.now();
+      let sv = opts.fine ? null : GD.solveSweep(w, { start: p[c], held: h, coarse: true, cap: opts.cap || 6000, goal });
+      // the 1-tick sweep is the slow part (169 s on a Hellgate join): once one has found nothing past the death spot, the
+      // further-back windows only try the coarse ladder -- a wall that no 1-tick move gets past is most likely a dead join
+      if ((!sv || !sv.ok) && !wall) {
+        sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal });
+        if (!sv.ok && !(sv.dieAt && (GD.progressX ? GD.progressX(sv.dieAt) : sv.dieAt.x) > xd + 30)) wall = true;
+      }
+      say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
       if (!sv || !sv.ok) continue;
       const T = sv.goalTick != null ? sv.goalTick : (sv.events.length ? sv.events[sv.events.length - 1].tick + 1 : c);
       const prefix = events.filter(e => e.tick < c).concat(sv.events.filter(e => e.tick >= c && e.tick < T));
@@ -61,7 +95,7 @@ function solveSeeded(w, seeds, opts = {}) {
       log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
       fixed = true; break;
     }
-    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
+    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? " (no 1-tick move gets past it: a dead join?)" : ""}`); say(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? ", nothing gets past it: likely a dead join" : ""}`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
   }
 }
 
@@ -74,4 +108,4 @@ if (require.main === module) {
   const oi = process.argv.indexOf("--out"); if (oi > 0 && r.events) require("fs").writeFileSync(process.argv[oi + 1], JSON.stringify({ ok: r.ok, events: r.events }));
   for (const l of r.log) console.log("  " + l);
 }
-module.exports = { solveSeeded, seedEvents };
+module.exports = { solveSeeded, seedEvents, despam };

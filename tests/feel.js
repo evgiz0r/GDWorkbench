@@ -25,3 +25,17 @@ assert(f.every(x => x.windowMin === F.TIER.Normal.win));
 // plan sections carry the feel
 const ps = F.toPlanSections(r); assert(ps.length === S.length && ps[2].feel && ps[2].speed === "2x");
 console.log("feel ok:", JSON.stringify(r.summary));
+
+// drop sizes (Evgeni 2026-11-29: "some drops should be bigger than others ... decided by the orchestrator"): one main drop
+// a level, ranked from the song; the main drop is denser and chases the hits harder than a small one
+{
+  const SP = require("../tools/songplan.js"), FL = require("../tools/feel.js"), assert = require("assert");
+  const pl = SP.plan("557117", { to: 176 }), drops = pl.sections.filter(s => s.drop);
+  assert.strictEqual(drops.filter(s => s.drop.rank === "main").length, 1, "one main drop");
+  const fs2 = FL.feel(pl.sections, { tier: "Hard", song: "557117" }).sections.filter(s => s.drop);
+  const main = fs2.find(s => s.drop.rank === "main"), small = fs2.find(s => s.drop.rank === "small");
+  assert(main && small, "Hellgate has a main and a small drop");
+  assert(main.feel.hitWeight > small.feel.hitWeight, "main drop chases the hits harder");
+  assert(main.feel.look === "intense" && small.feel.look !== "intense", "only big drops look intense");
+  console.log("feel drop sizes ok: " + fs2.map(s => `${s.t0}s ${s.drop.rank} ${s.feel.density}/${s.feel.speed}`).join(", "));
+}

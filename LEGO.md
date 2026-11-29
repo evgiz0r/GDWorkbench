@@ -1,5 +1,19 @@
 # Lego -- structure research: levels as pieces
 
+**ARCHIVED 2026-11-29: the lego / structure-library approach** (Evgeni: "I think we can archive for now our whole Lego
+structure approach. It's not that bad, but probably just limits what you can do with more dynamic gameplay, like a ball
+spider ... if we need to patch ... some very smallest thing ... it would be easier just generating something we need rather
+than using those"). Levels and patches are GENERATED (tools/sectiongen.js through tools/typebuild.js, BUILDING.md section 0);
+no default path builds from library pieces. What was switched off, all kept and opt-in:
+- compose.js no longer adds a library structure to each plain cube section (brief `"libraryStructures": true` = the old way;
+  a section's own `use: ["s:<id>"]` still works).
+- feel.js decides which speeds a ground mode takes from a fixed table (cube up to 2x, other ground modes 1x), not from the
+  count of mined bricks (`useLibrary: true` = the old count).
+- difficulty_solve.js no longer mines every saved route into bricks (`GDLM_LEGO=1` = on).
+- planbuild.js / hellgate_build.js (brickpick, lego_pick, fly-path) are archived builders: run only when asked.
+Still used, as MEASURES not as parts: the lego cut of a route (score.js variety, density.js, knowledge/brick_tiers.json) and
+the official bricks as the judge's reference numbers. The catalogue page stays as a reference only.
+
 The user (2026-11-25), after drawing small patterns on the whiteboard (sketch 11-25 17:06: a wave and reverse wave with
 gravity portals where the paths meet, ship slopes, gates, a swing corridor): "ship wave and swing have some similarity in
 their possible structures. a path, a path with some spikes, corridors. corridors with paths. there are of course orbs and
@@ -428,6 +442,44 @@ Same mode 7 of 7 clean, mode change 30 of 33. Open: the spikes sit where the sol
 them (they still need the look pass: rows on a floor or ceiling, not loose spikes in the air); the seam's open space is
 not filled yet; the y-shift / portal connectors (Evgeni's corridor with the portal) and the dash-orb hold check are next.
 
+## Connectors between our bricks (2026-11-28)
+
+`node tools/brickjoin.js [--n 30] [--seed 1] [--pair A B] [--modes] [--write]` joins two of OUR structures (the checked
+library in knowledge/structures.json, variants and generated bricks too; no RobTop layouts, so it runs in the cloud) twice:
+**direct** (B right after A, a stack of B's portals at a mode seam) and with a **connector** made from the seam contract
+(A's exit mode / row, B's entry mode / row, both read from each brick's checked route): ground mode, drop = a short run,
+rise = steps; same flying mode = a 5-row corridor ramping from A's exit row to B's entry row; mode change = Evgeni's
+"small corridor with a proper portal": 4 quiet columns, ONE portal of B's mode at A's exit row in a gate of blocks up past
+the band, 4 quiet columns. Each join is solved; a secret way = tools/outside.js finds the route above / below every
+structure for 0.4 s+, or B is played in another mode. Each result is a line in local/brickjoin/results.jsonl as it lands;
+the summary is knowledge/brickjoin.json. ~6 min for 30 pairs in the cloud (heavy.js timings).
+
+| 30 pairs (seed 1, half across a mode change) | clean | secret way | broken |
+|---|---|---|---|
+| first run, direct | 87% | 10% | 3% |
+| first run, connector | 83% | 10% | 7% |
+| after the fixes below, direct | **97%** | 3% | 0% |
+| after the fixes below, connector | 93% | 3% | 3% (ball-orb + sk1706-ship: the ship flies off the top 63 blocks on) |
+
+(the last secret way, red-orb-wall + descend-steps~ud, was an outside.js false alarm: fixed after this run; 0 left.)
+
+What it found:
+- **Every `~ud` variant was skippable.** Its gravity portal was ONE 3-row portal at row 1, so a cube arriving high (off a
+  pillar, stepped-pyramid's exit) flew over it and ran under the whole upside-down body (2 of 30 pairs). Now the portals are
+  stacked over the full height under the ceiling (tools/structures.js variants(); a single stretched portal, key 129, did
+  not fire in the sim from the ground). Checked by tests/brickjoin.js.
+- **knowledge/structures.json was stale**: 5 `~ud` variants marked ok die on today's physics with or without the change
+  (pillar-climb, pillar-climb-tipped, pillar-hop, red-orb-wall, slab-steps). Re-checked the whole library: 157 of 172 ok
+  (was 160 claimed); 2 armed pit runs came back ok. Re-check it after a physics change (`node tools/structures.js check`,
+  15 min in the cloud; the heavy lock's estimate for it was keyed on a 4-id run: 12x off).
+- **outside.js called an upside-down cube under its own floor "below everything"** (it stands 15 units under the block);
+  fixed for every level it checks (grav < 0: 17-unit margin).
+- **Our library bricks join well directly.** They all start and end in plain contracts (cube on the ground, flying bricks
+  in the band's middle), so the connector adds a press on mode changes and wins nothing at 1x. Connectors earn their place
+  on bricks with real height differences (the main levels' bricks: 35% -> 93% with the filler above) and on generated
+  sections; next is wiring `connector()` into a picker where A's exit and B's entry rows differ by 2+ rows, and the dash-orb
+  hold check (no dash orbs in the library yet).
+
 ## Lego hints in the solver: first measurement (2026-11-25)
 
 Evgeni: "do we plan to somehow use the structures and the info in the solver?" `node tools/lego_solve.js official:N
@@ -493,7 +545,7 @@ breather (an open corridor of the right length).
 Evgeni: "do we have a plan to keep collecting structures? part of each level analysys. if its fast enough, just grab". It is:
 cutting one level with its route takes ~0.35 s (`node tools/lego.js mine official --level 18`: ToE2, cached windows). So
 `tools/difficulty_solve.js` cuts every route it saves -- a main level's solve, resume or `--replan`, and a community level's
-solve (`c<id>`) -- into bricks itself (`lego.mineLevel`; `GDLM_LEGO=0` skips it). A level whose route was re-planned gets its
+solve (`c<id>`) -- into bricks itself (`lego.mineLevel`; since 2026-11-29 only with `GDLM_LEGO=1`). A level whose route was re-planned gets its
 bricks re-cut, so Evgeni's notes are checked against the new path (a note older than the route lets the brick back in).
 
 Community levels (`src: "community"`, ids `c-...`): the solver's raw run is turned into a human route once (lib/natural.js,

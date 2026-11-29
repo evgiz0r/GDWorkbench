@@ -11,7 +11,7 @@
 // A page that breaks one on purpose lists it in ALLOW with the reason.
 "use strict";
 const fs = require("fs"), path = require("path"), R = path.join(__dirname, "..");
-const dirs = ["viewer", "board", "board2", "workboard"].filter(d => fs.existsSync(path.join(R, d)));
+const dirs = ["viewer", "board", "board2", "workboard", "features"].filter(d => fs.existsSync(path.join(R, d)));
 const files = dirs.flatMap(d => fs.readdirSync(path.join(R, d)).filter(f => f.endsWith(".html")).map(f => path.join(d, f)))
   .concat(fs.readdirSync(path.join(R, "tools")).filter(f => /_page\.(js|html)$|_tab\.js$/.test(f)).map(f => path.join("tools", f)));
 const ALLOW = {
@@ -25,7 +25,7 @@ const BASELINE = { "viewer/balance.html": { folds: 1 }, "viewer/catalogue.html":
   "tools/deco_page.js": { folds: 1 },
   // workpanel: main pages owned by other threads when the rule came (2026-11-28)
   "viewer/index.html": { folds: 10, workpanel: 1 }, "board2/page.html": { folds: 1, workpanel: 1 }, "workboard/board.html": { workpanel: 1 }, "tools/lego_page.html": { folds: 1 }, "tools/lego_page.js": { folds: 1 } };
-const MAIN = ["tools/lego_page.html", "viewer/index.html", "board2/page.html", "workboard/board.html"];
+const MAIN = ["features/page.html", "tools/lego_page.html", "tools/levelpage_page.html", "viewer/index.html", "board2/page.html", "workboard/board.html"];
 const checks = {
   workpanel(s, f) { return MAIN.includes(f) && !/pagework|THIS PAGE'S WORK/.test(s) ? "no done / in progress / to do panel for this page (PREFERENCES.md)" : null; },
   folds(s) {

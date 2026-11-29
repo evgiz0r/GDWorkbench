@@ -31,6 +31,17 @@
 // (the save stays as it was). Playback runs only for levels whose name starts with "GDLM", or for a main level
 // given by its id ("official": N, v0.5.0): opened with GameLevelManager::getMainLevel and played in PRACTICE MODE only
 // (togglePracticeMode right after PlayLayer::init; an attempt not in practice mode is never played), so no progress.
+// "record" (v0.7.0): the entry's level as its plist record (what a .gdlvl holds; `probe.js play file:<lvl.gdlvl>`): the mod
+// builds it with GJGameLevel::createWithCoder (as the install inbox does) and opens it with PlayLayer::scene WITHOUT
+// adding it to My Levels; the record's name must be the entry's "level" and start with "GDLM". With quit nothing is saved,
+// so a lab run leaves nothing behind.
+// "watch" (v0.8.0, playback only; tools/fxvs.js, LABS.md): {"groups": [g, ...], "every": k, "ticks": [n, ...],
+//   "shots": [n, ...], "half": true} on an entry. At every k-th tick and at each listed n the log gets
+//   {"t":"objs", n, lt, cam:[x,y,zoom,angle,offx,offy], tw, o:[[group, objId, uid, startX, startY, x, y, nx, ny, rot,
+//   scaleX, scaleY, opacity, visible, groupOff], ...]}   x, y = GameObject's m_positionX/Y, nx, ny = the node's position.
+//   At the first frame end with n >= each "shots" tick the scene is drawn into a render texture and saved raw (RGBA,
+//   bottom row first flipped to top-first, halved when "half") to shots/<attempt file>_<n>.rgba on a thread, with a line
+//   {"t":"shot", n, file, w, h}; tools/fxvs.js turns them into PNGs (ffmpeg) beside the sim's render of the same tick.
 // "mute" (default true): the playback sets FMOD's music and effects volume to 0 (the engine only; GameManager's saved
 // volumes are untouched, and quit does not save anyway).
 //
@@ -89,6 +100,11 @@ struct Attempt {
 Attempt g_att;
 int g_seq = 0;
 
+struct Watch {
+    std::vector<int> groups, ticks, shots;
+    int every = 0;
+    bool half = true;
+};
 struct Play {
     bool loaded = false;      // a command file was read
     bool active = false;      // playing the current attempt
@@ -96,16 +112,22 @@ struct Play {
     bool inject = false;      // true while we call handleButton ourselves
     std::string level;
     int official = 0;         // a main level's id (practice mode only), 0 = a GDLM level from Create
+    std::string record;       // v0.7.0: the level's plist record (a .gdlvl's); played from it, never added to My Levels
     bool autostart = false, quit = false, mute = true;
     int attempts = 1, offset = 0, started = 0;
     size_t idx = 0;
     std::vector<std::array<int, 3>> presses;
+    Watch watch;
+    size_t shotIdx = 0, tickIdx = 0;
+    bool shotPending = false;
 };
 struct Entry {
     std::string level;
     int official = 0;
+    std::string record;
     int attempts = 1, offset = 0;
     std::vector<std::array<int, 3>> presses;
+    Watch watch;
 };
 Play g_play;
 std::vector<Entry> g_entries;  // the batch; g_play holds the current one
@@ -201,7 +223,8 @@ void finishPlayback(std::string const& result) {
         // the next level: leave this one (to its edit page), open the next from there
         auto const& e = g_entries[++g_entry];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.presses = e.presses; g_play.started = 0; g_play.idx = 0; g_play.done = false;
+        g_play.record = e.record; g_play.presses = e.presses; g_play.started = 0; g_play.idx = 0; g_play.done = false;
+        g_play.watch = e.watch;
         g_openNext = true;
         Loader::get()->queueInMainThread([] { if (auto* pl = PlayLayer::get()) pl->onQuit(); });
         return;
@@ -256,6 +279,7 @@ void loadPlay() {
         e.level = v["level"].asString().unwrapOr("");
         e.official = static_cast<int>(v["official"].asInt().unwrapOr(0));
         if (e.official < 1 || e.official > 22) e.official = 0;
+        e.record = v["record"].asString().unwrapOr("");
         e.attempts = static_cast<int>(v["attempts"].asInt().unwrapOr(1));
         e.offset = static_cast<int>(v["offset"].asInt().unwrapOr(0));
         if (v["presses"].isArray()) {
@@ -263,6 +287,16 @@ void loadPlay() {
                 e.presses.push_back({static_cast<int>(p[0].asInt().unwrapOr(0)),
                     static_cast<int>(p[1].asInt().unwrapOr(0)), static_cast<int>(p[2].asInt().unwrapOr(0))});
             }
+        }
+        auto& w = v["watch"];
+        if (w.isObject()) {
+            auto ints = [](matjson::Value& a, std::vector<int>& out) {
+                if (a.isArray()) for (auto& x : a) out.push_back(static_cast<int>(x.asInt().unwrapOr(0)));
+                std::sort(out.begin(), out.end());
+            };
+            ints(w["groups"], e.watch.groups); ints(w["ticks"], e.watch.ticks); ints(w["shots"], e.watch.shots);
+            e.watch.every = static_cast<int>(w["every"].asInt().unwrapOr(0));
+            e.watch.half = w["half"].asBool().unwrapOr(true);
         }
         return e;
     };
@@ -281,7 +315,7 @@ void loadPlay() {
     if (g_play.loaded) {
         auto const& e = g_entries[0];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.presses = e.presses;
+        g_play.presses = e.presses; g_play.record = e.record; g_play.watch = e.watch;
     }
     std::error_code ec2;
     std::filesystem::remove(saveDir() / "play.results.jsonl", ec2);
@@ -300,6 +334,31 @@ void openPlayLevel() {
             return;
         }
         log::warn("gdlm probe: no main level {}", g_play.official);
+        g_play.started = 0;
+        finishPlayback("missing");
+        return;
+    }
+    if (!g_play.record.empty()) {
+        // v0.7.0, play from record: the level is built from the .gdlvl's record as the install inbox does, and opened
+        // straight away. It never goes into LocalLevelManager's list, and quit exits without saving, so nothing is left
+        // in My Levels (or in the save) after the run.
+        DS_Dictionary dict;
+        GJGameLevel* lvl = nullptr;
+        if (dict.loadRootSubDictFromString(g_play.record)) lvl = GJGameLevel::createWithCoder(&dict);
+        std::string name = lvl ? std::string(lvl->m_levelName) : "";
+        if (lvl && name == g_play.level && name.rfind("GDLM", 0) == 0 && !std::string(lvl->m_levelString).empty()) {
+            lvl->m_levelType = GJLevelType::Editor;
+            lvl->retain();   // kept for the whole run (GD exits after it)
+            if (lvl->m_songID > 0) {
+                auto* mdm = MusicDownloadManager::sharedState();
+                if (mdm && !mdm->getSongInfoObject(lvl->m_songID)) mdm->getSongInfo(lvl->m_songID, false);
+            }
+            log::info("gdlm probe: opening '{}' from its record (not in My Levels)", name);
+            auto* scene = PlayLayer::scene(lvl, false);
+            CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, scene));
+            return;
+        }
+        log::warn("gdlm probe: the record for '{}' does not give a GDLM level of that name ('{}')", g_play.level, name);
         g_play.started = 0;
         finishPlayback("missing");
         return;
@@ -364,6 +423,7 @@ void begin(PlayLayer* pl) {
         applyMute();
         g_play.active = true;
         g_play.idx = 0;
+        g_play.shotIdx = 0; g_play.tickIdx = 0; g_play.shotPending = false;
         g_play.started++;
     }
     if (!wanted(pl) && !g_play.active) return;
@@ -558,6 +618,72 @@ void startInbox() {
 
 } // namespace
 
+// ---- watch (v0.8.0): object states and screenshots at chosen ticks, playback only (see the header) ----
+void logObjs(GJBaseGameLayer* gl) {
+    auto& gs = gl->m_gameState;
+    std::string& o = g_att.buf;
+    char b[256];
+    std::snprintf(b, sizeof b, "{\"t\":\"objs\",\"n\":%lld,\"lt\":%.6f,\"cam\":[%.3f,%.3f,%.4f,%.3f,%.3f,%.3f],\"tw\":%.4f,\"o\":[",
+        g_att.n, gs.m_levelTime, gs.m_cameraPosition.x, gs.m_cameraPosition.y, gs.m_cameraZoom, gs.m_cameraAngle,
+        gs.m_cameraOffset.x, gs.m_cameraOffset.y, gs.m_timeWarp);
+    o += b;
+    bool first = true;
+    for (int g : g_play.watch.groups) {
+        auto* arr = gl->getGroup(g);
+        if (!arr) continue;
+        for (auto* obj : CCArrayExt<GameObject*>(arr)) {
+            if (!obj) continue;
+            std::snprintf(b, sizeof b, "%s[%d,%d,%d,%.2f,%.2f,%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%d,%d,%d]",
+                first ? "" : ",", g, obj->m_objectID, obj->m_uniqueID, obj->m_startPosition.x, obj->m_startPosition.y,
+                obj->m_positionX, obj->m_positionY, obj->getPositionX(), obj->getPositionY(), obj->getRotation(),
+                obj->getScaleX(), obj->getScaleY(), static_cast<int>(obj->getOpacity()), obj->isVisible() ? 1 : 0,
+                obj->m_isGroupDisabled ? 1 : 0);
+            o += b;
+            first = false;
+        }
+    }
+    o += "]}\n";
+}
+
+void takeShot() {
+    auto* scene = CCDirector::get()->getRunningScene();
+    if (!scene || !g_att.active) return;
+    auto size = CCDirector::get()->getWinSize();
+    auto* rt = CCRenderTexture::create(static_cast<int>(size.width), static_cast<int>(size.height), kCCTexture2DPixelFormat_RGBA8888);
+    if (!rt) return;
+    rt->begin();
+    scene->visit();
+    rt->end();
+    CCImage* img = rt->newCCImage(true);
+    if (!img) return;
+    int w = img->getWidth(), h = img->getHeight();
+    std::string px(reinterpret_cast<char const*>(img->getData()), static_cast<size_t>(w) * h * 4);
+    delete img;
+    bool half = g_play.watch.half;
+    std::filesystem::path att(g_att.file);
+    auto file = (att.parent_path() / "shots" / fmt::format("{}_{}.rgba", att.stem().string(), g_att.n)).string();
+    int ow = half ? w / 2 : w, oh = half ? h / 2 : h;
+    char b[512];
+    std::snprintf(b, sizeof b, "{\"t\":\"shot\",\"n\":%lld,\"lt\":%.6f,\"file\":\"%s\",\"w\":%d,\"h\":%d}\n",
+        g_att.n, PlayLayer::get() ? PlayLayer::get()->m_gameState.m_levelTime : 0.0,
+        esc(std::filesystem::path(file).filename().string()).c_str(), ow, oh);
+    g_att.buf += b;
+    std::thread([px = std::move(px), file, w, h, half]() {
+        std::string out;
+        if (half) {
+            int ow = w / 2, oh = h / 2;
+            out.resize(static_cast<size_t>(ow) * oh * 4);
+            for (int y = 0; y < oh; y++) for (int x = 0; x < ow; x++) for (int c = 0; c < 4; c++) {
+                int s = 0;
+                for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++)
+                    s += static_cast<unsigned char>(px[((static_cast<size_t>(2 * y + dy) * w) + 2 * x + dx) * 4 + c]);
+                out[(static_cast<size_t>(y) * ow + x) * 4 + c] = static_cast<char>(s / 4);
+            }
+        } else out = px;
+        writeFile(out, file);
+    }).detach();
+}
+
 class $modify(ProbeBase, GJBaseGameLayer) {
     void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         auto* pl = PlayLayer::get();
@@ -588,6 +714,16 @@ class $modify(ProbeBase, GJBaseGameLayer) {
         o += b;
         if (g_ccSeen) { std::snprintf(b, sizeof b, ",\"cc\":[%.4f,%.4f]", g_ccX, g_ccY); o += b; }
         o += "}\n";
+        if (g_play.active) {
+            auto& W = g_play.watch;
+            bool due = W.every > 0 && g_att.n % W.every == 0;
+            while (g_play.tickIdx < W.ticks.size() && W.ticks[g_play.tickIdx] <= g_att.n) { due = due || W.ticks[g_play.tickIdx] == g_att.n; g_play.tickIdx++; }
+            if (due && !W.groups.empty()) logObjs(this);
+            if (g_play.shotIdx < W.shots.size() && W.shots[g_play.shotIdx] <= g_att.n) {
+                g_play.shotPending = true;
+                while (g_play.shotIdx < W.shots.size() && W.shots[g_play.shotIdx] <= g_att.n) g_play.shotIdx++;
+            }
+        }
         // a checkpoint stored where the storeCheckpoint hook did not see it (an inlined call): caught on the next tick
         if (pl->m_isPracticeMode && pl->m_checkpointArray && pl->m_checkpointArray->count() > 0) {
             auto* cp = static_cast<CheckpointObject*>(pl->m_checkpointArray->lastObject());
@@ -650,6 +786,12 @@ class $modify(ProbePlay, PlayLayer) {
         g_att.buf += b;
         g_att.dead = true;
         flush("death");
+    }
+
+    // a screenshot asked for in this frame's steps: taken once the frame's physics and camera are done
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+        if (g_play.active && g_play.shotPending && g_att.active && !g_att.dead) { g_play.shotPending = false; takeShot(); }
     }
 
     // GD pauses a level when its window loses focus; a playback must not stop because the user works in another window

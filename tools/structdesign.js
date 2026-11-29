@@ -262,12 +262,24 @@ function depth(st, p, C, d, v) {
   for (const k of [d / 3, (2 * d) / 3, d]) {
     edges(st.S, "E", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, side));
     edges(st.S, "N", d / 3 + 0.5).forEach(q => p.rect([q[0] + k, q[1] + k, q[2] + k, q[3] + k], "inner", 1, top)); }
+  // THE SIDES CARRY THE DESIGN (Evgeni 2026-11-28, Two Moons 46 s: "the 3d looks hollow again, with the sides not having
+  // the pattern"): the lit faces were flat fills, so only the front had the theme's inline. Now each face has the inline
+  // as a groove down its middle, the same dark line the front runs inside its edge; the groove of the right face and the
+  // top face meet at the far corner, so it turns round the structure like the front's does. decogeom.js PLAIN3D flags a
+  // lit face without one
+  const g = d / 2 + IW / 2;
+  edges(st.S, "E", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
+  edges(st.S, "N", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
   edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
-    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.base, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: `0a1a${v}a0a0` }));
+    // the corner wedge in the colour of the lit face it ends (the right face at the bottom-right, the top face at the
+    // top-left): in the body's dark shade it read as a dark notch under the side face, the bevel line hanging past it
+    // (the joint sheet, theme hellgate cols 62 / 145 / 174 / 294 / 409, 2026-11-28)
+    const wedge = k.dx > 0 ? side : top;
+    p.out.push(K.obj(693, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.inner, z: "B1", zo: 1, sx: d / 30, sy: d / 30, rot: k.dx > 0 ? 0 : 180, hsv: wedge.hsv }));
     // the joining edge, front corner to back corner (up-right: turned -45 degrees, GD turns clockwise)
-    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2 + LW) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
+    p.out.push(K.obj(211, p.X0 + k.x + d / 2, p.Y0 + k.y + d / 2, { ch: C.line, z: "B1", zo: 2, sx: (d * Math.SQRT2) / 30, sy: LW / 30, rot: 315, hsv: "0a1a0.8a0a0" }));
   }
 }
 const EFFECTS = {
@@ -389,8 +401,33 @@ function bars(st, p, C, o = {}) {
         for (const y of [y0 + TRIM + 2.5, y0 + Hh - TRIM - 2.5]) for (const dx of [-4, 4]) p.rect([x + dx - 1.5, y - 1.5, x + dx + 1.5, y + 1.5], "hi", 12, { hsv: "0a1a0.65a0a0" }); }
       const xs = [c0 * 30 + TRIM + 3, ...cuts.flatMap(x => [x - 7, x + 7]), c1 * 30 + 30 - TRIM - 3];
       for (let k = 0; k + 1 < xs.length; k += 2) { const a = xs[k], b = xs[k + 1]; if (b - a < 6) continue;
+        if (o.vein === false) continue;
         p.rect([a, ym - 1.6, b, ym + 1.6], "core", 13);
         for (const up of [true, false]) p.out.push(K.obj(1293, p.X0 + (a + b) / 2, p.Y0 + ym + (up ? 4 : -4), { ch: C.glow, z: "T1", zo: 12, sx: (b - a) / 15, sy: 7 / 30, flipY: !up, groups: o.groups })); }
+    } }
+  return p.out.length - n0;
+}
+
+// PILLARS: a tall thin structure (flappy's hanging columns, a wall) is bars() turned up: a seam every 3 rows on the level grid
+// with rivets, and the vein up its middle -- Evgeni on Hellgate v13 at 23.6 s: "style too bland" (2-wide pillars had no core
+// and no 5-long top row, so they stayed a flat body)
+function pillars(st, p, C, o = {}) {
+  const S = st.S, n0 = p.out.length, sq = (c, r) => isSq(S, c, r);
+  const cols = new Map(); for (const [c, r] of cellsOf(S)) if (sq(c, r) && !sq(c - 1, r)) (cols.get(c) || cols.set(c, []).get(c)).push(r);
+  for (const [c, rs] of cols) { rs.sort((a, b) => a - b);
+    for (let i = 0; i < rs.length;) { let j = i; while (j + 1 < rs.length && rs[j + 1] === rs[j] + 1) j++;
+      const r0 = rs[i], r1 = rs[j]; i = j + 1; if (r1 - r0 + 1 < (o.minPillar || 4)) continue;
+      let wd = 1; while (wd < 3 && [...Array(r1 - r0 + 1)].every((_, k) => sq(c + wd, r0 + k))) wd++;
+      if (wd > 3 || r1 - r0 + 1 < wd * 2) continue;
+      const x0 = c * 30, W = wd * 30, xm = x0 + W / 2, cuts = [];
+      for (let r = r0 + 1; r <= r1; r++) if (((r % PW) + PW) % PW === 0) cuts.push(r * 30);
+      for (const y of cuts) { p.rect([x0 + TRIM, y - SW / 2, x0 + W - TRIM, y + SW / 2], "inline", 11);
+        p.rect([x0 + TRIM, y - SW / 2 - 1, x0 + W - TRIM, y - SW / 2], "hi", 11, { hsv: "0a1a0.3a0a0" });
+        for (const x of [x0 + TRIM + 2.5, x0 + W - TRIM - 2.5]) for (const dy of [-4, 4]) p.rect([x - 1.5, y + dy - 1.5, x + 1.5, y + dy + 1.5], "hi", 12, { hsv: "0a1a0.65a0a0" }); }
+      if (o.vein === false) continue;
+      const ys = [r0 * 30 + TRIM + 3, ...cuts.flatMap(y => [y - 7, y + 7]), r1 * 30 + 30 - TRIM - 3];
+      for (let k = 0; k + 1 < ys.length; k += 2) { const a = ys[k], b = ys[k + 1]; if (b - a < 6) continue;
+        p.rect([xm - 1.6, a, xm + 1.6, b], "core", 13); }
     } }
   return p.out.length - n0;
 }
@@ -425,10 +462,16 @@ function foreignFace(q, cellOf, ox, oy) {
 }
 function dress(blocks, design, C, o = {}) {
   const out = [], sts = structures(blocks), cellOf = edgeGroups(sts);
+  // ONE BODY PER SECTION (Evgeni on Hellgate v13, 30 s / 37 s: "a section or subsection or a part should have consistent
+  // blocks, on both sides"; "different block kinds ... looks random"): a dress() call is one section's look, so its thin
+  // structures all take the same body -- plates every 3 cells (rows or columns) with rivets, from 2 cells long, not 5 --
+  // and the lit vein only where no big panelled structure shares the section (panels + veins side by side read as two kinds)
+  const big = sts.some(st => erode(st.S).size >= (o.minCore || 3)), ob = Object.assign({ minBar: 2, vein: !big }, o);
   for (const st of sts) {
     const p = painter(st, C, o);
     DESIGNS[design].draw(st, p, C);
-    if (o.interior !== false && !interior(st, p, C, o)) bars(st, p, C, o);
+    if (o.interior !== false && !interior(st, p, C, o)) { const cs = cellsOf(st.S), w = new Set(cs.map(q => q[0])).size, h = new Set(cs.map(q => q[1])).size;
+      if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
     for (const e of [].concat(o.effects || [])) EFFECTS[e].draw(st, p, C);
     out.push(...K.splitLong(p.out.filter(q => !foreignFace(q, cellOf, st.ox, st.oy))));
   }
@@ -488,7 +531,7 @@ function spec() {
   };
 }
 
-module.exports = { foreignFace, edgeGroups, DESIGNS, EFFECTS, SHEET, interior, bars, erode, structures, region, tris, hyps, slopeKind, edges, corners, dress, extend, lay, spec };
+module.exports = { foreignFace, edgeGroups, DESIGNS, EFFECTS, SHEET, interior, bars, pillars, erode, structures, region, tris, hyps, slopeKind, edges, corners, dress, extend, lay, spec };
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a[0] === "list") { for (const [n, d] of Object.entries(DESIGNS)) console.log("design  " + n.padEnd(16) + d.note); for (const [n, d] of Object.entries(EFFECTS)) console.log("3D      " + n.padEnd(16) + d.note); }

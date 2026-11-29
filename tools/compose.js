@@ -48,7 +48,8 @@
 // level is scored once at the end.
 // "pulses": false (a vibe sheet that says no pulses): the modern look without its beat pulses (tools/vfxkit.js).
 // A section's "structureModes": ["cube"]: its structure only from those modes (tools/vibe.js: the sheet's vehicle).
-// "structures" (default on; false = off): every plain cube section (not rest, no mode) also gets ONE
+// ARCHIVED 2026-11-29 (Evgeni: archive the lego / structure-library approach, generate instead; BRICKGEN.md "Archived"):
+// "libraryStructures": true (default off) -- every plain cube section (not rest, no mode) also gets ONE
 // structure from the ranked library (tools/structures.js, STRUCTURES.md) as its newest idea, a
 // different one per section, best-ranked first within the brief's difficulty label, skipping what the
 // level already uses; a section names its own with `use: ["s:<id>"]`, or "structures": false for none.
@@ -109,7 +110,7 @@ function sectionBlocks(brief) {
 // one library structure per plain cube section (see the header: "structures")
 function structurePicks(brief, tweaks = {}) {
   const out = {};
-  if (brief.structures === false) return out;
+  if (brief.structures === false || brief.libraryStructures !== true) return out;   // archived: opt in only
   let pool;
   try { pool = require("./structures.js").ranked({ registered: true, maxTier: (brief.difficulty || {}).label || "Normal" }); } catch (e) { return out; }
   const used = new Set(brief.sections.flatMap(s => s.use || []));

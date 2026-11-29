@@ -101,37 +101,65 @@ function incSave(levelStr, sol, level) {
 // human route presses on where they clear
 function fromRun(level, levelStr, r, opts) {
   opts = opts || {};
+  // opts.human: humanPlan()'s result, made once by the caller (make.js plans it before the jump indicators and uses the
+  // same route for them, the prejump check and this save: PERF.md, the natural plan ran twice per make)
+  const h = opts.human || humanPlan(level, r, opts);
+  const sol = r && r.ok ? { ok: true, events: h.events, kind: h.kind, why: h.why, plan: planCommit() }
+    : { ok: false, kind: "unbeaten", events: (r && r.trail) || [], dieX: r && r.dieAt && r.dieAt.x, why: r && r.why, skipped: r && r.skipped, plan: planCommit() };
+  return put(levelStr, sol, level, h.w);
+}
+// the human route of a solver result: { events, kind: "human" | "limit", why, w } (w: the world it was costed on, its
+// window cache warm for put's windows). Decoration with no hitbox added after it (indicators, lane) changes nothing.
+function humanPlan(level, r, opts) {
+  opts = opts || {};
   const planned = opts.planned || (opts.name ? require("./planned.js").plannedFor(opts.name, opts.file) : []);
   const w = GD.makeWorld(level.objects, level.header);
   // an incremental re-solve hands its world (r.world): its timing windows carry over to this one (make.js adds
   // jump indicators after the check, decoration that changes no window)
   if (r && r.world) try { const INC = require("../lib/incsolve.js").incsolve, d = INC.diffObjects(r.world.objects, level.objects);
     INC.carryWindows(r.world, w, INC.influence(r.world, w, d, level.header, level.header), d); } catch (e) { /* cold */ }
-  let sol;
   // THE DEFAULT (the user, 2026-11-23: "let's by default solve with the human route, then in the limits we
   // will see"): every saved route is the human route -- lib/natural.js with humanCost (no skips, no unneeded
   // presses, short taps, holds only where the mode needs them, early in each window, flying the safe line).
   // kind "human"; "limit" when no human route finishes (the raw solver route is kept, with why);
   // "unbeaten" when the solver itself is stuck.
-  if (r && r.ok) {
-    let events = r.events, kind = "limit", why = "the natural plan could not finish the level: the solver's raw route";
-    // an incremental re-solve (r.inc, lib/incsolve.js): the route outside [from, to] is already the old natural
-    // route, so only that window is planned again
-    const win = r.inc && !r.inc.reused && r.inc.from != null ? [r.inc.from, r.inc.to] : null;
-    // every candidate is checked before it is saved (polish, GDLM 44 hellgate, 2026-11-24): the plan, not only the solver's
-    // route, must skip no portal or orb (a fresh solve's plan walked under a wave portal the raw route took), and a
-    // windowed re-plan must add no jump over nothing (an incremental re-solve kept 13 old presses that no longer fit):
-    // a windowed or reused plan that fails either is replaced by a whole-level plan
-    const N = GD.pointlessJumps || (() => []);
-    const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(w, n.path, n.events);
-    try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });
-      if ((r.inc || win) && (!clean(n) || N(w, n.events).length)) { const f = GD.naturalPlan(w, r, level.objects, { cost: true, planned });
-        if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }
-      if (clean(n)) { events = n.events; kind = "human"; why = undefined; }
-      else if (n && n.path[n.path.length - 1].done) why = "the natural plan skips a portal or orb the solver's route takes: the solver's raw route"; } catch (e) { why = "natural plan failed: " + e.message; }
-    sol = { ok: true, events, kind, why, plan: planCommit() };
-  } else sol = { ok: false, kind: "unbeaten", events: (r && r.trail) || [], dieX: r && r.dieAt && r.dieAt.x, why: r && r.why, skipped: r && r.skipped, plan: planCommit() };
-  return put(levelStr, sol, level, w);
+  if (!(r && r.ok)) return { events: [], kind: "unbeaten", w };
+  let events = r.events, kind = "limit", why = "the natural plan could not finish the level: the solver's raw route";
+  // an incremental re-solve (r.inc, lib/incsolve.js): the route outside [from, to] is already the old natural
+  // route, so only that window is planned again
+  const win = r.inc && !r.inc.reused && r.inc.from != null ? [r.inc.from, r.inc.to] : null;
+  // every candidate is checked before it is saved (polish, GDLM 44 hellgate, 2026-11-24): the plan, not only the solver's
+  // route, must skip no portal or orb (a fresh solve's plan walked under a wave portal the raw route took), and a
+  // windowed re-plan must add no jump over nothing (an incremental re-solve kept 13 old presses that no longer fit):
+  // a windowed or reused plan that fails either is replaced by a whole-level plan
+  const N = GD.pointlessJumps || (() => []);
+  const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(w, n.path, n.events);
+  try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });
+    if ((r.inc || win) && (!clean(n) || N(w, n.events).length)) { const f = GD.naturalPlan(w, r, level.objects, { cost: true, planned });
+      if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }
+    if (clean(n)) { events = n.events; kind = "human"; why = undefined; }
+    else if (n && n.path[n.path.length - 1].done) why = "the natural plan skips a portal or orb the solver's route takes: the solver's raw route"; } catch (e) { why = "natural plan failed: " + e.message; }
+  return { events, kind, why, w };
+}
+// a saved solution as a solver result with its timing windows: clicks carry lo / hi (tools/sightread.js opts.route);
+// with a world w also actions with lo / hi / ms (lib/difficulty.js opts.actions, as tools/score.js judges a saved route).
+// null when its windows are missing or from another route.
+function routeOf(sol, w) {
+  if (!sol || !sol.ok || !sol.events || !Array.isArray(sol.windows)) return null;
+  const win = new Map(sol.windows.map(([k, tick, lo, hi]) => [(k ? "r" : "p") + tick, { lo, hi }]));
+  const path = w ? GD.run(w, sol.events).path : null;
+  const clicks = sol.events.map(e => Object.assign({ type: e.type, tick: e.tick, x: path ? (path[e.tick] || {}).x : undefined }, win.get((e.type === "release" ? "r" : "p") + e.tick) || {}));
+  if (clicks.some(c => c.type === "press" && c.lo == null)) return null;
+  const out = { ok: true, events: sol.events, clicks, saved: true };
+  if (w) {
+    const ms = (lo, hi) => (hi - lo + 1) / GD.PHYS.TPS * 1000;
+    out.actions = GD.actionsOf(sol.events).map(a => { const v = win.get((a.type === "release" ? "r" : "p") + a.tick);
+      const s0 = path[Math.min(a.tick, path.length - 1)] || {};
+      return v ? Object.assign(a, { lo: v.lo, hi: v.hi, ms: ms(v.lo, v.hi), x: s0.x, mode: s0.mode, sp: s0.sp }) : null; });
+    if (out.actions.some(a => !a)) return null;
+    out.path = path;
+  }
+  return out;
 }
 // a saved solution's windows, measured and saved when missing or from older window code (no re-solving)
 function withWindows(level, levelStr, sol) {
@@ -184,7 +212,7 @@ function solve(level, levelStr, opts) {
   return fromRun(level, levelStr, GD.solveAny(w), opts);
 }
 
-module.exports = { get, put, fromRun, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows };
+module.exports = { get, put, fromRun, humanPlan, routeOf, solve, keyOf, physicsCommit, planCommit, fresh, withWindows, windowsFresh, measureWindows };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
