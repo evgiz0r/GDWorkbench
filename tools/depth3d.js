@@ -40,10 +40,11 @@ const GD = require("../lib/gd.js"); require("../lib/objects.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const V1X = 311.58;                                                   // units a second at 1x
 const d2r = Math.PI / 180, U = [Math.cos(25 * d2r), Math.sin(25 * d2r)], V = [Math.cos(35 * d2r), -Math.sin(35 * d2r)];
-const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 80, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
+const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 0, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
 // v6 (Evgeni on v5: "the landing on the spike is still a bit wierd ... the jump curve is not big enough to tell exactly where you
 // land"): 0.6 -> 0.9, and the shadow shrinks while the cube is up (build), so height and landing spot read apart
-const LIFT = 0.9;
+// v7d (Evgeni on v7c: "can we jump even more, like 1.5 distance of now"): 0.9 -> 1.35
+const LIFT = 1.35;
 
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
