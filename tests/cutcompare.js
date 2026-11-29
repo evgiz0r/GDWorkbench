@@ -72,3 +72,12 @@ console.log("cutcompare ok:", main);
   assert(SPx.plan("TimeMachine", { to: 100 }).sections.some(x => x.type === "build" && x.t1 > 81.5 && x.t1 < 83), "Time Machine: no build into 82 s");
   const p = SPx.plan("GeometricalDominator", { to: 96, exactEnd: true }).sections; assert(Math.abs(p[p.length - 1].t1 - 96) < 0.01, "exactEnd: plan stops short");
   console.log("cutcompare bass steps / builds ok"); }
+
+// instrument layers (tools/sections.js layers, music.stems from Demucs; Evgeni 2026-11-29 Blast Processing 14 s)
+{ const SX2 = require("../tools/sections.js"), L = SX2.layers(SX2.load("BlastProcessing").music);
+  assert(L.some(l => l.stem === "other" && l.d > 0 && l.t > 12 && l.t < 14.5), "Blast Processing: the synths coming in ~13 s not read");
+  assert(SX2.layers(SX2.load("xStep").music).some(l => l.stem === "drums" && l.d > 0 && Math.abs(l.t - 7.4) < 0.5), "xStep: drums in at 7.4 s not read");
+  const hx = SX2.layers(SX2.load("HexagonForce").music).filter(l => l.t < 60).length; assert(hx <= 8, "Hexagon Force: bar-by-bar bass read as " + hx + " layer changes");
+  const p = require("../tools/songplan.js").plan("BlastProcessing", { to: 60 });
+  assert((p.layers || []).some(l => l.t > 12 && l.t < 14.5), "Blast Processing: the ~13 s layer change is neither a cut nor a layer event");
+  console.log("cutcompare layers ok"); }

@@ -2862,6 +2862,7 @@ function posedNow(s) {
   return out;
 }
 function drawObj(o) {
+  if (LS && o.props && o.props["135"] === "1") return;   // hidden (key 135): the game never draws it
   const d = GD.objInfo(o.id);
   if (d.kind === "decoration" || d.kind === "trigger") return;
   if (d.kind === "teleport") drawTeleExit(o);

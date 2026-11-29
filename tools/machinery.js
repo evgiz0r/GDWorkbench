@@ -1,0 +1,37 @@
+// node tools/machinery.js [level.gdlvl ...]   (no args: every levels/*.gdlvl)
+//   Visible machinery: objects that only make a feature work and that the player should never see (Evgeni 2026-11-29: "if
+//   something is to implement a feature like tower/checkpoints/lives, we dont want to see the implementation"):
+//   2.2 teleports (2902) and their exits (2064) not faded to 0 at the start (an alpha trigger; key 135 alone fails in GD), checkpoint flags (2063) in a classic level, deco squares
+//   (211) that are only a camera / move target's aim.
+//   Prints one line per level with counts; exit 1 when any level has some. knowledge/checklist.md.
+const fs = require("fs"), path = require("path");
+const { readGdlvl } = require("./io.js");
+const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join("levels", f));
+function check(level) {
+  const plat = /(^|,)kA22,1/.test(level.header || ""), out = {};
+  // groups that only serve as a trigger's aim (static camera 1914 / move-to-target 901 key 71): a visible object there is a
+  // helper square on screen (Evgeni 2026-11-29 on GDLM 86: "some white square here and there")
+  const aims = new Set(level.objects.filter(o => (o.id === 1914 || o.id === 901) && o.props && o.props["71"]).map(o => o.props["71"]));
+  // hidden = in a group an alpha trigger (1007) sets to 0 in no time near the start. Key 135 alone did NOT hide teleports in
+  // GD (GDLM 86 v3, Evgeni 2026-11-29: he saw all 12 portals), so 135 counts only together with that fade.
+  const xs = level.objects.map(o => o.x).filter(Number.isFinite), x0 = xs.length ? Math.min(...xs) : 0;
+  const faded = new Set(level.objects.filter(o => o.id === 1007 && o.props && o.props["35"] === "0" && !(+o.props["10"] > 0) && o.x < x0 + 300).map(o => String(o.props["51"])));
+  for (const o of level.objects) {
+    const hidden = String((o.props && o.props["57"]) || "").split(".").some(g => faded.has(g));
+    if (!hidden && !(o.props && (o.props["121"] || o.props["134"])) && o.id === 211 && o.props && String(o.props["57"] || "").split(".").some(g => aims.has(g))) out["aim 211"] = (out["aim 211"] || 0) + 1;
+    if ((o.id === 2902 || o.id === 2064) && !hidden) out[o.id] = (out[o.id] || 0) + 1;
+    if (o.id === 2063 && !plat && !hidden) out[2063] = (out[2063] || 0) + 1;
+  }
+  return out;
+}
+if (require.main === module) {
+  let bad = 0;
+  for (const f of files) {
+    let R; try { R = readGdlvl(f); } catch (e) { continue; }
+    const c = check(R.level), n = Object.values(c).reduce((a, b) => a + b, 0);
+    if (n) { bad++; console.log(`${path.basename(f)}: visible machinery ${Object.entries(c).map(([k, v]) => `${v} x ${k}`).join(", ")}`); }
+  }
+  console.log(bad ? `${bad} level(s) show machinery` : "no visible machinery");
+  process.exit(bad ? 1 : 0);
+}
+module.exports = { check };

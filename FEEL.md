@@ -91,6 +91,13 @@ one line per level to local/cutcompare/results.jsonl (+ summary.txt); private pa
   beat (0.38 vs 0.44); an oracle phase would give 0.52, so the phase is the next thing to read better.
 - His portals sit about a beat early: real changes one beat before a phrase start outnumber one beat after it 37 to 10
   (the player is in the new mode as the phrase starts). A builder rule, not checked by a tool yet.
+- **Gameplay changes in the same mode count too** (Evgeni 2026-11-29: "robtop doesnt always change modes, but something
+  special happens (intense gameplay) introduction for something in the level, even with the same game mode"):
+  realChanges also reads `new` (the route meets an orb / pad kind, saws, dash orbs or a teleport for the first time) and
+  `play` (inputs + hazards passed per second over the next 4 s against the 4 s before: 2x up or down, by 1.2+ a second,
+  6 s apart). On the 21 mains that adds 91 intensity steps and 51 introductions (433 -> 581 changes); precision goes
+  0.56 -> 0.64 (many of our "missed" cuts sit on one of these), recall 0.43 -> 0.36, F1 0.44 either way. We cut 27% of
+  the intensity steps and 25% of the introductions. Orange marks on the page; `GDLM_PLAYCHG=0` = the old reference.
 - He changes something every 5.7 s on average (later mains every 4-5 s, the first six every 12-15 s); we cut every 6.9 s.
 - Vibe: the real level does what our type says 63% of the time; entries are the best read (a real change at their start
   two times in three); breaks the worst (50%: his breaks are as dense as the rest, 1.01x). Mode picks match his 26% (fly vs
@@ -225,3 +232,15 @@ before the level does. Causes and the general fixes (all from `env`, the sound p
 - `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
 - Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
   chroma novelty read; a change the reading can't see yet).
+
+## Instrument layers (Demucs stems, 2026-11-29)
+
+Evgeni: "do you have layers of instruments per music?" -- and Blast Processing 14 s ("music completely changes") showed in
+no band. The PC thread split every song with Demucs (tools/stems.js, PR 149: drums / bass / vocals / other, numbers only).
+- `sections.js layers()`: one stem's 2 bars after 12+ dB over or under its 2 bars before, the louder side audible; 2 bars so
+  a bar-by-bar alternating bass (Hexagon Force) cancels out. It reads what the bands could not: Blast Processing 12.8 s (the
+  synths swell in to full by 14 s), xStep 7.4 s (drums in), Deadlocked 15.1 / 42.3 s (vocals out), Fingerdash 34.2 s.
+- They rank as cut candidates (like an entry); one that is not a cut becomes an in-section event (`songplan` `layers`,
+  `moments.js` size 0.85, one a section), so a change 3 s after a drop is played, not lost to the 5-6 s gap. The cut
+  compare page marks them ▲ / ▼.
+- Loose F1 on the 21 mains unchanged (0.44): RobTop does not change his level on most layer changes either.

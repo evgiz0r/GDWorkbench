@@ -1,0 +1,48 @@
+{
+ "level": "GDLM 88 same attempt lab",
+ "from": "tools/samelab.js",
+ "attempts": 1,
+ "events": [],
+ "predict": "one attempt: start -> spike (L 2) -> checkpoint x 1215 -> spike (L 1) -> checkpoint -> spike (L 0) -> checkpoint -> game over -> start -> spike off -> clears",
+ "watch": {
+  "groups": [
+   9800,
+   9801,
+   9802,
+   9803,
+   9806
+  ],
+  "every": 0,
+  "ticks": [
+   60,
+   600,
+   1200,
+   1800,
+   2400,
+   3000
+  ],
+  "shots": [
+   120,
+   700,
+   1400,
+   2100,
+   2800
+  ],
+  "half": true
+ },
+ "items": {
+  "L": 20,
+  "G": 21,
+  "C": 22
+ },
+ "groups": {
+  "FX": 9800,
+  "SHOW": 9801,
+  "GO": 9802,
+  "KILL": 9803,
+  "CPX": 9804,
+  "STX": 9805,
+  "HUD": 9806
+ },
+ "blockId": 50
+}

@@ -33,6 +33,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // for harder, too tight"): past harder only the pace grows (shorter runs, more presses a second); room -- corridor gaps,
 // platform sizes -- stops at harder's, through room() below
 const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };   // insane: the top the page offers for now (Evgeni 2026-11-28: "tone it down to insane ... later we will have demon and extreme")
+// a triple's third spike by tier (Evgeni 2026-11-29: "the bigger the 3rd spike the harder it is, but always on the ground and
+// adjacent to the other spikes"): small (39) up to hard, medium (103) between hard and harder, full from harder up
+function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
 
 // the shared context every generator gets: the random, d (0 easy .. 1 harder), mix(easy, hard) -> the value at this tier,
@@ -833,7 +836,42 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o,
   for (const [c, r] of P.movers) G.put(c, r, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
-  return { map: G.rows(), mode: "wave", presses: P.presses, path }; };
+  let map = G.rows(); if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), o);
+  return { map, mode: "wave", presses: P.presses, path }; };
+// THE CORRIDOR HUGS THE FLIGHT (Evgeni 2026-11-29: "all wave sections suffer from major gameplay issues ... all very basic, no
+// wave shapes almost just open space"; the 7-row tunnel around a zigzag left half its cells empty -- tools/wavestudy.js: open
+// 22-51%, spike-lined 1-5%; official wave pieces are 2.8-4 rows, 100-200 hazards per 100 columns, knowledge/lego.json). From
+// column 3 to W-3 the floor is the highest 45-degree line under the planned flight minus a clearance, the roof the lowest one
+// over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
+// per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
+function hugWave(map, ys, TPC, d, R, o = {}) {
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (1.3 - 0.45 * Math.min(1, d) - 0.15 * Math.max(0, d - 1))) * 30;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
+  const C0 = 3, C1 = W - 3; if (C1 - C0 < 6) return map;
+  // per column edge x: the flight's lowest / highest y over the half columns either side
+  const lo = [], hi = [];
+  for (let x = 0; x <= W; x++) { let mn = Infinity, mx = -Infinity; for (let t = Math.max(0, Math.floor((x - 0.6) * TPC)); t <= Math.min(ys.length - 1, Math.ceil((x + 0.6) * TPC)); t++) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
+    if (!Number.isFinite(mn)) { mn = ys[ys.length - 1]; mx = mn; }
+    const wob = R() < 0.3 ? 15 : 0;
+    lo.push(Math.floor((mn - 5 - clr - wob) / 30)); hi.push(Math.ceil((mx + 5 + clr + (R() < 0.3 ? 15 : 0)) / 30)); }
+  // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
+  const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
+  const g = map.map(l => [...l]), set = (c, r, ch) => { if (r >= 0 && r < H) g[H - 1 - r][c] = ch; };
+  for (let c = C0; c < C1; c++) { const a = L[c], b = L[c + 1], A = U[c], B = U[c + 1];
+    for (let r = 0; r < H; r++) set(c, r, ".");
+    for (let r = 0; r < Math.min(a, b); r++) set(c, r, "#"); if (b > a) set(c, a, "/"); if (b < a) set(c, b, "\\");
+    for (let r = Math.max(A, B); r < H; r++) set(c, r, "#"); if (B > A) set(c, A, "r"); if (B < A) set(c, B, "7"); }
+  // the seams with the untouched ends: a column whose floor or roof jumps is blended with a slope if it can be, else left
+  for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); if (c >= C0 && c < C1) set(c, r, ch); }
+  // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
+  const pk = 0.35 + 0.5 * Math.min(1, d), at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk) continue;
+    let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
+    const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
+    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && mn - (f * 30 + 24) >= 18 && (u == null || u - f > 2)) set(c, f, "^");
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (u - 1) * 30 + 6 - mx >= 18 && (f == null || u - f > 2)) set(c, u - 1, "v"); }
+  return g.map(l => l.join(""));
+}
 // the shape-first wave (before 2026-11-27), the fallback
 const waveShape = o => { const { R, mix, imix, room, W, H, G } = ctx(o, 13), gap = room(6, 5), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // more variety on one screen, legs of every size, short flats between some, and one ground slide (Evgeni 2026-11-27: "wave
@@ -2259,10 +2297,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   const bounders = (i, sg, n) => { const c = q(Object.assign({}, r, { presses: shifted(i, sg * (n + 1)), offsets: offs }));
     if (c.ok || c.dieCol == null) return []; const out = [];
     for (let x = Math.floor(c.dieCol) - 1; x <= Math.ceil(c.dieCol) + 1; x++) for (let y = Math.floor(c.dieRow) - 1; y <= Math.ceil(c.dieRow) + 1; y++)
-      if (/[\^vijoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
+      if (/[\^vijmnoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
     return out.sort((a, b) => a[2] - b[2]).slice(0, 3); };
   // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
-  const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vij".includes(ch)) return true; const dy = "^i".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
+  const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vijmn".includes(ch)) return true; const dy = "^im".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
     return Math.abs(dx) <= 6 || at(k, y + dy) === "#"; };
   for (let i = 0; i < r.presses.length; i++) for (const sg of [-1, 1]) {
     const n = side(i, sg, offs, half * 3); if (n >= floor && n <= half + 1) continue;
@@ -2672,16 +2710,22 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
   // one (map letter i, GD's 39), the last of the three in the run's direction; "full" keeps them. In node the plan is
   // replayed after (a smaller spike only takes room away from a hazard, so it should still clear); r.squished = how many
-  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) > TIERS.hard ? "full" : "squish")) === "squish") {
-    const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0;
+  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? (third(typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) === "full" ? "full" : "squish")) === "squish") {
+    const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0; const sq = [];
     // (a dual's roof too: hanging triples under the roof, v over a block, become two and a small hanging one, j)
-    for (const [t, sm, d] of [["^", "i", -1], ["v", "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
+    const mid = third(typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) === "medium";
+    for (const [t, sm, d] of [["^", mid ? "m" : "i", -1], ["v", mid ? "n" : "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
       if (at(c, q) !== t || at(c + 1, q) !== t || at(c + 2, q) !== t || at(c - 1, q) === t || at(c + 3, q) === t) continue;
       if (at(c - 1, q) === "#" || at(c + 3, q) === "#") continue;   // a pit's spike floor between walls: not a jumped triple
       if (![0, 1, 2].every(k => (d < 0 ? "#/\\" : "#7r").includes(d > 0 && q + 1 >= H ? "#" : at(c + k, q + d)))) continue;   // on a surface (the ground / the map's roof count)
-      m[H - 1 - q][c + 2] = sm; n++; c += 2; }
+      m[H - 1 - q][c + 2] = sm; sq.push((c + 2) + "," + q); n++; c += 2; }
     if (n) { const old = r.map; r.map = m.map(l => l.join(""));
-      if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) r.map = old; else r.squished = n; } finally { console.log = log; } }
+      // ITS SIZE IS THE KNOB (Evgeni 2026-11-29: "the bigger the 3rd spike the harder it is, but always on the ground and
+      // adjustent to the other spikes"): opts.smallSpike, else by tier (SMALL_BY_TIER); the converters put it on the floor
+      // against its neighbour (lib/planreplay.js smallSpike), z.offsets carries the size as a third number
+      const td = typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2, ss = +opts.smallSpike || (mid ? 0.75 : td <= TIERS.easy ? 0.4 : td <= TIERS.normal ? 0.5 : 0.6);
+      const old2 = r.offsets; r.offsets = Object.assign({}, r.offsets || {}); for (const k of sq) { const d = r.offsets[k] || [0, 0]; r.offsets[k] = [d[0] || 0, d[1] || 0, ss]; }
+      if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) { r.map = old; r.offsets = old2; } else r.squished = n; } finally { console.log = log; } }
       else r.squished = n; } }
   // NO SPIKE TIP INTO A BLOCK (the decogeom thread, 2026-11-28: tools/decogeom.js flags INTO / WEDGED on built levels, from
   // the layouts): a spike whose tip touches a block (a floor spike under a platform, a hanging one over a floor, one in a
@@ -2746,7 +2790,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
