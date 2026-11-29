@@ -11,6 +11,7 @@ const P = path.dirname(path.dirname(a));
 assert(fs.lstatSync(path.join(P, "specs")).isSymbolicLink(), "specs/ is a link to the live worktree");
 assert.strictEqual(fs.realpathSync(path.join(P, "specs")), fs.realpathSync(path.join(ROOT, "specs")));
 assert(!fs.lstatSync(path.join(P, "lib")).isSymbolicLink(), "lib/ is a copy");
+if (fs.existsSync(path.join(ROOT, "local", "pins"))) assert.strictEqual(fs.realpathSync(path.join(P, "local")), fs.realpathSync(path.join(ROOT, "local")), "local/ (a link itself after link_local.js) is linked by its real path, never copied");
 assert.strictEqual(H.pin(path.join(ROOT, "tools", "heavy.js")), a, "an unchanged tree reuses its pin");
 assert.strictEqual(H.pin(path.join(ROOT, "tests", "heavy.js")), null, "a script outside tools/ lib/ is not pinned");
 // a heavy job from tools/: it re-runs itself from the pin
