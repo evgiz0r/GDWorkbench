@@ -71,6 +71,9 @@ function report(file, opt = {}) {
     // gameplay out of GD's view (tools/inview.js; Evgeni on GDLM 78 v10's wave: "i hit a structure off screen")
     const iv = require("./inview.js").inview(GD, w, run.path);
     for (const q of iv) j.notes.push({ kind: "off-screen gameplay", t: q.t0, x: q.x0, note: `${q.mode}: ${q.what} for ${(q.t1 - q.t0).toFixed(2)} s` });
+    // arrivals without a lead-in (tools/arrival.js; Evgeni 2026-11-29: camera there early, the start marked, a small delay)
+    const ar = require("./arrival.js").arrivals(GD, L.level.objects, run.path, sol.events);
+    for (const q of ar.filter(q => !q.ok)) j.notes.push({ kind: "arrival without a lead-in", t: q.t, x: q.to[0] / 30, note: [q.calm ? null : `first press ${q.firstPress} s after it${q.hazard ? ", a hazard on the way in" : ""} (want 0.35 s calm)`, q.mark ? null : "nothing marks where you come out", q.camera === "late" ? "the camera moves only after you arrive" : null].filter(Boolean).join("; ") });
     out.transitions = { offscreen: iv.length, dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
   // layout sub-scores from the judge
   const n = k => j.notes.filter(x => x.kind === k), cl = v => Math.max(0, Math.min(10, +v.toFixed(1)));

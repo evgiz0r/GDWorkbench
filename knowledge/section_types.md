@@ -842,6 +842,16 @@ to a 2064 exit at the left end of the floor above (keys from knowledge/teleport_
 and y to the target's centre and keeps speed: a guess. GDLM 85 asks it: where the cube comes out, its vy, and whether a move
 trigger it walks past on floor 0 fires again after the jump back in x (marker 9992). Board map letters "@" (2902) and "%" (2064)
 are not in lib/planreplay.js yet, so a same-side tower is not a board piece until GD confirms the teleport.
+**Checked in GD (GDLM 85 run 1, 2026-11-29):** the teleport is as the sim guessed -- the cube comes out at the 2064's centre (x and y), speed kept (1.298 units/tick), landings exact; an x trigger walked past again after the teleport does NOT fire again. That last fact breaks the same-side camera: its per-floor 1914s share one x in channel 0, so all fire on floor 0 and the top one wins (the view sits on floor 3 from floor 1 on). A same-side tower needs its cameras touch-triggered in each floor's lane (or at distinct x): done the same day (below).
+
+**Rooms (2026-11-29, Evgeni after GDLM 85: "you teleport (or something) to the next, not jumping into it. isolated parts", "the
+camera is static, goes 1 level at a time up", "small delay between the levels, and an entrance / exit which is marked"):**
+`towergen.gen({side: "rooms"})` / `node tools/towerlab.js --side rooms` -> GDLM 86. Each floor is its own sealed box (floor
+slab, ceiling, two walls) with an empty row between boxes (pitch + 2); a 2902 at the right end of each box sends the cube to the
+2064 at the left of the box above. Every arrival gets a LEAD-IN (also on the plain same-side tower): a touch-triggered static
+camera ~0.35 s before the teleport moves the view up a box early (eased 0.5 s), a door panel (211, colour 1005) behind the
+exit and one (1006) behind each way out, and a calm run-in (first jump >= 120 units after the arrival). tools/arrival.js checks
+it in towergen's check; the general rule is in knowledge/checklist.md. Unchecked in GD: the touch camera and the door panels.
 
 Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
 Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
@@ -888,8 +898,6 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   replay; kinds 214 step / 359 spike / 34 orb; ~1 s a tower. Picture: /mnt/project-files/tower/towers_v3.png.
 
 **Not yet**
-- "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
-  (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
 - Into typebuild / the board's own list: the map form works since 2026-11-29 (letters T red pad, < > turns with their
   channels from the map, `z.offsets` for exact turn / orb spots, `z.ticks` = presses in ticks after the section's start,
   `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
