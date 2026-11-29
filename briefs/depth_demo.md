@@ -98,6 +98,11 @@ More (2026-11-30 01:15):
   (the skippress / gencheck rule: an orb you can skip is a skip).
 - **Sync to the song** eventually: the jumps, the cat's moves, the hand-overs on the song's beats (SYNC.md, loosely).
 
+- **Props never hide the path** (01:22): "notice that we dont hide the gameplay. i drew specifically like the sofa, so we
+  play in front of it and not behind". The path runs IN FRONT of big furniture (sofa, closet, computer, TV); anything nearer
+  the camera than the path stays out of the path's screen corridor (the strip the cube, its jump arc and the next ~2 s of
+  path cover), or is low / see-through. A little overlap at an edge is fine, never on the next jump.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
