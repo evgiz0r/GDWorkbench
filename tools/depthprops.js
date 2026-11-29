@@ -140,10 +140,44 @@ function closet(env, c) {
   return out;
 }
 
+// a wall shelf behind the table (the fallers' start: tools/depth3d.js `fall`): a plank on two brackets at height h over the
+// table top, v just behind the back edge, a few cups that stay up on it
+function shelf(env, c) {
+  const { stw, Sw, gT, C, poly, prism } = env, out = [], add = a => { for (const x of a) out.push(x); };
+  const wood = { top: C([150, 108, 76]), front: C([120, 84, 58]), side: C([88, 60, 42]) }, wall = C([58, 48, 60]);
+  const u0 = c.u0, u1 = c.u1, v0 = c.v != null ? c.v - 8 : -86, v1 = v0 + 16, h = c.h || 120;
+  // a strip of wall behind it, so it reads as on a wall, not floating
+  add(poly([Sw(u0 - 20, v0, h - 60), Sw(u1 + 20, v0, h - 60), Sw(u1 + 20, v0, h + 70), Sw(u0 - 20, v0, h + 70)], wall, "T2", -34, [gT]));
+  add(prism(stw, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], 4, h - 4, wood, "T2", -26, [gT]));
+  for (const bu of [u0 + 14, u1 - 14]) add(prism(stw, [[bu - 2, v0], [bu + 2, v0], [bu + 2, v0 + 3], [bu - 2, v0 + 3]], 18, h - 22, wood, "T2", -27, [gT]));
+  const TH = require("./depththeme.js").get(c.theme || "kitchen"), tenv = { stw, Sw, C, poly, prism };
+  let i = 1; for (const cu of c.cups || []) add(TH.hazard(tenv, cu, v0 + 8, h, i++, [gT]).map(q => Object.assign(q, { props: Object.assign(q.props, {}) })));
+  return out;
+}
+
+// a TV standing on the table's far end, its screen facing back along the table (-u), toward the cube coming: the way into
+// part 2 (tools/tvscene.js). c = { u, v0, v1, h0 (legs), h1 (top) }
+function tv(env, c) {
+  const { stw, Sw, gT, C, poly, prism } = env, out = [], add = a => { for (const x of a) out.push(x); };
+  const body = { top: C([40, 40, 48]), front: C([30, 30, 36]), side: C([22, 22, 26]) }, leg = { top: C([60, 60, 66]), front: C([46, 46, 52]), side: C([34, 34, 40]) };
+  const glass = C([90, 170, 240]), glow = C([170, 220, 255]), line = C([60, 130, 210]);
+  const u = c.u, d = c.d || 16, v0 = c.v0, v1 = c.v1, h0 = c.h0 || 16, h1 = c.h1 || 130;
+  for (const lv of [v0 + 12, v1 - 12]) add(prism(stw, [[u + 4, lv - 3], [u + 10, lv - 3], [u + 10, lv + 3], [u + 4, lv + 3]], h0, 0, leg, "T2", 30, [gT]));
+  add(prism(stw, [[u, v0], [u + d, v0], [u + d, v1], [u, v1]], h1 - h0, h0, body, "T2", 32, [gT]));
+  // the screen on the face toward the cube (u = u): glass, a lighter band, scan lines
+  const m = 7, scr = [Sw(u - 0.3, v0 + m, h0 + m), Sw(u - 0.3, v1 - m, h0 + m), Sw(u - 0.3, v1 - m, h1 - m), Sw(u - 0.3, v0 + m, h1 - m)];
+  add(poly(scr, glass, "T2", 40, [gT]));
+  add(poly([Sw(u - 0.4, v0 + m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 8), Sw(u - 0.4, v0 + m, h1 - m - 8)], glow, "T2", 41, [gT]));
+  for (let hh = h0 + m + 8; hh < h1 - m - 20; hh += 12) add(poly([Sw(u - 0.4, v0 + m, hh), Sw(u - 0.4, v1 - m, hh), Sw(u - 0.4, v1 - m, hh + 1.5), Sw(u - 0.4, v0 + m, hh + 1.5)], line, "T2", 41, [gT]));
+  return out;
+}
+
 // every prop of a station
 function build(env, props) {
   const out = []; let scene = null;
   if (props.closet) out.push(...closet(env, props.closet));
+  if (props.shelf) out.push(...shelf(env, props.shelf));
+  if (props.tv) out.push(...tv(env, props.tv));
   if (props.cat) { scene = catScene(env, props); out.push(...scene.objects); }
   return { objects: out, scene };
 }

@@ -93,6 +93,35 @@ SF.blackout = (c, o) => {
   return out;
 };
 
+// ---------------------------------------------------------------- sceneCut
+// Evgeni 2026-11-29: "for transitions in the 3d if it feels too akward (or in general i guess), we can shutdown completely the
+// screen and move what we need where we need for the new scene, just keeping what we need, and 'start' over after the
+// previous scene is gone". Unlike the blackout (gameplay stays drawn), here EVERYTHING goes dark, the player too: a black
+// screen on T4 over all, locked to the camera; while it is full the old scene's groups go (alpha 0), the new one's come
+// (alpha 1), the zoom and the background are set, the player is hidden from the fade and shown again as it lifts.
+// Its rule (sceneCutCheck): nothing to play while it is dark -- no hazard, block, orb or pad in its x range, so no input is
+// ever asked blind.
+doc.sceneCut = "the whole screen shuts down: black over everything, the player hidden; while dark the old scene's groups go, the new scene's come, zoom / background set; then it lifts on the new scene: {t (full dark), fade 0.25, hold 0.35, lift 0.35, out: [groups], in: [groups], zoom, bg: rgb, keepPlayer}";
+SF.sceneCut = (c, o) => {
+  const fade = o.fade ?? 0.25, hold = o.hold ?? 0.35, lift = o.lift ?? 0.35, tA = o.t - fade, tB = o.t + hold;
+  const g = c.hideAtStart(c.group()), ch = c.channel(o.rgb || [0, 0, 0]), x0 = c.xAt(tA - 0.05);
+  const out = [D(211, x0 + 60, 120, { ch, z: "T4", zo: 90, sx: 50, sy: 40, groups: [g] })];
+  out.push(T.lockCamera(x0, g, tB + lift - tA + 0.3), T.alpha(c.xAt(tA), g, 1, fade), T.alpha(c.xAt(tB), g, 0, lift));
+  const xm = c.xAt(o.t);                                 // the swap, in the full dark
+  for (const q of o.out || []) out.push(T.alpha(xm, q, 0, 0));
+  for (const q of o.in || []) out.push(T.alpha(xm, q, 1, 0));
+  if (o.zoom) out.push(T.zoomE(xm, o.zoom, 0));
+  if (o.bg) out.push(T.colour(xm, 1000, o.bg, 0));
+  if (!o.keepPlayer) out.push(T.hidePlayer(c.xAt(tA + fade * 0.6)), T.showPlayer(c.xAt(tB)));
+  return out;
+};
+// the play inside a scene cut's dark: level objects (sim kinds) whose x lies in it -> notes (empty = fine)
+SF.sceneCutCheck = (objects, xOfT, o, kindOf) => {
+  const fade = o.fade ?? 0.25, hold = o.hold ?? 0.35, a = xOfT(o.t - fade), b = xOfT(o.t + hold);
+  const bad = objects.filter(q => q.x >= a && q.x <= b && ["hazard", "solid", "orb", "pad", "slope"].includes(kindOf(q.id)));
+  return bad.length ? [`sceneCut at ${o.t} s: ${bad.length} gameplay object(s) in the dark (first id ${bad[0].id} at x ${Math.round(bad[0].x)})`] : [];
+};
+
 // ---------------------------------------------------------------- curtain
 doc.curtain = "two soft panels in the level's deep hue slide in from the top and the bottom before the beat and part on it, fading as they go, revealing the next part (never a hard black, never a snap): {t, lead 0.8, gap 130 (units left open around the player), open 0.7, dim 0.8}";
 // Evgeni 2026-11-29 on clip C: "a bit too jumpy when it gets back to the game ... there is flash of black screen which is a bit
