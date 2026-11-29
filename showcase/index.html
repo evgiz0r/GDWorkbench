@@ -154,6 +154,12 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .dots{letter-spacing:2px;color:var(--ember);font-size:15px;white-space:nowrap}
 .dots i{font-style:normal;color:var(--line)}
 .legend{color:var(--mute);font-size:14px;margin:0 0 12px}
+.rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:14px}
+.rel .lv{border:1px solid var(--line,#3334);border-radius:12px;overflow:hidden;background:var(--card,transparent)}
+.rel .lv img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.rel .lv div{padding:10px 12px}.rel .lv b{display:block}.rel .lv .meta{margin:4px 0 0}
+.rel .lv.soon{border-style:dashed;opacity:.6}.rel .lv.soon .ph{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mute)}
+.rel button{margin-top:8px;font:inherit;font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
 </style>
 <header class="hero2 band">
  <div class="wrap">
@@ -163,7 +169,8 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
    <h1>A workbench for Geometry Dash, outside the editor</h1>
    <p>You bring the idea, the song and the taste. Your AI builds the layout, proves it can be beaten, explains what's hard and dresses it in a theme. You play it, mark what's off, and it gets better.</p>
    <div class="ctas">
-    <a class="btn main" href="#start">How to use it</a>
+    <a class="btn main" href="#play">Play our levels</a>
+    <a class="btn" href="#start">How to use it</a>
     <a class="btn" href="#tools">See the tools</a>
     <a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a>
    </div>
@@ -171,6 +178,12 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: three demons chase me when I play, and a gate closes on them in the end. Title: made by evgiz0r, with Claude. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="Three demons and two dragons chase the player through a generated Hellgate level (cube, ship, ball), then the gate closes on them; thanks for playing"></video></div>
  </div>
 </header>
+
+<section class="band play" id="play"><div class="wrap">
+  <h2>Just go play these levels first</h2>
+  <p class="lead">Made with the workbench and released. Search the ID in GD's online levels.</p>
+  <div class="rel" id="rel"></div>
+</div></section>
 
 <section class="band start" id="start"><div class="wrap">
   <h2>Not an app. Point your AI at it.</h2>
@@ -254,17 +267,19 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
  <p class="legend">●●●●● used all the time and checked in the real game · ●●●● works, used often · ●●● works, first version · ●● built, barely tried · ● started · none yet: an idea</p>
  <div class="ucs" id="uses"></div></div></div></details>
 
-<details class="sec" open data-fold="demo"><summary><h2>Try one in your game</h2><span class="k">a demo level</span></summary>
-<div class="band"><div class="wrap demo">
-  <img src="img/hero.jpg" alt="A frame of Hellgate" style="width:100%;border-radius:12px">
-  <div><p class="lead" style="color:var(--ink)"><b>Hellgate</b>, our first uploaded level, an early demo of the pipeline. Search <b class="id">152848491</b> in GD.</p>
-  <p class="lead">Every level ends on the same quiet sign: made by evgiz0r, with Claude.</p></div>
-</div></div></details>
 
 <footer class="band"><div class="wrap">
   Unofficial, not affiliated with RobTop Games. Every deco and design shown is self-made: no public or RobTop deco, no game art, every picture drawn by our own renderer. Main-level pictures are gameplay only (one jump or corridor, no deco). Songs are not hosted.
 </div></footer>
 
+<script>
+// released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
+const REL=[{name:"Hellgate",id:"152848491",img:"img/hero.jpg",note:"our first, an early demo of the pipeline"}];
+const SLOTS=5;
+document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv"><img src="${l.img}" alt="A frame of ${l.name}" loading="lazy"><div><b>${l.name}</b><span class="meta">ID <b class="id" style="display:inline">${l.id}</b> · ${l.note}</span><br><button data-id="${l.id}">copy ID</button></div></div>`).join("")+
+ Array.from({length:Math.max(0,SLOTS-REL.length)},()=>`<div class="lv soon"><div class="ph">next release</div><div><b>Coming</b><span class="meta">not released yet</span></div></div>`).join("");
+document.getElementById("rel").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;try{navigator.clipboard.writeText(b.dataset.id);b.textContent="copied ✓"}catch(x){b.textContent=b.dataset.id}setTimeout(()=>b.textContent="copy ID",1500)});
+</script>
 <script src="gens.js"></script>
 <script src="mains.js"></script>
 <script>
