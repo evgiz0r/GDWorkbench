@@ -208,3 +208,31 @@ New since 12:16 (0ae5858, tuneWindows): the generators' own planCheck calls -- 6
 Per-section grain (`sweepgrain.js --grains`): each section of the route solved alone from its start state at every 80, 40,
 20, 12, 8, 4 ticks; the coarsest that clears is its "grain" on the workboard (Evgeni: "its good indication for ship wave
 section how low grained can you go"). GDLM 78: cube / ball 20 frames, every flying section 10 frames; ~10 s for the level.
+
+## Aiming ahead, tried (2026-11-29)
+
+Evgeni: "reduce the flying into a cube game", "if i need to fly to a corridor up i see it early like 3 seconds ahead".
+Tried as a ranking inside the flyCap sweep: `GD.aimTable(w, lo, hi, h)` reads each flying band as a grid (blocks x
+15-unit rows, a cell shut where the player's box would touch, up to 2 rows a block, rows near a wall cost more, the
+middle free), a backward cost-to-go to the next portal, and the sweep (`opts.aim`) keeps the flyers with the lowest cost
+at where they are and where their line goes in 24 ticks (`aim: "dead"` = only drop the ones the grid calls a dead end).
+
+Result (cloud, coarse pass only, flyCap 16): GDLM 73 clears either way (2.7 -> 1.9-2.3 s), but GDLM 78 and Hellgate
+44 clear without aim and DIE with it, both variants. Two reasons: ranking by one line makes the 16 kept flyers alike
+(the cap needs them spread out), and the grid is wrong in places (it marks reachable states as dead ends: moving
+objects, passable objects, the coarse 2-rows-a-block climb). So it stays off; `--aim` in tools/sweepgrain.js tries it.
+
+Where it belongs instead: the human route, not the search. Evgeni (2026-11-29) on Clutterfunk's ship: "slightly easier
+to fly through the middle", and "i am not THAT good at controlling so sometimes i do 'adjust' with the ground/floor
+... flying perfectly through the middle is hard for me. its very possible by better players". So the search finds any
+clear fast; the route planner (lib/natural.js) picks the line by skill: a mid player rides floor / roof as resets, a
+better one holds the aim line through the middle. Next: aimTable as the target line in the natural ship / wave plan,
+with a skill knob, checked against his real ship inputs (the main-levels thread is pulling them from the PC logs).
+
+### Our own flying test layouts (cloud)
+
+`node tools/flylab.js [--seed N] [--gap A,B] [--speed 2|3] [--check]` -> levels/lab/gdlm_flylab_a.gdlvl (mini ship, 3x,
+a 3-row corridor that turns every few blocks: Clutterfunk-like) and gdlm_flylab_b.gdlvl (ship 1x, walls every 12 blocks
+with one 5-row gap far from the last: Clubstep-like aiming). The flying planner is worked on these in the cloud; the
+mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
+the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).

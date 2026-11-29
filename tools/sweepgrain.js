@@ -1,4 +1,4 @@
-// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--loose] [--keep <dir>] [--json out.json] [--name "Stereo Madness"] [--nofallback] [--grains]
+// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--loose] [--keep <dir>] [--json out.json] [--name "Stereo Madness"] [--nofallback] [--grains] [--aim]
 //   (coarse = the coarse-to-fine search; --json: the solve per section -- the route cut at mode and speed portals, each
 //   part's share of the search's state steps and its estimated seconds -- for the solving performance workboard,
 //   tools/solveperf_page.html; one entry per grain; --grains: each section's coarsest grain that still clears it alone
@@ -53,7 +53,7 @@ function sections(K, r, q, secs, w) {
 }
 for (const K of Ks) {
   const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {}, byCol: [], frontByCol: [] });
-  const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}));
+  const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}, process.argv.includes("--aim") ? { aim: true } : {}));
   const s = (Date.now() - t0) / 1000, q = r.ok ? GD.run(w, r.events) : null;
   if (arg("--keep") && r.ok) { const fs = require("fs"), d = arg("--keep"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(require("path").join(d, `sweep_${K}.json`), JSON.stringify({ events: r.events })); }
   if (arg("--json")) JS.push(sections(K, r, q, s, w));
