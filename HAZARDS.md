@@ -176,3 +176,21 @@ Test: `node tests/spikedesign.js`. Not seen in the game yet. Open: which ones Ev
 - Rhythm against the beat: obstacles every 0.5-0.6 s is measured; whether threats land on beats is not (lib/sync.js).
 - Moving hazards (2.2 levels move them with triggers): measured where they start.
 - Secret ways: the generator blocks the leaks it is given; it does not search for them itself (autobeat.js strays() does).
+
+## Room past a saw for a flying player (2026-11-29)
+
+Evgeni on GDLM 44 Hellgate (lives copy, the ship at 9%, block 248.5 of the full level): "this hazard almost impossible for my
+ship". A big saw (r 21.6) hung into a 3-row ship corridor under a spiked roof: the ship's centre had 8.4 units of height to
+pass in. Nothing caught it: the route clears, and lib/difficulty.js's corridor gap sees the saw as its box.
+
+`tools/shiproom.js <level>`: per route tick in ship / ufo / swing / wave, the free band of centre heights at the player's x
+(blocks and spike boxes grown by half the player, a saw's circle grown by half the player and cut at that x) and the
+stretch the player is in; each saw that bounds it gets its narrowest room. Rule per tier (`SAW_ROOM`, units): easy 45,
+normal 40, hard 30, harder 24, insane 18, demon 12. **Provisional**: set from this case (8 = "almost impossible") and the
+plain 3-row corridor (60); the mains still to be measured on the PC (`node tools/shiproom.js <main> --all` with their saved
+routes) to set them from data.
+
+Where it acts: typebuild's join check (after the layout clears: small saw at the same centre, then none; the route stays
+valid), report.js's "saw too tight" note, `--fix` on a finished level. First sweep: Hellgate full 5 tight (8.4, 28.1, 38.4 x3)
+-> fixed, the route still clears; easy 0; the lives copy 5 (built from the old full); GDLM 79 dual lab 1. Not yet in gencheck.
+
