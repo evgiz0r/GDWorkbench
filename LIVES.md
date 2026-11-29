@@ -157,12 +157,13 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
-`node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 9255,32355,41085 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
-the full Hellgate (gameplay, auto chase, gate ending; no saved solve, so its planned presses) with 5 lives and 3 checkpoints at
-29.6 s, 92.9 s and 120.9 s. Those are the only calm cube spots in the gameplay: none from 32 to 93 s (flying) or from 126 to 177 s;
-the rest are in the auto part / ending, where nobody dies. `check --route`: the route clears from the start and from each
-checkpoint (respawn lands on the floor 1 tick after the teleport). v3: the song seeks to 30.7 / 94.0 / 122.0 s on a
-respawn there, and kA13 is 0.618 (1.101 - the lane's 0.483 s). Not played in GD yet.
+v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,54045,56685 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
+17 checkpoints in the gameplay at 8.6 (ball), 26.6, 39.7 (ball), 48.5, 54.0, 66.3, 71.8, 79.5, 85.7, 92.9, 98.1, 99.5 (ball),
+120.9, 125.2, 136.7 (ball), 159.3 (ball), 167.8 s (ball upside down); the rest cube; 48.5-85.7 at 2x. Dropped because the
+route did not clear from their respawn (`check --route`): 32.0, 94.7, 101.9 / 104.8 (ball upside down) and every spot in the
+auto part / ending (no deaths there; one, 201 s robot, died). Evgeni's first copy had 3 checkpoints, the first at 29.6 s: he
+died at ~17 s and ~24 s and went back to the start ("checkpoint too far"). No spot fits 12-26 s (ufo / ship, nothing calm).
+`machinery.js`: no visible machinery. Not played in GD yet.
 
 ## Open
 
