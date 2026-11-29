@@ -775,3 +775,23 @@ and 2 level issues before, 0 after.
 **Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
 on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
 monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.
+
+## Deco chunk variants: our deco labs on a real level (2026-11-29)
+
+Evgeni: "lets even start on 30 second chunk based on all our latest deco ideas, we could have several tries for different
+patterns/deco/effects and compare"; "i never saw our latest glow/structure effects/deco on blocks ( skeletons / birds / dunno )
+being actually used effectively". So: one 30 s gameplay chunk (`briefs/44_deco_chunk.types.json`, Hellgate song 27-57 s,
+typebuild, one solve), dressed five ways by `tools/decochunk.js` (VARIANTS; extras in `tools/scenes/decochunk.js`), every
+variant reusing the base route through `make.js --look`, so only the deco differs. Page with the five clips in lockstep, a
+rating and notes per look (db `chunknotes`, 📨 send): https://claude.ai/artifact/PzzjrT3TpJY62wM9DWzqTG.
+
+- a today: the pipeline as it is. b breathing light: his best block light (outside/6/round/0.5/all) breathing on 2 beats,
+  spike halos (1889) from each spike's own base in phase, per-section lights off. c living hell: today + zombie horde, dragon
+  strafe on the drop, a fly-by at the end. d dark, lit from above: rung 0 all through, glow lab "top light". e: b + c, the sky
+  climbing the hell ladder with the song.
+- Object budget: decoround's round light (5 disks every 2 units of edge) made 74k objects on this chunk; `capsules()` draws
+  the same falloff as one stretched disk (1764) per edge and ring, plus one per slope slant: 1.4k pieces.
+- A dense level has no open band for a whole fly-by (livescene openBand), so the dragon then flies a fixed line 120 units over
+  the route's highest point there (the scene's `sky()`); in the videos it mostly passes along the top edge -- open.
+- Times (cloud): typebuild of the chunk 50 min (the ship's slide blocking ~5-10 min a seed, use `--seeds 5 --min-seeds 3`);
+  each variant 15-40 s; each 30 fps video 32-39 s. Any built level can be the base: `--spec specs/X.json`.

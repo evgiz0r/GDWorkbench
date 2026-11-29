@@ -20,6 +20,26 @@ const K = require("../scenekit.js"), D = require("../structdesign.js"), B = requ
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195];   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
+// his best light ("outside/6/round", decoround.js) puts 5 soft disks every 2 units of edge: 74k objects on a 26 s level. The
+// same look from one STRETCHED disk per edge and ring (1764 scaled along the edge: radial falloff across it, rounded ends),
+// and one per slope slant turned along it: ~2k objects. k.dense = the original disks
+const RINGS = [1, 0.8, 0.6, 0.4, 0.2];
+function capsules(st, out, k, ch) {
+  const G = require("../glowlab.js"), R = k.width, z = k.where === "inside" ? "T1" : "B1", zo = k.where === "inside" ? 9 : 2;
+  const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0;
+  for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
+    const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], L = Math.max(e[2] - e[0], e[3] - e[1]);
+    const cx = (e[0] + e[2]) / 2 + n[0] * off, cy = (e[1] + e[3]) / 2 + n[1] * off, along = side === "N" || side === "S";
+    for (const f of RINGS) { const a = (L / 2 + R * f * 0.5) / 4, b = (R * f) / 4;
+      out.push(K.obj(1764, cx, cy, { ch, z, zo, sx: along ? a : b, sy: along ? b : a })); }
+  }
+  if (k.pattern === "all" || k.pattern === "top") for (const h of D.hyps(st.S)) {
+    if (k.pattern === "top" && !h.up) continue;
+    const ax = -h.ny, ay = h.nx, rot = -Math.atan2(ay, ax) * 180 / Math.PI, mx = h.mx + st.ox - h.nx * R * 0.15, my = h.my + st.oy - h.ny * R * 0.15;
+    for (const f of RINGS) out.push(K.obj(1764, mx, my, { ch, z: "B1", zo: 2, sx: (21.2 + R * f * 0.5) / 4, sy: (R * f) / 4, rot }));
+  }
+}
+
 module.exports = function (args) {
   const { spec, xOfT, objects } = args;
   const r0 = require("./typefx.js")(args);
@@ -37,7 +57,8 @@ module.exports = function (args) {
   if (V.light) {
     const R = require("../decoround.js"), k = Object.assign({ where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" }, V.light);
     defs[CH_LIGHT] = { rgb, blend: true, opacity: +(k.opacity / 3).toFixed(3) };
-    const n0 = out.length; for (const st of sts) R.light(st, out, k, CH_LIGHT);
+    const n0 = out.length;
+    if (k.shape === "round" && !k.dense) for (const st of sts) capsules(st, out, k, CH_LIGHT); else for (const st of sts) R.light(st, out, k, CH_LIGHT);
     notes.push(`light ${k.where}/${k.width}/${k.shape}/${k.opacity}/${k.pattern}: ${out.length - n0} pieces on ${sts.length} structures`);
   }
   if (V.breathe && V.light) {   // up on one beat, down on the next pair: always on the music, never a flash
@@ -69,10 +90,14 @@ module.exports = function (args) {
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
     const ctx = FX.context({ path: p, grid: { t0: t0g, period: beat } }), sc = LS.scene({});
     for (const e of V.live.horde || []) out.push(...sc.horde(ctx, Object.assign({ objects }, e)));
-    for (const e of V.live.flyby || []) out.push(...sc.flyby(ctx, Object.assign({ objects }, e)).objects);
-    for (const e of V.live.strafe || []) out.push(...sc.strafe(ctx, Object.assign({ objects }, e)));
+    // a dense level has no clear strip of sky for a whole fly-by (livescene openBand); then the dragon flies a fixed line in
+    // view above the route's highest point there, behind everything (a background silhouette may pass behind blocks)
+    const sky = e => { if (e.y != null || LS.openBand(ctx, objects, e.t0, e.t1, e.h ?? 62, "high", 35, 0.4)) return e;
+      let hi = -1e9; for (let t = e.t0; t <= e.t1; t += 0.1) hi = Math.max(hi, ctx.yAt(t)); return Object.assign({}, e, { y: hi + (e.above ?? 120) }); };
+    for (const e of V.live.flyby || []) out.push(...sc.flyby(ctx, Object.assign({ objects }, sky(e))).objects);
+    for (const e of V.live.strafe || []) out.push(...sc.strafe(ctx, Object.assign({ objects }, sky(e))));
     header = sc.header(header);
-    notes.push(`live: ${sc.events.map(e => `${e.kind} ${e.t0}-${e.t1} s${e.n != null ? " x" + e.n : ""}${e.open == null ? " (HIDDEN: no open band)" : ""}`).join(", ")}`);
+    notes.push(`live: ${sc.events.map(e => `${e.kind} ${e.t0}-${e.t1} s${e.n != null ? " x" + e.n : ""}${e.open == null ? " (no open band: fixed line at y " + Math.round(e.y) + ")" : ""}`).join(", ")}`);
   }
   header = K.channels(header, defs);
   for (const n of notes) console.log("   decochunk: " + n);
