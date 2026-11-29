@@ -809,3 +809,14 @@ portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portal
 portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
 teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
 grows with key 129 as our sim assumes.
+
+
+### Reset spots in flying duals (Evgeni 2026-11-29)
+
+"the point of some duals (anything that flies), is that usually we need to reset both sides on ground/roof. to create the full
+symmetry. otherwise if they are not aligned sometimes its just impossible." A long flying dual (ship / wave / ufo, 40+ columns,
+same mode on both sides) is built as two pieces with a press-free lane between them (`dualReset` = its columns): both players
+settle on the band's floor and roof there, so the second half starts mirrored whatever the first left (tests/dualgen.js:
+off by 0.0 units at the lane's end). `reset: false` = one piece. The solver side: lib/physics.js keeps a fifth of each cut
+front for the best-aligned flying dual states (`alignErr`; `GDLM_DUALALIGN=0` = off), so a reset move is not cut for ranking no
+better than drifting on.

@@ -36,4 +36,14 @@ for (const [base, top] of [["opencube", "ship"], ["staircase", "wave"], ["flappy
 { const z = SG.make("dual", { cols: 48, seed: 1, tier: "normal", base: "opencube", dualStyle: 1 });
   let diff = 0; const H = z.map.length; for (let i = 0; i < H; i++) for (let c = 0; c < z.map[0].length; c++) if (c > 1 && c < z.map[0].length - 1 && (z.map[i][c] === ".") !== (z.map[H - 1 - i][c] === ".")) diff++;
   ok(!z.dualTop && !z.thinned && diff === 0, `style 1: a plain mirror (${diff} cells differ)`); }
+// RESET SPOTS (Evgeni 2026-11-29: flying duals "need to reset both sides on ground/roof, to create the full symmetry"): a long
+// flying dual has a press-free lane mid-way, both players come out of it mirrored (floor / roof), and it still clears
+for (const base of ["fly", "wave"]) { const z = SG.make("dual", { cols: 60, seed: 2, tier: "normal", base, dualStyle: 1 });
+  ok(z.dualReset && z.planOk, `${base} 60 cols: a reset lane at column ${z.dualReset && z.dualReset[0]}, the plan clears`);
+  if (!z.dualReset) continue;
+  const S = LC.specOf(z), lv = quiet(() => build(S.spec, "dualtest", {}).level), w = GD.makeWorld(lv.objects, lv.header);
+  const p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9);
+  const r = GD.run(w, ev(z, S, dx, T0)), xe = (S.x0 + z.dualReset[1] - 0.5) * 30, s = r.path.find(q => q.x >= xe && q.p2);
+  const err = s ? Math.abs((s.y - s.floorY) - (s.ceilY - s.p2.y)) : 999;
+  ok(r.done && !r.dead && err < 3, `${base}: clears with both players, mirrored at the lane's end (off by ${err.toFixed(1)})`); }
 console.log(bad ? bad + " FAILED" : "all ok"); process.exit(bad ? 1 : 0);
