@@ -39,7 +39,7 @@ function report(file, opts) {
       } else console.log(`   seeded solve stopped at block ${(sd.dieX / 30).toFixed(1)} after ${sd.repairs} searches (${(sd.ms / 1000).toFixed(0)} s): solving it whole`);
     } catch (e) { console.log("   seeded solve failed (" + e.message + "): solving it whole"); }
   }
-  if (!r) r = GD.solveAny(w);
+  if (!r) r = GD.solveAny(w, { coarse: true });   // a 2-frame sweep first, the 1-frame one if it fails (PERF.md "Sweep grain")
   if (!r.ok) {
     console.log(`   NOT BEATABLE with cube physics: the furthest run dies at x=${r.dieAt.x.toFixed(0)} (block ${(r.dieAt.x / 30).toFixed(1)}, ${(r.dieAt.tick / GD.PHYS.TPS).toFixed(2)} s), hit a ${r.why}${r.killer ? " at x=" + r.killer.x : ""}`);
     return r;
