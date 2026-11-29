@@ -221,7 +221,7 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
   heavy.js used <worktree>/local/locks/heavy and would have run beside the shared slots): run `node tools/link_local.js` in
   it first, or pass `GDLM_LOCKDIR=<main checkout>/local/locks/heavy` (a Windows path, not an MSYS one) to its jobs;
 - **pinned code** (the coordinator, 2026-11-29, after a build died when main was merged under it): with its slot, a job started
-  from tools/ re-runs itself from `local/pins/<key>/` -- tools/ and lib/ copied as they are (key: their sizes and mtimes, reused
+  from tools/ re-runs itself from `~/.gdlm/pins/<key>/` (outside every work tree, so its git pathspecs see the live tree; `GDLM_PIN_DIR` overrides) -- tools/ and lib/ copied as they are (key: their sizes and mtimes, reused
   while unchanged, dropped after 2 days unused), every other entry linked to the live worktree so outputs land there, git
   pointed at the live tree (GIT_DIR / GIT_WORK_TREE). `GDLM_HEAVY_PIN=0` runs live; test `node tests/heavy_pin.js`;
 - the slot is a file in the shared `local/locks/heavy/` (real path, all worktrees); a dead pid's slot is
@@ -305,7 +305,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   **Gotcha 2:** never merge or pull into a worktree while a long node job runs from it: node loads modules lazily, so the
   job mixes old and new files and can die hours in (2026-11-29: a Hellgate typebuild died at 24 min, a new moments.js
   calling a sections.js export the already-loaded old copy lacked). Since then heavy.js runs every heavy job from a pinned copy
-  of tools/ + lib/ (`local/pins/<key>/`, the rest linked back to the live worktree; `GDLM_HEAVY_PIN=0` = live; `node tests/heavy_pin.js`),
+  of tools/ + lib/ (`~/.gdlm/pins/<key>/`, the rest linked back to the live worktree; `GDLM_HEAVY_PIN=0` = live; `node tests/heavy_pin.js`),
   so a merge can no longer reach a heavy job; a non-heavy long script still can.
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
@@ -495,6 +495,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **The GD Work Board** (board/README.md: Evgeni's control page, local only -- http://localhost:8765/board/, data in local/board/, never an artifact again -- workstreams, main levels, physics vs the game, the task queue he picks; data schema): `tools/board_mains.js` (the main-levels table for it); `tools/board_local.js` (the same board as a local page, http://localhost:8770/ or serve.js /board/, data in local/board/).
 - **The new work board** (board2/README.md, 2026-11-28: private artifact https://claude.ai/artifact/VLKSoUZ7dGc9mfLyzD7a15 -- main-level routes, section types and their generation stats, joins, our levels with judge parts, work in progress in db `work`, his ðŸ“ marks in db `marks`): `board2/page.html`, `tools/board2_data.js`. Sessions write what they start / finish to `work`.
 - **The Claude workboard** (workboard/README.md: a private claude.ai artifact, link in local/workboard/url.txt -- features, structure stats, the GD video catalog, collapsed topics, a saved comment on every row; separate from the local GD Work Board): `workboard/board.html`, `tools/workboard_data.js` (-> local/workboard/data.json, then republish). Read the user's comments with ArtifactData `list` on collection `comments`.
+- **`tools/mainhard.js <levels.local.js>`** -- each main's v2 difficulty and its two hardest 5 s sections on today's human route -> knowledge/mains/hard.json (showcase cards, release page); **`tools/solvestruggle.js`** -- the solver's CPU per level second vs his ranking, stars and v2 (0.67 vs v2's 0.94: shown, not scored; DIFFICULTY.md "Solver struggle vs difficulty"); **`tools/restamp.js [--write]`** -- measurement rows stamped with an empty commit (pinned jobs before 2026-11-29) get the commit of that time as a new row.
 - **`tools/greedyroute.js <n> --from-tick T [--seed tick:hold]`** -- push a main level's saved route on one best press at a time from tick T (a seeded press takes a branch the sweep lost, e.g. Dominator's blue orb); `--write` then `difficulty_solve --resume --from X` (DIFFICULTY.md "Main levels kept current").
 - **`tools/mains_solvetime.sh [max_secs]`** -- a full solve (`--sweep`) of every main in two lanes, each recorded in knowledge/measurements.jsonl; the showcase cards show the newest as "solved in" (Evgeni 2026-11-29: "we will update it as it improves"). Progress in local/solvetime.log. `difficulty_solve.js` reads the level from local/official_NN.json when GD is not installed (cloud).
 - **`tools/mains.js` -- RobTop's 22 main levels kept solved** (`status`: which route fails and the cheapest fix; `run`: replans then resumes at heavy priority `urgent`; serve.js starts it after a pull that changes physics or route code; DIFFICULTY.md "Main levels kept current").

@@ -36,7 +36,17 @@ function build(outDir, shots) {
     }
     S.forEach((s, i) => { const name = `shots/${L.id}_${i}.jpg`; if (fs.existsSync(path.join(outDir, name))) L.pics.push({ src: name, cap: s.cap, t: s.t }); });
   }
-  return Object.assign(R, { at: new Date().toISOString(), commit: git(["log", "-1", "--format=%h"]) });
+  return Object.assign(R, { at: new Date().toISOString(), commit: git(["log", "-1", "--format=%h"]), mains: mainsOf() });
+}
+// the main levels' solver data for the release (Evgeni 2026-11-29: "push the main level solver data as well for the release -
+// two most difficult sections, time solved, difficulty"): numbers only, from showcase/mains.js (tools/showcase_mains.js)
+function mainsOf() {
+  const f = path.join(ROOT, "showcase", "mains.js"); if (!fs.existsSync(f)) return null;
+  const ctx = { window: {} }; require("vm").runInNewContext(fs.readFileSync(f, "utf8"), ctx);
+  const NAMES = require("./mains.js").NAMES || {};
+  return Object.entries(ctx.window.MAINS || {}).map(([n, m]) => ({ n: +n, name: NAMES[n] || "official " + n, seconds: m.seconds, presses: m.presses,
+    diff: m.diff, cpu: m.solveCpu, secs: m.solve, mode: m.solveMode, solvedAt: m.solveAt, current: m.solveVer ? m.solveVer.current : null, why: m.solveVer ? m.solveVer.why : null,
+    sections: m.hardSecs })).sort((a, b) => a.n - b.n);
 }
 module.exports = { build };
 if (require.main === module) {

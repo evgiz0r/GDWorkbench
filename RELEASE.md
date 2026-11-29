@@ -18,6 +18,12 @@ viewer at that level, the level's thread), and a note box for him.
   `{img, crop}` = a crop of a picture the thread already made, e.g. in /mnt/project-files/). ~30 s for all.
 - `release/page.html` -- the page (db `notes`, `send`; comments for 📨). Test: `node tests/release_page.js`.
 
+## The main levels' solver data
+
+A folded "Main levels: our solver" card under the five levels (Evgeni 2026-11-29): per main its v2 score, the newest solve
+time (CPU, mode, date, "older code" when physics / route changed since) and its two hardest 5 s sections. `release_data.js`
+reads them from showcase/mains.js (numbers only, tools/showcase_mains.js), so rebuild that first.
+
 ## Refresh
 
 ```

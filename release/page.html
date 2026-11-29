@@ -67,6 +67,8 @@ button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{t
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
 .links a:hover,.tile:hover{filter:brightness(1.15);box-shadow:0 0 0 2px rgba(120,170,255,.35)}
+.mt{width:100%;border-collapse:collapse;font-size:13px}.mt th,.mt td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,#8883);vertical-align:top}.mt small{opacity:.7}.mt .old{color:#c80}
+@media (max-width:600px){.mt{font-size:11px}.mt td,.mt th{padding:3px}}
 </style>
 <div class="wrap">
   <h1>Release levels</h1>
@@ -74,6 +76,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <div class="tiles" id="tiles"></div>
   <div class="bar"><button id="foldall">fold all</button><span>Notes save as you type; 📨 sends the new ones to Claude.</span><span id="err" class="err"></span></div>
   <div id="cards"></div>
+  <div id="mainsec"></div>
 </div>
 <script>
 {
@@ -124,11 +127,27 @@ function card(L) {
         <div class="ms">${esc(st)}</div>${n.reply ? `<div class="rep">Claude: ${esc(n.reply)}</div>` : ""}</div>
     </div></details>`;
 }
+// the main levels' solver data (D.mains from tools/release_data.js: numbers only)
+const fmtT = t => { t = +t; return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const dur = t => t == null ? "–" : t < 90 ? (+t).toFixed(t < 10 ? 1 : 0) + " s" : Math.round(t / 60) + " min";
+function mainsCard() {
+  if (!D.mains || !D.mains.length) return "";
+  const open = view.open === "mains";
+  const rows = D.mains.map(m => `<tr><td>${m.n}</td><td>${esc(m.name)}</td>
+    <td>${m.diff ? `${(+m.diff.score).toFixed(2)} <small>${esc(m.diff.label)} · ~${m.diff.stars}★</small>` : "<small>after the re-plan</small>"}</td>
+    <td title="${esc((m.mode || "") + " solve, " + (m.secs != null ? m.secs + " s on the clock" : "") + ", " + (m.solvedAt || "") + (m.current === false ? " · older than main: " + (m.why || "") : " · current code"))}">${dur(m.cpu != null ? m.cpu : m.secs)}${m.cpu != null ? " <small>CPU</small>" : ""}${m.current === false ? ' <small class="old">older code</small>' : ""}</td>
+    <td>${m.sections && m.sections.length ? m.sections.map(h => `${fmtT(h.from)}–${fmtT(h.to)} ${esc(h.modes.join("+"))} <small>${Math.round(h.share * 100)}%${h.tightestMs != null ? " · " + h.tightestMs + " ms" : ""}</small>`).join("<br>") : "<small>after the re-plan</small>"}</td></tr>`).join("");
+  return `<details class="lv" data-id="mains"${open ? " open" : ""}><summary><div class="num">★</div>
+    <div><div class="ttl">Main levels: our solver<small>numbers only</small></div><div class="goal">Every main level: our difficulty score, how long the solver takes, its two hardest 5 s sections.</div></div></summary>
+    <div class="in"><table class="mt"><thead><tr><th>#</th><th>Level</th><th>Our score</th><th>Solved in</th><th>Two hardest sections <small>(share of the score · tightest window)</small></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="goal">The solver's effort follows difficulty only loosely (Spearman 0.67 with your ranking, our score 0.94), so it is shown, not scored.</p></div></details>`;
+}
 function render() {
   if (!D) return;
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return;   // never lose typing
   tiles();
   $("cards").innerHTML = D.levels.map(card).join("");
+  $("mainsec").innerHTML = mainsCard();
   for (const d of document.querySelectorAll("details.lv")) d.addEventListener("toggle", () => {
     if (d.open) { view.open = d.dataset.id; for (const o of document.querySelectorAll("details.lv[open]")) if (o !== d) o.open = false; }
     else if (view.open === d.dataset.id) view.open = null;

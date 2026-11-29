@@ -33,6 +33,14 @@ Each card shows the newest clearing solve of that main from knowledge/measuremen
 has `detail.cpu`. Hovering it shows the mode, date, physics and route commits, and whether those files changed on main
 since (tools/measures.js `staleWhy`); a changed one gets a small "old solver" tag.
 
+## Difficulty and hardest sections on the main cards (2026-11-29)
+
+Evgeni: "push the main level solver data as well for the release - two most difficult sections, time solved, difficulty".
+Each card's score comes from knowledge/mains/hard.json (`tools/mainhard.js` on the PC, today's v2 on today's human route,
+hover for the date and commits) and falls back to the 2026-11-28 ladder in the page's `M` table; under the meta line, its two
+hardest 5 s sections (time, mode, share of the score, tightest window). Solve times: the coarse solves of 2026-11-29 (CPU s).
+Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node tools/showcase_mains.js` -> republish.
+
 ## Where it stands / open (handoff 2026-11-29, v38)
 
 - All 20 measured times carry "old solver": physics and route changed after each one. Waiting on the PC's full solves
