@@ -948,6 +948,13 @@ zoomed to 0.92 of the room fit. A 22-column room only fits 2 jumps a floor whate
 not the section generators' types (a ship or ball room needs a portal in and out inside a sealed room); a "demon" floor of ~2 s
 is demon in look and density, not in length.
 
+**A song for the tower: one that builds in five steps** (Evgeni 2026-11-29: a Newgrounds song per level whose section changes
+land on our transitions, not RobTop's). `python3 tools/songsteps.py` fits five rising stem-layer segments into every song with
+stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- lead alone, drums enter 52, full drums + melody
+56, busier 60, bass drop 68-94 (the demon floor); Glorious Morning 2 (Waterflame, 554504) 0-42 s -- melody, more melody 4,
+drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
+180, vocals 194. Floor lengths then follow the song (towergen cols per floor), the 3-2-1 sitting on the change. Open: his pick.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
