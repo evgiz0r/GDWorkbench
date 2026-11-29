@@ -15,7 +15,22 @@ function report(file, opts) {
   const unsim = L.level.objects.filter(o => GD.objInfo(o.id).kind === "unknown");
   if (unsim.length) console.log(`   NOTE ${unsim.length} objects have unknown ids and are ignored: ${[...new Set(unsim.map(o => o.id))].join(", ")}`);
   let r = null;
-  if (opts && opts.base && opts.base.events && opts.base.events.length) {
+  // a rebuilt level (new section seeds) changes gameplay all over: the incremental re-solve then runs a fine-grain search
+  // from the first change to the end, up to 6 tries (2026-11-29: Hellgate's 180 s gameplay sat in it 70+ min with no
+  // output, where its seedPresses solve in ~3.4 min). With seeds in hand and a change wider than BIG_CHANGE blocks, the
+  // seeded solve goes first; a small edit or a deco-only change still takes the incremental path (seconds).
+  const BIG_CHANGE = 60;
+  let seedFirst = false;
+  if (opts && opts.base && opts.base.events && opts.base.events.length && opts.seed && opts.seed.length) try {
+    const IS = require("../lib/incsolve.js").incsolve, wOld = GD.makeWorld(opts.base.level.objects, opts.base.level.header);
+    const inf = IS.influence(wOld, w, IS.diffObjects(opts.base.level.objects, L.level.objects), opts.base.level.header, L.level.header);
+    if (inf.full || (!inf.none && (inf.xb - inf.xa) / 30 > BIG_CHANGE)) {
+      seedFirst = true;
+      console.log(`   gameplay changed ${inf.full ? "throughout (" + inf.why + ")" : "over blocks " + Math.round(inf.xa / 30) + "-" + Math.round(inf.xb / 30)}: the seeded solve first, not the incremental one`);
+    }
+  } catch (e) { /* unknown: keep the old order */ }
+  if (!seedFirst && opts && opts.base && opts.base.events && opts.base.events.length) {
+    console.log("   solving: incremental, from the saved route of the previous build");
     try {
       const wc = opts.base.levelStr ? require("./inc_store.js").loadWindowCache(require("./solutions.js").keyOf(opts.base.levelStr)) : null;
       const inc = require("../lib/incsolve.js").incsolve.fromBase(opts.base.level, opts.base.events, L.level, { windowCache: wc });
@@ -30,8 +45,9 @@ function report(file, opts) {
   // opts.seed: the pieces' known presses ([{t, hold?}], level seconds; tools/seedsolve.js): replayed, searched only
   // where they die (a new level built from verified bricks: its joins), the whole level when that fails
   if (!r && opts && opts.seed && opts.seed.length) {
+    console.log(`   solving: seeded, ${opts.seed.length} known presses`);
     try {
-      const sd = require("./seedsolve.js").solveSeeded(w, opts.seed);
+      const sd = require("./seedsolve.js").solveSeeded(w, opts.seed, { verbose: true });
       if (sd.ok) {
         const p = GD.run(w, sd.events).path;
         r = { ok: true, events: sd.events, clicks: sd.events.map(e => ({ type: e.type, tick: e.tick, x: p[Math.min(e.tick, p.length - 1)].x, ms: null })) };
@@ -39,7 +55,7 @@ function report(file, opts) {
       } else console.log(`   seeded solve stopped at block ${(sd.dieX / 30).toFixed(1)} after ${sd.repairs} searches (${(sd.ms / 1000).toFixed(0)} s): solving it whole`);
     } catch (e) { console.log("   seeded solve failed (" + e.message + "): solving it whole"); }
   }
-  if (!r) r = GD.solveAny(w, { coarse: true });   // a 10-frame sweep first, then 2, then 1 frame if it fails (PERF.md "Sweep grain")
+  if (!r) { console.log("   solving: the whole level (coarse sweep first)"); r = GD.solveAny(w, { coarse: true }); }   // a 10-frame sweep first, then 2, then 1 frame if it fails (PERF.md "Sweep grain")
   if (!r.ok) {
     console.log(`   NOT BEATABLE with cube physics: the furthest run dies at x=${r.dieAt.x.toFixed(0)} (block ${(r.dieAt.x / 30).toFixed(1)}, ${(r.dieAt.tick / GD.PHYS.TPS).toFixed(2)} s), hit a ${r.why}${r.killer ? " at x=" + r.killer.x : ""}`);
     return r;

@@ -64,6 +64,11 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
+const EDGE_S = 0.5;   // seconds of no input allowed at a section's start / end before the seed is scored down
+function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
+  const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
+  return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
+}
 function spamOf(inputs, bps) {   // chains of 3 presses within SPAM_S s in a section's route ([press col, release col] pairs)
   const t = (inputs || []).map(q => q[0] / bps).sort((a, b) => a - b); let n = 0;
   for (let i = 0; i + 2 < t.length; i++) if (t[i + 2] - t[i] < SPAM_S) { n++; i += 2; }
@@ -114,7 +119,7 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // after the portal runs SETTLE_S seconds (nothing to press, no hazard: a flat floor or the corridor carried on), the camera
 // slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
-const SETTLE_S = 0.5, ARRIVE_G = 7590;
+const SETTLE_S = 0.25, ARRIVE_G = 7590;
 function joinPad(a, b, settle = 0) {
   const TAIL = TAIL0 + settle;
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
@@ -235,6 +240,13 @@ function build(brief, o = {}) {
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
     const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
     const beatCols = P * BPS[s.speed];
+    // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
+    // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
+    // hits are put where the section's map starts (col), which may sit a little off its time column (tPrev)
+    const hitsOpt = brief.hits ? (() => { const H = brief.hits === true ? {} : brief.hits, key = H.key || "custom_" + brief.song;
+      const from = SP.t0 + (s.b0 - 1) * P, d = col - tPrev, k = BPS[s.speed] / BPS["1x"];
+      const bs = require("./sectionbeats.js").songBeats(key, from, from + s.secs + 1, { min: H.min ?? 0.5 });
+      return { beats: bs.map(b => ({ t: +((b.t * BPS[s.speed] - d) / (311.58 / 30) ).toFixed(4), s: b.s })).filter(b => b.t >= 0) }; })() : {};
     let best = null, tier = s.tier;
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
@@ -251,10 +263,10 @@ function build(brief, o = {}) {
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
-            const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false });
+            const z2 = SG.make(k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
             if (z2.map.some(l => /G/.test(l))) { s.type = k2; return z2; } }
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
@@ -299,7 +311,13 @@ function build(brief, o = {}) {
       // them loses to one that does not; logged
       const spam = c.ok ? spamOf(c.inputs, BPS[s.speed]) : 0;
       if (spam) console.log(`   s${s.i} seed ${seed}: ${spam} chain(s) of 3 presses inside ${SPAM_S} s`);
-      const score = c.ok ? 100 + c.presses - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      // EMPTY ENDS (Evgeni 2026-11-29: the pause between sections "a bit too long"): the seconds with no input at the
+      // section's end (and its start, after a join) count against it past EDGE_S, so a seed with gameplay up to its edges wins
+      // and the no-click gap across the join (end + join + start) stays near the judge's 1.6 s (report.js DEAD_GAP)
+      const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed]) : { head: 0, tail: 0 };
+      const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0);
+      if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end`);
+      const score = c.ok ? 100 + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };
@@ -381,7 +399,10 @@ function build(brief, o = {}) {
     // arriving in a flying mode, the wall opens only onto the next section's way in (its first column's run): an open stretch before
     // the wall left the whole height open, and GDLM 78's ship came through high and flew over the next corridor's roof
     if (p.next != null && BANDED.has(p.from)) { const nr = gapOf(map, Math.floor(p.next), p.row), a = Math.max(run0.a, nr.a), b = Math.min(run0.b, nr.b);
-      run0 = b - a >= 2 ? { a, b } : { a: Math.max(run0.a, nr.a - 1), b: Math.min(run0.b, Math.max(nr.b, nr.a + 2)) }; }
+      // no overlap: the gate stays on the player's own run (the easy Hellgate, 21.4 s: the UFO left low under its roof, the
+      // fallback put the gate 7 rows up on the ship's way in and the wall killed it; the portals follow the player anyway)
+      const fb = { a: Math.max(run0.a, nr.a - 1), b: Math.min(run0.b, Math.max(nr.b, nr.a + 2)) };
+      run0 = b - a >= 2 ? { a, b } : fb.b - fb.a >= 2 && (p.row == null || (p.row >= fb.a - 1 && p.row <= fb.b + 1)) ? fb : run0; }
     const top = Math.max(H, run0.b + 4) + 2;
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)

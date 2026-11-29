@@ -36,26 +36,43 @@ function plan(song, o = {}) {
   // RobTop changes, from up to 2 bars away; with no cut that near, one is added there when it leaves 3 s on both sides.
   // The section that starts there carries `bridge: [t0, t1]` (the quiet stretch at its head). o.bridges === false = off.
   const BR = o.bridges === false ? [] : SX.bridges(music), bar2 = 8 * P;
+  // a cut one bridge placed is never moved by the next (xStep 2026-11-29: 7.4 s moved on to 11.1 s by the next bridge,
+  // and the big change at 7.4 s Evgeni heard was lost)
+  const fixed = new Set();
   for (const b of BR) { const t = +(t0 + Math.round((b.t0 - t0) / P) * P).toFixed(3);
-    const k = cuts.findIndex(c => c > 0.5 && c < songEnd - 0.5 && Math.abs(c - t) <= bar2 + 0.01);
+    const k = cuts.findIndex(c => c > 0.5 && c < songEnd - 0.5 && !fixed.has(c) && Math.abs(c - t) <= bar2 + 0.01);
     if (k >= 0) cuts[k] = t; else if (cuts.every(c => Math.abs(c - t) >= 3)) cuts.push(t);
     // ... and the build-up is its own short section, a transition (Evgeni: "those buildup sections are usually the
     // transitions or some section"): a second cut on the hit that ends it, moving the next cut there when it is within 2 s
     if (!cuts.includes(t)) continue;
     const e = +(t0 + Math.round((b.t1 - t0) / P) * P).toFixed(3);
     if (e - t < 1.5) continue;
-    const j = cuts.findIndex(c => c > t && c < songEnd - 0.5 && Math.abs(c - e) <= 2);
+    const j = cuts.findIndex(c => c > t && c < songEnd - 0.5 && !fixed.has(c) && Math.abs(c - e) <= 2);
     if (j >= 0) cuts[j] = e; else if (cuts.every(c => c <= t || c - e >= 3 || c >= songEnd)) cuts.push(e);
+    cuts = [...new Set(cuts)].sort((a, b) => a - b); b.cut = [t, e]; fixed.add(t); fixed.add(e); }
+  // BUILD-UPS (tools/sections.js builds: the 2 bars winding up to a strong drop): when the drop is a cut, a cut on the
+  // build's bar too, so the wind-up is its own short "build" section ending on the drop -- when it leaves 3 s to the cut
+  // before. o.builds === false = off.
+  const BU = o.builds === false ? [] : SX.builds(music, P);
+  for (const b of BU) { const e = cuts.find(c => Math.abs(c - b.t1) <= P * 1.01); if (e == null) continue;
+    const t = +(t0 + Math.round((b.t0 - t0) / P) * P).toFixed(3); if (e - t < 1.5) continue;
+    const near = cuts.findIndex(c => c > 0.5 && c < e - 0.01 && Math.abs(c - t) <= 2);
+    if (near >= 0) cuts[near] = t; else if (cuts.every(c => c >= e || t - c >= 3)) cuts.push(t); else continue;
     cuts = [...new Set(cuts)].sort((a, b) => a - b); b.cut = [t, e]; }
   if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
+  // o.exactEnd: the level's length is fixed (tools/cutcompare.js on a main level: it ran a section short of the real end,
+  // Evgeni 2026-11-29 on Dominator): the last section runs to `to`, a cut under 3 s before it is dropped
+  if (o.exactEnd) { cuts = cuts.filter(c => c <= from || c < to - 3); cuts.push(to); cuts = [...new Set(cuts)].sort((a, b) => a - b); endCut = to; }
   const beat = t => Math.max(1, Math.round((t - from) / P) + 1);
   let secs = [], prev = null;
   for (let i = 0; i + 1 < cuts.length && cuts[i] < endCut - 0.5; i++) { const c = character(music, cuts[i], cuts[i + 1], prev);
     // a build-up's own section: type "bridge" (calm, a transition; feel.js and typebuild treat it like a short break)
     const bb = BR.find(b => b.cut && Math.abs(b.cut[0] - cuts[i]) < 0.01 && Math.abs(b.cut[1] - cuts[i + 1]) < 0.01);
     if (bb) { c.type = "bridge"; c.bridge = [+bb.t0.toFixed(2), +bb.t1.toFixed(2)]; }
+    const bu = BU.find(b => b.cut && Math.abs(b.cut[0] - cuts[i]) < 0.01 && Math.abs(b.cut[1] - cuts[i + 1]) < 0.01);
+    if (bu && !bb) { c.type = "build"; c.buildup = [bu.cut[0], bu.cut[1]]; c.why = bu.why; }
     prev = c; secs.push(c); }
   // split the long ones at their middle bar (4 beats)
   const out = [];

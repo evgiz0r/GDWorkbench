@@ -204,4 +204,24 @@ from the music, RobTop's levels and his marks are a loose check, never the truth
   under its own. Base After Base 57.0-57.7 s (low -18 dB, top +8); 13 in all 22 mains, so it stays rare. They get the
   small in-game moment fills get.
 - Loose check on the 21 mains: F1 0.45 -> 0.43 (Dry Out 0.32 -> 0.44); not tuned to move it.
-- Open: the custom songs (Hellgate 343707, ...) have no `env` yet -- their mp3s are on the PC: `node tools/impacts.js --env local/songs/343707.mp3 --key custom_343707` (without env they fall back to hits + loudness).
+- The custom songs (Hellgate 343707, 1086693, 1175526, 557117) got `env` on the PC (PR 125). A new song: `node tools/impacts.js --env local/songs/<id>.mp3 --key custom_<id>` (or `--commit` writes it with everything else).
+
+## Bass steps, build-ups and the level's end (2026-11-29)
+
+Evgeni: ToE2 "11 seconds big drop", Deadlocked "14s big drop" and 42.7 s (we cut 1.8 s late), Fingerdash 32-35 s "a buildup
+for a drop ... faster and faster ... then releases the tension", xStep "7 seconds big transition", Dominator's plan ending
+before the level does. Causes and the general fixes (all from `env`, the sound per band):
+- **The bar loudness reads a drop a bar or two off the note.** ToE2's drop sat at 7.3 s, where the build starts; the bass
+  lands at 9.8 s. Deadlocked's sat at 44.5 s; the bass dropped out at 42.7 s. `sections.js landings()`: where the low
+  band's next bar is 8+ dB over its bar before (and at or over the song median), or 10+ dB under it from near the median.
+  `drops()` moves a drop onto the nearest one from 2 bars before it to 3 s after (a drop-out only before); a landing with
+  no drop near it is a drop of its own; a moved drop keeps its beat (no bar snap: it is note-accurate). 22 mains: 25 steps.
+- **Build-ups** (`sections.js builds()`): the 2 bars before a strong drop that wind up -- onsets speed up 1.3x, a riser
+  (top +4 dB), the bass pulled 8+ dB out while the top holds, both part way (bass dB / 8 + top dB / 4 >= 1: Time Machine
+  80-82 s, "this speeding up effect with release into the drop"), or a bass landing after it. songplan makes each its own
+  short `build` section ending on the drop (Fingerdash 30.0-34.3 s, Time Machine 78.5-82.3 s; 42 builds in the 22 mains).
+- **A bridge never moves a cut another bridge placed** (xStep: the 7.4 s change was moved on to 11.1 s by the next one).
+  xStep's alternating loud / quiet bars still make 1.8 s sections there: open.
+- `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
+- Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
+  chroma novelty read; a change the reading can't see yet).

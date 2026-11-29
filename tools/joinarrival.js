@@ -4,9 +4,9 @@
 // Evgeni (2026-11-29): "when there is a new place where we come out and its not clear, we should give some indication.
 // usually its moving the camera early to that location, and marking where the gameplay will begin"; "that small delay
 // gives the adjusting for the new gameplay"; "not only for towers". Per arrival (a mode / speed / gravity portal the saved
-// route takes, a cluster of them within 1 s counted once at its last one), from the route:
+// route takes, a cluster of them within 1 s counted once, from its first one), from the route:
 //   RUSHED  a press, or a hazard within 1.5 blocks of the player, in the first SETTLE s after it (nothing to press, no
-//           hazard while the player adjusts; want SETTLE = 0.4 s, a hair under typebuild's 0.5 s tail)
+//           hazard while the player adjusts; want SETTLE = 0.2 s, a hair under typebuild's 0.25 s tail; Evgeni 2026-11-29: 0.5 s was "a bit too long")
 //   UNSEEN  GD's camera (lib/camera.js) ends up 3+ rows away from where it was within 1.5 s after it, and no camera
 //           offset trigger (1916) fires in the 1.5 s before it, so the new place comes into view only on arrival
 // A start mark (typebuild's group 7590, or any object of that group near the way in) is listed but not required yet.
@@ -16,14 +16,15 @@
 if (require.main === module) require("./heavy.js").claim();
 const CAM = require("../lib/camera.js");
 const PORTAL = new Set([12, 13, 47, 111, 660, 745, 1331, 1933, 200, 201, 202, 203, 1334, 10, 11]);
-const SETTLE = 0.4, LOOK = 1.5, ROWS = 3, NEAR = 45, TPS = 240, MARK_G = "7590";
+const SETTLE = 0.2, LOOK = 1.5, ROWS = 3, NEAR = 45, TPS = 240, MARK_G = "7590";
 
 function arrivals({ w, objects, path, events }) {
   const tOfX = x => { let lo = 0, hi = path.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (path[m].x >= x) hi = m; else lo = m + 1; } return lo; };
   const last = path.length - 1, end = path[last] && path[last].x;
   // the portals the route reaches (a portal past where it ends, or one it flies over, still counts by its x)
   const ticks = objects.filter(o => PORTAL.has(o.id) && o.x < end).map(o => tOfX(o.x)).sort((a, b) => a - b), arr = [];
-  for (const t of ticks) { if (arr.length && t - arr[arr.length - 1] <= TPS) arr[arr.length - 1] = t; else arr.push(t); }
+  // a cluster of portals within 1 s is one arrival, timed from its FIRST portal (the wall the player comes through)
+  let lastT = -1e9; for (const t of ticks) { if (t - lastT > TPS) arr.push(t); lastT = t; }
   const presses = events.filter(e => typeof e === "number" || e.type === "press").map(e => typeof e === "number" ? e : e.tick), cams = objects.filter(o => o.id === 1916).map(o => tOfX(o.x));
   const marks = objects.filter(o => String((o.props || {})[57] || "").split(".").includes(MARK_G)).map(o => o.x);
   const haz = (w.items || []).filter(b => b.kind === "hazard");
