@@ -7,7 +7,10 @@
 //     mark    a deco object (a door, a frame) within 60 units of where the player comes out
 //     camera  a camera trigger (1914 static / 1916 offset) the player meets in the 0.6 s BEFORE it leaves (the view moves early);
 //             a level with no camera trigger at all is noted "game camera" (GD follows on its own: weaker, not a fault)
-//   -> [{t, from: [x, y], to: [x, y], calm, firstPress, hazard, mark, camera, ok}]; towergen's check and report.js use it.
+//     view    with static cameras (1914): the camera last fired before the arrival (by touch: its box 30 x 30 times its
+//             scale, or by x) aims at a centre object within 150 units of where the player comes out (GDLM 86 v2: "in the
+//             last level [the camera] didnt go fully to my vision")
+//   -> [{t, from: [x, y], to: [x, y], calm, firstPress, hazard, mark, camera, view, ok}]; towergen's check and report.js use it.
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const OBJ = require("../lib/objects.js");
@@ -24,8 +27,14 @@ function arrivals(GD, objects, path, events) {
   const hidden = new Uint8Array(path.length); { let h = 0, px = null;
     for (let u = 0; u < path.length; u++) { const [x, y] = pt(u);
       for (const o of hs) { const touch = o.props && o.props["11"] === "1";
-        if (touch ? Math.abs(o.x - x) < 30 && Math.abs(o.y - y) < 30 : px != null && px < o.x && x >= o.x) h = o.id === 1612 ? 1 : 0; }
+        if (touch ? Math.abs(o.x - x) < 15 * +(o.props["128"] || o.props["32"] || 1) + 15 && Math.abs(o.y - y) < 15 * +(o.props["129"] || o.props["32"] || 1) + 15 : px != null && px < o.x && x >= o.x) h = o.id === 1612 ? 1 : 0; }
       hidden[u] = h; px = x; } }
+  // the static camera's aim over the run: the last 1914 met (touch box by its scale, or its x crossed)
+  const groupY = g => { const o = objects.find(q => q.props && String(q.props["57"] || "").split(".").includes(String(g))); return o ? o.y : null; };
+  const met = (c, x, y, px) => { const p = c.props || {}; if (p["11"] === "1") { const sx = +(p["128"] || p["32"] || 1), sy = +(p["129"] || p["32"] || 1);
+    return Math.abs(c.x - x) < 15 * sx + 15 && Math.abs(c.y - y) < 15 * sy + 15; } return px != null && px < c.x && x >= c.x; };
+  const statics = cams.filter(c => c.id === 1914), aim = new Float64Array(path.length).fill(NaN); { let a = NaN, px = null;
+    for (let u = 0; u < path.length; u++) { const [x, y] = pt(u); for (const c of statics) if (met(c, x, y, px)) { const gy = groupY((c.props || {})["71"]); if (gy != null) a = gy; } aim[u] = a; px = x; } }
   const out = []; let prev = null;
   for (let t = 0; t < path.length; t++) { const s = path[t], XY = GD.worldXY ? GD.worldXY(s) : [s.x, s.y];
     // a spider's own flip (straight up or down, same x, spider before and after) is its normal move, not a new place
@@ -41,8 +50,9 @@ function arrivals(GD, objects, path, events) {
       a.mark = decos.some(d => Math.abs(d.x - XY[0]) < 60 && Math.abs(d.y - XY[1]) < 60);
       // camera triggers met before leaving: by touch (within 45 of the path) or by x in the last EARLY s
       const before = []; for (let u = t - 1, n = 0; u >= 0 && n < EARLY * TPS; u--) if (!hidden[u]) { n++; if (n % 2 === 0) before.push(pt(u)); }
-      a.camera = !cams.length ? "game camera" : cams.some(c => before.some(([x, y]) => Math.abs(c.x - x) < 45 && (c.props && c.props["11"] === "1" ? Math.abs(c.y - y) < 45 : true))) ? "early" : "late";
-      a.ok = a.calm && a.mark && a.camera !== "late";
+      a.camera = !cams.length ? "game camera" : cams.some(c => before.some(([x, y]) => (c.props && c.props["11"] === "1") ? met(c, x, y, null) : Math.abs(c.x - x) < 45)) ? "early" : "late";
+      a.view = isNaN(aim[t]) ? null : Math.abs(aim[t] - XY[1]) <= 150;
+      a.ok = a.calm && a.mark && a.camera !== "late" && a.view !== false;
       out.push(a); }
     prev = XY; }
   return out;
@@ -58,5 +68,5 @@ if (require.main === module) {
   const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, events).path, r = arrivals(GD, L.level.objects, path, events);
   if (a.includes("--json")) { console.log(JSON.stringify(r)); process.exit(0); }
   console.log(`${L.name}: ${r.length} arrival(s), ${r.filter(q => !q.ok).length} without a lead-in`);
-  for (const q of r) console.log(`   ${q.t} s -> (${q.to.join(", ")}): ${q.ok ? "ok" : "NO LEAD-IN"}  first press +${q.firstPress} s${q.hazard ? ", a hazard on the way in" : ""}, mark ${q.mark ? "yes" : "no"}, camera ${q.camera}`);
+  for (const q of r) console.log(`   ${q.t} s -> (${q.to.join(", ")}): ${q.ok ? "ok" : "NO LEAD-IN"}  first press +${q.firstPress} s${q.hazard ? ", a hazard on the way in" : ""}, mark ${q.mark ? "yes" : "no"}, camera ${q.camera}${q.view === false ? ", OUT OF THE CAMERA'S VIEW" : ""}`);
 }

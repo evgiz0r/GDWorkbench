@@ -43,7 +43,10 @@ const isCommunity = n => /^c\d+$/.test(String(n));
 const tag = n => isCommunity(n) ? String(n) : String(n).padStart(2, "0");
 function levelText(n) {
   if (isCommunity(n)) return readGdlvl(path.join(__dirname, "..", "local", "community", String(n).slice(1) + ".gdlvl")).levelStr;
-  return unpack(fs.readFileSync(path.join(SRC, n + ".txt"), "utf8"));   // was levelText(n): endless recursion for every official level
+  const raw = path.join(SRC, n + ".txt");
+  // no GD install here (a cloud session, a cloner before tools/setup.js): the level string saved with its route
+  if (!fs.existsSync(raw)) { const j = path.join(__dirname, "..", "local", "official_" + String(n).padStart(2, "0") + ".json"); if (fs.existsSync(j)) return JSON.parse(fs.readFileSync(j, "utf8")).level; }
+  return unpack(fs.readFileSync(raw, "utf8"));   // was levelText(n): endless recursion for every official level
 }
 // --coins: the all-coins route (the user, 2026-11-25: "solve all main levels with 3 coins"): a world with needCoins (passing
 // a secret coin without it is a dead end, lib/physics.js), saved beside the plain route as NN.coins.json /
