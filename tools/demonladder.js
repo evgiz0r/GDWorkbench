@@ -1,4 +1,5 @@
-// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+﻿// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+// node tools/demonladder.js --windows   -- cleared rungs' tightest window; under 17 ms on a medium / hard demon = physics?
 //   The demon ladder (Evgeni 2026-11-29: "medium and hard demon tries across many levels"): solves each rung with
 //   tools/difficulty_solve.js c<id> (one at a time, each takes the heavy slot itself), then writes ONE line per level the
 //   moment it ends to local/demons/ladder.jsonl and rewrites local/demons/summary.md (done / total, cleared, how far,
@@ -45,11 +46,11 @@ function summary() {
   const done = list.filter(l => last.has(l.id)), cnt = {};
   done.forEach(l => { const c = last.get(l.id).cls; cnt[c] = (cnt[c] || 0) + 1; });
   let md = `# Demon ladder -- ${done.length} / ${list.length} done; ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ") + `\n\n`;
-  md += `| level | tier | result | reached | killed by | class | time |\n|---|---|---|---|---|---|---|\n`;
+  md += `| level | tier | result | reached | killed by | tightest | class | time |\n|---|---|---|---|---|---|---|---|\n`;
   for (const l of list) {
     const r = last.get(l.id);
-    md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.why || "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |\n`
-            : `| ${l.name} (${l.id}) | ${l.tier} | pending | | | | |\n`;
+    md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.why || "-"} | ${r.minMs != null ? r.minMs + " ms" : "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |\n`
+            : `| ${l.name} (${l.id}) | ${l.tier} | pending | | | | | |\n`;
   }
   fs.writeFileSync(path.join(OUT, "summary.md"), md);
   return md.split("\n")[0];
@@ -84,7 +85,28 @@ function runOne(l) {
   });
 }
 
+// --windows: the cleared rungs' tightest windows (tools/difficulty.js c<id>). Evgeni 2026-11-29: frame-perfect clicks
+// (~4 ticks at 240 fps, ~17 ms) belong to extreme demons only; medium / hard demons "usually don't have really bad
+// clicks". So a medium / hard clear that needs a window under FRAME_MS is tagged "physics? (too tight)": likely a sim
+// or route bug, not real difficulty.
+const FRAME_MS = 17;
+async function windows() {
+  const { execFileSync } = require("child_process");
+  const rows = fs.readFileSync(JL, "utf8").trim().split("\n").map(l => JSON.parse(l));
+  const last = new Map(); rows.forEach(r => last.set(r.id, r));
+  for (const r of last.values()) {
+    if (!r.ok || r.minMs != null) continue;
+    let out = ""; try { out = execFileSync(process.execPath, [path.join(__dirname, "difficulty.js"), "c" + r.id], { cwd: ROOT, windowsHide: true, encoding: "utf8", env: { ...process.env, GDLM_HEAVY_PRIORITY: prio } }); } catch (e) { out = String(e.stdout || ""); }
+    const m = out.match(/tightest (\d+) ms/); if (!m) { console.log(`${r.name}: no window line`); continue; }
+    const n = { ...r, at: new Date().toISOString(), minMs: +m[1] };
+    if (n.tier !== "extreme" && n.minMs < FRAME_MS) n.cls = "physics? (too tight)";
+    fs.appendFileSync(JL, JSON.stringify(n) + "\n");
+    console.log(`${r.name}: tightest ${n.minMs} ms -> ${n.cls}  -- ${summary()}`);
+  }
+}
+
 (async () => {
+  if (process.argv.includes("--windows")) return windows();
   console.log(`demon ladder: ${list.length} levels, cap ${capMin} min each, priority ${prio}; peek: local/demons/summary.md`);
   summary();
   for (const l of list) {

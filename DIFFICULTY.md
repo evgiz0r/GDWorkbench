@@ -1006,3 +1006,6 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
 
 Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, Electrodynamix v2, Nine Circles XII, Toomas, ShatteR; Clubstep EX, Deadly ClubStep, ToE II v2, Jawbreaker, Nine Circles, DeCodeX, Future Funk), fetched to local/community/. `node tools/demonladder.js [--tier medium|hard] [--cap 30]` solves each (difficulty_solve c<id>, heavy slot, 30 min cap, checkpoint kept) and streams one line per level to local/demons/ladder.jsonl + local/demons/summary.md. Every failure is classed as Evgeni put it: **physics?** (the sweep ends early, every state dies at one spot: stop.js, then a lab) or **search?** (capped or a long sweep: resume --fine, greedyroute, the stuck helper). Results below as they land.
 
+
+**Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
+
