@@ -49,6 +49,10 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 - **Toggles walk only the toggles** (lib/physics.js fireTriggers). Same path tick for tick on GDLM 78's route (hash),
   replay 215 -> 165 ms; tests mechanics / modifiers print the same as before.
 
+**Re-timed with the fix (2026-11-29, same command, empty check cache): 9.7 min against 48.6 min**, the same 4 passes,
+the same portal offsets and the same chosen seeds (only a rejected seed's "sky at col" moved: the sky limit counts the
+highest object, and the badge was one).
+
 ## Next wins (not done)
 
 1. Plan the human route once in make.js and use it for the indicators too (~26% of a make). The two plans differ today
