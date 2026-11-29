@@ -31,10 +31,12 @@ know -- the lab asks. Platformer levels are not built here yet.
 - `lib/physics.js` -- items: pickup 1817, instant count 1811 (state `s.it`; `w.itemStart` = the items an attempt starts
   with; the solver's state key includes them). `lib/liveplay.js` (the viewer's "you play"): a restart carries the
   persistent items, `lp.lives()`; the viewer's death notice says "♥ N left" / "game over".
-- `tools/lives.js add <level> [--lives 5] [--every 15 | --at x,..]` -- lives on any classic level that starts as a cube:
+- `tools/lives.js add <level> [--lives 5] [--every 15 | --at x,..] [--name "GDLM .."]` -- lives on any classic level that starts as a cube:
   the level shifted by the lane, checkpoints on calm spots of the saved route (cube on its floor, start speed, normal
   gravity, no press 0.4 s either side, room above for the exit), the route shifted into `<out>.planned.json`.
-  `check <level> [--solve]` -- a session in the sim, and a solve from every checkpoint (each must be beatable).
+  `check <level> [--route] [--solve]` -- a session in the sim; `--route` (seconds) plays the level's own route from each
+  checkpoint's respawn, put on its clock; `--solve` a full solve from each (slow on long levels). With no saved solve, add /
+  spots / check use the build's `<level>.planned.json` if it clears.
   `spots <level>` -- the candidate spots.
 - `tools/liveslab.js [--check]` -> `levels/gdlm_87_lives_lab.gdlvl` + `.probe.json` (the lab, below).
 - `tools/livesvs.js [attempts dir]` -- a lives lab run per attempt from the probe logs: teleports, death / clear, the watched
@@ -114,6 +116,14 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 - **Song at the checkpoint**: an Edit Song / seek per checkpoint, toggled on with its teleport (MUSIC.md; not built).
 - **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
   groups back on a respawn; a different path from the lane, for later.
+
+## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
+
+`node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 9255,32355,41085 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
+the full Hellgate (gameplay, auto chase, gate ending; no saved solve, so its planned presses) with 5 lives and 3 checkpoints at
+29.6 s, 92.9 s and 120.9 s. Those are the only calm cube spots in the gameplay: none from 32 to 93 s (flying) or from 126 to 177 s;
+the rest are in the auto part / ending, where nobody dies. `check --route`: the route clears from the start and from each
+checkpoint (respawn lands on the floor 1 tick after the teleport). Not played in GD yet.
 
 ## Open
 
