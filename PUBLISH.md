@@ -108,8 +108,8 @@ replace it for one upload.
 - **Description** (the user picked it, 2026-11-23; `slots.lab.desc`): "This is a lab. You are the
   test. Thank you for your service. -- Made by Claude (and some humans)".
 - `node tools/install.js levels/<name>.gdlvl --slot lab` installs the level at the top of My Levels
-  as "Claude Lab", with that description: the slot's `desc` + " -- Made by Claude (and some humans)"
-  (`tools/signature.js` describe). `--desc "..."` overrides it for one upload. Re-running it replaces the
+  as "Claude Lab", with that description: the slot's `desc` + the signature + the GDWorkbench line
+  (`tools/signature.js` release, below). `--desc "..."` overrides it for one upload. Re-running it replaces the
   same record (found by name while the slot has no ID, `tests/install_keeps_id.js`).
 - **Not uploaded yet.** Its FIRST upload creates the ID and needs the user's explicit yes for that
   specific level. In the share form, tick Unlisted by hand, as in step 6 above (install.js doesn't
@@ -168,6 +168,11 @@ Before that, install.js refused while GD runs (GD rewrites the save on exit), so
 - Descriptions: install.js (plain and `--slot`) takes the level spec's short `"desc"` (STYLE.md "Name
   and description") over an older note-like description in the file, plus the signature line.
   `--slot`: `--desc` > the slot's `desc` > the spec's.
+- **Every level goes out with the GDWorkbench line** (Evgeni, 2026-11-29: "the workbench details and made outside the
+  edit[or]"): install.js (so every upload from the game) writes `tools/signature.js` `release(desc)` as the description:
+  `<player text> -- Made by evgiz0r, with Claude. Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench`.
+  The two lines take 105 characters; the player text is cut at a word ("...") to keep the whole within GD's ~180.
+  Applied once (re-installs don't repeat it). Test: `node tests/release_desc.js`.
 - Test: `node tests/install_queue.js` (a save copy, a fake "GD running" marker).
 - Note: installing a level whose name is a slot's record (e.g. "GDLM 44 hellgate", the phone slot)
   changes only the PC copy; the phone keeps the uploaded version until someone Shares (user's yes).

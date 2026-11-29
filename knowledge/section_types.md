@@ -663,9 +663,14 @@ clicks around it ran up to 2x the plain gap apart (gencheck portalgap 31% of see
 between two clicks that are at most 1.25x the plain twin's median click gap apart (`PORTAL_GAP`, z.plainGap), as well as the
 count; 40 tries, then the plain ball. gencheck portalgap now measures against z.plainGap at 1.25x: 31% -> 0, portalclicks
 38% -> 0 (16 seeds, normal and harder). The catch: pieces that keep a portal fell to 14/24 at normal and 6/24 at harder,
-because a ball flip takes time and a portal flip in the click rhythm nearly always stretches the gap. Next idea (his call):
-"click into a portal", where the click lifts the ball and a portal mid-flight brings it back down past a pit, so the
-portal adds a move and no click goes.
+because a ball flip takes time and a portal flip in the click rhythm nearly always stretches the gap.
+
+**Click into a portal** (his pick on the card, 2026-11-29). The type no longer flips the ball by portal in place of a click.
+Instead, a surface ends in a spike, the click lifts the ball, and a gravity portal 1.5-2.5 rows up in its flight turns it
+back, so it lands on the same side past a pit. The click is the hop's own press, so the portal adds a move and takes no
+click. The arc uses the sim's numbers (ballTravel's steps, a flip halving vy); `rollers(..., { hops })`, drawn as `s.hop`.
+gencheck at 24 seeds per tier (easy / normal / harder): no dies, no portalgap, no portalclicks, no pass. Pieces with a
+portal: 15/24 at normal and 17/24 at harder (was 14 and 6), with 4.8-5.3 clicks a piece against the plain 4.1-4.5.
 
 ## Flappy: fewer clicks (2026-11-28)
 
