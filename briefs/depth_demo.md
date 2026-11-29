@@ -21,6 +21,18 @@ A drawn 3D view makes heights hard to read (the depth lab: jumps were hard to ti
 - **Transitions are where the 3D shows off**: big camera moves between scenes (push into a screen, pull out, drop from
   the sky to a field), covered so the real level never shows.
 
+## Inside a screen is still 3D -- 2.5D, not the 2D game in a frame
+
+Evgeni (2026-11-29): "the tv should somewhat 3d as well, it shouldnt be just the original game with a surrounding".
+So a screen scene keeps the gameplay on one flat plane (heights exact, the reason for the screen) but draws everything
+with volume, like a side-scroller made of 3D models:
+- the player is a drawn 3D model (the ship with pitch views by its climb / fall, the real icon hidden), never GD's sprite;
+- walls / corridors are solid things with depth: cloud banks with a lit top and a shaded front, blocks as boxes seen a little
+  from above, hazards as 3D shapes (pyramids, spiked balls) -- their hit edge stays on the plane;
+- depth layers: near clouds big and fast, far clouds small and slow (parallax), light and haze by distance;
+- the screen itself sits in the room at a slight angle with glass glare and the bezel, so the 3D of the room and the 2.5D of
+  the picture read as one image.
+
 ## Scenes (first cut: 4 modes, ~15 s each, ~60-70 s with transitions)
 
 1. **Cube -- the kitchen table.** The depth lab's table, dressed as a kitchen: a mug, a plate, a cutting board with a
