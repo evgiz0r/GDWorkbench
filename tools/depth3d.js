@@ -41,7 +41,9 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const V1X = 311.58;                                                   // units a second at 1x
 const d2r = Math.PI / 180, U = [Math.cos(25 * d2r), Math.sin(25 * d2r)], V = [Math.cos(35 * d2r), -Math.sin(35 * d2r)];
 const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 80, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
-const LIFT = 0.6;
+// v6 (Evgeni on v5: "the landing on the spike is still a bit wierd ... the jump curve is not big enough to tell exactly where you
+// land"): 0.6 -> 0.9, and the shadow shrinks while the cube is up (build), so height and landing spot read apart
+const LIFT = 0.9;
 
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
@@ -214,7 +216,7 @@ function convexHull(pts) {
 }
 
 // the table's screen velocity (units a second) at time t: what the follow takes off the cube's own motion
-const GLIDE_OUT = 3;
+const GLIDE_OUT = 3, SHADOW_MIN = 0.15;
 function tableVel(st, t) {
   const a = st.S(...st.at(t - 0.05)), b = st.S(...st.at(t)), fo = st.follow || 0, fy = st.followY != null ? st.followY : 1;
   return [-fo * (b[0] - a[0]) / 0.05, -fy * (b[1] - a[1]) / 0.05];
@@ -225,7 +227,7 @@ function build(st, ctx, o = {}) {
   const pal = Object.assign({ room: [28, 22, 34], wall: [40, 32, 46], top: [176, 122, 70], grain: [156, 104, 58], edge: [214, 168, 112], front: [128, 84, 46], side: [96, 60, 32], leg: [82, 52, 28],
     lane: [204, 156, 100], dash: [252, 244, 220], mark: [255, 120, 70] }, o.pal || {});
   const ch = {}; for (const [k, v] of Object.entries(pal)) ch[k] = C(v);
-  ch.dark = C([16, 12, 18]); ch.shade = C([0, 0, 0], 0.4);
+  ch.dark = C([16, 12, 18]); ch.kill = C([235, 40, 40]); ch.core = C([0, 0, 0], 0.7); ch.shade = C([0, 0, 0], 0.4);
   const cc = o.cube || {}; const cube = { top: C(cc.top || [160, 255, 60]), front: C(cc.front || [110, 210, 10]), side: C(cc.side || [62, 128, 0]) }, eye = C(cc.eye || [0, 240, 255]);
   const spk = { top: C([60, 60, 72]), front: C([236, 236, 246]), side: C([70, 70, 84]) }, box = { top: C([120, 110, 160]), front: C([80, 72, 118]), side: C([56, 50, 86]) };
   const orb = C([255, 220, 40]), orbIn = C([120, 80, 10]), pad = { top: C([255, 230, 60]), front: C([200, 160, 20]), side: C([160, 120, 10]) };
@@ -286,6 +288,12 @@ function build(st, ctx, o = {}) {
       add([O(497, p[0], p[1], { ch: orb, z: "T2", zo: 4, s: 0.26, groups: [gT] }), O(497, p[0], p[1], { ch: orbIn, z: "T2", zo: 5, s: 0.13, groups: [gT] }),
            O(497, q[0], q[1], { ch: ch.shade, z: "T2", zo: -5, sx: 0.32, sy: 0.12, groups: [gT] })]);
     } else if (r.kind === "pad") add(prism(stw, hz(u, v, 7), 2, h, pad, "T2", 0, [gT]));
+    if (r.kind === "hazard" && !(r.o.y > 20)) {                        // v6: the kill zone on the lane, red -- where the cube's
+      // centre may not be on the ground (half the player 15 + half the spike's box 3 either side of the spike), along the path
+      const [ka, kv] = st.at(tOfX(r.o.x - 18)), [kb, kw] = st.at(tOfX(r.o.x + 18)), L = Math.hypot(kb - ka, kw - kv) || 1;
+      const nu = -(kw - kv) / L * (lw / 2 - 1), nv = (kb - ka) / L * (lw / 2 - 1);
+      add(poly([Sw(ka + nu, kv + nv), Sw(kb + nu, kw + nv), Sw(kb - nu, kw - nv), Sw(ka - nu, kv - nv)], ch.kill, "T2", -11, [gT]));
+    }
     if (r.kind === "hazard" || r.kind === "orb") {                   // the mark: a tick across the lane 0.35 s before
       const [mu, mv] = st.at(ts - 0.35), [nu2, nv2] = st.at(ts - 0.3), L = Math.hypot(nu2 - mu, nv2 - mv) || 1, du = (nu2 - mu) / L, dv = (nv2 - mv) / L, nu = -dv * lw / 2, nv = du * lw / 2;
       add(poly([Sw(mu + nu - du * 1.5, mv + nv - dv * 1.5), Sw(mu + nu + du * 1.5, mv + nv + dv * 1.5), Sw(mu - nu + du * 1.5, mv - nv + dv * 1.5), Sw(mu - nu - du * 1.5, mv - nv - dv * 1.5)], ch.mark, "T2", -12, [gT]));
@@ -304,6 +312,13 @@ function build(st, ctx, o = {}) {
   const gF = sets.map(fr => fr.map(() => ctx.group()));
   sets.forEach((fr, si) => fr.forEach((objs, k) => { for (const q of objs) { q.props[57] = [gCube, gF[si][k]].join("."); out.push(q); } if (si || k) ctx.hideAtStart(gF[si][k]); }));
   add(poly(hz(cu, cv, e + 2).map(([a, b]) => Sw(a, b, 0)), ch.shade, "T2", 10, [gSh]));
+  // v6: the shadow stays on the table under the cube; while the cube is up its wide part fades and only a small dark core
+  // stays (the landing spot), back to full on landing -- alpha only, which GD and the viewer both draw
+  const gShO = ctx.group();
+  for (const q of out) if ((q.props[57] || "") === String(gSh)) q.props[57] = [gSh, gShO].join(".");
+  add(poly(hz(cu, cv, 4).map(([a, b]) => Sw(a, b, 0)), ch.core, "T2", 11, [gSh]));
+  for (const [a, b] of (st.air || []).filter(([a, b]) => a >= st.tL && b <= t1 + 0.3)) { const m = (a + b) / 2;
+    add([T.alpha(xOfT(a), gShO, SHADOW_MIN, m - a), T.alpha(xOfT(m), gShO, 1, b - m)]); }
   const tEnd = o.coverUntil != null ? o.coverUntil : t1 + 0.6;
   const dur = Math.max(tEnd, o.joinOut ? t1 + GLIDE_OUT : 0) + 0.6 - st.tL + pre, fo = st.follow || 0;
   for (const g of [gT, gCube, gSh]) add([T.lockCamera(xL, g, dur, { y: false })]);
