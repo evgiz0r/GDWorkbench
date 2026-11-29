@@ -16,6 +16,8 @@
 //   --replan <key | all>: the speed plan again from committed knowledge/song_notes files (no audio needed).
 //   --commit (no offset): also knowledge/song_notes/<song key>.json, the numbers only (notes, bars, impacts, speed plan),
 //   committed so cloud sessions and builders have them without the audio (format at compact() below).
+//   --env <file.mp3 | dir> [--key K]: only adds `env` (below) to the committed knowledge/song_notes file(s), from the audio
+//   (a dir = every <Key>.mp3 in it -> official_<Key>.json); leaves every other number as it is.
 //   Writes local/impacts/<song key>[_off<offset>].json (made from the song: never committed). Light job (one decode).
 //   Method, the Infertehno 2 check and what is open: SYNC.md section 9.
 const fs = require("fs"), path = require("path");
@@ -348,7 +350,11 @@ function levelSide(levelStr, res) {
 //    notes:   [[t, s, band]]               t song s, s strength 0..1 (SD over the local median / 5), band "low"|"mid"|"top"
 //    bars:    [[t, beat, heavy, speed, intensity, grain]]  beat = song beat (b1 = first beat at or after 0); intensity 0..1
 //    impacts: [[t, beat, strength, kind]]  breaks: [[t, beat, strength]]
-//    speedPlan: [[t, beat, "1x", why]]}
+//    speedPlan: [[t, beat, "1x", why]],
+//    env: {step: 0.1, bands: ["low", "mid", "high", "top"], db: [[low, mid, high, top], ...]}}  the sound per band every 0.1 s
+//         (dB over the song's own median for that band; low 40-150 Hz, mid 150-1200, high 1200-5000, top 5000-10000):
+//         what onsets miss -- a roll or a riser smears into energy, a bass drop-out is no onset at all (Evgeni 2026-11-29,
+//         Base After Base 57 s: the bass cuts and the highs rise 2.5x, and no note shows it). tools/sections.js reads it.
 // A level with an offset: level beat = song beat - (the song beat at the offset) + 1; or rerun with --offset / --spec.
 const NOTES_VERSION = 1;
 function compact(res, key) {
@@ -360,10 +366,28 @@ function compact(res, key) {
     impacts: res.impacts.map(i => [i.t, i.beat, i.strength, i.kind]), breaks: res.breaks.map(b => [b.t, b.beat, b.strength]),
     speedPlan: res.speedPlan.map(x => [bt(x.beat), x.beat, x.speed, x.why]) };
 }
+// the sound per band every 0.1 s (see env above), from decoded audio
+const ENV_GROUPS = [[0, 1], [2, 3, 4], [5, 6], [7]], ENV_STEP = 0.1;
+function bandEnvelope(pcm) {
+  const ff = frameFeatures(pcm), per = ENV_STEP * FPS, n = Math.floor(ff.F / per), out = [];
+  const g = (f, idx) => 10 * Math.log10(idx.reduce((s, b) => s + 10 ** (ff.band[b][f] / 10), 0) / idx.length + 1e-10);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * per), b = Math.floor((i + 1) * per), row = [];
+    for (const idx of ENV_GROUPS) { let s = 0; for (let f = a; f < b; f++) s += 10 ** (g(f, idx) / 10); row.push(10 * Math.log10(s / (b - a) + 1e-10)); }
+    out.push(row); }
+  const med = ENV_GROUPS.map((_, k) => median(out.map(r => r[k])));
+  return { step: ENV_STEP, bands: ["low", "mid", "high", "top"], db: out.map(r => r.map((v, k) => Math.round(v - med[k]))) };
+}
+function addEnv(file, key) {
+  const f = path.join(ROOT, "knowledge", "song_notes", key + ".json"); if (!fs.existsSync(f)) throw new Error("no " + f);
+  const c = JSON.parse(fs.readFileSync(f, "utf8")); c.env = bandEnvelope(decode(file));
+  fs.writeFileSync(f, "{" + Object.entries(c).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "}\n");
+  return f;
+}
 function writeNotes(res, key) {
   const dir = path.join(ROOT, "knowledge", "song_notes"); fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, key + ".json");
   const c = compact(res, key);
+  if (res.env) c.env = res.env;
   fs.writeFileSync(f, "{" + Object.entries(c).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "}\n");
   return f;
 }
@@ -382,6 +406,12 @@ function loadNotes(key) { const f = path.join(ROOT, "knowledge", "song_notes", k
 // ---------------- CLI ----------------
 function run(args) {
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+  if (opt("--env")) { const src = opt("--env");
+    const files = fs.statSync(src).isDirectory() ? fs.readdirSync(src).filter(f => f.endsWith(".mp3")).map(f => path.join(src, f)) : [src];
+    for (const f of files) { const key = opt("--key") || "official_" + path.basename(f, ".mp3");
+      if (!fs.existsSync(path.join(ROOT, "knowledge", "song_notes", key + ".json"))) { console.log("skip " + key + " (no notes)"); continue; }
+      console.log("-> " + path.relative(ROOT, addEnv(f, key))); }
+    return; }
   let songArg = args[0] && !args[0].startsWith("--") ? args[0] : null, offset = +opt("--offset", 0), grid = null, levelStr = null, name = null;
   if (opt("--spec")) {
     const spec = JSON.parse(fs.readFileSync(opt("--spec"), "utf8"));
@@ -420,7 +450,7 @@ function run(args) {
   }
   const f = file || (b && b.file);
   if (!f || !fs.existsSync(f)) throw new Error("song file not on this machine: " + (f || url) + " (songs live on the PC: local/songs/, tools/songs.js)");
-  const res = impacts(decode(f), grid, offset, { floor: opt("--floor") != null ? +opt("--floor") : undefined, minLen: opt("--min-len") ? +opt("--min-len") : undefined });
+  const pcm = decode(f), res = impacts(pcm, grid, offset, { floor: opt("--floor") != null ? +opt("--floor") : undefined, minLen: opt("--min-len") ? +opt("--min-len") : undefined });
   res.song = url;
   if (levelStr) { res.level = name; res.levelSide = levelSide(levelStr, res); }
   const out = path.join(ROOT, "local", "impacts"); fs.mkdirSync(out, { recursive: true });
@@ -428,6 +458,7 @@ function run(args) {
   fs.writeFileSync(path.join(out, key + ".json"), JSON.stringify(res, null, 1));
   if (args.includes("--commit")) {
     if (offset) throw new Error("--commit writes the song's own analysis: run it without an offset (no --spec / --level / --offset)");
+    res.env = bandEnvelope(pcm);
     const k = require("./beats.js").keyOfUrl ? require("./beats.js").keyOfUrl(url) : null;
     console.log("-> " + path.relative(ROOT, writeNotes(res, k || path.basename(url, ".mp3"))) + " (commit it: numbers only, no audio)");
   }
@@ -471,4 +502,4 @@ function print(res, topN) {
 }
 
 if (require.main === module) run(process.argv.slice(2));
-module.exports = { impacts, frameFeatures, suggest, levelSide, run, noteOnsets, speedPlan, compact, writeNotes, loadNotes, replanNotes };
+module.exports = { impacts, frameFeatures, suggest, levelSide, run, noteOnsets, speedPlan, compact, writeNotes, loadNotes, replanNotes, bandEnvelope };

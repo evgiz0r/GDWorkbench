@@ -188,3 +188,20 @@ Evgeni on Polargeist: "the drums on 78%, we dont get that info at all in the spl
   `moments.plan` gives the first fill of each section a small in-game event (size 0.7, `fill: true`) where no other moment
   is within 1.5 s; brief `"moments": {fills: false}` turns it off, `fillSize` sizes it. The cut-compare page shows them as ♪.
 - Open: whether a fill should change the gameplay itself (a quick burst of clicks) rather than only the deco.
+
+## Reading the sound, not only the hits (2026-11-29)
+
+Evgeni: Dry Out ~53 s "there is a transition but we dont mark it"; Base After Base 57 s "there are drums ... we have
+nothing"; and on how to judge it: "neither robtop or me are perfect, but these are the general vibes" -- the rules come
+from the music, RobTop's levels and his marks are a loose check, never the truth to fit.
+- The song notes now carry `env` (tools/impacts.js `--env <dir>`, numbers only): the sound per band (low / mid / high /
+  top) every 0.1 s, in dB over the song's own median. Onsets miss what smears: a roll or a riser, a bass drop-out.
+- **Contrast** (`sections.js contrastOf`): how different the 3.3 s after a moment are from the 3.3 s before (loudness,
+  heaviness, onset rate and sound per band), over the song's median. Every cut candidate's rank adds it, so a quiet turn into
+  another texture beats a loud entry where nothing changes. Dry Out: 54.7 s (mids out, bass in) is 3x the median, the loud
+  entry at 59.6 s 0.7x -- the cut moved 53.0 -> 54.7 s (his ship: 54.4 s).
+- **Risers** (`fills`, kind "riser"): 0.3 s+ where high + top sit 4 dB over their last 4 beats while the low end sits 6 dB
+  under its own. Base After Base 57.0-57.7 s (low -18 dB, top +8); 13 in all 22 mains, so it stays rare. They get the
+  small in-game moment fills get.
+- Loose check on the 21 mains: F1 0.45 -> 0.43 (Dry Out 0.32 -> 0.44); not tuned to move it.
+- Open: the custom songs (Hellgate 343707, ...) have no `env` yet -- their mp3s are on the PC: `node tools/impacts.js --env local/songs/343707.mp3 --key custom_343707` (without env they fall back to hits + loudness).
