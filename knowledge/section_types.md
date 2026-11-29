@@ -853,8 +853,11 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
 **Not yet**
 - "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
   (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
-- Into typebuild / the board: the board's map letters (T red pad, < > turns) and presses in ticks need lib/planreplay.js,
-  layoutcheck and designthemes sampleOf to learn them (shared with the generator thread).
+- Into typebuild / the board's own list: the map form works since 2026-11-29 (letters T red pad, < > turns with their
+  channels from the map, `z.offsets` for exact turn / orb spots, `z.ticks` = presses in ticks after the section's start,
+  `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
+  tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
+  generator list) or typebuild's type picker.
 - More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.

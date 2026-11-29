@@ -58,9 +58,11 @@ function summary(rows, total) {
   return L.join("\n");
 }
 
+// the tower climb (tools/towergen.js): 5 floors (3 for 3 of 6 seeds), red pad / orb climbs mixed
+const TOWER = (seed, tier) => { const z = require("./towergen.js").gen({ floors: seed % 2 ? 5 : 3, seed, tier }); return z.ok ? z : null; };
 const readRows = () => fs.existsSync(RES) ? fs.readFileSync(RES, "utf8").split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 if (require.main === module) {
-  const types = arg("types", null) ? arg("types").split(",") : Object.keys(SG.GEN).filter(k => k !== "dual" || true);
+  const types = arg("types", null) ? arg("types").split(",") : Object.keys(SG.GEN).filter(k => k !== "dual" || true).concat(["tower"]);   // tower: tools/towergen.js (its own generator, presses in ticks)
   const total = types.length * TIERS.length * SEEDS;
   fs.mkdirSync(OUT, { recursive: true });
   if (process.argv.includes("--summary")) { fs.writeFileSync(SUM, summary(readRows(), total)); console.log(SUM); process.exit(0); }
@@ -70,8 +72,9 @@ if (require.main === module) {
   for (let seed = 1; seed <= SEEDS; seed++) for (const tier of TIERS) for (const type of types) {
     if (done.has(`${type}|${tier}|${seed}`)) continue;
     const t0 = Date.now(), row = { type, tier, seed, cycle: CYCLE };
-    try { const z = quiet(() => SG.make(type, { cols: COLS, seed, tier, ...(EXTRAS ? { extras: EXTRAS } : {}) }));
-      if (!z || !z.presses || !z.presses.length) row.flags = ["noplan"];
+    try { const z = quiet(() => type === "tower" ? TOWER(seed, tier) : SG.make(type, { cols: COLS, seed, tier, ...(EXTRAS ? { extras: EXTRAS } : {}) }));
+      const plan = z && (z.presses || z.ticks);
+      if (!plan || !plan.length) row.flags = ["noplan"];
       else { z.key = type; const st = {}; const f = quiet(() => GC.checkPiece(z, tier, st)); row.st = st; row.flags = Object.keys(f); }
     } catch (e) { row.flags = ["error"]; row.err = String(e.message).slice(0, 120); }
     row.ms = Date.now() - t0; rows.push(row); fs.appendFileSync(RES, JSON.stringify(row) + "\n");

@@ -186,6 +186,10 @@ function gen(o = {}) {
   z.ok = !!q.r.done && !q.r.dead; if (!z.ok) z.why = q.r.why || "not done";
   z.map = mapOf(z);
   z.objects = cellsOf(z);
+  z.offsets = offsetsOf(z);
+  // presses as the room's columns where each is pressed (world x): labels for tools that name presses by column
+  // (gencheck); the ticks are what is played -- the travel reverses, so columns can't place a press
+  z.presses = z.ticks.map(t => { const p = q.wp.find(w => w.t === t + q.T0); return p ? +(p.X / 30).toFixed(2) : 0; });   // exact turn / orb places for the board's map (tools/designthemes.js withOffsets)
   return z;
   function fail(why, q) { return { key: "tower", ok: false, why, floors: F, cols: W, seed, tier: o.tier, dieAt: q && q.wp.length ? q.wp[q.wp.length - 1] : null }; }
 }
@@ -199,6 +203,12 @@ function mapOf(z) {
     put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "low" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
   return g.map(l => l.join(""));
 }
+// the sub-cell places a map cell can't hold: {"col,row": [dx, dy]} from the cell's centre (pads, spikes and blocks sit on
+// their cells; a turn's x and an orb's spot are tuned on the sim's arc)
+function offsetsOf(z) { const o = {};
+  for (const p of z.parts) if (p.part === "turn" || p.part === "orb") { const c = Math.floor(p.o.x / 30), r = Math.floor(p.o.y / 30);
+    o[c + "," + r] = [+(p.o.x - (c * 30 + 15)).toFixed(3), +(p.o.y - (r * 30 + 15)).toFixed(3)]; }
+  return o; }
 function cellsOf(z) { return z.blocks.map(([c, r]) => [1, c, r]).concat(z.parts.map(p => [p.o.id, Math.floor(p.o.x / 30), Math.floor(p.o.y / 30), { x: p.o.x, y: p.o.y, flipX: p.o.flipX, props: p.o.props }])); }
 
 // a standalone level: RUNUP columns of floor before the room, the room at x 0 .. W*30, an exit run at the top floor's height
