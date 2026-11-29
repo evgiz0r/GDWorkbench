@@ -85,3 +85,4 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **Viewer first.** Nothing is installed or uploaded until he has seen it and says so. (2026-11-24)
 - **Experiments are silent:** muted viewers, test actions marked as tests. (2026-11-24)
 - **Real-game lab runs** (2026-11-29): ask before each play, unless he said "you can run for a bit" or gave a time window; sound is fine when needed. GEODE.md "Playback".
+- **Always some labs pending** (2026-11-29): "lets also have some pending labs in the pipeline always to test something that we dont know or not sure yet" -- LABS.md, at least 2 ready.

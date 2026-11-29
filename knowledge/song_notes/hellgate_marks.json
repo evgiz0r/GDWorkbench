@@ -1,0 +1,26 @@
+{
+ "song": 343707,
+ "level": "GDLM 44 hellgate",
+ "by": "Evgeni, 2026-11-29, by ear (song seconds)",
+ "marks": [
+  { "t": 0.5, "what": "big bang: needs dramatic motion (pad, orb, movement)" },
+  { "t": 13.5, "what": "first real change, calm to big and faster" },
+  { "t": 27, "what": "big boom: a small transition preparing for the drop, the music gets intense" },
+  { "t": 40.5, "what": "another big boom: a big transition is expected" },
+  { "t": 52, "what": "a quick trance melody (~1 s, 'tududududu'): a quick spam of fast movements fits" },
+  { "t": 53, "what": "a transition into a different pattern" },
+  { "t": 94, "what": "change of pace, some instruments removed" },
+  { "t": 120, "what": "complete silence for a second: the game cannot just continue, a 'prepare' moment" },
+  { "t": 123, "what": "resume after the silence, quick music" },
+  { "t": 136, "what": "another change: a new section" },
+  { "t": 162, "what": "another change: a different section" },
+  { "t": 189, "what": "MEGA bang, the climax before the outro: the style must change, with an effect on the boom" }
+ ],
+ "rules": [
+  "swap gameplay on a clear melody change, never keep the same gameplay across it",
+  "two sections inside one part of the song are fine",
+  "really big events get a moment at the event, not in the middle of a section",
+  "follow the song's actual beat"
+ ],
+ "ours_before": "tools/songplan.js grid cuts: 14.3, 27.6, 42.5 (2 s late), 55.7, 93.8, 120.3, 133.5 (2.5 s early), 160 (2 s early); no silence handling"
+}

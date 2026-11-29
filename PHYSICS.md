@@ -268,6 +268,11 @@ A flipped robot dies at ANY speed into the ground (2026-11-26, auto beat 2 v3's 
 thrown down by a flipped yellow pad, comes down at vy -1.94 and the game kills it (no object); the sim at the -4 cut had it touch
 and turn. The cube's soft touch in GDLM 67 (~-1.7) lived, so the robot has no cut (GDLM_FLIP_ROBOT=old = the cut). The game's
 path and the sim's match at every logged row up to that tick. A slow flipped cube between -1.7 and -4: not seen.
+**A flipped cube dies at -1.68 too (2026-11-29, GDLM 77 station 19, probe log played from its record):** after the green orb
+(press at step 9696, vy -8.804 the step after, game and sim equal to the 0.01 unit and 0.001 vy all the way), the upside-down
+cube decelerates to the ground and the game kills it at step 9741, y 14.85, vy -1.676, no object; the sim's -4 cut lets it
+touch and go on. With GDLM 67's live soft touch (~-1.7) that is one death and one life at the same speed: the line is not a
+speed (frame phase, the snap, or how it meets the ground). Open for the physics session; the lab's station 19 is the case.
 
 The released ship upside down (2026-11-26, auto lab v13 probe log, tick 17297): after a gravity portal a flipped ship at
 vy -1.22 pulls 0.069 a tick (0.8, the falling factor), not 0.103 (1.2): the falling threshold is mirrored upside down, as for
@@ -447,6 +452,20 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
   lab: a roof right after the jump's apex so a second press cannot reach the orb), 12 (the press reached the orb).
 
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
+
+**GDLM 77 missing physics lab in the game 2026-11-29** (probe mod v0.7.0 from its record, Evgeni's go; `node tools/labvs.js
+levels/gdlm_77_missing_physics_lab.probe.json`): x equal to the step all through; **17 of 19 stations agree** within 5 units --
+mirror portal (jump unchanged), pink pad in cube / ball / ship, pink orb, ship entry rising / falling, UFO, robot, spider, ball
+and ship up a 45-degree slope, teleport turned 0 / 45 / 90, the rising platform. Differ: 12 swing (game peak 149, sim 144) and
+19 green orb into the ground (the game kills the flipped cube at vy -1.68: "Upside-down cube and the ground"). Small: in
+station 5 the game's ship sits at y 15 with vy 0 where the sim's has vy 0.648 (step 2213, half a unit). So the mismatch
+queue's rows 5, 6, 7, 10 and 14 (but the swing) look settled by this run.
+
+**Checked in the game 2026-11-29 (GDLM 79 dual lab, probe mod v0.7.0 from its record, main 4f3a3034):** the lab's 54 presses
+clear in GD and in the sim; `node tools/labvs.js levels/gdlm_79_dual_lab.probe.json`: all 13 stations (cube / ship / wave /
+UFO mirror and holes, cube + ship / wave / UFO, ship + cube / wave, wave + cube, cube and wave swap) agree, both players within
+5 units (player 2 one unit high in cube stations), x equal to the step; `probe.js diff`: fresh jumps 0 x19 / +1 x87 steps,
+one 1-step y jump at the solo portal (block 560). The earlier save run (2026-11-28) died at x 21664 before the dual fixes.
 
 **The solver's rank counts both players' wall hugging (2026-11-29, Hexagon Force dual ships).** The sweep ranked states by
 skipped portals, then wall hugging of player 1 only. At block 443.1 player 2 (upside down, y 389.6 = diamond 2's tip) was
