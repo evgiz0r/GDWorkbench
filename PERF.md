@@ -119,10 +119,28 @@ explores far less. `node tools/sweepgrain.js <level | official:N> --every coarse
 | GDLM 73 Sunny Streets | 13.6 s | 0 | 260 s (K8 160 s) | 76 / 69 |
 | GDLM 44 Hellgate | 10.1 s | 0 | 154 s (K8 112 s) | 54 / 58 |
 | GDLM 77 physics lab | 12.6 s | 0 | 100 s | 24 / 21 |
-| GDLM 79 dual lab | 61.6 s | 0 | K4_79 | 101 / - |
+| GDLM 79 dual lab | 61.6 s | 0 | not done in 25 min | 101 / - |
 
 Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every press after, so the sweep's route only seeds
 it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
+
+**Bigger merge buckets** (Evgeni: "similar to Go and chess ... hash maps"; the sweep's state map is that table):
+`loose` merges y to 3 units and vy to 1 (was 1 and 0.5). Coarse pass, cloud: GDLM 78 13.0 -> 9.1 s, 73 16.4 -> 8.1 s,
+44 12.3 -> 7.4 s, 76 30.1 -> 11.8 s; all clear, presses within 4. On by default in the 40-tick pass (the fallback
+ladder keeps the fine buckets).
+
+**Where the steps go, by mode** (`sweepgrain` byMode: share of state steps vs share of sweep ticks). GDLM 78: ship 24%,
+UFO 29%, swing 22%, wave 20% of the steps; cube 3% of the steps for 18% of the ticks. GDLM 73: cube 23% of the steps for
+57% of the ticks, ship + UFO 62% for 17%. The flying modes hold most of the states (every height is open to them).
+
+**A coarser ship grain** (main-levels thread: the human ship plan dwells 64-96 ticks): `--modek '{"ship":80}'`, on top
+of the loose 40-tick pass. GDLM 78 9.1 -> 14.7 s (one fine zone opened), 73 8.1 -> 8.1 s, 44 7.4 -> 6.1 s; ship + UFO at
+80: 49 s / 8.6 s / 22 s (fine zones everywhere). Not a win on our tight corridors, so off by default; worth trying on
+open mains (Stereo Madness).
+
+**The grain as a tier check** (Evgeni: pros press frame-perfect at 60 fps, finer is impossible): no search goes under
+1 frame, and check.js prints the grain that found the way. "only the 1-frame search found a way" = too tight for Easy /
+Normal; fine zones name the spots that needed 1 frame.
 
 **Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
 `node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
@@ -131,3 +149,16 @@ every 4 ticks 110.1 s (clears, 39 presses).** Against the 1.3 s target: 37x off 
 route takes 20 more presses than the fine one (a coarser grid lands presses where a finer one would hold through), so it is
 a start, not the human route. Log: local/logs/mains_run/sweepgrain1.log.
 Mains (difficulty_solve) still use the fine sweep.
+
+### Deco triggers skipped in the search (2026-11-29)
+
+The profile showed 18% of a coarse sweep in `fireTriggers`: every state fired every deco move / rotate / spawn on its
+own and copied `s.fired` for each. `markLive` (lib/physics.js) marks the triggers that can touch gameplay (a group with
+a hitbox object, a live trigger's target / centre / followed group, spawns and toggles reaching live triggers); the
+sweep fires only those (`GDLM_GAMEONLY=0` = all). Same routes byte for byte, coarse sweep in the cloud:
+
+| level | before | after |
+|---|---|---|
+| GDLM 78 Two Moons | 8.4 s | 5.7 s |
+| GDLM 44 Hellgate | 7.0 s | 5.4 s |
+| GDLM 73 sunny streets | 7.5 s | 5.6 s |

@@ -443,13 +443,24 @@ Evgeni, of the board's 8 ms tightest windows: "those are 'bugs' in the human way
 window of 2 ticks is under one 60 fps frame; no main asks that of a player. Our route put a press in a bad spot (Hexagon
 Force's 56.98 s ball press, Deadlocked's 48.57 s cube tap and 86.65 s ball tap) or clicked twice (Deadlocked 48.57 /
 48.60 s, 33 ms apart; ToE 2, Dash, Clubstep, Electrodynamix: taps 63-67 ms after a tap). `routeBugsOf(acts)` in
-lib/difficulty.js marks them: a jumping press under BUG_MS 17 ms keeps its slip but no timing cost; a jumping tap under
+lib/difficulty.js marks them: a jumping press under BUG_MS 17 ms (8 ms for a top demon: "How tight a click can be" below) keeps its slip but no timing cost; a jumping tap under
 DOUBLE_MS 80 ms after the press before it is no press at all. scoreV2, the fit and the board use it (the board's tightest /
 tight now count jumping presses only, the bugs listed apart). Effect at the same weights: Deadlocked 4.60 -> 2.61,
 Hexagon 3.24 -> 2.36; the fit drops 0.901 -> 0.880, because those bugs were standing in for what the score cannot see yet
 (Deadlocked's 3x waves: the flight-room re-measure above). His step-ups still hold. Still to do on the PC: re-plan the
 routes at those spots (`difficulty_solve.js N --replan`), and check why Stereo Madness, Base After Base and Cant Let Go
 all have the same 70.8 ms (17-tick) tightest jump -- likely a measuring quirk (later presses kept fixed), not the levels.
+
+### How tight a click can be (2026-11-29)
+
+Evgeni's calibration of real windows at 240 fps (1 tick = 4.17 ms): the top 1-2 levels in the game ask a FEW clicks of 2-3
+ticks (8-12 ms), some at 120 fps; even a 3-tick click there is "ridiculously hard". The hardest human level has some clicks
+of 4-5 ticks (17-21 ms, about one 60 fps frame) -- "not every click", only some. So the route-bug cut goes by tier:
+`routeBugsOf(acts, opts)` treats a jumping press under 17 ms (BUG_MS) as our route's bug for every main level and every tier
+below the top demons, and under 8 ms (BUG_MS_TOP, 2 ticks) for a top demon (`opts.top`, or any cut with `opts.bugMs`);
+scoreV2 passes its opts through. A top-demon route scored without `top` loses its real 8-17 ms clicks as bugs, so
+demonladder / difficulty_community runs on top demons must pass it. A level with MANY clicks under 17 ms is still suspect
+at any tier: he says only some clicks are that tight.
 
 ### The earlier press is free to move too (2026-11-29)
 
@@ -945,6 +956,21 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
 
 ## Main levels kept current (tools/mains.js)
 
+**Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor
+and then you hold to the roof, and then you fly really a bit. Or someone, like me, would just straight fly with not too many
+clicks somewhere in the vague middle. Or somebody really pro who just say, okay, whatever, I will straight fly with a lot of
+CPS." The human route is the middle one: as few clicks as possible, roughly mid-corridor (lib/natural.js already tries the
+long dwells 96 / 64 first and keeps a line with a quarter fewer presses). Resting on the floor / roof is fine on very easy
+levels and in narrow, not-spiky corridors (RIDE). `tools/mainquirks.js`: `busyship` = a 1 s+ ship stretch over 2 presses a
+second (the pro style); RIDE now counts only a narrow corridor flown mid-air AND busy (over 1.5 a second), since a calm
+few-click line is just as human.
+
+**LONGHOLD quirk (Evgeni 2026-11-29, Stereo Madness):** "it used to hold a lot wierdly. like a precise timing which is not
+natural to hold for so long". `tools/mainquirks.js` now counts a ground-mode hold (cube, ball, robot, spider) of 300 ms or
+more whose release has a player window under 60 ms. A person taps there, or holds loosely. Usually the solver rode a held
+jump through landings on one exact release tick. The coarse sweep grain (PR 76) and the sweep's front cap are suspects:
+compare `sweepgrain.js official:1 --every coarse,4` routes with it.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
@@ -986,3 +1012,11 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   Fingerdash's new route ran 60+ min without finishing and was killed (it held a heavy slot others waited on). Open:
   why scoring Fingerdash hangs (its replays fire 256 triggers; the 42 min replan points the same way). Until then score
   21 and 22 alone at low priority. The heavy lock's estimate for a full run came from one GDLM level (50 s): wrong.
+
+## Demon ladder (2026-11-29)
+
+Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, Electrodynamix v2, Nine Circles XII, Toomas, ShatteR; Clubstep EX, Deadly ClubStep, ToE II v2, Jawbreaker, Nine Circles, DeCodeX, Future Funk), fetched to local/community/. `node tools/demonladder.js [--tier medium|hard] [--cap 30]` solves each (difficulty_solve c<id>, heavy slot, 30 min cap, checkpoint kept) and streams one line per level to local/demons/ladder.jsonl + local/demons/summary.md. Every failure is classed as Evgeni put it: **physics?** (the sweep ends early, every state dies at one spot: stop.js, then a lab) or **search?** (capped or a long sweep: resume --fine, greedyroute, the stuck helper). Results below as they land.
+
+
+**Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
+

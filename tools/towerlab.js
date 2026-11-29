@@ -6,8 +6,9 @@
 //      the sim does (stations: one per floor, the landing tick and world x / y) -- the sim's 2900 is gdsolver's model,
 //      checked in GD only on Dash's turns (PHYSICS.md "Rotated gameplay")
 //   2. channel 0 after the last turn: a move trigger past the exit (group 9991, a marker square) must fire
-//   3. the static camera (1914, key 71 = centre group 9990) and the centre object moved up 150 a climb: does the view hold
-//      the room still and rise a floor at a time (screenshots at each landing: watch shots)
+//   3. the static camera: one 1914 per climb (key 71 = centre groups 9970+k, one a floor): does the view hold the room
+//      still and rise a floor at a time (screenshots at each landing: watch shots). Run 1 (one centre object moved up
+//      150 a climb, group 9990) cleared Q1 / Q2 but the view stayed on the bottom room: GD reads the target once.
 // --check: the sim's numbers per station only (no file written).
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -44,7 +45,7 @@ function main(argv = process.argv.slice(2)) {
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/towerlab.js", stations: M.stations, events: M.events,
-    watch: { groups: [9990, 9991], every: 4, shots, half: true } }, null, 1));
+    watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991]), every: 4, shots, half: true } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), OUT), "+ .probe.json");
 }
 module.exports = { make, main };

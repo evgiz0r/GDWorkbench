@@ -201,8 +201,9 @@ function resolve(e) {
   const out = Object.assign({ name: e.theme || "custom" }, base);
   if (e.sky && !e.skies) out.skies = [e.sky];
   for (const [k, v] of Object.entries(e)) if (v !== undefined && k !== "theme") out[k] = v;
-  // the hell ladder background only on a theme that is hellgate's own (not a custom one built on it, nor one with its own skies)
-  if (!e.ladder && (!e.theme || e.skies || e.sky || e.backdrops)) delete out.ladder;
+  // the hell ladder background only on a theme that is hellgate's own (not a custom one built on it, nor one with its own
+  // backdrops; a level palette's sky is fine: hellsky takes the section's hue)
+  if (!e.ladder && (!e.theme || e.backdrops)) delete out.ladder;
   if (e.pal && typeof e.pal === "object" && e.pal.extends) {   // a palette that changes only some roles of another
     const B = require("./blockdesigns.js").PAL[e.pal.extends]; out.pal = Object.assign({}, B, e.pal); delete out.pal.extends; }
   return out;

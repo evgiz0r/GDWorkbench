@@ -113,7 +113,7 @@ function pass(level, events, opts, spec) {
   const hell = [];   // sections of a theme with ladder "hell": drawn by tools/hellsky.js after this loop
   o.secs.forEach((s, i) => {
     const x0 = s.from * 30, x1 = i + 1 < o.secs.length ? o.secs[i + 1].from * 30 : end;
-    if (s.ladder === "hell" && o.backdrops) { hell.push({ x0, x1, rung: s.rung ?? 2 }); return; }
+    if (s.ladder === "hell" && o.backdrops) { hell.push({ x0, x1, rung: s.rung ?? 2, hue: s.hue }); return; }
     const skies = s.skies || [], sky0 = skies.length ? skies[(s.sky != null ? s.sky : i) % skies.length] : null;
     // lifted until the blocks stand out of it (backdrops.fit); what still fails the contrast rules is a warning
     const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, sky = sky0 && P ? BD.fit(P, sky0) : sky0;

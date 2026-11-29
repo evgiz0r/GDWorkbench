@@ -45,6 +45,10 @@ function report(file, opts) {
     return r;
   }
   console.log(`   beatable: ${r.clicks.filter(c => c.type === "press").length} presses`);
+  // Evgeni (2026-11-29): pros press frame-perfect at 60 fps, a 1-frame-only way is for hard levels. The coarse search found
+  // no way at 10 or 2 frames: on an Easy / Normal level that is a too-tight spot (PERF.md "Sweep grain")
+  if (r.every === 4) console.log("   ! only the 1-frame search found a way (none at 10 or 2 frames): too tight for Easy / Normal");
+  else if (r.every) console.log(`   search grain: ${r.every / 4} frames${r.zones && r.zones.length ? ", 1 frame in " + r.zones.length + " spot(s): blocks " + r.zones.map(z => z.map(v => Math.round(v / 30)).join("-")).join(", ") : ""}`);
   for (const c of r.clicks) {
     console.log(`     t=${(c.tick / GD.PHYS.TPS).toFixed(3)} s  block ${(c.x / 30).toFixed(1)}  window ${c.ms == null ? "(measured when saved)" : c.ms + " ms"}`);
   }

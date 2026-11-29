@@ -286,6 +286,11 @@ function cubeWin(T, haz, c0, p, c1, max = 60) { const t = CUBE.X / 30; if (!cube
 // the tier, easy x1, harder x0.6, extreme x0.44, never under x0.3 (Evgeni: "requiered cps/timings for the difficulties
 // (they differ gradually ... a path to add more difficulties)").
 const tierGap = mix => Math.max(0.3, mix(1, 0.6));
+// TIGHT PITS (genstudy 2026-11-29: a jump over 1-3 spikes or a 2-3 pit has a window of 35 ticks at best, ~145 ms, so
+// insane / extreme were as loose as harder -- gencheck "loose" on 13 of 17 types): from hard up a pit can carry a spike on
+// its near lip (a late take-off hits it), on its far lip (an early landing does) or both; the candidates' score picks
+// the one whose window is nearest the tier's
+const TIGHTPITS = mix => mix(0, 1) >= 0.65 ? [["pitL", 2], ["pitR", 2], ["pitL", 3], ["pitR", 3], ["pitLR", 2], ["pitLR", 3]] : [];
 // OPEN CUBE, presses first. The idea stays: open sky, platforms at changing heights over spike pits. Now: each click is a
 // jump whose landing height is drawn first (up 1-2 rows, the same, down 1-3), the arc found, the platform put where it comes
 // down. Same-height jumps with no gap get a spike to jump (so the click is needed); drops a walk-off would also reach get a
@@ -374,11 +379,13 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
     // candidates: (kind, size, where), each scored by how far its window is from the target and how off-centre it is
     const base = { T: T.slice(), haz: haz.slice() }, cands = [];
     const arc = cubeArc(x * 30, 0, 0); if (!arc || arc.land > W - 3) break;
-    const opts = up ? [["up", 1]] : [["sp", 1], ["sp", 2], ["sp", 3], ["pit", 2], ["pit", 3]], a1 = up ? cubeArc(x * 30, 0, 1) : null;
+    const opts = up ? [["up", 1]] : [["sp", 1], ["sp", 2], ["sp", 3], ["pit", 2], ["pit", 3], ...TIGHTPITS(mix)], a1 = up ? cubeArc(x * 30, 0, 1) : null;
     for (const [k, n] of opts) for (let off = -1.5; off <= 1.5; off += 0.5) {
       const T2 = base.T.slice(), H2 = base.haz.slice(), mid = (x + arc.land) / 2 + off; let s = Math.round(mid - n / 2), keep;
       if (k === "sp") { for (let i = 0; i < n; i++) H2.push(spikeBox(s + i, h + 1)); keep = () => { for (let i = 0; i < n; i++) draw.push([s + i, h + 1, "^"]); }; }
-      else if (k === "pit") { for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } }; }
+      else if (k.startsWith("pit")) { const lips = (k.includes("L") ? [s - 1] : []).concat(k.includes("R") ? [s + n] : []);
+        for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } for (const q of lips) H2.push(spikeBox(q, h + 1));
+        keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } for (const q of lips) draw.push([q, h + 1, "^"]); }; }
       else { // a floor a row up: it starts under the arc's way down (past where the arc rises over that row)
         if (!a1 || a1.up == null) continue; s = Math.ceil(a1.land - 1 + off * 0.4); if (s <= a1.up + 0.6 || s <= x + 1 || h + 1 > hi) continue; for (let c = s; c < T2.length; c++) T2[c] = h + 2; keep = () => { setF(s, h + 1); lastStep = s; }; }
       const L = cubeTry(T2, H2, x - 2, x, arc.land + 2.5); if (!L.ok) continue;
@@ -531,11 +538,13 @@ GEN.hanging = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 12
       else if (tgt < h && R.chance(0.7) && x - settle > 3.5) { const m = Math.ceil(x - 2.2);
         if (m > settle + 1) { setF(m, Math.max(tgt, h - R.int(1, 2))); lastStep = m; const fc = cubeFall((m + 0.5) * 30, 30, 0); settle = fc ?? m + 2; x = onBeat(Math.max(x, settle + 1.2), settle + 1); continue; } } }
     const arc = cubeArc(x * 30, 0, 0); if (!arc || arc.land > W - 3) break;
-    const opts = up ? [["up", 1], ...(tgt - h >= 2 && h + 2 <= hi ? [["up", 2]] : [])] : [["sp", 1], ["sp", 2], ["pit", 2], ["pit", 3]], cands = [];
+    const opts = up ? [["up", 1], ...(tgt - h >= 2 && h + 2 <= hi ? [["up", 2]] : [])] : [["sp", 1], ["sp", 2], ["pit", 2], ["pit", 3], ...TIGHTPITS(mix)], cands = [];
     for (const [k, n] of opts) for (let off = -1.5; off <= 1.5; off += 0.5) {
       const T2 = T.slice(), H2 = haz.slice(), mid = (x + arc.land) / 2 + off; let s = Math.round(mid - n / 2), keep;
       if (k === "sp") { for (let i = 0; i < n; i++) H2.push(spikeBox(s + i, h + 1)); keep = () => { for (let i = 0; i < n; i++) draw.push([s + i, h + 1, "^"]); }; }
-      else if (k === "pit") { for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } }; }
+      else if (k.startsWith("pit")) { const lips = (k.includes("L") ? [s - 1] : []).concat(k.includes("R") ? [s + n] : []);
+        for (let i = 0; i < n; i++) { T2[s + i] = -9; H2.push(spikeBox(s + i, h)); } for (const q of lips) H2.push(spikeBox(q, h + 1));
+        keep = () => { for (let i = 0; i < n; i++) { T[s + i] = -9; draw.push([s + i, h, "^"]); } for (const q of lips) draw.push([q, h + 1, "^"]); }; }
       else { const a1 = cubeArc(x * 30, 0, n); if (!a1 || a1.up == null) continue; s = Math.ceil(a1.land - 1 + off * 0.4); if (s <= a1.up + 0.6 || s <= x + 1) continue; for (let c = s; c < T2.length; c++) T2[c] = h + 1 + n; keep = () => { setF(s, h + n); lastStep = s; }; }
       const L = cubeTry(T2, H2, x - 2, x, arc.land + 2.5); if (!L.ok) continue;
       const w = cubeWin(T2, H2, x - 2, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w || Math.min(w.e, w.l) < 6) continue;
@@ -2191,8 +2200,10 @@ function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13
     const row = Math.round(pt[1]), cell = Math.floor(c + 0.2), li = H - 1 - row; if (li < 0 || r.map[li][cell] !== ".") continue;
     const m = r.map.slice(); m[li] = m[li].slice(0, cell) + "J" + m[li].slice(cell + 1);
     const ps = r.presses.filter((_, k) => k !== i), z = Object.assign({}, r, { map: m, presses: ps });
-    if (!q(z, {}).ok || q(Object.assign({}, r, { presses: ps }), {}).ok) continue;
-    r.map = m; r.presses = ps; i--; n++; path = q(r, { every: 2 }).path; }
+    const zc = q(z, { every: 2 }); if (!zc.ok || q(Object.assign({}, r, { presses: ps }), {}).ok) continue;
+    // the pad's launch stays inside the map (genstudy cycle 3, pads 0.5: 35 of 72 cube pieces flew over the map's top: gencheck "offmap")
+    if (zc.path && zc.path.some(([, y]) => y > H - 0.4)) continue;
+    r.map = m; r.presses = ps; i--; n++; path = zc.path || q(r, { every: 2 }).path; }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; r.pads = n; } }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 ? "#" : y >= H ? "." : r.map[H - 1 - y][c];

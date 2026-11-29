@@ -401,28 +401,40 @@ function build(brief, o = {}) {
   // looks: one design theme per look, a look per section, changed only where the look changes
   const looks = brief.looks || { calm: "void", drop: "hellgate", break: "frost" };
   // and inside one look every section gets its own sky and backdrop option (variety between sections, the look's vibe kept)
+  // colour is the orchestrator's decision (Evgeni 2026-11-29: "color should be decisions ... by the orchestrator providing a
+  // palette ... and maybe for the section to do whatever it needs with that subset"): ONE level palette (a base hue, one
+  // accent), each section a subset of it (a small hue walk and a value step by its kind); a section keeps its look's
+  // design and recolours its blocks into its subset (tools/palettecheck.js levelPalette / sectionTheme; DECOART.md
+  // "Colour combinations"). brief.palette: {hue, accent, walk} | false (the old per-look skies)
+  const PC = require("./palettecheck.js"), DT = require("./designthemes.js"), main = parts.filter(p => !p.sub);
+  const palOn = brief.palette !== false, palO = typeof brief.palette === "object" && brief.palette ? brief.palette : {};
+  const baseLook = looks.drop || looks.calm, baseTh = DT.resolve(baseLook), B0 = typeof baseTh.pal === "string" ? require("./blockdesigns.js").PAL[baseTh.pal] : baseTh.pal;
+  const LP = palOn ? PC.levelPalette({ hue: palO.hue ?? PC.hsv(B0.base)[0], accent: palO.accent, walk: palO.walk, kinds: main.map(p => p.kind) }) : null;
+  if (LP) console.log(`   palette: base hue ${LP.hue}, accent ${LP.accent}; sections ${LP.sections.map(x => x.hue).join(" ")}`);
   const lsecs = [], nLook = {};
-  for (const p of parts) { if (p.sub) continue; const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
-    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, typeof th === "string" ? { theme: th } : th,
-      { sky: k % 3, backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3],
-        rung: require("./hellsky.js").rungOf(p.kind, p.drop && p.drop.rank, p.noSplit) })); }   // the hell ladder's rung (themes with ladder "hell")
+  main.forEach((p, i) => { const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
+    const ent = LP ? PC.sectionTheme(th, LP.sections[i], LP.hue) : Object.assign(typeof th === "string" ? { theme: th } : Object.assign({}, th), { sky: k % 3 });
+    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, ent, { backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3],
+      rung: require("./hellsky.js").rungOf(p.kind, p.drop && p.drop.rank, p.noSplit), ...(LP ? { hue: LP.sections[i].hue } : {}) })); });   // the hell ladder's rung and hue (themes with ladder "hell")
+  const hueOf = p => { if (LP) { const i = main.indexOf(p.sub ? main.filter(q => q.c0 <= p.c0).pop() : p); if (i >= 0) return LP.sections[i].hue; } return null; };
   // one calm effect per section, never the same as the section before
   const fx = []; let lastFx = null;
   for (const p of parts) { if (p.sub) { const f = fx[fx.length - 1]; if (f && lastFx !== "none") { f.t1 = +((p.b1 - 1) * P - 0.2).toFixed(2); f.c1 = Math.round(p.c1); } continue; }
     const list = FX_OF[p.kind] || ["none"], e = list.find(x => x !== lastFx) || "none"; lastFx = e;
-    if (e !== "none") fx.push({ effect: e, t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 }[looks[p.look]] ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
+    if (e !== "none") fx.push({ effect: e, t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: hueOf(p) ?? { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 }[looks[p.look]] ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
   // transition moments (Evgeni 2026-11-28: a strong beat at a transition must make something happen, "today those feel too
   // simple or not special at all"): the orchestrator plans them here, tools/scenes/typefx.js realises them, the judge checks
   const HUE = { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 };
   const moments = brief.moments === false ? [] : require("./moments.js").plan({ music: require("./sections.js").load(brief.song).music, from: SP.from || 0, P,
-    parts: parts.map(p => Object.assign({}, p, { hue: HUE[looks[p.look]] ?? 265 })), opts: brief.moments || {} });
+    parts: parts.map(p => Object.assign({}, p, { hue: hueOf(p) ?? HUE[looks[p.look]] ?? 265 })), opts: brief.moments || {} });
   if (moments.length) console.log(`   moments: ${moments.map(m => `${m.effects.join("+")} @${m.t} s (${m.why})`).join("; ")}`);
   const firstTheme = require("./designthemes.js").resolve(typeof (looks[parts[0].look]) === "string" ? looks[parts[0].look] : looks[parts[0].look]);
   const spec = {
     name: brief.name, desc: brief.desc || "Made by Claude.",
     notes: `built by tools/typebuild.js from ${o.briefFile || "a brief"}: ${parts.length} sections from section types (${parts.map(p => p.type).join(", ")}), cut at the song's transitions, feel per section; no lego bricks`,
     song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
-    colours: { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
+    colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
+    palette: LP || undefined,
     structures: { sections: lsecs }, indicators: { style: brief.indicator || "spark", colour: "auto" },
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",

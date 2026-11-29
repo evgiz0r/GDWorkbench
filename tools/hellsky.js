@@ -28,14 +28,23 @@ function range(x0, x1, yb, amp, ch, z, zo, R, step) {
     x += w + h * 0.3; }
   return out;
 }
+// a rung's colours turned to a level palette's hue (tools/palettecheck.js levelPalette, the orchestrator's colour; the deco
+// thread 2026-11-29): HELL is drawn around hue HUE0, each colour keeps its saturation and value
+const HUE0 = 8;
+function toHsv([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; }
+function fromHsv([h, s, v]) { const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, k = Math.floor(h / 60) % 6;
+  const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return [r, g, b].map(t => Math.round((t + m) * 255)); }
+function rungColours(L, hue) { const C = RUNGS[L]; if (hue == null) return C;
+  const out = {}; for (const [k, v] of Object.entries(C)) out[k] = Array.isArray(v) ? (() => { const h = toHsv(v); return fromHsv([(h[0] + hue - HUE0 + 360) % 360, h[1], h[2]]); })() : v; return out; }
 function draw(spans, o = {}) {
   const ch0 = o.ch0 || 860, CH = {}; KEYS.forEach((k, i) => CH[k] = ch0 + i);
   const g0 = o.group || 7900, R = K.rng(o.seed || 44), out = [];
-  const r0 = RUNGS[Math.max(0, Math.min(4, spans[0].rung | 0))];
+  const r0 = rungColours(Math.max(0, Math.min(4, spans[0].rung | 0)), spans[0].hue);
   const defs = {}; for (const k of KEYS) defs[CH[k]] = Object.assign({ rgb: r0[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : {});
   defs[1000] = { rgb: r0.top }; defs[1001] = { rgb: r0.near }; defs[1009] = { rgb: r0.near }; defs[1013] = { rgb: r0.mid }; defs[1014] = { rgb: r0.near };
   spans.forEach((s, i) => {
-    const L = Math.max(0, Math.min(4, s.rung | 0)), C = RUNGS[L], x0 = s.x0, x1 = s.x1, xt = Math.max(0, x0 - 30);
+    const L = Math.max(0, Math.min(4, s.rung | 0)), C = rungColours(L, s.hue), x0 = s.x0, x1 = s.x1, xt = Math.max(0, x0 - 30);
     // the rung's colours, faded in over 1 s
     if (i) { for (const k of KEYS) out.push(K.colour(xt, CH[k], C[k], 1)); out.push(K.colour(xt, 1000, C.top, 1), K.colour(xt, 1001, C.near, 1), K.colour(xt, 1009, C.near, 1), K.colour(xt, 1013, C.mid, 1), K.colour(xt, 1014, C.near, 1)); }
     // the depth background (seams hidden: each piece runs a little past its span)
@@ -55,7 +64,7 @@ function draw(spans, o = {}) {
 }
 // the rung of a section from its kind (typebuild) -- the song's energy inside the theme, never out of it
 const rungOf = (kind, drop, silence) => silence ? 0 : kind === "drop" ? (drop === "main" ? 4 : 3) : ({ break: 0, entry: 1, groove: 2, build: 3 }[kind] ?? 2);
-module.exports = { draw, rungOf, RUNGS };
+module.exports = { draw, rungOf, rungColours, RUNGS };
 
 if (require.main === module) {
   const path = require("path"), { readGdlvl, writeGdlvl } = require("./io.js");

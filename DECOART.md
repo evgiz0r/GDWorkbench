@@ -728,3 +728,50 @@ the block"). Page to rate them: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3v
 Round 2 (same day): animated combos -- breathe, a light running round the edges, a sweep through the blocks, spikes that beat,
 mixed -- as looping clips on the same page (`tools/decoanim.js`, knowledge/deco_taste/README.md "Animated combos"). Lights now
 cover slope slants (his marks on every round-1 light).
+
+## The goal: deco tools that guide a creator who is not an expert (2026-11-29)
+
+Evgeni: deco is likely the bottleneck ("there is a limit I can reach with deco that is infinite"), and the tools should
+"coherently help the user, even if he's maybe not the best, like me, and have some tools to assist with him and give the
+ideas to guide him" -- not open-ended, and "not an end state yet". So every deco tool answers three things for the person
+in the loop: what works, what to fix, what to try next -- each in plain words, with the principle and why.
+- `knowledge/deco_taste/guide.md` -- the principles (one lead motion, hazards match the blocks, light from the outline, never
+  empty, no popping, visible, palette colours, whole outline, smooth falloff, on the beat), each with the note it came from.
+- `tools/decoguide.js` -- `advise(look)` -> keep / fix / next lines; the deco taste page shows it as "💡 what to try" under
+  every clip. A new note of his becomes a principle in guide.md and a rule in decoguide.js in the same change.
+- `tools/decoprofile.js` -- whose eye the judge scores with: `evgeni` (knowledge/deco_taste/, his verdicts) or another
+  person's profile (knowledge/deco_taste/profiles/<name>/; `default` = rules only). `GDLM_DECO_PROFILE=<name>`.
+- `tools/decopacks.js` -- a deco style as data (palette, block / spike design, light, motion knobs), built-in `workbench` =
+  his best-rated so far. Later: packs others contribute; not wired into the generators yet.
+Next: round 3 built from the guide's "next" lines on his top picks, so each round is the guide's suggestion + his verdict.
+
+## Colour combinations: why ours looked like PowerPoint (2026-11-29)
+
+Evgeni: "I don't know if we are using anything specific or just randomly putting colors, but it's like PowerPoint."
+**What we did:** each design theme's block palette is one hue (fire, ice, toxic, void, gold), and each theme has three skies
+picked for contrast against the blocks, each a different hue (frost: orange, magenta, green). typebuild gives each section
+kind its own theme (calm = void, drop = hellgate, break = frost) and rotates the skies, so a level's section base hues went
+188 -> 288 -> 20 -> 210 -> 257 -> 40 -> 300 -> 328: 5 families, 4 of 7 changes to an unrelated hue. `tools/palettecheck.js
+themes`: 14 of 15 theme skies break a rule (no dominant family, or blocks 40-80 deg off the sky).
+**What GD creators do** (GD Creator School colour series C1-C4, the GJ editor guide, RobTop's Jumper / xStep in CRAFT.md):
+one dominant family with accents sparingly; schemes are analogous, complementary, split complementary, triadic; polychromatic
+"easily becomes messy"; ground the sky's hue and darker; one hue per section, switched at portals / phrases; glow not near
+white; most important thing = most contrast. Rules as data: knowledge/deco_taste/guide.md "Colour combinations".
+**The tools:** `tools/palettecheck.js` (`check` a section palette, `checkLevel` a level's sections, `harmonSection` /
+`levelPlan` = the harmonised version: sky + ground in the blocks' family, one small split-complement accent for orbs /
+portals, one theme family per level with a small hue walk between sections); `decoguide.adviseColours` says it in plain
+words. Before / after on the deco taste page ("Colour combinations"): 0 of 15 harmonised skies break a rule.
+**The orchestrator decides the colours** (Evgeni 2026-11-29: "color should be decisions, I guess, by the orchestrator
+providing a palette or whatever, and maybe for the section to do whatever it needs with that subset"). typebuild makes ONE
+level palette (`palettecheck.levelPalette`: a base hue -- the drop look's block hue unless the brief says `"palette": {hue,
+accent, walk}` --, one accent at the split complement, and a subset per section: a small hue walk and a value step by its
+kind, the drop brightest, one sky per kind so structdeco's 5 backdrop slots hold). Each section keeps its look's design, 3D,
+spikes and holders and recolours its blocks into the level hue (`sectionTheme`, `recolour`: every role keeps its value and
+saturation and its offset from the base, clamped to 22 deg). `"palette": false` = the old per-look skies. The palette goes
+into the spec (`spec.palette`) for later stages (backdrops, effects, Hellgate's hell sky). The judge reads the colours back
+from the built level (`palettecheck.js built <level>`, `judgeLevel`: sections cut at the sky's colour triggers): report.js
+"Colour" line + a "colour" note, never a gate. GDLM 76's gameplay dressed both ways (tests/palettecheck.js): 3 of 9 sections
+and 2 level issues before, 0 after.
+**Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
+on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
+monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.
