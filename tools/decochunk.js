@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// node tools/decochunk.js build [--only a,b] | route | list
+// node tools/decochunk.js build [--only a,b] [--spec specs/X.json] | route | render | page | list
+//   --spec: the base level (default specs/44_deco_chunk.json); any built level works, e.g. --spec specs/44_hellgate_short.json --only b
 //   -> DECO CHUNK VARIANTS: one 30 s gameplay chunk (GDLM 44 deco chunk, briefs/44_deco_chunk.types.json -> typebuild), the
 //      SAME gameplay dressed several ways, so the looks can be compared side by side (Evgeni 2026-11-29: "lets even start on
 //      30 second chunk based on all our latest deco ideas, we could have several tries for different patterns/deco/effects and
@@ -20,8 +21,13 @@
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, "..");
-const BASE_SPEC = path.join(ROOT, "specs", "44_deco_chunk.json"), BASE_LVL = path.join(ROOT, "levels", "gdlm_44_deco_chunk.gdlvl");
-const ROUTE = "local/decochunk/route.json";
+// any built level works as the base: --spec specs/X.json (its level is levels/<slug of its name>.gdlvl; --level to name another)
+const argv = process.argv.slice(2), argOf = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+const BASE_SPEC = path.resolve(ROOT, argOf("--spec") || "specs/44_deco_chunk.json");
+const slugOf = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const BASE_NAME = fs.existsSync(BASE_SPEC) ? JSON.parse(fs.readFileSync(BASE_SPEC, "utf8")).name : "GDLM 44 deco chunk", BASE_SLUG = slugOf(BASE_NAME);
+const BASE_LVL = path.resolve(ROOT, argOf("--level") || path.join("levels", BASE_SLUG + ".gdlvl"));
+const ROUTE = `local/decochunk/${BASE_SLUG}.route.json`;
 const BEST_LIGHT = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };   // his best-rated light (anim lab BASE)
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
@@ -48,7 +54,7 @@ function route() {
   console.log(`route: ${p.length} ticks (${(p.length / 240).toFixed(1)} s), ${run.done ? "clears" : "DOES NOT CLEAR"} -> ${ROUTE}`);
 }
 
-const outOf = v => path.join(ROOT, "levels", `gdlm_44_deco_chunk_${v.id}_${v.name.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}.gdlvl`);
+const outOf = v => path.join(ROOT, "levels", slugOf(`${BASE_NAME} ${v.id} ${v.name}`) + ".gdlvl");
 const VID = path.join(ROOT, "local", "decochunk", "videos");
 
 function render(only, fps) {
@@ -83,9 +89,9 @@ function page() {
 
 function specOf(v) {
   const s = JSON.parse(fs.readFileSync(BASE_SPEC, "utf8"));
-  s.name = `GDLM 44 deco chunk ${v.id} ${v.name}`;
+  s.name = `${BASE_NAME} ${v.id} ${v.name}`;
   s.desc = `Deco variant ${v.id.toUpperCase()} (${v.name}) of a 30 s Hellgate stretch.`;
-  s.notes = `${v.idea}. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). ` + (s.notes || "");
+  s.notes = `${v.idea}. Gameplay identical to ${BASE_NAME} (tools/decochunk.js). ` + (s.notes || "");
   s.structures = Object.assign({}, s.structures, v.structures || {});
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
@@ -97,7 +103,7 @@ function specOf(v) {
 function build(only) {
   if (!fs.existsSync(path.join(ROOT, ROUTE))) route();
   for (const v of VARIANTS) { if (only && !only.includes(v.id)) continue;
-    const s = specOf(v), sp = path.join(ROOT, "specs", `44_deco_chunk_${v.id}.json`);
+    const s = specOf(v), sp = BASE_SPEC.replace(/\.json$/, `_${v.id}.json`);
     fs.writeFileSync(sp, JSON.stringify(s, null, 1));
     const out = outOf(v);
     fs.copyFileSync(BASE_LVL, out);   // make.js --look reuses this file's saved route when the gameplay matches
