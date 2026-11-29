@@ -2192,6 +2192,42 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
 // The same for a planned tap that can be left out (gencheck "unforced"): the run without it gets the spike or the low block.
 // PADS: a planned jump made by a yellow pad (J) where the cube takes off instead of a tap; up to `amount` of the taps
 // (0..1, each tried once, kept only when the whole plan still clears and the pad is needed: without it the run dies)
+// THE TIMING KNOB (see make(): "EVERY CLICK'S WINDOW TO ITS TARGET"). Target windows in ms by tier, gradual (genstudy
+// cycle 2's medians were 250-400 easy, 140-300 harder and the same at insane): the knob is the same for every type.
+const WINDOW_MS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125, extreme: 100 };
+function tuneWindows(key, r, LC, targetMs, speed = 1) {
+  if (!r.presses || !r.presses.length || r.presses.some(p => Array.isArray(p)) || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
+  const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
+  const TPC = 30 / (CUBE.X * speed), tick = 1 / TPC, msT = 1000 / 240, half = Math.max(6, Math.round(targetMs / msT / 2)), floor = Math.max(5, Math.round(half * 0.6));
+  const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : r.map[H - 1 - y][c];
+  const offs = Object.assign({}, r.offsets || {}), tuned = [];
+  const clears = (ps, o) => !!q(Object.assign({}, r, { presses: ps, offsets: o })).ok;
+  const shifted = (i, d) => { const ps = r.presses.slice(); ps[i] = r.presses[i] + d * tick; return ps; };
+  // ticks a side stays clear (sign -1 early, +1 late), up to cap
+  const side = (i, sg, o, cap) => { let lo = 0, hi = cap + 1; if (clears(shifted(i, sg * hi), o)) return hi;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clears(shifted(i, sg * m), o)) lo = m; else hi = m; } return lo; };
+  // what bounds a side: the cells near where the run shifted one tick past that side dies
+  const bounders = (i, sg, n) => { const c = q(Object.assign({}, r, { presses: shifted(i, sg * (n + 1)), offsets: offs }));
+    if (c.ok || c.dieCol == null) return []; const out = [];
+    for (let x = Math.floor(c.dieCol) - 1; x <= Math.ceil(c.dieCol) + 1; x++) for (let y = Math.floor(c.dieRow) - 1; y <= Math.ceil(c.dieRow) + 1; y++)
+      if (/[\^vijoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
+    return out.sort((a, b) => a[2] - b[2]).slice(0, 3); };
+  // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
+  const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vij".includes(ch)) return true; const dy = "^i".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
+    return Math.abs(dx) <= 6 || at(k, y + dy) === "#"; };
+  for (let i = 0; i < r.presses.length; i++) for (const sg of [-1, 1]) {
+    const n = side(i, sg, offs, half * 3); if (n >= floor && n <= half + 1) continue;
+    const tighten = n > half + 1, cand = bounders(i, sg, Math.min(n, half * 3)); let best = null;
+    for (const [x, y] of cand) { if (best && best.m >= floor && best.m <= half + 1) break;
+      for (const dir of [-1, 1]) for (const mag of [3, 6, 9, 12, 15]) { const dx = dir * mag, k = x + "," + y, o0 = offs[k] || [0, 0];
+        if (Math.abs(o0[0] + dx) > 15 || !holds(x, y, o0[0] + dx)) break;
+        const o = Object.assign({}, offs, { [k]: [o0[0] + dx, o0[1]] }); if (!clears(r.presses, o)) break;   // further this way only gets worse
+        const m = side(i, sg, o, half * 3), good = tighten ? m <= n - 1 && m >= floor : m > n; if (!good) { if (tighten && m < floor) break; continue; }
+        if (side(i, -sg, o, floor) < Math.min(floor, side(i, -sg, offs, floor))) break;
+        const sc = Math.abs(m - half) + mag * 0.05; if (!best || sc < best.sc) best = { sc, o, k, dx: o0[0] + dx, m };
+        if (m <= half + 1) break; } }
+    if (best) { Object.assign(offs, best.o); tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", best.k, best.dx, n, best.m]); } }
+  if (tuned.length) { r.offsets = offs; r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   let path = q(r, { every: 2 }).path, n = 0;
@@ -2536,6 +2572,18 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         if (!done) { let m = r.map; for (const [c, row] of trims) { if (c < 2 || c > W - 3) break; m = put(m, c, row, "."); const b2 = run(m, r.presses); if (!b2.ok) break;
             if (!run(m, shifted()).ok) { if (!roomy(m, i)) break; r.map = m; base = b2; cut++; break; } } } }
       if (cut) { r.tightened = cut; if (base.path && base.path.length) r.path = base.path; } } }
+  // EVERY CLICK'S WINDOW TO ITS TARGET (Evgeni 2026-11-29: "for every obstacle ... and every click there is a timing, and the
+  // timing comes from something, and there should be a way to change it ... to make the timing as tight or as big as we
+  // want"; "We cannot change structures for timings ... extending the spikes or removing spikes or extending the block"):
+  // after the structure is built, each tap's real window (lib physics, the other taps kept) is measured early and late; on
+  // a side wider than the target the run shifted just past the target is replayed, the object that should stop it is the
+  // one where it now dies a little later (the edge that bounds that side), and that object is nudged off the grid
+  // (z.offsets, units) until the side is at its target; a side under the floor is widened the same way. The structure,
+  // the plan and every cell stay; only sub-block positions change. opts.window: the target in ms for the whole window
+  // (default by tier, WINDOW_MS), or false = off; r.tuned = [[press, side, cell, dx, ticks before, after]]. In node by default;
+  // the page only with opts.window set (it costs ~7 s a 50-column piece: ~800 replays).
+  if ((LC || opts.window != null) && LC2 && r.presses && r.planOk !== false && opts.window !== false && r.presses.length && r.presses.every(p => !Array.isArray(p)) && /^(cube|ball|robot|spider)$/.test(r.mode || "") && !r.dual)
+    tuneWindows(key, r, LC2, typeof opts.window === "number" ? opts.window : WINDOW_MS[opts.tier] ?? WINDOW_MS.normal, +opts.speed || 1);
   // SQUISHED TRIPLES (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
   // block or something like stereo. usually by making a small spike ... instead of the 3rd one"): below hard (or
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
@@ -2615,7 +2663,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

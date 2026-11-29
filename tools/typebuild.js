@@ -228,10 +228,10 @@ function build(brief, o = {}) {
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"] }, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
-            const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"] });
+            const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false });
             if (z2.map.some(l => /G/.test(l))) { s.type = k2; return z2; } }
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
@@ -283,6 +283,13 @@ function build(brief, o = {}) {
       if (c.ok && (s.seed != null || k >= 2) && best.score >= 100 && cpsOf(best.c) >= floor * 0.7) break;
     }
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
+    // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
+    // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
+    if (best.c.ok && o.window !== false && !o.dry) { const z2 = JSON.parse(JSON.stringify(best.z)), log = console.log, tgt = typeof o.window === "number" ? o.window : SG.WINDOW_MS[best.tier || tier] ?? 250;
+      console.log = () => {}; try { SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"]); } catch (e) {} finally { console.log = log; }
+      if (z2.tuned && z2.tuned.length) { const c2 = LC.check(z2);
+        console.log(`   s${s.i} timing knob: ${z2.tuned.length} side(s) set to ${tgt} ms -> ${c2.ok ? "solves" : "no longer solves, kept as built"}`);
+        if (c2.ok) { best.z = z2; best.c = c2; } } }
     { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
       tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
       level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }

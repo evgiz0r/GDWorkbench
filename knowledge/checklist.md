@@ -32,6 +32,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Spider teleports at most 3/4 of the band** (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty spike"): gencheck `longflip` (over 80% of the height); sectiongen caps it. Ball long rolls stay.
 - [ ] **Cube / robot falls are measured** (Evgeni 2026-11-29: "what about cubes/robots falling in their way or after a jump"): gencheck stats `falls` / `walkoffs` (rows), genstudy's "Falls" table per type and tier. No target yet.
 - [ ] **A pad's launch stays on the map** (genstudy cycle 3: 35 of 72 cube pieces with pads flew over the top): sectiongen withPads keeps a pad only when the path stays under the top row; 8-row pieces then fit almost none, 12+ rows fit them.
+- [ ] **Every click's window comes from its tier's target, set by nudging the edge that bounds it, never by restructuring** (Evgeni 2026-11-29): sectiongen tuneWindows / WINDOW_MS (knowledge/section_types.md "The timing knob"); gencheck `loose` / `tight` and genstudy's window columns check it.
 - [ ] **Generate, never build from the lego library** (archived 2026-11-29, BRICKGEN.md "Archived"): a new level or a patch comes from the section generators; library pieces only on request. Checked by default: compose adds none, feel.js ignores the brick count.
 - [ ] **No lone hard press among easy ones** (the user, 2026-11-25: "like jogging for 2 miles, and then having to jump
   2 meters. yes its hard ... but it feels unfair"): no jumping press under 60 ms whose neighbours within 5 s have a
