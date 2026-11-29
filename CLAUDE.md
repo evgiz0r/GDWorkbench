@@ -220,6 +220,10 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
 - **a worktree without `local/` takes a lock of its own** (2026-11-29: a scratch `git worktree add` has no local/ link, so its
   heavy.js used <worktree>/local/locks/heavy and would have run beside the shared slots): run `node tools/link_local.js` in
   it first, or pass `GDLM_LOCKDIR=<main checkout>/local/locks/heavy` (a Windows path, not an MSYS one) to its jobs;
+- **pinned code** (the coordinator, 2026-11-29, after a build died when main was merged under it): with its slot, a job started
+  from tools/ re-runs itself from `local/pins/<key>/` -- tools/ and lib/ copied as they are (key: their sizes and mtimes, reused
+  while unchanged, dropped after 2 days unused), every other entry linked to the live worktree so outputs land there, git
+  pointed at the live tree (GIT_DIR / GIT_WORK_TREE). `GDLM_HEAVY_PIN=0` runs live; test `node tests/heavy_pin.js`;
 - the slot is a file in the shared `local/locks/heavy/` (real path, all worktrees); a dead pid's slot is
   cleared, a child of a holder runs in its parent's slot. `node tools/heavy.js` shows who holds it.
 - **Overdue holders get reported** (the user, 2026-11-25, after a presslib rollout held a slot 17 h: "lets check whats
@@ -300,7 +304,9 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   and require the worktree by absolute path (the difficulty session lost four debug runs to this).
   **Gotcha 2:** never merge or pull into a worktree while a long node job runs from it: node loads modules lazily, so the
   job mixes old and new files and can die hours in (2026-11-29: a Hellgate typebuild died at 24 min, a new moments.js
-  calling a sections.js export the already-loaded old copy lacked). Merge between jobs, or run long jobs from their own worktree.
+  calling a sections.js export the already-loaded old copy lacked). Since then heavy.js runs every heavy job from a pinned copy
+  of tools/ + lib/ (`local/pins/<key>/`, the rest linked back to the live worktree; `GDLM_HEAVY_PIN=0` = live; `node tests/heavy_pin.js`),
+  so a merge can no longer reach a heavy job; a non-heavy long script still can.
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its

@@ -356,15 +356,20 @@ function claim(label) {
       else if (r.secs > 30) process.stderr.write(`heavy: took ${JT.fmt(r.secs)}${est ? " (estimate " + JT.fmt(est.secs) + ": " + est.basis + ")" : " (no estimate: not measured before)"}\n`); } catch (e) {} };
   process.on("exit", code => rec(code === 0));
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(sig, () => rec(false));
+  let ff = false;
   if (process.env.GDLM_HEAVY_NOSYNC !== "1" && !label) {
     const r = syncTree(ROOT, { stamp: path.join(dir, "fetch.json") });
     if (r.warn) console.log("\n!!! heavy: " + r.warn + "\n");
-    else if (r.ff) {
-      // the code changed under this process: run the same command again, new code, in this slot
-      console.log(`heavy: fast-forwarded ${r.behind} commit(s) from origin/main; running again on the new code`);
-      const ch = require("child_process").spawnSync(process.execPath, process.argv.slice(1), { windowsHide: true, stdio: "inherit", env: Object.assign({}, process.env, { GDLM_HEAVY_NOSYNC: "1" }) });
-      process.exit(ch.status === null ? 1 : ch.status);
-    }
+    else if (r.ff) { ff = true; console.log(`heavy: fast-forwarded ${r.behind} commit(s) from origin/main; running again on the new code`); }
+  }
+  // the job runs from a pinned copy of its code (see pin() below), so a merge or pull into this worktree while it runs
+  // cannot mix old and new modules; outputs still land in the live worktree
+  const pinned = label ? null : pin();
+  if (ff || pinned) {
+    const argv = process.argv.slice(1); if (pinned) argv[0] = pinned;
+    const ch = require("child_process").spawnSync(process.execPath, process.execArgv.concat(argv), { windowsHide: true, stdio: "inherit",
+      env: Object.assign({}, process.env, { GDLM_HEAVY_NOSYNC: "1", GDLM_HEAVY_PINNED: pinned ? "1" : process.env.GDLM_HEAVY_PINNED || "" }, pinned ? gitEnv() : {}) });
+    process.exit(ch.status === null ? 1 : ch.status);
   }
   const release = () => { if (held) { try { fs.unlinkSync(held); } catch (e) {} held = null; } };
   process.on("exit", release);
@@ -372,7 +377,50 @@ function claim(label) {
 }
 const release = () => { if (held) { try { fs.unlinkSync(held); } catch (e) {} held = null; delete process.env.GDLM_HEAVY_HELD; } };
 
-module.exports = { claim, release, yieldPoint, request, requests, yieldVictim, syncTree, holders, waiters, firstInLine, pickNext, isFast, isLight, lightGo, LIGHT_MB, jobMB, FAST_SECS, STARVE_MIN, myPriority, decide, gameRunning, lowPriority, lockDir, freeMB, describe, minutesLeft, etaOf, RANK, MIN_FREE_MB, TWO_SLOTS_MB, GAME_MIN_FREE_MB };
+// PINNED CODE (the coordinator, 2026-11-29, after a Hellgate typebuild died 24 min in: a merge into its worktree mid-run
+// gave it a new tools/moments.js calling an export the already-loaded old tools/sections.js lacked -- node loads modules
+// lazily). A heavy job started from a script in this worktree re-runs itself from local/pins/<key>/: a copy of tools/ and
+// lib/ as they are now (uncommitted edits too), with every other entry of the worktree linked back to the live one, so
+// path.join(__dirname, "..") still finds the live specs, levels, knowledge and local/ and the outputs land there. The key
+// is the worktree's path + every code file's size and mtime, so an unchanged tree reuses its pin; pins unused for 2 days
+// are removed. GDLM_HEAVY_PIN=0 runs from the live tree (the old way). Returns the pinned script, or null.
+const PIN_DIRS = ["tools", "lib"];
+// a pinned job's git commands (commit stamps, measures.js, mains.js exports) act on the live worktree, never on the pin
+function gitEnv() { try { const g = require("child_process").execFileSync("git", ["rev-parse", "--absolute-git-dir"], { cwd: ROOT, encoding: "utf8", windowsHide: true }).trim();
+  return { GIT_DIR: g, GIT_WORK_TREE: ROOT }; } catch (e) { return {}; } }
+// remove a pin: its links first (never followed: they point into the live worktree), then its own copied code
+function dropPin(P) { if (!fs.existsSync(P)) return;
+  for (const e of fs.readdirSync(P)) { const f = path.join(P, e); if (fs.lstatSync(f).isSymbolicLink()) fs.unlinkSync(f); else if (!PIN_DIRS.includes(e) && e !== ".ready") fs.unlinkSync(f); }
+  for (const d of PIN_DIRS) fs.rmSync(path.join(P, d), { recursive: true, force: true }); fs.rmSync(P, { recursive: true, force: true }); }
+function pin(script = process.argv[1]) {
+  if (process.env.GDLM_HEAVY_PIN === "0" || process.env.GDLM_HEAVY_PINNED === "1" || !script) return null;
+  const rel = path.relative(ROOT, path.resolve(script));
+  if (rel.startsWith("..") || path.isAbsolute(rel) || !PIN_DIRS.includes(rel.split(/[\\/]/)[0])) return null;
+  try {
+    const crypto = require("crypto"), h = crypto.createHash("sha1").update(ROOT);
+    const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
+      const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== "node_modules") walk(f); } else if (e.isFile()) { const st = fs.statSync(f); h.update(`${path.relative(ROOT, f)}:${st.size}:${st.mtimeMs}\n`); } } };
+    for (const d of PIN_DIRS) walk(path.join(ROOT, d));
+    const key = h.digest("hex").slice(0, 12), base = path.join(ROOT, "local", "pins"), P = path.join(base, key);
+    if (!fs.existsSync(path.join(P, ".ready"))) {
+      dropPin(P); fs.mkdirSync(P, { recursive: true });
+      for (const d of PIN_DIRS) fs.cpSync(path.join(ROOT, d), path.join(P, d), { recursive: true, filter: s => !/node_modules/.test(s) });
+      for (const e of fs.readdirSync(ROOT, { withFileTypes: true })) {
+        if (PIN_DIRS.includes(e.name) || e.name === ".git") continue;   // git: GIT_DIR / GIT_WORK_TREE point at the live tree
+        const from = path.join(ROOT, e.name), to = path.join(P, e.name);
+        try { fs.symlinkSync(from, to, e.isDirectory() ? "junction" : "file"); } catch (err) { if (!e.isDirectory()) fs.copyFileSync(from, to); else throw err; }
+      }
+      fs.writeFileSync(path.join(P, ".ready"), JSON.stringify({ root: ROOT, at: new Date().toISOString() }));
+    }
+    fs.utimesSync(path.join(P, ".ready"), new Date(), new Date());
+    try { for (const k of fs.readdirSync(base)) { const r = path.join(base, k, ".ready");
+      if (k !== key && fs.existsSync(r) && Date.now() - fs.statSync(r).mtimeMs > 2 * 86400e3) dropPin(path.join(base, k)); } } catch (e) {}
+    console.log(`heavy: running from pinned code local/pins/${key} (merges into this worktree can't reach it; GDLM_HEAVY_PIN=0 = live)`);
+    return path.join(P, rel);
+  } catch (e) { console.log("heavy: could not pin the code (" + e.message + "); running from the live tree"); return null; }
+}
+
+module.exports = { claim, pin, release, yieldPoint, request, requests, yieldVictim, syncTree, holders, waiters, firstInLine, pickNext, isFast, isLight, lightGo, LIGHT_MB, jobMB, FAST_SECS, STARVE_MIN, myPriority, decide, gameRunning, lowPriority, lockDir, freeMB, describe, minutesLeft, etaOf, RANK, MIN_FREE_MB, TWO_SLOTS_MB, GAME_MIN_FREE_MB };
 if (require.main === module && /^(pause|resume|yield)$/.test(process.argv[2] || "")) {
   process.exit(request(process.argv[2], process.argv.slice(3).join(" ")) ? 0 : 1);
 } else if (require.main === module) {
