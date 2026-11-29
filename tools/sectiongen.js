@@ -2633,12 +2633,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // cube / ball piece): only with opts.window set (true = the tier's target); typebuild tunes its chosen seed itself
   if (opts.window != null && opts.window !== false && LC2 && r.presses && r.planOk !== false && opts.window !== false && r.presses.length && r.presses.every(p => !Array.isArray(p)) && /^(cube|ball|robot|spider)$/.test(r.mode || "") && !r.dual)
     tuneWindows(key, r, LC2, typeof opts.window === "number" ? opts.window : WINDOW_MS[opts.tier] ?? WINDOW_MS.normal, +opts.speed || 1);
-  // SQUISHED TRIPLES (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
+  // SQUISHED TRIPLES up to hard (2026-11-29, GDLM 86: "no full triple spikes for me to play"; full from harder up)
+  // (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
   // block or something like stereo. usually by making a small spike ... instead of the 3rd one"): below hard (or
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
   // one (map letter i, GD's 39), the last of the three in the run's direction; "full" keeps them. In node the plan is
   // replayed after (a smaller spike only takes room away from a hazard, so it should still clear); r.squished = how many
-  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) >= TIERS.hard ? "full" : "squish")) === "squish") {
+  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) > TIERS.hard ? "full" : "squish")) === "squish") {
     const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0;
     // (a dual's roof too: hanging triples under the roof, v over a block, become two and a small hanging one, j)
     for (const [t, sm, d] of [["^", "i", -1], ["v", "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
