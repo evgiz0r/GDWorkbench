@@ -124,6 +124,15 @@ explores far less. `node tools/sweepgrain.js <level | official:N> --every coarse
 Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every press after, so the sweep's route only seeds
 it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
 
+**Bigger merge buckets** (Evgeni: "similar to Go and chess ... hash maps"; the sweep's state map is that table):
+`loose` merges y to 3 units and vy to 1 (was 1 and 0.5). Coarse pass, cloud: GDLM 78 13.0 -> 9.1 s, 73 16.4 -> 8.1 s,
+44 12.3 -> 7.4 s, 76 30.1 -> 11.8 s; all clear, presses within 4. On by default in the 40-tick pass (the fallback
+ladder keeps the fine buckets).
+
+**Where the steps go, by mode** (`sweepgrain` byMode: share of state steps vs share of sweep ticks). GDLM 78: ship 24%,
+UFO 29%, swing 22%, wave 20% of the steps; cube 3% of the steps for 18% of the ticks. GDLM 73: cube 23% of the steps for
+57% of the ticks, ship + UFO 62% for 17%. The flying modes hold most of the states (every height is open to them).
+
 **Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
 `node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
 e0be5dbb, PC with 1-2 other heavy jobs running): coarse 47.8 s (clears, 59 presses; it used every 40 ticks, no fine zones),
