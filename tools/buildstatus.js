@@ -14,7 +14,8 @@ function status(base, now = Date.now()) {
   const p = JSON.parse(fs.readFileSync(f, "utf8")), steps = p.steps || [], cur = steps.find(s => s.state === "doing");
   const name = (p.name || base).replace(/^GDLM 44 /, "");
   // a make.js still running on this level's spec (make does not always mark its steps): say so, with its time so far
-  const tag = base.replace(/^gdlm_/, ""), job = running(tag);
+  // the spec make.js runs: the brief's own name (briefs/44_x.types.json -> specs/44_x.json) or the base without gdlm_
+  const job = running(p.brief ? path.basename(p.brief).replace(/\.types\.json$|\.json$/, "") + ".json" : base.replace(/^gdlm_/, ""));
   if (job) return `${name}: solving (make.js), ${min(job * 1000)} min in; last measured seeded make of the 180 s gameplay: solve 3.4 min, whole make 50 min`;
   if (!cur) { const last = steps.filter(s => s.state === "done").pop(), failed = steps.find(s => s.state === "failed");
     return failed ? `${name}: ${failed.label} failed${failed.note ? " -- " + failed.note : ""}` : `${name}: ${last ? "done to " + last.label : "not started"}${p.now && p.now !== "-" ? " -- " + p.now : ""}`; }
@@ -30,7 +31,7 @@ function status(base, now = Date.now()) {
 }
 function running(tag) {
   try { const out = require("child_process").execSync("ps -eo etimes=,args=", { encoding: "utf8", windowsHide: true });
-    for (const l of out.split("\n")) if (/^\s*\d+\s+\S*node(\.exe)?\s+\S*tools\/make\.js\s/.test(l) && l.includes(tag)) return +l.trim().split(/\s+/)[0];
+    for (const l of out.split("\n")) if (/^\s*\d+\s+\S*node(\.exe)?\s+\S*tools\/make\.js\s/.test(l) && l.includes("specs/" + tag)) return +l.trim().split(/\s+/)[0];
   } catch (e) {} return 0;
 }
 module.exports = { status };
