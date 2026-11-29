@@ -117,9 +117,9 @@ function gen(o = {}) {
     let padX = null;
     if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
-      parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1" } }) });
+      parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
       if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE, (P - 1 - GR) * 30));
-      parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G) } }) });
+      parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G), "135": "1" } }) });
       floors[k] = { k, right, start, padX, kind: "tp" };
     } else if (k < F - 1) {
       const e = right ? W - 2 - S : S + 1;   // the next slab's last column on this side
@@ -301,8 +301,8 @@ function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner) {
   const V = 1.2982501983642578 * 240, yL = towerTop + 240 + k * 120, x0 = -RUNUP * 30 + 45, xe = x0 + 30 + PAUSE * V, out = [];
   const touch = (id, x, y, props) => obj(id, x, y, { props: Object.assign({ "11": "1" }, props || {}) });
   for (let x = x0 - 15; x <= xe + 75; x += 30) out.push(obj(1, x, yL - 15));
-  out.push(obj(2064, x0 + 30, yL + 15, { props: { "57": String(LANE_G + k) } }));
-  out.push(obj(2902, xe, yL + 45, { props: { "51": String(TP_G + k), "11": "1", "36": "1", "350": "1" } }));
+  out.push(obj(2064, x0 + 30, yL + 15, { props: { "57": String(LANE_G + k), "135": "1" } }));
+  out.push(obj(2902, xe, yL + 45, { props: { "51": String(TP_G + k), "11": "1", "36": "1", "350": "1", "135": "1" } }));
   out.push(touch(1612, padX - 30, top + inner / 2, { "129": String(inner / 30) }));
   out.push(touch(1914, x0 + 40, yL + 15, { "71": String(CAM_G + k + 1), "10": "0.5", "30": "1", "85": "2" }));
   // the mark at the way in: on as the pause starts, off as the cube comes out
@@ -436,6 +436,9 @@ function check(z, o = {}) {
   if (z.side !== "back") { const Lc = level(z, { camera: "static" }), wc = GD.makeWorld(Lc.objects, Lc.header), pc = GD.run(wc, Lc.ticks).path;
     out.arrivals = require("./arrival.js").arrivals(GD, Lc.objects, pc, Lc.ticks);
     const bad = out.arrivals.filter(q => !q.ok); if (bad.length) { out.ok = false; out.flags.push(bad.length + " arrival(s) without a lead-in (" + bad.map(q => [q.calm ? "" : "calm", q.mark ? "" : "mark", q.camera === "late" ? "camera" : ""].filter(Boolean).join("+")).join(", ") + ")"); } }
+  // the feature's machinery never shows (Evgeni 2026-11-29: "we dont want to see the implementation"): tools/machinery.js
+  { const L0 = level(z), m = require("./machinery.js").check({ header: L0.header || "", objects: L0.objects }), n = Object.values(m).reduce((a, b) => a + b, 0);
+    if (n) { out.ok = false; out.flags.push("visible machinery: " + Object.entries(m).map(([k, v]) => v + " x " + k).join(", ")); } }
   if (o.solve) { const r = GD.solveAny(w); out.fewest = r.ok ? r.events.filter(e => e.type === "press").length : null;
     if (r.ok && out.fewest < out.presses) { out.ok = false; out.flags.push("solver clears with " + out.fewest + " presses < plan " + out.presses); }
     if (r.ok) try { const DF = require("../lib/difficulty.js"); const dd = DF.difficulty(w, { ok: true, events: plan.path && L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }]) }, { raw: true, route: false });
