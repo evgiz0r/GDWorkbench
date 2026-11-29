@@ -1,0 +1,240 @@
+<title>Solving performance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work
+   IDEA a pit-wall timing board: each level's solve, lap by lap (section by section), where the seconds go
+   PICTURE per level two aligned strips: the level's length by section, and the search's cost by section, coloured by mode
+   COLOUR graphite ground, white ink, one colour per game mode, amber for "waiting on the PC"
+   TYPE system sans, tabular numbers
+   LAYOUT cards stacked, each folds; strips full width; tables under them */
+:root{color-scheme:dark;--bg:#14161a;--panel:#1c1f25;--line:#2e333c;--ink:#eef0f3;--dim:#9aa3ae;--acc:#6aa7ff;--warn:#ffc66e;
+  --cube:#6aa7ff;--ship:#ff7a8a;--ball:#7fd6b0;--ufo:#c49bff;--wave:#ffb454;--robot:#9fb3c8;--spider:#5fd0e0;--swing:#f28fd0;--q:#555c66}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f7f9;--panel:#fff;--line:#e1e4e8;--ink:#15181c;--dim:#5d6672;--acc:#1f5fbf;--warn:#b26a00;
+  --cube:#2f6fd0;--ship:#d4384f;--ball:#1f9a6c;--ufo:#7d4fd0;--wave:#c97a00;--robot:#5d7186;--spider:#138a99;--swing:#c0419a;--q:#b7bdc5}
+@media (prefers-color-scheme: light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f6f7f9;--panel:#fff;--line:#e1e4e8;--ink:#15181c;--dim:#5d6672;--acc:#1f5fbf;--warn:#b26a00;
+  --cube:#2f6fd0;--ship:#d4384f;--ball:#1f9a6c;--ufo:#7d4fd0;--wave:#c97a00;--robot:#5d7186;--spider:#138a99;--swing:#c0419a;--q:#b7bdc5}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1180px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.02em;margin:30px 0 4px}
+.sub{color:var(--dim);font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.tools button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:4px 12px;font:13px system-ui}
+details.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+details.sec>summary{list-style:none;padding:12px 16px;font-weight:600;font-size:17px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-radius:10px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸";color:var(--dim);font-size:13px}
+details.sec[open]>summary::before{content:"▾"}
+.ct{color:var(--dim);font-weight:400;font-size:13px}
+.inner{padding:0 16px 14px}
+details.lv{border-top:1px solid var(--line)}
+details.lv>summary{list-style:none;padding:10px 0;display:grid;grid-template-columns:minmax(8em,1.2fr) repeat(3,minmax(4em,.6fr));gap:10px;align-items:baseline;cursor:pointer}
+details.lv>summary::-webkit-details-marker{display:none}
+details.lv>summary b{font-size:15px}
+.num{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.num small{display:block;color:var(--dim);font-size:11px}
+.pend{color:var(--warn);font-size:13px}
+.strip{display:flex;height:20px;border-radius:4px;overflow:hidden;margin:3px 0;background:var(--line)}
+.strip span{height:100%;border-right:1px solid var(--bg)}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--dim);margin:6px 0 2px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--dim);font-weight:500}
+td .bar{display:inline-block;height:8px;border-radius:2px;vertical-align:middle;margin-right:6px}
+tr.hot td{background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.scroll{overflow-x:auto}
+.gen{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:13px;padding:3px 0}
+.gen .strip{height:16px}
+.note{color:var(--dim);font-size:13px;margin:8px 0}
+.mk{display:flex;gap:8px;align-items:center;margin-top:10px}
+.mk input{flex:1;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:14px system-ui}
+.mk small{color:var(--dim);font-size:12px;white-space:nowrap}
+.work{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px}
+.work h4{margin:4px 0;font-size:13px;color:var(--dim)}
+.wi{border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:5px 0;font-size:13px}
+.wi small{display:block;color:var(--dim)}
+.wi.waiting{border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
+#err{color:var(--warn);font-size:12px}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+</style>
+
+<div class="band">
+  <h1 class="title">Solving performance</h1>
+  <div class="sub" id="sub">loading…</div>
+  <div class="tools"><button id="foldall">fold all</button><span id="sendst" class="sub"></span></div>
+  <div id="secs"></div>
+  <div id="err"></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const err = (w, e) => { $("err").textContent = w + ": " + (e && (e.message || e.code) || e); };
+const hm = t => t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const MODES = ["cube", "ship", "ball", "ufo", "wave", "robot", "spider", "swing"];
+const col = m => MODES.includes(m) ? `var(--${m})` : "var(--q)";
+const SPEED = ["0.5x", "1x", "2x", "3x", "4x"];
+// the main levels Evgeni asked for first (2026-11-29); their numbers come from the PC (main levels stay local)
+const WANT = [["stereo-madness", "Stereo Madness", 1], ["jumper", "Jumper", 7], ["clutterfunk", "Clutterfunk", 11], ["deadlocked", "Deadlocked", 20]];
+let DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], LAST = "", lastKey = 0, loaded = false;
+const FOLD = "sp:folds"; let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
+const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
+// keep the view: scroll spot (folds above)
+const SK = "sp:scroll"; addEventListener("scroll", () => { try { localStorage.setItem(SK, String(scrollY)); } catch (e) {} }, { passive: true });
+let restored = false; const restore = () => { if (restored || !loaded) return; restored = true; let y = 0; try { y = +localStorage.getItem(SK) || 0; } catch (e) {} if (y) setTimeout(() => scrollTo(0, y), 60); };
+
+const sec = (id, title, count, body, open) => `<details class="sec" data-id="${esc(id)}"${(folds[id] ?? open) ? " open" : ""}><summary>${esc(title)}<span class="ct">${esc(count)}</span></summary><div class="inner">${body}</div></details>`;
+const strip = (parts, key) => `<div class="strip">${parts.map(p => `<span title="${esc(p.mode)} blocks ${p.x0}-${p.x1}: ${Math.round(p[key] * 100)}%" style="width:${(p[key] * 100).toFixed(2)}%;background:${col(p.mode)}"></span>`).join("")}</div>`;
+const legend = ms => `<div class="legend">${ms.map(m => `<span><i style="background:${col(m)}"></i>${esc(m)}</span>`).join("")}</div>`;
+const mk = (item, label) => { const m = MARKS[item] || {};
+  return `<div class="mk" data-item="${esc(item)}" data-label="${esc(label)}"><input placeholder="note for Claude on ${esc(label)}" value="${esc(m.note || "")}"><small>${m.note ? (m.seen ? "seen" + (m.reply ? ": " + esc(m.reply) : "") : "saved") : ""}</small></div>`; };
+
+function levelCard(id, name, d) {
+  const item = "lv:" + id;
+  if (!d) return `<details class="lv" data-id="${esc(item)}"${folds[item] ? " open" : ""}><summary><b>${esc(name)}</b><span class="pend">waiting on the PC run</span><span></span><span></span></summary>
+    <div class="note">Main levels live only on the PC; their solve runs there and lands here.</div>${mk(item, name)}</details>`;
+  const runs = d.runs || [], r = runs.find(x => x.every === "coarse") || runs[0] || {}, S = r.sections || [];
+  const sum = `<b>${esc(name)}</b><span class="num">${esc(r.secs)} s<small>solve</small></span><span class="num">${r.steps ? (r.steps / 1000).toFixed(0) + "k" : "–"}<small>states stepped</small></span><span class="num">${r.ok ? esc(r.presses) : "dies b" + esc(r.dieCol)}<small>${r.ok ? "presses" : "not solved"}</small></span>`;
+  const hot = S.length ? S.reduce((a, p) => (p.stepShare - p.lenShare > a.stepShare - a.lenShare ? p : a), S[0]) : null;
+  const rows = S.map(p => `<tr class="${p === hot ? "hot" : ""}"><td><span class="bar" style="width:10px;background:${col(p.mode)}"></span>${esc(p.mode)}${p.speed != null && p.speed !== 1 ? " " + esc(SPEED[p.speed] || p.speed) : ""}${p.mini ? " mini" : ""}${p.dual ? " dual" : ""}</td><td>${p.x0}-${p.x1}</td><td>${esc(p.levelSecs)} s</td><td>${Math.round(p.lenShare * 100)}%</td><td>${Math.round(p.stepShare * 100)}%</td><td>${esc(p.estSecs)} s</td><td>${p.lenShare ? (p.stepShare / p.lenShare).toFixed(1) + "x" : "–"}</td></tr>`).join("");
+  const other = runs.filter(x => x !== r).map(x => `grain ${esc(x.every)}: ${esc(x.secs)} s`).join(" · ");
+  const body = `${S.length ? `<div class="sl">level length${strip(S, "lenShare")}</div><div class="sl">solver work${strip(S, "stepShare")}</div>${legend([...new Set(S.map(p => p.mode))])}` : ""}
+    <div class="note">${hot ? `Costliest for its length: <b>${esc(hot.mode)}</b>, blocks ${hot.x0}-${hot.x1} (${Math.round(hot.stepShare * 100)}% of the work for ${Math.round(hot.lenShare * 100)}% of the level).` : ""}
+    Search grain ${esc(r.used || r.every)} ticks${r.zones && r.zones.length ? ", fine zones at blocks " + r.zones.map(z => z.join("-")).join(", ") : ""} · ${esc(r.usPerStep)} µs a state step · ${esc(d.host || "")} ${hm(d.at)}${other ? " · " + other : ""}</div>
+    ${S.length ? `<div class="scroll"><table><tr><th>section</th><th>blocks</th><th>length</th><th>of level</th><th>of work</th><th>solve</th><th>cost / length</th></tr>${rows}</table></div>` : ""}${mk(item, name)}`;
+  return `<details class="lv" data-id="${esc(item)}"${folds[item] ? " open" : ""}><summary>${sum}</summary>${body}</details>`;
+}
+function genSec() {
+  if (!GEN) return sec("gen", "Generator, per section type", "not loaded", `<div class="note">No generator profile in the database yet.</div>`, false);
+  const T = Object.entries(GEN.types || {}).map(([k, v]) => ({ k, ms: v.ms / Math.max(1, v.pieces), parts: v.parts, n: v.pieces })).sort((a, b) => b.ms - a.ms);
+  const G = { generator: "generator", solve: "solve", "natural plan": "natural plan", difficulty: "difficulty", "physics replay": "replays" };
+  const cl = { generator: "var(--ball)", solve: "var(--ship)", "natural plan": "var(--wave)", difficulty: "var(--ufo)", replays: "var(--cube)", other: "var(--q)" };
+  const mx = Math.max(...T.map(t => t.ms));
+  const rows = T.map(t => { const tot = Object.values(t.parts).reduce((a, b) => a + b, 0) || 1, by = {};
+    for (const [k, v] of Object.entries(t.parts)) { const g = G[k] || "other"; by[g] = (by[g] || 0) + v; }
+    const seg = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([g, v]) => `<span title="${esc(g)} ${(v / tot * 100).toFixed(0)}%" style="width:${(v / tot * t.ms / mx * 100).toFixed(2)}%;background:${cl[g]}"></span>`).join("");
+    return `<div class="gen"><span>${esc(t.k)}</span><div class="strip" style="background:transparent">${seg}</div><span class="num">${(t.ms / 1000).toFixed(1)} s</span></div>`; }).join("");
+  const all = {}; for (const t of T) for (const [k, v] of Object.entries(t.parts)) { const g = G[k] || "other"; all[g] = (all[g] || 0) + v; }
+  const tot = Object.values(all).reduce((a, b) => a + b, 0) || 1;
+  const share = Object.entries(all).sort((a, b) => b[1] - a[1]).map(([g, v]) => `${esc(g)} ${(v / tot * 100).toFixed(0)}%`).join(" · ");
+  const body = `<div class="note">One generated section (${esc(GEN.opts && GEN.opts.cols)} columns, ${esc(GEN.opts && GEN.opts.tier)}) through what the level builder does with it, mean of ${esc(T[0] && T[0].n)} seeds. All types: ${share}.</div>
+    <div class="legend">${Object.entries(cl).map(([g, c]) => `<span><i style="background:${c}"></i>${esc(g)}</span>`).join("")}</div>${rows}
+    <div class="note">${esc(GEN.finding || "")} ${hm(GEN.at)}</div>${mk("gen", "the generator profile")}`;
+  return sec("gen", "Generator, per section type", T.length + " types", body, false);
+}
+function workSec() {
+  const G = { doing: [], waiting: [], todo: [], done: [] }, day = Date.now() - 864e5;
+  for (const w of WORK) { if (w.state === "done" && !(w.done_at && Date.parse(w.done_at) > day)) continue; (G[w.state] || G.todo).push(w); }
+  const c = (k, h) => `<div><h4>${h} · ${G[k].length}</h4>${G[k].map(w => `<div class="wi ${k}">${esc(w.title)}<small>${esc(w.about || "")}${w.est_min ? " · ~" + esc(w.est_min) + " min (" + esc(w.basis || "measured") + ")" : ""}</small></div>`).join("")}</div>`;
+  // THIS PAGE'S WORK (PREFERENCES.md): db pagework
+  return sec("work", "This page's work", `${G.doing.length} doing · ${G.waiting.length} waiting`, DB ? `<div class="work">${c("doing", "In progress")}${c("waiting", "Waiting on you")}${c("todo", "To do")}${c("done", "Done today")}</div>` : `<div class="note">Shows on the claude.ai page.</div>`, true);
+}
+function marksSec() {
+  const ms = Object.values(MARKS).filter(m => m.note && m.note.trim() && !m.fixed); if (!ms.length) return "";
+  return sec("marks", "Your notes", ms.length + " open", ms.map(m => `<div class="wi ${m.seen ? "" : "waiting"}">${esc(m.label)}: ${esc(m.note)}<small>${m.seen ? "seen by Claude" + (m.reply ? ": " + esc(m.reply) : "") : "not seen yet"}</small></div>`).join(""), false);
+}
+function render() {
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return;   // never lose typing
+  const mains = WANT.map(([id, n]) => levelCard(id, n, LV[id])).join("");
+  const ours = Object.values(LV).filter(d => d.kind !== "main").sort((a, b) => String(a.name).localeCompare(b.name)).map(d => levelCard(d.id, d.name, d)).join("");
+  const nm = WANT.filter(([id]) => LV[id]).length;
+  const parts = [
+    sec("mains", "Main levels", `${nm} of ${WANT.length} measured`, `<div class="note">Top level: each level's solve split by section (cut at mode and speed portals). The two strips line up: where the level spends its time, and where the search spends its work. Open a level for its table.</div>${mains}`, true),
+    sec("ours", "Our levels", Object.values(LV).filter(d => d.kind !== "main").length + " measured", ours || `<div class="note">None yet.</div>`, false),
+    genSec(), workSec(), marksSec()];
+  $("secs").innerHTML = parts.join("");
+  for (const d of document.querySelectorAll("details[data-id]")) d.addEventListener("toggle", () => { folds[d.dataset.id] = d.open; saveFolds(); });
+  $("sub").textContent = DB ? `live · ${Object.keys(LV).length} levels` : "open on claude.ai for the live data";
+  topSend(); restore();
+}
+
+// ---- notes: autosave, one 📨 for everything new
+async function saveMark(box) {
+  const item = box.dataset.item, label = box.dataset.label, inp = box.querySelector("input"), st = box.querySelector("small");
+  const rec = Object.assign({}, MARKS[item] || {}, { item, label, note: inp.value, at: new Date().toISOString(), seen: false }); MARKS[item] = rec;
+  if (!DB) { st.textContent = "not saved: no database in this view"; return; }
+  try { await DB.collection("marks").doc(item.replace(/[^\w-]/g, "_") + "-" + Date.now().toString(36)).set(rec); st.textContent = "saved"; } catch (e) { st.textContent = "not saved: " + (e.code || e.message); }
+  topSend();
+}
+let tm = null;
+document.addEventListener("input", e => { const box = e.target.closest(".mk"); if (!box) return; box.querySelector("small").textContent = "…"; clearTimeout(tm); tm = setTimeout(() => saveMark(box), 700); });
+document.addEventListener("keydown", e => { lastKey = Date.now(); const box = e.target.closest && e.target.closest(".mk"); if (box && e.key === "Enter") { clearTimeout(tm); saveMark(box); } });
+const unsent = () => Object.values(MARKS).filter(m => m.note && m.note.trim() && String(m.at) > LAST && !m.fixed);
+async function sendNew() {
+  const ms = unsent(), st = $("sendst"); if (!ms.length) { st.textContent = "nothing new"; return true; }
+  if (!CM || !CM.sendToClaude) { st.textContent = "saved ✓, sending works on the claude.ai page"; return false; }
+  try { st.textContent = "sending…"; const wait = 6500 - (Date.now() - lastKey); if (wait > 0) await new Promise(r => setTimeout(r, wait));   // the app holds sends right after a key
+    await CM.sendToClaude({ anchor: await CM.anchorFor($("secs")), text: ("📍 notes on solving performance:\n" + ms.map((m, i) => `${i + 1}. ${m.label}: ${m.note.trim()}`).join("\n")).slice(0, 4000) }); }
+  catch (e) { st.textContent = "saved ✓, not sent: " + (e.message || e.code || e) + " (press 📨 again)"; return false; }
+  LAST = new Date().toISOString(); try { await DB.collection("send").doc("s-" + Date.now().toString(36)).set({ at: LAST }); } catch (e) {}
+  st.textContent = "sent " + ms.length; topSend(); return true;
+}
+function topSend() { const rf = $("rf"); if (!rf) return; let b = $("sendall");
+  if (!b) { b = document.createElement("button"); b.id = "sendall"; b.style.cssText = "width:auto;border-radius:15px;padding:0 10px;height:30px"; rf.insertBefore(b, $("rfb")); b.onclick = sendNew; }
+  const n = unsent().length; b.textContent = n ? "📨 " + n + " new" : "📨"; b.title = "send new notes to Claude"; }
+window.rfBeforeReload = async () => { if (unsent().length) { try { await sendNew(); } catch (e) {} } return true; };
+document.addEventListener("click", e => { if (e.target.id === "foldall") { for (const d of document.querySelectorAll("details[data-id][open]")) { d.open = false; folds[d.dataset.id] = false; } saveFolds(); } });
+
+// ---- load: the levels and the generator profile live in the db (sessions write them; main levels from the PC)
+render();
+(async () => {
+  if (!window.claude || !window.claude.use) { loaded = true; render(); return; }
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try { DB = await claude.use("db"); } catch (e) {}
+  if (!DB) { loaded = true; render(); return; }
+  const copy = x => JSON.parse(JSON.stringify(x));   // db data comes back frozen (WORKBOOKS.md)
+  const to = setTimeout(() => { loaded = true; $("sub").textContent = "the database is slow to answer"; }, 10000);
+  DB.collection("levels").onSnapshot(s => { clearTimeout(to); const L = {}; for (const d of s.docs) L[d.id] = Object.assign({ id: d.id }, copy(d.data())); LV = L; loaded = true; render(); }, e => { clearTimeout(to); err("levels", e); });
+  DB.collection("genprof").onSnapshot(s => { const d = s.docs.find(x => x.id === "latest"); GEN = d ? copy(d.data()) : null; render(); }, e => err("genprof", e));
+  DB.collection("pagework").onSnapshot(s => { WORK = s.docs.map(d => Object.assign({ id: d.id }, copy(d.data()))); render(); }, e => err("pagework", e));
+  DB.collection("marks").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.item] || String(m.at) >= String(by[m.item].at)) by[m.item] = Object.assign({}, by[m.item], m); } MARKS = by; render(); }, e => err("marks", e));
+  DB.collection("send").onSnapshot(s => { LAST = s.docs.map(d => d.data().at).sort().pop() || ""; topSend(); }, () => {});
+})();
+}
+</script>
+<!-- ⟳ REFRESH for every workbook page (Evgeni 2026-11-27: "add refresh on every workbook ... and last refreshed, and some
+     effect when i click refresh"; CLAUDE.md Rules). Paste once into a page; it adds a fixed button top-right. Click: the icon
+     spins, the page saves its view (pages keep their own view: tab, scroll, folds), reloads with fresh data, then flashes a
+     "refreshed" toast. "last refreshed HH:MM" stays beside the button. A page may set window.rfBeforeReload (async, false = stay) to send unsent work first. No dependencies; storage wrapped in try/catch. -->
+<style>
+#rf{position:fixed;top:8px;right:10px;z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim,#8a93a3)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#3a4150);background:var(--panel,#1c212b);color:var(--ink,#e8ecf2);cursor:pointer}
+#rf button:hover{border-color:var(--acc,#6aa7ff)}
+#rf.go button{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+#rft{position:fixed;top:44px;right:10px;z-index:9999;padding:6px 12px;border-radius:14px;background:var(--acc,#6aa7ff);color:#fff;font:600 12px system-ui;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
+#rft.on{opacity:1;transform:none}
+body.rfflash{animation:rfflash .7s ease-out}
+@keyframes rfflash{0%{filter:brightness(1.35)}100%{filter:none}}
+</style>
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div><div id="rft">refreshed ✓</div>
+<script>
+(function () {
+  const K = "rf:" + (document.title || location.pathname), hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+  const now = Date.now(), L = document.getElementById("rfl");
+  const show = () => { L.textContent = "last refreshed " + hm(s.at || now); };
+  if (s.pending && now - s.pending < 30e3) {          // came back from a ⟳ click: the effect
+    s.at = now; delete s.pending;
+    requestAnimationFrame(() => { document.body.classList.add("rfflash"); const t = document.getElementById("rft"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); });
+  } else s.at = now;                                  // any load is a refresh too
+  try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+  show();
+  document.getElementById("rfb").onclick = async () => {
+    document.getElementById("rf").classList.add("go");
+    // a page with unsent notes sends them first (window.rfBeforeReload -> false = the send failed: stay, the page says why)
+    if (typeof window.rfBeforeReload === "function") { let ok = true; try { ok = await window.rfBeforeReload(); } catch (e) { ok = false; }
+      if (ok === false) { document.getElementById("rf").classList.remove("go"); return; } }
+    try { s.pending = Date.now(); localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event("scroll")); } catch (e) {}   // the page's keep-the-view saves the scroll
+    setTimeout(() => location.reload(), 350);         // let the spin show and the view save land
+  };
+})();
+</script>

@@ -182,3 +182,17 @@ dropped and the usual zones / ladder follow (a gamble: worst case about the unca
 Caps of 4-12 die more often and their reruns cost more; 24 was no better than 16. `--flycap N` / `--flymerge Q` in
 tools/sweepgrain.js (flyMerge, coarser buckets in open air, gave ~1.2x alone and nothing on top of the cap: off).
 Next: a corridor planner (which gap per column) and a controller that follows it, the fine search only where it fails.
+
+### The solving performance workboard (2026-11-29)
+
+https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; private: main-level numbers go on it).
+Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
+toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
+`node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`
+(main ids: stereo-madness, jumper, clutterfunk, deadlocked); `genprof/latest` = local/genprof/summary.json of
+`node tools/genprof.js` (one section of each type through make + planCheck + lazyCheck + layoutcheck.check, time split by
+stage). First generator run (60 cols, normal, 2 seeds, cloud, 16 min): solve 77%, difficulty 11%, natural plan 10%, the
+generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 s. The section check solves each piece
+from scratch at K4 though its planned presses already clear it: the next generator win.
+Also from the Hellgate thread: typebuild's "portals off the beat" passes regenerate and re-check every section (~55 min a
+pass on the full 30-section brief) -- Next wins 2 above.
