@@ -128,8 +128,12 @@ player passes it (an x toggle just before) or respawns there or later (the lane 
 Evgeni: "this death counts as next attempt? ... i want it to be the same if possible". In a classic level every real death
 restarts the level and counts an attempt; persistent items survive, the attempt count still goes up ("Attempt N" is hidden).
 A true same attempt needs no real death: hazards that do not kill but fire a fake death (EFFECTS.md) and a teleport back to
-the checkpoint (collision blocks / touch triggers on every hazard). Open: a lab first, a few such hazards, to see whether
-GD 2.2 does it cleanly.
+the checkpoint (collision blocks / touch triggers on every hazard). Evgeni (2026-11-29): "removing the death trigger and replacing
+with our own that has an effect of death or teleport". The plan: every hazard made non-lethal (no touch / passable, keys 121 /
+134, ASSUMED), each with a hidden collision block (1816) of ONE shared block id, and ONE collision trigger (1815: player vs
+that id) spawning the fake death group (effect, L -= 1, teleport to the checkpoint's exit): one rule for the whole level,
+not a trigger per spike (GD has no object references: every object is written out). Open: a lab first, to see whether
+GD 2.2 does it cleanly (collision keys, hitbox shapes of spikes and saws vs blocks).
 
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
