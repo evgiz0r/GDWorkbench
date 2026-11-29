@@ -448,6 +448,12 @@ local/attempts/gdlm_63_dual_and_movers_lab.jsonl; clear 1 made no press from blo
 
 ## Dual (lib/dual.js, 2026-11-23; owner: the dual/moving-objects session)
 
+**Checked in the game 2026-11-29 (GDLM 79 dual lab, probe mod v0.7.0 from its record, main 4f3a3034):** the lab's 54 presses
+clear in GD and in the sim; `node tools/labvs.js levels/gdlm_79_dual_lab.probe.json`: all 13 stations (cube / ship / wave /
+UFO mirror and holes, cube + ship / wave / UFO, ship + cube / wave, wave + cube, cube and wave swap) agree, both players within
+5 units (player 2 one unit high in cube stations), x equal to the step; `probe.js diff`: fresh jumps 0 x19 / +1 x87 steps,
+one 1-step y jump at the solo portal (block 560). The earlier save run (2026-11-28) died at x 21664 before the dual fixes.
+
 **The solver's rank counts both players' wall hugging (2026-11-29, Hexagon Force dual ships).** The sweep ranked states by
 skipped portals, then wall hugging of player 1 only. At block 443.1 player 2 (upside down, y 389.6 = diamond 2's tip) was
 caught by the diamond's lower face and slid to the band floor while player 1 fell free under it, so both ships took the
