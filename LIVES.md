@@ -116,7 +116,9 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 - **Fake deaths** (tools/effects.js, EFFECTS.md: hide player + shards + shake) for story beats that look like a death but
   keep the run.
 - **Song at the checkpoint** (BUILT 2026-11-29, unchecked in GD): a Song trigger 1934 on the main song's id with a start
-  point (a seek, MUSIC.md) per checkpoint, in its teleport's group, so a respawn hears the song from that checkpoint's moment.
+  point (a seek, MUSIC.md) per checkpoint, spawned (1268, the 1934 with 62 = 1) from its teleport's group, so a respawn hears the song from that
+  checkpoint's moment; spawn-fired because lib/music.js skips spawned Song triggers, so the viewer does not seek a run from
+  the start to the last checkpoint (it reads x-fired 1934s and ignores group toggles).
   `tools/lives.js add` also moves the song start (kA13) earlier by the lane's run time, so the lane does not make the music
   late; a song that starts before that gets a seek back to its start at the lane's end instead. Custom songs only.
 - **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
@@ -128,7 +130,8 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 the full Hellgate (gameplay, auto chase, gate ending; no saved solve, so its planned presses) with 5 lives and 3 checkpoints at
 29.6 s, 92.9 s and 120.9 s. Those are the only calm cube spots in the gameplay: none from 32 to 93 s (flying) or from 126 to 177 s;
 the rest are in the auto part / ending, where nobody dies. `check --route`: the route clears from the start and from each
-checkpoint (respawn lands on the floor 1 tick after the teleport). Not played in GD yet.
+checkpoint (respawn lands on the floor 1 tick after the teleport). v3: the song seeks to 30.7 / 94.0 / 122.0 s on a
+respawn there, and kA13 is 0.618 (1.101 - the lane's 0.483 s). Not played in GD yet.
 
 ## Open
 
