@@ -29,6 +29,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Fair (the user's playtests: a death must be the player's fault)
 
+- [ ] **Generate, never build from the lego library** (archived 2026-11-29, BRICKGEN.md "Archived"): a new level or a patch comes from the section generators; library pieces only on request. Checked by default: compose adds none, feel.js ignores the brick count.
 - [ ] **No lone hard press among easy ones** (the user, 2026-11-25: "like jogging for 2 miles, and then having to jump
   2 meters. yes its hard ... but it feels unfair"): no jumping press under 60 ms whose neighbours within 5 s have a
   median window of 150 ms or more. FROSTBITE's triple spike at 8.2 s (46 ms among ~296 ms) is one. Check:

@@ -1,5 +1,19 @@
 # Structures -- a ranked library of short layouts
 
+**ARCHIVED 2026-11-29: the lego / structure-library approach** (Evgeni: "I think we can archive for now our whole Lego
+structure approach. It's not that bad, but probably just limits what you can do with more dynamic gameplay, like a ball
+spider ... if we need to patch ... some very smallest thing ... it would be easier just generating something we need rather
+than using those"). Levels and patches are GENERATED (tools/sectiongen.js through tools/typebuild.js, BUILDING.md section 0);
+no default path builds from library pieces. What was switched off, all kept and opt-in:
+- compose.js no longer adds a library structure to each plain cube section (brief `"libraryStructures": true` = the old way;
+  a section's own `use: ["s:<id>"]` still works).
+- feel.js decides which speeds a ground mode takes from a fixed table (cube up to 2x, other ground modes 1x), not from the
+  count of mined bricks (`useLibrary: true` = the old count).
+- difficulty_solve.js no longer mines every saved route into bricks (`GDLM_LEGO=1` = on).
+- planbuild.js / hellgate_build.js (brickpick, lego_pick, fly-path) are archived builders: run only when asked.
+Still used, as MEASURES not as parts: the lego cut of a route (score.js variety, density.js, knowledge/brick_tiers.json) and
+the official bricks as the judge's reference numbers. The catalogue page stays as a reference only.
+
 **2026-11-26: new pieces are generated** (BRICKGEN.md, `tools/brickgen.js`): Evgeni finds our hand-made pieces poor and RobTop's decent, so generated bricks (`g-<mode>-<tier>-<n>`, registered here from knowledge/brickgen.json) are judged against the official bricks and replace these as they beat them.
 
 The user (2026-11-23): "Lets start adding more variety. More structures. Lets consider a structure list

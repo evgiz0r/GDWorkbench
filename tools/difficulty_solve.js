@@ -180,8 +180,8 @@ function continueFrom(n, events, trouble, backs, opts, old) {
 // also show it in the viewer (local/official_NN.json, the format tools/official.js writes)
 function toViewer(n, level, res) {
   // every saved route is cut into lego bricks at once (Evgeni 2026-11-25: "part of each level analysis. if its fast
-  // enough, just grab"); GDLM_LEGO=0 skips it. Community bricks stay local and on the private catalogue page.
-  const lego = () => { if (process.env.GDLM_LEGO !== "0") require("./lego.js").mineLevel(isCommunity(n) ? "community" : "official", String(n)); };
+  // enough, just grab"); archived 2026-11-29 with the lego approach (BRICKGEN.md "Archived"): only with GDLM_LEGO=1. Community bricks stay local and on the private catalogue page.
+  const lego = () => { if (process.env.GDLM_LEGO === "1") require("./lego.js").mineLevel(isCommunity(n) ? "community" : "official", String(n)); };
   if (isCommunity(n)) { lego(); return; }   // a level not cleared gives bricks from the part its route survives (lego.js)   // other people's levels: numbers only, not in the viewer's official list
   const NAMES = require("./difficulty.js").RATED;
   // the viewer shows the route a person would play: the natural plan judged by humanCost (lib/natural.js:
