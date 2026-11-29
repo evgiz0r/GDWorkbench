@@ -57,7 +57,7 @@ h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:
 .tl{position:relative;cursor:pointer}.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink,#fff);opacity:.85;pointer-events:none;display:none;z-index:3}
 .pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 6px}.pl audio{height:32px;width:min(100%,360px)}.pl small{opacity:.7}
 .sk{display:flex;align-items:center;gap:8px;width:100%}.sk input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.sk b{font:600 14px ui-monospace,monospace;min-width:64px;text-align:right}
-.sk button{font:12px ui-monospace,monospace;padding:2px 7px}td.jt{cursor:pointer;color:var(--acc);text-decoration:underline dotted}
+.sk button{font:12px ui-monospace,monospace;padding:2px 7px}td.nt input{width:100%;min-width:140px;font:13px Inter,sans-serif;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}td.nt small,.fn small{display:block;color:var(--dim);font-size:11px}.rep{color:var(--acc);font-size:12px;margin-top:2px}.nbar{display:flex;gap:10px;align-items:center;margin:10px 0}.nbar span{color:var(--dim);font-size:13px}.fn .fr{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.fn .fr b{font:600 13px ui-monospace,monospace;min-width:52px;cursor:pointer;color:var(--acc)}.fn .fr div{flex:1}.fn input{width:100%;font:13px Inter,sans-serif;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}td.jt{cursor:pointer;color:var(--acc);text-decoration:underline dotted}
 .tk{position:absolute;top:0;width:2px;height:18px;margin-left:-1px;background:var(--miss)}.tk.hit{background:var(--acc)}
 .rk{position:absolute;bottom:-4px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}.rk.minor{border-top-color:var(--miss)}.rk.hit{border-top-color:var(--acc)}
 .axis{position:relative;height:14px;font-size:11px;color:var(--dim);margin-top:2px}.axis span{position:absolute;transform:translateX(-50%)}
@@ -71,6 +71,7 @@ h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Inter Tight",sans-serif;letter-spacing:
 <!--REFRESH-->
 <div class="band">
   <h1 id="title"></h1>
+  <div class="nbar"><button id="nsend">📨 send notes to Claude</button><span id="nst">notes save as you type</span></div>
   <p class="lede" id="lede"></p>
   <div class="figs" id="figs"></div>
   <section data-fold="how"><div class="fold-h" role="button">How it is measured</div><div class="fold-b note" id="how"></div></section>
@@ -95,6 +96,8 @@ const bt=S.byType;document.getElementById("types").innerHTML="<tr><th>our type</
 document.getElementById("typenote").textContent="RobTop's density hardly follows the song: his breaks and drops both sit near 1.0x the level's clicks a second. Entries are the best read (a real change at the start two times in three).";
 document.getElementById("key").innerHTML=Object.entries(TYPE).map(([k,c])=>"<span><i style='background:"+c+"'></i>"+k+(k==="bridge"?" (build-up between sections)":"")+"</span>").join("")+"<span>top lane: our sections (hatched = his level does something else there)</span><span>thin lines: our cuts · <b style='color:var(--acc)'>green</b> = one of his changes within "+D.tol+" s · grey = none</span><span>▼ his changes · <b style='color:var(--acc)'>green</b> = we cut there too · white = a mode / background change we missed · grey = a small one we missed (gravity, speed, size)</span><span>bottom lane: the mode he plays</span>";
 const pct=(t,T)=>(100*t/T).toFixed(3)+"%";
+const nk=(n,t)=>n+"_"+Math.round(t*10);
+const ntd=(r,t,kind)=>'<td class="nt"><input data-k="'+nk(r.n,t)+'" data-n="'+r.n+'" data-t="'+t+'" data-kind="'+kind+'" placeholder="note on '+t.toFixed(1)+' s"><small></small></td>';
 const L=document.getElementById("levels");
 L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  const top=r.secs.map(x=>'<div class="seg'+(x[5]?"":" bad")+'" data-tip="'+esc(x[0]+"-"+x[1]+" s · we read: "+x[2]+(x[3]?" ("+x[3]+" drop)":"")+" · his level: "+x[4]+", "+x[7]+"x clicks · "+(x[5]?"agrees":"disagrees")+" ("+x[6]+")")+'" style="left:'+pct(x[0],T)+';width:'+pct(Math.min(x[1],T)-x[0],T)+';background:'+TYPE[x[2]]+'">'+esc(x[2]+(x[3]?" · "+x[3]:""))+'</div>').join("");
@@ -104,9 +107,9 @@ L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  let ax="";for(let t=0;t<T;t+=T>120?30:15)ax+='<span style="left:'+pct(t,T)+'">'+t+'s</span>';
  const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+(x[3]?" ("+x[3]+" drop)":"")+"</td><td>"+esc(x[4])+", "+x[7]+"x clicks</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
  return '<div class="lv"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+'</span></div>'+
-  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes or a time in the table to jump there</small><div class="sk"><button data-d="-0.1">-0.1</button><input type="range" min="0" max="'+T+'" step="0.1" value="0" data-i="'+i+'"><button data-d="0.1">+0.1</button><b>0.0 s</b></div></div>':'')+
+  (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes or a time in the table to jump there</small><div class="sk"><button data-d="-0.1">-0.1</button><input type="range" min="0" max="'+T+'" step="0.1" value="0" data-i="'+i+'"><button data-d="0.1">+0.1</button><b>0.0 s</b><button class="nat" data-i="'+i+'">📍 note here</button></div></div>':'')+
   '<div class="tl" data-i="'+i+'"><div class="ph"></div><div class="lane">'+top+'</div><div class="gap">'+ticks+rk+'</div><div class="lane r">'+sp+'</div></div><div class="axis">'+ax+'</div>'+
-  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>his change is</th><th>what he changes</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;const jt=v=>v!=null?'<td class="jt" data-i="'+i+'" data-t="'+v+'">'+v.toFixed(1)+" s</td>":"<td>·</td>";return "<tr>"+jt(x[0])+jt(x[1])+"<td"+(ok?" class=ok":"")+">"+(x[2]!=null?(Math.abs(x[2])<0.05?"on ours":Math.abs(x[2]).toFixed(1)+" s "+(x[2]>0?"earlier":"later")):"")+"</td><td>"+esc(x[3])+"</td></tr>";}).join("")+'</table></div></details>'+
+  '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>his change is</th><th>what he changes</th><th>your note</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;const jt=v=>v!=null?'<td class="jt" data-i="'+i+'" data-t="'+v+'">'+v.toFixed(1)+" s</td>":"<td>·</td>";return "<tr>"+jt(x[0])+jt(x[1])+"<td"+(ok?" class=ok":"")+">"+(x[2]!=null?(Math.abs(x[2])<0.05?"on ours":Math.abs(x[2]).toFixed(1)+" s "+(x[2]>0?"earlier":"later")):"")+"</td><td>"+esc(x[3])+"</td>"+ntd(r,x[0]!=null?x[0]:x[1],x[0]!=null?"ours":"his")+"</tr>";}).join("")+'</table></div><div class="fn" data-i="'+i+'"></div></details>'+
   '<details class="det"><summary>sections</summary><div class="scroll"><table><tr><th>s</th><th>we read</th><th>his level there</th><th>vibe agrees?</th></tr>'+rows+'</table></div></details></div>';}).join("");
 // songs: one plays at a time, a playhead runs over the lanes, a click on the lanes jumps the song there
 const AU=[...document.querySelectorAll(".pl audio")];
@@ -116,13 +119,52 @@ AU.forEach(a=>{const i=+a.dataset.i,T=D.data[i].T,ph=document.querySelector('.tl
  const show=()=>{const t=a.currentTime;ph.style.display=t>0&&t<=T?"block":"none";ph.style.left=pct(Math.min(t,T),T);rd.textContent=t.toFixed(1)+" s";};
  let drag=false;a.addEventListener("timeupdate",()=>{show();if(!drag)rg.value=a.currentTime.toFixed(1);});
  rg.addEventListener("input",()=>{drag=true;a.currentTime=+rg.value;show();});rg.addEventListener("change",()=>{drag=false;});
- pl.querySelectorAll(".sk button").forEach(b=>b.onclick=()=>{a.currentTime=Math.max(0,a.currentTime+ +b.dataset.d);rg.value=a.currentTime.toFixed(1);show();});
+ pl.querySelectorAll(".sk button[data-d]").forEach(b=>b.onclick=()=>{a.currentTime=Math.max(0,a.currentTime+ +b.dataset.d);rg.value=a.currentTime.toFixed(1);show();});
  const tick=()=>{if(!a.paused){show();}requestAnimationFrame(tick);};requestAnimationFrame(tick);});
 document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("td.jt");if(!c)return;const a=AU.find(b=>+b.dataset.i===+c.dataset.i);if(!a)return;a.currentTime=Math.max(0,+c.dataset.t);a.play().catch(()=>{});});
 document.querySelectorAll(".tl").forEach(tl=>tl.addEventListener("click",e=>{const i=+tl.dataset.i,a=AU.find(b=>+b.dataset.i===i);if(!a)return;
  const R=tl.getBoundingClientRect();a.currentTime=Math.max(0,(e.clientX-R.left)/R.width*D.data[i].T);a.play().catch(()=>{});}));
 const tip=document.getElementById("tip");
 document.addEventListener("mousemove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(!t){tip.style.display="none";return;}tip.textContent=t.dataset.tip;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-310)+"px";tip.style.top=(e.clientY+14)+"px";});
+// NOTES on the times (Evgeni 2026-11-29: "give me controls on the times, i want to add comments"): one note per time row,
+// plus 📍 a note at the song's current time; saved as typed (db cutnotes, doc = <level>_<tenths>), one 📨 sends what is new
+// since the last send (db cutsend/last); Claude answers with reply + state seen (WORKBOOKS.md rows 9-12)
+const N={},NS={};let DB=null,CM=null,LAST="";const nst=document.getElementById("nst");
+const say=t=>{nst.textContent=t;};
+const lvOf=n=>D.data.find(r=>r.n===+n);
+const isNew=x=>x&&x.note&&x.by!=="claude"&&String(x.at)>String(LAST);
+const status=()=>{const k=Object.values(N).filter(isNew).length;document.getElementById("nsend").textContent="📨 send "+(k?k+" new ":"")+"notes to Claude";};
+const paint=k=>{const x=N[k];document.querySelectorAll('input[data-k="'+k+'"]').forEach(inp=>{if(document.activeElement!==inp)inp.value=(x&&x.note)||"";const sm=inp.parentNode.querySelector("small");if(sm)sm.innerHTML=(NS[k]?esc(NS[k]):x&&x.note?(isNew(x)?"saved · not sent yet":"sent"):"")+(x&&x.reply?'<div class="rep">Claude'+(x.state?" ("+esc(x.state)+")":"")+": "+esc(x.reply)+"</div>":"");});};
+const free=()=>{document.querySelectorAll(".fn").forEach(el=>{const r=D.data[+el.dataset.i],rows=new Set(r.times.map(x=>nk(r.n,x[0]!=null?x[0]:x[1])));
+ const fs=Object.values(N).filter(x=>x.n===r.n&&!rows.has(x.k)).sort((a,b)=>a.t-b.t);
+ const have=new Set([...el.querySelectorAll("input")].map(q=>q.dataset.k));if(fs.length===have.size&&fs.every(x=>have.has(x.k)))return;
+ el.innerHTML=fs.length?"<small>your notes at other times</small>"+fs.map(x=>'<div class="fr"><b class="jt2" data-i="'+el.dataset.i+'" data-t="'+x.t+'">'+x.t.toFixed(1)+' s</b><div><input data-k="'+x.k+'" data-n="'+x.n+'" data-t="'+x.t+'" data-kind="at" placeholder="note on '+x.t.toFixed(1)+' s"><small></small></div></div>').join(""):"";});
+ Object.keys(N).forEach(paint);};
+const T0={};
+const put=async(k,inp)=>{const x={k,n:+inp.dataset.n,name:(lvOf(inp.dataset.n)||{}).name||"",t:+inp.dataset.t,kind:inp.dataset.kind,note:inp.value.trim(),at:new Date().toISOString()};
+ const old=N[k];if(old&&old.reply){x.reply=old.reply;x.state=old.state||"";}N[k]=x;
+ try{if(!DB)throw new Error("saves on the claude.ai page");await DB.collection("cutnotes").doc(k).set(x);NS[k]="";}catch(e){NS[k]="not saved: "+(e.message||e);}paint(k);status();};
+document.addEventListener("input",e=>{const inp=e.target.closest&&e.target.closest("input[data-k]");if(!inp)return;const k=inp.dataset.k;NS[k]="saving…";paint(k);clearTimeout(T0[k]);T0[k]=setTimeout(()=>put(k,inp),700);});
+document.addEventListener("keydown",e=>{const inp=e.target.closest&&e.target.closest("input[data-k]");if(!inp||e.key!=="Enter")return;clearTimeout(T0[inp.dataset.k]);put(inp.dataset.k,inp);inp.blur();});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".nat");if(b){const i=+b.dataset.i,r=D.data[i],a=AU.find(q=>+q.dataset.i===i),t=Math.round((a?a.currentTime:0)*10)/10,k=nk(r.n,t);
+  if(!N[k])N[k]={k,n:r.n,name:r.name,t,kind:"at",note:"",at:""};free();const inp=document.querySelector('input[data-k="'+k+'"]');if(inp){inp.focus();inp.scrollIntoView({block:"center"});}return;}
+ const j=e.target.closest&&e.target.closest(".jt2");if(j){const a=AU.find(q=>+q.dataset.i===+j.dataset.i);if(a){a.currentTime=+j.dataset.t;a.play().catch(()=>{});}}});
+const send=async()=>{const nw=Object.values(N).filter(isNew).sort((a,b)=>a.n-b.n||a.t-b.t);if(!nw.length){say("nothing new to send");return true;}
+ if(!CM||!CM.sendToClaude){say("not sent: only on the claude.ai page");return false;}
+ const text="Cut compare notes (db cutnotes):\\n"+nw.map(x=>x.name+" "+x.t.toFixed(1)+" s ("+x.kind+"): "+x.note).join("\\n");
+ try{const el=document.querySelector('input[data-k="'+nw[0].k+'"]')||document.body;await CM.sendToClaude({anchor:await CM.anchorFor(el),text:text.slice(0,4000)});}
+ catch(e){say("not sent ("+((e&&e.code)||e.message||e)+"): press 📨 again in a few seconds");return false;}
+ LAST=new Date().toISOString();try{if(DB)await DB.collection("cutsend").doc("last").set({at:LAST});}catch(e){}
+ say("sent "+nw.length+" note"+(nw.length>1?"s":"")+" to Claude "+LAST.slice(11,16)+" UTC");Object.keys(N).forEach(paint);status();return true;};
+document.getElementById("nsend").onclick=send;window.rfBeforeReload=async()=>Object.values(N).some(isNew)?send():true;
+addEventListener("error",e=>say("page error: "+(e.message||e)));
+(async()=>{try{if(window.claude&&window.claude.use){DB=await window.claude.use("db");try{CM=await window.claude.use("comments");}catch(e){}}}catch(e){}
+ if(!DB){say("notes save on the claude.ai page only");return;}
+ const tm=setTimeout(()=>say("notes can't be reached yet"),10000);
+ DB.collection("cutsend").doc("last").onSnapshot(sn=>{const d=sn.exists?JSON.parse(JSON.stringify(sn.data())):null;LAST=(d&&d.at)||"";Object.keys(N).forEach(paint);status();},()=>{});
+ DB.collection("cutnotes").onSnapshot(sn=>{if(!sn.metadata||!sn.metadata.fromCache){clearTimeout(tm);say("notes save as you type");}
+  for(const d of sn.docs){const x=JSON.parse(JSON.stringify(d.data()));if(!x||!x.k)continue;if(NS[x.k]==="saving…")continue;if(!N[x.k]||String(x.at)>=String(N[x.k].at)||x.replyAt)N[x.k]=x;}
+  free();status();},e=>say("notes not loaded: "+((e&&e.code)||e)));})();
 // folds + keep the view
 const K="cutcmp:view";let V={};try{V=JSON.parse(localStorage.getItem(K)||"{}");}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(V));}catch(e){}};
