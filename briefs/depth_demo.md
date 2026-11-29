@@ -46,6 +46,16 @@ world cover before that).
 
 1. **Cube -- the kitchen table.** The depth lab's table, dressed as a kitchen: a mug, a plate, a cutting board with a
    knife, a salt shaker, a fruit bowl, crumbs. Pyramids, boxes, pads, orbs on the dashed path between the props.
+   **His scene notes (2026-11-29, "ill add slowly"):**
+   - a closed closet just behind the table (the room gets depth: furniture behind the play);
+   - a cat on the table that, while we play, slowly pushes a cup toward the edge (paw taps), until it falls off and breaks
+     (a fall with a spin, shards and a splash on the floor);
+   - then the cat notices us (turns its head, ears up), starts chasing a bit along the table behind the cube;
+   - near the end of the table it leaps at us -- and that leap IS the transition: we escape (the scene change happens as it
+     lands where we were).
+   The cat walks on the table top in the same iso projection as the cube (tools/grounded.js: creatures move by the level's
+   objects, never tied to the player's height); it stays off the path's danger zones and never covers a pyramid or the
+   cube's landing spot; its chase is timed to the route, never touching the real gameplay.
 2. **Ship -- inside a TV, flying between clouds.** A TV on the kitchen counter / wall. The camera pushes into it
    (transition 1); inside, the ship plays on one flat plane but drawn in 2.5D: a 3D ship model between cloud banks with
    depth, parallax sky, the TV bezel and glass glare around it.
