@@ -20,12 +20,43 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
   if (!air) { air = [];
     for (const o of objects) { const k = o.id === 8 ? "spike" : o.id === 35 ? "pad" : null; if (!k) continue; const t = tOfX(o.x); air.push(k === "pad" ? [t, t + 0.6] : [t - 0.21, t + 0.21]); } }
   console.log(`   depth3d: ${air.length} air spans for the roll`);
-  for (const s of spec.depth.stations) {
-    const st = D3.station(Object.assign({ xOfT, tOfX, objects, air }, s)), notes = D3.check(st);
-    for (const n of notes) console.log(`   depth3d ${s.t.join("-")} s: ${n.level} ${n.what}`);
-    if (notes.some(n => n.level === "FAIL") && !spec.depth.force) throw new Error(`depth3d: station ${s.t.join("-")} s breaks the recipe (DEPTH3D.md)`);
-    for (const o of D3.build(st, ctx, s)) out.push(o);
+  // stations one after another within JOIN_GAP seconds are joined (DEPTH3D.md "Transitions"): the next one takes over at the
+  // first one's end, its table placed so its cube starts on the very spot the first one's cube ends
+  const JOIN_GAP = 3, sts = spec.depth.stations.map(s => Object.assign({}, s)), built = [];
+  for (let i = 0; i < sts.length; i++) {
+    const s = sts[i], prev = built[i - 1];
+    if (prev && s.join !== false && s.t[0] - prev.st.t[1] <= JOIN_GAP) {
+      s.tL = prev.st.t[1]; prev.o.joinOut = true; s.joinIn = true;
+      const probe = D3.station(Object.assign({ xOfT, tOfX, objects, air }, s, { table: Object.assign({}, s.table, { x: 0, y: 0 }) }));
+      const want = prev.st.screen(prev.st.t[1]), got = probe.S(...probe.at(s.tL));
+      s.table = Object.assign({}, s.table, { x: want[0] - got[0], y: want[1] - got[1] });
+    }
+    built.push({ st: D3.station(Object.assign({ xOfT, tOfX, objects, air }, s)), o: s });
   }
+  // the depth part covers the level to its end when its last station ends near it (nothing of the 2D level after it either)
+  const xEnd = objects.reduce((m, o) => Math.max(m, o.x), 0), tEnd = tOfX(xEnd + 300), last = built[built.length - 1];
+  if (tEnd - last.st.t[1] < 3) last.o.coverUntil = tEnd + 1;
+  for (let i = 0; i < built.length - 1; i++) if (built[i].o.joinOut) built[i].o.coverUntil = built[i].st.t[1] + 0.6;
+  // the start: GD's camera is not settled before ~0.8 s (and is parked at x 15 on the first attempt), so the cover before the
+  // first lock sits IN the level, wide enough for both starts, in small tiles (GD culls an object by its centre)
+  const spans = [], first = built[0].st, xFirst = xOfT(first.tL);
+  if (first.tL < 4) {
+    const gW = ctx.group();
+    for (const q of D3.tiles(-420, xFirst + 760, -240, 480, ctx.channel([28, 22, 34]), "T2", -31, [gW])) out.push(q);
+    out.push(FX.T.hidePlayer(1), FX.T.trailOff(1), FX.T.alpha(xOfT(first.tL + 0.5), gW, 0, 0));
+    spans.push([0, first.tL + 0.5]);
+  }
+  for (const { st, o } of built) {
+    const notes = D3.check(st);
+    for (const n of notes) console.log(`   depth3d ${o.t.join("-")} s: ${n.level} ${n.what}`);
+    if (notes.some(n => n.level === "FAIL") && !spec.depth.force) throw new Error(`depth3d: station ${o.t.join("-")} s breaks the recipe (DEPTH3D.md)`);
+    for (const q of D3.build(st, ctx, o)) out.push(q);
+    spans.push([st.tL + (o.joinIn ? 0 : 0.4), o.joinOut ? st.t[1] + 0.3 : o.coverUntil != null ? o.coverUntil : st.t[1] + 0.1]);
+  }
+  // rule 8: from the first station's start to the last one's end, no moment without a cover
+  const from = first.tL < 4 ? 0 : first.tL + 0.4, gaps = D3.coverGaps(spans, from, last.o.coverUntil != null ? last.o.coverUntil : last.st.t[1]);
+  for (const [a, b] of gaps) console.log(`   depth3d: FAIL rule 8: ${a.toFixed(2)}-${b.toFixed(2)} s the 2D level shows (no cover)`);
+  if (gaps.length && !spec.depth.force) throw new Error("depth3d: the 2D level shows between stations (rule 8, DEPTH3D.md)");
   for (const o of ctx.prelude()) out.push(o);
   return { objects: out, header: ctx.header(header) };
 };
