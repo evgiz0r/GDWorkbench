@@ -25,7 +25,8 @@ const spec = {
   scene: "tools/scenes/depth.js",
   // v2 (Evgeni on v1, ~46 u/s: "too slow ... like 2-3 times faster"): 120 u/s along the table, the view following 0.75 of it
   depth: { stations: [
-    { t: [1.7, 8.2], follow: 0.75, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 900, Lv: 110, x: -185, y: 50 } },
+    { t: [1.7, 8.2], follow: 0.75, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 900, Lv: 110, x: -185, y: 130 } },
+    // v4 (Evgeni on v3: "the gameplay slowly goes up and away off screen"): followY 1 by default, scene raised clear of the ground
     // v3 (Evgeni on v2: "in the transitions it gets back to the original gameplay view"): joined to station 1 -- it takes
     // over at 8.2 s with the cube on the same spot, the tables sliding past (the scene places its table)
     { t: [8.7, 20.2], follow: 0.85, table: { Lu: 1470, Lv: 170 },

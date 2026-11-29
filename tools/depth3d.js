@@ -25,7 +25,8 @@
 // tell where i am", "cant tell what is top and what is bot"):
 //   1  the path is drawn and marked: a light lane, a dashed centre line, an arrow at the start, a tick before each hazard;
 //   2  forward is always to the right: every leg goes right on screen, at most 40 degrees off level;
-//   3  the cube stays in view: its screen spot inside the camera's safe frame the whole station;
+//   3  the cube stays in view: its screen spot inside the camera's safe frame the whole station (y 80+: GD's ground draws
+//      over everything under ~y 0 and would cut the table under the cube), at one height (drift <= 45 units);
 //   4  a jump reads as a jump over: the cube moves at least 100 units a second along the table at every hazard (Evgeni on the
 //      first lab at ~46: "too slow, i cant time the jumps ... the visuals still stacked too close together per block");
 //   5  turns away from hazards: no key within 0.45 s of a hazard, orb or pad;
@@ -39,7 +40,7 @@ const GD = require("../lib/gd.js"); require("../lib/objects.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const V1X = 311.58;                                                   // units a second at 1x
 const d2r = Math.PI / 180, U = [Math.cos(25 * d2r), Math.sin(25 * d2r)], V = [Math.cos(35 * d2r), -Math.sin(35 * d2r)];
-const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: -20, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0 };
+const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: 80, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0, drift: 45 };
 const LIFT = 0.6;
 
 function kindOf(o) {
@@ -59,8 +60,10 @@ function station(o) {
   const real = (o.objects || []).filter(q => q.x >= xa - 5 && q.x <= xb + 5).map(q => ({ o: q, kind: kindOf(q) })).filter(r => r.kind);
   const tL = o.tL != null ? o.tL : t0 - 0.5;                          // the locks start here (fade in; a joined station: the hand-over)
   // the cube's place on the screen, relative to where the camera was at tL: the view takes f of its moves along the table
-  const f = o.follow || 0, p0 = S(...at(tL));
-  const screen = t => { const p = S(...at(t)); return [p0[0] + (1 - f) * (p[0] - p0[0]), p0[1] + (1 - f) * (p[1] - p0[1])]; };
+  // followY (default 1): the view also takes this share of the path's climb on the screen, so the cube keeps its height
+  // (Evgeni on v3: "the gameplay slowly goes up and away off screen" -- with x-only follow the iso path rose ~90 units)
+  const f = o.follow || 0, fy = o.followY != null ? o.followY : 1, p0 = S(...at(tL));
+  const screen = t => { const p = S(...at(t)); return [p0[0] + (1 - f) * (p[0] - p0[0]), p0[1] + (1 - fy) * (p[1] - p0[1])]; };
   const onTable = t => S(...at(t));
   return Object.assign({ follow: 0, lift: LIFT }, o, { path, at, tb, S, screen, onTable, real, tL });
 }
@@ -74,6 +77,8 @@ function check(st) {
   }
   for (let t = st.tL; t <= t1 + 0.3; t += 0.1) { const [x, y] = st.screen(t), F = RULES.frame;
     if (x < F.x0 || x > F.x1 || y < F.y0 || y > F.y1) { f("FAIL", `rule 3: at ${t.toFixed(1)} s the cube is at (${x.toFixed(0)}, ${y.toFixed(0)}) on screen, outside the frame`); break; } }
+  { let lo = 1e9, hi = -1e9; for (let t = st.tL; t <= t1; t += 0.1) { const y = st.screen(t)[1]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    if (hi - lo > RULES.drift) f("FAIL", `rule 3: the cube drifts ${(hi - lo).toFixed(0)} units up or down the screen over the station (> ${RULES.drift}): the view must follow the climb (followY)`); }
   for (const [t, u, v] of path) if (u < RULES.inset || u > tb.Lu - RULES.inset || v < RULES.inset || v > tb.Lv - RULES.inset) f("FAIL", `rule 6: the path at ${t} s (u ${u}, v ${v}) is off the table`);
   for (const r of st.real) {
     if (!["hazard", "solid", "orb", "pad"].includes(r.kind)) { f("FAIL", `rule 7: no stand-in for ${r.kind} ${r.o.id} at x ${r.o.x}`); continue; }
@@ -295,8 +300,9 @@ function build(st, ctx, o = {}) {
   add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xL, gCube, dur, { x: false, y: true, modY: st.lift })]);
   for (let i = 0; i < P.length; i++) { const ta = i ? P[i - 1][0] : st.tL, tb4 = P[i][0]; if (tb4 <= ta) continue;
     const a = Sw(...st.at(ta)), b = Sw(...st.at(tb4)), dx = b[0] - a[0], dy = b[1] - a[1], x = xOfT(ta), secs = tb4 - ta;
-    for (const g of [gCube, gSh]) add([T.move(x, g, (1 - fo) * dx, (1 - fo) * dy, secs)]);
-    if (fo) add([T.move(x, gT, -fo * dx, -fo * dy, secs)]); }
+    const fy = st.followY != null ? st.followY : 1;
+    for (const g of [gCube, gSh]) add([T.move(x, g, (1 - fo) * dx, (1 - fy) * dy, secs)]);
+    if (fo || fy) add([T.move(x, gT, -fo * dx, -fy * dy, secs)]); }
   // the pose over time: which heading set and which roll frame, a trigger pair only where it changes
   let cur = [0, 0], nRoll = 0;
   for (const [t, si, k] of poses.schedule) { if (si === cur[0] && k === cur[1]) continue;
