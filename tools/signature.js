@@ -32,11 +32,12 @@
 //               the animation follows the beats the player hears while running up to the signature
 // opts.period   seconds per beat (default 0.5)
 // opts.group0   first free group (default 960; it uses 5)
-// opts.text / opts.text2  the two lines (default "MADE BY CLAUDE" / "(and some humans)")
+// opts.text / opts.text2 / opts.text3  the lines (default "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench"; text3 false = none)
 // Checked in our GD-art render (tools/shoot.js); GD's font is approximated there. In the game the text is
 // GD's own font (as the user's screenshot shows).
 "use strict";
 const SIGN = "Made by evgiz0r, with Claude";
+const WORKBENCH_LINE = "GDWorkbench";   // the sign's small third line (opts.text3; false = none)
 const OLD_SIGNS = ["Made by Claude (and some humans)"];   // replaced in a description by describe()
 const PX = 6, BLOCK = 211;
 // the pair, top row first, 19 pixels wide. Robot (left): d antenna, e eyes and c chest lights (glow),
@@ -131,6 +132,7 @@ function signature(opts = {}) {
     31: Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   txt(opts.text || "MADE BY EVGIZ0R", ty + 20, 0.62, CH.text);
   txt(opts.text2 || "with Claude", ty, 0.4, 1011);
+  if (opts.text3 !== false) txt(opts.text3 || WORKBENCH_LINE, ty - 14, 0.28, 1011);
   // the Claude spark crowning the sign (the user, 2026-11-24: "add such icon also in the sign in the end of the level"):
   // a round terracotta badge with 12 cream rays, 2 blocks, above the gold title; it hops with the spark group on the beat.
   // Private levels only for now: the spark evokes Anthropic's Claude mark (ART.md "Claude icons").
@@ -176,7 +178,7 @@ function signature(opts = {}) {
 function overlay(opts = {}) {
   // v2 (Evgeni, 2026-11-28: "tune down the joke ... made by humans, but with claude, and somehow a wand a human holds";
   // "its like its empowering the human, not replacing"): ONE figure, the human, holding up a wand whose tip is the Claude
-  // spark; "MADE BY EVGIZ0R" over "with Claude". No robot: Claude is the tool in the human's hand.
+  // spark; "MADE BY EVGIZ0R" over "with Claude" over a small "GDWorkbench". No robot: Claude is the tool in the human's hand.
   const { CH, RGB } = channelsOf(opts), sc = opts.scale || 0.7, secs = opts.secs == null ? 5 : opts.secs;
   const tEnd = opts.tOfX(opts.endX), t0 = Math.max(0.5, tEnd - secs), x0 = opts.xOfT(t0);
   const H = 152;   // the title's top over the feet, at scale 1
@@ -202,13 +204,15 @@ function overlay(opts = {}) {
       ch: { outline: CH.outline, body: CH.claude, shade: CH.claude2, mark: CH.claudeRay } });
     out.push(...b.objects);
   }
-  for (const [dx, dy, s] of [[-18, 4, 3], [17, 10, 2.5], [-6, 20, 2], [19, -9, 2], [-15, -12, 2.5]])
+  for (const [dx, dy, s] of [[-18, 4, 3], [17, 10, 2.5], [10, 21, 2], [19, -9, 2], [-15, -12, 2.5]])
     o(211, tip[0] + dx * sc, tip[1] + dy * sc, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(s * sc / 30), 6: "45", 57: String(G) }));
   // the words: what it is (made by evgiz0r) big, how (with Claude) small, over the figure
   const txt = (str, y, scale, ch) => o(914, cx, y, Object.assign(both(ch), { 24: "3", 25: "8", 32: r3(scale * sc), 57: String(G),
     31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   txt(opts.text || "MADE BY EVGIZ0R", base + 140 * sc, 0.62, CH.text);
   txt(opts.text2 || "with Claude", base + 118 * sc, 0.45, 1011);
+  // a small third line, the tool's name, matching the -GDWB upload names (Evgeni 2026-11-29: "yes" to a GDWorkbench line)
+  if (opts.text3 !== false) txt(opts.text3 || WORKBENCH_LINE, base + 102 * sc, 0.3, 1011);
   // hidden until T - secs (the alpha well before it comes into view), then one calm fade in, locked to the camera to the end
   const ty2 = base + 300;
   o(1007, Math.max(15, x0 - 700), ty2, { 36: "1", 51: String(G), 35: "0", 10: "0" });

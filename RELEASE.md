@@ -2,7 +2,8 @@
 
 Evgeni (2026-11-29): "lets have a page about progress of these 5 levels", "with place to comment and link or something".
 The 5 levels of the first release (project memory "Release catalogue"): short Hellgate, cat and TV (GDLM 90), tower of
-faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names are not decided yet.
+faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names (Evgeni 2026-11-29): ThroughHell-GDWB, HouseAdventure-GDWB, TowerOfSkill-GDWB, BoringAuto-GDWB,
+FamilyGuard-GDWB (field `upload` in the json; the end sign carries a small "GDWorkbench" line to match).
 
 **Page:** https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw (private). Per level: the goal in one line, the song, the
 version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
