@@ -1,0 +1,26 @@
+{
+ "name": "GDLM 44 deco chunk",
+ "desc": "A 30 s stretch of Hellgate, the base for deco variants side by side.",
+ "out": "specs/44_deco_chunk.json",
+ "song": 343707,
+ "from": 27,
+ "to": 57,
+ "tier": "Normal",
+ "seed": 44,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "session": "deco-chunk",
+ "signature": false,
+ "marks": [
+  27,
+  40.5,
+  52,
+  53
+ ],
+ "marksWhy": "Evgeni's ear, 2026-11-29 (knowledge/song_notes/hellgate_marks.json)",
+ "notes": "A 30 s Hellgate stretch (song 27 - 57 s: two breaks, the drop at 40.5 s, the 52 / 53 s marks) as the base for deco variants side by side (thread 'Build 30 s deco showcase chunks', 2026-11-29). Gameplay fixed; only the deco changes between variants."
+}

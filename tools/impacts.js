@@ -388,6 +388,8 @@ function writeNotes(res, key) {
   const f = path.join(dir, key + ".json");
   const c = compact(res, key);
   if (res.env) c.env = res.env;
+  // keep what other tools added to the file (stems from tools/stems, env ...): a re-commit used to drop them
+  if (fs.existsSync(f)) { try { const old = JSON.parse(fs.readFileSync(f, "utf8")); for (const k of Object.keys(old)) if (!(k in c)) c[k] = old[k]; } catch (e) { } }
   fs.writeFileSync(f, "{" + Object.entries(c).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "}\n");
   return f;
 }
