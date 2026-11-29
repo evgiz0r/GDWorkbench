@@ -29,13 +29,15 @@ function plan(song, o = {}) {
   // beat; the music-read cuts stay only 4 s or more from every mark
   if (o.marks && o.marks.length) { const bar = t => t0 + Math.round((t - t0) / P) * P;   // onto its beat: his ear, not our phrase grid (the grid put 13.5 s at 14.3 and he heard it late)
     const M = [...new Set(o.marks.map(m => +bar(typeof m === "number" ? m : m.t).toFixed(3)))].filter(t => t > 2 && t < songEnd - 2);
-    cuts = [...new Set([0, songEnd, ...M, ...cuts.filter(c => c !== 0 && c !== songEnd && M.every(m => Math.abs(m - c) >= 4))])].sort((a, b) => a - b);
+    // o.marksOnly: the marks are the only cuts (a short level of a few long sections: Evgeni 2026-11-29, Hellgate 30-45 s in
+    // "2-5 decent sections"); the music-read cuts, bridges and splits stay out
+    cuts = [...new Set([0, songEnd, ...M, ...(o.marksOnly ? [] : cuts.filter(c => c !== 0 && c !== songEnd && M.every(m => Math.abs(m - c) >= 4)))])].sort((a, b) => a - b);
     // marks closer than 2 s keep the first
     cuts = cuts.filter((c, i) => i === 0 || c - cuts[i - 1] >= 2 || c === songEnd); }
   // BRIDGES (tools/sections.js bridges: a 1-2 bar drop-out between sections): the cut moves to the drop-out's start, where
   // RobTop changes, from up to 2 bars away; with no cut that near, one is added there when it leaves 3 s on both sides.
   // The section that starts there carries `bridge: [t0, t1]` (the quiet stretch at its head). o.bridges === false = off.
-  const BR = o.bridges === false ? [] : SX.bridges(music), bar2 = 8 * P;
+  const BR = o.bridges === false || o.marksOnly ? [] : SX.bridges(music), bar2 = 8 * P;
   // a cut one bridge placed is never moved by the next (xStep 2026-11-29: 7.4 s moved on to 11.1 s by the next bridge,
   // and the big change at 7.4 s Evgeni heard was lost)
   const fixed = new Set();
@@ -77,7 +79,7 @@ function plan(song, o = {}) {
   // split the long ones at their middle bar (4 beats)
   const out = [];
   for (const c of secs) { const d = c.t1 - c.t0;
-    if (d > (c.type === "break" ? 12.5 : SPLIT)) { const n = Math.ceil(d / SPLIT), step = d / n;
+    if (!o.marksOnly && d > (c.type === "break" ? 12.5 : (o.split || SPLIT))) { const n = Math.ceil(d / SPLIT), step = d / n;
       // the split points on the song's phrase starts too (within a bar of the even split), else on a bar
       const at = x => { if (!grid) return x; const bb = (x - grid.t0) / P, pb = Math.round(bb / 16) * 16;
         return grid.t0 + (Math.abs(bb - pb) <= 8 ? pb : Math.round(bb / 4) * 4) * P; };
