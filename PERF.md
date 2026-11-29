@@ -196,3 +196,15 @@ generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 
 from scratch at K4 though its planned presses already clear it: the next generator win.
 Also from the Hellgate thread: typebuild's "portals off the beat" passes regenerate and re-check every section (~55 min a
 pass on the full 30-section brief) -- Next wins 2 above.
+
+### Section check: the coarse solve (2026-11-29)
+
+tools/layoutcheck.js check() now solves with `{coarse: true}` (`GDLM_LC_FULL=1` = the old full 1-frame sweep). genprof,
+60 cols, normal, seed 1, cloud: fly 101 -> 46 s, flappy 34 -> 7 s, my-mwz1890c 44 -> 2.6 s, dual 261 -> 28 s; wave and the
+cube types unchanged (wave's time is the natural plan; cube-only pieces use the exact solver). tests/sectiongen.js passes.
+New since 12:16 (0ae5858, tuneWindows): the generators' own planCheck calls -- 600-2000 per cube / ball piece, 6-18 s each,
+~75% of those pieces now; reported to the generators thread. genprof labels them "generator: plan check".
+
+Per-section grain (`sweepgrain.js --grains`): each section of the route solved alone from its start state at every 80, 40,
+20, 12, 8, 4 ticks; the coarsest that clears is its "grain" on the workboard (Evgeni: "its good indication for ship wave
+section how low grained can you go"). GDLM 78: cube / ball 20 frames, every flying section 10 frames; ~10 s for the level.
