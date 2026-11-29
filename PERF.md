@@ -316,3 +316,13 @@ same order), and a moved copy is kept on its object while its offset stays (no c
 same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
 68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
 Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+## Per section, one level deeper (2026-11-29)
+
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` now gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, and what became of its steps (died /
+merged into a twin / cut by the flying or front cap / kept), plus the share searched again in a later pass (fine zones, the
+K8 / K4 ladder, the skip check). The counters live in lib/physics.js (`SWEEPSTATS.*ByCol`) and only run when the caller
+gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
+75-100% of everything after its UFO was searched twice, and its UFO merges 10% of its steps (the most of any section).
