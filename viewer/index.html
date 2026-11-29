@@ -222,6 +222,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <button id="beatsBtn" class="on" title="beat grid of the level's song (songs on this PC, from tools/beats.js)">beats</button>
   <button id="windowsBtn" title="each input's timing window in the button band (the range of moments that still work)">timing windows</button>
   <button id="legendBtn" title="what the marks in the button band mean">band legend</button>
+  <button id="portalNamesBtn" title="a small name over each portal: ship, 2x, gravity up, mini ...">portal names</button>
   <button id="camBtn" title="camera only: the level from start to end at its speed, no player (for levels the sim cannot beat)">camera only</button>
   <button id="taskChip" hidden title="what the PC is doing for you (click for details)"></button>
   <div id="vz" title="zoom the level only (wheel or pinch on the level, keys - and =)"><button id="vzOut">−</button><button id="vzFit" title="back to the game's view (100%)">100%</button><button id="vzIn">+</button></div>
@@ -666,7 +667,7 @@ const ALL = (window.GD_LEVELS || []).concat(window.GD_LEVELS_LOCAL || []);
 // only when it is relevant (stages, sections, variants, runs, the plan break)
 const VPREF = (k, def) => { try { const v = localStorage.getItem("gdlm.v." + k); return v == null ? def : v === "1"; } catch (e) { return def; } };
 const VSET = (k, on) => { try { localStorage.setItem("gdlm.v." + k, on ? "1" : "0"); } catch (e) {} };
-const VIEW = { windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true) };
+const VIEW = { windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true), portalNames: VPREF("portalNames", true) };
 const MOT = { hg: null, hev: null, posed: null, err: "", lane: null };   // 🎬 motion (below, "what the triggers move")
 if (new URLSearchParams(location.search).get("motion")) VIEW.motion = new URLSearchParams(location.search).get("motion") === "1";
 if (window.GD_PAGES) localReady.then(ok => { if (!ok || !LOCALBASE) return;
@@ -2345,6 +2346,7 @@ function draw() {
     ctx.strokeStyle = L.held[i] ? "rgba(255,225,77,.8)" : "rgba(61,255,176,.35)";
     ctx.beginPath(); ctx.moveTo(sx(p.x), sy(p.y)); ctx.lineTo(sx(q.x), sy(q.y)); ctx.stroke();
   } }
+  if (VIEW.portalNames && !SHOOT && !MAPCAM) try { drawPortalNames(objsNow); } catch (e) {}
   if (VIEW.motion && !SHOOT && !MAPCAM) try { drawMotion(k / P.TPS, objsNow); } catch (e) { MOT.err = String(e); }
   if (!SHOOT) { drawDeaths(); drawMarks(); drawInput(k); } else if (window.SHOOT_INPUT) drawInput(k);
   // ship corridor
@@ -2619,9 +2621,14 @@ function mRect(b, dx, dy, col, dash, w) {
   const d = DPR(); ctx.strokeStyle = col; ctx.lineWidth = (w || 1.5) * d; ctx.setLineDash(dash ? [5 * d, 4 * d] : []);
   ctx.strokeRect(sx(b.x0 + dx), sy(b.y1 + dy), (b.x1 - b.x0) * scale, (b.y1 - b.y0) * scale); ctx.setLineDash([]);
 }
-function mTag(x, y, txt, col) {
+// a tag that would cover another one this frame is left out (Evgeni on the full Hellgate: "the triggers spam the view a bit");
+// hover a group for its own
+function mTag(x, y, txt, col, force) {
   const d = DPR(); ctx.font = `${11 * d}px system-ui`; const w = ctx.measureText(txt).width + 8 * d;
   x = Math.max(2 * d, Math.min(W - w - 2 * d, x)); y = Math.max(14 * d, Math.min(groundY - 2 * d, y));
+  const box = [x - 4 * d, y - 17 * d, x + w + 4 * d, y + 4 * d], taken = MOT.tagBoxes || (MOT.tagBoxes = []);
+  if (!force && taken.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) return false;
+  taken.push(box);
   ctx.fillStyle = "rgba(11,6,32,.78)"; ctx.fillRect(x, y - 13 * d, w, 15 * d); ctx.fillStyle = col; ctx.fillText(txt, x + 4 * d, y - 2 * d);
 }
 const mShort = v => { const e = v.e, r = x => Math.round(x * 10) / 10;
@@ -2670,7 +2677,7 @@ function motionGroup(V, g, evs, tNow, full) {
     const k = Math.max(0, Math.min(1, v.dur > 0 ? (tNow - v.t) / v.dur : 1)), ap = a0 + sweep * ((turns > 1 ? (k * turns) % 1 : k));
     ctx.beginPath(); ctx.arc(cxp + rr * Math.cos(ap), cyp + rr * Math.sin(ap), 2.5 * d, 0, 7); ctx.fill();
     if (c) { ctx.beginPath(); ctx.arc(cxp, cyp, 3 * d, 0, 7); ctx.stroke(); }
-    if (turns > 1 && full) mTag(cxp + rr + 4 * d, cyp, "×" + Math.round(turns * 10) / 10, MKIND.rotate);
+    if (turns > 1 && full) mTag(cxp + rr + 4 * d, cyp, "×" + Math.round(turns * 10) / 10, MKIND.rotate, true);
     ctx.globalAlpha = 1;
   }
   // the trigger that fired it: a diamond where it sits in the level, a line to the group, for 0.8 s after it fires
@@ -2682,9 +2689,25 @@ function motionGroup(V, g, evs, tNow, full) {
     ctx.beginPath(); ctx.moveTo(tx, ty - r); ctx.lineTo(tx + r, ty); ctx.lineTo(tx, ty + r); ctx.lineTo(tx - r, ty); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
   if (full || evs.length) {
     const txt = (full ? "group " + g + ": " : "") + [...new Map(evs.filter(v => !isRide(v)).map(v => [v.kind, mShort(v)])).values()].join(" · ");
-    if (full || MOT.labels-- > 0) mTag(sx(b.x0), sy(b.y1) - 4 * d, txt, col);
+    if (full || MOT.labels > 0) { if (mTag(sx(b.x0), sy(b.y1) - 4 * d, txt, col, full) !== false && !full) MOT.labels--; }
   }
   return true;
+}
+// a small name over each portal (Evgeni 2026-11-29: "i see some portals in the same wave ( can we add small text of the
+// portal )"): where the portal is now (a portal that follows the player is drawn where it rides)
+const PORTAL_NAME = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 660: "wave", 745: "robot", 1331: "spider", 1933: "swing",
+  10: "grav ↓", 11: "grav ↑", 2926: "grav flip", 200: "0.5x", 201: "1x", 202: "2x", 203: "3x", 1334: "4x", 99: "big", 101: "mini",
+  286: "dual", 287: "solo", 45: "mirror", 46: "unmirror", 747: "teleport", 2902: "teleport", 2064: "teleport" };
+function drawPortalNames(objsNow) {
+  const d = DPR(); ctx.save(); ctx.font = `${9 * d}px system-ui`; ctx.textAlign = "center";
+  const seen = [];
+  for (const o of objsNow) { if (!o) continue; const nm = PORTAL_NAME[o.id]; if (!nm) continue;
+    const sc = +((o.props && (o.props[129] || o.props[32])) || 1), x = sx(o.x), y = sy(o.y + 45 * sc) - 3 * d;
+    if (x < -40 || x > W + 40) continue;
+    if (seen.some(([a, b, n]) => Math.abs(a - x) < 26 * d && Math.abs(b - y) < 10 * d && (n === nm || Math.abs(a - x) < 4 * d))) continue; seen.push([x, y, nm]);
+    const w = ctx.measureText(nm).width + 6 * d; ctx.fillStyle = "rgba(11,6,32,.6)"; ctx.fillRect(x - w / 2, y - 10 * d, w, 12 * d);
+    ctx.fillStyle = "#e8e4ff"; ctx.fillText(nm, x, y - 1 * d); }
+  ctx.restore();
 }
 function drawMotion(tNow, objsNow) {
   const V = motionV(); if (!V || !V.events.length) return;
@@ -2694,7 +2717,7 @@ function drawMotion(tNow, objsNow) {
   for (const v of GD.VFX.motionAt(V, tNow, 0.25, 0.5)) { if (!v.g || isRide(v) || v.kind === "colour" || v.kind === "spawn" || (v.kind === "pulse" && !v.e.grp)) continue; (by.get(v.g) || by.set(v.g, []).get(v.g)).push(v); }
   // the busiest moments (Hellgate's ending: 110 groups at once) would be a scribble: the largest travel and turns first
   const rank = [...by].map(([g, evs]) => [g, evs, evs.reduce((s, v) => s + (v.kind === "move" ? Math.hypot(v.e.dx, v.e.dy) * scale : v.kind === "rotate" ? 30 : 8) / (1 + Math.max(0, tNow - v.t - v.dur)), 0)]).sort((a, b) => b[2] - a[2]);
-  MOT.labels = 4; let n = 0;
+  MOT.labels = 2; MOT.tagBoxes = []; let n = 0;
   for (const [g, evs] of rank) { if (g === MOT.hg) continue; if (n >= 14) break; if (motionGroup(V, g, evs, tNow, false)) n++; }
   if (MOT.hg) { const evs = V.events.filter(v => v.g === MOT.hg && !isRide(v) && v.t <= tNow + 6 && v.t + Math.max(0, v.dur) >= tNow - 1);
     ctx.save(); ctx.shadowColor = "#fff"; ctx.shadowBlur = 8 * DPR(); motionGroup(V, MOT.hg, evs.length ? evs : [{ kind: "move", g: MOT.hg, t: tNow, dur: 0, e: { dx: 0, dy: 0 }, src: -1 }], tNow, true); ctx.restore(); }
@@ -3151,7 +3174,7 @@ hdrIcons();
   if (cb && cmpEl) { ctx.appendChild(cb); const sync = () => { cb.hidden = cmpEl.hidden; }; sync(); new MutationObserver(sync).observe(cmpEl, { attributes: true, attributeFilter: ["hidden"] }); }
   const chip = document.getElementById("taskChip"); if (chip) hdr.insertBefore(chip, document.getElementById("viewBtn")); }
 { const menu = document.getElementById("viewMenu"), vb = document.getElementById("viewBtn");
-  const extras = [...document.querySelectorAll("header [data-speed]"), document.getElementById("file").parentElement, ...["lookBtn", "artBtn", "mapBtn", "hit", "motionBtn", "cmpBtn", "sound", "soundKind", "music", "addSongPc", "lightBtn", "beatsBtn", "windowsBtn", "legendBtn", "camBtn"].map(id => document.getElementById(id))].filter(Boolean);
+  const extras = [...document.querySelectorAll("header [data-speed]"), document.getElementById("file").parentElement, ...["lookBtn", "artBtn", "mapBtn", "hit", "motionBtn", "cmpBtn", "sound", "soundKind", "music", "addSongPc", "lightBtn", "beatsBtn", "windowsBtn", "legendBtn", "portalNamesBtn", "camBtn"].map(id => document.getElementById(id))].filter(Boolean);
   for (const e of extras) menu.appendChild(e);
   // the whiteboard (viewer/draw.html, DRAW.md): where this viewer itself is served (the PC, the home Wi-Fi, a file)
   if (location.protocol === "file:" || /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) {
@@ -3164,7 +3187,7 @@ hdrIcons();
   vb.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; vb.classList.toggle("on", !menu.hidden); };
   addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== vb) { menu.hidden = true; vb.classList.remove("on"); } });
   const tog = (id, k) => { const b = document.getElementById(id); b.classList.toggle("on", VIEW[k]); b.onclick = () => { VIEW[k] = !VIEW[k]; VSET(k, VIEW[k]); b.classList.toggle("on", VIEW[k]); if (L) draw(); }; };
-  tog("windowsBtn", "windows"); tog("legendBtn", "legend");
+  tog("windowsBtn", "windows"); tog("legendBtn", "legend"); tog("portalNamesBtn", "portalNames");
   { const cb = document.getElementById("camBtn"); cb.classList.toggle("on", VIEW.cam); cb.onclick = () => { VIEW.cam = !VIEW.cam; VSET("cam", VIEW.cam); camViewApply(); }; }
   // the speed in use shows on the menu button when it is not 1x
   const sp = () => { const on = document.querySelector("#viewMenu [data-speed].on"); vb.textContent = "⚙ view" + (on && on.dataset.speed !== "1" ? " · " + on.textContent : ""); };

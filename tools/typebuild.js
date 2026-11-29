@@ -102,6 +102,7 @@ const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme"
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
+const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
 const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, TAIL = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 function joinPad(a, b) {
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
@@ -296,7 +297,7 @@ function build(brief, o = {}) {
     // the same mode only to set the band again (he: "many portals where we dont really need to change the view").
     const fixGrav = prev && FLIPS.has(prev.raw);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 2 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
     // checked entering at its own start, but the portal can leave the player at another row: GDLM 76 v3's swing put a saw
@@ -329,7 +330,7 @@ function build(brief, o = {}) {
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const extra = [];
+  const extra = [], wallCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
     const c = p.c; let run0 = gapOf(map, c, p.row);
@@ -341,7 +342,7 @@ function build(brief, o = {}) {
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
     const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 4, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
-    if (ground) extra.push(["block", c, run0.a]);
+    if (ground) wallCells.push([c, run0.a]);
     // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
     // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
     // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
@@ -356,20 +357,36 @@ function build(brief, o = {}) {
     // gets its gate, one portal of each kind per run, so whichever way it leaves it changes mode.
     const runsHere = FLIPS.has(p.from) ? runsOf(map, c).filter(x => x.closed && x.b >= x.a && x.a <= top) : [run];
     if (FLIPS.has(p.from) && !runsHere.some(x => x.a <= run.b && x.b >= run.a)) runsHere.push(run);
-    const gates = runsHere.map(rn => {
+    // and the portals FOLLOW THE PLAYER (Evgeni 2026-11-29: "another option people do is making the portal follow the player so
+    // it can never miss it"; a 3-row gate was wider than a portal's box, so the wave passed under it at 132 s): ONE portal of
+    // each kind, in a group two move triggers carry onto the player's row a few columns before the wall (tools/followportal.js:
+    // move to target = the player, y only, then lock to player Y until past it). The wall keeps an opening in every run the
+    // player can come through, but the portals sit only in the first one; they slide to wherever the player is.
+    const FOLLOW = brief.followPortals !== false;
+    const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
       const gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       const mid = (gate.a + gate.b) / 2, at = tall ? Math.floor(mid) : rp, ex = tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
-      if (p.mode) extra.push([PORTAL[p.mode], c, at, ex]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, at, ex]); if (p.grav) extra.push([10, c - 1, at, ex]);
+      if (FOLLOW && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
+      const fx = FOLLOW ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
+      if (p.mode) extra.push([PORTAL[p.mode], c, at, fx]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, at, fx]); if (p.grav) extra.push([10, c - 1, at, fx]);
+      if (FOLLOW) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
+        extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
+        extra.push([901, tc, top + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }                                 // then ride with it
       return gate;
     });
     const inGate = r => gates.some(g => r >= g.a && r <= g.b);
     for (const cc of [c, p.grav ? c - 1 : null, p.speed ? c - 2 : null]) if (cc != null)
-      for (let r = 0; r <= top; r++) if (!inGate(r) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) extra.push(["block", cc, r]);
+      for (let r = 0; r <= top; r++) if (!inGate(r) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) wallCells.push([cc, r]);
   }
+  // the walls go into the map as blocks, so the deco pass dresses them like any structure (Evgeni on the full Hellgate: the
+  // ball "goes on invisible structures" -- the wall blocks were plain extra objects the structure designs never saw)
+  const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
+  for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
+  const mapW = gw.map(l => l.join(""));
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
-  for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(map), offsets)) objects.push(e);
+  for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);
   objects.push(...extra);
   // looks: one design theme per look, a look per section, changed only where the look changes
   const looks = brief.looks || { calm: "void", drop: "hellgate", break: "frost" };
@@ -403,7 +420,7 @@ function build(brief, o = {}) {
     objects,
   };
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
-  return { spec, report, map, parts, aligned };
+  return { spec, report, map: mapW, parts, aligned };
 }
 module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow };
 
