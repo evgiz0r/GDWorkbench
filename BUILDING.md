@@ -9,6 +9,9 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**2026-11-29: the lego is archived** (BRICKGEN.md "Archived"): sections are generated (typebuild), never filled from
+library pieces; the text below about the lego is history.
+
 Theme -> sections (soft differences, cut at strong beats or small breaks in the song) -> fill each section from the big lego
 (verified pieces whose clicks match the section's beats) -> fill leftover gaps with hazards (no secret ways) = the layout and
 its path -> deco, the structural objects themed per section first. What exists per step and what is missing: LEGO.md

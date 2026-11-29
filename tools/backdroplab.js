@@ -126,7 +126,8 @@ function build(o = {}) {
   // round 3: charred blocks with ember lines (Evgeni 2026-11-29: the void purple blocks on a red sky are "the ugliest red on
 // purple"); a backdrop is judged with blocks of its own theme, not one fixed palette
 const HELLBLK = Object.assign({}, B.PAL.fire, { base: [26, 8, 8], deep: [12, 3, 4], shadow: [6, 1, 2], inline: [4, 0, 0], inner: [200, 70, 30], line: [255, 120, 40] });
-  const P = B.channels(o.round === 3 ? HELLBLK : B.PAL.void, 950), SP = SD.palette(o.round === 3 ? "gold" : "hazwhite" in B.PAL ? "hazwhite" : "fire", 870);
+  // o.blocks "void": round 3 as first shown (the purple-on-red he called ugliest; tools/decotaste.js keeps it as a bad example)
+  const P = B.channels(o.round === 3 && o.blocks !== "void" ? HELLBLK : B.PAL.void, 950), SP = SD.palette(o.round === 3 && o.blocks !== "void" ? "gold" : "hazwhite" in B.PAL ? "hazwhite" : "fire", 870);
   const objs = [], stations = [];
   const round2 = o.round >= 2, SET = o.round === 3 ? HELL : SCHEMES, list = round2 ? Object.keys(SET).map(n => [n, STYLES.depth]) : Object.entries(STYLES), extra = {};
   list.forEach(([name, S], i) => {

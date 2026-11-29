@@ -52,6 +52,10 @@ function canSpeed(mode, sp, o) {
   if (o.canSpeed) return o.canSpeed(mode, sp);
   const m = (mode || "cube").replace("-ud", "");
   if (/ship|wave|swing/.test(m)) return true;
+  // the lego library is archived (2026-11-29, BRICKGEN.md "Archived"): which speeds a ground mode takes is a fixed table of
+  // what the section generators are checked at -- cube up to 2x, the other ground modes at 1x -- not a count of mined
+  // bricks. o.useLibrary: the old count (tools/brickpick.js, 4+ bricks at that speed).
+  if (!o.useLibrary) return m === "cube" ? ["0.5x", "1x", "2x"].includes(sp) : sp === "1x";
   if (!(m + sp in BRICKS)) { try { BRICKS[m + sp] = require("./brickpick.js").bricks(m, "Hard", sp).length; } catch (e) { BRICKS[m + sp] = 0; } }
   return BRICKS[m + sp] >= 4;
 }
