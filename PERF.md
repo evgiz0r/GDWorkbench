@@ -162,3 +162,23 @@ sweep fires only those (`GDLM_GAMEONLY=0` = all). Same routes byte for byte, coa
 | GDLM 78 Two Moons | 8.4 s | 5.7 s |
 | GDLM 44 Hellgate | 7.0 s | 5.4 s |
 | GDLM 73 sunny streets | 7.5 s | 5.6 s |
+
+### Flying, the calmest corridor (2026-11-29)
+
+Evgeni: flying is "so free ... reduce the flying into a cube game". First step: in the coarse pass, the flying front
+(ship / wave / swing / UFO, not duals) keeps only its 16 calmest states (`flyCap`: fewest skips, most room to the nearest
+wall, fewest presses), the rest of the front as before; inside a fine zone the whole front. If that pass dies, the cap is
+dropped and the usual zones / ladder follow (a gamble: worst case about the uncapped time). Coarse sweep, cloud:
+
+| level | uncapped | flyCap 16 |
+|---|---|---|
+| GDLM 78 Two Moons | 5.4 s (414k steps) | 2.8 s (133k) |
+| GDLM 44 Hellgate | 5.4 s | 3.3 s |
+| GDLM 73 sunny streets | 4.9 s | 2.6 s |
+| GDLM 77 physics lab | 4.8 s | 1.7 s |
+| GDLM 76 night shift | 6.8 s | 6.9 s (capped pass died, uncapped after) |
+| GDLM 79 dual lab | 36.9 s | 31.7 s |
+
+Caps of 4-12 die more often and their reruns cost more; 24 was no better than 16. `--flycap N` / `--flymerge Q` in
+tools/sweepgrain.js (flyMerge, coarser buckets in open air, gave ~1.2x alone and nothing on top of the cap: off).
+Next: a corridor planner (which gap per column) and a controller that follows it, the fine search only where it fails.
