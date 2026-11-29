@@ -23,7 +23,7 @@ const AB = require("./autobeat.js"), SDC = require("./structdeco.js"), K = requi
 const ROOT = path.join(__dirname, "..");
 const TPS = GD.PHYS.TPS;
 const SONG = "343707", OFFSET = 178.47, FROM_BEAT = 436, BEATS = 79;   // beats 436..515 = song 180.5..213.2 s: the home wall 2 beats later, the cube down by 215.4
-const CUT = { raw: 180.7, deco: 191.4, brk: 203.4, end: 215.4 };            // song seconds (tools/sections.js 343707)
+const CUT = { raw: 180.7, deco: 190.81, brk: 203.4, end: 215.4 };           // song seconds (tools/sections.js 343707); the decorated look begins ON the mega bang (190.81, was 191.4)
 const lt = s => s - OFFSET;                                                   // song second -> level second
 
 function stage(o, st, file, note, data) {
@@ -69,6 +69,39 @@ function dodges(file, b, o = {}) {
 //     highlight of the song before the outro"): the dragons are not there before it -- they dive in from above on the
 //     hit and breathe a volley onto the blocks ahead, and all the demons leap at once with their arms up.
 const DROP = 190.81;                                   // song s: the mega drop's hit (notes: silence 190.5-190.75, then 0.81)
+const HUSH = 190.19, KICK = 191.43;                    // song s: the last hit before the silence (impacts: entry 0.75); the measured drop, where the music goes 2x
+
+// THE MEGA BANG (Evgeni 2026-11-29, his marks by ear, knowledge/song_notes/hellgate_marks.json: "~189 - MEGA bang in the song,
+// the climax before the outro. cannot be just the normal gameplay, it also changes completely the style. has to be some kind of
+// change in the game and an effect on that boom"). Three beats, each a moment (its triggers in group 991, so tools/moments.js
+// check counts them):
+//   HUSH 190.19 -- the "prepare": the sky, the ground and the decorated blocks ahead sink to near black over the silence;
+//   DROP 190.81 -- the boom: the decorated look begins here (the raw part ends on it), the blocks' rims ignite white-hot and
+//     settle into the theme, the sky turns blood red and settles, a gate slams shut behind the player (the old part closed
+//     off), the camera pulls back and lifts (cameraBreath, a breath, not a punch); the dragons dive in, the demons leap;
+//   KICK 191.43 -- the new pattern: the music's 2x (autobeat's speed plan puts the portal here), slabs fall ahead and land on it.
+// No pulse, no flash of the whole screen: one-off colour turns and moves (EFFECTS.md "Rules").
+function megaBang(b, p, o) {
+  const FX = require("./effects.js"), T = FX.T, B = require("./blockdesigns.js"), ROLES = B.ROLES || ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow", "detail", "core"];
+  const ctx = FX.context({ path: p, grid: { t0: b.g.t0, period: b.g.period }, group0: 6001, ch0: 960, hue: 8 });
+  const xAt = t => ctx.xAt(t), tH = lt(HUSH), tD = lt(DROP), tK = lt(KICK), out = [];
+  const dim = (rgb, k) => rgb.map(c => Math.round(c * k));
+  const pal = B.PAL.fire, sky = o.sky, ch = r => 912 + ROLES.indexOf(r);
+  // the hush: everything sinks over 0.55 s (to ~15%), held through the silence
+  out.push(T.colour(xAt(tH), 1000, dim(sky.bg, 0.15), 0.55), T.colour(xAt(tH), 1001, dim(sky.ground, 0.2), 0.55));
+  for (const r of ["base", "deep", "inner", "line", "glow"]) if (pal[r]) out.push(T.colour(xAt(tH), ch(r), dim(pal[r], r === "line" || r === "glow" ? 0.1 : 0.2), 0.55));
+  // the boom: white-hot rims settling into the palette, the body back, a blood-red sky easing to the theme's
+  for (const r of ["line", "glow", "inner"]) if (pal[r]) out.push(T.colour(xAt(tD), ch(r), [255, 245, 215], 0.04), T.colour(xAt(tD + 0.08), ch(r), pal[r], 1.1));
+  for (const r of ["base", "deep"]) if (pal[r]) out.push(T.colour(xAt(tD), ch(r), pal[r], 0.15));
+  out.push(T.colour(xAt(tD), 1000, [150, 18, 6], 0.05), T.colour(xAt(tD + 0.1), 1000, sky.bg, 1.6), T.colour(xAt(tD), 1001, sky.ground, 0.3));
+  const y = ctx.yAt(tD);
+  out.push(...FX.gateShut(ctx, { t: tD, y, size: 1 }), ...FX.cameraBreath(ctx, { t: tD, size: 1 }));
+  out.push(...FX.slabsFall(ctx, { t: tK, size: 0.9 }));
+  // tag the moment triggers (group 991) so the judge's transition check sees them
+  for (const q of out) if (q.props && q.props[10] !== undefined) q.props[57] = q.props[57] ? q.props[57] + ".991" : "991";
+  megaBang.stats = { hush: +tH.toFixed(2), boom: +tD.toFixed(2), kick: +tK.toFixed(2), objects: out.length };
+  return { objects: out.concat(ctx.prelude()), header: h => ctx.header(h), quiet: [tH, tD + 1.8] };
+}
 
 // EFFECTS ON THE BLOCKS AND THE SKY (Evgeni 2026-11-28: "effects on blocks, color changes"), colour triggers only (no pulse,
 // no flash of the whole screen; EFFECTS.md "Rules"): the structures' rim and glow channels light up on the song's strong
@@ -85,7 +118,7 @@ function blockLights(b, p, o) {
   const notes = ((o.notes && o.notes.notes) || []).map(n => ({ t: n.t - OFFSET, s: n.strength })).filter(n => n.t > t0 && n.t < t1);
   let last = -9, flares = 0;
   for (const n of notes) {
-    if (n.s < 0.8 || n.t - last < 0.3) continue; last = n.t;
+    if (n.s < 0.8 || n.t - last < 0.3 || (o.quiet && n.t > o.quiet[0] - 0.4 && n.t < o.quiet[1])) continue; last = n.t;
     const L = looks.find(k => n.t >= k.a && n.t < k.z); if (!L) continue;
     for (const role of ["line", "glow"]) { const ch = chOf(L.c0, role); out.push(T.colour(xAt(n.t), ch, L.flare, 0.03), T.colour(xAt(n.t + 0.05), ch, L.pal[role] || L.flare, 0.35)); }
     flares++;
@@ -95,7 +128,7 @@ function blockLights(b, p, o) {
   const bars = ((o.notes && o.notes.bars) || []).map(bb => ({ t: bb.t - OFFSET, v: bb.intensity || 0 })).filter(bb => bb.t > t0 && bb.t < t1);
   // each section's sky as the structure pass set it (its colour trigger on 1000, fitted to the blocks), else the theme's
   const skyAt = x => { let best = null; for (const q of o.deco || []) if (q.id === 899 && String(q.props && q.props[23]) === "1000" && q.x <= x + 61 && (!best || q.x > best.x)) best = q; return best ? [7, 8, 9].map(k => +best.props[k]) : null; };
-  for (const bb of bars) { const base = skyAt(xAt(bb.t)) || (bb.t < tB ? skies[0] : skies[2]).bg, k = 1 + 0.12 * Math.max(0, Math.min(1, (bb.v - 0.4) / 0.5));
+  for (const bb of bars) { if (o.quiet && bb.t > o.quiet[0] - 0.7 && bb.t < o.quiet[1]) continue; const base = skyAt(xAt(bb.t)) || (bb.t < tB ? skies[0] : skies[2]).bg, k = 1 + 0.12 * Math.max(0, Math.min(1, (bb.v - 0.4) / 0.5));
     out.push(T.colour(xAt(bb.t), 1000, base.map(c => Math.min(255, Math.round(c * k))), 0.6)); }
   blockLights.stats = { flares, bars: bars.length };
   return out;
@@ -245,8 +278,11 @@ function build(o) {
   const DT = require("./designthemes.js"), sky = DT.resolve("hellgate").skies[0];
   let header = K.channels(r.header, { 1000: { rgb: sky.bg }, 1001: { rgb: sky.ground }, 1009: { rgb: sky.ground } });
   // the structure pass dressed only what lies past col0, but its header keeps the colours of the whole level
-  const add = r.objects.slice();
-  add.push(...blockLights(b, p, { col0, colB, header: r.header, notes: AB.musicOf(SONG), deco: r.objects }));
+  // the boom sets the sky and the ground itself (megaBang), so the structure pass's own sky turn at the deco start goes
+  const bang = megaBang(b, p, { sky }), xBoom = xAt(lt(DROP));
+  const add = r.objects.filter(q => !(q.id === 899 && ["1000", "1001"].includes(String(q.props && q.props[23])) && Math.abs(q.x - xBoom) < 90));
+  header = bang.header(header);
+  add.push(...blockLights(b, p, { col0, colB, header: r.header, notes: AB.musicOf(SONG), deco: r.objects, quiet: bang.quiet }), ...bang.objects);
   if (!o.quiet) r.notes.forEach(n => console.log("  " + n));
   writeGdlvl(o.out, R.rec, { header, objects: level.objects.concat(add) });
   stage(o, "deco", o.out, `raw to ${CUT.deco} s, hellgate theme after: ${add.length} deco objects`);
@@ -265,7 +301,7 @@ function build(o) {
   const clears = !run.dead;
   if (clears) require("./planned.js").writeAuto(o.out, "tools/hellgate_auto.js: clears with no press");
   stage(o, "final", o.out, clears ? `clears with no press, ${D.length} dodges` : "DIES after the deco");
-  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, chase: chase.stats, lights: blockLights.stats, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
+  const M = Object.assign({}, b.measures, { deco: add.length, dodges: D.length, chase: chase.stats, lights: blockLights.stats, bang: megaBang.stats, seam, finalClears: clears, samePath: same, buildSecs: +((Date.now() - t0) / 1000).toFixed(1) });
   return { b, M, D, clears };
 }
 
