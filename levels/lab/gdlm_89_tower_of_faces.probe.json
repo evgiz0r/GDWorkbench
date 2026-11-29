@@ -1,0 +1,214 @@
+{
+ "level": "GDLM 89 tower of faces",
+ "from": "tools/towerlab.js",
+ "stations": [
+  {
+   "n": 1,
+   "label": "lands on floor 0",
+   "at": 0,
+   "sim": {
+    "X": 0,
+    "Y": 15,
+    "hd": 0
+   }
+  },
+  {
+   "n": 2,
+   "label": "lands on floor 1",
+   "at": 1565,
+   "sim": {
+    "X": 346.3,
+    "Y": 225,
+    "hd": 0
+   }
+  },
+  {
+   "n": 3,
+   "label": "lands on floor 2",
+   "at": 2863,
+   "sim": {
+    "X": 346.3,
+    "Y": 435,
+    "hd": 0
+   }
+  },
+  {
+   "n": 4,
+   "label": "lands on floor 3",
+   "at": 4161,
+   "sim": {
+    "X": 346.3,
+    "Y": 645,
+    "hd": 0
+   }
+  },
+  {
+   "n": 5,
+   "label": "lands on floor 4",
+   "at": 5459,
+   "sim": {
+    "X": 346.3,
+    "Y": 855,
+    "hd": 0
+   }
+  }
+ ],
+ "events": [
+  {
+   "tick": 312,
+   "type": "press"
+  },
+  {
+   "tick": 330,
+   "type": "release"
+  },
+  {
+   "tick": 490,
+   "type": "press"
+  },
+  {
+   "tick": 508,
+   "type": "release"
+  },
+  {
+   "tick": 1689,
+   "type": "press"
+  },
+  {
+   "tick": 1707,
+   "type": "release"
+  },
+  {
+   "tick": 1836,
+   "type": "press"
+  },
+  {
+   "tick": 1854,
+   "type": "release"
+  },
+  {
+   "tick": 1985,
+   "type": "press"
+  },
+  {
+   "tick": 2003,
+   "type": "release"
+  },
+  {
+   "tick": 2995,
+   "type": "press"
+  },
+  {
+   "tick": 3013,
+   "type": "release"
+  },
+  {
+   "tick": 3142,
+   "type": "press"
+  },
+  {
+   "tick": 3160,
+   "type": "release"
+  },
+  {
+   "tick": 3289,
+   "type": "press"
+  },
+  {
+   "tick": 3307,
+   "type": "release"
+  },
+  {
+   "tick": 4302,
+   "type": "press"
+  },
+  {
+   "tick": 4320,
+   "type": "release"
+  },
+  {
+   "tick": 4436,
+   "type": "press"
+  },
+  {
+   "tick": 4454,
+   "type": "release"
+  },
+  {
+   "tick": 4569,
+   "type": "press"
+  },
+  {
+   "tick": 4587,
+   "type": "release"
+  },
+  {
+   "tick": 5575,
+   "type": "press"
+  },
+  {
+   "tick": 5593,
+   "type": "release"
+  },
+  {
+   "tick": 5703,
+   "type": "press"
+  },
+  {
+   "tick": 5721,
+   "type": "release"
+  },
+  {
+   "tick": 5845,
+   "type": "press"
+  },
+  {
+   "tick": 5863,
+   "type": "release"
+  },
+  {
+   "tick": 5973,
+   "type": "press"
+  },
+  {
+   "tick": 5991,
+   "type": "release"
+  }
+ ],
+ "watch": {
+  "groups": [
+   9970,
+   9971,
+   9972,
+   9973,
+   9974,
+   9991,
+   9992,
+   9800,
+   9801,
+   9802,
+   9803,
+   9804,
+   9805,
+   9806,
+   9807,
+   9808,
+   9809,
+   9810,
+   9811
+  ],
+  "every": 4,
+  "shots": [
+   60,
+   1625,
+   2923,
+   4221,
+   5519,
+   1095,
+   2393,
+   3691,
+   4989
+  ],
+  "half": true
+ }
+}

@@ -1181,9 +1181,14 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     if (s.side > 0 ? y - Oc[c1] <= 1 : y - Oc[c1] >= BT - 2) for (let c = c1 + 1; c <= Math.min(W - 1, c1 + 2); c++) for (const d of [0, BT - 1])
       G.put(c, Oc[c] + d, ".");
     s.y = y;
-    if (s.side > 0) { if (s.kind === "mass") G.box(s.c0, c1, 0, s.y - 1); else G.box(s.c0, c1, s.y - s.thick, s.y - 1);
+    // WHICH SIDE IS PLAYED (Evgeni 2026-11-29 on the full Hellgate's ball: "not sure if intended to play on the top or there
+    // supposed to be structures above it"): a thin ledge floating in the middle always shows a hazard on the face that is
+    // NOT played -- spikes hang under a ledge rolled on top, stand on a ledge rolled under -- so it reads as floor or as
+    // ceiling at a glance (gencheck "ambig" flags a floating ledge with no hazard on either face)
+    const cue = (r, ch) => { if (r < 0 || r >= H) return; for (const c of c1 - s.c0 >= 6 ? [s.c0 + 1, c1 - 1] : [s.c0 + Math.floor((c1 - s.c0) / 2)]) if (G.rows()[H - 1 - r][c] === ".") G.put(c, r, ch); };
+    if (s.side > 0) { if (s.kind === "mass") G.box(s.c0, c1, 0, s.y - 1); else { G.box(s.c0, c1, s.y - s.thick, s.y - 1); cue(s.y - s.thick - 1, "v"); }
       if (s.end && s.c1 < W) G.put(c1, s.y, "^"); }
-    else { if (s.kind === "mass") G.box(s.c0, c1, s.y + 1, H - 1); else { G.box(s.c0, c1, s.y + 1, s.y + s.thick); if (chance(0.3, 0.6)) G.put(s.c0 + 1, s.y + s.thick + 1, "^"); }
+    else { if (s.kind === "mass") G.box(s.c0, c1, s.y + 1, H - 1); else { G.box(s.c0, c1, s.y + 1, s.y + s.thick); cue(s.y + s.thick + 1, "^"); }
       if (s.end && s.c1 < W) G.put(c1, s.y, "v"); }
     // the portal stands one column past the surface's end at the player's height: G sends a floor roller up, N brings a
     // ceiling roller down (the hazards under / over it cleared so the player meets the portal, not a spike)

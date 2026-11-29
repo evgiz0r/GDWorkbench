@@ -937,6 +937,17 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
 
+**The tower of faces (GDLM 89, Evgeni 2026-11-29: "different color theme each level, we zoom out a bit. the color is the face
+difficulty (normal -> demon) ... slightly crisp design ... not too flashy ... 5 each levels, each level we increase the
+difficulty").** `towergen.gen({side: "rooms", tiers: [...], theme: true})`: a tier per floor (`o.tiers`; every jump rule reads
+its floor's tier), each floor in its difficulty face's colours (towergen FACES: dark blocks of the hue, a crisp light line on the
+floor and under the ceiling with a blended glow band, doorways in the floor's light, the tier's name over the room), a rail with
+a tick and the floor's number outside both walls, the sky and ground fading to the next floor's colours over each 3-2-1, the view
+zoomed to 0.92 of the room fit. A 22-column room only fits 2 jumps a floor whatever the tier, so the themed tower is 30 columns
+(seed 2: 2, 2, 3, 3, 4 jumps up the floors; the demon floor has full triples). Open: the floors are towergen's own cube runs,
+not the section generators' types (a ship or ball room needs a portal in and out inside a sealed room); a "demon" floor of ~2 s
+is demon in look and density, not in length.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
@@ -962,6 +973,16 @@ gameplay").
   (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
 - **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
   orchestrator (a hard click on the drop, easy ones around it); the page.
+
+## Ball: which face of a floating ledge is played (2026-11-29)
+
+Evgeni on the full Hellgate's ball: "not sure if intended to play on the top or there supposed to be structures above it".
+A thin ledge floating in the middle of a ball / spider piece (1-2 rows, touching nothing) read as neither floor nor ceiling:
+ceiling-side ledges had a spike on top only 30-60% of the time, floor-side ones never had a hazard under them. Now every
+thin ledge carries a hazard on the face that is NOT played (one in the middle, or one near each end on a ledge of 6+ columns):
+hanging spikes under a ledge rolled on top, spikes on a ledge rolled under. `node tools/gencheck.js ball --seeds 24` flags a
+played ledge with no hazard on the other face (`ambig`): easy 17% -> 0%, hard 21% -> 0%, no new deaths or other flags.
+
 
 ## Wave shapes (2026-11-29)
 

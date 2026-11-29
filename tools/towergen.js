@@ -74,7 +74,10 @@ function shell(W, F, S, P, same, gr) {
 }
 
 function gen(o = {}) {
-  const seed = o.seed ?? 1, R = SG.rng(seed), d = typeof o.tier === "number" ? o.tier : (TIERS[o.tier] ?? 0.2);
+  const seed = o.seed ?? 1, R = SG.rng(seed), tierD = t => typeof t === "number" ? t : (TIERS[t] ?? 0.2);
+  // A TIER PER FLOOR (Evgeni 2026-11-29, the tower design: "each level we increase the difficulty", normal -> demon): o.tiers
+  // = one tier per floor (names or numbers); else o.tier for every floor. dOf(k) is floor k's; d (the tower's) its hardest.
+  const dOf = k => tierD(o.tiers ? o.tiers[Math.min(k, o.tiers.length - 1)] : o.tier), d = o.tiers ? Math.max(...o.tiers.map(tierD)) : tierD(o.tier);
   // SAME SIDE (o.side "same", round 2): every floor runs right; at its right end a teleport portal (2.2's 2902, key 51 = its
   // exit 2064's group) puts the cube back at the left wall one floor up -- no climb, no turn, any F. UNCHECKED in GD (the
   // sim's 2902: to the target's x and y, speed kept; knowledge/teleport_keys.md): GDLM 85 lab asks it.
@@ -83,7 +86,7 @@ function gen(o = {}) {
   // tower with each floor a sealed box and an empty row between boxes; a calm run-in after each arrival; door panels behind
   // every way in and out; a touch-triggered static camera at each arrival (an x trigger would fire on floor 0 already).
   const ROOMS = o.side === "rooms", SAME = o.side === "same" || ROOMS, GR = ROOMS ? 2 : 0;
-  let F = o.floors ?? 5; if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
+  let F = o.floors ?? (o.tiers ? o.tiers.length : 5); if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
   // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
   // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
   // leaves its turn a 4-8 tick window there (fragile), the red pad 14-20; pitch 5 gives 32-50.
@@ -99,14 +102,14 @@ function gen(o = {}) {
   // shown (1613) and a second teleport puts it at the room's door. Every trigger the lane might cross is touch-triggered
   // (an x trigger would fire again from the lane). PAUSE <= 3.3 s keeps the lane inside the level's x range.
   const PAUSE = Math.min(3.3, o.pause ?? (ROOMS ? 3 : 0)), lane = [];
-  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back", lane, pause: PAUSE };
+  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back", lane, pause: PAUSE, theme: o.theme ? themeOf(o.tiers || [o.tier], F) : null };
   // world sim of what is built so far, the player starting RUNUP columns before the room
   const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane }, { runup: RUNUP, after: AFTER });
     const w = GD.makeWorld(L.objects, L.header), T0 = L.T0;
     const r = GD.run(w, (tk || ticks).map(t => t + T0));
     return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0, Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
   for (let k = 0; k < F; k++) {
-    const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k);
+    const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k), d = dOf(k);   // this floor's tier
     // where floor k's run starts: the entrance (floor 0) or where the climb from below landed
     let start;
     if (k === 0) start = { X: 0, t: null };
@@ -118,7 +121,7 @@ function gen(o = {}) {
     if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
       parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
-      if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE, (P - 1 - GR) * 30));
+      if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE, (P - 1 - GR) * 30, room.theme));
       parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G), "135": "1" } }) });
       floors[k] = { k, right, start, padX, kind: "tp" };
     } else if (k < F - 1) {
@@ -140,12 +143,12 @@ function gen(o = {}) {
       // yellow orb at its top carries it over a longer spike run: without the orb press it lands in the spikes). The kinds
       // by the tier (o.kinds = a fixed list for tests); a floor never repeats one kind three times.
       const u0 = right ? start.X : -start.X, uEnd = k < F - 1 ? (right ? padX : -padX) - 45 : (right ? (W - 1) * 30 : 0);
-      const AIRK = { spike: 132, step: 150, orb: 235 }, GAP0 = 1.3 * 30 * (1.6 - 0.9 * Math.min(1, d)) + 20;   // a cube jump covers ~132 units; rest between jumps shrinks with the tier
+      const AIRK = { spike: 132, step: 150, orb: 235 }, GAP0 = 1.3 * 30 * (1.6 - 0.9 * Math.min(1.4, d)) + 20;   // a cube jump covers ~132 units; rest between jumps shrinks with the tier
       const avail = uEnd - u0 - 40 - (SAME && k > 0 ? 120 : 0);
       const kindOf = () => { const w = o.kinds ? null : [["spike", 1], ["step", 0.6 + 0.2 * d], ["orb", P - GR >= 6 ? 0.15 + 0.6 * Math.min(1, d) : 0]];
         if (o.kinds) return o.kinds[(floors[k].jumps.length + k) % o.kinds.length];
         let t = R() * w.reduce((a, x) => a + x[1], 0); for (const [n, q] of w) if ((t -= q) <= 0) return n; return "spike"; };
-      const kinds = []; { let used = 0; const want = clamp(Math.round(1.5 + d * 1.4 + (R() - 0.5) * 1.6), 1, 4);
+      const kinds = []; { let used = 0; const want = clamp(Math.round(1.5 + d * 1.4 + Math.max(0, d - 1) * 4 + (R() - 0.5) * 1.6), 1, 5);   // insane / demon floors packed tighter
         for (let j = 0; j < want; j++) { let kd = kindOf(); if (kinds.length >= 2 && kinds[kinds.length - 1] === kd && kinds[kinds.length - 2] === kd) kd = "spike";
           const need = AIRK[kd] + (kinds.length ? GAP0 : 0); if (used + need > avail) { if (kd !== "spike" && used + AIRK.spike + (kinds.length ? GAP0 : 0) <= avail) kd = "spike"; else break; }
           kinds.push(kd); used += AIRK[kd] + (kinds.length > 1 ? GAP0 : 0); } }
@@ -158,7 +161,7 @@ function gen(o = {}) {
       const cellFree = (x, y) => { const c = Math.floor(x / 30), r = Math.floor(y / 30); return !parts.some(p => Math.floor(p.o.x / 30) === c && Math.floor(p.o.y / 30) === r) && !blocks.some(b => b[0] === c && b[1] === r); };
       const colU = c => right ? [c * 30, c * 30 + 30] : [-(c * 30 + 30), -c * 30];   // column c's span in u
       const uOf = p => right ? p.X : -p.X;
-      const nSp = () => d < 0.3 ? R.pick([1, 1, 2]) : d < 0.8 ? R.pick([1, 2, 2, 3]) : R.pick([2, 3, 3]);
+      const nSp = () => d < 0.3 ? R.pick([1, 1, 2]) : d < 0.8 ? R.pick([1, 2, 2, 3]) : d < 1.1 ? R.pick([2, 3, 3]) : 3;
       // one jump at a time, each placed on the sim's path as it is now (a step or an orb moves everything after it)
       for (let j = 0; j < want; j++) {
         const kd = kinds[j], tu = takeoffs[j];
@@ -279,7 +282,7 @@ function gen(o = {}) {
   }
   const q = sim();
   const z = { key: "tower", side: ROOMS ? "rooms" : SAME ? "same" : "back", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(),
-    exitRow: (F - 1) * P, tier: o.tier, seed, info: floors.map(f => ({ k: f.k, turnWindow: f.turnWindow, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length), kinds: (f.jumps || []).map(j => j.kind) })) };
+    exitRow: (F - 1) * P, tier: o.tier, tiers: o.tiers || null, seed, info: floors.map(f => ({ k: f.k, turnWindow: f.turnWindow, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length), kinds: (f.jumps || []).map(j => j.kind) })) };
   z.ok = !!q.r.done && !q.r.dead; if (!z.ok) z.why = q.r.why || "not done";
   z.deco = room.deco = SAME ? doorsOf(z) : [];
   z.map = mapOf(z);
@@ -299,7 +302,7 @@ function gen(o = {}) {
 // timer" -> a MARK where the cube will come out (a player-sized square + ">>", group MK_G + k) shown for the whole pause;
 // "the last level didnt go fully to my vision" -> the room's camera is fired AGAIN from the lane (flat, no press: it can't
 // be missed), and every touch trigger in a room is as tall as the room (key 129), so a jump can't pass over it.
-function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner) {
+function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner, theme) {
   const V = 1.2982501983642578 * 240, yL = towerTop + 240 + k * 120, x0 = -RUNUP * 30 + 45, xe = x0 + 30 + PAUSE * V, out = [];
   const touch = (id, x, y, props) => obj(id, x, y, { props: Object.assign({ "11": "1" }, props || {}) });
   for (let x = x0 - 15; x <= xe + 75; x += 30) out.push(obj(1, x, yL - 15));
@@ -314,6 +317,8 @@ function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner) {
   out.push(touch(1049, xe - 25, yL + 15, { "51": String(MK_G + k), "56": "0" }));
   out.push(touch(1049, -RUNUP * 30 + 100, 15, { "51": String(MK_G + k), "56": "0" }));
   out.push(touch(1613, xe - 0.25 * V, yL + 15));
+  // THEMED: the next floor's colours fade in over the countdown (the transition is the change of place, not a cut)
+  if (theme) for (const [ch, rgb] of theme.fade(k + 1)) out.push(touch(899, x0 + 55, yL + 15, { "23": String(ch), "7": String(rgb[0]), "8": String(rgb[1]), "9": String(rgb[2]), "10": "1.5" }));
   const g = i => CD_G + k * 3 + i, b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
   ["3", "2", "1"].forEach((t, i) => { out.push(obj(914, W * 15, nextTop + 75, { props: { "31": b64(t), "57": String(g(i)), "32": "2.5" } }));
     const x = x0 + 50 + i * V; out.push(touch(1049, x, yL + 15, { "51": String(g(i)), "56": "1" }));
@@ -372,6 +377,7 @@ function assemble(room, o = {}) {
     if (!m.props || m.props["135"] !== "1" || ![2902, 2064, 211].includes(m.id)) continue;
     const g = m.props["57"]; m.props["57"] = g ? g + "." + MACH_G : String(MACH_G);
   }
+  if (room.theme) objs.push(...themeObjs(room, objs, dx, runup));
   objs.push(obj(1007, -runup * 30 + dx + 30, 15, { props: { "51": String(MACH_G), "35": "0", "10": "0", "11": "1" } }));
   const header = GD.DEFAULT_HEADER;
   // T0: the tick the player's centre crosses the room's x 0 (it starts at x 0 of the level, on the flat run-up)
@@ -388,9 +394,62 @@ function assemble(room, o = {}) {
 // camera reads its target once and stays (the object moved, the view held the bottom room). Hence one trigger per floor:
 // run 2 (v2) rose 150 a climb, eased 0.5 s, each rise done before the landing, the cube in view on every floor.
 // How a static camera is let go again after the exit is not known yet. Viewer and sim ignore all of it: view only.
+// THE THEMED TOWER (Evgeni 2026-11-29: "something simple in deco, different color theme each level, we zoom out a bit. the
+// color is the face difficulty (normal -> demon) ... slightly crisp design, maybe the ones with the glow and some effects, not
+// too flashy ... some interesting notation around that tower"): each floor in its difficulty face's colours -- dark blocks of
+// its hue, a crisp light line on the floor and under the ceiling with a soft blended glow behind it, the tier's name over the
+// room -- and outside the walls a measuring rail with a tick and a number per floor, lit in that floor's colour. The sky and
+// ground fade to the next floor's colours over the 3-2-1 (laneOf). The rooms are wider (30 columns: room for the jumps a harder floor needs) and the view zooms out to 0.92 of the room fit (~0.57), leaving the rails in view.
+const FACES = {   // [sky, block, light] per difficulty face (GD's own face colours, darkened for the sky and the blocks)
+  easy: [[6, 22, 44], [18, 52, 96], [90, 200, 255]], normal: [[6, 34, 14], [18, 72, 34], [100, 255, 130]],
+  hard: [[40, 26, 4], [92, 60, 10], [255, 196, 50]], harder: [[42, 12, 4], [100, 32, 12], [255, 104, 44]],
+  insane: [[34, 6, 36], [84, 20, 88], [255, 96, 236]], extreme: [[22, 0, 4], [64, 6, 14], [255, 36, 56]] };
+const FACE_NAME = { easy: "EASY", normal: "NORMAL", hard: "HARD", harder: "HARDER", insane: "INSANE", extreme: "DEMON" };
+const TH_BLOCK = 600, TH_LIGHT = 620, TH_GLOW = 640;
+function faceOf(t) { if (typeof t === "string") return FACES[t] ? t : "normal";
+  return Object.entries(TIERS).reduce((a, [n, v]) => Math.abs(v - t) < Math.abs(TIERS[a] - t) ? n : a, "normal"); }
+function themeOf(tiers, F) {
+  const face = k => faceOf(tiers[Math.min(k, tiers.length - 1)]), col = k => FACES[face(k)];
+  const ground = k => col(k)[1].map(v => Math.round(v * 0.55));
+  return { zoom: 0.92, face, col, name: k => FACE_NAME[face(k)],
+    fade: k => [[1000, col(k)[0]], [1001, ground(k)]],
+    start: () => { const out = [[1000, col(0)[0]], [1001, ground(0)]];
+      for (let k = 0; k < F; k++) out.push([TH_BLOCK + k, col(k)[1]], [TH_LIGHT + k, col(k)[2], { blend: true }], [TH_GLOW + k, col(k)[2], { blend: true, opacity: 0.3 }]);
+      return out; } };
+}
+function themeObjs(room, objs, dx, runup) {
+  const { W, F, P } = room, th = room.theme, GR = room.gr || 0, out = [], b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  const floorOf = y => Math.max(0, Math.min(F - 1, Math.floor((Math.floor(y / 30) + 1) / P)));
+  const towerTop = F * P * 30;
+  // the blocks of the tower (not the holding lanes high above) in their floor's block colour
+  for (const o of objs) if (o.id === 1 && o.y < towerTop + 30) o.props = Object.assign({}, o.props, { "21": String(TH_BLOCK + floorOf(o.y)) });
+  // the holding lanes' floors are machinery too: faded out with the teleports (solid still; the cube runs them hidden)
+    else if (o.id === 1) o.props = Object.assign({}, o.props, { "57": String(MACH_G) });
+  // the doorways in their floor's light, not the player's colours (the ">>" mark keeps the player's colour)
+  for (const o of objs) if (o.id === 211 && o.props && o.props["128"] && (o.props["21"] === "1005" || o.props["21"] === "1006"))
+    o.props["21"] = String(TH_LIGHT + floorOf(o.y - 45));
+  const sq = (x, y, sx, sy, ch, z) => obj(211, x, y, { props: { "21": String(ch), "128": String(+sx.toFixed(3)), "129": String(+sy.toFixed(3)), "25": String(z ?? -3) } });
+  const cx = dx + W * 15;
+  for (let k = 0; k < F; k++) {
+    const top = k * P * 30, ceil = top + (P - 1 - GR) * 30;
+    // crisp lines: the floor's top edge and the ceiling's under side, a soft glow band behind each
+    out.push(sq(cx, top + 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, top + 4, W, 0.3, TH_GLOW + k, -4));
+    out.push(sq(cx, ceil - 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, ceil - 4, W, 0.3, TH_GLOW + k, -4));
+    // the tier's name over the room, in the gap above its ceiling
+    out.push(obj(914, cx, ceil + 30 + (GR > 1 ? 15 : 0), { props: { "31": b64(th.name(k)), "32": "0.55", "21": String(TH_LIGHT + k), "25": "-2" } }));
+    // the rail outside both walls: a thin line the room's height, a tick at its floor, the floor's number on the left
+    for (const side of [-1, 1]) { const x = side < 0 ? dx - 24 : dx + W * 30 + 24;
+      out.push(sq(x, (top + ceil) / 2, 0.06, (ceil - top) / 30, TH_LIGHT + k, -2), sq(x - side * 6, top + 1, 0.4, 0.07, TH_LIGHT + k, -2));
+      if (side < 0) out.push(obj(914, x - 22, top + 20, { props: { "31": b64(String(k + 1)), "32": "0.5", "21": String(TH_LIGHT + k), "25": "-2" } })); }
+  }
+  // the colours, set at the run start (touch: the holding lanes cross this x), duration 0
+  for (const [ch, rgb, ex] of th.start()) out.push(obj(899, -runup * 30 + dx + 40, 15, { props: Object.assign({ "11": "1", "23": String(ch), "7": String(rgb[0]), "8": String(rgb[1]), "9": String(rgb[2]), "10": "0" },
+    ex && ex.blend ? { "17": "1" } : {}, ex && ex.opacity ? { "35": String(ex.opacity) } : {}) }));
+  return out;
+}
 const MACH_G = 9940;   // every hidden helper (teleports, camera aims): faded to 0 at the start
 const CAM_G = 9970, CAM_Y = 110; // centre 110 above the floor: run 2 at 150 put the floor on the screen's bottom edge
-const zoomOf = W => Math.min(1, +(560 / (W * 30)).toFixed(3));
+const zoomOf = (W, mul = 1) => Math.min(1, +(560 * mul / (W * 30)).toFixed(3));
 function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
   const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
@@ -400,7 +459,7 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
   // A ROOM WIDER THAN A SCREEN (round 2: more floor to play on): a zoom trigger (1913, key 371) with the first static camera
   // shows the whole width (zoom = 560 / room width, never above 1), and a second puts it back to 1 after the exit.
   // UNCHECKED in GD (EFFECTS.md keys read off rated levels): the GDLM 84 lab v3 asks it.
-  const z = zoomOf(W), tch = T ? { "11": "1" } : {};
+  const z = zoomOf(W, room.theme ? room.theme.zoom : 1), tch = T ? { "11": "1" } : {};
   if (z < 1) { out.push(obj(1913, dx - 4 * 30 + (T ? 10 : 0), T ? 15 : 120, { props: Object.assign({ "371": String(z), "10": "0.5", "30": "1", "85": "2" }, tch) }));
     out.push(obj(1913, dx + (W + 2) * 30, (F - 1) * P * 30 + (T ? 15 : 90), { props: Object.assign({ "371": "1", "10": "0.5", "30": "1", "85": "2" }, tch) })); }
   // SAME SIDE / ROOMS: one TOUCH-triggered camera (key 11) per floor, ~0.35 s BEFORE its teleport (Evgeni 2026-11-29: move the
@@ -444,7 +503,7 @@ function check(z, o = {}) {
     for (let t = 0; t < plan.path.length; t += 12) { const s = plan.path[t], [X] = GD.worldXY(s); if (!s.grounded || X < x0 || X > x1 || L.ticks.some(q => Math.abs(q - t) < 40)) continue;
       n++; const r = GD.run(w, L.ticks.concat([t]).sort((a, b) => a - b)); if (r.done && !r.dead) live++; }
     out.stray = n ? +(live / n).toFixed(2) : null; }
-  out.zoom = zoomOf(z.cols); out.screen = out.zoom >= 0.7; if (!out.screen) out.flags.push("too wide even zoomed out (" + z.cols + " cols, zoom " + out.zoom + ")");
+  out.zoom = zoomOf(z.cols, z.room && z.room.theme ? z.room.theme.zoom : 1); out.screen = out.zoom >= (z.room && z.room.theme ? 0.5 : 0.7); if (!out.screen) out.flags.push("too wide even zoomed out (" + z.cols + " cols, zoom " + out.zoom + ")");
   out.tall = +((z.floors * z.pitch + 1) * 30 / 320).toFixed(1);
   out.presses = L.ticks.length;
   // ARRIVALS (tools/arrival.js): every teleport's way in has its calm run-in, a door and the camera moved early
