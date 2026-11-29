@@ -21,8 +21,8 @@ function status(base, now = Date.now()) {
   const t0 = Date.parse(cur.started || cur.at || p.at), el = now - t0;
   if (cur.id === "sections") {
     const secs = p.sections || [], total = secs.length, done = secs.filter(s => s.state === "done" && Date.parse(s.at || 0) >= t0).length;
-    const left = done ? el / done * (total - done) : null, pass = /pass (\d)/.exec(p.now || "") || /(second|third) pass/.exec((steps[0] || {}).note || "");
-    return `${name}: sections ${done} of ${total}${pass ? " (" + (pass[1] === "second" ? "pass 2" : pass[1] === "third" ? "pass 3" : "pass " + pass[1]) + ")" : ""}, ${min(el)} min in` +
+    const left = done ? el / done * (total - done) : null;
+    return `${name}: sections ${done} of ${total}, ${min(el)} min in` +
       (left != null ? `, ~${Math.max(1, min(left))} min left in this pass at this pace` : ", no pace yet") + "; a beat pass may run the sections again, then the solve";
   }
   let est = ""; try { const J = require("./jobtime.js"); const e = J.estimate(`tools/make.js specs/${base}.json`); if (e && (e.text || typeof e === "string")) est = ", estimate " + (e.text || e); } catch (e) {}
@@ -30,7 +30,7 @@ function status(base, now = Date.now()) {
 }
 function running(tag) {
   try { const out = require("child_process").execSync("ps -eo etimes=,args=", { encoding: "utf8", windowsHide: true });
-    for (const l of out.split("\n")) if (/tools\/make\.js/.test(l) && l.includes(tag)) return +l.trim().split(/\s+/)[0];
+    for (const l of out.split("\n")) if (/^\s*\d+\s+\S*node(\.exe)?\s+\S*tools\/make\.js\s/.test(l) && l.includes(tag)) return +l.trim().split(/\s+/)[0];
   } catch (e) {} return 0;
 }
 module.exports = { status };
