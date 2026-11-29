@@ -1,0 +1,94 @@
+// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+//   The demon ladder (Evgeni 2026-11-29: "medium and hard demon tries across many levels"): solves each rung with
+//   tools/difficulty_solve.js c<id> (one at a time, each takes the heavy slot itself), then writes ONE line per level the
+//   moment it ends to local/demons/ladder.jsonl and rewrites local/demons/summary.md (done / total, cleared, how far,
+//   what killed it, and the failure class). Peek at any time. Levels must be fetched first (tools/fetch_level.js <id>).
+//   Other people's levels: everything stays in local/.
+//
+// Failure class (Evgeni: "weird physics that we don't support or we don't understand, or some quirky gameplay that we
+// just cannot yet somehow solve in the solver"):
+//   physics?  -- the search ended on its own, early (every state died at one spot): suspect the sim. Next: tools/stop.js
+//                on the spot, then a lab (LABS.md) if the object / trigger there is unchecked.
+//   search?   -- the solve ran into the time cap still pushing, or ended late after a long sweep: suspect the search.
+//                Next: --resume with --fine, tools/greedyroute.js / the stuck helper.
+//   The class is a first guess from the run's shape; each rung's real verdict goes in DIFFICULTY.md "Demon ladder".
+// A capped run keeps its checkpoint (local/difficulty/c<id>.part.json): the next run carries on from it.
+const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
+const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "demons");
+const LADDER = [
+  // medium demons from Evgeni's save (B and CastleMania, Still Life beaten by him), then hard ones
+  { id: 34085027, name: "B", tier: "medium" }, { id: 25706351, name: "HeLL", tier: "medium" },
+  { id: 65044525, name: "CastleMania", tier: "medium" }, { id: 66960655, name: "Still Life", tier: "medium" },
+  { id: 839175, name: "Electrodynamix v2", tier: "medium" }, { id: 13703326, name: "Nine Circles XII", tier: "medium" },
+  { id: 98150072, name: "Toomas", tier: "medium" }, { id: 25603065, name: "ShatteR", tier: "medium" },
+  { id: 726062, name: "Clubstep EX", tier: "hard" }, { id: 1299298, name: "Deadly ClubStep", tier: "hard" },
+  { id: 3013070, name: "ToE II v2", tier: "hard" }, { id: 6939821, name: "Jawbreaker", tier: "hard" },
+  { id: 4284013, name: "Nine Circles", tier: "hard" }, { id: 13081515, name: "DeCodeX", tier: "hard" },
+  { id: 44062068, name: "Future Funk", tier: "hard" },
+];
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const tier = arg("--tier", "all"), capMin = +arg("--cap", 40), prio = arg("--priority", "low");
+const only = arg("--only", null);
+let list = LADDER.filter(l => tier === "all" || l.tier === tier);
+if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
+fs.mkdirSync(OUT, { recursive: true });
+const JL = path.join(OUT, "ladder.jsonl");
+
+function classify(r) {
+  if (r.ok) return "cleared";
+  if (r.capped) return "search?";
+  return r.secs != null && r.secs < 120 ? "physics?" : "search?";
+}
+function summary() {
+  const rows = fs.existsSync(JL) ? fs.readFileSync(JL, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
+  const last = new Map(); rows.forEach(r => last.set(r.id, r));
+  const done = list.filter(l => last.has(l.id)), cnt = {};
+  done.forEach(l => { const c = last.get(l.id).cls; cnt[c] = (cnt[c] || 0) + 1; });
+  let md = `# Demon ladder -- ${done.length} / ${list.length} done; ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ") + `\n\n`;
+  md += `| level | tier | result | reached | killed by | class | time |\n|---|---|---|---|---|---|---|\n`;
+  for (const l of list) {
+    const r = last.get(l.id);
+    md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.why || "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |\n`
+            : `| ${l.name} (${l.id}) | ${l.tier} | pending | | | | |\n`;
+  }
+  fs.writeFileSync(path.join(OUT, "summary.md"), md);
+  return md.split("\n")[0];
+}
+
+function runOne(l) {
+  return new Promise(res => {
+    const t0 = Date.now();
+    const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", "300000"],
+      { cwd: ROOT, windowsHide: true, env: { ...process.env, GDLM_HEAVY_PRIORITY: prio } });
+    const log = fs.createWriteStream(path.join(OUT, `c${l.id}.log`));
+    p.stdout.pipe(log); p.stderr.pipe(log);
+    let capped = false, started = null;
+    // the cap counts from when the solve holds its slot (the log stops saying "waiting")
+    const tick = setInterval(() => {
+      if (!started) { const txt = fs.existsSync(log.path) ? fs.readFileSync(log.path, "utf8") : ""; if (!/heavy: waiting/.test(txt.split("\n").slice(-3).join("\n"))) started = Date.now(); }
+      if (started && Date.now() - started > capMin * 60e3) { capped = true; p.kill(); }
+    }, 15e3);
+    p.on("exit", () => {
+      clearInterval(tick);
+      const f = path.join(ROOT, "local", "difficulty", `c${l.id}.json`);
+      let j = {}; try { const s = fs.statSync(f); if (s.mtimeMs >= t0) j = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) {}
+      const r = { id: l.id, name: l.name, tier: l.tier, at: new Date().toISOString(), ok: !!j.ok, capped: capped && !j.ok,
+        secs: j.secs != null ? j.secs : (Date.now() - (started || t0)) / 1000, dieX: j.dieX, endX: j.endX, why: j.why,
+        pct: j.ok ? 100 : (j.dieX && j.endX ? Math.round(1000 * j.dieX / j.endX) / 10 : null), physics: j.physics };
+      if (!j.ok && capped) { try { const pj = JSON.parse(fs.readFileSync(f.replace(".json", ".part.json"), "utf8")); const x = pj.bestX || pj.x || pj.dieX; if (x && pj.endX) r.pct = Math.round(1000 * x / pj.endX) / 10; } catch (e) {} }
+      r.cls = classify(r);
+      fs.appendFileSync(JL, JSON.stringify(r) + "\n");
+      console.log(`${l.name}: ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} ${r.pct != null ? r.pct + "%" : ""} ${r.why || ""} ${r.cls} (${Math.round(r.secs)} s)  -- ${summary()}`);
+      res(r);
+    });
+  });
+}
+
+(async () => {
+  console.log(`demon ladder: ${list.length} levels, cap ${capMin} min each, priority ${prio}; peek: local/demons/summary.md`);
+  summary();
+  for (const l of list) {
+    if (!fs.existsSync(path.join(ROOT, "local", "community", `${l.id}.gdlvl`))) { console.log(`${l.name}: not fetched (node tools/fetch_level.js ${l.id})`); continue; }
+    await runOne(l);
+  }
+})();

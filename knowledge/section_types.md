@@ -820,3 +820,45 @@ settle on the band's floor and roof there, so the second half starts mirrored wh
 off by 0.0 units at the lane's end). `reset: false` = one piece. The solver side: lib/physics.js keeps a fifth of each cut
 front for the best-aligned flying dual states (`alignErr`; `GDLM_DUALALIGN=0` = off), so a reset move is not cut for ranking no
 better than drifting on.
+
+## Tower climb (2026-11-29, thread "Build a tower climb section")
+
+Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
+Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
+always same side, each time 1 level higher. obviously this is just a template for many things."
+
+**Built: back and forth** -- `tools/towergen.js` (`show | check | svg | lab`), its own generator for now (not in sectiongen's
+GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see "Not yet" below).
+- One room a screen wide (18 cols = 540 units, a 16:9 screen is ~569), F floors stacked (odd F: the top floor runs right
+  and leaves on the right), pitch 5 rows (1-row slab + 4 rows of air: a cube jump's head reaches 3.1 rows).
+- At each floor's far end a shaft; the **climb**: a red pad (auto, no press) or a yellow pad + a yellow orb at its arc (one
+  press, needed: without it the cube falls back and runs into the outer wall). `climb: pad | orb | mix`.
+- The **turn**: a rotate-gameplay trigger 2900 (167 = 3 left / 4 right, the reverse Dash uses), its x picked in the middle of
+  the window of x's whose reversed run lands on the next floor (tried on the sim's own arc every 2 ticks).
+- **Channels**: turn k sits in channel 40+k and switches to the next; the last turn switches back to channel 0, so the rest of
+  the level's triggers run on after the tower (GD walks only the active channel). A second tower in one level needs another
+  `chanBase`.
+- **Floors presses first**: jumps drawn by the tier, the sim flies them, spikes (1-3, a squished third below hard) go where the
+  arc is high; low ceilings (2 rows of air, a block or a hanging spike) over stretches the plan runs flat, so stray jumps die
+  there; a floor that repeats an earlier floor's jumps is drawn again.
+- **Checks** (`check`): plan clears, no press dies, every press dropped dies, floors landed in order, fits a screen across,
+  screens tall, stray-tap survival share; `--solve`: the solver's fewest presses vs the plan (no secret way) + difficulty.
+  2026-11-29: 108/108 (F 3/5/7, easy/normal/hard, 12 seeds) pass; solver fewest = plan on the ones tried; ~1 s a tower.
+- **Camera** (view only, UNCHECKED in GD): static camera 1914 (key 71 = centre group) on a deco centre object that a move
+  trigger raises one floor as each climb starts (in that floor's channel). How to let a static camera go after the exit is
+  not known.
+- **Lab**: GDLM 84 tower lab (`tools/towerlab.js`, LABS.md) -- the reverse turns and channels in GD, channel 0 after the
+  tower, the static camera.
+- Picture: `node tools/towergen.js svg --seed 5 > t.svg` (green = running right, orange dashed = reversed, white dots = presses).
+
+**Not yet**
+- "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
+  (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
+- Into typebuild / the board's own list: the map form works since 2026-11-29 (letters T red pad, < > turns with their
+  channels from the map, `z.offsets` for exact turn / orb spots, `z.ticks` = presses in ticks after the section's start,
+  `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
+  tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
+  generator list) or typebuild's type picker.
+- More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
+  with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
+- Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.

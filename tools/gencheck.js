@@ -60,16 +60,18 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   const S = LC.specOf(z), level = quiet(() => build(S.spec, "gencheck:" + z.key, {}).level);
   const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx);
-  const acts = z.presses.map(q => Array.isArray(q) ? [{ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }]
+  const acts = z.ticks ? z.ticks.map(t => [{ tick: T0 + t, type: "press" }, { tick: T0 + t + 1, type: "release" }]) : z.presses.map(q => Array.isArray(q) ? [{ tick: tk(q[0]), type: "press" }, { tick: Math.max(tk(q[0]) + 1, tk(q[1])), type: "release" }]
     : [{ tick: tk(q), type: "press" }, { tick: tk(q) + 1, type: "release" }]);
   const evOf = (skip, skip2 = -1) => acts.filter((a, i) => i !== skip && i !== skip2).flat().sort((a, b) => a.tick - b.tick);
-  const W = z.map[0].length, H = z.map.length, ev = evOf(-1), r = GD.run(w, ev), col = s => s.x / 30 - S.x0;
+  const W = z.map[0].length, H = z.map.length, ev = evOf(-1), r = GD.run(w, ev), col = s => GD.worldXY(s)[0] / 30 - S.x0;   // world x: a tower reverses (2900)
   const f = {};
   if (r.dead || !r.done) { const e = r.path[r.path.length - 1]; f.dies = { col: +col(e).toFixed(1), why: r.why || "" }; return f; }
   const inSec = r.path.filter(s => col(s) >= 0 && col(s) <= W);
-  if (stats) { const secs = W * 30 / dx / GD.PHYS.TPS, tks = acts.flat().map(a => a.tick).filter(t => t >= T0 && t <= tk(W)).sort((a, b) => a - b);
-    const taps = acts.map(a => a[0].tick).filter(t => t >= T0 && t <= tk(W)), flying = FLY.has(z.mode);
-    let gap = 0, prev = T0; for (const t of (flying ? tks : taps)) { gap = Math.max(gap, t - prev); prev = t; } gap = Math.max(gap, tk(W) - prev);
+  // a tower (z.ticks) goes back and forth over its columns: its end is the tick it leaves past the last column
+  const tW = z.ticks ? (r.path.findIndex(q => !(q.hd || 0) && col(q) > W && q.tick > T0) + 1 || r.path.length) - 1 : tk(W);
+  if (stats) { const secs = (tW - T0) / GD.PHYS.TPS, tks = acts.flat().map(a => a.tick).filter(t => t >= T0 && t <= tW).sort((a, b) => a - b);
+    const taps = acts.map(a => a[0].tick).filter(t => t >= T0 && t <= tW), flying = FLY.has(z.mode);
+    let gap = 0, prev = T0; for (const t of (flying ? tks : taps)) { gap = Math.max(gap, t - prev); prev = t; } gap = Math.max(gap, tW - prev);
     const flips = []; let y0 = null; for (let i = 1; i < inSec.length; i++) if (inSec[i].grav !== inSec[i - 1].grav) { if (y0 != null) flips.push(+(Math.abs(inSec[i].y - y0) / 30).toFixed(1)); y0 = inSec[i].y; }
     // falls (Evgeni 2026-11-29: "what about cubes/robots 'falling' in their way or after a jump"): cube / robot, every
     // time in the air that lands lower than it took off -- after a jump or a walk-off -- in rows (gravity's side)
@@ -137,7 +139,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // Not always wrong: a staircase whose plan jumps right off each landing IS the held rhythm; shown so it can be judged
   // By tier (Evgeni 2026-11-28: holding a staircase "is fine for easier levels"; from hard up it is a skip): only from hard up
   const tierD = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
-  if (z.mode === "cube" && tierD >= 0.7 && z.presses.every(p => !Array.isArray(p))) for (let a = 2; a < W - 8; a++) {
+  if (z.mode === "cube" && !z.ticks && tierD >= 0.7 && z.presses.every(p => !Array.isArray(p))) for (let a = 2; a < W - 8; a++) {
     const ev2 = acts.filter((x, i) => [].concat(z.presses[i])[0] < a).flat().concat([{ tick: tk(a), type: "press" }, { tick: tk(W + 2), type: "release" }]).sort((x, y) => x.tick - y.tick);
     const r3 = GD.run(w, ev2), e3 = r3.path[r3.path.length - 1], end = r3.done && !r3.dead ? W + 1 : col(e3), cov = z.presses.filter(p => p >= a - 0.3 && p < end - 1).length;
     if (cov >= 3) { f.heldride = { col: a, taps: cov, to: r3.done && !r3.dead ? "the end" : +end.toFixed(1) }; break; } }
@@ -176,7 +178,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // something not to allow too easy timing"): from insane up, tap types: each planned tap moved 0.75 columns (~70 ms) early
   // and late, the other taps kept, replayed in the real physics (lib/planreplay.js); over LOOSE of those still clearing
   try { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
-    if (td >= 1.2 && z.presses.every(p => !Array.isArray(p))) { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"); let n = 0, fr = 0, c1 = null;
+    if (td >= 1.2 && !z.ticks && z.presses.every(p => !Array.isArray(p))) { const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"); let n = 0, fr = 0, c1 = null;
       for (let i = 0; i + 1 < z.presses.length; i++) for (const d of [-0.75, 0.75]) { const ps = z.presses.slice(); ps[i] += d; n++; if (PR.replay(Object.assign({}, z, { presses: ps }), { GD, SJ }).ok) { fr++; if (c1 == null) c1 = +z.presses[i].toFixed(1); } }
       if (n && fr / n > LOOSE) f.loose = { share: +(fr / n).toFixed(2), col: c1 }; } } catch (e) {}
   // sliding along the floor / ceiling in a flying mode
@@ -235,7 +237,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // the ending: the last 3 columns pass within a block of a hazard
   const near = (c, y) => { for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) { const cc = Math.floor(c) + dc, rr = Math.floor(y) + dr;
       if (cc >= 0 && cc < W && rr >= 0 && rr < H && HAZ.test(z.map[H - 1 - rr][cc])) return true; } return false; };
-  const tail = inSec.filter(s => col(s) >= W - 3); if (tail.some(s => near(col(s), s.y / 30))) f.end = { col: W - 3 };
+  const tail = inSec.filter(s => col(s) >= W - 3 && (z.exitRow == null || s.y >= z.exitRow * 30));   // a tower passes its last columns on every floor: only the top floor's run out counts if (tail.some(s => near(col(s), s.y / 30))) f.end = { col: W - 3 };
   return f;
 }
 

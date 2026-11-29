@@ -945,6 +945,21 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
 
 ## Main levels kept current (tools/mains.js)
 
+**Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor
+and then you hold to the roof, and then you fly really a bit. Or someone, like me, would just straight fly with not too many
+clicks somewhere in the vague middle. Or somebody really pro who just say, okay, whatever, I will straight fly with a lot of
+CPS." The human route is the middle one: as few clicks as possible, roughly mid-corridor (lib/natural.js already tries the
+long dwells 96 / 64 first and keeps a line with a quarter fewer presses). Resting on the floor / roof is fine on very easy
+levels and in narrow, not-spiky corridors (RIDE). `tools/mainquirks.js`: `busyship` = a 1 s+ ship stretch over 2 presses a
+second (the pro style); RIDE now counts only a narrow corridor flown mid-air AND busy (over 1.5 a second), since a calm
+few-click line is just as human.
+
+**LONGHOLD quirk (Evgeni 2026-11-29, Stereo Madness):** "it used to hold a lot wierdly. like a precise timing which is not
+natural to hold for so long". `tools/mainquirks.js` now counts a ground-mode hold (cube, ball, robot, spider) of 300 ms or
+more whose release has a player window under 60 ms. A person taps there, or holds loosely. Usually the solver rode a held
+jump through landings on one exact release tick. The coarse sweep grain (PR 76) and the sweep's front cap are suspects:
+compare `sweepgrain.js official:1 --every coarse,4` routes with it.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
@@ -986,3 +1001,8 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   Fingerdash's new route ran 60+ min without finishing and was killed (it held a heavy slot others waited on). Open:
   why scoring Fingerdash hangs (its replays fire 256 triggers; the 42 min replan points the same way). Until then score
   21 and 22 alone at low priority. The heavy lock's estimate for a full run came from one GDLM level (50 s): wrong.
+
+## Demon ladder (2026-11-29)
+
+Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, Electrodynamix v2, Nine Circles XII, Toomas, ShatteR; Clubstep EX, Deadly ClubStep, ToE II v2, Jawbreaker, Nine Circles, DeCodeX, Future Funk), fetched to local/community/. `node tools/demonladder.js [--tier medium|hard] [--cap 30]` solves each (difficulty_solve c<id>, heavy slot, 30 min cap, checkpoint kept) and streams one line per level to local/demons/ladder.jsonl + local/demons/summary.md. Every failure is classed as Evgeni put it: **physics?** (the sweep ends early, every state dies at one spot: stop.js, then a lab) or **search?** (capped or a long sweep: resume --fine, greedyroute, the stuck helper). Results below as they land.
+

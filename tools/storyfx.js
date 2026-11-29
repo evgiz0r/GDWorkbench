@@ -13,11 +13,11 @@
 //   blackout   the screen goes dark over `lead` s up to the beat, holds `hold` s, then the next part is revealed (fast fade).
 //              Dark on B1 at the top of its order: sky, backdrop and B deco go black, the blocks, hazards, portals and the
 //              player stay drawn, so it is always clear where the player is and the play stays readable.
-//   curtain    two dark panels (top and bottom of the screen) close in before the beat and part on it: a reveal.
+//   curtain    two soft panels (top and bottom of the screen) close in before the beat and part on it, fading: a reveal.
 //   handoff    something of the next mode's world comes in and MEETS THE PLAYER at the portal on the beat, then is gone --
 //              the player is now that thing. One drawing per target mode (STORY.md "Hand-offs"):
 //                ship   an airplane glides in from behind and above, levels out, joins the player
-//                ball   a figure ahead kicks a ball; it arcs back, spinning, and lands on the player
+//                ball   a figure behind the player kicks a ball forward; it arcs over, spinning, and lands on the player
 //                ufo    a saucer comes down over the player with a soft beam and takes it
 //                wave   a paper dart zig-zags down from behind and joins the player
 //                cube   a crate drops from the sky onto the player (after a flying part)
@@ -94,20 +94,24 @@ SF.blackout = (c, o) => {
 };
 
 // ---------------------------------------------------------------- curtain
-doc.curtain = "two dark panels close in from the top and the bottom before the beat and part on it, revealing the next part: {t, lead 0.6, gap 70 (units left open around the player), open 0.35}";
+doc.curtain = "two soft panels in the level's deep hue slide in from the top and the bottom before the beat and part on it, fading as they go, revealing the next part (never a hard black, never a snap): {t, lead 0.8, gap 130 (units left open around the player), open 0.7, dim 0.8}";
+// Evgeni 2026-11-29 on clip C: "a bit too jumpy when it gets back to the game ... there is flash of black screen which is a bit
+// destroying it". So: the panels are the level's deep hue at `dim`, they leave a wide gap, they ride the camera in x AND y
+// (the mode portal moves the camera; the panels move with the screen, not against it), and they part with a sine ease while
+// they fade -- the dark never changes faster than tests/storyfx.js allows (no frame-to-frame flash).
 SF.curtain = (c, o) => {
-  const { yp } = at(c, o), lead = o.lead ?? 0.6, open = o.open ?? 0.35, gap = o.gap ?? 70, t0 = o.t - lead - 0.05;
-  const lock = c.group(), top = c.hideAtStart(c.group()), bot = c.hideAtStart(c.group()), ch = c.channel([0, 0, 0]), chE = c.channel(c.pal.soft, { opacity: 0.6 });
-  const x0 = c.xAt(t0), H = 420, travel = 300, out = [];
+  const { yp } = at(c, o), lead = o.lead ?? 0.8, open = o.open ?? 0.7, gap = o.gap ?? 130, dim = o.dim ?? 0.8, t0 = o.t - lead - 0.05;
+  const lock = c.group(), top = c.hideAtStart(c.group()), bot = c.hideAtStart(c.group()), ch = c.channel(o.rgb || c.pal.deep), chE = c.channel(c.pal.soft, { opacity: 0.5 });
+  const x0 = c.xAt(t0), H = 420, travel = 260, out = [];
   // closed: the top panel's lower edge at yp + gap/2, the bottom's upper edge at yp - gap/2; they start `travel` away
   out.push(D(211, x0 + 60, yp + gap / 2 + H / 2 + travel, { ch, z: "B1", zo: 41, sx: 34, sy: H / 30, groups: [lock, top] }),
     D(211, x0 + 60, yp + gap / 2 + travel + 1, { ch: chE, z: "B1", zo: 42, sx: 34, sy: 0.08, groups: [lock, top] }),
     D(211, x0 + 60, yp - gap / 2 - H / 2 - travel, { ch, z: "B1", zo: 41, sx: 34, sy: H / 30, groups: [lock, bot] }),
     D(211, x0 + 60, yp - gap / 2 - travel - 1, { ch: chE, z: "B1", zo: 42, sx: 34, sy: 0.08, groups: [lock, bot] }));
-  out.push(T.lockCamera(x0, lock, lead + open + 0.6, { y: false }), T.alpha(x0, top, 1, 0.1), T.alpha(x0, bot, 1, 0.1),
+  out.push(T.lockCamera(x0, lock, lead + open + 0.6), T.alpha(x0, top, dim, lead * 0.8), T.alpha(x0, bot, dim, lead * 0.8),
     mv(x0, top, 0, -travel, lead, FX.E.settle), mv(x0, bot, 0, travel, lead, FX.E.settle),
-    mv(c.xAt(o.t), top, 0, travel + 40, open, FX.E.hit), mv(c.xAt(o.t), bot, 0, -travel - 40, open, FX.E.hit),
-    T.alpha(c.xAt(o.t + open), top, 0, 0.2), T.alpha(c.xAt(o.t + open), bot, 0, 0.2));
+    mv(c.xAt(o.t), top, 0, travel + 40, open, FX.E.settle), mv(c.xAt(o.t), bot, 0, -travel - 40, open, FX.E.settle),
+    T.alpha(c.xAt(o.t), top, 0, open * 0.85), T.alpha(c.xAt(o.t), bot, 0, open * 0.85));
   return out;
 };
 
@@ -170,32 +174,33 @@ const HANDOFF = {
     const { xp, yp } = at(c, o), x0 = c.xAt(o.t - 1.0), gb = c.hideAtStart(c.group()), chB = c.channel(c.pal.light, { opacity: 0.25, blend: true });
     const bx = xp - (xp - x0), by = yp + 260;
     f.out.push(...sprite([{ k: "tri", pts: [[0, -6], [-34, -120], [34, -120]], ch: chB }], bx, by, { groups: [gb], z: "B1", zo: 58 }));
-    f.out.push(mv(x0, gb, xp - x0, -260 + 30, 1.0, 0), T.alpha(c.xAt(o.t - 0.6), gb, 1, 0.3), T.alpha(c.xAt(o.t), gb, 0, 0.15));
+    f.out.push(mv(x0, gb, xp - x0, -260 + 30, 1.0, 0), T.alpha(c.xAt(o.t - 0.6), gb, 1, 0.3), T.alpha(c.xAt(o.t - 0.1), gb, 0, 0.35));
     return f;
   },
   cube: (c, o, ink) => flyIn(c, o, CRATE(ink), { rim: ink.rim, sx: 0, sy: 300, rot0: 30, rots: [{ deg: 30, dt: 0.6 }], legs: [{ dt: 0.6, ease: 2 }] }),
   ball: (c, o, ink) => {
-    // a figure stands ahead on the ground, kicks on (t - dur); the ball arcs back over to the player and lands on the beat
-    const { xp, yp } = at(c, o), dur = o.dur ?? 0.6, ahead = o.ahead ?? 150, xk = xp + ahead, tk = o.t - dur, out = [];
-    const fig = c.hideAtStart(c.group()), leg = c.group(), hip = c.group(), ground = yp - 15;
-    const P = [{ k: "disk", x: 0, y: 66, w: 16, ch: ink.body }, { k: "box", x: 0, y: 46, w: 7, h: 26, ch: ink.body },      // head, body (facing left)
-      { k: "box", x: 3, y: 18, w: 6, h: 32, rot: -8, ch: ink.body },                                                        // standing leg
-      { k: "box", x: -6, y: 48, w: 5, h: 22, rot: 50, ch: ink.body }, { k: "box", x: 6, y: 48, w: 5, h: 20, rot: -30, ch: ink.body }];   // arms
+    // a figure stands BEHIND the player's run and kicks the ball forward, the way the level goes; the ball overtakes in an arc
+    // and lands on the player on the beat (Evgeni 2026-11-29 on clip B: "nicer if the kick is from behind, it would look it
+    // continues the flow"). Rule for every hand-off: it travels WITH the run (from behind or above), never back against it.
+    const { xp, yp } = at(c, o), dur = o.dur ?? 0.6, tk = o.t - dur, out = [];
+    // the kicker stands `behind` units behind where the player is at the kick, so it is on screen; the player passes it
+    const xk = c.xAt(tk) - (o.behind ?? 40), fig = c.hideAtStart(c.group()), leg = c.group(), hip = c.group(), ground = yp - 15;
+    const P = [{ k: "disk", x: 0, y: 66, w: 16, ch: ink.body }, { k: "box", x: 0, y: 46, w: 7, h: 26, ch: ink.body },      // head, body (facing right)
+      { k: "box", x: -3, y: 18, w: 6, h: 32, rot: 8, ch: ink.body },                                                        // standing leg
+      { k: "box", x: 6, y: 48, w: 5, h: 22, rot: -50, ch: ink.body }, { k: "box", x: -6, y: 48, w: 5, h: 20, rot: 30, ch: ink.body }];   // arms
     out.push(...sprite(P, xk, ground, { groups: [fig], z: "B1", zo: 56, rim: ink.rim }));
-    // the kicking leg, hinged at the hip (its own group), drawn swung back (right), swings forward (left) on the kick
-    out.push(...sprite([{ k: "box", x: 0, y: -16, w: 6, h: 32, ch: ink.body }], xk + 4, ground + 34, { rot: 35, groups: [fig, leg], z: "B1", zo: 57, rim: ink.rim }));
-    out.push(D(211, xk + 4, ground + 34, { ch: 0, z: "B1", zo: 57, s: 0.05, groups: [fig, leg, hip], props: { 135: "1" } }));
+    // the kicking leg, hinged at the hip (its own group), drawn swung back (left), swings forward (right) on the kick
+    out.push(...sprite([{ k: "box", x: 0, y: -16, w: 6, h: 32, ch: ink.body }], xk - 4, ground + 34, { rot: -35, groups: [fig, leg], z: "B1", zo: 57, rim: ink.rim }));
+    out.push(D(211, xk - 4, ground + 34, { ch: 0, z: "B1", zo: 57, s: 0.05, groups: [fig, leg, hip], props: { 135: "1" } }));
     const xs = c.xAt(tk - 0.9);
-    out.push(T.alpha(xs, fig, 1, 0.3), T.rotate(c.xAt(tk - 0.12), leg, 70, 0.12, { centre: hip, ease: 2 }), T.rotate(c.xAt(tk + 0.25), leg, -35, 0.4, { centre: hip, ease: FX.E.settle }),
-      T.alpha(c.xAt(o.t + 0.9), fig, 0, 0.4));
-    // the ball: from the foot (left of the figure, on the ground) up and over, onto the player
-    const gb = c.hideAtStart(c.group()), gx = c.group(), gy = c.group(), bc = c.group(), bx = xk - 18, by = ground + 14, H = o.arc ?? 120;
+    out.push(T.alpha(xs, fig, 1, 0.3), T.rotate(c.xAt(tk - 0.12), leg, -70, 0.12, { centre: hip, ease: 2 }), T.rotate(c.xAt(tk + 0.25), leg, 35, 0.4, { centre: hip, ease: FX.E.settle }),
+      T.alpha(c.xAt(o.t + 0.4), fig, 0, 0.5));
+    // the ball: from the foot (right of the figure, on the ground) forward, up and over, onto the player
+    const gb = c.hideAtStart(c.group()), gx = c.group(), gy = c.group(), bc = c.group(), bx = xk + 18, by = ground + 14, H = o.arc ?? 110;
     out.push(...sprite(BALL(ink), bx, by, { groups: [gb, gx, gy], z: "B1", zo: 66, rim: ink.rim }), D(211, bx, by, { ch: 0, z: "B1", zo: 66, s: 0.05, groups: [gb, gx, gy, bc], props: { 135: "1" } }));
     const x0 = c.xAt(tk), dy = yp - by;
     out.push(T.alpha(xs, gb, 1, 0.3), mv(x0, gx, xp - bx, 0, dur, 0), mv(x0, gy, 0, H + Math.max(0, dy), dur / 2, FX.E.sineOut), mv(c.xAt(tk + dur / 2), gy, 0, -H - Math.max(0, dy) + dy, dur / 2, 14),
-      T.rotate(x0, gb, -540, dur, { centre: bc }), T.alpha(c.xAt(o.t), gb, 0, 0.1));
-    // a little zoom out so the figure is on the screen when it kicks, back after the catch
-    out.push(T.zoomE(c.xAt(tk - 1.0), 0.86, 0.6, FX.E.settle), T.zoomE(c.xAt(o.t + 0.3), 1, 1.0, FX.E.settle));
+      T.rotate(x0, gb, 540, dur, { centre: bc }), T.alpha(c.xAt(o.t), gb, 0, 0.1));
     return { out, start: { x: bx, y: by }, groups: [gx, gy] };
   },
 };

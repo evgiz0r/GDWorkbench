@@ -139,7 +139,7 @@ if (require.main === module) {
 // with the solver"): a generated section that carries its planned presses (z.presses, columns of the player's centre in
 // the section) is played with exactly those taps; ok = the plan alone clears it, else where it dies. No search.
 function planCheck(z, opts = {}) {
-  if (!z.presses) return { key: z.key, plan: false };
+  if (!z.presses && !z.ticks) return { key: z.key, plan: false };
   const S = specOf(z); let level;
   try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
   const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
@@ -148,12 +148,13 @@ function planCheck(z, opts = {}) {
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
   // opts.hold: the button held from the section's start to past its end instead of the plan (gencheck's "lazy")
   if (opts.hold) ev.push({ tick: T0, type: "press" }, { tick: tk(z.map[0].length + 2), type: "release" });
+  else if (z.ticks) for (const t of z.ticks) ev.push(T0 + t);   // a tower (tools/towergen.js): ticks after the section's start
   else for (const q of z.presses) if (Array.isArray(q)) { const a = tk(q[0]); ev.push({ tick: a, type: "press" }, { tick: Math.max(a + 1, tk(q[1])), type: "release" }); } else ev.push(tk(q));
   const r = GD.run(w, ev), end = r.path[r.path.length - 1];
   // the REAL path of the plan (the catalogue's 〰 line, Evgeni 2026-11-28: "we dont replay once with real physics?"): the
   // replay's centre in section cells (c across, r up from the ground), every 8 ticks, inside the section
-  const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const c = r.path[t].x / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) { path.push([+c.toFixed(2), +(r.path[t].y / 30 - 0.5).toFixed(2)]); if (r.path[t].p2) (path.p2 = path.p2 || []).push([+c.toFixed(2), +(r.path[t].p2.y / 30 - 0.5).toFixed(2)]); } }
-  return { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: z.presses.length, path, path2: path.p2,
+  const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const XY = GD.worldXY(r.path[t]), c = XY[0] / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) { path.push([+c.toFixed(2), +(XY[1] / 30 - 0.5).toFixed(2)]); if (r.path[t].p2) (path.p2 = path.p2 || []).push([+c.toFixed(2), +(r.path[t].p2.y / 30 - 0.5).toFixed(2)]); } }
+  return { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
     dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined }; }
 // LAZY WAYS (Evgeni on GDLM 78 v9: "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
 // from being possible ( like holding or releaseing completely skipping a lot of gameplay )"): the section run with the button
