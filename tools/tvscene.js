@@ -21,37 +21,123 @@ const PLANE_LEAD = 0.9;
 function build(ctx, o) {
   const out = [], add = a => { for (const x of a) out.push(x); }, { xOfT } = o, notes = [];
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
-  // the hole centred on the zoomed view: GD zooms round the screen's centre, which sits 0.14 of a 1x view (569) right of the
-  // player (the camera keeps the player 0.36 in), so at zoom 0.7 the view is xOn + 79.5 +- 406 -> 33 units of bezel each side
-  const [ix0, ix1, iy0, iy1] = o.inner || [-294, 453, -42, 342];
+  // v2 (Evgeni on v1, 2026-11-30: "the flying should be somewhat tilted. some kind of a tv effect. the tv should be in 3d, the
+  // screen should be smaller"): the view zooms out to 0.5 and turns `tilt` degrees (camera rotate 2015, Rage Quit's way); the
+  // screen hole is about half the view, the TV a box seen a little from the right and above -- front bezel, side and top faces,
+  // a stand on a sideboard, the room's wall around -- all locked to the camera, so the whole TV leans with the turn. The hole
+  // is centred on the view: GD zooms round the screen's centre, 0.14 of a 1x view (569) right of the player.
+  const [ix0, ix1, iy0, iy1] = o.inner || [-230, 400, -26, 326];
   const xOn = xOfT(o.on), dur = o.off - o.on;
-  // 1  the flash: white over everything, locked to the camera, up in 0.1 s, down over 0.35 s
-  { const g = ctx.hideAtStart(ctx.group()), xF = xOfT(o.flash - 0.15), white = C([255, 255, 255]);
-    add(D3.tiles(xF - 900, xF + 1300, -500, 800, white, "T3", 60, [g]));
-    add([T.lockCamera(xF, g, 1.2), T.alpha(xOfT(o.flash), g, 1, 0.1), T.alpha(xOfT(o.on + 0.05), g, 0, 0.35)]); }
-  // 2  the TV round the screen: a dark plastic bezel with a lighter inner lip, a standby light, locked to the camera
-  const gB = ctx.hideAtStart(ctx.group()), plastic = C([34, 34, 40]), lip = C([70, 72, 84]), led = C([255, 60, 40]);
-  const R = (x0, x1, y0, y1, ch, zo) => D3.tiles(xOn + x0, xOn + x1, y0, y1, ch, "T3", zo, [gB]);
-  add(R(ix0 - 340, ix0, iy0 - 400, iy1 + 400, plastic, 50)); add(R(ix1, ix1 + 340, iy0 - 400, iy1 + 400, plastic, 50));
-  add(R(ix0, ix1, iy1, iy1 + 400, plastic, 50)); add(R(ix0, ix1, iy0 - 400, iy0, plastic, 50));
-  for (const [a, b, c, d] of [[ix0 - 4, ix1 + 4, iy0 - 4, iy0], [ix0 - 4, ix1 + 4, iy1, iy1 + 4], [ix0 - 4, ix0, iy0, iy1], [ix1, ix1 + 4, iy0, iy1]])
-    add([O(211, xOn + (a + b) / 2, (c + d) / 2, { ch: lip, z: "T3", zo: 51, sx: (b - a) / 30, sy: (d - c) / 30, groups: [gB] })]);
-  add([O(497, xOn + ix1 - 6, iy0 - 14, { ch: led, z: "T3", zo: 52, s: 0.12, groups: [gB] })]);
+  // 1  into the TV: a burst of static over everything (a glitch cut, not a plain white flash), locked to the camera
+  { const g = ctx.hideAtStart(ctx.group()), xF = xOfT(o.flash - 0.15), white = C([236, 238, 244]), grey = C([120, 122, 132]), dark = C([40, 40, 48]);
+    add(D3.tiles(xF - 1100, xF + 1500, -700, 1000, white, "T3", 60, [g]));
+    const gN = ctx.hideAtStart(ctx.group());
+    for (let y = -400, k = 0; y < 760; y += 18, k++) add([O(211, xF + 200 + ((k * 37) % 90) - 45, y, { ch: k % 3 ? grey : dark, z: "T3", zo: 61, sx: 50, sy: k % 4 ? 0.25 : 0.5, groups: [gN] })]);
+    add([T.lockCamera(xF, g, 1.2), T.lockCamera(xF, gN, 1.2), T.alpha(xOfT(o.flash), g, 1, 0.06), T.alpha(xOfT(o.flash + 0.03), gN, 1, 0)]);
+    for (let k = 0; k < 4; k++) add([T.move(xOfT(o.flash + 0.03 + k * 0.05), gN, 0, k % 2 ? 9 : -9, 0.04, 0)]);
+    add([T.alpha(xOfT(o.on + 0.02), g, 0, 0.3), T.alpha(xOfT(o.on + 0.02), gN, 0, 0.2)]); }
+  // 2  the TV, a 3D box at an angle in the room (locked to the camera)
+  const gB = ctx.hideAtStart(ctx.group());
+  const wallC = C([66, 56, 74]), wall2 = C([74, 63, 82]), plastic = C([30, 30, 36]), sideC = C([18, 18, 22]), topC = C([58, 58, 68]), lip = C([82, 84, 98]), led = C([255, 60, 40]);
+  const woodF = C([118, 76, 44]), woodT = C([150, 100, 60]), sofa = C([28, 22, 34]), lampC = C([255, 214, 140], 0.85), shadeC = C([236, 196, 120]);
+  const X0 = xOn, Bz = 26, D = [52, 30];                               // bezel width, the box's depth on screen (back and up)
+  const R = (x0, x1, y0, y1, ch, zo) => D3.tiles(X0 + x0, X0 + x1, y0, y1, ch, "T3", zo, [gB]);
+  const P = (pts, ch, zo) => D3.poly(pts.map(([x, y]) => [X0 + x, y]), ch, "T3", zo, [gB]);
+  // the wall everywhere outside the TV (big: the turn shows past the view's corners), wallpaper stripes
+  const fx0 = ix0 - Bz, fx1 = ix1 + Bz, fy0 = iy0 - Bz - 8, fy1 = iy1 + Bz;
+  add(R(-1300, fx0, -900, 1300, wallC, 40)); add(R(fx1, 1700, -900, 1300, wallC, 40)); add(R(fx0, fx1, fy1, 1300, wallC, 40)); add(R(fx0, fx1, -900, fy0, wallC, 40));
+  for (let x = -1300; x < 1700; x += 90) if (x + 30 < fx0 || x > fx1 + D[0]) add(R(x, x + 30, -900, 1300, wall2, 41));
+  // the TV's top and side faces (seen from the right and above), the front bezel, the inner lip
+  P([[fx0, fy1], [fx1, fy1], [fx1 + D[0], fy1 + D[1]], [fx0 + D[0], fy1 + D[1]]], topC, 44);
+  P([[fx1, fy0], [fx1 + D[0], fy0 + D[1]], [fx1 + D[0], fy1 + D[1]], [fx1, fy1]], sideC, 44);
+  add(R(fx0, ix0, fy0, fy1, plastic, 45)); add(R(ix1, fx1, fy0, fy1, plastic, 45)); add(R(ix0, ix1, iy1, fy1, plastic, 45)); add(R(ix0, ix1, fy0, iy0, plastic, 45));
+  for (const [a, b, c, d] of [[ix0 - 3, ix1 + 3, iy0 - 3, iy0], [ix0 - 3, ix1 + 3, iy1, iy1 + 3], [ix0 - 3, ix0, iy0, iy1], [ix1, ix1 + 3, iy0, iy1]])
+    add([O(211, X0 + (a + b) / 2, (c + d) / 2, { ch: lip, z: "T3", zo: 46, sx: (b - a) / 30, sy: (d - c) / 30, groups: [gB] })]);
+  add([O(497, X0 + ix1 - 8, fy0 + 12, { ch: led, z: "T3", zo: 47, s: 0.12, groups: [gB] })]);
+  // the stand and the sideboard under it, a lamp beside, the dark back of a sofa in front (the room has things nearer than the TV)
+  const mx = (fx0 + fx1) / 2;
+  add(R(mx - 14, mx + 14, fy0 - 40, fy0, plastic, 43)); add(R(mx - 90, mx + 90, fy0 - 48, fy0 - 40, plastic, 43));
+  add(R(fx0 - 120, fx1 + 120, fy0 - 260, fy0 - 48, woodF, 42));
+  P([[fx0 - 120, fy0 - 48], [fx1 + 120, fy0 - 48], [fx1 + 120 + D[0], fy0 - 48 + D[1]], [fx0 - 120 + D[0], fy0 - 48 + D[1]]], woodT, 42);
+  for (const xx of [fx0 - 60, mx, fx1 + 60]) add(R(xx - 2, xx + 2, fy0 - 240, fy0 - 70, plastic, 43));
+  add(R(fx0 - 230, fx0 - 222, fy0 - 48, fy1 - 30, plastic, 43)); add(P([[fx0 - 270, fy1 - 30], [fx0 - 182, fy1 - 30], [fx0 - 200, fy1 + 40], [fx0 - 252, fy1 + 40]], shadeC, 44) || []);
+  add([O(497, X0 + fx0 - 226, fy1 - 20, { ch: lampC, z: "T3", zo: 43, s: 3.5, groups: [gB] })]);
+  for (let k = 0; k < 9; k++) add([O(497, X0 + fx0 - 140 + k * 120, fy0 - 250 + (k % 2) * 14, { ch: sofa, z: "T3", zo: 48, sx: 3.6, sy: 2.4, groups: [gB] })]);
+  // the screen's own look: scanlines and a glass glare over the play (faint, never hiding it)
+  const scan = C([0, 0, 0], 0.13), glare = C([255, 255, 255], 0.07);
+  for (let y = iy0 + 6; y < iy1; y += 9) add([O(211, X0 + (ix0 + ix1) / 2, y, { ch: scan, z: "T3", zo: 39, sx: (ix1 - ix0) / 30, sy: 0.07, groups: [gB] })]);
+  P([[ix0 + 40, iy1], [ix0 + 150, iy1], [ix0 + 40, iy1 - 180], [ix0 - 0, iy1 - 180]].map(([x, y]) => [Math.max(ix0, x), y]), glare, 39);
   add([T.lockCamera(xOn, gB, dur + 0.5, { y: false }), T.alpha(xOn, gB, 1, 0)]);
-  // the zoom: the screen view, then the push in
-  add([T.zoomE(xOn, o.zoom || 0.7, 0)]);
-  if (o.push) add([T.zoomE(xOfT(o.push[0]), o.push[2], o.push[1] - o.push[0], 2)]);
+  // the zoom and the turn: the TV in the room, then the push in (straightening as the screen fills the view)
+  add([T.zoomE(xOn, o.zoom || 0.5, 0), T.camRotate(xOn, o.tilt != null ? o.tilt : -8, 0)]);
+  if (o.push) add([T.zoomE(xOfT(o.push[0]), o.push[2], o.push[1] - o.push[0], 2), T.camRotate(xOfT(o.push[0]), 0, o.push[1] - o.push[0], { ease: 2 })]);
+  // glitches: a few short bursts of colour bars over the screen (o.glitch: [s]), the TV being a TV
+  { const gG = ctx.hideAtStart(ctx.group()), mag = C([255, 40, 200], 0.45), cyan = C([40, 240, 255], 0.45), wht = C([255, 255, 255], 0.5);
+    for (let k = 0; k < 7; k++) { const y = iy0 + 20 + ((k * 53) % (iy1 - iy0 - 40)); add([O(211, X0 + (ix0 + ix1) / 2 + ((k * 31) % 60) - 30, y, { ch: [mag, cyan, wht][k % 3], z: "T3", zo: 38, sx: (ix1 - ix0) / 30 * (0.5 + (k % 3) * 0.2), sy: 0.18 + (k % 2) * 0.2, groups: [gG] })]); }
+    add([T.lockCamera(xOn, gG, dur + 0.5, { y: false })]);
+    for (const tg of o.glitch || []) for (let k = 0; k < 3; k++) add([T.alpha(xOfT(tg + k * 0.07), gG, 1, 0), T.alpha(xOfT(tg + k * 0.07 + 0.035), gG, 0, 0), T.move(xOfT(tg + k * 0.07), gG, k % 2 ? 14 : -14, 0, 0.03, 0)]); }
   // 3  the sky, then the channel switch to the desert
   add([T.colour(xOn, 1000, o.sky || [118, 178, 244], 0)]);
+  // 3b painted backdrops (Evgeni on v1's frames: "the scenes with the plains deco are bit too bland"): GD's own background
+  //    never shows inside the TV -- a sky gradient (top to a hazy horizon) fills the screen, a glow round the sun, a far layer
+  //    that scrolls slower (lockCamera modX < 1: parallax), birds; on the channel switch the same for the desert: a warm haze,
+  //    far ranges and mid mesas with a lit side and a shaded side, a tiny far plane. All behind the play (B4 / B3).
+  const backdrop = (t0, t1, top, bot, gIn) => {
+    const xs = xOfT(t0), xR = xs + (ix0 + ix1) / 2, n = 9, out = [];
+    for (let k = 0; k < n; k++) { const f = k / (n - 1), c = top.map((v, i) => Math.round(v + (bot[i] - v) * f)), y1 = iy1 + 40 - k * (iy1 - iy0 + 80) / n;
+      out.push(...D3.tiles(xs + ix0 - 80, xs + ix1 + 80, y1 - (iy1 - iy0 + 80) / n - 2, y1, C(c), "B4", -10 + k, [gIn])); }
+    add(out); add([T.lockCamera(xs, gIn, t1 - t0 + 0.4, { y: false })]); void xR;
+  };
+  const halo = (x, y, c, gIn, zo = 1) => { for (const [s0, a] of [[5.2, 0.12], [3.8, 0.18], [2.6, 0.3]]) add([O(497, x, y, { ch: C(c, a), z: "B3", zo, s: s0, groups: [gIn] })]); };
+  { // the sky channel
+    const gSky = ctx.hideAtStart(ctx.group()), gFar = ctx.hideAtStart(ctx.group()), gBird = ctx.hideAtStart(ctx.group()), t1 = o.channel + 0.2, d = t1 - o.on;
+    backdrop(o.on, t1, o.skyTop || [64, 118, 214], o.skyLow || [196, 226, 250], gSky);
+    halo(xOn + ix0 + 90, iy1 - 60, [255, 250, 220], gSky); add([O(497, xOn + ix0 + 90, iy1 - 60, { ch: C([255, 252, 236]), z: "B3", zo: 2, s: 1.4, groups: [gSky] })]);
+    const farC = C([226, 238, 252], 0.8), farS = C([186, 210, 238], 0.8);                     // far clouds: soft, lit above, shaded under
+    for (let x = xOn + ix0 - 40, i = 0; x < xOn + ix1 + 0.2 * (xOfT(t1) - xOn) + 200; x += 150 + (i * 47) % 90, i++) { const y = 40 + (i * 61) % 200, sc = 0.7 + (i % 3) * 0.3;
+      for (const [dx, dy, s0, c] of [[0, -6, 1.3, farS], [-24, -4, 1.0, farS], [24, -4, 1.0, farS], [0, 0, 1.3, farC], [-22, 2, 1.0, farC], [22, 2, 1.0, farC], [-6, 10, 0.9, farC]])
+        add([O(497, x + dx * sc, y + dy * sc, { ch: c, z: "B3", zo: 3, s: s0 * sc, groups: [gFar] })]); }
+    add([T.lockCamera(xOn, gFar, d + 0.4, { y: false, modX: 0.8 })]);
+    const birdC = C([40, 56, 90], 0.8);                                                          // a few birds, flapping slowly across
+    for (let i = 0; i < 5; i++) { const bx = xOn + ix1 - 40 - i * 37, by = iy1 - 90 - (i * 23) % 60;
+      add(D3.poly([[bx - 6, by + 3], [bx, by], [bx, by - 1.5], [bx - 6, by + 1.5]], birdC, "B3", 4, [gBird]));
+      add(D3.poly([[bx, by], [bx + 6, by + 3], [bx + 6, by + 1.5], [bx, by - 1.5]], birdC, "B3", 4, [gBird])); }
+    add([T.lockCamera(xOn, gBird, d + 0.4, { y: false, modX: 0.75 }), T.alpha(xOn, gSky, 1, 0), T.alpha(xOn, gFar, 1, 0), T.alpha(xOn, gBird, 1, 0)]);
+    for (let k = 0; k < 6; k++) add([T.move(xOfT(o.on + 0.5 + k * 1.6), gBird, -30, k % 2 ? 8 : -8, 1.6, 0)]);
+    const xg = xOfT(o.channel + 0.15); add([T.alpha(xg, gSky, 0, 0), T.alpha(xg, gFar, 0, 0), T.alpha(xg, gBird, 0, 0)]);
+  }
+  { // the desert channel
+    const t0 = o.channel + 0.1, t1 = o.off + 0.1, d = t1 - t0, xs = xOfT(t0);
+    const gSky = ctx.hideAtStart(ctx.group()), gRange = ctx.hideAtStart(ctx.group()), gMesa = ctx.hideAtStart(ctx.group()), gTiny = ctx.hideAtStart(ctx.group());
+    backdrop(t0, t1, o.duskTop || [86, 128, 196], o.duskLow || [252, 206, 146], gSky);
+    halo(xs + ix1 - 110, iy1 - 90, [255, 230, 160], gSky); add([O(497, xs + ix1 - 110, iy1 - 90, { ch: C([255, 240, 196]), z: "B3", zo: 2, s: 1.7, groups: [gSky] })]);
+    const W = ix1 - ix0 + 0.15 * (xOfT(t1) - xs) + 300;
+    for (let k = 0, x = xs + ix0 - 60; x < xs + ix0 + W; k++) { const w = 120 + (k * 53) % 90, h = 70 + (k * 37) % 50;     // far ranges, hazy
+      add(D3.poly([[x, 10], [x + w, 10], [x + w * 0.55, 10 + h], [x + w * 0.4, 10 + h * 0.9]], C([196, 150, 150]), "B3", 5, [gRange]));
+      add(D3.poly([[x + w * 0.4, 10 + h * 0.9], [x + w * 0.55, 10 + h], [x + w * 0.62, 10 + h * 0.6], [x + w * 0.48, 10 + h * 0.62]], C([226, 184, 170]), "B3", 6, [gRange])); x += w * 0.8; }
+    const mF = C([206, 120, 78]), mS = C([156, 84, 58]), mT = C([236, 156, 98]);                                           // mid mesas: lit left, shaded right, a lit cap
+    for (let k = 0, x = xs + ix0 - 20; x < xs + ix0 + W + 200; k++) { const w = 60 + (k * 41) % 60, h = 36 + (k * 29) % 40;
+      add(D3.poly([[x, 0], [x + w, 0], [x + w - 10, h], [x + 10, h]], mF, "B3", 8, [gMesa]));
+      add(D3.poly([[x + w * 0.7, 0], [x + w, 0], [x + w - 10, h], [x + w * 0.7 - 6, h]], mS, "B3", 9, [gMesa]));
+      add(D3.poly([[x + 8, h - 4], [x + w - 8, h - 4], [x + w - 10, h], [x + 10, h]], mT, "B3", 10, [gMesa]));
+      x += w + 50 + (k * 67) % 120; }
+    { const px = xs + ix1 + 40, py = iy1 - 50, pc = C([120, 120, 140], 0.7);                                                // a tiny far plane, its contrail
+      add(D3.poly([[px - 9, py], [px + 9, py], [px + 9, py + 2.5], [px - 9, py + 2.5]], pc, "B3", 7, [gTiny]));
+      add(D3.poly([[px + 6, py + 2], [px + 9, py + 7], [px + 10, py + 2]], pc, "B3", 7, [gTiny]));
+      add(D3.poly([[px + 9, py + 0.6], [px + 260, py + 0.6], [px + 260, py + 2], [px + 9, py + 2]], C([255, 255, 255], 0.35), "B3", 6, [gTiny])); }
+    add([T.lockCamera(xs, gRange, d + 0.4, { y: false, modX: 0.85 }), T.lockCamera(xs, gMesa, d + 0.4, { y: false, modX: 0.92 }), T.lockCamera(xs, gTiny, d + 0.4, { y: false })]);
+    add([T.move(xs, gTiny, -(ix1 - ix0) - 400, 6, d, 0)]);
+    const xg = xOfT(o.channel + 0.15); for (const g of [gSky, gRange, gMesa, gTiny]) add([T.alpha(xg, g, 1, 0), T.alpha(xOfT(o.off), g, 0, 0)]);
+  }
   // 4  the clouds: the real blocks there hidden, each drawn as a cloud puff over its square (never past it into the open
   //    corridor by more than a few units: the cloud IS the block), the floor and the roof of the band a cloud bank
-  const white = C([250, 252, 255]), shade = C([214, 226, 244]), gHide = ctx.hideAtStart(ctx.group());
+  const white = C([250, 252, 255]), shade = C([214, 226, 244]), litTop = C([255, 255, 255]), gHide = ctx.hideAtStart(ctx.group());
   const inT = (q, a, b) => q.x >= xOfT(a) && q.x <= xOfT(b);
   const isMach = q => [12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 200, 201, 202, 203, 1334, 2902, 2064].includes(q.id);
   for (const q of o.objects) if (inT(q, o.flash - 0.3, o.off + 0.5) && (q.id === 1 || isMach(q) || (q.id === 98 && q.props && q.props[57]))) {
     q.props = q.props || {}; q.props[57] = [q.props[57], gHide].filter(Boolean).join(".");
     if (q.id === 1 && inT(q, o.clouds[0], o.clouds[1])) {
-      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 })]);
+      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 }), O(497, q.x + 5, q.y + 6, { ch: litTop, z: "T1", zo: 6, s: 0.55 })]);
     }
   }
   // the cloud banks under and over the band (world-placed: they scroll), and a few far clouds
@@ -61,9 +147,6 @@ function build(ctx, o) {
     const k = Math.sin(x * 0.07) * 6;
     add([O(497, x, -28 + k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] }), O(497, x + 11, 330 - k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] })]);
   }
-  const far = C([200, 222, 250]);
-  for (let x = xOfT(o.on), i = 0; x < xOfT(o.channel) + 600; x += 170, i++) { const y = 70 + (i * 53) % 170;
-    for (const d of [-20, 0, 20]) add([O(497, x + d, y + (d ? -6 : 0), { ch: far, z: "B2", zo: 1, s: d ? 0.9 : 1.2, groups: [gBank] })]); }
   add([T.alpha(xOfT(o.channel + 0.15), gBank, 0, 0)]);
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's
   { const xc = xOfT(o.channel), gS = ctx.hideAtStart(ctx.group()), grey = C([170, 170, 176]), lite = C([236, 236, 240]);
@@ -76,12 +159,7 @@ function build(ctx, o) {
   const gDune = ctx.group();
   for (let x = xOfT(o.desert[0]) - 400; x < xOfT(o.desert[1]) + 600; x += 26) { const k = Math.sin(x * 0.03) * 8;
     add([O(497, x, -34 + k, { ch: (x / 26 | 0) % 2 ? sand : sand2, z: "B1", zo: 2, sx: 2.2, sy: 1.1, groups: [gDune] })]); }
-  const gD = ctx.hideAtStart(ctx.group());
-  { const xc = xOfT(o.channel);
-    add([O(497, xc + ix1 - 120, 250, { ch: sun, z: "B3", zo: 1, s: 2.4, groups: [gD] })]);
-    for (let k = 0; k < 6; k++) { const x0 = xc + ix0 + 40 + k * 130, w = 70 + (k * 37) % 50, h = 40 + (k * 29) % 45;
-      add(D3.poly([[x0, 0], [x0 + w, 0], [x0 + w - 14, h], [x0 + 14, h]], mesa, "B2", 2, [gD])); }
-    add([T.lockCamera(xc - 30, gD, o.off - o.channel + 0.3, { y: false }), T.alpha(xOfT(o.channel + 0.15), gD, 1, 0)]); }
+  const gD = ctx.group();
   // 7  the planes: each a group of hidden saws (the hitbox, along the fuselage) and a drawn plane flying left at its speed
   const hull = C([244, 244, 250]), red = C([226, 60, 60]), win = C([60, 120, 190]), wing = C([196, 200, 214]);
   for (const p of o.planes || []) {
@@ -92,6 +170,7 @@ function build(ctx, o) {
     add(D3.poly([[cx + L - 16, cy + 6], [cx + L - 2, cy + 30], [cx + L + 4, cy + 30], [cx + L, cy + 4]], red, "T2", 21, [g]));   // the tail fin
     add(D3.poly([[cx - 8, cy - 2], [cx + 22, cy - 2], [cx + 34, cy - 16], [cx + 24, cy - 16]], wing, "T2", 22, [g]));         // the near wing
     add(D3.poly([[cx - L + 8, cy - 2], [cx + L - 6, cy - 2], [cx + L - 6, cy + 1], [cx - L + 8, cy + 1]], red, "T2", 23, [g])); // a stripe
+    add(D3.poly([[cx + L, cy - 2], [cx + L + 160, cy - 1], [cx + L + 160, cy + 2], [cx + L, cy + 3]], C([255, 255, 255], 0.4), "T2", 19, [g]));   // its contrail
     for (let k = 0; k < 5; k++) add([O(211, cx - 24 + k * 11, cy + 5, { ch: win, z: "T2", zo: 24, s: 0.13, groups: [g] })]);
     const xs = xOfT(p.start), secs = p.secs || 4;
     add([T.move(xs, g, -(p.speed || 120) * secs, 0, secs, 0)]);

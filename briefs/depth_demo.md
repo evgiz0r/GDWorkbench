@@ -75,6 +75,20 @@ Later: wave (a ribbon in a monitor's oscilloscope?), ufo, spider, swing.
 - Ball -> robot: the ball is kicked over the stand's fence into the park next door where the agility course is.
 - Each one: the next scene is in place before the old one fades (no frame with neither), on a strong beat.
 
+## His notes after playing the scenes (2026-11-30 01:12, "its cool. i like the scenes")
+
+Sketches in briefs/depth_demo_sketches/ (his own drawings): 01 the table path, 02 the ball rolling into the depth past a 3D
+crate with jump arrows, 03 the ball's path past a 3D computer, then "jump on something", 04 the cube jumping off the table
+INTO the TV from the side.
+- **More 3D in some of the parts.**
+- **The flying (ship in the TV) is tilted**, with a TV effect; **the TV is 3D and its screen smaller** -- the TV a real box in
+  the room at an angle, the play inside a smaller screen, not a near-fullscreen picture.
+- **The last part (ball) gets a 3D view too** (sketches 02 / 03): the path runs into the depth past 3D props (a crate, a
+  computer), the ball jumps onto something, arrows mark the jumps.
+- **The TV hand-over (sketch 04): the cube jumps into the TV from the side**, so the TV scene continues from the side. Best:
+  the same TV turns to face us. If that is too hard: cut to the next scene with the proper 3D TV (smaller screen) and visuals
+  that say "TV" -- a glitch / scanlines / a short static burst.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
