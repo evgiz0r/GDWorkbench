@@ -18,8 +18,11 @@ const out = opt("out", "knowledge/mains/moments.json");
 const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : { note: "tools/mainmoments.js: numbers only", levels: {} };
 // the most intense stretch: among the busiest 3 s stretches (most presses), the one with the most blocks and
 // hazards around it -- a ship pressing in open sky is busy but shows nothing (first try, 2026-11-28)
+// Taps a hold through a staircase takes (tools/holds.js, Evgeni 2026-11-29 on Base After Base's 0:30 stretch: "we dont hold on
+// staircases and it looks more difficult than it is") are not counted: a stretch is as busy as its real inputs.
 function intenseOf(lv, ev, at) {
-  const press = ev.filter(x => x.type === "press").map(x => x.tick), cand = [];
+  const H = require("./holds.js").holds(lv.levelStr || lv, ev), held = new Set(H.heldTicks || []);
+  const all = ev.filter(x => x.type === "press").map(x => x.tick), press = all.filter(t => !held.has(t)), cand = [];
   for (let i = 0, j = 0; i < press.length; i++) { while (press[i] - press[j] > 720) j++; cand.push({ n: i - j + 1, from: press[j], to: press[i] }); }
   cand.sort((p, q) => q.n - p.n);
   const pick = [];
@@ -36,6 +39,8 @@ function intenseOf(lv, ev, at) {
   const fly = /ship|wave|ufo|swing/.test(p.mode), q = [];
   if (fly && c.n > 6) q.push(`our route presses ${c.n} times here; a person flies it with fewer`);
   const edgeIn = (lv._edge || []).filter(o => o.t >= c.from && o.t <= c.to).length;
+  const heldIn = all.filter(t => held.has(t) && t >= c.from && t <= c.to).length;
+  if (heldIn) q.push(`our route taps ${heldIn} more time${heldIn > 1 ? "s" : ""} here that a held button does by itself`);
   if (edgeIn) q.push(`our route takes ${edgeIn} orb${edgeIn > 1 ? "s" : ""} at the edge of reach, so the path looks like it skips them`);
   return { quirk: q.join("; ") || undefined, tick: mid, t: +(mid / 240).toFixed(2), from: +(c.from / 240).toFixed(2), to: +(c.to / 240).toFixed(2), inputs: c.n, cps: +(c.n / Math.max(1, (c.to - c.from) / 240)).toFixed(1), ...p };
 }
@@ -54,10 +59,27 @@ for (const e of GD_LEVELS_LOCAL) {
   // (Evgeni 2026-11-28 on Electroman's blue-orb zigzag: "the path skips an orb ... its not 83ms window")
   const orbs = lv.objects.filter(o => GD.objInfo(o.id).kind === "orb");
   const edge = lv._edge;
-  let hard = null;
+  // a jump's window as a person gets it: the press before it also moves (Evgeni 2026-11-29 on Jumper's 71 ms at 0:34: "this
+  // timing is fake"): our route lands late on a pillar, so the next jump looks tight; landing earlier gives it room.
+  // The 6 tightest candidates are re-measured with the previous press (and its release) shifted up to 0.1 s each way.
+  const held = new Set(require("./holds.js").holds(lv, ev).heldTicks || []);
+  const cands = [];
   for (const r of R) { const e0 = ev[r.i], ms = (r.hi - r.lo + 1) / 240 * 1000; if (e0.type !== "press") continue;
     const p = at(e0.tick); if (!/cube|robot|ball|ufo|spider/.test(p.mode)) continue; if (ms < 17) continue; if (edge.some(o => o.t === e0.tick)) continue;
-    if (!hard || ms < hard.ms) hard = { tick: e0.tick, t: +(e0.tick / 240).toFixed(2), ms: Math.round(ms), ...p }; }
+    if (held.has(e0.tick)) continue;   // a hold takes it: no timing at all
+    cands.push({ i: r.i, tick: e0.tick, ms, p }); }
+  cands.sort((x, y) => x.ms - y.ms);
+  const freed = c => {
+    const pi = ev.slice(0, c.i).map((e, k) => k).filter(k => ev[k].type === "press").pop(); if (pi == null) return c.ms;
+    const ri = ev.findIndex((e, k) => k > pi && e.type === "release"); let best = c.ms;
+    for (let d = -24; d <= 24; d += 3) { if (!d) continue;
+      const ev2 = ev.map((e, k) => (k === pi || (k === ri && ev[ri].tick < c.tick)) ? { ...e, tick: e.tick + d } : e).sort((x, y) => x.tick - y.tick);
+      const r2 = GD.run(w, ev2); if (r2.dead || !r2.done) continue;
+      const m = (require("../lib/difficulty.js").measureWindows(w, ev2, { ticks: [c.tick] }) || []).find(x => x.tick === c.tick);
+      if (m) best = Math.max(best, (m.hi - m.lo + 1) / 240 * 1000); }
+    return best; };
+  let hard = null;
+  for (const c of cands.slice(0, 6)) { const ms = freed(c); if (!hard || ms < hard.ms) hard = { tick: c.tick, t: +(c.tick / 240).toFixed(2), ms: Math.round(ms), asRouted: Math.round(c.ms), ...c.p }; }
   const intense = intenseOf(lv, ev, at);
   const press = ev.filter(x => x.type === "press");
   res.levels[n] = { name: m[2].trim(), presses: press.length, edgeOrbs: edge.map(o => ({ t: +(o.t / 240).toFixed(2), dx: Math.round(o.dx) })), seconds: +(path.length / 240).toFixed(1), hardest: hard, intense };

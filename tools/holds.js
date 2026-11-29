@@ -19,7 +19,7 @@ function holds(levelStr, events) {
   const acts = ev.filter(e => e.type === "press").map(e => ({ tick: e.tick, type: "tap", ms: 100, mode: (p[Math.min(e.tick, p.length - 1)] || {}).mode }));
   const runs = [];
   DF.holdableOf(w, ev, acts, { debug: s => { const m = /hold ([\d.]+)-([\d.]+) s: (\d+)/.exec(s); if (m) runs.push([+m[1], +m[2], +m[3]]); } });
-  return { cube: acts.filter(a => a.mode === "cube").length, held: acts.filter(a => a.held).length, runs };
+  return { cube: acts.filter(a => a.mode === "cube").length, held: acts.filter(a => a.held).length, heldTicks: acts.filter(a => a.held).map(a => a.tick), runs };
 }
 
 function main() {
