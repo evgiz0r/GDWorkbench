@@ -92,7 +92,7 @@ slamming shut behind the player, the next skyline rising out of the ground, slab
 pulling back and lifting -- two a moment, rotating, and the level's strongest change gets three. Deco only (moves, alpha, zoom,
 camera offset; no pulse, no flash). Knobs: brief `"moments": false | {min, big, near, kinds, peak, size}`, per section
 `"moment": "none" | [effects]`. The judge (report.js) notes each strong transition beat with nothing on it ("flat transition",
--1.5 on the transitions sub-score). Test: `node tests/moments.js`.
+-1.5 on the transitions sub-score). Test: `node tests/moments.js`. A big moment at a MODE change gets a story hand-off instead (the new mode's world meets the player at the portal: STORY.md, tools/storyfx.js); `"moments": {"story": false}` = off.
 
 ## 1. Sections first, like a collab
 
