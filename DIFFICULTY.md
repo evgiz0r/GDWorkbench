@@ -953,6 +953,16 @@ whose route fails is the **highest priority** heavy job ("If we have it failed t
   Result: 20/22 clear with a human route (21/22 since the 747 box fix the same night: Deadlocked beaten); Deadlocked (59%) and Dash (15%) still died at their open physics leads
   (PHYSICS.md handoff), which `run` reports and leaves until physics changes. `humanroute.js` still flags 33 ms UFO
   gaps (13, 15, 18) and holds through jumps (16, 21): spots where only an inhuman way was found.
+- **When a resume keeps stopping at the same spot, look for the level's way before blaming an object** (2026-11-29,
+  Geometrical Dominator): the resumed sweep stopped at block 514 (48%) on the vertical thin lines (468 turned 90) at x
+  15419, after the robot had run 54 blocks along the floor UNDER the structures. Removing those lines let it go on, but the
+  floor run was the sim's secret way, not the level's: `textmap.js official:19 --from 400 --to 520 --rows 26` shows the
+  blue orb at block 433.8 the route passed by (`orbskip.js 19`: NEAR), a ceiling to ride upside down with hanging-spike
+  gaps, and the row-10 platform past 514; the vertical lines are the wall that stops floor runners. So 468 stays solid
+  (no real-game log reaches there: probe and Evgeni's runs end by 13%, gdsolver's plan drifts at block 92). The sweep
+  from 418.5 never kept the orb branch; `tools/greedyroute.js 19 --from-tick 9790 --seed 9840:3` (the orb press, then
+  one best press a round) got to block 565 in 14 rounds, and `difficulty_solve.js 19 --resume --from 16200 --no-traps`
+  beat the level from there (348 s solve, 21 min with windows and lego). Open: why the sweep loses that branch.
 - Scoring them (`node tools/difficulty.js`, all 22): levels 1-20 took ~16 min (scored_NN.json 01:28-01:44 local), then
   Fingerdash's new route ran 60+ min without finishing and was killed (it held a heavy slot others waited on). Open:
   why scoring Fingerdash hangs (its replays fire 256 triggers; the 42 min replan points the same way). Until then score
