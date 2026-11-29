@@ -953,7 +953,28 @@ land on our transitions, not RobTop's). `python3 tools/songsteps.py` fits five r
 stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- lead alone, drums enter 52, full drums + melody
 56, busier 60, bass drop 68-94 (the demon floor); Glorious Morning 2 (Waterflame, 554504) 0-42 s -- melody, more melody 4,
 drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
-180, vocals 194. Floor lengths then follow the song (towergen cols per floor), the 3-2-1 sitting on the change. Open: his pick.
+180, vocals 194. His pick: **Sheol** ("Sheol is cool"), one song, five parts.
+
+**GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
+the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
+true, song: {id, parts, bpm, t0}})`, rooms only:
+- each floor is a tools/sectiongen.js cube piece (entrance, opencube, closecube, staircase, hanging; never the floor below's
+  type) made at that floor's tier, 8 rows tall (the room's air; pitch = 8 + 1 + 2), with flat run-ins at its entry / exit
+  heights (floor 0: a ramp up), the arrival and the teleport at those heights; its presses timed one at a time on the sim;
+- 6 candidates a floor, the one kept nearest the tier's pace and window (sectiongen WINDOW_MS), never easier than the floor
+  below (median window), a press that can be left out costing it; from harder up the generators' timing knob (tuneWindows)
+  first. v2: medians 238, 138, 113, 113, 96 ms. The cube generators top out at ~1 press/s however hard the tier (a jump's
+  air time and the land + gap rule): the ramp comes from the windows, not the press rate -- the generators' to raise;
+- the song: the level starts at kA13 so floor 0's part plays as the cube passes the room's left wall; each holding lane
+  starts with a touch Song trigger (1934, the main song's id = a seek, 250 ms fade in) seeking to part(k+1) minus the
+  lane's own run time, read off the sim's ticks (gen's SEEK pass, z.sync), so the countdown plays the 3 s leading into
+  the part and the part starts as the cube comes out. A death restarts the level (no checkpoints in the tower), so kA13
+  covers it. The pieces get the song's beats (sectiongen o.beats), so presses sit on beats: z.beatMs = 1-7 ms off in the
+  sim. Unchecked in GD: whether a touch 1934 seeks on time, and the 250 ms fade. The viewer skips touch Song triggers
+  (lib/music.js), so it plays the song straight through: off after the first teleport (open);
+- sectiongen's new knob `paceMul` (busier styles; barely moves cube pieces, see above);
+- notation: beside each room a strip of 5 squares in the faces' colours, lit up to this floor (where you are on the way to
+  demon); the view glides up to the next room over 1.2 s (was 0.5).
 
 ## The timing knob: every click's window to a target (2026-11-29)
 
