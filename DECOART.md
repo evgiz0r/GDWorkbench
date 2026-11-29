@@ -718,3 +718,19 @@ the block"). Page to rate them: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3v
 Round 2 (same day): animated combos -- breathe, a light running round the edges, a sweep through the blocks, spikes that beat,
 mixed -- as looping clips on the same page (`tools/decoanim.js`, knowledge/deco_taste/README.md "Animated combos"). Lights now
 cover slope slants (his marks on every round-1 light).
+
+## The goal: deco tools that guide a creator who is not an expert (2026-11-29)
+
+Evgeni: deco is likely the bottleneck ("there is a limit I can reach with deco that is infinite"), and the tools should
+"coherently help the user, even if he's maybe not the best, like me, and have some tools to assist with him and give the
+ideas to guide him" -- not open-ended, and "not an end state yet". So every deco tool answers three things for the person
+in the loop: what works, what to fix, what to try next -- each in plain words, with the principle and why.
+- `knowledge/deco_taste/guide.md` -- the principles (one lead motion, hazards match the blocks, light from the outline, never
+  empty, no popping, visible, palette colours, whole outline, smooth falloff, on the beat), each with the note it came from.
+- `tools/decoguide.js` -- `advise(look)` -> keep / fix / next lines; the deco taste page shows it as "💡 what to try" under
+  every clip. A new note of his becomes a principle in guide.md and a rule in decoguide.js in the same change.
+- `tools/decoprofile.js` -- whose eye the judge scores with: `evgeni` (knowledge/deco_taste/, his verdicts) or another
+  person's profile (knowledge/deco_taste/profiles/<name>/; `default` = rules only). `GDLM_DECO_PROFILE=<name>`.
+- `tools/decopacks.js` -- a deco style as data (palette, block / spike design, light, motion knobs), built-in `workbench` =
+  his best-rated so far. Later: packs others contribute; not wired into the generators yet.
+Next: round 3 built from the guide's "next" lines on his top picks, so each round is the guide's suggestion + his verdict.

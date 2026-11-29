@@ -43,10 +43,10 @@ const COMBOS = [
   { id: "sweep + spikes", fx: ["sweep", "spikes"] },
   { id: "all", fx: ["runner", "sweep", "breathe", "spikes"] },
 ];
-// round 2, bred from his ratings of round 1 (2026-11-29): "breathe strong" 4/5 ("decent ... quiet solid vibes", "the strong is
+// round 2, bred from his ratings of round 1 (2026-11-29): "breathe strong" 4/10 ("decent ... quiet solid vibes", "the strong is
 // good", soft "a bit too soft") is the base of every combo; the spikes must "match in effects to a degree" and "radiate from
-// the spike itself, not from the root inside" (round disks at the root: out); sweep 4/5 but "something constant ... never
-// fully empty again ... same pattern again after small time"; runner 2/5: no "disappear and reappear", no single one left,
+// the spike itself, not from the root inside" (round disks at the root: out); sweep 4/10 but "something constant ... never
+// fully empty again ... same pattern again after small time"; runner 2/10: no "disappear and reappear", no single one left,
 // "keep rotating on the sides", not white circles, "something ... that could pulse"
 const COMBOS2 = [
   { id: "breathe", fx: ["breathe2"] },
@@ -221,8 +221,8 @@ for k,f in enumerate(j['frames']):
   console.log(`${ats.length} frames x ${stations.length} clips in ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${path.relative(ROOT, OUT)}`);
 }
 
-// motion score from his words, checked on his round-1 ratings (2026-11-29: breathe strong 4/5 > sweep 4/5 > breathe soft "a
-// bit too soft" > runner + breathe 2/5 -- this order comes out; tests/decoanim.js holds it):
+// motion score from his words, checked on his round-1 ratings (2026-11-29: breathe strong 4/10 > sweep 4/10 > breathe soft "a
+// bit too soft" > runner + breathe 2/10 -- this order comes out; tests/decoanim.js holds it):
 //   strength  enough happens: "a bit too soft, the strong is good" (change ~0.3 = the strong breathe)
 //   smooth    no steps or flicker ("junky")
 //   full      never all out: "something constant ... so its never fully empty again"
@@ -232,7 +232,8 @@ function motionScore(m) {
   const strength = Math.min(1, m.change / 0.3), smooth = Math.max(0, 1 - m.jerk / 1.6), full = 1 - (m.empty || 0),
     nopop = (m.pop || 0) > 0.7 ? Math.max(0, 1 - ((m.pop || 0) - 0.7) / 0.3) : 1, calm = m.change > 2.5 ? Math.max(0, 1 - (m.change - 2.5) / 3) : 1;
   if (!m.change) return 0;   // nothing moves: not an animation
-  return +(10 * (0.25 * strength + 0.25 * smooth + 0.25 * full + 0.15 * nopop + 0.1 * calm)).toFixed(2);
+  const w = require("./decoprofile.js").settings().motion;   // the active taste profile's weights (Evgeni's by default)
+  return +(10 * (w.strength * strength + w.smooth * smooth + w.full * full + w.nopop * nopop + w.calm * calm)).toFixed(2);
 }
 function judge(round = 1) {
   const LVL = lvlOf(round), OUT = outOf(round);

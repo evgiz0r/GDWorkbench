@@ -36,7 +36,7 @@ for (const [r, f, dir, pre] of [[2, "anim_r2.json", path.join(AD, "r2"), "r2_"],
     fs.copyFileSync(path.join(dir, c.slug + ".mp4"), path.join(out, "clips", pre + c.slug + ".mp4"));
     cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(dir, c.slug + ".png"), "-vf", "scale=640:-2", "-q:v", "4", path.join(out, "clips", pre + c.slug + ".jpg")], { windowsHide: true });
     const id = (r === 1 ? "anim:" : `anim${r}:`) + c.id; img[id] = "clips/" + pre + c.slug + ".jpg";
-    clipCards.push({ id, label: (r === 1 ? "R1 · " : `R${r} · `) + c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, clip: "clips/" + pre + c.slug + ".mp4" });
+    clipCards.push({ id, label: (r === 1 ? "R1 · " : `R${r} · `) + c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, guide: require("./decoguide.js").advise(c), clip: "clips/" + pre + c.slug + ".mp4" });
   }
 }
 cards.unshift(...clipCards);

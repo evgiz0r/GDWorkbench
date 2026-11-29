@@ -46,8 +46,8 @@ moving on the structure itself ... combinations of glow / movements in the block
   numeric ratings: 25/34 held out; the new pair is missed (the judge prefers "today" over outside/6/round, he does not).
 
 ### Round 2 (bred from his round-1 clip ratings, knowledge/deco_taste/anim_ratings.json)
-His ratings: breathe strong 4/5 ("decent ... quiet solid vibes"; soft "a bit too soft"), sweep 4/5 ("never fully empty again ...
-same pattern again after small time"), runner + breathe 2/5 ("dont like that they dissapear and reapear", "the white circles dont
+His ratings: breathe strong 4/10 ("decent ... quiet solid vibes"; soft "a bit too soft"), sweep 4/10 ("never fully empty again ...
+same pattern again after small time"), runner + breathe 2/10 ("dont like that they dissapear and reapear", "the white circles dont
 fit ... something that could pulse"), all: the round disk at the spike's root is out ("radiate from the spike itself").
 - `tools/decoanim.js all --round 2` -> levels/lab/gdlm_deco_anim_lab_r2.gdlvl, 9 combos all on breathe strong: spike glow
   (fake-spike 1889 halos standing on the spike's base, breathing in phase with the blocks), spike ripple (3 halos lit outward on

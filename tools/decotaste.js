@@ -14,6 +14,8 @@
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "local", "decotaste"), KD = path.join(ROOT, "knowledge", "deco_taste");
+// whose eye: labels / model / predictions live in the active taste profile (tools/decoprofile.js; "evgeni" = KD itself)
+const PR = require("./decoprofile.js");
 const FEATS = ["crisp", "soft", "reach", "squareglow", "banding", "edges", "flat", "oddangle", "hueclash", "white", "spread"];
 // what each feature means when it pulls a look DOWN, and the generator setting that moves it (tools/decoround.js knobs)
 const KNOBS = {
@@ -124,7 +126,7 @@ const RULES = { crisp: 1, soft: -0.5, reach: -1, squareglow: -1, banding: -1, ed
 
 function fit() {
   const items = JSON.parse(fs.readFileSync(path.join(OUT, "features.json"), "utf8"));
-  const labels = JSON.parse(fs.readFileSync(path.join(KD, "labels.json"), "utf8"));
+  const labels = JSON.parse(fs.readFileSync(PR.file("labels.json"), "utf8"));
   const P = pairsOf(labels, items), Z = zstats(items), groups = [...new Set(P.map(p => p.group))];
   const rows = [];
   for (const g of groups) {   // hold this group out: fit on the others (starting from his rules), test on it
@@ -138,10 +140,10 @@ function fit() {
   const raws = Object.values(items).map(i => raw(i, W, Z)).sort((a, b) => a - b), lo = raws[Math.floor(raws.length * 0.05)], hi = raws[Math.floor(raws.length * 0.95)];
   const model = { note: "deco taste judge (tools/decotaste.js); weights on z-scored features; score = 10 * (raw - lo) / (hi - lo), clamped", fitted: new Date().toISOString().slice(0, 10),
     features: FEATS, weights: W, rules: RULES, z: Z, scale: { lo, hi }, pairs: P.length, heldout: held, rulesOnly: rules, inSample: all, byGroup: rows };
-  fs.mkdirSync(KD, { recursive: true }); fs.writeFileSync(path.join(KD, "model.json"), JSON.stringify(model, null, 1));
+  fs.mkdirSync(PR.dir(), { recursive: true }); fs.writeFileSync(PR.file("model.json"), JSON.stringify(model, null, 1));
   // every look with its score, so the unlabelled ones (inner rim, top light, neon, ...) get a prediction
   const pred = Object.entries(items).map(([id, it]) => ({ id, score: +score10(it, model).toFixed(1), reasons: reasons(it, model).slice(0, 2).map(r => r.feature) })).sort((a, b) => b.score - a.score);
-  fs.writeFileSync(path.join(KD, "predictions.json"), JSON.stringify(pred, null, 1));
+  fs.writeFileSync(PR.file("predictions.json"), JSON.stringify(pred, null, 1));
   console.log(`held-out agreement ${held.ok}/${held.n} (${(100 * held.ok / held.n).toFixed(0)}%), his rules alone ${rules.ok}/${rules.n}, in-sample ${all.ok}/${all.n}`);
   log({ step: "fit", heldout: held, rulesOnly: rules, inSample: all });
   return model;
@@ -158,16 +160,21 @@ function labels(dir) {
   const files = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); fs.statSync(p).isDirectory() ? walk(p) : f.endsWith(".json") && files.push(p); } })(dir);
   const rows = files.map(f => { const j = JSON.parse(fs.readFileSync(f, "utf8")); return j.data || j; }).filter(r => r.id && r.rating != null);
   const R = JSON.parse(fs.readFileSync(path.join(KD, "round_lights.json"), "utf8")), fe = path.join(OUT, "features.json"), items = JSON.parse(fs.readFileSync(fe, "utf8"));
-  const L = JSON.parse(fs.readFileSync(path.join(KD, "labels.json"), "utf8")), name = "page " + new Date().toISOString().slice(0, 10);
+  const L = JSON.parse(fs.readFileSync(PR.file("labels.json"), "utf8")), name = "page " + new Date().toISOString().slice(0, 10);
   const g = { name, source: "his ratings on the deco taste judge page", items: [] };
   for (const r of rows) { const x = R.all.find(a => a.id === r.id); if (!x) continue; const id = "page:" + r.id;
     if (!items[id]) items[id] = Object.assign({ source: "page" }, measure([path.join(ROOT, x.file)])[0], { file: x.file });
     g.items.push({ id, rank: r.rating, said: r.note || undefined, pins: r.pins && r.pins.length ? r.pins : undefined }); }
   L.groups = L.groups.filter(x => x.name !== name).concat(g.items.length ? [g] : []);
-  fs.writeFileSync(path.join(KD, "labels.json"), JSON.stringify(L, null, 1)); fs.writeFileSync(fe, JSON.stringify(items, null, 1));
+  fs.writeFileSync(PR.file("labels.json"), JSON.stringify(L, null, 1)); fs.writeFileSync(fe, JSON.stringify(items, null, 1));
   console.log(`${g.items.length} ratings -> labels.json group "${name}"; now: node tools/decotaste.js fit`);
 }
-function load() { return JSON.parse(fs.readFileSync(path.join(KD, "model.json"), "utf8")); }
+// a profile with no fitted model yet (a new person, or "default"): the rules alone, on Evgeni's feature scales
+function load() {
+  if (fs.existsSync(PR.file("model.json"))) return JSON.parse(fs.readFileSync(PR.file("model.json"), "utf8"));
+  const base = JSON.parse(fs.readFileSync(PR.file("model.json", "evgeni"), "utf8")), W = PR.settings().rules || RULES;
+  return Object.assign({}, base, { weights: W, fitted: null, note: "rules only (profile " + PR.name() + " has no verdicts yet)" });
+}
 function judge(files, M = load()) { return measure(files).map(f => ({ file: f.file, score: +score10(f, M).toFixed(2), features: f, reasons: reasons(f, M) })); }
 
 module.exports = { FEATS, KNOBS, renderCrops, measure, judge, load, score10, reasons, objStr };
