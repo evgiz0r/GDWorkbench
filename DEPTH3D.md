@@ -172,6 +172,7 @@ better ... once in a while we will check gd" -- so each round is a viewer video 
 - **The check** (`propCheck`, FAIL / WARN printed by the build): the cat never within reach of a stand-in the cube meets in the
   next 1.2 s, and never on the lane ahead of the cube. Seen on frames: the run must start with a side step off the lane, or the
   cat stands on the spike the cube just jumped (looks like a hit).
+- The real player is hidden at x -2, before the start (Evgeni on v7b: "i still see our cube on the start"; at x 1 GD drew it for the first frames); tests/depthprops.js checks.
 - Framing (Evgeni: "the gameplay is a bit too much on the left, can we center it a bit"): station 1 table x -35, the cube at ~40% across.
 - Station 1: cup pushed 1.9-3.9 s, falls 3.95-4.35, cat notices 4.45, runs 5.15-7.45 (behind the cube), pounces 7.45-8.2.
 - Open: GD check of the scene; a viewer video once the viewer runs the hide-ground / hide-player / camera-lock triggers.

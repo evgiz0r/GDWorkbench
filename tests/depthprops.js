@@ -23,3 +23,10 @@ const st2 = D3.station(Object.assign({ xOfT, tOfX, objects }, bad));
 D3.build(st2, FX.context({ path: path0, group0: 4101, ch0: 600 }), bad);
 assert(st2.propNotes.length > 0, "a cat on the lane ahead is flagged");
 console.log(`ok depthprops: ${out.length} objects, ${st.propNotes.length} notes; a cat on the lane gives ${st2.propNotes.length}`);
+// the real player is hidden BEFORE the start (knowledge/checklist.md "Hidden at start = hidden BEFORE the start"; Evgeni on
+// v7b: "i still see our cube on the start"): no hide-player 1612 / trail 33 between x 0 and 30 in the built lab, one before 0
+{ const lv = require("../tools/io.js").readGdlvl(path.join(ROOT, "levels", "gdlm_depth_lab.gdlvl")).level.objects;
+  const early = lv.filter(q => (q.id === 1612 || q.id === 33) && q.x >= 0 && q.x < 30);
+  assert.strictEqual(early.length, 0, "hide player / trail triggers just after the start show the cube for a frame: " + early.map(q => q.id + "@" + q.x).join(", "));
+  assert(lv.some(q => q.id === 1612 && q.x < 0), "the start hides the real player before x 0");
+  console.log("ok depthprops: the player is hidden before the start"); }
