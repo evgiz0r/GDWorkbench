@@ -1,19 +1,21 @@
 {
- "note": "animated deco combos (tools/decoanim.js): still judge on the mean frame + motion score from his words (rules, not fitted yet)",
- "at": "2026-11-29T10:34:11.994Z",
+ "note": "animated deco combos (tools/decoanim.js): still judge (median of 4 frames) + motion score from his words, ordered like his round-1 ratings",
+ "at": "2026-11-29T10:53:11.230Z",
  "clips": [
   {
    "id": "static",
    "slug": "static",
    "fx": [],
-   "still": 2.65,
-   "motion": 6.5,
-   "total": 4.58,
+   "still": 3.67,
+   "motion": 0,
+   "total": 1.83,
    "m": {
     "change": 0,
     "jerk": 0,
     "moving": 0,
-    "period": 0
+    "period": 0,
+    "empty": 0,
+    "pop": 0
    },
    "reasons": [
     {
@@ -39,25 +41,32 @@
    "fx": [
     "breathe"
    ],
-   "still": 1.27,
-   "motion": 8.77,
+   "still": 3.07,
+   "motion": 6.97,
    "total": 5.02,
    "m": {
     "change": 0.073,
     "jerk": 0.49,
     "moving": 0.0741,
-    "period": 1
+    "period": 1,
+    "empty": 0.15,
+    "pop": 0
    },
    "reasons": [
-    {
-     "feature": "white",
-     "bad": "too much pure white",
-     "knob": "hazard.core"
-    },
     {
      "feature": "banding",
      "bad": "light falls off in visible steps (rings, scallops)",
      "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
     }
    ]
   },
@@ -67,14 +76,16 @@
    "fx": [
     "breathe2"
    ],
-   "still": 0.61,
-   "motion": 7.82,
-   "total": 4.21,
+   "still": 3.24,
+   "motion": 8.39,
+   "total": 5.82,
    "m": {
     "change": 0.312,
     "jerk": 0.871,
     "moving": 0.0781,
-    "period": 20
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.457
    },
    "reasons": [
     {
@@ -83,9 +94,9 @@
      "knob": "light.rings / light.step"
     },
     {
-     "feature": "crisp",
-     "bad": "soft, smeared edges",
-     "knob": "light.opacity / light.where"
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
     }
    ]
   },
@@ -95,20 +106,22 @@
    "fx": [
     "runner"
    ],
-   "still": 0,
-   "motion": 6,
-   "total": 3,
+   "still": 3.14,
+   "motion": 3.95,
+   "total": 3.54,
    "m": {
     "change": 0.286,
     "jerk": 1.848,
     "moving": 0.1862,
-    "period": 1
+    "period": 1,
+    "empty": 0.775,
+    "pop": 0.999
    },
    "reasons": [
     {
-     "feature": "white",
-     "bad": "too much pure white",
-     "knob": "hazard.core"
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
     },
     {
      "feature": "squareglow",
@@ -119,6 +132,16 @@
      "feature": "jerk",
      "bad": "the light jumps between frames (steps, not a smooth fade)",
      "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 78% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
     }
    ]
   },
@@ -129,30 +152,37 @@
     "runner",
     "breathe"
    ],
-   "still": 1.82,
-   "motion": 6.04,
-   "total": 3.93,
+   "still": 3.29,
+   "motion": 6.73,
+   "total": 5.01,
    "m": {
     "change": 0.359,
     "jerk": 1.584,
     "moving": 0.197,
-    "period": 1
+    "period": 1,
+    "empty": 0.175,
+    "pop": 0.771
    },
    "reasons": [
     {
-     "feature": "white",
-     "bad": "too much pure white",
-     "knob": "hazard.core"
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
     },
     {
-     "feature": "squareglow",
-     "bad": "glow in straight rectangular strips (square ends)",
-     "knob": "light.shape=round"
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
     },
     {
      "feature": "jerk",
      "bad": "the light jumps between frames (steps, not a smooth fade)",
      "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
     }
    ]
   },
@@ -162,25 +192,32 @@
    "fx": [
     "sweep"
    ],
-   "still": 2.8,
-   "motion": 8.75,
-   "total": 5.78,
+   "still": 3.4,
+   "motion": 7.72,
+   "total": 5.56,
    "m": {
     "change": 0.554,
     "jerk": 0.5,
     "moving": 0.2564,
-    "period": 1
+    "period": 1,
+    "empty": 0.6,
+    "pop": 0
    },
    "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
     {
      "feature": "squareglow",
      "bad": "glow in straight rectangular strips (square ends)",
      "knob": "light.shape=round"
     },
     {
-     "feature": "flat",
-     "bad": "too little calm area",
-     "knob": "design.detail"
+     "feature": "empty",
+     "bad": "all out 60% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
     }
    ]
   },
@@ -191,25 +228,32 @@
     "sweep",
     "breathe"
    ],
-   "still": 1.1,
-   "motion": 8.75,
-   "total": 4.92,
+   "still": 3.11,
+   "motion": 7.84,
+   "total": 5.47,
    "m": {
     "change": 0.621,
     "jerk": 0.5,
     "moving": 0.3077,
-    "period": 1
+    "period": 1,
+    "empty": 0.55,
+    "pop": 0
    },
    "reasons": [
     {
-     "feature": "oddangle",
-     "bad": "shapes at random angles, no pattern",
-     "knob": "backdrop.angles / props.pattern"
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
     },
     {
      "feature": "squareglow",
      "bad": "glow in straight rectangular strips (square ends)",
      "knob": "light.shape=round"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 55% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
     }
    ]
   },
@@ -219,14 +263,16 @@
    "fx": [
     "spikes"
    ],
-   "still": 3.43,
-   "motion": 4.91,
-   "total": 4.17,
+   "still": 4.09,
+   "motion": 4.7,
+   "total": 4.39,
    "m": {
     "change": 0.06,
     "jerk": 0.831,
     "moving": 0.0083,
-    "period": 10
+    "period": 10,
+    "empty": 0.2,
+    "pop": 1
    },
    "reasons": [
     {
@@ -243,6 +289,16 @@
      "feature": "still",
      "bad": "barely moves",
      "knob": "fx.amplitude / fx.size"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
     }
    ]
   },
@@ -253,14 +309,16 @@
     "breathe",
     "spikes"
    ],
-   "still": 3.41,
-   "motion": 8.39,
-   "total": 5.9,
+   "still": 4.04,
+   "motion": 7.43,
+   "total": 5.73,
    "m": {
     "change": 0.135,
     "jerk": 0.644,
     "moving": 0.0836,
-    "period": 1
+    "period": 1,
+    "empty": 0.075,
+    "pop": 0.096
    },
    "reasons": [
     {
@@ -272,6 +330,11 @@
      "feature": "squareglow",
      "bad": "glow in straight rectangular strips (square ends)",
      "knob": "light.shape=round"
+    },
+    {
+     "feature": "soft",
+     "bad": "too soft to read (his: \"a bit too soft\")",
+     "knob": "breathe lo / hi"
     }
    ]
   },
@@ -282,14 +345,16 @@
     "runner",
     "spikes"
    ],
-   "still": 3.03,
-   "motion": 6,
-   "total": 4.51,
+   "still": 3.59,
+   "motion": 4.45,
+   "total": 4.02,
    "m": {
     "change": 0.355,
     "jerk": 1.677,
     "moving": 0.1953,
-    "period": 1
+    "period": 1,
+    "empty": 0.625,
+    "pop": 0.998
    },
    "reasons": [
     {
@@ -306,6 +371,16 @@
      "feature": "jerk",
      "bad": "the light jumps between frames (steps, not a smooth fade)",
      "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 63% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
+    },
+    {
+     "feature": "pop",
+     "bad": "lights pop in and out (his: \"disappear and reappear\")",
+     "knob": "fade in/out, keep them running"
     }
    ]
   },
@@ -316,14 +391,16 @@
     "sweep",
     "spikes"
    ],
-   "still": 2.94,
-   "motion": 8.67,
-   "total": 5.8,
+   "still": 3.53,
+   "motion": 7.73,
+   "total": 5.63,
    "m": {
     "change": 0.614,
     "jerk": 0.533,
     "moving": 0.2644,
-    "period": 1
+    "period": 1,
+    "empty": 0.575,
+    "pop": 0.031
    },
    "reasons": [
     {
@@ -335,6 +412,11 @@
      "feature": "banding",
      "bad": "light falls off in visible steps (rings, scallops)",
      "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 57% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
     }
    ]
   },
@@ -347,30 +429,37 @@
     "breathe",
     "spikes"
    ],
-   "still": 0.37,
-   "motion": 7.74,
-   "total": 4.05,
+   "still": 2.65,
+   "motion": 7.28,
+   "total": 4.96,
    "m": {
     "change": 0.932,
     "jerk": 0.903,
     "moving": 0.3639,
-    "period": 1
+    "period": 1,
+    "empty": 0.525,
+    "pop": 0.391
    },
    "reasons": [
     {
-     "feature": "oddangle",
-     "bad": "shapes at random angles, no pattern",
-     "knob": "backdrop.angles / props.pattern"
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
     },
     {
-     "feature": "flat",
-     "bad": "too little calm area",
-     "knob": "design.detail"
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
     },
     {
      "feature": "jerk",
      "bad": "the light jumps between frames (steps, not a smooth fade)",
      "knob": "fx.fade / fx.speed"
+    },
+    {
+     "feature": "empty",
+     "bad": "all out 53% of the loop (his: \"never fully empty\")",
+     "knob": "fx rest level / repeat sooner"
     }
    ]
   }

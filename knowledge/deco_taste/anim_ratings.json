@@ -1,0 +1,29 @@
+{
+ "note": "Evgeni's ratings (0-5) and notes on the animated combos, round 1 (tools/decoanim.js); used to order the motion score (tests/decoanim.js)",
+ "at": "2026-11-29",
+ "clips": [
+  {
+   "id": "anim:all",
+   "note": "i dont like that circle pulses on the spike . its not terrible but its too round compared to the spike. we want things to radiate from the spike itself, not from the root inside"
+  },
+  {
+   "id": "anim:breathe soft",
+   "note": "a bit too soft, the strong is good"
+  },
+  {
+   "id": "anim:breathe strong",
+   "rating": 4,
+   "note": "this is decent, need the spikes to have similar effect ( maybe not exactly the same thing , but should match in effects to a degree ) no too flashy, \"quiet solid vibes\""
+  },
+  {
+   "id": "anim:runner + breathe",
+   "rating": 2,
+   "note": "i dont like that they dissapear and reapear. maybe it fits somewhere. but either they all dissapeat at once , cant have trhat 1 left. \nor they just keep rotating on the sides. but the white circles dont fit. need something more interesting, thet could puse for example"
+  },
+  {
+   "id": "anim:sweep",
+   "rating": 4,
+   "note": "its nice but i would want something constant to go, so its never fully empty again. maybe same pattern again afrer small time"
+  }
+ ]
+}

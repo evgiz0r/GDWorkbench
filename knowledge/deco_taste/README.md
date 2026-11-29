@@ -29,7 +29,7 @@ not only "yes it's good" but what is wrong, where, and which knob fixes it). Pag
 - Empty backgrounds (he said "bit more empty") have no feature.
 - Round outside lights look fine by eye but score low for banding: check with his ratings.
 
-## Animated combos (2026-11-29, round 2)
+## Animated combos (2026-11-29)
 Evgeni: "static designs maybe dont tell the story ... glow effect of animation, something very soft (or less soft) or patterns
 moving on the structure itself ... combinations of glow / movements in the block / on the block / in the spikes".
 - `tools/decoanim.js build | render | judge` -> GDLM deco anim lab (levels/lab/gdlm_deco_anim_lab.gdlvl), 12 combos of breathe
@@ -44,3 +44,15 @@ moving on the structure itself ... combinations of glow / movements in the block
 - His 5 still marks: every light left the slope's slant unlit ("the slope is weak", "the slopes are not covered").
   decoround `slantLight` now lights slants (pattern top: the up-facing ones too, "the whole top path"). Refit with his 2
   numeric ratings: 25/34 held out; the new pair is missed (the judge prefers "today" over outside/6/round, he does not).
+
+### Round 2 (bred from his round-1 clip ratings, knowledge/deco_taste/anim_ratings.json)
+His ratings: breathe strong 4/5 ("decent ... quiet solid vibes"; soft "a bit too soft"), sweep 4/5 ("never fully empty again ...
+same pattern again after small time"), runner + breathe 2/5 ("dont like that they dissapear and reapear", "the white circles dont
+fit ... something that could pulse"), all: the round disk at the spike's root is out ("radiate from the spike itself").
+- `tools/decoanim.js all --round 2` -> levels/lab/gdlm_deco_anim_lab_r2.gdlvl, 9 combos all on breathe strong: spike glow
+  (fake-spike 1889 halos standing on the spike's base, breathing in phase with the blocks), spike ripple (3 halos lit outward on
+  each breathe peak), wave (the sweep every 2 s, rests at 0.35, never empty), flow (dashes in the palette's light streaming round
+  every open edge, one a second, each fading in / out at its edge's ends, pulsing with the breathe). Clips in local/decotaste/anim/r2/,
+  scores in knowledge/deco_taste/anim_r2.json, page cards "R2 · ..." on top.
+- Motion score is now ordered like his ratings (tests/decoanim.js): strength (too soft), smooth, full (new feature `empty`: share
+  of the loop the moving light is all out), nopop (new `pop`: moving cells lit in one frame), calm.

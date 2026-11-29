@@ -102,7 +102,28 @@ are then measured tick by tick (240 Hz). `node tools/sweepgrain.js <level> --eve
 | 4 (1 frame) | 357 | yes | 113 |
 | 8 | 258 | yes | 118 |
 | 12 | 182 | yes | 123 |
+| 20 | 116 | yes | 128 |
+| 40 (10 frames) | 12 | yes | 109 |
 
-check.js (make's solve) now asks `solveAny(w, { coarse: true })`: every 8 first, the 4-tick sweep only when that finds no
-way (a tight level pays ~0.7x extra once). The human plan re-times every press afterwards, so the coarser route only seeds
-it. Mains (difficulty_solve) keep the fine sweep.
+### Coarse to fine (Evgeni: "start with some not that per frame search ( even like 10 frames !? ) ... if not backtrack to lower grained")
+
+`solveSweep(w, { coarse: true })` (check.js, so make.js): a 40-tick sweep; where it dies, a fine zone (every frame) from
+20 blocks before the death to 5 after, and the coarse sweep again (up to 4 zones, a zone widened when it dies inside one);
+then the 8-tick sweep, then the 4-tick one. Same 6000 states and merge, so a coarse sweep is cheaper per tick AND
+explores far less. `node tools/sweepgrain.js <level | official:N> --every coarse,4`, cloud, 2026-11-29:
+
+| level | coarse | zones | 1-frame (K4) | presses coarse / K4 |
+|---|---|---|---|---|
+| GDLM 78 Two Moons (60 s, many modes) | 13.5 s | 0 | 357 s | 109 / 113 |
+| GDLM 76 Night Shift | 27.5 s | 1 (blocks 116-141) | 278 s (K8 212 s) | 71 / 82 |
+| GDLM 73 Sunny Streets | 13.6 s | 0 | 260 s (K8 160 s) | 76 / 69 |
+| GDLM 44 Hellgate | 10.1 s | 0 | 154 s (K8 112 s) | 54 / 58 |
+| GDLM 77 physics lab | 12.6 s | 0 | 100 s | 24 / 21 |
+| GDLM 79 dual lab | 61.6 s | 0 | K4_79 | 101 / - |
+
+Fewer presses is fine: the human plan (solutions.js humanPlan) re-times every press after, so the sweep's route only seeds
+it. A level where 10 frames never finds the way pays the coarse tries on top (seconds each) before the old ladder.
+
+**Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
+`node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). Not measured yet.
+Mains (difficulty_solve) still use the fine sweep.

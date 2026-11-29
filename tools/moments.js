@@ -9,7 +9,9 @@
 //       no flash): gateShut (a gate slams shut behind the player), riseReveal (the next skyline rises out of the ground),
 //       cameraBreath (the camera pulls back and lifts, then settles), slabsFall (slabs drop from the sky and land on the beat).
 //       Two a moment, the pairs rotating so two moments in a row differ; the level's strongest one gets three (`peak`).
-//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size}; per section "moment": "none" |
+//       A big moment at a MODE change gets a story hand-off (tools/storyfx.js: the new mode's world meets the player at the
+//       portal; the peak gets the blackout one), with m.to = the new mode; "moments": {story: false} turns that off.
+//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size, story}; per section "moment": "none" |
 //       [effects]) -- the orchestrator steers, the effects realise it.
 //   check(level, notes)  -> [{t, strength, ok, what}]   the judge's part: each strong beat near a mode / speed / gravity portal
 //       and whether a moment trigger (move, zoom, camera offset, colour, alpha in group 991, which tools/scenes/typefx.js puts on
@@ -50,6 +52,21 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
   // the strongest of them: all three (one peak a level, so it stays special)
   const top = out.filter(m => !Array.isArray((parts.find(p => p.i === m.section) || {}).moment)).sort((a, b) => b.s - a.s)[0];
   if (top) top.effects = opts.peak || BIG;
+  // story hand-offs (tools/storyfx.js, STORY.md; Evgeni 2026-11-29: "a screen going black, an airplane flying and it
+  // "connects" with our ship gameplay"): a big moment where the MODE changes gets a drawing of the new mode's world that meets
+  // the player at the portal (plane -> ship, kicked ball -> ball, saucer -> ufo, dart -> wave, crate -> cube) in place of
+  // one of its events; the level's peak, if it is a mode change, gets the blackout version. Knob: "moments": {story: false}.
+  if (opts.story !== false) {
+    const SF = require("./storyfx.js"); let prev = null;
+    for (const p of parts) {
+      const m = out.find(m => m.section === p.i);
+      if (m && prev && p.mode && p.mode !== prev && SF.handoff.modes.includes(p.mode) && !Array.isArray(p.moment) && (m === top || m.size >= 1.15)) {
+        m.to = p.mode; m.effects = m === top ? ["darkHandoff", "cameraBreath"] : ["handoff", m.effects.find(e => e !== "riseReveal") || "cameraBreath"];
+        m.why += `, story hand-off -> ${p.mode}`;
+      }
+      if (p.mode) prev = p.mode;
+    }
+  }
   for (const m of out) delete m.s;
   return out;
 }

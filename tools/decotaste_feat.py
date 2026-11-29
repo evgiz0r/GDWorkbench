@@ -113,8 +113,15 @@ def motion(d):
     sig = L[:, act].mean(1) if act.any() else L.mean((1, 2)); sig = sig - sig.mean()
     ac = [float((sig[:-k] * sig[k:]).mean()) if k < len(sig) else 0 for k in range(1, len(sig) // 2 + 1)]
     period = int(np.argmax(ac) + 1) if ac and max(ac) > 0 else 0
+    # empty: share of the loop the moving light is (nearly) all out ("never fully empty again"); pop: share of the moving cells that
+    # light up in one frame (things that "disappear and reappear")
+    if act.any():
+        e = (L[:, act] - L[:, act].min(0)).sum(1); empty = float((e < 0.2 * e.max()).mean())   # share of the loop it is (nearly) all out
+        rng = L[:, act].max(0) - L[:, act].min(0); rise = np.diff(L[:, act], axis=0).max(0)
+        big = rng > 0.04; pop = float((rise[big] / rng[big] > 0.5).mean()) if big.any() else 0.0
+    else: empty, pop = 0.0, 0.0
     mean = os.path.join(d, "mean.png"); Image.fromarray((V.mean(0) * 255).clip(0, 255).astype(np.uint8)).save(mean)
-    return {"frames": len(fs_), "change": round(change, 3), "jerk": round(jerk, 3), "moving": round(moving, 4), "period": period, "mean": mean}
+    return {"frames": len(fs_), "change": round(change, 3), "jerk": round(jerk, 3), "moving": round(moving, 4), "period": period, "empty": round(empty, 3), "pop": round(pop, 3), "mean": mean}
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--motion"]:
