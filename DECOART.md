@@ -708,6 +708,16 @@ in every station; on a red sky they clash. **A backdrop is judged with blocks an
 uses charred blocks with ember lines and gold spikes. (Not caught by a tool yet: roles.js checks contrast, not whether the
 block hue belongs with the sky's.)
 
+### The hell ladder in the level (2026-11-29)
+Evgeni on the full Hellgate: "make the background a bit more darkish and lava-ish. Today it's the basic or something very not
+that exciting. It has to feel dark and fiery as a background." The hellgate theme had purple skies and the generic
+mountains / geometry backdrop. Now (`tools/hellsky.js`, test `node tests/hellsky.js`): the theme carries `ladder: "hell"` and
+charred blocks (`pal: "charred"`, round 3's HELLBLK: dark rock, fire in the lines); the structure deco pass draws round 3's depth
+background over each hellgate section on ONE set of channels (860-868, embers group 7900+), each section fading to its rung's
+colours over 1 s at its start. The rung comes from typebuild (`hellsky.rungOf`: break 0, entry 1, groove 2, build / drop 3, the
+main drop 4, the silence 0), so the heat follows the song inside the theme. ~7k pieces on a 180 s level. Open: his verdict in
+the game; the background colour 1000 is near black, check it is not lost behind the dark ground.
+
 ## Deco taste judge and judge-driven lights (2026-11-29)
 
 A judge fit on his verdicts (knowledge/deco_taste/README.md): 11 picture features from his own words, 76% agreement held out

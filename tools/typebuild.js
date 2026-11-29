@@ -96,6 +96,9 @@ function closeBelow(map) {
 // a join with room around its portal (the judge's "abrupt switch": the mains keep ~0.37 s quiet before a mode change and
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
+// brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
+const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
+const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // the presses a second a section should reach at its tier (rated levels: about 2 a second; the user: "not so sparse")
 // and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
@@ -139,6 +142,13 @@ function plan(brief, o = {}) {
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, mode, speed, feel: s.feel, secs: (s.b1 - s.b0) * P,
       type: over.type || (s.silence ? "entrance" : undefined), noSplit: s.silence, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
+  // brief.maxTier caps every section's tier; brief.noModes (["wave"]) swaps a mode out (Evgeni 2026-11-29: "I think the wave is
+  // not there so without it"): a wave becomes a ship, or a ufo when a ship is next to it
+  TIER_CAP = brief.maxTier ? String(brief.maxTier).toLowerCase() : null;
+  for (const s of secs) s.tier = capT(s.tier);
+  if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
+    secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
+      s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
   let last = null; const usedT = new Set();
@@ -162,7 +172,7 @@ function plan(brief, o = {}) {
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
     const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     usedB.add(b.type);
-    if (b.type === s.type) b.tier = STEP[s.tier] || s.tier;
+    if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);
   }
   out.forEach((s, k) => { s.si = s.i; s.i = k; });
@@ -222,7 +232,7 @@ function build(brief, o = {}) {
     const preZ = new Map();
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
-      if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && STEP[tier] !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
+      if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
       const seedOf = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + kk, seed = seedOf(k);
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
@@ -404,7 +414,8 @@ function build(brief, o = {}) {
   const lsecs = [], nLook = {};
   main.forEach((p, i) => { const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
     const ent = LP ? PC.sectionTheme(th, LP.sections[i], LP.hue) : Object.assign(typeof th === "string" ? { theme: th } : Object.assign({}, th), { sky: k % 3 });
-    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, ent, { backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3] })); });
+    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, ent, { backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3],
+      rung: require("./hellsky.js").rungOf(p.kind, p.drop && p.drop.rank, p.noSplit), ...(LP ? { hue: LP.sections[i].hue } : {}) })); });   // the hell ladder's rung and hue (themes with ladder "hell")
   const hueOf = p => { if (LP) { const i = main.indexOf(p.sub ? main.filter(q => q.c0 <= p.c0).pop() : p); if (i >= 0) return LP.sections[i].hue; } return null; };
   // one calm effect per section, never the same as the section before
   const fx = []; let lastFx = null;
