@@ -17,7 +17,7 @@ const T = require("./towergen.js");
 const NAME = "GDLM 84 tower lab", OUT = path.join(__dirname, "..", "levels", "lab", "gdlm_84_tower_lab.gdlvl"), HOLD = 18;
 
 function make(o = {}) {
-  const z = T.gen({ floors: o.floors ?? 5, cols: 18, seed: o.seed ?? 5, tier: "normal", climb: "mix" });
+  const z = T.gen({ floors: o.floors ?? 5, cols: o.cols ?? 22, seed: o.seed ?? 5, tier: o.tier ?? "hard", climb: "mix" });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: "static" });
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room

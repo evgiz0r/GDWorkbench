@@ -65,8 +65,12 @@ function shell(W, F, S, P) {
 function gen(o = {}) {
   const seed = o.seed ?? 1, R = SG.rng(seed), d = typeof o.tier === "number" ? o.tier : (TIERS[o.tier] ?? 0.2);
   let F = o.floors ?? 5; if (F % 2 === 0) F++;   // odd: the top floor runs right, out of the room's right side
-  const W = o.cols ?? 18, P = o.pitch ?? PITCH, S = o.shaft ?? ((o.climb || "mix") === "pad" ? 3 : 4), base = o.chanBase ?? CHAN_BASE;
-  const climbKind = o.climb || "mix";
+  // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
+  // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
+  // leaves its turn a 4-8 tick window there (fragile), the red pad 14-20; pitch 5 gives 32-50.
+  const tall = o.pitch ? o.pitch >= 6 : (d >= 0.5 && o.climb !== "orb" && R.chance(0.5));
+  const W = o.cols ?? 22, P = o.pitch ?? (tall ? 6 : PITCH), climbKind = P >= 6 ? "pad" : (o.climb || "mix");
+  const S = o.shaft ?? (climbKind === "pad" ? 3 : 4), base = o.chanBase ?? CHAN_BASE;
   const blocks = shell(W, F, S, P), parts = [], ticks = [], floors = [];
   const fy = k => k * P * 30;   // floor k's top, units
   const room = { W, F, P, S, chanBase: base };
@@ -98,44 +102,97 @@ function gen(o = {}) {
     // NO TWIN FLOORS (the user: variety, "not the same structure again"): a floor whose jumps (take-off columns from its
     // start, spike counts) repeat an earlier floor's is drawn again, up to 6 times
     for (let att = 0; ; att++) { const np = parts.length, nt = ticks.length; floors[k].jumps = [];
-      // FLOOR k's JUMPS, presses first: the run from the start to the pad (or to the exit wall on the top floor)
+      // FLOOR k's JUMPS, presses first: the run from the start to the pad (or to the exit wall on the top floor).
+      // Each jump has a KIND (Evgeni 2026-11-29, round 2: richer floors): "spike" (a jump over 1-3 spikes), "step" (a jump
+      // onto a 1-row block 2-4 long, walked off: without the press the cube runs into its face) or "orb" (a jump, then a
+      // yellow orb at its top carries it over a longer spike run: without the orb press it lands in the spikes). The kinds
+      // by the tier (o.kinds = a fixed list for tests); a floor never repeats one kind three times.
       const u0 = right ? start.X : -start.X, uEnd = k < F - 1 ? (right ? padX : -padX) - 45 : (right ? (W - 1) * 30 : 0);
-      const AIR = 132, GAP0 = 1.3 * 30 * (1.6 - 0.9 * Math.min(1, d)) + 20;   // a cube jump covers ~132 units; rest between jumps shrinks with the tier
+      const AIRK = { spike: 132, step: 150, orb: 235 }, GAP0 = 1.3 * 30 * (1.6 - 0.9 * Math.min(1, d)) + 20;   // a cube jump covers ~132 units; rest between jumps shrinks with the tier
       const avail = uEnd - u0 - 40;
-      const nMax = Math.max(0, Math.floor((avail + GAP0) / (AIR + GAP0)));
-      const want = nMax === 0 ? 0 : clamp(Math.round(1 + d * 1.2 + (R() - 0.5) * 1.6), 1, nMax);
+      const kindOf = () => { const w = o.kinds ? null : [["spike", 1], ["step", 0.6 + 0.2 * d], ["orb", P >= 6 ? 0.15 + 0.6 * Math.min(1, d) : 0]];
+        if (o.kinds) return o.kinds[(floors[k].jumps.length + k) % o.kinds.length];
+        let t = R() * w.reduce((a, x) => a + x[1], 0); for (const [n, q] of w) if ((t -= q) <= 0) return n; return "spike"; };
+      const kinds = []; { let used = 0; const want = clamp(Math.round(1.5 + d * 1.4 + (R() - 0.5) * 1.6), 1, 4);
+        for (let j = 0; j < want; j++) { let kd = kindOf(); if (kinds.length >= 2 && kinds[kinds.length - 1] === kd && kinds[kinds.length - 2] === kd) kd = "spike";
+          const need = AIRK[kd] + (kinds.length ? GAP0 : 0); if (used + need > avail) { if (kd !== "spike" && used + AIRK.spike + (kinds.length ? GAP0 : 0) <= avail) kd = "spike"; else break; }
+          kinds.push(kd); used += AIRK[kd] + (kinds.length > 1 ? GAP0 : 0); } }
+      const want = kinds.length;
       // spread the jumps over the run: their take-off distances (frame units after u0)
-      const slack = avail - want * AIR - (want - 1) * GAP0, takeoffs = [];
+      const slack = avail - kinds.reduce((a, kd) => a + AIRK[kd], 0) - Math.max(0, want - 1) * GAP0, takeoffs = [];
       let u = u0 + 25 + R() * Math.max(0, slack) * (want > 1 ? 0.5 : 1);
-      for (let j = 0; j < want; j++) { takeoffs.push(u); u += AIR + GAP0 + (j < want - 1 ? R() * Math.max(0, slack) * 0.5 / want : 0); }
-      // press ticks: the floor run is flat, so distance -> tick on the run without them (the path so far)
-      const q0 = sim(), runPath = q0.wp.filter(p => p.t >= (start.t == null ? 0 : start.t + q0.T0));
-      const jumpTicks = [];
-      for (const tu of takeoffs) { const p = runPath.find(p => (right ? p.X : -p.X) >= tu && p.hd === (right ? 0 : 1)); if (p) jumpTicks.push(p.t - q0.T0); }
-      ticks.push(...jumpTicks);
-      // the sim flies them; spikes under each arc where the feet clear a spike's top by 5 over the spike's whole width
-      const q1 = sim(), padHit = q1.wp.some(p => p.vy > 10 && p.t > (start.t == null ? 0 : start.t + q1.T0));   // the climb has no turn yet: a death after the pad is the wall, not the plan
-      if (q1.r.dead && !(k < F - 1 && padHit)) return fail("plan dies on floor " + k + " before spikes", q1);
+      for (let j = 0; j < want; j++) { takeoffs.push(u); u += AIRK[kinds[j]] + GAP0 + (j < want - 1 ? R() * Math.max(0, slack) * 0.5 / want : 0); }
+      // the board's map holds ONE thing per cell: a new part never shares a cell with another (an orb low over a spike did)
+      const cellFree = (x, y) => { const c = Math.floor(x / 30), r = Math.floor(y / 30); return !parts.some(p => Math.floor(p.o.x / 30) === c && Math.floor(p.o.y / 30) === r) && !blocks.some(b => b[0] === c && b[1] === r); };
+      const colU = c => right ? [c * 30, c * 30 + 30] : [-(c * 30 + 30), -c * 30];   // column c's span in u
+      const uOf = p => right ? p.X : -p.X;
       const nSp = () => d < 0.3 ? R.pick([1, 1, 2]) : d < 0.8 ? R.pick([1, 2, 2, 3]) : R.pick([2, 3, 3]);
-      for (const jt of jumpTicks) {
-        const arc = q1.wp.filter(p => p.t > jt + q1.T0 && p.t < jt + q1.T0 + 140);
-        const landI = arc.findIndex((p, i) => i > 5 && p.g); const air = landI > 0 ? arc.slice(0, landI) : arc;
-        const clearCols = [];
-        for (let c = 1; c < W - 1; c++) { const cx = c * 30 + 15, over = air.filter(p => Math.abs(p.X - cx) < 15 + 3 + 1);
-          if (over.length && over.every(p => p.Y - 15 > top + 21 + 5) && Math.abs(cx - (padX ?? -1e9)) > 45) clearCols.push(c); }
-        if (!clearCols.length) return fail("no room under jump on floor " + k, q1);
-        // take n contiguous columns centred on the arc's apex column
-        const apex = air.reduce((a, b) => b.Y > a.Y ? b : a, air[0]), ac = Math.floor(apex.X / 30);
-        let n = Math.min(nSp(), clearCols.length);
-        const run = clearCols.filter(c => Math.abs(c - ac) <= 2).sort((a, b) => Math.abs(a - ac) - Math.abs(b - ac)).slice(0, n).sort((a, b) => a - b);
-        // contiguous only
-        const cols = [run[0]]; for (const c of run.slice(1)) if (c === cols[cols.length - 1] + 1) cols.push(c);
-        // easier tiers: a triple's last spike small (2 full + small, Stereo-style)
-        cols.forEach((c, i) => { const small = cols.length === 3 && d < 0.7 && i === (right ? 2 : 0);
-          parts.push({ k, part: "spike", o: obj(small ? 39 : 8, c * 30 + 15, top + 15) }); });
-        floors[k].jumps = (floors[k].jumps || []).concat([{ tick: jt, spikes: cols, u: takeoffs[jumpTicks.indexOf(jt)] }]);
+      // one jump at a time, each placed on the sim's path as it is now (a step or an orb moves everything after it)
+      for (let j = 0; j < want; j++) {
+        const kd = kinds[j], tu = takeoffs[j];
+        const q0 = sim(), runPath = q0.wp.filter(p => p.t >= (start.t == null ? 0 : start.t + q0.T0));
+        const p0 = runPath.find(p => uOf(p) >= tu && p.hd === (right ? 0 : 1) && p.g);
+        if (!p0) break;   // the run ran out (an earlier step carried it on): fewer jumps
+        const jt = p0.t - q0.T0; ticks.push(jt); ticks.sort((a, b) => a - b);
+        const q1 = sim(), padHit = q1.wp.some(p => p.vy > 10 && p.t > (start.t == null ? 0 : start.t + q1.T0));   // the climb has no turn yet: a death after the pad is the wall, not the plan
+        if (q1.r.dead && !(k < F - 1 && padHit)) return fail("plan dies on floor " + k + " (" + kd + ")", q1);
+        const arcAll = q1.wp.filter(p => p.t > jt + q1.T0 && p.t < jt + q1.T0 + 140);
+        const landI = arcAll.findIndex((p, i) => i > 5 && p.g); const air = landI > 0 ? arcAll.slice(0, landI) : arcAll;
+        const rec = { tick: jt, kind: kd, u: tu, spikes: [] };
+        if (kd === "step") {
+          // the step's first column: the first whose near edge the feet pass more than 1 row + 4 up
+          let c1 = null; for (let c = 1; c < W - 1; c++) { const [a0] = colU(c), p = air.find(p => uOf(p) + 15 >= a0); if (p && p.Y - 15 > top + 34 && uOf(p) < a0 + 2) { c1 = c; break; } }
+          // in travel order: right -> rising c, left -> falling c; c1 is the lowest/highest matching column in travel order
+          const order = right ? [...Array(W - 2).keys()].map(i => i + 1) : [...Array(W - 2).keys()].map(i => W - 2 - i);
+          c1 = null; for (const c of order) { const [a0] = colU(c); if (a0 < tu + 20) continue; const p = air.find(p => uOf(p) + 15 >= a0); if (p && p.Y - 15 > top + 34) { c1 = c; break; } }
+          const len = 2 + Math.floor(R() * 3), cols = []; if (c1 != null) for (let i = 0; i < len; i++) { const c = c1 + (right ? i : -i); if (c < 1 || c > W - 2 || Math.abs(c * 30 + 15 - (padX ?? -1e9)) < 75 || !cellFree(c * 30 + 15, top + 15)) break; cols.push(c); }
+          if (cols.length < 2) { ticks.splice(ticks.indexOf(jt), 1); continue; }
+          for (const c of cols) parts.push({ k, part: "step", o: obj(1, c * 30 + 15, top + 15) });
+          rec.step = cols;
+          const q2 = sim(); if (q2.r.dead && !(k < F - 1 && q2.wp.some(p => p.vy > 10 && p.t > jt + q2.T0))) { parts.splice(parts.length - cols.length); ticks.splice(ticks.indexOf(jt), 1); continue; }
+        } else if (kd === "orb") {
+          // the orb a little before the jump's top, where the cube is on that tick; the press there
+          // on the way DOWN, low enough that the orb's hop (a fresh jump: centre +78.8, top edge +93.8) stays under the
+          // slab above: centre y0 < top + (P-1)*30 - 97 (pitch 5 leaves no room: orbs need pitch 6+, see kindOf)
+          let ai = 0; while (ai + 1 < air.length && air[ai + 1].Y >= air[ai].Y) ai++;
+          const yMax = top + (P - 1) * 30 - 100, at = air.slice(ai).find(p => p.Y <= yMax);
+          if (!at || at.Y < top + 28 || !cellFree(at.X, at.Y) || Math.abs(at.X - (padX ?? -1e9)) < 90) { kinds[j] = "spike"; }
+          else { parts.push({ k, part: "orb", o: obj(ORB, at.X, at.Y) }); const ot = at.t - q1.T0; ticks.push(ot); ticks.sort((a, b) => a - b); rec.orbTick = ot; rec.orbX = at.X; }
+        }
+        if (kd === "spike" || (kd === "orb" && rec.orbTick != null)) {
+          const q3 = sim(); if (q3.r.dead && !(k < F - 1 && q3.wp.some(p => p.vy > 10 && p.t > jt + q3.T0))) return fail("plan dies on floor " + k + " (" + kd + " placed)", q3);
+          const arc3 = q3.wp.filter(p => p.t > jt + q3.T0 && p.t < jt + q3.T0 + (kd === "orb" ? 260 : 140));
+          const li = arc3.findIndex((p, i) => i > 5 && p.g); const air3 = li > 0 ? arc3.slice(0, li) : arc3;
+          const clearCols = [];
+          for (let c = 1; c < W - 1; c++) { const cx = c * 30 + 15, over = air3.filter(p => Math.abs(p.X - cx) < 15 + 3 + 1);
+            if (over.length && over.every(p => p.Y - 15 > top + 21 + 5) && Math.abs(cx - (padX ?? -1e9)) > 45 && cellFree(cx, top + 15)) clearCols.push(c); }
+          if (!clearCols.length) { if (kd === "spike") return fail("no room under jump on floor " + k, q3); continue; }
+          // a spike jump: spikes centred on the apex; an orb jump: on where the plain jump would have landed (~132 on)
+          let ac; if (kd === "orb") { const uL = uOf(q3.wp.find(p => p.t === rec.orbTick + q3.T0) || { X: right ? tu + 110 : -(tu + 110) }) + 10; ac = Math.floor((right ? uL : -uL) / 30); }
+          else { const apex = air3.reduce((a, b) => b.Y > a.Y ? b : a, air3[0]); ac = Math.floor(apex.X / 30); }
+          const n = Math.min(kd === "orb" ? 2 + Math.floor(R() * 3) : nSp(), clearCols.length);
+          const run = clearCols.filter(c => Math.abs(c - ac) <= 3).sort((a, b) => Math.abs(a - ac) - Math.abs(b - ac)).slice(0, n).sort((a, b) => a - b);
+          if (!run.length) { if (kd === "spike") return fail("no room under jump on floor " + k, q3); continue; }
+          const cols = [run[0]]; for (const c of run.slice(1)) if (c === cols[cols.length - 1] + 1) cols.push(c);
+          // easier tiers: a triple's last spike small (2 full + small, Stereo-style)
+          cols.forEach((c, i) => { const small = cols.length === 3 && d < 0.7 && i === (right ? 2 : 0);
+            parts.push({ k, part: "spike", o: obj(small ? 39 : 8, c * 30 + 15, top + 15) }); });
+          rec.spikes = cols;
+        }
+        floors[k].jumps.push(rec);
       }
-      const sig = (floors[k].jumps || []).map(j => Math.round((j.u - u0) / 30) + ":" + j.spikes.length).join(",");
+      // every press of this floor needed (each dropped dies), or the floor is drawn again
+      { const mine = ticks.slice(nt), base0 = ticks.slice(); let skip = false;
+        for (const t of mine) { const qq = sim(null, base0.filter(x => x !== t)); const ok = qq.r.done && !qq.r.dead;
+          const throughFloor = !qq.r.dead || (() => { const last = qq.wp[qq.wp.length - 1]; return last && last.Y > top + (P - 1) * 30; })();
+          if (ok || (k < F - 1 && throughFloor)) { skip = true; break; } }
+        // and every press has room: moved 3 ticks early or late (12 ms) the run still gets through the floor -- a plan
+        // that dies on a 1-tick drift (the board's own run-up put a jump 1 tick off and it died) is no plan for a person
+        if (!skip) for (const t of mine) for (const dt of [-3, 3]) { const qq = sim(null, base0.map(x => x === t ? x + dt : x).sort((a, b) => a - b));
+          const last = qq.wp[qq.wp.length - 1], through = (qq.r.done && !qq.r.dead) || (k < F - 1 && last && last.Y > top + (P - 1) * 30);
+          if (!through) { skip = true; break; } }
+        if (skip && att < 7) { parts.length = np; ticks.length = nt; continue; } }
+      const sig = (floors[k].jumps || []).map(j => Math.round((j.u - (right ? start.X : -start.X)) / 30) + ":" + j.kind[0] + j.spikes.length).join(",");
       if (att >= 5 || !floors.slice(0, k).some(f => f.sig === sig)) { floors[k].sig = sig; floors[k].rerolls = att; break; }
       parts.length = np; ticks.length = nt; }
     // LOW CEILINGS, so a wrong press dies (the hazards where wrong presses land): over stretches the plan runs on the
@@ -174,6 +231,7 @@ function gen(o = {}) {
         if (land && Math.abs(land.Y - (top1 + 15)) < 1 && land.hd === (right ? 1 : 0)) good.push({ p, land });
         else if (good.length) break; }
       if (!good.length) return fail("the climb does not reach floor " + (k + 1), q2);
+      if (good.length * 2 < 12) return fail("turn window only " + good.length * 2 + " ticks on floor " + k, q2);   // fragile: a tick of float drift misses it
       const pick = good[Math.floor(good.length / 2)];
       parts.push({ k, part: "turn", o: turnObj(k, F, pick.p.X - dir * 0.5, top1 + 45, base) });
       floors[k].climbT = pick.p.t;   // absolute tick on this build (the next floor reads its landing after it)
@@ -182,7 +240,7 @@ function gen(o = {}) {
   }
   const q = sim();
   const z = { key: "tower", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(),
-    exitRow: (F - 1) * P, tier: o.tier, seed, info: floors.map(f => ({ k: f.k, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length) })) };
+    exitRow: (F - 1) * P, tier: o.tier, seed, info: floors.map(f => ({ k: f.k, turnWindow: f.turnWindow, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length), kinds: (f.jumps || []).map(j => j.kind) })) };
   z.ok = !!q.r.done && !q.r.dead; if (!z.ok) z.why = q.r.why || "not done";
   z.map = mapOf(z);
   z.objects = cellsOf(z);
@@ -200,7 +258,7 @@ function mapOf(z) {
   const put = (c, r, ch) => { if (r >= 0 && r < H && c >= 0 && c < Wd) g[H - 1 - r][c] = ch; };
   for (const [c, r] of z.blocks) put(c, r, "#");
   for (const p of z.parts) { const c = Math.floor(p.o.x / 30), r = Math.floor(p.o.y / 30);
-    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "low" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
+    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "low" || p.part === "step" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
   return g.map(l => l.join(""));
 }
 // the sub-cell places a map cell can't hold: {"col,row": [dx, dy]} from the cell's centre (pads, spikes and blocks sit on
@@ -237,11 +295,17 @@ function assemble(room, o = {}) {
 // run 2 (v2) rose 150 a climb, eased 0.5 s, each rise done before the landing, the cube in view on every floor.
 // How a static camera is let go again after the exit is not known yet. Viewer and sim ignore all of it: view only.
 const CAM_G = 9970, CAM_Y = 110; // centre 110 above the floor: run 2 at 150 put the floor on the screen's bottom edge
+const zoomOf = W => Math.min(1, +(560 / (W * 30)).toFixed(3));
 function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
   const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
   for (let k = 0; k < F; k++) out.push(obj(211, cx, CAM_Y + k * P * 30, { props: { "57": String(CAM_G + k) } }));
   out.push(cam(dx - 4 * 30, 90, 0, 0));
+  // A ROOM WIDER THAN A SCREEN (round 2: more floor to play on): a zoom trigger (1913, key 371) with the first static camera
+  // shows the whole width (zoom = 560 / room width, never above 1), and a second puts it back to 1 after the exit.
+  // UNCHECKED in GD (EFFECTS.md keys read off rated levels): the GDLM 84 lab v3 asks it.
+  const z = zoomOf(W); if (z < 1) { out.push(obj(1913, dx - 4 * 30, 120, { props: { "371": String(z), "10": "0.5", "30": "1", "85": "2" } }));
+    out.push(obj(1913, dx + (W + 2) * 30, (F - 1) * P * 30 + 90, { props: { "371": "1", "10": "0.5", "30": "1", "85": "2" } })); }
   const pads = room.parts.filter(p => p.part === "pad");
   for (const p of pads) { const k = p.k, right = k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
     if (k + 1 < F) out.push(cam(x + dx, k * P * 30 + 75, k + 1, ch(k))); }
@@ -257,7 +321,7 @@ function level(z, o = {}) { const L = assemble(z.room ? Object.assign({}, z.room
 //   needed   each press dropped dies (no planned press is a skip)
 //   floors   every floor is landed on, in order, heading the floor's way
 //   fewest   the solver's fewest presses (GD.solveAny) is not below the plan's (no secret way round a floor), --solve only
-//   screen   the room fits one 16:9 screen across (W * 30 <= 569 units), so a static camera shows the whole floor
+//   screen   the room fits one 16:9 screen across at zoom >= 0.7 (W * 30 <= 569 / 0.7; wider than 569 the camera zooms out)
 //   tall     how many screens tall it is (the static camera must rise when > 1)
 function check(z, o = {}) {
   if (!z.ok && !z.objects) return { ok: false, why: z.why };
@@ -275,7 +339,7 @@ function check(z, o = {}) {
     for (let t = 0; t < plan.path.length; t += 12) { const s = plan.path[t], [X] = GD.worldXY(s); if (!s.grounded || X < x0 || X > x1 || L.ticks.some(q => Math.abs(q - t) < 40)) continue;
       n++; const r = GD.run(w, L.ticks.concat([t]).sort((a, b) => a - b)); if (r.done && !r.dead) live++; }
     out.stray = n ? +(live / n).toFixed(2) : null; }
-  out.screen = z.cols * 30 <= 569; if (!out.screen) out.flags.push("wider than a screen (" + z.cols + " cols)");
+  out.zoom = zoomOf(z.cols); out.screen = out.zoom >= 0.7; if (!out.screen) out.flags.push("too wide even zoomed out (" + z.cols + " cols, zoom " + out.zoom + ")");
   out.tall = +((z.floors * z.pitch + 1) * 30 / 320).toFixed(1);
   out.presses = L.ticks.length;
   if (o.solve) { const r = GD.solveAny(w); out.fewest = r.ok ? r.events.filter(e => e.type === "press").length : null;
