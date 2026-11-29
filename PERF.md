@@ -133,6 +133,11 @@ ladder keeps the fine buckets).
 UFO 29%, swing 22%, wave 20% of the steps; cube 3% of the steps for 18% of the ticks. GDLM 73: cube 23% of the steps for
 57% of the ticks, ship + UFO 62% for 17%. The flying modes hold most of the states (every height is open to them).
 
+**A coarser ship grain** (main-levels thread: the human ship plan dwells 64-96 ticks): `--modek '{"ship":80}'`, on top
+of the loose 40-tick pass. GDLM 78 9.1 -> 14.7 s (one fine zone opened), 73 8.1 -> 8.1 s, 44 7.4 -> 6.1 s; ship + UFO at
+80: 49 s / 8.6 s / 22 s (fine zones everywhere). Not a win on our tight corridors, so off by default; worth trying on
+open mains (Stereo Madness).
+
 **Benchmark: Stereo Madness cold solve** (Evgeni: "stereo madness solved in 1.3 seconds"): no saved route, no cache,
 `node tools/sweepgrain.js official:1 --every coarse,4` on the PC (main levels are local only). **Measured 2026-11-29 (main
 e0be5dbb, PC with 1-2 other heavy jobs running): coarse 47.8 s (clears, 59 presses; it used every 40 ticks, no fine zones),
