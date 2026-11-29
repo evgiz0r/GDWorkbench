@@ -1,0 +1,33 @@
+{
+ "mains": {
+  "made": "2026-11-29",
+  "byTier": {
+   "7-9*": {
+    "n": 2,
+    "secs": 15.96,
+    "perSec": 2.76,
+    "legCols": 5,
+    "open": 0.24,
+    "slope": 0.76,
+    "spike": 0.65,
+    "bends10": 1.54,
+    "yRange": 8.7,
+    "room": 5,
+    "roomP10": 4
+   },
+   "10*": {
+    "n": 10,
+    "secs": 3.75,
+    "perSec": 3.89,
+    "legCols": 3.4,
+    "open": 0.17,
+    "slope": 0.92,
+    "spike": 0.28,
+    "bends10": 1.77,
+    "yRange": 6.8,
+    "room": 3,
+    "roomP10": 2.5
+   }
+  }
+ }
+}

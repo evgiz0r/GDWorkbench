@@ -110,6 +110,7 @@ const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
+const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
 const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, TAIL0 = 3, PRE = 6, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
@@ -136,7 +137,10 @@ function joinPad(a, b, settle = 0, climb = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
-  for (const q of j.tiles) out.push({ t: q.t, c: q.c + LEAD, r: q.r });
+  // scenejoin's own normal-gravity portal at every mode change is left out: typebuild's portal wall decides gravity (only after
+  // a section that can leave upside down) and puts it in the gate; with both, a join showed 3 portals (Evgeni 2026-11-29: "in
+  // the transition, there are sometimes 3 portals not sure why")
+  for (const q of j.tiles) if (q.t !== "N") out.push({ t: q.t, c: q.c + LEAD, r: q.r });
   // a CLIMB (see climbOf): the tail's copies of the next section's first column are left open between the rows the player
   // comes out at and the rows it must go in at, so the new flying mode has room to get there after the wall
   for (let k = 0; k < TAIL; k++) for (const q of last) if (q.t === "#" && !(climb && q.r >= climb.lo && q.r <= climb.hi && k < TAIL - 1)) out.push({ t: "#", c: LEAD + j.n + k, r: q.r });
@@ -376,8 +380,10 @@ function build(brief, o = {}) {
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
     // to put an extra portal for the gravity we want"): the next section was checked starting the right way up. No portal of
     // the same mode only to set the band again (he: "many portals where we dont really need to change the view").
-    const fixGrav = prev && FLIPS.has(prev.raw);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 2 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    // (a wave never flips by itself: only when its section has gravity portals; Evgeni 2026-11-29: "in the transition, there are
+    // sometimes 3 portals not sure why")
+    const fixGrav = prev && FLIPS.has(prev.raw) && (prev.raw !== "wave" || prev.flips);
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
@@ -402,7 +408,7 @@ function build(brief, o = {}) {
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
-    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
+    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
   }
   if (arrivals.length) console.log(`   arrivals shown: ${arrivals.map(q => `s${q.i} at col ${Math.round(q.c)}${q.camera ? " (camera " + (q.camera > 0 ? "+" : "") + q.camera + " rows)" : ""}`).join(", ")}`);
   // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the
@@ -466,14 +472,18 @@ function build(brief, o = {}) {
       const mid = (gate.a + gate.b) / 2, at = tall ? Math.floor(mid) : rp, ex = tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
       if (FOLLOW && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
       const fx = FOLLOW ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
-      if (p.mode) extra.push([PORTAL[p.mode], c, at, fx]); if (p.speed) extra.push([SPEEDN[p.speed], c - 2, at, fx]); if (p.grav) extra.push([10, c - 1, at, fx]);
+      // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
+      // need to waste spot for the double portal"): speed, gravity and mode portal a few units apart in the wall's column, not
+      // a column each (tools/portalwalls.js SPREAD)
+      const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, fx || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
+      if (p.mode) add(PORTAL[p.mode], 0); if (p.speed) add(SPEEDN[p.speed], p.mode ? dxS : 0); if (p.grav) add(10, p.mode ? -GATE_DX : 0);
       if (FOLLOW) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
         extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
         extra.push([901, tc, top + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }                                 // then ride with it
       return gate;
     });
     const inGate = r => gates.some(g => r >= g.a && r <= g.b);
-    for (const cc of [c, p.grav ? c - 1 : null, p.speed ? c - 2 : null]) if (cc != null)
+    for (const cc of [c, p.grav || p.speed ? c - 1 : null]) if (cc != null)
       for (let r = 0; r <= top; r++) if (!inGate(r) && (map[H - 1 - r] === undefined || ".D".includes(map[H - 1 - r][cc]))) wallCells.push([cc, r]);
   }
   // the walls go into the map as blocks, so the deco pass dresses them like any structure (Evgeni on the full Hellgate: the

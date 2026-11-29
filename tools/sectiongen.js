@@ -836,8 +836,8 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o,
   for (const [c, r] of P.movers) G.put(c, r, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
-  let map = G.rows(); if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), o);
-  return { map, mode: "wave", presses: P.presses, path }; };
+  let map = G.rows(); const offsets = {}; if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), Object.assign({}, o, { _offsets: offsets }));
+  return Object.assign({ map, mode: "wave", presses: P.presses, path }, Object.keys(offsets).length ? { offsets } : {}); };
 // THE CORRIDOR HUGS THE FLIGHT (Evgeni 2026-11-29: "all wave sections suffer from major gameplay issues ... all very basic, no
 // wave shapes almost just open space"; the 7-row tunnel around a zigzag left half its cells empty -- tools/wavestudy.js: open
 // 22-51%, spike-lined 1-5%; official wave pieces are 2.8-4 rows, 100-200 hazards per 100 columns, knowledge/lego.json). From
@@ -845,15 +845,19 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o,
 // over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (1.3 - 0.45 * Math.min(1, d) - 0.15 * Math.max(0, d - 1))) * 30;
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6))) * 30;
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
-  const C0 = 3, C1 = W - 3; if (C1 - C0 < 6) return map;
+  // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
+  // floor / roof there, so the way in and out stays as the join expects
+  const C0 = 0, C1 = W; if (W < 12) return map;
+  const flo = c => { let r = 0; while (r < H && "#/\\".includes(map[H - 1 - r][c])) r++; return r; }, roo = c => { let r = H; while (r > 0 && "#7r".includes(map[H - r][c])) r--; return r; };
   // per column edge x: the flight's lowest / highest y over the half columns either side
   const lo = [], hi = [];
   for (let x = 0; x <= W; x++) { let mn = Infinity, mx = -Infinity; for (let t = Math.max(0, Math.floor((x - 0.6) * TPC)); t <= Math.min(ys.length - 1, Math.ceil((x + 0.6) * TPC)); t++) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     if (!Number.isFinite(mn)) { mn = ys[ys.length - 1]; mx = mn; }
     const wob = R() < 0.3 ? 15 : 0;
     lo.push(Math.floor((mn - 5 - clr - wob) / 30)); hi.push(Math.ceil((mx + 5 + clr + (R() < 0.3 ? 15 : 0)) / 30)); }
+  lo[0] = flo(0); lo[W] = Math.min(lo[W], flo(W - 1)); hi[0] = Math.max(hi[0], roo(0)); hi[W] = Math.max(hi[W], roo(W - 1));   // the player starts resting on column 0's floor
   // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
   const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
   const g = map.map(l => [...l]), set = (c, r, ch) => { if (r >= 0 && r < H) g[H - 1 - r][c] = ch; };
@@ -862,14 +866,20 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
     for (let r = 0; r < Math.min(a, b); r++) set(c, r, "#"); if (b > a) set(c, a, "/"); if (b < a) set(c, b, "\\");
     for (let r = Math.max(A, B); r < H; r++) set(c, r, "#"); if (B > A) set(c, A, "r"); if (B < A) set(c, B, "7"); }
   // the seams with the untouched ends: a column whose floor or roof jumps is blended with a slope if it can be, else left
-  for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); if (c >= C0 && c < C1) set(c, r, ch); }
+  for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); set(c, r, ch); }
   // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
-  const pk = 0.35 + 0.5 * Math.min(1, d), at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
+  const pk = 0.45 + 0.45 * Math.min(1, d), ss = d <= 0.35 ? 0.4 : d <= 0.7 ? 0.5 : 0.6, small = [], at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
   for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk) continue;
     let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
     const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
-    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && mn - (f * 30 + 24) >= 18 && (u == null || u - f > 2)) set(c, f, "^");
-    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (u - 1) * 30 + 6 - mx >= 18 && (f == null || u - f > 2)) set(c, u - 1, "v"); }
+    // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
+    // 14+ over a half-height tip; floor first, else the roof
+    const roomUp = f != null ? mn - (f * 30) : -1, roomDn = u != null ? u * 30 - mx : -1;
+    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 42) set(c, f, "^");
+    else if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 14 + 30 * ss + 5) { set(c, f, "i"); small.push(c + "," + f); }
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 42) set(c, u - 1, "v");
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 14 + 30 * ss + 5) { set(c, u - 1, "j"); small.push(c + "," + (u - 1)); } }
+  if (small.length && o._offsets) for (const k of small) o._offsets[k] = [0, 0, ss];
   return g.map(l => l.join(""));
 }
 // the shape-first wave (before 2026-11-27), the fallback
@@ -1171,9 +1181,14 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     if (s.side > 0 ? y - Oc[c1] <= 1 : y - Oc[c1] >= BT - 2) for (let c = c1 + 1; c <= Math.min(W - 1, c1 + 2); c++) for (const d of [0, BT - 1])
       G.put(c, Oc[c] + d, ".");
     s.y = y;
-    if (s.side > 0) { if (s.kind === "mass") G.box(s.c0, c1, 0, s.y - 1); else G.box(s.c0, c1, s.y - s.thick, s.y - 1);
+    // WHICH SIDE IS PLAYED (Evgeni 2026-11-29 on the full Hellgate's ball: "not sure if intended to play on the top or there
+    // supposed to be structures above it"): a thin ledge floating in the middle always shows a hazard on the face that is
+    // NOT played -- spikes hang under a ledge rolled on top, stand on a ledge rolled under -- so it reads as floor or as
+    // ceiling at a glance (gencheck "ambig" flags a floating ledge with no hazard on either face)
+    const cue = (r, ch) => { if (r < 0 || r >= H) return; for (const c of c1 - s.c0 >= 6 ? [s.c0 + 1, c1 - 1] : [s.c0 + Math.floor((c1 - s.c0) / 2)]) if (G.rows()[H - 1 - r][c] === ".") G.put(c, r, ch); };
+    if (s.side > 0) { if (s.kind === "mass") G.box(s.c0, c1, 0, s.y - 1); else { G.box(s.c0, c1, s.y - s.thick, s.y - 1); cue(s.y - s.thick - 1, "v"); }
       if (s.end && s.c1 < W) G.put(c1, s.y, "^"); }
-    else { if (s.kind === "mass") G.box(s.c0, c1, s.y + 1, H - 1); else { G.box(s.c0, c1, s.y + 1, s.y + s.thick); if (chance(0.3, 0.6)) G.put(s.c0 + 1, s.y + s.thick + 1, "^"); }
+    else { if (s.kind === "mass") G.box(s.c0, c1, s.y + 1, H - 1); else { G.box(s.c0, c1, s.y + 1, s.y + s.thick); cue(s.y + s.thick + 1, "^"); }
       if (s.end && s.c1 < W) G.put(c1, s.y, "v"); }
     // the portal stands one column past the surface's end at the player's height: G sends a floor roller up, N brings a
     // ceiling roller down (the hazards under / over it cleared so the player meets the portal, not a spike)
@@ -2072,7 +2087,7 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     let bb = o.beats;
     if (Array.isArray(o.beats)) bb = o.beats.map(b => typeof b === "number" ? { t: b - dt, s: 0.7 } : Object.assign({}, b, { t: b.t - dt })).filter(b => b.t >= 0);
     else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
-    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : base === "wave" ? { gap: Math.max(3, half - 1 - (k % 2)) } : {})); } catch (e) { z = null; }   // a type that can't be this low; the wave's corridor (7-5 rows since 2026-11-28) is cut to the half band
+    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : base === "wave" ? { gap: Math.max(3, half - 1 - (k % 2)), hug: false } : {})); } catch (e) { z = null; }   // a type that can't be this low; the wave's corridor (7-5 rows since 2026-11-28) is cut to the half band
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
     // portal gates (gateFill) inside the half only: over the whole band a stack would reach the other player too
     if (o.gates !== false) z = Object.assign({}, z, { map: gateFill(z.map) });

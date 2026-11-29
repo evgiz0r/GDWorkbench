@@ -119,3 +119,12 @@ No run on this PC crosses a 2902 or 3022:
 - What 345 / 346, 347, 351, 353, 356, 369, 372, 464, 507, 510, 511 do, and whether 352 / 354 are gravity: a lab (LABS.md
   "teleport variants") with one station per option, played by the probe mod, read with tools/labvs.js.
 - Whether a 3022 keeps the player's speed and direction, and the camera (instant or eased): the same lab.
+
+## X triggers and teleports (checked in GD)
+
+- Forward (2902 -> a 2064 ahead): GD fires the x-triggered triggers between the entry and the exit (GDLM 87 run 2,
+  2026-11-29: a burst toggle at c.x - 66 and a show-player at x 75 fired on every respawn from x 63 to c.x). Design for it:
+  gate such triggers with an instant count (lib/lives.js: the burst only when C == k - 1) or re-set state after the exit.
+- Backward (GDLM 85, a teleport walking the cube back past an x trigger): the trigger does NOT fire again.
+- Camera-locked objects (move 141 / 142) keep their screen place through a teleport.
+- Not in the sim yet: lib/physics.js does not fire the skipped triggers.
