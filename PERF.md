@@ -362,3 +362,8 @@ gravity flip -- the case for aiming in the coarse pass (Evgeni: "in such stuff w
 Seeded repairs (tools/seedsolve.js) now try the coarse ladder before the 1-tick sweep (flylab E with 6 of 53 seeds dropped: one repair to the end of the ship stretch, 155 s at 1 tick -> 5.9 s coarse), and print each repair as it ends
 (make.js / check.js pass `verbose`). Hellgate's seeded make had sat 30+ min silent in 1-tick repairs; its seeds first die
 at block 191.9 in a UFO stretch, which a repair searches to the stretch's end.
+
+A dead join ends fast (2026-11-29, Hellgate make10: a generated join at block 1926 with no way through cost 169 s + 365 s of
+1-tick repairs and still failed). Once a 1-tick repair finds nothing past the death spot, the further-back windows try only
+the coarse ladder, and the repair ends with "nothing gets past it: likely a dead join" (the join is the generator's to
+fix, typebuild's BANDED gate there). Test: `node tests/seedsolve.js`.
