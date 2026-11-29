@@ -113,6 +113,28 @@ him to the start ("maybe checkpoint too far"). So:
   ship / UFO where the route holds its height 0.4 s with room around; the respawn's mode, speed and gravity come from
   hidden portals at the exit, on only in that checkpoint's respawn; default one about every 8 s (was 15).
 
+### The rule behind it
+
+Evgeni: "we want the implementation to feel part of the level, not some trick of teleports or visible triggers". Hiding the
+machinery is the floor. The goal is that a checkpoint reads as part of the level's world: a themed object (a torch or lantern
+in Hellgate) that lights up when you pass it, the respawn appearing there with a short calm moment, and the HUD styled like
+the level. Started (2026-11-29, Evgeni: "for checkpoints in a level we must have some visual indication"): every checkpoint gets
+a marker by default -- an iron torch beside the spot (a lantern over the route in a flying mode), its flame off until the
+player passes it (an x toggle just before) or respawns there or later (the lane lights 1..C); colours 990 (warm, blending) /
+991 (iron) set at load; `marker: false` = none, `marker: (c, k, ctx) => {stand, light}` = a theme's own.
+
+### Same attempt or a new one?
+
+Evgeni: "this death counts as next attempt? ... i want it to be the same if possible". In a classic level every real death
+restarts the level and counts an attempt; persistent items survive, the attempt count still goes up ("Attempt N" is hidden).
+A true same attempt needs no real death: hazards that do not kill but fire a fake death (EFFECTS.md) and a teleport back to
+the checkpoint (collision blocks / touch triggers on every hazard). Evgeni (2026-11-29): "removing the death trigger and replacing
+with our own that has an effect of death or teleport". The plan: every hazard made non-lethal (no touch / passable, keys 121 /
+134, ASSUMED), each with a hidden collision block (1816) of ONE shared block id, and ONE collision trigger (1815: player vs
+that id) spawning the fake death group (effect, L -= 1, teleport to the checkpoint's exit): one rule for the whole level,
+not a trigger per spike (GD has no object references: every object is written out). Open: a lab first, to see whether
+GD 2.2 does it cleanly (collision keys, hitbox shapes of spikes and saws vs blocks).
+
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
 From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
