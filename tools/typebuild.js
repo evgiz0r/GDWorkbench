@@ -354,7 +354,10 @@ function build(brief, o = {}) {
     // arriving in a flying mode, the wall opens only onto the next section's way in (its first column's run): an open stretch before
     // the wall left the whole height open, and GDLM 78's ship came through high and flew over the next corridor's roof
     if (p.next != null && BANDED.has(p.from)) { const nr = gapOf(map, Math.floor(p.next), p.row), a = Math.max(run0.a, nr.a), b = Math.min(run0.b, nr.b);
-      run0 = b - a >= 2 ? { a, b } : { a: Math.max(run0.a, nr.a - 1), b: Math.min(run0.b, Math.max(nr.b, nr.a + 2)) }; }
+      // no overlap: the gate stays on the player's own run (the easy Hellgate, 21.4 s: the UFO left low under its roof, the
+      // fallback put the gate 7 rows up on the ship's way in and the wall killed it; the portals follow the player anyway)
+      const fb = { a: Math.max(run0.a, nr.a - 1), b: Math.min(run0.b, Math.max(nr.b, nr.a + 2)) };
+      run0 = b - a >= 2 ? { a, b } : fb.b - fb.a >= 2 && (p.row == null || (p.row >= fb.a - 1 && p.row <= fb.b + 1)) ? fb : run0; }
     const top = Math.max(H, run0.b + 4) + 2;
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
