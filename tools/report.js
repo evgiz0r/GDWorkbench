@@ -74,6 +74,9 @@ function report(file, opt = {}) {
     // gameplay out of GD's view (tools/inview.js; Evgeni on GDLM 78 v10's wave: "i hit a structure off screen")
     const iv = require("./inview.js").inview(GD, w, run.path);
     for (const q of iv) j.notes.push({ kind: "off-screen gameplay", t: q.t0, x: q.x0, note: `${q.mode}: ${q.what} for ${(q.t1 - q.t0).toFixed(2)} s` });
+    // saws too tight for a flying player (tools/shiproom.js; Evgeni 2026-11-29 on Hellgate's ship at 9%: "this hazard almost impossible for my ship")
+    const SR = require("./shiproom.js");
+    for (const q of SR.tight(SR.shipRoom(GD, w, run.path), opt.tier || "normal")) j.notes.push({ kind: "saw too tight", t: q.t, x: q.x, note: `${q.mode}: ${q.room} units of room past the saw (want ${q.rule}+ at this tier)` });
     // arrivals without a lead-in (tools/arrival.js; Evgeni 2026-11-29: camera there early, the start marked, a small delay)
     const ar = require("./arrival.js").arrivals(GD, L.level.objects, run.path, sol.events);
     for (const q of ar.filter(q => !q.ok)) j.notes.push({ kind: "arrival without a lead-in", t: q.t, x: q.to[0] / 30, note: [q.calm ? null : `first press ${q.firstPress} s after it${q.hazard ? ", a hazard on the way in" : ""} (want 0.35 s calm)`, q.mark ? null : "nothing marks where you come out", q.camera === "late" ? "the camera moves only after you arrive" : null].filter(Boolean).join("; ") });

@@ -526,11 +526,24 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const t0 = Date.now(), spec = r.spec, info = spec.sectionsInfo || [];
     if (!spec.seedPresses || !spec.seedPresses.length) { console.log("   join check: no section routes to start from, left to make.js"); return r; }
     let level; const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
-    const w = GD.makeWorld(level.objects, level.header);
+    let w = GD.makeWorld(level.objects, level.header);
     const seeds = known.concat(spec.seedPresses.filter(q => q.x == null || q.x >= fromX));
     console.log(`   join check${round ? " (round " + (round + 1) + ")" : ""}: solving the joined layout from ${seeds.length} known presses${known.length ? " (" + known.length + " kept from the last round)" : ""}`);
     const sd = SS.solveSeeded(w, seeds, { verbose: true });
     if (sd.ok) {
+      // SAWS WITH ROOM (Evgeni 2026-11-29, Hellgate's ship at 9%: "this hazard almost impossible for my ship"): on the clearing
+      // route, a saw that leaves a flying player less than the tier's room (tools/shiproom.js) becomes a small saw at the same
+      // centre, then goes; fewer hazards never kill the route, so it stays as solved
+      for (let k = 0; k < 2; k++) {
+        const SR = require("./shiproom.js"), path = GD.run(w, sd.events).path, bad = SR.tight(SR.shipRoom(GD, w, path), bo.tier || brief.tier || "normal");
+        if (!bad.length) break; let n = 0;
+        for (const q of bad) { const it = spec.objects.findIndex(o => Array.isArray(o) && (o[0] === 1706 || o[0] === 1707) && Math.abs(o[1] * 30 + 15 - q.cx) < 2 && Math.abs(o[2] * 30 + 15 + ((o[3] || {}).dy || 0) - q.cy) < 2);
+          if (it < 0) continue; n++; if (spec.objects[it][0] === 1706) spec.objects[it] = [1707].concat(spec.objects[it].slice(1)); else spec.objects.splice(it, 1); }
+        console.log(`   join check: ${bad.length} saws too tight for a flying player (${bad.map(q => "block " + q.x + " room " + q.room).join(", ")}): ${n} made small or taken out`);
+        if (!n) break;
+        const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+        w = GD.makeWorld(level.objects, level.header);
+      }
       spec.seedPresses = toTimed(sd.events);
       console.log(`   join check: clears (${sd.repairs} local searches, ${((Date.now() - t0) / 1000).toFixed(0)} s); make.js replays this route`);
       return r;
