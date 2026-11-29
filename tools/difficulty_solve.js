@@ -83,7 +83,8 @@ function recordSolve(n, level, res) {
     measure: "solved", value: !!res.ok, stamps: { physics: res.physics },
     detail: { pct: res.ok ? 100 : res.dieX != null && res.endX ? Math.round(1000 * res.dieX / res.endX) / 10 : null,
       dieBlock: res.ok || res.dieX == null ? null : Math.round(res.dieX / 3) / 10, why: res.why || null,
-      how: res.resumedFrom != null ? "resume" : res.sweep ? "sweep" : "solve", secs: Math.round(res.secs) } });
+      how: res.resumedFrom != null ? "resume" : res.sweep ? "sweep" : "solve", mode: res.mode || null, secs: Math.round(res.secs * 10) / 10,
+      cpu: res.cpu != null ? Math.round(res.cpu * 10) / 10 : null } });   // cpu: this process's CPU seconds in the solve (a shared PC: wall time grows with other jobs, CPU time much less)
 }
 
 function solveOfficial(n, opts) {
@@ -94,10 +95,12 @@ function solveOfficial(n, opts) {
   const w = mkW(L);
   const t0 = Date.now(), physics = physicsCommit();   // read at the start: a physics commit landing mid-solve must not stamp this run
   const ck = { onCheckpoint: opts.sweep ? null : checkpointer(n, [], physics), ...(opts.maxStates ? { maxStates: opts.maxStates } : {}) };
-  const r = opts.sweep ? GD.solveSweep(w) : GD.solveAny(w, ck);
+  const c0 = process.cpuUsage(), mode = opts.sweep ? (opts.coarse ? "coarse" : "sweep") : "solve";
+  const r = opts.sweep ? GD.solveSweep(w, opts.coarse ? { coarse: true } : undefined) : GD.solveAny(w, ck);
+  const cu = process.cpuUsage(c0), cpu = (cu.user + cu.system) / 1e6;
   if (!opts.sweep && fs.existsSync(partFile(n))) fs.unlinkSync(partFile(n));
   const res = {
-    n, ok: r.ok, sweep: !!r.sweep, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
+    n, ok: r.ok, sweep: !!r.sweep, mode, cpu, secs: (Date.now() - t0) / 1000, physics, solvedAt: new Date().toISOString(),
     events: r.ok ? r.events : (r.trail || []),
     clicks: r.ok ? r.clicks : [],
     dieX: r.ok ? null : r.dieAt && GD.progressX(r.dieAt), why: r.ok ? null : r.why,
@@ -240,7 +243,7 @@ if (require.main === module) {
       toViewer(n, level, r); const v = JSON.parse(fs.readFileSync(path.join(OUT, "..", `official_${tag(n)}${COINS ? "_coins" : ""}.json`), "utf8"));
       console.log(`${n}: viewer route re-planned: ${r.events.filter(e => e.type === "press").length} raw presses -> ${v.solution.events.filter(e => e.type === "press").length}`); return;
     }
-    const fi = args.indexOf("--from"), o = { sweep: args.includes("--sweep"), fresh: args.includes("--fresh"), fine: args.includes("--fine"), noTraps: args.includes("--no-traps"), maxStates: args.includes("--max-states") ? +args[args.indexOf("--max-states") + 1] : null, from: fi < 0 ? null : +args[fi + 1] };
+    const fi = args.indexOf("--from"), o = { sweep: args.includes("--sweep") || args.includes("--coarse"), coarse: args.includes("--coarse"), fresh: args.includes("--fresh"), fine: args.includes("--fine"), noTraps: args.includes("--no-traps"), maxStates: args.includes("--max-states") ? +args[args.indexOf("--max-states") + 1] : null, from: fi < 0 ? null : +args[fi + 1] };
     const r = args.includes("--resume") || fi >= 0 ? resumeOfficial(n, o) : solveOfficial(n, o);
     console.log(`${n}: ${r.ok ? "beaten" : "stops at block " + (r.dieX / 30).toFixed(1) + " (" + r.why + ")"}, ${r.events.length} events, ${r.secs.toFixed(0)} s, physics ${r.physics}` +
       (r.resumedFrom != null ? `, resumed from block ${(r.resumedFrom / 30).toFixed(1)}` : r.resumedOver !== undefined ? ", old inputs still hold" : ""));
