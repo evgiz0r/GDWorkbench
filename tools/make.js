@@ -455,7 +455,7 @@ function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: s
     for (const e of o.entries(col)) objects.push(toObj(e, specFile));
     console.log(`   outro ${seed}: ${o.width} columns (${o.secs} s, no click) from column ${col}`);
   }
-  // The signature (tools/signature.js): quiet over the last 5 s, a human with a Claude wand, "Made by humans, with Claude".
+  // The signature (tools/signature.js): quiet over the last 5 s, a human with a Claude wand, "Made by evgiz0r, with Claude".
   // On by default for every "GDLM ..." level (the user approved it for all, 2026-11-23); a spec opts out
   // with "signature": false. Its column: spec.signature.col, a scene's, else 3 blocks after the last gameplay object.
   let signCol = null, signEndX = null;

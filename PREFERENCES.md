@@ -25,6 +25,7 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   on it. (2026-11-27)
 - **Hovering over any UI highlights it somehow** (buttons, selects, chips, summaries). [checked: `tests/hover_rule.js`] (2026-11-27 "in all workbooks forever")
 - **⟳ refresh with "last refreshed HH:MM" on every page,** with a spin when clicked. Use `tools/snippets/refresh.html`.
+- **When the page's DATA was last rebuilt, in one place only** (2026-11-29: "when the data was last refreshed ... dont wanna put details everywhere"): a page whose data is rebuilt by a tool sets `window.DATA_AT` (ISO) and the refresh snippet shows "data from <date, time>" instead of the load time; no per-section stamps. Example: showcase (tools/showcase_mains.js).
   (2026-11-27)
 - **The page keeps its view across reloads:** tab, scroll position and folds. Republish in batches. (2026-11-27)
 - **Notes autosave as he types,** with "saved" / "not saved: why". There is never a save button.
