@@ -26,7 +26,7 @@
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
 //   empty     the gameplay stops early: a stretch with no press over max(24 cols, 20% of the piece), the end counting
 //   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
-//   triple    cube / robot below hard: three full floor spikes in a row (make() squishes the third to a small one)
+//   triple    cube / robot up to hard (GDLM 86, 2026-11-29): three full floor spikes in a row (make() squishes the third to a small one)
 //   nobigflip ball / spider: 5+ flips, none of 6 rows or more
 //   portalclicks a portal piece with fewer clicks than the plain ball at the same seed (a portal took a click)
 //   offmap    the generator's own drawn path leaves the map's rows
@@ -120,7 +120,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // triple: three full floor spikes in a row on a surface, cube / robot, below hard (Evgeni 2026-11-28: "these thicc triples
   // are bit too hard, can we squish triples ... a small spike instead of the 3rd one"); make() squishes them
   { const td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.2;
-    if (["cube", "robot"].includes(z.mode) && td < 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
+    if (["cube", "robot"].includes(z.mode) && td <= 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
       for (const [t, d, sup] of [["^", -1, "#/\\"], ["v", 1, "#7r"]]) for (let r = 0; r < H; r++) for (let c = 0; c + 2 < W; c++) if ([0, 1, 2].every(k => cell(c + k, r) === t && sup.includes(d > 0 && r + 1 >= H ? "#" : cell(c + k, r + d))) && cell(c - 1, r) !== t && cell(c + 3, r) !== t && cell(c - 1, r) !== "#" && cell(c + 3, r) !== "#") bad.push(c);
       if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
   // portalgap: a gravity portal in place of a click (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a
