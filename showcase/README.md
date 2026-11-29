@@ -10,7 +10,8 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
   audio (Hellgate's 343707 is CC BY-NC but "not hosted": third-party samples, knowledge/free_songs.md); no main-level
   video, level data or bricks -- the main levels appear only as names and our numbers.
 - **Not on GitHub Pages yet.** It goes up only on Evgeni's OK. Then: tools/pages.js copies `showcase/` to the site
-  (its image refusal needs an allow-list for exactly these files, as it has for songs/free/), and the README links it.
+  (its image refusal needs an allow-list for exactly these files, as it has for songs/free/), and its URL goes in
+  `knowledge/public_links.json` "welcome": README, SETUP.md step 6 and `node tools/setup.js` then point newcomers to it.
 - Rebuild the pictures: `node tools/shoot.js levels/<level>.gdlvl --shapes --at ...` (cloud: ~5-15 s per level);
   the two animations are 80 frames at 0.05 s (`--at 40.00,40.05,...`) made into webp (Python PIL, 640x360, ~1 MB each).
   `gens.js` = `tools/sectiongen.js` GEN[key]({cols: 60, seed, tier}) for 10 types x easy/normal/hard.
