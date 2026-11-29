@@ -23,8 +23,8 @@ const o = (id, x, y, p) => ({ id, x, y, rot: 0, flipX: false, flipY: false, prop
   const { readGdlvl } = require("../tools/io.js"), R = readGdlvl(path.join(__dirname, "..", "levels", "gdlm_87_lives_lab.gdlvl"));
   const w = GD.makeWorld(R.level.objects, R.level.header), lp = LP.livePlay(w, {});
   const seen = [];
-  for (let k = 0; k < 4; k++) { lp.advanceTo(1e6); seen.push([lp.lives(), lp.state.dead ? "dead" : lp.state.done ? "done" : "?", Math.round(lp.path.find(q => q.tpd) ? lp.path.find(q => q.tpd).x : 0)]); lp.restart(false); }
-  ok(JSON.stringify(seen.map(q => q[0])) === "[3,2,1,0]" && seen[1][2] > 1000 && seen[3][1] === "done", "you play: lives 3, 2 (from the checkpoint), 1, game over -> clears (the end zeroes L): " + JSON.stringify(seen)); }
+  for (let k = 0; k < 5; k++) { lp.advanceTo(1e6); seen.push([lp.lives(), lp.state.dead ? "dead" : lp.state.done ? "done" : "?", Math.round(lp.path.find(q => q.tpd) ? lp.path.find(q => q.tpd).x : 0)]); lp.restart(false); }
+  ok(JSON.stringify(seen.map(q => q[0])) === "[3,2,1,0,0]" && seen[1][2] > 1000 && seen[3][1] === "dead" && seen[4][1] === "done", "you play: lives 3, 2 (from the checkpoint), 1, game over -> past the end reset, dies; a fresh session clears: " + JSON.stringify(seen)); }
 // 3. tools/lives.js on a small solved level
 { const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "lives-")), env = Object.assign({}, process.env, { GDLM_SOLUTIONS_DIR: path.join(tmp, "sol"), GDLM_HEAVY: "off" });
   const spec = { name: "lives test", objects: [] };

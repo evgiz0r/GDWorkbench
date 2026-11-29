@@ -68,10 +68,19 @@ if (cmd === "spots" || cmd === "add") {
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
   const endX = Math.max(...L.objects.map(o => o.x)) + 90;
-  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor })), endX });
-  L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
+  // the song seeks to each checkpoint's moment on a respawn (custom songs only: GD's Song trigger cannot play RobTop's)
+  const song = +(GD.getField(R.rec, "k45") || 0), off = +((/(?:^|,)kA13,([-0-9.]+)/.exec(L.header) || [])[1] || 0);
+  if (!song) console.log("note: no custom song (k45): a respawn restarts the song from its start");
   // the route's ticks move by the lane's run time: the ticks the original start takes to reach x = LANE (no press)
   const P0 = GD.run(GD.makeWorld([{ id: 1, x: dx + 3000, y: 300, props: {} }], L.header), []).path, shift = P0.findIndex(q => q.x >= dx);
+  // the lane must not push the music late: the song starts laneT earlier (kA13 - laneT); a level whose song starts
+  // before laneT instead seeks back to its start at the lane's end (only on a run from the start)
+  const laneT = shift / GD.PHYS.TPS;
+  let startSeek = null;
+  if (off >= laneT) L.header = /(^|,)kA13,/.test(L.header) ? L.header.replace(/((?:^|,)kA13,)[-0-9.]+/, "$1" + (off - laneT).toFixed(3)) : L.header + ",kA13," + (off - laneT).toFixed(3);
+  else if (song) startSeek = { song, ms: Math.round(off * 1000) };
+  const sys = LV.build({ lives: N, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, songMs: (off + c.t) * 1000 })), endX, song: song || null, startSeek });
+  L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
   writeGdlvl(out, R.rec, L);

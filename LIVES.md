@@ -34,8 +34,10 @@ know -- the lab asks. Platformer levels are not built here yet.
 - `tools/lives.js add <level> [--lives 5] [--every 15 | --at x,..] [--name "GDLM .."]` -- lives on any classic level that starts as a cube:
   the level shifted by the lane, checkpoints on calm spots of the saved route (cube on its floor, start speed, normal
   gravity, no press 0.4 s either side, room above for the exit), the route shifted into `<out>.planned.json`.
-  `check <level> [--route] [--solve]` -- a session in the sim; `--route` (seconds) plays the level's own route from each
-  checkpoint's respawn, put on its clock; `--solve` a full solve from each (slow on long levels). With no saved solve, add /
+  `check <level> [--route] [--solve]` -- a session in the sim; `--route` (seconds) plays the level's own route from each
+
+  checkpoint's respawn, put on its clock; `--solve` a full solve from each (slow on long levels). With no saved solve, add /
+
   spots / check use the build's `<level>.planned.json` if it clears.
   `spots <level>` -- the candidate spots.
 - `tools/liveslab.js [--check]` -> `levels/gdlm_87_lives_lab.gdlvl` + `.probe.json` (the lab, below).
@@ -113,7 +115,10 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
   idea), or opens a shortcut; or hardens it for a "no-death" bonus path.
 - **Fake deaths** (tools/effects.js, EFFECTS.md: hide player + shards + shake) for story beats that look like a death but
   keep the run.
-- **Song at the checkpoint**: an Edit Song / seek per checkpoint, toggled on with its teleport (MUSIC.md; not built).
+- **Song at the checkpoint** (BUILT 2026-11-29, unchecked in GD): a Song trigger 1934 on the main song's id with a start
+  point (a seek, MUSIC.md) per checkpoint, in its teleport's group, so a respawn hears the song from that checkpoint's moment.
+  `tools/lives.js add` also moves the song start (kA13) earlier by the lane's run time, so the lane does not make the music
+  late; a song that starts before that gets a seek back to its start at the lane's end instead. Custom songs only.
 - **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
   groups back on a respawn; a different path from the lane, for later.
 
@@ -128,8 +133,7 @@ checkpoint (respawn lands on the floor 1 tick after the teleport). Not played in
 ## Open
 
 - A mod option to keep playing past a clear, or item values in the probe log (the lab works around it in v2).
-- The song restarts from 0 on a checkpoint respawn: needs a song seek (MUSIC.md, Edit Song) per checkpoint, toggled on
-  with its teleport. Colour / mode / speed triggers before the checkpoint are not replayed after a teleport: checkpoints
+- Colour / mode / speed triggers before the checkpoint are not replayed after a teleport: checkpoints
   sit only where the route is a cube at the start speed; colours would need a per-checkpoint colour set.
 - The arrival rule (tools/arrival.js): mark where the respawn lands and give a short calm moment.
 - Platformer levels: 2063 checkpoints + on death (1812) instead of the lane.
