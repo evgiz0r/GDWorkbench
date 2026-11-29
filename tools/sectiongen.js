@@ -712,7 +712,12 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
         sliding = 1; left = Math.round((row + R.int(4, 7)) * TPC); }
       else { if (sliding) { sliding = 0; slid = true; }
         const mid = c > W * q0 && c < W * q1;
-        let amp = (mid ? R.pick([1, 1, 2, 2, 3]) : R.pick([1, 2, 3, 3, 4, 5])) / style.pace(c);
+        // legs by tier (Evgeni 2026-11-29 on the full Hellgate's wave: "should have bigger holds at least on the difficulty we
+        // are playing ... a big spike in needed cps and control", and "completely flat at some points": 1-column legs inside a
+        // 7-row tunnel fit as a flat corridor): easier tiers fly longer legs, never under mix(2.5, 1) columns, and only the
+        // hard tiers have the quick middle. tools/gencps.js measures it against the other types.
+        const quick = mid && mix(0, 1) >= 0.6;
+        let amp = Math.max(mix(2.5, 1), (quick ? R.pick([1, 1, 2, 2, 3]) : R.pick([2, 3, 3, 4, 5, 6])) * mix(1.5, 1)) / style.pace(c);
         const up = (held ? 1 : -1) * grav < 0;   // after this turn the wave goes up
         if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row));
         // tall: back down to the first band for the way out, starting when the columns left get short for the rows to come
@@ -1203,33 +1208,51 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
   // piece (rows over 12, the page's height x1.5) lifts the band to the middle of its rows, the entry coming in up there
   const lift = o.rows > 12 ? Math.floor((o.rows - 10) / 2) : 0;
   const e = C.e0 ?? (lift ? entry(lift + 2, lift + 6) : entry(0, 3)), bandLo = Math.max(0, Math.floor(((e + 1) * 30 + 15 - 150) / 30)), H = bandLo + 10;
-  const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? room(6, 5), m = 7, RK = 15 + 21.6;
+  const gMin = mix(110, 70), gMax = mix(220, 140), gap = o.gap ?? room(5, 4), m = 7, RK = 15 + 21.6;   // (was 6-5: inside the 10-row band with both chains in, a 6-row tube had no room left to swing)
   const next = tour(R, bandLo + 2, H - 3); let tgt = Math.max(next(e + 3), bandLo + 5);   // the first climb goes past the band's middle
   const st = { y: e * 30 + 15, vy: 0, grav: 1, pend: false }, ys = [], taps = []; let last = -1e9, want = null;
-  const lo = bandLo * 30 + 15, hi = H * 30 - 15;
+  // BOTH CHAINS EVERYWHERE (Evgeni 2026-11-29 on the full Hellgate: "the saws deco is unevenly distributed in the section.
+  // its only on 1 side. feels like small patching and a spike in difficulty blocking it"): the path keeps a saw row of room
+  // under and over it at the band's edges (it used to ride the edge, where one chain left the map and saw curtains every
+  // 8 columns kept the player in), so the tube is two whole chains and its only caps are at its two ends
+  const lo = bandLo * 30 + 15 + 30, hi = H * 30 - 15 - 30; let inTube = false;
   for (let t = 0; t < T; t++) { const c = t / TPC, row = (st.y - 15) / 30, since = t - last, k = 1 / style.pace(c);
     if (want == null && c > 1.5 && c < W - 3) { const up = st.grav === -1;
-      if ((since >= gMin * k && (up ? row > tgt : row < tgt)) || since >= gMax * k || (since >= gMin * k * 0.5 && (up ? st.y > hi - 40 : st.y < lo + 40))) {
+      // near the band's edge, flip now (a swing at full speed runs ~55 units on past its flip, and a saw is at the edge)
+      const edge = since >= gMin * k * 0.5 && (st.grav === 1 ? st.y < lo + 75 + Math.max(0, -st.vy) * 4 : st.y > hi - 75 - Math.max(0, st.vy) * 4) && (st.grav === 1 ? st.vy < 0 : st.vy > 0);
+      if (edge) want = t;
+      else if ((since >= gMin * k && (up ? row > tgt : row < tgt)) || since >= gMax * k) {
         want = Math.round(onBeat(c, c) * TPC); } }   // the next beat (no beats: now)
     let press = false; if (want != null && t >= want) { press = true; want = null; last = t; taps.push(+c.toFixed(4)); if (Math.abs(tgt - row) < 1.5 || R.chance(0.3)) tgt = next(Math.round(row)); }
     if (st.pend) { st.pend = false; st.grav = -st.grav; st.vy *= 0.8; } if (press) st.pend = true;
     st.vy = clamp(Math.round((st.vy - SWING.g * SWING.DTS * st.grav) * 1000) / 1000, -SWING.MAX, SWING.MAX); st.y += st.vy * SWING.DTS;
-    const fl = c < 2.5 ? e * 30 + 15 : lo; /* on the entry pillar (cols 0-1) until its box (half a column) is off it */ if (st.y < fl) { st.y = fl; st.vy = 0; } if (st.y > hi) { st.y = hi; st.vy = 0; }
+    const fl = c < 2.5 ? e * 30 + 15 : lo; /* on the entry pillar (cols 0-1) until its box (half a column) is off it */ if (st.y >= lo) inTube = true;
+    if (c < 2.5 && st.y < fl) { st.y = fl; st.vy = 0; } else if ((inTube && st.y < lo) || st.y > hi) return null;   // touching the band's edge: a saw is there now
     ys.push(st.y); }
   // the corridor around the path: per column, the lowest and highest centre within the saw's reach of its centre
   const loR = [], hiR = []; for (let c = 0; c < W; c++) { let a = 1e9, b = -1e9; const cx = c * 30 + 15;
     for (let t = Math.max(0, Math.floor((cx - RK - 15) / 30 * TPC)); t < Math.min(T, Math.ceil((cx + RK + 15) / 30 * TPC)); t++) { a = Math.min(a, ys[t]); b = Math.max(b, ys[t]); }
     if (a > b) { a = b = ys[Math.min(T - 1, Math.round(c * TPC))]; }
-    let l = Math.floor((a - RK - m) / 30), h = Math.ceil((b + RK + m) / 30); while (h - l - 1 < gap) { if (l > bandLo - 1) l--; else h++; if (h - l - 1 < gap && h < H) h++; }
-    loR.push(l); hiR.push(h); }
+    let l = Math.floor((a - RK - m) / 30), h = Math.ceil((b + RK + m) / 30); while (h - l - 1 < gap && (l > bandLo || h < H - 1)) { if (l > bandLo) l--; if (h - l - 1 < gap && h < H - 1) h++; }
+    loR.push(Math.max(l, bandLo)); hiR.push(Math.min(h, H - 1)); }
   for (let it = 0; it < 3; it++) for (let c = 1; c < W; c++) { loR[c] = Math.min(loR[c], loR[c - 1] + 1); loR[c - 1] = Math.min(loR[c - 1], loR[c] + 1); hiR[c] = Math.max(hiR[c], hiR[c - 1] - 1); hiR[c - 1] = Math.max(hiR[c - 1], hiR[c] - 1); }
+  // the tube's way out flares a row a column over its last 3 (gencheck "end": the route's last columns ran within a block of
+  // the chains, an exit into saws)
+  for (let c = Math.max(0, W - 3); c < W; c++) { const k = c - (W - 4); loR[c] = Math.min(loR[c], loR[W - 4] - k); hiR[c] = Math.max(hiR[c], hiR[W - 4] + k); }
+  for (let c = 0; c < W; c++) { loR[c] = Math.max(loR[c], bandLo); hiR[c] = Math.min(hiR[c], H - 1); }
   G.box(0, 1, 0, e - 1);   // the entry floor (the join ramps to it)
   // a lifted band is closed under (Evgeni 2026-11-28, swing on a taller piece: "the paths are not close on bigger heights"):
   // a floor at the band's foot, so the corridor reads closed as it does on the ground
   if (bandLo > 0) G.box(2, W - 1, bandLo - 1, bandLo - 1);
-  for (let c = 0; c < W; c++) { const ch = c % 2 ? "q" : "o", l = loR[c], h = hiR[c];
-    if (c >= 2 && l >= bandLo) G.put(c, l, ch); if (h < H) G.put(c, h, ch);
-    if (c >= 12 && c < W - 2 && c % 8 === 0) { for (let r = l - 1; r >= bandLo; r--) G.put(c, r, "q"); for (let r = h + 1; r < H; r++) G.put(c, r, "q"); } }
+  // a big saw every second column, nothing between (Evgeni 2026-11-29: "saws inside ... themselves": o and q side by side
+  // overlap); still sealed (half way between two big saws is 30 from each, inside their 36.6 reach), and where the chain
+  // steps 2 rows over the pair a small saw fills the step
+  for (let c = 0; c < W; c++) { const l = loR[c], h = hiR[c];
+    if (c % 2 === 0) { if (c >= 2) G.put(c, l, "o"); G.put(c, h, "o"); }
+    else { const n = Math.min(c + 1, W - 1);
+      if (c >= 3 && Math.abs(loR[c - 1] - loR[n]) >= 2) G.put(c, l, "q");
+      if (Math.abs(hiR[c - 1] - hiR[n]) >= 2 || c === W - 1) G.put(c, h, "q"); if (c === W - 1 && c >= 3) G.put(c, l, "q"); }
+    if (c === 2) { for (let r = l - 1; r >= bandLo; r--) G.put(c, r, "q"); for (let r = h + 1; r < H; r++) G.put(c, r, "q"); } }   // the tube's cap at its mouth (sealed after it: a saw every column)
   return { map: G.rows(), mode: "swing", presses: taps, path: ys.filter((_, t) => t % 8 === 0).map((y, i) => [+(i * 8 / TPC).toFixed(2), +(y / 30 - 0.5).toFixed(2)]) }; }
 GEN["my-mwz1890c"] = o => { if (o.shape) return swingShape(o);
   for (let k = 0; k < 6; k++) {
@@ -2231,6 +2254,9 @@ function orientHazards(map) { const H = map.length, m = map.map(l => [...l]), at
 // hazards that sit wrong: a misoriented spike (as orientHazards) or a saw with a block beside it (its round edge cut into
 // the block, "a saw merged into a structure"; a saw sunk in a floor or roof, or by a pit's wall, is GD's usual look: not counted).
 // -> [{c, r, ch, why}]
+// a big saw that cuts into what is next to it: a block, slope or another saw in one of the four cells around it (the
+// ground under row 0 counts)
+const sawCut = (at, c, q) => [[c - 1, q], [c + 1, q], [c, q - 1], [c, q + 1]].some(([x, y]) => (y < 0) || "#/\\7roqs".includes(at(x, y)) && at(x, y) !== ".");
 function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "." : map[H - 1 - q][c], out = [];
   for (let q = 0; q < H; q++) for (let c = 0; c < W; c++) { const ch = at(c, q), dn = q === 0 || "#/\\".includes(at(c, q - 1)), up = "#7r".includes(at(c, q + 1)) && at(c, q + 1) !== ".";
     if (ch === "v" && dn && !up) out.push({ c, r: q, ch, why: "hanging spike on a floor" });
@@ -2440,6 +2466,12 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // below it, get a spike (on the floor top, hanging from the roof), so a ball or spider that flips early or late and rolls
   // past without it dies there. Each kept only if the plan still clears
   if (r.map && LC2 && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider") && opts.gates !== false) portalGuard(key, r, LC2);
+  // NO SAW INSIDE A PLATFORM OR ANOTHER SAW (Evgeni 2026-11-29 on the full Hellgate: "saws inside platforms look bad, or
+  // inside themselves"): a big saw (o, reach 21.6, drawn wider) with a block, slope or saw in a cell beside, over or under
+  // it becomes a small one (q, fits its cell): smaller, so the plan still clears. gencheck "sawcut" counts what is left.
+  if (r.map && opts.sawSpace !== false) { const M = r.map.map(l => [...l]), H = M.length, W = M[0].length, at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "." : M[H - 1 - q][c];
+    let n = 0; for (let q = 0; q < H; q++) for (let c = 0; c < W; c++) if (at(c, q) === "o" && sawCut(at, c, q)) { M[H - 1 - q][c] = "q"; n++; }
+    if (n) { r.map = M.map(l => l.join("")); r.sawsSmall = n; } }
   // NO SAW CUT INTO A BLOCK'S SIDE (the same note: "a saw merged into a structure"): an air saw beside a block becomes a
   // spike on what holds it (or goes, when nothing does); kept when the plan still clears (no replay: as it is)
   if (r.map && opts.sawFix !== false) for (const h of hazardFaults(r.map).filter(h => h.ch === "o")) { const H = r.map.length, rowI = H - 1 - h.r, at = q => q < 0 || q >= H ? "." : r.map[H - 1 - q][h.c];
@@ -2478,7 +2510,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { orientHazards, hazardFaults, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
