@@ -407,8 +407,13 @@ function pin(script = process.argv[1]) {
       for (const d of PIN_DIRS) fs.cpSync(path.join(ROOT, d), path.join(P, d), { recursive: true, filter: s => !/node_modules/.test(s) });
       for (const e of fs.readdirSync(ROOT, { withFileTypes: true })) {
         if (PIN_DIRS.includes(e.name) || e.name === ".git") continue;   // git: GIT_DIR / GIT_WORK_TREE point at the live tree
+        // a dirent that is itself a link (local/ after link_local.js, a junction on Windows) says isDirectory() false: ask stat,
+        // which follows it, and junction to its real path -- a "file" symlink needs a privilege Windows refuses (EPERM), and
+        // the old fallback then tried to copy local/ as a file (2026-11-29, scratch worktrees)
         const from = path.join(ROOT, e.name), to = path.join(P, e.name);
-        try { fs.symlinkSync(from, to, e.isDirectory() ? "junction" : "file"); } catch (err) { if (!e.isDirectory()) fs.copyFileSync(from, to); else throw err; }
+        let dir = false, real = from; try { dir = fs.statSync(from).isDirectory(); real = fs.realpathSync(from); } catch (err) { continue; }   // a dangling link: skip it
+        if (dir) { fs.symlinkSync(real, to, "junction"); continue; }
+        try { fs.symlinkSync(real, to, "file"); } catch (err) { fs.copyFileSync(real, to); }
       }
       fs.writeFileSync(path.join(P, ".ready"), JSON.stringify({ root: ROOT, at: new Date().toISOString() }));
     }
