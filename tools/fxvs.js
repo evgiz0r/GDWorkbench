@@ -11,12 +11,15 @@
 //     local/fxvs/<lab>/index.html     (the table, and with --shots the game's frame beside the sim's render of the same
 //                                      tick, with an overlay slider; RobTop's art is in both: local only, never published)
 //   --shots: turn the mod's raw frames into PNGs (ffmpeg) and render the sim at the same ticks (tools/shoot.js, heavy).
+//   --lag k: compare the game's log step n with the sim's tick n - k (default 1, as labvs.js); --node: the drawn node's
+//            position instead of m_position (it lags by a frame)
 //   --self:  no game log: the "game" is the vfx sim itself (checks this tool end to end; every row must AGREE except
 //            the PHYS / VFX split, which is real). tests/fxvs.js runs it.
 const fs = require("fs"), path = require("path"), cp = require("child_process");
 const ROOT = path.join(__dirname, "..");
 const io = require("./io.js"), GD = io.GD; GD.VFX = GD.VFX || require("../lib/vfx.js").VFX;
 const args = process.argv.slice(2), has = k => args.includes(k), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const NODE = has("--node"), LAG = +(opt("--lag") || 1);   // the sim's tick for the game's log step n: n - LAG
 const TPS = 240, TOL = { pos: 2, rot: 2, sc: 0.05, op: 0.05 };
 
 function groupsOf(o) { const g = o.props && o.props[57]; return g ? String(g).split(".").map(Number).filter(n => n > 0) : []; }
@@ -89,7 +92,7 @@ function compare(J, S, G, outDir) {
     let first = null;
     for (const L of G.objs) {
       if (L.n < k0 || L.n > k1) continue;
-      const k = L.n - 1, pm = S.phys(k), vs = S.vfx(k);
+      const k = L.n - LAG, pm = S.phys(k), vs = S.vfx(k);
       // the camera: zoom and offset against vfx; the angle has no model (the viewer does not turn the camera)
       if (L.cam) {
         cam.zoom = Math.max(cam.zoom, Math.abs((L.cam[2] || 1) - (vs.zoom || 1)));
@@ -100,7 +103,12 @@ function compare(J, S, G, outDir) {
         const [g, id, uid, sx, sy, x, y, nx, ny, rot, scx, scy, op, vis, off] = a;
         if (!gset.has(g)) continue;
         const m = match(g, id, uid, sx, sy); if (!m) continue;
-        const sim = simObj(S, m.i, pm, vs), gx = nx, gy = ny - m.dy, gop = op / 255;
+        // m_position (x, y): where the game has the object this step; the node (nx, ny) is redrawn once per 60 fps frame and
+        // trails it by up to 3 steps (GDLM 82's first run, 2026-11-29), so the node is used only by --node
+        const sim = simObj(S, m.i, pm, vs), gx = NODE ? nx : x, gy = (NODE ? ny : y) - m.dy, gop = op / 255;
+        // opacity and visibility only well inside the view: GD fades objects in and out at the screen's edges (its
+        // enter / exit fade), which no trigger does
+        const inView = L.cam && x > L.cam[0] + 120 && x < L.cam[0] + 400;
         let d = per.get(m.i);
         if (!d) per.set(m.i, d = { i: m.i, id, g, phys: { pos: 0, rot: 0, off: 0 }, vfx: { pos: 0, rot: 0, off: 0, op: 0 }, sc: 0, at: {} });
         for (const kind of ["phys", "vfx"]) {
@@ -108,7 +116,7 @@ function compare(J, S, G, outDir) {
           const doff = (off ? 1 : 0) !== (s.off ? 1 : 0) ? 1 : 0;
           if (dp > d[kind].pos) { d[kind].pos = dp; d.at[kind] = { n: L.n, game: [r2(gx), r2(gy), r2(rot)], sim: [r2(s.x), r2(s.y), r2(s.rot)] }; }
           d[kind].rot = Math.max(d[kind].rot, dr); d[kind].off = Math.max(d[kind].off, doff);
-          if (kind === "vfx") d.vfx.op = Math.max(d.vfx.op, Math.abs(gop - s.op));
+          if (kind === "vfx" && inView) d.vfx.op = Math.max(d.vfx.op, Math.abs(gop - s.op));
           if (first === null && (dp > TOL.pos || dr > TOL.rot || doff)) first = { n: L.n, kind, obj: m.i };
         }
         d.sc = Math.max(d.sc, Math.abs(scx - 1), Math.abs(scy - 1));
