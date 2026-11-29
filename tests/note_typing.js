@@ -26,11 +26,21 @@ let fails = 0; const check = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m
   await p.evaluate(() => { playing = true; setPlay(); askNote("again"); }); await p.waitForSelector("#noteText", { state: "visible" });
   await p.keyboard.type("a b"); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   check(await p.evaluate(() => document.getElementById("noteBox").hidden), "Escape closes it while the replay plays");
-  // the marks bar (CALM MARKS, 2026-11-28: no mark mode, no box over the level): a tap on the level pins a note, the note is
+  // the marks bar (CALM MARKS, 2026-11-28: no box over the level; a mark mode since 2026-11-30): a tap on the level pins a note, the note is
   // typed in the bar above the level; the replay keys typed there do nothing, the level does not move, Enter closes it
   await p.route("**/marks", r => r.request().method() === "POST" ? r.fulfill({ status: 200, body: "{}" }) : r.continue());
   const bb = await (await p.$("#cv")).boundingBox();
   await p.evaluate(() => { playing = true; setPlay(); }); await p.waitForTimeout(300);
+  // a "find the route" dialog may pop up over the level when this machine has no saved route: out of the way
+  await p.evaluate(() => { const b = document.getElementById("taskBox"); if (b) b.hidden = true; });
+  // MARK MODE (2026-11-30): off by default, a tap then makes no mark and does not pause; key M turns it on
+  await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(100);
+  const off = await p.evaluate(() => ({ marking, edit: !!MK.edit, playing }));
+  check(!off.marking && !off.edit && off.playing, "mark mode starts off: a tap on the level makes no mark and the replay plays on");
+  await p.keyboard.press("m"); await p.waitForTimeout(50);
+  const on = await p.evaluate(() => ({ marking, btn: document.getElementById("markBtn").classList.contains("on"), playing }));
+  check(on.marking && on.btn && !on.playing, "key M turns mark mode on (button lit, replay paused)");
+  await p.evaluate(() => { playing = true; setPlay(); }); await p.waitForTimeout(200);
   await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(100);
   const m0 = await p.evaluate(() => ({ t, playing, edit: !!MK.edit, focus: document.activeElement && document.activeElement.id, top: document.getElementById("cv").getBoundingClientRect().top }));
   check(m0.edit && !m0.playing && m0.focus === "mkNote", "a tap on the level pauses where it is and opens the note in the marks bar");

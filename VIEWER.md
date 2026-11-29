@@ -28,7 +28,7 @@ sentSig, sentAt, rev}; on the phone page every save is its own db doc `<id>-<tim
 build sections (at least 4 s apart, long stretches every ~10 s); a part plays in a loop and the marks list shows its marks only.
 Calm rules that came with it: notices sit under the level (a notice above it pushed the level down), ▶ play / ❚❚ pause keep one
 width (the top bar re-wrapped), ✏ draw keeps the canvas size, and the page never reloads itself for new code while a mark is open
-or within 3 minutes of a touch on the level. `node tests/note_typing.js`. The old ✎ mark button now only pauses and says how.
+or within 3 minutes of a touch on the level. `node tests/note_typing.js`. **Mark mode, off by default (2026-11-30).** Evgeni: "i dont like that every click on the level is a mark, give some 'mark' mode which is off by default and i can select it". So taps and drags make marks only while ✎ mark is on (the button, or key M); it starts off on each load, and turning it on pauses where it is (same view, nothing else changes).
 
 **One row over the level.** The controls are one row from 800 px up (labels give way to their icons, the text stays as the
 tooltip; the least used buttons move into ⋯), two at phone width, and never over the level; the clock is under the
