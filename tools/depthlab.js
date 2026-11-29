@@ -27,7 +27,7 @@ const spec = {
   depth: { stations: [
     // v5 (Evgeni on v4: "it moves the view bit too fast and we ended on the edge of the screen. better to stay around the same
     // place in the view"): follow 1 -- the cube holds its spot, the table moves under it
-    { t: [1.7, 8.2], follow: 1, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -35, y: 130 },
+    { t: [1.7, 8.2], follow: 1, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -35, y: 30 },
       // v7 (Evgeni: "a closed closet just behind the table / on table as we play there is a cat pushing a cup slowly of the
       // table ... until it falls and breaks. then the cat notices us and starts chasing a bit, when we are about to finish it
       // jumps on us. and thats the transition where we escape from the cat"): between the pad (4.2 s) and the spike (5.5 s) on
