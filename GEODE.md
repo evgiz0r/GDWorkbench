@@ -214,6 +214,19 @@ Our GDLM levels in the save with a saved route (normal mode; the save's copies, 
 - The save's Hellgate dies at x 6638 as on 2026-11-25; with the snap our sim dies at 6640: the snap explains that death. Camera lab dies at 1371 (4.4 s) with no x gap: a y parting at 893 (+0.5), open. Necromancy (x 10765) parts in y at 3.3 s (-1.0), open.
 - GDLM colour test has no saved route (skipped).
 
+## Watch: object states and frames at chosen ticks (v0.8.0, 2026-11-29; built and installed, first run pending)
+
+For the trigger coverage labs (LABS.md "Trigger coverage", `tools/triglab.js`, `tools/fxvs.js`). A play.json entry may carry
+`"watch": {"groups": [..], "every": 4, "ticks": [..], "shots": [..], "half": true}`. During that playback the mod logs an
+`objs` line at every `every`-th tick and at each listed tick: for each object in each group (`GJBaseGameLayer::getGroup`)
+`[group, objectID, uniqueID, startX, startY, m_positionX, m_positionY, nodeX, nodeY, rotation, scaleX, scaleY, opacity
+0-255, visible, m_isGroupDisabled]`, plus `cam: [x, y, zoom, angle, offsetX, offsetY]` (GJGameState) and `tw` (time warp).
+At the first frame end (PlayLayer::postUpdate) with n past a `shots` tick it draws the running scene into a
+CCRenderTexture, reads it back (newCCImage, flipped top-first), halves it and writes raw RGBA on a thread to
+`attempts/shots/<attempt>_<n>.rgba`, with a `shot` line {n, lt, file, w, h}; fxvs.js turns them into PNGs with ffmpeg.
+Open: whether GD's ShaderLayer effects show in a render-texture capture, and node vs m_position for moved objects (both
+logged; fxvs.js uses the node).
+
 ## Practice -> full run (v0.4.0, 2026-11-25; USE_CASES 11)
 
 The user asked (2026-11-25): "do we have something that can make a run from a practice run from start to end?" Built:
