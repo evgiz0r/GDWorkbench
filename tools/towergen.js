@@ -206,10 +206,12 @@ function gen(o = {}) {
           const run = clearCols.filter(c => Math.abs(c - ac) <= 3).sort((a, b) => Math.abs(a - ac) - Math.abs(b - ac)).slice(0, n).sort((a, b) => a - b);
           if (!run.length) { if (kd === "spike") return fail("no room under jump on floor " + k, q3); continue; }
           const cols = [run[0]]; for (const c of run.slice(1)) if (c === cols[cols.length - 1] + 1) cols.push(c);
-          // a triple's last spike small (2 full + small, Stereo-style) up to hard (Evgeni 2026-11-29 on GDLM 86: "no full
-          // triple spikes for me to play"); full triples only from harder up
-          cols.forEach((c, i) => { const small = cols.length === 3 && d <= TIERS.hard && i === (right ? 2 : 0);
-            parts.push({ k, part: "spike", o: obj(small ? 39 : 8, c * 30 + 15, top + 15) }); });
+          // a triple's last spike smaller, ON THE FLOOR next to the others (Evgeni 2026-11-29 on GDLM 86: "no full triple
+          // spikes for me to play"; v3: "the 3d spike is in the air ... the bigger the 3rd spike the harder it is, but always
+          // on the ground and adjacent"): sectiongen third() -- small 39 up to hard, medium 103 to harder, full after
+          const th = SG.third(d);
+          cols.forEach((c, i) => { const last = cols.length === 3 && th !== "full" && i === (right ? 2 : 0);
+            parts.push({ k, part: "spike", o: last ? obj(th === "small" ? 39 : 103, c * 30 + 15, top + 15 - (th === "small" ? 8 : 5.5)) : obj(8, c * 30 + 15, top + 15) }); });
           rec.spikes = cols;
         }
         floors[k].jumps.push(rec);
@@ -325,10 +327,15 @@ function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner) {
 // DOORS (rooms / same side): a panel behind each way in (the teleport's exit, the entrance) in the player's colour 1 and
 // each way out (the teleport, the top exit) in colour 2, so the player sees where they come out and where to go. Deco
 // (211, 3 rows tall, behind: z -5), drawn by the game only; the channels 1005 / 1006 always exist.
-function doorsOf(z) { const out = [], door = (x, y, ch) => obj(211, x, y + 45, { props: { "21": String(ch), "128": "1.2", "129": "3", "25": "-5" } });
-  out.push(door(15, 0, 1005));
-  for (const p of z.parts) if (p.part === "tpexit") out.push(door(p.o.x, p.o.y - 15, 1005)); else if (p.part === "tp") out.push(door(p.o.x, p.o.y - 45, 1006));
-  out.push(door((z.cols - 1) * 30 + 15, z.exitRow * 30, 1006));
+// v4 (Evgeni 2026-11-29: "the visuals of the portals has to be clear. can be even a door or something, or stairs that you go
+// up"; the teleports themselves are hidden): an open doorway -- two posts and a lintel in the colour, a knob -- and over each
+// way out a small "UP".
+function doorsOf(z) { const out = [], sq = (x, y, sx, sy, ch) => obj(211, x, y, { props: { "21": String(ch), "128": String(sx), "129": String(sy), "25": "-5" } });
+  const door = (x, y, ch, up) => { out.push(sq(x - 19, y + 48, 0.2, 3.2, ch), sq(x + 19, y + 48, 0.2, 3.2, ch), sq(x, y + 96, 1.5, 0.2, ch), sq(x + 12, y + 42, 0.15, 0.15, ch));
+    if (up) out.push(obj(914, x, y + 114, { props: { "31": "VVA=", "32": "0.6", "25": "-5" } })); };
+  door(15, 0, 1005, false);
+  for (const p of z.parts) if (p.part === "tpexit") door(p.o.x, p.o.y - 15, 1005, false); else if (p.part === "tp") door(p.o.x, p.o.y - 45, 1006, true);
+  door((z.cols - 1) * 30 + 15, z.exitRow * 30, 1006, true);
   return out; }
 // the board-style map: rows top first; T red pad, J yellow pad, Y yellow orb, < > turns (travel left / right), ^ spike, i small spike
 function mapOf(z) {
@@ -336,7 +343,7 @@ function mapOf(z) {
   const put = (c, r, ch) => { if (r >= 0 && r < H && c >= 0 && c < Wd) g[H - 1 - r][c] = ch; };
   for (const [c, r] of z.blocks) put(c, r, "#");
   for (const p of z.parts) { const c = Math.floor(p.o.x / 30), r = Math.floor(p.o.y / 30);
-    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "tp" ? "@" : p.part === "tpexit" ? "%" : p.part === "low" || p.part === "step" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : "^"); }
+    put(c, r, p.part === "pad" ? (p.o.id === 35 ? "J" : "T") : p.part === "orb" ? "Y" : p.part === "turn" ? (p.o.props["167"] === "3" ? "<" : ">") : p.part === "tp" ? "@" : p.part === "tpexit" ? "%" : p.part === "low" || p.part === "step" ? "#" : p.part === "lowspike" ? "v" : p.o.id === 39 ? "i" : p.o.id === 103 ? "m" : "^"); }
   return g.map(l => l.join(""));
 }
 // the sub-cell places a map cell can't hold: {"col,row": [dx, dy]} from the cell's centre (pads, spikes and blocks sit on
@@ -379,7 +386,7 @@ const zoomOf = W => Math.min(1, +(560 / (W * 30)).toFixed(3));
 function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
   const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
-  for (let k = 0; k < F; k++) out.push(obj(211, cx, CAM_Y + k * P * 30, { props: { "57": String(CAM_G + k) } }));
+  for (let k = 0; k < F; k++) out.push(obj(211, cx, CAM_Y + k * P * 30, { props: { "57": String(CAM_G + k), "135": "1" } }));   // the camera's aim: hidden (machinery)
   const T = room.lane && room.lane.length;   // a holding lane crosses these x: touch-trigger them (at the player's height)
   out.push(T ? obj(1914, dx - 4 * 30, 15, { props: { "71": String(CAM_G), "10": "0.5", "30": "1", "85": "2", "11": "1" } }) : cam(dx - 4 * 30, 90, 0, 0));
   // A ROOM WIDER THAN A SCREEN (round 2: more floor to play on): a zoom trigger (1913, key 371) with the first static camera
@@ -394,7 +401,7 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const tps = room.parts.filter(p => p.part === "tp");
   const inner = (P - 1 - (room.gr || 0)) * 30;   // touch triggers as tall as the room: a jump can't pass over them
   if (tps.length) { tps.forEach(p => out.push(obj(1914, p.o.x - 105 + dx, p.k * P * 30 + inner / 2, { props: { "71": String(CAM_G + p.k + 1), "10": "0.5", "30": "1", "85": "2", "11": "1", "129": String(inner / 30) } })));
-    for (let k = 0; k < F; k++) out[k] = obj(211, cx, CAM_Y + k * P * 30 - (room.gr ? 30 : 0), { props: { "57": String(CAM_G + k) } });
+    for (let k = 0; k < F; k++) out[k] = obj(211, cx, CAM_Y + k * P * 30 - (room.gr ? 30 : 0), { props: { "57": String(CAM_G + k), "135": "1" } });
     return out; }
   const pads = room.parts.filter(p => p.part === "pad"), same = false;
   for (const p of pads) { const k = p.k, right = same || k % 2 === 0, x = p.o.x - (right ? 1 : -1) * 45;
@@ -460,10 +467,11 @@ function svg(z, o = {}) {
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${Wd * S}" height="${H * S}" viewBox="0 0 ${Wd * S} ${H * S}"><rect width="100%" height="100%" fill="#14121c"/>`);
   for (const ob of L.objects) { const x = X(ob.x), y = Y(ob.y), h = S / 2;
     if (ob.id === 1) out.push(`<rect x="${x - h}" y="${y - h}" width="${S}" height="${S}" fill="#3b3550" stroke="#5d5578" stroke-width="1"/>`);
-    else if (ob.id === 8 || ob.id === 39) { const f = ob.rot === 180 ? -1 : 1, t = ob.id === 39 ? 0.45 : 1; out.push(`<path d="M${x - h} ${y + h * f} L${x} ${y + h * f - S * t * f} L${x + h} ${y + h * f}Z" fill="#e8e8f0"/>`); }
+    else if (ob.id === 39 || ob.id === 103) { const f = ob.rot === 180 ? -1 : 1, hh = (ob.id === 39 ? 7 : 9.5) / 30 * S; out.push(`<path d="M${x - h} ${y + hh * f} L${x} ${y - hh * f} L${x + h} ${y + hh * f} Z" fill="#e24b4b"/>`); }
+    else if (ob.id === 8) { const f = ob.rot === 180 ? -1 : 1, t = ob.id === 39 ? 0.45 : 1; out.push(`<path d="M${x - h} ${y + h * f} L${x} ${y + h * f - S * t * f} L${x + h} ${y + h * f}Z" fill="#e8e8f0"/>`); }
     else if (ob.id === 1332 || ob.id === 35) out.push(`<rect x="${x - h}" y="${y + h - 4}" width="${S}" height="4" fill="${ob.id === 35 ? "#ffd400" : "#ff3b3b"}"/>`);
     else if (ob.id === 36) out.push(`<circle cx="${x}" cy="${y}" r="${h * 0.8}" fill="none" stroke="#ffd400" stroke-width="3"/>`);
-    else if (ob.id === 211 && ob.props["129"]) out.push(`<rect x="${x - h * 1.2}" y="${y - S * 1.5}" width="${S * 1.2}" height="${S * 3}" fill="${ob.props["21"] === "1005" ? "#2a6b4a" : "#6b3a2a"}" opacity="0.8"/>`);
+    else if (ob.id === 211 && ob.props["129"]) { const sx = +(ob.props["128"] || 1) * S, sy = +ob.props["129"] * S; out.push(`<rect x="${x - sx / 2}" y="${y - sy / 2}" width="${sx}" height="${sy}" fill="${ob.props["21"] === "1005" ? "#3fae78" : "#d0703a"}"/>`); }
     else if (ob.id === 2902 || ob.id === 2064) out.push(`<rect x="${x - h * 0.5}" y="${y - S * 1.5}" width="${S}" height="${S * 3}" rx="4" fill="none" stroke="${ob.id === 2902 ? "#38c8ff" : "#ff9f43"}" stroke-width="3"/>`);
     else if (ob.id === 2900) out.push(`<text x="${x}" y="${y + 5}" font-size="${S}" fill="#7fe0ff" text-anchor="middle" font-family="sans-serif">${ob.props["167"] === "3" ? "\u2190" : "\u2192"}</text>`); }
   let d = "", hd = -1, px = null; const segs = [];

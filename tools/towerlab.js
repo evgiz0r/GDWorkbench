@@ -24,11 +24,11 @@ function make(o = {}) {
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: "static" });
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
-  L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991" } });
+  L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
   L.objects.push({ id: 901, x: L.x0 + (z.cols + 3) * 30, y: (z.floors - 1) * z.pitch * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "51": "9991", "28": "0", "29": "60", "10": "0.5", "30": "1", "85": "2" } });
   // same side, question 4: an x-walk trigger mid-room on floor 0 (group 9992's marker up 30): does it fire again when the
   // teleport brings the cube back past its x (marker up 60+) or once only (30, what the sim does)?
-  if (o.side === "same") { L.objects.push({ id: 211, x: L.x0 + z.cols * 15, y: z.rows * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "57": "9992" } });
+  if (o.side === "same") { L.objects.push({ id: 211, x: L.x0 + z.cols * 15, y: z.rows * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "57": "9992", "135": "1" } });
     L.objects.push({ id: 901, x: L.x0 + z.cols * 15, y: 75, rot: 0, flipX: false, flipY: false, props: { "51": "9992", "28": "0", "29": "30", "10": "0.25", "30": "1", "85": "2" } }); }
   const events = L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + HOLD, type: "release" }]);
   const w = GD.makeWorld(L.objects, L.header), r = GD.run(w, events);
