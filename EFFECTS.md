@@ -144,6 +144,13 @@ Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counte
 
 ## Camera and player triggers (the cinema lab, 2026-11-28)
 
+**Options trigger 2899: hide ground / MG / attempt text -- CONFIRMED in GD** (depth lab v5, Evgeni's runs 2026-11-29 18:32):
+one 2899 at x -2 with `161:1` (hide ground), `195:1` (hide MG), `532:1` (hide "Attempt N") -- the run starts black, no
+ground band, no attempt text. Values: 1 = on, -1 = off, absent = no change (GD 2.2081 decompile, GameOptionsSetting). The
+other keys by the decompile's field order, matched to the keys rated levels use (inferred, not yet seen in our game):
+159 streak additive, 160 unlink dual gravity, 162 / 163 hide P1 / P2, 165 / 199 disable P1 / P2 controls, 573 + 574 edit
+respawn time + seconds, 575 audio on death, 576 no death SFX. Triggers at x < 0 fire on load.
+
 **The camera on the FIRST attempt is parked** (probe logs of the depth lab, 2026-11-29, 8 attempts): on the first attempt
 after entering a level the camera stays at x 15 for ~0.65 s, then catches up; on every later attempt it starts at -209 and
 moves at once. From 0.75 s (x ~ 240) both are the same (24.185). A lock-to-camera move (141 / 142) that fires earlier keeps

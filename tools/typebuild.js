@@ -64,7 +64,7 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
-const EDGE_S = 0.5;   // seconds of no input allowed at a section's start / end before the seed is scored down
+const EDGE_S = 0.5, JOIN_GAP_S = 1.4;   // seconds of no input allowed at a section's start / end before the seed is scored down
 function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
   const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
@@ -120,16 +120,28 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
 const SETTLE_S = 0.25, ARRIVE_G = 7590;
-function joinPad(a, b, settle = 0) {
-  const TAIL = TAIL0 + settle;
+function joinPad(a, b, settle = 0, climb = null) {
+  const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
   for (const q of j.tiles) out.push({ t: q.t, c: q.c + LEAD, r: q.r });
-  for (let k = 0; k < TAIL; k++) for (const q of last) if (q.t === "#") out.push({ t: "#", c: LEAD + j.n + k, r: q.r });
+  // a CLIMB (see climbOf): the tail's copies of the next section's first column are left open between the rows the player
+  // comes out at and the rows it must go in at, so the new flying mode has room to get there after the wall
+  for (let k = 0; k < TAIL; k++) for (const q of last) if (q.t === "#" && !(climb && q.r >= climb.lo && q.r <= climb.hi && k < TAIL - 1)) out.push({ t: "#", c: LEAD + j.n + k, r: q.r });
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
   return { n: LEAD + j.n + TAIL, tiles: out, floor: j.floor, portalAt: LEAD + j.n - 1 + Math.min(2, TAIL - 2) };
+}
+// INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
+// ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
+// column, the wall's gate in the ball's run opened onto the next section's first column copied 3 times -- no way through, and
+// the seeded solve spent 10+ min proving it). When the next section flies and enters 3+ rows from where the player leaves,
+// the join's tail gets 2 columns per row of difference (the ship climbs ~half a row a column) with those rows left open.
+function climbOf(mode, exitRow, entry) {
+  if (!BANDED.has(mode) || exitRow == null || entry == null) return null;
+  const d = Math.abs(entry - exitRow); if (d < 3) return null;
+  return { cols: Math.min(24, 2 * d + 2), lo: Math.min(entry, exitRow) - 1, hi: Math.max(entry, exitRow) + 2 };
 }
 // the empty run of a column (rows from the ground) the player passes through: bounded by something on both sides first
 function runsOf(map, c) {
@@ -315,8 +327,12 @@ function build(brief, o = {}) {
       // section's end (and its start, after a join) count against it past EDGE_S, so a seed with gameplay up to its edges wins
       // and the no-click gap across the join (end + join + start) stays near the judge's 1.6 s (report.js DEAD_GAP)
       const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed]) : { head: 0, tail: 0 };
-      const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0);
-      if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end`);
+      // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
+      // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
+      const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
+      const across = zc ? (prev.tail || 0) + joinPad(prev.cur, zc, settleOf(zc)).n / BPS[s.speed] + edges.head : 0;
+      const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);
+      if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       const score = c.ok ? 100 + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
@@ -337,9 +353,11 @@ function build(brief, o = {}) {
       tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
       level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }
     const z = best.z, cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
-    const mode = s.mode === "cube-ud" ? "cube" : s.mode;
+    const mode = s.mode === "cube-ud" ? "cube" : s.mode, mode0 = mode;
     let jn = 0, j = null;
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur)); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    const climb = prev ? (() => { const rt = best.c && best.c.route, ep = rt && rt.find(q => q[0] >= 1); return climbOf(mode0, prev.exitRow, ep ? Math.round(ep[1]) : null); })() : null;
+    if (climb) console.log(`   s${s.i}: way in ${climb.hi - 2 - (climb.lo + 1)} rows from where ${prev.raw} leaves: a ${climb.cols}-column climb after the wall (rows ${climb.lo}-${climb.hi} open)`);
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -371,7 +389,7 @@ function build(brief, o = {}) {
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
-    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
+    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
   }
   if (arrivals.length) console.log(`   arrivals shown: ${arrivals.map(q => `s${q.i} at col ${Math.round(q.c)}${q.camera ? " (camera " + (q.camera > 0 ? "+" : "") + q.camera + " rows)" : ""}`).join(", ")}`);
   // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the
