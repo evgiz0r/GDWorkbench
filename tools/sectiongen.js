@@ -2191,8 +2191,10 @@ function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13
     const row = Math.round(pt[1]), cell = Math.floor(c + 0.2), li = H - 1 - row; if (li < 0 || r.map[li][cell] !== ".") continue;
     const m = r.map.slice(); m[li] = m[li].slice(0, cell) + "J" + m[li].slice(cell + 1);
     const ps = r.presses.filter((_, k) => k !== i), z = Object.assign({}, r, { map: m, presses: ps });
-    if (!q(z, {}).ok || q(Object.assign({}, r, { presses: ps }), {}).ok) continue;
-    r.map = m; r.presses = ps; i--; n++; path = q(r, { every: 2 }).path; }
+    const zc = q(z, { every: 2 }); if (!zc.ok || q(Object.assign({}, r, { presses: ps }), {}).ok) continue;
+    // the pad's launch stays inside the map (genstudy cycle 3, pads 0.5: 35 of 72 cube pieces flew over the map's top: gencheck "offmap")
+    if (zc.path && zc.path.some(([, y]) => y > H - 0.4)) continue;
+    r.map = m; r.presses = ps; i--; n++; path = zc.path || q(r, { every: 2 }).path; }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; r.pads = n; } }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 ? "#" : y >= H ? "." : r.map[H - 1 - y][c];
