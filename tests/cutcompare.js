@@ -39,3 +39,15 @@ console.log("cutcompare ok:", main);
   const sm = SP.plan("StereoMadness", { to: 60 }); if (!sm.sections.some(s => s.t0 > 24.9 && s.t0 < 26.1)) throw new Error("Stereo Madness: no cut at the 25 s drop: " + sm.sections.map(s => s.t0).join(","));
   console.log("cutcompare bridges ok: BAB " + b.bridge.join("-") + ", moments " + ms.map(m => m.t.toFixed(1)).join(","));
 }
+// drum fills (Evgeni 2026-11-29, Polargeist: "the drums on 78%", "the drums in 19 seconds"): the 19 s roll and the 67.7 s
+// fill are found and get a small in-game moment; the 78% drop (68.7 s) is cut on its bar, not half a bar late
+{
+  const SP = require("../tools/songplan.js"), M = require("../tools/moments.js"), SX = require("../tools/sections.js");
+  const pl = SP.plan("Polargeist", { to: 95 }), { music } = SX.load("Polargeist");
+  for (const t of [18.9, 67.7]) if (!pl.fills.some(f => Math.abs(f - t) < 0.3)) throw new Error("Polargeist: no drum fill near " + t + ": " + pl.fills.join(","));
+  if (!pl.sections.some(s => Math.abs(s.t0 - 68.7) < 0.3)) throw new Error("Polargeist: no cut at 68.7 s: " + pl.sections.map(s => s.t0).join(","));
+  const parts = pl.sections.map((s, i) => ({ i, b0: s.b0, b1: s.b1, floor: 2 }));
+  const ms = M.plan({ music, from: pl.from, P: pl.period, parts });
+  if (!ms.some(m => Math.abs(m.t + pl.from - 18.92) < 1.5) || !ms.some(m => m.fill)) throw new Error("no moment at the 18.9 s fill");
+  console.log("cutcompare fills ok: " + pl.fills.length + " fills, " + ms.filter(m => m.fill).length + " fill moments");
+}

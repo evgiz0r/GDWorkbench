@@ -163,7 +163,7 @@ Evgeni on Stereo Madness: "ours is 1.7 sec wrong" -- our cut at 27.2 s, his chan
 two drop bars in a row are one drop at the FIRST bar (tools/sections.js `drops`): Stereo's cut is 25.7 s (0.2 s after his,
 never early). All 21 mains: F1 0.42 -> 0.43 (Polargeist 0.11 -> 0.21, Time Machine 0.30 -> 0.35, Electrodynamix 0.54 ->
 0.59; Clutterfunk 0.57 -> 0.50, Dominator 0.56 -> 0.52). Counting the phrase grid from the measured downbeat instead of the
-first beat was tried too and not kept (helps the downbeat-2 songs, hurts the odd ones: sections.js `barZero`).
+first beat for every song hurts the odd ones; from the even ones only is kept (see "Drum fills, and the grid" below).
 
 ## His notes on the cut compare page (2026-11-29)
 
@@ -171,3 +171,20 @@ Each row of "our times vs his times" has a note box, and 📍 note here adds one
 to the page's db collection `cutnotes` (doc `<level n>_<tenths of a second>`: {k, n, name, t, kind ours | his | at, note, at}),
 and 📨 sends what is new since `cutsend/last`. Answer one with ArtifactData `update` on that doc: `reply`, `state: "seen"`,
 `replyAt` (ISO); the page shows "Claude (seen): ..." under the note. Test: `node tests/cutcompare_notes.js <built page>`.
+
+## Drum fills, and the grid from the first bar (2026-11-29)
+
+Evgeni on Polargeist: "the drums on 78%, we dont get that info at all in the splitting? or the drums in 19 seconds?" --
+"these high drum or something else must be accounted somehow".
+- **The 78% drums (68.7 s)** were heard (a drop) but snapped half a bar late (69.4 s): the phrase grid counted from the
+  song's first beat, and Polargeist's first bar starts 2 beats in. `sections.js barZero` now counts from the first bar when
+  the measured downbeat is even (Stereo Madness, Polargeist, Clubstep); odd downbeats still look mis-read and stay on t0.
+  And a run of drop bars is placed on the bar with the biggest one-bar step (a sharp step also lifts the bar before it).
+  21 mains: F1 0.43 -> 0.45, Polargeist 0.21 -> 0.38.
+- **Drum fills** (`sections.js fills(music, P)`): 3+ mid / high onsets in one beat, at least twice the rate of the 4 beats
+  before plus one, merged under 2 beats apart. Polargeist: 17, incl. 18.9 s and 67.7 s. `songplan` returns them as `fills`.
+- **RobTop does not change his level on a fill**: of 235 fills over the 21 mains, 41% sit within 1 s of a real change,
+  chance 47% (`tools/cutcompare.js` fillNear / chanceNear; also with 5+ hits or a 4x burst). So fills are not cuts.
+  `moments.plan` gives the first fill of each section a small in-game event (size 0.7, `fill: true`) where no other moment
+  is within 1.5 s; brief `"moments": {fills: false}` turns it off, `fillSize` sizes it. The cut-compare page shows them as ♪.
+- Open: whether a fill should change the gameplay itself (a quick burst of clicks) rather than only the deco.
