@@ -157,6 +157,24 @@ function allMainsSec() {
     ${rows}<div class="note">One full solve of each level on the PC with the fast (coarse) solver, CPU time. ${run.length ? run.map(m => esc(m.name)).join(", ") + " still running. " : ""}${hm(at)}</div>${mk("all-mains", "the main levels")}`;
   return sec("all", "All 22 main levels", `${done.filter(m => m.ok).length} cleared · ${run.length} running`, body, true);
 }
+// PER MODE (Evgeni 2026-11-30: "next level details (per mode, what spent, grains, states ..)" -- from the levels already
+// measured, no new runs): every section of every measured level summed by its mode
+function modeSec() {
+  const L = Object.values(LV); if (!L.length) return "";
+  const by = {}, names = [];
+  for (const d of L) { const runs = d.runs || [], r = runs.find(x => x.every === "coarse") || runs[0] || {}; if (!(r.sections || []).length) continue; names.push(d.name || d.id);
+    for (const p of r.sections) { const k = p.mode + (p.dual ? " dual" : "") + (p.mini ? " mini" : ""), m = by[k] || (by[k] = { mode: p.mode, k, lv: 0, est: 0, steps: 0, grains: [], front: 0, us: [], dead: 0, merge: 0, cut: 0, n: 0, levels: new Set() });
+      m.lv += p.levelSecs || 0; m.est += p.estSecs || 0; m.steps += p.steps || 0; m.n++; m.levels.add(d.name || d.id);
+      if (p.grain) m.grains.push(p.grain / 4); else if (p.grain === null) m.grains.push(0.25);
+      m.front = Math.max(m.front, p.peakFront || 0);
+      const D = p.detail; if (D) { if (D.usPerStep != null) m.us.push(D.usPerStep); m.dead += D.wDead || 0; m.merge += D.wMerge || 0; m.cut += D.wCut || 0; } } }
+  const M = Object.values(by).sort((a, b) => b.est - a.est), mx = Math.max(...M.map(m => m.est)) || 1, tot = M.reduce((a, m) => a + m.est, 0) || 1;
+  const med = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const rows = M.map(m => { const g = med(m.grains), us = med(m.us), w = m.dead + m.merge + m.cut, pc = v => Math.round(v / w * 100) + "%";
+    const facts = [`${(m.est / Math.max(0.1, m.lv)).toFixed(1)} s of solve per s of level`, g != null ? `clicks every ${g < 1 ? "&lt;1" : g} frames` : "", m.front ? `up to ${m.front} states at once` : "", us != null ? `${us} µs a step` : "", w ? `dead branches: ${pc(m.dead)} died, ${pc(m.merge)} twins, ${pc(m.cut)} cut` : ""].filter(Boolean).join(" · ");
+    return `<div class="mr" title="${esc([...m.levels].join(", "))}"><span><span class="bar" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${col(m.mode)}"></span>${esc(m.k)}</span><div class="b"><i style="width:${Math.max(1, m.est / mx * 100).toFixed(1)}%;background:${col(m.mode)}"></i></div><span class="num">${fmtS(m.est)}</span><span class="st">${Math.round(m.est / tot * 100)}% of all</span></div><div class="note" style="margin:0 0 6px">${esc(m.levels.size)} level${m.levels.size > 1 ? "s" : ""}, ${fmtS(m.lv)} of play · ${facts}</div>`; }).join("");
+  return sec("modes", "Per mode", `${M.length} modes · ${names.length} levels`, `<div class="note">Every measured section summed by its mode. Bar = solver time spent on that mode. Grain = how often a click can be allowed and still clear (fewer frames = tighter). Twins = two branches reaching the same spot (wasted work). Hover a row for its levels.</div>${rows}${mk("modes", "per mode")}`, true);
+}
 // CLOUD BENCH: db bench, one doc per case (node tools/solvebench.js rows <label>)
 function benchSec() {
   if (!BENCH.length) return sec("bench", "Cloud test layouts", "not loaded", `<div class="note">No bench run in the database yet.</div>`, false);
@@ -182,7 +200,7 @@ function render() {
   const ours = Object.values(LV).filter(d => d.kind !== "main").sort((a, b) => String(a.name).localeCompare(b.name)).map(d => levelCard(d.id, d.name, d)).join("");
   const nm = WANT.filter(([id]) => LV[id]).length;
   const parts = [
-    allMainsSec(),
+    allMainsSec(), modeSec(),
     sec("mains", "Where a solve spends its time", `${nm} levels`, `<div class="note">Top strip: the level, cut where its mode or speed changes. Bottom strip: the solver's work over the same stretch. A part much wider below is where the solver struggles.</div>${mains}`, false),
     sec("ours", "Our levels", Object.values(LV).filter(d => d.kind !== "main").length + " measured", ours || `<div class="note">None yet.</div>`, false),
     benchSec(), genSec(), workSec(), marksSec()];
