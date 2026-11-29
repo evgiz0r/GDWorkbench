@@ -15,7 +15,7 @@
   {
    "n": 2,
    "label": "lands on floor 1",
-   "at": 671,
+   "at": 1380,
    "sim": {
     "X": 346.3,
     "Y": 225,
@@ -25,7 +25,7 @@
   {
    "n": 3,
    "label": "lands on floor 2",
-   "at": 1075,
+   "at": 2493,
    "sim": {
     "X": 346.3,
     "Y": 435,
@@ -35,7 +35,7 @@
   {
    "n": 4,
    "label": "lands on floor 3",
-   "at": 1479,
+   "at": 3606,
    "sim": {
     "X": 346.3,
     "Y": 645,
@@ -61,43 +61,43 @@
    "type": "release"
   },
   {
-   "tick": 853,
+   "tick": 1562,
    "type": "press"
   },
   {
-   "tick": 871,
+   "tick": 1580,
    "type": "release"
   },
   {
-   "tick": 1188,
+   "tick": 2606,
    "type": "press"
   },
   {
-   "tick": 1206,
+   "tick": 2624,
    "type": "release"
   },
   {
-   "tick": 1336,
+   "tick": 2754,
    "type": "press"
   },
   {
-   "tick": 1354,
+   "tick": 2772,
    "type": "release"
   },
   {
-   "tick": 1614,
+   "tick": 3741,
    "type": "press"
   },
   {
-   "tick": 1632,
+   "tick": 3759,
    "type": "release"
   },
   {
-   "tick": 1780,
+   "tick": 3907,
    "type": "press"
   },
   {
-   "tick": 1798,
+   "tick": 3925,
    "type": "release"
   }
  ],
@@ -108,14 +108,26 @@
    9972,
    9973,
    9991,
-   9992
+   9992,
+   9800,
+   9801,
+   9802,
+   9803,
+   9804,
+   9805,
+   9806,
+   9807,
+   9808
   ],
   "every": 4,
   "shots": [
    60,
-   731,
-   1135,
-   1539
+   1440,
+   2553,
+   3666,
+   910,
+   2023,
+   3136
   ],
   "half": true
  }

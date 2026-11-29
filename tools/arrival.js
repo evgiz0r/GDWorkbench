@@ -15,12 +15,21 @@ const TPS = 240, JUMP = 60, CALM = 0.35, EARLY = 0.6;
 
 function arrivals(GD, objects, path, events) {
   const presses = (events || []).map(e => typeof e === "number" ? e : e.type === "press" ? e.tick : null).filter(t => t != null).sort((a, b) => a - b);
-  const kindOf = o => { const d = OBJ.get ? OBJ.get(o.id) : (OBJ.OBJ || {})[o.id]; return d ? d.kind : null; };
+  const kindOf = o => { const d = OBJ.objInfo(o.id); return d ? d.kind : null; };
   const hazards = objects.filter(o => kindOf(o) === "hazard"), cams = objects.filter(o => o.id === 1914 || o.id === 1916);
-  const decos = objects.filter(o => { const k = kindOf(o); return (o.id === 211 || k === "deco" || k === "scenery") && !(o.props && o.props["57"] && !o.props["129"]); });
+  const decos = objects.filter(o => { const k = kindOf(o); return o.id !== 2064 && (o.id === 211 || k === "decoration" || k === "deco" || k === "scenery") && !(o.props && o.props["57"] && !o.props["129"]); });
+  // the player HIDDEN (1612 hide / 1613 show, met by x or by touch): an arrival while hidden is a holding lane, not a place
+  // the player sees (tools/towergen.js PAUSE); the camera's "early" window counts only ticks the player was seen
+  const pt = u => GD.worldXY ? GD.worldXY(path[u]) : [path[u].x, path[u].y], hs = objects.filter(o => o.id === 1612 || o.id === 1613);
+  const hidden = new Uint8Array(path.length); { let h = 0, px = null;
+    for (let u = 0; u < path.length; u++) { const [x, y] = pt(u);
+      for (const o of hs) { const touch = o.props && o.props["11"] === "1";
+        if (touch ? Math.abs(o.x - x) < 30 && Math.abs(o.y - y) < 30 : px != null && px < o.x && x >= o.x) h = o.id === 1612 ? 1 : 0; }
+      hidden[u] = h; px = x; } }
   const out = []; let prev = null;
   for (let t = 0; t < path.length; t++) { const s = path[t], XY = GD.worldXY ? GD.worldXY(s) : [s.x, s.y];
     if (prev && Math.hypot(XY[0] - prev[0], XY[1] - prev[1]) > JUMP && !s.dead) {
+      if (hidden[t]) { prev = XY; continue; }
       const a = { t: +(t / TPS).toFixed(2), tick: t, from: prev.map(v => +v.toFixed(1)), to: XY.map(v => +v.toFixed(1)) };
       const fp = presses.find(q => q >= t); a.firstPress = fp == null ? null : +((fp - t) / TPS).toFixed(2);
       // the stretch it travels in CALM s: any hazard within 45 units of it
@@ -29,7 +38,7 @@ function arrivals(GD, objects, path, events) {
       a.calm = (a.firstPress == null || a.firstPress >= CALM) && !a.hazard;
       a.mark = decos.some(d => Math.abs(d.x - XY[0]) < 60 && Math.abs(d.y - XY[1]) < 60);
       // camera triggers met before leaving: by touch (within 45 of the path) or by x in the last EARLY s
-      const before = []; for (let u = Math.max(0, t - EARLY * TPS); u < t; u += 2) before.push(GD.worldXY ? GD.worldXY(path[u]) : [path[u].x, path[u].y]);
+      const before = []; for (let u = t - 1, n = 0; u >= 0 && n < EARLY * TPS; u--) if (!hidden[u]) { n++; if (n % 2 === 0) before.push(pt(u)); }
       a.camera = !cams.length ? "game camera" : cams.some(c => before.some(([x, y]) => Math.abs(c.x - x) < 45 && (c.props && c.props["11"] === "1" ? Math.abs(c.y - y) < 45 : true))) ? "early" : "late";
       a.ok = a.calm && a.mark && a.camera !== "late";
       out.push(a); }

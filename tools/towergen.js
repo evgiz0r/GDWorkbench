@@ -34,7 +34,7 @@ const path = require("path");
 const { GD } = require("./io.js");
 const SG = require("./sectiongen.js");
 
-const TP_G = 9950, TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
+const LANE_G = 9900, CD_G = 9800, TP_G = 9950, TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
 const PAD = { pad: 1332 }, ORB = 36;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -92,9 +92,16 @@ function gen(o = {}) {
   const S = o.shaft ?? (climbKind === "pad" ? 3 : 4), base = o.chanBase ?? CHAN_BASE;
   const blocks = shell(W, F, S, P, SAME, GR), parts = [], ticks = [], floors = [];
   const fy = k => k * P * 30;   // floor k's top, units
-  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back" };
+  // THE PAUSE (rooms, Evgeni 2026-11-29: "a delay in the gameplay, and a marker, and then the gameplay continues. lets say
+  // 3 2 1 countdown per level before the gameplay resumes"): a GD cube can't stand still, so each teleport sends it to a
+  // HOLDING LANE far above the tower (off the static camera's view), hidden (1612), for PAUSE s; meanwhile the next room is
+  // shown with a big 3 / 2 / 1 (text 914, toggled by touch triggers in the lane, one a second); at the lane's end the cube is
+  // shown (1613) and a second teleport puts it at the room's door. Every trigger the lane might cross is touch-triggered
+  // (an x trigger would fire again from the lane). PAUSE <= 3.3 s keeps the lane inside the level's x range.
+  const PAUSE = Math.min(3.3, o.pause ?? (ROOMS ? 3 : 0)), lane = [];
+  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back", lane, pause: PAUSE };
   // world sim of what is built so far, the player starting RUNUP columns before the room
-  const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []) }, { runup: RUNUP, after: AFTER });
+  const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane }, { runup: RUNUP, after: AFTER });
     const w = GD.makeWorld(L.objects, L.header), T0 = L.T0;
     const r = GD.run(w, (tk || ticks).map(t => t + T0));
     return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0, Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
@@ -110,7 +117,8 @@ function gen(o = {}) {
     let padX = null;
     if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
-      parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(G), "11": "1", "36": "1", "350": "1" } }) });
+      parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1" } }) });
+      if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE));
       parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G) } }) });
       floors[k] = { k, right, start, padX, kind: "tp" };
     } else if (k < F - 1) {
@@ -281,6 +289,27 @@ function gen(o = {}) {
   function fail(why, q) { return { key: "tower", ok: false, why, floors: F, cols: W, seed, tier: o.tier, dieAt: q && q.wp.length ? q.wp[q.wp.length - 1] : null }; }
 }
 
+// THE HOLDING LANE of floor k's teleport (see PAUSE in gen): a flat strip high above the tower, its exit 2064 (group LANE_G + k)
+// where floor k's 2902 sends the cube, PAUSE s of run, then a 2902 to the room's own door (TP_G + k); hide the player by
+// touch at floor k's teleport, show it 0.25 s before the lane's end; the countdown text in room k + 1, toggled by touch.
+function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE) {
+  const V = 1.2982501983642578 * 240, yL = towerTop + 240 + k * 120, x0 = -RUNUP * 30 + 45, xe = x0 + 30 + PAUSE * V, out = [];
+  const touch = (id, x, y, props) => obj(id, x, y, { props: Object.assign({ "11": "1" }, props || {}) });
+  for (let x = x0 - 15; x <= xe + 75; x += 30) out.push(obj(1, x, yL - 15));
+  out.push(obj(2064, x0 + 30, yL + 15, { props: { "57": String(LANE_G + k) } }));
+  out.push(obj(2902, xe, yL + 45, { props: { "51": String(TP_G + k), "11": "1", "36": "1", "350": "1" } }));
+  out.push(touch(1612, padX - 30, top + 15));
+  out.push(touch(1613, xe - 0.25 * V, yL + 15));
+  const g = i => CD_G + k * 3 + i, b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  ["3", "2", "1"].forEach((t, i) => { out.push(obj(914, W * 15, nextTop + 75, { props: { "31": b64(t), "57": String(g(i)), "32": "2.5" } }));
+    const x = x0 + 50 + i * V; out.push(touch(1049, x, yL + 15, { "51": String(g(i)), "56": "1" }));
+    if (i) out.push(touch(1049, x + 8, yL + 15, { "51": String(g(i - 1)), "56": "0" })); });
+  out.push(touch(1049, xe - 20, yL + 15, { "51": String(g(2)), "56": "0" }));
+  // the countdown starts hidden: toggled off as the run starts (on the run-up, by touch at the player's height)
+  for (let i = 0; i < 3; i++) out.push(touch(1049, -RUNUP * 30 + 75 + i * 8, 15, { "51": String(g(i)), "56": "0" }));
+  return out;
+}
+
 // DOORS (rooms / same side): a panel behind each way in (the teleport's exit, the entrance) in the player's colour 1 and
 // each way out (the teleport, the top exit) in colour 2, so the player sees where they come out and where to go. Deco
 // (211, 3 rows tall, behind: z -5), drawn by the game only; the channels 1005 / 1006 always exist.
@@ -314,6 +343,7 @@ function assemble(room, o = {}) {
   for (const [c, r] of room.blocks) objs.push(obj(1, c * 30 + 15 + dx, r * 30 + 15));
   for (const p of room.parts) objs.push(Object.assign({}, p.o, { x: p.o.x + dx }));
   for (const d of room.deco || []) objs.push(Object.assign({}, d, { x: d.x + dx }));
+  for (const d of room.lane || []) objs.push(Object.assign({}, d, { x: d.x + dx }));
   const exitY = (F - 1) * P * 30;   // the top floor's top: a run out at that height, then the end
   for (let c = W; c < W + after; c++) objs.push(obj(1, c * 30 + 15 + dx, exitY - 15));
   if (o.camera && o.camera !== "none") objs.push(...cameraObjs(room, dx, o.camera, room.chanBase));
@@ -338,12 +368,14 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
   const { W, F, P } = room, cx = W * 15 + dx, out = [], ch = k => k === 0 ? 0 : base + k;
   const cam = (x, y, k, chan) => obj(1914, x, y, { props: Object.assign({ "71": String(CAM_G + k), "10": "0.5", "30": "1", "85": "2" }, chan ? { "170": String(chan) } : {}) });
   for (let k = 0; k < F; k++) out.push(obj(211, cx, CAM_Y + k * P * 30, { props: { "57": String(CAM_G + k) } }));
-  out.push(cam(dx - 4 * 30, 90, 0, 0));
+  const T = room.lane && room.lane.length;   // a holding lane crosses these x: touch-trigger them (at the player's height)
+  out.push(T ? obj(1914, dx - 4 * 30, 15, { props: { "71": String(CAM_G), "10": "0.5", "30": "1", "85": "2", "11": "1" } }) : cam(dx - 4 * 30, 90, 0, 0));
   // A ROOM WIDER THAN A SCREEN (round 2: more floor to play on): a zoom trigger (1913, key 371) with the first static camera
   // shows the whole width (zoom = 560 / room width, never above 1), and a second puts it back to 1 after the exit.
   // UNCHECKED in GD (EFFECTS.md keys read off rated levels): the GDLM 84 lab v3 asks it.
-  const z = zoomOf(W); if (z < 1) { out.push(obj(1913, dx - 4 * 30, 120, { props: { "371": String(z), "10": "0.5", "30": "1", "85": "2" } }));
-    out.push(obj(1913, dx + (W + 2) * 30, (F - 1) * P * 30 + 90, { props: { "371": "1", "10": "0.5", "30": "1", "85": "2" } })); }
+  const z = zoomOf(W), tch = T ? { "11": "1" } : {};
+  if (z < 1) { out.push(obj(1913, dx - 4 * 30 + (T ? 10 : 0), T ? 15 : 120, { props: Object.assign({ "371": String(z), "10": "0.5", "30": "1", "85": "2" }, tch) }));
+    out.push(obj(1913, dx + (W + 2) * 30, (F - 1) * P * 30 + (T ? 15 : 90), { props: Object.assign({ "371": "1", "10": "0.5", "30": "1", "85": "2" }, tch) })); }
   // SAME SIDE / ROOMS: one TOUCH-triggered camera (key 11) per floor, ~0.35 s BEFORE its teleport (Evgeni 2026-11-29: move the
   // camera early to where you come out; tools/arrival.js checks it) -- every floor's x is the same, so x triggers in channel 0
   // all fired on floor 0 (GDLM 85 run 1, LABS.md)
@@ -358,7 +390,7 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
 }
 
 // the section alone as a level with its planned presses at absolute ticks
-function level(z, o = {}) { const L = assemble(z.room ? Object.assign({}, z.room, { blocks: z.blocks, parts: z.parts, deco: z.deco }) : z, o); return Object.assign(L, { ticks: z.ticks.map(t => t + L.T0) }); }
+function level(z, o = {}) { const L = assemble(z.room ? Object.assign({}, z.room, { blocks: z.blocks, parts: z.parts, deco: z.deco, lane: z.room.lane }) : z, o); return Object.assign(L, { ticks: z.ticks.map(t => t + L.T0) }); }
 
 // THE CHECKS (the generators' critic, as tools/gencheck.js does for the map types):
 //   plan     the planned presses clear it
@@ -376,7 +408,7 @@ function check(z, o = {}) {
   out.skips = []; L.ticks.forEach((t, i) => { const r = GD.run(w, L.ticks.filter((_, j) => j !== i)); if (r.done && !r.dead) out.skips.push(i); });
   if (out.skips.length) { out.ok = false; out.flags.push("press " + out.skips.join(", ") + " can be left out"); }
   // floors reached in order
-  const seen = []; for (const s of plan.path) { if (!s.grounded) continue; const [, Y] = GD.worldXY(s); const k = Math.round((Y - 15) / (z.pitch * 30)); if (Math.abs(Y - 15 - k * z.pitch * 30) < 1 && seen[seen.length - 1] !== k) seen.push(k); }
+  const seen = []; for (const s of plan.path) { if (!s.grounded) continue; const [, Y] = GD.worldXY(s); if (Y > z.floors * z.pitch * 30) continue; const k = Math.round((Y - 15) / (z.pitch * 30)); if (Math.abs(Y - 15 - k * z.pitch * 30) < 1 && seen[seen.length - 1] !== k) seen.push(k); }
   out.floorsSeen = seen; if (seen.join() !== [...Array(z.floors).keys()].join()) { out.ok = false; out.flags.push("floors landed: " + seen.join(",")); }
   // stray taps: one extra tap on the floor (every 12 ticks, away from the plan's own presses): the share that still clears
   // (a measure, not a gate: not every spot of a GD level punishes a stray jump)
@@ -426,7 +458,7 @@ function svg(z, o = {}) {
   out.push("</svg>"); return out.join("\n");
 }
 
-module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G };
+module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G, CD_G, LANE_G };
 
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "show", arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

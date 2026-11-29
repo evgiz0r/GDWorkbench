@@ -851,7 +851,18 @@ slab, ceiling, two walls) with an empty row between boxes (pitch + 2); a 2902 at
 2064 at the left of the box above. Every arrival gets a LEAD-IN (also on the plain same-side tower): a touch-triggered static
 camera ~0.35 s before the teleport moves the view up a box early (eased 0.5 s), a door panel (211, colour 1005) behind the
 exit and one (1006) behind each way out, and a calm run-in (first jump >= 120 units after the arrival). tools/arrival.js checks
-it in towergen's check; the general rule is in knowledge/checklist.md. Unchecked in GD: the touch camera and the door panels.
+it in towergen's check; the general rule is in knowledge/checklist.md. Checked in GD (GDLM 86 run 1): the touch camera moves
+94 / 94 / 54 ticks before each teleport, a room at a time; the doors show (drawn pale yellow / cyan).
+**The 3-2-1 pause** (Evgeni 2026-11-29, after run 1: "a delay in the gameplay, and a marker, and then the gameplay continues.
+lets say 3 2 1 countdown per level"): a normal GD cube can't stand still, so each teleport sends it to a hidden HOLDING LANE
+high above the tower (out of the static camera's view; hide player 1612 by touch at the teleport), it runs there `pause` s
+(default 3 in rooms, max 3.3), while the next room shows a big 3 / 2 / 1 (text 914, groups 9800 + 3k + i, toggled by touch
+triggers in the lane, one a second); 0.25 s before the lane's end the player is shown (1613) and a second 2902 puts it at
+the room's door. Every channel-0 trigger the lane would cross (first camera, zooms) is touch-triggered. tools/arrival.js
+skips arrivals while the player is hidden and counts the camera's "early" time only while seen. Other ways (the PC's
+suggestion, not built): a time warp 1935 at ~0.1 for the pause (sim has it; GD's lowest value and the song unchecked), or a
+longer calm runway. `pause: 0` = no pause. Unchecked in GD: hide / show player by touch, text toggles by touch, the lane
+out of view. GDLM 86 v2 asks it. Evgeni's reference for minigames inside a level: "glungus" (studied on the PC).
 
 Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
 Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
