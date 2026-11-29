@@ -467,6 +467,12 @@ UFO mirror and holes, cube + ship / wave / UFO, ship + cube / wave, wave + cube,
 5 units (player 2 one unit high in cube stations), x equal to the step; `probe.js diff`: fresh jumps 0 x19 / +1 x87 steps,
 one 1-step y jump at the solo portal (block 560). The earlier save run (2026-11-28) died at x 21664 before the dual fixes.
 
+**Flying duals keep their aligned states (2026-11-29, Evgeni: "reset both sides on ground/roof, to create the full
+symmetry").** When the sweep cuts its front to CAP, in a dual where both players fly it keeps 80% by rank and the other 20% by
+`alignErr` (mirrored: |(y1 - floor) - (roof - y2)| + 8 |vy1 + vy2|; same gravity: |y1 - y2| + 8 |vy1 - vy2|). A reset (both
+pushed to floor and roof) ranks no better than drifting on, so before it the cut could drop every aligned state.
+`GDLM_DUALALIGN=0` = the old cut. Not yet measured on Hexagon Force's mini dual ship (stuck at 94.5%).
+
 **The solver's rank counts both players' wall hugging (2026-11-29, Hexagon Force dual ships).** The sweep ranked states by
 skipped portals, then wall hugging of player 1 only. At block 443.1 player 2 (upside down, y 389.6 = diamond 2's tip) was
 caught by the diamond's lower face and slid to the band floor while player 1 fell free under it, so both ships took the
