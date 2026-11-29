@@ -419,6 +419,9 @@ which the sim does not have yet (PHYSICS.md open).
 Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired designing for now"):
 - **ship orb play**: a ship corridor with orbs in it (yellow / blue / green) that are clicked while flying.
 - **pads**: some pad addition (yellow / blue pads launching the player between platforms; in cube, ball and ufo).
+- **orbs** (built 2026-11-29, `extras: {orbs: 0..1}`, cube types): a yellow orb on a planned jump's arc, its tap carrying the
+  run over the next ground jump (which is dropped; the later presses stay). Kept only when needed (its tap left out dies),
+  in the open and on the map. Pads (`extras.pads`) the same way: a pad at a jump's take-off.
 - **duals**: two players, one button (dual portals; lib/dual.js): mirrored or asymmetric halves.
 - **dash orbs** (Evgeni 2026-11-27: "we dont use dashes yet, that also adds a hold to the gameplay other than the flying and
   robot"): dash orb stretches (green / pink dash orbs: hold to dash at the orb's angle, release to stop), a hold in a
@@ -877,9 +880,11 @@ gameplay").
   keeps what holds it) until the side is at half the target window; a side under 60% of that is widened the same way. The
   structure, the cells and the plan stay; only sub-block positions change. Target in ms per tier, `WINDOW_MS`: easy 300,
   normal 250, hard 200, harder 160, insane 125, extreme 100; `make(type, {window: ms | false})`.
-- **Where it runs:** `make()` in node (layoutcheck present) on tap types (cube, ball, robot, spider taps; not holds, not
-  duals); typebuild runs it only on each section's chosen seed (`window: false` for the seeds it tries) and checks it again.
-  The page does not run it (~5-25 s a piece: some hundreds of replays) unless `window` is set.
+- **Where it runs:** opt-in since 2026-11-29 (the knob made every node `make()` ~3x slower: 600-2000 plan checks a cube /
+  ball piece, measured by tools/genprof.js): `make(type, {window: true | <ms>})` on tap types (cube, ball, robot, spider
+  taps; not holds, not duals); typebuild runs it only on each section's chosen seed and checks it again; genstudy passes
+  `window: true` (`--no-window` skips it); the page only when `window` is set. Next speed-up: build the world once a piece
+  and move only the nudged object, bisect the nudge.
 - **Measured (genstudy cycle 5 vs 2, knowledge/genstudy/c5-knob.md):** "loose" at insane / extreme (a 70 ms early or late
   press still clears) closecube 4/4 -> 0/4, hanging 4/4 -> 0/4, opencube 4/4 -> 0-1/4, entrance 4/4 -> 0-1/4; median windows
   at extreme now 96-113 ms. Still loose: staircase (its steps bound the window from both sides), ball 2-3/4, spider 4/4
