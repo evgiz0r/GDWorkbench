@@ -734,3 +734,23 @@ in the loop: what works, what to fix, what to try next -- each in plain words, w
 - `tools/decopacks.js` -- a deco style as data (palette, block / spike design, light, motion knobs), built-in `workbench` =
   his best-rated so far. Later: packs others contribute; not wired into the generators yet.
 Next: round 3 built from the guide's "next" lines on his top picks, so each round is the guide's suggestion + his verdict.
+
+## Colour combinations: why ours looked like PowerPoint (2026-11-29)
+
+Evgeni: "I don't know if we are using anything specific or just randomly putting colors, but it's like PowerPoint."
+**What we did:** each design theme's block palette is one hue (fire, ice, toxic, void, gold), and each theme has three skies
+picked for contrast against the blocks, each a different hue (frost: orange, magenta, green). typebuild gives each section
+kind its own theme (calm = void, drop = hellgate, break = frost) and rotates the skies, so a level's section base hues went
+188 -> 288 -> 20 -> 210 -> 257 -> 40 -> 300 -> 328: 5 families, 4 of 7 changes to an unrelated hue. `tools/palettecheck.js
+themes`: 14 of 15 theme skies break a rule (no dominant family, or blocks 40-80 deg off the sky).
+**What GD creators do** (GD Creator School colour series C1-C4, the GJ editor guide, RobTop's Jumper / xStep in CRAFT.md):
+one dominant family with accents sparingly; schemes are analogous, complementary, split complementary, triadic; polychromatic
+"easily becomes messy"; ground the sky's hue and darker; one hue per section, switched at portals / phrases; glow not near
+white; most important thing = most contrast. Rules as data: knowledge/deco_taste/guide.md "Colour combinations".
+**The tools:** `tools/palettecheck.js` (`check` a section palette, `checkLevel` a level's sections, `harmonSection` /
+`levelPlan` = the harmonised version: sky + ground in the blocks' family, one small split-complement accent for orbs /
+portals, one theme family per level with a small hue walk between sections); `decoguide.adviseColours` says it in plain
+words. Before / after on the deco taste page ("Colour combinations"): 0 of 15 harmonised skies break a rule.
+**Open:** (1) the numbers (70%, 40-80 deg) come from guides and two RobTop levels; measure rated 2.2 levels' section palettes
+on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
+monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.

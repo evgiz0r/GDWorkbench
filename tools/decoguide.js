@@ -12,6 +12,9 @@ const WHY = {
   shape: "light should come off the object's own outline", full: "an empty gap reads as \"the effect stopped\"", nopop: "popping lights pull the eye off the play",
   visible: "too soft looks like nothing happens", family: "white dots look foreign to the palette", smooth: "visible steps look cheap",
   outline: "an unlit edge breaks the shape", beat: "deco moving with the music feels designed",
+  dominant: "one hue family over most of the screen reads as one place", accent: "one accent reads as designed; more reads as random",
+  discord: "hues 40-80 deg apart are neither a family nor a scheme: the PowerPoint look", ground: "the ground belongs to the sky, a darker step of it",
+  sections: "a new unrelated hue every section feels like slides, not a journey", glow: "glow near white is hard to look at",
 };
 const L = (principle, say) => ({ say, why: WHY[principle], principle });
 // the moving layers a clip has, by where they sit
@@ -41,7 +44,17 @@ function advise(c) {
   if (!next.length) next.push(L("beat", "Put it in a real level section and check it with the song."));
   return { keep, fix, next };
 }
-module.exports = { advise, WHY, LAYERS };
+// colour advice for one section palette ([{role, rgb, w}]) or a level's sections: tools/palettecheck.js's rules in plain words
+function adviseColours(sec, level) {
+  const C = require("./palettecheck.js"), r = level ? C.checkLevel(sec) : C.check(sec);
+  const fix = r.issues.map(i => ({ say: i.say[0].toUpperCase() + i.say.slice(1) + ".", why: WHY[i.rule] || "", principle: i.rule }));
+  const next = [];
+  if (fix.some(f => f.principle === "discord" || f.principle === "dominant")) next.push(L("dominant", "Put the sky and ground in the blocks' own hue family (a darker, calmer step of it); keep the contrast in value."));
+  if (fix.some(f => f.principle === "sections")) next.push(L("sections", "Keep one theme family for the level; let sections differ by a small hue walk and by value, and save a complement for the drop."));
+  if (!level && !sec.some(x => x.role === "accent")) next.push(L("accent", "Add one small accent at the split complement for what must pop (orbs, pads, portals)."));
+  return { keep: r.issues.length ? [] : [L("dominant", "One family with a clear accent.")], fix, next };
+}
+module.exports = { advise, adviseColours, WHY, LAYERS };
 if (require.main === module) {
   const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(KD).filter(f => /^anim.*\.json$/.test(f) && f !== "anim_ratings.json").map(f => path.join(KD, f));
   for (const f of files) for (const c of JSON.parse(fs.readFileSync(f, "utf8")).clips) {
