@@ -144,3 +144,36 @@ set of the leg the cube is on.
   trigger 2899 at x -2 hides GD's ground (161), middle ground (195) and the "Attempt N" text (532) -- keys inferred from the
   decompile's field order against community levels (Rage Quit uses 532 at x -2), unconfirmed in our game until v5's run.
   The viewer does not honour 2899 yet (it still draws the ground).
+
+## v6 (Evgeni on v5, 2026-11-29: "the landing on the spike is still a bit wierd. maybe something with the visuals of distance ... the jump curve is not big enough to tell exactly where you land")
+
+The angled table puts "how far along" and "how high" both on the screen's up/down, so the jump needs its own cues:
+- LIFT 0.6 -> 0.9: the drawn jump is 1.5x taller.
+- The shadow stays on the table under the cube; while it is up the wide part fades to 0.15 and a small dark core marks the
+  landing spot (alpha only; a scale trigger was not drawn by the viewer).
+- A red kill strip on the lane under each ground spike: where the cube's centre may not touch the ground (spike x +- 18 units,
+  half the player plus half the spike's box), mapped onto the path.
+v5's run confirmed in GD: options 2899 at x -2 (161 / 195 / 532 = 1) hides the ground, middle ground and attempt text.
+
+## v7: props on the table -- the cat scene (2026-11-29)
+
+Evgeni: "a closed closet just behind the table / on table as we play there is a cat pushing a cup slowly of the table, while we
+play. until it falls and breaks. / then the cat notices us and starts chasing a bit, when we are about to finish it jumps on us.
+and thats the transition where we escape from the cat". And: "if i can iterate not on gd somehow (video, player) would be
+better ... once in a while we will check gd" -- so each round is a viewer video + the level on his viewer page; GD now and then.
+
+`tools/depthprops.js` (a station's `props`, drawn by depth3d build; test `node tests/depthprops.js`):
+- **closet** `{u0, u1}`: a tall wardrobe on the floor just behind the back edge, two doors, knobs; behind the table (zo -27).
+- **cat** `{u, v, push, taps, fall, notice, chase, runTo, pounce, land, leap}`: a box-built cat in three poses (A faces the
+  front edge, C looks back at the cube, B runs), swapped by alpha. It taps a mug to the edge over `push`, the mug falls past the
+  front face and breaks (shards + a coffee puddle on the floor), a "!" at `notice`, a side step to the front strip, the run with
+  small hops, and a pounce arc that lands on the cube's spot at the hand-over -- the cube is already on the next table.
+- Everything is move / alpha triggers (no scale, no pulse), so the viewer and GD draw it the same.
+- **The check** (`propCheck`, FAIL / WARN printed by the build): the cat never within reach of a stand-in the cube meets in the
+  next 1.2 s, and never on the lane ahead of the cube. Seen on frames: the run must start with a side step off the lane, or the
+  cat stands on the spike the cube just jumped (looks like a hit).
+- The real player is hidden at x -2, before the start (Evgeni on v7b: "i still see our cube on the start"; at x 1 GD drew it for the first frames); tests/depthprops.js checks.
+- Jump height (Evgeni on v7c: "can we jump even more, like 1.5 distance of now"): LIFT 0.9 -> 1.35; the table moved down (y 130 -> 30) so the pad bounce stays in view, rule 3 frame y0 80 -> 0.
+- Framing (Evgeni: "the gameplay is a bit too much on the left, can we center it a bit"): station 1 table x -35, the cube at ~40% across.
+- Station 1: cup pushed 1.9-3.9 s, falls 3.95-4.35, cat notices 4.45, runs 5.15-7.45 (behind the cube), pounces 7.45-8.2.
+- Open: GD check of the scene; a viewer video once the viewer runs the hide-ground / hide-player / camera-lock triggers.

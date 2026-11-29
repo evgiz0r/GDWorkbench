@@ -155,7 +155,7 @@ function entrancePlan(o) { const { R, mix, chance, W, H, G, style, onBeat } = ct
   for (let k = 0; k < 3; k++) { G.put(k, k, "/"); G.box(k + 1, k + 1, 0, k); T[k] = k; }
   let h = 3, land = 8, next = 9;
   while (true) { const want = next + mix(0.55, 0.3) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, land + 0.8);
-    if (p > W - 9) break;
+    if (p > W - 4) break;   // was W - 9: ~1 s with no press at every entrance end (Evgeni 2026-11-29: the pause between sections "a bit too long")
     const kinds = R.chance(0.08) ? ["rest"] : [R.pick(["spike", "spike", "pit", "step"]), "spike", "pit", "step"];
     let done = null;
     // NOT HELD THROUGH (gencheck 2026-11-28: 75% of entrances cleared holding the button all the way): an obstacle that a
@@ -175,7 +175,12 @@ function entrancePlan(o) { const { R, mix, chance, W, H, G, style, onBeat } = ct
       done = { T2, haz2, h2, land: r.land }; break; } }
     if (done) { T.splice(0, T.length, ...done.T2); haz.splice(0, haz.length, ...done.haz2); h = done.h2; land = done.land; taps.push(+p.toFixed(4)); next = land; }
     else next = p + 2; }
-  for (let c = 3; c < W; c++) if (T[c] > 0) G.box(c, c, 0, T[c] - 1); else if (T[c] === -9) G.put(c, 0, "^");
+  // A PIT IS A SUNKEN SPIKE ROW, one row under the lip (the coordinator 2026-11-29, standing rule: "edge jumps off platforms
+  // get a spike on the lip"): blocks to two rows under the floor and spikes on top, so the jump off the edge has a hazard
+  // right at it (gencheck cliff) and the pit reads like Stereo Madness's; the sim's pit (T = -9) still kills the same way
+  let lastH = 3;
+  for (let c = 3; c < W; c++) if (T[c] > 0) { G.box(c, c, 0, T[c] - 1); lastH = T[c]; }
+    else if (T[c] === -9) { if (lastH >= 2) G.box(c, c, 0, lastH - 2); G.put(c, Math.max(0, lastH - 1), "^"); }
   for (const z of haz) G.put(z.c, z.row, "^");
   return { map: G.rows(), mode: "cube", presses: taps }; }
 GEN.entrance = o => o.shape ? entranceShape(o) : entrancePlan(o);
@@ -320,11 +325,14 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
     else { // A SPIKE ON THE LIP (Evgeni 2026-11-28: "a spike on that cliff will force us to a bit more specific path ...
       // happens in robot/cube sometimes"): the take-off platform's last column (or one more) carries a spike the jump
       // clears by 4 units, so it can't come late or walk off (85%; not where the next platform starts right after)
-      if (R.chance(0.85)) for (const k of [Math.max(s.c1, Math.floor(x) + 1), Math.max(s.c1, Math.floor(x) + 1) + 1]) {
+      for (const k of [Math.max(s.c1, Math.floor(x) + 1), Math.max(s.c1, Math.floor(x) + 1) + 1]) {
         if (k >= c0 - 1 || k > W - 4) break; let px = x * 30, py = s.r * 30, vy = CUBE.J, ok = true;
         for (let n = 0; n < 200 && px - 15 < (k + 1) * 30; n++) { vy = Math.max(-15, vy - CUBE.g * CUBE.DTS); px += CUBE.X; py += vy * CUBE.DTS;
           if (px + 15 > k * 30 + 8 && px - 15 < k * 30 + 22 && py < s.r * 30 + 25) { ok = false; break; } }
-        if (ok) { s.c1 = k; G.put(k, s.r, "^"); break; } }
+        if (ok) { s.c1 = k; G.put(k, s.r, "^"); s.lip = true; break; } }
+      // no room for a spike on the lip itself (a jump up from the platform's last column): a SUNKEN spike in the gap right
+      // past it, its tip under the lip (a block under it), so a late take-off walks off into it; never under a drop's arc
+      if (!s.lip && r >= s.r && s.r >= 2 && s.c1 + 1 < c0 && s.c1 + 1 <= W - 4) { G.put(s.c1 + 1, s.r - 1, "^"); G.put(s.c1 + 1, s.r - 2, "#"); }
       surf.push({ r, c0: Math.max(c0, s.c1 + 1), c1: null });
       // a drop a walk-off would also make: a spike where the walk-off lands, if the jump lands further on
       if (r < s.r) { const f = cubeFall((s.c1 + 1) * 30, s.r * 30, r); if (f != null && f >= c0 && f < arc.land - 1.2) G.put(Math.floor(f), r, "^"); } }
@@ -1790,7 +1798,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // (a platform that finds no next one gets up to 4 tries -- another hold, another row -- before the piece stops: Evgeni
   // 2026-11-28, extreme seed 79081, 67 cols: after three platforms the last ran flat to the end)
   for (let k = 0, tries = 0; k < 60; k++) { const cur = plats[plats.length - 1];
-    const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 8) break;
+    const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 6) break;
     const fail = () => ++tries < 4;
     // the release on a beat too (a full hold only needs to outlast the boost: ~3 columns)
     const full = R() < mix(0.35, 0.5), hold = full ? 4 : R.pick([0.3, 0.9, 1.6]), rel = onBeat(p + hold, p + (full ? 3 : 0.25)), ps = presses.concat([[+p.toFixed(4), +rel.toFixed(4)]]);
@@ -1918,7 +1926,7 @@ const dualCubes = o => { const { R, mix, chance, W, G, style, onBeat, entry } = 
     ks.push(R.chance(pitP) ? "pit" : chance(0, 0.5) ? "spike2" : "spike"); ks.push(...["spike", "pit", "bump", "up", "down", "spike2"].filter(k => !ks.includes(k))); return ks; };
   const taps = []; let next = 8, fails = 0;
   while (true) { const landMax = Math.max(S.bot.land, S.top.land), want = next + mix(0.32, 0.1) * (0.85 + R() * 0.3) / style.pace(next) * COLS_PER_SEC, p = onBeat(want, landMax + 0.8);
-    if (p > W - 8) break;
+    if (p > W - 4) break;
     const one = R.chance(split), need = one ? [R.chance(0.5) ? "bot" : "top"] : ["bot", "top"];
     const kinds = { bot: kindsFor("bot"), top: kindsFor("top") };
     if (need.length === 2 && R.chance(sameP)) kinds.top = kinds.bot.slice();
@@ -2633,12 +2641,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // cube / ball piece): only with opts.window set (true = the tier's target); typebuild tunes its chosen seed itself
   if (opts.window != null && opts.window !== false && LC2 && r.presses && r.planOk !== false && opts.window !== false && r.presses.length && r.presses.every(p => !Array.isArray(p)) && /^(cube|ball|robot|spider)$/.test(r.mode || "") && !r.dual)
     tuneWindows(key, r, LC2, typeof opts.window === "number" ? opts.window : WINDOW_MS[opts.tier] ?? WINDOW_MS.normal, +opts.speed || 1);
-  // SQUISHED TRIPLES (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
+  // SQUISHED TRIPLES up to hard (2026-11-29, GDLM 86: "no full triple spikes for me to play"; full from harder up)
+  // (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
   // block or something like stereo. usually by making a small spike ... instead of the 3rd one"): below hard (or
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
   // one (map letter i, GD's 39), the last of the three in the run's direction; "full" keeps them. In node the plan is
   // replayed after (a smaller spike only takes room away from a hazard, so it should still clear); r.squished = how many
-  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) >= TIERS.hard ? "full" : "squish")) === "squish") {
+  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) > TIERS.hard ? "full" : "squish")) === "squish") {
     const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0;
     // (a dual's roof too: hanging triples under the roof, v over a block, become two and a small hanging one, j)
     for (const [t, sm, d] of [["^", "i", -1], ["v", "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {

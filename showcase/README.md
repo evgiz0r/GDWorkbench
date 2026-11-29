@@ -20,3 +20,7 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
 ## Main levels (2026-11-28)
 Evgeni OK'd gameplay-only crops of the main levels in public ("enlarging a single jump or a corridor is totally fine, without the deco"): our own shapes renderer, decoration objects removed, one jump or stretch per picture. Never their level files, videos or whole maps.
 Rebuild: `node tools/mainmoments.js <levels.local.js>` (the private viewer's file; windows take 15 s to 15 min a level, Deadlocked ~14 min) -> knowledge/mains/moments.json, `node tools/mainshots.js` -> img/mains/, `node tools/showcase_mains.js` -> mains.js.
+
+## Released levels
+
+The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html` (name, GD ID, picture, a short note), five slots, empty ones shown as "next release". Add a level when Evgeni publishes it on the server or shares it with someone (2026-11-29). Hellgate (152848491) is the first.

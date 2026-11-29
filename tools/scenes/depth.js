@@ -47,7 +47,7 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
     // gameplay"): the start is black, GD's ground / middle ground / attempt text are switched off at load, and the table
     // fades in out of the black
     for (const q of D3.tiles(-420, xFirst + 760, -240, 480, ctx.channel([0, 0, 0]), "T2", -31, [gW])) out.push(q);
-    out.push(FX.T.hideGameUI(-2), FX.T.hidePlayer(1), FX.T.trailOff(1), FX.T.alpha(xOfT(first.tL), gW, 0, 0.6));
+    out.push(FX.T.hideGameUI(-2), FX.T.hidePlayer(-2), FX.T.trailOff(-2), FX.T.alpha(xOfT(first.tL), gW, 0, 0.6));
     spans.push([0, first.tL + 0.5]);
   }
   for (const { st, o } of built) {
