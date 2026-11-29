@@ -1,0 +1,154 @@
+{
+ "stations": [
+  {
+   "slug": "static",
+   "i": 0,
+   "id": "static",
+   "fx": [],
+   "x0": 540,
+   "x1": 900,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_soft",
+   "i": 1,
+   "id": "breathe soft",
+   "fx": [
+    "breathe"
+   ],
+   "x0": 990,
+   "x1": 1350,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_strong",
+   "i": 2,
+   "id": "breathe strong",
+   "fx": [
+    "breathe2"
+   ],
+   "x0": 1440,
+   "x1": 1800,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "runner",
+   "i": 3,
+   "id": "runner",
+   "fx": [
+    "runner"
+   ],
+   "x0": 1890,
+   "x1": 2250,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "runner_breathe",
+   "i": 4,
+   "id": "runner + breathe",
+   "fx": [
+    "runner",
+    "breathe"
+   ],
+   "x0": 2340,
+   "x1": 2700,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "sweep",
+   "i": 5,
+   "id": "sweep",
+   "fx": [
+    "sweep"
+   ],
+   "x0": 2790,
+   "x1": 3150,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "sweep_breathe",
+   "i": 6,
+   "id": "sweep + breathe",
+   "fx": [
+    "sweep",
+    "breathe"
+   ],
+   "x0": 3240,
+   "x1": 3600,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "spikes_beat",
+   "i": 7,
+   "id": "spikes beat",
+   "fx": [
+    "spikes"
+   ],
+   "x0": 3690,
+   "x1": 4050,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_spikes",
+   "i": 8,
+   "id": "breathe + spikes",
+   "fx": [
+    "breathe",
+    "spikes"
+   ],
+   "x0": 4140,
+   "x1": 4500,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "runner_spikes",
+   "i": 9,
+   "id": "runner + spikes",
+   "fx": [
+    "runner",
+    "spikes"
+   ],
+   "x0": 4590,
+   "x1": 4950,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "sweep_spikes",
+   "i": 10,
+   "id": "sweep + spikes",
+   "fx": [
+    "sweep",
+    "spikes"
+   ],
+   "x0": 5040,
+   "x1": 5400,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "all",
+   "i": 11,
+   "id": "all",
+   "fx": [
+    "runner",
+    "sweep",
+    "breathe",
+    "spikes"
+   ],
+   "x0": 5490,
+   "x1": 5850,
+   "y0": 80,
+   "y1": 380
+  }
+ ]
+}

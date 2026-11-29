@@ -49,7 +49,18 @@ function edgeLight(e, s, k, ch, out) {
     }
   }
 }
+// a slope's slant (Evgeni 2026-11-29 on every light here: "the slope is weak", "the slopes are not covered ... it should be the
+// whole top path"): round disks along the hypotenuse on its air side; with pattern "top" only slants that face up
+function slantLight(st, out, ch, w, o = {}) {
+  for (const h of D.hyps(st.S)) {
+    if (o.upOnly && !h.up) continue;
+    const mx = h.mx + st.ox, my = h.my + st.oy, ax = -h.ny, ay = h.nx, off = w * 0.15;   // along the slant; (nx, ny) points into the block
+    for (let s = -21; s <= 21.01; s += Math.max(2, w * 0.3)) for (const f of RINGS)
+      out.push(K.obj(1764, mx + ax * s - h.nx * off, my + ay * s - h.ny * off, { ch, z: "B1", zo: 2, s: (w * f) / 4 }));
+  }
+}
 function light(st, out, k, ch) {
+  if (k.pattern === "all" || k.pattern === "top") slantLight(st, out, ch, k.width, { upOnly: k.pattern === "top" });
   if (k.pattern === "corners") {   // a radial light on each outer corner of the structure
     for (const c of D.corners(st.S).filter(c => !c.inner)) { const x = c.x + st.ox, y = c.y + st.oy, R = k.width * 1.4,
       off = k.where === "inside" ? R * 0.5 : k.where === "outside" ? -R * 0.2 : 0;
@@ -133,7 +144,7 @@ function run(o = {}) {
   return summary;
 }
 
-module.exports = { SPACE, light, buildLevel, moves, run };
+module.exports = { SPACE, light, slantLight, buildLevel, moves, run };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : d; };
   const s = run({ rounds: opt("--rounds", 3), n: opt("--n", 12), seed: opt("--seed", 1), minLight: opt("--min-light", 0.012) });

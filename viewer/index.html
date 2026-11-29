@@ -3518,6 +3518,8 @@ async function shootRun() {
     }
   };
   window.SHOOT_POST = post;
+  // a map at fixed level times (tools/levelmap.js --at 1,1.1,...: the whole strip at each moment, for animated deco clips)
+  if (job.map && job.ats) { for (let i = 0; i < job.ats.length; i++) await post(String(i).padStart(3, "0") + ".png", await mapRender(Object.assign({}, job, { at: job.ats[i] }))); return post("done", "1"); }
   if (job.map) { await post("000.png", await mapRender(job)); if (window.MAPGEO) await post("geo.json", JSON.stringify(window.MAPGEO)); return post("done", "1"); }
   if (job.video) return shootVideo(job, post);
   for (let i = 0; i < job.times.length; i++) {
@@ -3616,7 +3618,7 @@ async function mapRender(job) {
         if (L !== L0) throw new Error("cancelled");
         ctx = offCtx; W = off.width; H = off.height;
         MAPCAM = { x: a, y: camY0, scale: S, groundY: H - GROUND * S };
-        t = timeAtX(a + CH / 2); playing = false;
+        t = job.at != null ? job.at : timeAtX(a + CH / 2); playing = false;
         if (AR && AR.budget) AR.budget(40);
         try { draw(); } finally { if (AR && AR.budget) AR.budget(0); ctx = ctx0; MAPCAM = null; W = keepV.W; H = keepV.H; t = keepV.t; }
         again = (first && k < 5) || k < 1 || !!(AR && AR.S && AR.S.missed);

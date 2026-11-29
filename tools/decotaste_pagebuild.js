@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node tools/decotaste_pagebuild.js [--out local/decotaste/page]   the deco taste judge's page (tools/decotaste_page.html)
-//   -> <out>/index.html + img/*.jpg: the judge's agreement with Evgeni, the block-light rounds before -> after, and cards to
+//   -> <out>/index.html + img/*.jpg + clips/*.mp4 (tools/decoanim.js): the judge's agreement with Evgeni, the block-light rounds before -> after, and cards to
 //      rate 0-10 with a note and pins (db collection `ratings`, 📨 send to Claude). Publish: Artifact with files img/*.
 //   Pull his ratings back: ArtifactData list `ratings` -> a dir, then `node tools/decotaste.js labels <dir>` (labels.json).
 "use strict";
@@ -25,7 +25,21 @@ fs.writeFileSync(path.join(out, "job.json"), JSON.stringify(job));
 cp.execFileSync(process.platform === "win32" ? "python" : "python3", ["-c", "import sys,json\nfrom PIL import Image\nfor j in json.load(open(sys.argv[1])):\n im=Image.open(j['src']).convert('RGB'); w=640; im=im.resize((w,int(im.size[1]*w/im.size[0])),Image.LANCZOS); im.save(j['dst'],quality=86)", path.join(out, "job.json")], { windowsHide: true });
 fs.rmSync(path.join(out, "job.json"));
 const img = Object.fromEntries(job.map(j => [j.id, j.rel]));
+// the animated combos (tools/decoanim.js): looping clips first, rated like the stills (ids "anim:<combo>")
+const animF = path.join(KD, "anim.json"), AD = path.join(ROOT, "local", "decotaste", "anim");
+if (fs.existsSync(animF)) {
+  fs.mkdirSync(path.join(out, "clips"), { recursive: true }); const clipCards = [];
+  for (const c of JSON.parse(fs.readFileSync(animF, "utf8")).clips) {
+    if (!fs.existsSync(path.join(AD, c.slug + ".mp4"))) continue;
+    fs.copyFileSync(path.join(AD, c.slug + ".mp4"), path.join(out, "clips", c.slug + ".mp4"));
+    cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(AD, c.slug + ".png"), "-vf", "scale=640:-2", "-q:v", "4", path.join(out, "clips", c.slug + ".jpg")], { windowsHide: true });
+    const id = "anim:" + c.id; img[id] = "clips/" + c.slug + ".jpg";
+    clipCards.push({ id, label: c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, clip: "clips/" + c.slug + ".mp4" });
+  }
+  cards.unshift(...clipCards);
+}
 const work = [
+  { state: "waiting", title: "Your ratings of the animated combos -> fit the motion score, next round of combos" },
   { state: "done", title: "Judge fit on your 34 verdicts, held-out agreement measured" },
   { state: "done", title: "Block lights: judge-driven rounds (light generator with knobs)" },
   { state: "waiting", title: "Your ratings here -> refit the judge -> next round" },
