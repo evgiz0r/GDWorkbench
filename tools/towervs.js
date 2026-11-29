@@ -49,6 +49,13 @@ for (const g of groups) {
   const st = ys.find(v => Math.abs(v[1] - y0) > 0.01), stop = ys.find(v => Math.abs(v[1] - y1) < 0.01);
   console.log(` group ${g}: y ${y0} -> ${y1} (${(y1 - y0 >= 0 ? "+" : "") + (y1 - y0).toFixed(2)}), starts tick ~${st[0]}, settles tick ~${stop[0]}`);
 }
+// camera height: one line per move (start / settle tick, y from -> to, where the cube was when it started)
+{ let mv = null; const cube = n => { const t = at(n); return t ? `cube x ${t.p[8].toFixed(0)} y ${(t.p[9] - 90).toFixed(0)}` : ""; };
+  for (let i = 1; i < O.length; i++) {
+    const y = O[i].cam[1], yp = O[i - 1].cam[1], moving = Math.abs(y - yp) > 0.05;
+    if (moving && !mv) mv = O[i - 1];
+    if (mv && !moving) { if (Math.abs(O[i].cam[1] - mv.cam[1]) > 5) console.log(` camera y ${mv.cam[1].toFixed(1)} -> ${O[i].cam[1].toFixed(1)}: ticks ${mv.n}-${O[i - 1].n} (start: ${cube(mv.n)})`); mv = null; }
+  } }
 // zoom: one line per change (from the value it held, the tick it starts moving, the tick it settles, the new value)
 let held = O.length && O[0].cam ? O[0].cam[2] : 1, mv = null;
 for (let i = 1; i < O.length; i++) {
