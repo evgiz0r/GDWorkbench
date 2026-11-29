@@ -34,7 +34,7 @@ const path = require("path");
 const { GD } = require("./io.js");
 const SG = require("./sectiongen.js");
 
-const LANE_G = 9900, CD_G = 9800, TP_G = 9950, TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
+const LANE_G = 9900, CD_G = 9800, MK_G = 9850, TP_G = 9950, TIERS = SG.TIERS, PITCH = 5, RUNUP = 10, AFTER = 10, CHAN_BASE = 40;
 const PAD = { pad: 1332 }, ORB = 36;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -118,7 +118,7 @@ function gen(o = {}) {
     if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
       parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1" } }) });
-      if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE));
+      if (PAUSE) lane.push(...laneOf(k, padX, top, F * P * 30, fy(k + 1), W, PAUSE, (P - 1 - GR) * 30));
       parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G) } }) });
       floors[k] = { k, right, start, padX, kind: "tp" };
     } else if (k < F - 1) {
@@ -206,8 +206,9 @@ function gen(o = {}) {
           const run = clearCols.filter(c => Math.abs(c - ac) <= 3).sort((a, b) => Math.abs(a - ac) - Math.abs(b - ac)).slice(0, n).sort((a, b) => a - b);
           if (!run.length) { if (kd === "spike") return fail("no room under jump on floor " + k, q3); continue; }
           const cols = [run[0]]; for (const c of run.slice(1)) if (c === cols[cols.length - 1] + 1) cols.push(c);
-          // easier tiers: a triple's last spike small (2 full + small, Stereo-style)
-          cols.forEach((c, i) => { const small = cols.length === 3 && d < 0.7 && i === (right ? 2 : 0);
+          // a triple's last spike small (2 full + small, Stereo-style) up to hard (Evgeni 2026-11-29 on GDLM 86: "no full
+          // triple spikes for me to play"); full triples only from harder up
+          cols.forEach((c, i) => { const small = cols.length === 3 && d <= TIERS.hard && i === (right ? 2 : 0);
             parts.push({ k, part: "spike", o: obj(small ? 39 : 8, c * 30 + 15, top + 15) }); });
           rec.spikes = cols;
         }
@@ -292,13 +293,24 @@ function gen(o = {}) {
 // THE HOLDING LANE of floor k's teleport (see PAUSE in gen): a flat strip high above the tower, its exit 2064 (group LANE_G + k)
 // where floor k's 2902 sends the cube, PAUSE s of run, then a 2902 to the room's own door (TP_G + k); hide the player by
 // touch at floor k's teleport, show it 0.25 s before the lane's end; the countdown text in room k + 1, toggled by touch.
-function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE) {
+// GDLM 86 v2 in GD (Evgeni 2026-11-29): "no indicator where the gameplay will continue so i need to guess, but there is a
+// timer" -> a MARK where the cube will come out (a player-sized square + ">>", group MK_G + k) shown for the whole pause;
+// "the last level didnt go fully to my vision" -> the room's camera is fired AGAIN from the lane (flat, no press: it can't
+// be missed), and every touch trigger in a room is as tall as the room (key 129), so a jump can't pass over it.
+function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner) {
   const V = 1.2982501983642578 * 240, yL = towerTop + 240 + k * 120, x0 = -RUNUP * 30 + 45, xe = x0 + 30 + PAUSE * V, out = [];
   const touch = (id, x, y, props) => obj(id, x, y, { props: Object.assign({ "11": "1" }, props || {}) });
   for (let x = x0 - 15; x <= xe + 75; x += 30) out.push(obj(1, x, yL - 15));
   out.push(obj(2064, x0 + 30, yL + 15, { props: { "57": String(LANE_G + k) } }));
   out.push(obj(2902, xe, yL + 45, { props: { "51": String(TP_G + k), "11": "1", "36": "1", "350": "1" } }));
-  out.push(touch(1612, padX - 30, top + 15));
+  out.push(touch(1612, padX - 30, top + inner / 2, { "129": String(inner / 30) }));
+  out.push(touch(1914, x0 + 40, yL + 15, { "71": String(CAM_G + k + 1), "10": "0.5", "30": "1", "85": "2" }));
+  // the mark at the way in: on as the pause starts, off as the cube comes out
+  out.push(obj(211, 45, nextTop + 15, { props: { "57": String(MK_G + k), "21": "1005" } }));
+  out.push(obj(914, 90, nextTop + 15, { props: { "31": Buffer.from(">>").toString("base64"), "57": String(MK_G + k), "32": "0.8" } }));
+  out.push(touch(1049, x0 + 45, yL + 15, { "51": String(MK_G + k), "56": "1" }));
+  out.push(touch(1049, xe - 25, yL + 15, { "51": String(MK_G + k), "56": "0" }));
+  out.push(touch(1049, -RUNUP * 30 + 100, 15, { "51": String(MK_G + k), "56": "0" }));
   out.push(touch(1613, xe - 0.25 * V, yL + 15));
   const g = i => CD_G + k * 3 + i, b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
   ["3", "2", "1"].forEach((t, i) => { out.push(obj(914, W * 15, nextTop + 75, { props: { "31": b64(t), "57": String(g(i)), "32": "2.5" } }));
@@ -380,7 +392,8 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
   // camera early to where you come out; tools/arrival.js checks it) -- every floor's x is the same, so x triggers in channel 0
   // all fired on floor 0 (GDLM 85 run 1, LABS.md)
   const tps = room.parts.filter(p => p.part === "tp");
-  if (tps.length) { tps.forEach(p => out.push(obj(1914, p.o.x - 105 + dx, p.k * P * 30 + 15, { props: { "71": String(CAM_G + p.k + 1), "10": "0.5", "30": "1", "85": "2", "11": "1" } })));
+  const inner = (P - 1 - (room.gr || 0)) * 30;   // touch triggers as tall as the room: a jump can't pass over them
+  if (tps.length) { tps.forEach(p => out.push(obj(1914, p.o.x - 105 + dx, p.k * P * 30 + inner / 2, { props: { "71": String(CAM_G + p.k + 1), "10": "0.5", "30": "1", "85": "2", "11": "1", "129": String(inner / 30) } })));
     for (let k = 0; k < F; k++) out[k] = obj(211, cx, CAM_Y + k * P * 30 - (room.gr ? 30 : 0), { props: { "57": String(CAM_G + k) } });
     return out; }
   const pads = room.parts.filter(p => p.part === "pad"), same = false;
@@ -458,7 +471,7 @@ function svg(z, o = {}) {
   out.push("</svg>"); return out.join("\n");
 }
 
-module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G, CD_G, LANE_G };
+module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G, CD_G, LANE_G, MK_G };
 
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "show", arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

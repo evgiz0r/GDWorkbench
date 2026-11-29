@@ -22,7 +22,7 @@ for (const seed of [1, 2, 3]) { const z = T.gen({ floors: 4, seed, tier: "hard",
 { const { GD } = require("../tools/io.js"), z = T.gen({ floors: 3, seed: 1, tier: "hard", side: "rooms" }), L = T.level(z, { camera: "static" }), r = GD.run(GD.makeWorld(L.objects, L.header), L.ticks);
   const jumps = []; let p = null; r.path.forEach((s, i) => { const q = GD.worldXY(s); if (p && Math.hypot(q[0] - p[0], q[1] - p[1]) > 60) jumps.push(i); p = q; });
   const gaps = []; for (let i = 0; i + 1 < jumps.length; i += 2) gaps.push((jumps[i + 1] - jumps[i]) / 240);
-  const texts = L.objects.filter(o => o.id === 914).length, hide = L.objects.filter(o => o.id === 1612).length;
+  const texts = L.objects.filter(o => o.id === 914 && +o.props["57"] < T.MK_G).length, hide = L.objects.filter(o => o.id === 1612).length;
   ok(r.done && !r.dead && gaps.length === 2 && gaps.every(g => g > 2.8 && g < 3.2) && texts === 6 && hide === 2, `rooms pause: ${gaps.map(g => g.toFixed(2)).join(", ")} s hidden between rooms, ${texts} countdown texts`); }
 { const z = T.gen({ floors: 3, seed: 2, tier: "hard", side: "rooms", pause: 0 }), L = T.level(z, { camera: "static" });
   const GD = require("../lib/physics.js"), AR = require("../tools/arrival.js"), bare = L.objects.filter(o => o.id !== 1914 && o.id !== 211), wb = GD.makeWorld(bare, L.header);

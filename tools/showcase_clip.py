@@ -1,8 +1,10 @@
 # python3 tools/showcase_clip.py <frames dir> [<frames dir> ...] [--out showcase/img/hero_clip.mp4]
 #   The showcase hero's looping clip (no music): the folders' frames in order (a fade through black between folders), then
-#   "Thanks for playing!". Today one folder (Evgeni 2026-11-28: "just the last scene with demons chasing, with some actual
-#   gameplay that requires clicks"): the ending with jumps, `node tools/hellgate_ending.js --play`, then
-#     node tools/shoot.js levels/gdlm_44_hellgate_ending_play.gdlvl --at 1.60,1.65,...,14.80 --out <dir>   (265 frames)
+#   "Thanks for playing!". Today (Evgeni 2026-11-28: "use our actual generators ... they chase forever"): GDLM 80, a typebuild
+#   level from song 191.4 s with tools/chaseover.js's chasers, then the gate closing from the ending with jumps:
+#     node tools/shoot.js levels/gdlm_80_hellgate_chase_chase.gdlvl --at 2.00,2.05,...,21.00 --out <a>        (381 frames)
+#     node tools/hellgate_ending.js --play; node tools/shoot.js levels/gdlm_44_hellgate_ending_play.gdlvl --at 11.50,...,14.80 --out <b>
+#     python3 tools/showcase_clip.py <a> <b>
 #   Laid over the screen of tools/showcase_hero.py's picture by showcase/index.html.
 import sys, os, glob, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFont

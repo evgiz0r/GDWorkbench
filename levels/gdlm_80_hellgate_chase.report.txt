@@ -1,0 +1,18 @@
+GDLM 80 hellgate chase: 26.8 s, 26 presses, 3 modes
+Layout     6.9/10  balance 5.9 · modes 10 · transitions 9 · rests 10 · flow 4.9 · variety 7.5 · pacing 8 · clarity 8 · height 8.5 · ending 4
+Difficulty Easy (~2 attempts, tightest 142 ms)
+Fairness   no unfair spots
+Taste      74/100
+Deco       not judged yet; geometry: LONG 85
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 11):
+  1. 7.07 s, block 73.4: lazy slide: ship: hold the whole way from here skips 3 presses (to 9.28 s)
+  2. 3.35 s, block 34.8: uneven piece: a piece 138 ms tight, the level's typical piece 383 ms (unbalanced: one far harder than the rest)
+  3. 18.54 s, block 192.58186848958334: dead transition: 1.82 s with no press around the section change (want 1.6 s or less)
+  4. 5.3 s, block 55: gap: 1.6 s with nothing to press (cube)
+  5. 15.08 s, block 156.7: gap: 1.4 s with nothing to press (ball)
+Secret ways: GDLM 80 hellgate chase: takes all 5 portals, 0 of 0 orbs/pads untouched; GDLM 80 hellgate chase: the route stays inside the structures
+View: GDLM 80 hellgate chase: the gameplay stays in GD's view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_80_hellgate_chase_deco/sheet_1.jpg, local/visual_judge/gdlm_80_hellgate_chase_deco/sheet_2.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_80_hellgate_chase.gdlvl --sections
