@@ -836,7 +836,42 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o,
   for (const [c, r] of P.movers) G.put(c, r, "A");
   for (const [c, r, t] of P.portals) G.put(c, clamp(r, E(c), E(c) + gap - 1), t);
   const path = []; for (let t = 0; t < P.ys.length; t += 8) path.push([+(t / P.TPC).toFixed(2), +(P.ys[t] / 30 - 0.5).toFixed(2)]);
-  return { map: G.rows(), mode: "wave", presses: P.presses, path }; };
+  let map = G.rows(); if (o.hug !== false && (typeof process === "undefined" || !process.env || process.env.GDLM_WAVEHUG !== "0")) map = hugWave(map, P.ys, P.TPC, ctx(o, 13).d, rng(((o.seed ?? 1) * 7919 + 11) >>> 0), o);
+  return { map, mode: "wave", presses: P.presses, path }; };
+// THE CORRIDOR HUGS THE FLIGHT (Evgeni 2026-11-29: "all wave sections suffer from major gameplay issues ... all very basic, no
+// wave shapes almost just open space"; the 7-row tunnel around a zigzag left half its cells empty -- tools/wavestudy.js: open
+// 22-51%, spike-lined 1-5%; official wave pieces are 2.8-4 rows, 100-200 hazards per 100 columns, knowledge/lego.json). From
+// column 3 to W-3 the floor is the highest 45-degree line under the planned flight minus a clearance, the roof the lowest one
+// over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
+// per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
+function hugWave(map, ys, TPC, d, R, o = {}) {
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (1.3 - 0.45 * Math.min(1, d) - 0.15 * Math.max(0, d - 1))) * 30;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
+  const C0 = 3, C1 = W - 3; if (C1 - C0 < 6) return map;
+  // per column edge x: the flight's lowest / highest y over the half columns either side
+  const lo = [], hi = [];
+  for (let x = 0; x <= W; x++) { let mn = Infinity, mx = -Infinity; for (let t = Math.max(0, Math.floor((x - 0.6) * TPC)); t <= Math.min(ys.length - 1, Math.ceil((x + 0.6) * TPC)); t++) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
+    if (!Number.isFinite(mn)) { mn = ys[ys.length - 1]; mx = mn; }
+    const wob = R() < 0.3 ? 15 : 0;
+    lo.push(Math.floor((mn - 5 - clr - wob) / 30)); hi.push(Math.ceil((mx + 5 + clr + (R() < 0.3 ? 15 : 0)) / 30)); }
+  // 45-degree envelopes: the floor never steeper than one row a column and never above its limit; the roof the same, from above
+  const L = lo.map((_, x) => Math.max(0, Math.min(...lo.map((v, k) => v + Math.abs(k - x))))), U = hi.map((_, x) => Math.min(H, Math.max(...hi.map((v, k) => v - Math.abs(k - x)))));
+  const g = map.map(l => [...l]), set = (c, r, ch) => { if (r >= 0 && r < H) g[H - 1 - r][c] = ch; };
+  for (let c = C0; c < C1; c++) { const a = L[c], b = L[c + 1], A = U[c], B = U[c + 1];
+    for (let r = 0; r < H; r++) set(c, r, ".");
+    for (let r = 0; r < Math.min(a, b); r++) set(c, r, "#"); if (b > a) set(c, a, "/"); if (b < a) set(c, b, "\\");
+    for (let r = Math.max(A, B); r < H; r++) set(c, r, "#"); if (B > A) set(c, A, "r"); if (B < A) set(c, B, "7"); }
+  // the seams with the untouched ends: a column whose floor or roof jumps is blended with a slope if it can be, else left
+  for (const [k, ch] of keep) { const [c, r] = k.split(",").map(Number); if (c >= C0 && c < C1) set(c, r, ch); }
+  // spikes on the flats the flight passes clear of (a floor spike's tip 24 over the floor, the wave 5 + a margin)
+  const pk = 0.35 + 0.5 * Math.min(1, d), at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c];
+  for (let c = C0 + 1; c < C1 - 1; c++) { if (R() > pk) continue;
+    let mn = Infinity, mx = -Infinity; for (let t = Math.floor((c - 0.5) * TPC); t <= Math.ceil((c + 1.5) * TPC) && t < ys.length; t++) if (t >= 0) { mn = Math.min(mn, ys[t]); mx = Math.max(mx, ys[t]); }
+    const f = L[c] === L[c + 1] ? L[c] : null, u = U[c] === U[c + 1] ? U[c] : null;
+    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && mn - (f * 30 + 24) >= 18 && (u == null || u - f > 2)) set(c, f, "^");
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (u - 1) * 30 + 6 - mx >= 18 && (f == null || u - f > 2)) set(c, u - 1, "v"); }
+  return g.map(l => l.join(""));
+}
 // the shape-first wave (before 2026-11-27), the fallback
 const waveShape = o => { const { R, mix, imix, room, W, H, G } = ctx(o, 13), gap = room(6, 5), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // more variety on one screen, legs of every size, short flats between some, and one ground slide (Evgeni 2026-11-27: "wave

@@ -186,7 +186,7 @@ level concept". What changed in lib/lives.js:
 
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
-v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,54045,56685 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
+v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
 17 checkpoints in the gameplay at 8.6 (ball), 26.6, 39.7 (ball), 48.5, 54.0, 66.3, 71.8, 79.5, 85.7, 92.9, 98.1, 99.5 (ball),
 120.9, 125.2, 136.7 (ball), 159.3 (ball), 167.8 s (ball upside down); the rest cube; 48.5-85.7 at 2x. Dropped because the
 route did not clear from their respawn (`check --route`): 32.0, 94.7, 101.9 / 104.8 (ball upside down) and every spot in the
@@ -194,7 +194,8 @@ auto part / ending (no deaths there; one, 201 s robot, died). Evgeni's first cop
 died at ~17 s and ~24 s and went back to the start ("checkpoint too far"). No spot fits 12-26 s (ufo / ship, nothing calm).
 `machinery.js`: no visible machinery. v5: rebuilt from the full level with the 5 tight ship saws fixed (tools/shiproom.js: 0
 under 40 units), `--route` = the old solve's events, which still clear the fixed level (the full level has no new solve and its
-planned.json dies at x 418). Not played in GD yet.
+planned.json dies at x 418). v6 (lives v6: slow-motion respawn, -1 LIFE / 3 2 1, burst): the same list but 159.3 s -> 164.4 s
+(x 54045 -> 55605): from 159.3 the route died after the slow-motion respawn (x 54472). Not played in GD yet.
 
 ## Open
 

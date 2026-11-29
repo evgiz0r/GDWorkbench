@@ -30,7 +30,7 @@ const fs = require("fs"), path = require("path");
 // no press around a section change for more than this is a dead transition (GDLM 78 v9; the settle a new place gets
 // is kept inside it: Evgeni 2026-11-29 found 2.1 s "a bit too long")
 const DEAD_GAP = 1.6;
-const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "visible machinery": -3, "floating spike": -3, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+const RANK = { "unfair wave entry": -6, "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "visible machinery": -3, "floating spike": -3, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -129,11 +129,10 @@ function report(file, opt = {}) {
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
     note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
-  // small spikes floating or standing apart from their spike row (tools/smallspikes.js; Evgeni 2026-11-29 "3rd spike has to
-  // be smaller, on the floor, tight to the other spike"): one note per spike kind, never a score
-  try { const ss = require("./smallspikes.js").check(L.level.objects); for (const kd of ["FLOAT", "APART"]) { const r = ss.filter(q => q.kind === kd);
-    if (r.length) j.notes.push({ kind: kd === "FLOAT" ? "floating small spike" : "small spike apart", t: 0, x: r[0].x / 30,
-      note: `${r.length} small spike(s): ${r[0].why} (first at block ${(r[0].x / 30).toFixed(1)}; tools/smallspikes.js)` }); } } catch (e) {}
+  // wave entries that kill a player who lets go (tools/waveentry.js; Evgeni 2026-11-29: "cant expect anybody to avoid the ground
+  // after wave in a calm transition"): an unfair note per entry, at its spot
+  try { for (const q of require("./waveentry.js").entries(GD, w, sol.events, run.path)) if (q.noinput.dies) j.notes.push({ kind: "unfair wave entry", t: q.t, x: q.x,
+    note: `the wave entry at ${q.t} s kills a player who does not click (after ${q.noinput.at} s): D blocks on its floor, or room to fall (tools/waveentry.js)` }); } catch (e) {}
   // the structure deco's geometry (tools/decogeom.js; Evgeni 2026-11-28 "a lot of structures have 3d or merging issues",
   // "the blocks sometimes lose their texture"): counts on the Deco line, one note per kind at its first spot; never a score
   try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;

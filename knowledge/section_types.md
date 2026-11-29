@@ -722,8 +722,8 @@ is, but always on the ground and adjustent to the other spikes". GD's 39 at the 
 the full spike beside it (lib/planreplay.js `smallSpike` / `smallGeom`, used by planreplay cells and designthemes sampleOf).
 The size is the knob: make() writes it per cell into `z.offsets["c,r"][2]` -- easy 0.4, normal 0.5, hard 0.6, or
 `opts.smallSpike`. **Checks:** gencheck **smallspike** (an i / j with no surface under it, or no spike beside it) and
-`tools/smallspikes.js` on built levels (FLOAT / APART, report.js note). Sweep of 85 repo levels: 65 floating small spikes in
-7 older levels (GDLM 44 easy, 74 icy part v1-v3 ...), all id 39 at a cell centre -- 39's drawn base is a guess (7 under centre).
+`tools/floatspikes.js` on built levels (FLOAT / LOOSE, report.js "floating spike"). Sweep of 85 repo levels: 65 floating small spikes in
+7 older levels (GDLM 44 easy, 74 icy part v1-v3 ...), all id 39 at a cell centre (tools/floatspikes.js: 39's base is 6 under its centre, measured on rated levels).
 
 ## The page verifies its pieces too (2026-11-28)
 
