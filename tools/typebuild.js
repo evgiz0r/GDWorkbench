@@ -271,6 +271,7 @@ function build(brief, o = {}) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
       if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
       const seedOf = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + kk, seed = seedOf(k);
+      if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (the join check found no way through it)`); continue; }
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
@@ -518,7 +519,46 @@ function build(brief, o = {}) {
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   return { spec, report, map: mapW, parts, aligned };
 }
-module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow };
+function joinCheck(brief, r, bo, rounds = 4) {
+  const { GD } = require("./io.js"), SS = require("./seedsolve.js"), MK = require("./make.js"), avoid = new Set();
+  let known = [], fromX = 0;
+  for (let round = 0; round <= rounds; round++) {
+    const t0 = Date.now(), spec = r.spec, info = spec.sectionsInfo || [];
+    if (!spec.seedPresses || !spec.seedPresses.length) { console.log("   join check: no section routes to start from, left to make.js"); return r; }
+    let level; const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+    const w = GD.makeWorld(level.objects, level.header);
+    const seeds = known.concat(spec.seedPresses.filter(q => q.x == null || q.x >= fromX));
+    console.log(`   join check${round ? " (round " + (round + 1) + ")" : ""}: solving the joined layout from ${seeds.length} known presses${known.length ? " (" + known.length + " kept from the last round)" : ""}`);
+    const sd = SS.solveSeeded(w, seeds, { verbose: true });
+    if (sd.ok) {
+      spec.seedPresses = toTimed(sd.events);
+      console.log(`   join check: clears (${sd.repairs} local searches, ${((Date.now() - t0) / 1000).toFixed(0)} s); make.js replays this route`);
+      return r;
+    }
+    const col = sd.dieX / 30, k = info.findIndex(q => col < q.to + 0.5);
+    const near = k > 0 && col - info[k].from < 15 ? k : k;   // dies at the way into section k, or inside it: k's seed is the one to change
+    const sec = info[near];
+    if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
+    avoid.add(sec.seed);
+    console.log(`   join check: no way at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
+    // the route so far, up to a calm stretch before the section before this one, is kept: those columns do not move
+    fromX = (info[Math.max(0, near - 1)].from) * 30;
+    const p = GD.run(w, sd.events).path, tCut = p.findIndex(q => (GD.progressX ? GD.progressX(q) : q.x) >= fromX);
+    known = toTimed(sd.events.filter(e => tCut > 0 && e.tick < tCut));
+    if (known.length && known[known.length - 1].open) known.pop();
+    r = build(brief, Object.assign({}, bo, { dry: false, pre: Object.assign({}, bo.pre), avoid }));
+  }
+  return r;
+}
+// events -> seeds with exact times ({t, hold}), as tools/seedsolve.js seedEvents reads them back
+function toTimed(events) {
+  const TPS = require("./io.js").GD.PHYS.TPS, out = [];
+  for (let i = 0; i < events.length; i++) { const e = events[i]; if (e.type !== "press") continue;
+    const rel = events.slice(i + 1).find(q => q.type === "release");
+    out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
+  return out;
+}
+module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
 if (require.main === module) {
   require("./heavy.js").claim();
@@ -530,7 +570,8 @@ if (require.main === module) {
   // repeated (up to --align-passes, default 3) while a portal is over a column off: a pass changes the sections after a moved
   // one, so one pass left Hellgate's full gameplay up to 4 columns (0.3 s at 2x) off; the pass with the smallest worst miss wins
   const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(q.late + 0.5)));
-  if (!a.includes("--dry") && !a.includes("--no-align")) for (let pass = 0, best = r, pre = {}; pass < +(opt("--align-passes") || 3); pass++) {
+  const pre = {};
+  if (!a.includes("--dry") && !a.includes("--no-align")) for (let pass = 0, best = r; pass < +(opt("--align-passes") || 3); pass++) {
     const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
     if (!off.length) break;
     console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
@@ -539,6 +580,13 @@ if (require.main === module) {
     console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`);
     if (worst(r) < worst(best)) best = r; else r = best;
     r = best; }
+  // THE JOIN CHECK (Evgeni 2026-11-29, "what takes so long today": a dead join at 159 s was found only by make's solve, an hour
+  // and a half into the build, and a person had to restart it): the joined layout is solved here, from the sections' own
+  // routes (tools/seedsolve.js, the same seeded solve make.js runs). Where it finds no way, the section it dies in (or enters
+  // just after) gets another seed and the layout is built again -- every other section from the check cache, so a rebuild
+  // costs seconds -- and the solve goes on from the route it already has before that section. The route that clears goes to
+  // make.js as the spec's seedPresses (exact times), so make replays it instead of solving again. --no-joincheck: off.
+  if (!a.includes("--dry") && !a.includes("--no-joincheck") && brief.joinCheck !== false) r = joinCheck(brief, r, { seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
   r.report.forEach(l => console.log(l));
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
