@@ -69,5 +69,6 @@ console.log("cutcompare ok:", main);
   assert(has("Deadlocked", 14.2, 15.2) && has("Deadlocked", 42.6, 43.6), "Deadlocked: no cut at 14.6 / 42.7 s");
   assert(SPx.plan("Fingerdash", { to: 60 }).sections.some(x => x.type === "build" && x.t1 > 33.5 && x.t1 < 35), "Fingerdash: no build into 34.2 s");
   assert(has("xStep", 7.0, 8.0), "xStep: no cut at 7.4 s");
+  assert(SPx.plan("TimeMachine", { to: 100 }).sections.some(x => x.type === "build" && x.t1 > 81.5 && x.t1 < 83), "Time Machine: no build into 82 s");
   const p = SPx.plan("GeometricalDominator", { to: 96, exactEnd: true }).sections; assert(Math.abs(p[p.length - 1].t1 - 96) < 0.01, "exactEnd: plan stops short");
   console.log("cutcompare bass steps / builds ok"); }

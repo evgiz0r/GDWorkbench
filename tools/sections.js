@@ -138,7 +138,7 @@ function builds(music, P) {
   for (const d of drops(music)) { if (d.strength < 1 && !d.build) continue; const t1 = d.t, t0 = t1 - 2 * bar; if (t0 < 2) continue;
     const r1 = rate(t0, t0 + bar), r2 = rate(t0 + bar, t1), r0 = rate(t0 - 2 * bar, t0), up = top(t0, t1) - top(t0 - 2 * bar, t0);
     const cut = low(t0 - 2 * bar, t0) - low(t0, t1), hold = top(t0, t1) - top(t0 - 2 * bar, t0) >= -2;
-    const why = d.build ? "bass lands after it" : r2 >= 1.3 * r1 && r2 >= r0 && r2 > 0 ? "onsets speed up" : up >= 4 ? "riser" : cut >= 8 && hold ? "bass pulled out" : null;
+    const why = d.build ? "bass lands after it" : r2 >= 1.3 * r1 && r2 >= r0 && r2 > 0 ? "onsets speed up" : up >= 4 ? "riser" : cut >= 8 && hold ? "bass pulled out" : cut > 0 && up > 0 && cut / 8 + up / 4 >= 1 ? "bass out, top up" : null;
     if (why) out.push({ t0: +(d.build && d.build > t0 && t1 - d.build >= bar ? d.build : t0).toFixed(2), t1: +t1.toFixed(2), why }); }
   return out;
 }

@@ -217,10 +217,11 @@ before the level does. Causes and the general fixes (all from `env`, the sound p
   `drops()` moves a drop onto the nearest one from 2 bars before it to 3 s after (a drop-out only before); a landing with
   no drop near it is a drop of its own; a moved drop keeps its beat (no bar snap: it is note-accurate). 22 mains: 25 steps.
 - **Build-ups** (`sections.js builds()`): the 2 bars before a strong drop that wind up -- onsets speed up 1.3x, a riser
-  (top +4 dB), the bass pulled 8+ dB out while the top holds, or a bass landing after it. songplan makes each its own
-  short `build` section ending on the drop (Fingerdash 30.0-34.3 s; 22 in the mains, real level changes at 55% of them).
+  (top +4 dB), the bass pulled 8+ dB out while the top holds, both part way (bass dB / 8 + top dB / 4 >= 1: Time Machine
+  80-82 s, "this speeding up effect with release into the drop"), or a bass landing after it. songplan makes each its own
+  short `build` section ending on the drop (Fingerdash 30.0-34.3 s, Time Machine 78.5-82.3 s; 42 builds in the 22 mains).
 - **A bridge never moves a cut another bridge placed** (xStep: the 7.4 s change was moved on to 11.1 s by the next one).
   xStep's alternating loud / quiet bars still make 1.8 s sections there: open.
 - `songplan` `exactEnd` (cutcompare uses it): a fixed-length level's last section runs to its end, not to the nearest cut.
-- Loose check, 21 mains: F1 0.43 -> 0.45. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
+- Loose check, 21 mains: F1 0.43 -> 0.44. Open: Blast Processing 14 s (no step in any band or in a finer timbre /
   chroma novelty read; a change the reading can't see yet).
