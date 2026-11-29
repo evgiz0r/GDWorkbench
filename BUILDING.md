@@ -78,6 +78,15 @@ skips.js, moments.js check) checks the intent was met and sends a failing part b
 rebuild. So every generator and join takes its choices as parameters the orchestrator can set, not hard-coded numbers; a new
 hard-coded choice is a knob not yet exposed.
 
+**A new place is shown before the player gets there** (Evgeni, 2026-11-29: "when there is a new place where we come out and its
+not clear, we should give some indication. usually its moving the camera early to that location, and marking where the gameplay
+will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). The joins builder does it at
+every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the last exit): a settle tail of 0.5 s with nothing
+to press after the portal (joinPad's `settle`), a camera offset trigger (1916) about 1 s before the portal toward the new
+height, eased back once the player is in, and a small start mark at the way in (group 7590). Brief `"settle": false` turns it
+off, a number sets the seconds. The judge's `tools/arrival.js` flags "rushed arrival" and "unseen arrival" (report.js). Same rule
+on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb.
+
 **Transitions on the beat, short, no lazy slide** (Evgeni on GDLM 78 v9, 2026-11-28: "the transitions are still bit too long without
 clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... entering the speed very slightly before the song";
 "the ship has a lot of places it could slide"): the portal wall lands on the song's section change (each section ends its lead

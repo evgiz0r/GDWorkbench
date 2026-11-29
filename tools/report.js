@@ -27,7 +27,10 @@
 if (require.main === module) require("./heavy.js").claim();   // fairness replays the route: one heavy-job slot
 "use strict";
 const fs = require("fs"), path = require("path");
-const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+// no press around a section change for more than this is a dead transition (1.6 s from GDLM 78 v9, + the 0.5 s settle a new
+// place gets since 2026-11-29: "that small delay gives the adjusting", tools/arrival.js)
+const DEAD_GAP = 2.1;
+const RANK = { "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -64,14 +67,18 @@ function report(file, opt = {}) {
   try { const song = ((L.rec.fields || []).find(f => f.key === "k45") || {}).value, from = +((/kA13,([\d.]+)/.exec(L.level.header) || [0, 0])[1]);
     const tr = require("./moments.js").transitions({ objects: L.level.objects, path: run.path, events: sol.events, music: song ? require("./sections.js").load(song).music : null, from });
     const xAt = t => run.path[Math.min(run.path.length - 1, Math.round(t * 240))].x / 30;
-    for (const q of tr) { if (q.gap != null && q.gap > 1.6) j.notes.push({ kind: "dead transition", t: q.t, x: xAt(q.t), note: `${q.gap} s with no press around the section change (want 1.6 s or less)` });
+    for (const q of tr) { if (q.gap != null && q.gap > DEAD_GAP) j.notes.push({ kind: "dead transition", t: q.t, x: xAt(q.t), note: `${q.gap} s with no press around the section change (want ${DEAD_GAP} s or less)` });
       if (q.late != null && q.late > 0.15) j.notes.push({ kind: "late portal", t: q.t, x: xAt(q.t), note: `the portal comes ${q.late} s after the strong beat (${q.beat}) it belongs to: put it on the beat, a hair early` }); }
     const sl = require("./slides.js").slides(GD, w, sol.events, run.path);
     for (const q of sl) j.notes.push({ kind: "lazy slide", t: q.t0, x: q.x0, note: `${q.mode}: ${q.input} the whole way from here skips ${q.skipped} presses (to ${q.t1} s)` });
     // gameplay out of GD's view (tools/inview.js; Evgeni on GDLM 78 v10's wave: "i hit a structure off screen")
     const iv = require("./inview.js").inview(GD, w, run.path);
     for (const q of iv) j.notes.push({ kind: "off-screen gameplay", t: q.t0, x: q.x0, note: `${q.mode}: ${q.what} for ${(q.t1 - q.t0).toFixed(2)} s` });
-    out.transitions = { offscreen: iv.length, dead: tr.filter(q => q.gap > 1.6).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
+    // a new place shown before the player gets there (tools/arrival.js; Evgeni 2026-11-29: "moving the camera early to that
+    // location, and marking where the gameplay will begin", "that small delay gives the adjusting")
+    const ar = require("./arrival.js").arrivals({ w, objects: L.level.objects, path: run.path, events: sol.events });
+    for (const q of ar) j.notes.push({ kind: q.kind + " arrival", t: q.t, x: q.x, note: q.what });
+    out.transitions = { rushed: ar.filter(q => q.kind === "rushed").length, unseen: ar.filter(q => q.kind === "unseen").length, offscreen: iv.length, dead: tr.filter(q => q.gap > DEAD_GAP).length, late: tr.filter(q => q.late > 0.15).length, slides: sl.length }; } catch (e) { out.transitions = { error: e.message.slice(0, 80) }; }
   // layout sub-scores from the judge
   const n = k => j.notes.filter(x => x.kind === k), cl = v => Math.max(0, Math.min(10, +v.toFixed(1)));
   const cps = j.sections.filter(s => s.dur >= 2).map(s => s.clicks / s.dur), mean = cps.reduce((a, b) => a + b, 0) / Math.max(1, cps.length);
