@@ -132,12 +132,12 @@ function gapOf(map, c, row) {
 const dist = (x, r) => r < x.a ? x.a - r : r > x.b ? r - x.b : 0;
 
 function plan(brief, o = {}) {
-  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from });
+  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, mode, speed, feel: s.feel, secs: (s.b1 - s.b0) * P,
-      type: over.type, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || TIER_OF[s.type] || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
+      type: over.type || (s.silence ? "entrance" : undefined), noSplit: s.silence, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
