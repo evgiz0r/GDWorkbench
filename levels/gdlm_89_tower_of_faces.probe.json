@@ -25,9 +25,9 @@
   {
    "n": 3,
    "label": "lands on floor 4",
-   "at": 7245,
+   "at": 6382,
    "sim": {
-    "X": 1466.69,
+    "X": 346.3,
     "Y": 1335,
     "hd": 0
    }
@@ -131,19 +131,27 @@
    "type": "release"
   },
   {
-   "tick": 6635,
+   "tick": 6719,
    "type": "press"
   },
   {
-   "tick": 6653,
+   "tick": 6737,
    "type": "release"
   },
   {
-   "tick": 6804,
+   "tick": 6889,
    "type": "press"
   },
   {
-   "tick": 6822,
+   "tick": 6907,
+   "type": "release"
+  },
+  {
+   "tick": 7058,
+   "type": "press"
+  },
+  {
+   "tick": 7076,
    "type": "release"
   }
  ],
@@ -173,7 +181,7 @@
   "shots": [
    60,
    3384,
-   7305,
+   6442,
    1325,
    2854,
    4383,
