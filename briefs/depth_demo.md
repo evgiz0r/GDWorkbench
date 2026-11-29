@@ -103,6 +103,13 @@ More (2026-11-30 01:15):
   the camera than the path stays out of the path's screen corridor (the strip the cube, its jump arc and the next ~2 s of
   path cover), or is low / see-through. A little overlap at an edge is fine, never on the next jump.
 
+- **Food on the table and things under it** (01:25): food (bread, fruit, a cake slice, a pizza box ...) on the table; under
+  the table, items that foreshadow the next parts (a football, a toy plane, a game controller / small TV) -- the later scenes
+  are hinted before they arrive.
+- **No big empty areas: soft deco there** (01:25): wherever the view has too much empty space, small soft 3D / 2D deco -- a rug,
+  a wall picture, a plant, a lamp glow, dust motes, a window with light -- low contrast, off the path (the rule above), so
+  the room feels lived in. A check: the share of the view that is empty for 2+ s in a scene (not caught by a tool yet).
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
