@@ -113,6 +113,13 @@ him to the start ("maybe checkpoint too far"). So:
   ship / UFO where the route holds its height 0.4 s with room around; the respawn's mode, speed and gravity come from
   hidden portals at the exit, on only in that checkpoint's respawn; default one about every 8 s (was 15).
 
+### The rule behind it
+
+Evgeni: "we want the implementation to feel part of the level, not some trick of teleports or visible triggers". Hiding the
+machinery is the floor. The goal is that a checkpoint reads as part of the level's world: a themed object (a torch or lantern
+in Hellgate) that lights up when you pass it, the respawn appearing there with a short calm moment, and the HUD styled like
+the level. That is next, after v3 is played.
+
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
 From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
