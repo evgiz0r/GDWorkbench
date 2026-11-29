@@ -2,11 +2,11 @@
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--solve]
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
-//   add    shifts the level right by the start lane (lib/lives.js LANE, ~1.9 s of flat run at the start speed; the saved
+//   add    shifts the level right by the start lane (lib/lives.js LANE, ~0.5 s of flat run at the start speed, the player hidden until it is placed; the saved
 //          route's ticks shift with it), puts the start logic in the lane, a checkpoint at each spot and the reset before
 //          the end. --lives N (default 5). Spots: --at x (units, in the ORIGINAL level), --every s (one about every s seconds
 //          of the route), or auto (= --every 15). Each spot is a calm moment of the saved route: a cube on its floor at the
-//          start speed and normal gravity, no press for 0.4 s either side, the column above clear to the exit (EXIT_DY).
+//          start speed and normal gravity, no press for 0.4 s either side, the column above clear.
 //   check  plays a session in the sim (every attempt runs the saved route's presses until the death that the route
 //          itself never meets, so it dies where the level kills a player who stops pressing -- a session, not a skill
 //          model), and with --solve solves the level once from each checkpoint (persistent items set as a respawn

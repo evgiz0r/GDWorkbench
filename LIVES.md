@@ -1,13 +1,13 @@
 # LIVES.md -- lives and checkpoints in a level
 
 Evgeni (2026-11-29): "do we have controls over deaths, for example 5 lives, where we have checkpoints in a level". Thread
-"Add lives and checkpoints to levels". Status: built in the sim and as a tool; **nothing checked in GD yet** (lab GDLM 87,
-LABS.md).
+"Add lives and checkpoints to levels". Status: built in the sim and as a tool; **the lane logic CONFIRMED in GD** by the lab
+GDLM 87, run 1 2026-11-29 (LABS.md; "Checked in GD" below).
 
 ## The idea, in GD 2.2 terms
 
 A classic level restarts from the start on every death, and every item, toggle and move starts fresh. Only a
-**persistent item** (3641, key 491 = 1) keeps its value over the restart (ASSUMED: the lab's first question). So the logic
+**persistent item** (3641, key 491 = 1) keeps its value over the restart (CONFIRMED in GD, GDLM 87 run 1). So the logic
 runs at the **start of every attempt**, in a ~1.9 s start lane put in front of the level:
 
 - items: L lives left (10), C checkpoint reached (11), S started (12), G game overs (13); groups from 9700 (lib/lives.js).
@@ -37,6 +37,8 @@ know -- the lab asks. Platformer levels are not built here yet.
   `check <level> [--solve]` -- a session in the sim, and a solve from every checkpoint (each must be beatable).
   `spots <level>` -- the candidate spots.
 - `tools/liveslab.js [--check]` -> `levels/gdlm_87_lives_lab.gdlvl` + `.probe.json` (the lab, below).
+- `tools/livesvs.js [attempts dir]` -- a lives lab run per attempt from the probe logs: teleports, death / clear, the watched
+  groups on / off (labvs.js does not read per-attempt stations).
 - `tools/itemkeys.js [dir]` -- key census of the item / death / checkpoint objects (numbers only).
 - Test: `node tests/lives.js`.
 
@@ -61,15 +63,64 @@ the checkpoint, die; 4 game over -> from the start, clears; the end zeroes L, C,
 outlive a classic restart; do 1811 / 1817 act as read; does a toggled-off 2902 stay inert and a toggled-on one teleport
 from the lane; does a forward teleport fire the skipped x triggers; are 2064 / 2063 inert when run past; does the label
 follow and show L. Run: `node tools/probe.js play file:levels/gdlm_87_lives_lab.gdlvl --launch --attempts 5 --events
-levels/gdlm_87_lives_lab.probe.json` (Evgeni's go first), then compare each attempt's start x / death x / shots with the
+levels/gdlm_87_lives_lab.probe.json` (run 1 done 2026-11-29, below), then compare each attempt's start x / death x / shots with the
 probe.json stations.
+
+## Checked in GD (GDLM 87 run 1, 2026-11-29; logs PC local/labs/lives87_run1/)
+
+Four attempts played hands-off from the file, every one where the sim put it (game tick = sim step + 1):
+attempt 1 from x 0, dies at the spike (tick 1847); 2 and 3 teleported at tick 313 to x 1815.0, 150 above the floor
+(the 2064 exit's centre), speed kept, die at tick 761; 4 = game over: from x 0, no teleport, the spike switched off, clears.
+
+- CONFIRMED: persistent items (3641, 491 = 1) outlive a classic restart; instant count 1811 (80 item, 77 value, 88 0 "=",
+  51 group, 56 on) and pickup 1817 (80 item, 77 add) act as the sim reads them; a toggled-off 2902 is inert and not drawn,
+  a toggled-on one teleports from the lane to its 2064; a 2064 run past does nothing; move 58 lock to player X carries the
+  label (x follows the player, +141).
+- STILL ASSUMED: the end zeroing L, C, S so the next play is fresh (attempt 5: the probe mod stops at the first clear);
+  the label showing L (it sits at y 420, above the view at zoom 1: lower it into view for the next run); whether the x
+  trigger a forward teleport jumps over fires (the mod logs no item values, and the comparison set makes it not matter
+  here); 1817 key 139.
+
+## v2: a respawn looks like it starts at the checkpoint (2026-11-29)
+
+Evgeni after run 1: "i want it to look like it spawns from the checkpoint" and "when i completely die i start over with
+the max lives from the start" (the second already held in run 1: attempt 4). Run 1 showed ~1.3 s of the cube running the
+600-unit lane, then a drop from 150 above the checkpoint. v2 (lib/lives.js):
+- the player is hidden at load (1612 at x -2) and the "Attempt N" text off (2899 532); the chain's triggers sit 6 units
+  apart, so the teleport fires at x 63, tick ~37 (~0.15 s); the player is shown again at x 75 (a run from the start) or
+  at the checkpoint x + 3 (a respawn);
+- the exit 2064 sits ON the checkpoint's floor (EXIT_DY 15, as towergen's rooms, matched in GD): the cube stands there;
+- the lane is 150 units (was 600); the LIVES label at y 255, in view;
+- the lab tests the end reset too: a second spike past the reset, on until a persistent R == 1, so attempt 4 passes the
+  reset and dies, attempt 5 is a fresh session (all lives, from the start) and clears.
+Still to see in GD: whether the 0.15 s before the teleport shows (an empty start, then the view jumps); if it does, the
+next step is a camera that starts at the checkpoint (static camera trigger at load) or a short fade-in.
+
+## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
+
+From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
+- **Spawn at the checkpoint** (v2, above): hide at load, teleport in the first moment, show on arrival.
+- **A lives HUD**: a counter 1615 of the persistent item, locked to the player (built; y in view since v2). Hearts instead
+  of a number: N heart objects, heart j toggled off by an instant count L < j at the start.
+- **Game over moment**: on L == 0, a 1-2 s "GAME OVER" text (or the level's own art) in the lane before the run starts,
+  player hidden, then all lives back. Same for "CHECKPOINT" when one is reached (a pickup group also flashes a text).
+- **On death 1812** (100 objects in 30 of the 50 levels, so a common tool): a group fired when the player dies, for a
+  death effect at the spot, a "-1" pop, a sound, or switching something for the next attempt (with a persistent item).
+- **Extra lives / 1-ups**: a touch-triggered pickup L += 1 on a coin-like object in a hard spot.
+- **Deaths change the level**: a persistent death count that softens a part after K deaths (our lab's spike-off is this
+  idea), or opens a shortcut; or hardens it for a "no-death" bonus path.
+- **Fake deaths** (tools/effects.js, EFFECTS.md: hide player + shards + shake) for story beats that look like a death but
+  keep the run.
+- **Song at the checkpoint**: an Edit Song / seek per checkpoint, toggled on with its teleport (MUSIC.md; not built).
+- **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
+  groups back on a respawn; a different path from the lane, for later.
 
 ## Open
 
-- Everything above is unchecked in GD until the lab runs.
+- A mod option to keep playing past a clear, or item values in the probe log (the lab works around it in v2).
 - The song restarts from 0 on a checkpoint respawn: needs a song seek (MUSIC.md, Edit Song) per checkpoint, toggled on
   with its teleport. Colour / mode / speed triggers before the checkpoint are not replayed after a teleport: checkpoints
   sit only where the route is a cube at the start speed; colours would need a per-checkpoint colour set.
 - The arrival rule (tools/arrival.js): mark where the respawn lands and give a short calm moment.
 - Platformer levels: 2063 checkpoints + on death (1812) instead of the lane.
-- A generator / brief option (`"lives": {count, every}`) in typebuild / make.js once the lab confirms the keys.
+- A generator / brief option (`"lives": {count, every}`) in typebuild / make.js: the keys it needs are confirmed (run 1).
