@@ -291,3 +291,60 @@ First find: a cube-only piece went to the exact solver first (fewest presses), t
 replayed tick by tick) and a skip check -- 8-9 s of extra work where the coarse sweep alone takes 0.5 s. With
 `coarse` (layoutcheck, the bench) solveAny now goes straight to the sweep: staircase insane 10.4 -> 0.4 s, open cube
 6.2 -> 1.0 s. make.js's own solve (no `coarse`) is unchanged.
+
+Aim as a default, measured on the bench (`GDLM_AIM=1 node tools/solvebench.js run --vs coarse-cube`): wins on the
+aiming band (2.7 -> 1.1 s), flappy insane (1.7 -> 0.6 s), fly insane (1.6 -> 1.3 s); losses on GDLM 77 (1.7 -> 5.2
+s) and 78 (2.3 -> 3.4 s); the bench total about the same. So it stays opt-in: `GDLM_AIM=1` (or `line`) turns it on
+for any solve. On the PC, Clubstep: 97 s plain -> 41 s with aim.
+
+### Dual: one copy of player 2 a tick, not two (2026-11-29)
+
+lib/dual.js dualStep copied player 2's fields twice a tick (own() into q, then own() again into s.p2) with for-in loops and
+a fresh key array. Now q (a `{ ...p2 }` spread, shared fields overwritten) IS the next p2, and the copy loops are indexed
+over hoisted arrays. Same fronts and presses (GDLM 79: 101). Cloud bench: gen_dual_insane 7.3 -> 5.4 s, GDLM 79 dual lab
+31.6 -> 25.7 s. What is left (profile): dualStep self 27%, GC 21%, clone 11% -- the state copies themselves; next would
+be a smaller state (player fields in a flat sub-object stepped in place).
+
+### Moving objects: a list per column, not a scan of all (2026-11-29)
+
+Evgeni: "work on smaller sections on layouts ... no need to wait on pc for full main levels". Deadlocked's cube parts cost
+57 us a step on the PC; the cloud stand-in is tools/flylab.js layout C (a 2x cube held under bobbing spike bars on move
+triggers; `crowd` = more moving blocks a bar), bench cases `move_c_1` (90 moving objects) and `move_c_crowd_1` (990).
+The step cost grew with the level's moving-object count: nearDyn scanned every moving object each call (9 us a step with
+90, 32 with 990). Now it keeps, per 30-unit column, the moving objects whose reach meets it (built on first visit, in the
+same order), and a moved copy is kept on its object while its offset stays (no copy a step for a parked group). Bench,
+same presses and steps on all 21 cases: move_c_crowd_1 1.88 -> 0.75 s, move_c_1 0.62 -> 0.38 s, the whole bench 75.0 ->
+68.7 s. Tried and dropped: a moves-only shortcut past poseOf (no gain, and (x + dx) - x is not always dx in floats).
+Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving objects needs every caller checked first.
+
+## Per section, one level deeper (2026-11-29)
+
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, the share searched again in a later
+pass (fine zones, the K8 / K4 ladder, the skip check), and the work that led nowhere split by how its line ended (wDead /
+wMerge / wCut: when a line dies, loses a merge to a twin or is cut, the steps it ran since it split off at a click point).
+A first "kept" column (steps alive at the next tick) sat at ~98% everywhere -- a line only splits at click points, so
+nearly every step lives one more tick -- and was dropped. Counters in lib/physics.js (`SWEEPSTATS.*ByCol`), only when the
+caller gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
+75-100% of everything after its UFO was searched twice. Dead-end work ends mostly in merges in ship (GDLM 76: 96% of its
+ship dead ends are twins: duplicate work) and in deaths in wave / ball / swing (61-73%): the ship is where a coarser grain
+or an earlier merge would save work; wave and ball pay for obstacles.
+
+## Deadlocked on the PC, before the moving-object fix (2026-11-29, PC run f7dd15d9, `sweepgrain --grains`)
+
+3783 s, clears, 223 presses. The coarse pass's 8 fine-zone rounds reached blocks 16 / 37 / 82 / 204 / 309 / 385 / 399 /
+424 / 439 -- from round 5 each gains only 15-25 blocks -- then it stalled at 439 and the every-4 fallback ran the whole
+level: 85.3M steps at 44.3 µs a step, the front at the cap. That fallback is most of the hour. Steps vs level time per
+mode: ship .29 / .08, ufo .24 / .10, robot .18 / .07, wave .18 / .14, cube .07 / .44, ball .04 / .17. Section 16 needs
+grain 4. Next: a zone round that gains under ~30 blocks should widen its zone or resume from a checkpoint near the stall,
+not hand the whole level to the every-4 pass. The PR 119 re-run (39fda66d) gives the after numbers.
+
+## A rebuilt level took the incremental path (2026-11-29)
+
+Hellgate's 180 s gameplay make (`specs/44_hellgate_gameplay_seeded.json`, 205 seedPresses) ran 70+ min with no output.
+The level file already existed with a saved route, so tools/check.js tried `incsolve.fromBase` before the seeds. A
+typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep from the first change to the end, up to
+6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
+and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
+deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.
