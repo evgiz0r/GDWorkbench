@@ -204,4 +204,4 @@ from the music, RobTop's levels and his marks are a loose check, never the truth
   under its own. Base After Base 57.0-57.7 s (low -18 dB, top +8); 13 in all 22 mains, so it stays rare. They get the
   small in-game moment fills get.
 - Loose check on the 21 mains: F1 0.45 -> 0.43 (Dry Out 0.32 -> 0.44); not tuned to move it.
-- Open: the custom songs (Hellgate 343707, ...) have no `env` yet -- their mp3s are on the PC: `node tools/impacts.js --env local/songs/343707.mp3 --key custom_343707` (without env they fall back to hits + loudness).
+- The custom songs (Hellgate 343707, 1086693, 1175526, 557117) got `env` on the PC (PR 125). A new song: `node tools/impacts.js --env local/songs/<id>.mp3 --key custom_<id>` (or `--commit` writes it with everything else).
