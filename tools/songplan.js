@@ -107,7 +107,8 @@ function plan(song, o = {}) {
   // HAND RESTS (o.rests: [[t0, t1], ...] song seconds; Evgeni on Hellgate's 120 s: "complete silence for a second. it cannot just
   // continue a game when the song gets an important prepare silence"): a section that starts inside one is a calm cube breath
   if (o.rests) for (const s of out) if (o.rests.some(([a, b]) => s.t0 >= a - 0.8 && s.t0 < b)) Object.assign(s, { type: "break", mode: "cube", silence: true });
-  return { from, period: P, t0, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), ...(s.bridge ? { bridge: s.bridge } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  const fillsAt = SX.fills(music, P).filter(f => f.t >= from && f.t < to).map(f => f.t);
+  return { from, period: P, t0, fills: fillsAt, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), ...(s.bridge ? { bridge: s.bridge } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 

@@ -58,6 +58,13 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     if (out.some(m => Math.abs(m.t - t) < 1)) continue;
     out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.0, y: (p.floor + 1.5) * 30, hue: p.hue,
       why: `the hit after the s${p.i} bridge (${p.bridge.join("-")} s)`, section: p.i, s: cand ? cand.s : 0.5, bridge: true }); }
+  // DRUM FILLS (tools/sections.js fills; Evgeni 2026-11-29 on Polargeist's 19 s drum roll: "must be accounted somehow"):
+  // a small event at the first fill of a section where nothing else happens within 1.5 s. opts.fills === false = off.
+  if (opts.fills !== false) for (const f of require("./sections.js").fills(music, P)) { const t = f.t - from;
+    const p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P); if (!p || p.moment === "none" || t < P) continue;
+    if (out.some(m => Math.abs(m.t - t) < 1.5 || (m.fill && m.section === p.i))) continue;   // one fill moment a section
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.fillSize ?? 0.7, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `drum fill at ${f.t} s (${f.n} hits in a beat)`, section: p.i, s: 0.4, fill: true }); }
   out.sort((a, b) => a.t - b.t);
   // the strongest of them: all three (one peak a level, so it stays special)
   const top = out.filter(m => !Array.isArray((parts.find(p => p.i === m.section) || {}).moment)).sort((a, b) => b.s - a.s)[0];
