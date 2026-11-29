@@ -49,12 +49,22 @@ function load(song) {
 // The impact list alone has no "drop" kind on many songs (Hellgate's 42.5 s drop is only a loudness jump), and the old
 // first-come cut took any entry 6 s before it and then skipped the drop (Evgeni, 2026-11-28: "in hellgate also on the drops
 // we didnt have a transition, it was the middle of a section").
+// Two drop bars in a row are ONE drop that starts at the first (Evgeni 2026-11-29, Stereo Madness: the rise starts at
+// 25.0 s, the next bar 26.5 s read louder and won, and the cut landed 1.7 s after RobTop's 25.5 s change); it keeps the
+// stronger of the two strengths.
 function drops(music) {
   const B = music.bars || [], I = i => (B[i] && B[i].intensity) || 0, out = [];
   for (let i = 2; i + 1 < B.length; i++) { const before = (I(i - 2) + I(i - 1)) / 2, after = (I(i) + I(i + 1)) / 2, rise = after - before;
-    if (rise >= 0.2 && after >= 0.4) out.push({ t: B[i].t, kind: "drop", strength: Math.min(1.5, 0.6 + rise * 2), rise }); }
-  return out;
+    if (rise >= 0.2 && after >= 0.4) { const d = { t: B[i].t, kind: "drop", strength: Math.min(1.5, 0.6 + rise * 2), rise }, last = out[out.length - 1];
+      if (last && last.i === i - 1) { last.strength = Math.max(last.strength, d.strength); last.rise = Math.max(last.rise, rise); last.i = i; }
+      else out.push({ ...d, i }); } }
+  return out.map(({ i, ...d }) => d);
 }
+// The phrase grid counts from the song's first beat j.t0, NOT from its measured downbeat (j.downbeat, beats to the first
+// bar). Tried 2026-11-29 on the 21 mains (tools/cutcompare.js): counting from the downbeat raised Polargeist 0.21 -> 0.30
+// but dropped Dominator (downbeat 3) 0.52 -> 0.30 and Electroman (1) 0.71 -> 0.63, all 21: 0.43 -> 0.42. The odd
+// downbeats look mis-read; open. o.fromDownbeat (or GDLM_DOWNBEAT=1) = count from it.
+function barZero(j, o = {}) { return (o.fromDownbeat || process.env.GDLM_DOWNBEAT) ? j.t0 + ((j.downbeat || 0) % 4) * j.period : j.t0; }
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
 function cuts(music, end, o = {}) {
@@ -93,7 +103,7 @@ function cuts(music, end, o = {}) {
   return out;
 }
 // the typed sections between the cuts
-function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: j.t0 } }), out = []; let prev = null;
+function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: barZero(j) } }), out = []; let prev = null;
   for (let i = 0; i + 1 < cs.length; i++) { prev = character(music, cs[i], cs[i + 1], prev); out.push(prev); }
   return { notes: j, music, cuts: cs, sections: out }; }
 // How BIG a drop is (Evgeni 2026-11-29: "some drops should be bigger than others in a way, decided by the orchestrator"):
@@ -124,7 +134,7 @@ function bridges(music) {
     if (before > 0.5 && q < 0.45 * before && q < 0.6 * after) { out.push({ t0: B[i].t, t1: B[i + L].t, bars: L, depth: +(1 - q / before).toFixed(2) }); i += L; break; } }
   return out;
 }
-module.exports = { character, load, cuts, drops, sections, dropWeight, bridges };
+module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";

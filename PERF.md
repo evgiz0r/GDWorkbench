@@ -276,3 +276,23 @@ through: the whole-level ladder is cheaper then). Tried and dropped: making a zo
 it -- under the 6000 cap the bigger front loses the good states (flylab A 2.7 -> 31.6 s). Cloud: no change on levels
 that clear in the first rounds (GDLM 76 8.3 -> 7.9 s, its prefix is cheap); the gain is on many-round levels like
 Deadlocked (PC re-time pending). `GDLM_NORESUME=1` = the old full reruns, `GDLM_ZDBG=1` prints each round's zones.
+
+## The cloud bench (2026-11-29)
+
+Evgeni: "we need to make some layout which is not too easy. or sets of layouts so we dont have to wait for pc".
+`node tools/solvebench.js run [--label L] [--vs L] [--only re]` solves a fixed set of 19 cases the way layoutcheck
+does (`GD.solveAny` coarse) and streams local/solvebench/<L>/results.jsonl + summary.md; `--vs` gives each case's
+ratio against an earlier run. The set: 13 frozen files in levels/bench/ (`solvebench.js make` rewrites them: the
+flylab corridors -- 3x / 2x mini at 3 rows, 3x at 4 rows, two seeds; the aiming band at 5 and 4 rows -- and the
+generators fly, wave, flappy, ball, staircase, opencube, dual at the insane tier, 120 columns), plus GDLM 78, 44, 73,
+76, 77, 79 as they are. Whole run ~90 s in the cloud; run-to-run noise is about +-15% per case.
+
+First find: a cube-only piece went to the exact solver first (fewest presses), then firmUp (every click's window
+replayed tick by tick) and a skip check -- 8-9 s of extra work where the coarse sweep alone takes 0.5 s. With
+`coarse` (layoutcheck, the bench) solveAny now goes straight to the sweep: staircase insane 10.4 -> 0.4 s, open cube
+6.2 -> 1.0 s. make.js's own solve (no `coarse`) is unchanged.
+
+Aim as a default, measured on the bench (`GDLM_AIM=1 node tools/solvebench.js run --vs coarse-cube`): wins on the
+aiming band (2.7 -> 1.1 s), flappy insane (1.7 -> 0.6 s), fly insane (1.6 -> 1.3 s); losses on GDLM 77 (1.7 -> 5.2
+s) and 78 (2.3 -> 3.4 s); the bench total about the same. So it stays opt-in: `GDLM_AIM=1` (or `line`) turns it on
+for any solve. On the PC, Clubstep: 97 s plain -> 41 s with aim.
