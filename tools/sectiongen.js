@@ -1000,7 +1000,7 @@ const ballTravel = (rows, v0 = 3.354) => { let y = 0, vy = v0, n = 0; const h = 
 GEN.ball = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel });
 // the ball's body, shared with the spider (a 9-row band, and it crosses instantly: the spider teleports to the other side)
 // and with "ball portals" (some flips made by a gravity portal at the surface's end instead of a click)
-function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const { R, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
+function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null }) { const { R, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
   const rollBase = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5))]);   // the ball's roll between presses for this generation
   const win = mix(2.6, 1.4), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before
   // THE ENTRY (Evgeni 2026-11-28, random): the row it comes in at (a mass from the ground), and the band the mode portal
@@ -1020,6 +1020,28 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
         const ok = p.side > 0 ? rel >= 0 && rel <= BT - 4 : rel >= 3 && rel <= BT - 1;
         if (ok && O2 !== O && (!dr || Math.sign(O2 - O) === dr)) { p.mover = { c: Math.min(p.c1 - 1, p.c0 + Math.ceil(win) + 1), O: O2 }; p.y = rel; O = O2; } } }
     dr = CL.drift(O);
+    // CLICK INTO A PORTAL (Evgeni 2026-11-29, his pick on ball portals: "Click into a portal"): the click lifts the ball off a
+    // surface that ends in a spike, a gravity portal in its flight turns it back, and it lands on the SAME side past a pit.
+    // The portal adds a move; the click stays (it is the hop's own press). Its arc is the sim's numbers (ballTravel's
+    // steps, a flip halving vy): up `rise` rows to the portal, then back down to the surface's row.
+    { const p = S[S.length - 1];
+      if (hops && travel === ballTravel && p.hopOk !== false && !p.portalNext && !p.bigNext && !p.mover && S.length > 1 && p.press != null && p.c1 < W - 12 && R.chance(hops)) {
+        const rise = R.pick([1.5, 2, 2.5]), room = p.side > 0 ? BT - 1 - p.y : p.y;
+        if (room >= rise + 1.5) {
+          const CX = CUBE.X / 30, g6 = CUBE.g * 0.6 * CUBE.DTS; let y = 0, vy = 3.354, n = 0;
+          while (y < rise * 30 && n < 2000) { vy = Math.min(15, vy + g6); y += vy * CUBE.DTS; n++; } const up = n * CX;
+          vy /= 2; while (y > 0 && n < 4000) { vy -= g6; y += vy * CUBE.DTS; n++; } const tot = n * CX;
+          const pr = p.press, pc = Math.round(pr + up), prow = p.y + p.side * Math.round(rise);
+          if (pc > p.c1 && pc < W - 4) {
+            if (!p.end) { p.end = true; p.c1 = Math.max(p.c1, Math.ceil(pr + late)) + 1; }
+            p.hop = { c: pc, row: prow };
+            const c0 = Math.max(pc + 1, Math.floor(pr - early + tot));
+            let roll = travel === ballTravel ? Math.max(2, Math.round((rollBase + R.int(-1, 1)) / style.pace(c0))) : 3;
+            let nextPress = onBeat(pr + tot + roll, pr + tot + 2);
+            const w = Math.max(Math.ceil(nextPress + late) - c0, Math.ceil(pr + late + tot) + 1 - c0, 2);
+            const nw = { O, side: p.side, kind: p.kind, y: p.y, c0, c1: c0 + w, thick: p.kind === "mid" ? (p.thick || 1) : 0, end: chance(0.25, 0.5), hopOk: false };
+            nw.press = +nextPress.toFixed(2); if (nw.end) nw.c1++;
+            S.push(nw); continue; } } } }
     // moves of 2-4 rows, under half the band on average (Evgeni 2026-11-27: "in the jumping modes, that the average length
     // of movement is below the half of the full length, just to have less updown from ground to floor"), and the play
     // height wandering over the whole band both ways ("the height of the gameplay is too similar ... more balanced across
@@ -1118,6 +1140,9 @@ function rollers(o, { mode, band, travel, portals = 0, overlap = null }) { const
     // the portal stands one column past the surface's end at the player's height: G sends a floor roller up, N brings a
     // ceiling roller down (the hazards under / over it cleared so the player meets the portal, not a spike)
     if (s.mover) { for (let r = s.y - 1; r <= s.y + 1; r++) if (r >= 0 && r < H && G.rows()[H - 1 - r][s.mover.c] !== "#") G.put(s.mover.c, r, "."); G.put(s.mover.c, s.y, moverCh); }
+    if (s.hop && s.hop.c < W) { const c = s.hop.c, row = s.hop.row + s.O;   // (hop.row is in the band, as s.y was)
+      for (let r = Math.max(0, row - 1); r <= Math.min(H - 1, row + 1); r++) if (G.rows()[H - 1 - r][c] !== "#") G.put(c, r, ".");
+      G.put(c, row, s.side > 0 ? "N" : "G"); }   // the click flipped gravity away from this side; the portal gives it back
     if (s.portal && s.portal < W) { const c = s.portal, row = s.y; for (let r = Math.max(0, row - 1); r <= Math.min(H - 1, row + 1); r++) if (G.rows()[H - 1 - r][c] !== "#") G.put(c, r, ".");
       G.put(c, row, s.side > 0 ? "G" : "N");
       // two columns on, not one: the portal flips the ball from rest, and a spike right after it still reaches the ball
@@ -1579,7 +1604,7 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
 
 // BALL PORTALS (his my-mwz8kaem). Idea: the ball corridor, but some flips are made for the player by a gravity portal
 // standing at a surface's end (G up, N down), between the clicked ones.
-CONCEPT["my-mwz8kaem"] = "ball surfaces on both sides; some flips are gravity portals at a surface's end, the rest are clicks";
+CONCEPT["my-mwz8kaem"] = "ball surfaces on both sides; some clicks hop into a gravity portal that turns the ball back onto the same side past a pit";
 // EVERY CLICK KEPT, THE PORTAL ON TOP (Evgeni 2026-11-28, his pick on "we shouldnt replace a click with a portal ... portals
 // are fine but instead of clicks": keep all clicks, portal on top): a piece has at least the clicks the plain ball has at
 // the same seed, length and tier, and its portals come between them: drawn again (the next seeds, the rolls a little
@@ -1597,7 +1622,7 @@ const clickGaps = z => { const ps = (z.presses || []).map(p => [].concat(p)[0]).
 const medOf = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 GEN["my-mwz8kaem"] = o => { const P = rollers(o, { mode: "ball", band: 8, travel: ballTravel }), plain = (P.presses || []).length;
   const pg = medOf(clickGaps(P).gaps.map(x => x.g)); let best = null, bestScore = -1e9;
-  for (let k = 0; k < 40; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.05 * (k % 10) }), { mode: "ball", band: 8, travel: ballTravel, portals: 0.3 });
+  for (let k = 0; k < 40; k++) { const z = rollers(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k, rollScale: 1 - 0.05 * (k % 10) }), { mode: "ball", band: 8, travel: ballTravel, hops: 0.35 });
     const n = (z.presses || []).length, cg = clickGaps(z); z.plainClicks = plain; z.plainGap = pg;
     if (!cg.portals) continue;
     const worst = Math.max(0, ...cg.gaps.filter(x => x.p).map(x => x.g)), ok = n >= plain && !cg.unbracketed && (!pg || worst <= PORTAL_GAP * pg);
