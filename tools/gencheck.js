@@ -25,6 +25,8 @@
 //   outside   the replayed route goes around the structures (tools/outside.js outsideMap) over 10% of the time
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
 //   empty     the gameplay stops early: a stretch with no press over max(24 cols, 20% of the piece), the end counting
+//   ambig     ball / spider: a thin ledge floating in the middle that the route plays on one face with no hazard on the
+//             other (floor or ceiling? unclear)
 //   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
 //   smallspike a small spike (the squished third of a triple) floating or not next to a full spike
 //   triple    cube / robot up to hard (GDLM 86, 2026-11-29): three full floor spikes in a row (make() squishes the third to a small one)
@@ -57,6 +59,23 @@ const HAZ = /[\^vosqijmn]/;
 
 function quiet(f) { const log = console.log, warn = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = log; console.warn = warn; } }
 
+// thin floating ledges played on one face with no hazard on the other (with no route: on neither face), by first column (gencheck "ambig")
+function ambigLedges(map, touch = null) {   // touch: [[col, row]] where the route sits on something (row = the player's row)
+  const H = map.length, W = map[0].length, cell = (c, r) => c < 0 || c >= W || r < 0 || r >= H ? "." : map[H - 1 - r][c], seen = new Set(), out = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { if (cell(c, r) !== "#" || seen.has(c + "," + r)) continue;
+    const q = [[c, r]], comp = []; seen.add(c + "," + r);
+    while (q.length) { const [x, y] = q.pop(); comp.push([x, y]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + "," + ny;
+        if (!seen.has(k) && nx >= 0 && nx < W && ny >= 0 && ny < H && "#/\\7r".includes(cell(nx, ny))) { seen.add(k); q.push([nx, ny]); } } }
+    const ys = comp.map(p => p[1]), xs = comp.map(p => p[0]), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    if (y0 === 0 || y1 === H - 1 || x0 === 0 || x1 === W - 1 || y1 - y0 > 1 || x1 - x0 < 2) continue;
+    const HZ = "^vojnim", top = [], bot = []; for (let x = x0; x <= x1; x++) { top.push(HZ.includes(cell(x, y1 + 1))); bot.push(HZ.includes(cell(x, y0 - 1))); }
+    if (!touch) { if (!top.some(Boolean) && !bot.some(Boolean)) out.push(x0); continue; }
+    // the face the route plays: rolled on top (the player's row just over it) or under (just under it); the cue goes on the other
+    const on = touch.filter(([x, y]) => x >= x0 - 0.5 && x <= x1 + 1.5), onTop = on.some(([, y]) => Math.round(y) === y1 + 1), under = on.some(([, y]) => Math.round(y) === y0 - 1);
+    if (onTop && !under && !bot.some(Boolean)) out.push(x0); else if (under && !onTop && !top.some(Boolean)) out.push(x0); }
+  return out;
+}
 function checkPiece(z, tier, stats) {   // stats: an object filled with the piece's numbers (tools/genstudy.js)
   const S = LC.specOf(z), level = quiet(() => build(S.spec, "gencheck:" + z.key, {}).level);
   const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
@@ -133,6 +152,11 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
       if (!(hang ? "#7r" : "#/\\").includes(sup)) bad.push({ c, why: "floating" });
       else if (!big.includes(cell(c - 1, r)) && !big.includes(cell(c + 1, r))) bad.push({ c, why: "apart" }); }
     if (bad.length) f.smallspike = { n: bad.length, col: bad[0].c, why: bad[0].why }; }
+  // ambig: ball / spider, a thin ledge floating in the middle (1-2 rows, 3+ columns, touching neither the map's top / bottom
+  // nor another block) with no hazard on either face: it reads neither as floor nor as ceiling (Evgeni 2026-11-29 on the full
+  // Hellgate's ball: "not sure if intended to play on the top or there supposed to be structures above it"); rollers() puts
+  // the cue on the face that is not played
+  if (["ball", "spider"].includes(z.mode)) { const bad = ambigLedges(z.map, inSec.filter(q => q.grounded).map(q => [col(q), q.y / 30 - 0.5])); if (bad.length) f.ambig = { n: bad.length, col: bad[0] }; }
   // portalgap: a gravity portal in place of a click (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a
   // portal, it feels like we skip clicks"): ball / spider, the gap between the clicks around a portal over 1.8x the
   // piece's median gap between clicks with no portal in it
@@ -269,7 +293,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "burst", "pass", "heldride", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
@@ -286,4 +310,4 @@ if (require.main === module) {
   if (a.includes("--write")) { const F = path.join(__dirname, "..", "knowledge", "gencheck.json"), old = (() => { try { return JSON.parse(fs.readFileSync(F, "utf8")); } catch (e) { return {}; } })();
     fs.writeFileSync(F, JSON.stringify(Object.assign(old, res), null, 1) + "\n"); console.log("-> knowledge/gencheck.json"); }
 }
-module.exports = { checkPiece, run, TIGHT };
+module.exports = { ambigLedges, checkPiece, run, TIGHT };

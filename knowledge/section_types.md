@@ -962,3 +962,13 @@ gameplay").
   (window set by teleports, not by one nudgeable edge), robot (holds: not tuned yet).
 - **Open:** dy nudges and spike scale (a taller or wider spike) as further knobs; robot holds; a per-click target from the
   orchestrator (a hard click on the drop, easy ones around it); the page.
+
+## Ball: which face of a floating ledge is played (2026-11-29)
+
+Evgeni on the full Hellgate's ball: "not sure if intended to play on the top or there supposed to be structures above it".
+A thin ledge floating in the middle of a ball / spider piece (1-2 rows, touching nothing) read as neither floor nor ceiling:
+ceiling-side ledges had a spike on top only 30-60% of the time, floor-side ones never had a hazard under them. Now every
+thin ledge carries a hazard on the face that is NOT played (one in the middle, or one near each end on a ledge of 6+ columns):
+hanging spikes under a ledge rolled on top, spikes on a ledge rolled under. `node tools/gencheck.js ball --seeds 24` flags a
+played ledge with no hazard on the other face (`ambig`): easy 17% -> 0%, hard 21% -> 0%, no new deaths or other flags.
+
