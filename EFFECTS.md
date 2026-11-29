@@ -185,7 +185,7 @@ Read from 583 rated levels (numbers only); every one of them writes 10 = seconds
 | 1913 | zoom | 371 zoom | `T.zoomE(x, to, secs, ease)` |
 | 2015 | camera rotate | 68 degrees; 70 = 1 rotate BY (else TO); 394 snap? | `T.camRotate(x, deg, secs, {ease, add})` |
 | 1916 | camera offset | 28 dx, 29 dy; 101 axis (1 x only, 2 y only) | `T.camOffset(x, dx, dy, secs, ease)` |
-| 1914 | static camera | 71 centre group; 212 / 213 follow (probably) | not yet |
+| 1914 | static camera | 71 centre group; 10 time; 30 easing; 212 / 213 follow (probably) | GDLM 84 (holds, one per pan); the viewer draws it since 2026-11-29 (lib/vfx.js `static`) |
 | 1520 | shake | 75 strength, 10 seconds | `T.shake(x, strength, secs)` |
 | 1612 / 1613 | hide / show player | none | `T.hidePlayer(x)`, `T.showPlayer(x)` |
 | 32 / 33 | ghost trail on / off | none | `T.trailOn(x)`, `T.trailOff(x)` |
