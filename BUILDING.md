@@ -85,7 +85,9 @@ every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the l
 to press after the portal (joinPad's `settle`), a camera offset trigger (1916) about 1 s before the portal toward the new
 height, eased back once the player is in, and a small start mark at the way in (group 7590). Brief `"settle": false` turns it
 off, a number sets the seconds. The judge's `tools/joinarrival.js` flags "rushed arrival" and "unseen arrival" (report.js). Same rule
-on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb.
+on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb. **No empty section ends either** (Evgeni: the pause between sections "a bit too long"): typebuild scores a seed down 30 a
+second for no-input time past 0.5 s at its end (and at its start, after a join), so the no-click gap across a join stays near
+the judge's 1.6 s ("dead transition"); the entrance and the dual cubes tap to 4 columns from their end (was 9 / 8).
 
 **Transitions on the beat, short, no lazy slide** (Evgeni on GDLM 78 v9, 2026-11-28: "the transitions are still bit too long without
 clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... entering the speed very slightly before the song";
