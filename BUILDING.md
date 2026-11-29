@@ -29,7 +29,9 @@ gaining later during the deco stage"): make.js runs the structure deco pass afte
 tools/structdeco.js; on by default in compose and planbuild): a design per whole structure (slopes too), one look per
 section and 2-3 a level, 3D, the inside of big structures (panels, a layer line, a top-lit gradient), holders for islands
 off the route; the jump indicators in one style and a colour away from the hazards (`"indicators": {"style", "colour":
-"auto"}`). A new deco finding goes into that pass (or the tool it calls), not into one level's copy. DECOART.md "The
+"auto"}`). **Colour is the orchestrator's** (Evgeni 2026-11-29): typebuild picks one level palette (a base hue, one accent)
+and hands each section its subset; sections recolour their look into it and never pick their own sky (brief `"palette"`,
+tools/palettecheck.js, DECOART.md "Colour combinations"); the judge's "Colour" line reads it back. A new deco finding goes into that pass (or the tool it calls), not into one level's copy. DECOART.md "The
 structure deco pass".
 
 **The second source: section types, one command end to end** (Evgeni, 2026-11-27: "lets use the generation of sections

@@ -96,6 +96,9 @@ function closeBelow(map) {
 // a join with room around its portal (the judge's "abrupt switch": the mains keep ~0.37 s quiet before a mode change and
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
+// brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
+const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
+const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // the presses a second a section should reach at its tier (rated levels: about 2 a second; the user: "not so sparse")
 // and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
@@ -139,6 +142,13 @@ function plan(brief, o = {}) {
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, mode, speed, feel: s.feel, secs: (s.b1 - s.b0) * P,
       type: over.type || (s.silence ? "entrance" : undefined), noSplit: s.silence, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
+  // brief.maxTier caps every section's tier; brief.noModes (["wave"]) swaps a mode out (Evgeni 2026-11-29: "I think the wave is
+  // not there so without it"): a wave becomes a ship, or a ufo when a ship is next to it
+  TIER_CAP = brief.maxTier ? String(brief.maxTier).toLowerCase() : null;
+  for (const s of secs) s.tier = capT(s.tier);
+  if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
+    secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
+      s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
   let last = null; const usedT = new Set();
@@ -162,7 +172,7 @@ function plan(brief, o = {}) {
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
     const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     usedB.add(b.type);
-    if (b.type === s.type) b.tier = STEP[s.tier] || s.tier;
+    if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);
   }
   out.forEach((s, k) => { s.si = s.i; s.i = k; });
@@ -222,7 +232,7 @@ function build(brief, o = {}) {
     const preZ = new Map();
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
-      if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && STEP[tier] !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
+      if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
       const seedOf = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + kk, seed = seedOf(k);
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
@@ -398,27 +408,40 @@ function build(brief, o = {}) {
   // looks: one design theme per look, a look per section, changed only where the look changes
   const looks = brief.looks || { calm: "void", drop: "hellgate", break: "frost" };
   // and inside one look every section gets its own sky and backdrop option (variety between sections, the look's vibe kept)
+  // colour is the orchestrator's decision (Evgeni 2026-11-29: "color should be decisions ... by the orchestrator providing a
+  // palette ... and maybe for the section to do whatever it needs with that subset"): ONE level palette (a base hue, one
+  // accent), each section a subset of it (a small hue walk and a value step by its kind); a section keeps its look's
+  // design and recolours its blocks into its subset (tools/palettecheck.js levelPalette / sectionTheme; DECOART.md
+  // "Colour combinations"). brief.palette: {hue, accent, walk} | false (the old per-look skies)
+  const PC = require("./palettecheck.js"), DT = require("./designthemes.js"), main = parts.filter(p => !p.sub);
+  const palOn = brief.palette !== false, palO = typeof brief.palette === "object" && brief.palette ? brief.palette : {};
+  const baseLook = looks.drop || looks.calm, baseTh = DT.resolve(baseLook), B0 = typeof baseTh.pal === "string" ? require("./blockdesigns.js").PAL[baseTh.pal] : baseTh.pal;
+  const LP = palOn ? PC.levelPalette({ hue: palO.hue ?? PC.hsv(B0.base)[0], accent: palO.accent, walk: palO.walk, kinds: main.map(p => p.kind) }) : null;
+  if (LP) console.log(`   palette: base hue ${LP.hue}, accent ${LP.accent}; sections ${LP.sections.map(x => x.hue).join(" ")}`);
   const lsecs = [], nLook = {};
-  for (const p of parts) { if (p.sub) continue; const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
-    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, typeof th === "string" ? { theme: th } : th,
-      { sky: k % 3, backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3] })); }
+  main.forEach((p, i) => { const th = looks[p.look] || looks.calm, k = nLook[p.look] = (nLook[p.look] ?? -1) + 1;
+    const ent = LP ? PC.sectionTheme(th, LP.sections[i], LP.hue) : Object.assign(typeof th === "string" ? { theme: th } : Object.assign({}, th), { sky: k % 3 });
+    lsecs.push(Object.assign({ from: Math.max(0, Math.round(p.c0) - 2) }, ent, { backdrop: p.kind === "drop" ? ["b", "c"][k % 2] : ["a", "c", "b"][k % 3],
+      rung: require("./hellsky.js").rungOf(p.kind, p.drop && p.drop.rank, p.noSplit), ...(LP ? { hue: LP.sections[i].hue } : {}) })); });   // the hell ladder's rung and hue (themes with ladder "hell")
+  const hueOf = p => { if (LP) { const i = main.indexOf(p.sub ? main.filter(q => q.c0 <= p.c0).pop() : p); if (i >= 0) return LP.sections[i].hue; } return null; };
   // one calm effect per section, never the same as the section before
   const fx = []; let lastFx = null;
   for (const p of parts) { if (p.sub) { const f = fx[fx.length - 1]; if (f && lastFx !== "none") { f.t1 = +((p.b1 - 1) * P - 0.2).toFixed(2); f.c1 = Math.round(p.c1); } continue; }
     const list = FX_OF[p.kind] || ["none"], e = list.find(x => x !== lastFx) || "none"; lastFx = e;
-    if (e !== "none") fx.push({ effect: e, t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 }[looks[p.look]] ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
+    if (e !== "none") fx.push({ effect: e, t0: +((p.b0 - 1) * P + 0.3).toFixed(2), t1: +((p.b1 - 1) * P - 0.2).toFixed(2), hue: hueOf(p) ?? { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 }[looks[p.look]] ?? 265, y: (p.floor + 1.5) * 30, c0: Math.round(p.c0), c1: Math.round(p.c1) }); }
   // transition moments (Evgeni 2026-11-28: a strong beat at a transition must make something happen, "today those feel too
   // simple or not special at all"): the orchestrator plans them here, tools/scenes/typefx.js realises them, the judge checks
   const HUE = { void: 270, hellgate: 15, frost: 195, toxic: 110, temple: 45 };
   const moments = brief.moments === false ? [] : require("./moments.js").plan({ music: require("./sections.js").load(brief.song).music, from: SP.from || 0, P,
-    parts: parts.map(p => Object.assign({}, p, { hue: HUE[looks[p.look]] ?? 265 })), opts: brief.moments || {} });
+    parts: parts.map(p => Object.assign({}, p, { hue: hueOf(p) ?? HUE[looks[p.look]] ?? 265 })), opts: brief.moments || {} });
   if (moments.length) console.log(`   moments: ${moments.map(m => `${m.effects.join("+")} @${m.t} s (${m.why})`).join("; ")}`);
   const firstTheme = require("./designthemes.js").resolve(typeof (looks[parts[0].look]) === "string" ? looks[parts[0].look] : looks[parts[0].look]);
   const spec = {
     name: brief.name, desc: brief.desc || "Made by Claude.",
     notes: `built by tools/typebuild.js from ${o.briefFile || "a brief"}: ${parts.length} sections from section types (${parts.map(p => p.type).join(", ")}), cut at the song's transitions, feel per section; no lego bricks`,
     song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
-    colours: { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
+    colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
+    palette: LP || undefined,
     structures: { sections: lsecs }, indicators: { style: brief.indicator || "spark", colour: "auto" },
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",

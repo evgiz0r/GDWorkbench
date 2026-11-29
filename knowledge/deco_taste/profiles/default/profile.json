@@ -1,0 +1,4 @@
+{
+ "about": "rules only: no one's verdicts; the judge scores by the stated rules (tools/decotaste.js RULES) and the motion rules. Start your own from this: node tools/decoprofile.js new <you>",
+ "motion": { "strength": 0.25, "smooth": 0.25, "full": 0.25, "nopop": 0.15, "calm": 0.1 }
+}

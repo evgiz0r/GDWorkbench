@@ -36,10 +36,18 @@ for (const [r, f, dir, pre] of [[2, "anim_r2.json", path.join(AD, "r2"), "r2_"],
     fs.copyFileSync(path.join(dir, c.slug + ".mp4"), path.join(out, "clips", pre + c.slug + ".mp4"));
     cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(dir, c.slug + ".png"), "-vf", "scale=640:-2", "-q:v", "4", path.join(out, "clips", pre + c.slug + ".jpg")], { windowsHide: true });
     const id = (r === 1 ? "anim:" : `anim${r}:`) + c.id; img[id] = "clips/" + pre + c.slug + ".jpg";
-    clipCards.push({ id, label: (r === 1 ? "R1 · " : `R${r} · `) + c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, clip: "clips/" + pre + c.slug + ".mp4" });
+    clipCards.push({ id, label: (r === 1 ? "R1 · " : `R${r} · `) + c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, guide: require("./decoguide.js").advise(c), clip: "clips/" + pre + c.slug + ".mp4" });
   }
 }
 cards.unshift(...clipCards);
+// colour combinations (tools/palettecheck.js): each design theme's section palettes today vs harmonised, and a level's sections
+const colours = (() => { const C = require("./palettecheck.js"), T = require("./designthemes.js"), kinds = ["calm", "drop", "break", "calm", "drop", "calm", "break", "drop"];
+  const themes = Object.keys(T.THEMES).map(k => { const th = T.resolve(k); return { name: k + " (" + th.mood + ")", note: "today: three skies picked for contrast against the blocks, each a different hue; harmonised: sky and ground in the blocks' own family, one small accent at the split complement for orbs / portals",
+    rows: th.skies.map((sky, i) => { const before = C.themeSection(th, sky), after = C.harmonSection(th, i); return { before, after, bi: C.check(before).issues, ai: C.check(after).issues }; }) }; });
+  const looks = { calm: "void", drop: "hellgate", break: "frost" }, n = {};
+  const before = C.checkLevel(kinds.map(kind => { const th = T.resolve(looks[kind]), k = n[kind] = (n[kind] ?? -1) + 1; return C.themeSection(th, th.skies[k % 3]); }));
+  const after = C.checkLevel(C.levelPlan(T.resolve("hellgate"), kinds));
+  return { themes, level: { before, after } }; })();
 const work = [
   { state: "done", title: "Round-1 clip ratings in: motion judge now scores soft / empty / popping like your notes" },
   { state: "waiting", title: "Your ratings of round 2 (R2 clips, on top) -> round 3" },
@@ -49,7 +57,7 @@ const work = [
   { state: "todo", title: "Then: glow round 2 with what you pick, then hazards and backgrounds" },
 ];
 const data = { built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", model: { fitted: model.fitted, pairs: model.pairs, heldout: model.heldout, rulesOnly: model.rulesOnly, byGroup: model.byGroup, weights: model.weights },
-  round: round && { minLight: round.minLight, rounds: round.rounds }, cards, img, work };
+  round: round && { minLight: round.minLight, rounds: round.rounds }, cards, img, work, colours };
 let html = fs.readFileSync(path.join(__dirname, "decotaste_page.html"), "utf8");
 html = html.replace("/*DATA*/null", JSON.stringify(data).replace(/</g, "\\u003c")).replace("<!--REFRESH-->", fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8"));
 fs.writeFileSync(path.join(out, "index.html"), html);
