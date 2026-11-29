@@ -339,3 +339,12 @@ level: 85.3M steps at 44.3 µs a step, the front at the cap. That fallback is mo
 mode: ship .29 / .08, ufo .24 / .10, robot .18 / .07, wave .18 / .14, cube .07 / .44, ball .04 / .17. Section 16 needs
 grain 4. Next: a zone round that gains under ~30 blocks should widen its zone or resume from a checkpoint near the stall,
 not hand the whole level to the every-4 pass. The PR 119 re-run (39fda66d) gives the after numbers.
+
+## A rebuilt level took the incremental path (2026-11-29)
+
+Hellgate's 180 s gameplay make (`specs/44_hellgate_gameplay_seeded.json`, 205 seedPresses) ran 70+ min with no output.
+The level file already existed with a saved route, so tools/check.js tried `incsolve.fromBase` before the seeds. A
+typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep from the first change to the end, up to
+6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
+and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
+deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.
