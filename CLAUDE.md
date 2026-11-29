@@ -298,6 +298,9 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   **Gotcha:** a script kept under `local/` that does `require("../../tools/x.js")` loads the MAIN
   checkout's code, not your worktree's (node follows the link). Debug scripts go in your scratchpad
   and require the worktree by absolute path (the difficulty session lost four debug runs to this).
+  **Gotcha 2:** never merge or pull into a worktree while a long node job runs from it: node loads modules lazily, so the
+  job mixes old and new files and can die hours in (2026-11-29: a Hellgate typebuild died at 24 min, a new moments.js
+  calling a sections.js export the already-loaded old copy lacked). Merge between jobs, or run long jobs from their own worktree.
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its
