@@ -78,6 +78,17 @@ skips.js, moments.js check) checks the intent was met and sends a failing part b
 rebuild. So every generator and join takes its choices as parameters the orchestrator can set, not hard-coded numbers; a new
 hard-coded choice is a knob not yet exposed.
 
+**A new place is shown before the player gets there** (Evgeni, 2026-11-29: "when there is a new place where we come out and its
+not clear, we should give some indication. usually its moving the camera early to that location, and marking where the gameplay
+will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). The joins builder does it at
+every NEW arrival (mode, speed or gravity change, or a way in 3+ rows from the last exit): a settle tail of 0.25 s with nothing
+to press after the portal (joinPad's `settle`), a camera offset trigger (1916) about 1 s before the portal toward the new
+height, eased back once the player is in, and a small start mark at the way in (group 7590). Brief `"settle": false` turns it
+off, a number sets the seconds. The judge's `tools/joinarrival.js` flags "rushed arrival" and "unseen arrival" (report.js). Same rule
+on the depth table (DEPTH3D.md rule 9) and, still open, the tower climb. **No empty section ends either** (Evgeni: the pause between sections "a bit too long"): typebuild scores a seed down 30 a
+second for no-input time past 0.5 s at its end (and at its start, after a join), so the no-click gap across a join stays near
+the judge's 1.6 s ("dead transition"); the entrance and the dual cubes tap to 4 columns from their end (was 9 / 8).
+
 **Transitions on the beat, short, no lazy slide** (Evgeni on GDLM 78 v9, 2026-11-28: "the transitions are still bit too long without
 clicks"; "on 40.49 there is a big beat, but we still didnt enter the portal ... entering the speed very slightly before the song";
 "the ship has a lot of places it could slide"): the portal wall lands on the song's section change (each section ends its lead
@@ -279,7 +290,7 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
 - Viewer first: nothing is installed or uploaded until the user has seen it there and says so.
 - **Every level ends with the signature, quiet** (Evgeni, 2026-11-26: "from now-on everywhere, we add the latest end screen
   claude sign on every level we make"; 2026-11-27: "cut our signature for now from actual gameplay and make it appear in like the last 5 seconds of the level not bothering the game play with whatever effects"): tools/signature.js `overlay({endX, xOfT, tOfX, secs: 5, cam})`
-  + `header()` + `describe()`. The sign (one human holding a wand tipped with the Claude spark, "MADE BY HUMANS" / "with Claude", 0.7 size, layer B1; Evgeni (2026-11-28): "tune down the joke of the signature. so its made by humans, but with claude, and somehow a wand a human holds" -- "its like its empowering the human, not replacing") is hidden, fades in once at T - 5 s
+  + `header()` + `describe()`. The sign (one human holding a wand tipped with the Claude spark, "MADE BY EVGIZ0R" / "with Claude", 0.7 size, layer B1; Evgeni (2026-11-28): "tune down the joke of the signature. so its made by humans, but with claude, and somehow a wand a human holds" -- "its like its empowering the human, not replacing") is hidden, fades in once at T - 5 s
   in the view's top right and is locked to the camera (move 901, keys 141/142) to the end; no stage, no ending gameplay, no
   bobs / pulses / flashes, and nothing runs past the level's last gameplay object. make.js adds it to every "GDLM" name
   (`"signature": {"style": "stage"}` = the old stage sign, `"secs"` = another length); autobeat does it itself (`--ending

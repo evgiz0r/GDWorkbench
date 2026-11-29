@@ -838,6 +838,38 @@ better than drifting on.
 
 ## Tower climb (2026-11-29, thread "Build a tower climb section")
 
+**Always the same side (built 2026-11-29, unchecked in GD):** `towergen.make({side: "same"})` / `node tools/towerlab.js --side same`
+-> GDLM 85. Every floor runs left to right; at its right end a teleport portal 2902 (key 51 = target group 9950+k) sends the cube
+to a 2064 exit at the left end of the floor above (keys from knowledge/teleport_keys.md). The sim's 2902 (lib/physics.js) sets x
+and y to the target's centre and keeps speed: a guess. GDLM 85 asks it: where the cube comes out, its vy, and whether a move
+trigger it walks past on floor 0 fires again after the jump back in x (marker 9992). Board map letters "@" (2902) and "%" (2064)
+are not in lib/planreplay.js yet, so a same-side tower is not a board piece until GD confirms the teleport.
+**Checked in GD (GDLM 85 run 1, 2026-11-29):** the teleport is as the sim guessed -- the cube comes out at the 2064's centre (x and y), speed kept (1.298 units/tick), landings exact; an x trigger walked past again after the teleport does NOT fire again. That last fact breaks the same-side camera: its per-floor 1914s share one x in channel 0, so all fire on floor 0 and the top one wins (the view sits on floor 3 from floor 1 on). A same-side tower needs its cameras touch-triggered in each floor's lane (or at distinct x): done the same day (below).
+
+**Rooms (2026-11-29, Evgeni after GDLM 85: "you teleport (or something) to the next, not jumping into it. isolated parts", "the
+camera is static, goes 1 level at a time up", "small delay between the levels, and an entrance / exit which is marked"):**
+`towergen.gen({side: "rooms"})` / `node tools/towerlab.js --side rooms` -> GDLM 86. Each floor is its own sealed box (floor
+slab, ceiling, two walls) with an empty row between boxes (pitch + 2); a 2902 at the right end of each box sends the cube to the
+2064 at the left of the box above. Every arrival gets a LEAD-IN (also on the plain same-side tower): a touch-triggered static
+camera ~0.35 s before the teleport moves the view up a box early (eased 0.5 s), a door panel (211, colour 1005) behind the
+exit and one (1006) behind each way out, and a calm run-in (first jump >= 120 units after the arrival). tools/arrival.js checks
+it in towergen's check; the general rule is in knowledge/checklist.md. Checked in GD (GDLM 86 run 1): the touch camera moves
+94 / 94 / 54 ticks before each teleport, a room at a time; the doors show (drawn pale yellow / cyan).
+**The 3-2-1 pause** (Evgeni 2026-11-29, after run 1: "a delay in the gameplay, and a marker, and then the gameplay continues.
+lets say 3 2 1 countdown per level"): a normal GD cube can't stand still, so each teleport sends it to a hidden HOLDING LANE
+high above the tower (out of the static camera's view; hide player 1612 by touch at the teleport), it runs there `pause` s
+(default 3 in rooms, max 3.3), while the next room shows a big 3 / 2 / 1 (text 914, groups 9800 + 3k + i, toggled by touch
+triggers in the lane, one a second); 0.25 s before the lane's end the player is shown (1613) and a second 2902 puts it at
+the room's door. Every channel-0 trigger the lane would cross (first camera, zooms) is touch-triggered. tools/arrival.js
+skips arrivals while the player is hidden and counts the camera's "early" time only while seen. Other ways (the PC's
+suggestion, not built): a time warp 1935 at ~0.1 for the pause (sim has it; GD's lowest value and the song unchecked), or a
+longer calm runway. `pause: 0` = no pause. Unchecked in GD: hide / show player by touch, text toggles by touch, the lane
+out of view. GDLM 86 v2 in GD (2026-11-29, Evgeni played it, recording GD claude-rec 2026-11-29_18-35-26.mkv): the
+towers work; died 4 times on the full triple at x 615, cleared on attempt 19. His notes -> v3: a mark (a player-sized
+square + ">>", group 9850 + k) at the way in for the whole pause; the last room's camera never came (its touch camera sits
+where the cube is mid-jump: GD likely missed it), so room touch triggers are now room-tall (key 129) and the lane fires
+the room's camera again; triples squished up to hard. Evgeni's reference for minigames inside a level: "glungus" (studied on the PC).
+
 Checked in GD (GDLM 84, 2026-11-29): the turns and channels play exactly as the sim (4 of 4 landings to 0.01 unit, channel 0 fires after the last turn). The static camera does NOT follow a moved centre object: the tower now puts one static camera trigger per climb, each on its own centre object (v2: checked in GD the same day, the view rises a floor per climb with the cube in view on every floor).
 Evgeni: "a gameplay (like in the end of dash), where you just play on the same static (or rising) screen. back and forth or
 always same side, each time 1 level higher. obviously this is just a template for many things."
@@ -866,15 +898,29 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   tower, the static camera.
 - Picture: `node tools/towergen.js svg --seed 5 > t.svg` (green = running right, orange dashed = reversed, white dots = presses).
 
+**Round 2 (2026-11-29, richer floors)** -- Evgeni asked for the tower again: richer floors and the same-side variant.
+- **Jump kinds** per floor: `spike` (over 1-3 spikes), `step` (onto a 1-row block 2-4 long and walked off; no press = into its
+  face), `orb` (a jump, then a yellow orb on the way DOWN carries it over 2-4 spikes; no orb press = lands in them). Weights by
+  tier; never three of one kind in a row; `o.kinds` fixes the list (tests).
+- **Orbs need pitch 6**: an orb's hop is a fresh jump (centre +78.8, head +93.8), so under a 4-row ceiling it bonks; the orb
+  sits where centre y < top + (P-1)*30 - 97. Hard+ tiers pick pitch 6 half the time; a pitch-6 tower climbs by red pad only
+  (its turn window is 14-20 ticks; the yellow pad + orb climb's only 4-8 there). Every turn now needs a window of 12+ ticks.
+- **Wider rooms**: 22 cols by default (was 18): a zoom trigger (1913, 371 = 560 / room width, 0.85 at 22) fires with the
+  first static camera and back to 1 after the exit. UNCHECKED in GD: GDLM 84 lab v3 asks it.
+- **Every press needs room**: on top of "dropped, it dies", each press moved 3 ticks (12 ms) early or late must still get
+  through its floor, else the floor is drawn again (a board run-up 1 tick off once killed a step jump: the map form now
+  clears on 96 of 96).
+- One part per map cell (an orb low over a spike could not be held by the board's map).
+- 2026-11-29 sweep: 96 of 96 towers (18 / 22 cols, easy to harder, pad / orb / mix, 4 seeds) pass check and the map-form
+  replay; kinds 214 step / 359 spike / 34 orb; ~1 s a tower. Picture: /mnt/project-files/tower/towers_v3.png.
+
 **Not yet**
-- "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
-  (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
 - Into typebuild / the board's own list: the map form works since 2026-11-29 (letters T red pad, < > turns with their
   channels from the map, `z.offsets` for exact turn / orb spots, `z.ticks` = presses in ticks after the section's start,
   `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
   tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
   generator list) or typebuild's type picker.
-- More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
+- More floor gameplay: other modes on floors (ship floors, ball), gaps, orb chains up the shaft, a "rising" room
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
 

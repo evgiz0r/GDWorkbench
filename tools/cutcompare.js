@@ -82,7 +82,7 @@ function compare(n, o = {}) {
   if (!route || !route.ok || !route.events.length) return { n, name, skip: "no clean route" };
   let L; try { L = C.official(n); } catch (e) { return { n, name, skip: "no level file (GD_LEVELS)" }; }
   const R = realChanges(L, route);
-  let plan; try { plan = SP.plan(song, { to: R.tEnd, grid: o.grid }); } catch (e) { return { n, name, skip: "no song notes: " + e.message }; }
+  let plan; try { plan = SP.plan(song, { to: R.tEnd, grid: o.grid, exactEnd: true }); } catch (e) { return { n, name, skip: "no song notes: " + e.message }; }
   const ours = plan.sections.map(s => ({ t0: s.t0, t1: s.t1, part: s.part, type: s.type, drop: s.drop && s.drop.rank, bridge: s.bridge, mode: s.mode, lead: s.lead, entering: s.entering, heavy: s.heavy }));
   const cutsOurs = ours.slice(1).map(s => s.t0), real = R.changes.filter(c => c.t < R.tEnd - 1);
   // cuts: each side matched to the nearest on the other within tol
@@ -114,7 +114,10 @@ function compare(n, o = {}) {
   }
   const share = f => ours.length ? r2(ours.filter(f).length / ours.length) : 0;
   const byType = {}; for (const s of ours) { const b = byType[s.type] = byType[s.type] || { n: 0, ok: 0, cps: [] }; b.n++; if (s.vibeOk) b.ok++; b.cps.push(s.real.cpsRel); }
-  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours,
+  // drum fills (tools/sections.js fills): how many sit within 1 s of one of his changes, against chance
+  const fl = (plan.fills || []).filter(t => t < R.tEnd), fillNear = fl.filter(t => real.some(c => Math.abs(c.t - t) <= 1)).length;
+  const chanceNear = R.tEnd ? Math.min(1, real.length * 2 / R.tEnd) : 0;
+  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, fills: fl.map(r2), fillNear, chanceNear: r2(chanceNear),
     real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
     score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
       nReal: real.length, nOurs: cutsOurs.length, meanRealGap: real.length > 1 ? r2(R.tEnd / (real.length + 1)) : null, meanOurGap: r2(R.tEnd / (cutsOurs.length + 1)) },
@@ -128,7 +131,7 @@ function f1Of(cuts, real, tol) { const near = (t, arr) => arr.reduce((b, x) => M
   return rc + pr ? 2 * rc * pr / (rc + pr) : 0; }
 function baselines(song, real, n, T, tol) { const { j } = SX.load(song), even = [], grid = [];
   for (let i = 1; i <= n; i++) even.push(i * T / (n + 1));
-  for (let t = j.t0 + 16 * j.period; t < T - 1; t += 16 * j.period) grid.push(t);
+  for (let t = SX.barZero(j) + 16 * j.period; t < T - 1; t += 16 * j.period) grid.push(t);
   return { even: r2(f1Of(even, real, tol)), grid16: r2(f1Of(grid, real, tol)) }; }
 
 function summary(rows) {

@@ -42,31 +42,139 @@ function character(music, t0, t1, prev) {
 function load(song) {
   const j = require("./impacts.js").loadNotes(/^\d+$/.test(String(song)) ? "custom_" + song : "official_" + song);
   const music = { notes: j.notes.map(([t, s, band]) => ({ t, strength: s, band })), bars: j.bars.map(b => ({ t: b[0], heavy: b[2], intensity: b[4] })),
-    impacts: j.impacts.map(([t, beat, strength, kind]) => ({ t, beat, strength, kind })) };
+    impacts: j.impacts.map(([t, beat, strength, kind]) => ({ t, beat, strength, kind })), env: j.env || null, period: j.period };
   return { j, music, end: j.notes[j.notes.length - 1][0] };
 }
 // Where the music drops: a bar whose loudness (bars[].intensity, two bars after vs two before) rises by 0.2+ to 0.4+.
 // The impact list alone has no "drop" kind on many songs (Hellgate's 42.5 s drop is only a loudness jump), and the old
 // first-come cut took any entry 6 s before it and then skipped the drop (Evgeni, 2026-11-28: "in hellgate also on the drops
 // we didnt have a transition, it was the middle of a section").
-function drops(music) {
-  const B = music.bars || [], I = i => (B[i] && B[i].intensity) || 0, out = [];
+// Two drop bars in a row are ONE drop that starts at the first (Evgeni 2026-11-29, Stereo Madness: the rise starts at
+// 25.0 s, the next bar 26.5 s read louder and won, and the cut landed 1.7 s after RobTop's 25.5 s change); it keeps the
+// stronger of the two strengths.
+function drops(music, o = {}) {
+  const B = music.bars || [], P = o.period || music.period, I = i => (B[i] && B[i].intensity) || 0, out = [];
   for (let i = 2; i + 1 < B.length; i++) { const before = (I(i - 2) + I(i - 1)) / 2, after = (I(i) + I(i + 1)) / 2, rise = after - before;
-    if (rise >= 0.2 && after >= 0.4) out.push({ t: B[i].t, kind: "drop", strength: Math.min(1.5, 0.6 + rise * 2), rise }); }
+    if (rise >= 0.2 && after >= 0.4) { const d = { t: B[i].t, kind: "drop", strength: Math.min(1.5, 0.6 + rise * 2), rise }, last = out[out.length - 1];
+      // a run of drop bars is one drop, placed on the bar with the biggest one-bar step (a sharp step at bar k also lifts
+      // the two-bar average at k-1; a slow two-bar rise keeps its first bar, Stereo Madness 25.7 s)
+      const step = I(i) - I(i - 1);
+      if (last && last.i === i - 1) { if (step > last.step + 0.1) { last.t = d.t; last.step = step; }
+        last.strength = Math.max(last.strength, d.strength); last.rise = Math.max(last.rise, rise); last.i = i; }
+      else out.push({ ...d, i, step }); } }
+  // BASS STEPS (Evgeni 2026-11-29, ToE2 "11 seconds big drop", Deadlocked 14 s and 42.7 s): the bar loudness reads a drop
+  // a bar or two off the note where the sound turns (ToE2: at 7.3 s, where the build starts; the bass lands at 9.8 s;
+  // Deadlocked 44.5 s, where the bass dropped out at 42.7 s). With music.env, a drop moves onto the nearest bass step --
+  // the low band's next bar 8+ dB over (a landing: at or over its song median) or 10+ dB under (a drop-out: from near the median)
+  // its bar before -- from 2 bars before it to 3 s after (a drop-out only before: the bar read lags it) (a landing more than 2 beats later keeps the bar it left as
+  // d.build); a LANDING with no drop near it is a drop of its own. o.land === false / GDLM_LAND=0 = off.
+  const PP = P || (B.length > 1 ? (B[B.length - 1].t - B[0].t) / (B.length - 1) / 4 : 0.5);
+  const L = o.land === false || process.env.GDLM_LAND === "0" ? [] : landings(music, PP);
+  const res = out.map(({ i, step, ...d }) => d);
+  for (const l of L) { const d = res.filter(x => l.t >= x.t - 8 * PP && l.t <= x.t + (l.step > 0 ? 3 : 0) && !x.land).sort((a, b) => Math.abs(a.t - l.t) - Math.abs(b.t - l.t))[0];
+    const st = Math.min(1.5, 0.6 + Math.abs(l.step) / 20);
+    if (d) { if (l.t - d.t > 2 * PP) d.build = d.t; d.t = l.t; d.land = true; d.bass = l.step > 0 ? "in" : "out"; d.strength = Math.max(d.strength, st); }
+    else if (l.step > 0) res.push({ t: l.t, kind: "drop", strength: st, rise: 0, land: true, bass: "in" }); }
+  return res.sort((a, b) => a.t - b.t);
+}
+// where the bass comes in or drops out: the low band's mean over the next bar 8+ dB over the bar before and >= its song
+// median, or 10+ dB under it from no more than 4 dB under the median (music.env, tools/impacts.js); the sharpest point of each run.
+// -> [{t, step}] song seconds, step in dB (+ in, - out).
+function landings(music, P) {
+  const E = music.env; if (!E || !P) return []; const st = E.step, nb = Math.max(1, Math.round(4 * P / st)), out = [];
+  const lo = (a, b) => { let s = 0, n = 0; for (let i = Math.max(0, a); i < Math.min(E.db.length, b); i++) { s += E.db[i][0]; n++; } return n ? s / n : 0; };
+  let best = null;
+  for (let i = nb; i + nb < E.db.length; i++) { const after = lo(i, i + nb), before = lo(i - nb, i), step = after - before;
+    if (!(step >= 8 && after >= 0) && !(step <= -10 && before >= -4)) continue;
+    if (!best || i - best.i > nb || Math.sign(step) !== Math.sign(best.step)) { if (best) out.push(best); best = { i, step }; }
+    else if (Math.abs(step) > Math.abs(best.step)) best = { i, step }; }
+  if (best) out.push(best);
+  return out.map(b => ({ t: +(b.i * st).toFixed(2), step: +b.step.toFixed(1) }));
+}
+// The phrase grid counts from the song's first BAR: j.t0 + j.downbeat beats -- but only when the downbeat is even (2: half
+// a bar in; Stereo Madness, Polargeist, Clubstep). Odd downbeats (Dominator 3, Electroman / ToE 1) look mis-read: counting
+// from them dropped Dominator 0.52 -> 0.30. 21 mains (tools/cutcompare.js): from t0 0.43, from every downbeat 0.42, even
+// only 0.44 (Polargeist 0.21 -> 0.30: its 68.7 s drums had been snapped half a bar late, to 69.4 s). o.downbeat /
+// GDLM_DOWNBEAT = even (default) | all | off.
+function barZero(j, o = {}) { const db = (j.downbeat || 0) % 4, mode = o.downbeat || process.env.GDLM_DOWNBEAT || "even";
+  if (mode === "off") return j.t0; if (mode === "all" || db % 2 === 0) return j.t0 + db * j.period; return j.t0; }
+// DRUM FILLS (Evgeni 2026-11-29, Polargeist 19 s and 78%: "these high drum or something else must be accounted somehow"):
+// a burst of mid / high onsets -- 3+ within one beat, at least twice the rate of the 4 beats before plus one -- merged when
+// under 2 beats apart. -> [{t, t1, n, base}] song seconds. RobTop does NOT change his level on them (21 mains: 41% of 235
+// fills sit within 1 s of a real change, chance 47%), so they are not cuts: tools/moments.js gives each a small in-game event.
+function fills(music, P, o = {}) {
+  const hi = (music.notes || []).filter(n => n.band !== "low"), out = [], back = o.back || 4;
+  for (let i = 0; i < hi.length; i++) { const t = hi[i].t; let k = i; while (k + 1 < hi.length && hi[k + 1].t < t + P) k++;
+    const c = k - i + 1, base = hi.filter(n => n.t >= t - back * P && n.t < t).length / back;
+    if (t > back * P && c >= (o.min || 3) && c >= 2 * base + 1) { const last = out[out.length - 1];
+      if (last && t - last.t1 < 2 * P) { last.t1 = hi[k].t; last.n = Math.max(last.n, c); continue; }
+      out.push({ t: +t.toFixed(2), t1: hi[k].t, n: c, base: +base.toFixed(2) }); } }
+  // ROLLS AND RISERS from the sound itself (music.env, tools/impacts.js): a roll or a riser smears into energy and a bass
+  // drop-out is no onset at all (Base After Base 57.0-57.9 s: low -18 dB, top +8). Here: 0.3 s+ where the top two bands
+  // sit 4+ dB over their last 4 beats while the low end sits 6+ dB under its own; kind "riser".
+  const E = music.env; if (E && o.env !== false) { const st = E.step, nb = Math.round(back * P / st), hiOf = r => (r[2] + r[3]) / 2;
+    let run = null; const close = () => { if (run && (run.i1 - run.i0 + 1) * st >= 0.3) out.push({ t: +(run.i0 * st).toFixed(2), t1: +(run.i1 * st).toFixed(2), n: 0, base: 0, kind: "riser" }); run = null; };
+    for (let i = nb; i < E.db.length; i++) { let hb = 0, lb = 0; for (let k = i - nb; k < i; k++) { hb += hiOf(E.db[k]); lb += E.db[k][0]; } hb /= nb; lb /= nb;
+      if (hiOf(E.db[i]) >= hb + 4 && E.db[i][0] <= lb - 6) { if (!run) run = { i0: i, i1: i }; else run.i1 = i; }
+      else if (run && i - run.i1 > 1) close(); }
+    close(); }
+  out.sort((a, b) => a.t - b.t);
+  const merged = []; for (const f of out) { const l = merged[merged.length - 1];
+    if (l && f.t - l.t1 < 2 * P) { l.t1 = Math.max(l.t1, f.t1); l.n = Math.max(l.n, f.n); if ((f.kind || "") !== (l.kind || "")) l.kind = "fill+riser"; continue; }
+    merged.push({ ...f }); }
+  return merged;
+}
+// BUILD-UPS (Evgeni 2026-11-29, Fingerdash 32-35 s: "a buildup for a drop, sound goes faster and faster quickly and then
+// releases the tension"): the 2 bars before a strong drop (strength >= 1, or one a bass landing moved: d.build) where the
+// music winds up -- the onsets (mid / high / top) of its second bar 1.3x+ those of its first and no fewer than the 2
+// bars before, or the top two bands 4+ dB louder than over those 2 bars. -> [{t0, t1, why}] song seconds; tools/songplan.js
+// makes each its own short "build" section that ends on the drop.
+function builds(music, P) {
+  P = P || music.period; if (!P) return [];
+  const hi = (music.notes || []).filter(n => n.band !== "low"), rate = (a, b) => hi.filter(n => n.t >= a && n.t < b).length / Math.max(b - a, 1e-9);
+  const E = music.env, band = f => (a, b) => { if (!E) return 0; let x = 0, n = 0; for (let i = Math.max(0, Math.floor(a / E.step)); i < Math.min(E.db.length, Math.floor(b / E.step)); i++) { x += f(E.db[i]); n++; } return n ? x / n : 0; };
+  const top = band(r => (r[2] + r[3]) / 2), low = band(r => r[0]);
+  const out = [], bar = 4 * P;
+  for (const d of drops(music)) { if (d.strength < 1 && !d.build) continue; const t1 = d.t, t0 = t1 - 2 * bar; if (t0 < 2) continue;
+    const r1 = rate(t0, t0 + bar), r2 = rate(t0 + bar, t1), r0 = rate(t0 - 2 * bar, t0), up = top(t0, t1) - top(t0 - 2 * bar, t0);
+    const cut = low(t0 - 2 * bar, t0) - low(t0, t1), hold = top(t0, t1) - top(t0 - 2 * bar, t0) >= -2;
+    const why = d.build ? "bass lands after it" : r2 >= 1.3 * r1 && r2 >= r0 && r2 > 0 ? "onsets speed up" : up >= 4 ? "riser" : cut >= 8 && hold ? "bass pulled out" : cut > 0 && up > 0 && cut / 8 + up / 4 >= 1 ? "bass out, top up" : null;
+    if (why) out.push({ t0: +(d.build && d.build > t0 && t1 - d.build >= bar ? d.build : t0).toFixed(2), t1: +t1.toFixed(2), why }); }
   return out;
 }
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
+// CONTRAST: how different the music is in the w seconds after t than in the w before -- loudness, heaviness and the
+// onset rate per band (low / mid / high / top) -- as a distance, over the song's median at its bars (1 = an ordinary
+// bar line, 3 = a big turn). From the music alone (Evgeni 2026-11-29: RobTop and his marks are "the general vibes", not
+// the truth; Dry Out 54.7 s, where the mids drop out and the bass takes over, is 4x the median, the loud entry at 59.6 s
+// after it 0.6x). contrastOf(music) -> t => score, capped at 3.
+function contrastOf(music, o = {}) {
+  const B = music.bars || [], N = music.notes || [], W = o.w || 3.3;
+  const feat = (a, b) => { const bs = B.filter(x => x.t >= a && x.t < b), ns = N.filter(x => x.t >= a && x.t < b), d = Math.max(b - a, 1e-9);
+    const m = k => bs.reduce((s, x) => s + (x[k] || 0), 0) / (bs.length || 1), c = k => ns.filter(x => x.band === k).length / d / 4;
+    const E = music.env; if (E) { const i0 = Math.max(0, Math.floor(a / E.step)), i1 = Math.min(E.db.length, Math.floor(b / E.step));
+      const em = k => { let x = 0; for (let i = i0; i < i1; i++) x += E.db[i][k]; return i1 > i0 ? x / (i1 - i0) / 6 : 0; };
+      return [m("intensity"), m("heavy"), c("low"), c("mid"), c("high"), c("top"), em(0), em(1), em(2), em(3)]; }
+    return [m("intensity"), m("heavy"), c("low"), c("mid"), c("high"), c("top")]; };
+  const raw = t => { const A = feat(t - W, t), Z = feat(t, t + W); return Math.sqrt(A.reduce((s, v, i) => s + (v - Z[i]) ** 2, 0)); };
+  const vals = B.filter(b => b.t > W && b.t < (B[B.length - 1] || { t: 0 }).t - W).map(b => raw(b.t)).sort((a, b) => a - b);
+  const med = vals[vals.length >> 1] || 1;
+  return t => Math.min(3, raw(t) / med);
+}
 function cuts(music, end, o = {}) {
   const GAP = o.gap != null ? o.gap : 6, DGAP = o.dropGap != null ? o.dropGap : 5, SNAP = o.dropSnap != null ? o.dropSnap : 0;
   // a loudness drop is read per bar (two bars after vs two before), so it can sit a bar or so off the note where the music
   // really turns; with dropSnap it moves onto the strongest entry / change / drop impact within dropSnap s (note-accurate)
   const ims = music.impacts.filter(im => /drop|entry|change/.test(im.kind));
   const dropAt = d => { if (!SNAP) return d.t; const nb = ims.filter(im => Math.abs(im.t - d.t) <= SNAP).sort((a, b) => b.strength - a.strength)[0]; return nb ? nb.t : d.t; };
+  // how much the music itself differs across each candidate (contrast(), song-relative) counts as much as its impact
+  // strength: a loud onset where nothing changes after it is a weak cut, a quiet turn into another texture a strong one
+  const K = o.contrast != null ? o.contrast : (+process.env.GDLM_CONTRAST || 1), cx = contrastOf(music);
   const cand = [...drops(music).map(d => ({ ...d, t: dropAt(d), pri: 2 + d.strength })),
     ...ims.map(im => ({ ...im, pri: (im.kind === "drop" ? 2 : 1) + (im.strength || 0) })),
     ...music.impacts.filter(im => !/drop|entry|change/.test(im.kind) && im.strength >= 0.5).map(im => ({ ...im, pri: im.strength, far: true }))]
-    .filter(c => c.t > 2 && c.t < end - 3).sort((a, b) => b.pri - a.pri);
+    .filter(c => c.t > 2 && c.t < end - 3).map(c => ({ ...c, pri: c.pri + K * cx(c.t) })).sort((a, b) => b.pri - a.pri);
   const kept = [{ t: 0, kind: "start" }, { t: end, kind: "end" }];
   for (const c of cand) {
     const ok = kept.every(k => { const gap = Math.abs(k.t - c.t), drop = c.kind === "drop" || k.kind === "drop";
@@ -87,13 +195,14 @@ function cuts(music, end, o = {}) {
       // than o.early beats (default 1) ahead of the music's change is passed over for the next one at or after it
       const early = o.early != null ? o.early : 1, b = (t - g0) / P;
       const pick = (unit, lim2) => { let q = Math.round(b / unit) * unit; if (b - q > early) q += unit; return Math.abs(b - q) <= lim2 ? q : null; };
-      const q = pick(ph, lim), s = g0 + (q != null ? q : pick(4, 4)) * P;
+      // a bass landing is note-accurate (the env frame where the low end comes in): it keeps its own beat
+      const q = k.land ? null : pick(ph, lim), s = g0 + (q != null ? q : k.land ? pick(1, 1) : pick(4, 4)) * P;
       if (s > 2 && s < end - 2 && snapped.every(x => Math.abs(x - s) >= 2)) snapped.push(s); }
     out = snapped.sort((a, b) => a - b); }
   return out;
 }
 // the typed sections between the cuts
-function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: j.t0 } }), out = []; let prev = null;
+function sections(song, o = {}) { const { j, music, end } = load(song), cs = cuts(music, end, o.grid === false ? {} : { grid: { period: j.period, t0: barZero(j) } }), out = []; let prev = null;
   for (let i = 0; i + 1 < cs.length; i++) { prev = character(music, cs[i], cs[i + 1], prev); out.push(prev); }
   return { notes: j, music, cuts: cs, sections: out }; }
 // How BIG a drop is (Evgeni 2026-11-29: "some drops should be bigger than others in a way, decided by the orchestrator"):
@@ -124,7 +233,7 @@ function bridges(music) {
     if (before > 0.5 && q < 0.45 * before && q < 0.6 * after) { out.push({ t0: B[i].t, t1: B[i + L].t, bars: L, depth: +(1 - q / before).toFixed(2) }); i += L; break; } }
   return out;
 }
-module.exports = { character, load, cuts, drops, sections, dropWeight, bridges };
+module.exports = { character, load, cuts, drops, sections, dropWeight, bridges, barZero, fills, contrastOf, landings, builds };
 
 if (require.main === module) {
   const song = process.argv[2] || "CantLetGo";

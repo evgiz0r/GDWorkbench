@@ -1,0 +1,156 @@
+# 3D-style gameplay: the recipe
+
+Evgeni (2026-11-29): "if we have some other 3d gameplay we understand, set it up properly: how to define a path and gameplay
+which is clear", then his sketch (a table seen from above at an angle, a dashed path running diagonally along it, the cube
+jumping a pyramid on it): "where the view is from a constant direction, but the path is clear and visible, and maybe marked";
+"its like 3ddash in a way... but on a table and more controls". Code: `tools/depth3d.js` (model, rules, drawing), scene
+`tools/scenes/depth.js` (spec key `depth`), lab `node tools/depthlab.js --make` -> GDLM depth lab; test `node tests/depth3d.js`.
+
+## The model
+
+- **The real run stays a plain 2D GD run**, hidden under a cover locked to the camera. Its x, y and objects decide everything.
+  The 3D is only a drawing of that run, so the sim, the solver and every gate work as before.
+- **A fixed isometric view.** A point on the table, (u along it, v across it, h up), is drawn at
+  `corner + u U + v V + (0, h)`, with U = (cos 25, sin 25) and V = (cos 35, -sin 35). There is no perspective: sizes never
+  change and top is always top. The perspective table (cinema lab v2/v3) was hard to read; this replaces it.
+- **The path is data:** keys `[t, u, v]` (level seconds -> a place on the table), straight between keys.
+  - The drawn cube walks the path with one move trigger per leg.
+  - It is lifted by the real player's height x 0.6 (lock to player y).
+  - Its shadow stays on the path.
+- **A stand-in for every real object**, drawn where the path is when the player reaches it:
+
+  | real object | stand-in |
+  |---|---|
+  | spike | pyramid |
+  | block | box, as high as the block x 0.6 |
+  | orb | ring floating at its height x 0.6 |
+  | pad | glowing plate |
+
+  Jumping the pyramid IS jumping the spike.
+- **follow** (0 to 0.9): the view follows the cube along the table. On each leg the table moves back by f of the cube's
+  move and the cube moves on by 1 - f, so the cube walks fast on the table while staying on screen. The view's direction
+  never changes, which is the 3Dash feel. At 0 the view stands still, but then only about 6 s of slow path fit on one screen.
+- **The roll.** GD can't turn a shape in 3D, so the cube is a flipbook: 6 views rolled forward 0..75 degrees about the
+  axis across the path, each in its own group. While the cube is in the air they are swapped at GD's ~430 degrees a second,
+  and the cube lands square. A plain cube looks the same after a quarter turn, so 6 views cover the whole roll.
+  - The air spans come from the last build's saved route, replayed on the level (`airOf`). A first build guesses them
+    around each spike and pad, so rebuild with `make.js --look` after it.
+  - The icon's eye sits on the face toward you and turns with the roll.
+
+## The rules (`check()`: a FAIL stops the build)
+
+1. The path is drawn and marked: a light lane, a dashed centre line, an arrow at the start, and a tick 0.35 s before each
+   hazard or orb.
+2. Forward is always to the right. Every leg goes right on screen, at most 40 degrees off level. In this view a turn "away"
+   from you is steep (55+ degrees), so a path turns toward you or runs along the table.
+3. The cube stays inside the camera's safe frame (x -190..340, y -20..205 from where the camera was at the start). Nothing
+   locks to the camera before 1.2 s. On the FIRST attempt after entering a level, GD holds the camera at x 15 for ~0.65 s;
+   later attempts start it at -178, and all agree from 0.75 s. Probe logs of Evgeni's 8 attempts on v1, which locked at
+   0.1 s: "the first attempt is offscreen and dies".
+4. A jump must read as a jump OVER something: the cube moves at least 100 units a second along the table at every
+   spike. Evgeni on v1 at ~46: "too slow, i cant time the jumps ... the visuals still stacked too close together per
+   block. like 2-3 times faster". v2 runs 120.
+5. No turn within 0.45 s of a hazard, orb or pad.
+6. The path stays on the table, 12 units in from the edge.
+7. Every real object has a stand-in. A kind with no drawing is a FAIL, because an invisible hazard is unfair.
+8. Nothing of the 2D level ever shows (Evgeni on v2: "i dont want to see anything from the original gameplay in such
+   mode"). From the level's start to the depth part's end, some cover is always up (`coverGaps`, the scene stops on a gap):
+   a cover placed IN the level for the first ticks (GD's camera is not settled before ~0.8 s), then each station's
+   camera-locked room, and to the level's end when the last station ends within 3 s of it.
+9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
+   for the new gameplay").
+
+## Holding the view (v4)
+
+Evgeni on v3: "the gameplay slowly goes up and away off screen" and "the ground of the real gameplay still seen".
+- `followY` (default 1): the table also moves down by the path's climb on the screen, so the cube keeps one height. The view
+  still follows only `follow` of the forward move, so the cube walks right. Rule 3 now fails a station whose cube drifts
+  more than 45 units up or down (`RULES.drift`).
+- GD draws its ground over every object below about y 0, so the scene sits higher. The cube stays at y 80 or more (the
+  frame's y0), and the ground, its second layer and its line take the room's colour from the first tick (the scene sets the
+  header). Still open: the far end of the table behind the cube goes under that dark band at the bottom left. Hiding the
+  ground outright (options trigger 2899, or a camera offset) is untested.
+
+## Transitions (v3)
+
+Evgeni (2026-11-29, for every new place, not only towers): "when there is a new place where we come out and its not clear,
+we should give some indication. usually its moving the camera early to that location, and marking where the gameplay will
+begin"; "that small delay gives the adjusting for the new gameplay". So a joined table arrives EARLY: it slides in over
+0.9 s (`preview`) BEFORE the hand-over and docks against the old table's end, with a start gate blinking where the cube
+steps on (gone 0.3 s after). And rule 9: no hazard, orb or pad in a scene's first second (`RULES.settle`).
+
+
+Stations less than 3 s apart are JOINED (tools/scenes/depth.js): the next one takes over at the first one's end. Its table
+is placed so its cube starts on the very spot where the first cube ends, and the two cubes swap on the same tick, so the
+player never jumps. The old table slides out to the left (0.5 s, ease in) and the new one slides in from the right
+(0.5 s, ease out), while the old room cover stays until the new one is up. Not yet: other kinds of hand-over (a fade to
+black on a strong beat, a wipe, the cube driving off the edge). A transition lab that compares them in GD is proposed.
+
+## Drawing pieces stay small
+
+GD stops drawing an object once its CENTRE is off screen, whatever its size. So v2's long table, drawn as a few huge
+triangles, lost pieces near the end and showed a bare triangle (Evgeni: "the table is wrapped in some cases"). `poly()`
+now cuts every triangle until no edge is over `MAX_EDGE` (90 units), and the start cover is tiled the same way
+(`tiles()`). The same cause as the LONG check in tools/decogeom.js.
+
+## The cube turns with the path
+
+Evgeni on v2: "when the cube moves to the sides in diagonal, it doesnt turn, it stays the same plane". `cubePoses()` keeps
+one set of roll views per leg heading, and two in-between headings shown across each bend (0.12 s). The roll runs in the
+set of the leg the cube is on.
+
+## Status
+
+- **v1 (2026-11-29), played by Evgeni:** "it works". Two issues, both fixed in v2:
+  - the first attempt was off screen (rule 3);
+  - it was too slow (rule 4).
+- **v2, played by Evgeni** (cleared on the first try, the first-attempt fix confirmed): the 2D level showed at the start
+  and between the tables, the cube did not turn at the bends, the table end broke into a triangle, and the roll read as a
+  tilt (a 30-45 degree lean, not GD's half turn).
+- **v3:** rule 8 with joined stations and a start cover, small pieces, the cube turning at the bends. Roll speed is
+  unchanged (430 degrees a second, 6 views per quarter turn); check in GD whether the tilt still reads short.
+- **Open in GD:**
+  - The table is locked to the camera's x only, so it may bob on screen when GD's camera follows a high jump (the pad).
+    If it does, use a static camera (1914, checked in the tower lab) or lock y too.
+  - Whether the lift (0.6) feels right.
+  - The roll follows the planned jumps. A jump much earlier or later than planned drifts the spin. An event trigger
+    (3604) on the player's own jump would fix that, but its event id is not confirmed (Rage Quit uses 3.4.5 / 12 / 64 /
+    76-78): a probe test.
+- **Next: every mode with its own feel** (Evgeni: "im thinking about all modes eventually but making 3d take the basic feel
+  of the game in 3d is nice step"):
+
+  | mode | its feel on the table |
+  |---|---|
+  | cube | the roll (done) |
+  | ship | pitch views picked by vy, plus a trail |
+  | ball | constant spin; only its stripes turn |
+  | UFO | a hop with a tilt and wobble |
+  | wave | the 45-degree zigzag, its trail a ribbon on the table |
+  | robot | a crouch frame on a held jump |
+  | spider | a snap flip between the floor and a rail above |
+  | swing | sway with a tilt and the gravity flip |
+
+  Portals are drawn as 3D frames standing on the path.
+
+## v5 (Evgeni on v4, 2026-11-29)
+
+- "better to stay around the same place in the view": stations use follow 1 -- the cube holds one screen spot, the table moves under it.
+- "the transition between the tables was pretty weak, they like merged for a second ... if the table would approach its location
+  slowly during the previous part ... so the transitions are not jumpy": a joined table rides along with the old table's scroll for
+  `preview` (3) s while gliding in from beyond the far end along the path (ease out), docking end to end; the old table keeps
+  scrolling away for 3 s after the hand-over and fades (`tableVel`, `GLIDE_OUT` in tools/depth3d.js). General rule: no
+  "poof, next phase" -- the next scene is seen coming.
+- "there is still initial screen ... black everything and start from our gameplay": the start cover is black and an options
+  trigger 2899 at x -2 hides GD's ground (161), middle ground (195) and the "Attempt N" text (532) -- keys inferred from the
+  decompile's field order against community levels (Rage Quit uses 532 at x -2), unconfirmed in our game until v5's run.
+  The viewer does not honour 2899 yet (it still draws the ground).
+
+## v6 (Evgeni on v5, 2026-11-29: "the landing on the spike is still a bit wierd. maybe something with the visuals of distance ... the jump curve is not big enough to tell exactly where you land")
+
+The angled table puts "how far along" and "how high" both on the screen's up/down, so the jump needs its own cues:
+- LIFT 0.6 -> 0.9: the drawn jump is 1.5x taller.
+- The shadow stays on the table under the cube; while it is up the wide part fades to 0.15 and a small dark core marks the
+  landing spot (alpha only; a scale trigger was not drawn by the viewer).
+- A red kill strip on the lane under each ground spike: where the cube's centre may not touch the ground (spike x +- 18 units,
+  half the player plus half the spike's box), mapped onto the path.
+v5's run confirmed in GD: options 2899 at x -2 (161 / 195 / 532 = 1) hides the ground, middle ground and attempt text.

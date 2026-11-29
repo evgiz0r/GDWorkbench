@@ -1,0 +1,224 @@
+{
+ "name": "GDLM depth lab",
+ "desc": "3D on a table: a fixed iso view, the path marked, the cube jumping pyramids, pads, boxes and orbs. Made by humans, with Claude",
+ "colours": {
+  "bg": [
+   28,
+   22,
+   34
+  ],
+  "ground": [
+   128,
+   84,
+   46
+  ]
+ },
+ "song": {
+  "official": 7
+ },
+ "grid": {
+  "bpm": 178.001,
+  "t0": 0.0099
+ },
+ "scene": "tools/scenes/depth.js",
+ "depth": {
+  "stations": [
+   {
+    "t": [
+     1.7,
+     8.2
+    ],
+    "follow": 1,
+    "path": [
+     [
+      1.2,
+      20,
+      55
+     ],
+     [
+      8.2,
+      860,
+      55
+     ]
+    ],
+    "table": {
+     "Lu": 872,
+     "Lv": 110,
+     "x": -185,
+     "y": 130
+    }
+   },
+   {
+    "t": [
+     8.7,
+     20.2
+    ],
+    "follow": 1,
+    "preview": 3,
+    "table": {
+     "Lu": 1440,
+     "Lv": 230
+    },
+    "path": [
+     [
+      8.2,
+      12,
+      55
+     ],
+     [
+      12.2,
+      492,
+      55
+     ],
+     [
+      13,
+      572,
+      115
+     ],
+     [
+      15,
+      812,
+      115
+     ],
+     [
+      15.8,
+      892,
+      175
+     ],
+     [
+      20.2,
+      1420,
+      175
+     ]
+    ]
+   }
+  ]
+ },
+ "objects": [
+  [
+   "spike",
+   29,
+   0
+  ],
+  [
+   "yellow pad",
+   44,
+   0
+  ],
+  [
+   "spike",
+   57,
+   0
+  ],
+  [
+   "block",
+   65,
+   0
+  ],
+  [
+   "block",
+   66,
+   0
+  ],
+  [
+   "block",
+   67,
+   0
+  ],
+  [
+   "block",
+   68,
+   0
+  ],
+  [
+   "block",
+   69,
+   0
+  ],
+  [
+   "block",
+   70,
+   0
+  ],
+  [
+   "block",
+   71,
+   0
+  ],
+  [
+   "block",
+   72,
+   0
+  ],
+  [
+   "block",
+   73,
+   0
+  ],
+  [
+   "spike",
+   80,
+   0
+  ],
+  [
+   "spike",
+   117,
+   0
+  ],
+  [
+   "yellow orb",
+   147,
+   1
+  ],
+  [
+   "spike",
+   179,
+   0
+  ],
+  [
+   "block",
+   187,
+   0
+  ],
+  [
+   "block",
+   188,
+   0
+  ],
+  [
+   "block",
+   189,
+   0
+  ],
+  [
+   "block",
+   190,
+   0
+  ],
+  [
+   "block",
+   191,
+   0
+  ],
+  [
+   "block",
+   192,
+   0
+  ],
+  [
+   "block",
+   193,
+   0
+  ],
+  [
+   "block",
+   194,
+   0
+  ],
+  [
+   "spike",
+   203,
+   0
+  ]
+ ]
+}
