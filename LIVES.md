@@ -81,9 +81,43 @@ attempt 1 from x 0, dies at the spike (tick 1847); 2 and 3 teleported at tick 31
   trigger a forward teleport jumps over fires (the mod logs no item values, and the comparison set makes it not matter
   here); 1817 key 139.
 
+## v2: a respawn looks like it starts at the checkpoint (2026-11-29)
+
+Evgeni after run 1: "i want it to look like it spawns from the checkpoint" and "when i completely die i start over with
+the max lives from the start" (the second already held in run 1: attempt 4). Run 1 showed ~1.3 s of the cube running the
+600-unit lane, then a drop from 150 above the checkpoint. v2 (lib/lives.js):
+- the player is hidden at load (1612 at x -2) and the "Attempt N" text off (2899 532); the chain's triggers sit 6 units
+  apart, so the teleport fires at x 63, tick ~37 (~0.15 s); the player is shown again at x 75 (a run from the start) or
+  at the checkpoint x + 3 (a respawn);
+- the exit 2064 sits ON the checkpoint's floor (EXIT_DY 15, as towergen's rooms, matched in GD): the cube stands there;
+- the lane is 150 units (was 600); the LIVES label at y 255, in view;
+- the lab tests the end reset too: a second spike past the reset, on until a persistent R == 1, so attempt 4 passes the
+  reset and dies, attempt 5 is a fresh session (all lives, from the start) and clears.
+Still to see in GD: whether the 0.15 s before the teleport shows (an empty start, then the view jumps); if it does, the
+next step is a camera that starts at the checkpoint (static camera trigger at load) or a short fade-in.
+
+## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
+
+From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
+- **Spawn at the checkpoint** (v2, above): hide at load, teleport in the first moment, show on arrival.
+- **A lives HUD**: a counter 1615 of the persistent item, locked to the player (built; y in view since v2). Hearts instead
+  of a number: N heart objects, heart j toggled off by an instant count L < j at the start.
+- **Game over moment**: on L == 0, a 1-2 s "GAME OVER" text (or the level's own art) in the lane before the run starts,
+  player hidden, then all lives back. Same for "CHECKPOINT" when one is reached (a pickup group also flashes a text).
+- **On death 1812** (100 objects in 30 of the 50 levels, so a common tool): a group fired when the player dies, for a
+  death effect at the spot, a "-1" pop, a sound, or switching something for the next attempt (with a persistent item).
+- **Extra lives / 1-ups**: a touch-triggered pickup L += 1 on a coin-like object in a hard spot.
+- **Deaths change the level**: a persistent death count that softens a part after K deaths (our lab's spike-off is this
+  idea), or opens a shortcut; or hardens it for a "no-death" bonus path.
+- **Fake deaths** (tools/effects.js, EFFECTS.md: hide player + shards + shake) for story beats that look like a death but
+  keep the run.
+- **Song at the checkpoint**: an Edit Song / seek per checkpoint, toggled on with its teleport (MUSIC.md; not built).
+- **Platformer levels**: native checkpoints 2063 (120 in 3 of the 50 levels) respawn the player there, and Reset 3618 puts
+  groups back on a respawn; a different path from the lane, for later.
+
 ## Open
 
-- A lab v2: the label in view, and a mod option to keep playing past a clear (attempt 5), or item values in the log.
+- A mod option to keep playing past a clear, or item values in the probe log (the lab works around it in v2).
 - The song restarts from 0 on a checkpoint respawn: needs a song seek (MUSIC.md, Edit Song) per checkpoint, toggled on
   with its teleport. Colour / mode / speed triggers before the checkpoint are not replayed after a teleport: checkpoints
   sit only where the route is a cube at the start speed; colours would need a per-checkpoint colour set.
