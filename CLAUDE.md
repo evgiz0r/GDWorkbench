@@ -166,7 +166,7 @@ things take" below). The tools below still work one by one.
    For the phone: the same viewer as the user's private Artifact (PHONE.md): pushed levels,
    every session's work in progress live, marks from the phone. Republish it when the viewer or
    the pushed levels change (`node tools/web.js --out <scratchpad>/web`, link in local/phone/url.txt).
-4. `node tools/install.js levels/<name>.gdlvl` puts it at the top of My Levels (backs the save up first). With the game
+4. `node tools/install.js levels/<name>.gdlvl` puts it at the top of My Levels (backs the save up first). **It installs the latest copy on origin/main, not the file on disk** (the coordinator, 2026-11-29: "install X" from Evgeni always means the latest X; his PC checkout had been behind), and prints which commit went in -- say that version in the reply; `--local` = the file as it is on disk. With the game
    closed it writes the save; **with GD running it goes through the probe mod's install inbox** (mod v0.6.1+, on a menu
    only, keeps the online ID, GD saves it; GEODE.md "Install into a running GD", `node tools/hotinstall.js status|results`);
    mod not loaded -> it queues it (`tools/install_queue.js`, installed when GD closes). **Clearing them out again:**

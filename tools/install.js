@@ -1,4 +1,4 @@
-// node tools/install.js <level.gdlvl> [...] [--save <path>] [--dry]   (also: the length label k23 and the song in the game's song list, PUBLISH.md)
+// node tools/install.js <level.gdlvl> [...] [--save <path>] [--dry] [--local]   (installs the latest copy on origin/main; --local = the file on disk; also: the length label k23 and the song in the game's song list, PUBLISH.md)
 // node tools/install.js <level.gdlvl> --slot phone|lab [--desc "what is tested"] [--ids <phone_ids.json>] [--ids-from <older save .dat>]
 //   (the online slots, PUBLISH.md: the level goes in under the slot's fixed name; --desc sets the
 //   description, with the signature line)
@@ -226,13 +226,35 @@ function hot(files, save, args, H = require("./hotinstall.js")) {
   return code;
 }
 
+// "install X" always means the latest X on main (the coordinator, 2026-11-29: Evgeni typed "install gdlm86" and got the
+// copy from that morning, because the PC's checkout was behind). For a level tracked in git: fetch origin/main and install
+// main's copy (written to local/tmp/install/, the worktree is not touched), and say which version went in. --local = the
+// file as it is on disk. Untracked files, or no git / no network, go in as they are (and say so).
+function latest(files) {
+  const git = (c, o = {}) => execSync("git " + c, Object.assign({ windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }, o));
+  const root = path.join(__dirname, "..");
+  try { git("fetch -q origin main", { cwd: root, timeout: 60000 }); } catch (e) { console.log("install: could not fetch origin/main; installing the files on disk"); return files; }
+  return files.map(f => {
+    const rel = path.relative(root, path.resolve(f)).split(path.sep).join("/");
+    let blob; try { blob = git(`show origin/main:${rel}`, { cwd: root, encoding: "latin1", maxBuffer: 1 << 28 }); } catch (e) {
+      console.log(`install: ${rel} is not on origin/main; installing the file on disk`); return f; }
+    let when = ""; try { when = git(`log -1 --format="%h %cd" --date=format:"%Y-%m-%d %H:%M" origin/main -- ${rel}`, { cwd: root }).trim(); } catch (e) {}
+    const disk = fs.existsSync(f) ? fs.readFileSync(f, "latin1") : null;
+    const out = path.join(root, "local", "tmp", "install", rel);
+    fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, blob, "latin1");
+    console.log(`install: ${rel} = latest on main (${when || "?"})${disk === blob ? "" : disk === null ? ", not on disk here" : ", newer than the copy on disk"}`);
+    return out;
+  });
+}
+
 function main() {
   const args = process.argv.slice(2);
   const dry = args.includes("--dry");
   const si = args.indexOf("--save");
   const save = si >= 0 ? args[si + 1] : path.join(require("./gdpaths.js").SAVE, "CCLocalLevels.dat");
-  const files = args.filter((a, n) => a.endsWith(".gdlvl") && args[n - 1] !== "--save");
-  if (!files.length) { console.log("usage: node tools/install.js <level.gdlvl> [...] [--save path] [--dry]"); process.exit(1); }
+  let files = args.filter((a, n) => a.endsWith(".gdlvl") && args[n - 1] !== "--save");
+  if (!files.length) { console.log("usage: node tools/install.js <level.gdlvl> [...] [--save path] [--dry] [--local]"); process.exit(1); }
+  if (!args.includes("--local")) files = latest(files);
   if (!dry && si < 0 && gameRunning()) process.exit(hot(files, save, args));
 
   const buf = fs.readFileSync(save);
