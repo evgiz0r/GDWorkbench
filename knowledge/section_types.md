@@ -419,6 +419,9 @@ which the sim does not have yet (PHYSICS.md open).
 Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired designing for now"):
 - **ship orb play**: a ship corridor with orbs in it (yellow / blue / green) that are clicked while flying.
 - **pads**: some pad addition (yellow / blue pads launching the player between platforms; in cube, ball and ufo).
+- **orbs** (built 2026-11-29, `extras: {orbs: 0..1}`, cube types): a yellow orb on a planned jump's arc, its tap carrying the
+  run over the next ground jump (which is dropped; the later presses stay). Kept only when needed (its tap left out dies),
+  in the open and on the map. Pads (`extras.pads`) the same way: a pad at a jump's take-off.
 - **duals**: two players, one button (dual portals; lib/dual.js): mirrored or asymmetric halves.
 - **dash orbs** (Evgeni 2026-11-27: "we dont use dashes yet, that also adds a hold to the gameplay other than the flying and
   robot"): dash orb stretches (green / pink dash orbs: hold to dash at the orb's angle, release to stop), a hold in a
@@ -861,6 +864,22 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   tower, the static camera.
 - Picture: `node tools/towergen.js svg --seed 5 > t.svg` (green = running right, orange dashed = reversed, white dots = presses).
 
+**Round 2 (2026-11-29, richer floors)** -- Evgeni asked for the tower again: richer floors and the same-side variant.
+- **Jump kinds** per floor: `spike` (over 1-3 spikes), `step` (onto a 1-row block 2-4 long and walked off; no press = into its
+  face), `orb` (a jump, then a yellow orb on the way DOWN carries it over 2-4 spikes; no orb press = lands in them). Weights by
+  tier; never three of one kind in a row; `o.kinds` fixes the list (tests).
+- **Orbs need pitch 6**: an orb's hop is a fresh jump (centre +78.8, head +93.8), so under a 4-row ceiling it bonks; the orb
+  sits where centre y < top + (P-1)*30 - 97. Hard+ tiers pick pitch 6 half the time; a pitch-6 tower climbs by red pad only
+  (its turn window is 14-20 ticks; the yellow pad + orb climb's only 4-8 there). Every turn now needs a window of 12+ ticks.
+- **Wider rooms**: 22 cols by default (was 18): a zoom trigger (1913, 371 = 560 / room width, 0.85 at 22) fires with the
+  first static camera and back to 1 after the exit. UNCHECKED in GD: GDLM 84 lab v3 asks it.
+- **Every press needs room**: on top of "dropped, it dies", each press moved 3 ticks (12 ms) early or late must still get
+  through its floor, else the floor is drawn again (a board run-up 1 tick off once killed a step jump: the map form now
+  clears on 96 of 96).
+- One part per map cell (an orb low over a spike could not be held by the board's map).
+- 2026-11-29 sweep: 96 of 96 towers (18 / 22 cols, easy to harder, pad / orb / mix, 4 seeds) pass check and the map-form
+  replay; kinds 214 step / 359 spike / 34 orb; ~1 s a tower. Picture: /mnt/project-files/tower/towers_v3.png.
+
 **Not yet**
 - "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
   (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
@@ -869,7 +888,7 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
   tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
   generator list) or typebuild's type picker.
-- More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
+- More floor gameplay: other modes on floors (ship floors, ball), gaps, orb chains up the shaft, a "rising" room
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
 
@@ -887,9 +906,11 @@ gameplay").
   keeps what holds it) until the side is at half the target window; a side under 60% of that is widened the same way. The
   structure, the cells and the plan stay; only sub-block positions change. Target in ms per tier, `WINDOW_MS`: easy 300,
   normal 250, hard 200, harder 160, insane 125, extreme 100; `make(type, {window: ms | false})`.
-- **Where it runs:** `make()` in node (layoutcheck present) on tap types (cube, ball, robot, spider taps; not holds, not
-  duals); typebuild runs it only on each section's chosen seed (`window: false` for the seeds it tries) and checks it again.
-  The page does not run it (~5-25 s a piece: some hundreds of replays) unless `window` is set.
+- **Where it runs:** opt-in since 2026-11-29 (the knob made every node `make()` ~3x slower: 600-2000 plan checks a cube /
+  ball piece, measured by tools/genprof.js): `make(type, {window: true | <ms>})` on tap types (cube, ball, robot, spider
+  taps; not holds, not duals); typebuild runs it only on each section's chosen seed and checks it again; genstudy passes
+  `window: true` (`--no-window` skips it); the page only when `window` is set. Next speed-up: build the world once a piece
+  and move only the nudged object, bisect the nudge.
 - **Measured (genstudy cycle 5 vs 2, knowledge/genstudy/c5-knob.md):** "loose" at insane / extreme (a 70 ms early or late
   press still clears) closecube 4/4 -> 0/4, hanging 4/4 -> 0/4, opencube 4/4 -> 0-1/4, entrance 4/4 -> 0-1/4; median windows
   at extreme now 96-113 ms. Still loose: staircase (its steps bound the window from both sides), ball 2-3/4, spider 4/4

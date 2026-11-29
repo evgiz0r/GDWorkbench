@@ -196,3 +196,83 @@ generator's own code under 1%; dual 200 s a piece, fly 83 s, the cube types 3-5 
 from scratch at K4 though its planned presses already clear it: the next generator win.
 Also from the Hellgate thread: typebuild's "portals off the beat" passes regenerate and re-check every section (~55 min a
 pass on the full 30-section brief) -- Next wins 2 above.
+
+### Section check: the coarse solve (2026-11-29)
+
+tools/layoutcheck.js check() now solves with `{coarse: true}` (`GDLM_LC_FULL=1` = the old full 1-frame sweep). genprof,
+60 cols, normal, seed 1, cloud: fly 101 -> 46 s, flappy 34 -> 7 s, my-mwz1890c 44 -> 2.6 s, dual 261 -> 28 s; wave and the
+cube types unchanged (wave's time is the natural plan; cube-only pieces use the exact solver). tests/sectiongen.js passes.
+New since 12:16 (0ae5858, tuneWindows): the generators' own planCheck calls -- 600-2000 per cube / ball piece, 6-18 s each,
+~75% of those pieces now; reported to the generators thread. genprof labels them "generator: plan check".
+
+Per-section grain (`sweepgrain.js --grains`): each section of the route solved alone from its start state at every 80, 40,
+20, 12, 8, 4 ticks; the coarsest that clears is its "grain" on the workboard (Evgeni: "its good indication for ship wave
+section how low grained can you go"). GDLM 78: cube / ball 20 frames, every flying section 10 frames; ~10 s for the level.
+
+## Aiming ahead, tried (2026-11-29)
+
+Evgeni: "reduce the flying into a cube game", "if i need to fly to a corridor up i see it early like 3 seconds ahead".
+Tried as a ranking inside the flyCap sweep: `GD.aimTable(w, lo, hi, h)` reads each flying band as a grid (blocks x
+15-unit rows, a cell shut where the player's box would touch, up to 2 rows a block, rows near a wall cost more, the
+middle free), a backward cost-to-go to the next portal, and the sweep (`opts.aim`) keeps the flyers with the lowest cost
+at where they are and where their line goes in 24 ticks (`aim: "dead"` = only drop the ones the grid calls a dead end).
+
+Result (cloud, coarse pass only, flyCap 16): GDLM 73 clears either way (2.7 -> 1.9-2.3 s), but GDLM 78 and Hellgate
+44 clear without aim and DIE with it, both variants. Two reasons: ranking by one line makes the 16 kept flyers alike
+(the cap needs them spread out), and the grid is wrong in places (it marks reachable states as dead ends: moving
+objects, passable objects, the coarse 2-rows-a-block climb). So it stays off; `--aim` in tools/sweepgrain.js tries it.
+
+Where it belongs instead: the human route, not the search. Evgeni (2026-11-29) on Clutterfunk's ship: "slightly easier
+to fly through the middle", and "i am not THAT good at controlling so sometimes i do 'adjust' with the ground/floor
+... flying perfectly through the middle is hard for me. its very possible by better players". So the search finds any
+clear fast; the route planner (lib/natural.js) picks the line by skill: a mid player rides floor / roof as resets, a
+better one holds the aim line through the middle. Next: aimTable as the target line in the natural ship / wave plan,
+with a skill knob, checked against his real ship inputs (the main-levels thread is pulling them from the PC logs).
+
+### Our own flying test layouts (cloud)
+
+`node tools/flylab.js [--seed N] [--gap A,B] [--speed 2|3] [--check]` -> levels/lab/gdlm_flylab_a.gdlvl (mini ship, 3x,
+a 3-row corridor that turns every few blocks: Clutterfunk-like) and gdlm_flylab_b.gdlvl (ship 1x, walls every 12 blocks
+with one 5-row gap far from the last: Clubstep-like aiming). The flying planner is worked on these in the cloud; the
+mains on the PC only confirm. Coarse solve, 2026-11-29: A 7.9 s, 107 presses, 1.14 M steps (a 4-row gap: 0.9 s, so
+the corridor's width is the cliff); B 3.1 s, 32 presses, 1.7 M steps (most of it the open air between walls).
+
+### Aiming, round 2 (same day)
+
+Three fixes to the grid: a block shuts only the cells whose middle its box covers (it had shut its neighbours too, so a
+turning 3-row corridor read as solid); speed and size portals no longer end the look-ahead (the ship portal's band
+started with no aim at all, and the open-air rule sent every flyer up); and flyers within 8 blocks of a corridor under
+6 rows (`tight`) are never capped -- the cap is for open air only. `aim: "line"` ranks by distance to the grid's best
+line (the middle of the cheapest rows) instead of the cost. Coarse solve, cloud:
+
+| level | plain cap | aim | aim line |
+|---|---|---|---|
+| flylab B (aiming, Clubstep-like) | 2.7 s | **0.8 s** | 0.9 s |
+| flylab A (3x mini corridor) | 7.3 s | 7.8 s | 7.1 s |
+| GDLM 78 | 2.6 s | 4.7 s | 4.7 s |
+| Hellgate 44 | 3.2 s | 3.3 s | 3.5 s |
+| GDLM 73 | 2.7 s | 3.2 s | 3.4 s |
+
+All clear. So aiming pays where the answer is "be at the right height early" (B), costs where the plain cap already
+had it right (78: more flyers kept by `tight`). Still opt-in (`--aim` in sweepgrain). A (the tight fast corridor) is
+not a ranking problem: the whole level is tight, and the K8 front (2504 states) is the real cost there -- merging
+near-twin states in a corridor (by y and vy relative to the line) is the next thing to try for it.
+
+### The backtrack tries loose K8 first (same day)
+
+When the coarse pass fails, the fallback now runs K8 with the loose buckets (y 3 units, vy 1) before the plain K8
+(`opts.ladder` default `["8L", 8]`). flylab A (3x mini corridor): 7.3 -> 3.0 s (front 2504 -> 575 states, 116
+presses instead of 107). A failed loose pass costs about a third of the plain one. Clutterfunk on the PC fell back to
+K8 (75.6 s): the first main to re-time with it.
+
+### The coarse pass resumes from a save, and refines longer (same day)
+
+Evgeni on Deadlocked (coarse 40 + five fine zones, still dead after 4 rounds, then the whole level at 2 and 1 frames:
+51 min): "we straight go down from 10->1?", "the whole point of checkpoints and sections is just to redo things
+quicker". Now: the sweep saves its front every 480 ticks (`opts.snaps`; nodes never change, so a save is a list copy),
+and each zone round carries on from the last save before the zone that changed (`opts.resume`) instead of from the
+level's start; up to 8 rounds (was 4); and it stops refining when the zones cover a third of the level (hard all
+through: the whole-level ladder is cheaper then). Tried and dropped: making a zone's merge stricter on each death in
+it -- under the 6000 cap the bigger front loses the good states (flylab A 2.7 -> 31.6 s). Cloud: no change on levels
+that clear in the first rounds (GDLM 76 8.3 -> 7.9 s, its prefix is cheap); the gain is on many-round levels like
+Deadlocked (PC re-time pending). `GDLM_NORESUME=1` = the old full reruns, `GDLM_ZDBG=1` prints each round's zones.

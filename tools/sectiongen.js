@@ -2257,6 +2257,36 @@ function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13
     if (zc.path && zc.path.some(([, y]) => y > H - 0.4)) continue;
     r.map = m; r.presses = ps; i--; n++; path = zc.path || q(r, { every: 2 }).path; }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; r.pads = n; } }
+// ORBS (extras, Evgeni 2026-11-29: "too fast is good ... more features or constraints"): a yellow orb just past the top of
+// a planned jump, its tap added there. Kept only when the plan still clears (the next ground jump may then go: the orb
+// carries over what it was for), the run stays on the map, the orb sits in the open (no block beside it) and leaving its
+// tap out dies (a needed orb, not a free one)
+function withOrbs(key, r, LC, amount, seed) { const Rp = rng(((seed) * 6271 + 29) >>> 0), H = r.map.length, W = r.map[0].length;
+  const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
+  const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], dbg = process.env.ORBDBG;
+  let path = q(r, { every: 1 }).path, n = 0, lastOrb = -99;
+  for (let i = 0; i < r.presses.length; i++) { const c0 = r.presses[i]; if (Array.isArray(c0) || c0 < 2 || c0 > W - 8 || c0 - lastOrb < 5 || Rp() > amount * 0.6) continue;
+    const nx = r.presses.slice(i + 1).find(p => !Array.isArray(p)); if (nx == null) continue;
+    // the orb's jump carries over the next ground jump: it is dropped, and the orb sits where its arc lands the run back on
+    // the old route (presses first: every later press stays where it was). Tried along the arc, after its top first
+    const arc = (path || []).filter(p => p[0] > c0 + 0.5 && p[0] < nx); if (arc.length < 3) continue;
+    let pk = 0; for (let k = 1; k < arc.length; k++) if (arc[k][1] > arc[pk][1]) pk = k;
+    const tries = arc.slice(pk).concat(arc.slice(0, pk).reverse()).filter(p => p[1] >= 1 && p[1] <= H - 4);
+    const rest = r.presses.slice(i + 1), j = rest.indexOf(nx), seen = new Set(); let won = null, why = "";
+    for (const pt of tries) { const cell = Math.floor(pt[0]), row = Math.round(pt[1]), key2 = cell + "," + row; if (seen.has(key2) || cell > W - 6) continue; seen.add(key2);
+      // in the open: the cell and its sides empty, no hazard touching it (a block under or over it is fine)
+      let open = [-1, 0, 1].every(dc => at(r.map, cell + dc, row) === ".");
+      for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vio]/.test(at(r.map, cell + dc, row + dr))) open = false;
+      if (!open) { why = "closed"; continue; }
+      const m = r.map.slice(); m[H - 1 - row] = m[H - 1 - row].slice(0, cell) + "Y" + m[H - 1 - row].slice(cell + 1);
+      const tap = +(cell + 0.5).toFixed(2), after = rest.filter((_, k) => k !== j), ps = r.presses.slice(0, i + 1).concat([tap], after);
+      const z = Object.assign({}, r, { map: m, presses: ps }), zc = q(z, { every: 1 });
+      if (!zc.ok) { why = "dies " + zc.dieCol; continue; } if (zc.path && zc.path.some(([, y]) => y > H - 0.4)) { why = "offmap"; continue; }
+      if (q(Object.assign({}, z, { presses: ps.filter(p => p !== tap) }), {}).ok) { why = "free"; continue; }   // the orb's tap is needed
+      won = { ps, m, zc, tap }; break; }
+    if (!won) { if (dbg) console.error("orb after", c0, "none:", why); continue; }
+    r.map = won.m; r.presses = won.ps; path = won.zc.path || q(r, { every: 1 }).path; n++; lastOrb = won.tap; i++; }
+  if (n) { const c = q(r, {}); if (c.path) r.path = c.path; r.orbs = n; } }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 ? "#" : y >= H ? "." : r.map[H - 1 - y][c];
   const set = (m, c, y, ch) => { const li = H - 1 - y; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1); };
@@ -2525,6 +2555,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // opts.extras = {pads: 0..1, ...}; pads first, in the cube types. Before an orb / pad goes into a mode, ask
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
+  if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
@@ -2596,9 +2627,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // one where it now dies a little later (the edge that bounds that side), and that object is nudged off the grid
   // (z.offsets, units) until the side is at its target; a side under the floor is widened the same way. The structure,
   // the plan and every cell stay; only sub-block positions change. opts.window: the target in ms for the whole window
-  // (default by tier, WINDOW_MS), or false = off; r.tuned = [[press, side, cell, dx, ticks before, after]]. In node by default;
-  // the page only with opts.window set (it costs ~7 s a 50-column piece: ~800 replays).
-  if ((LC || opts.window != null) && LC2 && r.presses && r.planOk !== false && opts.window !== false && r.presses.length && r.presses.every(p => !Array.isArray(p)) && /^(cube|ball|robot|spider)$/.test(r.mode || "") && !r.dual)
+  // (true = by tier, WINDOW_MS), or false / unset = off; r.tuned = [[press, side, cell, dx, ticks before, after]]. Costs
+  // ~5-15 s a 50-column piece (600-2000 replays).
+  // OPT-IN since 2026-11-29 (the perf thread's genprof: the knob made every node make() ~3x slower, 600-2000 plan checks a
+  // cube / ball piece): only with opts.window set (true = the tier's target); typebuild tunes its chosen seed itself
+  if (opts.window != null && opts.window !== false && LC2 && r.presses && r.planOk !== false && opts.window !== false && r.presses.length && r.presses.every(p => !Array.isArray(p)) && /^(cube|ball|robot|spider)$/.test(r.mode || "") && !r.dual)
     tuneWindows(key, r, LC2, typeof opts.window === "number" ? opts.window : WINDOW_MS[opts.tier] ?? WINDOW_MS.normal, +opts.speed || 1);
   // SQUISHED TRIPLES (Evgeni 2026-11-28: "these thicc triples are bit too hard, can we squish triples a bit, like half a
   // block or something like stereo. usually by making a small spike ... instead of the 3rd one"): below hard (or

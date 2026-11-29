@@ -1,4 +1,4 @@
-// node tools/genstudy.js [--cycle N] [--seeds 6] [--cols 50] [--tiers easy,normal,...] [--types a,b] [--extras pads=0.5] [--summary]
+// node tools/genstudy.js [--cycle N] [--seeds 6] [--cols 50] [--tiers easy,normal,...] [--types a,b] [--extras pads=0.5,orbs=0.6] [--no-window: skip the timing knob] [--summary]
 //   The generators' study (Evgeni 2026-11-29: "run some experiments with generations and see if we still have things to
 //   improve (ball, spider long movements), no empty spaces, requiered cps/timings for the difficulties (they differ
 //   gradually ... a path to add more difficulties), balance between gameplay in generations and difficulty ... later with
@@ -52,6 +52,9 @@ function summary(rows, total) {
       const jf = R.flatMap(r => r.st.falls), wf = R.flatMap(r => r.st.walkoffs || []), all = jf.concat(wf).sort((a, b) => a - b), per = k => (k / R.length).toFixed(1);
       fr.push(`| ${tier} | ${per(jf.length)} | ${per(wf.length)} | ${all.length ? med(all) : "-"} | ${all.length ? all[all.length - 1] : "-"} | ${(R.reduce((a, r) => a + r.st.inputs, 0) / R.length).toFixed(1)} |`); }
     if (fr.length) L.push("", "Falls (cube / robot, rows):", "", "| tier | after a jump / piece | walk-offs / piece | median fall | biggest | jumps / piece |", "|---|---|---|---|---|---|", ...fr);
+    // extras (--extras): pads / orbs a piece got, per tier
+    if (EXTRAS) { const ex = TIERS.filter(t => (T[t] || []).length).map(t => { const R = T[t], k = n => (R.reduce((a, r) => a + ((r.extras || {})[n] || 0), 0) / R.length).toFixed(1);
+      return `${t} ${k("pads")}p ${k("orbs")}o`; }); L.push("", "Extras a piece (pads p, orbs o): " + ex.join(", ")); }
     L.push("", steps.length ? `Not gradual: ${steps.join("; ")}. (${span})` : `Gradual over the tiers. (${span})`, "");
     for (const s of steps) bad.push([0.8, `${type}: ${s}`]); }
   L.push("## Bad stats, worst first", "", ...bad.sort((a, b) => b[0] - a[0]).slice(0, 40).map(([, t]) => "- " + t), "");
@@ -72,10 +75,11 @@ if (require.main === module) {
   for (let seed = 1; seed <= SEEDS; seed++) for (const tier of TIERS) for (const type of types) {
     if (done.has(`${type}|${tier}|${seed}`)) continue;
     const t0 = Date.now(), row = { type, tier, seed, cycle: CYCLE };
-    try { const z = quiet(() => type === "tower" ? TOWER(seed, tier) : SG.make(type, { cols: COLS, seed, tier, ...(EXTRAS ? { extras: EXTRAS } : {}) }));
+    try { const z = quiet(() => type === "tower" ? TOWER(seed, tier) : SG.make(type, { cols: COLS, seed, tier, window: !process.argv.includes("--no-window"), ...(EXTRAS ? { extras: EXTRAS } : {}) }));
       const plan = z && (z.presses || z.ticks);
       if (!plan || !plan.length) row.flags = ["noplan"];
       else { z.key = type; const st = {}; const f = quiet(() => GC.checkPiece(z, tier, st)); row.st = st; row.flags = Object.keys(f); }
+      if (z && (z.pads || z.orbs)) row.extras = { pads: z.pads || 0, orbs: z.orbs || 0 };
     } catch (e) { row.flags = ["error"]; row.err = String(e.message).slice(0, 120); }
     row.ms = Date.now() - t0; rows.push(row); fs.appendFileSync(RES, JSON.stringify(row) + "\n");
     if (++n % 10 === 0) fs.writeFileSync(SUM, summary(rows, total));

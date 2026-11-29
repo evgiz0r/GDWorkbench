@@ -82,7 +82,7 @@ const MODES = ["cube", "ship", "ball", "ufo", "wave", "robot", "spider", "swing"
 const col = m => MODES.includes(m) ? `var(--${m})` : "var(--q)";
 const SPEED = ["0.5x", "1x", "2x", "3x", "4x"];
 // the main levels Evgeni asked for first (2026-11-29); their numbers come from the PC (main levels stay local)
-const WANT = [["stereo-madness", "Stereo Madness", 1], ["jumper", "Jumper", 7], ["clutterfunk", "Clutterfunk", 11], ["deadlocked", "Deadlocked", 20]];
+const WANT = [["stereo-madness", "Stereo Madness", 1], ["jumper", "Jumper", 7], ["clutterfunk", "Clutterfunk", 11], ["clubstep", "Clubstep", 14], ["deadlocked", "Deadlocked", 20]];
 let DB = null, CM = null, LV = {}, GEN = null, MARKS = {}, WORK = [], LAST = "", lastKey = 0, loaded = false;
 const FOLD = "sp:folds"; let folds = {}; try { folds = JSON.parse(localStorage.getItem(FOLD) || "{}"); } catch (e) {}
 const saveFolds = () => { try { localStorage.setItem(FOLD, JSON.stringify(folds)); } catch (e) {} };
@@ -103,12 +103,12 @@ function levelCard(id, name, d) {
   const runs = d.runs || [], r = runs.find(x => x.every === "coarse") || runs[0] || {}, S = r.sections || [];
   const sum = `<b>${esc(name)}</b><span class="num">${esc(r.secs)} s<small>solve</small></span><span class="num">${r.steps ? (r.steps / 1000).toFixed(0) + "k" : "–"}<small>states stepped</small></span><span class="num">${r.ok ? esc(r.presses) : "dies b" + esc(r.dieCol)}<small>${r.ok ? "presses" : "not solved"}</small></span>`;
   const hot = S.length ? S.reduce((a, p) => (p.stepShare - p.lenShare > a.stepShare - a.lenShare ? p : a), S[0]) : null;
-  const rows = S.map(p => `<tr class="${p === hot ? "hot" : ""}"><td><span class="bar" style="width:10px;background:${col(p.mode)}"></span>${esc(p.mode)}${p.speed != null && p.speed !== 1 ? " " + esc(SPEED[p.speed] || p.speed) : ""}${p.mini ? " mini" : ""}${p.dual ? " dual" : ""}</td><td>${p.x0}-${p.x1}</td><td>${esc(p.levelSecs)} s</td><td>${Math.round(p.lenShare * 100)}%</td><td>${Math.round(p.stepShare * 100)}%</td><td>${esc(p.estSecs)} s</td><td>${p.lenShare ? (p.stepShare / p.lenShare).toFixed(1) + "x" : "–"}</td></tr>`).join("");
+  const rows = S.map(p => `<tr class="${p === hot ? "hot" : ""}"><td><span class="bar" style="width:10px;background:${col(p.mode)}"></span>${esc(p.mode)}${p.speed != null && p.speed !== 1 ? " " + esc(SPEED[p.speed] || p.speed) : ""}${p.mini ? " mini" : ""}${p.dual ? " dual" : ""}</td><td>${p.x0}-${p.x1}</td><td>${esc(p.levelSecs)} s</td><td>${Math.round(p.lenShare * 100)}%</td><td>${Math.round(p.stepShare * 100)}%</td><td>${esc(p.estSecs)} s</td><td>${p.lenShare ? (p.stepShare / p.lenShare).toFixed(1) + "x" : "–"}</td><td title="${p.grain ? "clears with a click allowed every " + p.grain / 4 + " frames" : ""}">${p.grain ? (p.grain / 4) + " fr" : p.grain === null ? "&lt;1 fr" : "–"}</td><td>${p.peakFront != null ? esc(p.peakFront) : "–"}</td></tr>`).join("");
   const other = runs.filter(x => x !== r).map(x => `grain ${esc(x.every)}: ${esc(x.secs)} s`).join(" · ");
   const body = `${S.length ? `<div class="sl">level length${strip(S, "lenShare")}</div><div class="sl">solver work${strip(S, "stepShare")}</div>${legend([...new Set(S.map(p => p.mode))])}` : ""}
     <div class="note">${hot ? `Costliest for its length: <b>${esc(hot.mode)}</b>, blocks ${hot.x0}-${hot.x1} (${Math.round(hot.stepShare * 100)}% of the work for ${Math.round(hot.lenShare * 100)}% of the level).` : ""}
-    Search grain ${esc(r.used || r.every)} ticks${r.zones && r.zones.length ? ", fine zones at blocks " + r.zones.map(z => z.join("-")).join(", ") : ""} · ${esc(r.usPerStep)} µs a state step · ${esc(d.host || "")} ${hm(d.at)}${other ? " · " + other : ""}</div>
-    ${S.length ? `<div class="scroll"><table><tr><th>section</th><th>blocks</th><th>length</th><th>of level</th><th>of work</th><th>solve</th><th>cost / length</th></tr>${rows}</table></div>` : ""}${mk(item, name)}`;
+    ${S.some(p => "grain" in p) ? "Grain = the coarsest click spacing that still clears the section alone (20 fr = a click every third of a second; 1 fr = frame-perfect): a difficulty signal. " : ""}Search grain ${esc(r.used || r.every)} ticks${r.zones && r.zones.length ? ", fine zones at blocks " + r.zones.map(z => z.join("-")).join(", ") : ""} · ${esc(r.usPerStep)} µs a state step · ${esc(d.host || "")} ${hm(d.at)}${other ? " · " + other : ""}</div>
+    ${S.length ? `<div class="scroll"><table><tr><th>section</th><th>blocks</th><th>length</th><th>of level</th><th>of work</th><th>solve</th><th>cost / length</th><th title="the coarsest click grain that still clears this section alone: fewer frames = harder to fly">grain</th><th title="the most states the search held at once here (flying is capped at 16 in the coarse pass)">front</th></tr>${rows}</table></div>` : ""}${mk(item, name)}`;
   return `<details class="lv" data-id="${esc(item)}"${folds[item] ? " open" : ""}><summary>${sum}</summary>${body}</details>`;
 }
 function genSec() {
