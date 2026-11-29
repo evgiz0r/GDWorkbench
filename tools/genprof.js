@@ -15,7 +15,12 @@ const MK = require("./make.js"), NAT = require("../lib/natural.js"), SL = requir
 const stack = [], acc = {};
 let mark = process.hrtime.bigint();
 const flush = () => { const t = process.hrtime.bigint(), k = stack.length ? stack[stack.length - 1] : "other"; acc[k] = (acc[k] || 0) + Number(t - mark) / 1e6; mark = t; };
-const wrap = (obj, fn, label) => { const f = obj[fn]; obj[fn] = function () { flush(); stack.push(label); try { return f.apply(this, arguments); } finally { flush(); stack.pop(); } }; };
+// a replay is named by who asked for it; anything the generator calls (its own plan checks and replays while it picks
+// and re-makes a piece) counts as "generator: <stage>", nested calls inside a stage stay in it
+const wrap = (obj, fn, label) => { const f = obj[fn]; obj[fn] = function () { flush(); const top = stack[stack.length - 1] || "";
+  const lb = top.startsWith("generator: ") || top.endsWith(": replays") ? top : top === "generator" ? "generator: " + (label === "physics replay" ? "replays" : label)
+    : label === "physics replay" && top ? top + ": replays" : label;
+  stack.push(lb); try { return f.apply(this, arguments); } finally { flush(); stack.pop(); } }; };
 // what the generator calls into (its replay of the plan), and what the check runs
 wrap(GD, "run", "physics replay"); wrap(GD, "solveAny", "solve"); wrap(GD, "makeWorld", "build");
 wrap(MK, "build", "build"); wrap(NAT, "naturalPlan", "natural plan"); wrap(SL, "slides", "slides");
