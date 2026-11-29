@@ -2673,15 +2673,20 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // one (map letter i, GD's 39), the last of the three in the run's direction; "full" keeps them. In node the plan is
   // replayed after (a smaller spike only takes room away from a hazard, so it should still clear); r.squished = how many
   if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) > TIERS.hard ? "full" : "squish")) === "squish") {
-    const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0;
+    const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0; const sq = [];
     // (a dual's roof too: hanging triples under the roof, v over a block, become two and a small hanging one, j)
     for (const [t, sm, d] of [["^", "i", -1], ["v", "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
       if (at(c, q) !== t || at(c + 1, q) !== t || at(c + 2, q) !== t || at(c - 1, q) === t || at(c + 3, q) === t) continue;
       if (at(c - 1, q) === "#" || at(c + 3, q) === "#") continue;   // a pit's spike floor between walls: not a jumped triple
       if (![0, 1, 2].every(k => (d < 0 ? "#/\\" : "#7r").includes(d > 0 && q + 1 >= H ? "#" : at(c + k, q + d)))) continue;   // on a surface (the ground / the map's roof count)
-      m[H - 1 - q][c + 2] = sm; n++; c += 2; }
+      m[H - 1 - q][c + 2] = sm; sq.push((c + 2) + "," + q); n++; c += 2; }
     if (n) { const old = r.map; r.map = m.map(l => l.join(""));
-      if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) r.map = old; else r.squished = n; } finally { console.log = log; } }
+      // ITS SIZE IS THE KNOB (Evgeni 2026-11-29: "the bigger the 3rd spike the harder it is, but always on the ground and
+      // adjustent to the other spikes"): opts.smallSpike, else by tier (SMALL_BY_TIER); the converters put it on the floor
+      // against its neighbour (lib/planreplay.js smallSpike), z.offsets carries the size as a third number
+      const td = typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2, ss = +opts.smallSpike || (td <= TIERS.easy ? 0.4 : td <= TIERS.normal ? 0.5 : 0.6);
+      const old2 = r.offsets; r.offsets = Object.assign({}, r.offsets || {}); for (const k of sq) { const d = r.offsets[k] || [0, 0]; r.offsets[k] = [d[0] || 0, d[1] || 0, ss]; }
+      if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) { r.map = old; r.offsets = old2; } else r.squished = n; } finally { console.log = log; } }
       else r.squished = n; } }
   // NO SPIKE TIP INTO A BLOCK (the decogeom thread, 2026-11-28: tools/decogeom.js flags INTO / WEDGED on built levels, from
   // the layouts): a spike whose tip touches a block (a floor spike under a platform, a hanging one over a floor, one in a

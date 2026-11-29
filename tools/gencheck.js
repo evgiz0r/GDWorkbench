@@ -26,6 +26,7 @@
 //   short     the generator's own drawn path stops before the piece's end (shown as a failed generation on the page)
 //   empty     the gameplay stops early: a stretch with no press over max(24 cols, 20% of the piece), the end counting
 //   portalgap ball / spider: the clicks around a gravity portal are over 1.8x the piece's usual gap apart (a portal took a click's place)
+//   smallspike a small spike (the squished third of a triple) floating or not next to a full spike
 //   triple    cube / robot up to hard (GDLM 86, 2026-11-29): three full floor spikes in a row (make() squishes the third to a small one)
 //   nobigflip ball / spider: 5+ flips, none of 6 rows or more
 //   portalclicks a portal piece with fewer clicks than the plain ball at the same seed (a portal took a click)
@@ -123,6 +124,15 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     if (["cube", "robot"].includes(z.mode) && td <= 0.7) { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
       for (const [t, d, sup] of [["^", -1, "#/\\"], ["v", 1, "#7r"]]) for (let r = 0; r < H; r++) for (let c = 0; c + 2 < W; c++) if ([0, 1, 2].every(k => cell(c + k, r) === t && sup.includes(d > 0 && r + 1 >= H ? "#" : cell(c + k, r + d))) && cell(c - 1, r) !== t && cell(c + 3, r) !== t && cell(c - 1, r) !== "#" && cell(c + 3, r) !== "#") bad.push(c);
       if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
+  // smallspike: a small spike (i, hanging j) not on a surface, or not next to a full spike (Evgeni 2026-11-29: "3rd spike has
+  // to be smaller, on the floor, tight to the other spike"); the converters push it against its neighbour, but only when
+  // it HAS one on the same surface (built levels: tools/smallspikes.js)
+  { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = cell(c, r); if (ch !== "i" && ch !== "j") continue;
+      const hang = ch === "j", sup = hang ? (r + 1 >= H ? "#" : cell(c, r + 1)) : cell(c, r - 1), big = hang ? "vj" : "^i";
+      if (!(hang ? "#7r" : "#/\\").includes(sup)) bad.push({ c, why: "floating" });
+      else if (!big.includes(cell(c - 1, r)) && !big.includes(cell(c + 1, r))) bad.push({ c, why: "apart" }); }
+    if (bad.length) f.smallspike = { n: bad.length, col: bad[0].c, why: bad[0].why }; }
   // portalgap: a gravity portal in place of a click (Evgeni 2026-11-28, ball portals: "we shouldnt replace a click with a
   // portal, it feels like we skip clicks"): ball / spider, the gap between the clicks around a portal over 1.8x the
   // piece's median gap between clicks with no portal in it
@@ -259,7 +269,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

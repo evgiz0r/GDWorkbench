@@ -67,9 +67,10 @@ const SCENE = [
 // a scene map -> objects (SAMPLE is the default scene's)
 // sub-block offsets (a generated section's z.offsets, {"c,r": [dx, dy]} in units, c / r its cell from the left and the
 // ground): every object sampleOf made for that cell moves by them (make.js extra dx / dy)
+const PR = require("../lib/planreplay.js");
 function withOffsets(objs, offsets) { if (!offsets || !Object.keys(offsets).length) return objs;
   return objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
-    const ex = Object.assign({}, o[3] || {}); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
+    let ex = Object.assign({}, o[3] || {}); if (ex.small && d[2]) ex = Object.assign(ex, PR.smallGeom(ex.small, d[2])); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
 // a run of one gravity letter up a column = ONE portal stretched over it (key 129 scale y; GD's box grows with the scale,
 // lib/objects.js hitbox): its sprite spans the run, its 75-tall box 30/85 of it -- not a chain of copies (Evgeni 2026-11-28)
 function portalRun(MAP, c, r, ch) { const H = MAP.length, at = q => q < 0 || q >= H ? "" : MAP[H - 1 - q][c];
@@ -90,8 +91,7 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     else if (ch === "/" || ch === "\\" || ch === "7" || ch === "r") SAMPLE.push(["slope", c, r, { flipX: ch === "\\" || ch === "r", flipY: ch === "7" || ch === "r" }]);
     else if (ch === "^") SAMPLE.push(["spike", c, r]);
     else if (ch === "v") SAMPLE.push(["spike", c, r, { rot: 180 }]);
-    else if (ch === "i") SAMPLE.push(["small spike", c, r]);
-    else if (ch === "j") SAMPLE.push(["small spike", c, r, { rot: 180 }]);   // the same, hanging   // a small spike (39): the squished third of a triple (Evgeni 2026-11-28)
+    else if (ch === "i" || ch === "j") SAMPLE.push(["spike", c, r, PR.smallSpike(MAP, c, r, ch === "j")]);   // a small spike: the squished third of a triple, on the floor and against its neighbour (lib/planreplay.js smallSpike)
     else if (ch === "o") SAMPLE.push([1706, c, r, { dy: -15 }]);
     else if (ch === "q") SAMPLE.push([1707, c, r, { dy: -15 }]);
     else if (ch === "s") SAMPLE.push([1707, c, r, { dy: -8 }]);

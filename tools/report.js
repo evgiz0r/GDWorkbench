@@ -126,6 +126,11 @@ function report(file, opt = {}) {
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
     note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
+  // small spikes floating or standing apart from their spike row (tools/smallspikes.js; Evgeni 2026-11-29 "3rd spike has to
+  // be smaller, on the floor, tight to the other spike"): one note per spike kind, never a score
+  try { const ss = require("./smallspikes.js").check(L.level.objects); for (const kd of ["FLOAT", "APART"]) { const r = ss.filter(q => q.kind === kd);
+    if (r.length) j.notes.push({ kind: kd === "FLOAT" ? "floating small spike" : "small spike apart", t: 0, x: r[0].x / 30,
+      note: `${r.length} small spike(s): ${r[0].why} (first at block ${(r[0].x / 30).toFixed(1)}; tools/smallspikes.js)` }); } } catch (e) {}
   // the structure deco's geometry (tools/decogeom.js; Evgeni 2026-11-28 "a lot of structures have 3d or merging issues",
   // "the blocks sometimes lose their texture"): counts on the Deco line, one note per kind at its first spot; never a score
   try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;
