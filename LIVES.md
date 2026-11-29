@@ -113,6 +113,28 @@ him to the start ("maybe checkpoint too far"). So:
   ship / UFO where the route holds its height 0.4 s with room around; the respawn's mode, speed and gravity come from
   hidden portals at the exit, on only in that checkpoint's respawn; default one about every 8 s (was 15).
 
+### The rule behind it
+
+Evgeni: "we want the implementation to feel part of the level, not some trick of teleports or visible triggers". Hiding the
+machinery is the floor. The goal is that a checkpoint reads as part of the level's world: a themed object (a torch or lantern
+in Hellgate) that lights up when you pass it, the respawn appearing there with a short calm moment, and the HUD styled like
+the level. Started (2026-11-29, Evgeni: "for checkpoints in a level we must have some visual indication"): every checkpoint gets
+a marker by default -- an iron torch beside the spot (a lantern over the route in a flying mode), its flame off until the
+player passes it (an x toggle just before) or respawns there or later (the lane lights 1..C); colours 990 (warm, blending) /
+991 (iron) set at load; `marker: false` = none, `marker: (c, k, ctx) => {stand, light}` = a theme's own.
+
+### Same attempt or a new one?
+
+Evgeni: "this death counts as next attempt? ... i want it to be the same if possible". In a classic level every real death
+restarts the level and counts an attempt; persistent items survive, the attempt count still goes up ("Attempt N" is hidden).
+A true same attempt needs no real death: hazards that do not kill but fire a fake death (EFFECTS.md) and a teleport back to
+the checkpoint (collision blocks / touch triggers on every hazard). Evgeni (2026-11-29): "removing the death trigger and replacing
+with our own that has an effect of death or teleport". The plan: every hazard made non-lethal (no touch / passable, keys 121 /
+134, ASSUMED), each with a hidden collision block (1816) of ONE shared block id, and ONE collision trigger (1815: player vs
+that id) spawning the fake death group (effect, L -= 1, teleport to the checkpoint's exit): one rule for the whole level,
+not a trigger per spike (GD has no object references: every object is written out). Open: a lab first, to see whether
+GD 2.2 does it cleanly (collision keys, hitbox shapes of spikes and saws vs blocks).
+
 ## Tricks with deaths, attempts and respawns (ideas, marked by what we know)
 
 From our census (50 rated 2.2 levels) and what we have used in labs; none of the ideas below are built yet.
@@ -139,12 +161,15 @@ From our census (50 rated 2.2 levels) and what we have used in labs; none of the
 
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
-`node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 9255,32355,41085 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
-the full Hellgate (gameplay, auto chase, gate ending; no saved solve, so its planned presses) with 5 lives and 3 checkpoints at
-29.6 s, 92.9 s and 120.9 s. Those are the only calm cube spots in the gameplay: none from 32 to 93 s (flying) or from 126 to 177 s;
-the rest are in the auto part / ending, where nobody dies. `check --route`: the route clears from the start and from each
-checkpoint (respawn lands on the floor 1 tick after the teleport). v3: the song seeks to 30.7 / 94.0 / 122.0 s on a
-respawn there, and kA13 is 0.618 (1.101 - the lane's 0.483 s). Not played in GD yet.
+v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,54045,56685 --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
+17 checkpoints in the gameplay at 8.6 (ball), 26.6, 39.7 (ball), 48.5, 54.0, 66.3, 71.8, 79.5, 85.7, 92.9, 98.1, 99.5 (ball),
+120.9, 125.2, 136.7 (ball), 159.3 (ball), 167.8 s (ball upside down); the rest cube; 48.5-85.7 at 2x. Dropped because the
+route did not clear from their respawn (`check --route`): 32.0, 94.7, 101.9 / 104.8 (ball upside down) and every spot in the
+auto part / ending (no deaths there; one, 201 s robot, died). Evgeni's first copy had 3 checkpoints, the first at 29.6 s: he
+died at ~17 s and ~24 s and went back to the start ("checkpoint too far"). No spot fits 12-26 s (ufo / ship, nothing calm).
+`machinery.js`: no visible machinery. v5: rebuilt from the full level with the 5 tight ship saws fixed (tools/shiproom.js: 0
+under 40 units), `--route` = the old solve's events, which still clear the fixed level (the full level has no new solve and its
+planned.json dies at x 418). Not played in GD yet.
 
 ## Open
 

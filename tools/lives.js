@@ -1,4 +1,4 @@
-// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>]
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
@@ -21,6 +21,13 @@ const opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i
 if (!cmd || !file) { console.log("usage: node tools/lives.js add|check|spots <level.gdlvl> [--lives N] [--every s | --at x,..] [--out f]"); process.exit(2); }
 
 function routeOf(R) {
+  // --route <file.json> ({events}): a route of your own, used only if it clears this level (e.g. the old solve after a small fix)
+  if (opt("route")) {
+    const ev = JSON.parse(fs.readFileSync(opt("route"), "utf8")).events || [], r = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev);
+    if (!r.done) { console.log(`--route ${opt("route")} does not clear this level (dies at x ${Math.round(r.path[r.path.length - 1].x)})`); process.exit(1); }
+    console.log(`using --route ${opt("route")} (${ev.length} events, it clears)`);
+    return ev;
+  }
   const sol = R.level.solution || require("./solutions.js").get(R.levelStr, true);
   if (sol && sol.ok && sol.events) return sol.events;
   // no saved solve: the build's planned presses beside the level (<level>.planned.json), used only if they clear it
