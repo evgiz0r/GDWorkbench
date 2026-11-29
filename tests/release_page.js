@@ -7,7 +7,7 @@ const D = build(path.join(R, "release"), false);
 const stages = D.stages.map(s => s.key);
 assert(/^https:\/\//.test(D.phone) && /^https:\/\//.test(D.project), "phone + project links");
 for (const L of D.levels) {
-  for (const k of ["id", "n", "name", "goal", "song", "version", "stage", "done", "open", "thread"]) assert(L[k] != null, `${L.id}: no ${k}`);
+  for (const k of ["id", "n", "name", "goal", "song", "version", "stage", "done", "open", "thread", "upload"]) assert(L[k] != null, `${L.id}: no ${k}`);
   assert(stages.includes(L.stage), `${L.id}: unknown stage ${L.stage}`);
   assert(/^cmsg_/.test(L.thread.id), `${L.id}: thread id`);
   for (const s of L.shots || []) assert(s.file ? fs.existsSync(path.join(R, s.file)) : s.img, `${L.id}: shot needs an existing file or an img`);

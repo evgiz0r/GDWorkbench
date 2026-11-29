@@ -20,6 +20,7 @@ h1{font:700 clamp(28px,4vw,40px)/1.05 "Chakra Petch",system-ui,sans-serif;letter
 .tile img,.tile .noimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0a0c12}
 .tile .tb{padding:8px 10px 10px}
 .tile .nm{font:700 15px/1.2 "Chakra Petch",sans-serif}
+.tile .up{font:600 12px/1.2 ui-monospace,Menlo,monospace;color:var(--dim);margin-top:2px}
 .tile .st{font-size:12px;color:var(--dim);margin-top:2px}
 .track{display:flex;gap:3px;margin-top:7px}
 .track i{flex:1;height:6px;border-radius:3px;background:var(--todo)}
@@ -66,6 +67,8 @@ button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{t
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
 .links a:hover,.tile:hover{filter:brightness(1.15);box-shadow:0 0 0 2px rgba(120,170,255,.35)}
+.mt{width:100%;border-collapse:collapse;font-size:13px}.mt th,.mt td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,#8883);vertical-align:top}.mt small{opacity:.7}.mt .old{color:#c80}
+@media (max-width:600px){.mt{font-size:11px}.mt td,.mt th{padding:3px}}
 </style>
 <div class="wrap">
   <h1>Release levels</h1>
@@ -73,6 +76,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <div class="tiles" id="tiles"></div>
   <div class="bar"><button id="foldall">fold all</button><span>Notes save as you type; 📨 sends the new ones to Claude.</span><span id="err" class="err"></span></div>
   <div id="cards"></div>
+  <div id="mainsec"></div>
 </div>
 <script>
 {
@@ -95,7 +99,7 @@ const stageName = L => (D.stages[stepIdx(L.stage)] || {}).name || L.stage;
 const threadUrl = id => D.project + "?thread=" + encodeURIComponent(id);
 function tiles() {
   $("tiles").innerHTML = D.levels.map(L => `<button class="tile" data-go="${esc(L.id)}">${L.pics[0] ? `<img src="${esc(L.pics[0].src)}" alt="">` : '<div class="noimg"></div>'}
-    <div class="tb"><div class="nm">${esc(L.n)}. ${esc(L.name)}</div><div class="st">${esc(stageName(L))}</div><div class="track">${track(L)}</div></div></button>`).join("");
+    <div class="tb"><div class="nm">${esc(L.n)}. ${esc(L.name)}</div>${L.upload ? `<div class="up">${esc(L.upload)}</div>` : ""}<div class="st">${esc(stageName(L))}</div><div class="track">${track(L)}</div></div></button>`).join("");
 }
 function card(L) {
   const n = NOTES[L.id] || {}, open = view.open === L.id;
@@ -114,7 +118,7 @@ function card(L) {
       <span class="chip ${esc(L.stage)}">${esc(stageName(L))}</span></summary>
     <div class="in">
       <div class="steps">${track(L, "steps")}</div>
-      <div class="facts"><span><b>Song</b>${esc(L.song)}</span><span><b>Version</b>${esc(L.version)}</span>${L.commit ? `<span><b>Last change</b>${esc(new Date(L.commit.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}</div>
+      <div class="facts">${L.upload ? `<span><b>Upload name</b>${esc(L.upload)}</span>` : ""}<span><b>Song</b>${esc(L.song)}</span><span><b>Version</b>${esc(L.version)}</span>${L.commit ? `<span><b>Last change</b>${esc(new Date(L.commit.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}</div>
       ${L.pics.length ? `<div class="pics">${L.pics.map(p => `<figure><img src="${esc(p.src)}" alt="" loading="lazy"><figcaption>${esc(p.cap)}</figcaption></figure>`).join("")}</div>` : ""}
       <div class="cols"><div class="done"><h4>Done</h4><ul>${L.done.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="open"><h4>Open</h4><ul>${L.open.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
@@ -123,17 +127,33 @@ function card(L) {
         <div class="ms">${esc(st)}</div>${n.reply ? `<div class="rep">Claude: ${esc(n.reply)}</div>` : ""}</div>
     </div></details>`;
 }
+// the main levels' solver data (D.mains from tools/release_data.js: numbers only)
+const fmtT = t => { t = +t; return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const dur = t => t == null ? "–" : t < 90 ? (+t).toFixed(t < 10 ? 1 : 0) + " s" : Math.round(t / 60) + " min";
+function mainsCard() {
+  if (!D.mains || !D.mains.length) return "";
+  const open = view.open === "mains";
+  const rows = D.mains.map(m => `<tr><td>${m.n}</td><td>${esc(m.name)}</td>
+    <td>${m.diff ? `${(+m.diff.score).toFixed(2)} <small>${esc(m.diff.label)} · ~${m.diff.stars}★</small>` : "<small>after the re-plan</small>"}</td>
+    <td title="${esc((m.mode || "") + " solve, " + (m.secs != null ? m.secs + " s on the clock" : "") + ", " + (m.solvedAt || "") + (m.current === false ? " · older than main: " + (m.why || "") : " · current code"))}">${dur(m.cpu != null ? m.cpu : m.secs)}${m.cpu != null ? " <small>CPU</small>" : ""}${m.current === false ? ' <small class="old">older code</small>' : ""}</td>
+    <td>${m.sections && m.sections.length ? m.sections.map(h => `${fmtT(h.from)}–${fmtT(h.to)} ${esc(h.modes.join("+"))} <small>${Math.round(h.share * 100)}%${h.tightestMs != null ? " · " + h.tightestMs + " ms" : ""}</small>`).join("<br>") : "<small>after the re-plan</small>"}</td></tr>`).join("");
+  return `<details class="lv" data-id="mains"${open ? " open" : ""}><summary><div class="num">★</div>
+    <div><div class="ttl">Main levels: our solver<small>numbers only</small></div><div class="goal">Every main level: our difficulty score, how long the solver takes, its two hardest 5 s sections.</div></div></summary>
+    <div class="in"><table class="mt"><thead><tr><th>#</th><th>Level</th><th>Our score</th><th>Solved in</th><th>Two hardest sections <small>(share of the score · tightest window)</small></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="goal">The solver's effort follows difficulty only loosely (Spearman 0.67 with your ranking, our score 0.94), so it is shown, not scored.</p></div></details>`;
+}
 function render() {
   if (!D) return;
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return;   // never lose typing
   tiles();
   $("cards").innerHTML = D.levels.map(card).join("");
+  $("mainsec").innerHTML = mainsCard();
   for (const d of document.querySelectorAll("details.lv")) d.addEventListener("toggle", () => {
     if (d.open) { view.open = d.dataset.id; for (const o of document.querySelectorAll("details.lv[open]")) if (o !== d) o.open = false; }
     else if (view.open === d.dataset.id) view.open = null;
     saveView(); });
   const atxt = new Date(D.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  $("sub").textContent = `The 5 levels for the first release · upload names not decided yet · data ${atxt}${D.commit ? " · repo " + D.commit : ""}${DB ? "" : " · notes need the claude.ai page"}`;
+  $("sub").textContent = `The 5 levels for the first release · uploaded as <Name>-GDWB · data ${atxt}${D.commit ? " · repo " + D.commit : ""}${DB ? "" : " · notes need the claude.ai page"}`;
   topSend();
 }
 // ---- notes: autosave per level (db notes), one 📨 for what is new

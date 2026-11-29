@@ -66,7 +66,8 @@
           "t": "Hellgate level page",
           "u": "https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd"
         }
-      ]
+      ],
+      "upload": "ThroughHell-GDWB"
     },
     {
       "id": "cat_tv",
@@ -137,7 +138,8 @@
         {
           "t": "video v1: project files depth3d/gdlm90_cat_and_tv.mp4"
         }
-      ]
+      ],
+      "upload": "HouseAdventure-GDWB"
     },
     {
       "id": "tower",
@@ -191,7 +193,8 @@
         {
           "t": "lab row: LABS.md GDLM 89 v2"
         }
-      ]
+      ],
+      "upload": "TowerOfSkill-GDWB"
     },
     {
       "id": "highscore",
@@ -234,7 +237,8 @@
           "cap": "tetris above"
         }
       ],
-      "links": []
+      "links": [],
+      "upload": "BoringAuto-GDWB"
     },
     {
       "id": "sword",
@@ -267,7 +271,8 @@
           "cap": "the earlier sword lab"
         }
       ],
-      "links": []
+      "links": [],
+      "upload": "FamilyGuard-GDWB"
     }
   ]
 }

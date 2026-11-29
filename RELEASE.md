@@ -2,7 +2,8 @@
 
 Evgeni (2026-11-29): "lets have a page about progress of these 5 levels", "with place to comment and link or something".
 The 5 levels of the first release (project memory "Release catalogue"): short Hellgate, cat and TV (GDLM 90), tower of
-faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names are not decided yet.
+faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names (Evgeni 2026-11-29): ThroughHell-GDWB, HouseAdventure-GDWB, TowerOfSkill-GDWB, BoringAuto-GDWB,
+FamilyGuard-GDWB (field `upload` in the json; the end sign carries a small "GDWorkbench" line to match).
 
 **Page:** https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw (private). Per level: the goal in one line, the song, the
 version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
@@ -16,6 +17,12 @@ viewer at that level, the level's thread), and a note box for him.
   pictures into `release/shots/` (`{file, t}` via `tools/thumb.js --at`, all times of one file in one render; or
   `{img, crop}` = a crop of a picture the thread already made, e.g. in /mnt/project-files/). ~30 s for all.
 - `release/page.html` -- the page (db `notes`, `send`; comments for 📨). Test: `node tests/release_page.js`.
+
+## The main levels' solver data
+
+A folded "Main levels: our solver" card under the five levels (Evgeni 2026-11-29): per main its v2 score, the newest solve
+time (CPU, mode, date, "older code" when physics / route changed since) and its two hardest 5 s sections. `release_data.js`
+reads them from showcase/mains.js (numbers only, tools/showcase_mains.js), so rebuild that first.
 
 ## Refresh
 

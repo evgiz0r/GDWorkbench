@@ -67,6 +67,7 @@
      "u": "https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd"
     }
    ],
+   "upload": "ThroughHell-GDWB",
    "pics": [
     {
      "src": "shots/hellgate_0.jpg",
@@ -145,6 +146,7 @@
      "t": "video v1: project files depth3d/gdlm90_cat_and_tv.mp4"
     }
    ],
+   "upload": "HouseAdventure-GDWB",
    "commit": {
     "hash": "e9a96c2",
     "at": "2026-11-29T23:04:15+00:00",
@@ -223,10 +225,11 @@
      "t": "lab row: LABS.md GDLM 89 v2"
     }
    ],
+   "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "0307a8f",
-    "at": "2026-11-29T23:22:22+00:00",
-    "msg": "Viewer: mark mode off by default (button / key M); GDLM 89 tower of faces in the main list"
+    "hash": "5050abb",
+    "at": "2026-11-29T23:58:56+00:00",
+    "msg": "Tower of faces v3: floors rebuilt on the faster cube pieces, 10 candidates a floor, print "
    },
    "pics": [
     {
@@ -281,6 +284,7 @@
     }
    ],
    "links": [],
+   "upload": "BoringAuto-GDWB",
    "commit": {
     "hash": "cee8aef",
     "at": "2026-11-29T23:12:01+00:00",
@@ -336,6 +340,7 @@
     }
    ],
    "links": [],
+   "upload": "FamilyGuard-GDWB",
    "pics": [
     {
      "src": "shots/sword_0.jpg",
@@ -345,6 +350,288 @@
    ]
   }
  ],
- "at": "2026-11-29T23:58:56.081Z",
- "commit": "01078ad"
+ "at": "2026-11-29T23:59:38.219Z",
+ "commit": "5050abb",
+ "mains": [
+  {
+   "n": 1,
+   "name": "Stereo Madness",
+   "seconds": 84.9,
+   "presses": 123,
+   "diff": null,
+   "cpu": 1.6,
+   "secs": 0.9,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 2,
+   "name": "Back On Track",
+   "seconds": 80.5,
+   "presses": 110,
+   "diff": null,
+   "cpu": 1.6,
+   "secs": 0.9,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 3,
+   "name": "Polargeist",
+   "seconds": 88.9,
+   "presses": 145,
+   "diff": null,
+   "cpu": 2.3,
+   "secs": 1.3,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 4,
+   "name": "Dry Out",
+   "seconds": 80.1,
+   "presses": 120,
+   "diff": null,
+   "cpu": 40.3,
+   "secs": 23.7,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 5,
+   "name": "Base After Base",
+   "seconds": 82.6,
+   "presses": 133,
+   "diff": null,
+   "cpu": 17.9,
+   "secs": 16.2,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 6,
+   "name": "Cant Let Go",
+   "seconds": 79.4,
+   "presses": 124,
+   "diff": null,
+   "cpu": 16.1,
+   "secs": 9.4,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 7,
+   "name": "Jumper",
+   "seconds": 85.3,
+   "presses": 148,
+   "diff": null,
+   "cpu": 2.3,
+   "secs": 0.9,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 8,
+   "name": "Time Machine",
+   "seconds": 94.8,
+   "presses": 124,
+   "diff": null,
+   "cpu": 102.4,
+   "secs": 59.6,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 9,
+   "name": "Cycles",
+   "seconds": 78,
+   "presses": 102,
+   "diff": null,
+   "cpu": 4.4,
+   "secs": 2.9,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 10,
+   "name": "xStep",
+   "seconds": 80.4,
+   "presses": 118,
+   "diff": null,
+   "cpu": 31.4,
+   "secs": 22.9,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 11,
+   "name": "Clutterfunk",
+   "seconds": 94.8,
+   "presses": 159,
+   "diff": null,
+   "cpu": 16.2,
+   "secs": 12.6,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 12,
+   "name": "Theory of Everything",
+   "seconds": 82.2,
+   "presses": 136,
+   "diff": null,
+   "cpu": 14.1,
+   "secs": 10.3,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 13,
+   "name": "Electroman Adventures",
+   "seconds": 83.8,
+   "presses": 135,
+   "diff": null,
+   "cpu": 48.3,
+   "secs": 37.7,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 14,
+   "name": "Clubstep",
+   "seconds": 85.7,
+   "presses": 154,
+   "diff": null,
+   "cpu": 64.8,
+   "secs": 49.7,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 15,
+   "name": "Electrodynamix",
+   "seconds": 80.4,
+   "presses": 115,
+   "diff": null,
+   "cpu": 8.6,
+   "secs": 6.1,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 16,
+   "name": "Hexagon Force",
+   "seconds": 87.4,
+   "presses": 226,
+   "diff": null,
+   "cpu": 352,
+   "secs": 255.5,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 17,
+   "name": "Blast Processing",
+   "seconds": 98.6,
+   "presses": 145,
+   "diff": null,
+   "cpu": 41.8,
+   "secs": 31.5,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 18,
+   "name": "Theory of Everything 2",
+   "seconds": 47.7,
+   "presses": 175,
+   "diff": null,
+   "cpu": 88.9,
+   "secs": 70.8,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 19,
+   "name": "Geometrical Dominator",
+   "seconds": 96,
+   "presses": 128,
+   "diff": null,
+   "cpu": 35.8,
+   "secs": 28.7,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": false,
+   "why": "physics changed since 04cdc59",
+   "sections": null
+  },
+  {
+   "n": 20,
+   "name": "Deadlocked",
+   "seconds": 98.8,
+   "presses": 228,
+   "diff": null,
+   "cpu": 3129.4,
+   "secs": 3016.3,
+   "mode": "coarse",
+   "solvedAt": "2026-11-29",
+   "current": true,
+   "why": "",
+   "sections": null
+  }
+ ]
 }

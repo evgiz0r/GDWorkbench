@@ -91,10 +91,16 @@ const ours = fs.readdirSync(path.join(ROOT, "levels")).filter(f => f.endsWith(".
 check("viewer level list built", fs.existsSync(path.join(ROOT, "viewer", "levels.local.js")), ours + " GDLM levels + " + rows.filter(r => r.state !== "no level file").length + " main levels", "node tools/index_levels.js");
 
 finish();
+// the welcome page (play the released levels first), once it is public: knowledge/public_links.json "welcome"
+function welcomeLine() {
+  try { const u = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "public_links.json"), "utf8")).welcome;
+    return u ? "\nNew here? Start with the welcome page and play the released levels first: " + u : ""; } catch (e) { return ""; }
+}
 function finish() {
   if (asJson) { console.log(JSON.stringify(report, null, 1)); process.exit(report.ok ? 0 : 1); }
   say(report.ok ? "\nREADY. Next: node tools/serve.js  then open http://localhost:8765/viewer/ (main levels are under \"official\").\n" +
-      "The rest of local/ (bricks, gdsolver plans, videos, ...): node tools/rebuild_local.js (--quick rebuilds the fast ones)."
+      "The rest of local/ (bricks, gdsolver plans, videos, ...): node tools/rebuild_local.js (--quick rebuilds the fast ones)." +
+      welcomeLine()
                 : "\nNOT READY: fix the FAIL lines above and run node tools/setup.js again.");
   process.exit(report.ok ? 0 : 1);
 }
