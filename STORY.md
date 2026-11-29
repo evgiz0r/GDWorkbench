@@ -10,10 +10,11 @@ depending on the level. its pretty common story telling or "hype" moment".
 - **`tools/storyfx.js`** -- the templates, each `(ctx, {t, ...}) -> GD objects` on a tools/effects.js context:
   - `blackout` -- dark over `lead` s up to the beat, hold, a fast lift (the reveal). B1, z order 40: sky, backdrop and B deco
     go black; blocks, hazards, portals and the player stay drawn, so the player is always clear.
-  - `curtain` -- two dark panels close from the top and bottom (a gap around the player), part on the beat.
+  - `curtain` -- two soft panels in the level's deep colour (80 %) close from the top and bottom (130 units open around the
+    player), ride the camera in x and y, and part while fading on the beat (round 2: no black, no snap).
   - `handoff` -- the new mode's world MEETS THE PLAYER at the portal on the beat, then is gone. Drawings: ship = airplane
-    from behind and above, ball = a figure ahead kicks a ball that arcs back onto the player (with a slight zoom out so the
-    kick is on screen), ufo = a saucer comes down with a beam, wave = a paper dart zig-zags in, cube = a crate drops.
+    from behind and above, ball = a figure behind the player kicks a ball forward that arcs over onto the player (round 2: with
+    the run, not against it), ufo = a saucer comes down with a beam, wave = a paper dart zig-zags in, cube = a crate drops.
     Not drawn yet: robot, spider, swing (handoff returns []).
   - `darkHandoff` -- blackout + the drawing lit (his airplane example).
 - **The orchestrator** (`tools/moments.js` plan): a big moment (size >= 1.15, or the level's peak) at a MODE change gets
@@ -37,6 +38,16 @@ depending on the level. its pretty common story telling or "hype" moment".
   drawings inside a blackout.
 - Z order on B1: kicker 56-57, beam 58, rims ~61, the drawing that becomes the player 65-68 (the check finds it there),
   dark 40-42.
+
+## Round 2 (2026-11-29, his notes on the clips: A 👍, C 👍, D 👍)
+- B: "it would be nicer if the kick is from behind, it would look it continues the flow" -> the kicker stands behind the
+  player's run and kicks forward. Soft rule: every hand-off travels WITH the run (from behind or above); tests/storyfx.js
+  fails a drawing that is ahead of the player in the last 0.5 s before the beat (the old kick: 266 units ahead).
+- C: "a bit too jumpy when it gets back to the game and the ufo, there is flash of black screen" -> soft panels, wider gap,
+  sine ease, fade while parting. Soft rule: a reveal never flashes; tests/storyfx.js measures the dark's screen cover frame by
+  frame at 60 fps: no step over 12 % a frame (the old curtain: 47 %, now 4 %), a curtain under 70 % (now 48 %). The camera
+  still shifts at the ufo portal: that is GD's flying camera centring on the portal; not caught by a tool yet: a portal whose
+  camera move fights the transition.
 
 ## How it is checked
 

@@ -26,6 +26,7 @@ details.sec>summary::before{content:"▸ ";color:var(--dim)}
 details.sec[open]>summary::before{content:"▾ "}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px;margin-top:8px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.reply{font-size:14px;opacity:.75;margin-top:6px}
 .card video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{font-size:18px;margin:0;line-height:1.2}
@@ -70,20 +71,21 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 {
 const CLIPS = [
   { id: "A", t: "Blackout → plane → ship", d: "The screen goes dark over a beat, a lit airplane glides in from behind and joins the player at the ship portal, the light comes back.", at: "5.4 s, cube → ship" },
-  { id: "B", t: "Kick → ball", d: "A figure ahead kicks a ball; it arcs back, spinning, and lands on the player at the ball portal. The camera eases out so the kick is seen.", at: "12.1 s, cube → ball" },
-  { id: "C", t: "Curtain + saucer → ufo", d: "Dark panels close from top and bottom, a saucer comes down over the player with its beam, the panels part on the beat.", at: "18.9 s, cube → ufo" },
+  { id: "B", t: "Kick → ball", d: "A figure behind the player kicks the ball forward, with the run; it arcs over, spinning, and lands on the player at the ball portal.", at: "12.1 s, cube → ball" },
+  { id: "C", t: "Curtain + saucer → ufo", d: "Soft panels in the level&#39;s deep colour slide in from top and bottom, a saucer comes down over the player with its beam, the panels part and fade on the beat (no black flash).", at: "18.9 s, cube → ufo" },
   { id: "D", t: "Paper dart → wave", d: "A paper dart zig-zags in from behind like a wave and joins the player at the wave portal; the camera breathes out.", at: "25.6 s, cube → wave" },
 ];
 const grid = document.getElementById("grid"), st = document.getElementById("st"), say = t => { st.textContent = t; };
 let db = null, CM = null, rows = {}, sent = {};
 try { sent = JSON.parse(localStorage.getItem("sf:sent") || "{}"); } catch (e) {}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-grid.innerHTML = CLIPS.map(c => `<article class="card" data-id="${c.id}"><video src="clips/${c.id}.mp4" poster="clips/${c.id}.jpg" autoplay muted loop playsinline controls></video>
+grid.innerHTML = CLIPS.map(c => `<article class="card" data-id="${c.id}"><video src="clips/${c.id}.mp4?v=2" poster="clips/${c.id}.jpg?v=2" autoplay muted loop playsinline controls></video>
   <div class="body"><h3 class="title">${esc(c.t)}</h3><p>${esc(c.d)}</p><div class="meta">${esc(c.at)}</div>
-  <div class="vote"><button class="up" title="I like it">👍</button><button class="dn" title="not this">👎</button><textarea id="n-${c.id}" placeholder="a note…" aria-label="note on ${esc(c.t)}"></textarea></div><div class="saved"></div></div></article>`).join("");
+  <div class="vote"><button class="up" title="I like it">👍</button><button class="dn" title="not this">👎</button><textarea id="n-${c.id}" placeholder="a note…" aria-label="note on ${esc(c.t)}"></textarea></div><div class="saved"></div><div class="reply"></div></div></article>`).join("");
 const cardOf = id => grid.querySelector(`.card[data-id="${id}"]`);
 const paint = id => { const r = rows[id] || {}, c = cardOf(id); if (!c) return;
   c.querySelector(".up").classList.toggle("on", r.vote === 1); c.querySelector(".dn").classList.toggle("on", r.vote === -1);
+  c.querySelector(".reply").textContent = r.reply ? "Claude: " + r.reply : "";
   const ta = c.querySelector("textarea"); if (document.activeElement !== ta && ta.value !== (r.note || "")) ta.value = r.note || ""; };
 const timers = {};
 const save = (id, patch) => { rows[id] = Object.assign({}, rows[id] || {}, patch); paint(id); const sv = cardOf(id).querySelector(".saved");
