@@ -57,8 +57,17 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
    mode"). From the level's start to the depth part's end, some cover is always up (`coverGaps`, the scene stops on a gap):
    a cover placed IN the level for the first ticks (GD's camera is not settled before ~0.8 s), then each station's
    camera-locked room, and to the level's end when the last station ends within 3 s of it.
+9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
+   for the new gameplay").
 
 ## Transitions (v3)
+
+Evgeni (2026-11-29, for every new place, not only towers): "when there is a new place where we come out and its not clear,
+we should give some indication. usually its moving the camera early to that location, and marking where the gameplay will
+begin"; "that small delay gives the adjusting for the new gameplay". So a joined table arrives EARLY: it slides in over
+0.9 s (`preview`) BEFORE the hand-over and docks against the old table's end, with a start gate blinking where the cube
+steps on (gone 0.3 s after). And rule 9: no hazard, orb or pad in a scene's first second (`RULES.settle`).
+
 
 Stations less than 3 s apart are JOINED (tools/scenes/depth.js): the next one takes over at the first one's end. Its table
 is placed so its cube starts on the very spot where the first cube ends, and the two cubes swap on the same tick, so the
