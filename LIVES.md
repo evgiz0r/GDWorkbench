@@ -167,7 +167,9 @@ v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.g
 route did not clear from their respawn (`check --route`): 32.0, 94.7, 101.9 / 104.8 (ball upside down) and every spot in the
 auto part / ending (no deaths there; one, 201 s robot, died). Evgeni's first copy had 3 checkpoints, the first at 29.6 s: he
 died at ~17 s and ~24 s and went back to the start ("checkpoint too far"). No spot fits 12-26 s (ufo / ship, nothing calm).
-`machinery.js`: no visible machinery. Not played in GD yet.
+`machinery.js`: no visible machinery. v5: rebuilt from the full level with the 5 tight ship saws fixed (tools/shiproom.js: 0
+under 40 units), `--route` = the old solve's events, which still clear the fixed level (the full level has no new solve and its
+planned.json dies at x 418). Not played in GD yet.
 
 ## Open
 
