@@ -30,14 +30,16 @@
 //      first lab at ~46: "too slow, i cant time the jumps ... the visuals still stacked too close together per block");
 //   5  turns away from hazards: no key within 0.45 s of a hazard, orb or pad;
 //   6  the path stays on the table (u, v inside it, 12 units in);
-//   7  every real object in the station has a stand-in (a kind with no drawing is a FAIL: an invisible hazard is unfair).
+//   7  every real object in the station has a stand-in (a kind with no drawing is a FAIL: an invisible hazard is unfair);
+//   8  nothing of the 2D level shows (the scene: coverGaps over the stations and the start cover);
+//   9  a settle: no hazard, orb or pad in the first second after a scene starts (a joined one also arrives early, gated).
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), SV = require("./svg2gd.js");
 const GD = require("../lib/gd.js"); require("../lib/objects.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const V1X = 311.58;                                                   // units a second at 1x
 const d2r = Math.PI / 180, U = [Math.cos(25 * d2r), Math.sin(25 * d2r)], V = [Math.cos(35 * d2r), -Math.sin(35 * d2r)];
-const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: -20, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12 };
+const RULES = { maxAngle: 40, frame: { x0: -190, x1: 340, y0: -20, y1: 205 }, minSpeed: 100, bendGap: 0.45, inset: 12, settle: 1.0 };
 const LIFT = 0.6;
 
 function kindOf(o) {
@@ -80,6 +82,9 @@ function check(st) {
     if (r.kind === "hazard" && sp < RULES.minSpeed) f("FAIL", `rule 4: at the spike ${ts.toFixed(2)} s the cube moves ${sp.toFixed(0)} u/s on the table (< ${RULES.minSpeed}): a hop in place`);
     for (const [tk] of path.slice(1, -1)) if (Math.abs(tk - ts) < RULES.bendGap) f("FAIL", `rule 5: a turn at ${tk} s is ${Math.abs(tk - ts).toFixed(2)} s from the ${r.kind} at ${ts.toFixed(2)} s`);
   }
+  // rule 9 (Evgeni: "that small delay gives the adjusting for the new gameplay"): nothing to do in the first second on the table
+  const first = st.real.filter(r => r.kind !== "solid").map(r => st.tOfX(r.o.x)).sort((a, b) => a - b)[0];
+  if (first != null && first - st.tL < RULES.settle) f("FAIL", `rule 9: the first ${st.real.find(r => st.tOfX(r.o.x) === first).kind} comes ${(first - st.tL).toFixed(2)} s after the scene starts (< ${RULES.settle} s to settle)`);
   // GD holds the camera at x 15 for ~0.65 s on the FIRST attempt after entering a level (later attempts start it at -178;
   // all agree from 0.75 s: probe logs of Evgeni's 8 attempts on the first lab, which locked its scene at 0.1 s -- "the first
   // attempt is offscreen and dies"). A lock to the camera before then keeps that ~193-unit offset for the whole station.
@@ -213,7 +218,11 @@ function build(st, ctx, o = {}) {
   const cc = o.cube || {}; const cube = { top: C(cc.top || [160, 255, 60]), front: C(cc.front || [110, 210, 10]), side: C(cc.side || [62, 128, 0]) }, eye = C(cc.eye || [0, 240, 255]);
   const spk = { top: C([60, 60, 72]), front: C([236, 236, 246]), side: C([70, 70, 84]) }, box = { top: C([120, 110, 160]), front: C([80, 72, 118]), side: C([56, 50, 86]) };
   const orb = C([255, 220, 40]), orbIn = C([120, 80, 10]), pad = { top: C([255, 230, 60]), front: C([200, 160, 20]), side: C([160, 120, 10]) };
-  const xL = xOfT(st.tL), xOut = xOfT(t1 + 0.1), place = (q) => [q[0] + xL, q[1]];
+  // a joined station arrives EARLY (Evgeni: "when there is a new place where we come out and its not clear, we should give some
+  // indication. usually its moving the camera early to that location, and marking where the gameplay will begin"): its table
+  // slides in over `preview` s before the hand-over, a start gate on it blinking where the cube will step on
+  const pre = o.joinIn ? (o.preview != null ? o.preview : 0.9) : 0;
+  const xL = xOfT(st.tL - pre), xH = xOfT(st.tL), xOut = xOfT(t1 + 0.1), place = (q) => [q[0] + xL, q[1]];
   const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCube = ctx.hideAtStart(ctx.group()), gSh = ctx.hideAtStart(ctx.group());
   const Sx = (u, v, h = 0) => place(st.S(u, v, h));
   const W = st.S.bind(null), Sw = (u, v, h) => { const p = W(u, v, h); return [p[0] + xL, p[1]]; };
@@ -281,7 +290,7 @@ function build(st, ctx, o = {}) {
   sets.forEach((fr, si) => fr.forEach((objs, k) => { for (const q of objs) { q.props[57] = [gCube, gF[si][k]].join("."); out.push(q); } if (si || k) ctx.hideAtStart(gF[si][k]); }));
   add(poly(hz(cu, cv, e + 2).map(([a, b]) => Sw(a, b, 0)), ch.shade, "T2", 10, [gSh]));
   const tEnd = o.coverUntil != null ? o.coverUntil : t1 + 0.6;
-  const dur = tEnd + 0.6 - st.tL, fo = st.follow || 0;
+  const dur = tEnd + 0.6 - st.tL + pre, fo = st.follow || 0;
   for (const g of [gT, gCube, gSh]) add([T.lockCamera(xL, g, dur, { y: false })]);
   add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xL, gCube, dur, { x: false, y: true, modY: st.lift })]);
   for (let i = 0; i < P.length; i++) { const ta = i ? P[i - 1][0] : st.tL, tb4 = P[i][0]; if (tb4 <= ta) continue;
@@ -300,7 +309,17 @@ function build(st, ctx, o = {}) {
   const SL = 640, sls = 0.5, xT1 = xOfT(t1);
   if (o.joinIn) {
     for (const q of out) if ((q.props[57] || "").split(".").includes(String(gT))) q.x += SL;
-    add([T.move(xL, gT, -SL, 0, sls, 3), T.alpha(xL, gT, 1, sls * 0.6), T.alpha(xL, gCv, 1, 0), T.alpha(xL, gCube, 1, 0), T.alpha(xL, gSh, 1, 0)]);
+    add([T.move(xL, gT, -SL, 0, pre, 3), T.alpha(xL, gT, 1, pre * 0.6), T.alpha(xL, gCv, 1, 0), T.alpha(xH, gCube, 1, 0), T.alpha(xH, gSh, 1, 0)]);
+    // the start gate: two posts and a bar across the lane where the cube steps on, blinking until it does, then gone
+    const [, u0, v0] = P[0], [, u1, v1] = P[1], L0 = Math.hypot(u1 - u0, v1 - v0), du = (u1 - u0) / L0, dv = (v1 - v0) / L0, nu = -dv * (lw / 2 + 3), nv = du * (lw / 2 + 3), gG = ctx.group();
+    const gate = [];
+    for (const sg of [1, -1]) { const b = Sw(u0 + 6 * du + sg * nu, v0 + 6 * dv + sg * nv, 0), a = [b[0] - 1.6, b[1]], c = [b[0] + 1.6, b[1]];
+      gate.push(...poly([a, c, [c[0], c[1] + 22], [a[0], a[1] + 22]], ch.mark, "T2", 6, [gT, gG])); }
+    { const l = Sw(u0 + 6 * du + nu, v0 + 6 * dv + nv, 22), r = Sw(u0 + 6 * du - nu, v0 + 6 * dv - nv, 22);
+      gate.push(...poly([[l[0], l[1] - 2], [r[0], r[1] - 2], [r[0], r[1] + 2], [l[0], l[1] + 2]], ch.mark, "T2", 6, [gT, gG])); }
+    for (const q of gate) { q.props[57] = [gT, gG].join("."); q.x += SL; out.push(q); }
+    for (let k = 1; k <= 3; k++) { const tk = st.tL - pre + k * pre / 3.5; add([T.alpha(xOfT(tk), gG, 0.3, 0.1), T.alpha(xOfT(tk + 0.13), gG, 1, 0.1)]); }
+    add([T.alpha(xOfT(st.tL + 0.3), gG, 0, 0.3)]);
   } else for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xL, g, 1, 0.4)]);
   if (o.joinOut) {
     add([T.move(xT1, gT, -SL, 0, sls, 2), T.alpha(xT1, gT, 0, sls), T.alpha(xT1 + 1, gCube, 0, 0), T.alpha(xT1 + 1, gSh, 0, 0), T.alpha(xOfT(t1 + 0.3), gCv, 0, 0)]);
