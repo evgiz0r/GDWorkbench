@@ -78,15 +78,66 @@ function build(ctx, o) {
     for (const tg of o.glitch || []) for (let k = 0; k < 3; k++) add([T.alpha(xOfT(tg + k * 0.07), gG, 1, 0), T.alpha(xOfT(tg + k * 0.07 + 0.035), gG, 0, 0), T.move(xOfT(tg + k * 0.07), gG, k % 2 ? 14 : -14, 0, 0.03, 0)]); }
   // 3  the sky, then the channel switch to the desert
   add([T.colour(xOn, 1000, o.sky || [118, 178, 244], 0)]);
+  // 3b painted backdrops (Evgeni on v1's frames: "the scenes with the plains deco are bit too bland"): GD's own background
+  //    never shows inside the TV -- a sky gradient (top to a hazy horizon) fills the screen, a glow round the sun, a far layer
+  //    that scrolls slower (lockCamera modX < 1: parallax), birds; on the channel switch the same for the desert: a warm haze,
+  //    far ranges and mid mesas with a lit side and a shaded side, a tiny far plane. All behind the play (B4 / B3).
+  const backdrop = (t0, t1, top, bot, gIn) => {
+    const xs = xOfT(t0), xR = xs + (ix0 + ix1) / 2, n = 9, out = [];
+    for (let k = 0; k < n; k++) { const f = k / (n - 1), c = top.map((v, i) => Math.round(v + (bot[i] - v) * f)), y1 = iy1 + 40 - k * (iy1 - iy0 + 80) / n;
+      out.push(...D3.tiles(xs + ix0 - 80, xs + ix1 + 80, y1 - (iy1 - iy0 + 80) / n - 2, y1, C(c), "B4", -10 + k, [gIn])); }
+    add(out); add([T.lockCamera(xs, gIn, t1 - t0 + 0.4, { y: false })]); void xR;
+  };
+  const halo = (x, y, c, gIn, zo = 1) => { for (const [s0, a] of [[5.2, 0.12], [3.8, 0.18], [2.6, 0.3]]) add([O(497, x, y, { ch: C(c, a), z: "B3", zo, s: s0, groups: [gIn] })]); };
+  { // the sky channel
+    const gSky = ctx.hideAtStart(ctx.group()), gFar = ctx.hideAtStart(ctx.group()), gBird = ctx.hideAtStart(ctx.group()), t1 = o.channel + 0.2, d = t1 - o.on;
+    backdrop(o.on, t1, o.skyTop || [64, 118, 214], o.skyLow || [196, 226, 250], gSky);
+    halo(xOn + ix0 + 90, iy1 - 60, [255, 250, 220], gSky); add([O(497, xOn + ix0 + 90, iy1 - 60, { ch: C([255, 252, 236]), z: "B3", zo: 2, s: 1.4, groups: [gSky] })]);
+    const farC = C([226, 238, 252], 0.8), farS = C([186, 210, 238], 0.8);                     // far clouds: soft, lit above, shaded under
+    for (let x = xOn + ix0 - 40, i = 0; x < xOn + ix1 + 0.2 * (xOfT(t1) - xOn) + 200; x += 150 + (i * 47) % 90, i++) { const y = 40 + (i * 61) % 200, sc = 0.7 + (i % 3) * 0.3;
+      for (const [dx, dy, s0, c] of [[0, -6, 1.3, farS], [-24, -4, 1.0, farS], [24, -4, 1.0, farS], [0, 0, 1.3, farC], [-22, 2, 1.0, farC], [22, 2, 1.0, farC], [-6, 10, 0.9, farC]])
+        add([O(497, x + dx * sc, y + dy * sc, { ch: c, z: "B3", zo: 3, s: s0 * sc, groups: [gFar] })]); }
+    add([T.lockCamera(xOn, gFar, d + 0.4, { y: false, modX: 0.8 })]);
+    const birdC = C([40, 56, 90], 0.8);                                                          // a few birds, flapping slowly across
+    for (let i = 0; i < 5; i++) { const bx = xOn + ix1 - 40 - i * 37, by = iy1 - 90 - (i * 23) % 60;
+      add(D3.poly([[bx - 6, by + 3], [bx, by], [bx, by - 1.5], [bx - 6, by + 1.5]], birdC, "B3", 4, [gBird]));
+      add(D3.poly([[bx, by], [bx + 6, by + 3], [bx + 6, by + 1.5], [bx, by - 1.5]], birdC, "B3", 4, [gBird])); }
+    add([T.lockCamera(xOn, gBird, d + 0.4, { y: false, modX: 0.75 }), T.alpha(xOn, gSky, 1, 0), T.alpha(xOn, gFar, 1, 0), T.alpha(xOn, gBird, 1, 0)]);
+    for (let k = 0; k < 6; k++) add([T.move(xOfT(o.on + 0.5 + k * 1.6), gBird, -30, k % 2 ? 8 : -8, 1.6, 0)]);
+    const xg = xOfT(o.channel + 0.15); add([T.alpha(xg, gSky, 0, 0), T.alpha(xg, gFar, 0, 0), T.alpha(xg, gBird, 0, 0)]);
+  }
+  { // the desert channel
+    const t0 = o.channel + 0.1, t1 = o.off + 0.1, d = t1 - t0, xs = xOfT(t0);
+    const gSky = ctx.hideAtStart(ctx.group()), gRange = ctx.hideAtStart(ctx.group()), gMesa = ctx.hideAtStart(ctx.group()), gTiny = ctx.hideAtStart(ctx.group());
+    backdrop(t0, t1, o.duskTop || [86, 128, 196], o.duskLow || [252, 206, 146], gSky);
+    halo(xs + ix1 - 110, iy1 - 90, [255, 230, 160], gSky); add([O(497, xs + ix1 - 110, iy1 - 90, { ch: C([255, 240, 196]), z: "B3", zo: 2, s: 1.7, groups: [gSky] })]);
+    const W = ix1 - ix0 + 0.15 * (xOfT(t1) - xs) + 300;
+    for (let k = 0, x = xs + ix0 - 60; x < xs + ix0 + W; k++) { const w = 120 + (k * 53) % 90, h = 70 + (k * 37) % 50;     // far ranges, hazy
+      add(D3.poly([[x, 10], [x + w, 10], [x + w * 0.55, 10 + h], [x + w * 0.4, 10 + h * 0.9]], C([196, 150, 150]), "B3", 5, [gRange]));
+      add(D3.poly([[x + w * 0.4, 10 + h * 0.9], [x + w * 0.55, 10 + h], [x + w * 0.62, 10 + h * 0.6], [x + w * 0.48, 10 + h * 0.62]], C([226, 184, 170]), "B3", 6, [gRange])); x += w * 0.8; }
+    const mF = C([206, 120, 78]), mS = C([156, 84, 58]), mT = C([236, 156, 98]);                                           // mid mesas: lit left, shaded right, a lit cap
+    for (let k = 0, x = xs + ix0 - 20; x < xs + ix0 + W + 200; k++) { const w = 60 + (k * 41) % 60, h = 36 + (k * 29) % 40;
+      add(D3.poly([[x, 0], [x + w, 0], [x + w - 10, h], [x + 10, h]], mF, "B3", 8, [gMesa]));
+      add(D3.poly([[x + w * 0.7, 0], [x + w, 0], [x + w - 10, h], [x + w * 0.7 - 6, h]], mS, "B3", 9, [gMesa]));
+      add(D3.poly([[x + 8, h - 4], [x + w - 8, h - 4], [x + w - 10, h], [x + 10, h]], mT, "B3", 10, [gMesa]));
+      x += w + 50 + (k * 67) % 120; }
+    { const px = xs + ix1 + 40, py = iy1 - 50, pc = C([120, 120, 140], 0.7);                                                // a tiny far plane, its contrail
+      add(D3.poly([[px - 9, py], [px + 9, py], [px + 9, py + 2.5], [px - 9, py + 2.5]], pc, "B3", 7, [gTiny]));
+      add(D3.poly([[px + 6, py + 2], [px + 9, py + 7], [px + 10, py + 2]], pc, "B3", 7, [gTiny]));
+      add(D3.poly([[px + 9, py + 0.6], [px + 260, py + 0.6], [px + 260, py + 2], [px + 9, py + 2]], C([255, 255, 255], 0.35), "B3", 6, [gTiny])); }
+    add([T.lockCamera(xs, gRange, d + 0.4, { y: false, modX: 0.85 }), T.lockCamera(xs, gMesa, d + 0.4, { y: false, modX: 0.92 }), T.lockCamera(xs, gTiny, d + 0.4, { y: false })]);
+    add([T.move(xs, gTiny, -(ix1 - ix0) - 400, 6, d, 0)]);
+    const xg = xOfT(o.channel + 0.15); for (const g of [gSky, gRange, gMesa, gTiny]) add([T.alpha(xg, g, 1, 0), T.alpha(xOfT(o.off), g, 0, 0)]);
+  }
   // 4  the clouds: the real blocks there hidden, each drawn as a cloud puff over its square (never past it into the open
   //    corridor by more than a few units: the cloud IS the block), the floor and the roof of the band a cloud bank
-  const white = C([250, 252, 255]), shade = C([214, 226, 244]), gHide = ctx.hideAtStart(ctx.group());
+  const white = C([250, 252, 255]), shade = C([214, 226, 244]), litTop = C([255, 255, 255]), gHide = ctx.hideAtStart(ctx.group());
   const inT = (q, a, b) => q.x >= xOfT(a) && q.x <= xOfT(b);
   const isMach = q => [12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 200, 201, 202, 203, 1334, 2902, 2064].includes(q.id);
   for (const q of o.objects) if (inT(q, o.flash - 0.3, o.off + 0.5) && (q.id === 1 || isMach(q) || (q.id === 98 && q.props && q.props[57]))) {
     q.props = q.props || {}; q.props[57] = [q.props[57], gHide].filter(Boolean).join(".");
     if (q.id === 1 && inT(q, o.clouds[0], o.clouds[1])) {
-      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 })]);
+      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 }), O(497, q.x + 5, q.y + 6, { ch: litTop, z: "T1", zo: 6, s: 0.55 })]);
     }
   }
   // the cloud banks under and over the band (world-placed: they scroll), and a few far clouds
@@ -96,9 +147,6 @@ function build(ctx, o) {
     const k = Math.sin(x * 0.07) * 6;
     add([O(497, x, -28 + k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] }), O(497, x + 11, 330 - k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] })]);
   }
-  const far = C([200, 222, 250]);
-  for (let x = xOfT(o.on), i = 0; x < xOfT(o.channel) + 600; x += 170, i++) { const y = 70 + (i * 53) % 170;
-    for (const d of [-20, 0, 20]) add([O(497, x + d, y + (d ? -6 : 0), { ch: far, z: "B2", zo: 1, s: d ? 0.9 : 1.2, groups: [gBank] })]); }
   add([T.alpha(xOfT(o.channel + 0.15), gBank, 0, 0)]);
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's
   { const xc = xOfT(o.channel), gS = ctx.hideAtStart(ctx.group()), grey = C([170, 170, 176]), lite = C([236, 236, 240]);
@@ -111,12 +159,7 @@ function build(ctx, o) {
   const gDune = ctx.group();
   for (let x = xOfT(o.desert[0]) - 400; x < xOfT(o.desert[1]) + 600; x += 26) { const k = Math.sin(x * 0.03) * 8;
     add([O(497, x, -34 + k, { ch: (x / 26 | 0) % 2 ? sand : sand2, z: "B1", zo: 2, sx: 2.2, sy: 1.1, groups: [gDune] })]); }
-  const gD = ctx.hideAtStart(ctx.group());
-  { const xc = xOfT(o.channel);
-    add([O(497, xc + ix1 - 120, 250, { ch: sun, z: "B3", zo: 1, s: 2.4, groups: [gD] })]);
-    for (let k = 0; k < 6; k++) { const x0 = xc + ix0 + 40 + k * 130, w = 70 + (k * 37) % 50, h = 40 + (k * 29) % 45;
-      add(D3.poly([[x0, 0], [x0 + w, 0], [x0 + w - 14, h], [x0 + 14, h]], mesa, "B2", 2, [gD])); }
-    add([T.lockCamera(xc - 30, gD, o.off - o.channel + 0.3, { y: false }), T.alpha(xOfT(o.channel + 0.15), gD, 1, 0)]); }
+  const gD = ctx.group();
   // 7  the planes: each a group of hidden saws (the hitbox, along the fuselage) and a drawn plane flying left at its speed
   const hull = C([244, 244, 250]), red = C([226, 60, 60]), win = C([60, 120, 190]), wing = C([196, 200, 214]);
   for (const p of o.planes || []) {
@@ -127,6 +170,7 @@ function build(ctx, o) {
     add(D3.poly([[cx + L - 16, cy + 6], [cx + L - 2, cy + 30], [cx + L + 4, cy + 30], [cx + L, cy + 4]], red, "T2", 21, [g]));   // the tail fin
     add(D3.poly([[cx - 8, cy - 2], [cx + 22, cy - 2], [cx + 34, cy - 16], [cx + 24, cy - 16]], wing, "T2", 22, [g]));         // the near wing
     add(D3.poly([[cx - L + 8, cy - 2], [cx + L - 6, cy - 2], [cx + L - 6, cy + 1], [cx - L + 8, cy + 1]], red, "T2", 23, [g])); // a stripe
+    add(D3.poly([[cx + L, cy - 2], [cx + L + 160, cy - 1], [cx + L + 160, cy + 2], [cx + L, cy + 3]], C([255, 255, 255], 0.4), "T2", 19, [g]));   // its contrail
     for (let k = 0; k < 5; k++) add([O(211, cx - 24 + k * 11, cy + 5, { ch: win, z: "T2", zo: 24, s: 0.13, groups: [g] })]);
     const xs = xOfT(p.start), secs = p.secs || 4;
     add([T.move(xs, g, -(p.speed || 120) * secs, 0, secs, 0)]);
