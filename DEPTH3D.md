@@ -144,3 +144,13 @@ set of the leg the cube is on.
   trigger 2899 at x -2 hides GD's ground (161), middle ground (195) and the "Attempt N" text (532) -- keys inferred from the
   decompile's field order against community levels (Rage Quit uses 532 at x -2), unconfirmed in our game until v5's run.
   The viewer does not honour 2899 yet (it still draws the ground).
+
+## v6 (Evgeni on v5, 2026-11-29: "the landing on the spike is still a bit wierd. maybe something with the visuals of distance ... the jump curve is not big enough to tell exactly where you land")
+
+The angled table puts "how far along" and "how high" both on the screen's up/down, so the jump needs its own cues:
+- LIFT 0.6 -> 0.9: the drawn jump is 1.5x taller.
+- The shadow stays on the table under the cube; while it is up the wide part fades to 0.15 and a small dark core marks the
+  landing spot (alpha only; a scale trigger was not drawn by the viewer).
+- A red kill strip on the lane under each ground spike: where the cube's centre may not touch the ground (spike x +- 18 units,
+  half the player plus half the spike's box), mapped onto the path.
+v5's run confirmed in GD: options 2899 at x -2 (161 / 195 / 532 = 1) hides the ground, middle ground and attempt text.
