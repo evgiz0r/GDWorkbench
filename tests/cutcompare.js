@@ -79,5 +79,8 @@ console.log("cutcompare ok:", main);
   assert(SX2.layers(SX2.load("xStep").music).some(l => l.stem === "drums" && l.d > 0 && Math.abs(l.t - 7.4) < 0.5), "xStep: drums in at 7.4 s not read");
   const hx = SX2.layers(SX2.load("HexagonForce").music).filter(l => l.t < 60).length; assert(hx <= 8, "Hexagon Force: bar-by-bar bass read as " + hx + " layer changes");
   const p = require("../tools/songplan.js").plan("BlastProcessing", { to: 60 });
-  assert((p.layers || []).some(l => l.t > 12 && l.t < 14.5), "Blast Processing: the ~13 s layer change is neither a cut nor a layer event");
+  // a big instrument change is a transition (Evgeni 2026-11-29): the synths fully in at ~14 s, where he goes to the wave (13.8 s)
+  const bl = SX2.layers(SX2.load("BlastProcessing").music).find(l => l.stem === "other" && l.d > 0 && l.t > 12 && l.t < 14.5);
+  assert(bl.ta >= 13.3 && bl.ta <= 14.6, "Blast Processing: the synths' arrival read at " + bl.ta);
+  assert(p.sections.some(s => s.t0 >= 13.3 && s.t0 <= 14.8), "Blast Processing: no cut at the synths' arrival ~14 s: " + p.sections.map(s => s.t0).join(" "));
   console.log("cutcompare layers ok"); }

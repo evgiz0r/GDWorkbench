@@ -126,7 +126,7 @@ function plan(song, o = {}) {
   if (o.rests) for (const s of out) if (o.rests.some(([a, b]) => s.t0 >= a - 0.8 && s.t0 < b)) Object.assign(s, { type: "break", mode: "cube", silence: true });
   const fillsAt = SX.fills(music, P).filter(f => f.t >= from && f.t < to).map(f => f.t);
   // layer changes (tools/sections.js layers) that are not a cut (none within 1 s): in-section events, not new sections
-  const layersAt = SX.layers(music, P).filter(l => l.t >= from && l.t < to && !cuts.some(c => Math.abs(c - l.t) <= 1));
+  const layersAt = SX.layers(music, P).filter(l => l.t >= from && l.t < to && !cuts.some(c => Math.abs(c - l.t) <= 1 || Math.abs(c - (l.ta ?? l.t)) <= 1));
   return { from, period: P, t0, fills: fillsAt, layers: layersAt, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), ...(s.bridge ? { bridge: s.bridge } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
