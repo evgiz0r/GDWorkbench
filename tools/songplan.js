@@ -24,6 +24,14 @@ function plan(song, o = {}) {
   // cuts on the song's 4-bar phrases (tools/sections.js cuts with its grid; o.grid === false = the old free cuts)
   const grid = o.grid === false ? null : { period: P, t0: j.t0 };
   let cuts = SX.cuts(music, songEnd, grid ? { grid } : {});
+  // HAND MARKS (o.marks: song seconds where a person hears the song change; Evgeni on the full Hellgate, 2026-11-29: "we dont
+  // swap gameplay on clear melody change", "we are off in the transitions a lot"): each mark is a cut, put on its nearest
+  // beat; the music-read cuts stay only 4 s or more from every mark
+  if (o.marks && o.marks.length) { const bar = t => t0 + Math.round((t - t0) / P) * P;   // onto its beat: his ear, not our phrase grid (the grid put 13.5 s at 14.3 and he heard it late)
+    const M = [...new Set(o.marks.map(m => +bar(typeof m === "number" ? m : m.t).toFixed(3)))].filter(t => t > 2 && t < songEnd - 2);
+    cuts = [...new Set([0, songEnd, ...M, ...cuts.filter(c => c !== 0 && c !== songEnd && M.every(m => Math.abs(m - c) >= 4))])].sort((a, b) => a - b);
+    // marks closer than 2 s keep the first
+    cuts = cuts.filter((c, i) => i === 0 || c - cuts[i - 1] >= 2 || c === songEnd); }
   if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
@@ -76,7 +84,10 @@ function plan(song, o = {}) {
   for (const [k, rank] of Object.entries(o.drops || {})) { const s = out[+k]; if (!s) continue;
     if (rank === "main") for (const x of out) if (x.drop && x.drop.rank === "main") x.drop.rank = "big";
     s.drop = Object.assign(s.drop || { w: 0 }, { rank, size: rank === "main" ? 1 : rank === "big" ? Math.max(0.75, (s.drop && s.drop.size) || 0.75) : Math.min(0.6, (s.drop && s.drop.size) || 0.5), set: "brief" }); }
-  return { from, period: P, t0, sections: out.map(s => ({ ...(s.drop ? { drop: s.drop } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  // HAND RESTS (o.rests: [[t0, t1], ...] song seconds; Evgeni on Hellgate's 120 s: "complete silence for a second. it cannot just
+  // continue a game when the song gets an important prepare silence"): a section that starts inside one is a calm cube breath
+  if (o.rests) for (const s of out) if (o.rests.some(([a, b]) => s.t0 >= a - 0.8 && s.t0 < b)) Object.assign(s, { type: "break", mode: "cube", silence: true });
+  return { from, period: P, t0, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 

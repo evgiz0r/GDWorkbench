@@ -26,5 +26,24 @@
    "mode": "cube",
    "why": "cube-ud strairpath flew to the sky at the join after the 2x wave (51.2 s, 2026-11-28); upright until typebuild's cube-ud is fixed -- brief.sections counts the song plan's sections before the long ones are split (this is the 8th, b117-133; the report calls it s8 after s1 split)"
   }
- ]
+ ],
+ "marks": [
+  13.5,
+  27,
+  40.5,
+  52,
+  53,
+  94,
+  120,
+  123,
+  136,
+  162
+ ],
+ "rests": [
+  [
+   120,
+   123
+  ]
+ ],
+ "marksWhy": "Evgeni's ear, 2026-11-29 (knowledge/song_notes/hellgate_marks.json): every mark is a cut on its beat; 120-123 s is the song's silence, a calm cube breath"
 }
