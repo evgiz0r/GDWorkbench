@@ -220,6 +220,10 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
 - **a worktree without `local/` takes a lock of its own** (2026-11-29: a scratch `git worktree add` has no local/ link, so its
   heavy.js used <worktree>/local/locks/heavy and would have run beside the shared slots): run `node tools/link_local.js` in
   it first, or pass `GDLM_LOCKDIR=<main checkout>/local/locks/heavy` (a Windows path, not an MSYS one) to its jobs;
+- **pinned code** (the coordinator, 2026-11-29, after a build died when main was merged under it): with its slot, a job started
+  from tools/ re-runs itself from `local/pins/<key>/` -- tools/ and lib/ copied as they are (key: their sizes and mtimes, reused
+  while unchanged, dropped after 2 days unused), every other entry linked to the live worktree so outputs land there, git
+  pointed at the live tree (GIT_DIR / GIT_WORK_TREE). `GDLM_HEAVY_PIN=0` runs live; test `node tests/heavy_pin.js`;
 - the slot is a file in the shared `local/locks/heavy/` (real path, all worktrees); a dead pid's slot is
   cleared, a child of a holder runs in its parent's slot. `node tools/heavy.js` shows who holds it.
 - **Overdue holders get reported** (the user, 2026-11-25, after a presslib rollout held a slot 17 h: "lets check whats
@@ -298,6 +302,11 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   **Gotcha:** a script kept under `local/` that does `require("../../tools/x.js")` loads the MAIN
   checkout's code, not your worktree's (node follows the link). Debug scripts go in your scratchpad
   and require the worktree by absolute path (the difficulty session lost four debug runs to this).
+  **Gotcha 2:** never merge or pull into a worktree while a long node job runs from it: node loads modules lazily, so the
+  job mixes old and new files and can die hours in (2026-11-29: a Hellgate typebuild died at 24 min, a new moments.js
+  calling a sections.js export the already-loaded old copy lacked). Since then heavy.js runs every heavy job from a pinned copy
+  of tools/ + lib/ (`local/pins/<key>/`, the rest linked back to the live worktree; `GDLM_HEAVY_PIN=0` = live; `node tests/heavy_pin.js`),
+  so a merge can no longer reach a heavy job; a non-heavy long script still can.
 - **The level you are working on: `node tools/wip.js put <level.gdlvl> --session <your name>
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its
@@ -331,6 +340,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 ## Files
 
 - **FEATURES.md -- the feature loop and the feature board** (Evgeni 2026-11-28: study -> sim -> understand (rules, cost, the vibe) -> GD lab (his run) -> generator -> viewer, one thread per feature): cards in `knowledge/features.json`, the board https://claude.ai/artifact/PWPmkAdpoc6Y8RZNjQx9Nb (`features/page.html`, `tools/features_data.js`), live card moves in its db `features`. **`tools/intentcheck.js`** -- the intent loop: a scene / effect's intent list (`visible`, `clear`, `moves`, `hidden` on the sim, `vision` + the vibe on frames) checked before he sees it; test `node tests/intentcheck.js`.
+- **`tools/buildstatus.js <base> ... [--into <page base>]`** -- where each running build is (sections done of total, minutes in, time left at the pace so far, a running make.js); `--into` puts it on a level page as "now" (then `progress.js rows` + ArtifactData).
 - **LEVELPAGE.md -- one page per level being built** (Evgeni 2026-11-28: "a 'level in progress' page. where its dedicated to that level"): the stages as they land, every section playable alone or in the level the moment it is checked, the judge, now / next, notes to Claude. `tools/progress.js` (the store typebuild and make.js write as they go; `from-level`, `rows` for live db rows), `tools/levelpage.js <base>` (the page: the phone viewer for that level + `tools/levelpage_page.html`). Tell him "s3 is ready: <url>#s3". Test `node tests/levelpage.js`.
 - **PERF.md -- where the solver's and the generator's time goes** (Evgeni 2026-11-28: "show me the performance breakdown on the solver and the generator"): the profiled runs per stage, what was fixed, the next wins; `tools/profsum.js <dir | .cpuprofile>` reads V8 profiles (`NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>"`, children too) by function, file, inclusive or under one function.
 - **PERSONAL.md** -- proposal (not done): what is fitted to Evgeni (difficulty, fairness, judge, votes, soft rules) vs general, and a profile layer so a cloner can use their own.

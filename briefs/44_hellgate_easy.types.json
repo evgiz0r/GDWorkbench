@@ -1,6 +1,6 @@
 {
- "name": "GDLM 44 hellgate easy",
- "desc": "Hellgate gameplay (song 1.1-180.7 s) at Easy/Normal with no wave: Evgeni 2026-11-29 \"an easy/normal layout full hellgate ... without [the wave]\".",
+ "name": "GDLM 44 hellgate easy sync",
+ "desc": "Hellgate gameplay (song 1.1-180.7 s) at Easy/Normal, no wave, every press on a real hit of the song: Evgeni 2026-11-29 \"some ultra synced hellgate easy layout just to play\".",
  "out": "specs/44_hellgate_easy.json",
  "song": 343707,
  "to": 180.7,
@@ -49,5 +49,8 @@
  "maxTier": "normal",
  "noModes": [
   "wave"
- ]
+ ],
+ "hits": {
+  "min": 0.5
+ }
 }
