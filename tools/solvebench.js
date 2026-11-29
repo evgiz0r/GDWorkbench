@@ -30,6 +30,7 @@ function make(only) {
   // moving hazards: a 2x cube held under bobbing spike bars, plain and with 30 more moving blocks a bar (Deadlocked's cube
   // parts move hundreds of objects: the per-step cost of moving objects)
   put("fly_d_g7_s1_1", FL.layoutD(1, 180, 7, 1)); put("fly_d_g6_s2_1", FL.layoutD(1, 180, 6, 2));
+  put("fly_e_s1_1", FL.layoutE(1));
   put("move_c_1", FL.layoutC(1, 30, 9, 2, 0)); put("move_c_crowd_1", FL.layoutC(1, 30, 9, 2, 30));
   // the generators at the top tier, 120 columns: the sections make / typebuild solve all day
   for (const key of ["fly", "wave", "flappy", "ball", "staircase", "opencube", "dual"]) {
@@ -44,6 +45,7 @@ function make(only) {
 function about(name) {
   const m = [[/^fly_a_g(\d)_s(\d)/, (g, sp) => `mini ship at ${sp}x in a ${g}-row corridor that turns (Clutterfunk-like)`],
     [/^fly_b_g(\d)/, g => `ship band with walls, one ${g}-row gap each, far apart (Clubstep-like aiming)`],
+    [/^fly_e_/, () => `ship in a spiked corridor: swings, straight runs, open rooms with a set exit height, gravity portals at joins`],
     [/^fly_d_g(\d)_s(\d)/, (g, sp) => `ship at ${sp}x in a ${g}-row corridor walled above and below that climbs and dives the band`],
     [/^move_c_crowd/, () => "cube under bobbing spike bars, 990 moving objects (Deadlocked-like)"],
     [/^move_c/, () => "cube under bobbing spike bars on move triggers, 90 moving objects"],
