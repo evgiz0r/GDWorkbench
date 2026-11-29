@@ -60,6 +60,17 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
 9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
    for the new gameplay").
 
+## Holding the view (v4)
+
+Evgeni on v3: "the gameplay slowly goes up and away off screen" and "the ground of the real gameplay still seen".
+- `followY` (default 1): the table also moves down by the path's climb on the screen, so the cube keeps one height. The view
+  still follows only `follow` of the forward move, so the cube walks right. Rule 3 now fails a station whose cube drifts
+  more than 45 units up or down (`RULES.drift`).
+- GD draws its ground over every object below about y 0, so the scene sits higher. The cube stays at y 80 or more (the
+  frame's y0), and the ground, its second layer and its line take the room's colour from the first tick (the scene sets the
+  header). Still open: the far end of the table behind the cube goes under that dark band at the bottom left. Hiding the
+  ground outright (options trigger 2899, or a camera offset) is untested.
+
 ## Transitions (v3)
 
 Evgeni (2026-11-29, for every new place, not only towers): "when there is a new place where we come out and its not clear,

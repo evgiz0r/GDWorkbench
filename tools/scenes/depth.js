@@ -58,5 +58,8 @@ module.exports = function ({ spec, xOfT, header, objects, GD }) {
   for (const [a, b] of gaps) console.log(`   depth3d: FAIL rule 8: ${a.toFixed(2)}-${b.toFixed(2)} s the 2D level shows (no cover)`);
   if (gaps.length && !spec.depth.force) throw new Error("depth3d: the 2D level shows between stations (rule 8, DEPTH3D.md)");
   for (const o of ctx.prelude()) out.push(o);
-  return { objects: out, header: ctx.header(header) };
+  // GD's own ground and its line are drawn over our cover (Evgeni on v3: "the ground of the real gameplay still seen"): the
+  // ground, its second layer and the line take the room's colour from the first tick
+  const room = [28, 22, 34];
+  return { objects: out, header: require("../decorate.js").setHeaderColours(ctx.header(header), { ground: room, ground2: room, line: room }) };
 };
