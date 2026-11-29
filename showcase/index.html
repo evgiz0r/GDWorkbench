@@ -351,7 +351,9 @@ body.rfflash{animation:rfflash .7s ease-out}
   const K = "rf:" + (document.title || location.pathname), hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   let s = {}; try { s = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
   const now = Date.now(), L = document.getElementById("rfl");
-  const show = () => { L.textContent = "last refreshed " + hm(s.at || now); };
+  // the showcase shows when its DATA was last rebuilt (Evgeni 2026-11-29: "when the data was last refreshed"), one place only
+  const show = () => { const d = window.DATA_AT ? new Date(window.DATA_AT) : null;
+    L.textContent = d ? "data from " + d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + hm(d) : "last refreshed " + hm(s.at || now); };
   if (s.pending && now - s.pending < 30e3) {          // came back from a ⟳ click: the effect
     s.at = now; delete s.pending;
     requestAnimationFrame(() => { document.body.classList.add("rfflash"); const t = document.getElementById("rft"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); });
