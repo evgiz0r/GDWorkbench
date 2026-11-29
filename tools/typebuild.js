@@ -120,16 +120,28 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
 const SETTLE_S = 0.25, ARRIVE_G = 7590;
-function joinPad(a, b, settle = 0) {
-  const TAIL = TAIL0 + settle;
+function joinPad(a, b, settle = 0, climb = null) {
+  const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
   for (const q of j.tiles) out.push({ t: q.t, c: q.c + LEAD, r: q.r });
-  for (let k = 0; k < TAIL; k++) for (const q of last) if (q.t === "#") out.push({ t: "#", c: LEAD + j.n + k, r: q.r });
+  // a CLIMB (see climbOf): the tail's copies of the next section's first column are left open between the rows the player
+  // comes out at and the rows it must go in at, so the new flying mode has room to get there after the wall
+  for (let k = 0; k < TAIL; k++) for (const q of last) if (q.t === "#" && !(climb && q.r >= climb.lo && q.r <= climb.hi && k < TAIL - 1)) out.push({ t: "#", c: LEAD + j.n + k, r: q.r });
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
   return { n: LEAD + j.n + TAIL, tiles: out, floor: j.floor, portalAt: LEAD + j.n - 1 + Math.min(2, TAIL - 2) };
+}
+// INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
+// ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
+// column, the wall's gate in the ball's run opened onto the next section's first column copied 3 times -- no way through, and
+// the seeded solve spent 10+ min proving it). When the next section flies and enters 3+ rows from where the player leaves,
+// the join's tail gets 2 columns per row of difference (the ship climbs ~half a row a column) with those rows left open.
+function climbOf(mode, exitRow, entry) {
+  if (!BANDED.has(mode) || exitRow == null || entry == null) return null;
+  const d = Math.abs(entry - exitRow); if (d < 3) return null;
+  return { cols: Math.min(24, 2 * d + 2), lo: Math.min(entry, exitRow) - 1, hi: Math.max(entry, exitRow) + 2 };
 }
 // the empty run of a column (rows from the ground) the player passes through: bounded by something on both sides first
 function runsOf(map, c) {
@@ -341,9 +353,11 @@ function build(brief, o = {}) {
       tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
       level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }
     const z = best.z, cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
-    const mode = s.mode === "cube-ud" ? "cube" : s.mode;
+    const mode = s.mode === "cube-ud" ? "cube" : s.mode, mode0 = mode;
     let jn = 0, j = null;
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur)); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    const climb = prev ? (() => { const rt = best.c && best.c.route, ep = rt && rt.find(q => q[0] >= 1); return climbOf(mode0, prev.exitRow, ep ? Math.round(ep[1]) : null); })() : null;
+    if (climb) console.log(`   s${s.i}: way in ${climb.hi - 2 - (climb.lo + 1)} rows from where ${prev.raw} leaves: a ${climb.cols}-column climb after the wall (rows ${climb.lo}-${climb.hi} open)`);
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
