@@ -864,6 +864,22 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   tower, the static camera.
 - Picture: `node tools/towergen.js svg --seed 5 > t.svg` (green = running right, orange dashed = reversed, white dots = presses).
 
+**Round 2 (2026-11-29, richer floors)** -- Evgeni asked for the tower again: richer floors and the same-side variant.
+- **Jump kinds** per floor: `spike` (over 1-3 spikes), `step` (onto a 1-row block 2-4 long and walked off; no press = into its
+  face), `orb` (a jump, then a yellow orb on the way DOWN carries it over 2-4 spikes; no orb press = lands in them). Weights by
+  tier; never three of one kind in a row; `o.kinds` fixes the list (tests).
+- **Orbs need pitch 6**: an orb's hop is a fresh jump (centre +78.8, head +93.8), so under a 4-row ceiling it bonks; the orb
+  sits where centre y < top + (P-1)*30 - 97. Hard+ tiers pick pitch 6 half the time; a pitch-6 tower climbs by red pad only
+  (its turn window is 14-20 ticks; the yellow pad + orb climb's only 4-8 there). Every turn now needs a window of 12+ ticks.
+- **Wider rooms**: 22 cols by default (was 18): a zoom trigger (1913, 371 = 560 / room width, 0.85 at 22) fires with the
+  first static camera and back to 1 after the exit. UNCHECKED in GD: GDLM 84 lab v3 asks it.
+- **Every press needs room**: on top of "dropped, it dies", each press moved 3 ticks (12 ms) early or late must still get
+  through its floor, else the floor is drawn again (a board run-up 1 tick off once killed a step jump: the map form now
+  clears on 96 of 96).
+- One part per map cell (an orb low over a spike could not be held by the board's map).
+- 2026-11-29 sweep: 96 of 96 towers (18 / 22 cols, easy to harder, pad / orb / mix, 4 seeds) pass check and the map-form
+  replay; kinds 214 step / 359 spike / 34 orb; ~1 s a tower. Picture: /mnt/project-files/tower/towers_v3.png.
+
 **Not yet**
 - "Always the same side" (run right each floor, then back to the left wall one floor up): needs a teleport that moves x
   (2.2's teleport to a target, 2902 / 3022), which the sim does not model -- LABS.md "teleport variants" first.
@@ -872,7 +888,7 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   `z.presses` = their columns as labels only) in lib/planreplay.js, tools/layoutcheck.js planCheck, designthemes sampleOf and
   tools/gencheck.js checkPiece; tools/genstudy.js studies it as type "tower". Not yet in sectiongen's GEN (the catalogue's
   generator list) or typebuild's type picker.
-- More floor gameplay: other modes on floors (ship floors, ball), steps and gaps, orb chains up the shaft, a "rising" room
+- More floor gameplay: other modes on floors (ship floors, ball), gaps, orb chains up the shaft, a "rising" room
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
 
