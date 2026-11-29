@@ -1833,7 +1833,8 @@ function playEnd(s) {
   if (clear) { notice(`✓ Cleared on attempt ${lp.attempts}${PLAY.practice ? " (practice)" : ""}! Space or R plays again, P goes back to the replay.`, 0); return; }
   PLAY.deaths.push(s.x); draw();
   if (idle) { PLAY.timer = null; notice(`✕ ${pct.toFixed(0)}%${s.why ? " · " + esc(s.why) : ""} -- press space / click to try again`, 0); return; }
-  notice(`✕ ${pct.toFixed(0)}% · attempt ${lp.attempts}${s.why ? " · " + esc(s.why) : ""}`, 1500);
+  const lv = lp.lives ? lp.lives() : null, lvTxt = lv === null ? "" : lv > 1 ? ` · ♥ ${lv - 1} left` : " · game over: back to the start";
+  notice(`✕ ${pct.toFixed(0)}% · attempt ${lp.attempts}${s.why ? " · " + esc(s.why) : ""}${lvTxt}`, 1500);
   PLAY.timer = setTimeout(() => playRestart(PLAY.practice), 800);
 }
 function playRestart(practice) {

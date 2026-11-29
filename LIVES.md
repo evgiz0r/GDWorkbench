@@ -1,0 +1,75 @@
+# LIVES.md -- lives and checkpoints in a level
+
+Evgeni (2026-11-29): "do we have controls over deaths, for example 5 lives, where we have checkpoints in a level". Thread
+"Add lives and checkpoints to levels". Status: built in the sim and as a tool; **nothing checked in GD yet** (lab GDLM 87,
+LABS.md).
+
+## The idea, in GD 2.2 terms
+
+A classic level restarts from the start on every death, and every item, toggle and move starts fresh. Only a
+**persistent item** (3641, key 491 = 1) keeps its value over the restart (ASSUMED: the lab's first question). So the logic
+runs at the **start of every attempt**, in a ~1.9 s start lane put in front of the level:
+
+- items: L lives left (10), C checkpoint reached (11), S started (12), G game overs (13); groups from 9700 (lib/lives.js).
+- first attempt of a session (S == 0): L = N, S = 1. Every later attempt (S == 1): L -= 1 -- so a death, and also a restart,
+  costs a life. L == 0 = game over: L = N again, C = 0, G += 1, the run starts from the start.
+- C == k: a teleport (2902) in the lane, toggled on only for k, sends the cube to checkpoint k's exit (2064), 150 units
+  above its floor; it falls onto the floor and plays on. Reaching checkpoint k on foot: C == k-1 -> C += 1 (a set by
+  comparison, so it is the same whether or not GD fires the x triggers a teleport jumps over).
+- before the end, L, C, S go back to 0, so the next play is fresh.
+- a counter label (1615, item L) with "LIVES", moved with the player (move 58 lock to player X).
+- conditions are instant counts (1811: 80 item, 77 value, 88 0 = / 1 > / 2 <, 51 group, 56 on) that toggle groups of
+  pickups (1817: 80 item, 77 add; 139 override ASSUMED, not used) and teleports on.
+
+Platformer mode (header kA22 = 1) has real checkpoints (2063 respawns the player there); classic does not, as far as we
+know -- the lab asks. Platformer levels are not built here yet.
+
+## Files
+
+- `lib/lives.js` -- `build({lives, checkpoints: [{x, floor}], endX})` -> the trigger objects; `session(GD, objects, header,
+  {attempts, events})` -> attempt after attempt in the sim, persistent items carried; runs in node and the browser.
+- `lib/physics.js` -- items: pickup 1817, instant count 1811 (state `s.it`; `w.itemStart` = the items an attempt starts
+  with; the solver's state key includes them). `lib/liveplay.js` (the viewer's "you play"): a restart carries the
+  persistent items, `lp.lives()`; the viewer's death notice says "♥ N left" / "game over".
+- `tools/lives.js add <level> [--lives 5] [--every 15 | --at x,..]` -- lives on any classic level that starts as a cube:
+  the level shifted by the lane, checkpoints on calm spots of the saved route (cube on its floor, start speed, normal
+  gravity, no press 0.4 s either side, room above for the exit), the route shifted into `<out>.planned.json`.
+  `check <level> [--solve]` -- a session in the sim, and a solve from every checkpoint (each must be beatable).
+  `spots <level>` -- the candidate spots.
+- `tools/liveslab.js [--check]` -> `levels/gdlm_87_lives_lab.gdlvl` + `.probe.json` (the lab, below).
+- `tools/itemkeys.js [dir]` -- key census of the item / death / checkpoint objects (numbers only).
+- Test: `node tests/lives.js`.
+
+## What levels use (tools/itemkeys.js on 50 rated 2.2 levels from local/community, 2026-11-29; 1 platformer)
+
+- on death 1812: 100 objects in 30 levels; 51 group, 56 = 1 always, mostly x-fired (66), touch 24, spawned 10.
+- instant count 1811: 444 in 10 levels; 80 item, 77 value (1, -1, 2 ...), 88 = 1 or 2 in 99 (the comparison), 51, 56 = 1.
+- pickup 1817: 488 in 21 levels, 455 spawned; 80 item, 77 add (1, -2, 2, 5 ...), 449 = 1 almost always (a multiplier?),
+  139 = 1 in 16 (override?).
+- persistent item 3641: 39 in 15 levels; 80 item, 491 = 1 in all; 493 / 494 once each.
+- item edit 3619 (25 in 7) and item compare 3620 (68 in 8): keys 476-485 (types, operators, values) -- meanings not read
+  yet; not used here.
+- checkpoint 2063: 120 in 3 levels (114 in one), all touch (11 = 1), 156 = a group, 107, 22.
+- counter label 1615: 152 in 19 levels; 80 item; 391 / 389 / 390 / 466 (special counters, alignment?) unread.
+- reset 3618: none in these 50.
+
+## The lab: GDLM 87 lives lab (LABS.md)
+
+3 lives, one checkpoint, flat ground, no presses; a spike after the checkpoint kills until the first game over switches it
+off (G == 1). The sim's session (`node tools/liveslab.js --check`): attempt 1 from the start, dies; 2 and 3 teleported to
+the checkpoint, die; 4 game over -> from the start, clears; the end zeroes L, C, S. Questions for GD: do persistent items
+outlive a classic restart; do 1811 / 1817 act as read; does a toggled-off 2902 stay inert and a toggled-on one teleport
+from the lane; does a forward teleport fire the skipped x triggers; are 2064 / 2063 inert when run past; does the label
+follow and show L. Run: `node tools/probe.js play file:levels/gdlm_87_lives_lab.gdlvl --launch --attempts 5 --events
+levels/gdlm_87_lives_lab.probe.json` (Evgeni's go first), then compare each attempt's start x / death x / shots with the
+probe.json stations.
+
+## Open
+
+- Everything above is unchecked in GD until the lab runs.
+- The song restarts from 0 on a checkpoint respawn: needs a song seek (MUSIC.md, Edit Song) per checkpoint, toggled on
+  with its teleport. Colour / mode / speed triggers before the checkpoint are not replayed after a teleport: checkpoints
+  sit only where the route is a cube at the start speed; colours would need a per-checkpoint colour set.
+- The arrival rule (tools/arrival.js): mark where the respawn lands and give a short calm moment.
+- Platformer levels: 2063 checkpoints + on death (1812) instead of the lane.
+- A generator / brief option (`"lives": {count, every}`) in typebuild / make.js once the lab confirms the keys.
