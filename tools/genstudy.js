@@ -47,6 +47,11 @@ function summary(rows, total) {
       if (a.ips != null && b.ips != null && b.ips < a.ips * 0.95) steps.push(`inputs/s falls ${ta} -> ${tb} (${a.ips} -> ${b.ips})`);
       if (a.wmed != null && b.wmed != null && b.wmed > a.wmed * 1.05) steps.push(`median window widens ${ta} -> ${tb} (${a.wmed} -> ${b.wmed} ms)`); }
     const span = seq.length > 1 ? `inputs/s ${seq[0][1].ips} -> ${seq[seq.length - 1][1].ips}, median window ${seq[0][1].wmed} -> ${seq[seq.length - 1][1].wmed} ms` : "";
+    // cube / robot falls (Evgeni 2026-11-29): per piece, drops after a jump and walk-offs to a lower floor, in rows
+    const fr = []; for (const tier of TIERS) { const R = (T[tier] || []).filter(r => r.st && r.st.falls); if (!R.length) continue;
+      const jf = R.flatMap(r => r.st.falls), wf = R.flatMap(r => r.st.walkoffs || []), all = jf.concat(wf).sort((a, b) => a - b), per = k => (k / R.length).toFixed(1);
+      fr.push(`| ${tier} | ${per(jf.length)} | ${per(wf.length)} | ${all.length ? med(all) : "-"} | ${all.length ? all[all.length - 1] : "-"} | ${(R.reduce((a, r) => a + r.st.inputs, 0) / R.length).toFixed(1)} |`); }
+    if (fr.length) L.push("", "Falls (cube / robot, rows):", "", "| tier | after a jump / piece | walk-offs / piece | median fall | biggest | jumps / piece |", "|---|---|---|---|---|---|", ...fr);
     L.push("", steps.length ? `Not gradual: ${steps.join("; ")}. (${span})` : `Gradual over the tiers. (${span})`, "");
     for (const s of steps) bad.push([0.8, `${type}: ${s}`]); }
   L.push("## Bad stats, worst first", "", ...bad.sort((a, b) => b[0] - a[0]).slice(0, 40).map(([, t]) => "- " + t), "");

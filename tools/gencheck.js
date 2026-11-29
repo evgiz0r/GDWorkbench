@@ -32,6 +32,7 @@
 //   offmap    the generator's own drawn path leaves the map's rows
 //   drawn     the generator's own drawn path is over half a row off the real replay
 //   shortflip ball / spider: over 30% of the flips move under 3 rows
+//   longflip  spider: a teleport over 80% of the height (a difficulty spike)
 //   burst     tap modes (ufo, cube, robot, ball, spider): two planned taps closer than the tier's BURST ms press to press
 //             (Evgeni 2026-11-28 on a ufo plan's 3 taps 33 ms apart: "humans cant do such adjustant clicks")
 //   pass      a portal the plan takes that a player can fly / jump past (tools/portalpass.js: the plan's inputs moved or
@@ -70,9 +71,17 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     const taps = acts.map(a => a[0].tick).filter(t => t >= T0 && t <= tk(W)), flying = FLY.has(z.mode);
     let gap = 0, prev = T0; for (const t of (flying ? tks : taps)) { gap = Math.max(gap, t - prev); prev = t; } gap = Math.max(gap, tk(W) - prev);
     const flips = []; let y0 = null; for (let i = 1; i < inSec.length; i++) if (inSec[i].grav !== inSec[i - 1].grav) { if (y0 != null) flips.push(+(Math.abs(inSec[i].y - y0) / 30).toFixed(1)); y0 = inSec[i].y; }
+    // falls (Evgeni 2026-11-29: "what about cubes/robots 'falling' in their way or after a jump"): cube / robot, every
+    // time in the air that lands lower than it took off -- after a jump or a walk-off -- in rows (gravity's side)
+    const falls = [], walkoffs = []; if (/^(cube|robot)/.test(z.mode || "cube")) { let a = null, jumped = false;
+      const pressT = new Set(acts.map(q => q[0].tick));
+      for (let i = 1; i < inSec.length; i++) { const p = inSec[i - 1], s = inSec[i];
+        if (p.grounded && !s.grounded) { a = p; jumped = [0, 1, 2].some(k => pressT.has(p.t - k) || pressT.has(s.t - k)) || s.vy * s.grav > 1; }
+        else if (a && !p.grounded && s.grounded) { const d = +((a.y - s.y) * (a.grav || 1) / 30).toFixed(1);
+          if (d >= 0.9) (jumped ? falls : walkoffs).push(d); a = null; } } }
     const ys = inSec.map(s => s.y / 30);
     Object.assign(stats, { mode: z.mode, secs: +secs.toFixed(2), inputs: flying ? tks.length : taps.length, ips: +((flying ? tks.length : taps.length) / secs).toFixed(2),
-      gapS: +(gap / GD.PHYS.TPS).toFixed(2), flips, rows: H, spanRows: ys.length ? +(Math.max(...ys) - Math.min(...ys)).toFixed(1) : 0 }); }
+      gapS: +(gap / GD.PHYS.TPS).toFixed(2), flips, falls, walkoffs, rows: H, spanRows: ys.length ? +(Math.max(...ys) - Math.min(...ys)).toFixed(1) : 0 }); }
   // burst: two planned taps too close for a person
   { const TAPM = new Set(["ufo", "cube", "robot", "ball", "spider"]), pt = acts.map(a => a[0].tick), lim = (BURST[tier] || 150) * 0.24, bad = [];
     for (let i = 0; i + 1 < pt.length; i++) { const s = r.path[pt[i]] || {}; if (pt[i + 1] - pt[i] < lim && TAPM.has(s.mode)) bad.push(+(col(s)).toFixed(1)); }
@@ -192,6 +201,9 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
     // nobigflip (Evgeni 2026-11-28: "the spider patterns still dont do big jumps, max half screen im seeing. same for ball"):
     // a piece of 5+ flips with none of 6 rows or more (most of the band)
     if (legs.length >= 5 && Math.max(...legs) < 5.5) f.nobigflip = { max: +Math.max(...legs).toFixed(1) };
+    // longflip: a spider teleport over 80% of the piece's height (Evgeni 2026-11-29: "spider shouldnt go way too long as
+    // thats big difficulty spike"); the ball's long rolls are fine
+    if (z.mode === "spider") { const lg = legs.filter(x => x > 0.8 * (H - 1)); if (lg.length) f.longflip = { n: lg.length, max: +Math.max(...lg).toFixed(1), of: H }; }
     z._legs = legs; }
   // float: a ball / spider rolling on nothing drawn -- the invisible floor or roof of the band its portal set (Evgeni
   // 2026-11-28, spider corridors 89475 harder x2: "doesnt land there"; a band portal over the clamped band's middle set the
@@ -244,7 +256,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "burst", "pass", "heldride", "cliff", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

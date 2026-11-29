@@ -1,0 +1,125 @@
+{
+ "stations": [
+  {
+   "slug": "breathe",
+   "i": 0,
+   "id": "breathe",
+   "fx": [
+    "breathe2"
+   ],
+   "x0": 540,
+   "x1": 900,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_spike_glow",
+   "i": 1,
+   "id": "breathe + spike glow",
+   "fx": [
+    "breathe2",
+    "spikeglow"
+   ],
+   "x0": 990,
+   "x1": 1350,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_spike_ripple",
+   "i": 2,
+   "id": "breathe + spike ripple",
+   "fx": [
+    "breathe2",
+    "spikeripple"
+   ],
+   "x0": 1440,
+   "x1": 1800,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_wave",
+   "i": 3,
+   "id": "breathe + wave",
+   "fx": [
+    "breathe2",
+    "wave"
+   ],
+   "x0": 1890,
+   "x1": 2250,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "breathe_flow",
+   "i": 4,
+   "id": "breathe + flow",
+   "fx": [
+    "breathe2",
+    "flow"
+   ],
+   "x0": 2340,
+   "x1": 2700,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "flow_spike_glow",
+   "i": 5,
+   "id": "flow + spike glow",
+   "fx": [
+    "breathe2",
+    "flow",
+    "spikeglow"
+   ],
+   "x0": 2790,
+   "x1": 3150,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "wave_spike_glow",
+   "i": 6,
+   "id": "wave + spike glow",
+   "fx": [
+    "breathe2",
+    "wave",
+    "spikeglow"
+   ],
+   "x0": 3240,
+   "x1": 3600,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "wave_spike_ripple",
+   "i": 7,
+   "id": "wave + spike ripple",
+   "fx": [
+    "breathe2",
+    "wave",
+    "spikeripple"
+   ],
+   "x0": 3690,
+   "x1": 4050,
+   "y0": 80,
+   "y1": 380
+  },
+  {
+   "slug": "flow_wave_spikes",
+   "i": 8,
+   "id": "flow + wave + spikes",
+   "fx": [
+    "breathe2",
+    "flow",
+    "wave",
+    "spikeglow"
+   ],
+   "x0": 4140,
+   "x1": 4500,
+   "y0": 80,
+   "y1": 380
+  }
+ ]
+}

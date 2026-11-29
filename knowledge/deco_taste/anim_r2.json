@@ -1,0 +1,299 @@
+{
+ "note": "animated deco combos (tools/decoanim.js): still judge (median of 4 frames) + motion score from his words, ordered like his round-1 ratings",
+ "at": "2026-11-29T10:53:22.239Z",
+ "clips": [
+  {
+   "id": "breathe",
+   "slug": "breathe",
+   "fx": [
+    "breathe2"
+   ],
+   "still": 3.73,
+   "motion": 8.4,
+   "total": 6.07,
+   "m": {
+    "change": 0.34,
+    "jerk": 0.864,
+    "moving": 0.0782,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.458
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    }
+   ]
+  },
+  {
+   "id": "breathe + spike glow",
+   "slug": "breathe_spike_glow",
+   "fx": [
+    "breathe2",
+    "spikeglow"
+   ],
+   "still": 2.76,
+   "motion": 8.53,
+   "total": 5.64,
+   "m": {
+    "change": 0.401,
+    "jerk": 0.778,
+    "moving": 0.0936,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.383
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    }
+   ]
+  },
+  {
+   "id": "breathe + spike ripple",
+   "slug": "breathe_spike_ripple",
+   "fx": [
+    "breathe2",
+    "spikeripple"
+   ],
+   "still": 3.24,
+   "motion": 8.5,
+   "total": 5.87,
+   "m": {
+    "change": 0.39,
+    "jerk": 0.803,
+    "moving": 0.0994,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.356
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "squareglow",
+     "bad": "glow in straight rectangular strips (square ends)",
+     "knob": "light.shape=round"
+    }
+   ]
+  },
+  {
+   "id": "breathe + wave",
+   "slug": "breathe_wave",
+   "fx": [
+    "breathe2",
+    "wave"
+   ],
+   "still": 1.31,
+   "motion": 9.05,
+   "total": 5.18,
+   "m": {
+    "change": 0.921,
+    "jerk": 0.61,
+    "moving": 0.3056,
+    "period": 20,
+    "empty": 0,
+    "pop": 0.099
+   },
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width"
+    }
+   ]
+  },
+  {
+   "id": "breathe + flow",
+   "slug": "breathe_flow",
+   "fx": [
+    "breathe2",
+    "flow"
+   ],
+   "still": 3.29,
+   "motion": 8.09,
+   "total": 5.69,
+   "m": {
+    "change": 0.477,
+    "jerk": 1.065,
+    "moving": 0.1151,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.627
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    }
+   ]
+  },
+  {
+   "id": "flow + spike glow",
+   "slug": "flow_spike_glow",
+   "fx": [
+    "breathe2",
+    "flow",
+    "spikeglow"
+   ],
+   "still": 2.83,
+   "motion": 8.22,
+   "total": 5.53,
+   "m": {
+    "change": 0.538,
+    "jerk": 0.979,
+    "moving": 0.1302,
+    "period": 20,
+    "empty": 0.1,
+    "pop": 0.556
+   },
+   "reasons": [
+    {
+     "feature": "banding",
+     "bad": "light falls off in visible steps (rings, scallops)",
+     "knob": "light.rings / light.step"
+    },
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern"
+    },
+    {
+     "feature": "jerk",
+     "bad": "the light jumps between frames (steps, not a smooth fade)",
+     "knob": "fx.fade / fx.speed"
+    }
+   ]
+  },
+  {
+   "id": "wave + spike glow",
+   "slug": "wave_spike_glow",
+   "fx": [
+    "breathe2",
+    "wave",
+    "spikeglow"
+   ],
+   "still": 1.44,
+   "motion": 9.07,
+   "total": 5.25,
+   "m": {
+    "change": 1.015,
+    "jerk": 0.596,
+    "moving": 0.3215,
+    "period": 20,
+    "empty": 0,
+    "pop": 0.091
+   },
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width"
+    }
+   ]
+  },
+  {
+   "id": "wave + spike ripple",
+   "slug": "wave_spike_ripple",
+   "fx": [
+    "breathe2",
+    "wave",
+    "spikeripple"
+   ],
+   "still": 2.13,
+   "motion": 9.05,
+   "total": 5.59,
+   "m": {
+    "change": 1.027,
+    "jerk": 0.607,
+    "moving": 0.3273,
+    "period": 20,
+    "empty": 0,
+    "pop": 0.09
+   },
+   "reasons": [
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    },
+    {
+     "feature": "reach",
+     "bad": "light spills far past the block",
+     "knob": "light.where=inside / light.width"
+    }
+   ]
+  },
+  {
+   "id": "flow + wave + spikes",
+   "slug": "flow_wave_spikes",
+   "fx": [
+    "breathe2",
+    "flow",
+    "wave",
+    "spikeglow"
+   ],
+   "still": 0.73,
+   "motion": 8.91,
+   "total": 4.82,
+   "m": {
+    "change": 1.13,
+    "jerk": 0.7,
+    "moving": 0.3241,
+    "period": 20,
+    "empty": 0,
+    "pop": 0.171
+   },
+   "reasons": [
+    {
+     "feature": "oddangle",
+     "bad": "shapes at random angles, no pattern",
+     "knob": "backdrop.angles / props.pattern"
+    },
+    {
+     "feature": "flat",
+     "bad": "too little calm area",
+     "knob": "design.detail"
+    }
+   ]
+  }
+ ]
+}
