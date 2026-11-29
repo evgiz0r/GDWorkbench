@@ -169,6 +169,11 @@ locked at the lane's x 3, was off screen on every session's first attempt ("live
 - A 2902 / 2064 faded to alpha 0 (1007, 35 = 0, 10 = 0) still teleports; nothing of it is seen. Key 135 alone does not
   hide them (the tower thread, GDLM 86 v3).
 - Text (914) and counters (1615) on top layer 24 = 9, z 60 show over the deco.
+- **A forward 2902 teleport FIRES every x trigger it jumps over** (the lives lab's later runs, 2026-11-29: a show-player 1613
+  and the checkpoint burst between the lane and the exit fired at once on the respawn, so the countdown ran with the cube
+  visible). So anything a teleport must not set off lies behind its exit or is touch / spawn fired, or sits in a group
+  that is off then. (Walking past an x trigger AGAIN after a teleport back does not re-fire it: knowledge/section_types.md
+  "Tower climb", GDLM 85.) The sim does not fire the skipped ones yet.
 
 Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
 1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
