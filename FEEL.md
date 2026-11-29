@@ -164,3 +164,10 @@ two drop bars in a row are one drop at the FIRST bar (tools/sections.js `drops`)
 never early). All 21 mains: F1 0.42 -> 0.43 (Polargeist 0.11 -> 0.21, Time Machine 0.30 -> 0.35, Electrodynamix 0.54 ->
 0.59; Clutterfunk 0.57 -> 0.50, Dominator 0.56 -> 0.52). Counting the phrase grid from the measured downbeat instead of the
 first beat was tried too and not kept (helps the downbeat-2 songs, hurts the odd ones: sections.js `barZero`).
+
+## His notes on the cut compare page (2026-11-29)
+
+Each row of "our times vs his times" has a note box, and 📍 note here adds one at the song's current time. They save as typed
+to the page's db collection `cutnotes` (doc `<level n>_<tenths of a second>`: {k, n, name, t, kind ours | his | at, note, at}),
+and 📨 sends what is new since `cutsend/last`. Answer one with ArtifactData `update` on that doc: `reply`, `state: "seen"`,
+`replyAt` (ISO); the page shows "Claude (seen): ..." under the note. Test: `node tests/cutcompare_notes.js <built page>`.
