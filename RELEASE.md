@@ -1,0 +1,39 @@
+# The release levels page
+
+Evgeni (2026-11-29): "lets have a page about progress of these 5 levels", "with place to comment and link or something".
+The 5 levels of the first release (project memory "Release catalogue"): short Hellgate, cat and TV (GDLM 90), tower of
+faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names are not decided yet.
+
+**Page:** https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw (private). Per level: the goal in one line, the song, the
+version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
+viewer at that level, the level's thread), and a note box for him.
+
+## Files
+
+- `knowledge/release_levels.json` -- the data, by hand. **Each level's thread updates its own entry** when its state moves
+  (stage, version, done / open, shots), commits, and refreshes the page (below).
+- `tools/release_data.js [--shots]` -- -> `release/data.json` (+ each level file's last commit); `--shots` renders the
+  pictures into `release/shots/` (`{file, t}` via `tools/thumb.js --at`, all times of one file in one render; or
+  `{img, crop}` = a crop of a picture the thread already made, e.g. in /mnt/project-files/). ~30 s for all.
+- `release/page.html` -- the page (db `notes`, `send`; comments for 📨). Test: `node tests/release_page.js`.
+
+## Refresh
+
+```
+node tools/release_data.js --shots
+```
+then publish `release/page.html` with `files` = `data.json` + every `shots/*.jpg` (paths relative to release/) to the same
+URL (Artifact `url` from another session: read it first). Republish in batches, not after every small change.
+
+## His notes
+
+Each note is a doc in db collection `notes`: `{level, label, note, at, seen, reply}` (level = the id in the json:
+hellgate, cat_tv, tower, highscore, sword). A level's thread reads them with ArtifactData `list` collection `notes` on the
+page URL, and marks the one it handled with `update` `{seen: true, reply: "<one line>"}` (the page folds it to "seen by
+Claude" and shows the reply). 📨 also sends new notes to Claude as a comment.
+
+## Known
+
+- `thumb.js --at t` alone sometimes rendered the wrong moment in the cloud (a static camera / teleport level drew a
+  later frame); several times in one call (`--at a,b,c`) is right for most levels. GDLM 89 and 90 use their threads'
+  own sheets as crops for now.
