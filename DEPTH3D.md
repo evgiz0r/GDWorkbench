@@ -59,6 +59,13 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
    camera-locked room, and to the level's end when the last station ends within 3 s of it.
 9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
    for the new gameplay").
+10. A thing that falls onto the path lands at least 1 s before the cube gets there, and lands in view.
+11. Big things stand behind the path, never in front (Evgeni 2026-11-30, his sofa sketch: "we play infront of it and not
+   behind. if the path would be behind it might have been a bit annoying"). Every prop box nearer the camera than the path
+   (larger v) is projected; where its screen shape covers the cube, its jump arc (75 units up) or the next 2 s of path, the
+   check notes it: a FAIL over a hazard, orb or pad or for 0.3 s+ in a row, else a WARN (a bit of edge overlap is fine).
+   Boxes come from the station's closet, shelf and tv, plus `occluders: [{name, u0, u1, v0, v1, h0, h1}]` for anything else
+   (the room's sofa, desk, door frame).
 
 ## Holding the view (v4)
 
