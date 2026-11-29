@@ -33,6 +33,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // for harder, too tight"): past harder only the pace grows (shorter runs, more presses a second); room -- corridor gaps,
 // platform sizes -- stops at harder's, through room() below
 const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };   // insane: the top the page offers for now (Evgeni 2026-11-28: "tone it down to insane ... later we will have demon and extreme")
+// a triple's third spike by tier (Evgeni 2026-11-29: "the bigger the 3rd spike the harder it is, but always on the ground and
+// adjacent to the other spikes"): small (39) up to hard, medium (103) between hard and harder, full from harder up
+function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
 
 // the shared context every generator gets: the random, d (0 easy .. 1 harder), mix(easy, hard) -> the value at this tier,
@@ -2259,10 +2262,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   const bounders = (i, sg, n) => { const c = q(Object.assign({}, r, { presses: shifted(i, sg * (n + 1)), offsets: offs }));
     if (c.ok || c.dieCol == null) return []; const out = [];
     for (let x = Math.floor(c.dieCol) - 1; x <= Math.ceil(c.dieCol) + 1; x++) for (let y = Math.floor(c.dieRow) - 1; y <= Math.ceil(c.dieRow) + 1; y++)
-      if (/[\^vijoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
+      if (/[\^vijmnoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
     return out.sort((a, b) => a[2] - b[2]).slice(0, 3); };
   // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
-  const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vij".includes(ch)) return true; const dy = "^i".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
+  const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vijmn".includes(ch)) return true; const dy = "^im".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
     return Math.abs(dx) <= 6 || at(k, y + dy) === "#"; };
   for (let i = 0; i < r.presses.length; i++) for (const sg of [-1, 1]) {
     const n = side(i, sg, offs, half * 3); if (n >= floor && n <= half + 1) continue;
@@ -2672,10 +2675,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // opts.triples "squish"), three floor spikes in a row on a surface in a cube / robot piece become two spikes and a small
   // one (map letter i, GD's 39), the last of the three in the run's direction; "full" keeps them. In node the plan is
   // replayed after (a smaller spike only takes room away from a hazard, so it should still clear); r.squished = how many
-  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? ((typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) > TIERS.hard ? "full" : "squish")) === "squish") {
+  if (r.map && ["cube", "robot"].includes(r.mode) && (opts.triples ?? (third(typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) === "full" ? "full" : "squish")) === "squish") {
     const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), at = (c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "." : m[H - 1 - q][c]; let n = 0;
     // (a dual's roof too: hanging triples under the roof, v over a block, become two and a small hanging one, j)
-    for (const [t, sm, d] of [["^", "i", -1], ["v", "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
+    const mid = third(typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2) === "medium";
+    for (const [t, sm, d] of [["^", mid ? "m" : "i", -1], ["v", mid ? "n" : "j", 1]]) for (let q = 0; q < H; q++) for (let c = 0; c + 2 < W; c++) {
       if (at(c, q) !== t || at(c + 1, q) !== t || at(c + 2, q) !== t || at(c - 1, q) === t || at(c + 3, q) === t) continue;
       if (at(c - 1, q) === "#" || at(c + 3, q) === "#") continue;   // a pit's spike floor between walls: not a jumped triple
       if (![0, 1, 2].every(k => (d < 0 ? "#/\\" : "#7r").includes(d > 0 && q + 1 >= H ? "#" : at(c + k, q + d)))) continue;   // on a surface (the ground / the map's roof count)
@@ -2746,7 +2750,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
