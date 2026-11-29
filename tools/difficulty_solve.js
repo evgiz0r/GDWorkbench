@@ -167,6 +167,10 @@ function continueFrom(n, events, trouble, backs, opts, old) {
     // dual portals counted), the stitched route is a secret way. Check the whole route; then a full solve.
     if (r.ok) { const q = GD.run(w, evs), sk = GD.skipCheck(w, q.path, evs);
       if (sk) { if (!opts.quiet) console.log(`  (the kept old run skips ${sk.skipped}: solving from the start)`); return null; } }
+    // never trade the saved route for one that dies sooner (2026-11-29: a --from resume of Hexagon Force stopped at block 961
+    // and overwrote the saved one that reached 978)
+    const oldX = endS.dead ? GD.progressX(endS) : -Infinity;
+    if (!r.ok && dieX > trouble + 60 && dieX <= oldX) { if (!opts.quiet) console.log(`  (stuck at block ${(dieX / 30).toFixed(1)}, short of the saved route's ${(oldX / 30).toFixed(1)}: kept the saved one)`); continue; }
     if (r.ok || dieX > trouble + 60) return save({ ok: r.ok, clicks: r.clicks, dieX, why: r.why }, evs, +GD.progressX(start).toFixed(1));
     if (!opts.quiet) console.log(`  (stuck at block ${dieX && (dieX / 30).toFixed(1)}, backing off)`);
   }

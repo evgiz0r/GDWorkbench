@@ -498,6 +498,9 @@ Evgeni 2026-11-27 ("lets remind ourselves more idea for sections, bit tired desi
   staircase 15 -> 8.6, ship 7.1 -> 6.3, wave 5.8 -> 3.8, flappy 10 -> 7.1 columns. Bigger swings need unmirrored sides (mixing).
   Test `node tests/dualgen.js`. Next, one at a time: duals in other modes (ship / wave / ball top and bottom), the two
   sides at different floor heights (the players land at different times: real asymmetry), and modes that differ per side.
+  **After his GD run of the lab (2026-11-28 night)**: hold vs tap pairs (ship / wave with cube / ufo) are the hard ones, the
+  other asymmetric pairs "are not so bad": `top: "auto"` draws a top of the same kind (hold: ship, wave; tap: cube, ufo) below
+  hard, any pair at hard / harder; a hand-picked top is kept. Scored by DIFFICULTY.md's DUAL_HOLDTAP_PEN.
 
 ## Never a dying piece, sub-block offsets (2026-11-28)
 

@@ -1,4 +1,5 @@
-// node tools/uninstall.js --keep "GDLM 44 hellgate" --keep "GDLM 77 ..." [--keep-prefix "GDLM auto "] [--dry] [--save <path>] [--wait-close]
+// node tools/uninstall.js --keep "GDLM 44 hellgate" --keep "GDLM 77 ..." [--keep-prefix "GDLM auto "] [--only "GDLM 80 orb lab"] [--dry] [--save <path>] [--wait-close]
+//   --only <name> (repeatable): remove just those levels (a lab run's fallback: install, play, remove), every other one stays.
 //
 // Clears our levels out of the user's My Levels (Evgeni 2026-11-28: "remove all the other garbage level hanging there, we
 // will install when we need (besides the already shared one)"). Removes only levels whose name starts with "GDLM ",
@@ -12,7 +13,7 @@ const fs = require("fs"), path = require("path");
 const I = require("./install.js");
 const args = process.argv.slice(2);
 const many = k => args.map((a, n) => (args[n - 1] === k ? a : null)).filter(a => a !== null);
-const keep = new Set(many("--keep")), keepPre = many("--keep-prefix"), dry = args.includes("--dry");
+const keep = new Set(many("--keep")), keepPre = many("--keep-prefix"), only = new Set(many("--only")), dry = args.includes("--dry");
 const si = args.indexOf("--save");
 const save = si >= 0 ? args[si + 1] : path.join(require("./gdpaths.js").SAVE, "CCLocalLevels.dat");
 
@@ -25,7 +26,8 @@ function run() {
   parts.items = parts.items.filter(it => {
     const name = I.nameOf(it.inner), online = /<k>k1<\/k><i>\d+<\/i>/.test(it.inner);
     const ours = name.startsWith("GDLM ");
-    if (!ours || online || keep.has(name) || keepPre.some(p => name.startsWith(p))) { kept.push(name + (online ? " (shared)" : "")); return true; }
+    // --only: remove just these names (a lab run's level), every other level stays
+    if (!ours || online || keep.has(name) || keepPre.some(p => name.startsWith(p)) || (only.size && !only.has(name))) { kept.push(name + (online ? " (shared)" : "")); return true; }
     removed.push(name); return false;
   });
   console.log(`remove (${removed.length}): ${removed.join(" | ")}`);

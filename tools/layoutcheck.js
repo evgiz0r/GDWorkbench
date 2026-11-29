@@ -35,7 +35,7 @@ function specOf(z) {
   if (on.length) put(mapOf(on, w).map(l => l.replace(/[^D]/g, ".")), x0);
   const end = x0 + w + b.n;
   if (z.mode !== "cube") objects.unshift(a.portal ? [PORTAL[z.mode], RUN + a.portal.c, a.portal.r] : [PORTAL[z.mode], RUN - 3, 1]);
-  return { spec: { name: "GDLM layout check " + z.key, desc: "Layout check", objects, speed: z.speedName || "1x", endCol: end + 12, structures: false, outro: false },
+  return { spec: { name: "GDLM layout check " + z.key, desc: "Layout check", objects, speed: z.speedName || "1x", endCol: end + 12, structures: false, outro: false, signature: false },
     x0, x1: x0 + w, end };
 }
 

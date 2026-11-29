@@ -31,6 +31,10 @@
 // (the save stays as it was). Playback runs only for levels whose name starts with "GDLM", or for a main level
 // given by its id ("official": N, v0.5.0): opened with GameLevelManager::getMainLevel and played in PRACTICE MODE only
 // (togglePracticeMode right after PlayLayer::init; an attempt not in practice mode is never played), so no progress.
+// "record" (v0.7.0): the entry's level as its plist record (what a .gdlvl holds; `probe.js play file:<lvl.gdlvl>`): the mod
+// builds it with GJGameLevel::createWithCoder (as the install inbox does) and opens it with PlayLayer::scene WITHOUT
+// adding it to My Levels; the record's name must be the entry's "level" and start with "GDLM". With quit nothing is saved,
+// so a lab run leaves nothing behind.
 // "mute" (default true): the playback sets FMOD's music and effects volume to 0 (the engine only; GameManager's saved
 // volumes are untouched, and quit does not save anyway).
 //
@@ -96,6 +100,7 @@ struct Play {
     bool inject = false;      // true while we call handleButton ourselves
     std::string level;
     int official = 0;         // a main level's id (practice mode only), 0 = a GDLM level from Create
+    std::string record;       // v0.7.0: the level's plist record (a .gdlvl's); played from it, never added to My Levels
     bool autostart = false, quit = false, mute = true;
     int attempts = 1, offset = 0, started = 0;
     size_t idx = 0;
@@ -104,6 +109,7 @@ struct Play {
 struct Entry {
     std::string level;
     int official = 0;
+    std::string record;
     int attempts = 1, offset = 0;
     std::vector<std::array<int, 3>> presses;
 };
@@ -201,7 +207,7 @@ void finishPlayback(std::string const& result) {
         // the next level: leave this one (to its edit page), open the next from there
         auto const& e = g_entries[++g_entry];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.presses = e.presses; g_play.started = 0; g_play.idx = 0; g_play.done = false;
+        g_play.record = e.record; g_play.presses = e.presses; g_play.started = 0; g_play.idx = 0; g_play.done = false;
         g_openNext = true;
         Loader::get()->queueInMainThread([] { if (auto* pl = PlayLayer::get()) pl->onQuit(); });
         return;
@@ -256,6 +262,7 @@ void loadPlay() {
         e.level = v["level"].asString().unwrapOr("");
         e.official = static_cast<int>(v["official"].asInt().unwrapOr(0));
         if (e.official < 1 || e.official > 22) e.official = 0;
+        e.record = v["record"].asString().unwrapOr("");
         e.attempts = static_cast<int>(v["attempts"].asInt().unwrapOr(1));
         e.offset = static_cast<int>(v["offset"].asInt().unwrapOr(0));
         if (v["presses"].isArray()) {
@@ -281,7 +288,7 @@ void loadPlay() {
     if (g_play.loaded) {
         auto const& e = g_entries[0];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.presses = e.presses;
+        g_play.presses = e.presses; g_play.record = e.record;
     }
     std::error_code ec2;
     std::filesystem::remove(saveDir() / "play.results.jsonl", ec2);
@@ -300,6 +307,31 @@ void openPlayLevel() {
             return;
         }
         log::warn("gdlm probe: no main level {}", g_play.official);
+        g_play.started = 0;
+        finishPlayback("missing");
+        return;
+    }
+    if (!g_play.record.empty()) {
+        // v0.7.0, play from record: the level is built from the .gdlvl's record as the install inbox does, and opened
+        // straight away. It never goes into LocalLevelManager's list, and quit exits without saving, so nothing is left
+        // in My Levels (or in the save) after the run.
+        DS_Dictionary dict;
+        GJGameLevel* lvl = nullptr;
+        if (dict.loadRootSubDictFromString(g_play.record)) lvl = GJGameLevel::createWithCoder(&dict);
+        std::string name = lvl ? std::string(lvl->m_levelName) : "";
+        if (lvl && name == g_play.level && name.rfind("GDLM", 0) == 0 && !std::string(lvl->m_levelString).empty()) {
+            lvl->m_levelType = GJLevelType::Editor;
+            lvl->retain();   // kept for the whole run (GD exits after it)
+            if (lvl->m_songID > 0) {
+                auto* mdm = MusicDownloadManager::sharedState();
+                if (mdm && !mdm->getSongInfoObject(lvl->m_songID)) mdm->getSongInfo(lvl->m_songID, false);
+            }
+            log::info("gdlm probe: opening '{}' from its record (not in My Levels)", name);
+            auto* scene = PlayLayer::scene(lvl, false);
+            CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, scene));
+            return;
+        }
+        log::warn("gdlm probe: the record for '{}' does not give a GDLM level of that name ('{}')", g_play.level, name);
         g_play.started = 0;
         finishPlayback("missing");
         return;
