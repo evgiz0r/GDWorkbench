@@ -937,6 +937,17 @@ GEN / KEYS: its presses are ticks, not columns, because the travel reverses; see
   with no slabs (just ledges), mini cube for 4-row pitch, wall-bounce look.
 - Speed: every sim rebuilds the level from tick 0 (~1 s a tower); a world cache per floor would cut it.
 
+**The tower of faces (GDLM 89, Evgeni 2026-11-29: "different color theme each level, we zoom out a bit. the color is the face
+difficulty (normal -> demon) ... slightly crisp design ... not too flashy ... 5 each levels, each level we increase the
+difficulty").** `towergen.gen({side: "rooms", tiers: [...], theme: true})`: a tier per floor (`o.tiers`; every jump rule reads
+its floor's tier), each floor in its difficulty face's colours (towergen FACES: dark blocks of the hue, a crisp light line on the
+floor and under the ceiling with a blended glow band, doorways in the floor's light, the tier's name over the room), a rail with
+a tick and the floor's number outside both walls, the sky and ground fading to the next floor's colours over each 3-2-1, the view
+zoomed to 0.92 of the room fit. A 22-column room only fits 2 jumps a floor whatever the tier, so the themed tower is 30 columns
+(seed 2: 2, 2, 3, 3, 4 jumps up the floors; the demon floor has full triples). Open: the floors are towergen's own cube runs,
+not the section generators' types (a ship or ball room needs a portal in and out inside a sealed room); a "demon" floor of ~2 s
+is demon in look and density, not in length.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
