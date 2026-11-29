@@ -1031,3 +1031,36 @@ clear of get a spike, full where it passes 18+ over the tip, else a small one of
 Wave entries get D blocks from typebuild `waveArm`. `GDLM_WAVEHUG=0` (or `hug: false`) = the old open tunnel. gencheck
 `openwave` flags a piece that is still open. Open: the flight itself rides low in tall pieces (gencheck `sunk`, before and
 after) and the hard tiers are `busy` on some seeds (before and after).
+
+## Cube press rate by tier (2026-11-29, the tower thread)
+
+"The cube section generators top out at about 1 press per second at any tier ... make press rate scale with tier, measured
+against the main levels' cube press rates." The rhythm was a gap from press to press, and the jump's own air time (~0.43 s,
+~4.5 columns) swallowed it from normal up, so every tier ran at the floor `land + 0.6`. Now it is counted from the
+LANDING (`cubeAfter` in tools/sectiongen.js): 0.4 s x e^(-1.6 d) x the generation's style (0.7-1.2), a rest one click in 8
+at easy, 1 in 30 at extreme. Presses a second over a 60-column piece, 6 seeds (before -> after):
+
+| type | easy | normal | hard | harder | insane | extreme |
+|---|---|---|---|---|---|---|
+| opencube | 0.89 -> 0.89 | -> 1.24 | -> 1.44 | -> 1.59 | -> 1.59 | 1.53 -> 1.59 |
+| hanging | 1.04 -> 0.89 | -> 1.21 | -> 1.41 | -> 1.44 | -> 1.44 | 1.41 -> 1.44 |
+| entrance | 0.69 -> 0.81 | -> 1.10 | -> 1.30 | -> 1.50 | -> 1.53 | 1.21 -> 1.56 |
+| staircase | 1.33 -> 1.24 | -> 1.33 | -> 1.15 | -> 1.44 | -> 1.24 | 0.92 -> 1.21 |
+| closecube | 0.72 (kept) | 0.84 | 0.95 | 0.87 | 0.87 | 0.87 |
+
+References: the mains' cube pieces 1.35-1.65 presses/s (knowledge/lego.json), their intense cube stretches 2.1-2.5 (with
+orbs, knowledge/mains/moments.json), rated bricks' median 1.8-2.15. Pure jumps cap near 1.9/s (one arc + a tick); above
+that a type needs orbs or pads in the air (open).
+
+- Staircase: the walk that beats a held button shrinks from 1.7-2.5 columns at hard to 1.25-1.7 at extreme; going down,
+  the wait for a walk-off comes 70% -> 45% of the time. Its hard dip (1.15) is that walk starting at hard.
+- Closecube is unchanged: no jump may cross a gravity flip, so ~1 s around each portal has no press. Moving the portal to
+  the last landing took it to 1.21/s but let a held button ride every piece (gencheck heldride 25% -> 100%), so it was
+  backed out. Open: another way past its portals.
+- The cost: a press right after each landing is close to the held rhythm. gencheck heldride from hard up (before -> after,
+  8 seeds a tier): entrance 13-75% -> 50-100%, opencube 50-75% -> 50-100%, hanging and staircase about the same. Tried and
+  not enough: a gap past the last window's early side (hanging / staircase, `holdGapOf`), a hold-clears candidate scored
+  last, a 1.6-column minimum in the entrance. Open: obstacles placed where a held jump lands (the entrance's heldLands
+  idea) in every cube type.
+- gencheck `slowcube`: a cube piece under its tier's floor (`CUBE_CPS`: easy 0.7, normal 0.9, hard 1.05, harder 1.2,
+  insane 1.25, extreme 1.3). Today it flags closecube at hard up and a few staircase pieces.
