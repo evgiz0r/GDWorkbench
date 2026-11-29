@@ -24,3 +24,8 @@ assert(say({ fx: ["breathe2"], m: M.strong }, "next").includes("match"));
 process.env.GDLM_DECO_PROFILE = "default";
 assert(/rules only/.test(require("../tools/decotaste.js").load().note));
 console.log("ok decoguide + profile");
+// colour combinations (tools/palettecheck.js): the harmonised theme skies pass, a discordant pair is caught
+const PC = require("../tools/palettecheck.js");
+assert(PC.check([{ role: "bg", rgb: [40, 60, 120], w: 0.5 }, { role: "block", rgb: [120, 40, 110], w: 0.5 }]).issues.some(i => i.rule === "discord" || i.rule === "dominant"));
+{ const T = require("../tools/designthemes.js"); for (const k of Object.keys(T.THEMES)) for (let i = 0; i < 3; i++) assert.deepStrictEqual(PC.check(PC.harmonSection(T.resolve(k), i)).issues, [], k + " " + i); }
+console.log("ok palettecheck");
