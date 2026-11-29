@@ -707,3 +707,10 @@ Then (2026-11-29): "you use this ugliest red on purple style just to trick me? -
 in every station; on a red sky they clash. **A backdrop is judged with blocks and hazards of its own theme**: round 3 now
 uses charred blocks with ember lines and gold spikes. (Not caught by a tool yet: roles.js checks contrast, not whether the
 block hue belongs with the sky's.)
+
+## Deco taste judge and judge-driven lights (2026-11-29)
+
+A judge fit on his verdicts (knowledge/deco_taste/README.md): 11 picture features from his own words, 76% agreement held out
+(his rules alone 79%, chance 50%), each low score comes with what is wrong, where and the knob to move. `tools/decoround.js`
+runs it inside generation: block lights 4.3 (glow lab's best) -> 6.8 in two rounds, light kept inside the block ("capped to
+the block"). Page to rate them: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3vy; his ratings refit the judge.
