@@ -167,6 +167,7 @@ table"). v2, the fake 3D: a room + a table in true perspective (one eye, one van
 locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
 as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
 (59, mod smaller with depth); every real spike under the cover a pyramid where the cube is when the player reaches it. All of it shows only in GD: the viewer and shoot.js draw none of these yet.
+**v5 = DEPTH3D.md** (his sketch: a fixed iso view, the path marked, stand-ins for every real object; `tools/depth3d.js`).
 Lab: `node tools/cinemalab.js --make` -> levels/gdlm_cinema_lab.gdlvl (scene tools/scenes/cinema.js); Evgeni's ideas after
 playing a story level. Open: whether the game agrees with these readings (needs his run), static camera, particles.
 
