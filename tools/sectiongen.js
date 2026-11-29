@@ -1509,6 +1509,9 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
     // and then a flip to the band's edge, then one across the whole band (8 rows)
     const bigNow = !!q.bigNext && !q.mover, bigNext = !bigNow && !q.bigNext && R.chance(o.bigFlip ?? (tall ? 0.3 : 0.18));
     if (bigNow || bigNext) y = side < 0 ? BT - 1 : 0;
+    // ... but never across nearly all of it (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty
+    // spike"; gencheck "longflip": over 80% of the height): a teleport is at most 3/4 of the band
+    { const maxD = Math.max(3, Math.floor(0.75 * BT)); if (Math.abs(y - qy) > maxD) y = side < 0 ? qy + maxD : qy - maxD; }
     // EVERY TAP FORCED (Evgeni 2026-11-28: "the spides does some clicks that are not needed. no hazards are there force
     // this gameplay"): a spider that skips the tap walks off its surface and falls; if the fall still meets the next
     // surface on the same side (no higher floor / no lower ceiling, close enough) it lives and the tap was free (seed 1:
