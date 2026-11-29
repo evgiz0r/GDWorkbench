@@ -5,8 +5,8 @@
 // or somebody kicks a ball, and it connects to our ball"; STORY.md). A ~33 s playable lab, easy gameplay, one mode change per
 // station, each on a bar start of the song (Polargeist, 178 bpm) with one story transition from tools/storyfx.js:
 //   A  5.40 s  cube -> ship   blackout, an airplane comes in lit and joins the player, the light comes back (his example)
-//   B 12.15 s  cube -> ball   a figure ahead kicks a ball, it arcs back and lands on the player (day, silhouette)
-//   C 18.88 s  cube -> ufo    curtain closes, a saucer comes down over the player with its beam, the curtain parts
+//   B 12.15 s  cube -> ball   a figure behind the player kicks a ball forward, it arcs over and lands on the player
+//   C 18.88 s  cube -> ufo    soft curtain closes, a saucer comes down over the player with its beam, the curtain parts and fades
 //   D 25.63 s  cube -> wave   a paper dart zig-zags in from behind and joins the player, the camera breathes
 // Every station starts from the cube on the ground (y 15) so the drawing's meeting point is exact; the flying parts end with a
 // cube portal + normal gravity and a short cube run.

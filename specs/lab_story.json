@@ -23,43 +23,50 @@
  "scene": "tools/scenes/story.js",
  "story": [
   {
-   "t": 5.403,
+   "t": 5.3375,
    "kind": "darkHandoff",
    "to": "ship",
-   "y": 15,
-   "hue": 215
+   "y": 72.4,
+   "hue": 215,
+   "beat": 5.403
   },
   {
-   "t": 12.145,
+   "t": 12.0792,
    "kind": "handoff",
    "to": "ball",
    "y": 15,
-   "hue": 30
+   "hue": 30,
+   "beat": 12.145
   },
   {
-   "t": 18.886,
+   "t": 18.8167,
    "kind": "curtain",
-   "y": 15,
-   "hue": 280
+   "y": 77.1,
+   "hue": 280,
+   "beat": 18.886
   },
   {
-   "t": 18.886,
+   "t": 18.8167,
    "kind": "handoff",
    "to": "ufo",
-   "y": 15,
-   "hue": 280
+   "y": 77.1,
+   "hue": 280,
+   "beat": 18.886
   },
   {
-   "t": 25.628,
+   "t": 25.5583,
    "kind": "handoff",
    "to": "wave",
-   "y": 15,
-   "hue": 160
+   "y": 48.6,
+   "hue": 160,
+   "beat": 25.628
   },
   {
-   "t": 25.628,
+   "t": 25.5583,
    "kind": "cameraBreath",
-   "size": 0.8
+   "size": 0.8,
+   "y": 48.6,
+   "beat": 25.628
   }
  ],
  "stations": {
