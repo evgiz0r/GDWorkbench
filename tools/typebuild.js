@@ -120,6 +120,18 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // slides toward the new row ~1 s before the portal (camera offset 1916, back to 0 as the section starts), and a start mark
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
 const SETTLE_S = 0.25, ARRIVE_G = 7590;
+// D tiles on every floor top / roof bottom around wave portals (see "NO INPUT NEVER KILLS AT A WAVE ENTRY"); g = rows top first
+function waveArm(g, H, W, cols) {
+  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
+  for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
+    for (let c = c0; c < W; c++) { let r = 0;
+      while (r < H) { while (r < H && at(c, r) !== "." && at(c, r) !== "D") r++; const a = r; while (r < H && (at(c, r) === "." || at(c, r) === "D")) r++; const b = r - 1;
+        if (a > b || a >= H) break; if (c <= pc) reach = Math.max(reach, b - a + 4);
+        if (FL.includes(at(c, a - 1)) && at(c, a) === ".") { g[H - 1 - a][c] = "D"; n++; }
+        if (b + 1 < H && CE.includes(at(c, b + 1)) && b > a && at(c, b) === ".") { g[H - 1 - b][c] = "D"; n++; } }
+      if (c > pc && c - pc >= Math.min(14, reach)) break; } }
+  return n;
+}
 function joinPad(a, b, settle = 0, climb = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
@@ -468,6 +480,14 @@ function build(brief, o = {}) {
   // ball "goes on invisible structures" -- the wall blocks were plain extra objects the structure designs never saw)
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
+  // NO INPUT NEVER KILLS AT A WAVE ENTRY (Evgeni 2026-11-29, Hellgate: "in the wave transitions, sometimes there are no D blocks
+  // on the floors so if i dont click i just die ... cant expect anybody to avoid the ground after wave in a calm transition"):
+  // scenejoin's D tiles missed the portal's own cell, joinPad's lead / tail columns and raised floors (a bar with air under it).
+  // On the joined map, from 5 columns before each wave portal to as far as a wave let go from the top of its run falls
+  // (45 degrees: the run's height + 3 columns), every floor top and roof bottom of every open run gets a D tile (1755).
+  // Check: tools/waveentry.js (report.js; the route let go at each wave entry, or each portal from its whole height)
+  const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c));
+  if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
   const mapW = gw.map(l => l.join(""));
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);
@@ -571,7 +591,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
 if (require.main === module) {
   require("./heavy.js").claim();

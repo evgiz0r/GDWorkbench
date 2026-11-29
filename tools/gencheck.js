@@ -126,7 +126,7 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
       if (bad.length) f.triple = { n: bad.length, col: bad[0] }; } }
   // smallspike: a small spike (i, hanging j) not on a surface, or not next to a full spike (Evgeni 2026-11-29: "3rd spike has
   // to be smaller, on the floor, tight to the other spike"); the converters push it against its neighbour, but only when
-  // it HAS one on the same surface (built levels: tools/smallspikes.js)
+  // it HAS one on the same surface (built levels: tools/floatspikes.js)
   { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
     for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = cell(c, r); if (!"ijmn".includes(ch)) continue;
       const hang = ch === "j" || ch === "n", sup = hang ? (r + 1 >= H ? "#" : cell(c, r + 1)) : cell(c, r - 1), big = hang ? "vjn" : "^im";
