@@ -348,3 +348,17 @@ typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep 
 6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
 and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
 deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.
+
+## Refine from the save (2026-11-29)
+
+When the coarse pass's fine zones cover a third of the level, it gave up and ran the K8 / K4 ladder over the whole level
+from the start. Now the ladder first carries on from the coarse pass's save ~2 zone lengths (5 s) before the death that
+stopped it (`bailX`); only when that finds nothing does it start over. The resumed front is real states, so a route found
+is a real run. flylab E (spiked ship patterns, 27 s): 61.5 -> 38.1 s (steps 5.1 M -> 3.5 M); the 24-case bench otherwise
+unchanged (label `tail` vs `dyn1`: 68.7 -> 71.6 s on the same 21 cases, noise). What is left on E is the coarse zone
+rounds themselves (~34 s): open rooms where the coarse pass keeps every height, then dies at the tight corridor after a
+gravity flip -- the case for aiming in the coarse pass (Evgeni: "in such stuff we need to somehow see ahead and aim").
+
+Seeded repairs (tools/seedsolve.js) now try the coarse ladder before the 1-tick sweep (flylab E with 6 of 53 seeds dropped: one repair to the end of the ship stretch, 155 s at 1 tick -> 5.9 s coarse), and print each repair as it ends
+(make.js / check.js pass `verbose`). Hellgate's seeded make had sat 30+ min silent in 1-tick repairs; its seeds first die
+at block 191.9 in a UFO stretch, which a repair searches to the stretch's end.

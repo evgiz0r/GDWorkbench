@@ -47,7 +47,7 @@ function report(file, opts) {
   if (!r && opts && opts.seed && opts.seed.length) {
     console.log(`   solving: seeded, ${opts.seed.length} known presses`);
     try {
-      const sd = require("./seedsolve.js").solveSeeded(w, opts.seed);
+      const sd = require("./seedsolve.js").solveSeeded(w, opts.seed, { verbose: true });
       if (sd.ok) {
         const p = GD.run(w, sd.events).path;
         r = { ok: true, events: sd.events, clicks: sd.events.map(e => ({ type: e.type, tick: e.tick, x: p[Math.min(e.tick, p.length - 1)].x, ms: null })) };
