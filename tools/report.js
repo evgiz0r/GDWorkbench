@@ -37,11 +37,15 @@ function report(file, opt = {}) {
   const out = { level: L.name, file: path.relative(path.join(__dirname, ".."), path.resolve(file)).replace(/\\/g, "/"), seconds: +secs.toFixed(1),
     presses, beaten: !!(last && last.done && !last.dead), stale: !sol.ok, modes: [...new Set(j.sections.map(s => s.mode))] };
   // difficulty
-  try { const DF = GD; const d = DF.difficulty(w, sol, {}); out.difficulty = { attempts: Math.round(10 ** d.logAttempts), label: DF.difficultyLabel(d.logAttempts), tightestMs: Math.round(d.tightest) }; }
+  // a saved human route with its windows is judged as it is (as tools/score.js does): no natural plan and no window
+  // measure again (Two Moons v12: fairness re-planned the human route, 77% of a 13 min report, PERF.md)
+  const R = sol.kind === "human" ? S.routeOf(sol, w) : null;
+  try { const DF = GD; const d = R ? DF.difficulty(w, R, { raw: true, route: false, actions: R.actions.map(a => Object.assign({}, a)) }) : DF.difficulty(w, sol, {}); out.difficulty = { attempts: Math.round(10 ** d.logAttempts), label: DF.difficultyLabel(d.logAttempts), tightestMs: Math.round(d.tightest) }; }
   catch (e) { out.difficulty = { error: e.message.slice(0, 80) }; }
   // fairness
   if (!out.beaten) out.fairness = { error: "its route dies at " + secs.toFixed(1) + " s on today's physics: re-solve (node tools/solutions.js " + out.file + ")" };
-  else if (!opt.noFair) { try { const F = require("./fairness.js"), a = F.analyse(w, Object.assign({ ok: true }, sol, { path: run.path })), fl = F.flags(a);
+  else if (!opt.noFair) { try { const F = require("./fairness.js"), a = R ? F.analyse(w, R, { natural: true, diff: GD.difficulty(w, R, { raw: true, route: false, chains: false, actions: R.actions.map(a => Object.assign({}, a)) }) })
+        : F.analyse(w, Object.assign({ ok: true }, sol, { path: run.path })), fl = F.flags(a);
       out.fairness = { flags: fl.length, worst: fl.slice().sort((a, b) => (b.severity || 0) - (a.severity || 0)).slice(0, 3).map(f => `${f.family} at block ${Math.round((f.x0 || 0) / 30)}`) }; }
     catch (e) { out.fairness = { error: e.message.slice(0, 80) }; } }
   // taste
