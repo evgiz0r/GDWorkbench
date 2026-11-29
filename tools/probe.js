@@ -9,6 +9,7 @@
 //            writes the mod's play.json from the level's saved route (local/solutions): GD opens the level from the
 //            menu, the mod presses on the route's ticks, then GD quits without saving (--stay: no quit).
 //            --launch starts GD through Steam (refused while it runs) and waits for the result.
+//            a --events file with a "watch" block (mod v0.8.0+): object states + screenshots at chosen ticks (tools/fxvs.js)
 //            file:<lvl.gdlvl> (mod v0.7.0+): played from the file's record, never added to My Levels (no install, nothing left).
 //            The level must be in the user's save (Create) under the same name and start with "GDLM", or be a main
 //            level (official:N, --mains = every main level with a saved route): mod v0.5.0+ opens it by id and plays it
@@ -118,6 +119,8 @@ function play(args, dir) {
       try { const r = recordEntry(what.slice(5)); if (r.name !== R.name) throw new Error(`the record's name '${r.name}' is not '${R.name}'`); e.record = r.record; }
       catch (err) { console.log(`skip ${what}: ${err.message}`); continue; }
     }
+    // --events <lab.probe.json> with a "watch" block (mod v0.8.0, tools/fxvs.js): object states / screenshots at chosen ticks
+    if (eventsFile) { try { const W = JSON.parse(fs.readFileSync(eventsFile, "utf8")).watch; if (W) e.watch = W; } catch {} }
     entries.push(e);
     ticks += R.run.path.length;
     console.log(`  ${R.name}: ${presses.length / 2 | 0} presses, ${len.toFixed(0)} s, our sim ${R.run.done ? "clears" : "dies at x " + R.run.end.x.toFixed(1)}`);
@@ -126,6 +129,7 @@ function play(args, dir) {
   if (entries.some((e) => e.record)) {
     // an older mod ignores "record" and looks the name up in My Levels ("missing" when it is not there)
     let v = null; try { v = JSON.parse(fs.readFileSync(path.join(path.dirname(dir), "probe.status.json"), "utf8")).version; } catch {}
+    if (entries.some((e) => e.watch) && (!v || !require("./hotinstall.js").atLeast(v, [0, 8, 0]))) console.log(`!! "watch" needs the probe mod v0.8.0+ (seen in GD: ${v || "none"}): node tools/geode_pack.js --install after tools\\geode_build.cmd, GD closed`);
     if (!v || !require("./hotinstall.js").atLeast(v, [0, 7, 0])) console.log(`!! play from record needs the probe mod v0.7.0+ (the last one seen in GD: ${v || "none"}): build it with tools\\geode_build.cmd`);
   }
   // one GD launch per level: the in-game switch to the next entry (onQuit -> edit page -> open) stalled twice on
