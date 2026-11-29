@@ -945,6 +945,12 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
 
 ## Main levels kept current (tools/mains.js)
 
+**LONGHOLD quirk (Evgeni 2026-11-29, Stereo Madness):** "it used to hold a lot wierdly. like a precise timing which is not
+natural to hold for so long". `tools/mainquirks.js` now counts a ground-mode hold (cube, ball, robot, spider) of 300 ms or
+more whose release has a player window under 60 ms. A person taps there, or holds loosely. Usually the solver rode a held
+jump through landings on one exact release tick. The coarse sweep grain (PR 76) and the sweep's front cap are suspects:
+compare `sweepgrain.js official:1 --every coarse,4` routes with it.
+
 Standing rule (the user, 2026-11-24): RobTop's 22 main levels always have a current, human-like solve, and a main level
 whose route fails is the **highest priority** heavy job ("If we have it failed then its highest priority").
 - `node tools/mains.js status` (~10 s, no solving): each level's raw solve and human route replayed on today's sim, and
