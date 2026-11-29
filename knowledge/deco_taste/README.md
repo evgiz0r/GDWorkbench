@@ -28,3 +28,19 @@ not only "yes it's good" but what is wrong, where, and which knob fixes it). Pag
 - squareglow counts any glow along straight edges, not only glows that end square at a corner.
 - Empty backgrounds (he said "bit more empty") have no feature.
 - Round outside lights look fine by eye but score low for banding: check with his ratings.
+
+## Animated combos (2026-11-29, round 2)
+Evgeni: "static designs maybe dont tell the story ... glow effect of animation, something very soft (or less soft) or patterns
+moving on the structure itself ... combinations of glow / movements in the block / on the block / in the spikes".
+- `tools/decoanim.js build | render | judge` -> GDLM deco anim lab (levels/lab/gdlm_deco_anim_lab.gdlvl), 12 combos of breathe
+  (soft / strong), runner (a light running along every open edge), sweep (a glow wave through the blocks), spikes beat. All on a
+  4 s cycle so a clip loops. Clips: `levelmap.js --clean --shapes --at t1,t2,...` (new: the map at fixed level times) cut per
+  station -> local/decotaste/anim/<combo>.mp4; ~2 min for 40 frames x 12 clips (cloud).
+- Motion features (`decotaste_feat.py --motion <dir>`, on 8 px cells): change, jerk, moving share, period. The motion score
+  is his words as rules (soft or less soft both fine, never jumpy, a pattern that moves), NOT fitted: waits on his clip ratings.
+- Caveats: the still judge swings with the breathe phase (median of 4 frames used); the runner reads as "jerky" to the jerk
+  measure at 10 fps (a small light moving 12 units a frame), so its motion score is likely too low; sweep disks show a
+  moire grid. Clips are the shapes render, not GD: alpha / colour / move triggers only (no pulse), checked in GD later.
+- His 5 still marks: every light left the slope's slant unlit ("the slope is weak", "the slopes are not covered").
+  decoround `slantLight` now lights slants (pattern top: the up-facing ones too, "the whole top path"). Refit with his 2
+  numeric ratings: 25/34 held out; the new pair is missed (the judge prefers "today" over outside/6/round, he does not).

@@ -714,3 +714,7 @@ A judge fit on his verdicts (knowledge/deco_taste/README.md): 11 picture feature
 (his rules alone 79%, chance 50%), each low score comes with what is wrong, where and the knob to move. `tools/decoround.js`
 runs it inside generation: block lights 4.3 (glow lab's best) -> 6.8 in two rounds, light kept inside the block ("capped to
 the block"). Page to rate them: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3vy; his ratings refit the judge.
+
+Round 2 (same day): animated combos -- breathe, a light running round the edges, a sweep through the blocks, spikes that beat,
+mixed -- as looping clips on the same page (`tools/decoanim.js`, knowledge/deco_taste/README.md "Animated combos"). Lights now
+cover slope slants (his marks on every round-1 light).

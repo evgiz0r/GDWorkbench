@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# python3 tools/decotaste_feat.py <crop.png> [...]   -> one JSON line per picture: the deco taste judge's picture features
+# python3 tools/decotaste_feat.py <crop.png> [...]   |   --motion <clip dir>  (motion features of a looping clip, see motion())
+#   -> one JSON line per picture: the deco taste judge's picture features
 #                                               (tools/decotaste.js calls it; numpy + PIL only)
 # Each feature is a thing Evgeni said about a look, measured on the pixels (knowledge/deco_taste/README.md):
 #   crisp       share of the picture's edge strength carried by hard edges ("crisp structure", "doesnt look pixelated")
@@ -92,7 +93,32 @@ def feats(path, unit_px=2.0):
     f["where"] = where
     return f
 
+def motion(d):
+    """a clip (a folder of NNN.png, one loop) -> how it moves; writes the mean frame beside it for the still judge.
+    change  mean per-frame change of brightness, x100 (how much moves at once: "very soft (or less soft)")
+    jerk    second difference over first: a smooth fade or glide is low, steps / flicker are high ("junky")
+    moving  share of the picture whose brightness swings by > 0.04 over the loop (how much of the structure is animated)
+    period  the strongest repeat in the loop's brightness, in frames (a pattern, not noise)"""
+    import os
+    fs_ = sorted(f for f in os.listdir(d) if f.endswith(".png") and f[:3].isdigit())
+    V = np.stack([np.asarray(Image.open(os.path.join(d, f)).convert("RGB")).astype(np.float32) / 255.0 for f in fs_])
+    L = 0.2126 * V[..., 0] + 0.7152 * V[..., 1] + 0.0722 * V[..., 2]
+    # on 8 x 8 px cells (~4 units): a light gliding a few units a frame reads as a smooth change, not a jump
+    n, H, W = L.shape; L = L[:, :H // 8 * 8, :W // 8 * 8].reshape(n, H // 8, 8, W // 8, 8).mean((2, 4))
+    d1 = np.abs(np.diff(L, axis=0)); d2 = np.abs(np.diff(L, n=2, axis=0))
+    act = d1.mean(0) > 0.002
+    change = float(d1.mean() * 100)
+    jerk = float(d2[:, act].mean() / (d1[:, act].mean() + 1e-6)) if act.any() else 0.0
+    moving = float(((L.max(0) - L.min(0)) > 0.04).mean())
+    sig = L[:, act].mean(1) if act.any() else L.mean((1, 2)); sig = sig - sig.mean()
+    ac = [float((sig[:-k] * sig[k:]).mean()) if k < len(sig) else 0 for k in range(1, len(sig) // 2 + 1)]
+    period = int(np.argmax(ac) + 1) if ac and max(ac) > 0 else 0
+    mean = os.path.join(d, "mean.png"); Image.fromarray((V.mean(0) * 255).clip(0, 255).astype(np.uint8)).save(mean)
+    return {"frames": len(fs_), "change": round(change, 3), "jerk": round(jerk, 3), "moving": round(moving, 4), "period": period, "mean": mean}
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--motion"]:
+        print(json.dumps(motion(sys.argv[2]))); sys.exit(0)
     for p in sys.argv[1:]:
         print(json.dumps({"file": p, **feats(p)}))
         sys.stdout.flush()

@@ -62,7 +62,8 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 <details class="sec" data-k="judge"><summary>How often the judge agrees with you<span class="r" id="judger"></span></summary><div class="in" id="judge"></div></details>
 <details class="sec" data-k="loop"><summary>Block lights: judge-driven rounds, before → after<span class="r" id="loopr"></span></summary><div class="in" id="loop"></div></details>
-<details class="sec" data-k="rate" open><summary>Rate these lights (0-10, tap the picture to pin a spot)<span class="r" id="rater"></span></summary><div class="in"><div class="note" style="margin-bottom:8px">Your ratings become new labels: the judge is refit on them, and the next round is made from that.</div><div class="grid" id="cards"></div></div></details>
+<details class="sec" data-k="clips" open><summary>Animated combos: glow, light running round, a sweep inside, spikes that beat (rate 0-10, tap to pin)<span class="r" id="clipr"></span></summary><div class="in"><div class="note" style="margin-bottom:8px">Each clip loops one 4 s cycle. "look" is the still judge on the clip's average frame, "motion" is your words as rules (soft or less soft, never jumpy, a pattern that moves), not fitted yet: your ratings here fit it. Slopes are lit now.</div><div class="grid" id="clips"></div></div></details>
+<details class="sec" data-k="rate"><summary>Rate these lights (0-10, tap the picture to pin a spot)<span class="r" id="rater"></span></summary><div class="in"><div class="note" style="margin-bottom:8px">Your ratings become new labels: the judge is refit on them, and the next round is made from that.</div><div class="grid" id="cards"></div></div></details>
 <details class="sec" data-k="work"><summary>This page's work<span class="r" id="workr"></span></summary><div class="in" id="work"></div></details>
 </div>
 <script>
@@ -101,12 +102,13 @@ function loop() {
     <p class="note">Each round: the best variant's reasons become knob moves (rectangular glow → round, spills far → inside / narrower, too soft → lower opacity), then the judge scores the new variants. It stalls after round 2: the moves it knows run out.</p>`;
 }
 function cards() {
-  const el = $("#cards"); el.innerHTML = "";
+  $("#cards").innerHTML = ""; const cl = $("#clips"); if (cl) cl.innerHTML = "";
   for (const c of DATA.cards) {
+    const el = c.clip && cl ? cl : $("#cards");
     const r = R[c.id] || {}, d = document.createElement("div"); d.className = "card"; d.dataset.id = c.id;
-    d.innerHTML = `<div class="pic"><img src="${esc(DATA.img[c.id])}" alt=""></div><div class="body">
+    d.innerHTML = `<div class="pic">${c.clip ? `<video src="${esc(c.clip)}" poster="${esc(DATA.img[c.id] || "")}" autoplay loop muted playsinline style="width:100%;display:block"></video>` : `<img src="${esc(DATA.img[c.id])}" alt="">`}</div><div class="body">
       <div class="nm">${esc(c.label)}</div>
-      <div><span class="chip">judge <span class="score">${c.score.toFixed(1)}</span></span>${c.tag ? `<span class="chip">${esc(c.tag)}</span>` : ""}</div>
+      <div><span class="chip">judge <span class="score">${c.score.toFixed(1)}</span></span>${c.look != null ? `<span class="chip">look ${c.look.toFixed(1)} · motion ${c.motion.toFixed(1)}</span>` : ""}${c.tag ? `<span class="chip">${esc(c.tag)}</span>` : ""}</div>
       <div class="why">${(c.reasons || []).slice(0, 2).map(x => esc(x.bad)).join("; ") || "nothing against it"}</div>
       <div class="rate"><span>you</span><input type="range" min="-1" max="10" step="1" value="${r.rating == null ? -1 : r.rating}"><b>${r.rating == null ? "–" : r.rating}</b></div>
       <textarea placeholder="note (saves as you type)">${esc(r.note || "")}</textarea><div class="st"></div></div>`;
