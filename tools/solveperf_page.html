@@ -160,7 +160,7 @@ function allMainsSec() {
 // PER MODE (Evgeni 2026-11-30: "next level details (per mode, what spent, grains, states ..)" -- from the levels already
 // measured, no new runs): every section of every measured level summed by its mode
 function modeSec() {
-  const L = Object.values(LV); if (!L.length) return "";
+  const L = Object.values(LV).filter(d => d.kind === "main"); if (!L.length) return "";   // main levels only (Evgeni 2026-11-30)
   const by = {}, names = [], old = [];
   // only runs the new (coarse) solver finished at its own grain; a run that fell back to the old fine ladder is left out
   for (const d of L) { const runs = d.runs || [], r = runs.find(x => x.every === "coarse") || {}; if (!(r.sections || []).length) continue;
@@ -175,7 +175,7 @@ function modeSec() {
   const rows = M.map(m => { const g = med(m.grains), us = med(m.us), w = m.dead + m.merge + m.cut, pc = v => Math.round(v / w * 100) + "%";
     const facts = [(q => q < 1 ? `${Math.max(1, Math.round(q * 1000))} ms of solve per s of level` : `${q.toFixed(1)} s of solve per s of level`)(m.est / Math.max(0.1, m.lv)), g != null ? `clicks every ${g < 1 ? "&lt;1" : g} frames` : "", m.front ? `up to ${m.front} states at once` : "", us != null ? `${us} µs a step` : "", w ? `dead branches: ${pc(m.dead)} died, ${pc(m.merge)} twins, ${pc(m.cut)} cut` : ""].filter(Boolean).join(" · ");
     return `<div class="mr" title="${esc([...m.levels].join(", "))}"><span><span class="bar" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${col(m.mode)}"></span>${esc(m.k)}</span><div class="b"><i style="width:${Math.max(1, m.est / mx * 100).toFixed(1)}%;background:${col(m.mode)}"></i></div><span class="num">${fmtS(m.est)}</span><span class="st">${Math.round(m.est / tot * 100)}% of all</span></div><div class="note" style="margin:0 0 6px">${esc(m.levels.size)} level${m.levels.size > 1 ? "s" : ""}, ${fmtS(m.lv)} of play · ${facts}</div>`; }).join("");
-  return sec("modes", "Per mode", `${M.length} modes · ${names.length} levels`, `<div class="note">Every measured section summed by its mode. Bar = solver time spent on that mode. Grain = how often a click can be allowed and still clear (fewer frames = tighter). Twins = two branches reaching the same spot (wasted work). Hover a row for its levels. New solver only: ${esc(names.join(", "))}.${old.length ? " Left out until they are re-run (their runs fell back to the old fine search): " + esc(old.join(", ")) + "." : ""}</div>${rows}${mk("modes", "per mode")}`, true);
+  return sec("modes", "Per mode", `${M.length} modes · ${names.length} levels`, `<div class="note">Main levels solved by the new solver, every section summed by its mode. Bar = solver time spent on that mode. Grain = how often a click can be allowed and still clear (fewer frames = tighter). Twins = two branches reaching the same spot (wasted work). Hover a row for its levels. New solver only: ${esc(names.join(", "))}.${old.length ? " Left out until they are re-run (their runs fell back to the old fine search): " + esc(old.join(", ")) + "." : ""}</div>${rows}${mk("modes", "per mode")}`, true);
 }
 // CLOUD BENCH: db bench, one doc per case (node tools/solvebench.js rows <label>)
 function benchSec() {
