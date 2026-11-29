@@ -2220,12 +2220,18 @@ function draw() {
   // cloud renders showed no camera / player locks: tools/artlab.js) -- spawn-fired colours, pulses, alpha, moves incl. the
   // parallax ones locked to the player, rotations, toggles, camera offset; objects posed by it
   if (LS && GD.VFX) {
-    if (!L.vfx) { L.vfx = GD.VFX.build(L.level, L.path, L.look); L.vfxDyn = new Set(L.vfx.dynamic); }
+    if (!L.vfx) { L.vfx = GD.VFX.build(L.level, L.path, L.look); L.vfxDyn = new Set(L.vfx.dynamic.concat(L.vfx.physIdx || [])); L.vfxPhys = new Set(L.vfx.physIdx || []); }
     const V = L.vfx;
     LS = GD.VFX.stateAt(V, k / P.TPS, LS);
     LS.tint = (o, m, d) => o._i === undefined ? null : GD.VFX.groupTint(V, LS, o, o._i, m, d);
     const objs = L.level.objects, out = [], idx = cullIndices(s0, L.vfxDyn);
-    for (const i of idx || objs.keys()) { const o = L.vfxDyn.has(i) ? GD.VFX.pose(V, LS, objs[i], i) : objs[i]; if (o) out.push(o); }
+    // move to target, follow, scale and paused moves: where the physics has them (lib/vfx.js physGroups)
+    let phys = null;
+    if (L.vfxPhys.size && GD.posedObjects && L.world.posed) {
+      const want = idx ? new Set(idx) : null, sub = L.world.posed.filter(p => L.vfxPhys.has(p.i) && (!want || want.has(p.i)));
+      phys = new Map(); if (sub.length) for (const p of GD.posedObjects(Object.assign({}, L.world, { posed: sub }), s0)) phys.set(p.i, p.off ? null : p.o);
+    }
+    for (const i of idx || objs.keys()) { const o = phys && phys.has(i) ? phys.get(i) : L.vfxDyn.has(i) ? GD.VFX.pose(V, LS, objs[i], i) : objs[i]; if (o) out.push(o); }
     objsNow = out;
   } else objsNow = posedNow(s0);   // objects that triggers move, turn or switch off: where they are now
   // the game look frames like GD at 16:9: 10.67 blocks tall, ground 3.1 blocks up, player 36% across

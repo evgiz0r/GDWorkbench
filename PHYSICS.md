@@ -388,9 +388,10 @@ colour 29/30/899/105/221/744/915/900, pulse 1006, alpha 1007 (still collides), e
 | toggle | 1049 | 51, 56 on | yes | plans (lv19, 22) |
 | spawn | 1268 | 51, 63 delay | yes | plans |
 | rotate | 1346 | 51, 71 centre group, 68 deg + 69 turns, 70 lock | yes (hitboxes turn too) | fires in lv22; no plan depends on it yet |
-| stop / pause / resume | 1616 | 51 = group of the triggers; 580: 0 stop, 1 pause, 2 resume (ASSUMED key; 535 control ID: no) | yes | tests; GDLM 63 station 6 |
+| stop / pause / resume | 1616 | 51 = group of the triggers; 580: 0 stop, 1 pause, 2 resume (535 control ID: no) | yes | GDLM 82 station 11 (pause / resume, 0.25 unit) |
 | count / instant count / pickup | 1611 / 1811 / 1817 | items | no (lv21 at 630, lv22 at 95) | - |
-| scale | 2067 | 150/151 | no (lv22 from 70) | - |
+| scale | 2067 | 150/151 factors (153/154 divide), 71 centre group, 10 s, 30 easing | yes (2026-11-29: linear factor, offsets from the centre and hitboxes scale) | GDLM 82 station 12 (0.13 unit) |
+| random | 1912 | 51 group A, 71 group B, 10 chance % | yes: a seeded branch (w.rseed, randPick; vfx.js the same) | GDLM 82 station 18: the game's ABBABA = seed 108 |
 | on death | 1812 | | no | - |
 | follow | 1347 | 71 followed group, 72/73 x/y mods, 10 duration | yes (ASSUMED keys) | tests; lv22's one moves no hitbox |
 | multi-trigger | key 87 on any trigger | | yes: fires again each time it is spawned | tests; GDLM 63 station 7 |
@@ -415,20 +416,26 @@ Played once from its record (Evgeni's go), complete; every watched object logged
   confirmed), toggle off / on, spawn with 63 delay, **stop trigger 580: 1 pause / 2 resume confirmed** (was assumed).
 - **A triggered move acts one tick later in the game than in the sim** (exact at n-2, ~0.25 unit off at n-1); lock to
   player is on the same tick. Too small for gameplay at 1x; not changed yet.
-- **Time warp slows move triggers too**: under 1935 (120 = 0.5) a 1 s move took 2 s in the game (0.125 units a tick); the
-  sim slows only the player. Open in physics.js and vfx.js: trigger durations divided by the warp.
+- **Time warp slows move triggers too**: under 1935 (120 = 0.5) a 1 s move took 2 s in the game (0.125 units a tick).
+  FIXED the same day: physics.js keeps a warped trigger clock (s.wseg, wclk; only in warp levels), vfx.js the same (V.wc).
 - **Scale 2067 (not in the sim):** 150 / 151 = 2 about centre group 71 doubles each object's scale and doubles its offset
-  from the centre (positions 30 -> 60 out). Model: x' = cx + (x - cx) * s, hitbox scaled.
+  from the centre (positions 30 -> 60 out), the factor linear in time. IN the sim the same day (kind "scale" in
+  readTriggers, poseOf / nearDyn / posedObjects: offset x factor, keys 128 / 129 scaled).
 - **Random 1912 keys confirmed:** 51 = group A, 71 = group B, 10 = chance %; six 50 % triggers gave A, B, B, A, B, A.
-  Model: a seeded branch (the solver must clear every branch; the viewer picks one).
+  IN the sim the same day as a seeded branch: `randPick(seed, object index, n-th firing)` in physics.js and vfx.js
+  (identical; tests/fxvs.js), the seed on the world (`w.rseed`, level.rseed for vfx, default 0). fxvs.js finds the seed
+  whose branches are the game's (108 for this run) and compares under it: 0.42 unit. A level with random triggers is
+  fair only if its route clears under every branch: run it under many seeds (not built yet: tools/randbranch.js).
 - **Rotate and the square block:** a plain block (id 1) turned on its own centre (rotate 1346, 90 degrees) is drawn
   unturned and reads rotation 0 the whole way (frame game_4340.png); a spike in the same group turns as the sim says. About
   a centre group the block moves along the arc but is not turned either. Whether its hitbox turns is open (a square's
   turned box differs only at 45 degrees).
 - **Camera:** zoom 1913 and offset 1916 as vfx.js has them; camera rotate 2015 turns the game's camera 30 degrees
   (`cam` angle), which neither the viewer nor shoot.js draws.
-- **The viewer's vfx (not the hitboxes) is wrong for** move to target, follow and pause / resume: it draws those groups
-  where the game does not (35-150 units off). Fix: teach lib/vfx.js the three, or draw dynamic groups from posedObjects.
+- **The viewer's vfx (not the hitboxes) was wrong for** move to target, follow and pause / resume (35-150 units off).
+  FIXED the same day: vfx.js `physGroups` / `physIdx` (groups of 901 + 100, 1347, 2067, and moves a 1616 reaches) are
+  drawn from GD.posedObjects in the viewer and in fxvs.js. After the fixes: 16 of 19 stations agree; left: the block
+  rotation (below) and a short fade when a toggle switches a group back on.
 - GD fades objects in and out at the screen edges (opacity 0-255 over ~1 block) and toggled-on objects come back with a
   short fade; fxvs.js compares opacity only well inside the view.
 

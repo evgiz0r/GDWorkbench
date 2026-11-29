@@ -256,7 +256,7 @@
   {
    "n": 12,
    "name": "scale x2, 1 s",
-   "note": "scale 2067: 150 / 151 = 2 in 1 s about the centre group 71 (NOT in the sim: the game's numbers are the model)",
+   "note": "scale 2067: 150 / 151 = 2 in 1 s about the centre group 71 (in the sim since GDLM 82's first run: linear factor, offsets from the centre grow with it)",
    "from": 308,
    "to": 334,
    "fire": 311,
@@ -264,7 +264,7 @@
     121,
     122
    ],
-   "sim": "none",
+   "sim": "phys+vfx",
    "secs": 1.2,
    "ticks": [
     7199,
@@ -389,7 +389,7 @@
   {
    "n": 18,
    "name": "random 50 / 50, six times",
-   "note": "random 1912 (51 = group A, 71 = group B, 10 = 50 %: ASSUMED keys) spawns A (up) or B (down) for six markers; not in the sim",
+   "note": "random 1912 (51 = group A, 71 = group B, 10 = 50 %: keys confirmed) spawns A (up) or B (down) for six markers; the sim takes a branch by its seed, fxvs.js finds the seed whose branches are the game's",
    "from": 464,
    "to": 490,
    "fire": 467,
@@ -401,7 +401,7 @@
     140,
     143
    ],
-   "sim": "none",
+   "sim": "phys+vfx",
    "secs": 1.2,
    "ticks": [
     11151,
