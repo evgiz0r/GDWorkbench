@@ -553,7 +553,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const sec = info[near];
     if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
     avoid.add(sec.seed);
-    console.log(`   join check: no way at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
+    console.log(`   join check: ${sd.stuck ? "stuck (a repair over its time limit)" : "no way"} at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
     // the route so far, up to a calm stretch before the section before this one, is kept: those columns do not move
     fromX = (info[Math.max(0, near - 1)].from) * 30;
     const p = GD.run(w, sd.events).path, tCut = p.findIndex(q => (GD.progressX ? GD.progressX(q) : q.x) >= fromX);
