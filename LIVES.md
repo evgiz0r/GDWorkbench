@@ -184,6 +184,31 @@ level concept". What changed in lib/lives.js:
   and state portal is in one group, faded to 0 at once by an alpha trigger at x 3 (x and touch). Whether a faded 2902 still
   teleports: GDLM 86 v4 answers it.
 
+## v7: the hearts HUD and a real pause (2026-11-29, GDLM 87 runs 2 and 3 in GD)
+
+Evgeni on v6: "i still dont see lives", "make a nice UI for lives, like with hearts on top of the real game in the corner. like
+doom", "the countdown started when the gameplay was already on", plus "text over text" and "it jumped from 3 to 0". Run 2 (v6, 5
+attempts hands-off with screenshots, local/labs/lives87_run2/) gave the cause of each:
+- **No HUD on the first attempt (CONFIRMED):** a camera lock (move 141 / 142) fired at x 3 never engages on the first attempt
+  after entering a level -- GD parks the camera ~0.65 s there (EFFECTS.md); the HUD stayed at x -103, off screen. Every later
+  attempt locked fine, and the lock RIDES A TELEPORT (the lane HUD was still in the corner after the respawn).
+- **Text over text:** v6's per-checkpoint HUD copy AND the lane HUD were both shown after a respawn (3 units apart).
+- **3 -> 0:** the end reset zeroes L near the end and the counter showed it.
+- **Play going on during the countdown, burst on a respawn:** GD FIRES THE X TRIGGERS A FORWARD TELEPORT JUMPS OVER (CONFIRMED:
+  the burst at c.x - 66 and the lane's "show player" at x 75 fired on every respawn at c.x). Not in the sim yet (lib/physics.js
+  2902 skips them): open.
+v7 (run 3 in GD, local/labs/lives87_run3/: all five attempts where the sim puts them):
+- **Hearts:** a dark panel top left, one heart per life (two balls + a turned square, an edge behind), on the top layer, locked
+  to the camera. Two copies: A for a first attempt (init, S == 0) locks at x 280 (~0.9 s in, tools/lives.js passes the camera's
+  row there), B for every later attempt locks at x 21; each fades in as it locks. Heart j shows while L > j - 1 (1811, 88 = 1).
+  SEEN in run 3: 3 hearts on attempt 1 from ~1 s, 2 after the first death.
+- **A lost life breaks its heart:** the halves fall apart and fade under the slow motion (seen, subtle).
+- **The pause:** the cube is hidden again at the exit (in tp_k) and shown at the end of the slow motion; a glow marks where it
+  comes out; "-1 LIFE" + 3 / 2 / 1 over the empty spot (seen: no cube during the countdown).
+- **Burst only on foot:** its toggle is an instant count C == k - 1 (a respawn at k has C == k). Seen: no burst on a respawn.
+- **No more 3 -> 0:** the HUD fades out before the end reset. No per-checkpoint copies.
+- lib/liveplay.js finds the lives item without a counter (the '>' instant counts).
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
