@@ -23,11 +23,16 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1
 const FACE_TIERS = ["normal", "hard", "harder", "insane", "extreme"];
+// v2 (Evgeni 2026-11-29: "using our generators"; the song "Sheol is cool"; "make sure the song times correctly with all the
+// porting waiting"): each floor a tools/sectiongen.js cube piece at its tier (towergen floorGen), on Sheol's beats, the song
+// seeking to each floor's part over its 3-2-1 (towergen o.song). The parts: where its stems build (tools/songsteps.py):
+// lead alone 48, drums 52, drums + melody 56, busier 60, the bass drop 68.
+const FACE_SONG = { id: 592012, parts: [48, 52, 56, 60, 68], bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
-  const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 30 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
-    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces });
+  const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
+    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: "static" });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
@@ -58,7 +63,8 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of faces: five rooms, normal to demon, each in its difficulty's colours." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by humans, with Claude");
+  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of faces: five rooms, normal to demon, each in its difficulty's colours. Song: Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by humans, with Claude");
+  if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
