@@ -83,7 +83,7 @@ function compare(n, o = {}) {
   let L; try { L = C.official(n); } catch (e) { return { n, name, skip: "no level file (GD_LEVELS)" }; }
   const R = realChanges(L, route);
   let plan; try { plan = SP.plan(song, { to: R.tEnd, grid: o.grid }); } catch (e) { return { n, name, skip: "no song notes: " + e.message }; }
-  const ours = plan.sections.map(s => ({ t0: s.t0, t1: s.t1, part: s.part, type: s.type, mode: s.mode, lead: s.lead, entering: s.entering, heavy: s.heavy }));
+  const ours = plan.sections.map(s => ({ t0: s.t0, t1: s.t1, part: s.part, type: s.type, drop: s.drop && s.drop.rank, bridge: s.bridge, mode: s.mode, lead: s.lead, entering: s.entering, heavy: s.heavy }));
   const cutsOurs = ours.slice(1).map(s => s.t0), real = R.changes.filter(c => c.t < R.tEnd - 1);
   // cuts: each side matched to the nearest on the other within tol
   const near = (t, arr) => arr.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, Infinity);
@@ -104,6 +104,7 @@ function compare(n, o = {}) {
     if (s.type === "drop") { ok = cpsRel >= 1.0 || faster || spRel > 0.2; why = `real ${r2(cpsRel)}x clicks${faster ? ", speeds up" : ""}`; }
     else if (s.type === "break") { ok = cpsRel <= 1.0 && !faster; why = `real ${r2(cpsRel)}x clicks${faster ? ", speeds up" : ""}`; }
     else if (s.type === "build") { ok = rising > 0.05 || cpsRel >= 1.05; why = `real ${rising > 0 ? "rising" : "flat/falling"} ${r2(rising)}, ${r2(cpsRel)}x clicks`; }
+    else if (s.type === "bridge") { const atEnd = real.some(c => Math.abs(c.t - b) <= 1.5); ok = changeAtStart || atEnd; why = ok ? `a real change at the build-up's ${changeAtStart ? "start" : "end"}` : "no real change around the build-up"; }
     else if (s.type === "entry") { ok = changeAtStart; why = changeAtStart ? "real change at its start" : "no real change at its start"; }
     else { ok = cpsRel >= 0.8 && cpsRel <= 1.25; why = `real ${r2(cpsRel)}x clicks`; }
     const ourBase = om.replace("-ud", ""), rBase = rm.replace("-ud", "");

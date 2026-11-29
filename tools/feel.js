@@ -26,11 +26,11 @@ const TIER = { Easy: { cps: 1.6, win: 100, maxSpeed: 2 }, Normal: { cps: 1.9, wi
 // density by section type: the GDLM 44 v12 vibes Evgeni okayed ("different sections will have somewhat different vibes"),
 // as ratios (break 1.7 / groove 2.1 / entry 2.2 / build 2.3 / drop 2.6 clicks a second over a 2.1 mean). The mains are
 // flatter (feel_ref.json: drop 1.04, break 1.0 of the level's own), so these are his taste on top of RobTop's habit.
-const DENS = { break: 0.82, groove: 0.97, entry: 1.0, build: 1.06, drop: 1.18 };
+const DENS = { bridge: 0.75, break: 0.82, groove: 0.97, entry: 1.0, build: 1.06, drop: 1.18 };
 // how much presses chase the song's hits (brickpick hitWeight, and the share aimed at): "more beatful" drops
-const HITW = { drop: 1.6, build: 1.25, entry: 1.0, groove: 1.0, break: 0.6 };
-const ONHIT = { drop: 0.8, build: 0.65, entry: 0.6, groove: 0.55, break: 0.4 };
-const SHAPE = { drop: "front", build: "rise", break: "dip", entry: "flat", groove: "flat" };
+const HITW = { bridge: 0.8, drop: 1.6, build: 1.25, entry: 1.0, groove: 1.0, break: 0.6 };
+const ONHIT = { bridge: 0.5, drop: 0.8, build: 0.65, entry: 0.6, groove: 0.55, break: 0.4 };
+const SHAPE = { bridge: "flat", drop: "front", build: "rise", break: "dip", entry: "flat", groove: "flat" };
 // what a faster speed costs in difficulty against 1x (reading time is shorter; windows in ms stay about the same).
 // A GUESS to calibrate with tools/balance.js per-section costs (FEEL.md "Open").
 const SPCOST = { "0.5x": 0.9, "1x": 1, "2x": 1.12, "3x": 1.24, "4x": 1.38 };
@@ -112,7 +112,7 @@ function feel(sections, o = {}) {
     let shape = SHAPE[type] || "flat";
     if (prev && (shape === prev.feel.shape || forceShape) && (shape === "flat" || forceShape)) { const alt = ["rise", "front", "dip"].filter(x => x !== prev.feel.shape && (type !== "drop" || x !== "dip"));
       shape = alt[Math.floor(R() * alt.length)]; why.push(`shaped ${shape}, unlike the one before`); }
-    const look = (type === "drop" && dr !== "small") || l > base ? "intense" : type === "break" || l < base ? "calm" : "normal";
+    const look = (type === "drop" && dr !== "small") || l > base ? "intense" : type === "break" || type === "bridge" || l < base ? "calm" : "normal";
     // a drop chases the hits by its size: the main drop 1.8 / 0.85, a small one ~1.3 / 0.7
     const hitW = type === "drop" ? +(1.2 + 0.6 * dsz).toFixed(2) : HITW[type] ?? 1, onHit = type === "drop" ? +(0.65 + 0.2 * dsz).toFixed(2) : ONHIT[type] ?? 0.55;
     const f = { speed, density: +dens.toFixed(2), cps: +(tier.cps * dens).toFixed(2), hitWeight: hitW, onHitTarget: onHit, ...(s.drop ? { drop: s.drop.rank, dropSize: s.drop.size } : {}),
