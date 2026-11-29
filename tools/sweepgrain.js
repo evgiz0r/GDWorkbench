@@ -1,4 +1,4 @@
-// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--keep <dir>]   (coarse = the coarse-to-fine search;
+// node tools/sweepgrain.js <level.gdlvl | official:N> [--every 4,8,12,coarse] [--cap 6000] [--loose] [--keep <dir>]   (coarse = the coarse-to-fine search;
 //   --keep: each grain's route as <dir>/sweep_<K>.json {events}, e.g. for tools/longhold.js --events)
 //   -- how fine the solver's sweep needs to be: solveSweep with the button allowed to change every K ticks (K=4 is one
 //   60 fps frame, the default), timed, with presses and whether the route clears. Evgeni (2026-11-29): "how grained do we
@@ -15,10 +15,10 @@ const L = (() => {   // official:N = local/official_NN.json (main levels: local 
   return { level: GD.parseLevel(j.level) };
 })();
 for (const K of Ks) {
-  const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0 });
-  const r = GD.solveSweep(w, K === "coarse" ? { coarse: true, cap } : { every: K, cap });
+  const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {} });
+  const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}));
   const s = (Date.now() - t0) / 1000, q = r.ok ? GD.run(w, r.events) : null;
   if (arg("--keep") && r.ok) { const fs = require("fs"), d = arg("--keep"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(require("path").join(d, `sweep_${K}.json`), JSON.stringify({ events: r.events })); }
   console.log(JSON.stringify({ every: K, used: r.every, zones: r.zones && r.zones.map(z => z.map(v => Math.round(v / 30))), secs: +s.toFixed(1), ok: !!r.ok, clears: !!(q && (q.done || (!q.dead && q.end && q.end.x >= w.endX))),
-    world: +((t0 - tw) / 1000).toFixed(2), objects: L.level.objects.length, steps: GD.SWEEPSTATS.steps, usPerStep: +(s * 1e6 / Math.max(1, GD.SWEEPSTATS.steps)).toFixed(1), maxFront: GD.SWEEPSTATS.maxFront, presses: r.ok ? r.events.filter(e => e.type === "press").length : null, dieX: r.ok ? null : r.dieAt && Math.round(GD.progressX(r.dieAt) / 30) }));
+    world: +((t0 - tw) / 1000).toFixed(2), objects: L.level.objects.length, steps: GD.SWEEPSTATS.steps, usPerStep: +(s * 1e6 / Math.max(1, GD.SWEEPSTATS.steps)).toFixed(1), maxFront: GD.SWEEPSTATS.maxFront, byMode: Object.fromEntries(Object.entries(GD.SWEEPSTATS.byMode).map(([m, n]) => [m, { stepShare: +(n / GD.SWEEPSTATS.steps).toFixed(2), tickShare: +((GD.SWEEPSTATS.ticksByMode[m] || 0) / GD.SWEEPSTATS.ticks).toFixed(2) }])), presses: r.ok ? r.events.filter(e => e.type === "press").length : null, dieX: r.ok ? null : r.dieAt && Math.round(GD.progressX(r.dieAt) / 30) }));
 }

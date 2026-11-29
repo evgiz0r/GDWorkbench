@@ -945,6 +945,15 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
 
 ## Main levels kept current (tools/mains.js)
 
+**Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor
+and then you hold to the roof, and then you fly really a bit. Or someone, like me, would just straight fly with not too many
+clicks somewhere in the vague middle. Or somebody really pro who just say, okay, whatever, I will straight fly with a lot of
+CPS." The human route is the middle one: as few clicks as possible, roughly mid-corridor (lib/natural.js already tries the
+long dwells 96 / 64 first and keeps a line with a quarter fewer presses). Resting on the floor / roof is fine on very easy
+levels and in narrow, not-spiky corridors (RIDE). `tools/mainquirks.js`: `busyship` = a 1 s+ ship stretch over 2 presses a
+second (the pro style); RIDE now counts only a narrow corridor flown mid-air AND busy (over 1.5 a second), since a calm
+few-click line is just as human.
+
 **LONGHOLD quirk (Evgeni 2026-11-29, Stereo Madness):** "it used to hold a lot wierdly. like a precise timing which is not
 natural to hold for so long". `tools/mainquirks.js` now counts a ground-mode hold (cube, ball, robot, spider) of 300 ms or
 more whose release has a player window under 60 ms. A person taps there, or holds loosely. Usually the solver rode a held
