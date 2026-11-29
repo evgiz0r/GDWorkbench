@@ -715,6 +715,16 @@ replayed after. **Check:** gencheck **triple** (three full floor or roof spikes 
 dual 63% of 8 normal seeds -> 0 (11 of 24 pieces had one squished). Not checked in the game yet: where GD puts a small
 spike's hitbox in its cell (lib/objects.js 39 is `sure: false`, centred).
 
+**On the floor, touching, sized by tier (2026-11-29).** Evgeni on the tower lab: "that triple spike is not good / the 3d spike
+is in the air ... 3rd spike has to be smaller, on the floor, tight to the other spike / the bigger the 3rd spike the harder it
+is, but always on the ground and adjustent to the other spikes". GD's 39 at the cell centre floated and left a gap, so **i** /
+**j** are now built as spike 8 scaled by key 32 (`s`), pushed 15(1-s) down onto the surface (up for **j**) and 15(1-s) toward
+the full spike beside it (lib/planreplay.js `smallSpike` / `smallGeom`, used by planreplay cells and designthemes sampleOf).
+The size is the knob: make() writes it per cell into `z.offsets["c,r"][2]` -- easy 0.4, normal 0.5, hard 0.6, or
+`opts.smallSpike`. **Checks:** gencheck **smallspike** (an i / j with no surface under it, or no spike beside it) and
+`tools/smallspikes.js` on built levels (FLOAT / APART, report.js note). Sweep of 85 repo levels: 65 floating small spikes in
+7 older levels (GDLM 44 easy, 74 icy part v1-v3 ...), all id 39 at a cell centre -- 39's drawn base is a guess (7 under centre).
+
 ## The page verifies its pieces too (2026-11-28)
 
 Evgeni found real deaths near the start of pieces on Clubstep's song hits (stairpath seed 73794 at col 6.9, others). In
