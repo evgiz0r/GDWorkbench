@@ -18,6 +18,14 @@ const L = fs.readFileSync(log, "utf8").trim().split(/\r?\n/).map(l => JSON.parse
 const T = L.filter(l => l.t === "tick"), end = L.find(l => l.t === "end");
 console.log(`${J.level}: ${path.basename(log)}, ${T.length} ticks, ${end ? end.result : "no end line"}`);
 let diffs = 0;
+// a probe file with no stations (GDLM 77): the spec's lab list ({n, name, from, to} in blocks, tools/lab77.js) as span stations
+if (!J.stations) {
+  const sd = path.join(__dirname, "..", "specs");
+  for (const f of fs.readdirSync(sd).filter(f => f.endsWith(".json"))) {
+    try { const sp = JSON.parse(fs.readFileSync(path.join(sd, f), "utf8")); if (sp.name === J.level && Array.isArray(sp.lab)) { J.stations = sp.lab.map(l => ({ label: `${l.n} ${l.name}`, x0: l.from, w: l.to - l.from })); break; } } catch (e) {}
+  }
+  if (!J.stations) { console.log("no stations in the probe file nor a spec with a lab list"); process.exit(1); }
+}
 // stations with a span and no sim block (GDLM 79 dual lab: {label, x0, w} in blocks): the lab's events replayed in the sim
 // now, both players' y ranges over the span, game vs sim (DIFF over 5 units)
 if (J.stations.length && !J.stations[0].sim && J.stations[0].x0 != null) {
