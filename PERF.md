@@ -149,3 +149,16 @@ every 4 ticks 110.1 s (clears, 39 presses).** Against the 1.3 s target: 37x off 
 route takes 20 more presses than the fine one (a coarser grid lands presses where a finer one would hold through), so it is
 a start, not the human route. Log: local/logs/mains_run/sweepgrain1.log.
 Mains (difficulty_solve) still use the fine sweep.
+
+### Deco triggers skipped in the search (2026-11-29)
+
+The profile showed 18% of a coarse sweep in `fireTriggers`: every state fired every deco move / rotate / spawn on its
+own and copied `s.fired` for each. `markLive` (lib/physics.js) marks the triggers that can touch gameplay (a group with
+a hitbox object, a live trigger's target / centre / followed group, spawns and toggles reaching live triggers); the
+sweep fires only those (`GDLM_GAMEONLY=0` = all). Same routes byte for byte, coarse sweep in the cloud:
+
+| level | before | after |
+|---|---|---|
+| GDLM 78 Two Moons | 8.4 s | 5.7 s |
+| GDLM 44 Hellgate | 7.0 s | 5.4 s |
+| GDLM 73 sunny streets | 7.5 s | 5.6 s |
