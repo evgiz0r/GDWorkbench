@@ -5,7 +5,7 @@
 //   level is not an auto one, so the effects' path is the level's timeline (x of t through its speed portals) at the
 //   section's running height: enough for effects that lock to the player or the camera (clouds, chase, screenFrame).
 "use strict";
-const FX = require("../effects.js");
+const FX = Object.assign({}, require("../effects.js"), require("../storyfx.js"));   // + the story hand-offs (STORY.md)
 module.exports = function ({ spec, xOfT, header }) {
   const list = spec.fx || [], moments = spec.moments || []; if (!list.length && !moments.length) return { objects: [] };
   const TPS = 240, end = Math.max(0, ...list.map(f => f.t1), ...moments.map(m => m.t + 3)) + 1, path = [];
