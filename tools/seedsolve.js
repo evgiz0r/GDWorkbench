@@ -62,7 +62,7 @@ function solveSeeded(w, seeds, opts = {}) {
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
   // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
   const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
-  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0;
+  let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
     const skip = !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
@@ -71,6 +71,9 @@ function solveSeeded(w, seeds, opts = {}) {
     repairs++;
     const td = skip ? Math.max(0, p.findIndex(q => q.x >= skip.dieAt.x)) : p.length - 1, xd = p[td].x;
     if (Math.abs(xd - lastDie) < 1) sameDie++; else sameDie = 0; lastDie = xd;
+    // the limit is per SPOT, not per search: every window and every repeated death within 2 blocks of it share one budget, so
+    // many short repairs grinding at one place stop too (each window alone under the limit could add up to minutes)
+    if (Math.abs(xd - spotX) > 60) { spotX = xd; spotT0 = Date.now(); }
     let back = Infinity, fixed = false, wall = false, stuck = null;
     for (const secs of sameDie ? [2.5, 6, 12] : [1, 2.5, 6]) {
       let c = Math.max(0, td - Math.round(secs * GD.PHYS.TPS));
@@ -85,14 +88,14 @@ function solveSeeded(w, seeds, opts = {}) {
       const goal = st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]);
       // the coarse ladder first (10-frame presses, refined where it dies: PERF.md "Sweep grain"), then the 1-tick sweep: a
       // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
-      const ts = Date.now(), deadline = ts + REPAIR_MS(opts);
+      const ts = Date.now(), deadline = spotT0 + REPAIR_MS(opts);
       let sv = opts.fine ? null : GD.solveSweep(w, { start: p[c], held: h, coarse: true, cap: opts.cap || 6000, goal, deadline });
-      if (sv && sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - ts) / 1000, mode: p[td].mode }; break; }
+      if (sv && sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
       // the 1-tick sweep is the slow part (169 s on a Hellgate join): once one has found nothing past the death spot, the
       // further-back windows only try the coarse ladder -- a wall that no 1-tick move gets past is most likely a dead join
       if ((!sv || !sv.ok) && !wall) {
         sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal, deadline });
-        if (sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - ts) / 1000, mode: p[td].mode }; break; }
+        if (sv.timeout) { stuck = { x: xd, from: p[c].x, secs: (Date.now() - spotT0) / 1000, mode: p[td].mode }; break; }
         if (!sv.ok && !(sv.dieAt && (GD.progressX ? GD.progressX(sv.dieAt) : sv.dieAt.x) > xd + 30)) wall = true;
       }
       say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
@@ -105,7 +108,7 @@ function solveSeeded(w, seeds, opts = {}) {
       log.push(`block ${(xd / 30).toFixed(1)}: searched from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)}`);
       fixed = true; break;
     }
-    if (stuck) { const m = `block ${(xd / 30).toFixed(1)}: STUCK -- one ${stuck.mode} repair ran past its ${Math.round(REPAIR_MS(opts) / 1000)} s limit (from block ${(stuck.from / 30).toFixed(1)}): stopped, for the builder to redo that section`;
+    if (stuck) { const m = `block ${(xd / 30).toFixed(1)}: STUCK -- ${stuck.mode} repairs at this spot ran past their ${Math.round(REPAIR_MS(opts) / 1000)} s limit (from block ${(stuck.from / 30).toFixed(1)}): stopped, for the builder to redo that section`;
       log.push(m); say(m); issue({ what: "seeded repair over its time limit", x: +(xd / 30).toFixed(1), from: +(stuck.from / 30).toFixed(1), mode: stuck.mode, secs: Math.round(stuck.secs), level: opts.level || null });
       return { ok: false, stuck: true, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
     if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? " (no 1-tick move gets past it: a dead join?)" : ""}`); say(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? ", nothing gets past it: likely a dead join" : ""}`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
