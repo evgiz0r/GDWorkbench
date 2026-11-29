@@ -91,6 +91,14 @@ one line per level to local/cutcompare/results.jsonl (+ summary.txt); private pa
   beat (0.38 vs 0.44); an oracle phase would give 0.52, so the phase is the next thing to read better.
 - His portals sit about a beat early: real changes one beat before a phrase start outnumber one beat after it 37 to 10
   (the player is in the new mode as the phrase starts). A builder rule, not checked by a tool yet.
+- **A big instrument change is a transition** (Evgeni 2026-11-29: "instrumental change, and a big one should usually be a
+  transition in the level, between sections or subsections at some level"; Blast Processing 14 s, where the synths swell in
+  and he goes to the wave). tools/sections.js `layers()` now gives each change its arrival `ta` (the first beat within 2 dB
+  of the level the stem holds after it: BP's synths 13.9 s, where the old point sat mid-swell at 12.8 s), and in `cuts()` a
+  layer change of 20+ dB is a cut candidate at `ta` that may sit 3.5 s from another cut (others keep 6 s). Knobs:
+  `GDLM_LAYMIN` (20), `GDLM_LAYGAP` (3.5), `GDLM_LAYARR=0` = the old point. On the 21 mains: F1 0.45 either way (25 dB:
+  0.44, 4.5 s: 0.44), Blast Processing 0.31 -> 0.39; it is a rule from the music, not fitted to him. Smaller layer changes
+  stay in-section events (moments.js, now at `ta` too, so never before the music).
 - **Gameplay changes in the same mode count too** (Evgeni 2026-11-29: "robtop doesnt always change modes, but something
   special happens (intense gameplay) introduction for something in the level, even with the same game mode"):
   realChanges also reads `new` (the route meets an orb / pad kind, saws, dash orbs or a teleport for the first time) and

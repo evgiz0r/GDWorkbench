@@ -68,7 +68,7 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
   // LAYER CHANGES (tools/sections.js layers: an instrument coming in or dropping out inside a section; Evgeni 2026-11-29,
   // Blast Processing 14 s "music completely changes we do nothing"): a medium event, bigger than a fill, where nothing else
   // happens within 1.5 s, one a section. opts.layers === false = off.
-  if (opts.layers !== false) for (const l of require("./sections.js").layers(music, P)) { const t = l.t - from;
+  if (opts.layers !== false) for (const l of require("./sections.js").layers(music, P)) { const t = (l.ta ?? l.t) - from;
     const p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P); if (!p || p.moment === "none" || t < P) continue;
     if (out.some(m => Math.abs(m.t - t) < 1.5 || (m.layer && m.section === p.i))) continue;
     out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.layerSize ?? 0.85, y: (p.floor + 1.5) * 30, hue: p.hue,

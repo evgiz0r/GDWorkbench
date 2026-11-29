@@ -159,7 +159,14 @@ function layers(music, P) {
       if (best && i - best.i <= nb && Math.sign(d) === Math.sign(best.d)) { if (Math.abs(d) > Math.abs(best.d)) { best.i = i; best.d = d; } continue; }
       if (best) out.push(best); best = { i, d, k }; }
     if (best) out.push(best); }
-  return out.map(e => ({ t: +(e.i * st).toFixed(2), stem: S.names[e.k], d: Math.round(e.d) })).sort((a, b) => a.t - b.t);
+  // ta = where the change ARRIVES (Evgeni 2026-11-29, Blast Processing 14 s: the synths swell from 11 s and are fully in at
+  // ~14 s, where he switches to the wave; t, the sharpest point of the 2-bar comparison, sits mid-swell at 12.8 s): the
+  // first beat whose level is within 2 dB of the level the stem holds for the 2 bars after t
+  const nq = Math.max(1, Math.round(P / st));
+  const arrive = e => { const L = m(e.k, e.i, e.i + nb);
+    for (let j = e.i - nb; j <= e.i + nb; j++) { const v = m(e.k, j, j + nq); if (e.d > 0 ? v >= L - 2 : v <= L + 2) return Math.max(j, e.i - nq); }
+    return e.i; };
+  return out.map(e => ({ t: +(e.i * st).toFixed(2), ta: +(arrive(e) * st).toFixed(2), stem: S.names[e.k], d: Math.round(e.d) })).sort((a, b) => a.t - b.t);
 }
 // The cuts, strongest first (not first come): drops, then entries / changes, then any strong impact; each kept when it is
 // 6 s from every kept cut (5 s when either is a drop), so a drop is never lost to a weaker change just before it.
@@ -182,6 +189,7 @@ function contrastOf(music, o = {}) {
   return t => Math.min(3, raw(t) / med);
 }
 function cuts(music, end, o = {}) {
+  const LAYMIN = o.layMin != null ? o.layMin : (+process.env.GDLM_LAYMIN || 20), LAYGAP = o.layGap != null ? o.layGap : (+process.env.GDLM_LAYGAP || 3.5);
   const GAP = o.gap != null ? o.gap : 6, DGAP = o.dropGap != null ? o.dropGap : 5, SNAP = o.dropSnap != null ? o.dropSnap : 0;
   // a loudness drop is read per bar (two bars after vs two before), so it can sit a bar or so off the note where the music
   // really turns; with dropSnap it moves onto the strongest entry / change / drop impact within dropSnap s (note-accurate)
@@ -194,12 +202,16 @@ function cuts(music, end, o = {}) {
     ...ims.map(im => ({ ...im, pri: (im.kind === "drop" ? 2 : 1) + (im.strength || 0) })),
     ...music.impacts.filter(im => !/drop|entry|change/.test(im.kind) && im.strength >= 0.5).map(im => ({ ...im, pri: im.strength, far: true })),
     // a layer coming in or dropping out (layers(): music.stems) ranks as an entry / change; o.layers === false = off
-    ...(o.layers === false || process.env.GDLM_LAYERS === "0" ? [] : layers(music)).map(l => ({ t: l.t, kind: "layer", stem: l.stem, pri: 1 + Math.min(1, Math.abs(l.d) / 30) }))]
+    // at its ARRIVAL (ta), and a BIG one (|d| >= LAYMIN, default 20 dB) may sit LAYGAP (3.5 s) from another cut: Evgeni
+    // 2026-11-29, "instrumental change, and a big one should usually be a transition in the level, between sections or
+    // subsections at some level" (Blast Processing 14 s, 3.7 s after the bass drop, was lost to the 6 s gap)
+    ...(o.layers === false || process.env.GDLM_LAYERS === "0" ? [] : layers(music)).map(l => ({ t: l.ta != null && process.env.GDLM_LAYARR !== "0" ? l.ta : l.t, kind: "layer", stem: l.stem, d: l.d,
+      big: Math.abs(l.d) >= LAYMIN, pri: 1 + Math.min(1, Math.abs(l.d) / 30) }))]
     .filter(c => c.t > 2 && c.t < end - 3).map(c => ({ ...c, pri: c.pri + K * cx(c.t) })).sort((a, b) => b.pri - a.pri);
   const kept = [{ t: 0, kind: "start" }, { t: end, kind: "end" }];
   for (const c of cand) {
     const ok = kept.every(k => { const gap = Math.abs(k.t - c.t), drop = c.kind === "drop" || k.kind === "drop";
-      return gap >= (c.far ? 16 : drop ? DGAP : GAP) || (k.kind === "start" && gap >= 3); });
+      return gap >= (c.far ? 16 : drop ? DGAP : GAP) || (k.kind === "start" && gap >= 3) || ((c.big || k.big) && gap >= LAYGAP); });
     if (ok) kept.push(c);
   }
   kept.sort((a, b) => a.t - b.t); let out = kept.map(k => k.t);
