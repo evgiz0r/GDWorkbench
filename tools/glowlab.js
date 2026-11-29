@@ -164,4 +164,4 @@ if (require.main === module) {
     console.log("shots -> " + dir);
   }
 }
-module.exports = { STYLES, HAZARD_LOOKS, grad, build };
+module.exports = { STYLES, HAZARD_LOOKS, grad, build, edgeLines, inside, outside, SIDES, FLIP, SET };
