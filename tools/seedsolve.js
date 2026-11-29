@@ -52,6 +52,8 @@ function despam(w, events, win = 0.4) {
 function solveSeeded(w, seeds, opts = {}) {
   seeds = timed(w, seeds);
   const I = require("../lib/incsolve.js").incsolve, t0 = Date.now(), log = [];
+  // each repair is printed as it ends with opts.verbose (make.js / check.js pass it), so a long solve shows where it is
+  const say = m => { if (opts.verbose) console.log("     seeded: " + m); };
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
@@ -72,7 +74,13 @@ function solveSeeded(w, seeds, opts = {}) {
         goalX = Math.max(goalX, out ? out.x1 + 60 : w.endX);
       }
       const h = heldAt(events, c);
-      const sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal: st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]) });
+      const goal = st => GD.progressX ? GD.progressX(st) >= goalX && (!!st.grounded || !!FLY[st.mode]) : st.x >= goalX && (!!st.grounded || !!FLY[st.mode]);
+      // the coarse ladder first (10-frame presses, refined where it dies: PERF.md "Sweep grain"), then the 1-tick sweep: a
+      // repair across a long flying stretch at 1 tick was what kept Hellgate's seeded solve busy for 30+ min (2026-11-29)
+      const ts = Date.now();
+      let sv = opts.fine ? null : GD.solveSweep(w, { start: p[c], held: h, coarse: true, cap: opts.cap || 6000, goal });
+      if (!sv || !sv.ok) sv = GD.solveSweep(w, { start: p[c], held: h, cap: opts.cap || 20000, goal });
+      say(`block ${(xd / 30).toFixed(1)}: ${sv && sv.ok ? "repaired" : "no way"} from block ${(p[c].x / 30).toFixed(1)} (${secs} s back) to ${(goalX / 30).toFixed(0)} in ${((Date.now() - ts) / 1000).toFixed(1)} s${sv && sv.every ? ", grain " + sv.every : ""}`);
       if (!sv || !sv.ok) continue;
       const T = sv.goalTick != null ? sv.goalTick : (sv.events.length ? sv.events[sv.events.length - 1].tick + 1 : c);
       const prefix = events.filter(e => e.tick < c).concat(sv.events.filter(e => e.tick >= c && e.tick < T));
