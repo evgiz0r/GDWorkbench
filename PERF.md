@@ -319,10 +319,14 @@ Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving o
 
 ## Per section, one level deeper (2026-11-29)
 
-Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` now gives each section a
-`detail`: the real seconds the search spent there, µs a state step, the mean front, and what became of its steps (died /
-merged into a twin / cut by the flying or front cap / kept), plus the share searched again in a later pass (fine zones, the
-K8 / K4 ladder, the skip check). The counters live in lib/physics.js (`SWEEPSTATS.*ByCol`) and only run when the caller
-gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, the share searched again in a later
+pass (fine zones, the K8 / K4 ladder, the skip check), and the work that led nowhere split by how its line ended (wDead /
+wMerge / wCut: when a line dies, loses a merge to a twin or is cut, the steps it ran since it split off at a click point).
+A first "kept" column (steps alive at the next tick) sat at ~98% everywhere -- a line only splits at click points, so
+nearly every step lives one more tick -- and was dropped. Counters in lib/physics.js (`SWEEPSTATS.*ByCol`), only when the
+caller gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
 First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
-75-100% of everything after its UFO was searched twice, and its UFO merges 10% of its steps (the most of any section).
+75-100% of everything after its UFO was searched twice. Dead-end work ends mostly in merges in ship (GDLM 76: 96% of its
+ship dead ends are twins: duplicate work) and in deaths in wave / ball / swing (61-73%): the ship is where a coarser grain
+or an earlier merge would save work; wave and ball pay for obstacles.
