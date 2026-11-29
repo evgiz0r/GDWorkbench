@@ -319,10 +319,32 @@ Next: re-time Deadlocked on the PC (confirmation only); a y cull of far moving o
 
 ## Per section, one level deeper (2026-11-29)
 
-Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` now gives each section a
-`detail`: the real seconds the search spent there, µs a state step, the mean front, and what became of its steps (died /
-merged into a twin / cut by the flying or front cap / kept), plus the share searched again in a later pass (fine zones, the
-K8 / K4 ladder, the skip check). The counters live in lib/physics.js (`SWEEPSTATS.*ByCol`) and only run when the caller
-gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
+Evgeni: "the next level of details breakdown of section, per level". `tools/sweepgrain.js --json` gives each section a
+`detail`: the real seconds the search spent there, µs a state step, the mean front, the share searched again in a later
+pass (fine zones, the K8 / K4 ladder, the skip check), and the work that led nowhere split by how its line ended (wDead /
+wMerge / wCut: when a line dies, loses a merge to a twin or is cut, the steps it ran since it split off at a click point).
+A first "kept" column (steps alive at the next tick) sat at ~98% everywhere -- a line only splits at click points, so
+nearly every step lives one more tick -- and was dropped. Counters in lib/physics.js (`SWEEPSTATS.*ByCol`), only when the
+caller gives the arrays, so normal solves pay nothing. On the board each level card has a "what the steps did" table.
 First reads (cloud): GDLM 79's dual cube parts cost 26-35 µs a step against 11 for solo cube; GDLM 76 ran 5 passes, so
-75-100% of everything after its UFO was searched twice, and its UFO merges 10% of its steps (the most of any section).
+75-100% of everything after its UFO was searched twice. Dead-end work ends mostly in merges in ship (GDLM 76: 96% of its
+ship dead ends are twins: duplicate work) and in deaths in wave / ball / swing (61-73%): the ship is where a coarser grain
+or an earlier merge would save work; wave and ball pay for obstacles.
+
+## Deadlocked on the PC, before the moving-object fix (2026-11-29, PC run f7dd15d9, `sweepgrain --grains`)
+
+3783 s, clears, 223 presses. The coarse pass's 8 fine-zone rounds reached blocks 16 / 37 / 82 / 204 / 309 / 385 / 399 /
+424 / 439 -- from round 5 each gains only 15-25 blocks -- then it stalled at 439 and the every-4 fallback ran the whole
+level: 85.3M steps at 44.3 µs a step, the front at the cap. That fallback is most of the hour. Steps vs level time per
+mode: ship .29 / .08, ufo .24 / .10, robot .18 / .07, wave .18 / .14, cube .07 / .44, ball .04 / .17. Section 16 needs
+grain 4. Next: a zone round that gains under ~30 blocks should widen its zone or resume from a checkpoint near the stall,
+not hand the whole level to the every-4 pass. The PR 119 re-run (39fda66d) gives the after numbers.
+
+## A rebuilt level took the incremental path (2026-11-29)
+
+Hellgate's 180 s gameplay make (`specs/44_hellgate_gameplay_seeded.json`, 205 seedPresses) ran 70+ min with no output.
+The level file already existed with a saved route, so tools/check.js tried `incsolve.fromBase` before the seeds. A
+typebuild rebuild changes gameplay everywhere, so that meant a fine-grain sweep from the first change to the end, up to
+6 tries (backoffs 1/3/8 s x caps 100/full); the seeded solve of the same level takes ~3.4 min. Now: with seeds in hand
+and a gameplay change wider than 60 blocks (or a header change), check.js runs the seeded solve first; a small edit or a
+deco-only change still goes incremental. Each path prints a "solving: ..." line as it starts, so a silent log says where it is.

@@ -144,6 +144,14 @@ Checked on 8 rated 2.2 levels from the PC's local/community (2026-11-26), counte
 
 ## Camera and player triggers (the cinema lab, 2026-11-28)
 
+**The camera on the FIRST attempt is parked** (probe logs of the depth lab, 2026-11-29, 8 attempts): on the first attempt
+after entering a level the camera stays at x 15 for ~0.65 s, then catches up; on every later attempt it starts at -209 and
+moves at once. From 0.75 s (x ~ 240) both are the same (24.185). A lock-to-camera move (141 / 142) that fires earlier keeps
+the offset it found, so on the first attempt the whole camera-locked scene sat ~193 units off: Evgeni, "the first attempt
+is offscreen and dies, attempts after are on the gameplay". Rule: start a camera-locked scene (lock, fade-in, its moves) at
+x >= 0.8 s of the level, or hold the view with a static camera (1914) on a group instead of a lock. Not caught by a tool
+yet: a 141 / 142 move trigger at a level time under 0.8 s.
+
 Read from 583 rated levels (numbers only); every one of them writes 10 = seconds, 30 = easing, 85 = 2. Easing 30: 0 none,
 1-3 ease (in-out / in / out), 4-6 elastic, 7-9 bounce, 10-12 exponential, 13-15 sine, 16-18 back.
 
