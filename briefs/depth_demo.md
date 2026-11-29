@@ -33,6 +33,15 @@ with volume, like a side-scroller made of 3D models:
 - the screen itself sits in the room at a slight angle with glass glare and the bezel, so the 3D of the room and the 2.5D of
   the picture read as one image.
 
+How, the Rage Quit way, but bigger and more 3D (Evgeni: "like a tv in a room, and i play in it, like rage quit, but more 3d
+bigger"): Rage Quit put its level inside a tablet with the CAMERA, not by redrawing the level -- zoom 0.4-0.5, camera rotate
+-15, offset y 60, a static camera on the device art (recipes in local/artlab/played/recipes.md, numbers in EFFECTS.md "Camera
+and player triggers"). Here: the TV is big (its screen ~70% of the view, zoom ~0.7, not 0.4), set in a room drawn in
+perspective with things in front of it (a sofa back, a lamp, a plant at the edge) so the room has depth; the play inside the
+screen is the real level dressed in the 2.5D style above (its blocks drawn as boxes with volume, the 3D ship model over the
+hidden icon, parallax clouds), the glare on the front layer. The TV and room ride with the camera (locked from >= 0.8 s, a
+world cover before that).
+
 ## Scenes (first cut: 4 modes, ~15 s each, ~60-70 s with transitions)
 
 1. **Cube -- the kitchen table.** The depth lab's table, dressed as a kitchen: a mug, a plate, a cutting board with a
