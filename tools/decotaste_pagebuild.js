@@ -26,20 +26,23 @@ cp.execFileSync(process.platform === "win32" ? "python" : "python3", ["-c", "imp
 fs.rmSync(path.join(out, "job.json"));
 const img = Object.fromEntries(job.map(j => [j.id, j.rel]));
 // the animated combos (tools/decoanim.js): looping clips first, rated like the stills (ids "anim:<combo>")
-const animF = path.join(KD, "anim.json"), AD = path.join(ROOT, "local", "decotaste", "anim");
-if (fs.existsSync(animF)) {
-  fs.mkdirSync(path.join(out, "clips"), { recursive: true }); const clipCards = [];
+// newest round first: round 2 ("anim2:<combo>") bred from his round-1 ratings, then round 1
+const AD = path.join(ROOT, "local", "decotaste", "anim"), clipCards = [];
+for (const [r, f, dir, pre] of [[2, "anim_r2.json", path.join(AD, "r2"), "r2_"], [1, "anim.json", AD, ""]]) {
+  const animF = path.join(KD, f); if (!fs.existsSync(animF)) continue;
+  fs.mkdirSync(path.join(out, "clips"), { recursive: true });
   for (const c of JSON.parse(fs.readFileSync(animF, "utf8")).clips) {
-    if (!fs.existsSync(path.join(AD, c.slug + ".mp4"))) continue;
-    fs.copyFileSync(path.join(AD, c.slug + ".mp4"), path.join(out, "clips", c.slug + ".mp4"));
-    cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(AD, c.slug + ".png"), "-vf", "scale=640:-2", "-q:v", "4", path.join(out, "clips", c.slug + ".jpg")], { windowsHide: true });
-    const id = "anim:" + c.id; img[id] = "clips/" + c.slug + ".jpg";
-    clipCards.push({ id, label: c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, clip: "clips/" + c.slug + ".mp4" });
+    if (!fs.existsSync(path.join(dir, c.slug + ".mp4"))) continue;
+    fs.copyFileSync(path.join(dir, c.slug + ".mp4"), path.join(out, "clips", pre + c.slug + ".mp4"));
+    cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", path.join(dir, c.slug + ".png"), "-vf", "scale=640:-2", "-q:v", "4", path.join(out, "clips", pre + c.slug + ".jpg")], { windowsHide: true });
+    const id = (r === 1 ? "anim:" : `anim${r}:`) + c.id; img[id] = "clips/" + pre + c.slug + ".jpg";
+    clipCards.push({ id, label: (r === 1 ? "R1 · " : `R${r} · `) + c.id, score: c.total, look: c.still, motion: c.motion, tag: c.fx.length ? c.fx.join(" + ") : "no motion", reasons: c.reasons, clip: "clips/" + pre + c.slug + ".mp4" });
   }
-  cards.unshift(...clipCards);
 }
+cards.unshift(...clipCards);
 const work = [
-  { state: "waiting", title: "Your ratings of the animated combos -> fit the motion score, next round of combos" },
+  { state: "done", title: "Round-1 clip ratings in: motion judge now scores soft / empty / popping like your notes" },
+  { state: "waiting", title: "Your ratings of round 2 (R2 clips, on top) -> round 3" },
   { state: "done", title: "Judge fit on your 34 verdicts, held-out agreement measured" },
   { state: "done", title: "Block lights: judge-driven rounds (light generator with knobs)" },
   { state: "waiting", title: "Your ratings here -> refit the judge -> next round" },
