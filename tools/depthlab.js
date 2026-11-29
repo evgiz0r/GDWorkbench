@@ -25,11 +25,15 @@ const spec = {
   scene: "tools/scenes/depth.js",
   // v2 (Evgeni on v1, ~46 u/s: "too slow ... like 2-3 times faster"): 120 u/s along the table, the view following 0.75 of it
   depth: { stations: [
-    { t: [1.7, 8.2], follow: 0.75, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 900, Lv: 110, x: -185, y: 50 } },
-    // v3 (Evgeni on v2: "in the transitions it gets back to the original gameplay view"): joined to station 1 -- it takes
-    // over at 8.2 s with the cube on the same spot, the tables sliding past (the scene places its table)
-    { t: [8.7, 20.2], follow: 0.85, table: { Lu: 1470, Lv: 170 },
-      path: [[8.2, 20, 25], [12.2, 500, 25], [13.0, 580, 85], [15.0, 820, 85], [15.8, 900, 145], [20.2, 1428, 145]] },
+    // v5 (Evgeni on v4: "it moves the view bit too fast and we ended on the edge of the screen. better to stay around the same
+    // place in the view"): follow 1 -- the cube holds its spot, the table moves under it
+    { t: [1.7, 8.2], follow: 1, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -185, y: 130 } },
+    // v5 (Evgeni on v4: "the transition between the tables was pretty weak, they like merged for a second ... if the table
+    // would approach its location slowly during the previous part"): the second table glides in over the first one's last 3 s
+    // and docks end to end; the first scrolls away after (tools/depth3d.js build)
+    // v3: joined to station 1 -- it takes over at 8.2 s with the cube on the same spot (the scene places its table)
+    { t: [8.7, 20.2], follow: 1, preview: 3, table: { Lu: 1440, Lv: 230 },
+      path: [[8.2, 12, 55], [12.2, 492, 55], [13.0, 572, 115], [15.0, 812, 115], [15.8, 892, 175], [20.2, 1420, 175]] },
   ] },
   objects: o,
 };

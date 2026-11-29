@@ -82,7 +82,7 @@ function compare(n, o = {}) {
   if (!route || !route.ok || !route.events.length) return { n, name, skip: "no clean route" };
   let L; try { L = C.official(n); } catch (e) { return { n, name, skip: "no level file (GD_LEVELS)" }; }
   const R = realChanges(L, route);
-  let plan; try { plan = SP.plan(song, { to: R.tEnd, grid: o.grid }); } catch (e) { return { n, name, skip: "no song notes: " + e.message }; }
+  let plan; try { plan = SP.plan(song, { to: R.tEnd, grid: o.grid, exactEnd: true }); } catch (e) { return { n, name, skip: "no song notes: " + e.message }; }
   const ours = plan.sections.map(s => ({ t0: s.t0, t1: s.t1, part: s.part, type: s.type, drop: s.drop && s.drop.rank, bridge: s.bridge, mode: s.mode, lead: s.lead, entering: s.entering, heavy: s.heavy }));
   const cutsOurs = ours.slice(1).map(s => s.t0), real = R.changes.filter(c => c.t < R.tEnd - 1);
   // cuts: each side matched to the nearest on the other within tol

@@ -60,6 +60,17 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
 9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
    for the new gameplay").
 
+## Holding the view (v4)
+
+Evgeni on v3: "the gameplay slowly goes up and away off screen" and "the ground of the real gameplay still seen".
+- `followY` (default 1): the table also moves down by the path's climb on the screen, so the cube keeps one height. The view
+  still follows only `follow` of the forward move, so the cube walks right. Rule 3 now fails a station whose cube drifts
+  more than 45 units up or down (`RULES.drift`).
+- GD draws its ground over every object below about y 0, so the scene sits higher. The cube stays at y 80 or more (the
+  frame's y0), and the ground, its second layer and its line take the room's colour from the first tick (the scene sets the
+  header). Still open: the far end of the table behind the cube goes under that dark band at the bottom left. Hiding the
+  ground outright (options trigger 2899, or a camera offset) is untested.
+
 ## Transitions (v3)
 
 Evgeni (2026-11-29, for every new place, not only towers): "when there is a new place where we come out and its not clear,
@@ -120,3 +131,16 @@ set of the leg the cube is on.
   | swing | sway with a tilt and the gravity flip |
 
   Portals are drawn as 3D frames standing on the path.
+
+## v5 (Evgeni on v4, 2026-11-29)
+
+- "better to stay around the same place in the view": stations use follow 1 -- the cube holds one screen spot, the table moves under it.
+- "the transition between the tables was pretty weak, they like merged for a second ... if the table would approach its location
+  slowly during the previous part ... so the transitions are not jumpy": a joined table rides along with the old table's scroll for
+  `preview` (3) s while gliding in from beyond the far end along the path (ease out), docking end to end; the old table keeps
+  scrolling away for 3 s after the hand-over and fades (`tableVel`, `GLIDE_OUT` in tools/depth3d.js). General rule: no
+  "poof, next phase" -- the next scene is seen coming.
+- "there is still initial screen ... black everything and start from our gameplay": the start cover is black and an options
+  trigger 2899 at x -2 hides GD's ground (161), middle ground (195) and the "Attempt N" text (532) -- keys inferred from the
+  decompile's field order against community levels (Rage Quit uses 532 at x -2), unconfirmed in our game until v5's run.
+  The viewer does not honour 2899 yet (it still draws the ground).
