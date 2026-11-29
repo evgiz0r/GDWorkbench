@@ -29,6 +29,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 ## Fair (the user's playtests: a death must be the player's fault)
 
+- [ ] **Every jump off a platform's edge has a spike on the lip** (standing rule, 2026-11-29): gencheck `cliff`. The entrance's pits are a sunken spike row one row under the lip; the open cube puts a spike on the lip always, or a sunken one in the gap right past it when the jump leaves from the last column (2026-11-29 sweep: entrance 50% -> 0%, opencube 50% -> 0%; robot / stairpath are shape-first, not checked).
 - [ ] **Spider teleports at most 3/4 of the band** (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty spike"): gencheck `longflip` (over 80% of the height); sectiongen caps it. Ball long rolls stay.
 - [ ] **Cube / robot falls are measured** (Evgeni 2026-11-29: "what about cubes/robots falling in their way or after a jump"): gencheck stats `falls` / `walkoffs` (rows), genstudy's "Falls" table per type and tier. No target yet.
 - [ ] **A pad's launch stays on the map** (genstudy cycle 3: 35 of 72 cube pieces with pads flew over the top): sectiongen withPads keeps a pad only when the path stays under the top row; 8-row pieces then fit almost none, 12+ rows fit them.

@@ -37,7 +37,9 @@ function arrivals(GD, objects, path, events) {
     for (let u = 0; u < path.length; u++) { const [x, y] = pt(u); for (const c of statics) if (met(c, x, y, px)) { const gy = groupY((c.props || {})["71"]); if (gy != null) a = gy; } aim[u] = a; px = x; } }
   const out = []; let prev = null;
   for (let t = 0; t < path.length; t++) { const s = path[t], XY = GD.worldXY ? GD.worldXY(s) : [s.x, s.y];
-    if (prev && Math.hypot(XY[0] - prev[0], XY[1] - prev[1]) > JUMP && !s.dead) {
+    // a spider's own flip (straight up or down, same x, spider before and after) is its normal move, not a new place
+    const flip = t > 0 && s.mode === "spider" && path[t - 1].mode === "spider" && prev && Math.abs(XY[0] - prev[0]) < 20;
+    if (prev && !flip && Math.hypot(XY[0] - prev[0], XY[1] - prev[1]) > JUMP && !s.dead) {
       if (hidden[t]) { prev = XY; continue; }
       const a = { t: +(t / TPS).toFixed(2), tick: t, from: prev.map(v => +v.toFixed(1)), to: XY.map(v => +v.toFixed(1)) };
       const fp = presses.find(q => q >= t); a.firstPress = fp == null ? null : +((fp - t) / TPS).toFixed(2);
