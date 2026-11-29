@@ -53,7 +53,7 @@ function sections(K, r, q, secs, w) {
 }
 for (const K of Ks) {
   const tw = Date.now(), w = GD.makeWorld(L.level.objects, L.level.header), t0 = Date.now(); Object.assign(GD.SWEEPSTATS, { steps: 0, ticks: 0, maxFront: 0, byMode: {}, ticksByMode: {}, byCol: [], frontByCol: [] });
-  const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}, process.argv.includes("--aim") ? { aim: true } : {}));
+  const r = GD.solveSweep(w, Object.assign(K === "coarse" ? { coarse: true, cap } : { every: K, cap }, process.argv.includes("--loose") ? { loose: true } : {}, arg("--modek") ? { modeK: JSON.parse(arg("--modek")) } : {}, arg("--flycap") != null ? { flyCap: +arg("--flycap") } : {}, arg("--flymerge") ? { flyMerge: +arg("--flymerge") } : {}, process.argv.includes("--nofallback") ? { noFallback: true } : {}, process.argv.includes("--aim") ? { aim: arg("--aim") && !arg("--aim").startsWith("-") ? arg("--aim") : true } : {}));
   const s = (Date.now() - t0) / 1000, q = r.ok ? GD.run(w, r.events) : null;
   if (arg("--keep") && r.ok) { const fs = require("fs"), d = arg("--keep"); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(require("path").join(d, `sweep_${K}.json`), JSON.stringify({ events: r.events })); }
   if (arg("--json")) JS.push(sections(K, r, q, s, w));
