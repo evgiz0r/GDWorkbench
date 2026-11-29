@@ -301,6 +301,13 @@ function build(st, ctx, o = {}) {
     }
   }
 
+  // props on the table (tools/depthprops.js: the closet behind it, the cat and the cup), deco only, scrolling with the table
+  let propNotes = [];
+  if (o.props) { const PR = require("./depthprops.js"), floorH = -(tb.thick + tb.legs);
+    const r = PR.build({ st, stw, Sw, ctx, gT, C, poly, prism, U, V, xOfT, T, floorH, Lv }, o.props);
+    add(r.objects); propNotes = PR.propCheck(st, o.props, r.scene);
+    for (const n of propNotes) console.log(`   depth3d ${t0}-${t1} s: ${n.level} ${n.what}`); }
+  st.propNotes = propNotes;
   // the drawn cube (side 18) at the path's start, and its shadow; moved leg by leg, lifted by the real player's y x LIFT
   const [cu, cv] = st.at(st.tL), e = 9;
   // the roll (Evgeni: "can we make the cube turn and rotate similarly to the game itself? just in 3d"): GD can't turn a shape
