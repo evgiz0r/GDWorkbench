@@ -226,6 +226,13 @@ function build(brief, o = {}) {
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
     const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
     const beatCols = P * BPS[s.speed];
+    // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
+    // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
+    // hits are put where the section's map starts (col), which may sit a little off its time column (tPrev)
+    const hitsOpt = brief.hits ? (() => { const H = brief.hits === true ? {} : brief.hits, key = H.key || "custom_" + brief.song;
+      const from = SP.t0 + (s.b0 - 1) * P, d = col - tPrev, k = BPS[s.speed] / BPS["1x"];
+      const bs = require("./sectionbeats.js").songBeats(key, from, from + s.secs + 1, { min: H.min ?? 0.5 });
+      return { beats: bs.map(b => ({ t: +((b.t * BPS[s.speed] - d) / (311.58 / 30) ).toFixed(4), s: b.s })).filter(b => b.t >= 0) }; })() : {};
     let best = null, tier = s.tier;
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
@@ -238,10 +245,10 @@ function build(brief, o = {}) {
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
-            const z2 = SG.make(k2, { cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false });
+            const z2 = SG.make(k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
             if (z2.map.some(l => /G/.test(l))) { s.type = k2; return z2; } }
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
