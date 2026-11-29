@@ -105,7 +105,9 @@ function solveOfficial(n, opts) {
   };
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, tag(n) + (opts.sweep ? "_sweep" : "") + ".json"), JSON.stringify(res));
-  toViewer(n, level, res); recordSolve(n, level, res);
+  // a --sweep run is a measurement (tools/mains_solvetime.sh): its own file only, never the viewer's human route (2026-11-29:
+  // toViewer rewrote local/official_NN.json, throwing away the held staircases and RIDE fixes)
+  if (!opts.sweep) toViewer(n, level, res); recordSolve(n, level, res);
   return res;
 }
 
