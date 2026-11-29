@@ -3,18 +3,19 @@
 // DEPTH LAB (Evgeni 2026-11-29, his sketch: a table seen from a fixed angle, the path diagonal along it, dashed and marked, the
 // cube jumping a pyramid; "like 3ddash ... but on a table and more controls"). Two stations of the recipe (tools/depth3d.js,
 // DEPTH3D.md), each a plain easy cube run underneath:
-//   1  the sketch: one table, the view standing still, a straight path along it -- spikes, a pad, a box, a spike after;
-//   2  a long table, the view drifting slowly along it, the path turning twice (toward you, then on) -- spike, orb, box, spikes.
+//   1  the sketch: one table, a straight path along it -- spikes, a pad, a box, a spike after;
+//   2  a longer table, the path turning twice (toward you, then on) -- spike, orb, box, spikes.
+// Both run 120 units a second along the table, the view following the cube (follow 0.75), so the jumps read.
 // Between them 2 s of the plain level (the real icon back), so the two can be told apart.
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), V = 311.58 / 30, col = t => Math.round(t * V);
 const o = [], put = (type, t, r, e) => o.push(e ? [type, col(t), r, e] : [type, col(t), r]);
 const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.push(["block", c, r]); };
-// station 1 (0.6-7.1 s)
-put("spike", 1.6, 0); put("yellow pad", 3.0, 0); put("spike", 4.3, 0); block(5.2, 5.9); put("spike", 6.6, 0);
-// station 2 (9.6-19.1 s); its turns at 11.1, 12.6, 14.6, 16.1 s
-put("spike", 10.2, 0); put("yellow orb", 13.6, 1); put("spike", 15.35, 0); block(17.0, 17.7); put("spike", 18.5, 0);
+// station 1 (1.7-8.2 s; Evgeni on v1: "the first attempt is offscreen" when it started at 0.6 s -- now the plain level first)
+put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
+// station 2 (10.7-20.2 s); its turns at 12.2, 13.0, 15.0, 15.8 s
+put("spike", 11.3, 0); put("yellow orb", 14.2, 1); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
 
 const spec = {
   name: "GDLM depth lab",
@@ -22,10 +23,11 @@ const spec = {
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/depth.js",
+  // v2 (Evgeni on v1, ~46 u/s: "too slow ... like 2-3 times faster"): 120 u/s along the table, the view following 0.75 of it
   depth: { stations: [
-    { t: [0.6, 7.1], path: [[0.1, 20, 55], [7.1, 340, 55]], table: { Lu: 360, Lv: 110, x: -185, y: 50 } },
-    { t: [9.6, 19.1], pan: 0.15, table: { Lu: 1100, Lv: 170, x: -185, y: 50 },
-      path: [[9.1, 25, 20], [11.1, 135, 20], [12.6, 215, 85], [14.6, 325, 85], [16.1, 405, 150], [19.1, 570, 150]] },
+    { t: [1.7, 8.2], follow: 0.75, path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 900, Lv: 110, x: -185, y: 50 } },
+    { t: [10.7, 20.2], follow: 0.75, table: { Lu: 1230, Lv: 170, x: -185, y: 50 },
+      path: [[10.2, 20, 25], [12.2, 260, 25], [13.0, 340, 85], [15.0, 580, 85], [15.8, 660, 145], [20.2, 1188, 145]] },
   ] },
   objects: o,
 };
