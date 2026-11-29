@@ -49,6 +49,16 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (dr === "main" ? 1.3 : isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
       why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change${dr ? ` (${dr} drop)` : ""}`, section: p.i, s: dr === "main" ? 99 : cand.s });
   }
+  // BRIDGES (tools/songplan.js s.bridge = [t0, t1] song s: a 1-2 bar drop-out at the head of the section): the hit that
+  // ends it is an in-game event too, inside the section, not a mode change (Evgeni 2026-11-29: "the hit doesnt have to
+  // hit the portal itself, it could be an event in game"). The strongest beat within `near` of the re-entry, any strength.
+  for (const p of parts) { if (!p.bridge || p.moment === "none") continue;
+    const te = p.bridge[1] - from, cand = beats.filter(b => Math.abs(b.t - from - te) <= Math.max(near, P)).sort((a, b) => b.s - a.s)[0];
+    const t = cand ? cand.t - from : te;
+    if (out.some(m => Math.abs(m.t - t) < 1)) continue;
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.0, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `the hit after the s${p.i} bridge (${p.bridge.join("-")} s)`, section: p.i, s: cand ? cand.s : 0.5, bridge: true }); }
+  out.sort((a, b) => a.t - b.t);
   // the strongest of them: all three (one peak a level, so it stays special)
   const top = out.filter(m => !Array.isArray((parts.find(p => p.i === m.section) || {}).moment)).sort((a, b) => b.s - a.s)[0];
   if (top) top.effects = opts.peak || BIG;
@@ -67,7 +77,7 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
       if (p.mode) prev = p.mode;
     }
   }
-  for (const m of out) delete m.s;
+  for (const m of out) { delete m.s; }
   return out;
 }
 

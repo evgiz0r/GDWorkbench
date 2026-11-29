@@ -32,12 +32,31 @@ function plan(song, o = {}) {
     cuts = [...new Set([0, songEnd, ...M, ...cuts.filter(c => c !== 0 && c !== songEnd && M.every(m => Math.abs(m - c) >= 4))])].sort((a, b) => a - b);
     // marks closer than 2 s keep the first
     cuts = cuts.filter((c, i) => i === 0 || c - cuts[i - 1] >= 2 || c === songEnd); }
+  // BRIDGES (tools/sections.js bridges: a 1-2 bar drop-out between sections): the cut moves to the drop-out's start, where
+  // RobTop changes, from up to 2 bars away; with no cut that near, one is added there when it leaves 3 s on both sides.
+  // The section that starts there carries `bridge: [t0, t1]` (the quiet stretch at its head). o.bridges === false = off.
+  const BR = o.bridges === false ? [] : SX.bridges(music), bar2 = 8 * P;
+  for (const b of BR) { const t = +(t0 + Math.round((b.t0 - t0) / P) * P).toFixed(3);
+    const k = cuts.findIndex(c => c > 0.5 && c < songEnd - 0.5 && Math.abs(c - t) <= bar2 + 0.01);
+    if (k >= 0) cuts[k] = t; else if (cuts.every(c => Math.abs(c - t) >= 3)) cuts.push(t);
+    // ... and the build-up is its own short section, a transition (Evgeni: "those buildup sections are usually the
+    // transitions or some section"): a second cut on the hit that ends it, moving the next cut there when it is within 2 s
+    if (!cuts.includes(t)) continue;
+    const e = +(t0 + Math.round((b.t1 - t0) / P) * P).toFixed(3);
+    if (e - t < 1.5) continue;
+    const j = cuts.findIndex(c => c > t && c < songEnd - 0.5 && Math.abs(c - e) <= 2);
+    if (j >= 0) cuts[j] = e; else if (cuts.every(c => c <= t || c - e >= 3 || c >= songEnd)) cuts.push(e);
+    cuts = [...new Set(cuts)].sort((a, b) => a - b); b.cut = [t, e]; }
   if (o.from != null) { cuts = cuts.filter(c => c > from + 1); cuts.unshift(from); }
   // the level ends at the cut nearest `to`
   let endCut = cuts.reduce((b, c) => Math.abs(c - to) < Math.abs(b - to) ? c : b, cuts[cuts.length - 1]);
   const beat = t => Math.max(1, Math.round((t - from) / P) + 1);
   let secs = [], prev = null;
-  for (let i = 0; i + 1 < cuts.length && cuts[i] < endCut - 0.5; i++) { const c = character(music, cuts[i], cuts[i + 1], prev); prev = c; secs.push(c); }
+  for (let i = 0; i + 1 < cuts.length && cuts[i] < endCut - 0.5; i++) { const c = character(music, cuts[i], cuts[i + 1], prev);
+    // a build-up's own section: type "bridge" (calm, a transition; feel.js and typebuild treat it like a short break)
+    const bb = BR.find(b => b.cut && Math.abs(b.cut[0] - cuts[i]) < 0.01 && Math.abs(b.cut[1] - cuts[i + 1]) < 0.01);
+    if (bb) { c.type = "bridge"; c.bridge = [+bb.t0.toFixed(2), +bb.t1.toFixed(2)]; }
+    prev = c; secs.push(c); }
   // split the long ones at their middle bar (4 beats)
   const out = [];
   for (const c of secs) { const d = c.t1 - c.t0;
@@ -52,6 +71,7 @@ function plan(song, o = {}) {
         out.push(Object.assign({}, c, { t0: a, t1: b, b0: ba, part: k, type: k && c.type !== "break" ? "groove" : c.type })); } }
     else out.push(Object.assign({}, c, { b0: beat(c.t0) })); }
   for (let i = 0; i < out.length; i++) out[i].b1 = i + 1 < out.length ? out[i + 1].b0 : beat(endCut);
+  for (const s of out) { const b = BR.find(b => !b.cut && Math.abs(b.t0 - s.t0) <= P * 1.01); if (b && !s.part && !s.bridge) s.bridge = [+b.t0.toFixed(2), +b.t1.toFixed(2)]; }
   // modes
   let last = null, lastFly = null, udUsed = false, cubeT = 0, totT = 0;
   const FLYM = new Set(["ship", "wave", "ufo"]);
@@ -87,7 +107,7 @@ function plan(song, o = {}) {
   // HAND RESTS (o.rests: [[t0, t1], ...] song seconds; Evgeni on Hellgate's 120 s: "complete silence for a second. it cannot just
   // continue a game when the song gets an important prepare silence"): a section that starts inside one is a calm cube breath
   if (o.rests) for (const s of out) if (o.rests.some(([a, b]) => s.t0 >= a - 0.8 && s.t0 < b)) Object.assign(s, { type: "break", mode: "cube", silence: true });
-  return { from, period: P, t0, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
+  return { from, period: P, t0, sections: out.map(s => ({ ...(s.silence ? { silence: true } : {}), ...(s.drop ? { drop: s.drop } : {}), ...(s.bridge ? { bridge: s.bridge } : {}), b0: s.b0, b1: s.b1, t0: +s.t0.toFixed(1), t1: +s.t1.toFixed(1), part: s.part || 0, type: s.type, lead: s.lead, entering: s.entering, heavy: s.heavy, mode: s.mode, rest: s.rest })) };
 }
 module.exports = { plan };
 
@@ -95,5 +115,5 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
   if (!a[0]) { console.log(require("fs").readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const r = plan(a[0], { to: opt("--to"), from: opt("--from") });
-  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}${s.drop ? `  [${s.drop.rank} drop, size ${s.drop.size}]` : ""}`);
+  for (const s of r.sections) console.log(`b${s.b0}-${s.b1}  ${String(s.t0).padStart(5)}-${String(s.t1).padEnd(5)} s  ${s.type.padEnd(6)} lead ${s.lead}${s.entering ? " in:" + s.entering : ""}  -> ${s.mode}${s.rest ? " rest b" + s.rest[0].join("-") : ""}${s.drop ? `  [${s.drop.rank} drop, size ${s.drop.size}]` : ""}${s.bridge ? `  (bridge ${s.bridge.join("-")})` : ""}`);
 }

@@ -137,3 +137,21 @@ What follows from the rank:
 
 Hellgate (557117, to 176 s): 5.2 s small (0.22), 34.3 s small (0.41), 68.6 s big (0.98), 96 s main, 137.2 s small (0.61).
 Clubstep has one drop (main). 1086693 has 8 drops: the main is 147.9 s, the big one is 188.1 s. Test: `node tests/feel.js`.
+
+## Build-ups between sections, and never early (2026-11-29)
+
+Evgeni on Base After Base 27.3-31 s and Cycles 27.5 s: "transitions between sections ... the middle is some kind of noise or
+trance of buildup", "those buildup sections are usually the transitions or some section", and "the hit doesnt have to hit the
+portal itself, it could be an event in game".
+
+- **What counts as a build-up:** `tools/sections.js bridges` finds them. A build-up is 1-2 bars much quieter than the bar before it (under 0.45x) and the bar after it (under 0.6x).
+- **What RobTop does there:** in the mains, 21 of 24 build-ups have a real change from a bar before to 1 s after the start, and most of them land at the start.
+- **What songplan does:** it cuts at the build-up's start and again at the hit that ends it. The stretch between becomes its own section of type `bridge`, which plays calm: density 0.75, look calm, the break rules for its mode. The section carries `bridge: [t0, t1]`.
+- **The hit after it:** `tools/moments.js` gives the hit an in-game moment, whatever its strength.
+- **Vibe check:** in tools/cutcompare.js a bridge agrees when there is a real change at its start or end. That holds for 0.88 of bridges, the best of any type.
+
+**Never early.** Evgeni: "we usually want to have the effect after we visually see it ... even if happens slightly after the
+event its much much better than before". `cuts` snaps a cut to a phrase start or a bar, but never to one more than 1 beat
+(`o.early`) ahead of the music's change; it takes the next one at or after the change instead. F1 against RobTop goes
+0.45 -> 0.43, because his portals often come about a beat early. His rule wins: it is about what feels right, not about
+matching RobTop.
