@@ -1,0 +1,22 @@
+{
+ "name": "GDLM 44 hellgate",
+ "desc": "Hellgate's opening, song 0-46 s, four sections: the calm intro, a ball and a ufo stretch, the drop as a ship. Normal to harder.",
+ "out": "specs/44_hellgate_short.json",
+ "song": 343707,
+ "to": 46,
+ "exactEnd": true,
+ "marks": [13.5, 27, 40.5],
+ "marksOnly": true,
+ "split": 14,
+ "tier": "Normal",
+ "seed": 44,
+ "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "indicator": "spark",
+ "session": "hellgate-short",
+ "sections": [
+  { "tier": "normal", "why": "Evgeni 2026-11-29: start with 30-45 s, 2-5 decent sections, normal to harder" },
+  { "tier": "normal" },
+  { "tier": "hard" },
+  { "tier": "harder" }
+ ]
+}
