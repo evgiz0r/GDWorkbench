@@ -52,7 +52,9 @@ function report(file, opts) {
         const p = GD.run(w, sd.events).path;
         r = { ok: true, events: sd.events, clicks: sd.events.map(e => ({ type: e.type, tick: e.tick, x: p[Math.min(e.tick, p.length - 1)].x, ms: null })) };
         console.log(`   seeded: the pieces' presses + ${sd.repairs} local searches in ${(sd.ms / 1000).toFixed(1)} s`);
-      } else console.log(`   seeded solve stopped at block ${(sd.dieX / 30).toFixed(1)} after ${sd.repairs} searches (${(sd.ms / 1000).toFixed(0)} s): solving it whole`);
+      } else if (sd.stuck) { console.log(`   seeded solve STUCK at block ${(sd.dieX / 30).toFixed(1)} (a repair over its time limit; local/issues.jsonl): not solving the whole level -- rebuild that section (typebuild's join check does)`);
+        return { ok: false, stuck: true, dieAt: { x: sd.dieX, tick: 0 }, why: "seeded repair over its time limit" }; }
+      else console.log(`   seeded solve stopped at block ${(sd.dieX / 30).toFixed(1)} after ${sd.repairs} searches (${(sd.ms / 1000).toFixed(0)} s): solving it whole`);
     } catch (e) { console.log("   seeded solve failed (" + e.message + "): solving it whole"); }
   }
   if (!r) { console.log("   solving: the whole level (coarse sweep first)"); r = GD.solveAny(w, { coarse: true }); }   // a 10-frame sweep first, then 2, then 1 frame if it fails (PERF.md "Sweep grain")

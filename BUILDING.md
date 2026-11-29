@@ -15,6 +15,11 @@ Hellgate's 159 s, found by make 1.5 h into a build) makes that section take anot
 cache in seconds and the solve goes on from the route it had before the section ahead of it. The clearing route goes into the
 spec's `seedPresses` with exact times, so make.js replays it instead of solving again. Up to 4 rounds; `--no-joincheck` or
 brief `"joinCheck": false` turns it off.
+**A repair has a time limit** (Evgeni 2026-11-29, after the easy layout's solve sat 40 min on one UFO spot: "want to avoid
+these, if a section is stuck too long ... we can redo or something else. and report an issue"): each seeded repair gets 180 s
+(measured repairs: 0.8-65 s; `GDLM_REPAIR_MS` / opts.repairMs), solveSweep stops at `opts.deadline`; a repair past it ends the
+solve with `stuck`, the join check redoes that section like a dead join, make / check.js never fall back to a whole-level
+solve after it, and each one is a line in `local/issues.jsonl` (`tail local/issues.jsonl`).
 
 **2026-11-29: the lego is archived** (BRICKGEN.md "Archived"): sections are generated (typebuild), never filled from
 library pieces; the text below about the lego is history.

@@ -32,6 +32,7 @@ function check(L) {
   const isDef = (ch, x) => def.has(ch) || (trig[ch] != null && trig[ch] <= Math.max(x, 60));
   let deco = 0;
   for (const o of L.objects) {
+    if (o.props && o.props["135"] === "1") continue;   // hidden (key 135): never drawn
     const k = (O.objInfo(o.id) || {}).kind;
     if (k !== "decoration" && k !== "deco" && k != null) continue;
     if (o.id === 914) continue;   // text: white by design unless coloured

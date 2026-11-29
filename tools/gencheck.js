@@ -53,7 +53,7 @@ const TIGHT = { easy: 90, normal: 65, hard: 50, harder: 40, insane: 35, extreme:
 const BURST = { easy: 250, normal: 200, hard: 150, harder: 120, insane: 100, extreme: 90 };   // ms press to press (a person taps ~6-7 a second)
 const SLIDE = 0.35, SLIDEOK = 0.6;
 const FLY = new Set(["ship", "wave", "ufo", "swing"]);
-const HAZ = /[\^vosqij]/;
+const HAZ = /[\^vosqijmn]/;
 
 function quiet(f) { const log = console.log, warn = console.warn; console.log = () => {}; console.warn = () => {}; try { return f(); } finally { console.log = log; console.warn = warn; } }
 
@@ -128,8 +128,8 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // to be smaller, on the floor, tight to the other spike"); the converters push it against its neighbour, but only when
   // it HAS one on the same surface (built levels: tools/smallspikes.js)
   { const cell = (c, r) => r < 0 ? "#" : c < 0 || c >= W || r >= H ? "." : z.map[H - 1 - r][c], bad = [];
-    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = cell(c, r); if (ch !== "i" && ch !== "j") continue;
-      const hang = ch === "j", sup = hang ? (r + 1 >= H ? "#" : cell(c, r + 1)) : cell(c, r - 1), big = hang ? "vj" : "^i";
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = cell(c, r); if (!"ijmn".includes(ch)) continue;
+      const hang = ch === "j" || ch === "n", sup = hang ? (r + 1 >= H ? "#" : cell(c, r + 1)) : cell(c, r - 1), big = hang ? "vjn" : "^im";
       if (!(hang ? "#7r" : "#/\\").includes(sup)) bad.push({ c, why: "floating" });
       else if (!big.includes(cell(c - 1, r)) && !big.includes(cell(c + 1, r))) bad.push({ c, why: "apart" }); }
     if (bad.length) f.smallspike = { n: bad.length, col: bad[0].c, why: bad[0].why }; }
