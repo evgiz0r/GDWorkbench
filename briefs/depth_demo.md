@@ -89,6 +89,15 @@ INTO the TV from the side.
   the same TV turns to face us. If that is too hard: cut to the next scene with the proper 3D TV (smaller screen) and visuals
   that say "TV" -- a glitch / scanlines / a short static burst.
 
+More (2026-11-30 01:15):
+- **TV -> ball hand-over:** the ship flies OUT of the TV and becomes the ball -- not instant: 0.5-1 s where the next section's
+  pieces move into place around the player (the player keeps going; the room re-arranges), then the ball part starts.
+- **A busier table:** many glasses, spoons, forks, plates all over the table, not only on the path, so it looks natural --
+  clutter off the path (never on the danger strips or landing spots).
+- **The orb on the path must be needed:** the route takes it (a jump that only an orb press clears), not a free pass-by
+  (the skippress / gencheck rule: an orb you can skip is a skip).
+- **Sync to the song** eventually: the jumps, the cat's moves, the hand-overs on the song's beats (SYNC.md, loosely).
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
