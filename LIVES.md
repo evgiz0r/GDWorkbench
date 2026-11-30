@@ -222,6 +222,15 @@ sat 18 units high: lib/camera.js want() said 18 at x 280 on Hellgate's start ram
 tools/lives.js uses 0 there unless want() is over 90. Run 3 (fresh file, 2 attempts): ONE heart panel, top left, the same
 spot on the first and the second attempt, locked to the camera; 4 hearts after a death.
 
+## v9: time to react after a respawn (2026-11-30)
+
+Evgeni on v8: "in some places after checkpoint i dont have much time to click, but its nice countdown". The cube comes out
+0.24 s (game time) after the exit (the slow motion's crawl) and the spot rule only kept 0.4 s around the spot, so the first
+press could come ~0.15 s after it appeared. `tools/lives.js spots` now wants GRACE (default 0.5 s, `--grace`) after the cube
+appears: no press and nothing in the way, and prints each checkpoint's grace. Hellgate lives v9: 11 checkpoints, grace
+0.6 / 1.6 / 0.7 / 0.35 / 0.29 / 0.5 / 1.6 / 0.6 / 0.7 / 1.5 / 0.6 s at 8.5 / 31.9 / 37.1 / 46.2 / 66.3 / 81.1 / 98.1 / 120.9 / 136.7 /
+157.9 / 167.5 s; the 2x cube stretch (40-80 s) has no spot with 0.5 s, so two with 0.3 s fill it (fewer checkpoints than v8's 17).
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
