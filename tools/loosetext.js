@@ -6,7 +6,7 @@
 //   LOOSE  no plate behind it: no drawn non-text object on a lower layer (key 24, or the same layer earlier in order) covering
 //          70%+ of the words' box -- words floating in the air
 //   BAREPLATE the plate under the words has no frame (4+ thin bars / corners along its edges, lib/plateframe.js)
-//   SHORT  on screen (in GD's view, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
+//   SHORT  on screen (inside GD's safe area: not under the progress bar's top 18%, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
 // The signature is held to the same rules since 2026-11-30 (tools/signature.js plate(): its words over a plate, T4); words that never show on the
 // run (a respawn's "-1 LIFE") get only the LOOSE test; a text with no word of 2+ letters (a countdown digit, a HUD count, a "z") is drawing and left out. textcover.js checks the other half (a block over the words).
 // check(file) -> {name, texts, issues: [..]}; rules.js "text".
@@ -31,7 +31,10 @@ function check(file, o = {}) {
     const st = P.state(t), v = P.view(t, st);
     for (const i of texts) { const q0 = objs[i], a = P.alphaOf(i, st); const s = seen.get(i);
       const q = a > 0.3 ? (require("../lib/vfx.js").VFX.pose(P.V, st, q0, i) || q0) : null;
-      const inV = q && q.x > v.x0 && q.x < v.x1 && q.y > v.y0 && q.y < v.y1;
+      // GD's safe area, not the whole window (Evgeni 2026-11-30, TowerOfSkill v6: "the level is cut off" -- FLOOR 4 sat under
+      // the progress bar at the top edge): the top 18% (progress bar, its margin), the bottom 8% and 5% each side do not count
+      const vh = v.y1 - v.y0, vw = v.x1 - v.x0, bb = box(q0);
+      const inV = q && q.x - bb.hw > v.x0 + 0.05 * vw && q.x + bb.hw < v.x1 - 0.05 * vw && q.y - bb.hh > v.y0 + 0.08 * vh && q.y + bb.hh < v.y1 - 0.18 * vh;
       s.run = inV ? s.run + step : 0; if (s.run > s.best) s.best = s.run; }
   }
   for (const i of texts) {
