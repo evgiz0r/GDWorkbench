@@ -1,0 +1,46 @@
+{
+ "lab": "gdlm_86_tower_rooms_lab",
+ "level": "GDLM 86 tower rooms lab",
+ "run": "20261129-1431",
+ "attempts": [
+  {
+   "file": "1795962705409_GDLM_86_tower_rooms_lab_0.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T14:31:45.409Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2448,
+   "presses": 14,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_86_tower_rooms_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 86 tower rooms lab: 1795962705409_GDLM_86_tower_rooms_lab_0.jsonl, 2448 ticks, complete",
+   " 1 lands on floor 0 (tick 0): game x 0.00 y 15.00 | +1: x 1.30 y 15.00 | sim x 0 y 15 -> ok (0.00)",
+   " 2 lands on floor 1 (tick 1380): game x 742.27 y 497.19 | +1: x 743.57 y 497.57 | sim x 346.3 y 225 -> DIFF 480.5",
+   " 3 lands on floor 2: no tick 2493",
+   " 4 lands on floor 3: no tick 3606",
+   " teleport at tick 670: from x 868.24 y 15.00 to x 345.00 y 225.00; speed 1.298 -> 1.298 units/tick",
+   " teleport at tick 1074: from x 868.20 y 225.00 to x 345.00 y 435.00; speed 1.298 -> 1.298 units/tick",
+   " teleport at tick 1478: from x 868.20 y 435.00 to x 345.00 y 645.00; speed 1.298 -> 1.298 units/tick",
+   " group 9970: did not move (y 170)",
+   " group 9971: did not move (y 380)",
+   " group 9972: did not move (y 590)",
+   " group 9973: did not move (y 800)",
+   " group 9991: y 810 -> 870 (+60.00), starts tick ~2028, settles tick ~2144",
+   " group 9992: y 1020 -> 1050 (+30.00), starts tick ~492, settles tick ~552",
+   " camera y 0.0 -> 191.3: ticks 576-696 (start: cube x 747 y 15)",
+   " camera y 191.3 -> 401.3: ticks 980-1100 (start: cube x 747 y 255)",
+   " camera y 401.3 -> 611.3: ticks 1424-1544 (start: cube x 799 y 468)",
+   " camera y 611.4 -> 640.0: ticks 2000-2116 (start: cube x 1024 y 645)",
+   " camera zoom 1 -> 0.848: ticks 140-260 (cam y 0 -> 0)",
+   " camera zoom 0.848 -> 1: ticks 1996-2116 (cam y 611.321 -> 640)",
+   "3 station(s) differ"
+  ]
+ }
+}

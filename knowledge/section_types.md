@@ -964,7 +964,11 @@ true, song: {id, parts, bpm, t0}})`, rooms only:
 - 6 candidates a floor, the one kept nearest the tier's pace and window (sectiongen WINDOW_MS), never easier than the floor
   below (median window), a press that can be left out costing it; from harder up the generators' timing knob (tuneWindows)
   first. v2: medians 238, 138, 113, 113, 96 ms. The cube generators top out at ~1 press/s however hard the tier (a jump's
-  air time and the land + gap rule): the ramp comes from the windows, not the press rate -- the generators' to raise;
+  air time and the land + gap rule): the ramp comes from the windows, not the press rate -- the generators' to raise.
+  v3 (main 01078ad, the cube press rate rising with the tier): 10 candidates a floor, the pace target 0.9 + 0.35 x tier, no
+  extra paceMul (the generators pace themselves now). Medians 238, 154, 129, 121, 96 ms -- but still 3 presses a floor: on a
+  30-column piece the faster generators give 3-4 presses (1.0-1.3 a second; their 1.4-1.6 shows on 46+ columns) and the
+  4-press ones lost on window or score. More presses a floor needs wider rooms, i.e. zooming out further than 0.57;
 - the song: the level starts at kA13 so floor 0's part plays as the cube passes the room's left wall; each holding lane
   starts with a touch Song trigger (1934, the main song's id = a seek, 250 ms fade in) seeking to part(k+1) minus the
   lane's own run time, read off the sim's ticks (gen's SEEK pass, z.sync), so the countdown plays the 3 s leading into

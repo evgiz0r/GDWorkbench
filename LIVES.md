@@ -209,6 +209,19 @@ v7 (run 3 in GD, local/labs/lives87_run3/: all five attempts where the sim puts 
 - **No more 3 -> 0:** the HUD fades out before the end reset. No per-checkpoint copies.
 - lib/liveplay.js finds the lives item without a counter (the '>' instant counts).
 
+## v8: group ids stop at 9999 (2026-11-30, Hellgate lives in GD)
+
+Evgeni on Hellgate lives v7: "the lives instantly go away", "its like they are part of the level and not a UI", then "now 2.
+and both moving from screen", "a bit too high on the first attempt". The lab (1 checkpoint) had worked. Hands-off runs of
+Hellgate lives in GD (local/labs/hgl_run2, hgl_run3) found it: with 17 checkpoints lib/lives.js handed out groups up to
+10171, and **GD ignores group ids past 9999 (CONFIRMED)** -- every trigger aimed at 10150+ (the hearts' lock, their fade,
+their toggles) did nothing, so both copies sat in the level and scrolled away. Fix: build() sizes its groups first and puts
+them in the highest free block that ends at 9999 (above the level's own groups, tools/lives.js passes `minGroup`; it throws
+when they don't fit); tools/machinery.js flags any group past 9999 (v7 had 482 such references). Also the first-attempt copy
+sat 18 units high: lib/camera.js want() said 18 at x 280 on Hellgate's start ramp while GD's camera was still at 0, so
+tools/lives.js uses 0 there unless want() is over 90. Run 3 (fresh file, 2 attempts): ONE heart panel, top left, the same
+spot on the first and the second attempt, locked to the camera; 4 hearts after a death.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:

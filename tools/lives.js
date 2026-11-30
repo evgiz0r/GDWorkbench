@@ -100,8 +100,9 @@ if (cmd === "spots" || cmd === "add") {
   else if (song) startSeek = { song, ms: Math.round(off * 1000) };
   // the hearts HUD's first-attempt copy locks at x 280 (~0.9 s in): its height follows the camera's ground row there
   const hudLockX = 280, Pr = GD.run(GD.makeWorld(R.level.objects.map(o => Object.assign({}, o, { x: o.x - dx })), L.header), ev).path;
-  const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = Math.round(CAM.want(sH));
-  const sys = LV.build({ lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = CAM.want(sH) > 90 ? Math.round(CAM.want(sH)) : 0;   // GD's camera had not moved at x 280 on Hellgate's 3-row ramp (probe log: cam y 0) while want() said 18 -> the hearts sat 18 too high on the first attempt (Evgeni: "a bit too high on the first attempt")
+  const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
+  const sys = LV.build({ minGroup: usedG + 1, lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

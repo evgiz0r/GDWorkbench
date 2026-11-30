@@ -1,7 +1,7 @@
 {
- "name": "GDLM 44 deco chunk e everything, tuned",
- "desc": "Deco variant E (everything, tuned) of a 30 s Hellgate stretch.",
- "notes": "b's breathing light and spike glow + c's creatures, the sky heating up the ladder with the song (calm, embers, then inferno on the drop). Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
+ "name": "GDLM 44 deco chunk e everything",
+ "desc": "Deco variant E (everything) of a 30 s Hellgate stretch.",
+ "notes": "b's every-beat pulse + c's creatures, the sky at its hottest from the drop on. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -140,14 +140,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      26,
-      8,
-      8
+      78,
+      30,
+      22
      ],
      "deep": [
-      12,
-      3,
-      4
+      52,
+      18,
+      14
      ],
      "inner": [
       200,
@@ -160,9 +160,9 @@
       40
      ],
      "inline": [
-      4,
-      0,
-      0
+      24,
+      8,
+      6
      ],
      "glow": [
       255,
@@ -206,22 +206,22 @@
     ],
     "sky": 0,
     "backdrop": "a",
-    "rung": 0,
-    "hue": 344
+    "rung": 2,
+    "hue": 8
    },
    {
     "from": 33,
     "theme": "hellgate",
     "pal": {
      "base": [
-      26,
-      8,
-      8
+      78,
+      30,
+      22
      ],
      "deep": [
-      12,
-      3,
-      4
+      52,
+      18,
+      14
      ],
      "inner": [
       200,
@@ -234,9 +234,9 @@
       40
      ],
      "inline": [
-      4,
-      0,
-      0
+      24,
+      8,
+      6
      ],
      "glow": [
       255,
@@ -280,22 +280,22 @@
     ],
     "sky": 0,
     "backdrop": "a",
-    "rung": 1,
-    "hue": 350
+    "rung": 3,
+    "hue": 8
    },
    {
     "from": 66,
     "theme": "hellgate",
     "pal": {
      "base": [
-      26,
-      8,
-      8
+      78,
+      30,
+      22
      ],
      "deep": [
-      12,
-      3,
-      4
+      52,
+      18,
+      14
      ],
      "inner": [
       200,
@@ -308,9 +308,9 @@
       40
      ],
      "inline": [
-      4,
-      0,
-      0
+      24,
+      8,
+      6
      ],
      "glow": [
       255,
@@ -354,22 +354,22 @@
     ],
     "sky": 0,
     "backdrop": "c",
-    "rung": 4,
-    "hue": 344
+    "rung": 3,
+    "hue": 8
    },
    {
     "from": 124,
     "theme": "hellgate",
     "pal": {
      "base": [
-      26,
-      8,
-      8
+      78,
+      30,
+      22
      ],
      "deep": [
-      12,
-      3,
-      4
+      52,
+      18,
+      14
      ],
      "inner": [
       200,
@@ -382,9 +382,9 @@
       40
      ],
      "inline": [
-      4,
-      0,
-      0
+      24,
+      8,
+      6
      ],
      "glow": [
       255,
@@ -428,22 +428,22 @@
     ],
     "sky": 0,
     "backdrop": "c",
-    "rung": 4,
-    "hue": 14
+    "rung": 3,
+    "hue": 8
    },
    {
     "from": 218,
     "theme": "hellgate",
     "pal": {
      "base": [
-      26,
-      8,
-      8
+      78,
+      30,
+      22
      ],
      "deep": [
-      12,
-      3,
-      4
+      52,
+      18,
+      14
      ],
      "inner": [
       200,
@@ -456,9 +456,9 @@
       40
      ],
      "inline": [
-      4,
-      0,
-      0
+      24,
+      8,
+      6
      ],
      "glow": [
       255,
@@ -506,6 +506,10 @@
     "hue": 8
    }
   ],
+  "sky": {
+   "continuous": true,
+   "moon": false
+  },
   "lights": false
  },
  "indicators": {
@@ -514,71 +518,11 @@
  },
  "modern": false,
  "scene": "tools/scenes/decochunk.js",
- "fx": [
-  {
-   "effect": "clouds",
-   "t0": 0.3,
-   "t1": 3.94,
-   "hue": 344,
-   "y": 45,
-   "c0": 0,
-   "c1": 35
-  },
-  {
-   "effect": "screenFrame",
-   "t0": 4.44,
-   "t1": 7.25,
-   "hue": 350,
-   "y": 135,
-   "c0": 35,
-   "c1": 68
-  },
-  {
-   "effect": "clouds",
-   "t0": 7.75,
-   "t1": 13.04,
-   "hue": 344,
-   "y": 105,
-   "c0": 68,
-   "c1": 126
-  },
-  {
-   "effect": "screenFrame",
-   "t0": 13.54,
-   "t1": 20.07,
-   "hue": 14,
-   "y": 135,
-   "c0": 126,
-   "c1": 220
-  },
-  {
-   "effect": "clouds",
-   "t0": 20.57,
-   "t1": 24.63,
-   "hue": 8,
-   "y": 135,
-   "c0": 220,
-   "c1": 276
-  }
- ],
+ "fx": [],
  "moments": [
-  {
-   "t": 1.28,
-   "effects": [
-    "riseReveal",
-    "slabsFall"
-   ],
-   "size": 0.7,
-   "y": 45,
-   "hue": 344,
-   "why": "drum fill at 28.28 s (5 hits in a beat)",
-   "section": 0,
-   "fill": true
-  },
   {
    "t": 6.1,
    "effects": [
-    "riseReveal",
     "cameraBreath"
    ],
    "size": 0.85,
@@ -591,7 +535,6 @@
   {
    "t": 7.8,
    "effects": [
-    "darkHandoff",
     "cameraBreath"
    ],
    "size": 1.15,
@@ -604,7 +547,6 @@
   {
    "t": 9.67,
    "effects": [
-    "slabsFall",
     "cameraBreath"
    ],
    "size": 0.7,
@@ -612,32 +554,6 @@
    "hue": 344,
    "why": "drum fill at 36.67 s (3 hits in a beat)",
    "section": 2,
-   "fill": true
-  },
-  {
-   "t": 12.2,
-   "effects": [
-    "gateShut",
-    "slabsFall"
-   ],
-   "size": 0.85,
-   "y": 105,
-   "hue": 344,
-   "why": "vocals in at 38.2 s (26 dB)",
-   "section": 2,
-   "layer": true
-  },
-  {
-   "t": 15.47,
-   "effects": [
-    "gateShut",
-    "riseReveal"
-   ],
-   "size": 0.7,
-   "y": 135,
-   "hue": 14,
-   "why": "drum fill at 42.47 s (4 hits in a beat)",
-   "section": 3,
    "fill": true
   }
  ],
@@ -8128,9 +8044,9 @@
    "pattern": "all"
   },
   "breathe": {
-   "per": 2,
-   "lo": 0.04,
-   "hi": 0.4
+   "per": 1,
+   "lo": 0.05,
+   "hi": 0.65
   },
   "spikeGlow": true,
   "live": {

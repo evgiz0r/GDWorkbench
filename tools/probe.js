@@ -13,7 +13,7 @@
 //            file:<lvl.gdlvl> (mod v0.7.0+): played from the file's record, never added to My Levels (no install, nothing left).
 //            The level must be in the user's save (Create) under the same name and start with "GDLM", or be a main
 //            level (official:N, --mains = every main level with a saved route): mod v0.5.0+ opens it by id and plays it
-//            in PRACTICE MODE only (no progress). Playback is muted (mod v0.5.0+).
+//            in PRACTICE MODE only (no progress). Playback is muted (mod v0.5.0+); --sound keeps the music on.
 //        node tools/probe.js result [file|index] | --last-batch the last playback attempt (or the one given, or the whole batch):
 //            cleared or where it died, and the first ticks where the game and our sim differ
 //        node tools/probe.js table [--since <ms>] [--stats]   (--stats: also into local/real_stats.jsonl, source "probe") one markdown row per playback attempt (default: since the last batch
@@ -100,6 +100,9 @@ function play(args, dir) {
   const attempts = Number(opt("--attempts", 1)), offset = Number(opt("--offset", 0));
   const maxSec = Number(opt("--max-seconds", 0)), eventsFile = opt("--events", null);
   const stay = args.includes("--stay"), launch = args.includes("--launch"), allGdlm = args.includes("--all-gdlm");
+  // --sound: the playback keeps GD's music on (mod key "mute": false; default muted, CLAUDE.md "Experiments are silent").
+  // For music questions only (GDLM 89's Song triggers, 2026-11-30): run tools/audiolog.ps1 beside it, read it with tools/songpos.py.
+  const sound = args.includes("--sound"); if (sound) args.splice(args.indexOf("--sound"), 1);
   let whats = args.filter((x) => !x.startsWith("--"));
   if (args.includes("--mains")) whats = whats.concat(OFF.map((_, i) => "official:" + (i + 1)));
   if (allGdlm) whats = require("./corpus.js").mine().map((l) => l.short).filter((n) => /^GDLM/.test(n)).map((n) => "save:" + n);
@@ -142,7 +145,7 @@ function play(args, dir) {
   fs.writeFileSync(path.join(modDir, "play.batch.json"), JSON.stringify({ made, since: Date.now(), levels: entries.map((e) => e.level) }));
   const writeCmd = (list) => {
     try { fs.unlinkSync(path.join(modDir, "play.finished.json")); } catch {}
-    fs.writeFileSync(path.join(modDir, "play.json"), JSON.stringify({ autostart: true, quit: !stay, entries: list, made }));
+    fs.writeFileSync(path.join(modDir, "play.json"), JSON.stringify(Object.assign({ autostart: true, quit: !stay, entries: list, made }, sound ? { mute: false } : {})));
   };
   if (!launch) { writeCmd(entries); console.log(`play.json: ${entries.length} level(s); start GD: it opens the first level from the main menu`); return; }
   const all = [];
