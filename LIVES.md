@@ -230,6 +230,9 @@ press could come ~0.15 s after it appeared. `tools/lives.js spots` now wants GRA
 appears: no press and nothing in the way, and prints each checkpoint's grace. Hellgate lives v9: 11 checkpoints, grace
 0.6 / 1.6 / 0.7 / 0.35 / 0.29 / 0.5 / 1.6 / 0.6 / 0.7 / 1.5 / 0.6 s at 8.5 / 31.9 / 37.1 / 46.2 / 66.3 / 81.1 / 98.1 / 120.9 / 136.7 /
 157.9 / 167.5 s; the 2x cube stretch (40-80 s) has no spot with 0.5 s, so two with 0.3 s fill it (fewer checkpoints than v8's 17).
+"Something blocking the levels on the start on the ball": run hgl_cp1 (a respawn at checkpoint 1, ball, in GD) showed the big
+3 / 2 / 1 sitting on the ceiling saws ahead. The countdown now stands behind the player under the hearts ("-1 LIFE" under the
+digit, digit 1.5x) and the arrival glow is small; run hgl_cp1c shows it clear of the play.
 
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
