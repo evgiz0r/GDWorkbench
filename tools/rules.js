@@ -41,6 +41,7 @@
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
+//   reverse wave    the wave flown upside down (Extreme levels only)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
@@ -216,6 +217,8 @@ function rulesOf(file, opts = {}) {
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
   { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
     add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
+  { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
