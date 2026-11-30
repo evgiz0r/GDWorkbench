@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Usage: node tools/camzoom.js <level.gdlvl> [...]   -- camera-locked deco that a zoom pushes off its spot (or off screen)
 //
-// GD's camera keeps the player 0.36 of the view's width from its left edge, and the view is 569 / zoom units wide, so a
-// zoom moves the camera's position against the player: cam.x - player.x = -0.36 * 569 / zoom (measured on HouseAdventure r8's
-// probe log, 2026-11-30: zoom 0.75 -> 1.8 took it from -276.7 to -113.8). Anything locked to the camera's x (move 901 key
-// 141) rides that position, so it slides by 0.36 * 569 * (1/z0 - 1/z1) during the zoom -- the computer at the end of
-// HouseAdventure went off the right edge (Evgeni: "the computer goes off screen ... cant see the gameplay").
+// Measured in GD (GDLM 96 zoom lock lab, run 1, 2026-11-30, knowledge/labs/gdlm96_run1.log): the view's left edge sits
+// 0.36 * 569 / zoom behind the player and its bottom stays put; an object locked to the camera (move 901 key 141 / 142)
+// keeps its WORLD offset from the view's centre (x = cam.x + c + 284.7 / z, y = cam.y + c' + 160 / z), so on screen it
+// zooms about the centre: deco brought to the middle stays in the middle, deco near an edge is pushed out by the zoom.
+// (A first guess, that locks ride the left edge and drift 0.36 * 569 * (1/z0 - 1/z1), was wrong: HouseAdventure's
+// computer, held against that drift, ended bottom-left in GD.)
 //
-// hold(T, X, groups, z0, z1, t, dur, ease) = move triggers that cancel that slide for the given groups, in n linear steps
-// along GD's own curve (the zoom eases z, the slide goes with 1/z). The check: each camera-locked group of 8+ objects that
-// is in view before a zoom and out of view (its centre off the window) after, unless something else moved it there.
-const CAM_LEFT = 0.36 * 569;
-const shift = (z0, z1) => CAM_LEFT * (1 / z0 - 1 / z1);
+// shift(z0, z1) = how far a camera-locked object moves against the player and the ground in a zoom from z0 to z1 ({x, y});
+// hold(...) = move triggers that cancel it (n linear steps along GD's curve), for deco that must stay on the world instead.
+// The check: each camera-locked group of 8+ objects in view before a zoom and out of view after it.
+const CAM_LEFT = 0.36 * 569, HALF_W = 569 / 2, HALF_H = 320 / 2;
+const shift = (z0, z1) => ({ x: (HALF_W - CAM_LEFT) * (1 / z1 - 1 / z0), y: HALF_H * (1 / z1 - 1 / z0) });
 
 function easeIn(type, r, u) { if (u <= 0) return 0; if (u >= 1) return 1;
   if (type === 2) return Math.pow(u, r); if (type === 3) return Math.pow(u, 1 / r);
@@ -19,13 +20,13 @@ function easeIn(type, r, u) { if (u <= 0) return 0; if (u >= 1) return 1;
 
 function hold(T, X, groups, z0, z1, t, dur, ease = 0, n = 8) {
   const out = [], zAt = u => z0 + (z1 - z0) * easeIn(ease, 2, u);
-  if (!(dur > 0)) { for (const g of groups) out.push(T.move(X(t), g, -shift(z0, z1), 0, 0, 0)); return out; }
-  for (let i = 0; i < n; i++) { const a = zAt(i / n), b = zAt((i + 1) / n), d = -shift(a, b);
-    for (const g of groups) out.push(T.move(X(t + dur * i / n), g, d, 0, dur / n, 0)); }
+  if (!(dur > 0)) { const d = shift(z0, z1); for (const g of groups) out.push(T.move(X(t), g, -d.x, -d.y, 0, 0)); return out; }
+  for (let i = 0; i < n; i++) { const d = shift(zAt(i / n), zAt((i + 1) / n));
+    for (const g of groups) out.push(T.move(X(t + dur * i / n), g, -d.x, -d.y, dur / n, 0)); }
   return out;
 }
 
-module.exports = { CAM_LEFT, shift, hold };
+module.exports = { CAM_LEFT, HALF_W, HALF_H, shift, hold };
 
 if (require.main === module) {
   const SV = require("./sceneview.js"), { GD } = require("./io.js");
