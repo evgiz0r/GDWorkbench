@@ -1,5 +1,7 @@
 # DECOART -- deco as a picture: paint the scene first, then build it from GD shapes
 
+All deco options in one list, by who chooses them: knowledge/deco_toolbox.md.
+
 Why (Evgeni, 2026-11-26): "upgrading our deco, doing some iterative testing on how we can decorate more picture like, or
 more esthetically, im not pleased with those tasteless decos [...] almost like video/picture generation [...] thats a big gap
 in skill". Our kits (ART.md "Theme kits") place good pieces by rules -- ranges of triangles, glows, embers -- but nobody
