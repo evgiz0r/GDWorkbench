@@ -148,9 +148,9 @@
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "e9a96c2",
-    "at": "2026-11-29T23:04:15+00:00",
-    "msg": "GDLM 90 cat and tv: the 3D story level (tables, TV ship, room ball), story loop, songfit, "
+    "hash": "94fc96d",
+    "at": "2026-11-29T23:56:08+00:00",
+    "msg": "GDLM 90: table dressing and the room round the tables, painted TV skies (gradient, sun glo"
    },
    "pics": [
     {
@@ -227,8 +227,8 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "5050abb",
-    "at": "2026-11-29T23:58:56+00:00",
+    "hash": "42e65bb",
+    "at": "2026-11-30T01:59:45+02:00",
     "msg": "Tower of faces v3: floors rebuilt on the faster cube pieces, 10 candidates a floor, print "
    },
    "pics": [
@@ -315,9 +315,9 @@
    "kind": "Story level",
    "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
    "song": "Sheol (Xtrullor, CC BY-SA)",
-   "level": "not built yet",
-   "version": "first build running",
-   "stage": "building",
+   "level": "levels/gdlm_95_the_family.gdlvl",
+   "version": "v1, 113 s, 89 presses",
+   "stage": "viewer",
    "thread": {
     "title": "Build the sword and laser story level",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -325,33 +325,71 @@
    "done": [
     "GD's collision and \"on press\" trigger keys found (48 rated levels)",
     "Sim + viewer: press events and collision triggers",
-    "Song picked: Sheol; jump into a skeleton kills it, a miss reaches the family"
+    "Song picked: Sheol; jump into a skeleton kills it, a miss reaches the family",
+    "First full build: family, sword, 3 skeletons, ship hand-over, laser, 4 wraiths, corridor, city (GDLM 95)",
+    "Hit animations: white flash, shake, slash, chip; the last hit sends the pieces flying",
+    "Monster HP is a setting per monster (hp)",
+    "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)"
    ],
    "open": [
-    "First full build: family, sword, 3 skeletons, ship, laser, 4 wraiths, corridor, city",
-    "Hit animations in viewer frames",
-    "Monster HP as a setting"
+    "Your look in the viewer",
+    "GD lab: collision on toggle-on, the hidden kill spike, the stop illusion"
    ],
    "shots": [
     {
-     "file": "levels/gdlm_sword_fight_lab.gdlvl",
-     "t": 14,
-     "cap": "the earlier sword lab"
+     "file": "levels/gdlm_95_the_family.gdlvl",
+     "t": 4,
+     "cap": "the family arrives"
+    },
+    {
+     "file": "levels/gdlm_95_the_family.gdlvl",
+     "t": 22.7,
+     "cap": "a skeleton cut down"
+    },
+    {
+     "file": "levels/gdlm_95_the_family.gdlvl",
+     "t": 62.4,
+     "cap": "the laser on a wraith"
+    },
+    {
+     "file": "levels/gdlm_95_the_family.gdlvl",
+     "t": 105,
+     "cap": "the city"
     }
    ],
    "links": [],
    "upload": "FamilyGuard-GDWB",
+   "commit": {
+    "hash": "1f8833e",
+    "at": "2026-11-30T01:02:46+00:00",
+    "msg": "GDLM 95 the family: story fight level, kit, planner, safe transitions"
+   },
    "pics": [
     {
      "src": "shots/sword_0.jpg",
-     "cap": "the earlier sword lab",
-     "t": 14
+     "cap": "the family arrives",
+     "t": 4
+    },
+    {
+     "src": "shots/sword_1.jpg",
+     "cap": "a skeleton cut down",
+     "t": 22.7
+    },
+    {
+     "src": "shots/sword_2.jpg",
+     "cap": "the laser on a wraith",
+     "t": 62.4
+    },
+    {
+     "src": "shots/sword_3.jpg",
+     "cap": "the city",
+     "t": 105
     }
    ]
   }
  ],
- "at": "2026-11-29T23:59:38.219Z",
- "commit": "5050abb",
+ "at": "2026-11-30T01:03:19.097Z",
+ "commit": "1f8833e",
  "mains": [
   {
    "n": 1,
