@@ -7,14 +7,14 @@
 // and anything under 30% opacity do not count.
 //   fill   share of the view's cells filled
 //   hole   the biggest empty square in the view, in blocks (a 6x6 hole is a big patch of bare sky)
-// EMPTY = 1 s+ where fill < FILL (0.6) and the biggest hole is HOLE (6) blocks or more (set on round 5 of the chunk: his
+// EMPTY = 1 s+ where fill < FILL (0.65) and the biggest hole is HOLE (5) blocks or more (0.6 / 6 on round 5, tightened on round 8: "some places still bit empty"; set on round 5 of the chunk: his
 // screenshot of a bare stretch reads hole 6-7, fill 43-51%; the filled stretches read hole 2-4; the view is ~18 x 11 blocks). The signature overlay is left out.
 // check(file) -> {name, median, runs: [{t0, t1, fill, hole}], issues}; rules.js "empty views".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js");
-const STEP = 0.25, CELL = 30, FILL = 0.6, HOLE = 6, MIN_S = 1;
+const STEP = 0.25, CELL = 30, FILL = 0.65, HOLE = 5, MIN_S = 1;
 // soft glows and light disks (1764 / 1765, 1886-1890 glows, 1293 gradient shading) light the scene but are not things in it
 const GLOW = new Set([1764, 1765, 1886, 1887, 1888, 1889, 1890, 1293]);
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };
