@@ -34,4 +34,7 @@ assert(r.troll && r.troll.pct > 90, "fake death near the end: " + JSON.stringify
   const sm = TC.small(B.level).filter(q => !/Claude|GDWorkbench|EVGIZ0R/i.test(q.text));
   assert.deepStrictEqual(sm, [], "text too small on screen"); }
 for (const k of ["sky", "pump", "ground"]) assert(r.finale && r.finale.includes(k), "finale has " + k);
+// v5: the computed panels (tools/gridfx.js) in the level: life, snake on the beat, equalizer, waveform
+assert(r.grid && r.grid.life && r.grid.life.gens > 8, "life sky: " + JSON.stringify(r.grid));
+assert(r.grid.snake && r.grid.snake.eats === r.grid.snake.onBeat && r.grid.eq && r.grid.wave.bars > 100, "finale panels: " + JSON.stringify(r.grid));
 console.log("arcade ok");

@@ -207,7 +207,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v4",
+      "version": "GDLM 93 v5",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -220,11 +220,12 @@
         "v3: block colours change through the level, effects build up to a no-flash last drop with shake, zoom and sway",
         "v3: signs readable and riding with the camera; \"OK OK / i am done soon\" before the last drop",
         "v4: signs bigger for the zoom, BORING spaced for GD's font (checks: textcover LETTERS / SMALL)",
-        "v4: a pumping circle round the icon from the tetris on; the floor flashes on every beat; a bright finale (endbright.py: end light 16 -> 44)"
+        "v4: a pumping circle round the icon from the tetris on; the floor flashes on every beat; a bright finale (endbright.py: end light 16 -> 44)",
+        "v5: Game of Life as the opening's sky, a self-playing snake and the song's equalizer in the finale, the waveform along the floor (tools/gridfx.js, lab levels/lab/gdlm_grid_lab)",
+        "v5: every sign and the signature drawn over the gameplay (T3 / T4); textcover COVERED checks"
       ],
       "open": [
-        "v4 in GD: the pumping circle, the bright finale, the fake death and camera effects",
-        "next: Game of Life, a live equalizer, the song's waveform and a self-playing snake (Evgeni's picks)"
+        "v5 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
       ],
       "shots": [
         {
@@ -234,13 +235,13 @@
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 84.5,
-          "cap": "ok ok, i am done soon"
+          "t": 13,
+          "cap": "Game of Life sky"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 95.45,
-          "cap": "the fake death"
+          "t": 91,
+          "cap": "snake and equalizer"
         }
       ],
       "links": [],

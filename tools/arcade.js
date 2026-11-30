@@ -295,6 +295,24 @@ function stageFx(level, path, report, opt = {}) {
     out.push(...ectx.prelude()); const eh = extraHeader; extraHeader = h => ectx.header(eh(h));
     report.finale = FIN;
   }
+  // 3f. computed panels (tools/gridfx.js; Evgeni 2026-11-30: "game of life is crazy i like it", "Live equalizer - at some
+  //     parts", "Waveform - at some parts", "Snake that plays itself and eats dots on the beat"). Where there is room: part A's
+  //     sky becomes a dim Game of Life behind the play (zoom 1, the auto climbs to y 255, so it lives BEHIND, not in a screen);
+  //     the finale gets the snake on the left and the stems' equalizer on the right where the tetris was (the auto stays under
+  //     y 285 there), and the song's waveform along the floor behind the player.
+  const GF = opt.grid || ["life", "snake", "eq", "wave"], GX = require("./gridfx.js"), gnotes = require("../knowledge/song_notes/custom_657019.json");
+  const gdefs = {}; let gch = 850;   // 850-909: under the structure palettes (912+), over the effects context (780+)
+  const gadd = (name, r) => { out.push(...r.objects); Object.assign(gdefs, r.defs); report.grid = Object.assign(report.grid || {}, { [name]: r.info }); };
+  const impactsB = gnotes.impacts.map(i => i[1]);
+  if (GF.includes("life")) { const g0 = take(400); gadd("life", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: 90, cy: 190, cols: 22, rows: 12, cell: 30, gap: 8,
+    inB: PLAN.aFrom + 10, outB: PLAN.rampAt - 4, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.22, ember: 0.35, seed: 2, hue: 265 })); gch += 20; }   // dim and small: it must never read as blocks
+  if (GF.includes("snake")) { const g0 = take(260); gadd("snake", GX.snake({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD - 250, cy: CAM_Y + 175, cols: 14, rows: 8, cell: 26,
+    inB: PLAN.tetGone + 2, outB: PLAN.end - 4, seed: 3, hue: 95 })); gch += 20; }
+  if (GF.includes("eq")) { const g0 = take(260); gadd("eq", GX.equalizer({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD + 230, cy: CAM_Y + 170, cell: 20, segs: 10,
+    inB: PLAN.tetGone + 2, outB: PLAN.end - 12, notes: gnotes, offset: OFFSET, hue: 320 })); gch += 20; }   // gone before the signature takes the top right
+  if (GF.includes("wave")) { const g0 = take(2);
+    const wv = GX.waveform({ xAt, G0: g0, ch0: gch, t0: lt(PLAN.finale), t1: path.length / TPS - 0.3, cy: 60, h: 50, dx: 14, notes: gnotes, offset: OFFSET, rgb: [60, 140, 200] });
+    gadd("wave", wv); for (let b = PLAN.finale; b < PLAN.end; b++) out.push(K.pulse(xAt(lt(b)), gch, [255, 255, 255], 0, 0.04, G.P * 0.6)); gch += 4; }
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
   const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
@@ -318,6 +336,7 @@ function stageFx(level, path, report, opt = {}) {
   SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
   // colours
   const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
+  Object.assign(defs, gdefs);
   const header = extraHeader(sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs)));
   return { header, objects: objects.concat(out) };
 }
@@ -325,7 +344,7 @@ function stageFx(level, path, report, opt = {}) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
-  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
+  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, grid: opt("--grid") != null ? opt("--grid").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
   const rec = r.rec; GD.setField(rec, "k2", "s", "BoringAuto-GDWB");   // the upload name (release catalogue, 2026-11-29)
   writeGdlvl(out, rec, r.level);

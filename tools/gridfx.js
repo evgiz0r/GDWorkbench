@@ -105,15 +105,15 @@ function loudAt(notes, t) { const e = notes.env, j = Math.max(0, Math.min(e.db.l
 // ---------- the panel and the cells ----------
 // a screen locked to the player's x from tIn - 0.6 to tGone; slides from `from` ("up" | "down") into place over the first beat
 // span, out the same way from tOut. Returns the kit, the panel group and cellXY.
+// o.bare: no screen, the cells alone (a Game of Life SKY behind the play); o.enter "fade": fades in / out in place, no slide
 function panel(o, cols, rows, C, ch) {
-  const k = kit(o), G = o.G0, w = cols * C, h = rows * C, off = (o.from === "down" ? -1 : 1) * (o.slide || 560);
+  const k = kit(o), G = o.G0, w = cols * C, h = rows * C, fade = o.enter === "fade", off = fade ? 0 : (o.from === "down" ? -1 : 1) * (o.slide || 560);
   const tIn = o.beat(o.inB), tUp = o.beat(o.inB + (o.enterB || 4)), tOut = o.beat(o.outB), tGone = o.beat(o.outB + (o.enterB || 4));
   const cx = k.at(tIn - 0.6) + o.cx, cy = o.cy + off;
-  screen(k, cx, cy, w + 10, h + 10, ch, G);
+  if (!o.bare) screen(k, cx, cy, w + 10, h + 10, ch, G);
   k.T(K.lockX(k.at(tIn - 0.6), G, tGone - tIn + 2));
-  k.T(K.move(k.at(tIn), G, 0, -off, tUp - tIn, 3, 2));
-  k.T(K.move(k.at(tOut), G, 0, off, tGone - tOut, 2, 2));
-  k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3));
+  if (fade) { k.T(K.alpha(-200, G, 0, 0)); k.T(K.alpha(k.at(tIn), G, 1, tUp - tIn)); k.T(K.alpha(k.at(tOut), G, 0, tGone - tOut)); }
+  else { k.T(K.move(k.at(tIn), G, 0, -off, tUp - tIn, 3, 2)); k.T(K.move(k.at(tOut), G, 0, off, tGone - tOut, 2, 2)); k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3)); }
   const cellXY = (x, y) => [cx - w / 2 + C / 2 + x * C, cy - h / 2 + C / 2 + y * C];
   return { k, G, cellXY, tIn, tUp, tOut, tGone, cx, cy, w, h, off };
 }
@@ -125,8 +125,8 @@ function cells(P, frames, times, cols, rows, opt) {
   for (const f of frames) if (f) f.forEach((v, j) => { if (v && !used.has(j)) used.set(j, opt.gBase + used.size); });
   const sz = opt.size || 0;
   for (const [j, g] of used) { const x = j % cols, y = Math.floor(j / cols), [px, py] = cellXY(x, y);
-    k.sq(px, py, sz, sz, opt.chOf(x, y), "B1", 5, [P.G, g]);
-    if (opt.hiOf) k.sq(px, py, sz * 0.55, sz * 0.55, opt.hiOf(x, y), "B1", 6, [P.G, g]); }
+    k.sq(px, py, sz, sz, opt.chOf(x, y), opt.z || "B1", 5, [P.G, g]);
+    if (opt.hiOf) k.sq(px, py, sz * 0.55, sz * 0.55, opt.hiOf(x, y), opt.z || "B1", 6, [P.G, g]); }
   let trig = 0, prev = new Uint8Array(cols * rows), embers = new Set();
   // before the first frame: what frame 0 does not light is hidden from the start
   for (const [j, g] of used) if (!(frames[0] && frames[0][j])) { k.T(K.alpha(-200, g, 0, 0)); trig++; }
@@ -159,9 +159,9 @@ function life(o) {
   const times = frames.map((_, i) => o.beat(startB + i * every));
   const P = panel(o, cols, rows, C, frameCh(c0));
   const BANDS = 4, defs = frameDefs(c0, hue);
-  for (let b = 0; b < BANDS; b++) { defs[c0 + 4 + b] = { rgb: hsv((hue + b * 28) % 360, 0.75, 0.95) }; defs[c0 + 8 + b] = { rgb: hsv((hue + b * 28) % 360, 0.35, 1), blend: true }; }
+  for (let b = 0; b < BANDS; b++) { const v = o.bright ?? 1; defs[c0 + 4 + b] = { rgb: hsv((hue + b * 28) % 360, 0.75, 0.95 * v) }; defs[c0 + 8 + b] = { rgb: hsv((hue + b * 28) % 360, 0.35, v), blend: true }; }
   const band = x => Math.min(BANDS - 1, Math.floor(x / cols * BANDS));
-  const res = cells(P, frames, times, cols, rows, { gBase: o.G0 + 1, size: C - 3, chOf: x => c0 + 4 + band(x), hiOf: x => c0 + 8 + band(x), fadeIn: 0.1, fadeOut: 0.3, ember: o.ember ?? 0.25 });
+  const res = cells(P, frames, times, cols, rows, { gBase: o.G0 + 1, size: C - (o.gap ?? 3), chOf: x => c0 + 4 + band(x), hiOf: x => c0 + 8 + band(x), fadeIn: 0.1, fadeOut: 0.3, ember: o.ember ?? 0.25, z: o.z });
   for (const g of res.used.values()) P.k.T(K.alpha(P.k.at(P.tGone - 0.2), g, 0, 0.3));
   const pops = frames.map(f => f.reduce((a, v) => a + v, 0));
   return { objects: P.k.out, defs, groups: 1 + res.groups, info: { gens: frames.length, cells: res.groups, triggers: res.triggers, popMin: Math.min(...pops), popMax: Math.max(...pops), objects: P.k.out.length } };

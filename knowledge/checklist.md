@@ -86,6 +86,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Text reads in GD: big enough for the zoom, letters not overlapping** (GDLM 93 v3: "the fotnt bit too small / and the
   boring letters mangled up"): nothing under 0.45 on screen (scale x zoom), single letters spaced by GD's font (25 units a
   capital). Checked: `tools/textcover.js` SMALL / LETTERS.
+- [ ] **Signs and words over the gameplay** (GDLM 93 v4: "the blocks sometimes hide them"): sign plates T3, words T4, nothing
+  drawn over a text anywhere it rides. Checked: `tools/textcover.js` COVERED.
 - [ ] **The end is as lively as the level** (GDLM 93 v3: "its still a bit dim in the end"): the last 15% not darker than the
   level's median light, nor fewer bright pixels. Checked: `python3 tools/endbright.py <level>` (DIM END).
 - [ ] **A beat effect on the ground must be seen** (GDLM 93 v3: "the ground effects are also very minor, cant tell if its
