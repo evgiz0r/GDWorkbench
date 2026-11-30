@@ -140,6 +140,7 @@ function specOf(v) {
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
+  s.objColour = s.objColour || "auto";   // no white rims of plain blocks / spikes in GD (tools/basecolour.js, Evgeni 2026-11-30)
   s.decochunk = Object.assign({ route: ROUTE }, v.raw ? {} : COHERENT.energy, v.decochunk || {});
   s.session = "deco-chunk";
   return s;

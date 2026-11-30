@@ -11277,6 +11277,7 @@
    {}
   ]
  ],
+ "objColour": "auto",
  "decochunk": {
   "route": "local/decochunk/gdlm_44_hellgate_short.route.json",
   "light": {
