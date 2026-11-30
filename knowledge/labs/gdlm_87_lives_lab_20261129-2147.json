@@ -1,0 +1,171 @@
+{
+ "lab": "gdlm_87_lives_lab",
+ "level": "GDLM 87 lives lab",
+ "run": "20261129-2147",
+ "attempts": [
+  {
+   "file": "1795988834881_GDLM_87_lives_lab_0.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:47:14.881Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1500,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1500,
+    "x": 1942.2,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795988843644_GDLM_87_lives_lab_1.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:47:23.644Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1002,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1002,
+    "x": 1944.6,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795988848809_GDLM_87_lives_lab_2.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:47:28.809Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1002,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1002,
+    "x": 1944.6,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795988853976_GDLM_87_lives_lab_3.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:47:33.976Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2009,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2009,
+    "x": 2606.9,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795988863810_GDLM_87_lives_lab_4.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:47:43.810Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2480,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1795989200810_GDLM_87_lives_lab_0.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:53:20.810Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1500,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1500,
+    "x": 1942.2,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795989209592_GDLM_87_lives_lab_1.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:53:29.592Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1002,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1002,
+    "x": 1944.6,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795989214786_GDLM_87_lives_lab_2.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:53:34.786Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 1002,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1002,
+    "x": 1944.6,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795989219957_GDLM_87_lives_lab_3.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:53:39.957Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2009,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 2009,
+    "x": 2606.9,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795989229784_GDLM_87_lives_lab_4.jsonl",
+   "level": "GDLM 87 lives lab",
+   "wall": "2026-11-29T21:53:49.784Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2480,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\gdlm_87_lives_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 87 lives lab: 1795988834881_GDLM_87_lives_lab_0.jsonl, 1500 ticks, death",
+   " 1 attempt 1: no ticks (the run ended before it?)",
+   " 2 attempt 2: no ticks (the run ended before it?)",
+   " 3 attempt 3: no ticks (the run ended before it?)",
+   " 4 attempt 4: no ticks (the run ended before it?)",
+   " 5 attempt 5: no ticks (the run ended before it?)",
+   "5 of 5 stations differ"
+  ]
+ }
+}

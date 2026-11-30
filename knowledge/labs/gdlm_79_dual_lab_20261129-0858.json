@@ -1,0 +1,40 @@
+{
+ "lab": "gdlm_79_dual_lab",
+ "level": "GDLM 79 dual lab",
+ "run": "20261129-0858",
+ "attempts": [
+  {
+   "file": "1795942705258_GDLM_79_dual_lab_0.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-29T08:58:25.258Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 18864,
+   "presses": 108,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\gdlm_79_dual_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 79 dual lab: 1795942705258_GDLM_79_dual_lab_0.jsonl, 18864 ticks, complete",
+   "1 cube mirror            p1 game 45..169   sim 45..169   | p2 game 73..255   sim 72..255  ",
+   "3 cube holes             p1 game 44..139   sim 44..139   | p2 game 73..255   sim 72..255  ",
+   "1 ship mirror            p1 game 15..105   sim 15..105   | p2 game 45..285   sim 45..285  ",
+   "1 wave mirror            p1 game 10..113   sim 10..113   | p2 game 10..290   sim 10..290  ",
+   "3 ufo holes              p1 game 15..129   sim 15..129   | p2 game 45..285   sim 45..285  ",
+   "2 cube + ship            p1 game 45..169   sim 45..169   | p2 game 73..255   sim 72..255  ",
+   "2 cube + wave            p1 game 45..169   sim 45..169   | p2 game 73..290   sim 72..290  ",
+   "4 cube + ufo             p1 game 15..109   sim 15..109   | p2 game 73..255   sim 72..255  ",
+   "2 ship + cube            p1 game 15..105   sim 15..105   | p2 game 45..255   sim 45..255  ",
+   "4 ship + wave            p1 game 15..105   sim 15..105   | p2 game 45..290   sim 45..290  ",
+   "2 wave + cube            p1 game 10..113   sim 10..113   | p2 game 10..255   sim 10..256  ",
+   "5 cube swap              p1 game 45..169   sim 45..169   | p2 game 73..255   sim 72..255  ",
+   "5 wave swap              p1 game 10..290   sim 10..290   | p2 game 10..290   sim 10..290  ",
+   "0 of 13 stations differ (sim: clears)"
+  ]
+ }
+}

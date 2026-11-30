@@ -1,0 +1,95 @@
+{
+ "lab": "gdlm_86_tower_rooms_lab",
+ "level": "GDLM 86 tower rooms lab",
+ "run": "20261129-1636",
+ "attempts": [
+  {
+   "file": "1795970184943_GDLM_86_tower_rooms_lab_15.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T16:36:24.943Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 460,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 460,
+    "x": 592,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795970189356_GDLM_86_tower_rooms_lab_16.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T16:36:29.356Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 460,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 460,
+    "x": 592,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795970192873_GDLM_86_tower_rooms_lab_17.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T16:36:32.873Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 460,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 460,
+    "x": 592,
+    "y": 24.6,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795970195848_GDLM_86_tower_rooms_lab_18.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T16:36:35.848Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 460,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 460,
+    "x": 592,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795970198827_GDLM_86_tower_rooms_lab_19.jsonl",
+   "level": "GDLM 86 tower rooms lab",
+   "wall": "2026-11-29T16:36:38.827Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 4576,
+   "presses": 7,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_86_tower_rooms_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 86 tower rooms lab: 1795970184943_GDLM_86_tower_rooms_lab_15.jsonl, 460 ticks, death",
+   " 1 lands on floor 0 (tick 0): game x 0.00 y 15.00 | +1: x 1.30 y 15.00 | sim x 0 y 15 -> ok (0.00)",
+   " 2 lands on floor 1: no tick 1380",
+   " 3 lands on floor 2: no tick 2493",
+   " 4 lands on floor 3: no tick 3606",
+   "3 station(s) differ"
+  ]
+ }
+}
