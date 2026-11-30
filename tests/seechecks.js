@@ -11,7 +11,7 @@ const he = E.check(R("levels/gdlm_44_hellgate_ending.gdlvl")); ok(!he.black && !
 const dc = E.check(R("levels/gdlm_44_deco_chunk_f_coherent_energetic.gdlvl")); ok(!dc.black && !dc.still, "endscene: deco chunk f ends lit and moving");
 // the family v1 showed its lines ~1.3 s for 3-5 words; v2 holds each one long enough (into the play, over the family)
 const fam = T.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fam.issues.length, "loosetext: the family's lines are on plates and long enough to read (" + fam.issues.join("; ") + ")");
-const tow = T.check(R("levels/gdlm_89_tower_of_faces.gdlvl")); ok(tow.issues.some(s => /^LOOSE: "FLOOR 1 \/ 5"/.test(s)), "loosetext: the tower's floor labels have no plate");
+const tow = T.check(R("levels/gdlm_89_tower_of_faces.gdlvl")); ok(!tow.issues.some(s => /^LOOSE/.test(s)) && tow.texts >= 15, "loosetext: the tower's floor labels sit on plates (towergen plateLabel, v5.1)");
 const cat = T.check(R("levels/gdlm_90_cat_and_tv.gdlvl")); ok(!cat.issues.length, "loosetext: cat and tv's words are fine");
 // the lives HUD sits top left, fixed (lives v8)
 const lv = H.check(R("levels/gdlm_87_lives_lab.gdlvl")); ok(lv.huds.length >= 1 && !lv.issues.length && lv.huds[0].x < 0.3 && lv.huds[0].y > 0.7, "hudcheck: the lives lab's HUD is in the top-left corner, fixed");
