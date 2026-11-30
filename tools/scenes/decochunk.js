@@ -85,6 +85,13 @@ module.exports = function (args) {
     for (const st of sts) S.light(st, out, C, L);
     notes.push(`glow "${V.glow}": ${out.length - n0} pieces`);
   }
+  // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
+  // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
+  if (V.skyPulse) {
+    const b = Object.assign({ per: 1, lo: 0.04, hi: 0.3, ch: 1159 }, V.skyPulse === true ? {} : V.skyPulse), prgb = b.rgb || [255, 120, 50], ts = beats(b.per);
+    ts.forEach(t => out.push(blend(K.colour(xOfT(t), b.ch, prgb, 0.05, b.hi)), blend(K.colour(xOfT(t + 0.06), b.ch, prgb, b.per * beat * 0.8, b.lo))));
+    notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}`);
+  }
   if (V.live && V.route) {
     const FX = require("../effects.js"), LS = require("../livescene.js");
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));

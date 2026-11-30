@@ -74,10 +74,15 @@ for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity
 // PART 4, the ending (Evgeni 2026-11-30: "start playing something inside the screen as the last part, of a small gd level ...
 // we play gd level inside computer inside gd ... and a level complete inside the computer"; tools/monitorscene.js): a small
 // cube level on the ground, GD's own blocks and spikes, seen inside the 3D monitor; LEVEL COMPLETE, the room stays lit
-const MON = { on: 60.45, complete: 67.4, end: 72.6, zoom: 0.6, tilt: -5, inner: [-260, 420, -40, 250], band: [0, 160] };
-put("spike", 62.0, 0); put("spike", 62.8, 0); o.push(["spike", col(62.8) + 1, 0]);
-for (let k = 0; k < 4; k++) o.push(["block", col(63.7) + k, 0]); for (let k = 0; k < 2; k++) o.push(["block", col(64.1) + k, 1]);
-put("spike", 64.95, 0); put("spike", 65.65, 0); o.push(["spike", col(65.65) + 1, 0]); put("spike", 66.5, 0);
+// Round 5 (Evgeni 2026-11-30: "i dont want it flashing back a new computer. i want to play in that computer we jumped in. in
+// that scene. and it goes sllooooooooooowly bigger until its full screen ... with the whole scene around"): one shot -- the
+// room's own monitor (tools/ballroom.js ROOM.ending) opens into a window on this small level and grows to the full view
+const MON = { a0: 60.45, a1: 62.35, complete: 68.3, end: 72.6, Yh: 80, band: [0, 160] };
+ROOM.ending = { a0: MON.a0, a1: MON.a1, s: 3.3, zS: 1.5, zEnd: 1.75, tFull: 70.5, Yh: MON.Yh, camY: 195, offX: [-100, -10], endShift: [10, -81] };
+ROOM.endAll = MON.end + 1;
+put("spike", 62.9, 0); put("spike", 63.7, 0); o.push(["spike", col(63.7) + 1, 0]);
+for (let k = 0; k < 4; k++) o.push(["block", col(64.6) + k, 0]); for (let k = 0; k < 2; k++) o.push(["block", col(65.0) + k, 1]);
+put("spike", 65.85, 0); put("spike", 66.55, 0); o.push(["spike", col(66.55) + 1, 0]); put("spike", 67.4, 0);
 // the level's end, after the signature's 5 s
 o.push(["block", col(MON.end), 6]);
 
@@ -98,7 +103,7 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.5, tilt: -8, catPaw: [26.9, 29.5], band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.5, tilt: -8, catPaw: [26.6, 30.6], band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
   monitor: MON,
@@ -143,10 +148,11 @@ const spec = {
     { t: 57.1, say: "the door frame into the study" },
     { t: 59.6, say: "the desk with the computer, the mouse ahead" },
     { t: 60.3, say: "the ball jumps into the monitor" },
-    { t: 61.2, say: "the monitor in 3D, bigger: a small GD level inside, the cat watching" },
-    { t: 63.8, say: "playing the GD level inside the computer" },
-    { t: 67.9, say: "LEVEL COMPLETE on the monitor, the cat cheers" },
-    { t: 70.5, say: "the room stays lit, the signature over it" },
+    { t: 61.4, say: "the same room, the camera going into its computer: the screen opens" },
+    { t: 63.8, say: "playing the GD level inside the room's computer, the room around" },
+    { t: 66.5, say: "the screen bigger, the room sliding out of the frame" },
+    { t: 68.8, say: "LEVEL COMPLETE inside the computer" },
+    { t: 71.2, say: "the screen fills the view, the signature over it" },
   ] },
   // the tables' u (along them) x1.45 (Evgeni 2026-11-30: "i still want the jump a bit further. not high though, but just
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged

@@ -26,4 +26,15 @@ assert(r.blockPulses > 100, "block pulses on the beats");
 assert(r.signs.done && r.signs.done.y != null, "done sign placed");
 assert(r.recolours > 30 && r.camFx > 20, "block colours and camera effects: " + r.recolours + " / " + r.camFx);
 assert(r.troll && r.troll.pct > 90, "fake death near the end: " + JSON.stringify(r.troll));
+// v4 (Evgeni 2026-11-30 after playing v3: "the fotnt bit too small / and the boring letters mangled up / its still a bit dim in
+// the end"; then "some pumping circle on our icon"): letters spaced for GD's font, no text too small on screen but the
+// signature's small lines, the finale's lively parts (pump, ground, sky)
+{ const TC = require("../tools/textcover.js");
+  assert.deepStrictEqual(TC.letters(B.level), [], "letters overlapping in GD's font");
+  const sm = TC.small(B.level).filter(q => !/Claude|GDWorkbench|EVGIZ0R/i.test(q.text));
+  assert.deepStrictEqual(sm, [], "text too small on screen"); }
+for (const k of ["sky", "pump", "ground"]) assert(r.finale && r.finale.includes(k), "finale has " + k);
+// v5: the computed panels (tools/gridfx.js) in the level: life, snake on the beat, equalizer, waveform
+assert(r.grid && r.grid.life && r.grid.life.gens > 8, "life sky: " + JSON.stringify(r.grid));
+assert(r.grid.snake && r.grid.snake.eats === r.grid.snake.onBeat && r.grid.eq && r.grid.wave.bars > 100, "finale panels: " + JSON.stringify(r.grid));
 console.log("arcade ok");

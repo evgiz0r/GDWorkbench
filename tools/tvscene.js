@@ -169,30 +169,44 @@ function build(ctx, o) {
   }
   add([T.alpha(xOfT(o.channel + 0.15), gBank, 0, 0)]);
   for (let t = o.on, k = 0; t < o.clouds[1]; t += 1.6, k++) add([T.move(xOfT(t), gBank, k % 2 ? 10 : -10, k % 2 ? 4 : -4, 1.6, 13)]);
-  // 4b the cat outside the TV (Evgeni: "maybe the cat trying to hit us from outside the screen for few seconds"): the same
-  //    grey cat as on the tables -- its paw comes over the TV's top edge from the room and swipes down at the ship, three times,
-  //    its pink pads showing, then gives up. It stays over the bezel and the band's roof margin, never over the band
-  if (o.catPaw) { const [pa, pb] = o.catPaw, gP = ctx.hideAtStart(ctx.group()), fur = C([82, 82, 94]), furL = C([112, 112, 126]), pad = C([236, 150, 168]);
-    const px = o.catPawX != null ? o.catPawX : ix1 - 170, top = iy1 + 300, tip = iy1 + 8;   // the paw's tip rests at the top lip (band roof 300 + 26 margin)
-    // the arm: a long furry band from above the view down to the tip, a rounded paw, three toes, pads
-    P([[px - 26, top], [px + 26, top], [px + 30, tip + 30], [px - 22, tip + 30]], fur, 52, [gB, gP]);
-    for (let k = 0; k < 4; k++) add([O(211, X0 + px + 2 - 18 + k * 12, tip + 70 + k * 40, { ch: furL, z: "T3", zo: 53, sx: 0.12, sy: 0.6, rot: 20, groups: [gB, gP] })]);
-    add([O(497, X0 + px + 4, tip + 22, { ch: fur, z: "T3", zo: 54, sx: 2.3, sy: 1.6, groups: [gB, gP] })]);
-    for (const dx of [-20, -2, 16]) add([O(497, X0 + px + 4 + dx, tip + 4, { ch: fur, z: "T3", zo: 55, s: 0.6, groups: [gB, gP] }), O(497, X0 + px + 4 + dx, tip + 2, { ch: pad, z: "T3", zo: 56, s: 0.28, groups: [gB, gP] })]);
-    add([O(497, X0 + px + 4, tip + 20, { ch: pad, z: "T3", zo: 56, sx: 0.9, sy: 0.6, groups: [gB, gP] })]);
-    // hidden up above the TV, then three swipes: down to the lip, a sideways bat, back up a bit; then up and gone
-    add([T.move(xOn - 5, gP, 0, 220, 0, 0), T.alpha(xOfT(pa), gP, 1, 0)]);
-    const n = 3, step = (pb - pa) / n;
-    for (let k = 0; k < n; k++) { const t = pa + k * step;
-      add([T.move(xOfT(t), gP, 0, -220, step * 0.35, 3), T.move(xOfT(t + step * 0.35), gP, k % 2 ? 40 : -40, 0, step * 0.15, 3),
-        T.move(xOfT(t + step * 0.5), gP, k % 2 ? -40 : 40, 220, step * 0.45, 2)]); }
-    add([T.alpha(xOfT(pb + 0.1), gP, 0, 0.2)]);
-    if (tip < (o.band || [0, 300])[1] + 15) notes.push({ level: "FAIL", what: "the cat's paw reaches into the band" }); }
+  // 4b the cat outside the TV (Evgeni: "maybe the cat trying to hit us from outside the screen for few seconds"; round 5: "the
+  //    cat on the tv is not that visible. i actually want some kind of cat obscure some of its gameplay with its paw ( not
+  //    instant movements )"): the same grey cat as on the tables -- its head peeks over the TV's top edge, ears up, and its big
+  //    paw comes slowly down INTO the screen ahead of the ship, pats there, covering what comes for a while, and slowly lifts.
+  //    It covers only the stretch ahead of the ship (things pass out from under it with o.pawLead s or more to go), never the
+  //    ship itself; every move eases over 0.6 s or more (no snaps)
+  if (o.catPaw) { const [pa, pb] = o.catPaw, gP = ctx.hideAtStart(ctx.group()), gHd = ctx.hideAtStart(ctx.group());
+    const fur = C([150, 150, 166]), furD = C([104, 104, 120]), furL = C([186, 186, 200]), pad = C([246, 160, 178]), eye = C([200, 255, 80]), blk = C([12, 12, 14]);
+    const px = o.catPawX != null ? o.catPawX : ix1 - 95, top = iy1 + 420, rest = iy1 + 30, tip = o.pawTip != null ? o.pawTip : iy1 - 150, drop = rest - tip;
+    // the head behind the top bezel (only its top half shows over the TV), ears, eyes on the ship
+    const hx = px + 70, hy = fy1 + 10;
+    add([O(497, X0 + hx, hy, { ch: furD, z: "T3", zo: 49, s: 4.2, groups: [gB, gHd] }), O(497, X0 + hx, hy, { ch: fur, z: "T3", zo: 50, s: 3.9, groups: [gB, gHd] })]);
+    P([[hx - 52, hy + 34], [hx - 36, hy + 92], [hx - 10, hy + 50]], furD, 50, [gB, gHd]); P([[hx + 10, hy + 50], [hx + 36, hy + 92], [hx + 52, hy + 34]], furD, 50, [gB, gHd]);
+    P([[hx - 44, hy + 42], [hx - 34, hy + 78], [hx - 18, hy + 52]], pad, 51, [gB, gHd]); P([[hx + 18, hy + 52], [hx + 34, hy + 78], [hx + 44, hy + 42]], pad, 51, [gB, gHd]);
+    for (const dx of [-20, 20]) add([O(497, X0 + hx + dx, hy + 22, { ch: eye, z: "T3", zo: 51, s: 0.6, groups: [gB, gHd] }), O(497, X0 + hx + dx - 3, hy + 20, { ch: blk, z: "T3", zo: 52, sx: 0.18, sy: 0.5, groups: [gB, gHd] })]);
+    // the arm and the paw: a furry band from above, a round paw, three toes, pads (lit fur on the side toward the room light)
+    P([[px - 34, top], [px + 34, top], [px + 38, rest + 40], [px - 30, rest + 40]], fur, 52, [gB, gP]);
+    P([[px - 34, top], [px - 20, top], [px - 16, rest + 40], [px - 30, rest + 40]], furL, 53, [gB, gP]);
+    add([O(497, X0 + px + 4, rest + 28, { ch: fur, z: "T3", zo: 54, sx: 3.0, sy: 2.1, groups: [gB, gP] })]);
+    for (const dx of [-26, -2, 22]) add([O(497, X0 + px + 4 + dx, rest + 4, { ch: fur, z: "T3", zo: 55, s: 0.8, groups: [gB, gP] }), O(497, X0 + px + 4 + dx, rest + 1, { ch: pad, z: "T3", zo: 56, s: 0.36, groups: [gB, gP] })]);
+    add([O(497, X0 + px + 4, rest + 26, { ch: pad, z: "T3", zo: 56, sx: 1.2, sy: 0.8, groups: [gB, gP] })]);
+    // up above the TV at first; the head rises (0.8 s), the paw slides slowly down into the screen (1 s), pats twice (0.8 s
+    // each, small), stays, and lifts slowly (1 s); the head sinks again
+    const dn = 1.0, up = 1.0, hold = pb - pa - dn - up;
+    add([T.move(xOn - 5, gP, 0, 220, 0, 0), T.move(xOn - 5, gHd, 0, -70, 0, 0), T.alpha(xOfT(pa - 0.8), gP, 1, 0), T.alpha(xOfT(pa - 0.8), gHd, 1, 0),
+      T.move(xOfT(pa - 0.8), gHd, 0, 70, 0.8, 2), T.move(xOfT(pa - 0.8), gP, 0, -220, 0.8, 2),
+      T.move(xOfT(pa), gP, 0, -drop, dn, 3)]);
+    for (let t = pa + dn, k = 0; t + 0.8 <= pa + dn + hold; t += 0.8, k++) add([T.move(xOfT(t), gP, k % 2 ? -14 : 14, k % 2 ? 12 : -12, 0.8, 3)]);
+    add([T.move(xOfT(pb - up), gP, 0, drop + 220, up + 0.6, 3), T.move(xOfT(pb), gHd, 0, -70, 0.8, 2), T.alpha(xOfT(pb + 0.8), gP, 0, 0.3), T.alpha(xOfT(pb + 0.8), gHd, 0, 0.3)]);
+    // the checks: the paw ahead of the ship (the ship is drawn at ~x 0 of the view), things pass out from under it in time
+    const lead = (px - 40) / 311.58, minLead = o.pawLead != null ? o.pawLead : 0.6;
+    if (lead < minLead) notes.push({ level: "FAIL", what: `the cat's paw covers the stretch only ${lead.toFixed(2)} s ahead of the ship (< ${minLead})` });
+    if (px + 40 > ix1 + 20) notes.push({ level: "WARN", what: "the cat's paw sits past the screen's right edge" }); }
   // 4c a hand with the remote (Evgeni: "when the channel switches the tv, lets add some hand clicking that button in the 3d"):
   //    from the bottom right of the room, below the TV (never over the screen), it comes up holding a remote at the TV, the
   //    thumb presses as the channel switches, and it goes again
   { const tc = o.channel, gH = ctx.hideAtStart(ctx.group()), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
-    const hx = ix1 - 40, hy = fy0 - 120;                          // the hand's place in the view (TV coordinates): under the screen's right part
+    const hx = ix1 + 80, hy = (iy0 + iy1) / 2 - 40;           // beside the TV's right edge, mid height: in GD's view (his round-4 run: under the TV it was off screen)
     // the sleeve and the hand (back of the hand toward us, fingers round the remote), the remote pointing up-left at the TV
     P([[hx + 40, hy - 150], [hx + 110, hy - 150], [hx + 70, hy - 20], [hx + 20, hy - 30]].map(([x, y]) => [x, y]), cuff, 57, [gB, gH]);
     P([[hx - 20, hy - 34], [hx + 72, hy - 24], [hx + 60, hy + 30], [hx - 26, hy + 20]], skin, 58, [gB, gH]);
@@ -205,7 +219,8 @@ function build(ctx, o) {
     add([T.move(xOn - 5, gH, 0, -260, 0, 0), T.alpha(xOfT(tc - 0.9), gH, 1, 0), T.move(xOfT(tc - 0.9), gH, 0, 260, 0.6, 3),
       T.move(xOfT(tc - 0.12), gT2, -6, -6, 0.1, 3), T.move(xOfT(tc + 0.1), gT2, 6, 6, 0.12, 2),
       T.move(xOfT(tc + 0.6), gH, 0, -260, 0.6, 2), T.alpha(xOfT(tc + 1.25), gH, 0, 0)]);
-    if (hy + 60 > iy0 - Bz) notes.push({ level: "FAIL", what: "the remote hand reaches over the screen" }); }
+    if (hx - 52 < ix1) notes.push({ level: "FAIL", what: "the remote hand reaches over the screen" });
+    if (hx + 120 > ix1 + 260) notes.push({ level: "WARN", what: "the remote hand may sit past GD's view (his run: the view shows ~220 units right of the hole)" }); }
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's
   { const xc = xOfT(o.channel), gS = ctx.hideAtStart(ctx.group()), grey = C([170, 170, 176]), lite = C([236, 236, 240]);
     for (let y = iy0, k = 0; y < iy1; y += 14, k++) add([O(211, xc + (ix0 + ix1) / 2 - 15, y + 7, { ch: k % 3 ? grey : lite, z: "T3", zo: 40, sx: (ix1 - ix0) / 30, sy: 0.4, groups: [gS] })]);

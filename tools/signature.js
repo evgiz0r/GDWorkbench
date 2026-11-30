@@ -179,6 +179,8 @@ function overlay(opts = {}) {
   // v2 (Evgeni, 2026-11-28: "tune down the joke ... made by humans, but with claude, and somehow a wand a human holds";
   // "its like its empowering the human, not replacing"): ONE figure, the human, holding up a wand whose tip is the Claude
   // spark; "MADE BY EVGIZ0R" over "with Claude" over a small "GDWorkbench". No robot: Claude is the tool in the human's hand.
+  // On top of the play (Evgeni 2026-11-30: "we need the signs above the gameplay ( the blocks sometimes hide them )"): the figure
+  // and spark on T3, the words on T4 -- blocks and spikes draw on T1 (textcover.js COVERED).
   const { CH, RGB } = channelsOf(opts), sc = opts.scale || 0.7, secs = opts.secs == null ? 5 : opts.secs;
   const tEnd = opts.tOfX(opts.endX), t0 = Math.max(0.5, tEnd - secs), x0 = opts.xOfT(t0);
   const H = 152;   // the title's top over the feet, at scale 1
@@ -189,7 +191,7 @@ function overlay(opts = {}) {
   const alloc = P.allocator(CH.text, Object.assign({}, CH));
   // the human (prop "human": 14 x 26 pixels of 3 units, feet at y); its right hand is pixel column 12-13, row 17-18 from the top
   const hx = cx - 12 * sc;
-  const human = P.put("human", hx, base, { alloc, colours: RGB, groups: [G], zo: 4, layer: "B1", scale: sc });
+  const human = P.put("human", hx, base, { alloc, colours: RGB, groups: [G], zo: 4, layer: "T3", scale: sc });
   out.push(...human.objects);
   // the wand: a thin rod from the hand up and out, the Claude spark at its tip, a few still sparkles round it (no effects)
   const hand = [hx + 19.5 * sc, base + 25 * sc], tip = [hx + 42 * sc, base + 82 * sc];
@@ -200,14 +202,14 @@ function overlay(opts = {}) {
   Object.assign(out[out.length - 1], { rot: +ang.toFixed(2) });
   if (opts.badge !== false) {
     const CI = require("../lib/claude_icons.js"), PA = require("../lib/pixelart.js");
-    const b = PA.toObjects(CI.badge(24), { x: tip[0], y: tip[1], px: 1.1 * sc, anchor: "center", z: "B1", zo: 10, groups: [G],
+    const b = PA.toObjects(CI.badge(24), { x: tip[0], y: tip[1], px: 1.1 * sc, anchor: "center", z: "T3", zo: 10, groups: [G],
       ch: { outline: CH.outline, body: CH.claude, shade: CH.claude2, mark: CH.claudeRay } });
     out.push(...b.objects);
   }
   for (const [dx, dy, s] of [[-18, 4, 3], [17, 10, 2.5], [10, 21, 2], [19, -9, 2], [-15, -12, 2.5]])
     o(211, tip[0] + dx * sc, tip[1] + dy * sc, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(s * sc / 30), 6: "45", 57: String(G) }));
   // the words: what it is (made by evgiz0r) big, how (with Claude) small, over the figure
-  const txt = (str, y, scale, ch) => o(914, cx, y, Object.assign(both(ch), { 24: "3", 25: "8", 32: r3(scale * sc), 57: String(G),
+  const txt = (str, y, scale, ch) => o(914, cx, y, Object.assign(both(ch), { 24: "11", 25: "8", 32: r3(scale * sc), 57: String(G),
     31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   txt(opts.text || "MADE BY EVGIZ0R", base + 140 * sc, 0.62, CH.text);
   txt(opts.text2 || "with Claude", base + 118 * sc, 0.45, 1011);

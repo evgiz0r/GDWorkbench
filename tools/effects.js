@@ -488,6 +488,31 @@ FX.fakeDeath = (c, o) => {
   return out;
 };
 
+doc.pump = "LOCK + SCALE + ALPHA: the pumping circle of electronic visualizer videos -- a thick neon ring round the player that punches out on every beat and eases back, harder on each bar, and a ghost ring flying out and fading on every bar: {r (units), k (beat punch), kBar, rgb, rgb2}";
+FX.pump = (c, o) => {
+  // (Evgeni 2026-11-30, GDLM 93: 'some "pumping circle" on our icon like in those electronic videos')
+  // 497 is a FILLED disk, so a ring = a neon disk with a disk in the sky's own colour (channel 1000) inside it, both on B4
+  // behind the play: blocks, hazards and the player draw over it, and nothing reads as a white flash (v4's first try, two
+  // blended disks on T2, drew a white plate over the cube).
+  const x0 = c.xAt(o.t0), y0 = c.yAt(o.t0), dur = o.t1 - o.t0, P = c.grid.period, out = [], r = o.r ?? 40, s = 2 * r / 50;
+  const ch = c.channel(o.rgb || [255, 90, 230], { blend: true }), ch2 = c.channel(o.rgb2 || [120, 230, 255], { blend: true, opacity: 0.8 });
+  const sky = o.sky ?? 1000, z = o.z || "B4", th = o.thick ?? 0.82;
+  const all = c.hideAtStart(c.group()), ring = c.group();
+  out.push(D(497, x0, y0, { ch, z, zo: 1, s, groups: [all, ring] }), D(497, x0, y0, { ch: ch2, z, zo: 2, s: s * (th + 0.06), groups: [all, ring] }),
+    D(497, x0, y0, { ch: sky, z, zo: 3, s: s * th, groups: [all, ring] }));
+  out.push(T.lockPlayer(x0, all, dur, { y: true }), T.alpha(x0, all, 1, 0.3));
+  const beats = c.beats(o.t0, o.t1 - 0.3, 1);
+  beats.forEach((t, i) => { const bar = i % 4 === 0, k = bar ? (o.kBar ?? 1.45) : (o.k ?? 1.25);
+    out.push(T.scale(c.xAt(t), ring, k, k, 0.04, { ease: E.hit, centre: ring }), T.scale(c.xAt(t + 0.05), ring, k, k, P * 0.8, { ease: E.settle, centre: ring, div: true })); });
+  // the ghost ring on every bar: a thin ring from the ring's size out to 3x, fading
+  beats.filter((_, i) => i % 4 === 0).forEach(t => { const g = c.hideAtStart(c.group()), x = c.xAt(t), y = c.yAt(t);
+    out.push(D(497, x, y, { ch: ch2, z, zo: -2, s, groups: [g] }), D(497, x, y, { ch: sky, z, zo: -1, s: s * 0.92, groups: [g] }),
+      T.lockPlayer(x, g, P * 2, { y: true }), T.alpha(x, g, 0.9, 0),
+      T.scale(x, g, 3, 3, P * 1.6, { ease: E.hit, centre: g }), T.alpha(c.xAt(t + 0.05), g, 0, P * 1.5)); });
+  out.push(T.alpha(c.xAt(o.t1 - 0.3), all, 0, 0.3));
+  return out;
+};
+
 module.exports = Object.assign({ context, T, E, palette, doc }, FX);
 
 if (require.main === module) for (const [k, v] of Object.entries(doc)) console.log(`${k.padEnd(13)} ${v}`);

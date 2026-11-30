@@ -7,6 +7,7 @@
 //   - MOUNTED: it hangs on two chains from above the view (style "hang"), stands on a post on a block (style "post"), or sits
 //     in the wall as a plate (style "plate"). Never floating.
 //   - A PLATE BEHIND THE WORD: a dark panel with a thin frame in the theme's line colour, so the word reads on any sky.
+//   - READS ON SCREEN: the label at 0.5, the title at 0.75 at zoom 1, scaled by 1 / zoom where the camera is zoomed (p.zoom).
 //   - SMALL AND HIGH: about two blocks tall, its bottom 3+ blocks over the player's lane, so it never crowds the play.
 //   - ONE TYPE SCALE: a level's words share sizes -- "title" (one word, AUTO / THE END) and "label" (a short line under it).
 //   - ARRIVES, NEVER POPS: it drops in on its chains (or rises) with an ease-out and a fade over 0.5 s, about 1.5 s before the
@@ -16,7 +17,7 @@
 //     sign that stays longer than the player takes to pass it RIDES with the camera's x from the moment the player is under it,
 //     so it never scrolls out of the view while it is read. p.hold can only make it longer.
 //   - OUT OF THE PLAY: placed above the player's lane where no block or hazard is (or under it for "post" on the ground),
-//     drawn behind the player (plate on B2, words on B1: text under a same-layer block never shows in GD), no hitbox.
+//     drawn OVER the gameplay (plate T3, words T4: blocks default to T1 and hid B-layer signs; text under a same-layer block never shows in GD), no hitbox.
 //   - THE MACHINERY HIDDEN: its triggers are ordinary trusted triggers; no marker objects.
 //
 //   const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9600, ch0: 1180, palette: { plate, frame, text, glow } });
@@ -29,11 +30,17 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), FX = require("./effects.js"), OB = require("../lib/objects.js");
 const T = FX.T;
-const SIZES = { title: 0.75, label: 0.38 };          // text 914 scale per role
-const CHAR_W = 21, LINE_H = 30;                       // units per character at scale 1 (GD's big font, roughly), line height
+const SIZES = { title: 0.75, label: 0.5 };           // text 914 scale per role at zoom 1 (label 0.38 until v4: "font bit too small")
+const Z = { plate: "T3", words: "T4", mount: "B2" };     // over the gameplay (blocks / spikes default to T1); the mount behind it
+const CHAR_W = 25, LINE_H = 30;                       // units per character at scale 1 (GD's big font, roughly: arcadefx GLYPH_W), line height
 // how long a sign must stay after the player passes under it (its readable span starts 1 s before: the fade-in's end)
 const readHold = (title, sub) => { const words = (String(title || "") + " " + String(sub || "")).trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1.2, 1.5 + 0.55 * words - 1.0); };
+// a sign's plate size (units) for its words at text scales sT / sL
+const box = (title, sub, sT, sL) => ({ w: Math.max(String(title).length * CHAR_W * sT, sub ? String(sub).length * CHAR_W * sL : 0) + 40,
+  h: LINE_H * sT + (sub ? LINE_H * sL + 4 : 0) + 18 });
+// the plate size a sign will have: {w, h} (o: {size, zoom}), for finding open air before placing it
+const signBox = (title, sub, o = {}) => { const zf = 1 / (o.zoom || 1); return box(title || "AUTO", sub, (o.size || SIZES.title) * zf, SIZES.label * zf); };
 const DEF = { plate: [22, 10, 12], frame: [255, 150, 60], text: [255, 226, 170], glow: [255, 110, 40], chain: [90, 60, 50] };
 
 function kit(o = {}) {
@@ -52,15 +59,21 @@ function kit(o = {}) {
 
   function sign(ctx, p) {
     const out = [], t = p.t, style = p.style || "hang", title = String(p.text || "AUTO"), sub = p.sub ? String(p.sub) : null;
-    const sT = p.size || SIZES.title, sL = SIZES.label;
-    const w = Math.max(title.length * CHAR_W * sT, sub ? sub.length * CHAR_W * sL : 0) + 40, h = LINE_H * sT + (sub ? LINE_H * sL + 4 : 0) + 18;
+    // sized for the view it is seen in: p.zoom (the camera's zoom there, e.g. 0.5 = zoomed out) scales the words up so they
+    // read the same on screen (GDLM 93 v3's "ok ok i am done soon" at zoom 0.5 came out half size: "fotnt bit too small");
+    // textcover.js SMALL checks every text's size on screen
+    const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
+    const { w, h } = box(title, sub, sT, sL);
     const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
-    // the plate, frame and mount on B2, the words on B1: GD draws a text object (914) under every plain block of its own
+    // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
     // layer whatever the z order (z order sorts only within one sprite sheet), so words on a same-layer plate never show in
     // the game (GDLM 93's pong word, Evgeni's run 2026-11-30)
-    const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: "B2", groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
+    // v2 (Evgeni 2026-11-30 on GDLM 93: "we need the signs above the gameplay ( the blocks sometimes hide them )"): blocks and
+    // spikes draw on T1 by default, so a B-layer plate slid under them. Plate, frame and studs on T3, the words on T4 (still a
+    // layer in front of their plate); only the mount (chains, post) stays behind the play on B2. textcover.js COVERED checks.
+    const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: Z.plate, groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
     // glow behind (blending, breathes once on the beat), frame, plate, words
     // (a 1293 glow behind it drew as a hard pink box under the plate in the render: the frame itself breathes instead)
     out.push(D(211, x, y, { ch: C.frame, zo: 1, sx: (w + 6) / 30, sy: (h + 6) / 30, groups: [GG] }));
@@ -68,13 +81,13 @@ function kit(o = {}) {
     // corner studs: small diamonds in the frame colour
     for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(D(211, x + cx * (w / 2 - 8), y + cy * (h / 2 - 8), { ch: C.frame, zo: 3, sx: 0.14, sy: 0.14, rot: 45, groups: [GG] }));
     const ty = sub ? y + (LINE_H * sL + 8) / 2 : y;
-    out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: "B1", zo: 4, groups: [G] }));
-    if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: "B1", zo: 4, groups: [G] }));
+    out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: Z.words, zo: 4, groups: [G] }));
+    if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: Z.words, zo: 4, groups: [G] }));
     // the mount
     if (style === "hang") for (const cx of [-w / 2 + 14, w / 2 - 14]) { const top = y + h / 2, len = 420;
-      out.push(D(211, x + cx, top + len / 2, { ch: C.chain, zo: 0, sx: 0.1, sy: len / 30 })); }
+      out.push(D(211, x + cx, top + len / 2, { ch: C.chain, z: Z.mount, zo: 0, sx: 0.1, sy: len / 30 })); }
     if (style === "post") { const foot = Math.max(0, lane - 15), len = y - h / 2 - foot;
-      if (len > 0) out.push(D(211, x, foot + len / 2, { ch: C.chain, zo: 0, sx: 0.22, sy: len / 30 })); }
+      if (len > 0) out.push(D(211, x, foot + len / 2, { ch: C.chain, z: Z.mount, zo: 0, sx: 0.22, sy: len / 30 })); }
     // the arrival: hidden at the start, then at t - 1.5 s it fades in over 0.5 s while it settles (ease out) into place
     const tin = Math.max(0, t - 1.5), xin = ctx.xAt(tin);
     out.push(T.alpha(-1, G, 0, 0));
@@ -89,9 +102,9 @@ function kit(o = {}) {
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }
-  return { sign, header: h => K.channels(h, chans), channels: C, SIZES, readHold };
+  return { sign, header: h => K.channels(h, chans), channels: C, SIZES, readHold, signBox };
 }
-module.exports = { kit, SIZES, readHold };
+module.exports = { kit, SIZES, Z, readHold, signBox };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

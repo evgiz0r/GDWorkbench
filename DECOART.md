@@ -833,3 +833,14 @@ horizon strip ending at y 330 with the fog band's top at 150, mid-screen once th
   the gameplay lengthens the level. Cover the tail with one wide piece whose centre stays inside instead.
 - The check: `tools/bgseam.js` (rules.js "background"). First sweep (58 levels, most without a current route: a ghost run on the ground): GD's ground beside designed structures in 27, a sky layer's edge mid-view in 13, the sky stopping in view in 19; round 2's F is flagged (ground + the fog band's edge), round 3's F is clean.
 - Open: the mesa tops of the ranges still form flat lines; the floor's tail slab is plain.
+
+### Round 4 (2026-11-30): a smooth sky that pulses, brighter rock
+
+Evgeni on round 3: "there are sometimes orthogonal cuts on the background ... if it was smooth it would be nice ... maybe can
+try some small pulses on those mountains" and "some effects in the structure (we have many can do some soft) / we need the
+structures more vibrant in general". The cuts were three things: the flame tongues (1293 strips 30-70 wide with hard sides),
+the lava glow drawn per section (a vertical edge at each section change), and splitLong overlapping see-through 1293 pieces
+by 0.3 units (a bright line every ~270 units). Fixes: hellsky continuous draws `peaks()` (two slopes per peak, overlapping,
+no flat tops), no tongues, one lava glow; splitLong no longer overlaps 1293 pieces; `sky.pulse` adds a blending copy of the
+far and mid ranges on channel 1159 that the deco chunk scene lifts on every beat (`skyPulse`). The rock went from
+[78,30,22] to [150,44,24] with the glow lab's "inner rim" inside every edge. bgseam.js got CUT (narrow tall glow strips).
