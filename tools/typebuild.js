@@ -211,7 +211,10 @@ function plan(brief, o = {}) {
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, bridge: s.bridge, mode, speed, feel: s.feel, secs: (s.b1 - s.b0) * P,
-      type: over.type || (s.silence ? "entrance" : undefined), pace: over.pace, noSplit: s.silence, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
+      // a quiet song part is a calm "entrance" breath -- but never the level's OPENING (Evgeni 2026-11-30 on ThroughHell v5: "the
+      // initial cube is way too dull ... that entrance is too long too bad, straight decent gameplay from the start"): the
+      // first section is a real cube type at the level's tier, gameplay within ~1 s (rules.js "start")
+      type: over.type || (s.silence && i > 0 ? "entrance" : undefined), pace: over.pace, noSplit: s.silence && i > 0, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence && i > 0 ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
   // brief.maxTier caps every section's tier; brief.noModes (["wave"]) swaps a mode out (Evgeni 2026-11-29: "I think the wave is
   // not there so without it"): a wave becomes a ship, or a ufo when a ship is next to it
@@ -225,8 +228,9 @@ function plan(brief, o = {}) {
   let last = null; const usedT = new Set();
   for (const s of secs) {
     if (!s.type) { const T = TYPES[s.mode] || TYPES.cube, list = (T[s.kind] || T.any || Object.values(T)[0]).slice();
-      // the level's opening cube section stays the entrance (the start up on blocks)
-      if (s.i === 0 && s.mode === "cube" && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
+      // the opening is real gameplay, not the entrance walk (Evgeni 2026-11-30: "that entrance is too long too bad, straight
+      // decent gameplay from the start"): the start up on blocks comes from tools/startramp.js; brief.entrance: true = the old way
+      if (s.i === 0 && s.mode === "cube" && brief.entrance === true && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
       // weighted by Evgeni's rating of each generator (tools/genrating.js: a low one is picked rarely), a fresh type first
       s.type = GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
     last = s.type; usedT.add(s.type);
@@ -254,12 +258,14 @@ function plan(brief, o = {}) {
 // ... and on disk (local/typebuild_checks/<physics commit>/), so a rebuild after one section's change re-checks only that
 // section's maps (the Hellgate full build: 55 min of section checks for 30 sections)
 const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir = null;
-  try { dir = path.join(ROOT, "local", "typebuild_checks", String(require("./solutions.js").physicsCommit() || "nocommit")); fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = null; }
+  if (process.env.GDLM_TYPEBUILD_CACHE !== "off") try { dir = path.join(ROOT, "local", "typebuild_checks", String(require("./solutions.js").physicsCommit() || "nocommit")); fs.mkdirSync(dir, { recursive: true }); } catch (e) { dir = null; }
   const f = k => path.join(dir, crypto.createHash("sha1").update(k).digest("hex") + ".json");
   // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
   const fresh = v => !(v && v.ok && !v.inputs);
   return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const v = JSON.parse(fs.readFileSync(f(k), "utf8")); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
-    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + JSON.stringify(z.offsets || {}).length;
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets);
+// the timing knob's nudges in full (was their JSON's length: two different nudges of the same length shared a check); none = 2 as before
+const offKey = o => { const j = JSON.stringify(o || {}); return j === "{}" ? 2 : j; };
 // many section checks at once in child processes (tools/lc_batch.js)
 function checkMany(zs, jobs) {
   if (!zs.length) return [];
@@ -269,6 +275,51 @@ function checkMany(zs, jobs) {
   let out = null; try { out = JSON.parse(fs.readFileSync(fout, "utf8")); } catch (e) { /* fall back below */ }
   fs.rmSync(dir, { recursive: true, force: true });
   return out || zs.map(z => require("./layoutcheck.js").check(z));
+}
+
+// A seed's check made fair before it is scored (the same steps one at a time or in a batch, so the choice is the same):
+// lazy slides blocked with a spike while that helps (Evgeni on GDLM 78 v9: the ship could hold / let go and slide past the
+// gameplay; up to 4 rounds), then spikes facing a platform taken out when the section still solves as well without them.
+// polishSteps is a generator: it yields each map it needs checked and gets its check back, so polishSeed runs it with one
+// check at a time and polishMany runs many seeds' steps side by side, a round of checks in parallel (tools/lc_batch.js).
+function* polishSteps(z, sI, seed) {
+  let c = yield z;
+  let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
+  let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
+  for (let round = 0; lazy && round < 4; round++) {
+    const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q); if (!m2) break;
+    const z2 = Object.assign({}, z, { map: m2 }), c2 = yield z2, l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
+    console.log(`   s${sI} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
+    if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
+    z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
+  }
+  if (c.ok) { const fs_ = facingSpikes(z.map);
+    if (fs_.length) { const H = z.map.length, g = z.map.map(l => [...l]); for (const [cc, rr] of fs_) g[H - 1 - rr][cc] = ".";
+      const z2 = Object.assign({}, z, { map: g.map(l => l.join("")) }), c2 = yield z2;
+      const l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity, a2 = c2.ok ? OU.outsideMap(z2.map, c2.route) : 1;
+      console.log(`   s${sI} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
+      if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
+  return { z, c, lazy, around };
+}
+function polishSeed(z, check, sI, seed) {
+  const g = polishSteps(z, sI, seed); let st = g.next();
+  while (!st.done) st = g.next(check(st.value));
+  return st.value;
+}
+// many seeds' polishSteps side by side: each round checks every seed's next map at once (cached ones from MEMO), so a
+// batch costs its longest chain of rounds, not the sum. The log lines of each seed are held and printed in seed order.
+function polishMany(items, sI, jobs, many = checkMany) {
+  const log = console.log, lines = items.map(() => []);
+  const gens = items.map((it, i) => { console.log = (...x) => lines[i].push(x.join(" ")); try { const g = polishSteps(it.z, sI, it.seed); return { g, st: g.next() }; } finally { console.log = log; } });
+  for (;;) {
+    const live = gens.map((q, i) => i).filter(i => !gens[i].st.done); if (!live.length) break;
+    const need = [...new Set(live.map(i => memoKey(gens[i].st.value)).filter(m => !MEMO.has(m)))];
+    const zs = need.map(m => gens[live.find(i => memoKey(gens[i].st.value) === m)].st.value), res = many(zs, jobs);
+    need.forEach((m, j) => MEMO.set(m, res[j]));
+    for (const i of live) { console.log = (...x) => lines[i].push(x.join(" ")); try { gens[i].st = gens[i].g.next(MEMO.get(memoKey(gens[i].st.value))); } finally { console.log = log; } }
+  }
+  // the lines go out when the seed is read in order below (polished entries carry them)
+  return items.map((it, i) => ({ kk: it.kk, out: Object.assign({}, gens[i].st.value, { lines: lines[i] }) }));
 }
 
 function build(brief, o = {}) {
@@ -310,7 +361,7 @@ function build(brief, o = {}) {
     let best = null, tier = s.tier;
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
-    const preZ = new Map();
+    const preZ = new Map(), polished = new Map();
     // is this section's arrival new (see joinPad)? then the extra tail columns after the portal
     const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
       Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
@@ -344,29 +395,18 @@ function build(brief, o = {}) {
         const zs = ks.map(kk => genBoth(seedOf(kk), kk)); ks.forEach((kk, i) => preZ.set(kk, zs[i]));
         const live = ks.filter((kk, i) => zs[i] && !MEMO.has(memoKey(zs[i]))), res = checkMany(live.map(kk => preZ.get(kk)), o.jobs);
         live.forEach((kk, i) => MEMO.set(memoKey(preZ.get(kk)), res[i]));
+        // the slide blockers and facing spikes of the whole batch, one round of checks at a time in parallel (PERF.md
+        // 2026-11-30: a ship seed's 3 serial slide rounds were ~40 s each, 10 min of the short Hellgate's 14 min section pass)
+        const ok = ks.filter((kk, i) => zs[i]);
+        polishMany(ok.map(kk => ({ kk, z: preZ.get(kk), seed: seedOf(kk) })), s.i, o.jobs).forEach(q => polished.set(q.kk, q.out));
       }
       let z = preZ.has(k) ? preZ.get(k) : genBoth(seed); if (!z) continue;
       if (o.dry) { best = { z, c: { ok: null, presses: 0 }, seed }; break; }
-      const mk = memoKey(z); if (!MEMO.has(mk)) MEMO.set(mk, LC.check(z));
-      let c = MEMO.get(mk);   // checked at its own speed, not 1x (the same map twice -- the beat-alignment pass -- is checked once)
-      // a seed whose own solve flies over or under its structure is a secret way (Evgeni 2026-11-28): scored down by the share
-      let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
-      // lazy slides (Evgeni on GDLM 78 v9: the ship could hold / let go and slide past the gameplay): 8 a skipped press
-      let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
-      for (let round = 0; lazy && round < 4; round++) {
-        const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q); if (!m2) break;
-        const z2 = Object.assign({}, z, { map: m2 }), c2 = LC.check(z2), l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
-        console.log(`   s${s.i} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
-        if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
-        z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
-      }
-      // spikes facing a platform: taken out when the section still solves as well without them (no new secret way or slide)
-      if (c.ok) { const fs_ = facingSpikes(z.map);
-        if (fs_.length) { const H = z.map.length, g = z.map.map(l => [...l]); for (const [cc, rr] of fs_) g[H - 1 - rr][cc] = ".";
-          const z2 = Object.assign({}, z, { map: g.map(l => l.join("")) }), mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, LC.check(z2));
-          const c2 = MEMO.get(mk2), l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity, a2 = c2.ok ? OU.outsideMap(z2.map, c2.route) : 1;
-          console.log(`   s${s.i} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
-          if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
+      // the seed's check, its lazy-slide blockers and its facing spikes (polishSeed): every check through MEMO, and with --jobs
+      // the seeds of a batch went through it together above (polishMany: one round of their checks at a time, in parallel)
+      const pz = polished.has(k) ? polished.get(k) : polishSeed(z, chk => { const m = memoKey(chk); if (!MEMO.has(m)) MEMO.set(m, LC.check(chk)); return MEMO.get(m); }, s.i, seed);
+      if (pz.lines) pz.lines.forEach(l => console.log(l));
+      z = pz.z; let c = pz.c, lazy = pz.lazy, around = pz.around;
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
       // CLICK SPAM (Evgeni on v13's ufo under the tower: "3 clicks too fast in a row", "humans cant do such adjustant clicks"):
       // the section's human route with 3 presses inside SPAM_S seconds is scored down hard (40 each), so a seed that needs
@@ -402,8 +442,13 @@ function build(brief, o = {}) {
     // THE TIMING KNOB on the chosen seed only (sectiongen tuneWindows: each tap's window to the tier's target, the edge
     // that bounds it nudged off the grid; ~5-25 s a piece, so not on every seed tried), checked again; kept if it still solves
     if (best.c.ok && o.window !== false && !o.dry) { const z2 = JSON.parse(JSON.stringify(best.z)), log = console.log, tgt = typeof o.window === "number" ? o.window : SG.WINDOW_MS[best.tier || tier] ?? 250;
-      console.log = () => {}; try { SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"]); } catch (e) {} finally { console.log = log; }
-      if (z2.tuned && z2.tuned.length) { const c2 = LC.check(z2);
+      // the knob's result kept like a check (MEMO: in the run and on disk), so an align pass or a rebuild that ends on the
+      // same seed does not tune it again (~20-50 s a section, PERF.md 2026-11-30)
+      const kk = "knob|" + tgt + "|" + memoKey(best.z), kv = MEMO.get(kk);
+      if (kv && kv.knob) { if (kv.tuned) { z2.offsets = kv.offsets; z2.tuned = kv.tuned; if (kv.path) z2.path = kv.path; } }
+      else { console.log = () => {}; try { SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"]); } catch (e) {} finally { console.log = log; }
+        MEMO.set(kk, { knob: true, ok: true, inputs: [], tuned: z2.tuned || null, offsets: z2.offsets || null, path: z2.path || null }); }
+      if (z2.tuned && z2.tuned.length) { const mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, LC.check(z2)); const c2 = MEMO.get(mk2);
         console.log(`   s${s.i} timing knob: ${z2.tuned.length} side(s) set to ${tgt} ms -> ${c2.ok ? "solves" : "no longer solves, kept as built"}`);
         if (c2.ok) { best.z = z2; best.c = c2; } } }
     { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
@@ -599,7 +644,7 @@ function build(brief, o = {}) {
   if (moments.length) console.log(`   moments: ${moments.map(m => `${m.effects.join("+")} @${m.t} s (${m.why})`).join("; ")}`);
   const firstTheme = require("./designthemes.js").resolve(typeof (looks[parts[0].look]) === "string" ? looks[parts[0].look] : looks[parts[0].look]);
   const spec = {
-    name: brief.name, desc: brief.desc || "Made by Claude.",
+    name: brief.name, ...(brief.title ? { title: brief.title } : {}), desc: brief.desc || "Made by Claude.",
     notes: `built by tools/typebuild.js from ${o.briefFile || "a brief"}: ${parts.length} sections from section types (${parts.map(p => p.type).join(", ")}), cut at the song's transitions, feel per section; no lego bricks`,
     song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
@@ -666,7 +711,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
 if (require.main === module) {
   require("./heavy.js").claim();
@@ -716,6 +761,11 @@ if (require.main === module) {
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) pg("solve", "failed", { note: "make did not finish", now: "" });
     else { pg("solve", "done"); pg("deco", "done"); pg("judge", "doing", { now: "judge report + secret ways + view + deco sheets" }); }
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) { console.log("!! make did not finish: no judge report"); process.exit(1); }
+    // lazy slides left in the WHOLE level (the seed-level blockSlide sees one section at a time; the short Hellgate v4 still
+    // had 3, 2026-11-30): tools/slidefix.js puts a blocking spike in the spec for each and make.js runs again (incremental)
+    const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
+    if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
+      if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)

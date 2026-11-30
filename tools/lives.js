@@ -1,4 +1,4 @@
-// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1] [--respawn off] [--groups g0]
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1] [--respawn off | --respawn-pause 1.5] [--hud-relock] [--groups g0]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
@@ -98,7 +98,9 @@ if (cmd === "spots" || cmd === "add") {
   // the level's hidden machinery for the lane's ~0.2 s (Evgeni on tower v5, 2026-11-30: "it flickered on the first 0.2
   // seconds from some layout"). Every attempt runs the lane, so they still fire on every attempt, as before.
   const SETUP = new Set([899, 1007, 1913, 2899, 1006]); let early = 0;
-  for (const o of L.objects) if (SETUP.has(o.id) && o.x - dx <= 60 && !(+(o.props || {})["10"] > 0) && !(o.props || {})["62"]) { o.x = Math.max(3, Math.min(o.x - dx, 45)); early++; }
+  // and before the hearts' copy B locks to the camera at x 21 (lib/lives.js): a first guess at TowerOfSkill v5.1's lost hearts
+  // (the zoom 0.8 sat at x 50); the real cause was the teleport up (LIVES.md v12), the order costs nothing
+  for (const o of L.objects) if (SETUP.has(o.id) && o.x - dx <= 60 && !(+(o.props || {})["10"] > 0) && !(o.props || {})["62"]) { o.x = Math.max(3, Math.min(o.x - dx, 15)); early++; }
   // and their colours go in the header too, so even the very first frame has them (the header's kS38 list, channel by channel)
   const cols = L.objects.filter(o => o.id === 899 && o.x <= 45 && !(+(o.props || {})["10"] > 0) && !(o.props || {})["62"] && o.props["23"]);
   if (cols.length) { const m = /(^|,)kS38,([^,]*)/.exec(L.header), list = m ? m[2].split("|").filter(Boolean) : [];
@@ -121,6 +123,13 @@ if (cmd === "spots" || cmd === "add") {
   // the hearts HUD's first-attempt copy locks at x 280 (~0.9 s in): its height follows the camera's ground row there
   const hudLockX = 280, Pr = GD.run(GD.makeWorld(R.level.objects.map(o => Object.assign({}, o, { x: o.x - dx })), L.header), ev).path;
   const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = CAM.want(sH) > 90 ? Math.round(CAM.want(sH)) : 0;   // GD's camera had not moved at x 280 on Hellgate's 3-row ramp (probe log: cam y 0) while want() said 18 -> the hearts sat 18 too high on the first attempt (Evgeni: "a bit too high on the first attempt")
+  // --hud-relock (LIVES.md v12): past each checkpoint, where the camera has SETTLED after the teleport there (the eased camera
+  // within 6 units of where it wants to be: GD eases too, and a copy placed by the wanted height while the camera still climbs
+  // sat 160 too high in the sim), a HUD copy placed at that camera and locked
+  const relocks = list => { const cam = new Float64Array(Pr.length); let c = null; for (let k = 0; k < Pr.length; k++) { const w = CAM.want(Pr[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / GD.PHYS.TPS, Pr[k], true); cam[k] = c; }
+    return list.map(ch => { let i = Pr.findIndex(q => q.x >= ch.x + 60); if (i < 0) i = Pr.length - 1;
+      let j = i; while (j < Pr.length - 1 && (Math.abs(cam[j] - CAM.want(Pr[j], { look: true })) > 6 || Math.abs(cam[j] - cam[Math.max(0, j - 24)]) > 3)) j++;
+      return { x: Math.round(Pr[j].x + dx), camY: Math.round(cam[j]) }; }); };
   // each checkpoint's banner in the level's own look (lib/lives.js banner): the blocks' and hazards' colour channels within 10
   // blocks of the spot, and the route's top there (the banner hangs 45 above it; under its bottom upside down)
   const OBJ = require("../lib/objects.js"), modeOf = a => { const m = new Map(); for (const v of a) m.set(v, (m.get(v) || 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0]; };
@@ -135,7 +144,7 @@ if (cmd === "spots" || cmd === "add") {
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
   // its machinery at 9800-9953, free 9000-9799)
   const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : undefined });
+  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

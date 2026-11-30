@@ -5,7 +5,7 @@
 // the lives versions are made from: tools/transitions.js FAIL at 6 wave entries, 2026-11-30) gets the same rule here on its
 // objects: the level's solids and slopes as a 30-unit grid, then from 5 columns before each wave portal (660) to as far as a wave
 // let go from the top of its run falls (the run's height + 3 columns, at most 14), every floor top and roof bottom of every open
-// run gets a D tile (1755: the wave slides a block face safely). Writes in place unless --out; prints the D tiles per portal.
+// run gets a D tile (1755: the wave slides a block face safely); and the 6 columns before each wave EXIT (the next mode portal). Writes in place unless --out; prints the D tiles per portal.
 // Check after: node tools/transitions.js <level>.
 "use strict";
 const fs = require("fs");
@@ -16,9 +16,14 @@ function arm(level) {
   const objs = level.objects, kind = o => (GD.objInfo(o.id) || {}).kind;
   const have = new Set(objs.filter(o => o.id === D).map(o => Math.floor(o.x / 30) + "," + Math.floor(o.y / 30)));
   const ports = objs.filter(o => o.id === WAVE).map(o => o.x).sort((a, b) => a - b);
+  // the wave's EXITS too (Evgeni 2026-11-30, TowerOfSkill v6: "i cant slide with my wave into the swing, need d blocks in the
+  // entrance"): the mode portal after a wave portal gets D tiles on the floors / roofs of the 6 columns before it, so a wave
+  // sliding in on a surface lives to take it
+  const modes = objs.filter(o => kind(o) === "mode").sort((a, b) => a.x - b.x), exits = [];
+  modes.forEach((o, i) => { if (o.id !== WAVE && i > 0 && modes[i - 1].id === WAVE && o.x - modes[i - 1].x > 60) exits.push(o.x); });
   const added = [], per = [];
-  for (const px of ports) {
-    const pc = Math.floor(px / 30), c0 = Math.max(0, pc - 5), c1 = pc + 16;
+  for (const px of ports.concat(exits.map(x => -x))) {
+    const exit = px < 0, ax = Math.abs(px), pc = Math.floor(ax / 30), c0 = Math.max(0, pc - (exit ? 7 : 5)), c1 = exit ? pc + 1 : pc + 16;
     // the grid around this portal: "#" solid, "/" slope (both a floor or a roof), rows from the ground (row 0 = y 0..30)
     const cells = new Map();
     for (const o of objs) { const k = kind(o); if (k !== "solid" && k !== "slope") continue; if (o.x < c0 * 30 - 60 || o.x > c1 * 30 + 60) continue;
@@ -31,7 +36,7 @@ function arm(level) {
     let reach = 0, n = 0;
     for (let c = c0; c <= c1; c++) { let r = 0;
       while (r < ROWS) { while (r < ROWS && at(c, r) !== "." && at(c, r) !== "D") r++; const a = r; while (r < ROWS && (at(c, r) === "." || at(c, r) === "D")) r++; const b = r - 1;
-        if (a > b || a >= ROWS) break; if (c <= pc) reach = Math.max(reach, Math.min(b - a, 12) + 4);
+        if (a > b || a >= ROWS) break; if (c <= pc && !exit) reach = Math.max(reach, Math.min(b - a, 12) + 4);
         if (b >= ROWS - 1) { /* open sky above: only the floor */ }
         const put = rr => { const key = c + "," + rr; if (have.has(key)) return; have.add(key); added.push({ id: D, x: c * 30 + 15, y: rr * 30 + 15, rot: 0, props: {} }); n++; };
         if ("#/".includes(at(c, a - 1)) && at(c, a) === ".") put(a);
@@ -39,8 +44,8 @@ function arm(level) {
         // a slope's face runs through its own cell: the D tile goes on the slope too (the wave meets it inside that cell)
         if (at(c, a - 1) === "/") put(a - 1);
         if (b + 1 < ROWS && at(c, b + 1) === "/") put(b + 1); }
-      if (c > pc && c - pc >= Math.min(14, reach)) break; }
-    per.push({ block: Math.round(px / 30), tiles: n });
+      if (!exit && c > pc && c - pc >= Math.min(14, reach)) break; }
+    per.push({ block: Math.round(ax / 30), tiles: n, exit });
   }
   return { added, per };
 }
@@ -50,7 +55,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; }, f = a.find(x => !x.startsWith("--") && x !== opt("--out"));
   if (!f) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const R = readGdlvl(f), r = arm(R.level);
-  for (const p of r.per) console.log(`  wave portal at block ${p.block}: ${p.tiles} D tile(s)`);
+  for (const p of r.per) console.log(`  wave ${p.exit ? "exit" : "portal"} at block ${p.block}: ${p.tiles} D tile(s)`);
   console.log(`${R.name}: ${r.added.length} D tiles at ${r.per.length} wave portal(s)`);
   if (!a.includes("--dry") && r.added.length) { const out = opt("--out") || f; writeGdlvl(out, R.rec, { header: R.level.header, objects: R.level.objects.concat(r.added) }); console.log("wrote " + out); }
 }

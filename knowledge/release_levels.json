@@ -33,9 +33,9 @@
       "kind": "Normal level",
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
-      "level": "specs/44_hellgate_short.json (not built yet)",
-      "version": "lives v10 (full Hellgate, installed); short version being rebuilt",
-      "stage": "building",
+      "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+      "version": "short v5 (47.4 s, 68 presses, Harder, judge Layout 7.7, no unfair spot, no lazy slide), dressed in look F",
+      "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
@@ -45,24 +45,33 @@
         "Look options A-F on 30 s of Hellgate; deco chunk rounds 3-6: one floor and sky, smooth hell sky, visible seams",
         "Full Hellgate with lives v10: re-stitched with the chase demons back, banner checkpoints, lives words on plates (installed in GD)",
         "Gate ending now ends lit and moving, never black (PR 215)",
-        "Wave entries armed with D tiles (6 unfair wave transitions -> 1)"
+        "Wave entries armed with D tiles (6 unfair wave transitions -> 1)",
+        "Short v4 built: 46.6 s, 72 presses, Harder, judge Layout 6.8 (v3 5.4); flying no longer hugs the roof",
+        "AUTO sign held 2.4 s; ending rebuilt with the signature plate",
+        "Lives v11 (full Hellgate): D tiles at all 6 wave entries, the hard saw at block 841 out; 0 deadly transitions",
+        "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains",
+        "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot"
       ],
       "open": [
-        "Short version: rebuild running (PR 215)",
-        "Pick a look from the deco chunks, put it on",
-        "Your run of lives v10 in GD",
+        "Short v5: your look and play in the viewer; then \"install\"",
+        "Your run of lives v11 in GD",
         "Song for the upload: Hellgate's song is not CC"
       ],
       "shots": [
         {
-          "file": "levels/gdlm_44_hellgate_lives.gdlvl",
-          "t": 14.5,
-          "cap": "lives v10: the opening"
+          "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+          "t": 8,
+          "cap": "short v5: the cube opening"
         },
         {
-          "file": "levels/gdlm_44_hellgate_lives.gdlvl",
-          "t": 70,
-          "cap": "lives v10: mid level"
+          "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+          "t": 30,
+          "cap": "short v5: the UFO part"
+        },
+        {
+          "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+          "t": 42,
+          "cap": "short v5: the drop"
         }
       ],
       "links": [
@@ -267,8 +276,8 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v2",
-      "stage": "gd",
+      "version": "GDLM 95 v4 (ready), 61 s, 144 presses: framed lines, steady moon",
+      "stage": "checked",
       "thread": {
         "title": "Build the sword and laser story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -283,13 +292,13 @@
         "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
         "v2 from your GD run: a monster you ignore kills you (hidden hazard column behind it)",
         "v2: brighter, shorter waits (stops under 4.5 s, no gap over 3.5 s), dialogue held long enough to read",
-        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)"
+        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)",
+        "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded",
+        "v4: dialogue on framed plates, the moon on its own layer (steady), depthflip check",
+        "v4 approved by Evgeni (2026-11-30): \"i like family guard ... cool for now\""
       ],
       "open": [
-        "Deco (in progress)",
-        "Ghost markers (in progress)",
-        "The ending (in progress)",
-        "The family walking on the ground (in progress)"
+        "Optional: small improvements later"
       ],
       "shots": [
         {

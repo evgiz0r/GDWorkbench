@@ -77,6 +77,39 @@ the ending too long ("they should stop after they arrived to the town"). What ch
 - Dialogue plate one layer behind its words (`tools/textcover.js`: GD draws text under a block on its own layer).
 - `tools/sightread.js` no longer takes a moved object's build spot as the cue (v2's columns gave 10 false PREJUMPs).
 
+## v3 from Evgeni's second run (2026-11-30): FamilyGuard-GDWB
+
+His notes: "family works too, its kinda cool"; more deco in the background, "maybe some spooky stuff"; in the flying "mark
+where the ghost is coming from, so we can aim properly"; the ending "takes a bit too long and we are still moving";
+"the family is on air when we jump on a platform. they should follow just jump on platforms (and not jump when we jump)".
+- The record is named by the spec's new `"title"` (make.js: the GD name, here the upload name FamilyGuard-GDWB), the file
+  and the saved route keep `"name"`.
+- The family walks the block tops: each cube's height is `tools/grounded.js` runner over the terrain the scene places
+  (spikes count as narrow tops, so they hop over them), turned into move triggers on the cube's own group. No lock to
+  the player's y any more; in the ship part the family's ships fly a slow line through the heights the player shoots
+  from (a little under each wraith). Caught now: `node tools/grounded.js check` (12+ objects, was 30: the family is 18;
+  held items -- the sword, the beam -- are exempt), rules.js "grounded".
+- Wraith marks (`markWraiths: true`, kit `wraith({mark: lead})`): a glowing double chevron at the right edge of the view
+  at the wraith's height, pulsing from 1.4 s before it comes in until it is in. Caught now: `tools/entrymark.js` (a
+  threat in the air entering from off screen with no small sign appearing near that edge and height 0.8 s+ ahead;
+  ground threats ask for a timing, not an aim, and are skipped). v2: 6 of 6 wraiths unmarked; v3: 6 of 6 marked 1.3 s.
+- Spooky world (`spooky: true`): a moon riding with the view, graves with crosses, broken fences, lanterns with a glow,
+  tall dead trees in the far back, mist on the ground, bats flapping across between the fights (none in view in a stop).
+- The ending (`finale: {beat}`): the town stop starts 0.35 s after the corridor (57.05 s, was 59), the level ends at
+  60.6 (was 62.4), one line "Home at last!", the windows light street by street on the next beats, home lights its door
+  and fireworks go up on the bar, the family jumps for joy on the bars. Nothing scrolls after the last press. Caught now:
+  `tools/endscene.js` WALK (the world still scrolls 1 s+ after the last press; v2: 1.3 s after its two stray jumps in the town, 2.3 s after the corridor).
+
+## v4 (2026-11-30): frames and steady layers
+
+- Evgeni: "family guard is nice / lets make the text surrounded in frame there as well (as always)". Every line's plate gets
+  the one frame style (lib/plateframe.js: bevel, inner line, notched corners), plate + frame on T3, the words on T4 (kit
+  `say`). tools/loosetext.js BAREPLATE now picks the smallest piece behind the words as the plate (it took a sky band).
+- Evgeni: "the moon is also a bit glitchy with the deco there, sometimes its hidden sometimes it hides". The moon rode with
+  the view on B4 over the dead trees on B4: one layer, so GD flipped them. Now the sky bands are on B5, the moon alone on B4,
+  the trees on B3, and the family (it walked past the B2 lanterns) on B1. New check `tools/depthflip.js` (rules.js "depth
+  flip").
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having

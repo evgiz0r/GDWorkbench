@@ -18,10 +18,12 @@ const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 const layerOf = o => String((o.props && o.props["24"]) || "0");
+// the start's black cover (tools/startfade.js): gone by 1.4 s, before any word needs reading
+const isCover = o => o.id === 211 && String((o.props || {})["21"]) === "1010" && +((o.props || {})["128"] || 0) >= 30 && !!(o.props || {})["57"];
 function check(level) {
   const texts = level.objects.filter(o => o.id === 914), hits = [];
   if (!texts.length) return hits;
-  const backs = level.objects.filter(o => o.id !== 914 && GD.objInfo(o.id).kind !== "trigger" && !(o.props && o.props["135"]));
+  const backs = level.objects.filter(o => o.id !== 914 && GD.objInfo(o.id).kind !== "trigger" && !(o.props && o.props["135"]) && !isCover(o));
   for (const t of texts) {
     const L = layerOf(t);
     if (L === "0") continue;                       // no layer key: each object takes its own default layer (not the same one)
@@ -77,7 +79,7 @@ function covered(level, o = {}) {
   const moves = new Map(); for (const q of level.objects) if (q.id === 901 && q.props && q.props["51"]) { const g = String(q.props["51"]);
     if (!moves.has(g)) moves.set(g, []); moves.get(g).push(q); }
   const firstDy = gs => { let best = null; for (const g of gs) for (const q of moves.get(g) || []) if (!(q.props["58"] === "1" || q.props["141"] === "1") && (+q.props["29"] || 0) !== 0 && (!best || q.x < best.x)) best = q; return best ? +best.props["29"] : 0; };
-  const others = level.objects.filter(q => GD.objInfo(q.id).kind !== "trigger" && !(q.props && q.props["135"]) && !groupsOf(q).some(g => moves.has(g)));
+  const others = level.objects.filter(q => GD.objInfo(q.id).kind !== "trigger" && !(q.props && q.props["135"]) && !isCover(q) && !groupsOf(q).some(g => moves.has(g)));
   for (const t of texts) {
     const str = textOf(t); if (!str.trim()) continue;
     const sc = scaleOf(t), w = [...str].reduce((a, c) => a + GW(c), 0) * sc, h = 32 * sc, rt = rankOf(t), tg = new Set(groupsOf(t));

@@ -50,9 +50,9 @@ function kit(o = {}) {
   const grp = () => g++;
 
   // where the sign can hang: the lowest y over the player's lane (yAt over the approach) with a w x h box free of blocks/hazards
-  function openY(ctx, objects, x, w, h, lane) {
+  function openY(ctx, objects, x, w, h, lane, gap = 105) {   // gap: the plate's bottom over the lane's top (p.gap)
     const solid = (objects || []).filter(q => Math.abs(q.x - x) < w / 2 + 30 && (() => { const k = (OB.objInfo(q.id) || {}).kind; return k === "solid" || k === "hazard" || k === "slope"; })());
-    for (let y = lane + 105 + h / 2; y < lane + 300; y += 10)
+    for (let y = lane + gap + h / 2; y < lane + 300; y += 10)
       if (!solid.some(q => Math.abs(q.x - x) < w / 2 + 20 && q.y > y - h / 2 - 20 && q.y < y + h / 2 + 20)) return y;
     return lane + 120 + h / 2;
   }
@@ -65,7 +65,7 @@ function kit(o = {}) {
     const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
     const { w, h } = box(title, sub, sT, sL);
     const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
-    const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane);
+    const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane, p.gap);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
     // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
     // layer whatever the z order (z order sorts only within one sprite sheet), so words on a same-layer plate never show in
@@ -76,10 +76,11 @@ function kit(o = {}) {
     const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: Z.plate, groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
     // glow behind (blending, breathes once on the beat), frame, plate, words
     // (a 1293 glow behind it drew as a hard pink box under the plate in the render: the frame itself breathes instead)
-    out.push(D(211, x, y, { ch: C.frame, zo: 1, sx: (w + 6) / 30, sy: (h + 6) / 30, groups: [GG] }));
-    out.push(D(211, x, y, { ch: C.plate, zo: 2, sx: w / 30, sy: h / 30 }));
-    // corner studs: small diamonds in the frame colour
-    for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(D(211, x + cx * (w / 2 - 8), y + cy * (h / 2 - 8), { ch: C.frame, zo: 3, sx: 0.14, sy: 0.14, rot: 45, groups: [GG] }));
+    out.push(D(211, x, y, { ch: C.plate, zo: 1, sx: w / 30, sy: h / 30 }));
+    // the frame: lib/plateframe.js, the one frame style for text plates (Evgeni 2026-11-30: "we need frames around texts and such
+    // rectangles"): a bevel (light = the frame colour, dark = the mount colour), a thin inner line, notched corners; it breathes (GG)
+    for (const q of require("../lib/plateframe.js").frame({ x, y, w, h, light: C.frame, dark: C.chain, line: C.frame, layer: null, zo: 2,
+      make: (id, xx, yy, op) => D(id, xx, yy, { ch: op.ch, zo: op.zo, sx: op.sx, sy: op.sy, rot: op.rot, groups: [GG] }) })) out.push(q);
     const ty = sub ? y + (LINE_H * sL + 8) / 2 : y;
     out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: Z.words, zo: 4, groups: [G] }));
     if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: Z.words, zo: 4, groups: [G] }));

@@ -16,16 +16,24 @@
 //   attempt counter text under GD's "Attempt N" at the start
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
+//   orbs used       every orb / pad the route takes, and an orb press the level cannot clear without (skips.js, skippress.js)
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
-//   ending          a black, empty or still last scene (tools/endscene.js)
+//   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
+//   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
+//   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
+//   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
+//   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
+//   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
+//   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -52,6 +60,16 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
+  // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
+  // no creature / set piece locked to the player's height (tools/grounded.js check)
+  try { add("entry marks", require("./entrymark.js").check(file).issues); } catch (e) { add("entry marks", ["error: " + e.message]); }
+  add("grounded", require("./grounded.js").check(L.level).map(q => `x ${Math.round(q.x)}: group ${q.group} (${q.objects} objects) follows the player's y x${q.mod} for ${q.secs} s: grounded.js runner / glide`));
+  // visible machinery: teleports, aims, portals left on screen while the player is hidden (tools/machinery.js)
+  try { add("machinery", Object.entries(require("./machinery.js").check(L.level)).map(([k, v]) => `${v} x ${k}`)); } catch (e) { add("machinery", ["error: " + e.message]); }
+  // "the moon is a bit glitchy with the deco, sometimes its hidden sometimes it hides" (GDLM 95 v3): a moving background
+  // piece on the same z layer as static deco it passes over (tools/depthflip.js)
+  try { add("depth flip", require("./depthflip.js").check(file).issues); } catch (e) { add("depth flip", ["error: " + e.message]); }
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
@@ -60,14 +78,51 @@ function rulesOf(file, opts = {}) {
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
   // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
   try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
+  // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
+  // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
+  try { const SF = require("./startfade.js"), R0 = require("./shiproom.js").routeOf(L, file), w0 = GD.makeWorld(L.level.objects, L.level.header);
+    add("start fade", SF.check(L.level, GD.run(w0, R0 ? R0.events : []).path)); } catch (e) { add("start fade", ["error: " + e.message]); }
+  // a wave entry or exit with a bare floor / roof (tools/wavearm.js would add D tiles: Evgeni on the tower v6, 2026-11-30: "i cant
+  // slide with my wave into the swing, need d blocks in the entrance")
+  try { const WA = require("./wavearm.js").arm({ objects: L.level.objects.slice(), header: L.level.header }); add("wave D", WA.per.filter(p => p.tiles).map(p => `block ${p.block}: wave ${p.exit ? "exit" : "entry"} with ${p.tiles} bare surface cell(s): node tools/wavearm.js <level>`)); } catch (e) { add("wave D", ["error: " + e.message]); }
+  add("respawn", L.level.objects.some(q => q.id === 3641) && !L.level.objects.some(q => q.id === 1935) ? ["a lives level whose respawn has no slow-motion countdown (tools/lives.js add without --respawn off)"] : []);
+  // saws too tight for a flying player, a UFO with a whole hop more (Evgeni 2026-11-29 on Hellgate's ship, 2026-11-30 on the
+  // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
+  try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  // every orb and pad is used, and needed (Evgeni 2026-11-30 on GDLM 90: "we have an orb still in the level i dont need to take.
+  // i want some orb used"): ORB = one the saved route never takes (tools/skips.js); SKIP = a press on an orb the route still
+  // clears without (tools/skippress.js), so the orb asks for nothing
+  try { const SK = require("./skips.js").skipsOf(L.level.objects, L.level.header, sol.events), runO = GD.run(w, sol.events).path;
+    const orbIdx = new Set(w.items.filter(b => b.kind === "orb").map(b => b.i));
+    const spots = SK.missedOrbs.filter(b => !b.far && !b.moves).map(b => `ORB block ${b.block}: a ${b.name || "orb / pad"} the route never takes`);
+    for (const q of require("./skippress.js").skips(L.levelStr, sol.events).list) if (q.kind === "SKIP") {
+      const k = q.tick, was = new Set((runO[k - 1] || {}).used || []), onOrb = [k, k + 1, k + 2].some(j => runO[j] && (runO[j].used || []).some(i => orbIdx.has(i) && !was.has(i)));   // newly taken (used is kept along the run)
+      if (onOrb) spots.push(`SKIP ${q.t} s (x ${q.x}): the orb press can be left out and the level still clears`); }
+    add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
+  // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
+  // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
+  { const pt = sol.events.filter(e => e.type === "press").map(e => e.tick / 240), pth = GD.run(w, sol.events).path, out = [];
+    if (pt.length && (pt[0] > 1.5 || pt.filter(t => t < 4).length < 3)) out.push(`late start: first press at ${pt[0].toFixed(1)} s, ${pt.filter(t => t < 4).length} press(es) in the first 4 s`);
+    let k0 = null; const close = k => { if (k0 == null) return; const a = k0 / 240, b = k / 240, n = pt.filter(t => t >= a && t < b).length;
+      if (b - a >= 4 && n / (b - a) < 1) out.push(`dull cube: ${a.toFixed(1)}-${b.toFixed(1)} s, ${n} presses (${(n / (b - a)).toFixed(1)} a second, want 1+)`);
+      // the same jump again and again (v5's opening: a press every ~0.62 s, always back to one floor height): even gaps and 2 or
+      // fewer heights in a 4 s+ cube stretch
+      else if (b - a >= 4 && n >= 4) { const ts = pt.filter(t => t >= a && t < b), gs = ts.slice(1).map((t, i) => t - ts[i]), m = gs.reduce((x, y) => x + y, 0) / gs.length,
+          cv = Math.sqrt(gs.reduce((x, g) => x + (g - m) * (g - m), 0) / gs.length) / m, rows = new Set(ts.map(t => Math.round((pth[Math.round(t * 240)] || {}).y / 30)));
+        if (cv < 0.2 && rows.size <= 2) out.push(`dull cube: ${a.toFixed(1)}-${b.toFixed(1)} s, the same jump ${n} times (gaps ${m.toFixed(2)} s +-${Math.round(cv * 100)}%, from ${rows.size} height(s))`); }
+      k0 = null; };
+    for (let k = 0; k < pth.length; k += 6) { const c = pth[k].mode === "cube"; if (c && k0 == null) k0 = k; if (!c) close(k); }
+    close(pth.length - 1);
+    add("start", out); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route

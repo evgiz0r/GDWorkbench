@@ -289,3 +289,56 @@ the band's rows + 15 or the hole does not hold the band.
 - **Slower motion** for hands and the cat (1.2-1.6 s moves). Ambient loops start on a beat and last 5-6 beats, so no tween ends
   just before a hit (rules.js "beat early": 0).
 - The review video runs from 0 s (`--from 0`), not from the first scene change.
+
+## Round 7 (Evgeni on round 6, 2026-11-30)
+
+- **The room ball was never drawn in the viewer**: the ending's scale trigger (2067) on the ball's group sent it to the
+  physics' pose, which has no camera / player locks, so it was drawn where it was built, far behind the view. lib/vfx.js now
+  keeps a locked + scaled group (`node tests/vfx_lockscale.js`). The round-6 FRAME box was also wrong (the view's bottom was
+  at y -68 at zoom 0.85, not -40): ballroom.js `frameAt(zoom)` from the camera's own rule, and rule 3 checks the ball's spot
+  and the far wall level with it (where the cat sleeps and runs). The room is at zoom 0.75, cx -30.
+- **The TV cat** jumps from the sideboard onto the TV's top (an arc), leans down as its near front leg reaches over the screen
+  (the body dips toward the paw and bobs with each pat), pulls back, sits, and jumps off later; it sits low on the TV's top (catSink) so it stays in the view (the viewer ignores a camera offset in y, so no lift).
+- **The room cat's chase** ends 0.9 s ahead of the ball (on the sofa's back), so it stays in the frame.
+- **The ending**: no GD level inside the monitor (Evgeni: "just the regular effect of finishing a level"). The ball goes into
+  the computer, the room's slide eases to a stop and pans the computer to the middle, the screen flashes, confetti, a glow on
+  every other beat, the signature, and GD's own level complete over the room (story3d.js `ROOM.finale`). The ball hops into the
+  screen (lift 45, 0.6 s up, 0.5 s down) and shrinks, so the flash lands on the strong beat at 61.70 s (rules.js beat early 0).
+- **Portals while the player is hidden** (Evgeni: "when i enter the last computer, i see the portal spam behind me"):
+  tools/machinery.js now flags a real portal on screen between hide-player and show-player, in rules.js; GDLM 90: 0.
+
+## Round 8 (2026-11-30): cat over the screen, the arm, the sphere, a game in the computer
+
+Evgeni's notes: "the cat to be really above the ship obscuring part of the view"; "when the cat rises the leg it kinda just
+dissapears"; the ball "looks somewhat wrapped"; "some gameplay in that computer in the end ... few more jumps"; "an orb ... i dont
+need to take. i want some orb used".
+- tvscene.js: the cat sits lower and bigger over the screen (`catK` 7, `catSink` 140, `pawDrop` 230). The arm is a stack of short
+  segments behind the body that slide out and back like a telescope (each its own distance), so no part fades on or off.
+- ballroom.js: the ball is a shaded sphere (rim, body, highlight, spark) with a flat shadow ellipse on the floor, and no spin
+  (a spinning flat disc read as "wrapped").
+- The ending: the camera holds the room on y (`FIN.yLock`), pans the monitor to the view centre (`pan` [177, -162], measured) and
+  zooms in (1.8). A small cube on the screen (lockPlayer, modY 0.27) jumps four drawn spikes, each crossing it when the hidden real
+  cube jumps a real spike; then confetti. The signature is placed for that zoom (spec `signature` dx / top / scale).
+- The orb is needed now: orb on row 1 at 14.0 s and four spikes after it; with no orb press the level dies. tools/rules.js "orbs used"
+  flags orbs the route never takes and presses on an orb that can be left out.
+
+### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30)
+
+Evgeni in GD: "the computer goes off screen in house adventure cant see the gameplay". His probe log shows how GD's camera
+zooms: the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge, so the 0.75 -> 1.8 zoom
+moved the camera 163 units ahead of the player (cam.x - player.x -276.7 -> -113.8), and the room, locked to the camera's x
+(141), rode it off the right edge (the hole's centre at 0.83 of the view). The viewer had locked camera-x moves to the
+player and zoomed round the middle, so it showed the computer centred. Fixed in three places: lib/vfx.js (a 141 lock follows
+GD's camera through a zoom, the zoom eased by its key 30), tools/sceneview.js (the view pivots at the player's 0.36 and keeps
+its bottom), tools/ballroom.js (`tools/camzoom.js` `hold()` cancels the slide for the room, its cover and the ball in both
+zooms; the pan is now [147, -156]). The hole ends at 0.50 / 0.44 of the view. The check: `node tools/camzoom.js <level>`
+(camera-locked deco a zoom pushes off screen). It still flags the TV push at 43 s (the TV is camera-locked through 0.5 -> 1)
+-- in GD the TV slides right ~200 units there, unconfirmed whether it looked wrong; and its every-0.25 s sampler is noisy on
+huge groups.
+
+### Round 8.2: room to flip early in the ball room (2026-11-30)
+
+Evgeni: "in the last section i always click early in the ball thinking it would go further". His four r8 attempts (probe logs,
+the sim re-based on the game's state at 45.5 s: it matches his deaths to the tick): before each flip 0-300 ms of room, after it
+450-600+; both ball deaths on the last ceiling sock (57.7 s) after a flip at 57.2 s (the clear flipped at 57.7). The sock moved
+to 57.4 s; the level still clears (incremental re-solve, 0.3 s; make 2 min).

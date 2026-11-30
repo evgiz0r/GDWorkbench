@@ -51,6 +51,7 @@ function ghostExtend(level, world, path, route) {
 
 function prepare(file, o = {}) {
   const R = readGdlvl(file), level = R.level, world = GD.makeWorld(level.objects, level.header);
+  if (o.items) world.itemStart = Object.assign({}, o.items);   // a later attempt: persistent items carried in (lib/lives.js session)
   const route = o.events ? { events: o.events, from: "given" } : routeOf(file, R);
   const run = GD.run(world, route.events), path = (run.path || run).slice();
   ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
@@ -79,7 +80,13 @@ function prepare(file, o = {}) {
     // on the way, not back on the player (GDLM 93's chain of 1 s pans read as the follow camera nearly all the time)
     if (st && st.static && st.static.to) { const k = Math.max(0, Math.min(1, +st.static.k || 0)), f = st.static.from || [cx, cy];
       cx = +f[0] + (+st.static.to[0] - +f[0]) * k; cy = +f[1] + (+st.static.to[1] - +f[1]) * k; }
-    const hw = (BACK + AHEAD) / 2 / z, hh = CAM.VIEW_H / 2 / z, off = (st && st.camOff) || [0, 0];
+    // the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge (tools/camzoom.js, measured on
+    // HouseAdventure r8's probe log), so a zoom pivots there, not on the middle
+    if (!(st && st.static && st.static.to)) cx = px - 0.36 * 569 / z + 569 / 2 / z;
+    const hw = (st && st.static && st.static.to ? (BACK + AHEAD) / 2 : 569 / 2) / z, hh = CAM.VIEW_H / 2 / z, off = (st && st.camOff) || [0, 0];
+    // and the view's bottom stays put (the viewer draws the ground at a fixed screen height; GD's cam.y held at 0 through
+    // HouseAdventure's zoom), so the zoom shrinks the window from the top
+    if (!(st && st.static && st.static.to)) cy = cam[k] - CAM.BELOW + hh;
     cx += +off[0] || 0; cy += +off[1] || 0;
     return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh, px, py: s.y, cx, cy };
   };

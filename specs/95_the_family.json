@@ -1,5 +1,6 @@
 {
   "name": "GDLM 95 the family",
+  "title": "FamilyGuard-GDWB",
   "desc": "A family of cubes, a sword, skeletons that rise and run at them, a ship with a laser, wraiths, home. Made by evgiz0r, with Claude",
   "song": {
     "custom": 592012
@@ -123,14 +124,9 @@
         "...but there is more."
       ],
       [
-        55.2,
-        59.05,
-        "It's over. Thank you!"
-      ],
-      [
-        59.05,
-        62.45,
-        "Let's go home."
+        57.1,
+        60.55,
+        "Home at last!"
       ]
     ],
     "swordGive": 1.4,
@@ -240,8 +236,13 @@
       54.23,
       56.7
     ],
-    "city": 59,
-    "end": 62.4
+    "city": 57.05,
+    "end": 60.6,
+    "spooky": true,
+    "markWraiths": true,
+    "finale": {
+      "beat": 0.353125
+    }
   },
   "objects": [],
   "seedPresses": [
@@ -819,15 +820,7 @@
     },
     {
       "t": 56.6333,
-      "hold": 0.15
-    },
-    {
-      "t": 57.05,
-      "hold": 0.1667
-    },
-    {
-      "t": 57.5,
-      "hold": 0.1667
+      "hold": 0.0708
     }
   ]
 }

@@ -1,5 +1,12 @@
 {
  "name": "GDLM 90 cat and tv",
+ "title": "HouseAdventure-GDWB",
+ "signature": {
+  "secs": 4.2,
+  "scale": 0.3,
+  "dx": -50,
+  "top": 62
+ },
  "desc": "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
  "colours": {
   "bg": [
@@ -45,7 +52,10 @@
    25.6,
    31
   ],
-  "catPawX": 250,
+  "catPawX": 230,
+  "catK": 7,
+  "catSink": 140,
+  "pawDrop": 230,
   "band": [
    0,
    300
@@ -125,15 +135,17 @@
  },
  "room": {
   "cut": 45.45,
-  "zoomFrom": 1.25,
+  "zoomFrom": 1.1,
+  "zoom": 0.75,
   "settle": 1.2,
   "cy": -35,
+  "cx": -30,
   "lock": 45.5,
   "show": 46.65,
   "tv": [
    46
   ],
-  "innerFrom": 60.62,
+  "innerFrom": 69.2,
   "end": 61,
   "shoes": [
    47.95,
@@ -142,7 +154,7 @@
   "socks": [
    48.85,
    50.25,
-   57.7
+   57.4
   ],
   "crate": [
    49.45,
@@ -165,11 +177,10 @@
   "mouse": 60,
   "monitor": 60.25,
   "into": 60.35,
-  "offAt": 60.75,
   "catChase": [
-   52.55,
+   52.2,
    53.95,
-   54.2
+   54.85
   ],
   "things": {
    "shoe": [
@@ -179,7 +190,7 @@
    "sock": [
     48.85,
     50.25,
-    57.7
+    57.4
    ],
    "slipper": 51.05,
    "yarn": 53.05,
@@ -187,36 +198,39 @@
    "remote": 55.65,
    "paw": 51.95
   },
-  "ending": {
-   "a0": 60.45,
-   "a1": 62.35,
-   "s": 3.3,
-   "zS": 1.5,
-   "zEnd": 1.75,
-   "tFull": 70.5,
-   "Yh": 80,
-   "camY": 195,
-   "offX": [
-    -100,
-    -10
+  "finale": {
+   "into": 60.35,
+   "stop": 60.550000000000004,
+   "ease": 0.8,
+   "hop": 0.6,
+   "drop": 0.5,
+   "pan": [
+    147,
+    -156,
+    1.8
    ],
-   "endShift": [
-    10,
-    -81
-   ]
+   "end": 68.2,
+   "bpm": 141.012,
+   "t0": 0.2826,
+   "yLock": 61.85,
+   "zoomIn": [
+    62,
+    1.8,
+    1.918
+   ],
+   "mini": {
+    "from": 62.4,
+    "to": 67.6,
+    "spikes": [
+     64.4,
+     65.25,
+     66.1,
+     66.95
+    ],
+    "sc": 0.27
+   }
   },
-  "endAll": 73.6
- },
- "monitor": {
-  "a0": 60.45,
-  "a1": 62.35,
-  "complete": 68.3,
-  "end": 72.6,
-  "Yh": 80,
-  "band": [
-   0,
-   160
-  ]
+  "endAll": 69.2
  },
  "story": {
   "beats": [
@@ -261,7 +275,7 @@
     "say": "the fallen cups on the lane, marked, ahead of the cube"
    },
    {
-    "t": 14.2,
+    "t": 14,
     "say": "the bubble (orb) over the lane after the bend"
    },
    {
@@ -377,24 +391,24 @@
     "say": "the ball jumps into the monitor"
    },
    {
-    "t": 61.4,
-    "say": "the same room, the camera going into its computer: the screen opens"
+    "t": 61.8,
+    "say": "the ball is in: the screen flashes on the beat"
    },
    {
-    "t": 63.8,
-    "say": "playing the GD level inside the room's computer, the room around"
+    "t": 63.9,
+    "say": "the camera has zoomed in on the computer, the room round it; a little cube level in the screen"
    },
    {
-    "t": 66.5,
-    "say": "the screen bigger, the room sliding out of the frame"
+    "t": 65.25,
+    "say": "a jump inside the computer"
    },
    {
-    "t": 68.8,
-    "say": "LEVEL COMPLETE inside the computer"
+    "t": 66.1,
+    "say": "another jump inside the computer"
    },
    {
-    "t": 71.2,
-    "say": "the screen fills the view, the signature over it"
+    "t": 67.9,
+    "say": "confetti out of the screen, then GD's own level complete"
    }
   ]
  },
@@ -586,7 +600,7 @@
    "hold": 0.08
   },
   {
-   "t": 14.15,
+   "t": 13.95,
    "hold": 0.08
   },
   {
@@ -599,6 +613,22 @@
   },
   {
    "t": 19.346,
+   "hold": 0.08
+  },
+  {
+   "t": 64.2,
+   "hold": 0.08
+  },
+  {
+   "t": 65.05,
+   "hold": 0.08
+  },
+  {
+   "t": 65.9,
+   "hold": 0.08
+  },
+  {
+   "t": 66.75,
    "hold": 0.08
   }
  ],
@@ -680,7 +710,7 @@
   ],
   [
    "yellow orb",
-   147,
+   145,
    1
   ],
   [
@@ -1966,7 +1996,7 @@
   ],
   [
    "spike",
-   599,
+   596,
    7,
    {
     "rot": 180
@@ -2990,73 +3020,48 @@
   ],
   [
    "spike",
-   653,
+   669,
    0
   ],
   [
    "spike",
-   662,
+   678,
    0
   ],
   [
    "spike",
-   663,
-   0
-  ],
-  [
-   "block",
-   671,
-   0
-  ],
-  [
-   "block",
-   672,
-   0
-  ],
-  [
-   "block",
-   673,
-   0
-  ],
-  [
-   "block",
-   674,
-   0
-  ],
-  [
-   "block",
-   675,
-   1
-  ],
-  [
-   "block",
-   676,
-   1
-  ],
-  [
-   "spike",
-   684,
+   687,
    0
   ],
   [
    "spike",
-   691,
-   0
-  ],
-  [
-   "spike",
-   692,
-   0
-  ],
-  [
-   "spike",
-   700,
+   695,
    0
   ],
   [
    "block",
-   754,
+   708,
    6
+  ],
+  [
+   "spike",
+   146,
+   0
+  ],
+  [
+   "spike",
+   147,
+   0
+  ],
+  [
+   "spike",
+   148,
+   0
+  ],
+  [
+   "spike",
+   149,
+   0
   ]
  ]
 }

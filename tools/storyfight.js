@@ -57,7 +57,7 @@ function kit({ xOfT, ctx }) {
     if (o.zoom) add(T.zoomE(-5, o.zoom, 0));
     // the sky and the ground: bands even in x, locked to the player, so a stop looks still and GD's background never shows
     const sky = o.sky || [[10, 12, 26], [16, 18, 38], [24, 24, 52], [34, 30, 62]];
-    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B4", -10 + i, [G.P])); });
+    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B5", -10 + i, [G.P])); });   // B5: the farthest layer, nothing static on it (tools/depthflip.js)
     const gch = ctx.channel(o.ground || [18, 16, 24]), lch = ctx.channel(o.groundLine || [70, 60, 90]);
     add(rect(60, -160, 2200, 320, gch, "T3", 20, [G.P]), rect(60, -1.5, 2200, 3, lch, "T3", 21, [G.P]));
   };
@@ -94,8 +94,13 @@ function kit({ xOfT, ctx }) {
     const g = ctx.hideAtStart(ctx.group()), ch = o.ch || (api._txt || (api._txt = ctx.channel([255, 248, 230])));
     const bch = api._bub || (api._bub = ctx.channel([8, 8, 16], { opacity: 0.7 }));
     const dx = o.dx ?? -40, y = o.y ?? 120, w = Math.max(80, text.length * 7.6 + 20), gs = [o.y != null && o.py ? G.PY : G.P, g];
-    // the plate one layer behind the words: GD draws text under a plain block on its own layer (tools/textcover.js)
-    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T3", zo: 40, groups: gs }), rect(dx, y, w, 26, bch, "T2", 39, gs));
+    // the plate one layer behind the words: GD draws text under a plain block on its own layer (tools/textcover.js); plate and
+    // frame on T3, words on T4, as tools/levelsigns.js. v4 (Evgeni 2026-11-30: "lets make the text surrounded in frame there
+    // as well (as always)"): every line's plate gets the one frame style (lib/plateframe.js: bevel, inner line, notched corners)
+    const fdk = api._frd || (api._frd = ctx.channel([70, 52, 96])), fl = api._frl || (api._frl = ctx.channel([214, 186, 255]));
+    const frm = require("../lib/plateframe.js").frame({ x: dx, y, w, h: 32, light: fl, dark: fdk, line: fl, zo: 41,
+      make: (id, fx, fy, q) => D(id, fx, fy, { ch: q.ch, z: "T3", zo: q.zo, sx: q.sx, sy: q.sy, rot: q.rot, groups: gs.slice() }) });
+    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T4", zo: 50, groups: gs }), rect(dx, y, w, 32, bch, "T3", 40, gs), ...frm);
     add(fade(at(t0), g, 1, 0.25), fade(at(t1 - 0.3), g, 0, 0.3));
   };
 
@@ -222,6 +227,20 @@ function kit({ xOfT, ctx }) {
     hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
       box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: tW, run, bodyG: body,
       onDeath: [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
+    // v3 (Evgeni 2026-11-30: "in the flying, lets mark where the ghost is coming from, so we can aim properly"): o.mark = lead
+    // seconds. A glowing chevron at the right edge of the view, at the wraith's height, pulsing from `lead` s before the wraith
+    // comes into view until it is in; tools/entrymark.js checks every threat that comes in from off screen has one.
+    if (o.mark) { const AHEAD = 360, tIn = tW + Math.max(0, (x0 - sz * 0.4 - at(tW) - AHEAD) / (V + u));
+      const mg = ctx.hideAtStart(ctx.group()), mx = AHEAD - 26, gs = [G.P, mg];
+      const glow = api._mglow || (api._mglow = ctx.channel(rgb, { blend: true, opacity: 0.55 })), mk = api._mk || (api._mk = ctx.channel([255, 236, 120], { blend: true }));
+      add(...disc(mx, y + 4, 22, glow, "T1", 20, gs, 10));
+      for (const [ox, L, th] of [[-10, 18, 4], [5, 13, 3]]) { const cx = mx + ox + L / 2 * 0.82, dy = L / 2 * 0.57;   // two "<" arrows, pointing the way it comes
+        add(rect(cx, y + 4 + dy, L, th, mk, "T1", 21, gs, { rot: -35 }), rect(cx, y + 4 - dy, L, th, mk, "T1", 21, gs, { rot: 35 })); }
+      const t0 = tIn - o.mark;
+      add(fade(at(t0), mg, 1, 0.15));
+      for (let t = t0 + 0.2, n = 0; t < tIn - 0.1; t += 0.2, n++) add(fade(at(t), mg, n % 2 ? 1 : 0.45, 0.15));
+      add(fade(at(tIn + 0.15), mg, 0, 0.3));
+      api.marks = (api.marks || []).concat([{ tIn: +tIn.toFixed(2), t0: +t0.toFixed(2), y }]); }
     return { x0, tW, g };
   };
 

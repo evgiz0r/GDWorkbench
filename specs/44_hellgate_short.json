@@ -6792,13 +6792,9 @@
    }
   ],
   [
-   "slope",
+   "block",
    128,
-   2,
-   {
-    "flipX": false,
-    "flipY": false
-   }
+   2
   ],
   [
    "block",
@@ -10531,6 +10527,38 @@
      "59": "1"
     }
    }
+  ],
+  "// the V notch before the ball portal (fairness floor: two slopes within 5 blocks of a ground-mode portal) filled flat",
+  [
+   "block",
+   127,
+   2
+  ],
+  "// tools/slidefix.js: spikes that block lazy slides of the built level",
+  [
+   "spike",
+   305,
+   0,
+   {}
+  ],
+  [
+   "spike",
+   398,
+   0,
+   {}
+  ],
+  [
+   "spike",
+   415,
+   4,
+   {}
+  ],
+  "// tools/slidefix.js: spikes that block lazy slides of the built level",
+  [
+   "spike",
+   475,
+   1,
+   {}
   ]
  ]
 }
