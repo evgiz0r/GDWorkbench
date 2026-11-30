@@ -1,0 +1,78 @@
+{
+ "level": "GDLM 98 camera lab",
+ "from": "tools/camlab.js",
+ "events": [],
+ "stations": [
+  {
+   "i": 1,
+   "zoom": 1,
+   "offset": 0,
+   "x": 240,
+   "shotTick": 508
+  },
+  {
+   "i": 2,
+   "zoom": 0.7,
+   "offset": 0,
+   "x": 960,
+   "shotTick": 1063
+  },
+  {
+   "i": 3,
+   "zoom": 0.7,
+   "offset": -68.57,
+   "x": 1680,
+   "shotTick": 1618
+  },
+  {
+   "i": 4,
+   "zoom": 0.5,
+   "offset": 0,
+   "x": 2400,
+   "shotTick": 2172
+  },
+  {
+   "i": 5,
+   "zoom": 0.5,
+   "offset": -160,
+   "x": 3120,
+   "shotTick": 2727
+  },
+  {
+   "i": 6,
+   "zoom": 1.4,
+   "offset": 0,
+   "x": 3840,
+   "shotTick": 3281
+  },
+  {
+   "i": 7,
+   "zoom": 1.4,
+   "offset": 45.71,
+   "x": 4560,
+   "shotTick": 3836
+  },
+  {
+   "i": 8,
+   "zoom": 1,
+   "offset": 0,
+   "x": 5280,
+   "shotTick": 4391
+  }
+ ],
+ "watch": {
+  "groups": [],
+  "every": 24,
+  "shots": [
+   508,
+   1063,
+   1618,
+   2172,
+   2727,
+   3281,
+   3836,
+   4391
+  ],
+  "half": true
+ }
+}
