@@ -100,8 +100,8 @@
       "song": "Swirl! (Waterflame, CC) from 2:49",
       "level": "levels/gdlm_90_cat_and_tv.gdlvl",
       "base": "gdlm_90_cat_and_tv",
-      "version": "GDLM 90 round 8 + GD fixes (HouseAdventure-GDWB)",
-      "stage": "gd",
+      "version": "GDLM 90 round 9 (HouseAdventure-GDWB, 78537f3f): good for now",
+      "stage": "checked",
       "thread": {
         "title": "Build the 3D story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonQApwLsmWYdMQUmh3vcEtTK"
@@ -115,14 +115,12 @@
         "Checks: props never hide the path; ambient loops never end just before a hit",
         "Round 7: the cat on top of the TV, the ball easy to see in the room, the ball ends inside the computer, GD's own level complete",
         "Round 8: the cat over the TV with a telescoping paw, a sphere ball, a game inside the computer, an orb you need",
-        "From your GD runs: the computer stays on screen through GD's zoom (lab GDLM 96 measured it), the last ceiling sock earlier so an early flip lives, holding from the first frame no longer puts the cube under the table (PRs 250-259)"
+        "From your GD runs: the computer stays on screen through GD's zoom (lab GDLM 96 measured it), the last ceiling sock earlier so an early flip lives, holding from the first frame no longer puts the cube under the table (PRs 250-259)",
+        "Round 9 (PRs 266, 272): a solid ball-room roof (no sliding over the top), the TV desert gap closed, the cat over the ship reaching for it, no loose remote arm, the computer screen timed to the real jumps. Your verdict 2026-11-30: \"looks good for now\""
       ],
       "open": [
-        "Ending: the computer centred to the end and \"YOU WIN!\" filling its screen (done in the viewer, rebuild next)",
-        "The cat moves oddly in the ball room (in progress)",
-        "Room props that the ball scratches through: keep them off its path + a check",
-        "A wall clock flash in GD",
-        "Rebuild, then your next GD run"
+        "The ball band in GD sits 80 units higher than the sim after a teleport (lab queued)",
+        "The wall clock dimming in GD (clocks are off)"
       ],
       "shots": [
         {
