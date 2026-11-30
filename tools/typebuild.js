@@ -124,6 +124,10 @@ function closeBelow(map) {
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
 // TYPES THAT PLAY HARDER THAN THEIR TIER (Evgeni 2026-11-30: "stairpath is a bit underated in difficulty"): its hops land on
 // 1-wide blocks, which the difficulty model does not count yet, so it is built a tier under the section's
+// cube types too thin for the upper tiers (Evgeni 2026-11-30 on TowerOfSkill: "we should limit what we generate as we go higher,
+// some cube generators are way too easy"; tools/gencps.js, 6 seeds: closecube 0.9 and staircase 1.1-1.2 inputs/s at hard,
+// insane and extreme alike, against opencube 1.4-1.6 and my-mwz1637w / my-mwz2haf0 1.5-1.7): not picked above this tier
+const TYPE_MAX_TIER = { closecube: "hard", staircase: "hard" };
 const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "extreme", demon: "insane" }, TYPE_EASE = { "my-mwz1637w": 1 };
 // brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
 const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
@@ -264,6 +268,8 @@ function plan(brief, o = {}) {
       // decent gameplay from the start"): the start up on blocks comes from tools/startramp.js; brief.entrance: true = the old way
       if (s.i === 0 && s.mode === "cube" && brief.entrance === true && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
       // weighted by Evgeni's rating of each generator (tools/genrating.js: a low one is picked rarely), a fresh type first
+      { const tr = SG.TIERS[s.tier || brief.tier] ?? null, ok = list.filter(t => !TYPE_MAX_TIER[t] || tr == null || tr <= SG.TIERS[TYPE_MAX_TIER[t]]);
+        if (ok.length) list.splice(0, list.length, ...ok); }
       s.type = GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
     last = s.type; usedT.add(s.type);
   }

@@ -10,6 +10,7 @@
 //   CORNER     its centre is not in a corner (within 30% of an edge on both axes), judged while the zoom holds -- warn
 //   WIDE       it spans over 40% of the view across (a corner piece reaching the middle)
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
+//   FIRSTCAM   a HUD lock before GD's first-attempt camera park ends (x 224.5 / start zoom): off on attempt 1 only
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
@@ -43,6 +44,11 @@ function check(file, o = {}) {
     for (const q of objs) { if (q.id !== 2902) continue; const e = exits.get(String((q.props || {})[51] || "")); if (!e || Math.abs(e.y - q.y) < 200) continue;
       const key = Math.round(e.x / 30) + ":" + Math.round(e.y / 300); if (seen.has(key)) continue; seen.add(key);
       if (!locks.some(x => x >= e.x - 30 && x <= e.x + 1500)) out.issues.push(`TELEPORT: the HUD is not locked again after the teleport to x ${Math.round(e.x)}, y ${Math.round(e.y)} (${Math.round(e.y - q.y)} up): GD drops it there`); } }
+  // FIRSTCAM: GD parks the camera on the FIRST attempt until x 224.5 / zoom (tools/earlylock.js); a HUD locked before that keeps
+  // the parked camera's offset and sits off its place on attempt 1 only (TowerOfSkill v9 at zoom 0.7: locked at x 280, 37 units
+  // left; Evgeni: "this is on att 1 on tower / and att2"). The sim's camera has no park, so this is static.
+  if (huds.length) for (const c of require("./earlylock.js").check(P.R.level)) if (huds.some(H => +c.group === H.g))
+    out.issues.push(`FIRSTCAM: the HUD (group ${c.group}) locks at x ${c.x}, before GD's first-attempt camera park ends (x ${c.park} at zoom ${c.zoom}): ~${c.off} units off on attempt 1 only`);
   for (const H of huds) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));
