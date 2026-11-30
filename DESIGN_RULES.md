@@ -45,6 +45,7 @@ without a burst in a numbered level (the depth lab has one).
 | 2 blocks of flat ground before every portal entered on the ground | `tools/portalflat.js` (rules.js "portal flat"); `--fix` in typebuild --run |
 | Robot take-offs are timed (no jumping from anywhere back on the platform); a FULL hold is a jump, only its take-off timed; a hold cut short by blocks is timed in where and how long (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
 | A drop off a ledge never reads like a jump: no short open gap with a near lower structure where jumping kills; extend the structure so it is a step down (Evgeni 2026-11-30) | tools/dropread.js (rules.js "confusing drop"); typebuild --run fixes |
+| Portals never move in cube corridors, staircases or stair paths: the path is the only way through (Evgeni 2026-11-30) | typebuild STATIC_PORTAL_TYPES; rules.js "moving portal" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
