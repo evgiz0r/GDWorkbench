@@ -153,6 +153,11 @@ tv, but still 3d ) and a level complete inside the computer".
   flip rolls the ball across the room (wall to wall) and the view shows it as a sideways hop, with little forward travel.
   Each flip should read as going forward: lay the floor plan so the run's direction is the screen's main axis and a flip is
   a short crossing of a narrower floor, or stretch x / squeeze the cross-room distance in the view.
+- **The ending stays in the same scene, no cut to a new computer** (03:32): "i dont want it flashing back a new computer. i want
+  to play in that computer we jumped in. in that scene. and it goes sllooooooooooowly bigger until its full screen". The
+  monitor the ball jumps into is the one on the desk in the room; the small GD level starts on THAT screen, in the room as it
+  is (no flash, no swap to a separate big monitor), and the camera slowly zooms in on it over the whole ending until the
+  screen fills the view. The play inside stays inside the hole all the way (checklist "Gameplay inside a drawn screen").
 
 ## Defaults until he says otherwise
 
