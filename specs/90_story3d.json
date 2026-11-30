@@ -52,10 +52,12 @@
    25.6,
    31
   ],
-  "catPawX": 230,
+  "catPawX": 30,
+  "pawOver": true,
+  "shipTop": 220,
   "catK": 7,
   "catSink": -10,
-  "pawDrop": 230,
+  "pawDrop": 78,
   "band": [
    0,
    300
@@ -230,7 +232,43 @@
     "sc": 0.27
    }
   },
-  "endAll": 70.21
+  "endAll": 70.21,
+  "tvCoin": {
+   "g": 9052
+  }
+ },
+ "coins": {
+  "c1": {
+   "t": 4.5,
+   "row": 0,
+   "g": 9050
+  },
+  "c2": {
+   "t": 45.55,
+   "row": 0,
+   "g": 9052
+  },
+  "c3": {
+   "t": 56.75,
+   "row": 7
+  },
+  "chutes": [
+   [
+    35.4,
+    232
+   ],
+   [
+    38,
+    62
+   ],
+   [
+    40.6,
+    236
+   ]
+  ],
+  "fall": 70,
+  "lead": 3,
+  "onG": 9053
  },
  "story": {
   "beats": [
@@ -308,7 +346,7 @@
    },
    {
     "t": 32.75,
-    "say": "a hand with a remote clicks: the channel switches"
+    "say": "static: the channel switches"
    },
    {
     "t": 32.95,
@@ -3829,6 +3867,27 @@
    "block",
    719,
    6
+  ],
+  [
+   1329,
+   47,
+   0,
+   {
+    "group": 9050
+   }
+  ],
+  [
+   1329,
+   473,
+   0,
+   {
+    "group": 9052
+   }
+  ],
+  [
+   1329,
+   589,
+   7
   ],
   [
    "spike",

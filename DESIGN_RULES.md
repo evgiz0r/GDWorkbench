@@ -33,6 +33,10 @@ without a burst in a numbered level (the depth lab has one).
 | A good generation: balanced flip moves, all heights, little ground, interest (gravity / orbs / dashes), no low-cps parts, no long dead time | `tools/genscore.js` (in every best-of-N: typebuild, towergen, autobeat) |
 | Transitions short: under 1.4 s with no input around a mode change | rules.js "transition length", report.js "dead transition"; typebuild JOIN_GAP_S 1.2 |
 | A missed press upside down dies within 0.8 s, as on the floor | `tools/falltime.js` (rules.js "fall time"); sectiongen udCeiling |
+| Blockers on purpose: a spammed tap or a held press through a gap dies there, more of them at higher tiers | `tools/blockers.js` (rules.js "blockers"); sectiongen `opts.blockers`, typebuild BLOCK_SHARE |
+| Short release windows (let go fast or jump again, a blue orb near a surface) on purpose at hard+, never on easy / normal | `tools/releasewin.js` (rules.js "release window"); sectiongen `quickFlip`, typebuild QUICK_FLIP |
+| Presses right after a portal (a reaction, the stair path's flips) count in the difficulty | `tools/portalreact.js` (level / gen / mains fit); lib/difficulty.js v2 REACT term |
+| The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
@@ -63,6 +67,7 @@ without a burst in a numbered level (the depth lab has one).
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
 | The signature: quiet overlay over the last 5 s, top right, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench" on a dark framed plate (T3, words T4, over the play, every line 0.45+ on screen); a human with a Claude wand | `tools/signature.js` overlay + `plate()` (default in make.js, autobeat); `node tests/signature_text.js` (textcover same-layer / COVERED / SMALL, loosetext LOOSE, with blocks at the sign's height); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
+| The end scene holds still behind GD's level complete: every lock to the camera / player that carries it (the room, the win, the signature) lasts 20 s+ past the end, since GD keeps moving there (Evgeni 2026-11-30: "the youwin moves in the end screen") | `tools/endscene.js` DRIFT (rules.js "ending"); signature.js and ballroom.js hold 30 s |
 
 ## 4. Text, HUD and hidden machinery
 
@@ -82,6 +87,11 @@ without a burst in a numbered level (the depth lab has one).
 | A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |
 | Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
 | Signs never sit on the player's path | rules.js "text" ON PATH (0.4 s+ inside a sign's box) |
+| A wave sliding the floor or roof into its exit lives | rules.js "wave slide" (tools/wavearm.js slides) |
+| Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
+| The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
+| A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
+| A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
 ## 5. Layout and gameplay
@@ -111,6 +121,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every coin reads as a coin: shiny -- glow, sparkles, a highlight, a bob; a coin a scene hides is drawn by `tools/coinkit.js` (Evgeni 2026-11-30: "all coins should be shiny somehow so its clear") | `tools/coinshine.js` (rules.js "coins") |
+| A coin is a choice off the main route (skip a pad, catch things, a flip nobody needs); the main route takes none, one route takes them all | `tools/coinroute.js` |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
@@ -175,3 +187,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
 10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
+
+- No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
+- Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).

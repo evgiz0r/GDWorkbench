@@ -17,7 +17,7 @@ const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require(".
 const TPS = 240, BANDED = new Set(["ship", "ufo", "wave", "swing", "ball", "spider"]), MIN = 0.3 * TPS;
 
 function check(file, o = {}) {
-  const R = readGdlvl(file), level = R.level, res = { name: R.name || path.basename(file), file, issues: [], rows: [] };
+  const R = o.level ? { level: o.level, name: o.name || "level" } : readGdlvl(file), level = R.level, res = { name: R.name || path.basename(file || ""), file, issues: [], rows: [] };
   const route = o.events ? { events: o.events } : SV.routeOf(file, R), ev = (route.events || []).filter(e => e && typeof e === "object");
   if (!ev.length) { res.rows.push("no route"); return res; }
   const w = GD.makeWorld(level.objects, level.header), p = GD.run(w, ev).path;
@@ -40,12 +40,29 @@ function check(file, o = {}) {
     // hazards hung on that edge further on in the same band (the stretch until the mode or band changes)
     let k2 = r.k1; while (k2 + 1 < p.length && p[k2 + 1].mode === r.mode && p[k2 + 1].ceilY === r.ceil) k2++;
     const xe = p[k2].x, hung = hazards.filter(q => q.x >= x0 && q.x <= xe && (r.edge === "roof" ? q.y < lineY && q.y >= lineY - 60 : q.y > lineY && q.y <= lineY + 60)).length;
-    res.issues.push({ sev: hung ? "HUNG" : "WARN", what: `${(r.k0 / TPS).toFixed(2)}-${(r.k1 / TPS).toFixed(2)} s, blocks ${(x0 / 30).toFixed(0)}-${(x1 / 30).toFixed(0)}, ${r.mode}: rides the band ${r.edge} at y ${lineY} with no block on it` +
+    res.issues.push({ sev: hung ? "HUNG" : "WARN", edge: r.edge, lineY, x0, xe, what: `${(r.k0 / TPS).toFixed(2)}-${(r.k1 / TPS).toFixed(2)} s, blocks ${(x0 / 30).toFixed(0)}-${(x1 / 30).toFixed(0)}, ${r.mode}: rides the band ${r.edge} at y ${lineY} with no block on it` +
       (hung ? `; ${hung} hazard(s) hang on that ${r.edge} up to block ${(xe / 30).toFixed(0)}: GD may put the ${r.edge} elsewhere (HouseAdventure's ball: 320, not 240) -- put solid blocks on row ${r.edge === "roof" ? lineY / 30 : lineY / 30 - 1}` : "") }); }
   res.rows.push(`${runs.length} edge ride(s), ${res.issues.length} without a block`);
   return res;
 }
-module.exports = { check };
+// solidify(level, events) -> {added, spans}: the fix for each EDGE / HUNG stretch -- solid blocks on the band edge's row from the
+// ride's start to the end of the band (hazards hung there now hang on a real block, wherever GD puts the band), each run covered
+// by one 211 in the blocks' own colour (tools/bareblocks.js) on T1. The caller re-runs the route.
+function solidify(level, events, o = {}) {
+  const r = check(null, { level, events }), added = [], spans = [];
+  const solids = level.objects.filter(q => GD.objInfo(q.id).kind === "solid"), have = new Set(solids.map(q => Math.round(q.x / 30) + ":" + Math.round((q.y - 15) / 30)));
+  for (const q of r.issues) { const row = q.edge === "roof" ? Math.round(q.lineY / 30) : Math.round(q.lineY / 30) - 1, cy = row * 30 + 15;
+    const near = solids.filter(b => Math.abs(b.y - cy) < 200 && b.x > q.x0 - 300 && b.x < q.xe + 300 && (b.props || {})["21"]), ch = near.length ? near[0].props["21"] : null;
+    let run = null; const flush = () => { if (!run) return; const w = run[1] - run[0] + 30, mx = (run[0] + run[1]) / 2;
+      added.push({ id: 211, x: mx, y: cy, rot: 0, flipX: false, flipY: false, props: { 21: ch || "1", 24: "1", 25: "6", 128: String(w / 30) } }); run = null; };
+    for (let c = Math.floor(q.x0 / 30) - 1; c <= Math.ceil(q.xe / 30) + 1; c++) { const x = c * 30 + 15;
+      if (have.has(c + ":" + row)) { flush(); continue; }
+      added.push({ id: 1, x, y: cy, rot: 0, flipX: false, flipY: false, props: ch ? { 21: ch } : {} }); have.add(c + ":" + row);
+      if (run && x - run[1] < 31) run[1] = x; else { flush(); run = [x, x]; } }
+    flush(); spans.push(`${q.edge} y ${q.lineY}, blocks ${Math.round(q.x0 / 30)}-${Math.round(q.xe / 30)}`); }
+  return { added, spans };
+}
+module.exports = { check, solidify };
 
 if (require.main === module) {
   const a = process.argv.slice(2), R = path.join(__dirname, "..");

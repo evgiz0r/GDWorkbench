@@ -1148,3 +1148,56 @@ least), and even the ending if we just spam generations". `SG.make(type, {corrid
   both lanes, 0.1-1.1 s a piece. Test `node tests/corridor.js`. Typebuild's side (joining two lanes with no re-solve across
   the seam) is the ThroughHell thread's.
 
+## Blockers against spam and hold (2026-11-30)
+
+Evgeni: "in many cases people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding in some cases.
+thats an "increase" in difficulty in many places, we are not doing almost any of those ( they are there but by accident
+usually )". `make(type, {blockers: share})`: for that share of press gaps (2.5+ columns), the wrong ways are played -- an
+extra tap a quarter, half and three quarters in (a tap in the air changes nothing and does not count), and the press held
+to just before the next one. Where one gets through (or dies only later, from the next press landing in the air), a hazard
+goes on its path at least 1.2 rows off the plan's (a spike on a floor, a hanging one under a roof, else a saw), kept only
+when the plan still clears and the wrong way now dies inside the gap. `z.blockers` lists them. typebuild asks by tier
+(BLOCK_SHARE: easy 0, normal 0.15, hard 0.3, harder 0.45, insane 0.6, extreme 0.7).
+
+Measured with `node tools/blockers.js gen <type> --seeds 3` (tier hard, 48 columns, share 0.5; spam blocked / hold blocked
+/ both, off -> on): closecube 22 -> 67% / 22 -> 67% / 11 -> 56%; opencube 20 -> 67% / 7 -> 47% / 0 -> 47%; ball spam
+27 -> 73%; fly hold 81 -> 94% (a ship's spammed tap barely moves it, so spam rarely gets one); stairpath already blocks
+all spam. ThroughHell short (v5): spam blocked in 30% of 54 gaps, holds 83%.
+
+## Release windows (2026-11-30)
+
+Evgeni: "its a "known" difficulty spike if you click and have to release not to jump again. for example from a blue orb. if
+the blue orb is close to the ground its sometimes really really hard". The release window of a press = how long it may stay
+down before the run changes (a held cube jumps again on landing, a held flip flips again): `tools/releasewin.js` moves each
+release later in 33 ms steps until the run dies; sectiongen `releaseWin` does the same on a piece (halving, 0.25 column).
+Measured: every level in levels/ has none under 167 ms (most 240-500 ms); generated pieces at harder none under 214 ms --
+we never made this spike. `make("my-mwz2haf0", {quickFlip: p})`: after a blue / green orb, with chance p, the flipped cube
+lands on a platform a row or two on, a column after the orb. 6 seeds at harder: 5 quick flips, 2 windows of 87 and 124 ms
+(0 without); the other 3 stay open (holding there harms nothing) -- the next step is a blocker on the held re-jump.
+typebuild asks QUICK_FLIP by tier (hard 0.25, harder 0.45, insane 0.6, extreme 0.75); easy / normal have no blue orbs.
+
+
+## Reaction after portals, and a timed ball (2026-11-30)
+
+Evgeni on ThroughHell (short Hellgate): "i kinda like the staircase difficulty / its harder than other a lot because of quick
+reaction after portal swaps we need to do, compared to inputs after portals in other places. / the ball is too free, like no
+timings almost at all".
+
+- **Reaction after a portal** (`tools/portalreact.js`): per press, the ms from the last portal switch to the end of its window
+  (a window that opens before the portal needs no reaction). `gen` at hard, 3 pieces each: the stair path (my-mwz1637w) has 4
+  presses at 371-404 ms after its gravity portals; staircase, entrance, opencube, ball portals, flappy, spider: none under
+  600 ms. lib/difficulty.js already cut a window closing under SETTLE (300 ms) after a switch, so the stair path's flips cost
+  nothing extra; v2 now has a REACT term (REACT_MS 600, REACT_PEN 0.1, a prior) and `portalreact.js mains` fits it on the PC
+  (v2 per setting vs his ranking, Spearman -> knowledge/mains/react.json). The stair path keeps its flips: he likes them.
+- **A timed ball** (sectiongen `rollers`, `tight` 0 at normal -> 1 at harder, `o.ballTight`): the ball's windows were 300-500
+  ms at hard because a surface ran on past its press with no end (a late flip rolled off the edge and still landed) and the
+  band edge before a landing was bare (an early flip landed there). Now every surface ends in a spike, the band edge right
+  before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,
+  4 seeds): hard 371 -> 283 ms, harder 313 -> 254, insane 258 -> 196; with typebuild's timing knob (on the chosen seed) hard
+  233, harder 183, insane 138 (targets 200 / 160 / 125). gencheck ball / ball portals at harder: no new flags.
+- **Faster at higher tiers:** the roll between flips is divided by `rollFast` (1 + 0.6 tight, + 0.5 per tier step past
+  harder): planned presses a second inside a 64-column piece (10 seeds) normal 1.28 (as before), hard 1.36 -> 1.46, harder
+  1.38 -> 1.59, insane 1.40 -> 1.62 (the official ball moves 3.3 legs a second against our generated 1.65, dwell 0.26 vs 0.6:
+  knowledge/move_study.json). More flips made "no big flip" pieces show (gencheck nobigflip 38%), so a timed ball takes a
+  big flip after 3 without one (nobigflip 0 at harder / insane, 8 seeds).
+- **Open:** the mains' own ball press rate (PC) to set rollFast against; "loose" stays at insane before the build's timing knob.
