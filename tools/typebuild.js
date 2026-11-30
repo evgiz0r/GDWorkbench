@@ -1161,6 +1161,11 @@ if (require.main === module) {
     if (brief.portalflat !== false) { const pf = run(["tools/portalflat.js", "--fix", brief.out, "--level", lv], "flat ground before portals");
       if (/fixed [1-9]/.test(pf.stdout || "")) { const m6 = run(["tools/make.js", brief.out], "make again with the flat ground");
         if (m6.status !== 0) { console.log("!! make with the flat ground did not finish"); process.exit(1); } } }
+    // drops that read like jumps (Evgeni 2026-11-30: "if we have a gap that we fall ( and its pretty close ), then its not
+    // obvious we cant jump ... extend the structure a bit"): tools/dropread.js extends the landing back, make again
+    if (brief.dropread !== false) { const dr = run(["tools/dropread.js", "--fix", brief.out, "--level", lv], "confusing drops");
+      if (/fixed [1-9]/.test(dr.stdout || "")) { const m7 = run(["tools/make.js", brief.out], "make again with the drops extended");
+        if (m7.status !== 0) { console.log("!! make with the extended drops did not finish"); process.exit(1); } } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
