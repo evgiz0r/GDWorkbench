@@ -232,8 +232,10 @@ module.exports = function (args) {
       defs[CH_FOUNT.dark] = { rgb: Fo.dark || [205, 52, 12], opacity: 0.75 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 205, 90], blend: true, opacity: 1 };
       defs[CH_FOUNT.white] = { rgb: [255, 240, 190], blend: true, opacity: 0.6 };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
-      const r = LF.fountains({ route: p, cells, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd,
-        hazards: objects.filter(o => { const k = (require("../io.js").GD.objInfo(o.id) || {}).kind; return k === "hazard" || k === "saw"; }) });
+      // every block, slope and hazard: a fountain keeps a clear margin round them (Evgeni 2026-11-30 in GD: "like a big mess in
+      // that area" -- a fountain behind a floating block and saws, all one orange)
+      const OBJ = require("../../lib/objects.js"), play = objects.filter(q => ["solid", "slope", "hazard"].includes((OBJ.objInfo(q.id) || {}).kind)).map(q => ({ x: q.x, y: q.y }));
+      const r = LF.fountains({ route: p, cells, play, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd });
       out.push(...r.objects); notes.push(...r.notes); }
     cut('fountains', n0_fountains); }
   }

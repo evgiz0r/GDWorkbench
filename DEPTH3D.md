@@ -230,6 +230,15 @@ drawn at the saved route's height (a player at another height sees it come in at
 
 ## The ball room (GDLM 90 part 3, 2026-11-30; `tools/ballroom.js`)
 
+**Round 9 (2026-11-30, his sofa note: "its like the ball is on it. instead of being behind ... wierd spinning moves ... maybe the over angling"):**
+the drawn ball's across move had an x part (-LEAN per unit up) replayed from the SAVED route, so on any other route (the coin lane,
+an early flip) the ball was drawn up to 130 units off its real spot -- on the sofa, through things, swinging round. The across axis
+is straight up the screen now (LEAN 0, KS 0.42 -> 0.63 so the floor is as deep, cy -35 -> -60 for rule 3): the ball rides the
+player's y lock alone. The sofa is drawn on T3 over the ball (below the coins), its front set back PUSH units so a ball in front
+never crosses it, its back 40 high (was 56) so a ball against the far wall in the lane shows its top over it; the cat's leap lands
+40 up. lib/vfx.js draws follow triggers (1347) whose followed group rides a lock (tried first; a follow keeps its axes, so it can't
+do this). The remote (a low roof spike) is no floor thing in the depth sort any more.
+
 Evgeni's sketches: the ball on a 3D floor between two walls (two parallel diagonals), past a box, a door frame, "jump on
 something", "computer here in 3d"; "we play infront of [the sofa] and not behind". The model: **the ball's run as a floor
 plan**. Level x runs along the walls (16 degrees up-right), level y runs ACROSS the floor (straight up the screen), both scaled
