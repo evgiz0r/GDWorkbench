@@ -29,8 +29,8 @@
   "zoom": 0.5,
   "tilt": -8,
   "catPaw": [
-   26.9,
-   29.5
+   26.6,
+   30.6
   ],
   "band": [
    0,
@@ -169,20 +169,29 @@
    "duck": 54.75,
    "remote": 55.65,
    "paw": 51.95
-  }
+  },
+  "ending": {
+   "a0": 60.45,
+   "a1": 62.35,
+   "s": 3.3,
+   "zA": 0.5,
+   "zEnd": 1.75,
+   "tFull": 70.5,
+   "Yh": 80,
+   "camY": 195,
+   "offX": [
+    -100,
+    -10
+   ]
+  },
+  "endAll": 73.6
  },
  "monitor": {
-  "on": 60.45,
-  "complete": 67.4,
+  "a0": 60.45,
+  "a1": 62.35,
+  "complete": 68.3,
   "end": 72.6,
-  "zoom": 0.6,
-  "tilt": -5,
-  "inner": [
-   -260,
-   420,
-   -40,
-   250
-  ],
+  "Yh": 80,
   "band": [
    0,
    160
@@ -347,20 +356,24 @@
     "say": "the ball jumps into the monitor"
    },
    {
-    "t": 61.2,
-    "say": "the monitor in 3D, bigger: a small GD level inside, the cat watching"
+    "t": 61.4,
+    "say": "the same room, the camera going into its computer: the screen opens"
    },
    {
     "t": 63.8,
-    "say": "playing the GD level inside the computer"
+    "say": "playing the GD level inside the room's computer, the room around"
    },
    {
-    "t": 67.9,
-    "say": "LEVEL COMPLETE on the monitor, the cat cheers"
+    "t": 66.5,
+    "say": "the screen bigger, the room sliding out of the frame"
    },
    {
-    "t": 70.5,
-    "say": "the room stays lit, the signature over it"
+    "t": 68.8,
+    "say": "LEVEL COMPLETE inside the computer"
+   },
+   {
+    "t": 71.2,
+    "say": "the screen fills the view, the signature over it"
    }
   ]
  },
@@ -2947,67 +2960,67 @@
   ],
   [
    "spike",
-   644,
-   0
-  ],
-  [
-   "spike",
-   652,
-   0
-  ],
-  [
-   "spike",
    653,
    0
   ],
   [
-   "block",
+   "spike",
    662,
    0
   ],
   [
-   "block",
+   "spike",
    663,
    0
   ],
   [
    "block",
-   664,
+   671,
    0
   ],
   [
    "block",
-   665,
+   672,
    0
   ],
   [
    "block",
-   666,
-   1
+   673,
+   0
   ],
   [
    "block",
-   667,
-   1
+   674,
+   0
   ],
   [
-   "spike",
+   "block",
    675,
-   0
+   1
+  ],
+  [
+   "block",
+   676,
+   1
   ],
   [
    "spike",
-   682,
-   0
-  ],
-  [
-   "spike",
-   683,
+   684,
    0
   ],
   [
    "spike",
    691,
+   0
+  ],
+  [
+   "spike",
+   692,
+   0
+  ],
+  [
+   "spike",
+   700,
    0
   ],
   [
