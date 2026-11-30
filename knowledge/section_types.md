@@ -1176,3 +1176,23 @@ lands on a platform a row or two on, a column after the orb. 6 seeds at harder: 
 (0 without); the other 3 stay open (holding there harms nothing) -- the next step is a blocker on the held re-jump.
 typebuild asks QUICK_FLIP by tier (hard 0.25, harder 0.45, insane 0.6, extreme 0.75); easy / normal have no blue orbs.
 
+
+## Reaction after portals, and a timed ball (2026-11-30)
+
+Evgeni on ThroughHell (short Hellgate): "i kinda like the staircase difficulty / its harder than other a lot because of quick
+reaction after portal swaps we need to do, compared to inputs after portals in other places. / the ball is too free, like no
+timings almost at all".
+
+- **Reaction after a portal** (`tools/portalreact.js`): per press, the ms from the last portal switch to the end of its window
+  (a window that opens before the portal needs no reaction). `gen` at hard, 3 pieces each: the stair path (my-mwz1637w) has 4
+  presses at 371-404 ms after its gravity portals; staircase, entrance, opencube, ball portals, flappy, spider: none under
+  600 ms. lib/difficulty.js already cut a window closing under SETTLE (300 ms) after a switch, so the stair path's flips cost
+  nothing extra; v2 now has a REACT term (REACT_MS 600, REACT_PEN 0.1, a prior) and `portalreact.js mains` fits it on the PC
+  (v2 per setting vs his ranking, Spearman -> knowledge/mains/react.json). The stair path keeps its flips: he likes them.
+- **A timed ball** (sectiongen `rollers`, `tight` 0 at normal -> 1 at harder, `o.ballTight`): the ball's windows were 300-500
+  ms at hard because a surface ran on past its press with no end (a late flip rolled off the edge and still landed) and the
+  band edge before a landing was bare (an early flip landed there). Now every surface ends in a spike, the band edge right
+  before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,
+  4 seeds): hard 371 -> 283 ms, harder 313 -> 254, insane 258 -> 196; with typebuild's timing knob (on the chosen seed) hard
+  233, harder 183, insane 138 (targets 200 / 160 / 125). gencheck ball / ball portals at harder: no new flags.
+- **Open:** the ball's press rate stays ~0.9 a second at every tier (rollBase); the mains' ball cps is the next measure.

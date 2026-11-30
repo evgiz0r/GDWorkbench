@@ -52,10 +52,12 @@
    25.6,
    31
   ],
-  "catPawX": 230,
+  "catPawX": 30,
+  "pawOver": true,
+  "shipTop": 220,
   "catK": 7,
   "catSink": -10,
-  "pawDrop": 230,
+  "pawDrop": 78,
   "band": [
    0,
    300
@@ -308,7 +310,7 @@
    },
    {
     "t": 32.75,
-    "say": "a hand with a remote clicks: the channel switches"
+    "say": "static: the channel switches"
    },
    {
     "t": 32.95,

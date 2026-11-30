@@ -28,6 +28,7 @@ const GLYPH = { " ": ["", "", "", "", ""], "!": ["#", "#", "#", "", "#"],
   Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."], O: [".###.", "#...#", "#...#", "#...#", ".###."], U: ["#...#", "#...#", "#...#", "#...#", ".###."],
   W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"], I: ["###", ".#.", ".#.", ".#.", "###"], N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"] };
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
+const GD_HAZ = id => { try { return require("./io.js").GD.objInfo(id).kind === "hazard"; } catch (e) { return id === 8; } };
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // round 6 (Evgeni 2026-11-30: "the last part is scewed ... it looks bit wrapped. the view we had on the table, but somehow
 // extending it to floor would be nice"): the tables' own projection -- along at the tables' U (25 degrees), across toward the
@@ -374,9 +375,13 @@ function build(ctx, o) {
         out.push(O(211, (hole.x0 + hole.x1) / 2, (hole.y0 + gy) / 2, { ch: ink, z: "T2", zo: hole.zo + 8, sx: (hole.x1 - hole.x0) / 30, sy: (gy - hole.y0) / 30, groups: [gT, gFl] }));
         out.push(O(211, cxm, gy + 15 * sc, { ch: ink, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, groups: [gT, gMC] }), O(211, cxm, gy + 15 * sc, { ch: cubeC, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, groups: [gT, gMC] }));
         add([T.alpha(X(MI.from), gFl, 1, 0.4), T.alpha(X(MI.from), gMC, 1, 0.4), T.lockPlayer(X(MI.from), gMC, MI.to - MI.from, { x: false, y: true, modY: sc })]);
-        for (const t of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v;
+        // each drawn spike crosses the drawn cube when the player's x reaches its REAL spike's x (Evgeni 2026-11-30: "in the computer,
+        // its not exacltly the gameplay we see and its bit off"): the times in MI.spikes snap to the grid, up to 0.1 s off the real one
+        const hz = (o.objects || []).filter(q => GD_HAZ(q.id) && q.y < 30), xR = t => { const xt = X(t), q = hz.reduce((b, q) => !b || Math.abs(q.x - xt) < Math.abs(b.x - xt) ? q : b, null);
+          return q && Math.abs(q.x - xt) < 60 ? q.x : xt; };
+        for (const t0 of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v, xs = xR(t0), xS = t => xs + (t - t0) * 311.58, t = t0;
           out.push(O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 6, s: 28 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a spike that is not a hazard
-          add([T.alpha(X(t - span), g, 1, 0.12), T.move(X(t - span), g, -(span + back) * v, 0, span + back, 0), T.alpha(X(t + back - 0.12), g, 0, 0.12)]); }
+          add([T.alpha(xS(t - span), g, 1, 0.12), T.move(xS(t - span), g, -(span + back) * v, 0, span + back, 0), T.alpha(xS(t + back - 0.12), g, 0, 0.12)]); }
         add([T.alpha(X(MI.to), gMC, 0, 0.3), T.alpha(X(MI.to), gFl, 0, 0.3)]);
         if (MI.spikes.some(t => t < MI.from + 0.6)) notes.push({ level: "WARN", what: "a spike inside the computer comes before the little level has shown" }); }
       const tConf = MI ? MI.to : ti;

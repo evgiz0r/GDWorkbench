@@ -161,6 +161,15 @@ function kit({ xOfT, ctx }) {
     return stages;
   }
 
+  // ---- v5: a boss's death burst -- a soft white ring at (x, y) that swells and fades; returns the triggers to spawn on the
+  //      last hit (hits() onDeath). Its objects ride with the boss's group so the ring is where the boss is.
+  api.burst = (x, y, r, groups) => {
+    const bg = ctx.hideAtStart(ctx.group()), bc = api._bst || (api._bst = ctx.channel([255, 250, 235], { blend: true })), done = ctx.group();
+    add(...disc(x, y, r * 0.5, bc, "T2", 40, groups.concat([bg]), 12));
+    add(sp(fade(0, bg, 0, 0.6), done));
+    return [fade(0, bg, 1, 0), T.scale(0, bg, 2.6, 2.6, 0.6, { centre: bg }), spawn(done, 0.05)];
+  };
+
   // ---- a skeleton buried upright by x0 (feet ~ -100), its skull just out of the ground; it wakes when the player is
   // dWake ahead, rises over `rise` s, then runs left at `speed`; placed so that it meets the player at tHit
   api.skeleton = (o) => {
@@ -175,6 +184,12 @@ function kit({ xOfT, ctx }) {
     for (let k = 0; k < 3; k++) add(P(-2, 54 + k * 9, 30 - 4 * k, 4, ch, to, 4));
     add(P(-20, 74, 26, 4, ch, to, 5), P(-34, 72, 6, 4, ch, to, 5), P(-14, 66, 22, 4, sh, to, 1));
     add(P(-2, 94, 30, 26, ch, sk, 6), P(-12, 97, 7, 8, dk, sk, 7), P(2, 97, 7, 8, dk, sk, 7), P(-4, 81, 20, 6, sh, sk, 6), P(-9, 81, 2, 4, dk, sk, 7), P(-3, 81, 2, 4, dk, sk, 7));
+    // v5 boss (Evgeni 2026-11-30: "for the 1st, bigger skeleton with 3 hits"): o.boss = horns, glowing red eyes and a burst
+    // when it falls apart
+    if (o.boss) { const eye = api._beye || (api._beye = ctx.channel([255, 60, 60], { blend: true })), hn = api._bhn || (api._bhn = ctx.channel([120, 30, 40]));
+      add(P(-12, 97, 5, 5, eye, sk, 8), P(2, 97, 5, 5, eye, sk, 8));
+      add(...poly([[x0 + -16 * s, y0 + 106 * s], [x0 + -8 * s, y0 + 106 * s], [x0 + -22 * s, y0 + 126 * s]], hn, "T2", 9, [g, sk]),
+          ...poly([[x0 + 4 * s, y0 + 106 * s], [x0 + 12 * s, y0 + 106 * s], [x0 + 18 * s, y0 + 126 * s]], hn, "T2", 9, [g, sk])); }
     // a mound of dirt where it lies (stays when it rises)
     const mch = api._mound || (api._mound = ctx.channel([34, 28, 36]));
     add(...poly([[x0 - 34, 0], [x0 - 18, 9], [x0 + 18, 9], [x0 + 34, 0]], mch, "T3", 22, []));
@@ -189,8 +204,8 @@ function kit({ xOfT, ctx }) {
     const runT = T.move(at(tW + rise), g, -u * 8, 0, 8, 0); runT.props["57"] = String(run); add(runT);
     for (let t = tW + rise; t < tW + rise + 4; t += 0.24) add(T.rotate(at(t), lg, 14, 0.12), T.rotate(at(t + 0.12), lg, -14, 0.12));
     hits({ g, parts: [[sk, 70, 110, 400], [to, 50, 30, -200], [lg, 20, -20, 120]], ch, ch2: sh, rgb, hp: o.hp, kb: o.kb,
-      box, hitter: "P1", wakeOn: tW, run, chip: true, bodyG: body });
-    return { x0, tW, g };
+      box, hitter: "P1", wakeOn: tW, run, chip: true, bodyG: body, onDeath: o.boss ? api.burst(box.x, box.y, 70 * s, [g]) : null });
+    return { x0, tW, g, boss: !!o.boss };
   };
 
   // ---- the laser: a beam ahead of the player on every press for `beam` s, from t0 to t1
@@ -220,13 +235,21 @@ function kit({ xOfT, ctx }) {
     add(...poly([[x0 + sz * 0.15, y - sz * 0.55], [x0 + sz * 0.55, y - sz * 0.25], [x0 + sz * 0.75, y - sz * 0.62]], ch2, "B1", 3, [g, wisp]));
     add(...disc(x0 - sz * 0.12, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6), ...disc(x0 + sz * 0.06, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6));
     add(rect(x0 - sz * 0.48, y + sz * 0.02, sz * 0.22, sz * 0.07, ch2, "B1", 6, [g, core], { rot: -15 }));
+    // v5 boss (Evgeni 2026-11-30: "one that you need 5 hits and its the boss"): o.boss = horns and a crown of glow
+    if (o.boss) { const hn = api._whn || (api._whn = ctx.channel([60, 16, 30])), gl = api._wgl || (api._wgl = ctx.channel([255, 90, 110], { blend: true, opacity: 0.35 }));
+      add(...disc(x0, y + sz * 0.1, sz * 0.42, gl, "B1", 1, [g, core], 12));
+      add(...poly([[x0 - sz * 0.24, y + sz * 0.44], [x0 - sz * 0.1, y + sz * 0.5], [x0 - sz * 0.34, y + sz * 0.78]], hn, "B1", 9, [g, core]),
+          ...poly([[x0 + sz * 0.1, y + sz * 0.5], [x0 + sz * 0.24, y + sz * 0.44], [x0 + sz * 0.3, y + sz * 0.8]], hn, "B1", 9, [g, core])); }
     api.column(x0 + 60, 0, [g, body]);
     add(fade(at(tW - 0.3), g, 1, 0.4), T.toggle(at(tW), body, true));
     const runT = T.move(at(tW), g, -u * 10, 0, 10, 0); runT.props["57"] = String(run); add(runT);
     for (let t = tW - 0.3; t < tW + 5; t += 0.8) add(T.move(at(t), g, 0, 12, 0.4, 13), T.move(at(t + 0.4), g, 0, -12, 0.4, 13));
+    // v5: a boss can only be hit once it is well in view (250 ahead), and its small knockback keeps it there, so the whole
+    // fight is seen (the first try was shot at the screen's edge and knocked off it)
+    const hitOn = o.boss ? tW + Math.max(0, (x0 - at(tW) - 250) / (V + u)) : tW;
     hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
-      box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: tW, run, bodyG: body,
-      onDeath: [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
+      box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: hitOn, run, bodyG: body,
+      onDeath: o.boss ? api.burst(x0, y, sz * 0.35, [g]) : [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
     // v3 (Evgeni 2026-11-30: "in the flying, lets mark where the ghost is coming from, so we can aim properly"): o.mark = lead
     // seconds. A glowing chevron at the right edge of the view, at the wraith's height, pulsing from `lead` s before the wraith
     // comes into view until it is in; tools/entrymark.js checks every threat that comes in from off screen has one.

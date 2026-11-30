@@ -56,7 +56,7 @@ function plan(spec, opts = {}) {
   // the ship: a hover by frames (4 ticks) to a target height; every press is a beam
   const W = S.wraiths.slice().sort((a, b) => a.tMid - b.tMid);
   const corr0 = Math.round(S.corridor[0] * TPS), target = tk => { const t = tk / TPS; if (tk > corr0) return 50;
-    for (const q of W) if (t < q.tMid + 0.35) return q.y; return 150; };
+    for (const q of W) if (t < q.tMid + 0.35 + 0.5 * ((q.hp || 1) - 1)) return q.y; return 150; };   // v5: a boss holds the hover for its hits
   let s = runTo(ev, shipT), held = false;
   // through the corridor's cube portal, then hands off: a hover press after it is a cube jump, and the town is a stop (GDLM 95
   // v2 jumped twice in the town that way)
