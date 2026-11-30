@@ -1133,3 +1133,18 @@ that a type needs orbs or pads in the air (open).
 ## Upside down (opts.ud)
 
 Evgeni 2026-11-30: "im missing some more reverse play though". `SG.make(type, {ud: true})` on a ship or wave type builds the piece, mirrors it top to bottom (spikes, slopes, G/N swapped) and puts a lead in front: a G gate on the lowest 6 rows (a 12-row stretched G did not fire in the sim), an N gate at the end; the wave lead leaves its floor open (GD ground: no slide death), is H + 4 columns (45 degree climb) and has a band mover A on its line so the band follows. Planned replays: fly 6/6, my-mwz1s7po 6/6, wave 8/8 clear. A ufo flies upside down by GEN.flappy `reverse`. songplan sets `ud` on every 2nd flying section; typebuild passes it.
+
+## Corridor ends (2026-11-30)
+
+Evgeni: "the point of the generation that we start and end in a small corridor of any height (we can force the start at
+least), and even the ending if we just spam generations". `SG.make(type, {corridor: true | {len, gap, tries}})`:
+- **start, forced**: `len` columns (4, ~0.4 s at 1x) of a lane `gap` rows tall (cube / robot 4, ball / spider / ship / ufo /
+  swing 3, wave 5 with D-block walls) at the piece's own start height, floor under it, roof over it; presses shifted.
+- **end, found**: seeds are made (up to `tries`, 16) until one's last `len` columns are a clear lane over one floor with the
+  replayed route level in it; its roof is added. Ground types (cube, ball, spider, robot) find one on the first seed nearly
+  always. Flying types almost never fly level at the end (wave 0/4, swing 0/4, ship 1/4), so the lane is added after the
+  piece at the route's exit height and the plan checked again (`end.added`).
+- `z.corridors = {start: {row, gap, len}, end: {row, gap, len, added?}}`. Sweep: 15 types x 4 seeds, all clear, all with
+  both lanes, 0.1-1.1 s a piece. Test `node tests/corridor.js`. Typebuild's side (joining two lanes with no re-solve across
+  the seam) is the ThroughHell thread's.
+
