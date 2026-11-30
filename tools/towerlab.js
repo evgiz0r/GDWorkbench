@@ -151,7 +151,7 @@ const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 36
 function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", "--hud-scale", "0.7", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
@@ -230,7 +230,10 @@ function main(argv = process.argv.slice(2)) {
       // pulse is only the rest of the lag (the full sim lag sent the view ABOVE the floor)
       const dcam = require("./doorcam.js").add(R2.level, ev2, { rowY: 3300 }); R2.level.objects.push(...dcam.added);
       console.log(`  door camera: ${dcam.doors.length} pulse(s) ` + dcam.doors.map(d => `${d.t} s +${d.L}`).join(", "));
-      const n = require("./zoomcentre.js").fix(R2.level); io.writeGdlvl(OUT, R2.rec, R2.level); if (n) { console.log(`  zoom centring: ${n} camera offset(s)`); } }
+      const n = require("./zoomcentre.js").fix(R2.level); if (n) { console.log(`  zoom centring: ${n} camera offset(s)`); }
+      // v13 (Evgeni on v12: "the player is too high after the first level"): ground modes keep GD's own dead-zone framing
+      const gm = require("./zoomcentre.js").groundModes(R2.level, ev2, GD); console.log(`  ground modes uncentred: ${gm.stretches.length} stretch(es), ${gm.changed} offset(s)`);
+      io.writeGdlvl(OUT, R2.rec, R2.level); }
     // v10: portals a nearby route jumps past (tools/portalpass.js, the generators thread 2026-11-30: v9 had 5; Evgeni on floor 4's
     // stair path: "im missing a portal") stretched over their corridor, or guarded in ball / spider, with the route still clearing
     { const PP = require("./portalpass.js"), R3 = io.readGdlvl(OUT), pf = OUT.replace(/\.gdlvl$/, ".planned.json");
