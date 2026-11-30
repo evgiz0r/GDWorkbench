@@ -5,7 +5,7 @@
 // shows a word (AUTO, a checkpoint, a section name, THE END): a sign that belongs to the world, never loose text in the air.
 // The rules (knowledge/text_design.md has them with the reasons):
 //   - MOUNTED: it hangs on two chains from above the view (style "hang"), stands on a post on a block (style "post"), or sits
-//     in the wall as a plate (style "plate"). Never floating.
+//     in the wall as a plate (style "plate"). Never floating. p.still: no arrival / ride / fade, just there (tower floors).
 //   - A PLATE BEHIND THE WORD: a dark panel with a thin frame in the theme's line colour, so the word reads on any sky.
 //   - READS ON SCREEN: the label at 0.5, the title at 0.75 at zoom 1, scaled by 1 / zoom where the camera is zoomed (p.zoom).
 //   - SMALL AND HIGH: about two blocks tall, its bottom 3+ blocks over the player's lane, so it never crowds the play.
@@ -67,7 +67,7 @@ function kit(o = {}) {
     const { w, h } = box(title, sub, sT, sL);
     const xl = ctx.xAt(t), x = p.x != null ? p.x : xl, lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane, p.gap);
-    const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
+    const G = grp(), GG = grp(), drop = p.still ? 0 : style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
     // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
     // layer whatever the z order (z order sorts only within one sprite sheet), so words on a same-layer plate never show in
     // the game (GDLM 93's pong word, Evgeni's run 2026-11-30)
@@ -95,6 +95,10 @@ function kit(o = {}) {
     if (style === "post") { const foot = Math.max(0, lane - 15), len = y - h / 2 - foot;
       if (len > 0) out.push(D(211, x, foot + len / 2, { ch: C.chain, z: Z.mount, zo: 0, sx: 0.22, sy: len / 30 })); }
     // the arrival: hidden at the start, then at t - 1.5 s it fades in over 0.5 s while it settles (ease out) into place
+    // p.still (Evgeni 2026-12-01 on TowerOfSkill v13: "the texts each floor, they are flashing too fast ... just put a sign in the
+    // end of each floor ... no need to move it around or fade or something"): a sign that is simply THERE, part of the place --
+    // no arrival, no breathing, no ride, no leaving (t only places it)
+    if (p.still) return out;
     const tin = Math.max(0, t - 1.5), xin = ctx.xAt(tin);
     out.push(T.alpha(-1, G, 0, 0));
     out.push(T.alpha(xin, G, 1, 0.5));
