@@ -38,8 +38,12 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // typebuild level per floor), a cube first at the door; the modes change from floor to floor, the rooms 14 rows tall.
 // (the door's cube is a cube piece, never the "entrance"; the last section may fly: towergen turns it back into a cube at the
 // run-out)
-const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["staircase", "ball", "wave"]]
-  .map(ms => ({ modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
+// v7 (Evgeni on v6, 2026-11-30: "can we do bit more difficult, i feel the cps on the higher ones is not big"; v6's floor 5 was
+// 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
+// plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
+const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
+const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["closecube", "ship", "wave"]]
+  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
