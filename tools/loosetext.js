@@ -7,7 +7,7 @@
 //          70%+ of the words' box -- words floating in the air
 //   SHORT  on screen (in GD's view, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
 // The signature overlay (channels 976-989 / groups 960-969) is its own design and is left out; words that never show on the
-// run (a respawn's "-1 LIFE") get only the LOOSE test; a lone number (a countdown digit, a HUD count) is left out. textcover.js checks the other half (a block over the words).
+// run (a respawn's "-1 LIFE") get only the LOOSE test; a text with no word of 2+ letters (a countdown digit, a HUD count, a "z") is drawing and left out. textcover.js checks the other half (a block over the words).
 // check(file) -> {name, texts, issues: [..]}; rules.js "text".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -21,8 +21,8 @@ function box(q) { const t = SV.textOf(q), s = +((q.props || {})[32] || 1), lines
 
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, out = { name: P.R.name, file, texts: 0, issues: [] };
-  const texts = []; // a lone number is a countdown or HUD digit, not words to read: left out
-  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && !isSig(q) && t && !/^[-+x×]?\d{1,3}$/.test(t)) texts.push(i); });
+  const texts = []; // words only: a lone number (a countdown, a HUD count) or a lone glyph (a sleeping cat's "z", an arcade's falling letters) is drawing, not words
+  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && !isSig(q) && t && /[A-Za-z]{2,}/.test(t)) texts.push(i); });
   out.texts = texts.length; if (!texts.length) return out;
   // plates: drawn objects near each text, on a lower layer (or the same layer, earlier in z order)
   const near = new Map(); for (const i of P.drawn) { const q = objs[i]; if (q.id === 914) continue; const c = Math.floor(q.x / 300); if (!near.has(c)) near.set(c, []); near.get(c).push(i); }

@@ -10,6 +10,13 @@ the same commit; a row's "no check yet" is replaced as soon as a tool catches it
 
 Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 67 rules; 55 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
 
+First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
+ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
+EMPTY on BoringAuto (GDLM 93) and the autos; text with no plate on the tower's floor labels and Hellgate lives' "-1 LIFE" /
+"CHECKPOINT"; FamilyGuard's six dialogue lines too short to read (2.1-2.8 s for 3-5 words); effects early on 12 levels (most
+in Night Shift, 7); the tower's HUD off screen ~2.5 s at 34 s (ghost run: check on a solved route); no hidden-player death
+without a burst in a numbered level (the depth lab has one).
+
 ## 1. Transitions and joins
 
 | rule | check |
