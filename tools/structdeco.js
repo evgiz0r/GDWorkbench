@@ -37,6 +37,9 @@ const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOO
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields
+// the structures' patterns by stretch of the level: group TEX_G0 + one per 4 blocks, so a scene can move the pattern
+// (scenes/decochunk.js `texfx`); past the last group they all share it
+const TEX_G0 = 6200, TEX_N = 600, TEXG = x => TEX_G0 + Math.max(0, Math.min(TEX_N - 1, Math.floor(x / 120)));
 function normalise(opts, spec = {}) {
   if (opts === true || opts == null) opts = {};
   const DT = require("./designthemes.js");
@@ -133,7 +136,7 @@ function pass(level, events, opts, spec) {
     for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
     out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes })); });
+    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG })); });
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
   // two decos on blocks together"): where a block of one section touches a block of the next across the section change, a
   // forged joint over the cut -- a dark band in the old look's deep colour with the new look's hot line down its middle and a
@@ -249,7 +252,7 @@ function indicators(spec) {
   return Object.assign({}, ind, ind.style ? {} : { style: o.secs.map(s => [s.from, s.indicator || "chevron"]) },
     ind.colour ? {} : { colour: o.secs.map(s => [s.from, s.indicatorColour || "auto"]) });
 }
-module.exports = { pass, apply, normalise, indicators };
+module.exports = { TEX_G0, TEX_N, TEXG, pass, apply, normalise, indicators };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }

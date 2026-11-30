@@ -433,7 +433,11 @@ function interior(st, p, C, o = {}) {
   const S = st.S, S1 = erode(S); if (S1.size < (o.minCore || 3)) return 0;
   const n0 = p.out.length, sq = (c, r) => isSq(S, c, r);
   if (o.shade !== false) shade(st, p, C, o);
-  if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { TEXTURES[o.texture](st, p, C, o); return p.out.length - n0; }
+  if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o);
+    // o.texGroup(x) -> a group the texture's pieces join (one per stretch of the level), so a scene can move the pattern
+    // itself (Evgeni 2026-11-30: "an effect on the structures as well (dancing / moving / updown / pulsing / textures moving)")
+    if (o.texGroup) for (const q of p.out.slice(n1)) { const g = o.texGroup(q.x); if (g == null) continue; const P = q.props || (q.props = {}); P[57] = P[57] ? P[57] + "." + g : String(g); }
+    return p.out.length - n0; }
   // a seam end: runs on when the cells past it on both sides are body, else stops TRIM short of the side
   const H = [], V = [], ends = [];
   for (const [c, r] of cellsOf(S)) {
