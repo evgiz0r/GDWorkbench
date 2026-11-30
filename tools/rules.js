@@ -98,6 +98,8 @@ function rulesOf(file, opts = {}) {
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
+  // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
+  try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
   // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
   if (!opts.fast) try { add("section balance", require("./secbalance.js").check(file).issues); } catch (e) { add("section balance", ["error: " + e.message]); }
   try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
