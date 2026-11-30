@@ -429,7 +429,7 @@ const SERVER = http.createServer((req, res) => {
       const hEta = hs.map(h => H.etaOf(h));
       // the slots ("Go more in parallel", 2026-11-24): 2 while the game is closed and free >= 1.5 GB + one job's memory
       { const fr = H.freeMB(), game = H.gameRunning(), mb = H.jobMB(); out.slots = !game && fr >= H.MIN_FREE_MB + mb ? 2 : 1; out.freeMB = fr; out.game = game; out.jobMB = mb; out.twoSlotsAt = H.MIN_FREE_MB + mb; }
-      out.holders = hs.map((h, i) => ({ lane: !!h.lane, cmd: short(h.cmd), session: h.session, min: Math.round((now - Date.parse(h.start)) / 60000), left: hEta[i] ? hEta[i].left : null, basis: hEta[i] ? hEta[i].basis : null, over: hEta[i] ? hEta[i].over : false, runaway: hEta[i] ? !!hEta[i].runaway : false, x: hEta[i] ? hEta[i].x : null }));
+      out.holders = hs.map((h, i) => ({ lane: !!h.lane, cmd: short(h.cmd), session: h.session, min: Math.round((now - Date.parse(h.start)) / 60000), left: hEta[i] ? hEta[i].left : null, basis: hEta[i] ? hEta[i].basis : null, over: hEta[i] ? hEta[i].over : false, alert: h.alert || null, runaway: hEta[i] ? !!hEta[i].runaway : false, x: hEta[i] ? hEta[i].x : null }));
       out.waiting = ws.map(w => { const e = est(w.cmd); return { fast: e ? e.secs < H.FAST_SECS : false, cmd: short(w.cmd), session: w.session, prio: w.prio, est: e ? Math.max(1, Math.round(e.secs / 60)) : null, secs: e ? Math.round(e.secs) : null, basis: e ? e.basis : null }; });
       // a sum of measured parts; an unmeasured part makes the sum a lower bound ("at least")
       const sum = (parts) => ({ min: Math.round(parts.reduce((n, x) => n + (x || 0), 0)), unknown: parts.filter(x => x == null).length });
@@ -440,6 +440,7 @@ const SERVER = http.createServer((req, res) => {
       if (cmdQ) { const e = est(cmdQ), s = sum(out.holders.map(h => h.left)); out.would = { est: e ? Math.max(1, Math.round(e.secs / 60)) : null, secs: e ? Math.round(e.secs) : null, basis: e ? e.basis : null, wait: s.min, unknown: s.unknown }; }
       out.recent = JT.recent(8).map(r => Object.assign(r, { cmd: undefined }));
       out.runaways = JT.runaways(24, all).map(r => Object.assign(r, { cmd: undefined }));   // over 10x their estimate: the Work panel shows them red
+      out.alerts = require("./heavywatch.js").recent(path.join(__dirname, ".."), 24);   // the watchdog's overdue / stopped jobs (tools/heavywatch.js)
       out.free = H.freeMB ? Math.round(H.freeMB()) : null;
     } catch (e) { out.error = e.message; }
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(out));

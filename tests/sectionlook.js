@@ -6,14 +6,26 @@ const kinds = ["entry", "groove", "build", "drop", "break", "ride"];
 for (const change of Object.keys(SL.CHANGE)) {
   const P = SL.plan({ theme: "hellgate", kinds, change, seed: 4 });
   assert.strictEqual(P.sections.length, kinds.length, change);
-  const own = {}; for (const s of P.sections) for (const x of [...s.props.map(p => "p" + p), ...s.extras.filter(e => e !== "fill" && e !== "light").map(e => "x" + e)]) (own[x] = own[x] || new Set()).add(s.i);
+  const own = {}; for (const s of P.sections) for (const x of [...s.props.map(p => "p" + p), ...s.extras.filter(e => e !== "fill" && e !== "light" && !e.startsWith("glow:") && !(s.matFx || []).includes(e) && !(e === "breathe" && (s.matFx || []).length)).map(e => "x" + e)]) (own[x] = own[x] || new Set()).add(s.i);
   assert.ok(Object.values(own).filter(v => v.size > 1).length <= 1, change + ": items are each section's own");
-  for (const s of P.sections) assert.ok(Math.abs(s.sky.hue) <= SL.CHANGE[change].hue, change + ": sky turn within the knob");
+  for (const s of P.sections) if (!s.away) assert.ok(Math.abs(s.sky.hue) <= SL.CHANGE[change].hue, change + ": sky turn within the knob");
 }
 // new world: no design, spike or saw twice in four sections; the theme's palettes in turn
 { const P = SL.plan({ theme: "hellgate", kinds: ["drop", "break", "break", "drop"], change: "new", seed: 3 });
   for (const k of ["design", "spikes", "saws"]) assert.strictEqual(new Set(P.sections.map(s => s[k])).size, 4, "new world: every section its own " + k);
-  assert.deepStrictEqual(P.sections.map(s => s.pal || null), [null, "charred", null, "charred"]); }
+  assert.strictEqual(new Set(P.sections.map(s => s.material)).size, 4, "new world: every section its own material");
+  assert.strictEqual(P.sections[0].material, "forge", "the theme's own material opens");
+  assert.strictEqual(P.sections.filter(s => s.away).length, 0, "no playful section, nothing leaves the theme");
+  const dim = P.sections.filter(s => s.dim); assert.ok(dim.length === 1 && dim[0].kind === "break" && dim[0].sky.value <= -0.35, "a break dims the mood (a third of the level at most)");
+  assert.ok(SL.MATERIALS.hellgate[dim[0].material].dark, "a dim section takes a dark material"); }
+// the level stays in its theme: only a small playful section goes away (Evgeni 2026-11-30)
+{ const kinds = ["entry", "groove", "drop", "groove", "drop"], P = SL.plan({ theme: "hellgate", kinds, change: "new", seed: 2, lens: [60, 200, 80, 40, 80] });
+  assert.deepStrictEqual(P.sections.map(s => !!s.away), [false, false, false, true, false], "the short groove, not the long one");
+  for (const s of P.sections) if (!s.away) assert.ok(!SL.MATERIALS.hellgate[s.material].away && Math.abs(s.sky.hue) <= 20, "warm everywhere else"); }
+// the away material goes to the most playful section, never a drop, and turns its sky
+{ const P = SL.plan({ theme: "hellgate", kinds: ["entry", "drop", "groove", "drop"], change: "new", seed: 2 });
+  assert.strictEqual(P.sections[2].material, "jade"); assert.ok(Math.abs(P.sections[2].sky.hue) > 90);
+  assert.ok(!P.sections[2].extras.includes("lava") && !P.sections[2].props.includes("fire"), "no hell items in the away section"); }
 // subtle keeps the hottest and calmest apart but shares looks within a band
 { const P = SL.plan({ theme: "hellgate", kinds: ["break", "break", "drop"], change: "subtle", seed: 1 });
   assert.strictEqual(P.sections[0].design, P.sections[1].design); }

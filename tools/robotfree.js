@@ -1,0 +1,35 @@
+// node tools/robotfree.js <level.gdlvl ...> [--gen [tier ...]]
+//   -> ROBOT PRESSES THAT ARE FREE (Evgeni 2026-11-30: "the robot platforms are too easy basically free ... its mega free at
+//      both where you jump from and how far"). Per robot input of the level's route (saved, beside it, planned), its timing
+//      window (lib/difficulty.js, later inputs re-planned): FREE when a take-off's early side or a hold's late side reaches the
+//      search limit (~200 ms: jump from anywhere back on the platform, hold as long as you like), WIDE when over 330 ms. --gen: the robot platforms generator per tier (tools/balltime.js numbers).
+//   Fix in the generator: sectiongen robotPlan (shorter platforms up the tiers, a spike where a longer hold flies, a low roof
+//   before each take-off, fewer full holds).
+//   Exported: check(file) -> {issues[], n, free, wide}.
+"use strict";
+const MAXT = 46, WIDE = 330;
+function check(file) {
+  const { GD, readGdlvl } = require("./io.js"); Object.assign(GD, require("../lib/difficulty.js"));
+  const L = readGdlvl(file), R = require("./shiproom.js").routeOf(L, file);
+  if (!R) return { issues: [], n: 0 };
+  const w = GD.makeWorld(L.level.objects, L.level.header), ev = R.events.filter(e => typeof e === "object");
+  const acts = (GD.difficulty(w, { events: ev }, { raw: true, route: false }).actions || []).filter(a => a.mode === "robot");
+  // a take-off free on its early side (jump from anywhere back on the platform) or a release free on its late side (hold as
+  // long as you like) is free where Evgeni plays it, even when the other side is tight
+  const side = a => a.type === "release" ? a.hi - a.tick >= MAXT : a.tick - a.lo >= MAXT;
+  const free = acts.filter(a => side(a) || (a.tick - a.lo >= MAXT && a.hi - a.tick >= MAXT)), wide = acts.filter(a => !free.includes(a) && a.ms > WIDE);
+  const issues = free.map(a => `robot ${a.type === "release" ? "hold" : "take-off"} at ${(a.tick / 240).toFixed(2)} s (block ${Math.round(a.x / 30)}): free ${a.type === "release" ? "how long" : "where from"} (${Math.round(a.ms)} ms, one side open)`)
+    .concat(wide.length > acts.length / 2 && acts.length >= 3 ? [`robot: ${wide.length} of ${acts.length} inputs over ${WIDE} ms`] : []);
+  return { issues, n: acts.length, free: free.length, wide: wide.length };
+}
+module.exports = { check };
+if (require.main === module) {
+  require("./heavy.js").claim();
+  const a = process.argv.slice(2);
+  if (a[0] === "--gen") { const BT = require("./balltime.js");
+    for (const tier of a.slice(1).length ? a.slice(1) : ["normal", "hard", "insane"]) for (const kind of ["press", "release"]) {
+      const r = BT.windowsOf("my-mwzejbmf", { tier, seeds: 6, modes: ["robot"], kind }), q = p => r.ms[Math.min(r.ms.length - 1, Math.floor(p * r.ms.length))];
+      console.log(`${tier.padEnd(7)} ${kind.padEnd(7)} ${r.ms.length} inputs: p10 ${q(0.1)} ms, median ${q(0.5)}, p90 ${q(0.9)}`); }
+  } else for (const f of a.filter(x => x.endsWith(".gdlvl"))) { const r = check(f);
+    console.log(`${f}: ${r.n} robot inputs, ${r.free || 0} free, ${r.wide || 0} wide`); for (const i of r.issues) console.log("  " + i); }
+}

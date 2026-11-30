@@ -172,7 +172,7 @@ function lastGrav(map) {
   for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
   return null;
 }
-function joinPad(a, b, settle = 0, climb = null, flex = 0) {
+function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   const L = LEAD + flex;
@@ -188,7 +188,7 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0) {
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
   const n = L + j.n + TAIL, portalAt = L + j.n - 1 + Math.min(2, TAIL - 2);
-  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt) };
+  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
@@ -209,6 +209,35 @@ function joinJump(a, out, n, portalAt) {
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
   // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
   const c = ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
+}
+// THE MERGE IS NO FREE TIMING (Evgeni 2026-11-30: "in some sections, the last click is very free and not blocked (spider
+// ball) -- it just uses the merge as a huge free timing"): out of a ball or spider the join is a corridor where any flip
+// lived, so the section's last flip (and a stray one at the portal) had an open window (tools/lastclick.js: 8 of 14 mode
+// stretches on Hellgate and the tower). The side the player is NOT on gets hazards over the join -- 2 spikes then a saw,
+// as the rollers' band edges -- so a flip there dies; the 2 columns before the portal stay clear. Returns the count.
+function joinBlock(a, out, n, portalAt, exitRow) {
+  if (!a || !/^(ball|spider)$/.test(a.mode || "") || exitRow == null) return 0;
+  const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
+  const solid = (c, r) => { const m = at.get(c); return r < 0 || (m && /[#\/]/.test(m.get(r) || "")); };
+  // the band edge the section ends with (its own hazard line, drawn up to its last column): the far side's row when the
+  // join has no roof or floor of its own there -- the ball / spider band carries on past the section's end
+  const edge = (a.T || []).filter(q => q.c >= a.w - 4 && /[\^vo]/.test(q.t));
+  const above = edge.filter(q => q.r > exitRow + 1).map(q => q.r), below = edge.filter(q => q.r < exitRow - 1).map(q => q.r);
+  // which side the player leaves on: a block over its row at the section's end = hanging under it (the far side is below)
+  const tAt = (c, r) => (a.T || []).some(q => q.c === c && q.r === r && q.t === "#");
+  const side = tAt(a.w - 1, exitRow + 1) ? -1 : exitRow === 0 || tAt(a.w - 1, exitRow - 1) ? 1 : 0;
+  let k = 0, put = 0;
+  for (let c = 0; c <= portalAt - 3; c++) {
+    if (solid(c, exitRow)) { k = 0; continue; }
+    let f = exitRow; while (f > 0 && !solid(c, f - 1)) f--;
+    let t = exitRow; while (t < exitRow + 40 && !solid(c, t + 1)) t++;
+    const onFloor = side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow);
+    const row = onFloor ? (t < exitRow + 40 ? t : above.length ? Math.min(...above) : null) : f;
+    if (row == null || Math.abs(row - exitRow) < 3 || solid(c, row)) { k = 0; continue; }
+    const m = at.get(c) || new Map(); if (m.has(row)) continue;
+    out.push({ t: k % 3 === 2 ? "o" : onFloor ? "v" : "^", c, r: row }); k++; put++;
+  }
+  return put;
 }
 // INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
 // ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
@@ -603,7 +632,8 @@ let build = function build(brief, o = {}) {
     // wall lands on the beat in this build; only a late portal (a join longer than the room left) needs an align pass, which
     // moves the lead and so re-makes the section before at another width. brief.flex: false = off (the passes do it all)
     const portalHere = prev && (mode !== prev.mode || s.speed !== prevSpeed || CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb);
+    const xr = prev && /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null;
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb, 0, xr);
       // AND A LATE ONE TRIMS THE SECTION BEFORE (2026-11-30, the align passes were 6.5 of a cold build's 15.5 min): a portal that
       // would land 1+ columns late takes columns off the end of the section before when that end is plain (its last columns
       // all alike, no hazard, past its last press by 2+ columns): the same piece a little shorter, no pass re-making it.
@@ -616,7 +646,7 @@ let build = function build(brief, o = {}) {
         if (ok) { const cut = col - k; for (let i = tiles.length - 1; i >= 0; i--) if (tiles[i].c >= cut && tiles[i].c < col) tiles.splice(i, 1);
           col = cut; prev.cur = Object.assign({}, prev.cur, { T: prev.cur.T.filter(q => q.c < prev.cur.w - k), w: prev.cur.w - k }); prev.map = m.map(l => l.slice(0, W - k));
           const pp = parts[parts.length - 1]; if (pp) pp.c1 -= k;
-          j = joinPad(prev.cur, cur, settleOf(cur), climb); console.log(`   join before s${s.i}: s${prev.si} ends ${k} column(s) sooner (a plain end), the portal on the beat`); } }
+          j = joinPad(prev.cur, cur, settleOf(cur), climb, 0, xr); console.log(`   join before s${s.i}: s${prev.si} ends ${k} column(s) sooner (a plain end), the portal on the beat`); } }
       { const late = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev;
         if (portalHere && (late > 0.5 || late < -FLEX - 0.5) && !o.dry && brief.localAlign !== false && (redos[si - 1] || 0) < 2) { redos[si - 1] = (redos[si - 1] || 0) + 1;
           localPre[si - 1] = Math.max(0, preOf(si - 1) + late + 0.5); const q = snaps[si - 1];
@@ -626,8 +656,8 @@ let build = function build(brief, o = {}) {
           for (const k of Object.keys(offsets)) if (!q.off.has(k)) delete offsets[k];
           si -= 2; continue sections; } }
       const late0 = col + j.portalAt - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev, flex = portalHere && brief.flex !== false ? Math.min(FLEX, Math.round(-late0 - 0.5)) : 0;
-      if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
-      jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+      if (flex > 0 && late0 < -1) { j = joinPad(prev.cur, cur, settleOf(cur), climb, flex, xr); console.log(`   join before s${s.i}: ${flex} column(s) of flat lead added, the portal on the beat`); }
+      jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -871,6 +901,19 @@ let build = function build(brief, o = {}) {
     seedPresses: seedPresses.length ? seedPresses : undefined,
     objects,
   };
+  // SECTION LOOKS (Evgeni 2026-11-30: "background deco color changes, and general deco changes between the sections. all in the
+  // theme of the song, keeping proper contrasts"): brief "sectionLook": {change: subtle | medium | bold | new, seed, vary, lock,
+  // shared, sections} -> tools/sectionlook.js plans each section's look, items and sky from the song's energy, and the
+  // chunk extras (scenes/decochunk.js, which runs typefx first) are switched on per section. brief "decochunk" = base extras.
+  if (brief.sectionLook) {
+    const SL = require("./sectionlook.js"), L = brief.sectionLook === true ? {} : brief.sectionLook;
+    const Pl = SL.plan(Object.assign({ theme: (lsecs[0] || {}).theme || "hellgate", kinds: parts.map(p => p.kind), lens: parts.map(p => Math.round(p.c1 - p.c0)), energy: SL.energyOf(+brief.song, SL.rangesOf(spec)) }, L));
+    const ap = SL.apply(spec, Pl); for (const n of [...SL.describe(Pl), ...ap.notes, ...Pl.notes]) console.log("   look: " + n);
+    if (L.change === "new") lsecs.forEach((q, i) => { if (q.rung != null) q.rung = Math.max(0, Math.min(4, Math.round(Pl.sections[i].energy * 4))); });
+    spec.scene = "tools/scenes/decochunk.js";
+    spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk || {}, { sections: spec.decochunk.sections });
+    spec.objColour = spec.objColour || "auto";
+  } else if (brief.decochunk) { spec.scene = "tools/scenes/decochunk.js"; spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk); }
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   return { spec, report, map: mapW, parts, aligned, secTimes, ms: Date.now() - tBuild };
 }
@@ -1074,6 +1117,11 @@ if (require.main === module) {
     const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
     if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
       if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
+    // the last click of each section timed like the rest (Evgeni 2026-11-30: "the last click in the tower in almost every
+    // section is free"): tools/lastfix.js puts a spike where an early / late last press still lives, then make again
+    if (brief.lastfix !== false) { const lf = run(["tools/lastfix.js", brief.out, "--level", lv], "loose last clicks");
+      if (/[1-9]\d* spike\(s\) added/.test(lf.stdout || "")) { const m4 = run(["tools/make.js", brief.out], "make again with the last-click spikes");
+        if (m4.status !== 0) { console.log("!! make with the last-click spikes did not finish"); process.exit(1); } } }
     // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
     // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");

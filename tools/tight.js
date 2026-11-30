@@ -17,6 +17,9 @@ require("../lib/difficulty.js"); const WIN = require("../lib/windows.js");
 const ROOT = path.join(__dirname, ".."), TPS = GD.PHYS.TPS;
 // raised 2026-11-28 after Evgeni's notes on the showcase pictures: Jumper's (Harder) 71 ms hardest jump "is clearly wrong, the
 // path should have been falling down creating a much easier timing"; Electroman's 83 ms "cant be". The first cut was 40/30/20.
+// time limits (Evgeni 2026-11-30: "7+ hours???" -- a --fix on Fingerdash held a heavy slot 7 h): 3 min a spot (the stuck-spot
+// rule), 20 min for a level's whole re-search; a spot past it is listed as stuck, the route kept as it was there
+const SPOT_MS = 180000, TOTAL_MS = 20 * 60000;
 const FLOOR = { Easy: 100, Normal: 100, Hard: 90, Harder: 80, Insane: 60, Demon: 30 };
 const tag = n => String(n).padStart(2, "0");
 const msOf = ticks => ticks * 1000 / TPS;
@@ -49,23 +52,27 @@ function check(n, opts) {
   let acts = actsOf(events, r);
   const under = a => a.filter(x => x.type !== "release" && x.ms < floor);
   const before = under(acts);
-  let log = [];
+  let log = [], stuck = [];
+  const T = {}, t0 = Date.now(), lap = k => { T[k] = +((Date.now() - (T._at || t0)) / 1000).toFixed(1); T._at = Date.now(); };
+  lap("windows");
   // the search reaches past the floor: every press under SEARCH ms (100, Demon 60) gets its local re-search, and a change is kept
   // only when it is easier -- Evgeni 2026-11-28 on Electrodynamix's UFO (83 ms, over the Insane floor): "not clicking and clicking
   // later is a bit easier, merging into the same path"
   const search = Math.max(floor, face === "Demon" ? 60 : 100);
   if (opts.fix && acts.some(a => a.type !== "release" && a.ms < search)) {
-    const res = GD.easierRoute(w, events, acts, { below: search, lenient: true, debug: opts.debug ? m => console.log("   " + m) : null });
+    const res = GD.easierRoute(w, events, acts, { below: search, lenient: true, spotMs: SPOT_MS, totalMs: TOTAL_MS, debug: opts.debug ? m => console.log("   " + m) : null });
+    stuck = (res.log || []).filter(x => x.stuck);
     if (res.changed) {
       const r2 = GD.run(w, res.events), sk = r2.done ? GD.skipCheck(w, r2.path, res.events) : true;
       if (r2.done && !sk) {
-        events = res.events; r = r2; log = res.log; acts = actsOf(events, r);
+        events = res.events; r = r2; log = res.log.filter(x => !x.stuck); acts = actsOf(events, r);
         doc.solution.events = events; doc.solution.tight = { at: new Date().toISOString(), floor, fixed: log };
         fs.writeFileSync(file, JSON.stringify(doc));
         require("./index_levels.js").buildIndex();
       }
     }
   }
+  lap("re-route");
   // wave jitter: wave legs under 100 ms (Evgeni 2026-11-28 on Blast Processing's wave over the diamond: "is this how we solve
   // blast processing now?" -- 8 inputs 17-33 ms apart where one hold slides along the roof). --fix merges them (lib/natural.js
   // mergeLegs: a whole run of short legs, then pairs) and keeps the route when it still clears every portal with fewer
@@ -85,6 +92,7 @@ function check(n, opts) {
       require("./index_levels.js").buildIndex();
     }
   }
+  lap("wave jitter");
   // holdable staircases: a run of cube taps a hold takes becomes one hold, as a person plays it (Evgeni 2026-11-29: the
   // showcase's "busiest stretch" of tapped slabs is "fake"; lib/difficulty.js holdRoute). --fix keeps it when it still clears
   // every portal.
@@ -101,9 +109,11 @@ function check(n, opts) {
       }
     }
   }
+  lap("holds"); delete T._at;
   const after = under(acts);
   return { n, name: RATED[n][0], face, floor, before: before.length, after: after.map(a => ({ ms: Math.round(a.ms), block: +(a.x / 30).toFixed(1), mode: a.mode })), fixed: log,
-    waveJitter: { before: legs(jBefore), after: legs(jAfter), where: jAfter }, held };
+    waveJitter: { before: legs(jBefore), after: legs(jAfter), where: jAfter }, held,
+    stuck: stuck.map(x => ({ ms: Math.round(x.was), block: +(x.x / 30).toFixed(1), why: x.why })), secs: T };
 }
 
 module.exports = { check, FLOOR };
@@ -119,6 +129,8 @@ if (require.main === module) {
     console.log(`${String(n).padStart(2)} ${r.name.padEnd(23)} ${r.face.padEnd(6)} floor ${r.floor} ms: ${r.before} under` +
       (opts.fix ? `, ${r.fixed.length} re-routed, ${r.after.length} left` : "") +
       (r.after.length ? "  -- " + r.after.map(x => `${x.ms} ms @ block ${x.block} (${x.mode})`).join("; ") : ""));
+    for (const f of r.stuck || []) console.log(`     STUCK block ${f.block} (${f.ms} ms): ${f.why}`);
+    if (r.secs) console.log("     time: " + Object.entries(r.secs).map(([k, v]) => `${k} ${v} s`).join(", "));
     for (const f of r.fixed || []) console.log(`     re-routed block ${(f.x / 30).toFixed(1)} (${Math.round(f.was)} ms): ${f.why}`);
     if (r.held) console.log(`     holds: ${r.held} cube taps folded into holds (staircases a person holds)`);
     const wj = r.waveJitter;
