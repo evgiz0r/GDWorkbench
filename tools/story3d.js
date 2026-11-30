@@ -70,7 +70,11 @@ for (let c = col(45.27) + 1; c <= col(60.6); c++) o.push(["block", c, 8]);
 for (const t of ROOM.shoes) { put("spike", t, 0); o.push(["spike", col(t) + 1, 0]); }
 for (const t of ROOM.socks) put("spike", t, 7, { rot: 180 });
 for (let k = 0; k < ROOM.crate[1]; k++) for (const r of [0, 1]) o.push(["block", col(ROOM.crate[0]) + k, r]);
-for (const t of [ROOM.slipper, ROOM.yarn, ROOM.duck]) put("spike", t, 0);
+for (const t of [ROOM.slipper, ROOM.duck]) put("spike", t, 0);
+// the yarn by the FAR wall: it keeps the ball low coming to the sofa, so the lane behind the sofa (coin 3) is a choice -- a flip up
+// once past the yarn, the coin in view -- not the easy path (Evgeni 2026-11-30: "otherwise you have to predict that the coin is there";
+// with the yarn on the floor its dodge put the ball on top and the lane took the coin for free)
+put("spike", ROOM.yarn, 7, { rot: 180 });
 for (let k = -1; k <= 1; k++) for (const r of [5, 6, 7]) o.push(["block", col(ROOM.cat) + k, r]);
 put("spike", ROOM.cat, 4, { rot: 180 });
 { const a = col(ROOM.sofa[0]), b = col(ROOM.sofa[1]); for (let c = a; c <= b; c++) { const lo = c === a || c === b ? 3 : 4; for (let r = lo; r <= 5; r++)   // rows 6-7 left open: a lane behind the sofa to the wall (Evgeni: "maybe i could slide behind the sofa")
