@@ -1,7 +1,9 @@
-// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>]
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1] [--respawn off] [--groups g0]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
+//   --gain N: N lives more at each checkpoint the player reaches on foot (the tower: 3 lives, +1 a floor); --respawn off: no
+//          slow-motion "-1 LIFE 3 2 1" (a level with its own countdown at each checkpoint, the tower's doors)
 //   add    shifts the level right by the start lane (lib/lives.js LANE, ~0.5 s of flat run at the start speed, the player hidden until it is placed; the saved
 //          route's ticks shift with it), puts the start logic in the lane, a checkpoint at each spot and the reset before
 //          the end. --lives N (default 5). Spots: --at x (units, in the ORIGINAL level), --every s (one about every s seconds
@@ -117,7 +119,9 @@ if (cmd === "spots" || cmd === "add") {
     if (ys.length) c.markY = c.grav === -1 ? Math.min(...ys) - 45 : Math.max(...ys) + 45;
   }
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ minGroup: usedG + 1, lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
+  // its machinery at 9800-9953, free 9000-9799)
+  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1 }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

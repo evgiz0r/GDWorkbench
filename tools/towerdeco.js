@@ -27,7 +27,7 @@ function deco(L, z, r, o = {}) {
   const col0 = k => L.x0 / 30 + k * W;   // floor k's first level column
   // 1. structures, floor by floor (no theme props / hell ladder: those draw at ground height; the skies are the tower's own)
   const sections = faces.map((f, k) => Object.assign({ from: col0(k) }, THEMES[f] || THEMES.normal, { ladder: "none", props: [], skies: [] }));
-  const events = L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 12, type: "release" }]);
+  const events = L.events ? L.events(12) : L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + 12, type: "release" }]);
   const spec = { grid: { bpm: song.bpm, t0: song.t0 }, offset: off, sectionsInfo: sections.map((s, k) => ({ from: s.from, kind: KIND[k] || "drop" })) };
   const P = SDK.pass({ objects: L.objects, header: L.header }, events, { sections, ch0: CH0, hazCh0: HAZ0, maxLooks: F, holders: "chain", backdrops: false }, spec);
   notes.push(...P.notes);
