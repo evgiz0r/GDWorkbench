@@ -1195,4 +1195,9 @@ timings almost at all".
   before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,
   4 seeds): hard 371 -> 283 ms, harder 313 -> 254, insane 258 -> 196; with typebuild's timing knob (on the chosen seed) hard
   233, harder 183, insane 138 (targets 200 / 160 / 125). gencheck ball / ball portals at harder: no new flags.
-- **Open:** the ball's press rate stays ~0.9 a second at every tier (rollBase); the mains' ball cps is the next measure.
+- **Faster at higher tiers:** the roll between flips is divided by `rollFast` (1 + 0.6 tight, + 0.5 per tier step past
+  harder): planned presses a second inside a 64-column piece (10 seeds) normal 1.28 (as before), hard 1.36 -> 1.46, harder
+  1.38 -> 1.59, insane 1.40 -> 1.62 (the official ball moves 3.3 legs a second against our generated 1.65, dwell 0.26 vs 0.6:
+  knowledge/move_study.json). More flips made "no big flip" pieces show (gencheck nobigflip 38%), so a timed ball takes a
+  big flip after 3 without one (nobigflip 0 at harder / insane, 8 seeds).
+- **Open:** the mains' own ball press rate (PC) to set rollFast against; "loose" stays at insane before the build's timing knob.
