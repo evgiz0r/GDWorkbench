@@ -29,6 +29,7 @@
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
@@ -106,6 +107,22 @@ function rulesOf(file, opts = {}) {
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
+  // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
+  // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
+  { const pt = sol.events.filter(e => e.type === "press").map(e => e.tick / 240), pth = GD.run(w, sol.events).path, out = [];
+    if (pt.length && (pt[0] > 1.5 || pt.filter(t => t < 4).length < 3)) out.push(`late start: first press at ${pt[0].toFixed(1)} s, ${pt.filter(t => t < 4).length} press(es) in the first 4 s`);
+    let k0 = null; const close = k => { if (k0 == null) return; const a = k0 / 240, b = k / 240, n = pt.filter(t => t >= a && t < b).length;
+      if (b - a >= 4 && n / (b - a) < 1) out.push(`dull cube: ${a.toFixed(1)}-${b.toFixed(1)} s, ${n} presses (${(n / (b - a)).toFixed(1)} a second, want 1+)`);
+      // the same jump again and again (v5's opening: a press every ~0.62 s, always back to one floor height): even gaps and 2 or
+      // fewer heights in a 4 s+ cube stretch
+      else if (b - a >= 4 && n >= 4) { const ts = pt.filter(t => t >= a && t < b), gs = ts.slice(1).map((t, i) => t - ts[i]), m = gs.reduce((x, y) => x + y, 0) / gs.length,
+          cv = Math.sqrt(gs.reduce((x, g) => x + (g - m) * (g - m), 0) / gs.length) / m, rows = new Set(ts.map(t => Math.round((pth[Math.round(t * 240)] || {}).y / 30)));
+        if (cv < 0.2 && rows.size <= 2) out.push(`dull cube: ${a.toFixed(1)}-${b.toFixed(1)} s, the same jump ${n} times (gaps ${m.toFixed(2)} s +-${Math.round(cv * 100)}%, from ${rows.size} height(s))`); }
+      k0 = null; };
+    for (let k = 0; k < pth.length; k += 6) { const c = pth[k].mode === "cube"; if (c && k0 == null) k0 = k; if (!c) close(k); }
+    close(pth.length - 1);
+    add("start", out); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route

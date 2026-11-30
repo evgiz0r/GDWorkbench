@@ -84,7 +84,9 @@ function dropEmptyTargets(level) {
   level.objects = level.objects.filter(o => !(MOVERS.has(o.id) && o.props && +o.props[51] && !have.has(+o.props[51])));
   if (level.objects.length < n0) console.log(`   ${n0 - level.objects.length} trigger(s) aimed at empty groups dropped`);
 }
-const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); return require("./io.js").writeGdlvl(out, rec, level); };
+// and every colour channel past GD's range (1-999 + the named 1000-1014) moved under 1000: GD draws the rest WHITE (tools/chanfix.js;
+// ThroughHell v5's sky, cracks and lava on 1150-1199, 2026-11-30)
+const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -327,6 +329,33 @@ function checkDesc(desc, name) {
 }
 
 // the player's state at a column of the last build of this level (its saved route replayed): the outro's arrival
+// the signature's spot in the view: its camera at t0 and its plate's top over the camera (signature.js overlay opts.cam / top),
+// the candidate with the least route under it while it shows. null when no route is known (the old default stays)
+function signPlace(spec, objects, header, t0, t1, sc, dx) {
+  try {
+    let events = null;
+    if (spec.seedPresses && spec.seedPresses.length) events = require("./seedsolve.js").seedEvents(spec.seedPresses);
+    let w = GD.makeWorld(objects, header), p = events ? GD.run(w, events).path : null;
+    if (!p || p[p.length - 1].dead) {
+      const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl"); if (!fs.existsSync(f)) return null;
+      const ls = require("./io.js").readGdlvl(f).levelStr, sol = require("./solutions.js").get(ls, true); if (!sol || !sol.events) return null;
+      p = GD.run(w, sol.events).path; }
+    const CAM = require("../lib/camera.js"), TPS = 240, cams = []; let cam = null;
+    for (let k = 0; k < p.length; k++) { const want = CAM.want(p[k]); cam = cam == null ? want : CAM.ease(cam, want, 1 / TPS, p[k]); cams.push(cam); }
+    const k0 = Math.max(0, Math.min(p.length - 1, Math.round(t0 * TPS))), k1 = Math.min(p.length - 1, Math.round(t1 * TPS));
+    const H = 168 * sc, halfW = 135, DX = dx == null ? 220 : dx, top0 = 215;
+    // candidates: plate top under the view's top (the default), the view's bottom, and between
+    const cands = [{ where: "top", top: top0 }, { where: "bottom", top: -CAM.BELOW + 8 + H }, { where: "middle-high", top: top0 - 60 }];
+    for (const c of cands) { let n = 0, hit = 0;
+      for (let k = k0; k <= k1; k += 12) { n++;
+        const x0 = GD.progressX(p[k]) + DX - halfW, x1 = x0 + 2 * halfW, yTop = cams[k] + c.top, yBot = yTop - H;
+        if (p.some((q, j) => j >= k && j % 4 === 0 && GD.progressX(q) > x0 - 20 && GD.progressX(q) < x1 + 20 && q.y > yBot - 25 && q.y < yTop + 25)) hit++; }
+      c.cover = n ? hit / n : 0; }
+    cands.sort((a, b) => a.cover - b.cover || (a.where === "top" ? -1 : 1));
+    const best = cands[0];
+    return { cam: cams[k0], top: best.top, where: best.where, cover: best.cover, why: cands.map(c => c.where + " " + Math.round(c.cover * 100) + "%").join(", ") };
+  } catch (e) { return null; }
+}
 function outroArrival(spec, col) {
   try {
     const f = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
@@ -496,7 +525,14 @@ function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: s
       const endX = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
       const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];   // a level that ends zoomed in places its sign for that zoom
-      objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: (spec.signature && spec.signature.secs) || 5 })));
+      // WHERE IN THE VIEW (2026-11-30, short Hellgate v5: the sign sat over the last ship corridor -- it was placed for a camera
+      // at 0, a cube on the ground, while the ship's camera rode higher): the camera at the moment it appears, from the
+      // level's own route (its pieces' presses, else the last build's saved route), and the spot in the view -- top, bottom --
+      // that covers the least of the route still ahead (no sign over the play lane: the tower signs' rule)
+      const secsS = (spec.signature && spec.signature.secs) || 5;
+      if (!sx.top) { const pl = signPlace(spec, objects, header, tOfX(endX) - secsS, tOfX(endX), sx.scale || 0.7, sx.dx);
+        if (pl) { sopts.cam = pl.cam; sx.top = pl.top; console.log(`   signature: ${pl.where} of the view (covers the route ahead ${Math.round(pl.cover * 100)}% of its time; ${pl.why})`); } }
+      objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: secsS })));
       console.log(`   signature: quiet, the last ${(spec.signature && spec.signature.secs) || 5} s (fades in at x ${Math.round(xOfT(tOfX(endX) - ((spec.signature && spec.signature.secs) || 5)))})`);
       signEndX = endX;
     } else {
