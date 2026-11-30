@@ -24,7 +24,12 @@
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
-const THETA = 16, KS = 0.42, KX = 0.9, LEAN = -0.3, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
+// round 6 (Evgeni 2026-11-30: "the last part is scewed ... it looks bit wrapped. the view we had on the table, but somehow
+// extending it to floor would be nice"): the tables' own projection -- along at the tables' U (25 degrees), across toward the
+// far wall at the tables' -V (up-left, LEAN = V[0] / -V[1] per unit up) -- so the room is the same view as the kitchen tables,
+// down on the floor. The drawn ball's across move has an x part now: lock to player y for its height (exact) and moves from
+// the saved route (o.yAt) for its x (off only by a timing slip).
+const THETA = 25, KS = 0.42, KX = 0.9, LEAN = 0.8191520442889918 / 0.573576436351046, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
 const FRAME = { x0: -330, x1: 420, y0: -40, y1: 320 };               // what the view shows at zoom 0.85, from the player (x) and world y
@@ -228,7 +233,7 @@ function build(ctx, o) {
 
   // 5  the ball (drawn over everything: rule 1), its shadow, its roll; locked to the camera and to the player's y (x KS)
   const gBall = ctx.hideAtStart(ctx.group()), gSpin = ctx.group(), gC = ctx.group();
-  const bx = xS + cx - (W / 2) * LEAN, by0 = cy + 15 * KS;            // drawn at the mid lean: off by at most W/2 x LEAN at the walls
+  const bx = xS + cx, by0 = cy + 15 * KS;                            // at the near wall; its x follows the across moves below
   const grn = C([120, 236, 60]), dkg = C([40, 120, 30]), cyan = C([80, 230, 255]), blk = C([16, 22, 16]), shd = C([0, 0, 0], 0.35);
   out.push(O(497, bx + 2, by0 - 9, { ch: shd, z: "T3", zo: 1, sx: 0.85, sy: 0.3, groups: [gBall] }));
   out.push(O(497, bx, by0, { ch: blk, z: "T3", zo: 2, s: 0.78, groups: [gBall, gSpin] }), O(497, bx, by0, { ch: grn, z: "T3", zo: 3, s: 0.66, groups: [gBall, gSpin] }));
@@ -237,6 +242,12 @@ function build(ctx, o) {
   const tShow = o.show, tEnd = o.into;
   add([T.lockCamera(X(tL), gBall, tEnd - tL + 1, { y: false }), T.lockPlayer(X(tL), gBall, tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0), T.rotate(X(tShow), gSpin, -Math.round((tEnd - tShow) * 520), tEnd - tShow, { centre: gC })]);
+  if (o.yAt) { const y0 = o.yAt(tL), dt = 1 / 30; let prev = 0, segT = null, segV = 0;
+    const flush = (t) => { if (segT != null && Math.abs(segV) > 1e-3) add([T.move(X(segT), gBall, segV, 0, t - segT, 0)]); segT = null; segV = 0; };
+    for (let t = tL; t <= tEnd + 1e-6; t += dt) { const a = (o.yAt(t) - y0) * KS, xNow = -a * LEAN, d = xNow - prev; prev = xNow;
+      if (Math.abs(d) < 0.05) { flush(t - dt); continue; } if (segT == null) segT = t - dt; segV += d; }
+    flush(tEnd); }
+  else notes.push({ level: "WARN", what: "no saved route: the drawn ball keeps one x across the room (o.yAt)" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
     out.push(O(497, bx, by0, { ch: ring, z: "T3", zo: 60, s: 1.4, groups: [gBall, gDie] }));
@@ -253,7 +264,7 @@ function build(ctx, o) {
   // 7  in: out of the TV (o.cut, the TV part's white cut): the room is there behind the white, zoomed out a little; the ship
   //    (drawn) flies out of the room TV's screen on an arc, spinning, and turns into the ball on its spot (o.show) -- a slow,
   //    readable hand-over (Evgeni: "the transition to the last part is a bit too quick"); nothing to dodge until SETTLE s on
-  add([T.alpha(X(o.cut), gT, 1, 0), T.alpha(X(o.cut), gCv, 1, 0), T.zoomE(X(o.cut), o.zoom || 0.85, 0)]);
+  add([T.alpha(X(o.cut), gT, 1, 0), T.alpha(X(o.cut), gCv, 1, 0), ...(o.zoomFrom ? [T.zoomE(X(o.cut), o.zoomFrom, 0), T.zoomE(X(o.cut + 0.03), o.zoom || 0.85, o.settle || 1.2, 2)] : [T.zoomE(X(o.cut), o.zoom || 0.85, 0)])]);
   { const sp = S(xTV + 50, W - 18, 44), t0 = o.cut + 0.1, d = o.show - t0, ep = [bx, by0];
     const gM = ctx.hideAtStart(ctx.group()), gShip = ctx.group(), gB2 = ctx.hideAtStart(ctx.group()), gC2 = ctx.group();
     const [sx, sy] = sp, R = (x0, x1, y0, y1, ch, zo, gs) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch, z: "T3", zo, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: gs }));
