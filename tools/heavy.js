@@ -152,7 +152,7 @@ function overdue(h, e = etaOf(h)) {
   return e ? secs > 3 * e.secs && secs > 600 : secs > 3 * 3600;
 }
 // a runaway (over 10x its estimate, tools/jobtime.js RUNAWAY) is the loudest: "!!! runaway (Nx its estimate)"
-const describe = h => { const e = etaOf(h); return `${e && e.runaway ? `!!! runaway (${e.x}x its estimate) ` : overdue(h, e) ? "!! overdue " : ""}${(/tools[\\/].*/.exec(h.cmd) || [h.cmd])[0]} (${h.session}, ${h.prio && h.prio !== "normal" ? h.prio + " priority, " : ""}pid ${h.pid}, ${Math.round((Date.now() - Date.parse(h.start)) / 60000)} min in` +
+const describe = h => { const e = etaOf(h); return `${h.alert ? "[" + h.alert + "] " : ""}${e && e.runaway ? `!!! runaway (${e.x}x its estimate) ` : overdue(h, e) ? "!! overdue " : ""}${(/tools[\\/].*/.exec(h.cmd) || [h.cmd])[0]} (${h.session}, ${h.prio && h.prio !== "normal" ? h.prio + " priority, " : ""}pid ${h.pid}, ${Math.round((Date.now() - Date.parse(h.start)) / 60000)} min in` +
   (!e ? ", time not measured)" : e.over ? `, past its estimate: ${e.basis})` : `, ~${e.left} min left: ${e.basis})`); };
 
 // is the worktree at root behind origin/main? fast-forward when it is clean. Returns
@@ -340,6 +340,10 @@ function claim(label) {
   const got = waitTurn(dir, me);
   const srec = { pid: process.pid, session: sessionName(), cmd, prio, lane: got.lane, light: got.light, start: new Date().toISOString(), freeMB: freeMB(), est: est ? Math.round(est.secs) : null, basis: est ? est.basis : null };
   held = writeSlot(dir, process.pid, srec);
+  // the job's own watchdog (tools/heavywatch.js): overdue alerts at 3x the estimate, stopped at its tool's cap (Evgeni
+  // 2026-11-30, a tight.js run held a slot 7 h unseen). A separate process: the solver's loops block any timer in here.
+  if (process.env.GDLM_HEAVYWATCH !== "0") try { require("child_process").spawn(process.execPath, [path.join(__dirname, "heavywatch.js"), String(process.pid), held],
+    { detached: true, stdio: "ignore", windowsHide: true }).unref(); } catch (e) {}
   slot = { dir, pid: process.pid, own: true, rec: srec, me };
   globalThis.gdlmYield = yieldPoint;
   const waited = (Date.now() - waitStart) / 1000;
@@ -439,6 +443,7 @@ if (require.main === module && /^(pause|resume|yield)$/.test(process.argv[2] || 
   const ws = waiters().sort((a, b) => (before(a, b) ? -1 : 1));
   if (ws.length) console.log("waiting, in order: " + ws.map(w => `${(/tools[\\/].*/.exec(w.cmd) || [w.cmd])[0]} (${w.session}, ${w.prio}${isFast(w) ? ", fast" : ""}, ${Math.round((Date.now() - w.since) / 60000)} min)`).join("; "));
   try { const rs = require("./jobtime.js").runaways(24); if (rs.length) console.log(`!!! ${rs.length} runaway job(s) in the last 24 h (over 10x their estimate)${rs.length > 3 ? ", the last 3" : ""}: ` + rs.slice(-3).map(r => `${r.tool} ${r.level || ""} ${Math.round(r.secs / 60)} min = ${r.x}x (${r.at.slice(5, 16)})`).join("; ") + "  -- node tools/jobtime.js runaways"); } catch (e) {}
+  try { const as = require("./heavywatch.js").recent(ROOT, 24); if (as.length) console.log(`!!! ${as.length} watchdog alert(s) in the last 24 h: ` + as.slice(-5).map(a => `${a.kind} ${(/tools[\\/].*/.exec(a.cmd) || [a.cmd])[0]} (${a.session}) at ${a.min} min${a.est_min != null ? ", est " + a.est_min + " min" : ""} (${a.at.slice(5, 16)})`).join("; ") + "  -- local/heavy_alerts.jsonl"); } catch (e) {}
   const ps = requests().filter(r => r.kind === "pause");
   if (ps.length) console.log("PAUSED (no slot; node tools/heavy.js resume <pid>): " + ps.map(r => `pid ${r.pid} ${short(r.cmd || "")} (since ${r.at})`).join("; "));
 }
