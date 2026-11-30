@@ -900,3 +900,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - A section's last press must be needed: one the route can leave out is a free click too (lastfix counts it loose and only keeps a spike that makes it needed).
 - Tower floor texts: one still sign per floor, no arrival / ride / fade (levelsigns p.still; Evgeni: "flashing too fast").
 - HUD icons stay small and clean: no dark outline 1.5x+ wider than its icon (Evgeni 2026-11-30, the tower's floor face: "these black pulses cover the ui its ugly"). tools/hudcheck.js UIBLOT; diffface `ring`.
+- Signs stay whole on screen and clear of other deco, the ending's signature too (Evgeni 2026-11-30 on the tower: "you defeated the tower is out of the screen", "the sign and the tropgy overlap"). tools/signclear.js OFFVIEW / OVERLAP; rules.js "sign clear".
