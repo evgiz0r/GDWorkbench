@@ -1,0 +1,206 @@
+// node tools/sectionlook.js <theme> <kind,kind,...> [--seed N] [--change subtle|medium|bold] [--json]
+//   -> each section's look, chosen by the section designer inside the level's theme
+//
+// THE SECTION LOOK PLAN (Evgeni 2026-11-30: "i want background deco color changes, and general deco changes between the
+// sections. all in the theme of the song, keeping proper contrasts"; "i want the designers to have a lot of controls to do
+// different patterns/designs/items/colors still fitting the theme"; "if you have many items, instead of splitting all items
+// evenly in all sections. each section might have its unique items or deco"; "we will steer how much more to change or to
+// add"). knowledge/deco_toolbox.md lists every option; this picks them per section.
+//
+//   KNOBS (each a list of choices that fit the theme: VARY[theme], overridable per brief)
+//     design, effects        the block look (one per energy band, at most 3 a level: structdeco's palette slots)
+//     spikes, saws, fire     the hazard dressing (per energy band too)
+//     holders                rope / chain / rod / gdchain / brick
+//     backdrop               the theme's backdrop option a / b / c (themes without the hell ladder)
+//     sky                    a hue shift and a value step on the section's sky, inside the theme's hue family
+//     items                  the theme's props AND the deco extras (cracks, lava falls, fountains, spike glow, the heat wave,
+//                            the breathing light, the sky pulse): each section gets ITS OWN signature items, the rest of the
+//                            level does not use them; only `shared` (default: fill, the empty-view towers) runs everywhere
+//   CONTROLS (brief.sectionLook, or the opts here)
+//     seed                   another roll of the same rules
+//     change                 subtle | medium | bold: how far sections move apart (hue shift, how many knobs change between
+//                            neighbours, how many signature items a section takes) -- his steering knob
+//     vary: {knob: [...]}    the choices a knob may take (narrow it to keep it, widen it for more)
+//     lock: ["design", ...]  knobs that stay the same all level
+//     shared: [...]          items every section has
+//     sections: {i: {...}}   any knob fixed for one section (the designer's hand)
+//   Energy: by section kind (drop 1 ... break 0.2) or opts.energy[i]; a high-energy section gets the hotter look, more items
+//   and a brighter sky step. Contrast: the sky stays darker than the blocks' rims and glow by a margin (checked here; a sky
+//   too close is stepped down, never the gameplay colours).
+// As a module: plan({theme, kinds, energy?, seed?, change?, vary?, lock?, shared?, sections?}) -> {sections: [...], notes}
+//   apply(spec, plan, {cols}) -> the spec's structures.sections and decochunk.sections filled in (tools/decochunk.js, typebuild).
+"use strict";
+
+const ENERGY = { drop: 1, build: 0.75, ride: 0.65, groove: 0.55, entry: 0.4, calm: 0.3, outro: 0.3, break: 0.2 };
+// what fits each theme (names from tools/structdesign.js, spikedesign.js, connect.js, themeprops.js, lavafall / decochunk)
+const BASE_VARY = {
+  design: ["layered", "inner base", "nested frames", "corner brackets", "inner diamond", "outline"],
+  effects: [["depth"], ["depth", "bevel"], ["long depth"], ["bevel"]],
+  spikes: ["glow", "halo", "inner", "layers", "double", "core"],
+  saws: ["sawcore", "sawglow", "sawnest", "cog"],
+  holders: ["chain", "rope", "rod", "gdchain"],
+  backdrop: ["a", "b", "c"],
+  fire: [0],
+  props: [],
+  extras: ["spikeGlow", "breathe", "wave", "skyPulse", "cracks"],
+};
+const VARY = {
+  hellgate: { design: ["layered", "inner base", "nested frames", "corner brackets"], effects: [["depth"], ["depth", "bevel"], ["long depth"]], pal: [null, "charred"],
+    spikes: ["ember", "fire", "layers", "crown", "glow"], saws: ["sawforge", "sawcore", "sawglow"], holders: ["brick", "chain", "gdchain"],
+    fire: [0, 3, 2], props: ["fire", "skull", "smoke", "lava", "chain", "flame", "thorns"],
+    extras: ["cracks", "lava", "fountains", "spikeGlow", "wave", "breathe", "skyPulse"] },
+  frost: { design: ["inner base", "layered", "inner diamond", "outline"], effects: [["bevel"], ["depth"], ["depth", "bevel"]],
+    spikes: ["inner", "crystals", "glow", "halo"], saws: ["sawglow", "sawcore"], holders: ["rope", "chain"],
+    extras: ["cracks", "spikeGlow", "breathe", "skyPulse", "wave"] },
+  toxic: { design: ["nested frames", "inner base", "corner brackets"], effects: [["depth"], ["long depth"]],
+    spikes: ["core", "glow", "double", "layers"], saws: ["sawnest", "sawcore"], holders: ["rod", "chain"],
+    extras: ["cracks", "lava", "spikeGlow", "wave", "breathe", "skyPulse"] },
+  void: { design: ["corner brackets", "outline", "nested frames"], effects: [["long depth"], ["depth"]],
+    spikes: ["halo", "ring", "glow"], saws: ["sawcore", "sawglow"], holders: ["gdchain", "rod"],
+    extras: ["spikeGlow", "breathe", "skyPulse", "wave"] },
+  temple: { design: ["inner diamond", "nested frames", "layered"], effects: [["depth", "bevel"], ["bevel"]],
+    spikes: ["crown", "nested", "glow"], saws: ["cog", "sawforge"], holders: ["chain", "brick"],
+    extras: ["spikeGlow", "breathe", "wave", "skyPulse", "cracks"] },
+};
+// how far sections move apart (his steering knob)
+const CHANGE = {
+  subtle: { hue: 6, value: 0.06, flip: 1, sig: 1, looks: 2 },
+  medium: { hue: 14, value: 0.12, flip: 2, sig: 2, looks: 3 },
+  bold:   { hue: 24, value: 0.2, flip: 4, sig: 3, looks: 4, perSection: true },
+  // NEW WORLD (Evgeni 2026-11-30: "completely changing the textures on the structures, different spike designs, different
+  // things in the background ... between the sections, its from the same controls but new feels"): every section a look of
+  // its own from the WHOLE catalogue (the theme's list and the general one), a block palette of the theme's family per
+  // section, never a design / spike / saw / backdrop used before while unused ones remain, the hell ladder's whole range
+  new:    { hue: 34, value: 0.28, flip: 5, sig: 3, looks: 8, perSection: true, wide: true },
+};
+const LOOK_KNOBS = ["design", "effects", "spikes", "saws", "fire"];       // per energy band
+const WIDE = ["design", "effects", "spikes", "saws", "holders", "backdrop"];   // the knobs "new" draws from the whole catalogue
+const SECTION_KNOBS = ["holders", "backdrop"];                             // per section
+
+function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+const pick = (R, a) => a[Math.floor(R() * a.length)];
+const shuffle = (R, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function varyOf(theme, over = {}) {
+  const T = typeof theme === "string" ? theme : (theme && theme.name) || "hellgate", base = Object.assign({}, BASE_VARY, VARY[T] || {});
+  if (!VARY[T] || !VARY[T].props) { try { base.props = require("./designthemes.js").THEMES[T].props || base.props; } catch (e) {} }
+  return Object.assign(base, over);
+}
+
+function plan(o = {}) {
+  const kinds = o.kinds || [], n = kinds.length, R = rng(o.seed || 1), C0 = CHANGE[o.change || "medium"] || CHANGE.medium;
+  const C = C0.wide ? Object.assign({}, C0, { looks: Math.max(1, n) }) : C0;   // new: exactly one look per section, none wasted
+  const V = varyOf(o.theme, o.vary);
+  if (C.wide) for (const k of WIDE) { const all = [...(V[k] || []), ...(BASE_VARY[k] || [])]; V[k] = all.filter((v, i) => all.findIndex(w => same(w, v)) === i); }
+  const lock = new Set(o.lock || []), shared = o.shared || ["fill"], notes = [];
+  const energy = kinds.map((k, i) => o.energy && o.energy[i] != null ? o.energy[i] : ENERGY[k] ?? 0.5);
+  // energy bands -> block looks: at most C.looks, hottest band = the drop look
+  const band = e => C.looks <= 1 ? 0 : C.looks === 2 ? (e >= 0.6 ? 1 : 0) : (e >= 0.75 ? 2 : e >= 0.45 ? 1 : 0);
+  // bold: every section its own look (the hottest section the hottest one), up to C.looks, then they repeat in turn
+  const rank = energy.map((e, i) => i).sort((a, b) => energy[a] - energy[b] || a - b), slotOf = i => C.perSection ? Math.min(C.looks - 1, Math.floor(rank.indexOf(i) * C.looks / Math.max(1, n))) : band(energy[i]);
+  const looks = [];
+  for (let b = 0; b < C.looks; b++) { const L = {};
+    for (const k of LOOK_KNOBS) { const opts = V[k] || []; if (!opts.length) continue;
+      if (lock.has(k) || (b === 0 && !C.wide)) { L[k] = opts[0]; continue; }
+      const prev = looks.map(x => x[k]), fresh = opts.filter(v => !prev.some(p => same(p, v)));
+      L[k] = fresh.length ? pick(R, fresh) : pick(R, opts); }
+    if (b === C.looks - 1 && V.fire && V.fire.length > 1 && !lock.has("fire")) L.fire = V.fire[V.fire.length - 1];   // the hottest band burns spikes
+    looks.push(L); }
+  // signature items: each section its own, from the theme's props + extras; none shared but `shared`
+  const pool = shuffle(R, [...(V.props || []).map(p => "prop:" + p), ...(V.extras || []).filter(x => !shared.includes(x)).map(x => "fx:" + x)]);
+  const order = energy.map((e, i) => i).sort((a, b) => energy[b] - energy[a]);   // the hottest section picks first
+  const sig = Array.from({ length: n }, () => []), owner = {};
+  for (const i of order) { const want = Math.max(1, Math.round(C.sig * (0.6 + energy[i] * 0.6)));
+    for (const it of pool) { if (sig[i].length >= want) break; if (owner[it] != null) continue;
+      // a breathing light / sky pulse is calm-ish: keep the loud items (lava, fountains, wave, fire props) for hot sections
+      const loud = /fountains|lava|wave|prop:fire|prop:flame/.test(it); if (loud && energy[i] < 0.45 && pool.some(x => owner[x] == null && !/fountains|lava|wave|prop:fire|prop:flame/.test(x))) continue;
+      sig[i].push(it); owner[it] = i; } }
+  // more sections than items: reuse the item whose owner is farthest away
+  for (let i = 0; i < n; i++) if (!sig[i].length) { const it = pool.slice().sort((a, b) => Math.abs((owner[b] ?? -99) - i) - Math.abs((owner[a] ?? -99) - i))[0]; if (it) sig[i].push(it); }
+  const sections = [];
+  for (let i = 0; i < n; i++) {
+    const e = energy[i], slot = slotOf(i), L = looks[Math.min(slot, looks.length - 1)], s = Object.assign({ i, kind: kinds[i], energy: +e.toFixed(2), look: slot }, L);
+    // the same look as the section before (one energy band): from medium up its hazards still change
+    if (C.wide && V.pal && V.pal.length > 1 && !lock.has("pal")) s.pal = V.pal[i % V.pal.length];   // the theme's block palettes in turn
+    if (C.wide && i && !lock.has("spikes")) { const fresh = (V.spikes || []).filter(v => !sections.some(q => q.spikes === v)); if (fresh.length && sections.some(q => q.spikes === s.spikes)) s.spikes = pick(R, fresh); }
+    if (i && sections[i - 1].look === slot && C.flip >= 2 && !lock.has("spikes")) { const alt = (V.spikes || []).filter(v => v !== sections[i - 1].spikes); if (alt.length) s.spikes = pick(R, alt); }
+    for (const k of SECTION_KNOBS) { const opts = V[k] || []; if (!opts.length) continue;
+      const used = C.wide ? sections.map(q => q[k]) : sections.length ? [sections[i - 1][k]] : [], fresh = opts.filter(v => !used.some(u => same(u, v)));
+      s[k] = lock.has(k) ? opts[0] : pick(R, fresh.length ? fresh : opts.filter(v => !sections.length || !same(v, sections[i - 1][k])).concat(opts.length === 1 ? opts : [])); }
+    // the sky: a hue shift and a value step inside the theme's family, alternating so neighbours differ, hotter = brighter
+    const dir = i % 2 ? -1 : 1;
+    s.sky = { hue: lock.has("sky") ? 0 : Math.round(dir * C.hue * (0.5 + R() * 0.5)), value: lock.has("sky") ? 0 : +((e - 0.5) * 2 * C.value).toFixed(3) };
+    s.props = sig[i].filter(x => x.startsWith("prop:")).map(x => x.slice(5));
+    s.extras = [...new Set([...shared, ...sig[i].filter(x => x.startsWith("fx:")).map(x => x.slice(3))])];
+    if (s.extras.includes("breathe") && !s.extras.includes("light")) s.extras.push("light");
+    Object.assign(s, (o.sections || {})[i] || {});
+    sections.push(s); }
+  // neighbours must differ in at least C.flip knobs (sky and items always differ; count the rest)
+  for (let i = 1; i < n; i++) { const a = sections[i - 1], b = sections[i];
+    const diff = [...LOOK_KNOBS, ...SECTION_KNOBS].filter(k => !same(a[k], b[k])).length;
+    if (diff < C.flip) notes.push(`s${i}: only ${diff} knob(s) differ from s${i - 1} (wanted ${C.flip}): items and sky carry the change`); }
+  return { theme: typeof o.theme === "string" ? o.theme : (o.theme && o.theme.name), change: o.change || "medium", seed: o.seed || 1, sections, notes };
+}
+
+// contrast: the sky must sit below the blocks' rims and glow by a margin (luma 0-255); returns the sky stepped down if not
+const luma = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+function contrast(sky, pal, margin = 70) {
+  const top = Math.min(...["line", "glow", "core"].map(k => pal[k]).filter(Boolean).map(luma)), out = { bg: sky.bg.slice(), ground: sky.ground.slice() };
+  let steps = 0; while (luma(out.bg) > top - margin && steps < 20) { out.bg = out.bg.map(v => Math.round(v * 0.9)); out.ground = out.ground.map(v => Math.round(v * 0.9)); steps++; }
+  return { sky: out, steps, ok: luma(out.bg) <= top - margin, gap: Math.round(top - luma(out.bg)) };
+}
+const PC = () => require("./palettecheck.js");
+function shiftSky(sky, dh, dv) {
+  const P = PC(), f = c => { const [h, s, v] = P.hsv(c); return P.rgbOf((h + dh + 360) % 360, s, Math.max(0.04, Math.min(1, v * (1 + dv)))); };
+  return { bg: f(sky.bg), ground: f(sky.ground) };
+}
+
+// put a plan on a spec: spec.structures.sections[i] (from = block column) get the section knobs, their sky shifted and
+// contrast-checked; spec.decochunk.sections get [x0, x1] in units with each section's extras (tools/scenes/decochunk.js)
+function apply(spec, P, opts = {}) {
+  const S = spec.structures && spec.structures.sections; if (!S || !S.length) throw new Error("sectionlook.apply: the spec has no structures.sections");
+  const B = require("./blockdesigns.js"), notes = [], dc = [];
+  const end = opts.endCol || Math.max(...(spec.sectionsInfo || []).map(s => s.to || 0), S[S.length - 1].from + 60);
+  S.forEach((sec, i) => { const p = P.sections[Math.min(i, P.sections.length - 1)];
+    for (const k of ["design", "effects", "spikes", "saws", "holders", "backdrop", "fire"]) if (p[k] !== undefined) sec[k] = p[k];
+    if (p.props) sec.props = p.props;
+    if (p.pal) { const P2 = B.PAL[p.pal]; if (P2) sec.pal = P2; }
+    if (sec.rung != null && p.energy != null) sec.rung = Math.max(0, Math.min(4, Math.round(p.energy * 4)));
+    const pal = typeof sec.pal === "object" ? sec.pal : B.PAL[sec.pal] || B.PAL.fire;   // (a "new" plan's own palette is set above)
+    if (sec.skies && sec.skies[sec.sky || 0]) { const sk = shiftSky(sec.skies[sec.sky || 0], p.sky.hue, p.sky.value), c = contrast(sk, pal);
+      sec.skies = [c.sky]; sec.sky = 0; if (sec.hue != null) sec.hue = (sec.hue + p.sky.hue + 360) % 360;
+      notes.push(`s${i}: sky ${p.sky.hue >= 0 ? "+" : ""}${p.sky.hue} deg, value ${p.sky.value >= 0 ? "+" : ""}${p.sky.value}; contrast gap ${c.gap}${c.steps ? ` (sky stepped down ${c.steps}x)` : ""}`); }
+    const x0 = sec.from * 30, x1 = (i + 1 < S.length ? S[i + 1].from : end) * 30;
+    dc.push({ x0, x1, extras: p.extras }); });
+  spec.decochunk = Object.assign({}, spec.decochunk || {}, { sections: dc });
+  spec.sectionLook = { theme: P.theme, change: P.change, seed: P.seed, sections: P.sections.map(p => ({ kind: p.kind, energy: p.energy, design: p.design, effects: p.effects, spikes: p.spikes, saws: p.saws, holders: p.holders, props: p.props, extras: p.extras, sky: p.sky, pal: p.pal || null })) };
+  return { spec, notes };
+}
+
+// energy per section from the song: the mean bar loudness over each [t0, t1] (song seconds), as a rank in the level (0.15 ..
+// 1), so the loudest section is the hottest whatever the song's level; null without measured notes (knowledge/song_notes)
+function energyOf(song, ranges) {
+  let bars; try { bars = require("./sections.js").load(song).music.bars; } catch (e) { return null; }
+  const m = ranges.map(([a, b]) => { const in_ = bars.filter(x => x.t >= a && x.t < b); return in_.length ? in_.reduce((s, x) => s + x.intensity, 0) / in_.length : 0; });
+  const lo = Math.min(...m), hi = Math.max(...m);
+  return m.map(v => +(hi > lo ? 0.15 + 0.85 * (v - lo) / (hi - lo) : 0.5).toFixed(2));
+}
+// a typebuild spec's sections as song ranges (spec.sectionsInfo beats, spec.grid, spec.offset)
+function rangesOf(spec) {
+  const I = spec.sectionsInfo || [], P = 60 / ((spec.grid || {}).bpm || 120), off = spec.offset || 0;
+  return I.map((s, i) => [off + (s.beat - 1) * P, off + ((I[i + 1] ? I[i + 1].beat : s.beat + 64) - 1) * P]);
+}
+
+// one line per section, for reports and the showcase page
+function describe(P) {
+  return P.sections.map(s => `s${s.i} ${s.kind} (energy ${s.energy}): ${s.pal ? s.pal + " blocks, " : ""}${s.design}, ${[].concat(s.effects).join(" + ")}; spikes ${s.spikes}, saws ${s.saws}, holders ${s.holders}` +
+    `; items ${[...s.props.map(p => p), ...s.extras.filter(x => x !== "fill" && x !== "light")].join(", ") || "none"}; sky ${s.sky.hue >= 0 ? "+" : ""}${s.sky.hue} deg`);
+}
+
+module.exports = { plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
+if (require.main === module) {
+  const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const P = plan({ theme: a[0] || "hellgate", kinds: (a[1] || "break,groove,build,drop").split(","), seed: +(arg("--seed") || 1), change: arg("--change") || "medium" });
+  if (a.includes("--json")) console.log(JSON.stringify(P, null, 1)); else { for (const l of describe(P)) console.log(l); for (const n of P.notes) console.log("   note: " + n); }
+}

@@ -363,3 +363,17 @@ life"). The hearts panel now has as many slots as lives a run can hold (N + the 
   top after it; block 1350: the low row taken out), new blocks dressed by dressblock.js, deco on removed cells removed.
   **`tools/waveslidewho.js`** names the killing block. Wave slides 0, bandroof 0, spikebase 0, bareblocks 0, route and all 11
   checkpoints clear.
+
+## v13: the same HUD on every attempt under a zoom (2026-11-30, TowerOfSkill v9 in GD)
+
+Evgeni's two screenshots of v9 ("this is on att 1 on tower / and att2"): attempt 1's panel sat ~37 units left (face off screen,
+first heart cut), attempt 2's in place, the cube at the same screen spot in both. Copy A locked at x 280, the zoom-1 end of GD's
+first-attempt park; under the tower's 0.7 zoom the camera waits at x 15 until the player is 224.5 / 0.7 = 321 (the model
+predicts 41 units off at 280, seen 37). Copy A now locks at x 224.5 / zoom + 55 (376 at 0.7, still 280 at zoom 1):
+tools/earlylock.js lockX / startZoom, used by tools/lives.js and lib/lives.js's default. tools/earlylock.js is zoom-aware and
+skips groups that only run on later attempts (toggled off at load, switched on only by an instant count that fails at 0:
+copy B); tools/hudcheck.js FIRSTCAM flags a HUD lock before the park ends. Not seen in GD yet.
+
+## v14: the HUD over GD's camera floor (2026-11-30, TowerOfSkill v10)
+- Copy A locks after GD's first-attempt park (x 224.5 / zoom + 55: 376 at zoom 0.7; tools/earlylock.js `lockX`), so attempt 1 matches the rest; hudcheck FIRSTCAM flags a HUD that locks earlier.
+- GD never takes the camera under cam y 0, so the zoom 0.7 centring offset (-68.6) does nothing on floor 1: `--hud-cam-off <comp>` places the ground-floor copies at max(camY, comp). lib/vfx.js clamps the lock the same way (was 12-14% DRIFT in hudcheck, now 0).
