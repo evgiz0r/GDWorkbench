@@ -1,4 +1,5 @@
-// node tools/shiproom.js <level.gdlvl> [...] [--tier T] [--json] [--all] [--fix [--out x.gdlvl]]
+// node tools/shiproom.js <level.gdlvl> [...] [--tier T | --floor-tiers normal,hard,... --pitch 600] [--json] [--all] [--fix [--out x.gdlvl]]
+//   (--floor-tiers: a tower's tier per floor, floor k = saw centre y / pitch; UFO saws need MODE_ROOM.ufo more room)
 //   SAWS TOO TIGHT FOR A FLYING PLAYER. Evgeni (2026-11-29, GDLM 44 Hellgate lives, the ship at 9%: a big saw hanging into
 //   the corridor under a spiked roof): "this hazard almost impossible for my ship". The column gap in lib/difficulty.js
 //   (corridor) sees a saw as the box round it, and the route clears it, so nothing flagged it.
@@ -14,7 +15,11 @@
 //   -> [{x (block), t, mode, room, rule, r}]; report.js / judge note "saw too tight for the ship" (WARN, soft: a level may
 //   break it with a stated reason).
 "use strict";
-const SAW_ROOM = { easy: 45, normal: 40, hard: 30, harder: 24, insane: 18, demon: 12 };   // units of free centre height at a saw
+const SAW_ROOM = { easy: 45, normal: 40, hard: 30, harder: 24, insane: 18, extreme: 15, demon: 12 };   // units of free centre height at a saw
+// a UFO moves in hops, not a smooth line: one tap from rest rises ~43 units (the sim, 2026-11-30), so under a saw it needs a
+// whole hop on top of the tier's slack. Evgeni's TowerOfSkill v5.1 run (2026-11-30): both UFO deaths on one saw with 38 units
+// of room, which the ship rule passed at floor 2's tier (hard, 30). MODE_ROOM is added to the rule per mode.
+const MODE_ROOM = { ufo: 30 };
 const HALF = { ship: 15, ufo: 15, swing: 15, wave: 5 }, FLY = new Set(Object.keys(HALF));
 function bands(w, s, half) {
   // forbidden centre-y intervals at s.x, each with its source
@@ -51,14 +56,19 @@ function shipRoom(GD, w, path, o = {}) {
   }
   return [...per.values()].sort((a, b) => a.t - b.t);
 }
-function tight(list, tier) { const rule = SAW_ROOM[String(tier || "normal").toLowerCase()] || SAW_ROOM.normal; return list.filter(q => q.room < rule).map(q => ({ ...q, rule })); }
+// tier: a name, or a function of the saw entry (e.g. by floor) -> a name
+function ruleOf(q, tier) { const t = typeof tier === "function" ? tier(q) : tier; return (SAW_ROOM[String(t || "normal").toLowerCase()] ?? SAW_ROOM.normal) + (MODE_ROOM[q.mode] || 0); }
+function tight(list, tier) { return list.map(q => ({ ...q, rule: ruleOf(q, tier) })).filter(q => q.room < q.rule); }
 function routeOf(L, f) {
   const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) return { events: S.events, from: "saved route" };
   const side = f.replace(/\.gdlvl$/, ".planned.json"), fs = require("fs");
   if (fs.existsSync(side)) try { const j = JSON.parse(fs.readFileSync(side, "utf8")); if (j && Array.isArray(j.events)) return { events: j.events, from: "route beside the level" }; } catch (e) {}
   const P = require("./planned.js"), ev = P.plannedEvents(L.rec && L.rec.k2 || "", f); return ev ? { events: ev, from: "planned presses" } : null;
 }
-module.exports = { shipRoom, tight, SAW_ROOM, room };
+// check(file, tier) -> {from, list, bad} on the level's route (saved, beside it, planned); null with no route (tools/rules.js)
+function check(file, tier) { const { readGdlvl, GD } = require("./io.js"), L = readGdlvl(file), R = routeOf(L, file); if (!R) return null;
+  const w = GD.makeWorld(L.level.objects, L.level.header), list = shipRoom(GD, w, GD.run(w, R.events).path); return { from: R.from, list, bad: tight(list, tier) }; }
+module.exports = { shipRoom, tight, ruleOf, check, routeOf, SAW_ROOM, MODE_ROOM, room };
 
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(x => !x.startsWith("--") && /\.gdlvl$/.test(x)), ti = a.indexOf("--tier"), tier = ti >= 0 ? a[ti + 1] : null;
@@ -67,10 +77,11 @@ if (require.main === module) {
   for (const f of files) {
     const L = readGdlvl(f), R = routeOf(L, f); if (!R) { console.log(`${f}: no route`); continue; }
     const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, R.events).path, list = shipRoom(GD, w, path);
-    const tr = tier || (/easy/i.test(f) ? "easy" : "normal"), bad = tight(list, tr);
+    const fi = a.indexOf("--floor-tiers"), pi = a.indexOf("--pitch"), FT = fi >= 0 ? a[fi + 1].split(",") : null, pitch = pi >= 0 ? +a[pi + 1] : 600;
+    const tr = FT ? (q => FT[Math.max(0, Math.min(FT.length - 1, Math.floor(q.cy / pitch)))]) : tier || (/easy/i.test(f) ? "easy" : "normal"), bad = tight(list, tr);
     all.push({ f, n: list.length, rooms: list.map(q => q.room), bad });
     if (a.includes("--json")) continue;
-    console.log(`${f} (${R.from}, tier ${tr}): ${list.length} saws passed in flight, ${bad.length} under ${SAW_ROOM[tr] || SAW_ROOM.normal} units of room`);
+    console.log(`${f} (${R.from}, tier ${FT ? FT.join("/") + " by floor" : tr}): ${list.length} saws passed in flight, ${bad.length} too tight`);
     if (a.includes("--fix") && bad.length) {
       let objs = L.level.objects.slice(), n = 0, left = bad;
       for (let k = 0; k < 2 && left.length; k++) {

@@ -65,10 +65,12 @@ without a burst in a numbered level (the depth lab has one).
 | A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold`, `tools/loosetext.js` SHORT |
 | Words sit above their plate's layer (GD sorts z only inside one sprite sheet: plate on B2, words on B1) | `tools/textcover.js` |
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
-| Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group) | `tools/machinery.js` |
-| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; rules.js "hud") ⚠ partial: GD after a respawn teleport is not simulated |
+| Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
+| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
+| The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
+| A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
 | No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
@@ -82,7 +84,7 @@ without a burst in a numbered level (the depth lab has one).
 | Triples up to hard: 2 full spikes + a small 3rd spike on the floor touching them (size = difficulty knob); few triples; none in labs he plays | gencheck `smallspike`, `tools/floatspikes.js`, `tools/triples.js` (score.js gate) |
 | Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |
 | Edge jumps off platforms get a lip spike; a 1-wide pit is no hazard | sectiongen; gencheck |
-| Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 units) | `tools/shiproom.js` (judge note "saw too tight") |
+| Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 / extreme 15 units; a UFO 30 more, a whole hop: Evgeni on the tower, 2026-11-30) | `tools/shiproom.js` (rules.js "saw room", judge note "saw too tight", typebuild's join fix, towerlab) |
 | Waves never touch a block face; generated as corridors | gencheck (openwave); PHYSICS.md "No slide on a block face" |
 | Floating ledges get spikes on the unplayed side | gencheck |
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |

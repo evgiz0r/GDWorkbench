@@ -23,6 +23,9 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1
 const FACE_TIERS = ["normal", "hard", "harder", "insane", "extreme"];
+// v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
+// their face (normal -> hard ... insane -> extreme; the top floor stays extreme, the generators' top), faces and names unchanged
+const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // v2 (Evgeni 2026-11-29: "using our generators"; the song "Sheol is cool"; "make sure the song times correctly with all the
 // porting waiting"): each floor a tools/sectiongen.js cube piece at its tier (towergen floorGen), on Sheol's beats, the song
 // seeking to each floor's part over its 3-2-1 (towergen o.song). The parts: where its stems build (tools/songsteps.py):
@@ -43,7 +46,7 @@ function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 16, zoom: 0.8 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static" });
@@ -105,7 +108,7 @@ function seal(objects, z) {
     const cols = new Map(); for (const o of objects) if (o.id === 2902 && o.y > top && o.y < top + inner && +((o.props || {})["51"] || 0) >= 9950) { const key = Math.round(o.x); if (!cols.has(key) || cols.get(key).y < o.y) cols.set(key, o); }
     for (const t of cols.values()) { const ys = []; for (let y = t.y + 90; y <= top + inner - 45; y += 90) ys.push(y); if ((ys[ys.length - 1] ?? t.y) < top + inner - 45) ys.push(top + inner - 45);
       for (const y of ys) { out.push(Object.assign({}, t, { y, props: Object.assign({}, t.props) })); nTp++; } } }
-  for (const o of objects) if ([10, 11, 12, 13, 47, 111, 660, 1331, 1933].includes(o.id) && +((o.props || {})["129"] || 1) > 1.5 && !(o.props || {})["57"]) {
+  for (const o of objects) if ([10, 11, 12, 13, 47, 111, 660, 1331, 1933].includes(o.id) && +((o.props || {})["129"] || 1) > 1.5 && String((o.props || {})["57"] || MACH) === MACH) {   // v6: the gates are hidden machinery themselves (MACH_G)
     const h = 90 * +o.props["129"];
     for (let y = o.y - h / 2 + 45; y <= o.y + h / 2 - 45 + 0.1; y += 60) { out.push({ id: o.id, x: o.x, y, rot: 0, flipX: false, flipY: false, props: { "57": MACH } }); nGate++; } }
   objects.push(...out);
@@ -115,7 +118,7 @@ function seal(objects, z) {
 function addLives(OUT, events, objects) {
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn", "off", "--groups", "9000", "--at", doors.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
@@ -156,6 +159,15 @@ function main(argv = process.argv.slice(2)) {
   // press needed), the lives' own marker in the floor's colours; no slow-motion respawn (the door's 3-2-1 is the countdown);
   // the song seeks to the floor's moment on a respawn. The route and the probe file follow the lives' start lane.
   if (side === "faces" && !argv.includes("--no-lives")) addLives(OUT, M.events, M.L.objects);
+  // v6: the first moments under a black cover that fades out once GD's parked first-attempt camera has caught up (Evgeni on
+  // v5.1: 'there is still a "jump" in the tower in the first attempt. maybe we hide the first few moments and fade in')
+  if (side === "faces") { const io = require("./io.js"), R = io.readGdlvl(OUT), PLf = OUT.replace(/\.gdlvl$/, ".planned.json"), ev = JSON.parse(fs.readFileSync(PLf, "utf8")).events;
+    const p = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev).path;
+    R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 })); io.writeGdlvl(OUT, R.rec, R.level); console.log("start fade: the first 0.9 s under a black cover"); }
+  // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
+  // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
+  if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);
+    console.log(q ? `saw room (${q.from}): ${q.list.length} saws passed in flight, ${q.bad.length} too tight` + q.bad.map(b => `\n  !! block ${b.x} (${b.t} s, ${b.mode}): ${b.room} < ${b.rule}`).join("") : "saw room: no route"); }
 
 }
 module.exports = { make, main };
