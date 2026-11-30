@@ -24,9 +24,12 @@ function kit(o) {
 }
 // a screen: dark glass, a bright frame, a soft glow behind it
 function screen(k, cx, cy, w, h, ch, G) {
-  k.sq(cx, cy, w + 24, h + 24, ch.glow, "B2", 0, [G]);            // the glow (a blending channel)
-  k.sq(cx, cy, w + 8, h + 8, ch.frame, "B1", 1, [G]);             // the frame
-  k.sq(cx, cy, w, h, ch.glass, "B1", 2, [G]);                     // the glass
+  // the screen sits a layer BEHIND its contents' text: GD draws a text object (914) under every plain block of its own
+  // layer whatever the z order (z order only sorts within one sprite sheet), so pong's "BORING" on a B1 glass never showed
+  // in the game (Evgeni's run, 2026-11-30) while the tetris text beside its well did
+  k.sq(cx, cy, w + 24, h + 24, ch.glow, "B3", 0, [G]);            // the glow (a blending channel)
+  k.sq(cx, cy, w + 8, h + 8, ch.frame, "B2", 1, [G]);             // the frame
+  k.sq(cx, cy, w, h, ch.glass, "B2", 2, [G]);                     // the glass
 }
 // typed: one letter at a time on the beats (each letter its own text object and group, faded in)
 function typed(k, str, x, y, scale, ch, G, g0, times, z = "B1") {
@@ -59,9 +62,12 @@ function pong(o) {
   for (let y = -h / 2 + 15; y < h / 2 - 8; y += 30) k.sq(cx, cy + y, 4, 16, o.ch.dim, "B1", 3, [G]);
   // paddles and ball (inside G: they ride with the screen)
   const px = w / 2 - 26, ph = 54, half = h / 2 - 14;
-  k.sq(cx - px, cy, 9, ph, o.ch.ink, "B1", 5, [G, GL]);
-  k.sq(cx + px, cy, 9, ph, o.ch.ink, "B1", 5, [G, GR]);
-  k.sq(cx, cy, 11, 11, o.ch.ink, "B1", 6, [G, GB]);
+  // colours (Evgeni 2026-11-30: "some more colors into the pong"): each paddle its own colour, the ball takes the colour of
+  // the paddle that hit it last, the frame flashes that colour on each hit (o.ch.inkL / inkR / ball; o.rgb.L / R for the pulses)
+  const cL = o.ch.inkL || o.ch.ink, cR = o.ch.inkR || o.ch.ink, cBall = o.ch.ball || o.ch.ink, rgb = o.rgb || {};
+  k.sq(cx - px, cy, 9, ph, cL, "B1", 5, [G, GL]);
+  k.sq(cx + px, cy, 9, ph, cR, "B1", 5, [G, GR]);
+  k.sq(cx, cy, 11, 11, cBall, "B1", 6, [G, GB]);
   // the whole screen: locked to the player's x from before it shows until it is gone; up from under the view; later down
   k.T(K.lockX(k.at(t0 - 0.6), G, tGone - t0 + 2));
   k.T(K.move(k.at(t0), G, 0, below, tUp - t0, 3, 2));            // ease out: arrives softly on the 4th beat
@@ -79,6 +85,10 @@ function pong(o) {
     const pg = side > 0 ? GR : GL, py = side > 0 ? rY : lY, aim = Math.max(-half + ph / 2 - 10, Math.min(half - ph / 2 + 10, ty + Math.round((r() - 0.5) * 20)));
     k.T(K.move(k.at(bt(b + 0.6)), pg, 0, aim - py, bt(b + 1.8) - bt(b + 0.6), 1, 2));
     if (side > 0) rY = aim; else lY = aim;
+    // the hit at t2: the ball turns the hitter's colour, the frame flashes it
+    const hit = side > 0 ? rgb.R : rgb.L;
+    if (hit && o.ch.ball) k.T(K.colour(k.at(t2), o.ch.ball, hit, 0.08));
+    if (hit) k.T(K.pulse(k.at(t2), o.ch.frame, hit, 0, 0.06, 0.45));
     bx = tx; by = ty; side = -side; b += 2;
   }
   // the word, typed on the beats from `play`

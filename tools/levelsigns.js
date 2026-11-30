@@ -12,7 +12,7 @@
 //   - ARRIVES, NEVER POPS: it drops in on its chains (or rises) with an ease-out and a fade over 0.5 s, about 1.5 s before the
 //     player reaches it, its frame brightens once as the player passes under it, and fades away after the player has passed.
 //   - OUT OF THE PLAY: placed above the player's lane where no block or hazard is (or under it for "post" on the ground),
-//     drawn on B1 behind the player, and nothing of it ever has a hitbox.
+//     drawn behind the player (plate on B2, words on B1: text under a same-layer block never shows in GD), no hitbox.
 //   - THE MACHINERY HIDDEN: its triggers are ordinary trusted triggers; no marker objects.
 //
 //   const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9600, ch0: 1180, palette: { plate, frame, text, glow } });
@@ -50,7 +50,10 @@ function kit(o = {}) {
     const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
-    const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: "B1", groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
+    // the plate, frame and mount on B2, the words on B1: GD draws a text object (914) under every plain block of its own
+    // layer whatever the z order (z order sorts only within one sprite sheet), so words on a same-layer plate never show in
+    // the game (GDLM 93's pong word, Evgeni's run 2026-11-30)
+    const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: "B2", groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
     // glow behind (blending, breathes once on the beat), frame, plate, words
     // (a 1293 glow behind it drew as a hard pink box under the plate in the render: the frame itself breathes instead)
     out.push(D(211, x, y, { ch: C.frame, zo: 1, sx: (w + 6) / 30, sy: (h + 6) / 30, groups: [GG] }));
