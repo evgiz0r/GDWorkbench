@@ -293,7 +293,9 @@ function dressing(env, d) {
   // the wall behind the table: soft things on their own patch of wall, far apart
   if (d.wall !== false) for (let u = 80, k = 0; u < Lu - 60; u += 260 + rnd() * 140, k++) {
     if (d.skipWall && d.skipWall.some(([a, b]) => u > a - 60 && u < b + 60)) continue;
-    const v = -60, h0 = 150, kind = k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
+    // d.clock false: no clock (HouseAdventure 2026-11-30: GD dims the clock's 497 face to grey ~0.1 s after it comes into view,
+    // no trigger on its channel or group, the rim and hands unchanged -- autorun frames; he saw it as a flash). A picture instead.
+    const v = -60, h0 = 150, kind = (k % 4 === 1 && d.clock === false) ? 0 : k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
     add(W(u - 40, u + 40, h0 - 30, h0 + 110));
     if (kind === 0) { add(prism(stw, rect(u - 26, u + 26, v, v + 3), 60, h0, col.frame, z, -26, g));                                  // a picture: sky over hills
       add(poly([Sw(u - 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 56), Sw(u - 22, v + 3.1, h0 + 56)], col.sky, z, -25, g));
