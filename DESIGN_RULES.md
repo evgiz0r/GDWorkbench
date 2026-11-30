@@ -40,7 +40,11 @@ without a burst in a numbered level (the depth lab has one).
 | Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | The last click of a section is as timed as the rest: the merge after a ball / spider is no free window (hazards on the far side of the join) | `tools/lastclick.js` (rules.js "last click"); typebuild joinBlock |
+| Falls off the map are blocked where they start: a player who leaves the route dies there, not on a side way seconds later | `tools/deadend.js` (rules.js "dead end"); `--fix` in typebuild --run |
 | Robot take-offs and holds are timed: no jumping from anywhere back on the platform, no holding as long as you like (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
+| Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
+| Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
+| No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
 | Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
@@ -85,6 +89,8 @@ without a burst in a numbered level (the depth lab has one).
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
+| The HUD never leaves the screen, through doors, teleports and respawns (Evgeni 2026-11-30, tower v10: "never disspaear in this level on a constant place on the screen"; GD drops a camera lock at a teleport of 200+ units, so the HUD relocks at every landing with no fade, and once more just past the start on every attempt) | `tools/hudcheck.js` GAP (rules.js "hud"); lib/lives.js `hudRelock` (tools/lives.js `--hud-relock`) |
+| The HUD is static by design: GD's UI trigger (3613) pins it to the screen; no camera locks, no camera pulses (Evgeni 2026-11-30: "yes i want solid static ui", "that we control properly"; GDLM 99 UI lab) | `tools/hudcheck.js` UIOFF / UICORNER / UIWIDE; `tools/deathroute.js` (a GD run that dies after every checkpoint) |
 | The HUD is small and in the corner at the level's own zoom; its word and icon never overlap (Evgeni 2026-11-30, tower v8: "too centered ... the face covers the text") | `tools/hudcheck.js` WIDE + CORNER at a steady zoom; lib/lives.js `hudStack` / `hudZoom` |
 | No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
 | A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
@@ -102,6 +108,7 @@ without a burst in a numbered level (the depth lab has one).
 | Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
 | The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
 | A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
+| After a teleport up (or down) a floor the play is framed from the first moment, not after GD's camera has climbed for ~2 s (Evgeni 2026-11-30, tower v10: "the gameplay on the upper and upper towers in the beggining is too hght on the screen") | rules.js "door camera" (`tools/doorcam.js check`: HIGH / LOW in the first 2 s); cure `doorcam.js add` (an offset that shrinks as the camera climbs), towerlab runs it; lives respawns at a door: lib/lives.js `camSnap` |
 | A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 | A monster that takes several hits shows its HP as a bar over its head, never as a sign (Evgeni 2026-11-30, FamilyGuard) | storyfight.js `hits()` builds it; `node tests/storyfight.js` section 4 |
@@ -117,6 +124,7 @@ without a burst in a numbered level (the depth lab has one).
 | Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |
 | Edge jumps off platforms get a lip spike; a 1-wide pit is no hazard | sectiongen; gencheck |
 | Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 / extreme 15 units; a UFO 30 more, a whole hop: Evgeni on the tower, 2026-11-30) | `tools/shiproom.js` (rules.js "saw room", judge note "saw too tight", typebuild's join fix, towerlab) |
+| A hazard floor / ceiling is closed: no bare cells between its spikes / saws the player can land on and hop along under the gameplay (Evgeni 2026-11-30, tower v10: "not the whole floor/roof is covered in hazard and i could skip through the floor"; the stair path's pit had a saw every other column) | rules.js "spike bed" (`tools/spikebed.js`, beds the route can land on); sectiongen stair path fills its pit |
 | Waves never touch a block face; generated as corridors | gencheck (openwave); PHYSICS.md "No slide on a block face" |
 | Floating ledges get spikes on the unplayed side | gencheck |
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
@@ -217,4 +225,5 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
 - Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).
 - Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); Materials (2026-11-30, "complete different texture on the blocks"): in "new" each section its own block material (forge, bone, obsidian, ash, magma: palette, design, 3D, light style, block effect), the floor and Obj (spikes, saws) colour change with it; the level stays mostly in its theme colours (hell: orange / red / yellow); calm sections dim (darker sky, a dark material: obsidian / ash; at most a third); only a SHORT playful section (groove / ride / entry, no longer than the median section) may leave the theme ("away" material, hell -> teal jade; Evgeni 2026-11-30: "in the small playful sections, we can do some nonhellish colors. but all the level is mostly orange/red/yellow, and dark at times"). no check yet for sections that look alike.
+- A look is a whole world: blocks, spikes, saws, holders, props, effects, sky and the background scene together (tools/hellsky.js SCENES); two looks meeting on one structure get a forged joint (structdeco). No block floats: holders run behind hazards (tools/connect.js). Outlines go round the whole piece. Blending glow is scaled down over a bright sky. Checks: tests/connect.js; the rest no check yet.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).

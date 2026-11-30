@@ -13,8 +13,10 @@ k = C.connectors(B([[10, 6], [11, 6]]));
 assert.deepStrictEqual(k.map(q => q.kind), ["hang", "hang"]); assert.strictEqual(k[0].y0, 210);
 // a 1-wide block: one, in the middle
 assert.strictEqual(C.connectors(B([[10, 2]])).length, 1);
-// the route under it and above it: no holder at all
-assert.strictEqual(C.connectors(B([[10, 2], [11, 2]]), { pathCells: new Set(["10,0", "11,0", "10,4", "11,4"]) }).length, 0);
+// the route under it and above it: still held (Evgeni 2026-11-30: no block floats), the player passes in front of it
+assert.ok(C.connectors(B([[10, 2], [11, 2]]), { pathCells: new Set(["10,0", "11,0", "10,4", "11,4"]) }).length >= 1);
+// a spike under it does not stop the holder: it runs on behind the hazard
+assert.deepStrictEqual(C.connectors(B([[10, 2], [11, 2]]), { hazCells: new Set(["10,1", "11,1"]) }).map(q => q.kind), ["stand", "stand"]);
 // the route under it only: it hangs instead
 assert.deepStrictEqual(C.connectors(B([[10, 2], [11, 2]]), { pathCells: new Set(["10,0", "11,0"]) }).map(q => q.kind), ["hang", "hang"]);
 // the route brushing an end (both above and below it there): the holders slide inward to the nearest clear cell (GDLM 75)

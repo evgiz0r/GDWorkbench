@@ -7,12 +7,15 @@ module.exports = function (args) {
   const r = require("./depth.js")(args), out = r.objects.slice();
   let header = r.header; const partObjs = [];
   // the player's height over time on the last build's saved route (the TV's homing plane, the room's drawn ball), if any
-  let yAtRoute = null;
+  // (built after the TV part: its triggers -- the planes' moves, the slow motion over the hit (time warp 1935) -- move every later press, so the route only
+  // replays right with those triggers in -- without them the room's ball checks read another path, 2026-11-30)
+  let yAtRoute = null; const routeY = extra => {
   try { const fs = require("fs"), p2 = require("path"), f = p2.join(__dirname, "..", "..", "levels", args.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
     if (fs.existsSync(f)) { const sol = require("../solutions.js").get(require("../io.js").readGdlvl(f).levelStr, true);
-      if (sol && sol.ok) { const P = args.GD.run(args.GD.makeWorld(args.objects, args.header), sol.events).path;
+      if (sol && sol.ok) { const P = args.GD.run(args.GD.makeWorld(args.objects.concat(extra || []), args.header), sol.events).path;
+        { const e = P[P.length - 1]; console.log(`   story3d: the saved route replays to ${(args.GD.progressX ? args.GD.progressX(e) : e.x).toFixed(0)} (${e.done ? "clears" : e.dead ? "dies" : "ends"})`); }
         // by x, not tick: the hit's slow motion (time warp) puts ticks off level time after it
-        yAtRoute = t => { const x = args.xOfT(t); let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return P[lo].y; }; } } } catch (e) { console.log("   story3d: no saved route (" + e.message + ")"); }
+        yAtRoute = t => { const x = args.xOfT(t); let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return P[lo].y; }; } } } catch (e) { console.log("   story3d: no saved route (" + e.message + ")"); } };
   if (args.spec.tv) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
     const ctx = FX.context({ path, group0: 7001, ch0: 812 });
@@ -26,6 +29,7 @@ module.exports = function (args) {
     if (t.notes.some(n => n.level === "FAIL") && !args.spec.tv.force) throw new Error("tvscene: " + t.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...t.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["tv", t.objects]);
   }
+  { const GI = id => { try { return args.GD.objInfo(id).kind; } catch (e) { return null; } }; routeY(out.filter(q => GI(q.id) === "trigger")); }
   let roomModel = null;
   if (args.spec.room) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
@@ -35,6 +39,14 @@ module.exports = function (args) {
     for (const n of r3.notes) console.log(`   ballroom: ${n.level} ${n.what}`);
     if (r3.notes.some(n => n.level === "FAIL") && !args.spec.room.force) throw new Error("ballroom: " + r3.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]); roomModel = r3.model;
+  }
+  // the world inside the computer (round 12, tools/insidepc.js): after the genie's white cut
+  if (args.spec.inside) {
+    const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
+    const ctx = FX.context({ path, group0: 8800, ch0: args.spec.inside.ch0 || 420 });
+    const r4 = require("../insidepc.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.grid || {}, args.spec.inside));
+    for (const n of r4.notes) console.log(`   insidepc: ${n.level} ${n.what}`);
+    out.push(...r4.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["inside", r4.objects]);
   }
   if (args.spec.monitor) {
     if (roomModel && roomModel.ending) args.spec.monitor = Object.assign({}, args.spec.monitor, { window: roomModel.ending });

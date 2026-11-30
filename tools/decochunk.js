@@ -42,7 +42,9 @@ const BEST_LIGHT_UNUSED = { where: "outside", width: 6, shape: "round", opacity:
 // iterations with the glow and pulses was a good step in feel. need to make a little less spaces around the map without
 // anything"): the hotter rungs (2-3: lava glow on the ground, flame tongues behind the far range, more embers), his best
 // light breathing on every 2 beats and the spikes glowing in phase, on every variant (a variant's own decochunk overrides)
-const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
+// Round 10 (Evgeni 2026-11-30 on the five worlds: "this radiating effect is a bit too much, and it looks messy"): the light
+// round the blocks half as wide (6 -> 3) and fainter (0.5 -> 0.3), the breathe peak 0.6 -> 0.35
+const BEST_LIGHT0 = { where: "outside", width: 3, shape: "round", opacity: 0.3, pattern: "all" };
 // Round 4 (Evgeni 2026-11-30 on round 3: "there are sometimes orthogonal cuts on the background ... if it was smooth it
 // would be nice ... maybe can try some small pulses on those mountains" and "some effects in the structure (we have many,
 // can do some soft) / we need the structures more vibrant in general"): smooth peaks (hellsky continuous: no flat tops, no
@@ -50,7 +52,7 @@ const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, 
 // brighter and redder, and the glow lab's "inner rim" (light inside every edge) in the structures
 const COHERENT = { rungs: [3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
   pal: { base: [186, 64, 30], deep: [134, 46, 22], inline: [24, 5, 4] }, fx: [], moments: ["cameraBreath"],
-  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.6 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.08, hi: 0.5 },
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.1, hi: 0.35 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.08, hi: 0.5 },
     wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.6 }, fill: true, cracks: true, lava: true, fountains: true }, lights: false };
 // Round 5 (Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not
 // consistent in colour / there is still no movement in the structure (no moving wave, beats, something fiery)"): the sky
@@ -88,6 +90,24 @@ const VARIANTS = [
   { id: "h", name: "sections, medium", look: { change: "medium", seed: 3 }, idea: "three block looks by the song's energy, new spikes where a look repeats, two signature items in the loud sections, a clearer sky shift" },
   { id: "i", name: "sections, bold", look: { change: "bold", seed: 3 }, idea: "every section its own block design, 3D, spikes, saws and holders, up to three signature items each (only the empty-view towers shared), a big sky shift" },
   { id: "j", name: "sections, new world", look: { change: "new", seed: 3 }, idea: "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn; one playful section leaves hell for teal jade (teal sky, mint hazards)" },
+  // FIVE WORLDS (Evgeni 2026-11-30: "i want to see side by side. 5 DIFFERENT ... completely different ... not just color, not
+  // just texture, not just different deco, not just different effects ... all together, in a bunch, chosen in some new
+  // combination ... i prefer just to see different possible results"): the same stretch five times, each one whole bundle --
+  // block material, spikes, saws, holders, props, extras (effects), sky turn / value, backdrop and hell-ladder rung -- all at once
+  { id: "k", name: "furnace", bundle: { world: "lavasea", material: "forge", spikes: "fire", saws: "sawforge", holders: "brick", backdrop: "a", props: ["fire", "flame"], extras: ["fountains", "lava", "breathe"], sky: { hue: 0, value: 0.05 }, rung: 3 },
+    idea: "fire-brick blocks, burning spikes, forge saws, brick holders, flames on the ledges, lava fountains and a breathing light, the hot red sky; background: a lava sea to the horizon with rock spires" },
+  { id: "l", name: "obsidian night", bundle: { world: "rift", material: "obsidian", spikes: "crown", saws: "cog", holders: "gdchain", backdrop: "b", props: ["skull", "chain"], extras: ["cracks", "spikeGlow"], sky: { hue: -12, value: -0.35 }, rung: 1 },
+    idea: "black-red glass blocks with magma veins, crowned spikes, cog saws on chains, skulls, glowing cracks, a dim crimson night; background: a starry rift torn by glowing cracks, floating rocks" },
+  { id: "m", name: "ash wastes", bundle: { world: "ruins", material: "ash", spikes: "double", saws: "sawnest", holders: "rod", backdrop: "c", props: ["smoke", "thorns"], extras: ["skyPulse", "wave"], sky: { hue: 10, value: -0.15 }, rung: 2 },
+    idea: "charcoal ash blocks with bevelled frames, double spikes, nested saws on rods, smoke and thorns, a heat wave through the rock, the sky pulsing; background: broken pillars and arches" },
+  { id: "n", name: "bone crypt", bundle: { world: "cave", material: "bone", spikes: "layers", saws: "sawcore", holders: "chain", backdrop: "a", props: ["skull"], extras: ["spikeGlow", "breathe"], sky: { hue: -20, value: -0.05 }, rung: 2 },
+    idea: "pale bone blocks with drawings and lamps inside, layered spikes, core saws on chains, skulls, glowing spikes, a deep red sky; background: a cave, stalactites overhead and stalagmites below" },
+  { id: "o", name: "molten core", bundle: { world: "city", material: "magma", spikes: "halo", saws: "sawglow", holders: "rope", backdrop: "b", props: ["lava", "flame"], extras: ["lava", "fountains", "wave", "skyPulse"], sky: { hue: 25, value: 0.12 }, rung: 4 },
+    idea: "molten gold-orange blocks with neon diamonds, haloed spikes, glowing saws on ropes, lava falls and fountains, an amber sky at the top of the ladder; background: a city of towers with lit windows" },
+  // THE SEAM (Evgeni 2026-11-30: "the connecting points need to make not too wierd"): two section looks meeting on the same
+  // structures, the 5 s around the first section change, with structdeco's forged joint over the cut
+  { id: "p", name: "seam: two looks meet", look: { change: "new", seed: 3 }, clip: [5, 10],
+    idea: "where the first section hands over to the second: each block dressed in its own section's look, a forged joint (dark band, hot line, rivets) over the cut" },
 ];
 
 function route() {
@@ -107,11 +127,22 @@ function render(only, fps, to) {
   fs.mkdirSync(VID, { recursive: true });
   for (const v of VARIANTS) { if (only && !only.includes(v.id)) continue;
     const out = path.join(VID, v.id + ".mp4"), t0 = Date.now();
-    cp.execFileSync(process.execPath, [path.join(__dirname, "video.js"), outOf(v), "--fps", String(fps || 30), ...(to ? ["--from", "0", "--to", String(to)] : []), "--out", out], { stdio: "inherit", windowsHide: true });
+    cp.execFileSync(process.execPath, [path.join(__dirname, "video.js"), outOf(v), "--fps", String(fps || 30), ...(v.clip ? ["--from", String(v.clip[0]), "--to", String(v.clip[1])] : to ? ["--from", "0", "--to", String(to)] : []), "--out", out], { stdio: "inherit", windowsHide: true });
     console.log(`   ${v.id}: video ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${path.relative(ROOT, out)}`);
   }
 }
 
+// a whole world's deco, one part per line (the page folds each on its own: Evgeni 2026-11-30, "let me collapse each deco
+// seperatly inside the looks")
+const WORLD_NOTE = { lavasea: "a molten sea to the horizon, ripples of light, black rock islands", rift: "a starry sky torn by glowing cracks, rocks floating in front",
+  ruins: "broken pillars and arches in front of low hills, rubble below", cave: "a ceiling of stalactites over the play, low stalagmites below", city: "dark towers far back, lower ones in front with lit windows" };
+function partsOf(v) {
+  const b = v.bundle; if (!b) return null; const M = (require("./sectionlook.js").materialsOf("hellgate") || {})[b.material] || {};
+  return [["Blocks", `${b.material}: ${M.note || ""}`], ["Spikes", b.spikes], ["Saws", b.saws], ["Holders", b.holders],
+    ["Props", (b.props || []).join(", ") || "none"], ["Effects", [...b.extras, ...(M.fx || []), ...(M.glow ? [M.glow + " light"] : [])].join(", ")],
+    ["Sky", `turned ${b.sky.hue >= 0 ? "+" : ""}${b.sky.hue} deg, value ${b.sky.value >= 0 ? "+" : ""}${b.sky.value}, hell rung ${b.rung}`],
+    ["Background", b.world ? `${b.world}: ${WORLD_NOTE[b.world] || ""}` : "mountains"]].map(([k, t]) => ({ k, t }));
+}
 function page(only) {
   const io = require("./io.js"), dir = path.resolve(ROOT, argOf("--page") || path.join("local", "decochunk", "page"));
   fs.mkdirSync(path.join(dir, "v"), { recursive: true });
@@ -120,10 +151,10 @@ function page(only) {
   const variants = VARIANTS.filter(v => !only || only.includes(v.id)).map(v => { const f = outOf(v); let stats = "";
     try { const L = io.readGdlvl(f); stats = `${L.level.objects.length} objects`; } catch (e) { stats = "not built"; }
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
-    return { id: v.id, name: v.name, idea: v.idea + sectionsOf(v), video: `v/${v.id}.mp4`, stats }; });
+    return { id: v.id, name: v.name, idea: v.idea + (v.bundle ? "" : sectionsOf(v)), video: `v/${v.id}.mp4`, stats, parts: partsOf(v) }; });
   const looks = variants.length && variants.some(v => VARIANTS.find(x => x.id === v.id).look);
   const data = { at: new Date().toISOString(), variants,
-    lead: looks ? `Section looks. The short Hellgate (${BASE_NAME}, 47 s, 4 sections: cube intro, ball, ufo, the 2x ship drop) on the coherent base, then each section dressed by the section designer inside the hellgate theme: its own block design and 3D, spikes, saws, holders, a sky shift and its OWN signature items (props, cracks, lava, fountains, spike glow, the heat wave, the breathing light, the sky pulse), shared only by the empty-view towers. The song's loudness sets each section's energy: the louder, the hotter the look and the more items. F is the base with no section changes (now with the 3D lit, no pure black, whole lava columns). G, H, I are the same rules at three amounts of change; J is a new world per section: a new block texture and palette, spike and saw design, holders, background and items each time. Tell me which amount, and what to add or take away.` : "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: variants.length && variants.filter(v => VARIANTS.find(x => x.id === v.id).bundle).length >= 5 ? `Five whole worlds on the same opening 5 s of the short Hellgate (${BASE_NAME}): each one a different block material, spikes, saws, holders, props, effects, sky colour and hell-ladder rung, all changed at once. Built only from the options we already have each with its own background: lava sea, starry rift, ruins, cave, city of towers. P: the seam where two section looks meet on the same blocks.` : looks ? `Section looks. The short Hellgate (${BASE_NAME}, 47 s, 4 sections: cube intro, ball, ufo, the 2x ship drop) on the coherent base, then each section dressed by the section designer inside the hellgate theme: its own block design and 3D, spikes, saws, holders, a sky shift and its OWN signature items (props, cracks, lava, fountains, spike glow, the heat wave, the breathing light, the sky pulse), shared only by the empty-view towers. The song's loudness sets each section's energy: the louder, the hotter the look and the more items. F is the base with no section changes (now with the 3D lit, no pure black, whole lava columns). G, H, I are the same rules at three amounts of change; J is a new world per section: a new block texture and palette, spike and saw design, holders, background and items each time. Tell me which amount, and what to add or take away.` : "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
@@ -149,12 +180,19 @@ function specOf(v) {
     s.structures.lights = C.lights; s.structures.floor = C.floor;   // one floor: GD's ground hidden, our blocks under y 0 (round 3)   // the per-section block lights off: the breathing light is the one moving light
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
+  if (v.bundle && !v.look) {   // one whole world on every section (the five worlds above)
+    const M = require("./sectionlook.js").materialsOf("hellgate")[v.bundle.material] || {}, n = (s.sectionsInfo || []).length || 1;
+    const ex = [...(v.bundle.world ? [] : ["fill"]), "light", ...v.bundle.extras, ...(M.fx || []), ...(M.glow ? ["glow:" + M.glow] : [])];
+    const { rung, world, ...b } = v.bundle; if (world) { s.structures.sky = Object.assign({}, s.structures.sky, { scene: world }); v.decochunk = Object.assign({}, v.decochunk, { fill: false }); }
+    if (M.motion) v.decochunk = Object.assign({}, v.decochunk, { texfx: M.motion });   // a world brings its own background: no filler towers on top of it (Evgeni: "that square appearing doesnt really fit", "poles ... connect to the air")
+    v.look = { change: "new", seed: 7, away: false, dim: false, sections: Array.from({ length: n }, () => Object.assign({}, b, { extras: [...new Set(ex)] })) }; v.rung = rung; }
   if (v.look) {   // the section look plan on top of the coherent base (tools/sectionlook.js)
     const SL = require("./sectionlook.js"), kinds = (s.sectionsInfo || []).map(q => q.kind), theme = (s.structures.sections[0] || {}).theme || "hellgate";
     const P = SL.plan(Object.assign({ theme, kinds, lens: (s.sectionsInfo || []).map(q => (q.to || 0) - (q.from || 0)), energy: SL.energyOf(s.song && s.song.custom, SL.rangesOf(s)) }, v.look));
     s.structures.sections.forEach(q => { q.rung = null; });   // the plan sets each section's rung by its energy
     const r = SL.apply(s, P); for (const n of [...SL.describe(P), ...r.notes, ...P.notes]) console.log("   look: " + n);
-    if (v.look.change === "new") s.structures.sections.forEach((q, i) => { q.rung = Math.max(0, Math.min(4, Math.round(P.sections[i].energy * 4))); });   // new world: the whole ladder
+    if (v.bundle) s.structures.sections.forEach(q => { q.rung = v.rung; });
+    else if (v.look.change === "new") s.structures.sections.forEach((q, i) => { q.rung = Math.max(0, Math.min(4, Math.round(P.sections[i].energy * 4))); });   // new world: the whole ladder
     else s.structures.sections.forEach((q, i) => { q.rung = Math.max(1, Math.min(3, 1 + Math.round(P.sections[i].energy * 2))); });   // neighbouring rungs only (round 3: never smoulder beside inferno)
     v.plan = SL.describe(P); }
   s.scene = "tools/scenes/decochunk.js";

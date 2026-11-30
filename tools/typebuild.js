@@ -785,7 +785,11 @@ let build = function build(brief, o = {}) {
     // each kind, in a group two move triggers carry onto the player's row a few columns before the wall (tools/followportal.js:
     // move to target = the player, y only, then lock to player Y until past it). The wall keeps an opening in every run the
     // player can come through, but the portals sit only in the first one; they slide to wherever the player is.
-    const FOLLOW = brief.followPortals !== false;
+    // STATIC NOW (Evgeni 2026-11-30: "in the corridors, put a static portal. those moving ones are soso, especially if you pass
+    // through the same place exactly"): brief.followPortals: true brings the followers back
+    // but out of a flying mode (ship, wave, ufo, swing, robot) into a big open space (a run of 6+ rows) a portal that follows is
+    // fine (Evgeni 2026-11-30: "its fine to do something in big open space")
+    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && /^(ship|wave|ufo|swing|robot)$/.test(p.from || "") && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
@@ -797,8 +801,8 @@ let build = function build(brief, o = {}) {
       // stretched portals are ugly"), so a run can't pass under it and a jump from the step can't clear it
       // (tools/portalpass.js: extra taps and held jumps before each portal)
       const anchor = !!(ground && jr && !FLIPS.has(p.from)), F = FOLLOW && !anchor, AS = Math.min(1.3, (gate.b - gate.a + 1) / 3);
-      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? Math.floor(mid) : rp;
-      const ex = anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
+      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? (FOLLOW ? Math.floor(mid) : Math.max(gate.a + 1, Math.min(gate.b - 1, rp))) : rp;   // static: a tall gate's one portal (x1.3 at most) on the route's row
+      const ex = anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? (FOLLOW ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : { props: { 129: String(+Math.min(1.3, (gate.b - gate.a + 1) / 3).toFixed(3)) } }) : undefined;
       if (F && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
       const fx = F ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
@@ -845,7 +849,7 @@ let build = function build(brief, o = {}) {
   // NO STRETCHED PORTALS (Evgeni 2026-11-30 on ThroughHell v5.3 in GD: "the big stretched portals are ugly"): a section's gravity
   // portal over a whole column (a run of G / N cells, which sampleOf stretched with key 129 so no route could miss it) becomes
   // one plain portal that follows the player, as the joins' portals do (tools/followportal.js; rules.js "stretched portal")
-  if (brief.followPortals !== false) { let fk = 0;
+  if (brief.followPortals !== false) { let fk = 0;   // only flying modes' open runs stay stretched now (sectiongen gateFill)
     // numbered left to right (was: in the map's row order, so a new portal high up in a later section renumbered every one
     // before it, and a one-section rebuild changed groups -- and the incremental solve's reach -- all over the level)
     const order = []; for (let i = 1; i < objects.length; i++) { const e = objects[i];
@@ -1122,6 +1126,11 @@ if (require.main === module) {
     if (brief.lastfix !== false) { const lf = run(["tools/lastfix.js", brief.out, "--level", lv], "loose last clicks");
       if (/[1-9]\d* spike\(s\) added/.test(lf.stdout || "")) { const m4 = run(["tools/make.js", brief.out], "make again with the last-click spikes");
         if (m4.status !== 0) { console.log("!! make with the last-click spikes did not finish"); process.exit(1); } } }
+    // side ways that kill only later (Evgeni 2026-11-30: "its better to block falls of the map completely"): tools/deadend.js
+    // puts a mounted spike where a held / let-go player leaves the route, then make again
+    if (brief.deadend !== false) { const de = run(["tools/deadend.js", "--fix", brief.out, "--level", lv], "dead ends off the route");
+      if (/[1-9]\d* spike\(s\) added/.test(de.stdout || "")) { const m5 = run(["tools/make.js", brief.out], "make again with the dead-end spikes");
+        if (m5.status !== 0) { console.log("!! make with the dead-end spikes did not finish"); process.exit(1); } } }
     // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
     // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");

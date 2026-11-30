@@ -179,3 +179,11 @@ family), so one can run on into the play ("Keep them away from us!" 3.85-8.4 s, 
 skeletons rising show it. endscene.js: the ending passes (hops and the town in view). Soft-rule warnings left: the hidden
 monster columns read as "hazard walked over" / "spike then step" (false positives, they move), and the cube part sits on
 the floor 94% of the time (height rule: want 45%) -- a next round could put the fights on raised floors.
+
+## v7 (2026-11-30)
+
+Evgeni: "hide the last green portals, i want the scene to be pure from gd objects there" / "can we slightly improve the
+ghosts visually?". The cube portals at the ship corridor's end are opacity 0 from the start (hideAtStart, like the ship
+portal); `tools/machinery.js` finds no visible machinery. Each wraith now has a soft aura (its colour, blend 0.2), a dark
+void under the hood the eyes glow out of (eye glow discs), and three tatters on the hem that sway with the tail
+(`o.look: "v6"` = the old look). Deco only: `make.js --look` kept the route.

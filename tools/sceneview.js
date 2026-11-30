@@ -23,11 +23,11 @@ function textOf(o) { try { return Buffer.from(String((o.props || {})[31] || ""),
 
 // the route a check should use: the saved solution, else the viewer's, else the build's planned presses, else none
 function routeOf(file, R) {
-  try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events) return { events: S.events, from: "saved" }; } catch (e) {}
+  try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events && S.events.length && S.ok !== false) return { events: S.events, from: "saved" }; } catch (e) {}
   try { global.window = global.window || {}; if (!global.window.GD_LEVELS) require("../viewer/levels.js");
     const rel = path.relative(path.join(__dirname, ".."), path.resolve(file)).replace(/\\/g, "/");
     const e = (global.window.GD_LEVELS || []).find(l => l.file === rel || (l.level === R.levelStr));
-    if (e && e.solution && e.solution.events) return { events: e.solution.events, from: "viewer" }; } catch (e) {}
+    if (e && e.solution && e.solution.events && e.solution.events.length) return { events: e.solution.events, from: "viewer" }; } catch (e) {}
   try { const ev = require("./planned.js").plannedEvents(R.name, file); if (ev && ev.length) return { events: ev, from: "planned" }; } catch (e) {}
   return { events: [], from: "none" };
 }
@@ -61,7 +61,7 @@ function prepare(file, o = {}) {
   const start = (look && look.start) || GD.LOOK.headerColours(level.header);
   // GD's camera height over the run (the follow camera; static cameras are read per moment from the vfx state)
   // cam[k] = the window's bottom (lib/camera.js want(): the player's y - 205, never under the ground's rest view; flying: the band), eased as lib/vfx.js does
-  const cam = V.camY || new Float64Array(path.length); if (!V.camY) { let c = null; for (let k = 0; k < path.length; k++) { const w = CAM.want(path[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / TPS, path[k], true); cam[k] = c; } }
+  const cam = V.camY || new Float64Array(path.length); if (!V.camY) { let c = null; for (let k = 0; k < path.length; k++) { const w = CAM.want(path[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / TPS, path[k], true); if (k && CAM.tpJump(path[k - 1], path[k], GD)) c += CAM.TP_FOLLOW * (w - c); cam[k] = c; } }
   const isTrig = i => (V.trigIdx && V.trigIdx.has(i)) || (GD.objInfo(objs[i].id) || {}).kind === "trigger";
   const drawn = [], dyn = [], cols = new Map();
   objs.forEach((q, i) => { if (isTrig(i)) return; drawn.push(i);

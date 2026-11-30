@@ -377,3 +377,51 @@ copy B); tools/hudcheck.js FIRSTCAM flags a HUD lock before the park ends. Not s
 ## v14: the HUD over GD's camera floor (2026-11-30, TowerOfSkill v10)
 - Copy A locks after GD's first-attempt park (x 224.5 / zoom + 55: 376 at zoom 0.7; tools/earlylock.js `lockX`), so attempt 1 matches the rest; hudcheck FIRSTCAM flags a HUD that locks earlier.
 - GD never takes the camera under cam y 0, so the zoom 0.7 centring offset (-68.6) does nothing on floor 1: `--hud-cam-off <comp>` places the ground-floor copies at max(camY, comp). lib/vfx.js clamps the lock the same way (was 12-14% DRIFT in hudcheck, now 0).
+
+## v15: the HUD through doors and respawns (2026-11-30, TowerOfSkill v11)
+Evgeni on v10 in GD: "can we make the lives and floor UI not to dissapear between levels ... or to just never disspaear in this
+level on a constant place on the screen"; "sometimes the lives get completely away" (floor 1, 7%, no hearts).
+- GD drops a camera lock when the player teleports 200+ units (v5.1), so after every door the HUD was gone until the next
+  checkpoint's relock: 1.7-3.4 s in v10 (`tools/hudcheck.js` GAP now models it and flags any gap over 0.3 s).
+- `--hud-relock` (towerlab passes it): a relock copy just past every landing (the first tick past the door), locked at the
+  camera's height there with NO fade (`hudFade` 0), and one copy just past the start lock on EVERY attempt (li -1), so a
+  respawn that jumps over its checkpoint's relock or a first attempt where copy B was parked still has a HUD.
+- A respawn at a door also gets the door's camera snap (`camSnap`: the same shrinking offset as tools/doorcam.js).
+- Not reproduced in the sim: the floor-1 "all gone" case (the sim does not model item-conditional groups, so copy A vs B
+  cannot be told apart there); the two cures above cover both causes we could find. Needs his GD run to confirm.
+
+## v16: measure every respawn in GD first (2026-11-30, TowerOfSkill v11 in GD)
+
+Evgeni in GD: "the lives are going crazy" (floor 2: the HUD mid-left), "in the first floor they are not on the top as well",
+"the respawn is offmap as well"; the recording (GD claude-rec 2026-11-30_22-56-36.mkv, frames PC local/labs/tower_v11_rec/):
+after a death on floor 2 the respawn put the view on an empty room corner at 15-18%, "3 2 1" all on screen at once, no
+player, no HUD; on floor 1 the hearts dim. Then: "yes i want solid static ui", "that we control properly", "if we just shift
+infinitle on triggers and calculate the universe it sounds rough".
+
+So the camera guesses come out (v15's camSnap pulses and landing relocks: they rest on where WE think GD's camera is after a
+teleport, which the sim gets wrong), and the HUD moves to something static by design: GD 2.2's UI trigger (3613: a group
+anchored to the screen, as rated levels' HUDs). Its keys from rated levels first (`node tools/teleportkeys.js --ids 3613`,
+PC), then a lab across a death, a respawn, a teleport and a zoom, then the lives HUD on it.
+
+The check that proves it, one for every lives level: **`tools/deathroute.js <level>`** plans a GD run that dies once after
+every checkpoint and plays on from each respawn (attempt 1 dies before checkpoint 1: no life lost; a game over plays on from
+the start to the first checkpoint not yet tested; the last attempt clears) -> `<level>.deaths.json` with one press list per
+attempt (probe mod v0.9.0 `runs`) and shots 0.25 s and 1.5 s after each respawn. Tower v11: 12 attempts, respawns at all 9
+checkpoints, one game over (sim). Play: `node tools/probe.js play file:<level> --events <level>.deaths.json --launch`.
+
+### v16 results (GD, 2026-11-30)
+
+- **UI trigger, GDLM 99 r1 + r2: CONFIRMED.** A group made UI (3613: 51 group, 71 target, 385 = 2, 386 = 6, 36 = 1, fired by x at
+  the start of every attempt) sits at its offset from the target's centre, measured from the centre of an UNZOOMED 569 x 320
+  screen, and stays there through a zoom 0.7 (no shrink), camera offsets, a 600-unit teleport and a restart. r2's panels at
+  (+-224, +-115) landed at 2.5-18.5% / 4.5-23% from each corner, exactly as that model says. With its target at its own centre
+  (r1) every group sat at the screen's middle. `tools/hudcheck.js` checks UI HUDs from the level data by this model.
+- **Death run (v11, 12 attempts):** every respawn landed on its checkpoint. GD's camera already starts ABOVE the player after a
+  respawn teleport; v15's camSnap pulse pushed it up to +600 more, then it slid down ~1.5 s ("the respawn comes from the skies").
+  A door: cam 338 -> 683 with the full +449 pulse, settling at 477, so GD's own lag is ~0.31 of the sim's. The hearts (camera
+  locks) were mid-screen, low, or gone after respawns. One sim / game mismatch: the game kills at x 5858 y 641 on floor 2
+  (attempts 4 and 7), the sim does not (open).
+- **v12 (tower, `--hud-ui`):** hearts and floor label on the UI trigger, solid panel, no camera locks; no respawn camera pulse:
+  a black UI cover with "-1 LIFE" over the 2 s respawn pause, fading out as play resumes; door pulses x 0.31; checkpoint banner
+  1.5x at full alpha ("the checkpoint is completely invislbe").
+- Open (v12): lib/vfx.js's camera (camY, what the viewer and tools/sceneview.js use) does not follow a teleport like GD (lib/camera.js TP_FOLLOW 0.69); tools/doorcam.js check flags HIGH on the tower's doors until it does.

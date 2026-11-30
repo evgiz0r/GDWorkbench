@@ -160,13 +160,14 @@
       "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
       "level": "levels/gdlm_89_tower_of_faces.gdlvl",
       "base": "gdlm_89_tower_of_faces",
-      "version": "GDLM 89 v7 played; v8 building",
+      "version": "GDLM 89 v10 installed; v11 ready (closed floors, door camera, HUD never gone)",
       "stage": "gd",
       "thread": {
         "title": "Build a tower climb section",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
       },
       "done": [
+        "v11 (2026-11-30): the stair path's pit closed (a saw every column; spikebed check), each door framed from its first moment (doorcam), the HUD relocked at every landing (hudcheck GAP: none), loose last clicks closed (4 of 5)",
         "Each floor mixes modes: cube, ship, ball, UFO, wave, spider, swing (3 parts a floor, 1.0-1.7 presses/s)",
         "Arch doors in each floor's colours",
         "Lives: 3 to start, +1 each floor; one checkpoint banner per floor at its door",
@@ -181,10 +182,8 @@
         "v8 so far: no death sliding a wave into the swing (new \"wave slide\" check), door glow and burst, \"+1 LIFE\" pop at each door, floors from your best-rated types (stair path, spider, ball, ship, robot), upside-down play on floors 2-5"
       ],
       "open": [
-        "v8 building: the difficulty face on each floor sign, taunt signs at each exit door, a summit finale with a demon trophy and \"You defeated the tower\"",
-        "Re-check each floor sign against the player at the floor start",
-        "Which floor had the bare spikes in GD (asked you in the tower thread)",
-        "Your GD run of v8"
+        "v11 not yet seen in GD: the door camera pulse and the landing relocks are sim-checked only",
+        "robot inputs still free on floor 2 (robotfree 4), the last spider click at 53.5 s loose, 2 portal passes at 42.4 s"
       ],
       "shots": [
         {
@@ -219,7 +218,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v8 (ready)",
+      "version": "GDLM 93 v9 (ready)",
       "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -244,7 +243,8 @@
         "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\"",
         "v7.1: the cliff up to the pong lane has its block designs again (the deco clip had taken them); new check tools/bareblocks.js",
         "v7.2: the AUTO sign says \"stick till the end ;)\"",
-        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves"
+        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves",
+        "v9: once the tetris score shows, every move the auto makes (jump, flip, mode change) adds +200, with a \"+200\" popping over the plate"
       ],
       "open": [
         "Optional: small geometric fun bits he may add himself"
@@ -277,7 +277,7 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v6 (ready), 61 s, 143 presses: boss HP bars, darker crypt part",
+      "version": "GDLM 95 v7 (ready), 61 s, 143 presses: end portals hidden, nicer ghosts",
       "stage": "checked",
       "thread": {
         "title": "Build the sword and laser story level",

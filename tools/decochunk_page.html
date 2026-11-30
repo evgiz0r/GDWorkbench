@@ -19,10 +19,15 @@ button.main{background:var(--acc);border-color:var(--acc);color:#1a0d06;font-wei
 #scrub{flex:1 1 220px;accent-color:var(--acc)}
 #tnow{font-variant-numeric:tabular-nums;color:var(--dim);min-width:4.5em}
 #nst{color:var(--dim);font-size:13px}
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));align-items:start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .card.best{border-color:var(--acc)}
 .card video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+.card .ch{cursor:pointer;user-select:none}.card .ch::before{content:"▾ ";color:var(--dim)}.card.shut .ch::before{content:"▸ "}
+.card.shut>video,.card.shut .cb>:not(.ch){display:none}
+.parts{display:flex;flex-direction:column;gap:2px;margin:6px 0}.pt{border-top:1px solid var(--line);padding:3px 0}
+.pk{cursor:pointer;user-select:none;font-weight:600;font-size:13px}.pk::before{content:"▾ ";color:var(--dim)}.pt.shut .pk::before{content:"▸ "}
+.pv{font-size:13px;color:var(--dim);padding-left:14px}.pt.shut .pv{display:none}
 .cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
 .ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ch b{font-size:17px}.ch .id{color:var(--acc);font-weight:700}
@@ -43,7 +48,7 @@ code{font-size:13px;overflow-wrap:anywhere}
 <style>/* HOVER ON EVERY BUTTON: tools/snippets/hover.css pasted here by tools/decochunk.js page */ /*HOVER*/</style>
 <!--REFRESH-->
 <div class="band"><h1>Deco chunk variants</h1><p class="sub" id="lead"></p></div>
-<div class="band bar"><button class="main" id="play">▶ play all</button><button id="sync" title="line every clip up at the same moment">⟲ sync</button><input type="range" id="scrub" min="0" max="30" step="0.1" value="0"><span id="tnow">0.0 s</span><button id="nsend">📨 send notes to Claude</button><span id="nst"></span></div>
+<div class="band bar"><button class="main" id="play">▶ play all</button><button id="restart" title="every clip back to the start, playing">⏮ restart</button><button id="sync" title="line every clip up at the same moment">⟲ sync</button><input type="range" id="scrub" min="0" max="30" step="0.1" value="0"><span id="tnow">0.0 s</span><button id="nsend">📨 send notes to Claude</button><span id="nst"></span></div>
 <div class="band fold" data-fold data-f="clips"><h2 class="fold-h">The five looks, same gameplay</h2><div class="fb"><div class="grid" id="grid"></div></div></div>
 <div class="band fold shut" data-fold data-f="how"><h2 class="fold-h">How they were made</h2><div class="fb how" id="how"></div></div>
 <script>
@@ -56,7 +61,7 @@ document.getElementById("how").innerHTML = "<ul>" + D.how.map(h => "<li>" + esc(
 const G = document.getElementById("grid");
 G.innerHTML = D.variants.map(v => `<div class="card" data-v="${esc(v.id)}"><video src="${esc(v.video)}" muted playsinline preload="auto"></video><div class="cb">
  <div class="ch"><span class="id">${esc(v.id.toUpperCase())}</span><b>${esc(v.name)}</b><small>${esc(v.stats || "")}</small></div>
- <p class="idea">${esc(v.idea)}</p>
+ ${v.parts ? `<div class="parts">${v.parts.map(q => `<div class="pt" data-pt="${esc(v.id + "_" + q.k)}"><div class="pk">${esc(q.k)}</div><div class="pv">${esc(q.t)}</div></div>`).join("")}</div>` : `<p class="idea">${esc(v.idea)}</p>`}
  <div class="rate"><span>rating</span><input type="range" min="0" max="10" step="1" value="5" data-k="${esc(v.id)}_rate" data-v="${esc(v.id)}" data-kind="rate"><output>–</output></div>
  <div><input type="text" data-k="${esc(v.id)}_note" data-v="${esc(v.id)}" data-kind="note" placeholder="what works, what doesn't"><small></small></div>
  <div class="tn" data-tn="${esc(v.id)}"></div>
@@ -68,6 +73,7 @@ const setT = t => { VS.forEach(v => { try { v.currentTime = t; } catch (e) {} })
 let playing = false;
 playB.onclick = () => { playing = !playing; if (playing) { const t = lead().currentTime; VS.forEach(v => { v.currentTime = t; v.play().catch(() => {}); }); } else VS.forEach(v => v.pause()); playB.textContent = playing ? "⏸ pause" : "▶ play all"; };
 document.getElementById("sync").onclick = () => setT(lead().currentTime);
+document.getElementById("restart").onclick = () => { setT(0); playing = true; VS.forEach(v => v.play().catch(() => {})); playB.textContent = "⏸ pause"; };
 scrub.addEventListener("input", () => setT(+scrub.value));
 VS.forEach(v => v.addEventListener("ended", () => { if (v === lead()) { playing = false; playB.textContent = "▶ play all"; } }));
 setInterval(() => { const v = lead(); if (!v.paused) { scrub.value = v.currentTime; tnow.textContent = v.currentTime.toFixed(1) + " s";
@@ -120,6 +126,11 @@ const save = () => { try { localStorage.setItem(K, JSON.stringify(V)); } catch (
 V.f = V.f || {};
 document.querySelectorAll(".fold").forEach(f => { const id = f.dataset.f; if (V.f[id] != null) f.classList.toggle("shut", !!V.f[id]);
   f.querySelector("h2").onclick = () => { f.classList.toggle("shut"); V.f[id] = f.classList.contains("shut") ? 1 : 0; save(); }; });
+// each clip folds by its header (Evgeni 2026-11-30: "let me collapse each view"), remembered per viewer
+G.querySelectorAll(".card").forEach(c => { const id = "card_" + c.dataset.v; if (V.f[id]) c.classList.add("shut");
+  c.querySelector(".ch").onclick = () => { c.classList.toggle("shut"); V.f[id] = c.classList.contains("shut") ? 1 : 0; save(); }; });
+G.querySelectorAll(".pt").forEach(t => { const id = "pt_" + t.dataset.pt; if (V.f[id]) t.classList.add("shut");
+  t.querySelector(".pk").onclick = () => { t.classList.toggle("shut"); V.f[id] = t.classList.contains("shut") ? 1 : 0; save(); }; });
 if (V.y) setTimeout(() => scrollTo(0, V.y), 300);
 addEventListener("scroll", () => { V.y = scrollY; clearTimeout(V._t); V._t = setTimeout(save, 300); });
 }

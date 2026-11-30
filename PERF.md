@@ -187,6 +187,22 @@ cache, no saved leads), 4 jobs:
 Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
 generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
 
+## The full Hellgate, cold (2026-11-30, Evgeni: "50 minutes? we aimed for 5")
+
+The full 195 s gameplay (`briefs/44_hellgate_seeded.types.json`, 29 sections), cold (no check / generation / fairness cache),
+4 jobs, on the code of "Under 10 min cold": **126 min**. The layout 33 min (first build + 2 align passes + knob build, ~8-10 min
+each; ~5.5 min of every build is generating pieces again with the generation cache off), make ~52 min, make again ~38 min.
+
+**make on the full level: ~50 -> 8 min.** Its solve is 1-2 s (the pieces' presses + 0-1 local searches); a profile showed the
+rest was the whole-level natural plan (solutions.js humanPlan) re-planning a route that is already the pieces' own planned
+presses. Now a seeded route with at most 3 join repairs is taken as the human route when it clears, skips nothing and has no
+jump over nothing (`GDLM_SEEDED_HUMAN=0` = the old way). Left in the 8 min (profile, 510 s sampled): 388 s measuring the
+saved route's 247 timing windows (solutions.js put -> difficulty `survives`), the rest sightread, deco, writing.
+
+Next, in order of size: the saved route's windows from the sections' own checks (each section's winner is checked in full
+already) instead of measuring them again; one make instead of two (the slide spikes placed in the sections); generation once
+per run (an in-memory layer under the gencache, so align / knob builds never regenerate a seed); then the align passes.
+
 ## Fixed (same results, checked)
 
 - **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js

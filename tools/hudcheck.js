@@ -11,6 +11,7 @@
 //   WIDE       it spans over 40% of the view across (a corner piece reaching the middle)
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
 //   FIRSTCAM   a HUD lock before GD's first-attempt camera park ends (x 224.5 / start zoom): off on attempt 1 only
+//   GAP        from the first HUD shown to the last, 0.3 s+ with no HUD copy on screen (a relock late after a door)
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
@@ -20,12 +21,35 @@ const SV = require("./sceneview.js");
 const VFX = require("../lib/vfx.js").VFX;
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
+// UI-TRIGGER HUDs (LIVES.md v16; GDLM 99 UI lab, both rounds in GD 2026-11-30): a group made UI by a 3613 (51 = group, 71 =
+// target, ref 385 2 / 386 6) is drawn at its offset from the target's centre, from the centre of an UNZOOMED 569 x 320 screen,
+// fixed through zooms, camera offsets, teleports and restarts (r2: four panels at +-224 / +-115 sat at 2.5-18.5% / 4.5-23% from
+// the corners, exactly). So it is checked from the level data alone: UIOFF (a member off that screen), UICORNER (centre not in a
+// corner), UIWIDE (over 40% across). Only refs 2 / 6 are modelled (the others: unchecked).
+function uiCheck(objs, out) {
+  const byG = new Map(); for (const q of objs) for (const g of String((q.props || {})[57] || "").split(".").filter(Boolean).map(Number)) { if (!byG.has(g)) byG.set(g, []); byG.get(g).push(q); }
+  for (const t of objs.filter(q => q.id === 3613)) {
+    const p = t.props || {}, g = +p[51], tg = +p[71], mem = (byG.get(g) || []).filter(q => q.id !== 3613), tgt = (byG.get(tg) || [])[0];
+    if (!mem.length || !tgt) continue;
+    if ((+p[385] || 2) !== 2 || (+p[386] || 6) !== 6) { out.huds.push({ g, ui: true, note: "refs other than 2 / 6: not modelled" }); continue; }
+    const sx = q => (q.x - tgt.x + 284.5) / 569, sy = q => 1 - (q.y - tgt.y + 160) / 320;
+    const xs = mem.map(sx), ys = mem.map(sy), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    out.huds.push({ g, ui: true, cx: +cx.toFixed(2), cy: +cy.toFixed(2) });
+    if (mem.some(q => +((q.props || {})[128] || 1) >= 15)) { out.huds[out.huds.length - 1].cover = true; continue; }   // a full-screen cover (the respawn blackout)
+    const off = mem.filter(q => sx(q) < 0 || sx(q) > 1 || sy(q) < 0 || sy(q) > 1).length;
+    if (off) out.issues.push(`UIOFF: UI group ${g}: ${off} of ${mem.length} members off the screen`);
+    if (mem.length >= 2 && !((cx < 0.3 || cx > 0.7) && (cy < 0.3 || cy > 0.7)) && mem.length < 400) out.issues.push(`UICORNER: UI group ${g} centred at ${Math.round(cx * 100)}% / ${Math.round(cy * 100)}% of the screen, not in a corner`);
+    if (Math.max(...xs) - Math.min(...xs) > 0.4 && mem.length < 400) out.issues.push(`UIWIDE: UI group ${g} spans ${Math.round((Math.max(...xs) - Math.min(...xs)) * 100)}% of the screen across`);
+  }
+}
+
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, V = P.V, out = { name: P.R.name, file, huds: [], issues: [] };
   // groups locked to the camera's x, with the time of their first lock
   // a HUD stays: the lock lasts 20 s+ (or half the level); short camera locks are effects (screen blocks, blackouts, signs)
   const long = Math.min(20, 0.5 * P.endT), lockT = new Map();
   for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX && objs[e.src] && (objs[e.src].props || {})[141] === "1" && (e.dur < 0 || e.dur >= long)) { if (!lockT.has(e.g) || e.t < lockT.get(e.g)) lockT.set(e.g, e.t); }
+  uiCheck(objs, out);
   if (!lockT.size) return out;
   const memb = new Map(); for (const i of P.drawn) for (const g of V.groups[i] || []) if (lockT.has(+g)) { if (!memb.has(+g)) memb.set(+g, []); memb.get(+g).push(i); }
   // nested groups: keep the largest group per object (a heart inside the HUD counts once, by the HUD)
@@ -49,6 +73,22 @@ function check(file, o = {}) {
   // left; Evgeni: "this is on att 1 on tower / and att2"). The sim's camera has no park, so this is static.
   if (huds.length) for (const c of require("./earlylock.js").check(P.R.level)) if (huds.some(H => +c.group === H.g))
     out.issues.push(`FIRSTCAM: the HUD (group ${c.group}) locks at x ${c.x}, before GD's first-attempt camera park ends (x ${c.park} at zoom ${c.zoom}): ~${c.off} units off on attempt 1 only`);
+  // GAP (Evgeni 2026-11-30 on TowerOfSkill v10: "can we make the lives and floor UI not to dissapear between levels ... or appear
+  // faster after we spawn ... never disspaear in this level on a constant place on the screen"): from the first HUD shown to the
+  // last, some copy must be on screen all the time; a stretch of 0.3 s+ with none (a relock waiting for the camera to settle
+  // after a door) is a gap
+  // GD drops a camera lock at a teleport 200+ up or down (TowerOfSkill v5.1, see TELEPORT below), so a copy locked before one is
+  // not counted after it; the sim's lock would carry it
+  const { GD } = require("./io.js"), tps = []; { let p0 = null; P.path.forEach((s, k) => { const w = GD.worldXY(s); if (p0 && Math.abs(w[1] - p0[1]) >= 200 && w[0] > 200) tps.push(k / P.TPS); p0 = w; }); }
+  const lockTimes = new Map(); for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX) { const a = lockTimes.get(e.g) || []; a.push(e.t); lockTimes.set(e.g, a); }
+  const carried = (H, t) => { const ls = (lockTimes.get(H.g) || []).filter(x => x <= t); if (!ls.length) return false; const l = Math.max(...ls); return !tps.some(T => T > l && T <= t); };
+  if (huds.length) { const t0 = Math.min(...huds.map(H => H.t0)); let first = null, last = null, run = 0, runAt = 0; const gaps = [];
+    for (let t = t0; t <= P.endT; t += 0.05) { const st = P.state(t), v = P.view(t, st), W = v.x1 - v.x0, Hh = v.y1 - v.y0;
+      const on = huds.some(H => { if (!carried(H, t)) return false; const vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3 && VFX.pose(V, st, objs[i], i) !== null); if (vis.length < 2) return false;
+        const inn = vis.filter(i => { const q = VFX.pose(V, st, objs[i], i) || objs[i], x = (q.x - v.x0) / W, y = (q.y - v.y0) / Hh; return x >= 0 && x <= 1 && y >= 0 && y <= 1; }).length; return inn >= vis.length * 0.8; });
+      if (on) { if (first == null) first = t; if (run >= 0.3 && last != null) gaps.push([runAt, run]); run = 0; last = t; } else if (first != null) { if (!run) runAt = t; run += 0.05; } }
+    out.gapSecs = +gaps.reduce((a, g) => a + g[1], 0).toFixed(2);
+    for (const [a, d] of gaps) out.issues.push(`GAP: no HUD on screen for ${d.toFixed(1)} s from ${a.toFixed(1)} s (it should stay on screen the whole level)`); }
   for (const H of huds) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));
@@ -94,7 +134,7 @@ if (require.main === module) {
     if (json) { console.log(JSON.stringify(r)); continue; }
     if (!r.huds.length && !r.issues.length) continue;
     if (r.issues.length) bad++;
-    console.log(`${r.issues.length ? "!!" : "ok"} ${r.name}: ${r.huds.length} HUD(s)` + r.huds.map(h => ` [g${h.g} ${h.n} obj at ${h.x}/${h.y}]`).join(""));
+    console.log(`${r.issues.length ? "!!" : "ok"} ${r.name}: ${r.huds.length} HUD(s)` + r.huds.map(h => h.ui ? ` [g${h.g} UI at ${Math.round(h.cx * 100)}%/${Math.round(h.cy * 100)}%]` : ` [g${h.g} ${h.n} obj at ${h.x}/${h.y}]`).join(""));
     for (const s of r.issues) console.log("   " + s); }
   if (!json) console.log(`${bad} of ${files.length} with a HUD issue`);
 }

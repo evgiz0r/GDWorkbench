@@ -27,7 +27,9 @@
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
-//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide or covered (tools/hudcheck.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
+//   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
+//   spike bed       a hazard floor / ceiling half bare, cells to land on and hop along (tools/spikebed.js)
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
@@ -97,6 +99,10 @@ function rulesOf(file, opts = {}) {
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
+  // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
+  try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
+  // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
+  if (!opts.fast) try { add("section balance", require("./secbalance.js").check(file).issues); } catch (e) { add("section balance", ["error: " + e.message]); }
   try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
   try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
@@ -144,6 +150,22 @@ function rulesOf(file, opts = {}) {
   // saws too tight for a flying player, a UFO with a whole hop more (Evgeni 2026-11-29 on Hellgate's ship, 2026-11-30 on the
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
   try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
+  // saws inside a structure (Evgeni 2026-11-30: "just put on top of the block if possible, or scale it"): tools/sawblock.js
+  add("saw in block", require("./sawblock.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units inside a block`));
+  // (portals need no route: run on every level)
+  // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
+  { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
+    add("stretched portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind)).filter(o => { const p = o.props || {}, s = +(p[32] || 1);
+      return Math.max(s * +(p[128] || 1), s * +(p[129] || 1)) > 1.3; }).map(o => { const p = o.props || {}; return `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} scaled x${(+(p[32] || 1) * Math.max(+(p[128] || 1), +(p[129] || 1))).toFixed(2)}: one plain portal on the route's row`; }));
+    // and static (Evgeni 2026-11-30: "those moving ones are soso, especially if you pass through the same place exactly"): a
+    // portal in a group a move trigger (901) moves or locks to the player
+    // -- except in a flying mode's big open space ("its fine to do something in big open space"): not flagged when nothing solid
+    // is within 3 rows above and below it
+    const moved = new Set(L.level.objects.filter(o => o.id === 901).map(o => String((o.props || {})[51])).filter(Boolean));
+    const solids = L.level.objects.filter(o => /^(solid|slope)$/.test((GD.objInfo(o.id) || {}).kind || ""));
+    const openAt = o => !solids.some(q => Math.abs(q.x - o.x) < 45 && Math.abs(q.y - o.y) < 105);
+    add("moving portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind) && [].concat(o.groups || [], o.props && o.props[57] ? String(o.props[57]).split(".") : []).some(g => moved.has(String(g))) && !openAt(o))
+      .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); }
   const sol = require("./solutions.js").get(L.levelStr);
   // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
   // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
@@ -155,6 +177,13 @@ function rulesOf(file, opts = {}) {
   // by that door"): tools/doorfx.js
   try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
   try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
+  // the view right after a teleport up a floor (Evgeni 2026-11-30 on TowerOfSkill v10: "the gameplay on the upper and upper towers
+  // in the beggining is too hght on the screen"): GD's camera climbs after the player for ~2 s; tools/doorcam.js
+  try { add("door camera", require("./doorcam.js").check(out.file).issues); } catch (e) { add("door camera", ["error: " + e.message]); }
+  // a hazard floor half bare (Evgeni 2026-11-30, TowerOfSkill v10: "not the whole floor/roof is covered in hazard and i could skip
+  // through the floor"): tools/spikebed.js, beds the route can land on
+  try { let path = null; const ev = require("./sceneview.js").routeOf(out.file, L).events; if (ev && ev.length) path = GD.run(GD.makeWorld(L.level.objects, L.level.header), ev).path;
+    add("spike bed", require("./spikebed.js").check(L.level, { path }).holes.map(h => `${h.side} bed blocks ${h.run} (row ${h.row}): ${h.cells} bare cell(s) between its hazards to land on and hop along`)); } catch (e) { add("spike bed", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
@@ -219,10 +248,6 @@ function rulesOf(file, opts = {}) {
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
-  // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
-  { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
-    add("stretched portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind)).filter(o => { const p = o.props || {}, s = +(p[32] || 1);
-      return Math.max(s * +(p[128] || 1), s * +(p[129] || 1)) > 1.3; }).map(o => { const p = o.props || {}; return `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} scaled x${(+(p[32] || 1) * Math.max(+(p[128] || 1), +(p[129] || 1))).toFixed(2)}: use one plain portal that follows the player (tools/followportal.js)`; })); }
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
   { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }

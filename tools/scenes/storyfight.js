@@ -112,7 +112,9 @@ if (pal) for (const r of BD.ROLES) C[r] = ctx.channel(pal[r], Object.assign({}, 
     for (let r = roof; r < 10; r++) out.push(K.obj(211, x, r * 30 + 15, { ch: blkB, z: "B1" }));
     out.push(K.obj(211, x, roof * 30 + 1.5, { ch: blkL, z: roof < 10 ? "B1" : "T1", zo: 5, sy: 0.1 }));
   }
-  for (const y of [45, 135, 225, 285]) out.push(K.obj(12, xc1, y, {}));
+  // v7 (Evgeni 2026-11-30: "hide the last green portals, i want the scene to be pure from gd objects there"): the cube
+  // portals at the corridor's end are at opacity 0 from the start, as the ship portal is
+  { const cg = ctx.hideAtStart(ctx.group()); for (const y of [45, 135, 225, 285]) out.push(K.obj(12, xc1, y, { groups: [cg] })); }
   // ---- v2: the ship corridor's own hazards: spikes along the floor and hanging from the roof, and a saw in each long
   //      stretch at the height away from the next wraith (the planned hover keeps clear of them)
   if (S.shipHazards) {

@@ -48,6 +48,7 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // again (DLEAN) -- but about the thing's OWN front (anchor), so where a thing stands on screen is where its hitbox is: the ball,
 // riding the player's y alone, meets each thing exactly where it is drawn. Only the receding part of a thing leans away.
 const DLEAN = 0.5;
+const RAMP_H = 44, RAMP_W = 30;                      // the ramp to the computer: up to the desk's top, as wide as the ball's lane
 const THETA = 14, KS = 0.63, KX = 0.9, LEAN = 0, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
@@ -178,6 +179,10 @@ function build(ctx, o) {
       box3(x - 16, x + 7, a - 8, a + 2, 0, 7, sr, zoOf(a) + 3); box3(x - 2, x + 2, W - 3, W, 26, 34, col([200, 170, 120]), zoOf(a) + 1); },
     remote: (x, a) => { const rm = col([40, 40, 46]); box3(x - 16, x + 16, a - 5, a + 5, 0, 5, rm, zoOf(a));
       disk(x - 8, a, 6, 2.2, C([230, 70, 60]), zoOf(a) + 3); disk(x, a, 6, 1.8, C([90, 200, 120]), zoOf(a) + 3); disk(x + 7, a, 6, 1.8, C([240, 240, 240]), zoOf(a) + 3); },
+    // the mouse on its mat by the near wall, a hazard now (its cable a red line on the floor): the ramp is the way to the computer
+    mouse: (x, a) => { flat([[x - 26, a - 14], [x + 26, a - 14], [x + 26, a + 14], [x - 26, a + 14]], C([60, 60, 74]), zoOf(a) - 1);
+      box3(x - 9, x + 9, a - 7, a + 7, 0, 6, col([214, 216, 226]), zoOf(a)); disk(x - 2, a, 7, 3, C([255, 214, 60]), zoOf(a) + 3);
+      flat([[x + 9, a - 1], [x + 60, a + 10], [x + 60, a + 12], [x + 9, a + 1]], C([200, 50, 50]), zoOf(a) - 1); },
     paw: () => {} };
   const kindAt = x => { const t = tOf(x); for (const [k, ts] of Object.entries(o.things || {})) for (const tt of [].concat(ts)) if (Math.abs(tt - t) < 0.12) return k; return null; };
   const groupsBy = new Map();                                        // spikes that sit side by side make one thing
@@ -245,7 +250,16 @@ function build(ctx, o) {
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
     T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
     box3(xm - 40, xm + 30, a0 + 8, a0 + 24, 44, 47, col([60, 60, 70]), zoOf(a0) + 3);
-    box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4); }
+    box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4);
+    // the ramp up to the computer (Evgeni 2026-11-30: "we need to be on the ramp to get on the pc ... a real ramp to the pc
+    // where i mentioned. now it looks like telekinesis"): a plank leaning on the desk's front, from the floor up to its top,
+    // just under the monitor; the ball that flipped up to the desk's front rolls up it (the drawn ball is lifted along it, 5)
+    if (o.ramp) { const r0 = X(o.ramp.from), r1 = X(o.ramp.to), aF = a0 - RAMP_W, plank = col([176, 122, 72]), edge = C([110, 70, 36]);
+      flat([[r0, aF, 0], [r1, aF, RAMP_H], [r1, a0, RAMP_H], [r0, a0, 0]], plank.top || plank, zoOf(a0) + 5, G, a0);
+      add(poly([S(r0, aF, 0, a0), S(r1, aF, RAMP_H, a0), S(r1, aF, 0, a0)], plank.front || edge, zoOf(a0) + 6, G));
+      for (let k = 1; k < 4; k++) { const xk = r0 + (r1 - r0) * k / 4, hk = RAMP_H * k / 4;
+        flat([[xk - 2, aF, hk - 0.6], [xk + 2, aF, hk + 0.6], [xk + 2, a0, hk + 0.6], [xk - 2, a0, hk - 0.6]], edge, zoOf(a0) + 7, G, a0); }
+      build.ramp = { from: o.ramp.from, to: o.ramp.to, h: RAMP_H, a: [aF, a0] }; } }
   // pads: the mouse on its mat (the "jump on something" of his sketch)
   for (const p of pads) { drawn.add(p); const a = p.y * KS;
     flat([[p.x - 26, a - 14], [p.x + 26, a - 14], [p.x + 26, a + 14], [p.x - 26, a + 14]], C([60, 60, 74]), zoOf(a) - 1);
@@ -316,6 +330,7 @@ function build(ctx, o) {
   // its axes), so the projection changed, not the ball.
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
+  if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
   if (LEAN) notes.push({ level: "FAIL", what: "LEAN is not 0: the drawn ball's across move would need an x part GD can only replay from the saved route" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
@@ -339,7 +354,7 @@ function build(ctx, o) {
       for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const aB = o.yAt(t) * KS, [px, py] = S(X(t), aB, 0);
         if (px + rB < b[0] || px - rB > b[1] || py + rB < b[2] || py - rB > b[3]) continue;
         const ballNearer = aB < th.a - 2; if (ballNearer === over) { hit = { t, aB }; break; } }
-      if (hit) { wrong++; notes.push({ level: "FAIL", what: `merge: the ball at ${hit.t.toFixed(2)} s is drawn ${over ? "under" : "over"} the ${th.k} at x ${Math.round(th.xm)} though it is ${over ? "nearer" : "behind it"}` }); }
+      if (hit) { wrong++; notes.push({ level: "FAIL", what: `merge: the ball at ${hit.t.toFixed(2)} s is drawn ${over ? "under" : "over"} the ${th.k} at x ${Math.round(th.xm)} though it is ${over ? "nearer" : "behind it"} (ball across ${hit.aB.toFixed(1)}, the ${th.k} at ${th.a.toFixed(1)})` }); }
       for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const [px, py] = S(X(t), o.yAt(t) * KS, 0); if (px + rB >= b[0] && px - rB <= b[1] && py + rB >= b[2] && py - rB <= b[3]) { merges++; break; } } }
     build.merge = { things: things.length, crossed: merges, wrong };
     notes.push({ level: "INFO", what: `merge: the ball's drawn path crosses ${merges} of ${things.length} things, ${wrong} drawn in the wrong order` }); }
@@ -361,7 +376,10 @@ function build(ctx, o) {
       // no hold: GD zooms camera-locked deco about the view's centre (GDLM 96 lab), so a computer brought to the middle stays there
     }
     // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
-    if (FIN.pan) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]); }
+    if (Array.isArray(FIN.pan)) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]);
+    // the ball (and, with the genie, everything drawn round it) rides the camera's height from the same moment, so nothing
+    // drifts on the screen as the cube under it falls to the floor and the camera follows
+    if (FIN.genie && FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gBall, FIN.end + HOLD_END - FIN.yLock, { x: false })]); }
 
   // 7  in: out of the TV (o.cut, the TV part's white cut): the room is there behind the white, zoomed out a little; the ship
   //    (drawn) flies out of the room TV's screen on an arc, spinning, and turns into the ball on its spot (o.show) -- a slow,
@@ -379,7 +397,10 @@ function build(ctx, o) {
     const h = d / 2, up = 70;
     add([T.lockCamera(X(t0), gM, d + 0.3, { y: false }), T.alpha(X(t0), gM, 1, 0),
       T.move(X(t0), gM, (ep[0] - sx) * 0.5 - (X(t0 + h) - X(t0)) * 0, up, h, 2), T.move(X(t0 + h), gM, (ep[0] - sx) * 0.5, ep[1] - sy - up, h, 1),
-      T.rotate(X(t0), gM, 720, d, { centre: gC2 }), T.alpha(X(t0 + h * 0.9), gShip, 0, h * 0.7), T.alpha(X(t0 + h * 0.9), gB2, 1, h * 0.7),
+      T.rotate(X(t0), gM, 720, d, { centre: gC2 }),
+      // o.handBall (round 12, Evgeni: "in the crash ... we can see the ball jumping out into the next scene"): the BALL hops out
+      // of the TV from the start (the ship is gone in the crash); else the ship flies out and turns into the ball half way
+      ...(o.handBall ? [T.alpha(X(t0), gShip, 0, 0), T.alpha(X(t0), gB2, 1, 0)] : [T.alpha(X(t0 + h * 0.9), gShip, 0, h * 0.7), T.alpha(X(t0 + h * 0.9), gB2, 1, h * 0.7)]),
       T.alpha(X(o.show), gM, 0, 0)]);
     // the ship's screen x drifts by the room's slide while it flies (the TV moves on): the fly-out ends on the ball's spot,
     // which is screen-fixed, so nothing to correct; its start is the TV's screen as drawn at tL
@@ -394,9 +415,65 @@ function build(ctx, o) {
     // room has stopped, it hops up from where the pad left it and drops into the middle of the screen, shrinking, and is gone;
     // then the screen flashes. Positions in the view's frame: both the ball and the room ride the camera from tL.
     const BP = 60 / (FIN.bpm || 141.012), g0 = FIN.t0 || 0, onBeat = t => g0 + Math.ceil((t - g0) / BP - 1e-6) * BP;
-    const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = tin + up + dn;
-    if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
-      const bN = [bx - aI * LEAN, by0 + aI], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
+    // THE GENIE (Evgeni 2026-11-30: "when the ball jumps into the pc, it slowly turns into a lightning, and like the reverse of a
+    // geenee goes inside the compuer. and we are the wave"). Round 12:
+    //  1 the room pans the computer to the view's MIDDLE at the room's own zoom (no zoom on camera-locked deco: GD and our viewer
+    //    zoom it about different points, and the old 0.75 -> 1.8 push left the monitor cut off at the right edge in GD);
+    //  2 the ball on the ramp's top crackles: a glow, sparks flickering round it, a bolt growing out of it as the ball shrinks;
+    //  3 on the song's entry the bolt streams into the screen along a spiral that closes on the screen's middle -- the wide end
+    //    first, the thin tail last, each piece shrinking as it goes in -- and the screen lights up;
+    //  4 the screen fills the view with white (FIN.cut): the room is gone, the zoom back to 1, the player shown again INSIDE the
+    //    computer (tools/insidepc.js draws that world; tools/story3d.js puts an easy wave there).
+    const genie = (hole, dX, tin) => { const G2 = FIN.genie, aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
+      const B = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], H = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI];
+      // 1 the pan: the screen's middle to the view's middle (the view as drawn at tL: the player 36% across, the ball band's middle)
+      const z = o.zoom || 0.85, w = 570 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
+      const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
+      add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
+      const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];
+      build.genie = { ball: Bp.map(Math.round), screen: Hp.map(Math.round), mid: mid.map(Math.round), pan: P.map(Math.round) };
+      if (Math.abs(P[0]) > 500 || Math.abs(P[1]) > 300) notes.push({ level: "WARN", what: `the genie's pan is ${P.map(Math.round)}: check the screen's spot` });
+      const lock = g => add([T.lockCamera(X(tL), g, FIN.end + HOLD_END - tL, { y: false }), T.lockCamera(X(FIN.yLock), g, FIN.end + HOLD_END - FIN.yLock, { x: false })]);
+      const yel = C([255, 236, 120]), core = C([255, 255, 240]), cyn = C([110, 220, 255]), halo = C([255, 220, 90], 0.35);
+      // a zigzag bolt as thin bars: pts in the bolt's own frame, s its size
+      const bolt = (cx, cy, s, groups, zo, thin = 1) => { const pts = [[0, 1], [-0.35, 0.3], [0.15, 0.2], [-0.25, -0.45], [0.3, 0.1], [-0.05, 0.05], [0.1, -1]].map(([u, v]) => [cx + u * 30 * s, cy + v * 30 * s]);
+        for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), r = -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+          out.push(O(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch: cyn, z: "T3", zo, sx: (d + 4 * s) / 30, sy: 7 * s * thin / 30, rot: r, groups }),
+            O(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch: core, z: "T3", zo: zo + 1, sx: (d + 2 * s) / 30, sy: 2.6 * s * thin / 30, rot: r, groups })); } };
+      // 2 the bolt forms (G2.t0 -> G2.entry): a glow swells, sparks flicker, the bolt grows out of the ball, the ball fades into it
+      const gGl = ctx.hideAtStart(ctx.group()), gBo = ctx.hideAtStart(ctx.group()), gBc = ctx.group(), gSp = [];
+      out.push(O(497, Bp[0], Bp[1], { ch: halo, z: "T3", zo: 70, s: 1.6, groups: [gGl] }), O(497, Bp[0], Bp[1], { ch: yel, z: "T3", zo: 71, s: 0.55, groups: [gGl] }));
+      bolt(Bp[0], Bp[1] + 6, 0.9, [gBo], 74); out.push(O(211, Bp[0], Bp[1], { ch: core, z: "T3", zo: 73, s: 0.05, groups: [gBo, gBc] }));
+      for (const g of [gGl, gBo]) lock(g);
+      const dF = G2.entry - G2.t0;
+      add([T.alpha(X(G2.t0), gGl, 1, dF * 0.6), T.scale(X(G2.t0), gGl, 1.5, 1.5, dF, { ease: 2 }),
+        T.scale(X(G2.t0), gBo, 0.25, 0.25, 0), T.alpha(X(G2.t0 + dF * 0.3), gBo, 1, dF * 0.4), T.scale(X(G2.t0 + 0.02), gBo, 4, 4, dF - 0.02, { ease: 2, centre: gBc }),
+        T.alpha(X(G2.t0 + dF * 0.35), gBall, 0, dF * 0.6), T.scale(X(G2.t0), gBall, 0.6, 0.6, dF, { ease: 2 })]);
+      for (let k = 0; k < 8; k++) { const g = ctx.hideAtStart(ctx.group()), an = k * Math.PI / 4 + 0.4, r = 22 + (k % 3) * 7; gSp.push(g);
+        bolt(Bp[0] + Math.cos(an) * r, Bp[1] + Math.sin(an) * r, 0.22, [g], 72, 1.3); lock(g);
+        for (let t = G2.t0 + (k % 4) * 0.05; t < G2.entry; t += 0.2) add([T.alpha(X(t), g, 1, 0), T.alpha(X(t + 0.07), g, 0, 0.05)]); }
+      // 3 the stream (G2.entry -> G2.in): N pieces leave the bolt's spot one after another and spiral into the screen's middle --
+      //   the path turns 1.4 times round the screen as it closes on it (a genie going back into its lamp, played backward)
+      const N = 16, M = 7, D = Math.max(0.35, (G2.in - 0.06 - G2.entry) * 0.62), step = (G2.in - 0.06 - G2.entry - D) / (N - 1);
+      const R0 = [Bp[0] - Hp[0], Bp[1] - Hp[1]], turn = 1.4 * 2 * Math.PI * (R0[0] > 0 ? 1 : -1);
+      const at = s2 => { const f = Math.pow(1 - s2, 0.85), a = turn * s2, c = Math.cos(a), sn = Math.sin(a); return [Hp[0] + f * (R0[0] * c - R0[1] * sn), Hp[1] + f * (R0[0] * sn + R0[1] * c)]; };
+      add([T.alpha(X(G2.entry), gBo, 0, 0.08), T.alpha(X(G2.entry + 0.1), gGl, 0, D)]);
+      for (let k = 0; k < N; k++) { const g = ctx.hideAtStart(ctx.group()), gc = ctx.group(), sz = 1.1 - 0.85 * k / (N - 1), t0 = G2.entry + k * step;
+        bolt(Bp[0], Bp[1], sz, [g], 76 + (N - k) * 2, 1); out.push(O(211, Bp[0], Bp[1], { ch: core, z: "T3", zo: 75, s: 0.04, groups: [g, gc] })); lock(g);
+        add([T.alpha(X(t0), g, 1, 0.04), T.scale(X(t0), g, 0.12, 0.12, D, { ease: 2, centre: gc }), T.alpha(X(t0 + D - 0.08), g, 0, 0.08)]);
+        for (let m = 0; m < M; m++) { const a = at(m / M), b = at((m + 1) / M); add([T.move(X(t0 + D * m / M), g, b[0] - a[0], b[1] - a[1], D / M, 0)]); } }
+      // 4 the white: a plate over the whole view, locked to the camera, up just before the cut and fading after it
+      const gWh = ctx.hideAtStart(ctx.group()), white = C([255, 255, 255]);
+      out.push(O(211, mid[0], mid[1], { ch: white, z: "T3", zo: 120, sx: 2400 / 30, sy: 1600 / 30, groups: [gWh] })); lock(gWh);
+      const tc = FIN.cut;
+      add([T.alpha(X(tc - 0.16), gWh, 1, 0.16), T.alpha(X(tc), gT, 0, 0), T.alpha(X(tc), gCv, 0, 0), T.alpha(X(tc), gBall, 0, 0),
+        ...[gGl, gBo, ...gSp].map(g => T.alpha(X(tc), g, 0, 0)), T.zoomE(X(tc), FIN.zoomIn1 || 1, 0), T.showPlayer(X(tc)), T.alpha(X(tc + 0.05), gWh, 0, 0.55)]);
+      if (tc - (G2.entry + (N - 1) * step + D) < 0) notes.push({ level: "WARN", what: "the genie's stream ends after the white cut" });
+    };
+    const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = FIN.genie ? FIN.genie.entry + 0.25 : tin + up + dn;
+    if (hole && FIN.genie) genie(hole, dX, tin);
+    else if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
+      const bN = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
       add([T.move(X(tin), gBall, d[0] * 0.55, d[1] * 0.55 + lift, up, 3), T.move(X(tin + up), gBall, d[0] * 0.45, d[1] * 0.45 - lift, dn, 2),
         T.scale(X(tin), gBall, 0.3, 0.3, up + dn, { ease: 2 }), T.alpha(X(ti - 0.08), gBall, 0, 0.1)]);
       if (Math.hypot(d[0], d[1]) > 400) notes.push({ level: "WARN", what: `the ball's way into the screen is ${Math.hypot(d[0], d[1]).toFixed(0)} long: check its start` }); }
@@ -444,7 +521,7 @@ function build(ctx, o) {
         if (FIN.end - tConf < 1.2) notes.push({ level: "WARN", what: `the win in the screen shows only ${(FIN.end - tConf).toFixed(2)} s before the end` }); }
       // confetti out of the screen: small chips in the level's colours, thrown up and out, falling and fading
       const cols = [[255, 214, 60], [120, 236, 60], [80, 230, 255], [255, 120, 160], [255, 255, 255]], hx = (hole.x0 + hole.x1) / 2, hy = (hole.y0 + hole.y1) / 2;
-      for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
+      if (!FIN.genie) for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
         out.push(O(211, hx, hy, { ch: C(cols[k % 5]), z: "T3", zo: 40 + k, sx: 0.16, sy: 0.08, rot: (k * 41) % 180, groups: [gT, g] }));
         const tk = tConf + 0.08 + (k % 3) * 0.05;
         add([T.alpha(X(tk), g, 1, 0.05), T.move(X(tk), g, dx, up + Math.sin(a) * 30, 0.5, 3), T.move(X(tk + 0.5), g, dx * 0.3, -(up + 160), 1.4, 2),

@@ -1045,6 +1045,13 @@ pace?}], genRows, floorPace})`:
 - Floors choose types by tier through typebuild; `TYPE_MAX_TIER` keeps closecube / staircase to hard and below. A floor is 8 bars at 170 bpm (~11.3 s), joined by typebuild's matched seams.
 - towerlab runs portalpass `fixGate` after the zoomcentre fix (floor 4's stair -> ball portal at 39.6 s no longer passable). The summit settles 0.6 s after the trophy (towerdeco `tCalm`).
 
+### GDLM 89 v11 (2026-11-30, his notes on v10 in GD)
+- The stair path's pit was a saw every other column: 36 units of bare floor between saws, a place to land and hop along under the
+  stairs ("i could skip through the floor", ~43%). A saw in every column now (sectiongen `stairPath`); `tools/spikebed.js`
+  (rules.js "spike bed") found 3 such beds in v10, all stair paths.
+- Each door now carries a camera offset that cancels GD's ~2 s climb after the teleport (`tools/doorcam.js add`, towerlab), and the
+  HUD relocks at every landing (LIVES.md v15). v10 sat at 0.84 of the view 0.5 s after a door (doorcam HIGH on all 4 doors).
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
