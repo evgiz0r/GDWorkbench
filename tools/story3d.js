@@ -59,6 +59,7 @@ const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
+const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
 // the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
@@ -163,10 +164,11 @@ const spec = {
     // round 12 (Evgeni 2026-11-30: "can it just slowly fly towards us and we cant avoid it. and in the crash ( lets make it
     // slower motion in those transitions if possibe ) we can see the ball jumping out into the next scene"): the plane comes in
     // over 2.4 s, homing on the player's height; slow motion (0.4) from the hit until the ball has hopped out of the room's TV
-    hit: { t: 45.2, approach: 2.4, ahead: 600, slow: [45.19, ROOM.show, 0.4] }, planes },
-  // the music under the slow motion: GD plays the song at full speed through a time warp, so it would run 2+ s ahead of the
-  // level; it dips at the hit and comes back on the room's first beat from the right second (a seek in the main song)
-  music: [{ at: "t45.22", volume: 0.15, over: 0.4 }, { at: `t${ROOM.show}`, song: "main", from: +(169.633 + ROOM.show).toFixed(3), fadeIn: 1.2 }],
+    hit: { t: 45.2, approach: 2.4, ahead: 600, slow: [45.19, ROOM.show, SLOW] }, planes },
+  // the music plays straight through, no Song triggers (Evgeni 2026-11-30 on round 13: "there is still a music glitch in the
+  // trasition to the ball. there are no lives or respawns or something not sure why we change the music"). GD plays the song at
+  // full speed through the slow motion's time warp, so the song comes out of it ahead of the level; SLOW is set so that lead is
+  // exactly one bar (4 beats), and every beat after it still lands on the level's beat grid.
   room: Object.assign(ROOM, { tvCoin: { g: COINS.c2.g } }),
   coins: COINS,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
