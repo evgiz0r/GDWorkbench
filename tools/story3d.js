@@ -55,7 +55,7 @@ put("ball portal", 45.58, 1);
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
 const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -35, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
-  shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.7], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
+  shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat };
@@ -83,7 +83,7 @@ const END = 68.2;
 // (tools/ballroom.js FIN.mini) -- then confetti out of the screen and GD's own level complete
 const MINI = { from: 62.4, to: 67.6, spikes: [64.4, 65.25, 66.1, 66.95], sc: 0.27 };
 for (const t of MINI.spikes) put("spike", t, 0);
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [177, -162, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [147, -156, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
   bpm: 141.012, t0: 0.2826, yLock: 61.85, zoomIn: [62.0, 1.8, 1.918], mini: MINI };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);

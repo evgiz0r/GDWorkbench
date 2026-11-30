@@ -321,3 +321,24 @@ need to take. i want some orb used".
   cube jumps a real spike; then confetti. The signature is placed for that zoom (spec `signature` dx / top / scale).
 - The orb is needed now: orb on row 1 at 14.0 s and four spikes after it; with no orb press the level dies. tools/rules.js "orbs used"
   flags orbs the route never takes and presses on an orb that can be left out.
+
+### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30)
+
+Evgeni in GD: "the computer goes off screen in house adventure cant see the gameplay". His probe log shows how GD's camera
+zooms: the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge, so the 0.75 -> 1.8 zoom
+moved the camera 163 units ahead of the player (cam.x - player.x -276.7 -> -113.8), and the room, locked to the camera's x
+(141), rode it off the right edge (the hole's centre at 0.83 of the view). The viewer had locked camera-x moves to the
+player and zoomed round the middle, so it showed the computer centred. Fixed in three places: lib/vfx.js (a 141 lock follows
+GD's camera through a zoom, the zoom eased by its key 30), tools/sceneview.js (the view pivots at the player's 0.36 and keeps
+its bottom), tools/ballroom.js (`tools/camzoom.js` `hold()` cancels the slide for the room, its cover and the ball in both
+zooms; the pan is now [147, -156]). The hole ends at 0.50 / 0.44 of the view. The check: `node tools/camzoom.js <level>`
+(camera-locked deco a zoom pushes off screen). It still flags the TV push at 43 s (the TV is camera-locked through 0.5 -> 1)
+-- in GD the TV slides right ~200 units there, unconfirmed whether it looked wrong; and its every-0.25 s sampler is noisy on
+huge groups.
+
+### Round 8.2: room to flip early in the ball room (2026-11-30)
+
+Evgeni: "in the last section i always click early in the ball thinking it would go further". His four r8 attempts (probe logs,
+the sim re-based on the game's state at 45.5 s: it matches his deaths to the tick): before each flip 0-300 ms of room, after it
+450-600+; both ball deaths on the last ceiling sock (57.7 s) after a flip at 57.2 s (the clear flipped at 57.7). The sock moved
+to 57.4 s; the level still clears (incremental re-solve, 0.3 s; make 2 min).

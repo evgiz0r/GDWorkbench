@@ -74,3 +74,7 @@ Evgeni (2026-11-29): close the gaps so any effect or trigger can be used safely,
   model from the game's numbers (random as seeded branches: the solver checks every branch, the viewer picks one);
   stations for what is still missing (count / pickup, collision, area triggers, keyframes, rotate with lock, follow
   player Y 1814, shake, camera static / edge, gravity trigger) go into a second lab.
+
+- **Pad -> stacked ship portals (queued 2026-11-30)**: a yellow pad throws a cube into 3 ship portals stacked in one column.
+  Where does the ship end up in GD (y and band)? This comes from the HouseAdventure TV entry mismatch (PHYSICS.md "OPEN:
+  HouseAdventure's cube -> ship entry"). Status: not built.
