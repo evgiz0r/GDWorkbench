@@ -780,6 +780,8 @@ and 2 level issues before, 0 after.
 on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
 monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.
 
+
+**Mud (Evgeni 2026-11-30):** "green + poop color together look bad. teal seems to mix better with darker things, but i think not in the yellow range" (a teal block under an olive-yellow sky). palettecheck rule `mud`: a green / teal (hue 80-200) beside an olive / mustard (40-75) or a dull brown (20-40), neither under value 0.25, is a soft warning; `levelPalette` turns its accent on round the wheel until it is clear. First sweep: 1 of 70 levels (GDLM 73 sunny streets, a green ground under yellow blocks, 4 of 7 sections). He called it partly taste: a warning, never a gate.
 ## Deco chunk variants: our deco labs on a real level (2026-11-29)
 
 Evgeni: "lets even start on 30 second chunk based on all our latest deco ideas, we could have several tries for different

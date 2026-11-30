@@ -152,6 +152,7 @@ without a burst in a numbered level (the depth lab has one).
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
+| No green / teal beside olive, mustard or brown ("mud"; dark ones are fine; soft, partly taste; Evgeni 2026-11-30) | `tools/palettecheck.js` rule `mud` (report.js "Colour"); levelPalette steps the accent off it |
 | Clear contrast by role: blocks vs sky, hazards vs path, nothing drawn white by accident | `tools/roles.js`, `tools/contrast.js`, `tools/channels.js` (score.js gates) |
 | Hazards stand out (own hot hue), dressed as designed pieces; glow capped to the block | `tools/spikedesign.js check`, `tools/decotaste.js score` |
 | Structure deco geometry: no merges, wedges, bare blocks | `tools/decogeom.js`, `tools/joints.js` |
