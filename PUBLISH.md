@@ -170,7 +170,7 @@ Before that, install.js refused while GD runs (GD rewrites the save on exit), so
   `--slot`: `--desc` > the slot's `desc` > the spec's.
 - **Every level goes out with the GDWorkbench line** (Evgeni, 2026-11-29: "the workbench details and made outside the
   edit[or]"): install.js (so every upload from the game) writes `tools/signature.js` `release(desc)` as the description:
-  `<player text> -- Made by evgiz0r, with Claude. Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench`.
+  `<player text> -- Made by evgiz0r, with Claude. Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)`.
   The two lines take 105 characters; the player text is cut at a word ("...") to keep the whole within GD's ~180.
   Applied once (re-installs don't repeat it). Test: `node tests/release_desc.js`.
 - Test: `node tests/install_queue.js` (a save copy, a fake "GD running" marker).

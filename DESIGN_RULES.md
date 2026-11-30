@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 67 rules; 55 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 69 rules; 57 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -107,6 +107,8 @@ without a burst in a numbered level (the depth lab has one).
 | Creatures move by the level's objects, never tied to the player's height | `tools/grounded.js check` (report.js "floating creature") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
+| A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
+| Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
 ## 7. 3D / drawn scenes
