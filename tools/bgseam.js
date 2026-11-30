@@ -9,8 +9,11 @@
 //   SEAM    a wide background piece (B layers, 300+ units wide) has a hard horizontal edge inside the view's middle 80%:
 //           a solid piece's top or bottom, or a glow strip (1293) too short to fade out (under half the view tall).
 //   END     the wide background pieces stop along x while the level goes on: the sky ends inside the view.
+//   CUT     a narrow tall glow strip (1293, B layers, under 150 wide, 90+ tall) in the view: its sides are hard vertical lines
+//           in a soft sky (Evgeni 2026-11-30 on round 3: "there are sometimes orthogonal cuts on the background ... if it was
+//           smooth it would be nice"; the hell sky's flame tongues). Fix: round glows (1764) or peaks of slopes.
 // Stretches of consecutive samples are reported with their time and block. Soft rule (WARN): rules.js "background".
-// checkLevel(file) -> {ground: [...], seam: [...], end: [...]}, each {t0, t1, x0, x1, note}.
+// checkLevel(file) -> {ground: [...], seam: [...], end: [...], cut: [...]}, each {t0, t1, x0, x1, note}.
 // Test: node tests/bgseam.js. knowledge/checklist.md "One world from top to bottom".
 "use strict";
 const path = require("path");
@@ -53,12 +56,13 @@ function checkLevel(file) {
   const hidden = x => { const h = hides.filter(v => v <= x).pop(), s = shows.filter(v => v <= x).pop(); return h != null && (s == null || h > s); };
   const designed = objs.filter(o => layer(o) >= 5 && !(o.id >= 1 && o.id <= 8) && o.id !== 1338 && o.id < 3000 && ![899, 901, 1007, 1049, 1346, 2067, 1006, 1268, 1595].includes(o.id)).map(o => o.x).sort((a, b) => a - b);
   const countIn = (arr, a, b) => { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < a) lo = m + 1; else hi = m; } let n = 0; for (let i = lo; i < arr.length && arr[i] <= b; i++) n++; return n; };
+  const cuts = objs.filter(o => o.id === 1293 && !(o.rot % 180) && layer(o) <= -1 && 15 * sxOf(o) < 150 && 30 * syOf(o) >= 90).map(o => o.x).sort((a, b) => a - b);
   const big = bigPieces(objs), endX = Math.max(...P.map(s => GD.progressX ? GD.progressX(s) : s.x));
   // the union of the wide pieces along x
   const iv = big.map(b => [b.x0, b.x1]).sort((a, b) => a[0] - b[0]), U = [];
   for (const q of iv) { const l = U[U.length - 1]; if (l && q[0] <= l[1] + 1) l[1] = Math.max(l[1], q[1]); else U.push(q.slice()); }
   const covered = x => U.some(u => x >= u[0] && x <= u[1]);
-  const res = { ground: [], seam: [], end: [] }, open = {};
+  const res = { ground: [], seam: [], end: [], cut: [] }, open = {};
   const push = (k, t, x, note) => { const o = open[k]; if (o && t - o.t1 <= 0.3 && o.note === note) { o.t1 = t; o.x1 = x; } else { open[k] = { t0: t, t1: t, x0: x, x1: x, note }; res[k].push(open[k]); } };
   let cam = null;
   for (let k = 0; k < P.length; k++) {
@@ -67,6 +71,7 @@ function checkLevel(file) {
     if (k % (TPS / 4)) continue;
     const t = +(k / TPS).toFixed(2), x = GD.worldXY ? GD.worldXY(s)[0] : s.x, wx0 = x - LEFT, wx1 = x - LEFT + VW, wy0 = cam - BELOW, wy1 = wy0 + VH;
     if (wy0 < -10 && !hidden(x) && countIn(designed, wx0, wx1) >= 40) push("ground", t, x, "GD's ground beside designed structures");
+    { const n = countIn(cuts, wx0, wx1); if (n) push("cut", t, x, `narrow glow strips with hard vertical sides in the sky`); }
     if (!big.length) continue;
     const m0 = wy0 + 0.1 * VH, m1 = wy1 - 0.1 * VH;
     for (const b of big) {
@@ -90,7 +95,7 @@ function checkLevel(file) {
 
 const fmt = q => `${q.t0}-${q.t1} s (blocks ${Math.round(q.x0 / 30)}-${Math.round(q.x1 / 30)}): ${q.note}`;
 // the lines rules.js shows (short stretches under 0.5 s dropped: a sample at a camera swing)
-function lines(res) { const out = []; for (const k of ["ground", "seam", "end"]) for (const q of res[k]) if (q.t1 - q.t0 >= 0.5) out.push(`${k.toUpperCase()} ${fmt(q)}`); return out; }
+function lines(res) { const out = []; for (const k of ["ground", "seam", "end", "cut"]) for (const q of res[k]) if (q.t1 - q.t0 >= 0.5) out.push(`${k.toUpperCase()} ${fmt(q)}`); return out; }
 
 module.exports = { checkLevel, lines, bigPieces };
 

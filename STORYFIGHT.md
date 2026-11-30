@@ -35,10 +35,15 @@ switched-off groups and the queued spawns (LISKEY), so a missed monster's later 
 - **The player looks stopped** while GD runs on at 1x: everything in view is locked to the player x (the sky and our own
   ground are bands even in x, GD's own ground is hidden by options 2899 key 161), and no world prop is in view: the scene
   keeps props out of [stop start - 280, stop end + 400].
-- **The family**: three cubes with eyes behind the player (x -55, -95, -135), locked to the player x; hops are move loops;
-  a tall collision block (id `family`) behind the player.
-- **The kill**: a hidden spike (channel opacity 0) locked to the player x and y, off at the start. A monster's body block
-  (id `body`) meeting the family block spawns: the family blinks, the screen shakes, 0.3 s later the spike is on.
+- **The family**: three cubes with eyes behind the player (x -55, -95, -135), locked to the player x; hops are move loops.
+  v2: on a back lane (z B2, behind the play blocks on B1) and locked to the player's height at 0.8 in the cube part (0.85 in
+  the ship), so they go up and down the stairs with the player and never walk through a wall in front.
+- **The kill (v2)**: a hidden column of spikes (opacity 0, y 0-300) rides 55 (skeleton) / 60 (wraith) behind each monster,
+  in its body group: on from its wake, off on its last hit. A monster nobody cut down passes the player, reaches the family,
+  and its column kills the player there, at any height. v1's way -- the monster's body block meeting a tall family block
+  (collision trigger) switches on a spike locked on the player -- never killed an idle player in Evgeni's GD run
+  (2026-11-30): block-on-block collision, a toggled-on hazard locked to the player or both do not behave in GD as in the
+  sim. A plain moving hazard is GD's oldest mechanic, so v2 relies on it alone. Only the laser beam is a dynamic block now.
 - **Skeleton**: buried upright (only the skull out), a mound of dirt; wakes `dWake` ahead (skull shakes), rises in `rise` s,
   runs at `speed` with its legs swinging; placed so it meets the player at `tHit`. Its hit box is the upper body (y 48-112
   for the 110-tall one), so only a jumping player reaches it. Measured on the test: a 0.45 s press window.
@@ -53,11 +58,31 @@ switched-off groups and the queued spawns (LISKEY), so a missed monster's later 
 - **Wraith**: a hooded soft shape (additive colour, 0.75 opacity) at height `y`, bobbing, drifting at `speed`; 180 ahead
   at `tMid`. The last hit: it swells (scale 1.35) and fades.
 
+## v2 from Evgeni's GD run (2026-11-30)
+
+His notes: too dark; skeletons don't kill an idle player; the start and the waits too long ("start shorter, in pause");
+more skeletons; real blocks, spikes, stairs between fights with the family following naturally; hazards in the ship part;
+the ending too long ("they should stop after they arrived to the town"). What changed and which check catches it now:
+- 62 s (was 113): a 3.8 s opening stop, 9 skeletons 2.8 s apart on the song's 8-beat entries (6.2-28.6 s, the 7th hp 2),
+  a 2.7 s stop on the ship hand-over, the ship on the drop at 32.7 s with 6 wraiths 2.8 s apart, the corridor, a short
+  walk, the last stop in the town (59-62.4 s: the city locked to the player, everyone still). `storysafe.js` "wait" rows:
+  a stop over 4.5 s or play over 3.5 s with no press fails (v2: 2.2 s at most).
+- An obstacle in each gap between fights (spec `terrain: true`, kinds spike / double / step / stairs / ledge / gap,
+  cycling; the ground stays flat where a skeleton runs); `storyplan.js` jumps whatever kills the run on the way (`fix`:
+  each press tick in the 0.75 s before the death, the one that gets furthest).
+- The ship part (`shipHazards: true`): spikes along the floor and hanging from the roof, a saw before each wraith at the
+  height away from it; wraiths at y 80-205 (a 240 hover overshot into the roof spikes).
+- Brighter: a dusk sky (52,58,110 -> 104,100,162), lit blocks, white spikes, dark silhouettes for the props.
+  `tools/brightness.js <level>` renders frames and flags DARK / FLAT (v1: 8 of 8 frames).
+- Dialogue plate one layer behind its words (`tools/textcover.js`: GD draws text under a block on its own layer).
+- `tools/sightread.js` no longer takes a moved object's build spot as the cue (v2's columns gave 10 false PREJUMPs).
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having
   left by then; the beam is toggled on onto a wraith)?
-- Does a toggled-on hazard locked on the player kill at once?
+- Does a toggled-on hazard locked on the player kill at once? Does a collision trigger see two dynamic blocks? (v1's kill
+  failed on one of these; v2 avoids both. The laser beam still meets wraith blocks: dynamic beam vs static stage blocks.)
 - Is GD's background texture covered by our sky bands everywhere, and does the ground strip hide the buried skeletons?
 - Lock to the player with a move on top (the family walking in) adds in GD as in the sim?
 - Options 2899 key 165 (disable player 1 controls, glungus uses it 20 times) is not used: a press in a stop only jumps.
@@ -70,3 +95,11 @@ ship hand-over) and the corridor back to the cube are played held all the way an
 in the stop cannot pass over it), the ship part's roof is solid only flat at row 10 (the walls closing in are background, so
 a held ship slides the roof), and the cube portal covers the corridor's whole height. Play resumes at least 0.5 s after a
 stop (first skeleton 11 s after, first wraith 6.8 s after the ship portal).
+
+**v2 dialogue (2026-11-30, the coordinator after PR 214's checks):** v2's seven lines were up 1.2-1.5 s each, under
+loosetext's 1.5 s + 0.55 s a word. Now six lines, each held long enough: the line follows the player (locked over the
+family), so one can run on into the play ("Keep them away from us!" 3.85-8.4 s, "...but there is more." into the ship,
+"It's over. Thank you!" over the corridor) instead of lengthening a stop. "The skeletons are waking!" was dropped: the
+skeletons rising show it. endscene.js: the ending passes (hops and the town in view). Soft-rule warnings left: the hidden
+monster columns read as "hazard walked over" / "spike then step" (false positives, they move), and the cube part sits on
+the floor 94% of the time (height rule: want 45%) -- a next round could put the fights on raised floors.

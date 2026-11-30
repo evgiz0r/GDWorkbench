@@ -85,6 +85,17 @@ function channelsOf(opts = {}) {
   return { CH, RGB, blend: { spot: true, spark: true } };
 }
 const BADGE = ["claude", "claude2", "claudeRay"];
+// the words' plate (knowledge/text_design.md, Evgeni 2026-11-30: "lets design the way we present text as well"): a dark panel
+// (the stage colour) with a thin grey frame, on T3 behind the words (T4), sized from GD's big font (~25 units a capital at
+// scale 1, tools/levelsigns.js CHAR_W); lines = [{str, y, scale}] with scale the 914 scale on screen. Returns objects.
+function plate(lines, cx, CH, o) {
+  const r3 = v => String(+(+v).toFixed(3)), w = Math.max(...lines.map(l => l.str.length * 25 * l.scale)) + 16;
+  const top = Math.max(...lines.map(l => l.y + 15 * l.scale)) + 4, bot = Math.min(...lines.map(l => l.y - 15 * l.scale)) - 4, cy = (top + bot) / 2, h = top - bot;
+  const g = o.group != null ? { 57: String(o.group) } : {};
+  const sq = (ch, ww, hh, zo) => ({ id: 211, x: +cx.toFixed(2), y: +cy.toFixed(2), rot: 0, flipX: false, flipY: false,
+    props: Object.assign({ 155: "1", 21: String(ch), 22: String(ch), 24: "9", 25: String(zo), 128: r3(ww / 30), 129: r3(hh / 30) }, g) });
+  return [sq(CH.metal2, w + 3, h + 3, 1), sq(CH.stage, w, h, 2)];
+}
 // {channel: rgb} of every channel the signature uses
 function colours(opts = {}) { const { CH, RGB } = channelsOf(opts), c = {}; for (const n of NAMES.concat(BADGE)) c[CH[n]] = RGB[n]; return c; }
 
@@ -128,11 +139,11 @@ function signature(opts = {}) {
   for (const [dx, dy] of [[0, 0], [-4, 4], [4, 4], [0, 8]]) o(211, cx + dx, headY + dy, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(4 / 30), 57: String(G.spark) }));
   // two lines above: the name big in gold, the humans smaller in white
   const ty = top + 2.8 * 30 + 26;
-  const txt = (s, y, scale, ch) => o(914, cx, y, Object.assign(both(ch), { 24: "5", 25: "8", 32: r3(scale),
-    31: Buffer.from(s).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
-  txt(opts.text || "MADE BY EVGIZ0R", ty + 20, 0.62, CH.text);
-  txt(opts.text2 || "with Claude", ty, 0.4, 1011);
-  if (opts.text3 !== false) txt(opts.text3 || WORKBENCH_LINE, ty - 14, 0.28, 1011);
+  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: ty + 22, scale: 0.62, ch: CH.text }, { str: opts.text2 || "with Claude", y: ty, scale: 0.5, ch: 1011 }];
+  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: ty - 17, scale: 0.45, ch: 1011 });
+  out.push(...plate(lines, cx, CH, {}));
+  for (const l of lines) o(914, cx, l.y, Object.assign(both(l.ch), { 24: "11", 25: "8", 32: r3(l.scale),
+    31: Buffer.from(l.str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   // the Claude spark crowning the sign (the user, 2026-11-24: "add such icon also in the sign in the end of the level"):
   // a round terracotta badge with 12 cream rays, 2 blocks, above the gold title; it hops with the spark group on the beat.
   // Private levels only for now: the spark evokes Anthropic's Claude mark (ART.md "Claude icons").
@@ -173,23 +184,25 @@ function signature(opts = {}) {
 // opts.endX   x of the level's end (its last gameplay object / end marker); the sign shows over the last opts.secs before it
 // opts.cam    the camera at T - secs (lib/camera.js: the level y at the ground line's row; default 0 = a cube near the ground):
 //             the sign hangs in the view's top right, its top 12 units under the view's top (cam + 227 at 16:9)
-// opts.dx     units right of the player where the sign's centre sits when it appears (default 250; the player is 36% across
+// opts.dx     units right of the player where the sign's centre sits when it appears (default 220, so the plate's right edge stays ~20 units inside the view; the player is 36% across
 //             a 569-unit view, so the right edge is ~364 ahead)
 function overlay(opts = {}) {
   // v2 (Evgeni, 2026-11-28: "tune down the joke ... made by humans, but with claude, and somehow a wand a human holds";
   // "its like its empowering the human, not replacing"): ONE figure, the human, holding up a wand whose tip is the Claude
   // spark; "MADE BY EVGIZ0R" over "with Claude" over a small "GDWorkbench". No robot: Claude is the tool in the human's hand.
+  // On top of the play (Evgeni 2026-11-30: "we need the signs above the gameplay ( the blocks sometimes hide them )"): the figure
+  // and spark on T3, the words on T4 -- blocks and spikes draw on T1 (textcover.js COVERED).
   const { CH, RGB } = channelsOf(opts), sc = opts.scale || 0.7, secs = opts.secs == null ? 5 : opts.secs;
   const tEnd = opts.tOfX(opts.endX), t0 = Math.max(0.5, tEnd - secs), x0 = opts.xOfT(t0);
-  const H = 152;   // the title's top over the feet, at scale 1
-  const cx = x0 + (opts.dx == null ? 250 : opts.dx), base = (opts.cam || 0) + 227 - 12 - H * sc;
+  const H = 168;   // the plate's top over the feet, at scale 1 (the plate's top 4 units under the view's top)
+  const cx = x0 + (opts.dx == null ? 220 : opts.dx), base = (opts.cam || 0) + 227 - 12 - H * sc;
   const G = (opts.group0 || 960) + 5, out = [], r3 = v => String(+(+v).toFixed(3));
   const o = (id, x, y, p) => out.push({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({ 155: "1" }, p) });
   const both = ch => ({ 21: String(ch), 22: String(ch) });
   const alloc = P.allocator(CH.text, Object.assign({}, CH));
   // the human (prop "human": 14 x 26 pixels of 3 units, feet at y); its right hand is pixel column 12-13, row 17-18 from the top
   const hx = cx - 12 * sc;
-  const human = P.put("human", hx, base, { alloc, colours: RGB, groups: [G], zo: 4, layer: "B1", scale: sc });
+  const human = P.put("human", hx, base, { alloc, colours: RGB, groups: [G], zo: 4, layer: "T3", scale: sc });
   out.push(...human.objects);
   // the wand: a thin rod from the hand up and out, the Claude spark at its tip, a few still sparkles round it (no effects)
   const hand = [hx + 19.5 * sc, base + 25 * sc], tip = [hx + 42 * sc, base + 82 * sc];
@@ -200,19 +213,22 @@ function overlay(opts = {}) {
   Object.assign(out[out.length - 1], { rot: +ang.toFixed(2) });
   if (opts.badge !== false) {
     const CI = require("../lib/claude_icons.js"), PA = require("../lib/pixelart.js");
-    const b = PA.toObjects(CI.badge(24), { x: tip[0], y: tip[1], px: 1.1 * sc, anchor: "center", z: "B1", zo: 10, groups: [G],
+    const b = PA.toObjects(CI.badge(24), { x: tip[0], y: tip[1], px: 1.1 * sc, anchor: "center", z: "T3", zo: 10, groups: [G],
       ch: { outline: CH.outline, body: CH.claude, shade: CH.claude2, mark: CH.claudeRay } });
     out.push(...b.objects);
   }
   for (const [dx, dy, s] of [[-18, 4, 3], [17, 10, 2.5], [10, 21, 2], [19, -9, 2], [-15, -12, 2.5]])
     o(211, tip[0] + dx * sc, tip[1] + dy * sc, Object.assign(both(CH.spark), { 24: "3", 25: "9", 32: r3(s * sc / 30), 6: "45", 57: String(G) }));
   // the words: what it is (made by evgiz0r) big, how (with Claude) small, over the figure
-  const txt = (str, y, scale, ch) => o(914, cx, y, Object.assign(both(ch), { 24: "3", 25: "8", 32: r3(scale * sc), 57: String(G),
-    31: Buffer.from(str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
-  txt(opts.text || "MADE BY EVGIZ0R", base + 140 * sc, 0.62, CH.text);
-  txt(opts.text2 || "with Claude", base + 118 * sc, 0.45, 1011);
+  // sizes on screen at the default scale 0.7: 0.6 / 0.48 / 0.45 (text_design.md: nothing under 0.45; textcover.js SMALL), one
+  // plate behind all three (loosetext.js LOOSE), plate T3 under the words T4, both over the play (textcover.js COVERED)
+  const lines = [{ str: opts.text || "MADE BY EVGIZ0R", y: base + 146 * sc, scale: 0.86 * sc, ch: CH.text },
+    { str: opts.text2 || "with Claude", y: base + 122 * sc, scale: 0.69 * sc, ch: 1011 }];
   // a small third line, the tool's name, matching the -GDWB upload names (Evgeni 2026-11-29: "yes" to a GDWorkbench line)
-  if (opts.text3 !== false) txt(opts.text3 || WORKBENCH_LINE, base + 102 * sc, 0.3, 1011);
+  if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: base + 101 * sc, scale: 0.645 * sc, ch: 1011 });
+  out.push(...plate(lines, cx, CH, { group: G }));
+  for (const l of lines) o(914, cx, l.y, Object.assign(both(l.ch), { 24: "11", 25: "8", 32: r3(l.scale), 57: String(G),
+    31: Buffer.from(l.str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   // hidden until T - secs (the alpha well before it comes into view), then one calm fade in, locked to the camera to the end
   const ty2 = base + 300;
   o(1007, Math.max(15, x0 - 700), ty2, { 36: "1", 51: String(G), 35: "0", 10: "0" });
@@ -227,7 +243,7 @@ function overlay(opts = {}) {
 // (text ~117 units each side of its centre at col + 3 blocks), so nothing may lie past its right edge: extent(col).x1.
 // Not measured in a recording yet (the end wall's 340 and the stop are from memory); the user's report fits it (the old end,
 // 7.5 blocks past the sign's centre, showed the sign leaving the screen).
-const TEXT_HALF = 117;
+const TEXT_HALF = 128;   // the plate: GD-font width of "MADE BY EVGIZ0R" at 0.62 + 24 (was 117, the bare words)
 function extent(col) { const cx = (col || 0) * 30 + 90; return { x0: cx - TEXT_HALF, x1: cx + TEXT_HALF, cx }; }
 // drop every object past the sign's right edge (blocks, deco, triggers: GD counts them all); returns the kept objects
 function clipEnd(objects, col) { const x1 = extent(col).x1; return objects.filter(o => !(o.x > x1)); }
@@ -250,7 +266,7 @@ function release(desc) {
   if (d.length > room) { d = d.slice(0, room - 3); d = d.slice(0, Math.max(d.lastIndexOf(" "), 0) || d.length).replace(/[\s,;:.-]+$/, "") + "..."; }
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { signature, overlay, header, describe, release, WORKBENCH, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { signature, overlay, plate, header, describe, release, WORKBENCH, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,

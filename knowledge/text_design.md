@@ -24,6 +24,13 @@ name, THE END) goes through `tools/levelsigns.js`, so all levels present text on
   sprite sheet, and a text object (914) uses the font's sheet, so a word on the same layer as a plain block behind it is
   drawn under it: GDLM 93 v1's pong word "BORING" on its B1 glass never showed in GD while the tetris text beside its well
   (on the sky) did (Evgeni's run, 2026-11-30). The best explanation, to be confirmed on the next run of GDLM 93 v2.
+- **Over the gameplay, always** (Evgeni 2026-11-30 on GDLM 93: "we need the signs above the gameplay ( the blocks sometimes
+  hide them )"): blocks and spikes draw on T1 by default (catalogue.tsv), so a sign on B2 / B1 slid under any structure it
+  rode past. Plate, frame and studs on T3, words on T4 (still a layer over their plate); only the mount (chains, post) stays
+  behind the play on B2. The signature's figure and words too. `tools/textcover.js` COVERED fails a text with anything drawn
+  over it along the way it rides (first sweep: 24 levels and labs built before, mostly the old B-layer signature).
+  Since 2026-11-30 the signature's three lines sit on their own dark framed plate too (`tools/signature.js` `plate()`, sizes
+  0.6 / 0.48 / 0.45 on screen), and loosetext no longer exempts it: a level built before shows LOOSE on its sign until rebuilt.
 - **Machinery hidden.** Only trusted triggers; no marker objects (tools/machinery.js).
 
 ## Use

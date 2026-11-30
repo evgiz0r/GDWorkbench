@@ -8,6 +8,10 @@
 //   than 90% of a letter's advance in GD's big font (arcadefx GLYPH_W) -- they print over each other in the game. And SMALL
 //   (v3: "the fotnt bit too small"): a text whose size on screen (its scale times the camera zoom where it is, 1913 triggers)
 //   is under 0.45 -- about 14 units, ~45 px at 1080p.
+//   Also COVERED (Evgeni 2026-11-30 on GDLM 93: "we need the signs above the gameplay ( the blocks sometimes hide them )"): a
+//   text with any object drawn over it -- a higher z layer (key 24, else the object's default from knowledge/objects/
+//   catalogue.tsv: blocks and spikes are T1) or the same layer (the sprite sheet rule) -- anywhere the text goes: its build
+//   spot, swept along the x a lock-to-camera / lock-to-player move carries it (a zero-press run gives how far). Fails.
 //   Positions are the objects' build spots (a plate and its words move together in our levels). Exit 1 when any level has one.
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -50,18 +54,58 @@ function small(level, min = 0.45) {
   for (const t of level.objects) if (t.id === 914) { const s = scaleOf(t) * zoomAt(t.x); if (s < min) out.push({ x: Math.round(t.x), y: Math.round(t.y), text: textOf(t), screen: +s.toFixed(2) }); }
   return out;
 }
+// ---- COVERED ----
+const RANK = { B5: -5, B4: -3, B3: -1, B2: 1, B1: 3, T1: 5, T2: 7, T3: 9, T4: 11 };
+let DEF = null;
+const defLayer = id => { if (!DEF) { DEF = new Map(); try { for (const line of fs.readFileSync(path.join(ROOT, "knowledge/objects/catalogue.tsv"), "utf8").split("\n").slice(1)) {
+  const c = line.split("\t"); if (c[7] && RANK[c[7]] != null && !DEF.has(+c[0])) DEF.set(+c[0], RANK[c[7]]); } } catch (e) {} }
+  if (DEF.has(id)) return DEF.get(id); const k = GD.objInfo(id).kind; return ["solid", "hazard", "slope"].includes(k) ? 5 : 3; };
+const rankOf = o => { const v = o.props && o.props["24"]; return v != null && v !== "0" && v !== "" ? +v : defLayer(o.id); };
+const groupsOf = o => String((o.props && o.props["57"]) || "").split(".").filter(Boolean);
+function covered(level, o = {}) {
+  const texts = level.objects.filter(q => q.id === 914), out = [];
+  if (!texts.length) return out;
+  const GW = require("./arcadefx.js").GLYPH_W;
+  // how far a locked group travels: lock triggers (901 with 58 lock to player x or 141 lock to camera x) per group
+  const locks = new Map(); for (const q of level.objects) if (q.id === 901 && q.props && (q.props["58"] === "1" || q.props["141"] === "1")) {
+    const g = String(q.props["51"]); if (!locks.has(g)) locks.set(g, []); locks.get(g).push({ x: q.x, secs: +q.props["10"] || 0 }); }
+  let P = null; const travel = (x, secs) => { if (!P) { try { const w = GD.makeWorld(level.objects, level.header); P = GD.run(w, []).path.map(st => GD.progressX ? GD.progressX(st) : st.x); } catch (e) { P = []; } }
+    let i = P.findIndex(v => v >= x); if (i < 0) return secs * 311.6; const j = Math.min(P.length - 1, i + Math.round(secs * 240)); return j > i && P[j] > x ? P[j] - x : secs * 311.6; };
+  // movers: groups any move trigger targets. A moving object is not a static cover (its spot changes; pong / tetris panels are
+  // parked out of the view until they slide in); a moving TEXT is checked where its first move takes it (a sign's settle, a
+  // panel's slide into the view)
+  const moves = new Map(); for (const q of level.objects) if (q.id === 901 && q.props && q.props["51"]) { const g = String(q.props["51"]);
+    if (!moves.has(g)) moves.set(g, []); moves.get(g).push(q); }
+  const firstDy = gs => { let best = null; for (const g of gs) for (const q of moves.get(g) || []) if (!(q.props["58"] === "1" || q.props["141"] === "1") && (+q.props["29"] || 0) !== 0 && (!best || q.x < best.x)) best = q; return best ? +best.props["29"] : 0; };
+  const others = level.objects.filter(q => GD.objInfo(q.id).kind !== "trigger" && !(q.props && q.props["135"]) && !groupsOf(q).some(g => moves.has(g)));
+  for (const t of texts) {
+    const str = textOf(t); if (!str.trim()) continue;
+    const sc = scaleOf(t), w = [...str].reduce((a, c) => a + GW(c), 0) * sc, h = 32 * sc, rt = rankOf(t), tg = new Set(groupsOf(t));
+    let x0 = t.x - w / 2, x1 = t.x + w / 2;
+    for (const g of tg) for (const L of locks.get(g) || []) x1 = Math.max(x1, t.x + w / 2 + travel(L.x, L.secs));
+    const ty = t.y + firstDy(tg);
+    const hit = others.find(b => { if (b === t || groupsOf(b).some(g => tg.has(g))) return false;
+      const rb = rankOf(b); if (rb < rt || (rb === rt && b.id === 914)) return false;
+      const sx = +(b.props && (b.props["128"] || b.props["32"])) || 1, sy = +(b.props && (b.props["129"] || b.props["32"])) || 1;
+      return b.x + 15 * sx > x0 && b.x - 15 * sx < x1 && Math.abs(b.y - ty) < h / 2 + 15 * sy; });
+    if (hit) out.push({ x: Math.round(t.x), y: Math.round(t.y), text: str, by: hit.id, at: [Math.round(hit.x), Math.round(hit.y)], layer: rt, over: rankOf(hit) });
+  }
+  return out;
+}
+module.exports = { check, letters, small, covered };
+
 if (require.main === module) {
   const a = process.argv.slice(2);
   const files = a.length ? a : ["levels", "levels/lab"].flatMap(d => { try { return fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith(".gdlvl")).map(f => path.join(ROOT, d, f)); } catch (e) { return []; } });
   let bad = 0;
   for (const f of files) {
     let R; try { R = readGdlvl(f); } catch (e) { continue; }
-    const h = check(R.level), lt = letters(R.level), sm = small(R.level);
+    const h = check(R.level), lt = letters(R.level), sm = small(R.level), cv = covered(R.level);
     if (h.length) { bad++; console.log(`${path.basename(f)}: ${h.length} word(s) under a same-layer block: ` + h.slice(0, 6).map(q => `"${q.text}" at ${q.x},${q.y} (on ${q.under}, layer ${q.layer})`).join("; ")); }
     if (lt.length) { bad++; console.log(`${path.basename(f)}: LETTERS ${lt.length} pair(s) printed over each other: ` + lt.slice(0, 6).map(q => `"${q.text}" ${q.gap} < ${q.need} at ${q.x},${q.y}`).join("; ")); }
+    if (cv.length) { bad++; console.log(`${path.basename(f)}: COVERED ${cv.length} text(s) with an object drawn over them: ` + cv.slice(0, 6).map(q => `"${q.text}" at ${q.x},${q.y} (layer ${q.layer}) under ${q.by} at ${q.at} (layer ${q.over})`).join("; ")); }
     if (sm.length) console.log(`${path.basename(f)}: SMALL ${sm.length} text(s) under 0.45 on screen (warning): ` + sm.slice(0, 6).map(q => `"${q.text}" ${q.screen} at ${q.x}`).join("; "));
   }
   console.log(bad ? `${bad} level(s) with hidden or crowded words` : "no hidden or crowded words");
   process.exit(bad ? 1 : 0);
 }
-module.exports = { check, letters, small };

@@ -107,6 +107,8 @@ Asked next: study the community auto levels Evgeni played (sync, long varied mot
 
 ## Beat-first (2026-11-26, round 5): `tools/autobeat.js`
 
+**Best of N seeds by default (2026-11-30, Evgeni: "generate a bunch and take something with best gameplay"):** with no `--seed`, the CLI builds N seeds (`bestCount`: as many as fit ~40 s at the measured ~0.06 s a beat, 3-8; `--best N` sets it) and keeps the highest `playScore`: must clear; + triggers on the beat (40) and as the motif wanted (20), kinds (4 each, up to 8) and modes (3 each); - 10 a second of a flat stretch over 3 s or a still ending over 1.5 s, - 8 per small hop a second (autojank). `--seed S` = that seed alone; library callers (arcade, hellgate_auto) keep their hand-picked seeds. First run, Electrodynamix 60 beats: 8 seeds in 18 s, seed 2 dropped for a 9.8 s flat stretch, seed 8 kept (84).
+
 Evgeni, after round 4: "its terrible ... we dont treat this as an artistic level ... we should plan our change of movement
 ( pad/portal ) , according to the beat ... if we place trigger by trigger, and follow the path and place the next one ...
 you need to fill the gap, and play to the next. stacking some motifs ... few of these in a row, and then few of these, and
@@ -625,3 +627,28 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   `effects.js pump` from the tetris (beat 176) on; the floor flashes to a bright tint on every beat, near-white on bars
   (measured 59 -> 120 light, was 60 -> 100). `tools/endbright.py`: the end's light 15.7 -> 43.5 (level median 23), bright
   share 1.4% -> 4.3%: ok.
+- **v5 (Evgeni 2026-11-30: "game of life is crazy i like it", a live equalizer and the waveform "at some parts", "Snake that
+  plays itself and eats dots on the beat"):** tools/gridfx.js where the level has room (stageFx 3f, `--grid` names): part A's
+  sky is a dim Game of Life behind the play (22x12, a generation a beat, poked on the song's impacts; dim and small so it never
+  reads as blocks; part A's auto climbs to y 255, so no screen fits above it); the finale has the snake on the left and the
+  stems' equalizer on the right where the tetris was (the equalizer leaves before the signature takes the top right) and the
+  song's waveform along the floor, flashing on each beat. Part B has no room (the auto rides the whole top half over pong).
+  ~2.4k more objects (14k total).
+  Signs and the signature on T3 / T4 over the play ("the blocks sometimes hide them"; textcover COVERED). The pong keeps score
+  ("add a score in the pong - 67 - 0"): one side counts 0 -> 67, faster and faster, on a small plate over the play
+  (arcadefx pong `score`: a text object per digit value swapped by alpha).
+- **v6 (Evgeni 2026-11-30):** the pong score is earned: "we gain point without winning a point ... starts from 66-0 and we score
+  one more" -- 66 - 0 from the start of play, the last rally ends on a shot the right paddle misses (it reaches the wrong way, the
+  ball fades at the glass), then 67 - 0 with a flash. The tetris ends empty: "it feels triggering that we leave without emptying
+  ... ends on a bit where all 4 rows do a bang" -- arcadefx `perfectScript` (a seeded search: the bottom 4 rows filled but one
+  well column, each piece dropped straight onto what is there, no early line), the last 6 pieces at double speed, an I into the
+  well on the song's entry (beat 228, 81.8 s): the board flashes white, the rows go bottom to top, the well is empty. The "OK OK"
+  sign moved after it (beat 231.5). The ending (rules.js "ending", PR 214: the last 2 s at 14% drawn vs the level's 30%): the
+  snake stays to the end and a second, larger Game of Life fills the sky from beat 246 past the end.
+- **v6, the rule spots (PR 214's checks):** "AUTO" now rides with the camera (levelsigns: a one-word sign holds the minimum 1.2 s
+  and did not ride, so it scrolled out after 1.7 s; loosetext SHORT). Our own floor under the whole level (structdeco
+  `floor: true`, GD's ground hidden for good; bgseam GROUND). The cube -> UFO at 8.95 s killed a held button on the floor spikes
+  under it: `transitions.js grace()` takes out the hazard a held / let-go player dies on within the grace when the auto still
+  clears (3 spikes). The last panels `stay` (gridfx: a trigger timed past the run's end fires AT the end, so they had vanished
+  as the level ended), the last Life sky draws its dead cells as faint tiles (`board`). sceneview.js now eases a static
+  camera's view between its aims (it fell back to the follow camera mid-pan).

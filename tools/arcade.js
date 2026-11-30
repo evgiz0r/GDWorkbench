@@ -25,9 +25,9 @@ const PLAN = {
   land: 176, seam2: 176.6,      // the fall onto the ground lands on the 96.4 s drop
   cFrom: 177, cTo: 259,         // part C on the bottom half (tetris 96.4-124.8 s), the auto plays on to the end (142.2 s)
   pongIn: 114, pongPlay: 128, pongOut: 160, pongGone: 166,
-  tetIn: 176, tetPlay: 196, tetDone: 228, tetGone: 234,
+  tetIn: 176, tetPlay: 196, tetBang: 228, tetDone: 230, tetGone: 234,
   zoomBack: 240, end: 260,
-  doneSign: 229.5, finale: 240, troll: 254.5,   // v3: the "ok ok i am done soon" sign in the break, the last drop at full tilt, the fake death ~97%
+  doneSign: 231.5, finale: 240, troll: 254.5,   // v3: the "ok ok i am done soon" sign in the break, the last drop at full tilt, the fake death ~97%
 };
 const LANE = 10 * B;            // the raised lane's top (part B), 10 rows over the ground
 
@@ -106,6 +106,9 @@ function build(o = {}) {
   const s2 = SP.splice({ level: L1, levelStr: GD.serializeLevel(L1) }, { level: C.level, levelStr: C.levelStr }, { at: tb(PLAN.seam2), pathA: p1 });
   report.seam2 = s2.report;
   const level = s2.level;
+  // a held button gets its 0.5 s of grace after every mode change (tools/transitions.js grace: the spike it dies on goes,
+  // if the auto still clears; DESIGN_RULES "transitions")
+  report.grace = require("./transitions.js").grace(GD, level, []);
   const pf = zeroRun(level).path, last = pf[pf.length - 1];
   report.final = { dead: !!last.dead, why: last.why || null, secs: +(pf.length / TPS).toFixed(1), maxRows: +(Math.max(...pf.map(s => s.y)) / B).toFixed(1) };
   if (o.stage === "gameplay") return { level, report, rec: C.rec, path: pf };
@@ -155,21 +158,23 @@ function stageFx(level, path, report, opt = {}) {
   let hid = 0; for (const list of clusters) if (list.length > 3) for (const q of list) { q.props = Object.assign({}, q.props, { 57: [q.props && q.props[57], MACH].filter(Boolean).join(".") }); hid++; }
   report.hiddenPortals = hid;
   // 2. the ground hidden while part B plays up on its lane (the pong screen rises where it was), back for part C
-  out.push(K.trig(2899, xAt(lt(PLAN.pongIn - 2)), { 161: "1" }), K.trig(2899, xAt(lt(PLAN.land - 3)), { 161: "-1" }));
+  //    (v6: never back: the structure pass lays our own floor over the whole level, bgseam GROUND)
+  out.push(K.trig(2899, xAt(lt(PLAN.pongIn - 2)), { 161: "1" }));
   // 3. pong under the lane, tetris over the ground lane
   const beat = b => lt(b);
   const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
-    word: "BORING", G0: take(30), seed: 5, rgb: { L: PONG_L, R: PONG_R },
+    word: "BORING", G0: take(60), seed: 5, rgb: { L: PONG_L, R: PONG_R },
     ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim, inkL: CH.inkL, inkR: CH.inkR, ball: CH.ball } });
   out.push(...pg.objects);
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
   const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
   for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
-  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3,
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
+   
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
-  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length };
+  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty };
   // 3b. the words at the start (Evgeni 2026-11-30: "there is still no auto sign in the start", then 'A text in the start after
   //     the auto sign when the gameplay starts a bit "Another auto? This has to be good..."'): two designed signs
   //     (tools/levelsigns.js), hung over the lane in the arcade's neon -- AUTO as the auto begins, the doubt a bar later
@@ -295,6 +300,28 @@ function stageFx(level, path, report, opt = {}) {
     out.push(...ectx.prelude()); const eh = extraHeader; extraHeader = h => ectx.header(eh(h));
     report.finale = FIN;
   }
+  // 3f. computed panels (tools/gridfx.js; Evgeni 2026-11-30: "game of life is crazy i like it", "Live equalizer - at some
+  //     parts", "Waveform - at some parts", "Snake that plays itself and eats dots on the beat"). Where there is room: part A's
+  //     sky becomes a dim Game of Life behind the play (zoom 1, the auto climbs to y 255, so it lives BEHIND, not in a screen);
+  //     the finale gets the snake on the left and the stems' equalizer on the right where the tetris was (the auto stays under
+  //     y 285 there), and the song's waveform along the floor behind the player.
+  const GF = opt.grid || ["life", "snake", "eq", "wave"], GX = require("./gridfx.js"), gnotes = require("../knowledge/song_notes/custom_657019.json");
+  const gdefs = {}; let gch = 850;   // 850-909: under the structure palettes (912+), over the effects context (780+)
+  const gadd = (name, r) => { out.push(...r.objects); Object.assign(gdefs, r.defs); report.grid = Object.assign(report.grid || {}, { [name]: r.info }); };
+  const impactsB = gnotes.impacts.map(i => i[1]);
+  if (GF.includes("life")) { const g0 = take(400); gadd("life", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: 90, cy: 190, cols: 22, rows: 12, cell: 30, gap: 8,
+    inB: PLAN.aFrom + 10, outB: PLAN.rampAt - 4, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.22, ember: 0.35, seed: 2, hue: 265 })); gch += 20; }   // dim and small: it must never read as blocks
+  // the last bars: the Game of Life sky comes back behind the finale and plays on past the end (rules.js "ending" flagged the
+  // last 2 s nearly empty once the panels had left)
+  if (GF.includes("life")) { const g0 = take(720); gadd("lifeEnd", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD, cy: CAM_Y + 20, cols: 34, rows: 20, cell: 36, gap: 6, density: 0.5,
+    inB: PLAN.end - 14, enterB: 6, outB: PLAN.end + 8, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.3, ember: 0.35, board: 0.14, stay: true, seed: 7, hue: 170 })); gch += 20; }
+  if (GF.includes("snake")) { const g0 = take(260); gadd("snake", GX.snake({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD - 250, cy: CAM_Y + 175, cols: 14, rows: 8, cell: 26,
+    inB: PLAN.tetGone + 2, outB: PLAN.end + 3, stay: true, seed: 3, hue: 95 })); gch += 20; }   // stays to the end: the last scene keeps going (rules.js "ending")
+  if (GF.includes("eq")) { const g0 = take(260); gadd("eq", GX.equalizer({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD + 230, cy: CAM_Y + 170, cell: 20, segs: 10,
+    inB: PLAN.tetGone + 2, outB: PLAN.end - 12, notes: gnotes, offset: OFFSET, hue: 320 })); gch += 20; }   // gone before the signature takes the top right
+  if (GF.includes("wave")) { const g0 = take(2);
+    const wv = GX.waveform({ xAt, G0: g0, ch0: gch, t0: lt(PLAN.finale), t1: path.length / TPS - 0.3, cy: 80, h: 90, dx: 14, notes: gnotes, offset: OFFSET, rgb: [60, 140, 200] });
+    gadd("wave", wv); for (let b = PLAN.finale; b < PLAN.end; b++) out.push(K.pulse(xAt(lt(b)), gch, [255, 255, 255], 0, 0.04, G.P * 0.6)); gch += 4; }
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
   const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
@@ -308,7 +335,7 @@ function stageFx(level, path, report, opt = {}) {
   const looks = [{ from: 0, design: "corner brackets", pal: "void", effects: ["bevel"] },
     { from: col(lt(PLAN.rampAt - 2)), design: "nested frames", pal: "ice", effects: ["bevel"] },
     { from: col(lt(PLAN.land - 1)), design: "corner brackets", pal: "void", effects: ["bevel"] }];
-  const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true }, {});
+  const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true, floor: true }, {});   // floor: our own floor over GD's ground (bgseam GROUND)
   report.deco = dressed.notes.slice(0, 3);
   // the games' halves stay clear: no holder or deco reaching down into the pong screen or up into the tetris well
   const xB0 = xAt(lt(PLAN.pongIn - 2)), xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
@@ -318,6 +345,7 @@ function stageFx(level, path, report, opt = {}) {
   SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
   // colours
   const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
+  Object.assign(defs, gdefs);
   const header = extraHeader(sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs)));
   return { header, objects: objects.concat(out) };
 }
@@ -325,7 +353,7 @@ function stageFx(level, path, report, opt = {}) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
-  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
+  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, grid: opt("--grid") != null ? opt("--grid").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
   const rec = r.rec; GD.setField(rec, "k2", "s", "BoringAuto-GDWB");   // the upload name (release catalogue, 2026-11-29)
   writeGdlvl(out, rec, r.level);

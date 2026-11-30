@@ -1,4 +1,4 @@
-// node tools/autobeat.js [--song Electrodynamix] [--seed 1] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
+// node tools/autobeat.js [--song Electrodynamix] [--seed S: that seed only | --best N: best of N seeds, the default (N from the measured pace)] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
 //                        [--offset <song s>: the level starts that far into its song, kA13; --from-beat stays a song beat]
 //                        [--modes cube,robot] [--max-y <units>] [--calm <gap s>]
 //                        [--name "GDLM auto beat"] [--rate R] [--ending quiet|beat|outro|none] [--end-look floating|ground|plain] [--end-dress floating|ice|ground] [--quiet]
@@ -955,6 +955,44 @@ function buildInSong(opts) {
   return b;
 }
 
+// BEST OF N (Evgeni 2026-11-30: "when we generate, i hope we generate a bunch and take something with "best" gameplay"):
+// a seed's auto run scored as gameplay to watch -- it must clear; then triggers on the beat and as the motif wanted, variety
+// (kinds of trigger, modes), and the autocheck looks scored down: a flat stretch over 3 s, a still ending over 1.5 s, small
+// hops (the jumpy look, autojank). Higher is better.
+function playScore(b) {
+  const m = b.measures, p = b.fin.p;
+  if (!m.clears) return -1e9;
+  let flat = 0, f0 = 0, lastMove = 0, hops = 0, dir = 0, y0 = p[0].y;
+  for (let t = 1; t < p.length; t++) {
+    const moved = Math.abs(p[t].y - p[t - 1].y) > 0.01 || p[t].mode !== p[t - 1].mode || p[t].grav !== p[t - 1].grav;
+    if (moved) { flat = Math.max(flat, (t - f0) / TPS); f0 = t; lastMove = t; }
+    const d = Math.sign(Math.round((p[t].y - p[t - 1].y) * 10));
+    if (d && dir && d !== dir) { if (Math.abs(p[t - 1].y - y0) < 45) hops++; y0 = p[t - 1].y; }
+    if (d) dir = d;
+  }
+  const secs = p.length / TPS, still = (p.length - 1 - lastMove) / TPS;
+  const parts = { beat: 40 * m.onBeat, wanted: 20 * m.asWanted, kinds: 4 * Math.min(8, Object.keys(m.byKind).length), modes: 3 * Math.min(5, m.modesSeen.length),
+    flat: -10 * Math.max(0, flat - 3), still: -10 * Math.max(0, still - 1.5), hops: -8 * hops / Math.max(1, secs) };
+  for (const k in parts) parts[k] = +parts[k].toFixed(1);
+  return { score: +Object.values(parts).reduce((a, x) => a + x, 0).toFixed(1), parts };
+}
+// how many seeds: as many as fit BEST_SECS of building at the measured pace (local/timings.jsonl, 2026-11-26: 3-5.4 s for
+// 58-62 beats, node start included -> ~0.06 s a beat), 3 at least, 8 at most
+const BEST_SECS = 40, SECS_PER_BEAT = 0.06;
+function bestCount(beats) { return Math.max(3, Math.min(8, Math.floor(BEST_SECS / (SECS_PER_BEAT * Math.max(20, beats || 120))))); }
+function bestOf(opts, n) {
+  n = n || bestCount(opts.beats); const s0 = opts.seed || 1, all = [];
+  let best = null;
+  for (let k = 0; k < n; k++) {
+    const b = buildInSong(Object.assign({}, opts, { seed: s0 + k, quiet: true })), sc = playScore(b);
+    all.push({ seed: s0 + k, score: sc.score == null ? sc : sc.score, parts: sc.parts });
+    if (!opts.quiet) console.log(`  seed ${s0 + k}: ${b.measures.clears ? "score " + sc.score + "  " + JSON.stringify(sc.parts) : "dies (" + b.fin.why + ")"}`);
+    if (!best || (sc.score ?? -1e9) > best.sc) best = { b, sc: sc.score ?? -1e9, seed: s0 + k };
+  }
+  best.b.measures.bestOf = { seed: best.seed, of: n, score: best.sc, all };
+  return best.b;
+}
+
 function measures(fin, placed, g) {
   const p = fin.p, trig = placed.filter(t => t.kind !== "none");
   let modeCh = 0, rev = 0, maxY = 0, air = 0;
@@ -1025,11 +1063,14 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
   const notes = opt("--notes") ? JSON.parse(fs.readFileSync(opt("--notes"), "utf8")) : a.includes("--beats-only") ? null : undefined;
-  const b = buildInSong({ ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, modes: opt("--modes") ? opt("--modes").split(",") : undefined, maxY: opt("--max-y") ? +opt("--max-y") : undefined, calm: opt("--calm") ? +opt("--calm") : undefined, quiet: a.includes("--quiet") });
+  const bo = {  ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, modes: opt("--modes") ? opt("--modes").split(",") : undefined, maxY: opt("--max-y") ? +opt("--max-y") : undefined, calm: opt("--calm") ? +opt("--calm") : undefined, quiet: a.includes("--quiet")  };
+  // no --seed: best of N seeds by playScore (--best N sets N, --best 1 = seed 1 alone); --seed S = that seed only
+  const b = opt("--seed") || opt("--best") === "1" ? buildInSong(bo) : bestOf(bo, opt("--best") ? +opt("--best") : 0);
+  if (b.measures.bestOf) console.log(`best of ${b.measures.bestOf.of} seeds: seed ${b.measures.bestOf.seed} (score ${b.measures.bestOf.score})`);
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "lab", "auto_beat.gdlvl"));
   write(out, b, opt("--name") || "GDLM auto beat");
   console.log("motifs (blocks of AAAA, BBBB, a mix):\n  " + b.motifs.join("\n  "));
   console.log(JSON.stringify(b.measures));
   console.log(`${b.measures.clears ? "CLEARS with no press" : "DIES: " + b.fin.why} -> ${path.relative(ROOT, out)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
-module.exports = { shiftMusic, build, buildInSong, write, triggerBeats, notePlan, musicOf, loadGrid, strays, run, clips };
+module.exports = { shiftMusic, build, buildInSong, bestOf, playScore, bestCount, write, triggerBeats, notePlan, musicOf, loadGrid, strays, run, clips };

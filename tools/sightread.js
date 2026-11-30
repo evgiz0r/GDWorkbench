@@ -110,6 +110,11 @@ function sightread(level, limit = 1.5, opts = {}) {
 
 function judge(w, level, presses, base, limit, approx) {
   const out = [];
+  // objects a move trigger moves (GDLM 95's monsters and the hidden column riding behind each) are not where they were
+  // built when the press comes: their build spot is no cue (it gave 10 false PREJUMPs, one per skeleton); the moving
+  // thing itself (the skeleton running at the player) is what the player reads
+  const moved = new Set(level.objects.filter(o => o.id === 901 && o.props && o.props["51"] && !o.props["100"]).map(o => String(o.props["51"])));
+  const movedObj = o => { const g = o.props && o.props["57"]; return !!g && String(g).split(".").some(x => moved.has(x)); };
   for (const c of presses) {
     // events strictly before this press (with their auto releases)
     const before = base.filter(e => e.tick < c.tick);
@@ -122,9 +127,9 @@ function judge(w, level, presses, base, limit, approx) {
     // reach (a hop's front face, an orb) if that is closer -- either way, something to react to
     let cue = null, lead = null;
     const y = hiState ? hiState.y : 0;
-    const cands = level.objects.filter(o => { const k = GD.objInfo(o.id).kind; return ["solid", "slope", "hazard", "orb", "pad"].includes(k); })
+    const cands = level.objects.filter(o => { const k = GD.objInfo(o.id).kind; return ["solid", "slope", "hazard", "orb", "pad"].includes(k) && !movedObj(o); })
       .map(o => ({ o, hb: GD.hitbox(o) })).filter(c => c.hb && c.hb.x0 >= xHi + 15 - 1 && c.hb.y0 < y + 120 && c.hb.y1 > y - 15);
-    if (res.dead && res.killer) cands.push({ o: res.killer, hb: GD.hitbox(res.killer) });
+    if (res.dead && res.killer && !movedObj(res.killer)) cands.push({ o: res.killer, hb: GD.hitbox(res.killer) });
     for (const c of cands) {
       if (!c.hb) continue;
       const l = (c.hb.x0 - (xHi + 15)) / 30;

@@ -105,17 +105,20 @@ function loudAt(notes, t) { const e = notes.env, j = Math.max(0, Math.min(e.db.l
 // ---------- the panel and the cells ----------
 // a screen locked to the player's x from tIn - 0.6 to tGone; slides from `from` ("up" | "down") into place over the first beat
 // span, out the same way from tOut. Returns the kit, the panel group and cellXY.
+// o.bare: no screen, the cells alone (a Game of Life SKY behind the play); o.enter "fade": fades in / out in place, no slide
 function panel(o, cols, rows, C, ch) {
-  const k = kit(o), G = o.G0, w = cols * C, h = rows * C, off = (o.from === "down" ? -1 : 1) * (o.slide || 560);
+  const k = kit(o), G = o.G0, w = cols * C, h = rows * C, fade = o.enter === "fade", off = fade ? 0 : (o.from === "down" ? -1 : 1) * (o.slide || 560);
   const tIn = o.beat(o.inB), tUp = o.beat(o.inB + (o.enterB || 4)), tOut = o.beat(o.outB), tGone = o.beat(o.outB + (o.enterB || 4));
   const cx = k.at(tIn - 0.6) + o.cx, cy = o.cy + off;
-  screen(k, cx, cy, w + 10, h + 10, ch, G);
-  k.T(K.lockX(k.at(tIn - 0.6), G, tGone - tIn + 2));
-  k.T(K.move(k.at(tIn), G, 0, -off, tUp - tIn, 3, 2));
-  k.T(K.move(k.at(tOut), G, 0, off, tGone - tOut, 2, 2));
-  k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3));
+  if (!o.bare) screen(k, cx, cy, w + 10, h + 10, ch, G);
+  // o.stay: it never leaves -- the level ends on it (a trigger timed past the run's end would fire AT the end: k.at clamps)
+  const stay = !!o.stay;
+  k.T(K.lockX(k.at(tIn - 0.6), G, stay ? 9999 : tGone - tIn + 2));
+  if (fade) { k.T(K.alpha(-200, G, 0, 0)); k.T(K.alpha(k.at(tIn), G, 1, tUp - tIn)); if (!stay) k.T(K.alpha(k.at(tOut), G, 0, tGone - tOut)); }
+  else { k.T(K.move(k.at(tIn), G, 0, -off, tUp - tIn, 3, 2)); if (!stay) { k.T(K.move(k.at(tOut), G, 0, off, tGone - tOut, 2, 2)); k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3)); } }
   const cellXY = (x, y) => [cx - w / 2 + C / 2 + x * C, cy - h / 2 + C / 2 + y * C];
-  return { k, G, cellXY, tIn, tUp, tOut, tGone, cx, cy, w, h, off };
+  const gone = (g) => { if (!stay) k.T(K.alpha(k.at(tGone - 0.2), g, 0, 0.3)); };
+  return { k, G, cellXY, tIn, tUp, tOut, tGone, cx, cy, w, h, off, stay, gone };
 }
 // frames (Uint8Array cols*rows or null = all off) at times -> one object (or two: a tile) per cell ever lit, alpha triggers where
 // a cell changes. opt: fadeIn, fadeOut, ember (alpha a dying cell keeps for one frame, 0 = none), chOf(x, y), hiOf(x, y) (a
@@ -125,8 +128,8 @@ function cells(P, frames, times, cols, rows, opt) {
   for (const f of frames) if (f) f.forEach((v, j) => { if (v && !used.has(j)) used.set(j, opt.gBase + used.size); });
   const sz = opt.size || 0;
   for (const [j, g] of used) { const x = j % cols, y = Math.floor(j / cols), [px, py] = cellXY(x, y);
-    k.sq(px, py, sz, sz, opt.chOf(x, y), "B1", 5, [P.G, g]);
-    if (opt.hiOf) k.sq(px, py, sz * 0.55, sz * 0.55, opt.hiOf(x, y), "B1", 6, [P.G, g]); }
+    k.sq(px, py, sz, sz, opt.chOf(x, y), opt.z || "B1", 5, [P.G, g]);
+    if (opt.hiOf) k.sq(px, py, sz * 0.55, sz * 0.55, opt.hiOf(x, y), opt.z || "B1", 6, [P.G, g]); }
   let trig = 0, prev = new Uint8Array(cols * rows), embers = new Set();
   // before the first frame: what frame 0 does not light is hidden from the start
   for (const [j, g] of used) if (!(frames[0] && frames[0][j])) { k.T(K.alpha(-200, g, 0, 0)); trig++; }
@@ -159,12 +162,18 @@ function life(o) {
   const times = frames.map((_, i) => o.beat(startB + i * every));
   const P = panel(o, cols, rows, C, frameCh(c0));
   const BANDS = 4, defs = frameDefs(c0, hue);
-  for (let b = 0; b < BANDS; b++) { defs[c0 + 4 + b] = { rgb: hsv((hue + b * 28) % 360, 0.75, 0.95) }; defs[c0 + 8 + b] = { rgb: hsv((hue + b * 28) % 360, 0.35, 1), blend: true }; }
+  for (let b = 0; b < BANDS; b++) { const v = o.bright ?? 1; defs[c0 + 4 + b] = { rgb: hsv((hue + b * 28) % 360, 0.75, 0.95 * v) }; defs[c0 + 8 + b] = { rgb: hsv((hue + b * 28) % 360, 0.35, v), blend: true }; }
   const band = x => Math.min(BANDS - 1, Math.floor(x / cols * BANDS));
-  const res = cells(P, frames, times, cols, rows, { gBase: o.G0 + 1, size: C - 3, chOf: x => c0 + 4 + band(x), hiOf: x => c0 + 8 + band(x), fadeIn: 0.1, fadeOut: 0.3, ember: o.ember ?? 0.25 });
-  for (const g of res.used.values()) P.k.T(K.alpha(P.k.at(P.tGone - 0.2), g, 0, 0.3));
+  const res = cells(P, frames, times, cols, rows, { gBase: o.G0 + 1, size: C - (o.gap ?? 3), chOf: x => c0 + 4 + band(x), hiOf: x => c0 + 8 + band(x), fadeIn: 0.1, fadeOut: 0.3, ember: o.ember ?? 0.25, z: o.z });
+  for (const g of res.used.values()) P.gone(g);
+  // o.board (an alpha, e.g. 0.15): every cell also drawn as a faint tile, like an LED matrix's dark dots, so the panel reads
+  // as a lit screen between the live cells (GDLM 93's last sky: rules.js "ending" counted the dead cells as empty view)
+  let nb = 0;
+  if (o.board) { const GB = o.G0 + 1 + res.groups, sz = C - (o.gap ?? 3);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const [px, py] = P.cellXY(x, y); P.k.sq(px, py, sz, sz, c0 + 4 + band(x), o.z || "B1", 2, [P.G, GB]); }
+    P.k.T(K.alpha(-200, GB, o.board, 0)); P.gone(GB); nb = 1; }
   const pops = frames.map(f => f.reduce((a, v) => a + v, 0));
-  return { objects: P.k.out, defs, groups: 1 + res.groups, info: { gens: frames.length, cells: res.groups, triggers: res.triggers, popMin: Math.min(...pops), popMax: Math.max(...pops), objects: P.k.out.length } };
+  return { objects: P.k.out, defs, groups: 1 + res.groups + nb, info: { gens: frames.length, cells: res.groups, triggers: res.triggers, popMin: Math.min(...pops), popMax: Math.max(...pops), objects: P.k.out.length } };
 }
 
 function snake(o) {
@@ -189,7 +198,7 @@ function snake(o) {
   for (let i = 1; i < S.dots.length; i++) { const d = S.dots[i];
     if (S.eats.includes(i)) { k.T(K.alpha(k.at(times[i]), GD, 0, 0.08)); k.T(K.pulse(k.at(times[i]), c0 + 1, [255, 255, 255], 0, 0.05, 0.35)); cur = null; }
     if (d && (!cur || d[0] !== cur[0] || d[1] !== cur[1])) { const t = times[i] + 0.1; k.T(K.move(k.at(t), GD, (d[0] - dx0) * C, (d[1] - dy0) * C, 0, 0)); k.T(K.alpha(k.at(t + 0.02), GD, 1, 0.25)); dx0 = d[0]; dy0 = d[1]; cur = d; } }
-  for (const g of [...res.used.values(), GH, GD]) k.T(K.alpha(k.at(P.tGone - 0.2), g, 0, 0.3));
+  for (const g of [...res.used.values(), GH, GD]) P.gone(g);
   const onBeat = S.eats.filter(i => ((i * half) % 1) === 0).length;
   return { objects: k.out, defs, groups: 3 + res.groups, info: { steps: S.frames.length, eats: S.eats.length, onBeat, cells: res.groups, triggers: res.triggers, objects: k.out.length } };
 }
@@ -211,7 +220,7 @@ function equalizer(o) {
     k.sq((x0 + x1) / 2, y0 - C / 2 + 2, (barW - 1) * C - 4, 4, c0 + 7, "B1", 7, [P.G, g]);
     let peak = 0;
     lv.forEach((L, i) => { const np = Math.max(L[b], peak - 1); if (np !== peak) { const up = np > peak; k.T(K.move(k.at(times[i]), g, 0, (np - peak) * C, up ? 0.05 : (times[1] - times[0]) * 0.9, up ? 0 : 1)); peak = np; } }); });
-  for (const g of res.used.values()) k.T(K.alpha(k.at(P.tGone - 0.2), g, 0, 0.3));
+  for (const g of res.used.values()) P.gone(g);
   return { objects: k.out, defs, groups: 1 + bars.length + res.groups, info: { frames: n, cells: res.groups, triggers: res.triggers, objects: k.out.length, meanLevel: +(lv.flat().reduce((a, v) => a + v, 0) / (lv.length * bars.length)).toFixed(1) } };
 }
 
