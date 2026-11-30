@@ -273,16 +273,18 @@ function describe(desc) {
 // "the workbench details and made outside the edit[or]"): the player's text, the signature, then one soft line
 // about the repo. GD keeps about 180 characters, so the player's text is cut at a word to fit; the two lines stay.
 const WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench";
+// Evgeni 2026-11-30: "Dont forget to credit :)" after the repo line, on every level
+const CREDIT = "Dont forget to credit :)";
 const DESC_MAX = 180;
 function release(desc) {
-  let d = String(desc || "").split(WORKBENCH).join("").replace(/[\s.\-]+$/, "").trim();
+  let d = String(desc || "").split(CREDIT).join("").split(WORKBENCH).join("").replace(/[\s.\-]+$/, "").trim();
   for (const old of [...OLD_SIGNS, SIGN]) d = d.split(old).join("");
   d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").trim();
-  const tail = SIGN + ". " + WORKBENCH, room = DESC_MAX - tail.length - 4;
+  const tail = SIGN + ". " + WORKBENCH + " " + CREDIT, room = DESC_MAX - tail.length - 4;
   if (d.length > room) { d = d.slice(0, room - 3); d = d.slice(0, Math.max(d.lastIndexOf(" "), 0) || d.length).replace(/[\s,;:.-]+$/, "") + "..."; }
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { benchGrid, signature, overlay, plate, header, describe, release, WORKBENCH, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,
