@@ -40,7 +40,7 @@ function check(L) {
     const p = o.props || {}, c = CAT[o.id] || {};
     const main = p[21] != null && p[21] !== "" ? +p[21] : c.main;
     if (p[21] == null || p[21] === "") nokey[o.id] = (nokey[o.id] || 0) + 1;
-    for (const ch of [main, p[22] != null && p[22] !== "" ? +p[22] : null]) if (ch && ch < 1000 && !isDef(ch, o.x)) { const key = o.id + " ch " + ch; bad[key] = (bad[key] || 0) + 1; }
+    for (const ch of [main, p[22] != null && p[22] !== "" ? +p[22] : null]) if (ch && ((ch < 1000 && !isDef(ch, o.x)) || !require("./chanfix.js").VALID(ch))) { const key = o.id + " ch " + ch; bad[key] = (bad[key] || 0) + 1; }
   }
   // key 155 (GD 2.2's colour-batch index): objects sharing a value but with different colours all get ONE colour in the game
   const by155 = {};
