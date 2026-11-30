@@ -621,3 +621,13 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   the real path passes it; the timing reads as a real death. For GDLM 93: put it near the end, where his real death was
   (~97%), so the joke lands on the same spot. Never in a played level (only autos / scenes): a fake death in gameplay
   confuses what killed you.
+- **v3 asks (Evgeni, 2026-11-30 03:55, after the v2 run):**
+  - more colour changes on the blocks through the level (the block colours themselves shift, section by section);
+  - **effects escalate**: calm at the start and more extreme the further in, "as if we are trying not to make this boring" --
+    each section a step up in what moves, how big and how often (beat pulses -> colour shifts -> camera moves -> shakes /
+    zooms / rotations), never back down until the last stretch;
+  - the "Another auto? This has to be good..." sign is gone before it can be read: hold each sign long enough to read
+    (rule: ~0.3 s a word + 1 s, so ~3 s for that one), fully in view the whole time;
+  - before the last part a new sign: **"ok ok i am done soon"**;
+  - the last stretch at **max intensity with every effect we have, no flashes** (no full-screen flash / white-out; checklist
+    flash rate).
