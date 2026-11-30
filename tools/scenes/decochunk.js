@@ -53,7 +53,7 @@ function capsules(st, out, k, ch, d = 0) {
     const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1;
     if (w <= 3 && h <= 3) { const ox = st.ox != null ? st.ox : (st.x0 || 0), oy = st.oy != null ? st.oy : 0;
       const cx = ox + (Math.min(...xs) + w / 2) * 30 + d / 2, cy = oy + (Math.min(...ys) + h / 2) * 30 + d / 2, rad = Math.max(w, h) * 15 + R * 0.5;
-      for (const f of RINGS) out.push(K.obj(1764, cx, cy, { ch, z, zo, s: (rad * (0.55 + 0.45 * f)) / 4 * 0.6 }));
+      for (const f of [1, 0.6]) out.push(K.obj(1764, cx, cy, { ch, z, zo, s: (rad * (0.55 + 0.45 * f)) / 4 * 0.42 }));   // two soft rings: five stacked blazed white (\"too bright compared to the surrounding\")
       return; } } }
   const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
@@ -118,7 +118,7 @@ module.exports = function (args) {
   const rgb = V.rgb || (P0 && P0.glow) || [255, 110, 30];
   const g = spec.grid || { bpm: 120, t0: 0 }, beat = 60 / g.bpm, t0g = (g.t0 || 0) - (spec.offset || 0);
   const end = Math.max(...objects.map(o => o.x)) / 311.58 + 1;   // seconds, roughly (only for the trigger timeline's end)
-  const blocks = objects.filter(o => SOLID(o.id)).map(o => ({ id: o.id, x: o.x, y: o.y }));
+  const blocks = objects.filter(o => SOLID(o.id)).map(o => ({ id: o.id, x: o.x, y: o.y, props: o.props }));
   const sts = blocks.length ? D.structures(blocks) : [];
   const defs = {}, blend = t => { t.props[17] = "1"; return t; };
   const beats = (every) => { const ts = []; for (let k = Math.ceil(-t0g / beat); t0g + k * beat < end; k += every) ts.push(t0g + k * beat); return ts.filter(t => t >= 0); };
@@ -183,6 +183,11 @@ module.exports = function (args) {
     for (const c of cs) { const ys = [...new Set(cols.get(c))].sort((a, b) => a - b); let i = 0;
       while (i < ys.length) { let j = i; while (j + 1 < ys.length && ys[j + 1] - ys[j] <= 30.5) j++;
         const y0 = ys[i] - 15, y1 = ys[j] + 15; out.push(K.obj(211, c * 30 + 15, (y0 + y1) / 2, { ch: CH_WAVE, z: "T1", zo: 9, sx: 1, sy: (y1 - y0) / 30, groups: [gOf(c)] })); i = j + 1; } }
+    // slopes light up with their column (Evgeni 2026-11-30, ash wastes: "still some black on slope" -- the wave skipped the
+    // slope blocks, so on a dark material each slope cell stayed charcoal while the squares around it glowed): a triangle in
+    // the slope's own turn, in the group of its column
+    for (const b of blocks) if (b.id === 1338) { const c = Math.floor(b.x / 30); if (!cols.has(c)) continue;
+      out.push(K.obj(693, b.x, b.y, { ch: CH_WAVE, z: "T1", zo: 9, flipX: !!+(b.props && b.props[4]), flipY: !!+(b.props && b.props[5]), groups: [gOf(c)] })); }
     for (const c of cs) out.push(K.alpha(-30, gOf(c), w.rest, 0));
     // where the player is at time t, and the view's edges (the player sits ~30% in from the left of a ~570 wide view)
     let n = 0;
@@ -193,6 +198,18 @@ module.exports = function (args) {
     notes.push(`wave: ${cs.length} columns, ${n} alpha triggers, every ${w.per} beats, rest ${w.rest}`);
   }
   cut('wave', n0_wave); }
+  // texfx: the structures' own pattern moves, by stretch of the level (structdeco groups TEX_G0 + x / 120): twinkle = a few
+  // stretches flicker on each beat, run = a dip runs left to right on each beat, breathe = the whole view fades down and up
+  // over two beats, swell = a deep pulse on every bar. Triggers only near the view.
+  if (V.texfx) { const SDx = require("../structdeco.js"), st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, R = K.rng(17);
+    const gx = g => (g - SDx.TEX_G0) * 120 + 60, gs = [...new Set(objects.filter(o => o.x > -600).map(o => SDx.TEXG(o.x)))].sort((a, b) => a - b);
+    const inView = t => { const xl = xOfT(t) - 200; return gs.filter(g => gx(g) > xl - 60 && gx(g) < xl + 900); };
+    let n = 0; const A = (x, g, a, d) => { out.push(K.alpha(x, g, a, d)); n++; };
+    if (st.style === "twinkle") for (const t of beats(1)) for (const g of inView(t)) { if (R() > 0.35) continue; A(xOfT(t), g, 0.25, 0.06); A(xOfT(t + 0.12), g, 1, 0.25); }
+    if (st.style === "run") for (const t of beats(1)) for (const g of inView(t)) { const tc = t + (gx(g) - (xOfT(t) - 200)) / 900; A(xOfT(tc), g, 0.3, 0.08); A(xOfT(tc + 0.1), g, 1, 0.3); }
+    if (st.style === "breathe") for (const t of beats(2)) for (const g of inView(t)) { A(xOfT(t), g, 0.45, beat * 0.9); A(xOfT(t + beat), g, 1, beat * 0.9); }
+    if (st.style === "swell") for (const t of beats(4)) for (const g of inView(t)) { A(xOfT(t), g, 1, 0); A(xOfT(t + 0.02), g, 0.2, beat * 1.6); A(xOfT(t + beat * 2), g, 1, beat * 1.6); }
+    notes.push(`texfx ${st.style}: ${n} alpha triggers over ${gs.length} stretches`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
 { const n0_skyPulse = out.length;
