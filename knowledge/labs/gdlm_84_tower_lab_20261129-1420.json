@@ -1,0 +1,46 @@
+{
+ "lab": "gdlm_84_tower_lab",
+ "level": "GDLM 84 tower lab",
+ "run": "20261129-1420",
+ "attempts": [
+  {
+   "file": "1795962020931_GDLM_84_tower_lab_0.jsonl",
+   "level": "GDLM 84 tower lab",
+   "wall": "2026-11-29T14:20:20.931Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2844,
+   "presses": 18,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_84_tower_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 84 tower lab: 1795962020931_GDLM_84_tower_lab_0.jsonl, 2844 ticks, complete",
+   " 1 lands on floor 0 (tick 0): game x 0.00 y 15.00 | +1: x 1.30 y 15.00 | sim x 0 y 15 -> ok (0.00)",
+   " 2 lands on floor 1 (tick 769): game x 789.34 y 165.86 | +1: x 788.04 y 165.00 | sim x 788.04 y 165 -> ok (0.00)",
+   " 3 lands on floor 2 (tick 1174): game x 468.67 y 315.81 | +1: x 469.97 y 315.00 | sim x 471.56 y 315 -> ok (1.59)",
+   " 4 lands on floor 3 (tick 1588): game x 769.87 y 467.57 | +1: x 768.57 y 465.27 | sim x 767.57 y 465 -> ok (1.03)",
+   " 5 lands on floor 4 (tick 1986): game x 489.44 y 617.57 | +1: x 490.74 y 615.27 | sim x 492.33 y 615 -> ok (1.61)",
+   " group 9970: did not move (y 200)",
+   " group 9971: did not move (y 350)",
+   " group 9972: did not move (y 500)",
+   " group 9973: did not move (y 650)",
+   " group 9974: did not move (y 800)",
+   " group 9991: y 780 -> 840 (+60.00), starts tick ~2424, settles tick ~2544",
+   " camera y 0.0 -> 11.3: ticks 140-252 (start: cube x 180 y 15)",
+   " camera y 11.3 -> 161.3: ticks 624-744 (start: cube x 809 y 15)",
+   " camera y 161.3 -> 311.3: ticks 1028-1152 (start: cube x 453 y 165)",
+   " camera y 311.3 -> 461.3: ticks 1436-1556 (start: cube x 809 y 315)",
+   " camera y 461.3 -> 611.3: ticks 1832-1956 (start: cube x 453 y 465)",
+   " camera y 611.3 -> 640.0: ticks 2396-2512 (start: cube x 1022 y 615)",
+   " camera zoom 1 -> 0.848: ticks 140-260 (cam y 0.002 -> 11.321)",
+   " camera zoom 0.848 -> 1: ticks 2392-2516 (cam y 611.321 -> 640)",
+   "every station matches the sim"
+  ]
+ }
+}
