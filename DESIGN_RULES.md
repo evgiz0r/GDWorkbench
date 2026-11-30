@@ -21,13 +21,27 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| No band edge does the work of a block: where the route rides a roof (or raised floor) of a ship / ufo / wave / swing / ball / spider band and hazards hang on it, solid blocks make that edge (GD put HouseAdventure's ball roof at 320, the sim at 240) | `tools/bandroof.js` (rules.js "band roof") |
+| No top or bottom cheese: a ball / spider that stops flipping, or a flyer that holds / lets go for good, never lives through 3+ of the route's presses | `tools/slides.js` (input "edge" for ball / spider) |
+| A button held from the first frame (0.2-1.5 s) or a stray tap before a lock to player y changes nothing: no death, the player back on the route, no locked deco left off its place | `tools/holdstart.js` (rules.js "hold start") |
 | Every mode / size / dual change: a player who lets go and one who holds both live 0.5 s; gravity / speed portal on the ground: one who lets go lives | `tools/transitions.js` (score.js gate "transitions", FAIL; rules.js) |
 | The player jumps into the next part: a long join out of cube / robot holds a press (a spike right before the change) | typebuild joinJump; `tools/judge.js` gap notes; no-click gap across a join <= 1.6 s |
 | A transition with no gameplay (dialogue stop, hand-over, closing corridor) is safe pressed or not: no death, no skip, portals over the whole reachable height | `tools/storysafe.js` (story levels only) ⚠ no check on other levels |
 | Joins: 0.25 s calm, room around each portal (0.2 s before, 0.4 s after) | typebuild joins; `tools/portalroom.js` (exit with no room, portal stacks) |
 | One portal gate per change, its portals overlapping (12 units apart), normal size; no extra portals at a transition | `tools/portalwalls.js` (TALL / STACK / SPREAD, score.js gate) |
+| Reverse play: 8%+ of the play upside down outside ball / spider / swing (mains ~17%); every 2nd flying section upside down | `tools/reverseplay.js` (rules.js "reverse play"); songplan `ud`, sectiongen `opts.ud` |
+| A good generation: balanced flip moves, all heights, little ground, interest (gravity / orbs / dashes), no low-cps parts, no long dead time | `tools/genscore.js` (in every best-of-N: typebuild, towergen, autobeat) |
+| Transitions short: under 1.4 s with no input around a mode change | rules.js "transition length", report.js "dead transition"; typebuild JOIN_GAP_S 1.2 |
+| A missed press upside down dies within 0.8 s, as on the floor | `tools/falltime.js` (rules.js "fall time"); sectiongen udCeiling |
+| Blockers on purpose: a spammed tap or a held press through a gap dies there, more of them at higher tiers | `tools/blockers.js` (rules.js "blockers"); sectiongen `opts.blockers`, typebuild BLOCK_SHARE |
+| Short release windows (let go fast or jump again, a blue orb near a surface) on purpose at hard+, never on easy / normal | `tools/releasewin.js` (rules.js "release window"); sectiongen `quickFlip`, typebuild QUICK_FLIP |
+| Presses right after a portal (a reaction, the stair path's flips) count in the difficulty | `tools/portalreact.js` (level / gen / mains fit); lib/difficulty.js v2 REACT term |
+| A section entered at a portal is played as built: an early / late / dropped / extra input round the portal never leaves the player alive off the route or lets it coast to the section's end | tools/portalskip.js (rules.js "portal skip") |
+| Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
+| The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
-| No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
+| No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
+| Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
 | Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
 | A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |
@@ -56,6 +70,7 @@ without a burst in a numbered level (the depth lab has one).
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
 | The signature: quiet overlay over the last 5 s, top right, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench" on a dark framed plate (T3, words T4, over the play, every line 0.45+ on screen); a human with a Claude wand | `tools/signature.js` overlay + `plate()` (default in make.js, autobeat); `node tests/signature_text.js` (textcover same-layer / COVERED / SMALL, loosetext LOOSE, with blocks at the sign's height); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
+| The end scene holds still behind GD's level complete: every lock to the camera / player that carries it (the room, the win, the signature) lasts 20 s+ past the end, since GD keeps moving there (Evgeni 2026-11-30: "the youwin moves in the end screen") | `tools/endscene.js` DRIFT (rules.js "ending"); signature.js and ballroom.js hold 30 s |
 
 ## 4. Text, HUD and hidden machinery
 
@@ -67,6 +82,9 @@ without a burst in a numbered level (the depth lab has one).
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
+| The HUD is small and in the corner at the level's own zoom; its word and icon never overlap (Evgeni 2026-11-30, tower v8: "too centered ... the face covers the text") | `tools/hudcheck.js` WIDE + CORNER at a steady zoom; lib/lives.js `hudStack` / `hudZoom` |
+| No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
+| A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
@@ -74,7 +92,14 @@ without a burst in a numbered level (the depth lab has one).
 | No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
 | A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |
 | Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
+| Signs never sit on the player's path | rules.js "text" ON PATH (0.4 s+ inside a sign's box) |
+| A wave sliding the floor or roof into its exit lives | rules.js "wave slide" (tools/wavearm.js slides) |
+| Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
+| The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
+| A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
+| A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
+| A monster that takes several hits shows its HP as a bar over its head, never as a sign (Evgeni 2026-11-30, FamilyGuard) | storyfight.js `hits()` builds it; `node tests/storyfight.js` section 4 |
 
 ## 5. Layout and gameplay
 
@@ -92,6 +117,8 @@ without a burst in a numbered level (the depth lab has one).
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
 | Make clear whether the player plays on top of a structure or inside it; no unseen roof | `tools/judge.js` "unseen roof" |
 | Gameplay never off GD's view | `tools/inview.js` (judge "off-screen gameplay") |
+| The gameplay we generated is in GD's view top to bottom in every mode: the band's floor and roof, the path's own blocks and hazards, the band in the view's middle (Evgeni 2026-11-30: "as a rule we need to see the gameplay we generated top to bottom") | `tools/gdframe.js` HIDDEN / OFFCENTRE (rules.js "framing"), with GD's zoom about the view's bottom and our camera offsets |
+| A zoom keeps the play centred: every zoom carries the camera offset -160 (1/z - 1) (GD zooms about the view's bottom); no camera offset held into a banded mode (GD centres the band itself) | `tools/zoomcentre.js` (make.js applies it on every write); typebuild's arrival slide skips banded modes |
 | No route through a tight timing where an easier way exists; tier windows held | `tools/windows.js`, `tools/difficulty_route.js`, score.js "timing" |
 | Sight-readable: no prejumps; no blind phrases | `tools/sightread.js` |
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
@@ -103,6 +130,12 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every coin reads as a coin: shiny -- glow, sparkles, a highlight, a bob; a coin a scene hides is drawn by `tools/coinkit.js` (Evgeni 2026-11-30: "all coins should be shiny somehow so its clear") | `tools/coinshine.js` (rules.js "coins") |
+| A caught coin reads as collected, never just gone: hop + flash + rays + sparks, a spin, a glint, dissolves upward (`tools/coinkit.js` collect `fx`; Evgeni 2026-11-30: "it just dissapears") | no check yet (coinshine counts drawn coins, not their catch) |
+| A press at a portal (tap, hold, nothing, within 0.6 s) may move you, but one tap or release always brings the play back; a clickable-gravity mode (ball / spider / swing) leaving through a gravity column gets a second column past the mode portal (Evgeni 2026-11-30: "depends what i clicked in the portal") | `tools/portalpress.js` (rules.js "portal press") |
+| A coin is a choice off the main route (skip a pad, catch things, a flip nobody needs); the main route takes none, one route takes them all | `tools/coinroute.js` |
+| A coin is a choice you can see: the coin is in GD's view where its way leaves the main route, and the normal way misses it (Evgeni 2026-11-30: "its not sightreadable coin", "if you just go normal way you miss the coin") | `tools/coinview.js` (rules.js "coin view") |
+| GD counts a level's coins: the record carries k64 = the user coin count (GD's editor writes it; we must too) | `tools/coincount.js` |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
@@ -117,6 +150,7 @@ without a burst in a numbered level (the depth lab has one).
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
+| Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
@@ -131,7 +165,11 @@ without a burst in a numbered level (the depth lab has one).
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
 | A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| Where the drawn ball crosses a prop, the nearer one is drawn on top (a ball behind a floor thing is covered by it, never drawn across it) | tools/ballroom.js build `merge:` (FAIL) |
+| A creature that runs faces the way it runs | ⚠ no check yet |
+| The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | ⚠ no check yet (`tools/camzoom.js` only flags off the view) |
 | A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
+| Ball / spider moves mix short and long flips, near the officials (ball median ~2.3 rows, spider ~4.1) | gencheck `flipmix`, tools/flipsizes.js |
 
 ## 8. Playbook: making a release level
 
@@ -162,3 +200,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
 10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
+
+- No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
+- Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).

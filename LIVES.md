@@ -288,6 +288,22 @@ restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we don
   the lives text clean; 6 wave entries in Hellgate's own gameplay fail the transitions check (41.7, 55.0, 73.2, 106.4,
   126.3, 172.6 s: a player who lets go, or holds, dies within 0.5 s) -- the Hellgate thread's to fix, not lives'.
 
+## v12 build notes (2026-11-30)
+
+- Frames: every lives plate and the hearts panel use lib/plateframe.js (bevel, inner line, notched corners; BAREPLATE in
+  tools/loosetext.js flags a plate with none). Before / after: PC local/shots/frames_before_after.png.
+- Lives' own colours go on 10 channels the level does not use, under 990 (tools/lives.js picks them): tools/chanfix.js moves a
+  level's channels past GD's range (1150+, drawn white) into 990-999, where lives' defaults were.
+- The stitch's 2-hour hangs were tools/splice.js looping forever for a free colour channel once 600-989 were all taken
+  (`c >= 990` never stopped); it now wraps to 1 and throws when none is free. The stitch takes ~2 s.
+- tools/depthsplit.js in tools/hellgate_full.js: the chase's creatures in front of the fire props (depthflip 12 -> 0).
+- tools/machinery.js: a hide-player (1612) in a group is conditional (lives' respawn hide): no "portal while the player is
+  hidden" from it.
+- Hellgate lives v12: the PR 231 ending, wave entries and exits armed (tools/wavearm.js, 145 D tiles at 12 wave portals), the
+  same 11 checkpoints (all clear in the sim), channels all GD's, depthflip 0, no MISSING creature. Open in Hellgate's own
+  layout (rules.js): 5 stretched gravity portals, empty views, GD ground beside structures, saw room 48-68 at four ufo saws,
+  "WALK" after the last press. The wave-slide check (tower thread) was not on main yet.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
@@ -315,3 +331,35 @@ Evgeni on tower v5: "at first it flickered on the first 0.2 seconds from some la
 instant start setup (colour, alpha, zoom, options triggers at its first 2 blocks) fired only after the lane: GD drew the default
 colours, ground and the hidden machinery for ~0.2 s. `lives.js add` now moves those triggers into the lane (x <= 45, before the
 lane's teleports at 63) and writes their colours into the header (kS38), so frame 0 already has them.
+
+## v13 (2026-11-30)
+- The 2 hanging spikes tools/spikebase.js found in Hellgate's gameplay (blocks ~160 and ~1666) each got a holder block above
+  them; the 3 bare blocks at block ~1986 (bareblocks) and the holders were dressed by **`tools/dressblock.js`** (copies the
+  nearest dressed neighbour's deco; wide structure strips cut to one block). spikebase 0, bareblocks 0, the v12 route still
+  clears, all 11 checkpoints clear from their respawn. Same open flags as v12: 5 stretched gravity portals (machinery.js),
+  channels.js "white" on channels only colour triggers define.
+- Band roofs (tools/bandroof.js, PR 266): blocks on the band rows the route rides with nothing under it -- the ball's roof row 8
+  at blocks 421-429, the UFO floor row 1 at blocks 2085-2142 (plain: the auto's "behind the scenes" stretch) and row 5 at blocks
+  2161-2200 (dressed by dressblock.js). 102 blocks, bandroof 0 of 14 rides bare, the route and all 11 checkpoints still clear.
+  rules.js then found the wave entry at block 435 (right after the ball-roof blocks) with 6 bare cells: tools/wavearm.js put 6 D
+  tiles; a new block next to a wave entry needs wavearm again.
+
+## v9: a death at the start costs no life (2026-11-30)
+
+Evgeni on the tower: "if i die on the first level of the tower, (or in any place, return to the starting pos), i dont lose a
+life ... otherwise the user can just restart no point continueing". So `dec` (S == 1) no longer takes the life itself: an
+instant count at x 17 inside `dec` turns `decL` on only when C > 0, and `decL` holds the L - 1 pickup (x 21) and the broken
+heart. A run from the start keeps every life; only a respawn at a checkpoint costs one. Both sit in the start lane, before the
+respawn teleport (x 63+), so a forward teleport cannot fire them again. `tests/lives.js` checks it ("start deaths keep every
+life"). The hearts panel now has as many slots as lives a run can hold (N + the checkpoints that give one, 10 at most), and
+`--hud-stack` / `--hud-zoom z` put the word and face on their own row and the panel in the corner of a zoomed view.
+
+## v14 (2026-11-30)
+- PR 288's lives: a death before the first checkpoint costs no life. Rebuilt from v13's full level, same 11 checkpoints
+  (`--grace 0.2 --lives 5`); hudcheck 0, groups under 10000.
+- The wave slide check (tools/wavearm.js `slides`, rules.js "wave slide") flagged 2 wave exits (blocks ~920 and ~1350 in the
+  full level): a wave held into the roof flew head-on into a roof step that dropped right before the exit. D tiles do not help
+  there (the wave's kill box hits the face). Fix: the roof made level into the exit (block 920: filled down to 240, the cube lane's
+  top after it; block 1350: the low row taken out), new blocks dressed by dressblock.js, deco on removed cells removed.
+  **`tools/waveslidewho.js`** names the killing block. Wave slides 0, bandroof 0, spikebase 0, bareblocks 0, route and all 11
+  checkpoints clear.

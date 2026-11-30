@@ -23,6 +23,7 @@
 //   const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9600, ch0: 1180, palette: { plate, frame, text, glow } });
 //   objects.push(...kit.sign(ctx, { t: 176, text: "AUTO", sub: "sit back", style: "hang", objects }));  // t: level second the
 //        player passes under it; objects: the level's objects so it can find open air; returns the sign's objects + triggers
+//        p.icon(cx, cy, R) -> objects: an icon left of the plate in the sign's group (tools/diffface.js face)
 //   header = kit.header(header);   // once: the sign channels
 //   ctx: tools/effects.js FX.context (xAt(t), yAt(t)).
 "use strict";
@@ -64,7 +65,7 @@ function kit(o = {}) {
     // textcover.js SMALL checks every text's size on screen
     const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
     const { w, h } = box(title, sub, sT, sL);
-    const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
+    const xl = ctx.xAt(t), x = p.x != null ? p.x : xl, lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane, p.gap);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
     // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
@@ -84,6 +85,10 @@ function kit(o = {}) {
     const ty = sub ? y + (LINE_H * sL + 8) / 2 : y;
     out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: Z.words, zo: 4, groups: [G] }));
     if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: Z.words, zo: 4, groups: [G] }));
+    // an icon left of the plate (p.icon(cx, cy, R) -> objects: tools/diffface.js face, a trophy, ...), in the sign's group so it
+    // comes, rides and leaves with it (TowerOfSkill v8: each floor's difficulty face beside "FLOOR N")
+    if (p.icon) { const R = h * 0.62; for (const q of p.icon(x - w / 2 - R - 10, y + drop, R)) {
+      q.props = q.props || {}; q.props[57] = [G].concat(String(q.props[57] || "").split(".").filter(Boolean)).join("."); out.push(q); } }
     // the mount
     if (style === "hang") for (const cx of [-w / 2 + 14, w / 2 - 14]) { const top = y + h / 2, len = 420;
       out.push(D(211, x + cx, top + len / 2, { ch: C.chain, z: Z.mount, zo: 0, sx: 0.1, sy: len / 30 })); }
@@ -96,11 +101,11 @@ function kit(o = {}) {
     if (drop) out.push(T.move(xin, G, 0, -drop, 0.7, 3));
     // the glow breathes once as the player passes under it, then the sign leaves 1.2 s after
     out.push(T.alpha(-1, GG, 0.7, 0));
-    out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
+    out.push(T.alpha(xl, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
     const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
     // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
     // (a one-word sign holds the minimum 1.2 s: it rides too, else it scrolled out after 1.7 s on screen -- GDLM 93 "AUTO", loosetext SHORT)
-    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
+    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(xl, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }

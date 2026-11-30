@@ -31,11 +31,17 @@ function detailFix(level) {
   for (const o of level.objects) { const p = o.props; if (p && p[22] != null && p[22] !== "" && (p[21] == null || p[21] === "") && !DETAIL.has(o.id)) p[21] = p[22]; }
   return level;
 }
+// k64 = the level's user coin count (1329). GD sets it when the editor saves; a record without it shows NO coins on the
+// level complete screen though the coins are there to take (Evgeni 2026-11-30, HouseAdventure: "i dont get the coin
+// thingies, like they dont exist"). Key from gdlib's GDLevel map (k61-k63 = coin 1-3 taken, k65 = verified coins).
+const coinCount = level => Math.min(3, level.objects.filter(o => o.id === 1329).length);
+function setCoins(rec, level) { const n = coinCount(level); if (n) GD.setField(rec, "k64", "i", String(n)); else if (GD.dropField && GD.getField(rec, "k64") != null) GD.dropField(rec, "k64"); }
 function writeGdlvl(file, rec, level) {
   strip155(level); detailFix(level);
   GD.setField(rec, "k4", "s", pack(GD.serializeLevel(level)));
   GD.setField(rec, "k48", "i", String(level.objects.length));
+  setCoins(rec, level);
   fs.writeFileSync(file, pack(GD.serializeRecord(rec)));
 }
 
-module.exports = { GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix };
+module.exports = { GD, unpack, pack, readGdlvl, writeGdlvl, strip155, detailFix, coinCount, setCoins };

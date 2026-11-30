@@ -110,6 +110,49 @@ where the ghost is coming from, so we can aim properly"; the ending "takes a bit
   the trees on B3, and the family (it walked past the B2 lanterns) on B1. New check `tools/depthflip.js` (rules.js "depth
   flip").
 
+## v5 (2026-11-30): two bosses
+
+Evgeni: "i think in both sections it would be nice to add a boss / for the 1st, bigger skeleton with 3 hits / in the flying in the
+very end we have 2 at once from both sides (both marked), and after it a bit, one that you need 5 hits and its the boss".
+- Sword part: the last skeleton is a boss (`{tHit: 27.6, hp: 3, h: 170, boss: true}`): horns, glowing red eyes, knocked back
+  ahead after each of the first two hits, then it falls apart with a white burst (`api.burst`). A framed line "A big one! Hit
+  it 3 times!" above the play (y 205).
+- Laser part: the last two wraiths are a pair, low (y 80) and high (y 205), woken at the same moment (the high one's `dWake`
+  is 0.6 s of closing speed longer), so both marks show at the right edge together; the player shoots the low one, then climbs.
+  Then the boss wraith (`{tMid: 50.8, y: 150, hp: 5, size: 150, kb: 90, boss: true}`): red, horns, a glow, the same burst (no
+  1.35 swell: it covered the view). It can only be hit once 250 ahead (well in view), and the small knockback keeps it in view
+  for all 5 hits (the first build shot it at the screen's edge and knocked it off screen: the fight was unseen). Framed line "The big one! 5 hits!" at the top (y 268).
+- storyplan.js holds the hover at a wraith's height 0.5 s longer per extra hp, so the plan keeps shooting the boss.
+- Checked: `node tests/storyfight.js` (a boss skeleton needs 3 jumps, a boss wraith dies to the laser), make clears (138
+  presses), storysafe ok, entrymark (both pair marks).
+
+## v6 (2026-11-30): HP bars, a darker crypt
+
+Evgeni: "lets make the final boss in family 3 hits not 5 / lets make the skeleton part a bit more dark / lets remove the hit
+announcement, can we add like "hp bar" on top of them?", then "some kind of block texture which is spooky and not the base"
+and "spike design".
+- **HP bars** (`hits()` in tools/storyfight.js): anything with hp > 1 carries a framed bar of hp segments over its head
+  (T2, light frame, dark back, red segments with a lit strip), in the monster's group so it rides and rises with it, shown
+  from when it can be hit, one segment switched off by each hit (rightmost first), faded with the body. `m.bar: false` = none.
+  The two "big one" signs are gone. Test: `node tests/storyfight.js` section 4.
+- Boss wraith: hp 3, kb 120.
+- **Darker sword part**: spec `story.dark` = {sky, ground, groundLine}, the world's colours up to the sword's end, fading
+  (1.6 s) to the level's own in the stop before the ship (`api.base({turn})`).
+- **Crypt stone**: spec `story.design` = a tools/blockdesigns.js palette (`crypt`: grey-violet stone, ghost-green light), the
+  terrain blocks drawn as the "crypt stone" design (mortar seams, lit top, a glowing crack on every other block), the
+  spikes dressed with spikedesign.js `story.spikeDesign` ("layers") in the same palette, all on B1 between the block (zo 10)
+  and the family (zo 49+). Built: the block design sits on T1 over its block (as the structure deco pass does; a design on B1
+  under a B2 block drew black in the viewer, which draws play blocks after all back deco), the spikes' parts on B1.
+- **Ship part, a night flight** (Evgeni: "the deco in the family in the ship is still bit soso"; spec `story.shipSky`): the
+  roof in crypt stone, its spikes dressed, saws `sawforge`, puffy clouds of round puffs in two depths (far B3 darker, near B2
+  with a faint lit rim), 46 twinkling stars riding with the view (two sets fading against each other), a far ruined skyline
+  of broken towers low behind the floor spikes.
+- The scene's colour channels start at 600: from 860 they had run into the signature's 973-989 and the ship's clouds came
+  out in the sign's colours. tools/effects.js `context` now prints `!!!` when a context reaches 973.
+- End scene: the view locks hold 25 s past the end (tools/endscene.js DRIFT: GD keeps moving behind its level complete).
+- Checked: storyplan (143 planned, make 138 presses, 36 min), storysafe ok, tests/storyfight.js all ok (bars), entrymark,
+  depthflip, endscene, loosetext, brightness (sword part mean 69-72, ok) ok.
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having

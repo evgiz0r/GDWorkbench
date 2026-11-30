@@ -1,21 +1,21 @@
-GDLM 44 hellgate short: 46.6 s, 72 presses, 4 modes
-Layout     6.8/10  balance 7 · modes 7.6 · transitions 4.5 · rests 8.1 · flow 10 · variety 7.5 · pacing 8 · clarity 4 · height 8.5 · ending 10
-Difficulty Harder (~12 attempts, tightest 104 ms)
-Fairness   1 unfair spot: floor at block 123
-Taste      76/100
+ThroughHell-GDWB: 46.7 s, 75 presses, 4 modes
+Layout     6.7/10  balance 5.4 · modes 10 · transitions 0 · rests 6.6 · flow 9.7 · variety 10 · pacing 8 · clarity 10 · height 10 · ending 10
+Difficulty Hard (~5 attempts, tightest 133 ms)
+Fairness   no unfair spots
+Taste      75/100
 Deco       not judged yet; geometry clean
-Colour     0 of 4 sections break a colour rule; hues 22 > 21 > 22 > 22
+Colour     0 of 4 sections break a colour rule; hues 22 > 22 > 14 > 22
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 13):
-  1. 28.33 s, block 294.3: lazy slide: ufo: hold the whole way from here skips 4 presses (to 30.41 s)
-  2. 37.5 s, block 389.5: lazy slide: ufo: hold the whole way from here skips 3 presses (to 39.22 s)
-  3. 39.33 s, block 408.9: lazy slide: ship: release the whole way from here skips 3 presses (to 40.45 s)
-  4. 0 s, block 0: no reverse: 14% of the play upside down (the mains ~17%; want 15%+)
-  5. 39.7 s, block 413.6582356770833: hidden creature: group 2018 (10 objects, 39.7-43.4 s): 86% covered by objects in front
+Top notes (5 of 21):
+  1. 0.77 s, block 8: uneven piece: a piece 129 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
+  2. 26.67 s, block 277.3: uneven piece: a piece 142 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
+  3. 12.06 s, block 125.54131673177083: late portal: the portal comes 1.3 s after the strong beat (0.64) it belongs to: put it on the beat, a hair early
+  4. 39.7 s, block 414.59892578125: hidden creature: group 2018 (10 objects, 39.7-43.4 s): 90% covered by objects in front
+  5. 2.45 s, block 25.5: rushed arrival: a press 0.20 s after the change (want none in the first 0.2 s)
 Deco geometry: clean
 3D joint sheets: local/visual_judge/gdlm_44_hellgate_short_joints/sheet_1.jpg, local/visual_judge/gdlm_44_hellgate_short_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_44_hellgate_short.gdlvl <answer> --focus joints
-Secret ways: GDLM 44 hellgate short: takes all 5 portals, 0 of 0 orbs/pads untouched; GDLM 44 hellgate short: the route stays inside the structures
-View: GDLM 44 hellgate short: the gameplay stays in GD's view
-Deco sheets (2 frames a section): local/visual_judge/gdlm_44_hellgate_short_deco/sheet_1.jpg, local/visual_judge/gdlm_44_hellgate_short_deco/sheet_2.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_44_hellgate_short.gdlvl --sections
+Secret ways: ThroughHell-GDWB: takes all 11 portals, 0 of 0 orbs/pads untouched; ThroughHell-GDWB: the route stays inside the structures
+View: ThroughHell-GDWB: the gameplay stays in GD's view
+Deco sheets (2 frames a section): none (failed)

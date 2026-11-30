@@ -50,8 +50,8 @@ const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, 
 // brighter and redder, and the glow lab's "inner rim" (light inside every edge) in the structures
 const COHERENT = { rungs: [3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
   pal: { base: [186, 64, 30], deep: [134, 46, 22], inline: [24, 5, 4] }, fx: [], moments: ["cameraBreath"],
-  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.45 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.05, hi: 0.2 },
-    wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.3 }, fill: true, cracks: true, lava: true, fountains: true }, lights: false };
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.6 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.08, hi: 0.5 },
+    wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.6 }, fill: true, cracks: true, lava: true, fountains: true }, lights: false };
 // Round 5 (Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not
 // consistent in colour / there is still no movement in the structure (no moving wave, beats, something fiery)"): the sky
 // pulse and the breathe only on each bar's first beat, slower; "inner rim" out (it lit small blocks through and left big
@@ -63,6 +63,10 @@ const COHERENT = { rungs: [3], hue: 8, sky: { continuous: true, moon: false, pul
 // the panel seams and resting at 0, the even glow baked into the rock's colour; wider, darker seams (structdesign SW);
 // hellsky and the floor run on past the level's end in wide pieces; background towers in every empty view (tools/bgfill.js,
 // checked by tools/emptyview.js)
+// Round 9 (Evgeni 2026-11-30 on ThroughHell v5.3 in GD: "i still barely see any morement or flashes or pattern doing anything
+// on the structures", "our fountian is pretty dim", the background does not pulse as in the showcase): the heat streak and the
+// sky pulse twice as strong (0.3 -> 0.6, 0.05-0.2 -> 0.08-0.5), the breathe up to 0.6, the cracks flowing (a hot band down
+// every crack every 2 beats) with round joints, the fountains brighter (a white-hot thread, full glow, their glows 3x the size)
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
@@ -136,6 +140,7 @@ function specOf(v) {
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
+  s.objColour = s.objColour || "auto";   // no white rims of plain blocks / spikes in GD (tools/basecolour.js, Evgeni 2026-11-30)
   s.decochunk = Object.assign({ route: ROUTE }, v.raw ? {} : COHERENT.energy, v.decochunk || {});
   s.session = "deco-chunk";
   return s;

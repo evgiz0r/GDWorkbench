@@ -661,3 +661,14 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   (`play` = from + 4) and the first 40% fall slower (arcadefx tetris `slowF`, up to a row a beat) so the game fills the time to
   the bang. New check `tools/idleprop.js` (rules.js "idle prop"): a prop that slides in and waits 2.5 s+ before anything in it
   moves; first sweep: one more, GDLM 90's group 7017 (in at 20.6 s, first move 32.8 s).
+
+- v7.1 (Evgeni 2026-11-30: "in the auto on the cliff, the blocks dont have texture"): the ramp up to the pong lane had lost its
+  designs to the deco clip that keeps the pong screen clear; the clip now starts past the ramp. New check `tools/bareblocks.js`
+  (rules.js "bare blocks").
+- v7.2 (Evgeni 2026-11-30: 'in the auto lets add in the auto sign "stick till end the end <winky face>"'): the first sign is
+  "AUTO" with the sub line "stick till the end ;)", in its frame, placed off the path by `place()` as before.
+- v8 (Evgeni 2026-11-30: "i want to trigger people lol / in the pong , left is messi and the right is ronaldo / in the tetris ,
+  we see a score. and when the rows explore , the score goes to a number that keeps going while it all dissapears"): arcadefx
+  `pong({names})` puts each name on a small framed plate in its top corner (MESSI wins 67 - 0); `tetris({score})` adds a framed
+  SCORE plate under the question that counts the lines, then from the bang runs up to 10,000,000 while the board fades and the
+  well leaves (one text object per value, shown by alpha). Plates use lib/plateframe.js (rules.js "text" BAREPLATE).

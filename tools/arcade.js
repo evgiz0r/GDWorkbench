@@ -163,15 +163,16 @@ function stageFx(level, path, report, opt = {}) {
   // 3. pong under the lane, tetris over the ground lane
   const beat = b => lt(b);
   const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
-    word: "BORING", G0: take(60), seed: 5, rgb: { L: PONG_L, R: PONG_R },
+    word: "BORING", names: ["MESSI", "RONALDO"], G0: take(60),   // v8 (Evgeni 2026-11-30: "i want to trigger people lol") seed: 5, rgb: { L: PONG_L, R: PONG_R },
     ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim, inkL: CH.inkL, inkR: CH.inkR, ball: CH.ball } });
   out.push(...pg.objects);
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
   const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
   for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
-  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 4, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 4, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(760), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
    
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
+    score: { to: 9999999, x: -30 * 5 - 190, y: -60 },   // v8: a score that runs up and up as the board goes (Evgeni 2026-11-30)
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
   report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty, down: +tt.down.toFixed(2), first: +tt.first.toFixed(2), slow: +tt.slow.toFixed(2) };
@@ -196,9 +197,10 @@ function stageFx(level, path, report, opt = {}) {
   const place = (b0, b1, w, h, hold, yLo, yHi) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold, yLo, yHi); if (y != null) return { b, y }; } return { b: b0, y: null }; };
   const RH = (t, u) => sk.readHold(t, u);   // a sign stays long enough to read (levelsigns.js readHold), riding with the camera
   const BX = (t, u, z) => { const q = sk.signBox(t, u, { zoom: z }); return [q.w, q.h]; };
-  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO"), RH("AUTO"));
+  const SUBA = "stick till the end ;)";   // Evgeni 2026-11-30 (v7.2): 'in the auto sign "stick till end the end <winky face>"'
+  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO", SUBA), RH("AUTO", SUBA));
   const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, ...BX("ANOTHER AUTO?", "this has to be good..."), RH("ANOTHER AUTO?", "this has to be good..."), 140, 270);
-  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects }));
+  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", sub: SUBA, style: "hang", objects }));
   out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", style: "hang", objects }));
   // (Evgeni 2026-11-30, v2 in GD: 'before the last part, lets do another sign "ok ok i am done soon"'): in the break before
   // the last drop, down on the ground lane under the tetris well (zoom 0.5: the view's top ~ 600 over the ground)
@@ -338,7 +340,8 @@ function stageFx(level, path, report, opt = {}) {
   const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true, floor: true }, {});   // floor: our own floor over GD's ground (bgseam GROUND)
   report.deco = dressed.notes.slice(0, 3);
   // the games' halves stay clear: no holder or deco reaching down into the pong screen or up into the tetris well
-  const xB0 = xAt(lt(PLAN.pongIn - 2)), xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
+  const xB0 = Math.max(xAt(lt(PLAN.pongIn - 2)), report.ramp.x + LANE + 15),   // past the ramp: its fill is dressed like every block (Evgeni 2026-11-30: "the blocks dont have texture" on the cliff)
+    xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
   const clear = dressed.objects.filter(q => GD.objInfo(q.id).kind === "trigger" || !((q.x > xB0 && q.x < xB1 && q.y < LANE - 35) || (q.x > xC0 && q.y > CAM_Y - 10)));
   report.decoClipped = dressed.objects.length - clear.length;
   out.push(...clear);

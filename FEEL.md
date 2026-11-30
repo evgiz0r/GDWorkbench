@@ -278,3 +278,8 @@ Open:
   should stay events, not cuts -- check the 20 dB rule there), and the stems for songs without notes (104 songs have them,
   PR 149). Weak arrows on the page (12-20 dB) are still drawn; he said some "dont feel like events": a next step is to
   rank them by contrastOf() and draw only the strong ones.
+- **Hellgate on the page** (Evgeni 2026-11-30): `cutcompare.js --page` puts Hellgate first, our split of his song against his
+  marks by ear (knowledge/song_notes/hellgate_marks.json, `compareMarks()`): 11 marks, recall 0.55, precision 0.16 (38 cuts
+  over 231 s; his marks are only the big turns, and none after 189 s). Missed: 13.5 s (our cut 16.0), 53 / 94 / 162 / 189 s
+  sit 1.2-1.9 s off. No song player there yet: the mp3 is only on his PC (AppData), not in a connected folder.
+

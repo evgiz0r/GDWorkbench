@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const K = require("../scenekit.js"), D = require("../structdesign.js"), B = require("../blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 }, G_RUN = 4990,
-  CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980, CH_FOUNT = { dark: 1175, hot: 1176 }, G_FOUNT = 4984;
+  CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980, CH_FOUNT = { dark: 1175, hot: 1176, white: 1177 }, G_FOUNT = 4984, G_CRACK = 4970;
 const GDobj = id => require("../io.js").GD.objInfo(id);   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
 // his best light ("outside/6/round", decoround.js) puts 5 soft disks every 2 units of edge: 74k objects on a 26 s level. The
@@ -129,7 +129,17 @@ module.exports = function (args) {
   if (V.skyPulse) {
     const b = Object.assign({ per: 1, lo: 0.04, hi: 0.3, ch: 1159 }, V.skyPulse === true ? {} : V.skyPulse), prgb = b.rgb || [255, 120, 50], ts = beats(b.per);
     ts.forEach(t => out.push(blend(K.colour(xOfT(t), b.ch, prgb, 0.05, b.hi)), blend(K.colour(xOfT(t + 0.06), b.ch, prgb, b.per * beat * 0.8, b.lo))));
-    notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}`);
+    // and the sky itself (Evgeni 2026-11-30 on v5.3 in GD: the background does not pulse; GDLM 97 motion lab: no sky pulse in
+    // GD, the blending copy above sits under the mountains' plain pieces of its layer, so only their peaks show it): the hell
+    // sky's horizon and far / mid ranges (plain channels 1150-1152, tools/hellsky.js) lit towards the pulse colour on the beat
+    // and back, colour triggers on plain channels, which GD draws as the viewer does
+    const base = c => { const m = /(^|,)kS38,([^,]*)/.exec(header || ""); if (!m) return null; const d = m[2].split("|").find(x => new RegExp("(^|_)6_" + c + "(_|$)").test(x)); if (!d) return null;
+      const a = d.split("_"), f = {}; for (let i = 0; i + 1 < a.length; i += 2) f[a[i]] = +a[i + 1]; return [f[1], f[2], f[3]]; };
+    const lit = (c, k) => c.map((v, i) => Math.round(v + (prgb[i] - v) * k));
+    let nsky = 0;
+    for (const [c, k] of b.sky === false ? [] : [[1150, b.skyK ?? 0.3], [1151, b.farK ?? 0.4], [1152, b.midK ?? 0.3]]) { const c0 = base(c); if (!c0) continue;
+      ts.forEach(t => { out.push(K.colour(xOfT(t), c, lit(c0, k), 0.05), K.colour(xOfT(t + 0.06), c, c0, b.per * beat * 0.8)); nsky += 2; }); }
+    notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}${nsky ? `, the sky and far / mid ranges lit with it (${nsky} colour triggers)` : " (no hell sky channels in the header: only the blending copy)"}`);
   }
   if (V.live && V.route) {
     const FX = require("../effects.js"), LS = require("../livescene.js");
@@ -151,7 +161,8 @@ module.exports = function (args) {
     for (let c = -20; c <= Math.ceil(xMax / 30); c++) for (let r = 1; r <= nF; r++) cells.push({ x: c * 30 + 15, y: 15 - r * 30 });
     if (V.cracks) { const C = V.cracks === true ? {} : V.cracks;
       defs[CH_CRACK.core] = { rgb: C.core || [255, 200, 90], blend: true }; defs[CH_CRACK.glow] = { rgb: C.glow || rgb, blend: true, opacity: 0.55 };
-      const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share }); out.push(...r.objects); notes.push(...r.notes); }
+      const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
+      const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share, group: C.flow === false ? null : G_CRACK, times: [0, end], xOfT, step: C.step || beat * 2, endX: gEnd + 240 }); out.push(...r.objects); notes.push(...r.notes); }
     if (V.lava && V.route) { const Lv = V.lava === true ? {} : V.lava, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
       defs[CH_LAVA.lava] = { rgb: [255, 120, 30] }; defs[CH_LAVA.hot] = { rgb: [255, 80, 20], blend: true, opacity: 0.35 };
       defs[CH_LAVA.splash] = { rgb: [255, 150, 50], blend: true, opacity: 0.6 }; defs[CH_CRACK.core] = defs[CH_CRACK.core] || { rgb: [255, 200, 90], blend: true };
@@ -159,7 +170,8 @@ module.exports = function (args) {
       const r = LF.falls({ route: p, cells, ch: CH_LAVA, group: G_LAVA, times: [0, end], xOfT, seed: Lv.seed || 9, every: Lv.every, step: Lv.step || beat * 2, endX: gEnd });
       out.push(...r.objects); notes.push(...r.notes); }
     if (V.fountains && V.route) { const Fo = V.fountains === true ? {} : V.fountains, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
-      defs[CH_FOUNT.dark] = { rgb: Fo.dark || [170, 34, 8], opacity: 0.6 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 190, 70], blend: true, opacity: 0.8 };
+      defs[CH_FOUNT.dark] = { rgb: Fo.dark || [205, 52, 12], opacity: 0.75 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 205, 90], blend: true, opacity: 1 };
+      defs[CH_FOUNT.white] = { rgb: [255, 240, 190], blend: true, opacity: 0.6 };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
       const r = LF.fountains({ route: p, cells, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd });
       out.push(...r.objects); notes.push(...r.notes); }

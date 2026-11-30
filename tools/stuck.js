@@ -1,4 +1,6 @@
-// node tools/stuck.js <n | level.gdlvl> --x <units> [--back <units>] [--past <units>] [--y <lo,hi>] [--every K] [--sweeps] [--trace]
+// node tools/stuck.js <n | level.gdlvl> --x <units> [--back <units>] [--past <units>] [--y <lo,hi>] [--every K] [--sweeps [--bounded --mins M]] [--trace]
+//   --ymax Y: drop states above world y Y (keep a search off a secret way through the sky). x is progress x (GD.progressX: the same as x outside turned gameplay). --sweeps --bounded: each sweep stops once it is
+//   --past units beyond x (or after --mins), so a stuck spot in a long level costs minutes, not a solve to the end.
 //   Why a solve is stuck at a portal ("skipped a portal" / "stops at block B"): from the saved route's state --back
 //   units (default 450) before x, every press/hold sequence (2 inputs a tick, states merged by y/vy/gravity/mode to
 //   0.5 / 0.05) is played until it gets --past units (default 150) beyond x. It prints whether any sequence takes the
@@ -30,7 +32,7 @@ function study(w, events, X, o) {
   const back = o.back, past = o.past; o.every = o.every || 1;
 
   const q = GD.run(w, events);
-  let t = q.path.findIndex(s => s.x >= X - back); if (t < 0) throw new Error("the saved route never gets to x " + (X - back));
+  let t = q.path.findIndex(s => GD.progressX(s) >= X - back); if (t < 0) throw new Error("the saved route never gets to x " + (X - back));
   const ev = new Map(events.map(e => [e.tick, e.type])); let held = false;
   for (let k = 0; k < t; k++) { const e = ev.get(k); if (e === "press") held = true; if (e === "release") held = false; }
   const portals = w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind) && b.x1 > X - back && b.x0 < X + past);
@@ -46,10 +48,13 @@ function study(w, events, X, o) {
       GD.step(w, s, { press: h && !n.held, held: h });
       const tk = new Set(n.took); for (const i of took(s)) tk.add(i);
       if (s.dead) { const k = (s.killer ? s.killer.id + " " + Math.round(s.killer.x / 30 * 10) / 10 : s.why) + " (" + s.why + ")";
+        if (!o.farDead || GD.progressX(s) > GD.progressX(o.farDead)) o.farDead = s;
         const d = deaths.get(k) || { n: 0, ys: [], took: 0, sets: {} }; d.n++; if (d.ys.length < 4) d.ys.push(Math.round(s.y)); if (tk.size) d.took++;
         const sk = [...tk].sort((a, b) => a - b).join("+") || "none"; d.sets[sk] = (d.sets[sk] || 0) + 1; deaths.set(k, d); continue; }
+      if (o.ymax != null && GD.worldXY(s)[1] > o.ymax) { o.capped = (o.capped || 0) + 1; continue; }   // --ymax: keep below a world height
+      if (!o.far || GD.progressX(s) > GD.progressX(o.far)) o.far = s;
       const m = { s, held: h, took: tk, parent: n };
-      if (s.x >= X + past || s.done) { done.push(m); continue; }
+      if (GD.progressX(s) >= X + past || s.done) { done.push(m); continue; }
       const kk = key(m); if (!nx.has(kk)) nx.set(kk, m);
     }
     front = [...nx.values()];
@@ -65,16 +70,16 @@ function study(w, events, X, o) {
 // --sweeps: the real solver (GD.solveFrom) from the same start with one setting changed at a time (default; a 10x front
 // cap; the button free every tick; the fine merge), each with where it ends: which setting hides the way
 function sweeps(w, events, X, o) {
-  const q = GD.run(w, events); let t = q.path.findIndex(s => s.x >= X - o.back);
+  const q = GD.run(w, events); let t = q.path.findIndex(s => GD.progressX(s) >= X - o.back);
   const ev = new Map(events.map(e => [e.tick, e.type])); let held = false;
   for (let k = 0; k < t; k++) { const e = ev.get(k); if (e === "press") held = true; if (e === "release") held = false; }
   for (const [name, extra] of [["default", {}], ["cap 60000", { cap: 60000 }], ["every 1", { every: 1 }], ["fine", { fine: true }], ["every 1 + cap 60000", { every: 1, cap: 60000 }], ["allowSkips", { allowSkips: true }]]) {
-    const t0 = Date.now(), r = GD.solveFrom(w, q.path[t], Object.assign({ held }, extra));
+    const t0 = Date.now(), r = GD.solveFrom(w, q.path[t], Object.assign({ held, noTraps: !extra.allowSkips }, o.bounded ? { goal: st => GD.progressX(st) >= X + o.past, deadline: Date.now() + o.mins * 60000 } : {}, extra));
     if (r.ok && extra.allowSkips) { const pre = events.filter(e => e.tick < t), qq = GD.run(w, pre.concat(r.events));
       const used = new Set(); for (const s of qq.path) { for (const i of s.used) used.add(i); if (s.p2) for (const i of s.p2.used) used.add(i); }
       const P = w.items.filter(b => ["mode", "gravity", "speed", "size", "teleport", "dual"].includes(b.kind) && b.x0 > q.path[t].x && b.x1 < X + 900);
       console.log("    portals near, taken or not by the allowSkips route: " + P.map(b => `${b.d.name} #${b.i} @${(b.x0 / 30).toFixed(1)} y${Math.round(b.y0)} ${used.has(b.i) ? "taken" : "NOT"}`).join("; ")); }
-    console.log(`  ${name.padEnd(20)} ${r.ok ? "BEATEN" : "stops at block " + (r.dieAt ? (r.dieAt.x / 30).toFixed(1) : "?") + " (" + r.why + (r.skipped ? ": " + r.skipped : "") + ")"}, peak front ${r.peak}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.log(`  ${name.padEnd(20)} ${r.ok ? (o.bounded ? "GETS PAST" : "BEATEN") : "stops at block " + (r.dieAt ? (GD.progressX(r.dieAt) / 30).toFixed(1) : "?") + " (" + r.why + (r.skipped ? ": " + r.skipped : "") + ")"}, peak front ${r.peak}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 }
 
@@ -82,7 +87,7 @@ if (require.main === module) {
   const { L, events } = load(args[0]), w = GD.makeWorld(L.objects, L.header);
   if (args.includes("--trace")) {   // the default sweep from the same start: per tick, its states in a y band (--y lo,hi) and their skip count
     const [lo, hi] = (opt("--y") || "132,210").split(",").map(Number), X = +opt("--x"), back = +opt("--back", 450);
-    const q = GD.run(w, events); const t = q.path.findIndex(s => s.x >= X - back);
+    const q = GD.run(w, events); const t = q.path.findIndex(s => GD.progressX(s) >= X - back);
     const ev = new Map(events.map(e => [e.tick, e.type])); let held = false;
     for (let k = 0; k < t; k++) { const e = ev.get(k); if (e === "press") held = true; if (e === "release") held = false; }
     let last = "";
@@ -91,12 +96,14 @@ if (require.main === module) {
       if (line !== last && front[0].s.x > X - back + 30) { console.log(`  block ${(front[0].s.x / 30).toFixed(1)}: ${line}`); last = line; } } });
     process.exit(0);
   }
-  if (args.includes("--sweeps")) { sweeps(w, events, +opt("--x"), { back: +opt("--back", 450) }); process.exit(0); }
-  const X = +opt("--x"), o = { back: +opt("--back", 450), past: +opt("--past", 150), every: +opt("--every", 1) };
+  if (args.includes("--sweeps")) { sweeps(w, events, +opt("--x"), { back: +opt("--back", 450), past: +opt("--past", 150), bounded: args.includes("--bounded"), mins: +opt("--mins", 10) }); process.exit(0); }
+  const X = +opt("--x"), o = { back: +opt("--back", 450), past: +opt("--past", 150), every: +opt("--every", 1), ymax: opt("--ymax") != null ? +opt("--ymax") : null };
   const band = opt("--y") ? opt("--y").split(",").map(Number) : null;
   const r = study(w, events, X, o);
   console.log(`from block ${(r.from.x / 30).toFixed(1)} (y ${r.from.y.toFixed(0)}, ${r.from.mode}, gravity ${r.from.grav}) to block ${((X + o.past) / 30).toFixed(1)}`);
   console.log("portals here: " + (r.portals.map(b => `${b.d.name} #${b.i} at block ${((b.x0 + b.x1) / 60).toFixed(1)} y ${Math.round(b.y0)}-${Math.round(b.y1)}`).join("; ") || "none"));
+  const wxy = s => GD.worldXY(s).map(v => Math.round(v)).join(",");
+  if (o.far) console.log(`furthest alive: progress block ${(GD.progressX(o.far) / 30).toFixed(1)} (world ${wxy(o.far)}, ${o.far.mode}, gravity ${o.far.grav})` + (o.farDead ? `; furthest death: block ${(GD.progressX(o.farDead) / 30).toFixed(1)} (world ${wxy(o.farDead)}, ${o.farDead.why}${o.farDead.killer ? " by " + o.farDead.killer.id + " at " + Math.round(o.farDead.killer.x) + "," + Math.round(o.farDead.killer.y) : ""})` : "") + (o.capped ? `; ${o.capped} states over --ymax dropped` : ""));
   const takesAll = r.done.filter(m => !m.skip);
   console.log(`sequences that get past: ${r.done.length}; skipping no portal that counts (GD.skipCheck): ${takesAll.length}`);
   const why = {}; for (const m of r.done) if (m.skip) why[m.skip.skipped] = (why[m.skip.skipped] || 0) + 1;

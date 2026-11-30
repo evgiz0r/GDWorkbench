@@ -36,7 +36,8 @@ for (const [t, c0, w, c1] of GATES) for (let dc = 0; dc < w; dc++) { const cc = 
   for (let r = 0; r <= c - 3; r++) o.push(["block", cc, r]); for (let r = c + hi + 1; r <= 9; r++) o.push(["block", cc, r]); }
 // the desert (33.2-44.6): planes flying at us, one lane each; plane i reaches the player at tr, in row r: three hidden saws
 // along its fuselage in group PG + i, moved left at PLANE_V from tr - LEAD_T (tools/tvscene.js draws the plane)
-const PLANE_V = 110, LEAD_T = 2.6, PG = 9001, PLANES = [[34.6, 6], [36.0, 2], [37.3, 7], [38.6, 3], [39.9, 5], [41.4, 8], [42.7, 2]];
+// the floor and roof lanes too (0 and 9): a ship let go sat on the desert floor under every plane (tools/slides.js, 2026-11-30: 35 presses skipped)
+const PLANE_V = 110, LEAD_T = 2.6, PG = 9001, PLANES = [[34.6, 6], [36.0, 0], [37.3, 7], [38.6, 3], [39.9, 0], [41.4, 8], [42.7, 9]];
 const planes = PLANES.map(([tr, r], i) => { const nose = tr * 311.58 + PLANE_V * LEAD_T, cx = nose + 50;
   for (const dx of [-30, 0, 30]) o.push([98, (cx + dx - 15) / 30, r, { group: PG + i }]);
   return { group: PG + i, start: +(tr - LEAD_T).toFixed(3), speed: PLANE_V, secs: LEAD_T + 3 }; });
@@ -59,34 +60,65 @@ const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -35, cx: 
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat };
+// the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
+// uses, so the ball rode 80 units over every far-wall thing (Evgeni 2026-11-30: "im sliding on the top with the ball and the
+// things dont kill me"; the autorun probe log: the ball rests at y 305 in GD, 225 in the sim). A solid roof is the same in both;
+// tools/bandroof.js flags a band roof the route leans on with no block behind it.
+// the roof from right after the teleport column: a gap at the ball portal let an early flip rise over the room in GD, whose ball
+// band roof sits higher than the sim's (Evgeni 2026-11-30: "in the ball i am somewhat stuck in the middle")
+for (let c = col(45.27) + 1; c <= col(60.6); c++) o.push(["block", c, 8]);
 for (const t of ROOM.shoes) { put("spike", t, 0); o.push(["spike", col(t) + 1, 0]); }
 for (const t of ROOM.socks) put("spike", t, 7, { rot: 180 });
 for (let k = 0; k < ROOM.crate[1]; k++) for (const r of [0, 1]) o.push(["block", col(ROOM.crate[0]) + k, r]);
-for (const t of [ROOM.slipper, ROOM.yarn, ROOM.duck]) put("spike", t, 0);
+for (const t of [ROOM.slipper, ROOM.duck]) put("spike", t, 0);
+// the yarn by the FAR wall: it keeps the ball low coming to the sofa, so the lane behind the sofa (coin 3) is a choice -- a flip up
+// once past the yarn, the coin in view -- not the easy path (Evgeni 2026-11-30: "otherwise you have to predict that the coin is there";
+// with the yarn on the floor its dodge put the ball on top and the lane took the coin for free)
+put("spike", ROOM.yarn, 7, { rot: 180 });
 for (let k = -1; k <= 1; k++) for (const r of [5, 6, 7]) o.push(["block", col(ROOM.cat) + k, r]);
 put("spike", ROOM.cat, 4, { rot: 180 });
-{ const a = col(ROOM.sofa[0]), b = col(ROOM.sofa[1]); for (let c = a; c <= b; c++) { const lo = c === a || c === b ? 3 : 4; for (let r = lo; r <= 7; r++) o.push(["block", c, r]); } }
+{ const a = col(ROOM.sofa[0]), b = col(ROOM.sofa[1]); for (let c = a; c <= b; c++) { const lo = c === a || c === b ? 3 : 4; for (let r = lo; r <= 5; r++)   // rows 6-7 left open: a lane behind the sofa to the wall (Evgeni: "maybe i could slide behind the sofa")
+ o.push(["block", c, r]); } }
 put("spike", ROOM.remote, 3, { rot: 180 });
 { const a = col(ROOM.desk[0]), b = col(ROOM.desk[1]); for (let c = a; c <= b; c++) for (let r = 5; r <= 7; r++) o.push(["block", c, r]); }
 put("yellow pad", ROOM.mouse, 0);
 // into the computer: normal gravity and the cube, over the whole band (the ball is up under the desk after the mouse)
 for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity", 60.58, r); }
+// a flip pressed AT those portals lands after the gravity portal (the ball's press is read after the portal on the same tick),
+// so the cube went in upside down and fell into the sky (tools/portalpress.js STUCK, Evgeni 2026-11-30: "depends what i clicked
+// in the portal"): a second normal gravity column just past the cube portal, where only a cube (that can't flip) arrives
+for (let r = 0; r <= 9; r++) put("normal gravity", 60.72, r);
 // PART 4, the ending. Round 7 (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a
 // level"; "there is still a \"jump\", when the computer screen transitions after the zoom"): no small GD level inside the
 // monitor any more (tools/monitorscene.js stays for other levels). The ball goes into the computer, the room's slide eases to
 // a stop, the screen flashes and glows on the beat with a burst of confetti, the room stays lit, and GD's own level complete
 // plays over it at the end. The signature rides the last 5 s as everywhere.
-const END = 68.2;
+const END = 69.21;                                 // on a beat (0.2826 + 162 x 60 / 141.012); 1 s later than round 8 so the win in the screen reads before GD's level complete
 // round 8 (Evgeni 2026-11-30: "i wanted to see some gameplay in that computer in the end, even keeping that scene. few more
 // jumps"): after the ball goes in, the room pans the computer to the middle and the camera zooms in on it slowly (the room
 // stays round it); a little cube level plays in the screen -- the real cube on real (hidden) spikes, drawn small in the screen
 // (tools/ballroom.js FIN.mini) -- then confetti out of the screen and GD's own level complete
 const MINI = { from: 62.4, to: 67.6, spikes: [64.4, 65.25, 66.1, 66.95], sc: 0.27 };
 for (const t of MINI.spikes) put("spike", t, 0);
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [147, -156, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [186.6, -30, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
   bpm: 141.012, t0: 0.2826, yLock: 61.85, zoomIn: [62.0, 1.8, 1.918], mini: MINI };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
+
+// THE 3 COINS (Evgeni 2026-11-30: "1 if you skip the first pad / the coins look like big 3d coins there / then in the flying
+// desert, there are 3 parasshutes, that if you catch, you get a coin in the trasition to the next. / and the last coin ...";
+// then "the 3rd coin can be at he end of the sofa"; "all coins should be shiny somehow so its clear"). Real user coins (1329),
+// hidden; each is DRAWN shiny where the scene shows it (tools/coinkit.js): coin 1 on table 1 just past the pad (the pad throws
+// the cube over it, a jump over the pad rolls through it), coin 2 out of the room's TV at the hand-over -- its real coin is
+// switched on only by catching all three parachutes in the desert (tools/scenes/story3d.js COINS) --, coin 3 at the far wall
+// just past the sofa's end (a flip up and back that no route needs). The main route never takes one; a coin route takes all
+// three (tools/coinroute.js).
+const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 54.25, row: 7 },
+  // the parachutes: [time the ship meets it, its height (units)], each falling slowly into that spot
+  chutes: [[35.4, 232], [38.0, 62], [40.6, 236]], fall: 70, lead: 3.0, onG: 9053 };
+put(1329, COINS.c1.t, COINS.c1.row, { group: COINS.c1.g });
+put(1329, COINS.c2.t, COINS.c2.row, { group: COINS.c2.g });
+put(1329, COINS.c3.t, COINS.c3.row);
 
 // the taps a player makes (the human route presses here, tools/planned.js): a jump just before each cup, onto the loaf and off
 // it, the bubble. Without them the solver's fewest-press route holds the button through the whole table and the cube bounces
@@ -110,9 +142,16 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 230, catK: 7, catSink: 140, pawDrop: 230, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  // catSink -10 (was 140): GD's frames put the cat's body 250 px below the bezel top, over the glass (Evgeni 2026-11-30: "the cat is
+  // flying on air, and not sitting on the tv"); now it sits on the TV's top. Round 9 (his circled screenshot): the cat over the
+  // ship, its paw down to just above it (catPawX 30, pawOver; shipTop 220 = the route's highest ship top in 25.6-31.0 s, 205 + 15)
+  // TV view 0.7, camY 220 (2026-11-30, the GDLM 98 camera lab: GD never takes the camera under cam y 0, so at 0.5 the -153
+  // offset could not pull the view down and the ship band sat ~2 blocks low -- likely the "TV ship entry rises" seen in GD);
+  // the push into the screen ends at 0.95 so the band's roof stays in view (tools/gdframe.js passes)
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.7, camY: 220, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
-  room: ROOM,
+  room: Object.assign(ROOM, { tvCoin: { g: COINS.c2.g } }),
+  coins: COINS,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
   story: { beats: [
     { t: 2.0, say: "table 1 fades in: the closet, the cat at its cup, the path marked" },
@@ -133,7 +172,7 @@ const spec = {
     { t: 24.5, say: "flying between clouds: the gap readable" },
     { t: 27.6, say: "the cat's paw swipes over the TV's top edge" },
     { t: 29.9, say: "clouds still; the ship in view, never off screen" },
-    { t: 32.75, say: "a hand with a remote clicks: the channel switches" },
+    { t: 32.75, say: "static: the channel switches" },
     { t: 32.95, say: "the channel switches: static" },
     { t: 34.0, say: "the desert: sand below, the first plane seen coming" },
     { t: 37.3, say: "dodging planes; each seen ahead" },
@@ -164,13 +203,13 @@ const spec = {
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
     { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]] },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]], clock: false },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
     { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
       path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.0, 1177, 115], [15.8, 1293, 175], [20.6, 2129, 175]],
-      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]] } } },
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]], clock: false } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them

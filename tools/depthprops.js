@@ -36,6 +36,47 @@ function catParts(cu, cv, d, o = {}) {
 // table? ... its all the same cat"): catParts in the tables' projection (D3.U, D3.V) scaled by k, with an origin; the same
 // fur, dark and eye colours as the table's cat. o = { x, y (screen spot of the cat's (0, 0, 0)), k, cu, cv, d, paw, C, z, zo,
 // groups, pawGroups }. Returns the objects; the paw part goes in pawGroups when given.
+// the cat's face up close (Evgeni 2026-11-30 on the TV cat: "the phase some more features while on tv"): o.face in drawCat --
+// big eyes with slit pupils and a shine, a pink nose, a mouth, whiskers past the head, pink inside the ears. Drawn on the head's
+// front plane (u 19 along d), in (b across, h up) cat units.
+const FACE_COL = { eye: [200, 255, 80], pupil: [10, 10, 12], shine: [255, 255, 255], nose: [235, 135, 160], mouth: [18, 18, 22], whisker: [225, 225, 235], ear: [196, 112, 136] };
+function catFace(D3, S, cu, cv, d, o, zo) {
+  const out = [], z = o.z || "T2", n = [-d[1], d[0]], C = c => o.C(c);
+  const at = (u, b, h) => S(cu + u * d[0] + b * n[0], cv + u * d[1] + b * n[1], h), F = (b, h) => at(19.05, b, h);
+  const quad = (pts, c, dz) => out.push(...D3.poly(pts, C(c), z, zo + dz, o.groups));
+  const line = (a, b, w, c, dz) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, px = -dy / L * w / 2, py = dx / L * w / 2;
+    quad([[a[0] + px, a[1] + py], [b[0] + px, b[1] + py], [b[0] - px, b[1] - py], [a[0] - px, a[1] - py]], c, dz); };
+  const k = o.k || 1;
+  for (const s of [-1, 1]) {
+    const b = 2.6 * s;
+    quad([F(b - 1.7, 14.4), F(b + 1.7, 14.4), F(b + 1.7, 17.6), F(b - 1.7, 17.6)], FACE_COL.eye, 0);         // the eye
+    quad([F(b - 0.35, 14.6), F(b + 0.35, 14.6), F(b + 0.35, 17.4), F(b - 0.35, 17.4)], FACE_COL.pupil, 1);  // a slit pupil
+    quad([F(b - 1.2, 16.6), F(b - 0.6, 16.6), F(b - 0.6, 17.2), F(b - 1.2, 17.2)], FACE_COL.shine, 2);      // the shine
+    for (const [h0, h1] of [[13.6, 14.4], [13.1, 13.1], [12.6, 11.8]]) line(F(1.6 * s, h0), F(8.5 * s, h1), Math.max(1.2, k * 0.25), FACE_COL.whisker, 2);
+    line(F(0, 13.0), F(1.3 * s, 12.2), Math.max(1.4, k * 0.3), FACE_COL.mouth, 1);                          // the mouth
+    const eu = 15.05, e0 = 2.6 * s, e1 = 4.4 * s;                                                              // inside the ear
+    quad([at(eu, e0, 20.3), at(eu, e1, 20.3), at(eu, (e0 + e1) / 2, 23.4), at(eu, (e0 + e1) / 2, 23.4)], FACE_COL.ear, -1);
+  }
+  quad([F(-0.9, 14.0), F(0.9, 14.0), F(0, 13.0), F(0, 13.0)], FACE_COL.nose, 3);                            // the nose
+  return out;
+}
+// toes and claws under a paw (Evgeni 2026-11-30: "the cat paws on the tv have fingers and nails"): along the paw's front bottom
+// edge a..b (screen points), four toes split by dark lines, a pink bean on each, a cream claw curling down out of each
+function catToes(D3, a, b, o) {
+  const out = [], z = o.z || "T2", C = c => o.C(c), zo = o.zo || 0, g = o.groups, k = o.k || 1;
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, dx = 0, dy = -1;   // down on the screen
+  const P = (f, down) => [a[0] + (b[0] - a[0]) * f + dx * down, a[1] + (b[1] - a[1]) * f + dy * down];
+  const quad = (pts, c, dz) => out.push(...D3.poly(pts, C(c), z, zo + dz, g));
+  for (let i = 0; i < 4; i++) {
+    const f0 = i / 4, f1 = (i + 1) / 4, fm = (f0 + f1) / 2, r = k * 1.5;
+    quad([P(f0 + 0.02, -0.2 * k), P(f1 - 0.02, -0.2 * k), P(f1 - 0.06, r), P(f0 + 0.06, r)], o.toe || [64, 64, 76], 0);   // the toe, a bump under the edge
+    quad([P(fm - 0.07, 0.1 * k), P(fm + 0.07, 0.2 * k), P(fm + 0.07, 1.1 * k), P(fm - 0.07, 1.1 * k)], FACE_COL.nose, 1);  // its bean
+    quad([P(fm - 0.06, r - 0.1 * k), P(fm + 0.06, r - 0.1 * k), P(fm + 0.01, r + 2.8 * k), P(fm + 0.01, r + 2.8 * k)], [240, 234, 212], 2);   // the claw
+    if (i) { const p = P(f0, -1.6 * k), q = P(f0, 0.5 * k); out.push(...D3.poly([[p[0] - ux * 0.8, p[1] - uy * 0.8], [p[0] + ux * 0.8, p[1] + uy * 0.8], [q[0] + ux * 0.8, q[1] + uy * 0.8], [q[0] - ux * 0.8, q[1] - uy * 0.8]], C([14, 14, 18]), z, zo + 1, g)); }
+  }
+  return out;
+}
+
 const CAT_COL = { fur: { top: [82, 82, 94], front: [58, 58, 68], side: [40, 40, 48] }, dark: { top: [46, 46, 54], front: [30, 30, 36], side: [22, 22, 26] }, eye: [200, 255, 80], pupil: [10, 10, 12] };
 function drawCat(o) {
   const D3 = require("./depth3d.js"), k = o.k || 1, cu = o.cu || 0, cv = o.cv || 0, d = o.d || [-1, 0], out = [];
@@ -48,7 +89,8 @@ function drawCat(o) {
   if (d[0] * D3.U[1] + d[1] * D3.V[1] < 0) for (const b of [-2.6, 2.6]) {
     const n = [-d[1], d[0]], c = [cu + 19 * d[0] + b * n[0], cv + 19 * d[1] + b * n[1]];
     const sq = (r, hh) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => S(c[0] + x * n[0], c[1] + x * n[1], hh + y));
-    out.push(...D3.poly(sq(1.5, 16), o.C(CAT_COL.eye), o.z || "T2", zo, o.groups)); out.push(...D3.poly(sq(0.6, 16), o.C(CAT_COL.pupil), o.z || "T2", zo + 1, o.groups)); }
+    if (!o.face) { out.push(...D3.poly(sq(1.5, 16), o.C(CAT_COL.eye), o.z || "T2", zo, o.groups)); out.push(...D3.poly(sq(0.6, 16), o.C(CAT_COL.pupil), o.z || "T2", zo + 1, o.groups)); } }
+  if (o.face && d[0] * D3.U[1] + d[1] * D3.V[1] < 0) { out.push(...catFace(D3, S, cu, cv, d, o, zo)); zo += 4; }
   return { objects: out, S, zoNext: zo + 2, fur, dark };
 }
 
@@ -293,7 +335,9 @@ function dressing(env, d) {
   // the wall behind the table: soft things on their own patch of wall, far apart
   if (d.wall !== false) for (let u = 80, k = 0; u < Lu - 60; u += 260 + rnd() * 140, k++) {
     if (d.skipWall && d.skipWall.some(([a, b]) => u > a - 60 && u < b + 60)) continue;
-    const v = -60, h0 = 150, kind = k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
+    // d.clock false: no clock (HouseAdventure 2026-11-30: GD dims the clock's 497 face to grey ~0.1 s after it comes into view,
+    // no trigger on its channel or group, the rim and hands unchanged -- autorun frames; he saw it as a flash). A picture instead.
+    const v = -60, h0 = 150, kind = (k % 4 === 1 && d.clock === false) ? 0 : k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
     add(W(u - 40, u + 40, h0 - 30, h0 + 110));
     if (kind === 0) { add(prism(stw, rect(u - 26, u + 26, v, v + 3), 60, h0, col.frame, z, -26, g));                                  // a picture: sky over hills
       add(poly([Sw(u - 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 56), Sw(u - 22, v + 3.1, h0 + 56)], col.sky, z, -25, g));
@@ -344,4 +388,4 @@ function propCheck(st, props, scene) {
   const seen = new Set(); return notes.filter(n => { const k = n.level + n.what.split(" at ")[0]; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-module.exports = { dressing, build, propCheck, catParts, drawCat, CAT_COL, AHEAD };
+module.exports = { catFace, catToes, dressing, build, propCheck, catParts, drawCat, CAT_COL, AHEAD };

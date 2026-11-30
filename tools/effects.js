@@ -106,7 +106,9 @@ function context(o) {
     contacts(t0, t1) { const out = []; for (let i = Math.max(1, Math.round(t0 * TPS)); i < Math.min(p.length, t1 * TPS); i++) { const a = p[i - 1].grounded, b = p[i].grounded; if (a !== b) out.push({ t: i / TPS, x: p[i].x, y: p[i].y, kind: b ? "land" : "off" }); } return out; },
     group: () => nextGroup++,
     // a colour channel of the effects', defined in the header; blend = additive (glows)
-    channel(rgb, o = {}) { const ch = nextCh++; chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
+    // v6 FamilyGuard: its scene ran from 860 into the signature's 973-989 and the ship's clouds came out in the sign's
+    // colours; a context that runs into them says so loudly
+    channel(rgb, o = {}) { const ch = nextCh++; if (ch === 973) console.warn(`!!! effects context: colour channels ran into the signature's 973-989 (from ch0 ${o.ch0 || 800}): start lower`); chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
     // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items
@@ -442,8 +444,11 @@ FX.riseReveal = (c, o) => {
 };
 doc.cameraBreath = "MOMENT, ZOOM + CAMERA OFFSET: on the beat the camera pulls back and lifts, then settles over two seconds (a breath, not a punch): {t, size, dir}";
 FX.cameraBreath = (c, o) => {
-  const k = o.size ?? 1, x = c.xAt(o.t), up = (o.dir === "down" ? -1 : 1) * 45 * k;
-  return [T.zoom(x, 1 - 0.16 * k, 0.35), T.zoom(c.xAt(o.t + 0.5), 1, 1.8),
+  // GD zooms about the view's BOTTOM, so a pull-back already lifts the view; the offset keeps the zoom about the middle
+  // (tools/zoomcentre.js) plus a small lift. It was +45, on top of the zoom's own lift: ThroughHell's UFO band left the
+  // view's middle (Evgeni 2026-11-30; tools/gdframe.js).
+  const k = o.size ?? 1, x = c.xAt(o.t), z = 1 - 0.16 * k, up = -160 * (1 / z - 1) + (o.dir === "down" ? -1 : 1) * 10 * k;
+  return [T.zoom(x, z, 0.35), T.zoom(c.xAt(o.t + 0.5), 1, 1.8),
     K.trig(1916, x, { 28: "0", 29: r3(up), 10: "0.35", 30: "3" }), K.trig(1916, c.xAt(o.t + 0.5), { 28: "0", 29: "0", 10: "1.8", 30: "1" })];
 };
 doc.slabsFall = "MOMENT, MOVE + ROTATE: heavy slabs fall from the top of the screen ahead and land on the ground together on the beat, tilted, with a small bounce: {t, size}";

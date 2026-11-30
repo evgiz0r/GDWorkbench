@@ -99,6 +99,10 @@ function analyse(w, sol, opts = {}) {
   for (let t = 1; t < P.length; t++) {
     const a = P[t - 1], b = P[t];
     if (!(b.mode !== a.mode || b.sp !== a.sp || !!b.mini !== !!a.mini || (b.grav !== a.grav && /portal/.test(b.act || "")))) continue;
+    // kept from an earlier judge of a level with the same stretch here (SWITCH_CACHE below)
+    const ck = switchKey(w, P, d.events, held, t);
+    if (ck) { const hit = SWITCH_CACHE.get(ck.key); if (hit) { switches.push(unrel(hit, ck)); continue; } }
+    const n0 = switches.length;
     // the inputs around it: their strict windows, and how soon after the portal each one closes
     const near = acts.filter(x => x.tick >= t - 24 && x.tick <= t + 144 && !(x.type === "release" && /cube|robot|ball|spider/.test(P[Math.min(x.tick, P.length - 1)].mode)));
     const wins = near.map(x => { const sw = strict(x); return { tick: x.tick, type: x.type, x: P[Math.min(x.tick, P.length - 1)].x, ms: (sw.hi - sw.lo + 1) / 240 * 1000, closeMs: (sw.hi - t) / 240 * 1000, openMs: (sw.lo - t) / 240 * 1000 }; });
@@ -119,7 +123,9 @@ function analyse(w, sol, opts = {}) {
       if (failed) deadline = lastOk / 240 * 1000;
       else if (lastOk < 0) deadline = 0; }
     switches.push({ x: b.x, tick: t, from: a.mode, to: b.mode, first, heldIn: held[t - 1] && held[t], firstTick: first ? first.tick - t : null, deadlineMs: deadline });
+    if (ck && switches.length === n0 + 1) SWITCH_CACHE.set(ck.key, rel(switches[n0], ck));
   }
+  SWITCH_CACHE.save();
   // portals the route takes: the floor under them
   const portals = [];
   for (let t = 1; t < P.length; t++) {
@@ -139,6 +145,40 @@ function analyse(w, sol, opts = {}) {
   return { name: w.name, inputs, marks, portals, switches, seconds: d.seconds, complete: d.complete, logAttempts: d.logAttempts,
     tightest: d.tightest, medianMs: d.medianMs, events: d.events, windows: d.actions.map(a => ({ tick: a.tick, ms: a.ms, mode: a.mode })) };
 }
+
+// THE SWITCH CACHE (Evgeni 2026-11-30, "yes, all three": the judge re-measured every portal switch of the level after a
+// change to one section; fairness was 25 of report.js's 27 s on short Hellgate). A switch's measures -- its inputs' strict
+// windows and the deadline -- replay at most SPAN ticks from a bit before it, so they depend only on: the player's state
+// there (lib/incsolve.js entryKey: canon state, no x / tick, with its sub-column phase), the button pattern over that
+// stretch, the objects that can touch the player over it (objectsHash, relative to its column) and where the level ends
+// when that is inside it. Same key = same numbers; kept per code (this file + lib/) in local/fairness_cache/.
+// GDLM_FAIRCACHE=off: measure everything.
+const BEFORE = 100, SPAN = 640;
+function switchKey(w, P, events, held, t) {
+  if (process.env.GDLM_FAIRCACHE === "off") return null;
+  try {
+    const INC = require("../lib/incsolve.js").incsolve, ta = Math.max(1, t - BEFORE), tb = Math.min(P.length - 1, t + SPAN), A = P[ta];
+    const X0 = Math.floor(A.x / 30) * 30, xb = Math.max(...P.slice(ta, tb + 1).map(q => q.x));
+    const ev = events.filter(e => e.tick >= ta - 1 && e.tick <= tb + 300).map(e => (e.tick - ta) + (e.type === "press" ? "p" : "r")).join(",");
+    const end = tb === P.length - 1 ? "end" + (P.length - ta) + (P[P.length - 1].dead ? "d" : "") : "";
+    const key = [INC.entryKey(w, A, held[ta - 1]), +(A.x - X0).toFixed(4), INC.objectsHash(w, A.x - 90, xb + 450, X0), held[ta - 1] ? 1 : 0, ev, end, t - ta].join("|");
+    return { key, ta, X0 };
+  } catch (e) { return null; }
+}
+const rel = (s, k) => JSON.parse(JSON.stringify(Object.assign({}, s, { x: s.x - k.X0, tick: s.tick - k.ta, deadlineMs: s.deadlineMs === Infinity ? "inf" : s.deadlineMs,
+  first: s.first ? Object.assign({}, s.first, { x: s.first.x - k.X0, tick: s.first.tick - k.ta }) : null })));
+const unrel = (s, k) => Object.assign({}, s, { x: s.x + k.X0, tick: s.tick + k.ta, deadlineMs: s.deadlineMs === "inf" ? Infinity : s.deadlineMs,
+  first: s.first ? Object.assign({}, s.first, { x: s.first.x + k.X0, tick: s.first.tick + k.ta }) : null });
+const SWITCH_CACHE = (() => {
+  const m = new Map(), crypto = require("crypto"); let file = null, dirty = false, hits = 0;
+  try { const h = crypto.createHash("sha1"); h.update(fs.readFileSync(__filename));
+    const lib = path.join(__dirname, "..", "lib"); for (const f of fs.readdirSync(lib).filter(f => /\.js$/.test(f)).sort()) h.update(f).update(fs.readFileSync(path.join(lib, f)));
+    file = path.join(__dirname, "..", "local", "fairness_cache", h.digest("hex").slice(0, 16) + ".json");
+    for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))) m.set(k, v); } catch (e) {}
+  return { get: k => { const v = m.get(k); if (v) hits++; return v; }, set: (k, v) => { m.set(k, v); dirty = true; },
+    save() { if (!dirty || !file) return; dirty = false; try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(Object.fromEntries(m))); } catch (e) {} },
+    stats: () => ({ hits, size: m.size }) };
+})();
 
 // Flags from the measured features (fast part).
 function flags(A, th) {
@@ -200,7 +240,7 @@ function analyseFile(file) {
 const LEAD = 330;
 const explains = (f, x) => x >= f.x0 - 45 && x <= f.x1 + LEAD;
 
-module.exports = { TH, analyse, flags, analyseFile, explains, LEAD };
+module.exports = { TH, analyse, flags, analyseFile, explains, LEAD, SWITCH_CACHE };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

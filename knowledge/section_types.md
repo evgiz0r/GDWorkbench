@@ -1129,3 +1129,96 @@ that a type needs orbs or pads in the air (open).
   idea) in every cube type.
 - gencheck `slowcube`: a cube piece under its tier's floor (`CUBE_CPS`: easy 0.7, normal 0.9, hard 1.05, harder 1.2,
   insane 1.25, extreme 1.3). Today it flags closecube at hard up and a few staircase pieces.
+
+## Upside down (opts.ud)
+
+Evgeni 2026-11-30: "im missing some more reverse play though". `SG.make(type, {ud: true})` on a ship or wave type builds the piece, mirrors it top to bottom (spikes, slopes, G/N swapped) and puts a lead in front: a G gate on the lowest 6 rows (a 12-row stretched G did not fire in the sim), an N gate at the end; the wave lead leaves its floor open (GD ground: no slide death), is H + 4 columns (45 degree climb) and has a band mover A on its line so the band follows. Planned replays: fly 6/6, my-mwz1s7po 6/6, wave 8/8 clear. A ufo flies upside down by GEN.flappy `reverse`. songplan sets `ud` on every 2nd flying section; typebuild passes it.
+
+## Corridor ends (2026-11-30)
+
+Evgeni: "the point of the generation that we start and end in a small corridor of any height (we can force the start at
+least), and even the ending if we just spam generations". `SG.make(type, {corridor: true | {len, gap, tries}})`:
+- **start, forced**: `len` columns (4, ~0.4 s at 1x) of a lane `gap` rows tall (cube / robot 4, ball / spider / ship / ufo /
+  swing 3, wave 5 with D-block walls) at the piece's own start height, floor under it, roof over it; presses shifted.
+- **end, found**: seeds are made (up to `tries`, 16) until one's last `len` columns are a clear lane over one floor with the
+  replayed route level in it; its roof is added. Ground types (cube, ball, spider, robot) find one on the first seed nearly
+  always. Flying types almost never fly level at the end (wave 0/4, swing 0/4, ship 1/4), so the lane is added after the
+  piece at the route's exit height and the plan checked again (`end.added`).
+- `z.corridors = {start: {row, gap, len}, end: {row, gap, len, added?}}`. Sweep: 15 types x 4 seeds, all clear, all with
+  both lanes, 0.1-1.1 s a piece. Test `node tests/corridor.js`. Typebuild's side (joining two lanes with no re-solve across
+  the seam) is the ThroughHell thread's.
+
+## Blockers against spam and hold (2026-11-30)
+
+Evgeni: "in many cases people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding in some cases.
+thats an "increase" in difficulty in many places, we are not doing almost any of those ( they are there but by accident
+usually )". `make(type, {blockers: share})`: for that share of press gaps (2.5+ columns), the wrong ways are played -- an
+extra tap a quarter, half and three quarters in (a tap in the air changes nothing and does not count), and the press held
+to just before the next one. Where one gets through (or dies only later, from the next press landing in the air), a hazard
+goes on its path at least 1.2 rows off the plan's (a spike on a floor, a hanging one under a roof, else a saw), kept only
+when the plan still clears and the wrong way now dies inside the gap. `z.blockers` lists them. typebuild asks by tier
+(BLOCK_SHARE: easy 0, normal 0.15, hard 0.3, harder 0.45, insane 0.6, extreme 0.7).
+
+Measured with `node tools/blockers.js gen <type> --seeds 3` (tier hard, 48 columns, share 0.5; spam blocked / hold blocked
+/ both, off -> on): closecube 22 -> 67% / 22 -> 67% / 11 -> 56%; opencube 20 -> 67% / 7 -> 47% / 0 -> 47%; ball spam
+27 -> 73%; fly hold 81 -> 94% (a ship's spammed tap barely moves it, so spam rarely gets one); stairpath already blocks
+all spam. ThroughHell short (v5): spam blocked in 30% of 54 gaps, holds 83%.
+
+## Release windows (2026-11-30)
+
+Evgeni: "its a "known" difficulty spike if you click and have to release not to jump again. for example from a blue orb. if
+the blue orb is close to the ground its sometimes really really hard". The release window of a press = how long it may stay
+down before the run changes (a held cube jumps again on landing, a held flip flips again): `tools/releasewin.js` moves each
+release later in 33 ms steps until the run dies; sectiongen `releaseWin` does the same on a piece (halving, 0.25 column).
+Measured: every level in levels/ has none under 167 ms (most 240-500 ms); generated pieces at harder none under 214 ms --
+we never made this spike. `make("my-mwz2haf0", {quickFlip: p})`: after a blue / green orb, with chance p, the flipped cube
+lands on a platform a row or two on, a column after the orb. 6 seeds at harder: 5 quick flips, 2 windows of 87 and 124 ms
+(0 without); the other 3 stay open (holding there harms nothing) -- the next step is a blocker on the held re-jump.
+typebuild asks QUICK_FLIP by tier (hard 0.25, harder 0.45, insane 0.6, extreme 0.75); easy / normal have no blue orbs.
+
+
+## Reaction after portals, and a timed ball (2026-11-30)
+
+Evgeni on ThroughHell (short Hellgate): "i kinda like the staircase difficulty / its harder than other a lot because of quick
+reaction after portal swaps we need to do, compared to inputs after portals in other places. / the ball is too free, like no
+timings almost at all".
+
+- **Reaction after a portal** (`tools/portalreact.js`): per press, the ms from the last portal switch to the end of its window
+  (a window that opens before the portal needs no reaction). `gen` at hard, 3 pieces each: the stair path (my-mwz1637w) has 4
+  presses at 371-404 ms after its gravity portals; staircase, entrance, opencube, ball portals, flappy, spider: none under
+  600 ms. lib/difficulty.js already cut a window closing under SETTLE (300 ms) after a switch, so the stair path's flips cost
+  nothing extra; v2 now has a REACT term (REACT_MS 600, REACT_PEN 0.1, a prior) and `portalreact.js mains` fits it on the PC
+  (v2 per setting vs his ranking, Spearman -> knowledge/mains/react.json). The stair path keeps its flips: he likes them.
+- **A timed ball** (sectiongen `rollers`, `tight` 0 at easy, 0.35 at normal, 1 at harder (was 0 up to normal: at normal the median window was 392 ms against 250, now 313), `o.ballTight`): the ball's windows were 300-500
+  ms at hard because a surface ran on past its press with no end (a late flip rolled off the edge and still landed) and the
+  band edge before a landing was bare (an early flip landed there). Now every surface ends in a spike, the band edge right
+  before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,
+  4 seeds): hard 371 -> 283 ms, harder 313 -> 254, insane 258 -> 196; with typebuild's timing knob (on the chosen seed) hard
+  233, harder 183, insane 138 (targets 200 / 160 / 125). gencheck ball / ball portals at harder: no new flags.
+- **Faster at higher tiers:** the roll between flips is divided by `rollFast` (1 + 0.6 tight, + 0.5 per tier step past
+  harder): planned presses a second inside a 64-column piece (10 seeds) normal 1.28 (as before), hard 1.36 -> 1.46, harder
+  1.38 -> 1.59, insane 1.40 -> 1.62 (the official ball moves 3.3 legs a second against our generated 1.65, dwell 0.26 vs 0.6:
+  knowledge/move_study.json). More flips made "no big flip" pieces show (gencheck nobigflip 38%), so a timed ball takes a
+  big flip after 3 without one (nobigflip 0 at harder / insane, 8 seeds).
+- **Open:** the mains' own ball press rate (PC) to set rollFast against; "loose" stays at insane before the build's timing knob.
+
+## Cube press rate (2026-11-30)
+
+Evgeni: "man those cube sections are so bad with so little cps compared to some other modes". Measured with `tools/gencps.js`
+(4 seeds, 60 columns = 5.8 s a piece, presses + releases for flying modes, presses for the rest):
+
+| tier | opencube | staircase | closecube | hanging | flappy | ball | ship (inputs) | wave (inputs) |
+|---|---|---|---|---|---|---|---|---|
+| normal | 1.21 | 1.25 | 0.82 | 1.17 | 1.73 | 1.17 | 3.03 | 2.16 |
+| hard | 1.43 | 1.08 | 0.95 | 1.43 | 1.77 | 1.34 | 3.12 | 3.38 |
+| insane | 1.56 | 0.95 | 0.95 | 1.56 | 1.95 | 1.51 | 3.38 | 4.67 |
+
+The rate BETWEEN a cube piece's clicks was already ~1.9-2.1/s at hard up (median gap 0.53-0.58 s; a jump's own air time
+is ~0.43 s, the ceiling without orbs). What dragged it down: 1.3-3.2 s of each 5.8 s piece with no press at all -- the
+first click 4-6 columns in, opencube stopping 8-11 columns before its end. Now (`cubeLead` in tools/sectiongen.js) the first
+click comes 2-3 columns in (opencube, closecube, hanging, my-mwz7nxue; the join gives its own 0.25 s calm) and opencube
+plays on to 5 columns from its end. After: opencube 1.30 / 1.60 / 1.73 (normal / hard / insane), hanging 1.17 / 1.43 /
+1.56, my-mwz7nxue 1.60 / 1.82 / 1.99 (those two not measured before). gencheck over 60 opencube seeds at hard: outside 37% -> 48%,
+heldride 42% -> 47% (within the seed noise of a reshuffle, watched). Open: staircase (its gravity settles; the early lead
+made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its portal pairs), and going past ~2/s needs
+mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).

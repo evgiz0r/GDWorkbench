@@ -202,7 +202,7 @@ function build(ctx, o) {
     const DP = require("./depthprops.js"), k = o.catK || 4.5, px = o.catPawX != null ? o.catPawX : ix1 - 95;
     const ax = k * (-11 * D3.U[0] + 2.5 * D3.V[0]), ay = k * (-11 * D3.U[1] + 2.5 * D3.V[1]);       // the arm's foot vs the cat's origin
     const tx = px - ax + D[0] * 0.2, ty = fy1 - (o.catSink != null ? o.catSink : 22), sx = fx1 + 70, sy = fy0;                     // on the TV's top; on the sideboard
-    const cat = DP.drawCat({ x: X0 + tx, y: ty, k, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd] }); add(cat.objects);
+    const cat = DP.drawCat({ x: X0 + tx, y: ty, k, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd], face: o.catFace !== false }); add(cat.objects);
     const tipY = o.pawTipY != null ? o.pawTipY : iy1 - (o.pawDrop || 95), L = Math.max(8, (ty + ay - tipY) / k), sh = 14;
     // the arm telescopes into the body (Evgeni round 7: "when the cat rises the leg it kinda just dissapears"): segments of at
     // most 8 (cat units) behind the body (zo under the body's), each slid up by its own distance into the body, the paw last,
@@ -211,7 +211,9 @@ function build(ctx, o) {
     for (let i = 0; i < nS; i++) { const g = ctx.group(); segG.push(g); segUp.push(k * ((i + 1) * sL + 6));
       add(D3.prism({ S: cat.S }, [[-11, 1], [-8, 1], [-8, 4], [-11, 4]], (i ? sL + 1 : sL + 6), -(i + 1) * sL, cat.fur, "T3", 49, [gB, gHd, gP, g])); }
     const gPw = ctx.group(); segG.push(gPw); segUp.push(k * (L + 6));
-    add(D3.prism({ S: cat.S }, [[-12, 0.5], [-7, 0.5], [-7, 4.5], [-12, 4.5]], 5, -L - 2, cat.dark, "T3", 49, [gB, gHd, gP, gPw]));
+    add(D3.prism({ S: cat.S }, [[-12, 0.5], [-7, 0.5], [-7, 4.5], [-12, 4.5]], 5, -L - 2, cat.dark, "T3", 46, [gB, gHd, gP, gPw]));
+    // toes and claws under it (Evgeni 2026-11-30: "the cat paws on the tv have fingers and nails"), behind the body like the paw
+    add(DP.catToes(D3, cat.S(-12, 4.5, -L - 2), cat.S(-7, 4.5, -L - 2), { C, z: "T3", zo: 46, k, groups: [gB, gHd, gP, gPw] }));
     const armAt = (x, sign, dur) => segG.map((g, i) => T.move(x, g, 0, sign * segUp[i], dur, 1)), armMove = (t, sign, dur) => armAt(xOfT(t), sign, dur);
     const walk = o.catWalk || 1.6, sit = o.catSit || 0.8, J = o.catJump || 0.95, rest = o.catRest || 1.4, dn = o.pawDown || 1.6, up = o.pawUp || 1.6;
     const hold = pb - pa - dn - up, lean = [-k * 1.4, -k * 2.2], hop = 45;
@@ -235,8 +237,18 @@ function build(ctx, o) {
     if (tipY < iy0 + 40) notes.push({ level: "WARN", what: `the cat's paw reaches y ${tipY.toFixed(0)}, near the screen's bottom` });
     if (td + J + 0.2 + walk > o.off) notes.push({ level: "WARN", what: `the cat is still walking off at the TV's end` });
     // the checks: the paw ahead of the ship (the ship is drawn at ~x 0 of the view), things pass out from under it in time
-    const lead = (px - 40) / 311.58, minLead = o.pawLead != null ? o.pawLead : 0.6;
-    if (lead < minLead) notes.push({ level: "FAIL", what: `the cat's paw covers the stretch only ${lead.toFixed(2)} s ahead of the ship (< ${minLead})` });
+    // round 9 (Evgeni 2026-11-30, a GD screenshot with the spot circled: the cat "above the player a bit", "like a real cat to
+    // touch the player"): o.pawOver = the paw over the ship itself, its tip coming down to just above the ship's highest point
+    // in the reach (o.shipTop: the route's top of the ship's hitbox there, measured) -- close, never on it; else the paw covers
+    // the stretch ahead and things must pass out from under it in time
+    if (o.pawOver) { let top = o.shipTop;   // from the saved route when there is one (o.yAt), else the spec's measured number
+      if (o.yAt) { let m = -1e9; for (let t = pa; t <= pb; t += 1 / 60) m = Math.max(m, o.yAt(t)); if (m > -1e9) top = Math.round(m + 15); }
+      if (Math.abs(px) > 90) notes.push({ level: "FAIL", what: `the cat's paw is ${px.toFixed(0)} units from the ship: not over it (pawOver)` });
+      if (top == null) notes.push({ level: "WARN", what: "pawOver without shipTop: the paw's room over the ship is unchecked" });
+      else if (tipY - 10 < top + 8) notes.push({ level: "FAIL", what: `the cat's paw comes down to y ${(tipY - 10).toFixed(0)}, on the ship (its top ${top})` });
+      else if (tipY - 10 - top > 80) notes.push({ level: "WARN", what: `the cat's paw stops ${(tipY - 10 - top).toFixed(0)} units over the ship: it does not read as reaching for it` }); }
+    else { const lead = (px - 40) / 311.58, minLead = o.pawLead != null ? o.pawLead : 0.6;
+    if (lead < minLead) notes.push({ level: "FAIL", what: `the cat's paw covers the stretch only ${lead.toFixed(2)} s ahead of the ship (< ${minLead})` }); }
     if (px + 40 > ix1 + 20) notes.push({ level: "WARN", what: "the cat's paw sits past the screen's right edge" }); }
   // 4d a framed picture on the wall by the TV (Evgeni 2026-11-30: "lets add more stuff behind the tv , some kind of picture, with
   //    the cat holding a cup -- its all the same cat"): THE cat (drawCat), small, sitting up with a mug in its paws, in a wooden
@@ -257,7 +269,9 @@ function build(ctx, o) {
   // 4c a hand with the remote (Evgeni: "when the channel switches the tv, lets add some hand clicking that button in the 3d"):
   //    from the bottom right of the room, below the TV (never over the screen), it comes up holding a remote at the TV, the
   //    thumb presses as the channel switches, and it goes again
-  { const tc = o.channel, gH = ctx.hideAtStart(ctx.group()), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
+  // round 9 (Evgeni 2026-11-30: "an arm comes out of nowhere and its not connected to a body and hits nowhere"): off unless
+  // o.remote -- a body part needs its body in view (knowledge/checklist.md)
+  if (o.remote) { const tc = o.channel, gH = ctx.hideAtStart(ctx.group()), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
     const hx = ix1 + 80, hy = (iy0 + iy1) / 2 - 40;           // beside the TV's right edge, mid height: in GD's view (his round-4 run: under the TV it was off screen)
     // the sleeve and the hand (back of the hand toward us, fingers round the remote), the remote pointing up-left at the TV
     P([[hx + 40, hy - 150], [hx + 110, hy - 150], [hx + 70, hy - 20], [hx + 20, hy - 30]].map(([x, y]) => [x, y]), cuff, 57, [gB, gH]);

@@ -19,14 +19,19 @@
 //   orbs used       every orb / pad the route takes, and an orb press the level cannot clear without (skips.js, skippress.js)
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
 //   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
+//   coins           a coin a scene hides with no shiny drawn coin for it (tools/coinshine.js)
+//   coin view       a coin out of GD's view where its way leaves the main route, or one the main route takes (tools/coinview.js)
+//   coin count      user coins GD does not count: the record's k64 missing or wrong, so the complete screen shows none (tools/coincount.js)
 //   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
 //   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
-//   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide or covered (tools/hudcheck.js)
+//   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
+//   bare blocks     a run of 3+ play blocks with no design over them in a designed level (tools/bareblocks.js)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
@@ -34,8 +39,24 @@
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
+//   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
+//   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
+//   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
+//   release window     a press that must be let go within 120 ms (tools/releasewin.js; on purpose at hard+ only)
+//   blockers           under 25% of 8+ press gaps kill a spammed tap (tools/blockers.js; typebuild adds them by tier)
+//   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
+//                   off the route or a player-y lock's group off its place (tools/holdstart.js)
+//   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
+//   portal skip     a section entered at a portal but not played as built: an early / late / dropped / extra input round the
+//                   portal leaves the player 0.75 s+ off the route's height alive, or lets it reach the section's end with no
+//                   input (tools/portalskip.js)
+//   portal pass     a portal the route takes that a nearby input gets past without taking it: a jump over it, a run under it,
+//                   a dropped / moved press, a hold (tools/portalpass.js; Evgeni 2026-11-30 on Tower v9: "we miss some portals")
+//   portal frame    a section's way in at the view's edge, or its first 2 s cut by the view or far off its middle (tools/portalframe.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
+//   portal press    a tap / hold / nothing within 0.6 s of a mode change that leaves the player out of the play with no single
+//                   tap or release bringing the route back (STUCK; tools/portalpress.js)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
@@ -60,6 +81,18 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
+  // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
+  // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe
+  // gameplay jumps out" -- "can we identify such sections where we enter portal but we dont play the full gameplay"): the inputs
+  // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
+  // sceneview finds (saved, the viewer's, the planned presses)
+  let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
+  try { const ev = SVP && SVP.route && SVP.route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); } catch (e) { add("portal pass", ["error: " + e.message]); }
+  try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
+  // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
+  try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
+  try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
   // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
   // no creature / set piece locked to the player's height (tools/grounded.js check)
@@ -72,11 +105,27 @@ function rulesOf(file, opts = {}) {
   try { add("depth flip", require("./depthflip.js").check(file).issues); } catch (e) { add("depth flip", ["error: " + e.message]); }
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
+  // Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" (tools/holdstart.js)
+  // "in the first floor already the camera went janky" (TowerOfSkill v8 in GD, 2026-11-30): zoom punches that slide the HUD,
+  // 3+ camera moves in 2 s (tools/camjank.js)
+  try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
+  try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
+  try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
+  try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
+  // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
+  try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
+  // a coin is a choice you can see: in GD's view where its way leaves the main route, and not on the main route (tools/coinview.js)
+  try { add("coin view", require("./coinview.js").check(file).issues); } catch (e) { add("coin view", ["error: " + e.message]); }
+  try { add("coin count", require("./coincount.js").check(file).issues); } catch (e) { add("coin count", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
   // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
+  // Evgeni 2026-11-30 on HouseAdventure's ball: "stuck in the middle ... depends what i clicked in the portal": a press at a
+  // portal may put the player somewhere else; that's fine only if one tap or release brings the route back (tools/portalpress.js)
+  try { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
+    .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); } catch (e) { add("portal press", ["error: " + e.message]); }
   try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
   // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
@@ -90,6 +139,16 @@ function rulesOf(file, opts = {}) {
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
   try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
+  // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
+  // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
+  try { let ev = sol && sol.events; const pf = out.file.replace(/\.gdlvl$/, ".planned.json");
+    if (!ev && fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); ev = pj.events || (Array.isArray(pj) ? pj : null); }
+    if (ev) add("wave slide", require("./wavearm.js").slides(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(b => `block ${b.block}: a wave sliding into the ${b.to} portal dies (${b.how.join(", ")}): D tiles on that surface through the portal (tools/wavearm.js)`));
+  } catch (e) { add("wave slide", ["error: " + e.message]); }
+  // every door the player goes into shines up (Evgeni 2026-11-30: "when we go inside a door, there should be ideally some animation
+  // by that door"): tools/doorfx.js
+  try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
+  try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
@@ -107,6 +166,34 @@ function rulesOf(file, opts = {}) {
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
+  // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
+  // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
+  { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
+    add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
+  // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
+  // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
+  if (!opts.fast) { const FT = require("./falltime.js");
+    add("fall time", FT.fallsOf(GD, w, sol.events).filter(q => q.long).map(q => `${q.secs} s to die after a missed press at ${q.t} s (${q.mode}${q.up ? ", upside down" : ""}; want ${FT.LIM} s or less)`)); }
+  // transition length (Evgeni 2026-11-30: "many transitions still feel long"): the stretch with no input around each mode /
+  // size / dual change on the route, over 1.4 s (the mains' human routes: 97% of their input gaps are under 1.37 s,
+  // knowledge/genscore_ref.json); report.js "dead transition" uses the same number
+  { const pth = GD.run(w, sol.events).path, ins = sol.events.map(e => e.tick).sort((a, b) => a - b), out = [];
+    for (let k = 1; k < pth.length; k++) { const a = pth[k - 1], b = pth[k]; if (!a || !b || (a.mode === b.mode && !!a.mini === !!b.mini && !!a.dual === !!b.dual)) continue;
+      const before = ins.filter(t => t <= k).pop(), after = ins.find(t => t > k); if (before == null || after == null) continue;
+      const gap = (after - before) / 240; if (gap > 1.4) out.push(`${gap.toFixed(2)} s with no input around the ${a.mode} -> ${b.mode} change at ${(k / 240).toFixed(1)} s`); }
+    add("transition length", out); }
+  // blockers (Evgeni 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding ...
+  // we are not doing almost any of those"): the share of press gaps where a spammed tap dies (tools/blockers.js); under 25%
+  // with 8+ gaps is a level a spammer gets through (the generators add them by tier: typebuild BLOCK_SHARE)
+  if (!opts.fast) { const B = require("./blockers.js").blockersOf(GD, w, sol.events);
+    add("blockers", B.gaps >= 8 && B.spam < 0.25 ? [`spam blocked in ${Math.round(B.spam * 100)}% of ${B.gaps} press gaps, held presses in ${Math.round(B.hold * 100)}% (want 25%+ against spam)`] : []); }
+  // release window (Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb close to the
+  // ground its sometimes really really hard"): presses that must be let go within SHORT_MS (tools/releasewin.js) -- a known
+  // difficulty spike: fine on purpose at hard+, a WARN so nobody gets one by accident on an easy level
+  if (!opts.fast) { const RW = require("./releasewin.js");
+    add("release window", RW.releaseOf(GD, w, sol.events).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
@@ -123,6 +210,19 @@ function rulesOf(file, opts = {}) {
     for (let k = 0; k < pth.length; k += 6) { const c = pth[k].mode === "cube"; if (c && k0 == null) k0 = k; if (!c) close(k); }
     close(pth.length - 1);
     add("start", out); }
+  // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
+  add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
+  // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
+  // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
+  { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
+    add("stretched portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind)).filter(o => { const p = o.props || {}, s = +(p[32] || 1);
+      return Math.max(s * +(p[128] || 1), s * +(p[129] || 1)) > 1.3; }).map(o => { const p = o.props || {}; return `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} scaled x${(+(p[32] || 1) * Math.max(+(p[128] || 1), +(p[129] || 1))).toFixed(2)}: use one plain portal that follows the player (tools/followportal.js)`; })); }
+  if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
+  if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
+  { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
+  { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white Obj (1004) in a dressed level: GD shows their white rim wherever the design leaves an edge`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
+  { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
+  { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route
