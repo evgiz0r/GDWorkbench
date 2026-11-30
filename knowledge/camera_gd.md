@@ -35,5 +35,5 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 
 ## Open
 
-- A GD lab of the centring offset at zooms 0.5 / 0.7 / 1.5 in a ship band (probe mod), to confirm in the game before calling it fixed.
+- A GD lab of the centring offset in a ship band: GDLM 98 camera lab (`tools/camlab.js`, LABS.md), built, not run yet.
 - The cube dead-zone camera in lib/camera.js (viewer and checks).
