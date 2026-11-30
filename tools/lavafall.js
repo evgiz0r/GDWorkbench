@@ -96,4 +96,52 @@ function falls(o) {
   return { objects: out, notes, falls: list, streams };
 }
 
-module.exports = { cracks, falls };
+// soft lava fountains BEHIND the gameplay (Evgeni 2026-11-30 on round 7: "in the middle of gameplay we need some more deco too
+// ... i meant the lava to go behind the game play as a soft fountain"): every ~`every` blocks along the run a jet rises from the
+// floor under the route (or from below the view over a pit) through the open middle, its crown falling off in drops either side.
+// It sits on B3 behind every play object, the towers and the structures, and is soft: a dark-red sheath (opacity ~0.5) so it
+// reads on the bright sky, a hot core in blend, both faded at the top. It may cross the player's band (it is far behind and
+// faint, never a hazard look: no outline, no spikes, no white). Flowing: the jet in FLOW groups by height, a bright band running
+// UP every `step` s; the drops in 2 groups taking turns. o = {route, cells, ch: {dark, hot}, group (FLOW + 2 groups), times,
+// xOfT, step, every (blocks, 7), endX, seed}
+function fountains(o) {
+  const route = o.route || [], R = K.rng(o.seed || 31), out = [], g0 = o.group, xEnd = o.endX || route[route.length - 1].x;
+  const solid = new Set((o.cells || []).map(b => Math.floor(b.x / 30) + "," + Math.floor(b.y / 30)));
+  const V = BF.views(route), list = [];
+  // at each stop, the column with the most air of a few around it (corridors leave little: there the fountain is short)
+  const at = (c, v) => { let r = Math.floor((v.y0 + (v.y1 - v.y0) * 0.45) / 30); while (r > -6 && !solid.has(c + "," + r)) r--;
+    const yb = r > -6 ? (r + 1) * 30 : v.y0 - 30;
+    let rc = Math.max(r + 1, Math.floor(yb / 30)); while (rc < Math.floor(v.y1 / 30) + 2 && !solid.has(c + "," + rc)) rc++;
+    return { x: c * 30 + 15, yb, room: Math.min(rc * 30, v.y1) - yb - 70 }; };
+  for (let x = route[0].x + 30 * 4; x < xEnd - 60; x += 30 * ((o.every || 7) + R() * 3)) {
+    const v = V.find(p => p.x >= x - 120) || V[V.length - 1];
+    let best = null; for (let d = -3; d <= 3; d++) { const f = at(Math.floor(x / 30) + d, v); if (!best || f.room > best.room) best = f; }
+    const h = best.room * (0.55 + R() * 0.3);
+    if (h < 75) continue;
+    list.push({ x: best.x, yb: best.yb, yt: best.yb + h });
+  }
+  for (const f of list) { const H = f.yt - f.yb, N = Math.max(4, Math.round(H / SEG / 2)), seg = H / N;
+    // the sheath and the core, tapering from the base up; each piece in a flow group by height
+    for (let k = 0; k < N; k++) { const y = f.yb + seg * (k + 0.5), u = k / N, w = 26 - 14 * u, a = k % FLOW;
+      out.push(K.obj(211, f.x, y, { ch: o.ch.dark, z: "B3", zo: -4, sx: w / 30, sy: seg / 30, groups: [g0 + a] }));
+      out.push(K.obj(211, f.x, y, { ch: o.ch.hot, z: "B3", zo: -3, sx: (w * 0.45) / 30, sy: seg / 30, groups: [g0 + a] })); }
+    // the crown: the jet opens at the top and falls back on two curtains of drops, each on a parabola out to ~2.5 blocks and down
+    // towards the floor (the part of a fountain that says "fountain")
+    for (const s of [-1, 1]) for (const lane of [0.7, 1]) for (let j = 1; j <= 12; j++) { const dx = s * j * 6 * lane, dy = 10 - (j * j) * 2.4 * lane, sz = Math.max(4, 12 - j);
+      if (f.yt + dy < f.yb + 20) break;
+      out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.dark, z: "B3", zo: -4, sx: (sz + 5) / 30, sy: (sz + 5) / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] }));
+      out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.hot, z: "B3", zo: -3, sx: sz / 30, sy: sz / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] })); }
+    out.push(K.obj(1764, f.x, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 / 30, sy: 30 / 30 }));
+    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 / 30, sy: 22 / 30 })); }
+  if (list.length && o.times && o.xOfT) { const step = o.step || 0.6;
+    for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, 0.6, 0));
+    for (let t = 0; t < o.times[1]; t += step) {
+      for (let k = 0; k < FLOW; k++) { const tk = t + k * step / FLOW;   // k = 0 is the base: the bright band runs up
+        if (o.xOfT(tk + step / FLOW) > xEnd + 240) continue;
+        out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, 0.6, step / FLOW * 1.4)); }
+      const j = Math.round(t / step) % 2; if (o.xOfT(t + step) > xEnd + 240) continue;
+      out.push(K.alpha(o.xOfT(t), g0 + FLOW + j, 1, step * 0.3), K.alpha(o.xOfT(t + step * 0.5), g0 + FLOW + j, 0.25, step * 0.5)); } }
+  return { objects: out, notes: [`fountains: ${list.length} soft lava fountains behind the gameplay, ${out.length} pieces`], fountains: list };
+}
+
+module.exports = { cracks, falls, fountains };

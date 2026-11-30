@@ -8071,6 +8071,7 @@
   "fill": true,
   "cracks": true,
   "lava": true,
+  "fountains": true,
   "live": {
    "horde": [
     {
