@@ -110,6 +110,21 @@ More (2026-11-30 01:15):
   a wall picture, a plant, a lamp glow, dust motes, a window with light -- low contrast, off the path (the rule above), so
   the room feels lived in. A check: the share of the view that is empty for 2+ s in a scene (not caught by a tool yet).
 
+## His notes after GDLM 90 a27e27f9 (2026-11-30 02:51, "i like it")
+
+- **The TV doesn't show all of the ship part**: "the ship is still on the bottom somewhere". Measured on his clear: the hole
+  shows level y ~17-332 at the ship's column, so a ship on the floor (y 15, at 20.9-21.5 s and 32.9-34.5 s) shows 3 px and
+  the floor cloud columns' bases are under the bezel. Raise the play (or the hole) by ~20-30 units, so the floor and the roof
+  are inside with a margin (checklist "Gameplay inside a drawn screen").
+- **More varied ship gameplay**: corridors at different heights, not one band height all through.
+- **Soft animations on the clouds** (a slow drift / bob), and **the cat trying to hit us from outside the screen** for a few
+  seconds (its paw swiping into the TV from the room side).
+- **The same cat in the last part** ("he is cute"): one cat character through the level -- the kitchen, swiping at the TV,
+  then in the room / ball part.
+- **The transition to the last part (TV -> ball) is too quick**: give it more time (the 0.5-1 s re-arrange asked before is
+  too short as built; aim ~1-1.5 s, on a beat).
+- **The last part is not 3D yet**: the ball room still needs its 3D view (sketches 02 / 03).
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
