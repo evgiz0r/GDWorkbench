@@ -47,7 +47,8 @@ function check(file, o = {}) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));
     for (let t = H.t0; t <= P.endT; t += 0.1) {
-      const st = P.state(t), vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3); if (!vis.length) { offRun = 0; continue; }   // a HUD shows a few of its parts at a time (one digit of ten)
+      const st = P.state(t), vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3 && VFX.pose(V, st, objs[i], i) !== null);   // toggled off (a heart not held): not shown
+      if (!vis.length) { offRun = 0; continue; }   // a HUD shows a few of its parts at a time (one digit of ten)
       shown += 0.1; const v = P.view(t, st), W = v.x1 - v.x0, Hh = v.y1 - v.y0;
       const pos = vis.map(i => VFX.pose(V, st, objs[i], i) || objs[i]), sx = pos.map(q => (q.x - v.x0) / W), sy = pos.map(q => (q.y - v.y0) / Hh);
       const out1 = sx.filter((x, j) => x < 0 || x > 1 || sy[j] < 0 || sy[j] > 1).length;
