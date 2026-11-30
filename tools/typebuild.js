@@ -247,6 +247,14 @@ function plan(brief, o = {}) {
   if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
     secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
       s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
+  // BIG BOOMS: GAMEPLAY ALREADY GOING (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay
+  // starts, not before. ideally with some deco effect"): a section that starts on one of the song's big hits (tools/moments.js
+  // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
+  // plus half a beat -- so its first presses run when the hit lands; tools/moments.js puts the deco moment on the hit itself.
+  // brief.boomLead: false = off (the portal on the beat, as before).
+  if (brief.boomLead !== false) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
+    for (const s of secs) { if (!s.i) continue; const b = MO.boomAt(music, s.t0, { big: brief.boomS });
+      if (b) { s.boom = +b.t.toFixed(2); s.boomLead = +Math.max(0, s.t0 - b.t + SETTLE_S + P / 2).toFixed(3); } } }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
   let last = null; const usedT = new Set();
@@ -269,7 +277,7 @@ function plan(brief, o = {}) {
     if (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit) { out.push(s); continue; }
     const mid = s.b0 + Math.max(4, Math.round((s.b1 - s.b0) / 2 / 4) * 4), T = TYPES[s.mode] || TYPES.cube;
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
-    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
+    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     usedB.add(b.type);
     if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);
@@ -393,7 +401,8 @@ function build(brief, o = {}) {
   let tPrev = 0;
   for (const [si, s] of secs.entries()) {
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
-    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
+    const nb = portalNext(s, secs[si + 1]) ? (secs[si + 1].boomLead || 0) * BPS[s.speed] : 0;   // a big boom next: the portal earlier (BIG BOOMS)
+    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) + nb : 0));
     const beatCols = P * BPS[s.speed];
     // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
     // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
@@ -580,7 +589,7 @@ function build(brief, o = {}) {
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on

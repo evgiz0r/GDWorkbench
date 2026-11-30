@@ -282,4 +282,11 @@ Open:
   marks by ear (knowledge/song_notes/hellgate_marks.json, `compareMarks()`): 11 marks, recall 0.55, precision 0.16 (38 cuts
   over 231 s; his marks are only the big turns, and none after 189 s). Missed: 13.5 s (our cut 16.0), 53 / 94 / 162 / 189 s
   sit 1.2-1.9 s off. No song player there yet: the mp3 is only on his PC (AppData), not in a connected folder.
+- **His Hellgate marks v2** (Evgeni 2026-11-30, by ear, with kinds: event / transition / change / release / build / break /
+  outro; knowledge/song_notes/hellgate_marks.json, v1 kept inside): our split hits 10 of his 13 cut-worthy marks within 1 s
+  (F1 0.39, was 0.24 on v1). Missed: the break at 67 s (ours 69), 94 s (ours 95.4) and the "purer" change at 150 s. Precision is
+  low (0.26) because we chop long stretches he hears as ONE part -- the 28-41 build-up into 4, the 67-88 break into 4, the outro
+  into 6 -- open: split long sections as sub-sections of one part, not as new parts. Events (his 2 s boom) are moments, not cuts:
+  `cutcompare.js marksAsChanges`. **Big hits**: moments.js `boomAt` / "big booms anywhere" + typebuild `boomLead`
+  (DESIGN_RULES.md); the page draws them as ✸.
 
