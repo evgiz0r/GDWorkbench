@@ -202,7 +202,7 @@ function build(ctx, o) {
     const DP = require("./depthprops.js"), k = o.catK || 4.5, px = o.catPawX != null ? o.catPawX : ix1 - 95;
     const ax = k * (-11 * D3.U[0] + 2.5 * D3.V[0]), ay = k * (-11 * D3.U[1] + 2.5 * D3.V[1]);       // the arm's foot vs the cat's origin
     const tx = px - ax + D[0] * 0.2, ty = fy1 - (o.catSink != null ? o.catSink : 22), sx = fx1 + 70, sy = fy0;                     // on the TV's top; on the sideboard
-    const cat = DP.drawCat({ x: X0 + tx, y: ty, k, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd] }); add(cat.objects);
+    const cat = DP.drawCat({ x: X0 + tx, y: ty, k, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd], face: o.catFace !== false }); add(cat.objects);
     const tipY = o.pawTipY != null ? o.pawTipY : iy1 - (o.pawDrop || 95), L = Math.max(8, (ty + ay - tipY) / k), sh = 14;
     // the arm telescopes into the body (Evgeni round 7: "when the cat rises the leg it kinda just dissapears"): segments of at
     // most 8 (cat units) behind the body (zo under the body's), each slid up by its own distance into the body, the paw last,
@@ -211,7 +211,9 @@ function build(ctx, o) {
     for (let i = 0; i < nS; i++) { const g = ctx.group(); segG.push(g); segUp.push(k * ((i + 1) * sL + 6));
       add(D3.prism({ S: cat.S }, [[-11, 1], [-8, 1], [-8, 4], [-11, 4]], (i ? sL + 1 : sL + 6), -(i + 1) * sL, cat.fur, "T3", 49, [gB, gHd, gP, g])); }
     const gPw = ctx.group(); segG.push(gPw); segUp.push(k * (L + 6));
-    add(D3.prism({ S: cat.S }, [[-12, 0.5], [-7, 0.5], [-7, 4.5], [-12, 4.5]], 5, -L - 2, cat.dark, "T3", 49, [gB, gHd, gP, gPw]));
+    add(D3.prism({ S: cat.S }, [[-12, 0.5], [-7, 0.5], [-7, 4.5], [-12, 4.5]], 5, -L - 2, cat.dark, "T3", 46, [gB, gHd, gP, gPw]));
+    // toes and claws under it (Evgeni 2026-11-30: "the cat paws on the tv have fingers and nails"), behind the body like the paw
+    add(DP.catToes(D3, cat.S(-12, 4.5, -L - 2), cat.S(-7, 4.5, -L - 2), { C, z: "T3", zo: 46, k, groups: [gB, gHd, gP, gPw] }));
     const armAt = (x, sign, dur) => segG.map((g, i) => T.move(x, g, 0, sign * segUp[i], dur, 1)), armMove = (t, sign, dur) => armAt(xOfT(t), sign, dur);
     const walk = o.catWalk || 1.6, sit = o.catSit || 0.8, J = o.catJump || 0.95, rest = o.catRest || 1.4, dn = o.pawDown || 1.6, up = o.pawUp || 1.6;
     const hold = pb - pa - dn - up, lean = [-k * 1.4, -k * 2.2], hop = 45;

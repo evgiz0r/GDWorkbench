@@ -28,6 +28,10 @@ const GLYPH = { " ": ["", "", "", "", ""], "!": ["#", "#", "#", "", "#"],
   Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."], O: [".###.", "#...#", "#...#", "#...#", ".###."], U: ["#...#", "#...#", "#...#", "#...#", ".###."],
   W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"], I: ["###", ".#.", ".#.", ".#.", "###"], N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"] };
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
+// the end scene stays locked HOLD_END s past the level's end: GD keeps its camera going behind its level complete, so a lock that
+// lets go at the end slides the room and the win off under the panel (Evgeni 2026-11-30: "the youwin moves in the end screen";
+// tools/endscene.js DRIFT)
+const HOLD_END = 30;
 const GD_HAZ = id => { try { return require("./io.js").GD.objInfo(id).kind === "hazard"; } catch (e) { return id === 8; } };
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // round 6 (Evgeni 2026-11-30: "the last part is scewed ... it looks bit wrapped. the view we had on the table, but somehow
@@ -133,6 +137,18 @@ function build(ctx, o) {
   const near = (t, list) => list.find(k => Math.abs(X(k) - 0) >= 0 && Math.abs(t - k) < 0.12);
   const tOf = x => { let lo = 0, hi = 200; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (X(m) < x) lo = m; else hi = m; } return (lo + hi) / 2; };
   const drawn = new Set(inPlay.filter(q => q.id === 1 && q.y >= 240));   // the roof's stand-in is the far wall itself
+  // coins (Evgeni 2026-11-30: "the 3rd coin can be at he end of the sofa"; "all coins should be shiny"): each real coin of the
+  // ball's stretch drawn as a big shiny coin standing where its spot is on the floor plan; caught -> it rises and fades
+  { const CK = require("./coinkit.js"), CC = (rgb, op) => ctx.channel(rgb, op || {}); let nC = 0;
+    for (const q of inPlay.filter(q => q.id === 1329 || q.id === 142)) { const R = 13, a = q.y * KS, p = S(q.x, a, R + 3), gA = ctx.group(), tq = tOf(q.x);
+      add(CK.art({ ctx, x: p[0], y: p[1], r: R, C: CC, groups: [...G, gA], z: "T2", zo: zoOf(a) + 24, xOfT: X, t0: o.show, t1: tq + 0.6 }).objects);
+      add(CK.collect({ ctx, x: q.x, y: q.y, id: 80 + (++nC), at: X(o.cut) - 30, gArt: gA }).objects); drawn.add(q); }
+    // the coin of the 3 parachutes (o.tvCoin.g: toggled on only when all three were caught, tools/scenes/story3d.js): it flies
+    // out of the room's TV with the ship at the hand-over, up, sparkling, and away -- taken on the way (its real coin sits
+    // where every route passes, switched on with it)
+    if (o.tvCoin) { const tc = o.cut + 0.1, p = S(xTV + 50, W - 18, 44), gA = ctx.hideAtStart(ctx.group());
+      add(CK.art({ ctx, x: p[0], y: p[1], r: 14, C: CC, groups: [...G, gA, o.tvCoin.g], z: "T2", zo: 40, xOfT: X, t0: tc, t1: tc + 1.6 }).objects);
+      add([T.alpha(X(tc), gA, 1, 0.2), T.move(X(tc), gA, 30, 60, 1.2, 2), T.move(X(tc + 1.2), gA, 0, 25, 0.4, 1), T.alpha(X(tc + 1.2), gA, 0, 0.4)]); } }
   // floor things (by the near wall); each one's footprint covers its spike's box on the plan, a little more
   const shoeW = col([244, 244, 248]), shoeR = C([220, 64, 60]), sole = C([56, 56, 66]), lace = C([60, 60, 70]);
   const thing = { shoe: (x, a) => { box3(x - 20, x + 34, a - 7, a + 7, 0, 3, { top: sole, front: sole, side: sole }, zoOf(a));
@@ -267,7 +283,7 @@ function build(ctx, o) {
     O(497, bx - 4.5, by0 + 5, { ch: wht, z: "T3", zo: 6, s: 0.09, groups: [gBall] }));
   const tShow = o.show, tEnd = o.into;
   const finB = !o.ending && o.finale;                                // the finale: the ball stays with the view to the end; its height stops following the player as it goes into the computer
-  add([T.lockCamera(X(tL), gBall, (finB ? finB.end + 1 : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
+  add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.yAt) { const y0 = o.yAt(tL), dt = 1 / 30; let prev = 0, segT = null, segV = 0;
     const flush = (t) => { if (segT != null && Math.abs(segV) > 1e-3) add([T.move(X(segT), gBall, segV, 0, t - segT, 0)]); segT = null; segV = 0; };
@@ -304,7 +320,7 @@ function build(ctx, o) {
 
   // 6  the room moves: locked to the camera, slid back along the walls as the player runs (the ball's spot stays on the screen)
   const E = o.ending, tA = E ? E.a0 : null, FIN = !E && o.finale;
-  const dX = X(E ? tA : FIN ? FIN.stop - FIN.ease : tEnd + 1.5) - xS, lockEnd = E ? tA : FIN ? FIN.end + 1 : tEnd + 2;
+  const dX = X(E ? tA : FIN ? FIN.stop - FIN.ease : tEnd + 1.5) - xS, lockEnd = E ? tA : FIN ? FIN.end + HOLD_END : tEnd + 2;
   add([T.lockCamera(X(tL), gT, lockEnd - tL, { y: false }), T.lockCamera(X(tL), gCv, lockEnd - tL, { y: false }),
     T.move(X(tL), gT, -dX * KX * CO, -dX * KX * SI, (dX) / 311.58, 0)]);
   // the finale (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a level"): the room's
@@ -313,7 +329,7 @@ function build(ctx, o) {
   // level complete plays over the room
   if (FIN) { const dE = 311.58 * FIN.ease / 2; add([T.move(X(FIN.stop - FIN.ease), gT, -dE * KX * CO, -dE * KX * SI, FIN.ease, 3)]);
     // once the cube has landed in the computer, the room rides the camera's height too, so the zoom into the screen stays on it
-    if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + 1 - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + 1 - FIN.yLock, { x: false })]);
+    if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + HOLD_END - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + HOLD_END - FIN.yLock, { x: false })]);
     // and the camera zooms in slowly on the computer (its middle brought to the view's middle by FIN.pan), ending on a beat
     if (FIN.zoomIn) { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
       // no hold: GD zooms camera-locked deco about the view's centre (GDLM 96 lab), so a computer brought to the middle stays there

@@ -94,6 +94,21 @@ ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, dro
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
 
+// THE 3 COINS (Evgeni 2026-11-30: "1 if you skip the first pad / the coins look like big 3d coins there / then in the flying
+// desert, there are 3 parasshutes, that if you catch, you get a coin in the trasition to the next. / and the last coin ...";
+// then "the 3rd coin can be at he end of the sofa"; "all coins should be shiny somehow so its clear"). Real user coins (1329),
+// hidden; each is DRAWN shiny where the scene shows it (tools/coinkit.js): coin 1 on table 1 just past the pad (the pad throws
+// the cube over it, a jump over the pad rolls through it), coin 2 out of the room's TV at the hand-over -- its real coin is
+// switched on only by catching all three parachutes in the desert (tools/scenes/story3d.js COINS) --, coin 3 at the far wall
+// just past the sofa's end (a flip up and back that no route needs). The main route never takes one; a coin route takes all
+// three (tools/coinroute.js).
+const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 56.75, row: 7 },
+  // the parachutes: [time the ship meets it, its height (units)], each falling slowly into that spot
+  chutes: [[35.4, 232], [38.0, 62], [40.6, 236]], fall: 70, lead: 3.0, onG: 9053 };
+put(1329, COINS.c1.t, COINS.c1.row, { group: COINS.c1.g });
+put(1329, COINS.c2.t, COINS.c2.row, { group: COINS.c2.g });
+put(1329, COINS.c3.t, COINS.c3.row);
+
 // the taps a player makes (the human route presses here, tools/planned.js): a jump just before each cup, onto the loaf and off
 // it, the bubble. Without them the solver's fewest-press route holds the button through the whole table and the cube bounces
 // all the way (it clears, but nobody plays it so).
@@ -121,7 +136,8 @@ const spec = {
   // ship, its paw down to just above it (catPawX 30, pawOver; shipTop 220 = the route's highest ship top in 25.6-31.0 s, 205 + 15)
   tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
-  room: ROOM,
+  room: Object.assign(ROOM, { tvCoin: { g: COINS.c2.g } }),
+  coins: COINS,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
   story: { beats: [
     { t: 2.0, say: "table 1 fades in: the closet, the cat at its cup, the path marked" },
