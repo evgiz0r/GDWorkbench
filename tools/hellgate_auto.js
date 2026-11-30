@@ -250,7 +250,12 @@ function chaseObjects(file, b, D, o = {}) {
     const from = sky ? mouthAt(di, tl) : { x: xAt(tl) + dxOf(dm, tl) + 20, y: feet(dm, tl) + 0.8 * dm.h };
     out.push(...shots.attack(ctx, { t, from, at: d.at, flight: fl, size: sky ? 1 : 0.8 }));
   });
-  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), stats, header: h => shots.header(kit.header(h)) };
+  // the AUTO sign (Evgeni 2026-11-30: "when we enter auto part, we should mention sign auto somehow. but lets not many just
+  // sloppy text somewhere. lets design the way we present text as well"): tools/levelsigns.js, hung on chains over the lane,
+  // easing in as the cube lands for the run; in the fire palette
+  const SG = require("./levelsigns.js").kit({ g0: 9600, ch0: 1180, palette: { plate: [24, 8, 10], frame: [255, 140, 50], text: [255, 222, 160], glow: [255, 90, 30], chain: [80, 44, 36] } });
+  if (o.sign !== false) { const ts = T0 + 1.9; out.push(...SG.sign(ctx, { t: ts, text: "AUTO", sub: "sit back", style: "hang", objects: LO, hold: 1.6 })); stats.sign = +ts.toFixed(2); }
+  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), stats, header: h => SG.header(shots.header(kit.header(h))) };
 }
 
 function build(o) {

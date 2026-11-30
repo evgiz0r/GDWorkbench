@@ -70,7 +70,16 @@ function splice(A, B, o) {
   const cutA = xA - (o.cutA ?? 0);
   // A before its seam (minus its end marker), B from its own seam (or what keepB keeps)
   const keepA = A.level.objects.filter(q => q.x < cutA && !END.has(q.id));
-  const keepB = B.level.objects.filter(q => q.x >= xB - (o.leadB ?? 0));
+  const keepB0 = B.level.objects.filter(q => q.x >= xB - (o.leadB ?? 0));
+  // and B's DECO that its kept triggers move, wherever it was built (Evgeni 2026-11-30, after beating Hellgate: "the demons, i
+  // think their were hidden in the chase in the end": the auto part builds its demons near x 0 and locks them to the player
+  // later, the cut at its seam dropped all 237 of them while their 2000+ triggers stayed -- 192 target groups with no object).
+  // Solids and hazards before the seam stay out (they would sit in A's play).
+  const targets = new Set(); for (const q of keepB0) if (kindOf(q) === "trigger") for (const k of [51, 71]) { const v = q.props && q.props[k]; if (v != null && +v) targets.add(+v); }
+  const carried = B.level.objects.filter(q => q.x < xB - (o.leadB ?? 0) && kindOf(q) !== "trigger" && !/^(solid|hazard|slope)$/.test((GD.objInfo(q.id) || {}).kind || "")
+    && String((q.props || {})[57] || "").split(".").some(v => targets.has(+v)));
+  const keepB = keepB0.concat(carried);
+  if (carried.length) console.log(`   splice: ${carried.length} deco objects of B built before its seam kept (moved by its triggers)`);
   // fresh numbers for B's groups / channels that A uses
   const uA = usage(keepA), uB = usage(keepB), hA = headerChannels(A.level.header), hB = headerChannels(B.level.header);
   for (const ch of Object.keys(hA)) uA.C.add(+ch);
