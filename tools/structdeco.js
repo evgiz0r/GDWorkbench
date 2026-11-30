@@ -90,7 +90,12 @@ function pass(level, events, opts, spec) {
     let cmin = Infinity; for (const k of st.S) cmin = Math.min(cmin, +k.split(",")[0]);
     const x0 = cmin * 30 + st.ox;
     const mine = dressB.filter(b => st.S.has(Math.round((b.x - 15 - st.ox) / 30) + "," + Math.round((b.y - 15 - st.oy) / 30)));
-    groups[secOf(x0)].push(...mine);
+    // A LONG STRUCTURE CHANGES WITH THE SECTION TOO (the jade section of ThroughHell's section looks kept the hell ceiling and
+    // floor it passed under): with more than one look, a structure over 12 blocks wide that crosses a section change is dressed
+    // in parts, each block by its own x, like the floor
+    let cmax = -Infinity; for (const k of st.S) cmax = Math.max(cmax, +k.split(",")[0]);
+    if (splitFloor && cmax - cmin > 12 && secOf(x0) !== secOf((cmax + 1) * 30 + st.ox - 1)) for (const b of mine) groups[secOf(b.x - 15)].push(b);
+    else groups[secOf(x0)].push(...mine);
   }
   // holders first, so their pieces are known before the structures are dressed
   let tally = {}, conns = [], brick = [];

@@ -10,7 +10,7 @@
 //   build  -> per variant: specs/44_deco_chunk_<id>.json (the base spec, its structures / scene changed) and
 //             levels/gdlm_44_deco_chunk_<id>.gdlvl through make.js --look (the base build copied first, so the saved route is
 //             reused: the gameplay is identical by construction, make.js checks it replays to the end)
-//   render [--only a,b] [--fps 30] -> local/decochunk/videos/<id>.mp4 (tools/video.js: the viewer's game look, its saved route;
+//   render [--only a,b] [--fps 30] [--to s: only the first s seconds] -> local/decochunk/videos/<id>.mp4 (tools/video.js: the viewer's game look, its saved route;
 //             on a computer with GD the art and the song are in it, in the cloud neither)
 //   page   -> local/decochunk/page/index.html + v/<id>.mp4: the clips side by side, played in lockstep, a rating and notes per
 //             look (db chunknotes, 📨 send). Publish it as the private artifact (link in local/decochunk/url.txt)
@@ -103,11 +103,11 @@ function route() {
 const outOf = v => path.join(ROOT, "levels", slugOf(`${BASE_NAME} ${v.id} ${v.name}`) + ".gdlvl");
 const VID = path.join(ROOT, "local", "decochunk", "videos");
 
-function render(only, fps) {
+function render(only, fps, to) {
   fs.mkdirSync(VID, { recursive: true });
   for (const v of VARIANTS) { if (only && !only.includes(v.id)) continue;
     const out = path.join(VID, v.id + ".mp4"), t0 = Date.now();
-    cp.execFileSync(process.execPath, [path.join(__dirname, "video.js"), outOf(v), "--fps", String(fps || 30), "--out", out], { stdio: "inherit", windowsHide: true });
+    cp.execFileSync(process.execPath, [path.join(__dirname, "video.js"), outOf(v), "--fps", String(fps || 30), ...(to ? ["--from", "0", "--to", String(to)] : []), "--out", out], { stdio: "inherit", windowsHide: true });
     console.log(`   ${v.id}: video ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${path.relative(ROOT, out)}`);
   }
 }
@@ -151,7 +151,7 @@ function specOf(v) {
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   if (v.look) {   // the section look plan on top of the coherent base (tools/sectionlook.js)
     const SL = require("./sectionlook.js"), kinds = (s.sectionsInfo || []).map(q => q.kind), theme = (s.structures.sections[0] || {}).theme || "hellgate";
-    const P = SL.plan(Object.assign({ theme, kinds, energy: SL.energyOf(s.song && s.song.custom, SL.rangesOf(s)) }, v.look));
+    const P = SL.plan(Object.assign({ theme, kinds, lens: (s.sectionsInfo || []).map(q => (q.to || 0) - (q.from || 0)), energy: SL.energyOf(s.song && s.song.custom, SL.rangesOf(s)) }, v.look));
     s.structures.sections.forEach(q => { q.rung = null; });   // the plan sets each section's rung by its energy
     const r = SL.apply(s, P); for (const n of [...SL.describe(P), ...r.notes, ...P.notes]) console.log("   look: " + n);
     if (v.look.change === "new") s.structures.sections.forEach((q, i) => { q.rung = Math.max(0, Math.min(4, Math.round(P.sections[i].energy * 4))); });   // new world: the whole ladder
@@ -183,7 +183,7 @@ if (require.main === module) {
   const a = process.argv.slice(2), oi = a.indexOf("--only"), only = oi >= 0 ? a[oi + 1].split(",") : null;
   if (a[0] === "route") route();
   else if (a[0] === "build") build(only);
-  else if (a[0] === "render") { const fi = a.indexOf("--fps"); render(only, fi >= 0 ? +a[fi + 1] : 30); }
+  else if (a[0] === "render") { const fi = a.indexOf("--fps"); const ti = a.indexOf("--to"); render(only, fi >= 0 ? +a[fi + 1] : 30, ti >= 0 ? +a[ti + 1] : 0); }
   else if (a[0] === "page") page(argOf("--only") ? argOf("--only").split(",") : null);
   else if (a[0] === "list") for (const v of VARIANTS) console.log(`${v.id} ${v.name.padEnd(22)} ${v.idea}`);
   else { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
