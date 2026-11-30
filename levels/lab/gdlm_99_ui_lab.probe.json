@@ -2,6 +2,7 @@
  "level": "GDLM 99 UI lab",
  "from": "tools/uilab.js",
  "events": [],
+ "stations": [],
  "panels": [
   {
    "n": "A",
