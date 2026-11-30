@@ -146,13 +146,18 @@ function compare(n, o = {}) {
     prevSp = sp;
   }
   const share = f => ours.length ? r2(ours.filter(f).length / ours.length) : 0;
+  // his COLOUR changes alone (Evgeni 2026-11-30: "a good tell in robtop, where he thinks are transition is the color changes"):
+  // our cuts against the lasting background colour changes only -- they come about once a 4-bar phrase, on a bar half the time
+  const col = real.filter(c => c.kinds.includes("bg")).map(c => c.t), cHit = col.filter(t => cutsOurs.some(x => Math.abs(x - t) <= tol)).length,
+    cOn = cutsOurs.filter(t => col.some(x => Math.abs(x - t) <= tol)).length, cR = col.length ? cHit / col.length : 0, cP = cutsOurs.length ? cOn / cutsOurs.length : 0;
+  const colour = { n: col.length, recall: r2(cR), precision: r2(cP), f1: r2(cR + cP ? 2 * cR * cP / (cR + cP) : 0) };
   const byType = {}; for (const s of ours) { const b = byType[s.type] = byType[s.type] || { n: 0, ok: 0, cps: [] }; b.n++; if (s.vibeOk) b.ok++; b.cps.push(s.real.cpsRel); }
   // drum fills (tools/sections.js fills): how many sit within 1 s of one of his changes, against chance
   const fl = (plan.fills || []).filter(t => t < R.tEnd), fillNear = fl.filter(t => real.some(c => Math.abs(c.t - t) <= 1)).length;
   const chanceNear = R.tEnd ? Math.min(1, real.length * 2 / R.tEnd) : 0;
   return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, booms: boomsOf(song, R.tEnd), fills: fl.map(r2), layers: (plan.layers || []).filter(l => (l.ta ?? l.t) < R.tEnd).map(l => [r2(l.ta ?? l.t), l.stem, l.d]), fillNear, chanceNear: r2(chanceNear),
     real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
-    score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
+    score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), colour, vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
       nReal: real.length, nOurs: cutsOurs.length, meanRealGap: real.length > 1 ? r2(R.tEnd / (real.length + 1)) : null, meanOurGap: r2(R.tEnd / (cutsOurs.length + 1)) },
     byType, spans: R.spans.map(x => [r2(x.t), x.mode + (x.grav < 0 ? "-ud" : ""), SPEED[x.sp] || x.sp]) ,
     base: baselines(song, real.map(c => c.t), cutsOurs.length, R.tEnd, tol) };
@@ -215,7 +220,7 @@ function summary(rows) {
   for (const v of Object.values(bt)) { v.okShare = r2(v.ok / v.n); v.cpsMedian = med(v.cps); delete v.cps; }
   const mb = k => ok.length ? r2(ok.reduce((a, r) => a + r.base[k], 0) / ok.length) : 0;
   return { levels: ok.length, evenF1: mb("even"), grid16F1: mb("grid16"), recall: m("recall"), precision: m("precision"), f1: m("f1"), vibe: m("vibe"), modeExact: m("modeExact"), modeClass: m("modeClass"),
-    realGap: m("meanRealGap"), ourGap: m("meanOurGap"), byType: bt };
+    realGap: m("meanRealGap"), ourGap: m("meanOurGap"), colourF1: ok.length ? r2(ok.reduce((a, r) => a + (r.score.colour ? r.score.colour.f1 : 0), 0) / ok.length) : 0, byType: bt };
 }
 
 // our cut times beside his change times, one row each, sorted: a pair when they are within `near` s (Δ = ours - his),
@@ -253,7 +258,7 @@ if (require.main === module) {
   }
   const s = summary(rows);
   const bf = rows.filter(r => r.before), bF1 = bf.length ? r2(bf.reduce((a, r) => a + r.before.f1, 0) / bf.length) : 0; s.beforeF1 = bF1;
-  console.log(`\nall ${s.levels}: cuts F1 ${s.f1} (free cuts before the phrase grid: ${bF1}; baselines: even ${s.evenF1}, every 4 bars ${s.grid16F1})`);
+  console.log(`\nall ${s.levels}: cuts F1 ${s.f1} (free cuts before the phrase grid: ${bF1}; baselines: even ${s.evenF1}, every 4 bars ${s.grid16F1}); against his colour changes alone F1 ${s.colourF1}`);
   console.log(`  cuts F1 ${s.f1} (recall ${s.recall}, precision ${s.precision}; a real change every ${s.realGap} s, ours every ${s.ourGap} s)  vibe ${s.vibe}  mode ${s.modeExact} / fly-vs-ground ${s.modeClass}`);
   for (const [t, v] of Object.entries(s.byType)) console.log(`  ${t.padEnd(6)} ${String(v.n).padStart(3)} sections, real does it ${v.okShare}, real clicks median ${v.cpsMedian}x`);
   console.log(`-> ${path.relative(ROOT, out)}`);
