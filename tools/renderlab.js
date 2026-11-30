@@ -64,7 +64,7 @@ for (const S of stations) console.log(`  ${S.n} ${S.name.padEnd(26)} blocks ${S.
 if (process.argv.includes("--check")) process.exit(r.done ? 0 : 1);
 if (!r.done) process.exit(1);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-const rec = Object.assign({}, R.rec); rec.k2 = NAME; if (rec.k3 != null) rec.k3 = Buffer.from("Render lab: does GD draw our deco as the viewer does. Made by humans, with Claude").toString("base64");
+const rec = { prefix: R.rec.prefix, fields: R.rec.fields.map(f => f.key === "k2" ? { ...f, value: NAME } : f.key === "k3" ? { ...f, value: Buffer.from("Render lab: does GD draw our deco as the viewer does. Made by humans, with Claude").toString("base64") } : f) };
 writeGdlvl(OUT, rec, level);
 fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/renderlab.js", source: path.relative(ROOT, SRC), stations, events: [], watch: { groups: [], every: 60, shots, half: true } }, null, 1));
 const sols = require("./solutions.js"), lv = readGdlvl(OUT); sols.put(lv.levelStr, { ok: true, events: [], kind: "planned", plan: sols.planCommit(), name: NAME });
