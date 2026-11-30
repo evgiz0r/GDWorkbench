@@ -1,0 +1,51 @@
+{
+ "level": "GDLM 96 zoom lock lab",
+ "from": "tools/zoomlock.js",
+ "stations": [
+  {
+   "n": 1,
+   "name": "camera-locked groups through a zoom 0.75 -> 1.8 -> 1",
+   "groups": [
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   "fire": 42.044,
+   "from": 0,
+   "to": 126,
+   "ticks": [
+    552,
+    792,
+    948,
+    1104,
+    1248,
+    1492,
+    2520
+   ],
+   "sim": "vfx"
+  }
+ ],
+ "events": [],
+ "watch": {
+  "groups": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "every": 4,
+  "shots": [
+   552,
+   792,
+   948,
+   1104,
+   1248,
+   1492,
+   2520
+  ],
+  "half": true
+ }
+}
