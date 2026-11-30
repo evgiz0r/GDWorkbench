@@ -37209,7 +37209,7 @@ window.GD_LEVELS = [
    "physics": "6f80894",
    "solvedAt": "2026-11-30T02:23:48.599Z"
   },
-  "made": "2026-11-30T02:21:43.166Z"
+  "made": "2026-11-30T02:24:40.000Z"
  },
  {
   "name": "GDLM 95 the family",
