@@ -38,6 +38,8 @@
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
+//   release window     a press that must be let go within 120 ms (tools/releasewin.js; on purpose at hard+ only)
+//   blockers           under 25% of 8+ press gaps kill a spammed tap (tools/blockers.js; typebuild adds them by tier)
 //   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
 //                   off the route or a player-y lock's group off its place (tools/holdstart.js)
 //   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
@@ -136,6 +138,16 @@ function rulesOf(file, opts = {}) {
       const before = ins.filter(t => t <= k).pop(), after = ins.find(t => t > k); if (before == null || after == null) continue;
       const gap = (after - before) / 240; if (gap > 1.4) out.push(`${gap.toFixed(2)} s with no input around the ${a.mode} -> ${b.mode} change at ${(k / 240).toFixed(1)} s`); }
     add("transition length", out); }
+  // blockers (Evgeni 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding ...
+  // we are not doing almost any of those"): the share of press gaps where a spammed tap dies (tools/blockers.js); under 25%
+  // with 8+ gaps is a level a spammer gets through (the generators add them by tier: typebuild BLOCK_SHARE)
+  if (!opts.fast) { const B = require("./blockers.js").blockersOf(GD, w, sol.events);
+    add("blockers", B.gaps >= 8 && B.spam < 0.25 ? [`spam blocked in ${Math.round(B.spam * 100)}% of ${B.gaps} press gaps, held presses in ${Math.round(B.hold * 100)}% (want 25%+ against spam)`] : []); }
+  // release window (Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb close to the
+  // ground its sometimes really really hard"): presses that must be let go within SHORT_MS (tools/releasewin.js) -- a known
+  // difficulty spike: fine on purpose at hard+, a WARN so nobody gets one by accident on an easy level
+  if (!opts.fast) { const RW = require("./releasewin.js");
+    add("release window", RW.releaseOf(GD, w, sol.events).filter(r => !r.open && r.ms < RW.SHORT_MS).map(r => `a press at ${r.t} s (${r.mode}) must be let go within ${r.ms} ms or it jumps again (hard on purpose only)`)); }
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
