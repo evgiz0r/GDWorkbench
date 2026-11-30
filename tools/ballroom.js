@@ -141,7 +141,7 @@ function build(ctx, o) {
   // ball's stretch drawn as a big shiny coin standing where its spot is on the floor plan; caught -> it rises and fades
   { const CK = require("./coinkit.js"), CC = (rgb, op) => ctx.channel(rgb, op || {}); let nC = 0;
     for (const q of inPlay.filter(q => q.id === 1329 || q.id === 142)) { const R = 13, a = q.y * KS, p = S(q.x, a, R + 3), gA = ctx.group(), tq = tOf(q.x);
-      const A = CK.art({ ctx, x: p[0], y: p[1], r: R, C: CC, groups: [...G, gA], z: "T2", zo: zoOf(a) + 24, xOfT: X, t0: o.show, t1: tq + 0.6 }); add(A.objects);
+      const A = CK.art({ ctx, x: p[0], y: p[1], r: R, C: CC, groups: [...G, gA], z: "T3", zo: 20, xOfT: X, t0: o.show, t1: tq + 0.6 }); add(A.objects);   // T3: drawn in front of the furniture, never behind the sofa (Evgeni 2026-11-30: "the coin is behind the sofa now?")
       add(CK.collect({ ctx, x: q.x, y: q.y, id: 80 + (++nC), at: X(o.cut) - 30, gArt: gA, fx: A.fx }).objects); drawn.add(q); }
     // the coin of the 3 parachutes (o.tvCoin.g: toggled on only when all three were caught, tools/scenes/story3d.js): it flies
     // out of the room's TV with the ship at the hand-over, up, sparkling, and away -- taken on the way (its real coin sits
@@ -190,7 +190,9 @@ function build(ctx, o) {
     else box3(xa, xb, a0, W, 0, 30, col([140, 120, 100]), zoOf(a0));
     r.name = name; }
   function sofa(xa, xb, r) {
-    const seat = col([46, 138, 140]), back = col([36, 112, 116]), arm = col([30, 104, 108]), a0 = r.lo * KS;
+    // the sofa ends at its run's top: a run that stops short of the roof leaves a lane behind it, drawn as the gap between the
+    // sofa's back and the wall (Evgeni 2026-11-30: "maybe i could slide behind the sofa")
+    const seat = col([46, 138, 140]), back = col([36, 112, 116]), arm = col([30, 104, 108]), a0 = r.lo * KS, W = Math.min(r.hi * KS, 240 * KS);
     // the arms: where the run reaches lower (the ends), the seat in between; the back against the wall, high
     const ends = [...r.cols].sort((p, q) => p - q), aArm = Math.min(...blocks.filter(b => b.x === ends[0] && b.y >= 120 - 31).map(b => b.y - 15)) * KS;
     box3(xa + 16, xb - 16, a0, W - 14, 0, 18, seat, zoOf(a0));
