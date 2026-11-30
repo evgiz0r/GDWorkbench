@@ -37,10 +37,13 @@ const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOO
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields
-// the structures' patterns by block column: group TEX_G0 + one per column (Evgeni 2026-11-30: 4-block stretches "jumping
-// between the structures" -- the motion must move in small chunks), so a scene can move the pattern (scenes/decochunk.js
-// `texfx`); columns TEX_N apart (18000 units, never on screen together) share a group
-const TEX_W = 30, TEX_G0 = 6200, TEX_N = 600, TEXC = x => Math.floor(x / TEX_W), TEXG = x => TEX_G0 + (((TEXC(x) % TEX_N) + TEX_N) % TEX_N);
+// the structures' patterns join PATTERN groups by their block cell, so a scene can move the pattern (scenes/decochunk.js
+// `texfx`): column mod 8 (TEX_COL + 0..7: strips running sideways), row mod 8 (TEX_ROW + 0..7: rows rising / falling) and
+// chess parity (TEX_CHESS + 0..1). Fixed shapes the eye reads at once (Evgeni 2026-11-30: a dip sliding along columns
+// felt "stuck sometimes and moves on very big structures"; "strips, or chess style, or up down ... with clear visibility").
+// 18 groups for any level length; a piece joins all three, a scene drives one family.
+const TEX_W = 30, TEX_G0 = 6200, TEX_COL = 6200, TEX_ROW = 6210, TEX_CHESS = 6220, M8 = v => ((v % 8) + 8) % 8;
+const TEXG = q => { const c = Math.floor(q.x / TEX_W), r = Math.floor(q.y / TEX_W); return [TEX_COL + M8(c), TEX_ROW + M8(r), TEX_CHESS + (((c + r) % 2) + 2) % 2]; };
 function normalise(opts, spec = {}) {
   if (opts === true || opts == null) opts = {};
   const DT = require("./designthemes.js");
@@ -253,7 +256,7 @@ function indicators(spec) {
   return Object.assign({}, ind, ind.style ? {} : { style: o.secs.map(s => [s.from, s.indicator || "chevron"]) },
     ind.colour ? {} : { colour: o.secs.map(s => [s.from, s.indicatorColour || "auto"]) });
 }
-module.exports = { TEX_W, TEX_G0, TEX_N, TEXC, TEXG, pass, apply, normalise, indicators };
+module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }

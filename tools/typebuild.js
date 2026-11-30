@@ -1156,6 +1156,11 @@ if (require.main === module) {
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
     if (/fixed [1-9]/.test(sb.stdout || "")) { const m3 = run(["tools/make.js", brief.out], "make again with the spikes held");
       if (m3.status !== 0) { console.log("!! make with the held spikes did not finish"); process.exit(1); } }
+    // 2 blocks of flat ground before every portal entered on the ground (Evgeni 2026-11-30: "a hole in the ground before the
+    // portal ... at least like 2 blocks of flat space before the portals"): tools/portalflat.js fills the cells, make again
+    if (brief.portalflat !== false) { const pf = run(["tools/portalflat.js", "--fix", brief.out, "--level", lv], "flat ground before portals");
+      if (/fixed [1-9]/.test(pf.stdout || "")) { const m6 = run(["tools/make.js", brief.out], "make again with the flat ground");
+        if (m6.status !== 0) { console.log("!! make with the flat ground did not finish"); process.exit(1); } } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)

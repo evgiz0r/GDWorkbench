@@ -47,7 +47,7 @@ function add(level, events, o = {}) {
   const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path, cam = camOf(path), { xy, out } = landings(path);
   const added = [], doors = [];
   for (const i of out) {
-    const s = path[i], L = (CAM.want(s, { look: true }) - cam[i - 1]) * (o.scale != null ? o.scale : 1);   // o.scale: GD's lag vs the sim's (towerlab)
+    const s = path[i], L = (CAM.want(s, { look: true }) - cam[i]) * (o.scale != null ? o.scale : 1);   // o.scale: GD's lag vs the sim's (towerlab)
     if (Math.abs(L) < 30) continue;
     const rate = isFinite(s.ceilY) && s.mode !== "cube" && s.mode !== "robot" ? CAM.BAND_RATE : L > 0 ? CAM.UP : CAM.DOWN;
     const x = Math.round(xy[i][0] + (o.dx != null ? o.dx : 2));

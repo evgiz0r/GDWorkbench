@@ -244,7 +244,7 @@ function build(ctx, o) {
     const fx0 = bxm - MW, fx1 = bxm + MW, fy0 = bym + MZ, fy1 = bym + MZ + MH;
     add(poly([[fx0, fy1], [fx1, fy1], [fx1 + dep[0], fy1 + dep[1]], [fx0 + dep[0], fy1 + dep[1]]], plT, zm, G));
     add(poly([[fx1, fy0], [fx1 + dep[0], fy0 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
-    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm };
+    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm, dep, mb: MB };
     T2(fx0, hole.x0, fy0, fy1, pl, zm + 1); T2(hole.x1, fx1, fy0, fy1, pl, zm + 1); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 1); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 1);
     disk(xm + 0, W - 30, 0, 0, C([0, 0, 0], 0), zm, [gT, gCen]).x = (hole.x0 + hole.x1) / 2; out[out.length - 1].y = (hole.y0 + hole.y1) / 2;
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
@@ -372,7 +372,7 @@ function build(ctx, o) {
     // once the cube has landed in the computer, the room rides the camera's height too, so the zoom into the screen stays on it
     if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + HOLD_END - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + HOLD_END - FIN.yLock, { x: false })]);
     // and the camera zooms in slowly on the computer (its middle brought to the view's middle by FIN.pan), ending on a beat
-    if (FIN.zoomIn) { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
+    if (FIN.zoomIn && FIN.zoomIn[1] !== "full") { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
       // no hold: GD zooms camera-locked deco about the view's centre (GDLM 96 lab), so a computer brought to the middle stays there
     }
     // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
@@ -462,6 +462,25 @@ function build(ctx, o) {
         bolt(Bp[0], Bp[1], sz, [g], 76 + (N - k) * 2, 1); out.push(O(211, Bp[0], Bp[1], { ch: core, z: "T3", zo: 75, s: 0.04, groups: [g, gc] })); lock(g);
         add([T.alpha(X(t0), g, 1, 0.04), T.scale(X(t0), g, 0.12, 0.12, D, { ease: 2, centre: gc }), T.alpha(X(t0 + D - 0.08), g, 0, 0.08)]);
         for (let m = 0; m < M; m++) { const a = at(m / M), b = at((m + 1) / M); add([T.move(X(t0 + D * m / M), g, b[0] - a[0], b[1] - a[1], D / M, 0)]); } }
+      // 4 round 13 (Evgeni: "i liked to play on the computer. not on a new screen ... that exact screen zooms slowly towards full
+      //   screen ( you can keep just the pc and fade the rest after i jump in )"): no cut. The bolt's bits go as it lands, the
+      //   room round the monitor fades to dark (four plates in the room's own group, so they ride its pan and locks and leave the
+      //   monitor's frame clear), and the camera zooms in slowly: the monitor is at the view's middle already, and GD zooms
+      //   camera-locked deco about the view's centre, so it stays there. GD's zoom trigger stops at 3: "full" = the zoom that
+      //   fills the view with the frame, capped at 3 (the frame then fills ~70% of the view's height).
+      if (FIN.cut == null) {
+        add([...[gGl, gBo, ...gSp].map(g => T.alpha(X(G2.in), g, 0, 0.1))]);
+        if (FIN.fadeRest) { const gF = ctx.hideAtStart(ctx.group()), dark = C([10, 10, 16]), [tf, df] = FIN.fadeRest, m = 3, B2 = 3000;
+          const R = { x0: hole.x0 - hole.mb - m + Math.min(0, hole.dep[0]), x1: hole.x1 + hole.mb + m + Math.max(0, hole.dep[0]), y0: hole.y0 - hole.mb - m, y1: hole.y1 + hole.mb + m + Math.max(0, hole.dep[1]) };
+          const plate = (x0, x1, y0, y1) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch: dark, z: "T3", zo: -5, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: [gT, gF] }));
+          plate(R.x0 - B2, R.x0, R.y0 - B2, R.y1 + B2); plate(R.x1, R.x1 + B2, R.y0 - B2, R.y1 + B2); plate(R.x0, R.x1, R.y1, R.y1 + B2); plate(R.x0, R.x1, R.y0 - B2, R.y0);
+          add([T.alpha(X(tf), gF, 1, df)]); }
+        if (FIN.zoomIn && FIN.zoomIn[1] === "full") { const fw = hole.x1 - hole.x0 + 2 * hole.mb, fh = hole.y1 - hole.y0 + 2 * hole.mb;
+          const zf = Math.min(3, 0.94 * 570 / fw, 0.94 * 320 / fh); build.genie.zoom = +zf.toFixed(2);
+          add([T.zoomE(X(FIN.zoomIn[0]), zf, FIN.zoomIn[2], 2)]); }
+        // and the pull back before the end (round 13b): the sign is camera-locked in the view's top right, out of view at zoom 3
+        if (FIN.zoomOut) add([T.zoomE(X(FIN.zoomOut[0]), FIN.zoomOut[1], FIN.zoomOut[2], 1)]);
+        return; }
       // 4 the white: a plate over the whole view, locked to the camera, up just before the cut and fading after it
       const gWh = ctx.hideAtStart(ctx.group()), white = C([255, 255, 255]);
       out.push(O(211, mid[0], mid[1], { ch: white, z: "T3", zo: 120, sx: 2400 / 30, sy: 1600 / 30, groups: [gWh] })); lock(gWh);
