@@ -20,7 +20,7 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
 
 ## Main levels (2026-11-28)
 Evgeni OK'd gameplay-only crops of the main levels in public ("enlarging a single jump or a corridor is totally fine, without the deco"): our own shapes renderer, decoration objects removed, one jump or stretch per picture. Never their level files, videos or whole maps.
-Rebuild: `node tools/mainmoments.js <levels.local.js>` (the private viewer's file; windows take 15 s to 15 min a level, Deadlocked ~14 min) -> knowledge/mains/moments.json, `node tools/mainshots.js` -> img/mains/, `node tools/showcase_mains.js` -> mains.js.
+Rebuild (in the cloud, `node tools/mainslocal.js <out.js>` makes the levels.local.js and says which routes still clear; re-done 2026-11-30 on the physics of that day, all 21 routes clear, 15 of 20 moments moved): `node tools/mainmoments.js <levels.local.js>` (the private viewer's file; windows take 15 s to 15 min a level, Deadlocked ~14 min) -> knowledge/mains/moments.json, `node tools/mainshots.js` -> img/mains/, `node tools/showcase_mains.js` -> mains.js.
 
 ## Released levels
 
