@@ -125,6 +125,11 @@ function check(level) {
     const inner = { x0: s.b.x0 + 4, x1: s.b.x1 - 4, y0: s.b.y0 + 4, y1: s.b.y1 - 4 }, need = 0.5 * (inner.x1 - inner.x0) * (inner.y1 - inner.y0);
     const cov = nearD(inner).reduce((t, d) => t + ov(inner, d.b), 0);
     if (cov < need) issues.push({ kind: "BARE", x: s.q.x, y: s.q.y, note: "play block with no design over it" });
+    // HALF: part of the block's face shows GD's own block (a black slot: an off-grid block dressed on its neighbour's grid,
+    // Thumper jumper 2026-11-30); the uncovered part is measured as a strip, so overlapping design pieces don't hide it
+    else { const strips = [[inner.x0, inner.x0 + 8, inner.y0, inner.y1], [inner.x1 - 8, inner.x1, inner.y0, inner.y1], [inner.x0, inner.x1, inner.y0, inner.y0 + 8], [inner.x0, inner.x1, inner.y1 - 8, inner.y1]]
+        .map(([x0, x1, y0, y1]) => ({ x0, x1, y0, y1 })).filter(b => { const a = (b.x1 - b.x0) * (b.y1 - b.y0), c = nearD(b).reduce((t, d) => Math.max(t, ov(b, d.b)), 0); return c < 0.6 * a; });
+      if (strips.length) issues.push({ kind: "HALF", x: s.q.x, y: s.q.y, note: "a play block partly undressed: GD's own block shows at one side" }); }
   }
   // GLOW: a designed play block that keeps GD's own glow (key 96 not 1): its soft sprite spills past the design's edge,
   // a blur round the structure ("why is our block design not crisp?", 2026-11-28); one count per level, not per spot
