@@ -120,6 +120,15 @@ camera offset; no pulse, no flash). Knobs: brief `"moments": false | {min, big, 
 `"moment": "none" | [effects]`. The judge (report.js) notes each strong transition beat with nothing on it ("flat transition",
 -1.5 on the transitions sub-score). Test: `node tests/moments.js`. A big moment at a MODE change gets a story hand-off instead (the new mode's world meets the player at the portal: STORY.md, tools/storyfx.js); `"moments": {"story": false}` = off.
 
+**Every transition is safe, in every builder** (Evgeni, 2026-11-30, after dying 0.2 s into GDLM 90's ship: "in transitions where
+no gameplay is done i shouldnt be able to die or skip anything. people put corridors or some other effects"; "not just you, in
+any transition that should be an idea"): a scene change, a mode hand-over, a teleport, a respawn, a section join -- wherever the
+player is not meant to play -- runs in a closed corridor (floor and roof the player cannot leave, no hazards, nothing a press or
+hold skips), or with the controls off for that moment; and after it at least 0.5 s with nothing to hit, the player entering in
+the air (a jump in). Builders: typebuild joins, storyfx hand-offs, story3d / depth scenes, towergen (the tower rooms' sealed
+rooms + 3-2-1 pause already do it), lib/lives.js respawns, splice seams. The check to build: press / hold / release variations
+through each transition window must neither kill nor change the route (like tools/skippress.js / slides.js).
+
 ## 1. Sections first, like a collab
 
 The user: "usually it is easy to make a level in sections, where those section stops are defined... thats how
