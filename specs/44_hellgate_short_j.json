@@ -2,7 +2,7 @@
  "name": "GDLM 44 hellgate short j sections, new world",
  "title": "ThroughHell-GDWB",
  "desc": "Deco variant J (sections, new world) of a 30 s Hellgate stretch.",
- "notes": "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
+ "notes": "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn; one playful section leaves hell for teal jade (teal sky, mint hazards). Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -195,12 +195,12 @@
      {
       "bg": [
        53,
-       31,
+       25,
        24
       ],
       "ground": [
        19,
-       11,
+       9,
        8
       ]
      }
@@ -208,7 +208,7 @@
     "sky": 0,
     "backdrop": "c",
     "rung": 1,
-    "hue": 38,
+    "hue": 26,
     "design": "layered",
     "effects": [
      "depth"
@@ -227,98 +227,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      176,
-      150,
-      118
+      42,
+      14,
+      12
      ],
      "deep": [
-      122,
-      98,
-      72
-     ],
-     "inner": [
-      255,
-      120,
-      40
-     ],
-     "line": [
-      250,
-      236,
-      204
-     ],
-     "inline": [
-      100,
-      62,
-      42
-     ],
-     "glow": [
-      255,
-      140,
-      60
-     ],
-     "hi": [
-      255,
-      240,
-      200
-     ],
-     "shadow": [
-      70,
-      50,
-      36
-     ],
-     "detail": [
-      255,
-      245,
-      220
-     ],
-     "core": [
-      255,
-      150,
-      70
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
-       53,
-       24,
-       44
-      ],
-      "ground": [
-       19,
-       8,
-       15
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "b",
-    "rung": 1,
-    "hue": 344,
-    "design": "drawn",
-    "effects": [
-     "depth",
-     "bevel"
-    ],
-    "spikes": "crown",
-    "saws": "sawglow",
-    "holders": "brick",
-    "fire": 3,
-    "props": []
-   },
-   {
-    "from": 236,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      36,
-      16,
-      44
-     ],
-     "deep": [
-      20,
-      9,
-      28
+      24,
+      8,
+      6
      ],
      "inner": [
       255,
@@ -331,9 +247,9 @@
       60
      ],
      "inline": [
-      70,
-      24,
-      60
+      72,
+      22,
+      16
      ],
      "glow": [
       255,
@@ -347,8 +263,8 @@
      ],
      "shadow": [
       30,
-      10,
-      30
+      8,
+      6
      ],
      "detail": [
       255,
@@ -364,119 +280,33 @@
     "skies": [
      {
       "bg": [
-       86,
        43,
-       38
+       20,
+       31
       ],
       "ground": [
-       31,
-       14,
-       12
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "a",
-    "rung": 2,
-    "hue": 25,
-    "design": "outline",
-    "effects": [
-     "long depth"
-    ],
-    "spikes": "ember",
-    "saws": "cog",
-    "holders": "rod",
-    "fire": 2,
-    "props": []
-   },
-   {
-    "from": 267,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      18,
-      92,
-      86
-     ],
-     "deep": [
-      8,
-      52,
-      50
-     ],
-     "inner": [
-      120,
-      255,
-      200
-     ],
-     "line": [
-      150,
-      255,
-      215
-     ],
-     "inline": [
-      6,
-      36,
-      34
-     ],
-     "glow": [
-      90,
-      255,
-      190
-     ],
-     "hi": [
-      200,
-      255,
-      235
-     ],
-     "shadow": [
-      6,
-      30,
-      30
-     ],
-     "detail": [
-      225,
-      255,
-      240
-     ],
-     "core": [
-      140,
-      255,
-      210
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
-       30,
-       67,
-       48
-      ],
-      "ground": [
-       10,
-       24,
-       18
+       16,
+       7,
+       11
       ]
      }
     ],
     "sky": 0,
     "backdrop": "b",
-    "rung": 2,
-    "hue": 173,
-    "design": "inner base",
+    "rung": 1,
+    "hue": 354,
+    "design": "outline",
     "effects": [
-     "depth",
-     "bevel"
+     "long depth"
     ],
-    "spikes": "crystals",
-    "saws": "sawcore",
-    "holders": "rope",
+    "spikes": "crown",
+    "saws": "sawglow",
+    "holders": "brick",
     "fire": 3,
-    "props": [
-     "chain"
-    ]
+    "props": []
    },
    {
-    "from": 429,
+    "from": 236,
     "theme": "hellgate",
     "pal": {
      "base": [
@@ -533,13 +363,182 @@
     "skies": [
      {
       "bg": [
+       60,
+       27,
+       27
+      ],
+      "ground": [
+       21,
+       8,
+       9
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 2,
+    "hue": 18,
+    "design": "nested frames",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "ember",
+    "saws": "cog",
+    "holders": "rod",
+    "fire": 2,
+    "props": []
+   },
+   {
+    "from": 267,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       67,
+       30,
+       47
+      ],
+      "ground": [
+       24,
+       10,
+       16
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 2,
+    "hue": 358,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "inner",
+    "saws": "sawcore",
+    "holders": "rope",
+    "fire": 3,
+    "props": [
+     "chain"
+    ]
+   },
+   {
+    "from": 429,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
        106,
-       85,
+       75,
        47
       ],
       "ground": [
        39,
-       30,
+       26,
        15
       ]
      }
@@ -547,10 +546,10 @@
     "sky": 0,
     "backdrop": "a",
     "rung": 2,
-    "hue": 32,
-    "design": "nested frames",
+    "hue": 22,
+    "design": "inner diamond",
     "effects": [
-     "bevel"
+     "depth"
     ],
     "spikes": "fire",
     "saws": "sawforge",
@@ -12393,7 +12392,8 @@
     "extras": [
      "fill",
      "lava",
-     "glow:lamps"
+     "cracks",
+     "glow:inner rim"
     ]
    },
    {
@@ -12403,8 +12403,7 @@
      "fill",
      "skyPulse",
      "spikeGlow",
-     "cracks",
-     "glow:inner rim"
+     "glow:top light"
     ]
    },
    {
@@ -12412,10 +12411,9 @@
     "x1": 12870,
     "extras": [
      "fill",
+     "cracks",
      "wave",
-     "breathe",
-     "glow:top light",
-     "light"
+     "glow:lamps"
     ]
    },
    {
@@ -12425,7 +12423,7 @@
      "fill",
      "fountains",
      "breathe",
-     "glow:top light",
+     "glow:neon",
      "light"
     ]
    }
@@ -12455,18 +12453,19 @@
      "light"
     ],
     "sky": {
-     "hue": 30,
+     "hue": 18,
      "value": -0.196
     },
-    "material": "forge"
+    "material": "forge",
+    "dim": false,
+    "away": false
    },
    {
     "kind": "break",
     "energy": 0.15,
-    "design": "drawn",
+    "design": "outline",
     "effects": [
-     "depth",
-     "bevel"
+     "long depth"
     ],
     "spikes": "crown",
     "saws": "sawglow",
@@ -12475,20 +12474,23 @@
     "extras": [
      "fill",
      "lava",
-     "glow:lamps"
+     "cracks",
+     "glow:inner rim"
     ],
     "sky": {
-     "hue": -24,
-     "value": -0.196
+     "hue": -14,
+     "value": -0.35
     },
-    "material": "bone"
+    "material": "obsidian",
+    "dim": true,
+    "away": false
    },
    {
     "kind": "break",
     "energy": 0.38,
-    "design": "outline",
+    "design": "nested frames",
     "effects": [
-     "long depth"
+     "bevel"
     ],
     "spikes": "ember",
     "saws": "cog",
@@ -12498,24 +12500,25 @@
      "fill",
      "skyPulse",
      "spikeGlow",
-     "cracks",
-     "glow:inner rim"
+     "glow:top light"
     ],
     "sky": {
-     "hue": 17,
-     "value": -0.067
+     "hue": 10,
+     "value": -0.35
     },
-    "material": "obsidian"
+    "material": "ash",
+    "dim": true,
+    "away": false
    },
    {
     "kind": "build",
     "energy": 0.52,
-    "design": "inner base",
+    "design": "drawn",
     "effects": [
      "depth",
      "bevel"
     ],
-    "spikes": "crystals",
+    "spikes": "inner",
     "saws": "sawcore",
     "holders": "rope",
     "props": [
@@ -12523,23 +12526,24 @@
     ],
     "extras": [
      "fill",
+     "cracks",
      "wave",
-     "breathe",
-     "glow:top light",
-     "light"
+     "glow:lamps"
     ],
     "sky": {
-     "hue": 165,
+     "hue": -10,
      "value": 0.011
     },
-    "material": "jade"
+    "material": "bone",
+    "dim": false,
+    "away": false
    },
    {
     "kind": "break",
     "energy": 0.48,
-    "design": "nested frames",
+    "design": "inner diamond",
     "effects": [
-     "bevel"
+     "depth"
     ],
     "spikes": "fire",
     "saws": "sawforge",
@@ -12551,19 +12555,21 @@
      "fill",
      "fountains",
      "breathe",
-     "glow:top light",
+     "glow:neon",
      "light"
     ],
     "sky": {
-     "hue": 24,
+     "hue": 14,
      "value": -0.011
     },
-    "material": "ash"
+    "material": "magma",
+    "dim": false,
+    "away": false
    },
    {
     "kind": "drop",
     "energy": 1,
-    "design": "inner diamond",
+    "design": "layered",
     "effects": [
      "depth"
     ],
@@ -12578,15 +12584,15 @@
     "extras": [
      "fill",
      "lava",
-     "breathe",
-     "glow:neon",
      "light"
     ],
     "sky": {
-     "hue": -23,
+     "hue": -14,
      "value": 0.28
     },
-    "material": "magma"
+    "material": "forge",
+    "dim": false,
+    "away": false
    }
   ]
  },
