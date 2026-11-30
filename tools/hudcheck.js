@@ -1,0 +1,78 @@
+// node tools/hudcheck.js <level.gdlvl ...> | all [--json]   -- is the HUD on screen, fixed in a corner, on top?
+//
+// Evgeni 2026-11-29, Hellgate with lives: "the lives are invisible ... on top of the deco on the corner"; lives v6-v8 had the
+// hearts scroll away or sit off screen (groups past 9999, a camera lock before GD's first-attempt park). DESIGN_RULES.md
+// section 4. A HUD = a group of 2+ drawn objects moved by a move trigger locked to the CAMERA's x (key 141), shown 2 s+ on the
+// run, the lock lasting 20 s+ (or half the level), small (under 40% of the view across: no backdrop). From 0.9 s after its first lock (GD parks the camera ~0.65 s on the first attempt: tools/earlylock.js), while shown,
+// 10 times a second, its members' place on screen (0..1 of GD's view, tools/sceneview.js):
+//   OFFSCREEN  a fifth of its members or more outside the view for 0.3 s+
+//   DRIFT      its centre moves more than 8% of the view across the run (it should be fixed)
+//   CORNER     its centre is not in a corner (within 30% of an edge on both axes) -- warn
+//   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
+// What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
+"use strict";
+if (require.main === module) require("./heavy.js").claim();
+const fs = require("fs"), path = require("path");
+const SV = require("./sceneview.js");
+const VFX = require("../lib/vfx.js").VFX;
+const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
+
+function check(file, o = {}) {
+  const P = SV.prepare(file, o), objs = P.objs, V = P.V, out = { name: P.R.name, file, huds: [], issues: [] };
+  // groups locked to the camera's x, with the time of their first lock
+  // a HUD stays: the lock lasts 20 s+ (or half the level); short camera locks are effects (screen blocks, blackouts, signs)
+  const long = Math.min(20, 0.5 * P.endT), lockT = new Map();
+  for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX && objs[e.src] && (objs[e.src].props || {})[141] === "1" && (e.dur < 0 || e.dur >= long)) { if (!lockT.has(e.g) || e.t < lockT.get(e.g)) lockT.set(e.g, e.t); }
+  if (!lockT.size) return out;
+  const memb = new Map(); for (const i of P.drawn) for (const g of V.groups[i] || []) if (lockT.has(+g)) { if (!memb.has(+g)) memb.set(+g, []); memb.get(+g).push(i); }
+  // nested groups: keep the largest group per object (a heart inside the HUD counts once, by the HUD)
+  const taken = new Set(), huds = [];
+  for (const [g, ms] of [...memb].sort((a, b) => b[1].length - a[1].length)) { const m = ms.filter(i => !taken.has(i) && !isSig(objs[i])); if (m.length < 2) continue; m.forEach(i => taken.add(i));
+    // a backdrop or screen layer locked to the camera is not a HUD: a HUD is small (under 40% of the view across)
+    const xs = m.map(i => objs[i].x), ys = m.map(i => objs[i].y); if (m.length > 150 || Math.max(...xs) - Math.min(...xs) > 0.4 * (SV.BACK + SV.AHEAD) || Math.max(...ys) - Math.min(...ys) > 130 || m.some(i => SV.sizeOf(objs[i])[0] > 150)) continue;
+    huds.push({ g, ms: m, t0: lockT.get(g) + 0.9 }); }
+  const all = new Set(huds.flatMap(h => h.ms));
+  for (const H of huds) {
+    let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
+    const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));
+    for (let t = H.t0; t <= P.endT; t += 0.1) {
+      const st = P.state(t), vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3); if (!vis.length) { offRun = 0; continue; }   // a HUD shows a few of its parts at a time (one digit of ten)
+      shown += 0.1; const v = P.view(t, st), W = v.x1 - v.x0, Hh = v.y1 - v.y0;
+      const pos = vis.map(i => VFX.pose(V, st, objs[i], i) || objs[i]), sx = pos.map(q => (q.x - v.x0) / W), sy = pos.map(q => (q.y - v.y0) / Hh);
+      const out1 = sx.filter((x, j) => x < 0 || x > 1 || sy[j] < 0 || sy[j] > 1).length;
+      offRun = out1 >= vis.length / 5 ? offRun + 0.1 : 0; if (offRun > offBest) { offBest = offRun; offAt = t; }
+      // drift / corner at the normal zoom only: a zoom moves a camera-locked HUD on screen in GD too, by design of the zoom
+      if (Math.abs((st.zoom || 1) - 1) < 0.05) { cx.push(sx.reduce((a, b) => a + b, 0) / sx.length); cy.push(sy.reduce((a, b) => a + b, 0) / sy.length); }
+      if (!under && Math.round(t * 10) % 10 === 0) for (const e of P.inView(t, st, v)) { if (all.has(e.i) || e.z <= z || objs[e.i].id === 914) continue;
+        if (pos.some(q => Math.abs(q.x - e.q.x) < e.w && Math.abs(q.y - e.q.y) < e.h)) { under = { t, id: objs[e.i].id, z: e.z }; break; } }
+    }
+    if (shown < 2) continue;
+    if (!cx.length) { cx.push(NaN); cy.push(NaN); }   // never at zoom 1 (a static zoomed camera): only OFFSCREEN / UNDER apply
+    const rng = a => Math.max(...a) - Math.min(...a), med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+    const r = { g: H.g, n: H.ms.length, shown: +shown.toFixed(1), x: +med(cx).toFixed(2), y: +med(cy).toFixed(2), drift: +Math.max(rng(cx), rng(cy)).toFixed(2) };
+    out.huds.push(r);
+    const lab = `HUD group ${H.g} (${H.ms.length} objects)`;
+    if (offBest >= 0.3) out.issues.push(`OFFSCREEN: ${lab} is off screen for ${offBest.toFixed(1)} s (up to ${offAt.toFixed(1)} s)`);
+    const z1 = !isNaN(r.x);
+    if (z1 && r.drift > 0.08) out.issues.push(`DRIFT: ${lab} moves ${Math.round(r.drift * 100)}% of the view across the run (should stay fixed)`);
+    if (z1 && !((r.x < 0.3 || r.x > 0.7) && (r.y < 0.3 || r.y > 0.7))) out.issues.push(`CORNER: ${lab} sits at ${Math.round(r.x * 100)}% / ${Math.round(r.y * 100)}% of the view, not in a corner`);
+    if (under) out.issues.push(`UNDER: ${lab} is covered at ${under.t.toFixed(1)} s by object ${under.id} on a higher layer (z ${under.z} > ${z})`);
+  }
+  return out;
+}
+module.exports = { check };
+
+if (require.main === module) {
+  const a = process.argv.slice(2), json = a.includes("--json");
+  let files = a.filter(x => !x.startsWith("--"));
+  if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  if (files[0] === "all") files = fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => /^gdlm_.*\.gdlvl$/.test(f)).map(f => "levels/" + f);
+  let bad = 0;
+  for (const f of files) { let r; try { r = check(f); } catch (e) { console.log(`${f}: error ${e.message}`); continue; }
+    if (json) { console.log(JSON.stringify(r)); continue; }
+    if (!r.huds.length && !r.issues.length) continue;
+    if (r.issues.length) bad++;
+    console.log(`${r.issues.length ? "!!" : "ok"} ${r.name}: ${r.huds.length} HUD(s)` + r.huds.map(h => ` [g${h.g} ${h.n} obj at ${h.x}/${h.y}]`).join(""));
+    for (const s of r.issues) console.log("   " + s); }
+  if (!json) console.log(`${bad} of ${files.length} with a HUD issue`);
+}
