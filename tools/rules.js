@@ -222,6 +222,7 @@ function rulesOf(file, opts = {}) {
   { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
   { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white Obj (1004) in a dressed level: GD shows their white rim wherever the design leaves an edge`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
   { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
+  { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); }
   { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));

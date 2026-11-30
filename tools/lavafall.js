@@ -156,7 +156,10 @@ function fountains(o) {
     const ph = Math.floor(R() * FLOW), ws = 0.75 + R() * 0.55, spread = 0.7 + R() * 0.6, cg = Math.floor(R() * 2);
     if (kind === "geyser") f.yt = f.yb + (f.yt - f.yb) * 0.55;
     const H = f.yt - f.yb, N = Math.max(4, Math.round(H / SEG / 2)), seg = H / N, grp = k => [g0 + ((k + ph) % FLOW)];
-    const stem = (x0, lean, wmul, gaps) => { for (let k = 0; k < N; k++) { if (gaps && k > 1 && k % 3 === 2) continue;
+    // NO GAPS IN A COLUMN (Evgeni 2026-11-30, ThroughHell in GD: "the lava pole has hole", "missing structure in the pole"):
+    // the spurt's broken column read as a pole with pieces missing, not as spurts; every stem is whole now, the spurt is the
+    // drops flung over it
+    const stem = (x0, lean, wmul) => { const gaps = false; for (let k = 0; k < N; k++) {
       const u = k / N, y = f.yb + seg * (k + 0.5), x = x0 + lean * seg * (k + 0.5), w = (26 - 14 * u) * ws * wmul, rot = Math.atan(lean) * 180 / Math.PI;   // GD turns clockwise: a bar leaning right turns +
       const sy = (gaps ? seg * 0.7 : seg) / 30, opt = (ch, zo, ww) => ({ ch, z: "B3", zo, sx: ww / 30, sy, ...(lean ? { rot } : {}), groups: grp(k) });
       out.push(K.obj(211, x, y, opt(o.ch.dark, -4, w)), K.obj(211, x, y, opt(o.ch.hot, -3, w * 0.6)),
@@ -181,7 +184,10 @@ function fountains(o) {
       for (let j = 0; j < 6; j++) { const d = (7 + R() * 6) * ws; out.push(K.obj(211, f.x + (R() - 0.5) * 18, f.yt + 8 + j * 9, { ch: o.ch.hot, z: "B3", zo: -3, sx: d / 30, sy: d / 30, rot: 45, groups: [g0 + FLOW + ((j + cg) % 2)] })); } }
     // the crown's and the base's glow (1764 is 8.1 units)
     out.push(K.obj(1764, xt, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 * ws / DISC, sy: 30 * ws / DISC }));
-    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 * ws / DISC, sy: 22 / DISC })); }
+    // the base glow sits IN the floor's top edge, low and narrow (Evgeni 2026-11-30: "a mess" -- a 70-wide bright ellipse
+    // over the floor's saws and spikes); a fountain whose foot is by a hazard gets none
+    if (!(o.hazards || []).some(h => Math.abs(h.x - f.x) < 60 && Math.abs(h.y - f.yb) < 45))
+      out.push(K.obj(1764, f.x, f.yb, { ch: o.ch.hot, z: "B3", zo: -2, sx: 34 * ws / DISC, sy: 10 / DISC })); }
   if (list.length && o.times && o.xOfT) { const step = o.step || 0.6;
     const rest = o.rest ?? 0.6; for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
     for (let t = 0; t < o.times[1]; t += step) {

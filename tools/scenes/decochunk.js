@@ -40,14 +40,27 @@ const GDobj = id => require("../io.js").GD.objInfo(id);   // free: livescene 110
 // same look from one STRETCHED disk per edge and ring (1764 scaled along the edge: radial falloff across it, rounded ends),
 // and one per slope slant turned along it: ~2k objects. k.dense = the original disks
 const RINGS = [1, 0.8, 0.6, 0.4, 0.2];
-function capsules(st, out, k, ch) {
+// THE 3D GLOWS TOO (Evgeni 2026-11-30, ThroughHell: "its glowing only on the front and all its other sections look dim", "the
+// 3d behind looks weak without any glow or impact"): with a depth effect (`d` units pushed up-right, structdesign.js depth())
+// the halo of the top and right edges goes round the BACK edge the side faces end on (the structure's real silhouette), a
+// soft wash lies on the lit faces themselves, and a hot thin line runs along the far rim; the front's left and bottom halos
+// stretch up / right along the depth so the outline is one closed glow
+function capsules(st, out, k, ch, d = 0) {
   const G = require("../glowlab.js"), R = k.width, z = k.where === "inside" ? "T1" : "B1", zo = k.where === "inside" ? 9 : 2;
-  const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0;
+  const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
-    const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], L = Math.max(e[2] - e[0], e[3] - e[1]);
-    const cx = (e[0] + e[2]) / 2 + n[0] * off, cy = (e[1] + e[3]) / 2 + n[1] * off, along = side === "N" || side === "S";
+    const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], far = back && (side === "N" || side === "E");
+    const L = Math.max(e[2] - e[0], e[3] - e[1]) + (back && !far ? d : 0), along = side === "N" || side === "S";
+    const sh = far ? d : 0, ex = back && !far ? d / 2 : 0;   // far edges: out to the back; near edges: stretched along the depth
+    const cx = (e[0] + e[2]) / 2 + n[0] * off + sh + (side === "S" ? ex : 0), cy = (e[1] + e[3]) / 2 + n[1] * off + sh + (side === "W" ? ex : 0);
     for (const f of RINGS) { const a = (L / 2 + R * f * 0.5) / 4, b = (R * f) / 4;
       out.push(K.obj(1764, cx, cy, { ch, z, zo, sx: along ? a : b, sy: along ? b : a })); }
+    if (far) {   // the wash on the lit face (between the front edge and the back one) and the hot rim at the back
+      const wx = (e[0] + e[2]) / 2 + d / 2, wy = (e[1] + e[3]) / 2 + d / 2, wa = (L / 2 + d / 2) / 4, wb = (d * 1.6) / 4;
+      out.push(K.obj(1764, wx, wy, { ch, z: "B1", zo: 3, sx: along ? wa : wb, sy: along ? wb : wa }));
+      const ra = (L / 2 + 1) / 4, rb = 2.2 / 4;
+      out.push(K.obj(1764, cx - n[0] * off, cy - n[1] * off, { ch, z: "B1", zo: 3, sx: along ? ra : rb, sy: along ? rb : ra }));
+    }
   }
   if (k.pattern === "all" || k.pattern === "top") for (const h of D.hyps(st.S)) {
     if (k.pattern === "top" && !h.up) continue;
@@ -56,11 +69,36 @@ function capsules(st, out, k, ch) {
   }
 }
 
+// a run path [{x, y}] from the build's planned presses (spec.seedPresses, tools/seedsolve.js) on the level's gameplay, written
+// to local/decochunk/<name>.auto.route.json; past a death the path goes on flat at the last height (a ghost), so the extras
+// placed on it never stop early. No seeds: a flat ghost at the first section's floor.
+function autoRoute(spec, objects, header) {
+  const { GD } = require("../io.js"), SS = require("../seedsolve.js"), slug = String(spec.name || "level").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const play = objects.filter(o => { const k = (GD.objInfo(o.id) || {}).kind; return k && k !== "decoration" && k !== "deco"; });
+  const w = GD.makeWorld(play, header || ""), ev = spec.seedPresses && spec.seedPresses.length ? SS.seedEvents(SS.timed(w, spec.seedPresses)) : [];
+  let p = []; try { const run = GD.run(w, ev); p = run.path.map(q => ({ x: +GD.progressX(q).toFixed(1), y: +q.y.toFixed(1) })); } catch (e) {}
+  const xEnd = Math.max(...play.map(o => o.x)) + 300, last = p[p.length - 1] || { x: 0, y: 75 }, dx = 10.4;
+  for (let x = last.x + dx; x < xEnd; x += dx) p.push({ x: +x.toFixed(1), y: last.y });
+  const f = path.join(ROOT, "local", "decochunk", slug + ".auto.route.json"); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(p));
+  console.log(`   decochunk: route from ${ev.length / 2} planned presses, ${p.length} ticks -> ${path.relative(ROOT, f)}`);
+  return path.relative(ROOT, f);
+}
 module.exports = function (args) {
   const { spec, xOfT, objects } = args;
   const r0 = require("./typefx.js")(args);
   const out = (r0.objects || []).slice(); let header = r0.header || args.header;
-  const V = spec.decochunk || {}, notes = [];
+  const V = Object.assign({}, spec.decochunk || {}), notes = [];
+  // PER SECTION (tools/sectionlook.js, Evgeni 2026-11-30: "each section might have its unique items or deco"): V.sections =
+  // [{x0, x1, extras: [...]}]; an extra runs where some section asks for it and its pieces / triggers are kept only inside
+  // those sections. The hell sky's own colour fades between sections stay (the sky pulse then lights only its blending copy).
+  const SECX = V.sections && V.sections.length ? V.sections : null, EXTRAS = ["light", "breathe", "spikeGlow", "glow", "wave", "skyPulse", "cracks", "lava", "fountains", "fill"];
+  if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).includes(e)); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
+  if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
+  if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
+  const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
+    const kept = out.splice(n0).filter(o => R.some(q => o.x >= q.x0 - 15 && o.x < q.x1 + 15)); out.push(...kept); };
+  // the route the extras need (lava, fountains, fill): V.route, or "auto" = the build's planned presses replayed on its gameplay
+  if (V.route === "auto" || (!V.route && (V.lava || V.fountains || V.fill || V.live))) V.route = autoRoute(spec, objects, args.header);
   const sec0 = ((spec.structures || {}).sections || [])[0] || {}, P0 = typeof sec0.pal === "object" ? sec0.pal : B.PAL[sec0.pal || "charred"] || B.PAL.fire;
   const rgb = V.rgb || (P0 && P0.glow) || [255, 110, 30];
   const g = spec.grid || { bpm: 120, t0: 0 }, beat = 60 / g.bpm, t0g = (g.t0 || 0) - (spec.offset || 0);
@@ -70,19 +108,28 @@ module.exports = function (args) {
   const defs = {}, blend = t => { t.props[17] = "1"; return t; };
   const beats = (every) => { const ts = []; for (let k = Math.ceil(-t0g / beat); t0g + k * beat < end; k += every) ts.push(t0g + k * beat); return ts.filter(t => t >= 0); };
 
-  if (V.light) {
+{ const n0_light = out.length;
+    if (V.light) {
     const R = require("../decoround.js"), k = Object.assign({ where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" }, V.light);
     defs[CH_LIGHT] = { rgb, blend: true, opacity: +(k.opacity / 3).toFixed(3) };
     const n0 = out.length;
-    if (k.shape === "round" && !k.dense) for (const st of sts) capsules(st, out, k, CH_LIGHT); else for (const st of sts) R.light(st, out, k, CH_LIGHT);
+    let secs = []; try { secs = spec.structures ? require("../structdeco.js").normalise(spec.structures, spec).secs : []; } catch (e) {}   // the theme presets fill in each section's effects
+    const depthAt = x => { let q = secs[0] || {}; for (const s of secs) if (s.from * 30 <= x + 15) q = s; const fx = [].concat(q.effects || []).join("+");
+      return /long depth/.test(fx) ? 14 : /depth/.test(fx) ? 7 : 0; };
+    const xOf = st => Math.min(...require("../glowlab.js").edgeLines(st, "W").map(e => e[0]));
+    if (k.shape === "round" && !k.dense) for (const st of sts) capsules(st, out, k, CH_LIGHT, depthAt(xOf(st))); else for (const st of sts) R.light(st, out, k, CH_LIGHT);
     notes.push(`light ${k.where}/${k.width}/${k.shape}/${k.opacity}/${k.pattern}: ${out.length - n0} pieces on ${sts.length} structures`);
   }
-  if (V.breathe && V.light) {   // up on one beat, down on the next pair: always on the music, never a flash
+  cut('light', n0_light); }
+{ const n0_breathe = out.length;
+    if (V.breathe && V.light) {   // up on one beat, down on the next pair: always on the music, never a flash
     const b = Object.assign({ per: 2, lo: 0.04, hi: 0.4 }, V.breathe === true ? {} : V.breathe), ts = beats(b.per);
     ts.forEach((t, i) => out.push(blend(K.colour(xOfT(t), CH_LIGHT, rgb, b.per * beat, i % 2 ? b.lo : b.hi))));
     notes.push(`breathe: ${ts.length} colour triggers, ${b.per} beats a swing, ${b.lo}-${b.hi}`);
   }
-  if (V.spikeGlow) {
+  cut('breathe', n0_breathe); }
+{ const n0_spikeGlow = out.length;
+    if (V.spikeGlow) {
     defs[CH_HALO] = { rgb, blend: true, opacity: 0.2 };
     let n = 0;
     for (const h of objects) { if (![8, 39, 103].includes(h.id) || (h.rot || 0) % 360) continue;
@@ -93,7 +140,9 @@ module.exports = function (args) {
     beats(b.per).forEach((t, i) => out.push(blend(K.colour(xOfT(t), CH_HALO, rgb, b.per * beat, i % 2 ? b.lo * 1.5 : b.hi))));
     notes.push(`spike glow: ${n} spikes`);
   }
-  if (V.glow) {
+  cut('spikeGlow', n0_spikeGlow); }
+{ const n0_glow = out.length;
+    if (V.glow) {
     const G = require("../glowlab.js"), S = G.STYLES[V.glow]; if (!S) throw new Error("decochunk: no glow style " + V.glow);
     const L = { hot: CH_GL[0], soft: CH_GL[1], wash: CH_GL[2], dark: CH_GL[3] }, hi = (P0 && P0.hi) || [255, 200, 150], sh = (P0 && P0.shadow) || [6, 1, 2];
     Object.assign(defs, { [L.hot]: { rgb, blend: true, opacity: 0.8 }, [L.soft]: { rgb, blend: true, opacity: 0.4 }, [L.wash]: { rgb: hi, blend: true, opacity: 0.2 }, [L.dark]: { rgb: sh, opacity: 0.7 } });
@@ -101,7 +150,9 @@ module.exports = function (args) {
     for (const st of sts) S.light(st, out, C, L);
     notes.push(`glow "${V.glow}": ${out.length - n0} pieces`);
   }
-  if (V.wave) {
+  cut('glow', n0_glow); }
+{ const n0_wave = out.length;
+    if (V.wave) {
     const w = Object.assign({ per: 4, rest: 0, peak: 1, speed: 700, rise: 0.35, fall: 1.4, opacity: 0.4 }, V.wave === true ? {} : V.wave), wrgb = w.rgb || [255, 140, 40];
     defs[CH_WAVE] = { rgb: wrgb, blend: true, opacity: w.opacity };
     const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cols = new Map();
@@ -124,9 +175,11 @@ module.exports = function (args) {
         out.push(K.alpha(xOfT(tc), gOf(c), w.peak, w.rise), K.alpha(xOfT(tc + w.rise), gOf(c), w.rest, w.fall)); n += 2; } }
     notes.push(`wave: ${cs.length} columns, ${n} alpha triggers, every ${w.per} beats, rest ${w.rest}`);
   }
+  cut('wave', n0_wave); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
-  if (V.skyPulse) {
+{ const n0_skyPulse = out.length;
+    if (V.skyPulse) {
     const b = Object.assign({ per: 1, lo: 0.04, hi: 0.3, ch: 1159 }, V.skyPulse === true ? {} : V.skyPulse), prgb = b.rgb || [255, 120, 50], ts = beats(b.per);
     ts.forEach(t => out.push(blend(K.colour(xOfT(t), b.ch, prgb, 0.05, b.hi)), blend(K.colour(xOfT(t + 0.06), b.ch, prgb, b.per * beat * 0.8, b.lo))));
     // and the sky itself (Evgeni 2026-11-30 on v5.3 in GD: the background does not pulse; GDLM 97 motion lab: no sky pulse in
@@ -141,6 +194,7 @@ module.exports = function (args) {
       ts.forEach(t => { out.push(K.colour(xOfT(t), c, lit(c0, k), 0.05), K.colour(xOfT(t + 0.06), c, c0, b.per * beat * 0.8)); nsky += 2; }); }
     notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}${nsky ? `, the sky and far / mid ranges lit with it (${nsky} colour triggers)` : " (no hell sky channels in the header: only the blending copy)"}`);
   }
+  cut('skyPulse', n0_skyPulse); }
   if (V.live && V.route) {
     const FX = require("../effects.js"), LS = require("../livescene.js");
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
@@ -159,24 +213,32 @@ module.exports = function (args) {
     const LF = require("../lavafall.js"), nF = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0;
     const cells = blocks.filter(b => b.id !== 1338).slice(), xMax = Math.max(...blocks.map(b => b.x)) + 240;   // the floor's cracks stop with the wave: further would push the deco floor, the sky and the level's end out
     for (let c = -20; c <= Math.ceil(xMax / 30); c++) for (let r = 1; r <= nF; r++) cells.push({ x: c * 30 + 15, y: 15 - r * 30 });
+    { const n0_cracks = out.length;
     if (V.cracks) { const C = V.cracks === true ? {} : V.cracks;
       defs[CH_CRACK.core] = { rgb: C.core || [255, 200, 90], blend: true }; defs[CH_CRACK.glow] = { rgb: C.glow || rgb, blend: true, opacity: 0.55 };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
       const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share, group: C.flow === false ? null : G_CRACK, times: [0, end], xOfT, step: C.step || beat * 2, endX: gEnd + 240 }); out.push(...r.objects); notes.push(...r.notes); }
+    cut('cracks', n0_cracks); }
+    { const n0_lava = out.length;
     if (V.lava && V.route) { const Lv = V.lava === true ? {} : V.lava, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
       defs[CH_LAVA.lava] = { rgb: [255, 120, 30] }; defs[CH_LAVA.hot] = { rgb: [255, 80, 20], blend: true, opacity: 0.35 };
       defs[CH_LAVA.splash] = { rgb: [255, 150, 50], blend: true, opacity: 0.6 }; defs[CH_CRACK.core] = defs[CH_CRACK.core] || { rgb: [255, 200, 90], blend: true };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
       const r = LF.falls({ route: p, cells, ch: CH_LAVA, group: G_LAVA, times: [0, end], xOfT, seed: Lv.seed || 9, every: Lv.every, step: Lv.step || beat * 2, endX: gEnd });
       out.push(...r.objects); notes.push(...r.notes); }
+    cut('lava', n0_lava); }
+    { const n0_fountains = out.length;
     if (V.fountains && V.route) { const Fo = V.fountains === true ? {} : V.fountains, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
       defs[CH_FOUNT.dark] = { rgb: Fo.dark || [205, 52, 12], opacity: 0.75 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 205, 90], blend: true, opacity: 1 };
       defs[CH_FOUNT.white] = { rgb: [255, 240, 190], blend: true, opacity: 0.6 };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
-      const r = LF.fountains({ route: p, cells, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd });
+      const r = LF.fountains({ route: p, cells, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd,
+        hazards: objects.filter(o => { const k = (require("../io.js").GD.objInfo(o.id) || {}).kind; return k === "hazard" || k === "saw"; }) });
       out.push(...r.objects); notes.push(...r.notes); }
+    cut('fountains', n0_fountains); }
   }
-  if (V.fill && V.route) {
+{ const n0_fill = out.length;
+    if (V.fill && V.route) {
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
     const pdeep = (P0 && P0.deep) || [98, 26, 16], dk = (c, k) => c.map(v => Math.round(v * k));
@@ -186,6 +248,7 @@ module.exports = function (args) {
     const r = BF.fill({ route: p, objects, ch: CH_FILL, seed: F.seed || 44, endX: gEnd, runout: { x0: gEnd, group: G_RUN } });
     out.push(...r.objects); notes.push(...r.notes);
   }
+  cut('fill', n0_fill); }
   header = K.channels(header, defs);
   for (const n of notes) console.log("   decochunk: " + n);
   return { objects: out, header };
