@@ -321,12 +321,18 @@ function build(ctx, o) {
   // 8  the hit: the last plane flies in on the player in the tunnel (no control there), a burst, static, the screen goes
   // the plane homes on the player: drawn at the player's height on the saved route (o.yAt: level s -> y; band centre with no
   // route yet) and locked to the player's y from 0.9 s before -- there is no getting away, as the story says
-  if (o.hit) { const xh = xOfT(o.hit.t), yA = o.yAt ? o.yAt(o.hit.t - 0.9) : 150, yh = o.yAt ? o.yAt(o.hit.t) : 150, g = ctx.hideAtStart(ctx.group()), L = 70, cx = xOfT(o.hit.t - 0.9) + 700, cy = yA;   // 700 ahead of the player when it shows
+  // round 12 (Evgeni 2026-11-30: "the plan crash sometimes doesnt hit us, and its a bit too fast. can it just slowly fly towards
+  // us and we cant avoid it"): it shows o.hit.approach s before (2.4), at the view's right edge, and drifts in slowly; it
+  // glides to the PLAYER's height (a move to target, the player's y, as tools/followportal.js does) and then rides it (lock to
+  // player y), so it meets the ship whatever height the ship is at -- the drawing no longer follows the saved route's height
+  if (o.hit) { const AP = o.hit.approach || 0.9, xh = xOfT(o.hit.t), yA = o.yAt ? o.yAt(o.hit.t - AP) : 150, yh = o.yAt ? o.yAt(o.hit.t) : 150, g = ctx.hideAtStart(ctx.group()), L = 70, cx = xOfT(o.hit.t - AP) + (o.hit.ahead || 700), cy = yA;   // ahead of the player when it shows
     add(D3.poly([[cx - L, cy], [cx - L + 16, cy + 15], [cx + L - 10, cy + 15], [cx + L, cy + 6], [cx + L, cy - 10], [cx - L + 16, cy - 15]], hull, "T3", 30, [g]));
     add(D3.poly([[cx + L - 22, cy + 8], [cx + L - 2, cy + 40], [cx + L + 6, cy + 40], [cx + L, cy + 6]], red, "T3", 31, [g]));
     add(D3.poly([[cx - 10, cy - 3], [cx + 30, cy - 3], [cx + 46, cy - 22], [cx + 32, cy - 22]], wing, "T3", 32, [g]));
-    const tA = o.hit.t - 0.9;
-    add([T.alpha(xOfT(tA), g, 1, 0.05), T.move(xOfT(tA), g, xh - (cx - L), 0, 0.9, 0), T.lockPlayer(xOfT(tA), g, 0.95, { x: false, y: true })]);   // its nose meets the player at the hit (was 280 past it, 2026-11-30)
+    const tA = o.hit.t - AP, gN = ctx.group();
+    add([K.obj(211, cx - L + 4, cy, { ch: hull, z: "T3", zo: 29, s: 0.1, groups: [g, gN] })]);   // the nose: the point the move to the player's y aims
+    add([T.alpha(xOfT(tA), g, 1, 0.3), T.move(xOfT(tA), g, xh - (cx - L), 0, AP, 0), T.lockPlayer(xOfT(tA), g, AP + 0.05, { x: false, y: true })]);   // its nose meets the player at the hit (was 280 past it, 2026-11-30)
+    if (o.hit.follow !== false) add([K.trig(901, xOfT(tA), { 51: String(g), 395: String(gN), 100: "1", 138: "1", 101: "2", 10: String(Math.min(0.8, AP / 2)), 30: "2", 85: "2" })]);
     // the burst: orange and white shards out from the player
     const fire = C([255, 150, 40]);
     for (let k = 0; k < 10; k++) { const gk = ctx.hideAtStart(ctx.group()), a = k * 0.63, s = 6 + (k % 3) * 3;
