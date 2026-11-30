@@ -40,6 +40,46 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
 179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
 
+## The short Hellgate build, 89 -> 36 min, and 8 min to rebuild (2026-11-30)
+
+Evgeni: "this iteration is wierd to take 45min". `typebuild.js briefs/44_hellgate_short.types.json --run --jobs 4` in
+the cloud (4 cores), cold (no section checks on disk), was 89 min:
+
+| stage | cold, before | after the fixes (first run) | rebuild, nothing changed |
+|---|---|---|---|
+| sections: 4 beat-alignment passes, ~9 seeds a section | 79 min (14 / 23 / 21 / 21) | 33 min | 4.5 min (~1 min a pass) |
+| join check (seeded solve) | 11 s | 9 s | 4 s |
+| make.js (solve replay, deco, human route) | 4.6 min | 1.7 min (same gameplay: incremental) | 1.7 min |
+| judge (report.js) | 247 s | 91 s | 91 s |
+| skips, outside, inview, deco sheet, joints, decogeom | 26 s | 25 s | 23 s |
+| **whole build** | **89 min** | **36 min** | **8.2 min** |
+
+The level came out byte-identical, and every seed printed the same line (presses, tier, tightest window) as before.
+The "after" column still had the base section checks of the cold run on disk, so it measures the new caches filling
+up, not a fully cold run.
+
+Where it went, and what fixed it:
+1. **Slide and facing-spike re-checks ran one at a time, uncached** (most of the 79 min). Every seed that a lazy-slide
+   spike or a facing spike changed got a full `LC.check` in the main process, serially, and again in every beat
+   pass. Now each seed's polish is a generator (`polishSteps` in tools/typebuild.js): all seeds of a batch are advanced
+   in lockstep, each round's checks go to lc_batch.js in parallel, and every result lands in MEMO (memory + disk). A
+   rebuild or the next beat pass finds them. `tests/typebuild_polish.js`: the lockstep path gives the same maps, scores
+   and log lines as the serial one.
+2. **The timing knob** (`tuneWindows`, ~600-2000 replays) ran again in every pass: its result is now in MEMO too,
+   keyed by the target and the map.
+3. **MEMO key collision**: the key held the offsets' JSON *length*, so two nudge sets of the same length shared a
+   result. It now holds the JSON (an empty one still keys as before, so old caches stay valid).
+4. **Moving objects in the judge** (`groupOffset` in lib/physics.js, ~55% of report.js): every pose lookup walked all
+   fired triggers to find the moves of one group. A per-world index (group -> its move / follow triggers) walks only
+   those, in the same ascending order (a JS object's integer keys), so the sums are identical. report.js 237 -> 93 s,
+   the same report.
+5. `GDLM_TYPEBUILD_CACHE=off` turns the on-disk MEMO off, to time a cold run.
+
+Still open: make.js's human-route windows (~200 s of the cold make; a changed level can't reuse windows across worlds
+exactly, the unchanged one already goes incremental); the cached pass still costs ~1 min (generation and the seed
+scores); carrying a check's window cache into its slide re-check (one spike changed) would make the re-checks
+themselves cheaper (lib/incsolve.js `carryWindows`).
+
 ## Fixed (same results, checked)
 
 - **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js
@@ -87,7 +127,7 @@ stretch), the solve (298 s), window measuring (242 s); `fireTriggers` is still 2
 2. Beat-alignment passes: keep each section's chosen seed and only re-check sections whose length changed (4 passes
    on Hellgate; the on-disk MEMO misses because the lengths move).
 3. ~~sightread.js re-solves the whole level~~ done: make.js hands it the saved route.
-4. The serial re-checks in typebuild (slide spikes, facing spikes) as a batch in lc_batch.js (8%).
+4. ~~The serial re-checks in typebuild (slide spikes, facing spikes) as a batch in lc_batch.js~~ done 2026-11-30 (above).
 5. Mains: Deadlocked / Fingerdash resumes take 2-6 h; the trigger fix should help them (not measured on the PC yet);
    their estimate keys are 10-40x off (runaway flags every time).
 

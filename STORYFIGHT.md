@@ -100,6 +100,16 @@ where the ghost is coming from, so we can aim properly"; the ending "takes a bit
   and fireworks go up on the bar, the family jumps for joy on the bars. Nothing scrolls after the last press. Caught now:
   `tools/endscene.js` WALK (the world still scrolls 1 s+ after the last press; v2: 1.3 s after its two stray jumps in the town, 2.3 s after the corridor).
 
+## v4 (2026-11-30): frames and steady layers
+
+- Evgeni: "family guard is nice / lets make the text surrounded in frame there as well (as always)". Every line's plate gets
+  the one frame style (lib/plateframe.js: bevel, inner line, notched corners), plate + frame on T3, the words on T4 (kit
+  `say`). tools/loosetext.js BAREPLATE now picks the smallest piece behind the words as the plate (it took a sky band).
+- Evgeni: "the moon is also a bit glitchy with the deco there, sometimes its hidden sometimes it hides". The moon rode with
+  the view on B4 over the dead trees on B4: one layer, so GD flipped them. Now the sky bands are on B5, the moon alone on B4,
+  the trees on B3, and the family (it walked past the B2 lanterns) on B1. New check `tools/depthflip.js` (rules.js "depth
+  flip").
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having

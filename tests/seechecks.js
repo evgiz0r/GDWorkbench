@@ -27,5 +27,9 @@ const be = B.check(R("levels/gdlm_95_the_family.gdlvl")); ok(be.beats > 10 && be
 // wraith marked at the screen edge before it comes in (v2: none), the family on the block tops (v2: locked to the player's y)
 const fe = E.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fe.issues.length && fe.walk < 1, "endscene: the family's last scene stops right after the play (walk " + fe.walk + " s)");
 const em = require("../tools/entrymark.js").check(R("levels/gdlm_95_the_family.gdlvl")); ok(em.entries.length === 6 && !em.issues.length, "entrymark: the 6 wraiths are marked before they come in (" + em.issues.join("; ") + ")");
+// v4: the moon rode with the view on the trees' layer (B4) and flipped in front of / behind them; the family walked on the
+// lanterns' layer (B2). A frame on every line's plate.
+const df = require("../tools/depthflip.js").check(R("levels/gdlm_95_the_family.gdlvl")); ok(!df.issues.length, "depthflip: the family's moon and family have layers of their own (" + df.issues.join("; ") + ")");
+ok(!/BAREPLATE/.test(fam.issues.join(" ")), "loosetext: the family's lines sit in framed plates");
 ok(!require("../tools/grounded.js").check(require("../tools/io.js").readGdlvl(R("levels/gdlm_95_the_family.gdlvl")).level).length, "grounded: the family walks the level, not the player's height");
 console.log(fail ? `${fail} failed` : "all passed"); process.exit(fail ? 1 : 0);
