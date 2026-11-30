@@ -124,7 +124,7 @@ function setHeaderArt(header, bg, ground) {
 // to point at the ground, scale 0.7, on white (1011: its own channel 1006 is the player's colour) in
 // its own group, faded to `alpha` by an alpha trigger at the start. Any id works per spec:
 // "indicators": {"id": N, "rot": n, "ch": n}; id 914 = a text object showing `text` (e.g. "v").
-const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.85, lift: 30, clear: 40, adj: 45 }; // alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
+const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.85, lift: 18, clear: 40, adj: 45 }; // lift 18 (was 30; Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes ... lets just make the indicator much lower": low marks sit on their block, clear of hanging deco and away from spike tips); alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
 function jumpIndicators(w, r, id, GD, opts = {}) {
   const path = GD.run(w, r.events).path, out = [], marks = [];
   const boxes = w.items || [];
@@ -235,6 +235,18 @@ function adjacentIssues(objects) {
   cl.sort((a, b) => a.x - b.x); const out = [];
   for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length && cl[j].x - cl[i].x < INDICATOR.adj; j++)
     if (Math.abs(cl[j].y - cl[i].y) < 25) out.push({ x: Math.round(cl[j].x), y: Math.round(cl[j].y), dx: Math.round(cl[j].x - cl[i].x) });
+  return out;
+}
+// The missing-mark check (rules.js "missing marks"): every ground jump of a cube / robot and every ball flip in the route
+// (path = GD.run(...).path) has a jump mark (a cluster of group INDICATOR.group) within 4 blocks before its take-off to 1 after.
+// Evgeni 2026-11-30: "missing indicator before 2 spikes". -> [{x}]
+function missingMarks(objects, path) {
+  const g = String(INDICATOR.group), xs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id)).map(o => o.x), out = [];
+  for (let t = 1; t < (path || []).length; t++) { const a = path[t - 1], s = path[t];
+    const ball = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    const jump = a.grounded && !s.grounded && (a.mode === "cube" || a.mode === "robot") && s.act === "jump" && s.vy * (s.grav || 1) > 0;
+    if (!ball && !jump) continue;
+    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) && !out.some(q => Math.abs(q.x - a.x) < 60)) out.push({ x: Math.round(a.x) }); }
   return out;
 }
 const GDtrig = id => [899, 901, 1007, 1006, 1268, 1049, 1616, 1913, 1914, 1916].includes(id);
@@ -354,4 +366,4 @@ function modernPass(objects, sections, opts = {}) {
   return out;
 }
 
-module.exports = { takeoffBlock, targetIssues, adjacentIssues, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
+module.exports = { takeoffBlock, targetIssues, adjacentIssues, missingMarks, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
