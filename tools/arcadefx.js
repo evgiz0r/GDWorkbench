@@ -33,7 +33,8 @@ function screen(k, cx, cy, w, h, ch, G) {
 }
 // typed: one letter at a time on the beats (each letter its own text object and group, faded in)
 // one letter's advance at scale 1 in GD's big font (units; capitals ~ 25, an I or punctuation about half, M / W wider)
-const GLYPH_W = c => (c === "I" || c === "!" || c === "." || c === "," || c === "'" ? 0.5 : c === " " ? 0.6 : c === "M" || c === "W" ? 1.2 : 1) * 25;
+// lowercase ~0.8 of a capital (i, l, j, t narrower), as tools/signature.js spaces its mixed-case lines
+const GLYPH_W = c => (c === "I" || c === "!" || c === "." || c === "," || c === "'" || c === "i" || c === "l" || c === "j" ? 0.5 : c === " " ? 0.6 : c === "M" || c === "W" ? 1.2 : c === "m" || c === "w" ? 1 : c === "t" || c === "f" || c === "r" ? 0.6 : c >= "a" && c <= "z" ? 0.8 : 1) * 25;
 function typed(k, str, x, y, scale, ch, G, g0, times, z = "B1") {
   // per-letter widths (GD's text font is not monospace: an I or a space is narrow)
   // v4 (Evgeni 2026-11-30, v3 in GD: "the boring letters mangled up"): GD's big font is far wider than the 15.75 units a letter

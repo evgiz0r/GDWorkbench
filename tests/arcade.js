@@ -55,3 +55,7 @@ console.log("v6 rule spots ok");
 { const TC = require("../tools/textcover.js"), cv = TC.covered(B.level), lt = TC.letters(B.level);
   assert(!cv.length && !lt.length, "words covered / crowded: " + JSON.stringify(cv.concat(lt)));
   console.log("words clear ok"); }
+// v7 (Evgeni 2026-11-30: "the tetris pops up too early and pieces fall only after a while"): pieces fall as the well lands
+assert(Math.abs(r.tetris.first - r.tetris.down) < 0.6, "tetris idle: down " + r.tetris.down + " first " + r.tetris.first);
+assert(require("../tools/idleprop.js").idle(require("path").join(__dirname, "../levels/gdlm_93_highscore_auto.gdlvl")).length === 0, "an idle prop in GDLM 93");
+console.log("tetris starts at once ok");

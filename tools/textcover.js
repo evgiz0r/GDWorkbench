@@ -91,8 +91,9 @@ function covered(level, o = {}) {
     const hit = [...others, ...mates].find(b => { if (b === t || (groupsOf(b).some(g => tg.has(g)) && !mates.includes(b))) return false;
       const rb = rankOf(b); if (rb < rt || (rb === rt && b.id === 914)) return false;
       const sx = +(b.props && (b.props["128"] || b.props["32"])) || 1, sy = +(b.props && (b.props["129"] || b.props["32"])) || 1;
-      const mate = mates.includes(b), bx1 = mate ? t.x + w / 2 : x1, by = mate ? t.y : ty;   // a mate moves with the text
-      return b.x + 15 * sx > x0 && b.x - 15 * sx < bx1 && Math.abs(b.y - by) < h / 2 + 15 * sy; });
+      // a mate moves with the text; it may touch the word's estimated edge by 4 units (a mark set beside its line)
+      const mate = mates.includes(b), m4 = mate ? 4 : 0, bx1 = mate ? t.x + w / 2 : x1, by = mate ? t.y : ty;
+      return b.x + 15 * sx > x0 + m4 && b.x - 15 * sx < bx1 - m4 && Math.abs(b.y - by) < h / 2 + 15 * sy; });
     if (hit) out.push({ x: Math.round(t.x), y: Math.round(t.y), text: str, by: hit.id, at: [Math.round(hit.x), Math.round(hit.y)], layer: rt, over: rankOf(hit) });
   }
   return out;
