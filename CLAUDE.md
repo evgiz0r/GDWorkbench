@@ -143,6 +143,11 @@ add a line there whenever a note teaches something about structures.
 
 ## Before making or judging a level: read knowledge/
 
+**DESIGN_RULES.md first** (Evgeni 2026-11-30: "the whole point for the next process to be repeatable easier"): every design rule
+(transitions, slow-downs, endings, text, HUD, machinery, layout, deco, 3D) in one line each with the check that enforces it or
+"no check yet", and the release-level playbook (brief -> song cuts -> layout -> checks -> deco -> viewer -> GD -> feedback -> check).
+A new rule goes in there and in `knowledge/checklist.md` in the same commit.
+
 `knowledge/` is a general GD knowledge base (not the user's personal taste): `design.md` (what
 makes a level good or unfair) and `critiques.md` (playtest feedback on GDLM levels) are required
 reading before writing a spec; `levels/`, `glossary.md`, `demonlist.md` for the rest.
@@ -347,6 +352,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **PERF.md -- where the solver's and the generator's time goes** (Evgeni 2026-11-28: "show me the performance breakdown on the solver and the generator"): the profiled runs per stage, what was fixed, the next wins; `tools/profsum.js <dir | .cpuprofile>` reads V8 profiles (`NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>"`, children too) by function, file, inclusive or under one function.
 - **PERSONAL.md** -- proposal (not done): what is fitted to Evgeni (difficulty, fairness, judge, votes, soft rules) vs general, and a profile layer so a cloner can use their own.
 - **`showcase/` -- the first-contact page** (Evgeni 2026-11-28: a public page to point people to with Hellgate, and an intro message): draft only, not on Pages until he says so; public rules and how to rebuild in showcase/README.md. Its main-level cards: `tools/mainmoments.js` (hardest jump and most intense stretch per main, numbers -> knowledge/mains/moments.json), `tools/mainshots.js` (gameplay-only crops, no deco), `tools/showcase_mains.js`.
+- **DESIGN_RULES.md** -- every design rule with its check (or "no check yet"), and the playbook for a release level; read it before any build.
 - **PREFERENCES.md** -- Evgeni's interaction preferences in one short list (pages, messages, effects, experiments). Read it
   before building or changing a page or writing to him; add each new preference there in the same commit; `node tests/page_prefs.js` checks the mechanical ones (folds, dialogs) with a ratchet for older pages.
 - **WORKBOOKS.md** -- the claude.ai workbook pages: every bug found in the app, the limits, how to test.
