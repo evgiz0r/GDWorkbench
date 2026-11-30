@@ -20,6 +20,7 @@
 //   low       a piece of 12+ rows whose route spans under 35% of them (hugs the ground or the ceiling)
 //   into      a spike tip against a block or another spike's tip (^ under # or v, v over #): as tools/decogeom.js INTO / WEDGED
 //   slowcube  cube taps: presses a second over the piece under the tier's floor (sectiongen CUBE_CPS; the mains' cube pieces run 1.35-1.65)
+//   gravrepeat a gravity portal the plan takes that sets the gravity it already has (tools/gravrepeat.js; Evgeni 2026-11-30)
 //   heldride  cube taps, hard tiers up: a hold begun at any column rides 3+ planned taps (easy / normal: allowed, the held rhythm)
 //   cliff     cube / robot: a planned jump off a platform's edge with no hazard on the lip (a free cliff jump)
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
@@ -191,6 +192,9 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // a cube piece's planned presses a second (W columns at 1x) under its tier's floor
   if (z.mode === "cube" && !z.ticks && typeof tier === "string" && SG.CUBE_CPS[tier] && z.presses.length) { const cps = z.presses.length / (W * 30 / 311.58);
     if (cps < SG.CUBE_CPS[tier] - 1e-9) f.slowcube = { cps: +cps.toFixed(2), floor: SG.CUBE_CPS[tier] }; }
+  // gravrepeat (Evgeni 2026-11-30: "sometimes i have 2 portals of the same gravity in a row"): a gravity portal the replayed
+  // plan takes that sets the gravity it already has, nothing able to flip it since (tools/gravrepeat.js REPEAT)
+  { const q = require("./gravrepeat.js").repeatsOf(w, r.path).filter(x => x.kind === "REPEAT"); if (q.length) f.gravrepeat = { n: q.length, col: +(q[0].x / 30 - S.x0).toFixed(1) }; }
   // cliff: a jump taken off a platform's edge with nothing on the lip (Evgeni 2026-11-28, orbs: "those free jumps off the
   // cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
   // robot/cube sometimes"): a planned press, grounded, the support gone within 2 columns ahead, and no hazard on the
@@ -306,7 +310,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "gravrepeat", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
