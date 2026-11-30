@@ -109,7 +109,7 @@ o.push(["block", col(END), 6]);
 // switched on only by catching all three parachutes in the desert (tools/scenes/story3d.js COINS) --, coin 3 at the far wall
 // just past the sofa's end (a flip up and back that no route needs). The main route never takes one; a coin route takes all
 // three (tools/coinroute.js).
-const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 56.3, row: 7 },
+const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 54.25, row: 7 },
   // the parachutes: [time the ship meets it, its height (units)], each falling slowly into that spot
   chutes: [[35.4, 232], [38.0, 62], [40.6, 236]], fall: 70, lead: 3.0, onG: 9053 };
 put(1329, COINS.c1.t, COINS.c1.row, { group: COINS.c1.g });
