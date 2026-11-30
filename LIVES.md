@@ -259,6 +259,17 @@ restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we don
 - The tower (tools/towerlab.js --side faces): 3 lives, +1 per floor, a checkpoint at each floor's door (floors 2-5), the song
   seeking to the door's moment on a respawn. Unchecked in GD: the gain pickup on foot, the hearts recount mid-run.
 
+## v10 build notes (2026-11-30)
+
+- The words lives shows ("-1 LIFE", the countdown digit, the burst's "CHECKPOINT") are signs now: a dark plate (channel 996,
+  0.8) and a thin frame in the word's colour on T3, the word on T4 (tools/rules.js "text" LOOSE: 17 spots -> 0).
+- The logic's groups go in the level's highest FREE run of ids under 10000 (`usedGroups`): Hellgate v10's re-stitched chase
+  keeps its groups up to 9757, so "above the level's own" no longer fit.
+- Hellgate lives v10 = the re-stitched full Hellgate (the chase's demons back: tools/splice.js had cut every 1764 ball of
+  the first part, so the second splice dropped the chase's; actorview: no MISSING) + 11 banner checkpoints. rules.js on it:
+  the lives text clean; 6 wave entries in Hellgate's own gameplay fail the transitions check (41.7, 55.0, 73.2, 106.4,
+  126.3, 172.6 s: a player who lets go, or holds, dies within 0.5 s) -- the Hellgate thread's to fix, not lives'.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
