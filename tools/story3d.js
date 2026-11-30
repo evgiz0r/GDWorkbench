@@ -59,7 +59,8 @@ const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: 
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
-ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat };
+ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
+ROOM.ramp = { from: 59.75, to: 60.2 };
 // the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
 // uses, so the ball rode 80 units over every far-wall thing (Evgeni 2026-11-30: "im sliding on the top with the ball and the
 // things dont kill me"; the autorun probe log: the ball rests at y 305 in GD, 225 in the sim). A solid roof is the same in both;
@@ -81,7 +82,10 @@ put("spike", ROOM.cat, 4, { rot: 180 });
  o.push(["block", c, r]); } }
 put("spike", ROOM.remote, 3, { rot: 180 });
 { const a = col(ROOM.desk[0]), b = col(ROOM.desk[1]); for (let c = a; c <= b; c++) for (let r = 5; r <= 7; r++) o.push(["block", c, r]); }
-put("yellow pad", ROOM.mouse, 0);
+// the mouse is a hazard on the near lane and a ramp leans on the desk's front up to the computer (Evgeni 2026-11-30: "we need
+// to be on the ramp to get on the pc / a hazard where my arrow is, and a real ramp to the pc ... now it looks like telekinesis"):
+// the ball flips up to the desk's front, rolls up the ramp and hops into the screen from its top
+put("spike", ROOM.mouse, 0);
 // into the computer: normal gravity and the cube, over the whole band (the ball is up under the desk after the mouse)
 for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity", 60.58, r); }
 // a flip pressed AT those portals lands after the gravity portal (the ball's press is read after the portal on the same tick),
