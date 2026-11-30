@@ -667,3 +667,8 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   (rules.js "bare blocks").
 - v7.2 (Evgeni 2026-11-30: 'in the auto lets add in the auto sign "stick till end the end <winky face>"'): the first sign is
   "AUTO" with the sub line "stick till the end ;)", in its frame, placed off the path by `place()` as before.
+- v8 (Evgeni 2026-11-30: "i want to trigger people lol / in the pong , left is messi and the right is ronaldo / in the tetris ,
+  we see a score. and when the rows explore , the score goes to a number that keeps going while it all dissapears"): arcadefx
+  `pong({names})` puts each name on a small framed plate in its top corner (MESSI wins 67 - 0); `tetris({score})` adds a framed
+  SCORE plate under the question that counts the lines, then from the bang runs up to 10,000,000 while the board fades and the
+  well leaves (one text object per value, shown by alpha). Plates use lib/plateframe.js (rules.js "text" BAREPLATE).
