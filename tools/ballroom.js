@@ -227,7 +227,7 @@ function build(ctx, o) {
     // onto T3 over the ball (zo 7..19, its own order kept), all but the back's top: the cat sits on that (T2) and stays on top
     const mine = out.slice(n0).filter(q => q.props && !backTop.has(q)), zs = mine.map(q => +q.props[25] || 0), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (const q of mine) { q.props[24] = "9"; q.props[25] = String(7 + Math.round((+q.props[25] - z0) * 12 / Math.max(1, z1 - z0))); }
-    build.sofa = { push: PUSH, lifted: mine.length, backH: 40 }; }
+    build.sofa = { push: PUSH, lifted: mine.length, backH: 40, lane: r.hi < 240 ? { x0: xa, x1: xb, y0: r.hi, y1: 240 } : null }; }
   function desk(xa, xb, a0) {
     const wood = col([156, 104, 60]), dark = col([118, 76, 40]);
     box3(xa, xb, a0, W - 2, 38, 44, wood, zoOf(a0) - 2);
@@ -240,12 +240,23 @@ function build(ctx, o) {
     const xm = X(o.monitor), [bxm, bym] = S(xm, W - 26, 44), zm = zoOf(a0);
     const pl = C([36, 36, 44]), plT = C([62, 62, 74]), plS = C([20, 20, 26]), MW = 60, MH = 76, MB = 6, MZ = 14, dep = [-8 * (LEAN || 0.7), 8];
     const T2 = (x0, x1, y0, y1, ch, zo, gs = G) => add(D3.tiles(x0, x1, y0, y1, ch, "T2", zo, gs));
-    T2(bxm - 4, bxm + 4, bym, bym + MZ, pl, zm - 1); T2(bxm - 18, bxm + 18, bym - 2, bym + 2, pl, zm - 1);
+    // the stand (round 14, Evgeni: "the pc is bit ugly"): a foot with a lit top, a neck with a light stripe, under a chin
+    const CH = 7, ledC = C([90, 230, 140]);
+    T2(bxm - 22, bxm + 22, bym - 3, bym + 1, plS, zm - 1); T2(bxm - 20, bxm + 20, bym + 1, bym + 3, plT, zm - 1);
+    T2(bxm - 5, bxm + 5, bym + 3, bym + MZ - CH, pl, zm - 1); T2(bxm - 1.5, bxm + 1.5, bym + 3, bym + MZ - CH, plT, zm);
     const fx0 = bxm - MW, fx1 = bxm + MW, fy0 = bym + MZ, fy1 = bym + MZ + MH;
     add(poly([[fx0, fy1], [fx1, fy1], [fx1 + dep[0], fy1 + dep[1]], [fx0 + dep[0], fy1 + dep[1]]], plT, zm, G));
-    add(poly([[fx1, fy0], [fx1 + dep[0], fy0 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
-    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm, dep, mb: MB };
-    T2(fx0, hole.x0, fy0, fy1, pl, zm + 1); T2(hole.x1, fx1, fy0, fy1, pl, zm + 1); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 1); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 1);
+    add(poly([[fx1, fy0 - 7], [fx1 + dep[0], fy0 - 7 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
+    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm, dep, mb: MB, stand: { x: bxm, y: bym, chin: CH } };
+    // the bezel in FRONT of everything in the screen (Evgeni 2026-11-30 on round 13: "there is a blue line on the pc on the bottom
+    // in the end ( and a bit on the sides )"): the screen's fill and the little level sat above it, and their tiles reach a hair
+    // past the hole, so the zoom showed a blue rim over the frame; the frame now covers them (zo + 12 > the little level's + 11)
+    T2(fx0, hole.x0, fy0, fy1, pl, zm + 12); T2(hole.x1, fx1, fy0, fy1, pl, zm + 12); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 12); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 12);
+    // the chin under the screen with a power light, a lit lip round the glass and a highlight along the top edge
+    T2(fx0, fx1, fy0 - CH, fy0, pl, zm + 12); T2(fx1 - 13, fx1 - 9, fy0 - 5, fy0 - 2, ledC, zm + 13);
+    T2(hole.x0 - 1.5, hole.x1 + 1.5, hole.y0 - 1.5, hole.y0, plT, zm + 13); T2(hole.x0 - 1.5, hole.x1 + 1.5, hole.y1, hole.y1 + 1.5, plT, zm + 13);
+    T2(hole.x0 - 1.5, hole.x0, hole.y0, hole.y1, plT, zm + 13); T2(hole.x1, hole.x1 + 1.5, hole.y0, hole.y1, plT, zm + 13);
+    T2(fx0, fx1, fy1 - 1.5, fy1, plT, zm + 13);
     disk(xm + 0, W - 30, 0, 0, C([0, 0, 0], 0), zm, [gT, gCen]).x = (hole.x0 + hole.x1) / 2; out[out.length - 1].y = (hole.y0 + hole.y1) / 2;
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
     T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
@@ -331,6 +342,16 @@ function build(ctx, o) {
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
+  // round 14 (Evgeni 2026-11-30: "lets make the ball completely invisible if it goes behind the sofa ... and it appears only when
+  // it comes out"): the lane behind the sofa is a collision block (1816); the real player entering it fades the drawn ball out,
+  // leaving it fades it back (collision trigger 1815 on enter, and with 93 on exit, each spawning a group of one alpha trigger).
+  // Only the lane: a ball in front of the sofa never reaches its rows, so it stays drawn.
+  if (build.sofa && build.sofa.lane) { const L = build.sofa.lane, id = 64, gIn = ctx.group(), gOut = ctx.group();
+    const spn = (q, g) => { q.props["62"] = "1"; q.props["57"] = String(g); delete q.props["36"]; return q; };
+    add([K.obj(1816, (L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2 + 4, { sx: (L.x1 - L.x0 - 10) / 30, sy: (L.y1 - L.y0 - 8) / 30, props: { 80: String(id) } }),
+      K.trig(1815, L.x0 - 300, { 138: "1", 95: String(id), 51: String(gIn), 56: "1" }), K.trig(1815, L.x0 - 300, { 138: "1", 95: String(id), 51: String(gOut), 56: "1", 93: "1" }),
+      spn(T.alpha(0, gBall, 0, 0.12), gIn), spn(T.alpha(0, gBall, 1, 0.12), gOut)]);
+    build.sofa.hide = { id, x0: L.x0, x1: L.x1, y0: L.y0 }; }
   if (LEAN) notes.push({ level: "FAIL", what: "LEAN is not 0: the drawn ball's across move would need an x part GD can only replay from the saved route" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
@@ -470,10 +491,16 @@ function build(ctx, o) {
       //   fills the view with the frame, capped at 3 (the frame then fills ~70% of the view's height).
       if (FIN.cut == null) {
         add([...[gGl, gBo, ...gSp].map(g => T.alpha(X(G2.in), g, 0, 0.1))]);
-        if (FIN.fadeRest) { const gF = ctx.hideAtStart(ctx.group()), dark = C([10, 10, 16]), [tf, df] = FIN.fadeRest, m = 3, B2 = 3000;
+        if (FIN.fadeRest) { const gF = ctx.hideAtStart(ctx.group()), dark = C([10, 10, 16]), [tf, df] = FIN.fadeRest, m = 3, BX = 520, BY = 360;
           const R = { x0: hole.x0 - hole.mb - m + Math.min(0, hole.dep[0]), x1: hole.x1 + hole.mb + m + Math.max(0, hole.dep[0]), y0: hole.y0 - hole.mb - m, y1: hole.y1 + hole.mb + m + Math.max(0, hole.dep[1]) };
-          const plate = (x0, x1, y0, y1) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch: dark, z: "T3", zo: -5, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: [gT, gF] }));
-          plate(R.x0 - B2, R.x0, R.y0 - B2, R.y1 + B2); plate(R.x1, R.x1 + B2, R.y0 - B2, R.y1 + B2); plate(R.x0, R.x1, R.y1, R.y1 + B2); plate(R.x0, R.x1, R.y0 - B2, R.y0);
+          // round 14 (Evgeni 2026-11-30, a screenshot of the end: "idk what that black thing under it"): the plates were single
+          // 3000-unit objects; GD culls an object by its centre, so the two side plates (centres 1500 off) were never drawn and
+          // the bottom one stood alone as a black block under the PC. Now tiles (D3.tiles, 84-unit pieces) round the monitor.
+          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF]));
+          // the whole PC stays (chin, neck, foot): the plates go round it
+          const st = hole.stand, cy0 = R.y0 + m - st.chin, f0 = st.y - 3, f1 = st.y + 3;
+          plate(R.x0 - BX, R.x0, f0 - BY, R.y1 + BY); plate(R.x1, R.x1 + BX, f0 - BY, R.y1 + BY); plate(R.x0, R.x1, R.y1, R.y1 + BY); plate(R.x0, R.x1, f0 - BY, f0);
+          plate(R.x0, st.x - 22, f0, f1); plate(st.x + 22, R.x1, f0, f1); plate(R.x0, st.x - 5, f1, cy0); plate(st.x + 5, R.x1, f1, cy0);
           add([T.alpha(X(tf), gF, 1, df)]); }
         if (FIN.zoomIn && FIN.zoomIn[1] === "full") { const fw = hole.x1 - hole.x0 + 2 * hole.mb, fh = hole.y1 - hole.y0 + 2 * hole.mb;
           const zf = Math.min(3, 0.94 * 570 / fw, 0.94 * 320 / fh); build.genie.zoom = +zf.toFixed(2);
