@@ -1,0 +1,48 @@
+{
+ "lab": "gdlm_82_trigger_lab",
+ "level": "GDLM 82 trigger lab",
+ "run": "20261129-1029",
+ "attempts": [
+  {
+   "file": "1795948168552_GDLM_82_trigger_lab_0.jsonl",
+   "level": "GDLM 82 trigger lab",
+   "wall": "2026-11-29T10:29:28.552Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 12538,
+   "presses": 0,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "fxvs.js",
+  "probe": "levels\\lab\\gdlm_82_trigger_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "random triggers: the game took ABBABA; the sim's branch seed 108 is the same (compared under it)",
+   "GDLM 82 trigger lab: 1795948168552_GDLM_82_trigger_lab_0.jsonl, 3134 objs lines, 57 shots",
+   " 1 agree   move up 2 blocks, 1 s, linear                            phys 0.25  vfx 0.25  rot 0  op 0  sc 0",
+   " 2 agree   move easings: in-out, elastic out, bounce out, expo out, phys 1.6  vfx 1.6  rot 0  op 0  sc 0",
+   " 3 agree   move sideways 3 blocks, 1 s, ease out                    phys 1.56  vfx 1.56  rot 0  op 0  sc 0",
+   " 4 agree   lock to player x, 1 s                                    phys 0  vfx 0  rot 0  op 0  sc 0",
+   " 5 agree   move to target                                           phys 0.63  vfx 0.63  rot 0  op 0  sc 0",
+   " 6 DIFF    rotate 180 about a centre, 1 s                           phys 0.4  vfx 0.4  rot 180  op 0  sc 0",
+   " 7 DIFF    rotate 90 on its own centre, 1 s                         phys 0  vfx 0  rot 90  op 0  sc 0",
+   " 8 agree   follow                                                   phys 0.25  vfx 0.25  rot 0  op 0  sc 0",
+   " 9 DIFF    toggle off, then on                                      phys 0  vfx 0  rot 0  op 0.22  sc 0",
+   "10 agree   spawn, 0.5 s delay                                       phys 0  vfx 0  rot 0  op 0  sc 0",
+   "11 agree   pause, then resume                                       phys 0.25  vfx 0.25  rot 0  op 0  sc 0",
+   "12 agree   scale x2, 1 s                                            phys 0.13  vfx 0.13  rot 0  op 0  sc 0.05",
+   "13 agree   alpha to 20 %, 1 s                                       phys 0  vfx 0  rot 0  op 0.02  sc 0",
+   "14 agree   camera zoom 1.5, then back                               phys 0  vfx 0  rot 0  op 0  sc 0",
+   "15 agree   camera rotate 30, then back                              phys 0  vfx 0  rot 0  op 0  sc 0  cam z0 o0 a30",
+   "16 agree   camera offset up 2 blocks, then back                     phys 0  vfx 0  rot 0  op 0  sc 0  cam z0 o0.5 a0",
+   "17 agree   time warp 0.5 with a move inside                         phys 0.13  vfx 0.12  rot 0  op 0  sc 0",
+   "18 agree   random 50 / 50, six times                                phys 0.42  vfx 0.42  rot 0  op 0  sc 0",
+   "19 agree   colour to red + pulse                                    phys 0  vfx 0  rot 0  op 0  sc 0",
+   "19 stations: 16 agree, 3 differ, 0 with no sim model -> local\\fxvs\\gdlm_82_trigger_lab\\results.jsonl",
+   "page: local\\fxvs\\gdlm_82_trigger_lab\\index.html"
+  ]
+ }
+}

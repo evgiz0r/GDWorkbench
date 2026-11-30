@@ -124,14 +124,14 @@ function gen(o = {}) {
     // CANDIDATES (the tower's ramp: "each level we increase the difficulty"): up to NC pieces that clear, kept on the side;
     // the one whose presses a second come nearest the floor's target (busier toward demon) wins, a press that can be left
     // out (the floor still cleared without it: a skip) costing it half a press a second
-    let lastQ = null; const cands = [], NC = o.genCands ?? 6, target = 0.5 + 1.0 * dk, secs = L / 10.386;
+    let lastQ = null; const cands = [], NC = o.genCands ?? 10, target = 0.9 + 0.35 * dk, secs = L / 10.386;
     // the tier's window (tools/sectiongen.js WINDOW_MS), between the named tiers by the tier number
     const WT = Object.entries(SG.TIERS).map(([n, v]) => [v, SG.WINDOW_MS[n]]).filter(x => x[1]).sort((a, b) => a[0] - b[0]);
     const wantMs = (() => { if (dk <= WT[0][0]) return WT[0][1]; for (let i = 1; i < WT.length; i++) if (dk <= WT[i][0]) { const [a, wa] = WT[i - 1], [b, wb] = WT[i]; return wa + (wb - wa) * (dk - a) / (b - a); } return WT[WT.length - 1][1]; })();
     // never easier than the floor below (its median window)
     const prevMed = k > 0 && floors[k - 1] ? floors[k - 1].wMed : 0;
     const throughOf = q => last ? q.r.done && !q.r.dead : q.wp.some(p => p.t >= (start.t == null ? 0 : start.t + q.T0) && p.Y > top + (P - 1 - GR) * 30);
-    for (let att = 0; att < 16 && cands.length < NC; att++) {
+    for (let att = 0; att < 24 && cands.length < NC; att++) {
       const types = GEN_TYPES.filter(t => t !== (floors[k - 1] || {}).type), type = types[(R.int(0, 99) + att) % types.length];
       const seedK = seed * 1009 + k * 97 + att * 13;
       if (process.env.TG_DEBUG) console.error('floor', k, 'try', type, att);
@@ -139,7 +139,7 @@ function gen(o = {}) {
       // part_k + its run from the door; the song's beats from there are the generator's beats (presses near them)
       let beats; if (SONG) { const V = 311.58, s0 = SONG.parts[k] + ((dc * 30) - (k === 0 ? 0 : start.X)) / V, per = 60 / SONG.bpm; beats = [];
         for (let i = Math.ceil((s0 - SONG.t0) / per); SONG.t0 + i * per < s0 + L / 10.386 + 1; i++) beats.push({ t: SONG.t0 + i * per - s0, s: i % 4 === 0 ? 1 : 0.7 }); }
-      let z; try { z = SG.GEN[type]({ cols: L, rows: GEN_ROWS, seed: seedK, tier: dk, entry: k === 0 ? 0 : undefined, beats, paceMul: (o.genPace || (d => 1 + Math.max(0, d - 0.35) * 1.1))(dk) }); } catch (e) { continue; }
+      let z; try { z = SG.GEN[type]({ cols: L, rows: GEN_ROWS, seed: seedK, tier: dk, entry: k === 0 ? 0 : undefined, beats, paceMul: o.genPace ? o.genPace(dk) : 1 }); } catch (e) { continue; }
       if (!z || !z.map || !Array.isArray(z.presses) || z.presses.some(q => Array.isArray(q)) || z.mode !== "cube") continue;
       if (z.map.length !== GEN_ROWS || z.map[0].length !== L) continue;
       // THE TIMING KNOB on the top floors (sectiongen tuneWindows: edges nudged until each press's window is near the tier's

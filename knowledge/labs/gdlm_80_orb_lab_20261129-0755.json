@@ -1,0 +1,44 @@
+{
+ "lab": "gdlm_80_orb_lab",
+ "level": "GDLM 80 orb lab",
+ "run": "20261129-0755",
+ "attempts": [
+  {
+   "file": "1795938956086_GDLM_80_orb_lab_0.jsonl",
+   "level": "GDLM 80 orb lab",
+   "wall": "2026-11-29T07:55:56.086Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 9416,
+   "presses": 24,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\lab\\gdlm_80_orb_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 80 orb lab: 1795938956086_GDLM_80_orb_lab_0.jsonl, 9416 ticks, complete",
+   " 1 wave yellow pad      game max   10 min   10 upright     | sim max   10 min   10 upright",
+   " 2 wave pink pad        game max   10 min   10 upright     | sim max   10 min   10 upright",
+   " 3 wave red pad         game max   10 min   10 upright     | sim max   10 min   10 upright",
+   " 4 wave yellow orb      game max   15 min   10 upright     | sim max   15 min   10 upright",
+   " 5 swing yellow orb     game max   73 min   15 upright     | sim max  100 min   20 upright   DIFF",
+   " 6 swing pink orb       game max   45 min   15 upright     | sim max   99 min   20 upright   DIFF",
+   " 7 swing red orb        game max  126 min   15 upright     | sim max  100 min   22 upright   DIFF",
+   " 8 swing black orb      game max   15 min   15 upright     | sim max   15 min   15 upright",
+   " 9 swing yellow pad     game max  100 min   15 upright     | sim max  100 min   15 upright",
+   "10 swing red pad        game max  202 min   15 upright     | sim max  100 min   15 upright   DIFF",
+   "11 cube black orb       game max   77 min   15 upright     | sim max   67 min   15 upright   DIFF",
+   "12 ship black orb       game max  146 min   15 upright     | sim max  137 min   15 upright   DIFF",
+   "13 wave blue pad        game max  290 min   10 upright     | sim max  251 min   28 upright   DIFF",
+   "14 wave spider pad      game max  295 min   10 upright     | sim max  290 min  290 upright",
+   "15 wave spider orb      game max  295 min   10 upright     | sim max  290 min  286 upright",
+   "16 swing blue orb       game max  285 min   15 upright     | sim max  285 min   18 upright",
+   "17 swing green orb      game max  285 min   15 upside down | sim max  245 min   15 upside down   DIFF",
+   "8 of 17 stations differ"
+  ]
+ }
+}
