@@ -72,6 +72,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| The sign never appears over gameplay: it fades in 0.3 s after the last hazard / orb / pad / portal, at least 2.5 s on screen, the level running on with no play when needed (Evgeni 2026-11-30 on GDLM 99 v2: "the sign comes too early on 86%") | make.js overlay sign (prints "signature: N s after the last obstacle") ⚠ no rules.js check yet |
 | The last scene keeps going to the end: never a still or empty floor ending | `tools/endscene.js` STILL / EMPTY (rules.js "ending"), `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
 | The play ends, then the scene stops: no long run-out with the world still scrolling after the last press (GDLM 95 v2: "the ending takes a bit too long and we are still moving") | `tools/endscene.js` WALK (1 s+ of scrolling after the last press; rules.js "ending") |
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |

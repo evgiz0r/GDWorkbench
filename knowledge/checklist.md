@@ -890,3 +890,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Modes vary between sections: no mode twice in a row, cube in at most half (Evgeni 2026-11-30, GDLM 99 all cube). typebuild varietyFix.
 - The opening before the first press stays near 1.2 s; the start ramp goes to the route's own floor, not over the first tower (GDLM 99: 2.5 s walking a roof). typebuild START_S / rampRows; rules.js "start".
 - The opening section stays under 6 s or 15% of the level; a longer one is cut, its second half another mode (Evgeni 2026-11-30, GDLM 99 v2: 25% cube). typebuild OPEN_MAX_S; rules.js "long opening".
+- The end sign appears only after the last obstacle (0.3 s after the last hazard / orb / pad / portal, 2.5 s+ on screen, a short run-on when needed) (Evgeni 2026-11-30, GDLM 99: "the sign comes too early on 86%"). make.js. Not caught by a tool yet: a rules.js check for sign over play.

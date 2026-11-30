@@ -527,7 +527,10 @@ let build = function build(brief, o = {}) {
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
+      // FAST FLYING PLAYS A TIER HARDER (Evgeni 2026-11-30 on GDLM 99 v2's 2x ship, built at harder: "this is like extreme"): a
+      // ship / ufo / wave section at 2x or faster is generated a tier down (the speed is not in the tier's window targets)
+      const fastFly = brief.speedEase !== false && ["2x", "3x", "4x"].includes(s.speed) && ["ship", "ufo", "wave", "swing"].includes(s.mode);
+      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier, gt = fastFly ? (DOWN[gt0] || gt0) : gt0;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
