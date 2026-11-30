@@ -96,6 +96,7 @@ function rulesOf(file, opts = {}) {
   // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
   try { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); } catch (e) { add("indicator target", ["error: " + e.message]); }
   try { const D = require("./decorate.js"), W = GD.makeWorld(L.level.objects, L.level.header); add("indicator spike", D.indicatorIssues(L.level.objects, W).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)} on or next to a hazard (Evgeni 2026-11-30: "an indicator directly into a spike")`)); } catch (e) { add("indicator spike", ["error: " + e.message]); }
+  try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
@@ -166,6 +167,8 @@ function rulesOf(file, opts = {}) {
     const openAt = o => !solids.some(q => Math.abs(q.x - o.x) < 45 && Math.abs(q.y - o.y) < 105);
     add("moving portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind) && [].concat(o.groups || [], o.props && o.props[57] ? String(o.props[57]).split(".") : []).some(g => moved.has(String(g))) && !openAt(o))
       .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); }
+  // 2 blocks of flat ground before a portal entered on the ground (Evgeni 2026-11-30)
+  try { add("portal flat", require("./portalflat.js").check(file).issues); } catch (e) { add("portal flat", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
   // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
   // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
