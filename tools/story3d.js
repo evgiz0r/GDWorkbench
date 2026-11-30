@@ -54,10 +54,10 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { cut: 45.45, zoomFrom: 1.25, settle: 1.2, cy: -35, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -35, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.7], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
-  sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35, offAt: 60.75,
-  catChase: [52.55, 53.95, 54.2] };
+  sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
+  catChase: [52.2, 53.95, 54.85] };
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat };
 for (const t of ROOM.shoes) { put("spike", t, 0); o.push(["spike", col(t) + 1, 0]); }
 for (const t of ROOM.socks) put("spike", t, 7, { rot: 180 });
@@ -71,20 +71,16 @@ put("spike", ROOM.remote, 3, { rot: 180 });
 put("yellow pad", ROOM.mouse, 0);
 // into the computer: normal gravity and the cube, over the whole band (the ball is up under the desk after the mouse)
 for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity", 60.58, r); }
-// PART 4, the ending (Evgeni 2026-11-30: "start playing something inside the screen as the last part, of a small gd level ...
-// we play gd level inside computer inside gd ... and a level complete inside the computer"; tools/monitorscene.js): a small
-// cube level on the ground, GD's own blocks and spikes, seen inside the 3D monitor; LEVEL COMPLETE, the room stays lit
-// Round 5 (Evgeni 2026-11-30: "i dont want it flashing back a new computer. i want to play in that computer we jumped in. in
-// that scene. and it goes sllooooooooooowly bigger until its full screen ... with the whole scene around"): one shot -- the
-// room's own monitor (tools/ballroom.js ROOM.ending) opens into a window on this small level and grows to the full view
-const MON = { a0: 60.45, a1: 62.35, complete: 68.3, end: 72.6, Yh: 80, band: [0, 160] };
-ROOM.ending = { a0: MON.a0, a1: MON.a1, s: 3.3, zS: 1.5, zEnd: 1.75, tFull: 70.5, Yh: MON.Yh, camY: 195, offX: [-100, -10], endShift: [10, -81] };
-ROOM.endAll = MON.end + 1;
-put("spike", 62.9, 0); put("spike", 63.7, 0); o.push(["spike", col(63.7) + 1, 0]);
-for (let k = 0; k < 4; k++) o.push(["block", col(64.6) + k, 0]); for (let k = 0; k < 2; k++) o.push(["block", col(65.0) + k, 1]);
-put("spike", 65.85, 0); put("spike", 66.55, 0); o.push(["spike", col(66.55) + 1, 0]); put("spike", 67.4, 0);
-// the level's end, after the signature's 5 s
-o.push(["block", col(MON.end), 6]);
+// PART 4, the ending. Round 7 (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a
+// level"; "there is still a \"jump\", when the computer screen transitions after the zoom"): no small GD level inside the
+// monitor any more (tools/monitorscene.js stays for other levels). The ball goes into the computer, the room's slide eases to
+// a stop, the screen flashes and glows on the beat with a burst of confetti, the room stays lit, and GD's own level complete
+// plays over it at the end. The signature rides the last 5 s as everywhere.
+const END = 66.4;
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [230, 0, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
+  bpm: 141.012, t0: 0.2826 };
+ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
+o.push(["block", col(END), 6]);
 
 // the taps a player makes (the human route presses here, tools/planned.js): a jump just before each cup, onto the loaf and off
 // it, the bubble. Without them the solver's fewest-press route holds the button through the whole table and the cube bounces
@@ -103,10 +99,9 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 250, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 230, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
-  monitor: MON,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
   story: { beats: [
     { t: 2.0, say: "table 1 fades in: the closet, the cat at its cup, the path marked" },
@@ -148,11 +143,9 @@ const spec = {
     { t: 57.1, say: "the door frame into the study" },
     { t: 59.6, say: "the desk with the computer, the mouse ahead" },
     { t: 60.3, say: "the ball jumps into the monitor" },
-    { t: 61.4, say: "the same room, the camera going into its computer: the screen opens" },
-    { t: 63.8, say: "playing the GD level inside the room's computer, the room around" },
-    { t: 66.5, say: "the screen bigger, the room sliding out of the frame" },
-    { t: 68.8, say: "LEVEL COMPLETE inside the computer" },
-    { t: 71.2, say: "the screen fills the view, the signature over it" },
+    { t: 60.6, say: "the screen flashes, confetti out of it; the room's slide eases to a stop" },
+    { t: 62.5, say: "the room stays lit, the screen glows on the beat, the signature fades in" },
+    { t: 66.0, say: "the end: GD's own level complete over the room" },
   ] },
   // the tables' u (along them) x1.45 (Evgeni 2026-11-30: "i still want the jump a bit further. not high though, but just
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
