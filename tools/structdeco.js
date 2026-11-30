@@ -139,8 +139,18 @@ function pass(level, events, opts, spec) {
     out.push(K.obj(211, sc, -nFloor * 15, { ch: fC.deep || fC.base, z: "T1", zo: 3, sx: SW / 30, sy: nFloor }));
     for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
     out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
+  // NO LOOK SPILLS INTO THE NEXT (Thumper jumper, Evgeni 2026-11-30: "some kind of color mering in the connecting point"):
+  // a structure dressed in parts gives each part its own outer rim, halo and light strips, and the part's edge at the cut is
+  // not an outer edge -- its glow and light ran over the other section's blocks. A part's pieces that reach over 4 units
+  // into a block of another part are left out (the forged joint covers the cut). the joint sheet (tools/joints.js) crops every seam to check it by eye.
+  const ownerOf = new Map(); groups.forEach((g, i) => { for (const b of g) ownerOf.set(Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30), i); });
+  const drawnBox = require("./decogeom.js").drawn, spills = (q, i) => { const b = drawnBox(q); if (!b) return false;
+    for (let c = Math.floor((b.x0 + 4) / 30); c <= Math.floor((b.x1 - 4) / 30); c++) for (let r = Math.floor((b.y0 + 4) / 30); r <= Math.floor((b.y1 - 4) / 30); r++) { const g = ownerOf.get(c + "," + r); if (g != null && g !== i && o.secs[g] && (o.secs[g].design !== o.secs[i].design || palKey(o.secs[g].pal) !== palKey(o.secs[i].pal))) return true; } return false; };
+  let nSpill = 0;
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG })); });
+    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG });
+    const keep = splitFloor ? d.filter(q => !spills(q, i)) : d; nSpill += d.length - keep.length; out.push(...keep); });
+  if (nSpill) notes.push(`${nSpill} deco piece(s) that reached into another section's blocks left out`);
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
   // two decos on blocks together"): where a block of one section touches a block of the next across the section change, a
   // forged joint over the cut -- a dark band in the old look's deep colour with the new look's hot line down its middle and a
@@ -198,6 +208,13 @@ function pass(level, events, opts, spec) {
   } catch (e) { notes.push("block lights skipped: " + e.message); }
   // spikes and saws: each in its section's design and palette (deco only, the hazard untouched)
   let nh = 0, fireN = 0;
+  // A SPIKE SITS BEHIND THE STRUCTURE IT STANDS ON (Evgeni 2026-11-30, Thumper jumper's wave: "the spike block is seen inside
+  // and is squaish, just keep the spikes on the lower layers so we see ony the outside"; "we usually dont want to layer things
+  // into the structure as a side effect of something else"): a spike whose base is on a block or slope goes to B1, over the
+  // 3D faces but under the structure's T1 body, with its design's front parts on the same layer -- whatever of it reaches
+  // into the structure is hidden, only the part out in the open shows. tools/hazlayer.js flags any left above a body.
+  const SB = require("./hazlayer.js");
+  for (const h of SB.onStructure(level.objects)) { h.props = h.props || {}; h.props[24] = "3"; h.props[25] = "9"; }
   o.secs.forEach((s, i) => { if (!s.spikes && !s.saws) return; const C = hpals.get(palKey(s.pal)).C;
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
       let name = k === "spike" ? s.spikes : s.saws; if (!name) continue;

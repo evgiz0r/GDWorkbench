@@ -129,12 +129,14 @@ function draw(spans, o = {}) {
   // continuous (the deco chunk round 2): the sky top lifted halfway to the far range and the ground to the mid range, so a
   // camera high up (ball / ufo stretches) or the floor band never reads as a black hole ("in the middle there is a black bulb")
   const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+  // the near ridge stands on the floor: never near-black against it, lifted halfway to the mid range (tools/floorpit.js)
+  const lift = C => Object.assign({}, C, { near: mix(C.near, C.mid, 0.5) });
   const skyOf = C => o.continuous ? mix(C.top, C.far, 0.5) : C.top, gndOf = C => o.continuous ? mix(C.near, C.mid, 0.8) : C.near;
-  const r0 = rungColours(Math.max(0, Math.min(4, spans[0].rung | 0)), spans[0].hue);
+  const r0 = lift(rungColours(Math.max(0, Math.min(4, spans[0].rung | 0)), spans[0].hue));
   const defs = {}; for (const k of KEYS) defs[CH[k]] = Object.assign({ rgb: r0[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : k === "pulse" ? { rgb: o.pulse && o.pulse.rgb || r0.lit, blend: true, opacity: 0.05 } : {});
   defs[1000] = { rgb: skyOf(r0) }; defs[1001] = { rgb: gndOf(r0) }; defs[1009] = { rgb: r0.near }; defs[1013] = { rgb: r0.mid }; defs[1014] = { rgb: r0.near };
   spans.forEach((s, i) => {
-    const L = Math.max(0, Math.min(4, s.rung | 0)), C = rungColours(L, s.hue), x0 = s.x0, x1 = s.x1, xt = Math.max(0, x0 - 30);
+    const L = Math.max(0, Math.min(4, s.rung | 0)), C = lift(rungColours(L, s.hue)), x0 = s.x0, x1 = s.x1, xt = Math.max(0, x0 - 30);
     // the rung's colours, faded in over 1 s
     if (i) { for (const k of KEYS) if (C[k]) out.push(K.colour(xt, CH[k], C[k], 1)); out.push(K.colour(xt, 1000, skyOf(C), 1), K.colour(xt, 1001, gndOf(C), 1), K.colour(xt, 1009, C.near, 1), K.colour(xt, 1013, C.mid, 1), K.colour(xt, 1014, C.near, 1)); }
     // the depth background (seams hidden: each piece runs a little past its span); continuous: drawn once, over all spans
@@ -160,8 +162,11 @@ function draw(spans, o = {}) {
     // the rung's extras (backdroplab hellExtras)
     if (L >= 3 && !o.continuous) for (let x = x0 + 20; x < x1; x += 70 + R() * 90) out.push(grad(x, 60, x + 30 + R() * 40, 160 + R() * 60 * (L - 2), CH.line, "B5", -11));
     // the lava glow on the ground; continuous: one strip over all the spans (a strip per section ended in a vertical edge)
-    if (L >= 2 && (!o.continuous || i === 0)) out.push(...K.splitLong([grad(bx0, 0, o.continuous ? bx1 - 750 : bx1 + 30, 40 + 25 * L, CH.light, "B3", -5)]));
-    if (L >= 2 && o.continuous && i === 0) out.push(grad(bx1 - 750, 0, bx1 + 600, 40 + 25 * L, CH.light, "B3", -5));
+    // every rung (Evgeni 2026-11-30, ThumperJumper's calm UFO corridor: "like hole in the ground"): with no glow a calm rung's
+    // near-black ridge sat right over the floor's lit line and read as a pit; calm rungs get a low one (tools/floorpit.js)
+    const gh = 40 + 25 * Math.max(1, L);
+    if (!o.continuous || i === 0) out.push(...K.splitLong([grad(bx0, 0, o.continuous ? bx1 - 750 : bx1 + 30, gh, CH.light, "B3", -5)]));
+    if (o.continuous && i === 0) out.push(grad(bx1 - 750, 0, bx1 + 600, gh, CH.light, "B3", -5));
     const dens = [0, 1, 2.2, 3.5, 5.5][L], g = g0 + i;
     if (dens) out.push(...K.motes(x0, x1, { ch: CH.lit, z: "B3", y0: 30, y1: 430, density: dens, seed: 40 + i, sMin: 0.12, sMax: 0.35, group: g }));
     if (L >= 4) for (let x = x0 + 40; x < x1; x += 60 + R() * 70) out.push(K.obj(1753, x, 80 + R() * 300, { ch: CH.lit, z: "B3", zo: 1, sx: 0.4 + R() * 0.5, rot: -70, groups: [g] }));

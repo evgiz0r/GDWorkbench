@@ -171,6 +171,11 @@ without a burst in a numbered level (the depth lab has one).
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
+| Moving light glides, never blinks; no straight stripes by default; no sweep at the level's first moment | `tools/fxsnap.js` (report) ⚠ no gate |
+| An off-grid block (timing-knob nudge) is dressed whole, on its own grid | `tools/decogeom.js` HALF |
+| A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
+| A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
+| The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
@@ -233,3 +238,5 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); Materials (2026-11-30, "complete different texture on the blocks"): in "new" each section its own block material (forge, bone, obsidian, ash, magma: palette, design, 3D, light style, block effect), the floor and Obj (spikes, saws) colour change with it; the level stays mostly in its theme colours (hell: orange / red / yellow); calm sections dim (darker sky, a dark material: obsidian / ash; at most a third); only a SHORT playful section (groove / ride / entry, no longer than the median section) may leave the theme ("away" material, hell -> teal jade; Evgeni 2026-11-30: "in the small playful sections, we can do some nonhellish colors. but all the level is mostly orange/red/yellow, and dark at times"). no check yet for sections that look alike.
 - A look is a whole world: blocks, spikes, saws, holders, props, effects, sky and the background scene together (tools/hellsky.js SCENES); two looks meeting on one structure get a forged joint (structdeco). No block floats: holders run behind hazards (tools/connect.js). Outlines go round the whole piece. Blending glow is scaled down over a bright sky. Checks: tests/connect.js; the rest no check yet.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).
+
+- **A tower floor is a layout between a fixed entrance and a fixed exit** (Evgeni 2026-11-30: "the whole point of the tower is to easily iterate and swap", "its just entrace and exit", "as a rule"): swapping, adding or reordering a floor rebuilds only that floor and the shell (HUD, lives, signs, ending). No check yet: towergen still starts each floor at the one below's exit (the door contract is the next tower step).
