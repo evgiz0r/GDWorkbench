@@ -335,3 +335,10 @@ zooms; the pan is now [147, -156]). The hole ends at 0.50 / 0.44 of the view. Th
 (camera-locked deco a zoom pushes off screen). It still flags the TV push at 43 s (the TV is camera-locked through 0.5 -> 1)
 -- in GD the TV slides right ~200 units there, unconfirmed whether it looked wrong; and its every-0.25 s sampler is noisy on
 huge groups.
+
+### Round 8.2: room to flip early in the ball room (2026-11-30)
+
+Evgeni: "in the last section i always click early in the ball thinking it would go further". His four r8 attempts (probe logs,
+the sim re-based on the game's state at 45.5 s: it matches his deaths to the tick): before each flip 0-300 ms of room, after it
+450-600+; both ball deaths on the last ceiling sock (57.7 s) after a flip at 57.2 s (the clear flipped at 57.7). The sock moved
+to 57.4 s; the level still clears (incremental re-solve, 0.3 s; make 2 min).
