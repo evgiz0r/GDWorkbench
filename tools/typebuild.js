@@ -150,7 +150,7 @@ const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
-const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, FLEX = 5, TRIM = 8, TAIL0 = 3, PRE = 13, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
+const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, FLEX = 5, TRIM = 8, TAIL0 = 3, PRE = 13, SPLIT_S = 9, OPEN_MAX_S = 6, OPEN_SHARE = 0.15, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
 // not clear, we should give some indication. usually its moving the camera early to that location, and marking where the
 // gameplay will begin"; "that small delay gives the adjusting for the new gameplay"; "not only for towers"). An arrival is
@@ -341,10 +341,17 @@ function plan(brief, o = {}) {
   // half another type of the same mode, or the same type a tier harder (its peak) when the mode has one type
   const out = [], usedB = new Set(secs.map(s => s.type));
   for (const s of secs) {
-    if (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit) { out.push(s); continue; }
+    // THE OPENING IS SHORT (Evgeni 2026-11-30 on GDLM 99 v2: "the openning cube is a bit too long ( 25% of the level )"):
+    // a first section over OPEN_MAX_S (6 s, or 15% of a long level) is cut too, its second half in another mode
+    const openCut = s.i === 0 && !s.noSplit && brief.openMax !== false && s.secs > Math.max(OPEN_MAX_S, OPEN_SHARE * secs.reduce((a, q) => a + q.secs, 0));
+    if (!openCut && (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit)) { out.push(s); continue; }
     const mid = s.b0 + Math.max(4, Math.round((s.b1 - s.b0) / 2 / 4) * 4), T = TYPES[s.mode] || TYPES.cube;
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
     const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
+    if (openCut && !brief.sameModes) { const nx = secs[secs.indexOf(s) + 1], tr = [{ mode: s.mode }, { mode: s.mode }, ...(nx ? [{ mode: nx.mode }] : [])];
+      const l = varietyFix(tr, brief.noModes); if (tr[1].mode !== s.mode) { const T2 = TYPES[tr[1].mode] || TYPES.cube, L2 = (T2[s.kind] || T2.any || Object.values(T2)[0]).slice();
+        Object.assign(b, { mode: tr[1].mode, ud: false, swapped: true, type: GR.pick(L2, SG.rng((brief.seed || 7) * 983 + s.i), { avoid: usedB }) });
+        console.log(`   opening: s0 ${s.secs.toFixed(1)} s cut at its middle bar, the second half ${b.mode} (${b.type})`); } }
     usedB.add(b.type);
     if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);

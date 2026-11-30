@@ -889,3 +889,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - A block design with drawn motifs (eye, skull, diamond) keeps the face free: no bevel bands across it; its motifs move with the texture groups too; the 3D far rim is drawn over the lit faces so the outline is complete (Evgeni 2026-11-30, bone crypt). Not caught by a tool yet: a motif crossed by other deco.
 - Modes vary between sections: no mode twice in a row, cube in at most half (Evgeni 2026-11-30, GDLM 99 all cube). typebuild varietyFix.
 - The opening before the first press stays near 1.2 s; the start ramp goes to the route's own floor, not over the first tower (GDLM 99: 2.5 s walking a roof). typebuild START_S / rampRows; rules.js "start".
+- The opening section stays under 6 s or 15% of the level; a longer one is cut, its second half another mode (Evgeni 2026-11-30, GDLM 99 v2: 25% cube). typebuild OPEN_MAX_S; rules.js "long opening".

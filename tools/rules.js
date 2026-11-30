@@ -244,6 +244,10 @@ function rulesOf(file, opts = {}) {
       k0 = null; };
     for (let k = 0; k < pth.length; k += 6) { const c = pth[k].mode === "cube"; if (c && k0 == null) k0 = k; if (!c) close(k); }
     close(pth.length - 1);
+    // a long opening (Evgeni 2026-11-30 on GDLM 99 v2: "the openning cube is a bit too long ( 25% of the level )"): the first
+    // mode stretch over 6 s and over 15% of the level (typebuild OPEN_MAX_S / OPEN_SHARE cut it)
+    { const m0 = pth[0] && pth[0].mode; let k = 0; while (k < pth.length && pth[k].mode === m0) k += 6; const a = Math.min(k, pth.length) / 240, T = pth.length / 240;
+      if (k < pth.length && a > 6 && a > 0.15 * T) out.push(`long opening: ${a.toFixed(1)} s of ${m0} before the first mode change (${Math.round(100 * a / T)}% of the level, want under 6 s or 15%)`); }
     add("start", out); }
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
