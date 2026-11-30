@@ -207,5 +207,5 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 
 - No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
 - Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).
-- Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); no check yet for sections that look alike.
+- Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); Materials (2026-11-30, "complete different texture on the blocks"): in "new" each section its own block material (forge, bone, obsidian, ash, magma: palette, design, 3D, light style, block effect), the floor and Obj (spikes, saws) colour change with it; one playful section may leave the theme ("away" material, hell -> teal jade). no check yet for sections that look alike.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).

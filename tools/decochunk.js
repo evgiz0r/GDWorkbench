@@ -87,7 +87,7 @@ const VARIANTS = [
   { id: "g", name: "sections, subtle", look: { change: "subtle", seed: 3 }, idea: "each section a little different: the drop gets its own block look, the other sections share one; one signature item each; the sky shifts a few degrees" },
   { id: "h", name: "sections, medium", look: { change: "medium", seed: 3 }, idea: "three block looks by the song's energy, new spikes where a look repeats, two signature items in the loud sections, a clearer sky shift" },
   { id: "i", name: "sections, bold", look: { change: "bold", seed: 3 }, idea: "every section its own block design, 3D, spikes, saws and holders, up to three signature items each (only the empty-view towers shared), a big sky shift" },
-  { id: "j", name: "sections, new world", look: { change: "new", seed: 3 }, idea: "every section a new world from the whole catalogue: its own block texture and palette (fire / charred in turn), 3D, spike and saw design, holders, background rung and items, a big sky turn" },
+  { id: "j", name: "sections, new world", look: { change: "new", seed: 3 }, idea: "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn; one playful section leaves hell for teal jade (teal sky, mint hazards)" },
 ];
 
 function route() {
