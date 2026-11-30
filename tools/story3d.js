@@ -36,7 +36,8 @@ for (const [t, c0, w, c1] of GATES) for (let dc = 0; dc < w; dc++) { const cc = 
   for (let r = 0; r <= c - 3; r++) o.push(["block", cc, r]); for (let r = c + hi + 1; r <= 9; r++) o.push(["block", cc, r]); }
 // the desert (33.2-44.6): planes flying at us, one lane each; plane i reaches the player at tr, in row r: three hidden saws
 // along its fuselage in group PG + i, moved left at PLANE_V from tr - LEAD_T (tools/tvscene.js draws the plane)
-const PLANE_V = 110, LEAD_T = 2.6, PG = 9001, PLANES = [[34.6, 6], [36.0, 2], [37.3, 7], [38.6, 3], [39.9, 5], [41.4, 8], [42.7, 2]];
+// the floor and roof lanes too (0 and 9): a ship let go sat on the desert floor under every plane (tools/slides.js, 2026-11-30: 35 presses skipped)
+const PLANE_V = 110, LEAD_T = 2.6, PG = 9001, PLANES = [[34.6, 6], [36.0, 0], [37.3, 7], [38.6, 3], [39.9, 0], [41.4, 8], [42.7, 9]];
 const planes = PLANES.map(([tr, r], i) => { const nose = tr * 311.58 + PLANE_V * LEAD_T, cx = nose + 50;
   for (const dx of [-30, 0, 30]) o.push([98, (cx + dx - 15) / 30, r, { group: PG + i }]);
   return { group: PG + i, start: +(tr - LEAD_T).toFixed(3), speed: PLANE_V, secs: LEAD_T + 3 }; });
@@ -59,6 +60,11 @@ const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -35, cx: 
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat };
+// the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
+// uses, so the ball rode 80 units over every far-wall thing (Evgeni 2026-11-30: "im sliding on the top with the ball and the
+// things dont kill me"; the autorun probe log: the ball rests at y 305 in GD, 225 in the sim). A solid roof is the same in both;
+// tools/bandroof.js flags a band roof the route leans on with no block behind it.
+for (let c = col(ROOM.cut) + 1; c <= col(60.6); c++) o.push(["block", c, 8]);
 for (const t of ROOM.shoes) { put("spike", t, 0); o.push(["spike", col(t) + 1, 0]); }
 for (const t of ROOM.socks) put("spike", t, 7, { rot: 180 });
 for (let k = 0; k < ROOM.crate[1]; k++) for (const r of [0, 1]) o.push(["block", col(ROOM.crate[0]) + k, r]);
@@ -110,7 +116,9 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 230, catK: 7, catSink: 140, pawDrop: 230, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  // catSink -10 (was 140): GD's frames put the cat's body 250 px below the bezel top, over the glass (Evgeni 2026-11-30: "the cat is
+  // flying on air, and not sitting on the tv"); now it sits on the TV's top and its arm reaches the whole way down to the ship
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 230, catK: 7, catSink: -10, pawDrop: 230, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
@@ -164,13 +172,13 @@ const spec = {
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
     { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]] },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]], clock: false },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
     { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
       path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.0, 1177, 115], [15.8, 1293, 175], [20.6, 2129, 175]],
-      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]] } } },
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]], clock: false } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them

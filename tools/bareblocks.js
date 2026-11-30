@@ -21,7 +21,12 @@ function bare(level, o = {}) {
   const minRun = o.minRun ?? 3, O = level.objects;
   const sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const kind = q => GD.objInfo(q.id).kind;
-  const solids = O.filter(q => kind(q) === "solid");
+  // blocks a group hides from the start (an alpha trigger to 0 before x 0, never raised again) are not drawn at all: a part
+  // whose gameplay is hidden under its own drawing (HouseAdventure's ball room, 2026-11-30: 171 such blocks were flagged)
+  const hidden = new Set(), shown = new Set();
+  for (const t of O) if (t.id === 1007 && t.props) { const g = String(t.props[51] || ""), op = +(t.props[35] ?? 1); if (!g) continue; if (op <= 0.01 && t.x < 0) hidden.add(g); else if (op > 0.05) shown.add(g); }
+  const invisible = q => String((q.props && q.props[57]) || "").split(".").some(g => hidden.has(g) && !shown.has(g));
+  const solids = O.filter(q => kind(q) === "solid" && !invisible(q));
   const cells = new Map();
   for (const d of O) {
     const k = kind(d); if (k === "solid" || k === "trigger" || k === "hazard") continue;
