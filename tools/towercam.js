@@ -7,7 +7,8 @@
 // jump of 200+ units) this measures, 0.25 s and 0.5 s after it:
 //   lift  the player's height over its room's floor (the lowest block top under it ahead, within 8 rows)
 //   row   the player's height over the view's bottom edge (lib/camera.js, GD's look, as towerdeco places its signs)
-// UNEVEN when lift or row differ by more than --tol units (default 30, a block) between floors.
+// UNEVEN when lift or row differ by more than --tol units (default 30, a block) between floors; HIGH when a landing sits over
+// 62% of GD's view (sceneview: zooms and offsets) 0.5 or 1.5 s in.
 // check(file) -> {name, floors: [{t, x, y, lift, row}], issues}; rules.js "tower framing".
 "use strict";
 const fs = require("fs");
@@ -31,6 +32,13 @@ function check(file, o = {}) {
     const f = floorUnder(xy[a][0], xy[a][1]);
     out.floors.push({ t: +(i / 240).toFixed(2), x: Math.round(xy[i][0]), y: Math.round(xy[i][1]), lift: Math.round(xy[a][1] - 15 - f), row: Math.round(xy[b][1] - (cam[b] - CAM.BELOW)) });
   }
+  // HIGH (the PC's v11 numbers, 2026-12-01: rows 294-327 on all 4 floors, "even" but every one at the view's top -- Evgeni:
+  // "the player is too high after the first level"): the landing's height as a share of GD's view (tools/sceneview.js: zooms,
+  // offsets), 0.5 s and 1.5 s in; over 0.62 = the room above cut off
+  try { const SV = require("./sceneview.js"), V = SV.prepare(file, { events: ev });
+    for (const f of out.floors) { f.frac = [0.5, 1.5].map(d => { const t = f.t + d, st = V.state(t), v = V.view(t, st), yy = v.py; return +((yy - v.y0) / (v.y1 - v.y0)).toFixed(2); });
+      if (Math.max(...f.frac) > (o.high ?? 0.62)) out.issues.push(`HIGH: at ${f.t} s (x ${f.x}) the player lands at ${f.frac.map(q => Math.round(q * 100) + "%").join(" / ")} of the view's height (0.5 / 1.5 s in; want 62% or less)`); } }
+  catch (e) { out.note = (out.note ? out.note + "; " : "") + "no view: " + e.message; }
   for (const k of ["lift", "row"]) { const v = out.floors.map(f => f[k]); if (v.length < 2) continue;
     const lo = Math.min(...v), hi = Math.max(...v);
     if (hi - lo > tol) out.issues.push(`UNEVEN ${k}: the player lands ${k === "lift" ? "over its floor" : "over the view's bottom"} at ${v.join(", ")} units on the ${v.length} floors (spread ${hi - lo}, want ${tol} or less)`); }

@@ -56,13 +56,40 @@ function fix(level, o = {}) {
     level.objects.push({ id: 1916, x: z.x, y: z.y + 30, rot: 0, flipX: false, flipY: false, props: p, _zoomCentred: true }); n++; }
   return n;
 }
+// GROUND MODES KEEP GD'S OWN FRAMING (Evgeni 2026-12-01 on TowerOfSkill v12: "the player is too high after the first level";
+// his v11 probe log: on floor 2 the climbing cube sat at 71-82% of the view's height for good). GD's cube / robot camera is a
+// dead zone (knowledge/camera_gd.md): it climbs only once the player's screen y passes ~250 of the camera's 320, so a cube that
+// keeps climbing rides that edge -- at zoom 0.7 (bottom fixed) that is 250 / 457 = 55% of the view, and the -68.6 centring
+// lifted it to 70%. The centring is for BANDS (ship, ufo, wave, swing, ball, spider: GD holds the band's floor at the view's
+// bottom); in ground modes the zoom's centring is taken off again, eased 0.4 s at each mode change on the route.
+//   groundModes(level, events, GD) -> {stretches, changed}: run AFTER fix(); a level with no zoom off 1 is left alone.
+const GROUND = new Set(["cube", "robot"]);
+function groundModes(level, events, GD, o = {}) {
+  const P = plan(level); if (!P.zooms.some(z => Math.abs(comp(num(z.props[371], 1))) > 3)) return { stretches: [], changed: 0 };
+  const path = GD.run(GD.makeWorld(level.objects, level.header), events).path, X = s => GD.worldXY(s)[0];
+  const runs = []; let cur = null;
+  for (const s of path) { const g = GROUND.has(s.mode), x = X(s);
+    if (g && !cur) cur = { a: x, b: x }; else if (g) cur.b = Math.max(cur.b, x); else if (cur) { runs.push(cur); cur = null; } }
+  if (cur) { cur.b = Infinity; runs.push(cur); }
+  const inG = x => runs.some(r => x >= r.a - 0.5 && x < r.b + 0.5);
+  const offs = () => level.objects.filter(q => q.id === 1916 && !isTouchOrSpawn(q)).sort((p, q) => p.x - q.x);
+  const valAt = x => { let v = 0; for (const f of offs()) { if (f.x > x - 0.5) break; v = num(f.props[29], 0); } return v; };
+  let changed = 0; const ease = o.ease != null ? o.ease : 0.4, y0 = o.rowY != null ? o.rowY : 3360;
+  const put = (x, dy) => { level.objects.push({ id: 1916, x, y: y0, rot: 0, flipX: false, flipY: false, props: { 1: "1916", 2: String(x), 3: String(y0), 10: String(ease), 28: "0", 29: String(+dy.toFixed(2)), 30: "2", 85: "2" }, _ground: true }); changed++; };
+  // the offsets already in a ground stretch lose the centring
+  for (const f of offs()) if (inG(f.x)) { const c = comp(P.zoomAt(f.x)); if (Math.abs(c) < 0.5) continue; f.props[29] = String(+(num(f.props[29], 0) - c).toFixed(2)); changed++; }
+  // a switch at each mode change: into ground = the offset in effect minus the centring, out of it = plus
+  for (const r of runs) { if (r.a > 1) { const x = Math.round(r.a) + 1, c = comp(P.zoomAt(x)); if (Math.abs(c) >= 0.5) put(x, valAt(x) - (inG(x - 3) ? 0 : c)); }
+    if (isFinite(r.b)) { const x = Math.round(r.b) + 1, c = comp(P.zoomAt(x)); if (Math.abs(c) >= 0.5) put(x, valAt(x) + c); } }
+  return { stretches: runs.map(r => [Math.round(r.a), isFinite(r.b) ? Math.round(r.b) : null]), changed };
+}
 // a camera-only change keeps the gameplay, so the saved route (tools/solutions.js, by the level string) moves to the new copy
 function carryRoute(file, oldStr) {
   try { const S = require("./sceneview.js").routeOf(file, { levelStr: oldStr, name: "" }); if (!S || !S.events || !S.events.length) return "no saved route to carry";
     const r = require("./routesave.js").save(require("path").resolve(file), S.events); return r.ok ? "saved route carried over" : "route NOT carried: " + r.why; }
   catch (e) { return "route NOT carried: " + e.message; }
 }
-module.exports = { comp, check, fix, carryRoute };
+module.exports = { comp, check, fix, groundModes, carryRoute };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));

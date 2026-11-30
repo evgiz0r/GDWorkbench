@@ -425,3 +425,9 @@ checkpoints, one game over (sim). Play: `node tools/probe.js play file:<level> -
   a black UI cover with "-1 LIFE" over the 2 s respawn pause, fading out as play resumes; door pulses x 0.31; checkpoint banner
   1.5x at full alpha ("the checkpoint is completely invislbe").
 - Open (v12): lib/vfx.js's camera (camY, what the viewer and tools/sceneview.js use) does not follow a teleport like GD (lib/camera.js TP_FOLLOW 0.69); tools/doorcam.js check flags HIGH on the tower's doors until it does.
+
+## v17 (TowerOfSkill v13, 2026-12-01)
+
+Evgeni on v12: "the sign of floor and levels bit too big" -> `--hud-scale 0.7` (lib/lives.js `o.hudScale`: hearts, spacing,
+panel and face at 0.7, the words at 0.47, just over textcover's SMALL line). "the player is too high after the first level" ->
+the floors' cube / robot stretches lose the zoom's centring offset (knowledge/camera_gd.md "Ground modes keep GD's own framing").
