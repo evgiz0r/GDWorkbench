@@ -93,6 +93,7 @@ without a burst in a numbered level (the depth lab has one).
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
 | Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
+| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
 
 ## 6. Deco and look
 
@@ -124,6 +125,8 @@ without a burst in a numbered level (the depth lab has one).
 | Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | `tools/deathvis.js` NODEATH (hidden player with play and no on-death 1812 burst; rules.js "death") ⚠ partial: the burst's spot and the killer's flash are not checked |
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
+| A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 
 ## 8. Playbook: making a release level
 

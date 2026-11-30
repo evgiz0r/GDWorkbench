@@ -203,22 +203,29 @@ function build(ctx, o) {
     const ax = k * (-11 * D3.U[0] + 2.5 * D3.V[0]), ay = k * (-11 * D3.U[1] + 2.5 * D3.V[1]);       // the arm's foot vs the cat's origin
     const tx = px - ax + D[0] * 0.2, ty = fy1 - (o.catSink != null ? o.catSink : 22), sx = fx1 + 70, sy = fy0;                     // on the TV's top; on the sideboard
     const cat = DP.drawCat({ x: X0 + tx, y: ty, k, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd] }); add(cat.objects);
-    const tipY = o.pawTipY != null ? o.pawTipY : iy1 - 95, L = Math.max(8, (ty + ay - tipY) / k), sh = 14;
-    add(D3.prism({ S: cat.S }, [[-12.5, 1], [-9.5, 1], [-9.5, 4], [-12.5, 4]], L + sh, -L, cat.fur, "T3", 90, [gB, gHd, gP]));
-    add(D3.prism({ S: cat.S }, [[-13.5, 0.5], [-8.5, 0.5], [-8.5, 4.5], [-13.5, 4.5]], 5, -L - 2, cat.dark, "T3", 93, [gB, gHd, gP]));
+    const tipY = o.pawTipY != null ? o.pawTipY : iy1 - (o.pawDrop || 95), L = Math.max(8, (ty + ay - tipY) / k), sh = 14;
+    // the arm telescopes into the body (Evgeni round 7: "when the cat rises the leg it kinda just dissapears"): segments of at
+    // most 8 (cat units) behind the body (zo under the body's), each slid up by its own distance into the body, the paw last,
+    // so a raised leg folds into the fur instead of fading out
+    const nS = Math.max(1, Math.ceil(L / 8)), sL = L / nS, segG = [], segUp = [];
+    for (let i = 0; i < nS; i++) { const g = ctx.group(); segG.push(g); segUp.push(k * ((i + 1) * sL + 6));
+      add(D3.prism({ S: cat.S }, [[-11, 1], [-8, 1], [-8, 4], [-11, 4]], (i ? sL + 1 : sL + 6), -(i + 1) * sL, cat.fur, "T3", 49, [gB, gHd, gP, g])); }
+    const gPw = ctx.group(); segG.push(gPw); segUp.push(k * (L + 6));
+    add(D3.prism({ S: cat.S }, [[-12, 0.5], [-7, 0.5], [-7, 4.5], [-12, 4.5]], 5, -L - 2, cat.dark, "T3", 49, [gB, gHd, gP, gPw]));
+    const armAt = (x, sign, dur) => segG.map((g, i) => T.move(x, g, 0, sign * segUp[i], dur, 1)), armMove = (t, sign, dur) => armAt(xOfT(t), sign, dur);
     const walk = o.catWalk || 1.6, sit = o.catSit || 0.8, J = o.catJump || 0.95, rest = o.catRest || 1.4, dn = o.pawDown || 1.6, up = o.pawUp || 1.6;
-    const hold = pb - pa - dn - up, aY = k * (L - 4), lean = [-k * 1.4, -k * 2.2], hop = 45;
+    const hold = pb - pa - dn - up, lean = [-k * 1.4, -k * 2.2], hop = 45;
     const jdx = sx - tx, jdy = sy - ty;                                                              // top -> sideboard
     // hidden at start, parked on the sideboard right of view; the arm drawn up inside the body, see-through
-    add([T.move(xOn - 5, gHd, jdx + 160, jdy, 0, 0), T.move(xOn - 5, gP, 0, aY, 0, 0), T.alpha(xOn - 5, gP, 0, 0)]);
+    add([T.move(xOn - 5, gHd, jdx + 160, jdy, 0, 0), ...armAt(xOn - 5, 1, 0)]);
     const t0 = pa - J - sit - walk;
     add([T.alpha(xOfT(t0), gHd, 1, walk * 0.6), T.move(xOfT(t0), gHd, -160, 0, walk, 2)]);
     const tj = pa - J;                                                                               // the jump up
     add([T.move(xOfT(tj), gHd, -jdx, 0, J, 0), T.move(xOfT(tj), gHd, 0, -jdy + hop, J * 0.62, 3), T.move(xOfT(tj + J * 0.62), gHd, 0, -hop, J * 0.38, 2)]);
     // the reach: the arm down and visible, the body leans toward it
-    add([T.move(xOfT(pa), gP, 0, -aY, dn, 1), T.alpha(xOfT(pa), gP, 1, dn * 0.35), T.move(xOfT(pa), gHd, lean[0], lean[1], dn, 1)]);
+    add([...armMove(pa, -1, dn), T.move(xOfT(pa), gHd, lean[0], lean[1], dn, 1)]);
     for (let t = pa + dn, j = 0; t + 1.2 <= pa + dn + hold; t += 1.2, j++) add([T.move(xOfT(t), gP, 0, j % 2 ? 10 : -10, 1.2, 1), T.move(xOfT(t), gHd, 0, j % 2 ? 3 : -3, 1.2, 1)]);
-    add([T.move(xOfT(pb - up), gP, 0, aY, up, 1), T.alpha(xOfT(pb - up * 0.4), gP, 0, up * 0.4), T.move(xOfT(pb - up), gHd, -lean[0], -lean[1], up, 1)]);
+    add([...armMove(pb - up, 1, up), T.move(xOfT(pb - up), gHd, -lean[0], -lean[1], up, 1)]);
     const td = pb + rest;                                                                            // the jump down, then off
     add([T.move(xOfT(td), gHd, jdx, 0, J, 0), T.move(xOfT(td), gHd, 0, hop, J * 0.38, 3), T.move(xOfT(td + J * 0.38), gHd, 0, jdy - hop, J * 0.62, 2),
       T.move(xOfT(td + J + 0.2), gHd, 160, 0, walk, 2), T.alpha(xOfT(td + J + 0.2 + walk * 0.4), gHd, 0, walk * 0.6)]);
