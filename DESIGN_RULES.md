@@ -40,7 +40,8 @@ without a burst in a numbered level (the depth lab has one).
 | Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
-| No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
+| No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
+| Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
 | Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
 | A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |

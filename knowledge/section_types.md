@@ -1201,3 +1201,24 @@ timings almost at all".
   knowledge/move_study.json). More flips made "no big flip" pieces show (gencheck nobigflip 38%), so a timed ball takes a
   big flip after 3 without one (nobigflip 0 at harder / insane, 8 seeds).
 - **Open:** the mains' own ball press rate (PC) to set rollFast against; "loose" stays at insane before the build's timing knob.
+
+## Cube press rate (2026-11-30)
+
+Evgeni: "man those cube sections are so bad with so little cps compared to some other modes". Measured with `tools/gencps.js`
+(4 seeds, 60 columns = 5.8 s a piece, presses + releases for flying modes, presses for the rest):
+
+| tier | opencube | staircase | closecube | hanging | flappy | ball | ship (inputs) | wave (inputs) |
+|---|---|---|---|---|---|---|---|---|
+| normal | 1.21 | 1.25 | 0.82 | 1.17 | 1.73 | 1.17 | 3.03 | 2.16 |
+| hard | 1.43 | 1.08 | 0.95 | 1.43 | 1.77 | 1.34 | 3.12 | 3.38 |
+| insane | 1.56 | 0.95 | 0.95 | 1.56 | 1.95 | 1.51 | 3.38 | 4.67 |
+
+The rate BETWEEN a cube piece's clicks was already ~1.9-2.1/s at hard up (median gap 0.53-0.58 s; a jump's own air time
+is ~0.43 s, the ceiling without orbs). What dragged it down: 1.3-3.2 s of each 5.8 s piece with no press at all -- the
+first click 4-6 columns in, opencube stopping 8-11 columns before its end. Now (`cubeLead` in tools/sectiongen.js) the first
+click comes 2-3 columns in (opencube, closecube, hanging, my-mwz7nxue; the join gives its own 0.25 s calm) and opencube
+plays on to 5 columns from its end. After: opencube 1.30 / 1.60 / 1.73 (normal / hard / insane), hanging 1.17 / 1.43 /
+1.56, my-mwz7nxue 1.60 / 1.82 / 1.99 (those two not measured before). gencheck over 60 opencube seeds at hard: outside 37% -> 48%,
+heldride 42% -> 47% (within the seed noise of a reshuffle, watched). Open: staircase (its gravity settles; the early lead
+made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its portal pairs), and going past ~2/s needs
+mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).
