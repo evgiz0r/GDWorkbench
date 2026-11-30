@@ -11,7 +11,7 @@
 //       Two a moment, the pairs rotating so two moments in a row differ; the level's strongest one gets three (`peak`).
 //       A big moment at a MODE change gets a story hand-off (tools/storyfx.js: the new mode's world meets the player at the
 //       portal; the peak gets the blackout one), with m.to = the new mode; "moments": {story: false} turns that off.
-//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size, story}; per section "moment": "none" |
+//       Knobs (the brief's "moments": false | {min, big, near, kinds: [[...], ...], size, story, events: [song s]}; per section "moment": "none" |
 //       [effects]) -- the orchestrator steers, the effects realise it.
 //   check(level, notes)  -> [{t, strength, ok, what}]   the judge's part: each strong beat near a mode / speed / gravity portal
 //       and whether a moment trigger (move, zoom, camera offset, colour, alpha in group 991, which tools/scenes/typefx.js puts on
@@ -65,6 +65,15 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     if (out.some(m => Math.abs(m.t - t) < 1)) continue;
     out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.0, y: (p.floor + 1.5) * 30, hue: p.hue,
       why: `the hit after the s${p.i} bridge (${p.bridge.join("-")} s)`, section: p.i, s: cand ? cand.s : 0.5, bridge: true }); }
+  // HAND EVENTS (opts.events: song seconds a person marked as "something happens here", tools/intake.js -> brief.moments.events;
+  // Evgeni 2026-11-30: the user says where the events are, our own detection is the fallback): a big moment on each, on the
+  // strongest beat within 0.2 s of the mark (his ear, held to the hit) or on the mark itself; before the booms, which give way.
+  for (const e of opts.events || []) { const te = (typeof e === "number" ? e : e.t) - from; if (te < 0) continue;
+    const cand = beats.filter(b => Math.abs(b.t - from - te) <= 0.2).sort((a, b) => b.s - a.s)[0], t = cand ? cand.t - from : te;
+    const p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P); if (!p || p.moment === "none") continue;
+    if (out.some(m => Math.abs(m.t - t) < 0.5)) continue;
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.15, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `his event at ${(te + from).toFixed(2)} s`, section: p.i, s: cand ? Math.max(cand.s, 0.9) : 0.9, hand: true }); }
   // BIG BOOMS ANYWHERE (Evgeni 2026-11-30: "2 sec big boom, should be some kind event in the game or gameplay"; "ideally with
   // some deco effect"): a hit of BOOM_S+ that is no section change -- the song's first seconds included -- is a big moment of
   // its own, on the hit, where nothing else happens within 1.5 s; before the fills and layer changes, so a fill next to a boom gives way to it. opts.booms === false = off; opts.boom = the strength.

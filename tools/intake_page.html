@@ -1,0 +1,313 @@
+<title>New level intake</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a creator answering three questions before a level is built
+   IDEA a mixing desk's song lane where you drop markers by ear, then a paint-chip wall and a contact sheet
+   PICTURE the song's loudness lane with his marks over ours; palette chips; the look stills
+   COLOUR near-black desk, warm amber accent, one colour per mark kind
+   TYPE system sans, tabular numbers for times
+   LAYOUT laptop: one column of three folding steps, sticky transport bar; phone: the same, the lane scrolls sideways */
+:root{color-scheme:dark;--bg:#100f13;--panel:#1b1a20;--line:#36343f;--ink:#efedf3;--dim:#a29fae;--acc:#ffb347;--ok:#7fd49a;--bad:#ff7a7a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:14px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--dim);margin:0;max-width:72ch}
+h1{padding-right:min(34vw,200px)}
+.bar{padding-right:max(4vw,16px,210px)}
+@media (max-width:640px){.bar{position:static;padding-right:16px}}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;padding-bottom:10px}
+button,select,input,label.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px;min-height:36px}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#1d1205;font-weight:600}
+button.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
+input[type=text],input[type=number]{background:#0c0b0f;font-size:15px}
+input[type=number]{width:5.5em}
+#tnow{font-variant-numeric:tabular-nums;color:var(--dim);min-width:5em}
+#st{color:var(--dim);font-size:13px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:var(--dim)}
+.chip.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+.fold>h2{font-size:19px;margin:0;cursor:pointer;user-select:none}
+.fold>h2::before{content:"▾ ";color:var(--dim)}.fold.shut>h2::before{content:"▸ "}
+.fold.shut>.fb{display:none}
+.fb{margin-top:10px;display:flex;flex-direction:column;gap:12px}
+.hint{color:var(--dim);font-size:13px;margin:0;max-width:80ch}
+.lane{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#0b0a0e}
+.lane canvas{display:block;cursor:crosshair;touch-action:pan-x}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+td.t{font-variant-numeric:tabular-nums;color:var(--acc);cursor:pointer;white-space:nowrap}
+td input[type=text]{width:100%}
+tr.sel td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.picked{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 40%,transparent)}
+.cb{padding:9px 11px 11px;display:flex;flex-direction:column;gap:7px}
+.ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ch b{font-size:16px}
+.secs{display:flex;height:64px}
+.secs div{flex:1;position:relative}
+.secs span{position:absolute;left:0;right:0;bottom:0;height:16px}
+.secs em{position:absolute;left:28%;width:44%;bottom:16px;height:22px;border:2px solid;border-radius:2px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px}
+.wide{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.strip{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;background:#000}
+.strip img,.strip video{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;cursor:zoom-in}
+.idea{color:var(--dim);font-size:13px;margin:0}
+.rate{display:flex;align-items:center;gap:8px}.rate input{flex:1;accent-color:var(--acc)}.rate output{font-variant-numeric:tabular-nums;width:2em;text-align:right;font-weight:600}
+small{color:var(--dim);font-size:12px;display:block}
+.rep{color:var(--ok);font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--dim)}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#big img{max-width:96vw;max-height:92vh}
+.how li{margin-bottom:5px;color:var(--dim)}
+code{font-size:13px;overflow-wrap:anywhere}
+</style>
+<style>/* HOVER ON EVERY BUTTON: tools/snippets/hover.css pasted here by tools/intake.js page */ /*HOVER*/</style>
+<!--REFRESH-->
+<div class="band"><h1>New level intake</h1>
+<p class="sub">Three questions before a level is built: where the song changes, which colours, which look. Your answers steer the build; Claude's guesses are shown in grey.</p>
+<div class="row" style="margin-top:10px"><select id="lv"></select><span id="lvinfo" class="hint"></span></div>
+<div class="steps" id="steps"></div></div>
+<div class="band bar"><button class="main" id="play">▶ play</button><span id="tnow">0.0 s</span>
+<select id="kind" title="the kind of the next mark"></select><button id="mark" title="drop a mark where the song is now (key M)">▼ mark (M)</button>
+<button id="send">📨 send to Claude</button><button id="build">🔨 build with these</button><span id="st"></span></div>
+
+<div class="band fold" data-fold data-f="song"><h2 class="fold-h">① Where does the song change?</h2><div class="fb">
+<p class="hint">Play the song and press <b>M</b> where you hear a change (pick the kind first), or click the lane to move the play head. Drag a mark to move it. Grey lines are Claude's own cuts and grey dots its big hits: add them with one click if you agree. Your marks win: the build cuts only where you marked.</p>
+<div class="row" id="songrow"></div>
+<div class="lane" id="lane"><canvas id="cv" height="170"></canvas></div>
+<div class="legend" id="legend"></div>
+<div class="row"><button id="takecuts">＋ add Claude's cuts</button><button id="takehits">＋ add Claude's hits</button><button id="zout">− zoom</button><button id="zin">＋ zoom</button></div>
+<table id="marks"></table></div></div>
+
+<div class="band fold" data-fold data-f="pal"><h2 class="fold-h">② Which colours?</h2><div class="fb">
+<p class="hint">One base colour for the whole level, a little shift per section (the drop brightest, breaks darker), one accent. Each strip shows the level's sections in order: sky, ground and a block.</p>
+<div class="grid" id="pals"></div></div></div>
+
+<div class="band fold" data-fold data-f="look"><h2 class="fold-h">③ How will it look?</h2><div class="fb">
+<p class="hint" id="lookhint"></p>
+<div class="wide" id="looks"></div>
+<h3 class="fold-h" style="margin:6px 0 0;font-size:16px" role="button">The colours on the picked look</h3>
+<div class="wide" id="palshots"></div>
+<div id="clips"></div></div></div>
+
+<div class="band fold shut" data-fold data-f="new"><h2 class="fold-h">＋ Start a new level</h2><div class="fb">
+<p class="hint">Claude sets up the song lane, its own cuts, the colours and the look pictures for a new song; then it shows up in the level list above.</p>
+<div class="row"><input type="text" id="nsong" placeholder="song (Newgrounds id or name)"><input type="number" id="nfrom" placeholder="from s"><input type="number" id="nto" placeholder="to s"><input type="text" id="nname" placeholder="level name / idea"><select id="ntier"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Harder</option><option>Insane</option><option>Demon</option></select><button id="nask">ask Claude to set it up</button></div>
+<small id="nst"></small></div></div>
+
+<div class="band fold shut" data-fold data-f="how"><h2 class="fold-h">How this is used</h2><div class="fb"><ul class="how">
+<li>Your marks become the level's sections (<code>tools/intake.js brief</code>: cut kinds → section changes, events → a moment on that hit).</li>
+<li>The palette becomes the level's palette (one base hue and accent, a subset per section).</li>
+<li>The look pictures are a 30 s reference stretch dressed in each look, recoloured into each palette; not the new level yet. Once the layout exists, its own per-section pictures come on the level's page.</li>
+<li>Everything saves as you go; 📨 tells Claude, 🔨 asks for the build.</li></ul></div></div>
+<div id="big"><img alt=""></div>
+<script>
+window.DATA = /*DATA*/;
+window.DATA_AT = window.DATA.at;
+{
+const D = window.DATA, $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const st = t => { $("st").textContent = t; };
+addEventListener("error", e => st("page error: " + (e.message || e)));
+const KC = { transition: "#ffb347", change: "#ffd27a", release: "#ff5f6d", build: "#b48cff", break: "#5fb8ff", event: "#7fd49a", outro: "#c8c4d4" };
+const KINDS = D.kinds, CUT = new Set(D.cut);
+$("kind").innerHTML = Object.keys(KINDS).map(k => `<option value="${k}" title="${esc(KINDS[k])}">${k}</option>`).join("");
+$("legend").innerHTML = Object.keys(KINDS).map(k => `<span><i style="background:${KC[k]}"></i>${k}: ${esc(KINDS[k])}</span>`).join("") + '<span><i style="background:#6b6878"></i>Claude\'s cuts and hits</span>';
+// keep the view (PREFERENCES.md): level, folds, scroll, zoom
+const VK = "intake:view"; let V = {}; try { V = JSON.parse(localStorage.getItem(VK) || "{}"); } catch (e) {}
+const saveV = () => { try { localStorage.setItem(VK, JSON.stringify(V)); } catch (e) {} };
+V.f = V.f || {};
+document.querySelectorAll(".fold").forEach(f => { const id = f.dataset.f; if (V.f[id] != null) f.classList.toggle("shut", !!V.f[id]);
+  f.querySelector("h2").onclick = () => { f.classList.toggle("shut"); V.f[id] = f.classList.contains("shut") ? 1 : 0; saveV(); }; });
+addEventListener("scroll", () => { V.y = scrollY; clearTimeout(V._t); V._t = setTimeout(saveV, 300); });
+$("lv").innerHTML = D.levels.map(r => `<option value="${esc(r.key)}">${esc(r.name)}</option>`).join("") || "<option>no level yet</option>";
+let R = D.levels.find(r => r.key === V.lv) || D.levels[0];
+if (R) $("lv").value = R.key;
+
+// ---- the db: one collection "intake", a revision doc per save (WORKBOOKS.md row 4), newest per id wins
+let DB = null, CM = null; const S = {}, LAST = {}, ASK = {};   // S[id] = newest doc
+const mine = type => Object.values(S).filter(x => x.lv === (R && R.key) && x.type === type && !x.deleted);
+const put = async x => { x.lv = R.key; x.at = new Date().toISOString(); x.by = "user"; S[x.id] = x; render();
+  try { if (!DB) throw new Error("saves on the claude.ai page only"); await DB.collection("intake").doc(x.id + "-" + Date.now().toString(36)).set(x); st("saved"); }
+  catch (e) { st("not saved: " + (e.message || e)); } };
+const isNew = x => x.by === "user" && String(x.at) > String(LAST[x.lv] || "");
+
+// ---- song lane
+let PPS = V.pps || 8, sel = null, audio = null, tCur = 0;
+const cv = $("cv"), ctx = cv.getContext("2d"), H = 170;
+const marks = () => mine("mark").sort((a, b) => a.t - b.t);
+const fmt = t => (+t).toFixed(1) + " s";
+function draw() {
+  if (!R) return; const W = Math.ceil((R.end + 2) * PPS), dpr = devicePixelRatio || 1;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const X = t => t * PPS, top = 38, bot = H - 26;
+  // the part outside the level, dimmed
+  ctx.fillStyle = "#18161d"; ctx.fillRect(0, 0, X(R.from), H); ctx.fillRect(X(R.to), 0, W, H);
+  // bars every 4 (a phrase) and seconds every 10
+  ctx.fillStyle = "#2a2833"; for (let t = R.t0; t < R.end; t += R.period * 16) ctx.fillRect(X(t), top, 1, bot - top);
+  ctx.fillStyle = "#6b6878"; ctx.font = "11px system-ui"; for (let t = 0; t < R.end; t += 10) ctx.fillText(t + "s", X(t) + 2, H - 6);
+  // loudness
+  ctx.beginPath(); ctx.moveTo(0, bot); R.loud.forEach((v, i) => ctx.lineTo(X(i * R.step), bot - v * (bot - top))); ctx.lineTo(X(R.loud.length * R.step), bot); ctx.closePath();
+  const g = ctx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, "#5b4a77"); g.addColorStop(1, "#2a2438"); ctx.fillStyle = g; ctx.fill();
+  // Claude's cuts and hits
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = "#8a8698";
+  for (const p of R.proposed) { ctx.beginPath(); ctx.moveTo(X(p.t) + .5, top); ctx.lineTo(X(p.t) + .5, bot); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.fillStyle = "#8a8698"; for (const h of R.hits) { ctx.beginPath(); ctx.arc(X(h.t), bot - 6, 3, 0, 7); ctx.fill(); }
+  // his marks: spans as bands, a triangle + label each
+  for (const m of marks()) { const c = KC[m.kind] || "#fff";
+    if (m.t1 > m.t) { ctx.fillStyle = c + "33"; ctx.fillRect(X(m.t), top, X(m.t1) - X(m.t), bot - top); }
+    ctx.fillStyle = c; ctx.fillRect(X(m.t) - (sel === m.id ? 1 : 0.5), top, sel === m.id ? 2 : 1.5, bot - top);
+    ctx.beginPath(); ctx.moveTo(X(m.t) - 7, 14); ctx.lineTo(X(m.t) + 7, 14); ctx.lineTo(X(m.t), 28); ctx.closePath(); ctx.fill();
+    if (sel === m.id) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+    // its words only where they fit before the next mark (all of them when selected; zoom in for the rest)
+    const nx = marks().find(q => q.t > m.t), room = nx ? X(nx.t) - X(m.t) - 12 : 200, txt = m.what || m.kind;
+    ctx.font = "11px system-ui"; let w = txt; if (sel !== m.id) while (w.length > 3 && ctx.measureText(w).width > room) w = w.slice(0, -2);
+    if (sel === m.id || ctx.measureText(w).width <= room && w.length > 3) { ctx.fillStyle = "#efedf3"; ctx.fillText(w === txt ? w : w + "…", X(m.t) + 9, 11); } }
+  // play head
+  ctx.fillStyle = "#fff"; ctx.fillRect(X(tCur), 0, 2, H);
+  $("tnow").textContent = fmt(tCur);
+}
+const tAt = e => { const r = cv.getBoundingClientRect(); return Math.max(0, (e.clientX - r.left) / PPS); };
+let drag = null;
+cv.addEventListener("pointerdown", e => { const t = tAt(e), hit = marks().find(m => Math.abs(m.t - t) * PPS < 8);
+  if (hit) { sel = hit.id; drag = { m: Object.assign({}, hit), moved: false }; cv.setPointerCapture(e.pointerId); render(); return; }
+  sel = null; seek(t); render(); });
+cv.addEventListener("pointermove", e => { if (!drag) return; const t = Math.round(tAt(e) * 20) / 20, d = t - drag.m.t;
+  if (Math.abs(d) * PPS < 2 && !drag.moved) return; drag.moved = true; const x = S[drag.m.id]; x.t = t; if (drag.m.t1) x.t1 = +(drag.m.t1 + d).toFixed(2); draw(); });
+cv.addEventListener("pointerup", () => { if (drag && drag.moved) { const x = Object.assign({}, S[drag.m.id]); put(x); } drag = null; });
+const seek = t => { tCur = t; if (audio) try { audio.currentTime = t; } catch (e) {} draw(); };
+const addMark = (t, kind, what, extra) => { const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const x = Object.assign({ id, type: "mark", t: +(+t).toFixed(2), kind, what: what || "" }, extra || {});
+  if ((kind === "build" || kind === "break") && !x.t1) x.t1 = +(x.t + 8 * R.period).toFixed(2);   // a span: 8 beats to start; type its end in the list
+  sel = id; put(x); };
+$("mark").onclick = () => addMark(tCur, $("kind").value);
+document.addEventListener("keydown", e => { if (e.target.closest && e.target.closest("input,select,textarea")) return;
+  if (e.key === "m" || e.key === "M") { e.preventDefault(); addMark(tCur, $("kind").value); }
+  if (e.key === " ") { e.preventDefault(); $("play").click(); } });
+$("takecuts").onclick = () => { let n = 0; for (const p of R.proposed) if (marks().every(m => Math.abs(m.t - p.t) > 1.5)) { addMark(p.t, "transition", "Claude's cut (" + p.type + ", " + p.mode + ")"); n++; } st(n + " cuts added"); };
+$("takehits").onclick = () => { let n = 0; for (const h of R.hits) if (marks().every(m => Math.abs(m.t - h.t) > 1)) { addMark(h.t, "event", "Claude's hit"); n++; } st(n + " hits added"); };
+$("zin").onclick = () => { PPS = Math.min(40, PPS * 1.5); V.pps = PPS; saveV(); draw(); };
+$("zout").onclick = () => { PPS = Math.max(3, PPS / 1.5); V.pps = PPS; saveV(); draw(); };
+function marksTable() {
+  const M = marks(); $("marks").innerHTML = M.length ? M.map(m => `<tr data-id="${m.id}" class="${sel === m.id ? "sel" : ""}"><td class="t" data-t="${m.t}">${fmt(m.t)}</td>
+   <td><select data-f="kind">${Object.keys(KINDS).map(k => `<option${k === m.kind ? " selected" : ""}>${k}</option>`).join("")}</select></td>
+   <td>${m.t1 != null ? `to <input type="number" step="0.1" data-f="t1" value="${m.t1}">` : ""}</td>
+   <td style="width:100%"><input type="text" data-f="what" value="${esc(m.what)}" placeholder="what you hear / what should happen"></td>
+   <td><button data-del title="remove this mark">✕</button></td></tr>`).join("") : '<tr><td class="hint">No marks yet: play the song and press M, or add Claude\'s cuts.</td></tr>'; }
+const T0 = {};
+$("marks").addEventListener("click", e => { const tr = e.target.closest("tr[data-id]"); if (!tr) return; const x = S[tr.dataset.id];
+  if (e.target.closest("[data-del]")) { if (sel === x.id) sel = null; put(Object.assign({}, x, { deleted: true })); return; }
+  if (e.target.closest(".t")) { sel = x.id; seek(x.t); render(); } });
+$("marks").addEventListener("input", e => { const tr = e.target.closest("tr[data-id]"); if (!tr) return; const f = e.target.dataset.f, id = tr.dataset.id;
+  clearTimeout(T0[id]); st("saving…");
+  T0[id] = setTimeout(() => { const x = Object.assign({}, S[id]); x[f] = f === "t1" ? +e.target.value : e.target.value; if (f === "kind" && (x.kind === "build" || x.kind === "break") && x.t1 == null) x.t1 = +(x.t + 4 * R.period).toFixed(2); put(x); }, f === "what" ? 700 : 0); });
+// the song: an uploaded copy (R.songUrl) or a file from his PC, kept in this browser (IndexedDB) so he picks it once
+const idb = () => new Promise((ok, no) => { const q = indexedDB.open("intake-songs", 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const idbGet = async k => { try { const d = await idb(); return await new Promise(ok => { const q = d.transaction("s").objectStore("s").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } };
+const idbPut = async (k, v) => { try { const d = await idb(); d.transaction("s", "readwrite").objectStore("s").put(v, k); } catch (e) {} };
+async function songSetup() {
+  if (audio) { audio.pause(); audio = null; }
+  const blob = await idbGet(R.songKey), src = R.songUrl || (blob ? URL.createObjectURL(blob) : null);
+  $("songrow").innerHTML = `<span class="hint">${esc(R.title || "song " + R.song)} · ${R.bpm} bpm · level ${R.from}-${R.to} s${src ? "" : " · no song loaded: the lane still works without sound"}</span>
+   <label class="btn">🎵 ${src ? "another" : "load the"} song file<input type="file" accept="audio/*,video/mp4" id="sfile" hidden></label>`;
+  $("sfile").onchange = async e => { const f = e.target.files[0]; if (!f) return; await idbPut(R.songKey, f); songSetup(); };
+  if (src) { audio = new Audio(src); audio.preload = "auto"; audio.currentTime = tCur; audio.onended = () => { $("play").textContent = "▶ play"; }; }
+}
+$("play").onclick = () => { if (!audio) { st("load the song first (🎵)"); return; } if (audio.paused) { audio.currentTime = tCur; audio.play().catch(e => st("can't play: " + e.message)); $("play").textContent = "⏸ pause"; } else { audio.pause(); $("play").textContent = "▶ play"; } };
+(function tick() { if (audio && !audio.paused) { tCur = audio.currentTime; draw(); const L = $("lane"), x = tCur * PPS; if (x < L.scrollLeft + 40 || x > L.scrollLeft + L.clientWidth - 60) L.scrollLeft = x - 80; } requestAnimationFrame(tick); })();
+
+// ---- palettes (the cards from tools/palettecheck.js levelPalette; the custom one computed here the same way)
+const rgb = c => `rgb(${c.join(",")})`;
+const rgbOf = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(c => Math.round(c * 255)); };
+const STEP = { calm: [0, 0.32], groove: [8, 0.34], build: [-10, 0.36], entry: [-6, 0.3], break: [-16, 0.26], drop: [14, 0.42], ride: [6, 0.36], outro: [0, 0.28] };
+const custom = (hue, acc) => ({ id: "custom", name: "your own", hue, accent: acc, sections: R.kinds.map(k => { const [d, v] = STEP[k] || [0, .32], h = (hue + d + 360) % 360; return { kind: k, bg: rgbOf(h, .55, v), ground: rgbOf(h, .6, v * .36) }; }),
+  blocks: { base: rgbOf(hue, .84, .73), line: rgbOf(hue, .84, 1) }, accentRgb: rgbOf(acc, .75, 1) });
+const pick = () => { const p = mine("pick")[0]; return p ? p : { palette: null, look: null }; };
+const savePick = o => put(Object.assign({ id: "pick:" + R.key, type: "pick" }, pick(), o));
+function palCard(p, picked) {
+  return `<div class="card${picked ? " picked" : ""}" data-pal="${p.id}"><div class="secs">${p.sections.map(s => `<div style="background:${rgb(s.bg)}" title="${s.kind}"><em style="background:${rgb(p.blocks.base)};border-color:${rgb(p.blocks.line)}"></em><span style="background:${rgb(s.ground)}"></span></div>`).join("")}</div>
+   <div class="cb"><div class="ch"><b>${esc(p.name)}</b><small>hue ${p.hue}°, accent <span class="dot" style="background:${rgb(p.accentRgb)}"></span> ${p.accent}°</small></div>
+   ${p.id === "custom" ? `<div class="rate"><span>hue</span><input type="range" min="0" max="359" value="${p.hue}" data-c="hue"></div><div class="rate"><span>accent</span><input type="range" min="0" max="359" value="${p.accent}" data-c="acc"></div>` : ""}
+   <button data-pick="${p.id}">${picked ? "✓ picked" : "pick"}</button></div></div>`; }
+function pals() { const P = pick().palette, cu = P && typeof P === "object" ? P : { hue: V.ch ?? 200, accent: V.ca ?? 350 };
+  $("pals").innerHTML = R.palettes.map(p => palCard(p, P === p.id)).join("") + palCard(custom(cu.hue, cu.accent), P && typeof P === "object"); }
+$("pals").addEventListener("click", e => { const b = e.target.closest("[data-pick]"); if (!b) return; const id = b.dataset.pick;
+  if (id === "custom") { const c = $("pals").querySelector('[data-pal="custom"]'); savePick({ palette: { hue: +c.querySelector('[data-c="hue"]').value, accent: +c.querySelector('[data-c="acc"]').value } }); }
+  else savePick({ palette: id }); });
+$("pals").addEventListener("input", e => { const c = e.target.dataset.c; if (!c) return; const card = $("pals").querySelector('[data-pal="custom"]');
+  V.ch = +card.querySelector('[data-c="hue"]').value; V.ca = +card.querySelector('[data-c="acc"]').value; saveV();
+  const tmp = document.createElement("div"); tmp.innerHTML = palCard(custom(V.ch, V.ca), false); card.querySelector(".secs").replaceWith(tmp.querySelector(".secs"));
+  const P = pick().palette; if (P && typeof P === "object") { clearTimeout(T0.cu); T0.cu = setTimeout(() => savePick({ palette: { hue: V.ch, accent: V.ca } }), 600); } });
+
+// ---- looks: stills per look, the palettes on the picked look, ratings + notes per card
+const notes = () => { const o = {}; for (const x of mine("note")) o[x.card] = x; return o; };
+function noteBox(card) { const n = notes()[card] || {};
+  return `<div class="rate"><span>rating</span><input type="range" min="0" max="10" value="${n.rate ?? 5}" data-note="${card}" data-k="rate"><output>${n.rate ?? "–"}</output></div>
+  <input type="text" data-note="${card}" data-k="note" value="${esc(n.note || "")}" placeholder="what works, what doesn't">${n.reply ? `<div class="rep">Claude: ${esc(n.reply)}</div>` : ""}`; }
+function looks() { const P = R.preview, pk = pick();
+  if (!P) { $("lookhint").textContent = ""; $("looks").innerHTML = '<div class="empty">No pictures yet. <button id="mkprev">🎬 ask Claude for the look pictures</button></div>'; $("palshots").innerHTML = ""; $("clips").innerHTML = ""; return; }
+  $("lookhint").textContent = `Each look on the same 30 s reference stretch (not your level yet), at ${P.at.join(", ")} s. Pick one; the colours below are shown on the picked look (${(R.looks.find(l => l.id === P.paletteLook) || {}).name || P.paletteLook}).`;
+  $("looks").innerHTML = R.looks.filter(l => (P.looks[l.id] || []).length).map(l => `<div class="card${pk.look === l.id ? " picked" : ""}"><div class="strip">${P.looks[l.id].map(f => `<img src="${esc(f)}" loading="lazy" alt="">`).join("")}</div>
+   <div class="cb"><div class="ch"><b>${esc(l.name)}</b><small>look ${l.id.toUpperCase()}</small></div><p class="idea">${esc(l.idea)}</p>${noteBox("look:" + l.id)}
+   <button data-look="${l.id}">${pk.look === l.id ? "✓ picked" : "pick this look"}</button></div></div>`).join("");
+  const pid = typeof pk.palette === "string" ? pk.palette : pk.palette ? "custom" : null;
+  $("palshots").innerHTML = Object.keys(P.palettes || {}).map(id => { const p = R.palettes.find(q => q.id === id) || { name: id };
+    return `<div class="card${pid === id ? " picked" : ""}"><div class="strip">${P.palettes[id].map(f => `<img src="${esc(f)}" loading="lazy" alt="">`).join("")}</div>
+     <div class="cb"><div class="ch"><b>${esc(p.name)}</b></div>${noteBox("pal:" + id)}<button data-pick2="${id}">${pid === id ? "✓ picked" : "pick these colours"}</button></div></div>`; }).join("");
+  $("clips").innerHTML = P.clips && P.clips.files && P.clips.files.length ? `<div class="strip" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${P.clips.files.map(f => `<video src="${esc(f)}" muted loop playsinline controls preload="metadata"></video>`).join("")}</div>` : "";
+}
+document.addEventListener("click", e => { const t = e.target;
+  const l = t.closest && t.closest("[data-look]"); if (l) savePick({ look: l.dataset.look });
+  const p2 = t.closest && t.closest("[data-pick2]"); if (p2) savePick({ palette: p2.dataset.pick2 === "custom" ? (pick().palette || null) : p2.dataset.pick2 });
+  if (t.id === "mkprev") ask("Make the look pictures for intake " + R.key + ": node tools/intake.js preview " + R.key + ", then republish the intake page.", t);
+  const im = t.closest && t.closest(".strip img"); if (im) { $("big").querySelector("img").src = im.src; $("big").style.display = "flex"; } });
+$("big").onclick = () => { $("big").style.display = "none"; };
+document.addEventListener("input", e => { const n = e.target.dataset && e.target.dataset.note; if (!n) return; const k = e.target.dataset.k;
+  if (k === "rate") e.target.parentNode.querySelector("output").textContent = e.target.value;
+  clearTimeout(T0["n" + n]); st("saving…"); T0["n" + n] = setTimeout(() => { const x = Object.assign({ id: "note:" + R.key + ":" + n, type: "note", card: n }, notes()[n] || {}); x[k] = k === "rate" ? +e.target.value : e.target.value; put(x); }, 700); });
+
+// ---- steps, send, build
+function steps() { const M = marks(), pk = pick(), N = Object.keys(notes()).length;
+  const s = [["① song marks", M.length ? M.length + " marks" : "", M.length > 0], ["② colours", typeof pk.palette === "string" ? pk.palette : pk.palette ? "your own" : "", !!pk.palette], ["③ look", pk.look ? "look " + pk.look.toUpperCase() : "", !!pk.look]];
+  $("steps").innerHTML = s.map(([a, b, ok]) => `<span class="chip${ok ? " done" : ""}">${ok ? "✓ " : ""}${a}${b ? ": " + esc(b) : ""}</span>`).join("") + (N ? `<span class="chip">${N} rated</span>` : "") + (ASK[R.key] ? `<span class="chip">🔨 asked Claude ${new Date(ASK[R.key]).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>` : "");
+  $("lvinfo").textContent = `${R.title || "song " + R.song}, ${R.from}-${R.to} s, ${R.tier}`;
+  const nw = Object.values(S).filter(x => x.lv === R.key && isNew(x)).length; $("send").textContent = "📨 send" + (nw ? " " + nw + " new" : "") + " to Claude"; }
+function summary() { const pk = pick(), P = pk.palette;
+  return `Intake ${R.key} (${R.name}), song ${R.song} ${R.from}-${R.to} s:\n` + marks().map(m => `  ${m.t.toFixed(1)}${m.t1 != null ? "-" + (+m.t1).toFixed(1) : ""} s ${m.kind}${m.what ? ": " + m.what : ""}`).join("\n") +
+    `\npalette: ${P ? (typeof P === "string" ? P : "hue " + P.hue + " accent " + P.accent) : "-"}; look: ${pk.look || "-"}\n` +
+    Object.values(notes()).filter(n => n.note || n.rate != null).map(n => `  ${n.card}: ${n.rate != null ? n.rate + "/10 " : ""}${n.note || ""}`).join("\n"); }
+async function ask(text, el) { if (!CM || !CM.sendToClaude) { st("not sent: only on the claude.ai page"); return false; }
+  try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || document.body), text: text.slice(0, 4000) }); } catch (e) { st("not sent (" + ((e && e.code) || e.message || e) + "): try again in a few seconds"); return false; }
+  st("sent to Claude"); return true; }
+async function send() { const nw = Object.values(S).filter(x => x.lv === R.key && isNew(x)); if (!nw.length) { st("nothing new to send"); return true; }
+  if (!(await ask("Intake answers (db intake, node tools/intake.js pull " + R.key + "):\n" + summary(), $("steps")))) return false;
+  LAST[R.key] = new Date().toISOString(); try { if (DB) await DB.collection("intakesend").doc(R.key).set({ at: LAST[R.key] }); } catch (e) {} render(); return true; }
+$("send").onclick = send; window.rfBeforeReload = async () => Object.values(S).some(x => R && x.lv === R.key && isNew(x)) ? send() : true;
+$("build").onclick = async () => { if (await ask("🔨 Build " + R.key + " with these answers (node tools/intake.js pull + brief, then typebuild):\n" + summary(), $("build"))) {
+  ASK[R.key] = Date.now(); LAST[R.key] = new Date().toISOString(); try { if (DB) { await DB.collection("intakesend").doc(R.key).set({ at: LAST[R.key], ask: ASK[R.key] }); } } catch (e) {} render(); } };
+$("nask").onclick = async () => { const s = $("nsong").value.trim(); if (!s) { $("nst").textContent = "which song?"; return; }
+  if (await ask(`New level intake: song ${s}, ${$("nfrom").value || 0}-${$("nto").value || "end"} s, "${$("nname").value}", ${$("ntier").value}. node tools/intake.js new <key> --song ${s}${$("nfrom").value ? " --from " + $("nfrom").value : ""}${$("nto").value ? " --to " + $("nto").value : ""} --tier ${$("ntier").value}, preview, republish.`, $("nask")))
+    $("nst").textContent = "asked Claude " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+
+function render() { if (!R) return; draw(); marksTable(); pals(); looks(); steps(); }
+$("lv").onchange = () => { R = D.levels.find(r => r.key === $("lv").value); V.lv = R.key; saveV(); sel = null; tCur = R.from; songSetup(); render(); };
+// seed: the marks the level came with (e.g. his Hellgate marks), as docs only until he changes them
+function seed() { for (const r of D.levels) for (const m of (r.answers && r.answers.marks) || []) { const id = m.id || ("seed" + m.t);
+    if (!S[id]) S[id] = Object.assign({ id, type: "mark", lv: r.key, at: "0", by: "seed" }, m); }
+  for (const r of D.levels) if (r.answers && r.answers.pick && !S["pick:" + r.key]) S["pick:" + r.key] = Object.assign({ id: "pick:" + r.key, type: "pick", lv: r.key, at: "0", by: "seed" }, r.answers.pick); }
+seed();
+if (R) { tCur = R.from; songSetup(); render(); if (V.y) setTimeout(() => scrollTo(0, V.y), 300); }
+(async () => { try { if (window.claude && window.claude.use) { DB = await window.claude.use("db"); try { CM = await window.claude.use("comments"); } catch (e) {} } } catch (e) {}
+  if (!DB) { st("answers save on the claude.ai page only"); return; }
+  const tm = setTimeout(() => st("answers can't be reached yet"), 10000);
+  DB.collection("intakesend").onSnapshot(sn => { for (const d of sn.docs) { const x = JSON.parse(JSON.stringify(d.data())); LAST[d.id] = x.at || ""; if (x.ask) ASK[d.id] = x.ask; } render(); }, () => {});
+  DB.collection("intake").onSnapshot(sn => { clearTimeout(tm); st("answers save as you go");
+    for (const d of sn.docs) { const x = JSON.parse(JSON.stringify(d.data())); if (!x || !x.id) continue; if (!S[x.id] || String(x.at) >= String(S[x.id].at)) S[x.id] = x; }
+    render(); }, e => { clearTimeout(tm); st("answers not loaded: " + ((e && e.code) || e)); }); })();
+}
+</script>
