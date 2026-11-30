@@ -377,3 +377,15 @@ copy B); tools/hudcheck.js FIRSTCAM flags a HUD lock before the park ends. Not s
 ## v14: the HUD over GD's camera floor (2026-11-30, TowerOfSkill v10)
 - Copy A locks after GD's first-attempt park (x 224.5 / zoom + 55: 376 at zoom 0.7; tools/earlylock.js `lockX`), so attempt 1 matches the rest; hudcheck FIRSTCAM flags a HUD that locks earlier.
 - GD never takes the camera under cam y 0, so the zoom 0.7 centring offset (-68.6) does nothing on floor 1: `--hud-cam-off <comp>` places the ground-floor copies at max(camY, comp). lib/vfx.js clamps the lock the same way (was 12-14% DRIFT in hudcheck, now 0).
+
+## v15: the HUD through doors and respawns (2026-11-30, TowerOfSkill v11)
+Evgeni on v10 in GD: "can we make the lives and floor UI not to dissapear between levels ... or to just never disspaear in this
+level on a constant place on the screen"; "sometimes the lives get completely away" (floor 1, 7%, no hearts).
+- GD drops a camera lock when the player teleports 200+ units (v5.1), so after every door the HUD was gone until the next
+  checkpoint's relock: 1.7-3.4 s in v10 (`tools/hudcheck.js` GAP now models it and flags any gap over 0.3 s).
+- `--hud-relock` (towerlab passes it): a relock copy just past every landing (the first tick past the door), locked at the
+  camera's height there with NO fade (`hudFade` 0), and one copy just past the start lock on EVERY attempt (li -1), so a
+  respawn that jumps over its checkpoint's relock or a first attempt where copy B was parked still has a HUD.
+- A respawn at a door also gets the door's camera snap (`camSnap`: the same shrinking offset as tools/doorcam.js).
+- Not reproduced in the sim: the floor-1 "all gone" case (the sim does not model item-conditional groups, so copy A vs B
+  cannot be told apart there); the two cures above cover both causes we could find. Needs his GD run to confirm.

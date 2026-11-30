@@ -11,6 +11,7 @@
 //   WIDE       it spans over 40% of the view across (a corner piece reaching the middle)
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
 //   FIRSTCAM   a HUD lock before GD's first-attempt camera park ends (x 224.5 / start zoom): off on attempt 1 only
+//   GAP        from the first HUD shown to the last, 0.3 s+ with no HUD copy on screen (a relock late after a door)
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
@@ -49,6 +50,22 @@ function check(file, o = {}) {
   // left; Evgeni: "this is on att 1 on tower / and att2"). The sim's camera has no park, so this is static.
   if (huds.length) for (const c of require("./earlylock.js").check(P.R.level)) if (huds.some(H => +c.group === H.g))
     out.issues.push(`FIRSTCAM: the HUD (group ${c.group}) locks at x ${c.x}, before GD's first-attempt camera park ends (x ${c.park} at zoom ${c.zoom}): ~${c.off} units off on attempt 1 only`);
+  // GAP (Evgeni 2026-11-30 on TowerOfSkill v10: "can we make the lives and floor UI not to dissapear between levels ... or appear
+  // faster after we spawn ... never disspaear in this level on a constant place on the screen"): from the first HUD shown to the
+  // last, some copy must be on screen all the time; a stretch of 0.3 s+ with none (a relock waiting for the camera to settle
+  // after a door) is a gap
+  // GD drops a camera lock at a teleport 200+ up or down (TowerOfSkill v5.1, see TELEPORT below), so a copy locked before one is
+  // not counted after it; the sim's lock would carry it
+  const { GD } = require("./io.js"), tps = []; { let p0 = null; P.path.forEach((s, k) => { const w = GD.worldXY(s); if (p0 && Math.abs(w[1] - p0[1]) >= 200 && w[0] > 200) tps.push(k / P.TPS); p0 = w; }); }
+  const lockTimes = new Map(); for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX) { const a = lockTimes.get(e.g) || []; a.push(e.t); lockTimes.set(e.g, a); }
+  const carried = (H, t) => { const ls = (lockTimes.get(H.g) || []).filter(x => x <= t); if (!ls.length) return false; const l = Math.max(...ls); return !tps.some(T => T > l && T <= t); };
+  if (huds.length) { const t0 = Math.min(...huds.map(H => H.t0)); let first = null, last = null, run = 0, runAt = 0; const gaps = [];
+    for (let t = t0; t <= P.endT; t += 0.05) { const st = P.state(t), v = P.view(t, st), W = v.x1 - v.x0, Hh = v.y1 - v.y0;
+      const on = huds.some(H => { if (!carried(H, t)) return false; const vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3 && VFX.pose(V, st, objs[i], i) !== null); if (vis.length < 2) return false;
+        const inn = vis.filter(i => { const q = VFX.pose(V, st, objs[i], i) || objs[i], x = (q.x - v.x0) / W, y = (q.y - v.y0) / Hh; return x >= 0 && x <= 1 && y >= 0 && y <= 1; }).length; return inn >= vis.length * 0.8; });
+      if (on) { if (first == null) first = t; if (run >= 0.3 && last != null) gaps.push([runAt, run]); run = 0; last = t; } else if (first != null) { if (!run) runAt = t; run += 0.05; } }
+    out.gapSecs = +gaps.reduce((a, g) => a + g[1], 0).toFixed(2);
+    for (const [a, d] of gaps) out.issues.push(`GAP: no HUD on screen for ${d.toFixed(1)} s from ${a.toFixed(1)} s (it should stay on screen the whole level)`); }
   for (const H of huds) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));

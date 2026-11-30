@@ -27,7 +27,9 @@
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
-//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide or covered (tools/hudcheck.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
+//   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
+//   spike bed       a hazard floor / ceiling half bare, cells to land on and hop along (tools/spikebed.js)
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
@@ -151,6 +153,13 @@ function rulesOf(file, opts = {}) {
   // by that door"): tools/doorfx.js
   try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
   try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
+  // the view right after a teleport up a floor (Evgeni 2026-11-30 on TowerOfSkill v10: "the gameplay on the upper and upper towers
+  // in the beggining is too hght on the screen"): GD's camera climbs after the player for ~2 s; tools/doorcam.js
+  try { add("door camera", require("./doorcam.js").check(out.file).issues); } catch (e) { add("door camera", ["error: " + e.message]); }
+  // a hazard floor half bare (Evgeni 2026-11-30, TowerOfSkill v10: "not the whole floor/roof is covered in hazard and i could skip
+  // through the floor"): tools/spikebed.js, beds the route can land on
+  try { let path = null; const ev = require("./sceneview.js").routeOf(out.file, L).events; if (ev && ev.length) path = GD.run(GD.makeWorld(L.level.objects, L.level.header), ev).path;
+    add("spike bed", require("./spikebed.js").check(L.level, { path }).holes.map(h => `${h.side} bed blocks ${h.run} (row ${h.row}): ${h.cells} bare cell(s) between its hazards to land on and hop along`)); } catch (e) { add("spike bed", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
