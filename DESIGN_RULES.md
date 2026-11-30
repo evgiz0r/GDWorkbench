@@ -72,6 +72,8 @@ without a burst in a numbered level (the depth lab has one).
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
 | A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
 | No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
+| A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |
+| Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
 ## 5. Layout and gameplay

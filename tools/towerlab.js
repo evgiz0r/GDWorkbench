@@ -163,7 +163,10 @@ function main(argv = process.argv.slice(2)) {
   // v5.1: 'there is still a "jump" in the tower in the first attempt. maybe we hide the first few moments and fade in')
   if (side === "faces") { const io = require("./io.js"), R = io.readGdlvl(OUT), PLf = OUT.replace(/\.gdlvl$/, ".planned.json"), ev = JSON.parse(fs.readFileSync(PLf, "utf8")).events;
     const p = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev).path;
-    R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 })); io.writeGdlvl(OUT, R.rec, R.level); console.log("start fade: the first 0.9 s under a black cover"); }
+    R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 }));
+    // v6.1: D tiles at every wave entry AND exit (Evgeni on v6: "i cant slide with my wave into the swing, need d blocks in the entrance")
+    const wa = require("./wavearm.js").arm(R.level); R.level.objects.push(...wa.added);
+    io.writeGdlvl(OUT, R.rec, R.level); console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
   if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);

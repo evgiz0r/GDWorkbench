@@ -81,6 +81,9 @@ function rulesOf(file, opts = {}) {
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
   try { const SF = require("./startfade.js"), R0 = require("./shiproom.js").routeOf(L, file), w0 = GD.makeWorld(L.level.objects, L.level.header);
     add("start fade", SF.check(L.level, GD.run(w0, R0 ? R0.events : []).path)); } catch (e) { add("start fade", ["error: " + e.message]); }
+  // a wave entry or exit with a bare floor / roof (tools/wavearm.js would add D tiles: Evgeni on the tower v6, 2026-11-30: "i cant
+  // slide with my wave into the swing, need d blocks in the entrance")
+  try { const WA = require("./wavearm.js").arm({ objects: L.level.objects.slice(), header: L.level.header }); add("wave D", WA.per.filter(p => p.tiles).map(p => `block ${p.block}: wave ${p.exit ? "exit" : "entry"} with ${p.tiles} bare surface cell(s): node tools/wavearm.js <level>`)); } catch (e) { add("wave D", ["error: " + e.message]); }
   add("respawn", L.level.objects.some(q => q.id === 3641) && !L.level.objects.some(q => q.id === 1935) ? ["a lives level whose respawn has no slow-motion countdown (tools/lives.js add without --respawn off)"] : []);
   // saws too tight for a flying player, a UFO with a whole hop more (Evgeni 2026-11-29 on Hellgate's ship, 2026-11-30 on the
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
