@@ -123,6 +123,30 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     // lib/physics.js enterMode); invisible in the level's deco pass
     else if (ch === "R") { SAMPLE.push([13, c - 0.25, r]); SAMPLE.push([1933, c + 0.25, r]); }
   }); });
+  return sawsClear(MAP, SAMPLE); }
+// SAWS NEVER INSIDE A STRUCTURE (Evgeni 2026-11-30: "we have some saws inside structures. just put on top of the block if
+// possible, or scale it to the size so it doesnt overlap with the blocks ( by the generator )"): a saw whose drawn disc (its
+// hitbox / 0.75: 1706 ~29, 1707 ~16 units) reaches into a block cell is lifted to rest on the block when it sits on one (or
+// hangs under it), else scaled down (key 32, the hitbox scales with it) to the room it has, not under 0.45. The section
+// checks build from this same list, so a seed whose route the change touches is checked as it is drawn.
+// tools/sawblock.js checks a finished level.
+const SAW_VIS = { 1706: 21.6 / 0.75, 1707: 12 / 0.75 };
+function sawsClear(MAP, SAMPLE) {
+  const H = MAP.length, blk = (c, r) => r >= 0 && r < H && c >= 0 && "#:".includes((MAP[H - 1 - r] || "")[c] || ".");
+  const dist = (x, y, c, r) => { const dx = Math.max(c * 30 - x, 0, x - (c + 1) * 30), dy = Math.max(r * 30 - y, 0, y - (r + 1) * 30); return Math.hypot(dx, dy); };
+  const room = (x, y, c0, r0) => { let m = Infinity; for (let c = c0 - 2; c <= c0 + 2; c++) for (let r = r0 - 2; r <= r0 + 2; r++) if (blk(c, r)) m = Math.min(m, dist(x, y, c, r)); return m; };
+  for (const e of SAMPLE) { const R = SAW_VIS[e[0]]; if (!R) continue;
+    const c = e[1], r = e[2], ex = e[3] = Object.assign({}, e[3] || {}), x = c * 30 + 15, y = r * 30 + 15 + (ex.dy || 0);
+    if (room(x, y, c, r) >= R - 1) continue;
+    // resting on the block under it (its centre on the block's top): lifted so the disc sits on it; hanging under one: lowered
+    const on = blk(c, r - 1) && y - r * 30 < R, under = blk(c, r + 1) && (r + 1) * 30 - y < R;
+    let best = { dy: ex.dy || 0, rm: room(x, y, c, r) };
+    for (const dy of (on ? [R + 0.5 - 15] : under ? [15 - R - 0.5] : []).concat([0])) { const rm = room(x, r * 30 + 15 + dy, c, r);
+      if (rm >= R - 1) { best = { dy, rm }; break; } if (rm > best.rm + 0.5) best = { dy, rm }; }   // else the cell's centre: the most room
+    ex.dy = +best.dy.toFixed(1);
+    const y2 = r * 30 + 15 + (ex.dy || 0), rm = room(x, y2, c, r);
+    if (rm < R - 1) ex.props = Object.assign({}, ex.props || {}, { 32: String(+Math.max(0.45, (rm - 1) / R).toFixed(2)) });
+  }
   return SAMPLE; }
 const SAMPLE = sampleOf(SCENE);
 // ON DEMAND (Evgeni 2026-11-27: "we will update the themes on demand dont want to burn updating the whole universe"): a

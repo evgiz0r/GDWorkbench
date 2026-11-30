@@ -83,6 +83,10 @@ function tower(out, cx, W, y0, y1, fromFloor, ch, R) {
   const capY = fromFloor ? y1 : y0, capS = fromFloor ? 1 : -1;
   out.push(K.obj(211, cx, capY + capS * 6, { ch: ch.body, z, zo: zb, sx: (W + 18) / 30, sy: 12 / 30 }));
   out.push(K.obj(211, cx, capY + capS * 12, { ch: ch.edge, z, zo: zb + 1, sx: (W + 18) / 30, sy: 3 / 30 }));
+  // the cap outlined all round (Evgeni 2026-11-30: "the small entrance in the bottom has no ... outline like the rest of
+  // structure ... if we have outline its super consistent on the whole thing"): its two ends and the ledge under it
+  for (const s of [-1, 1]) { out.push(K.obj(211, cx + s * (W / 2 + 7.5), capY + capS * 6, { ch: ch.edge, z, zo: zb + 1, sx: 3 / 30, sy: 15 / 30 }));
+    out.push(K.obj(211, cx + s * (W / 2 + 4.5), capY + capS * 0.5, { ch: ch.edge, z, zo: zb + 1, sx: 9 / 30, sy: 3 / 30 })); }
   // windows: small glowing slits up the tower, never more than one per block of height
   for (let y = y0 + 30; y < y1 - 30; y += 30 * (1.5 + R() * 1.5)) {
     const n = W >= 90 ? 2 : 1;

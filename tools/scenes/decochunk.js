@@ -50,11 +50,18 @@ function capsules(st, out, k, ch, d = 0) {
   const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
     const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], far = back && (side === "N" || side === "E");
-    const L = Math.max(e[2] - e[0], e[3] - e[1]) + (back && !far ? d : 0), along = side === "N" || side === "S";
-    const sh = far ? d : 0, ex = back && !far ? d / 2 : 0;   // far edges: out to the back; near edges: stretched along the depth
-    const cx = (e[0] + e[2]) / 2 + n[0] * off + sh + (side === "S" ? ex : 0), cy = (e[1] + e[3]) / 2 + n[1] * off + sh + (side === "W" ? ex : 0);
+    const L = Math.max(e[2] - e[0], e[3] - e[1]), along = side === "N" || side === "S";
+    const sh = far ? d : 0;   // far edges: out to the back
+    const cx = (e[0] + e[2]) / 2 + n[0] * off + sh, cy = (e[1] + e[3]) / 2 + n[1] * off + sh;
     for (const f of RINGS) { const a = (L / 2 + R * f * 0.5) / 4, b = (R * f) / 4;
       out.push(K.obj(1764, cx, cy, { ch, z, zo, sx: along ? a : b, sy: along ? b : a })); }
+    // near edges end in a DIAGONAL up-right along the depth, front corner to back corner (the bottom edge at its right
+    // end, the left edge at its top): stretched straight along the edge they stuck out past the silhouette as two
+    // spikes, top-left and bottom-right (Evgeni 2026-11-30: "some wierd spikes coming out on the top left and bottom right")
+    if (back && !far && (side === "S" || side === "W")) {
+      const qx = side === "S" ? e[2] : e[0], qy = side === "S" ? e[1] : e[3], dn = side === "S" ? [0.7071, -0.7071] : [-0.7071, 0.7071];
+      const mx = qx + d / 2 + dn[0] * off, my = qy + d / 2 + dn[1] * off, Ld = d * Math.SQRT2;
+      for (const f of RINGS) out.push(K.obj(1764, mx, my, { ch, z, zo, sx: (Ld / 2 + R * f * 0.5) / 4, sy: (R * f) / 4, rot: 315 })); }
     if (far) {   // the wash on the lit face (between the front edge and the back one) and the hot rim at the back
       const wx = (e[0] + e[2]) / 2 + d / 2, wy = (e[1] + e[3]) / 2 + d / 2, wa = (L / 2 + d / 2) / 4, wb = (d * 1.6) / 4;
       out.push(K.obj(1764, wx, wy, { ch, z: "B1", zo: 3, sx: along ? wa : wb, sy: along ? wb : wa }));
@@ -94,7 +101,7 @@ module.exports = function (args) {
   const SECX = V.sections && V.sections.length ? V.sections : null, EXTRAS = ["light", "breathe", "spikeGlow", "glow", "wave", "skyPulse", "cracks", "lava", "fountains", "fill"];
   if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).some(x => x === e || x.startsWith(e + ":"))); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
   if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
-  if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
+  if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 3, shape: "round", opacity: 0.3, pattern: "all" };
   const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
     const kept = out.splice(n0).filter(o => R.some(q => o.x >= q.x0 - 15 && o.x < q.x1 + 15)); out.push(...kept); };
   // the route the extras need (lava, fountains, fill): V.route, or "auto" = the build's planned presses replayed on its gameplay
@@ -241,6 +248,17 @@ module.exports = function (args) {
       out.push(...r.objects); notes.push(...r.notes); }
     cut('fountains', n0_fountains); }
   }
+  // ADDITIVE GLOW OVER A BRIGHT SKY GOES WHITE (the Hellgate thread 2026-11-30, ThroughHell s4: a fountain's core drew as a
+  // white column with blue fringes over the bright pink sky; over look F's dark sky it never showed): per section, the
+  // blending channels of the cracks, lava and fountains are scaled down by how bright that section's sky is (a colour
+  // trigger at the section's start, blending kept: key 17)
+  { const SS = (spec.structures && spec.structures.sections) || [], lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const blends = [[CH_CRACK.core, defs[CH_CRACK.core]], [CH_CRACK.glow, defs[CH_CRACK.glow]], [CH_FOUNT.hot, defs[CH_FOUNT.hot]], [CH_FOUNT.white, defs[CH_FOUNT.white]],
+      [CH_LAVA.hot, defs[CH_LAVA.hot]], [CH_LAVA.splash, defs[CH_LAVA.splash]]].filter(([, d]) => d && d.blend);
+    if (blends.length && SS.length > 1) SS.forEach((q, i) => { const sk = q.skies && q.skies[q.sky || 0]; if (!sk || !sk.bg) return;
+      const f = Math.max(0.35, Math.min(1, (190 - lumaOf(sk.bg)) / 110));
+      for (const [ch, d] of blends) { const t = K.colour(Math.max(0, q.from * 30 - 30), ch, d.rgb.map(v => Math.round(v * f)), 0.5, d.opacity ?? 1); t.props[17] = "1"; out.push(t); } });
+    if (blends.length) notes.push(`blend vs sky: ${blends.length} glow channels scaled per section by the sky's brightness`); }
 { const n0_fill = out.length;
     if (V.fill && V.route) {
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;

@@ -11,6 +11,10 @@
 // make.js runs remap() on every write (so a builder may keep its 1150+ numbers); score.js / rules.js gate on check().
 "use strict";
 const VALID = c => (c >= 1 && c <= 999) || (c >= 1000 && c <= 1014);
+// channels other passes write by number AFTER a remap may have run (tools/indstyles.js: the jump marks' colour on 970, per
+// section 960-969): never a remap target, or the marks' header def overwrites the moved channel (2026-11-30: hellsky's fog
+// moved to 970 and came out as the marks' light cyan over the whole sky).
+const RESERVED = new Set([960, 961, 962, 963, 964, 965, 966, 967, 968, 969, 970]);
 
 function used(level) {
   const u = new Map(), add = c => { c = +c; if (c) u.set(c, (u.get(c) || 0) + 1); };
@@ -30,7 +34,7 @@ function remap(level) {
   const u = used(level), bad = [...u.keys()].filter(c => !VALID(c)).sort((a, b) => a - b), map = {};
   if (!bad.length) return { map, n: 0 };
   let next = 999;
-  for (const c of bad.slice().reverse()) { while (next > 0 && u.has(next)) next--; if (next <= 0) throw new Error("chanfix: no free colour channel under 1000"); map[c] = next; u.set(next, 1); next--; }
+  for (const c of bad.slice().reverse()) { while (next > 0 && (u.has(next) || RESERVED.has(next))) next--; if (next <= 0) throw new Error("chanfix: no free colour channel under 1000"); map[c] = next; u.set(next, 1); next--; }
   const mv = v => (v != null && map[+v] != null ? String(map[+v]) : v);
   let n = 0;
   for (const o of level.objects) { const p = o.props; if (!p) continue;
@@ -41,7 +45,7 @@ function remap(level) {
     if (!d) return d; const a = d.split("_"); for (let i = 0; i + 1 < a.length; i += 2) if ((a[i] === "6" || a[i] === "9") && map[+a[i + 1]] != null) a[i + 1] = String(map[+a[i + 1]]); return a.join("_"); }).join("|"));
   return { map, n };
 }
-module.exports = { check, remap, VALID };
+module.exports = { check, remap, VALID, RESERVED };
 
 if (require.main === module) {
   const fs = require("fs"), a = process.argv.slice(2), files = a.filter(x => !x.startsWith("--"));

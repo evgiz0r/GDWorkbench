@@ -1126,6 +1126,11 @@ if (require.main === module) {
     if (brief.lastfix !== false) { const lf = run(["tools/lastfix.js", brief.out, "--level", lv], "loose last clicks");
       if (/[1-9]\d* spike\(s\) added/.test(lf.stdout || "")) { const m4 = run(["tools/make.js", brief.out], "make again with the last-click spikes");
         if (m4.status !== 0) { console.log("!! make with the last-click spikes did not finish"); process.exit(1); } } }
+    // side ways that kill only later (Evgeni 2026-11-30: "its better to block falls of the map completely"): tools/deadend.js
+    // puts a mounted spike where a held / let-go player leaves the route, then make again
+    if (brief.deadend !== false) { const de = run(["tools/deadend.js", "--fix", brief.out, "--level", lv], "dead ends off the route");
+      if (/[1-9]\d* spike\(s\) added/.test(de.stdout || "")) { const m5 = run(["tools/make.js", brief.out], "make again with the dead-end spikes");
+        if (m5.status !== 0) { console.log("!! make with the dead-end spikes did not finish"); process.exit(1); } } }
     // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
     // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
