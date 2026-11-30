@@ -11,6 +11,10 @@
 //     discord    two saturated families 40-80 deg apart: neither analogous nor a scheme -- the "random / PowerPoint" look
 //     ground     the ground in the background's hue, darker
 //     glow       blending glow near white is "hard to look at"
+//     mud        a green / teal (hue 80-200) beside an olive, khaki, mustard or brown (hue 40-75, or 20-40 and dull): the
+//                pair reads muddy (Evgeni 2026-11-30, a teal block under an olive-yellow sky: "green + poop color together
+//                look bad. teal seems to mix better with darker things, but i think not in the yellow range" -- "a bit of
+//                taste"); a dark one (value < 0.25) is fine. Soft: a warning, never a gate
 //     sections   across a level, few base families (<= 3), neighbours move in small steps (an analogous walk) or a
 //                deliberate jump (complement at a drop) -- not a new unrelated hue every section
 //   check(sec) -> {families, dominant, issues[]}; a section = [{role, rgb, w (area share)}]
@@ -28,6 +32,10 @@ function families(sec) {
   const tot = F.reduce((a, f) => a + f.w, 0) || 1; for (const f of F) f.share = +(f.w / tot).toFixed(2);
   return F.sort((a, b) => b.w - a.w);
 }
+// mud(a, b): one colour green / teal, the other olive / mustard / brown, neither near black
+const cool = c => { const [h, sat, v] = hsv(c); return h >= 80 && h <= 200 && sat >= 0.3 && v >= 0.25; };
+const muddy = c => { const [h, sat, v] = hsv(c); return sat >= 0.3 && v >= 0.25 && ((h >= 40 && h <= 75) || (h >= 20 && h < 40 && (v < 0.6 || sat < 0.55))); };
+const mud = (a, b) => (cool(a) && muddy(b)) || (cool(b) && muddy(a));
 const scheme = d => d <= 40 ? "analogous" : Math.abs(d - 180) <= 30 ? "complementary" : Math.abs(d - 150) <= 15 ? "split complement" : Math.abs(d - 120) <= 15 ? "triadic" : d >= 40 && d <= 80 ? "discord" : "loose";
 function check(sec) {
   const F = families(sec), issues = [], base = F[0];
@@ -36,6 +44,9 @@ function check(sec) {
   const extra = F.slice(1).filter(f => f.share >= 0.08);
   if (extra.length > 1) issues.push({ rule: "accent", say: `${extra.length + 1} hue families (one base + one accent reads as designed; more reads as random)` });
   for (const f of extra) { const s = scheme(dh(base.h, f.h)); if (s === "discord" || s === "loose") issues.push({ rule: "discord", say: `${f.roles.join(" / ")} (${Math.round(f.h)} deg) sits ${Math.round(dh(base.h, f.h))} deg from the base (${Math.round(base.h)}): no scheme` }); }
+  const big = sec.filter(x => x.w >= 0.04), seen = new Set();
+  for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length; j++) if (mud(big[i].rgb, big[j].rgb)) { const k = [big[i].role, big[j].role].sort().join("+");
+    if (!seen.has(k)) { seen.add(k); issues.push({ rule: "mud", soft: true, say: `${big[i].role} ${big[i].rgb.join(",")} with ${big[j].role} ${big[j].rgb.join(",")}: green / teal beside olive / brown reads muddy` }); } }
   const bg = sec.find(x => x.role === "bg"), gr = sec.find(x => x.role === "ground");
   if (bg && gr && chroma(bg.rgb) && chroma(gr.rgb)) { if (dh(hsv(bg.rgb)[0], hsv(gr.rgb)[0]) > 30) issues.push({ rule: "ground", say: "ground in another hue than the sky" }); if (hsv(gr.rgb)[2] > hsv(bg.rgb)[2]) issues.push({ rule: "ground", say: "ground brighter than the sky" }); }
   for (const x of sec.filter(x => x.role === "glow")) if (hsv(x.rgb)[1] < 0.25 && hsv(x.rgb)[2] > 0.9) issues.push({ rule: "glow", say: "blending glow near white" });
@@ -87,7 +98,9 @@ function recolour(pal, hue, spread = 22) {
 // brightest. Sections dress themselves with it (sectionTheme) and keep their own designs.
 const KIND_STEP = { calm: [0, 0.32], groove: [8, 0.34], build: [-10, 0.36], entry: [-6, 0.3], break: [-16, 0.26], drop: [14, 0.42], ride: [6, 0.36], outro: [0, 0.28] };
 function levelPalette(o = {}) {
-  const hue = ((o.hue ?? 15) + 360) % 360, accent = o.accent != null ? o.accent : (hue + 150) % 360, walk = o.walk ?? 1;
+  const hue = ((o.hue ?? 15) + 360) % 360, walk = o.walk ?? 1; let accent = o.accent != null ? o.accent : (hue + 150) % 360;
+  // no muddy pair between the level's hue and its accent (the "mud" rule): the accent steps on round the wheel
+  if (o.accent == null) for (let k = 0; k < 6 && [0.36, 0.6, 0.9].some(v => mud(rgbOf(hue, 0.55, v), rgbOf(accent, 0.75, 1))); k++) accent = (accent + 30) % 360;
   // one sky per section KIND (structdeco has 5 backdrop palette slots, 3 block palettes: the blocks take the level hue, per look)
   const sections = (o.kinds || []).map(kind => { const [dhh, v] = KIND_STEP[kind] || [0, 0.32];
     const h = (hue + walk * dhh + 360) % 360;
@@ -122,7 +135,7 @@ function judgeLevel(L) {
   const S = fromLevel(L), per = S.map(s => ({ x0: s.x0, ...check(s.sec) })), lv = checkLevel(S.map(s => s.sec));
   return { sections: per.length, bad: per.filter(p => p.issues.length).length, first: per.find(p => p.issues.length), level: lv };
 }
-module.exports = { hsv, rgbOf, dh, families, scheme, check, checkLevel, themeSection, harmonSky, harmonSection, levelPlan, recolour, levelPalette, sectionTheme, fromLevel, judgeLevel };
+module.exports = { hsv, rgbOf, dh, families, mud, scheme, check, checkLevel, themeSection, harmonSky, harmonSection, levelPlan, recolour, levelPalette, sectionTheme, fromLevel, judgeLevel };
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "themes", T = require("./designthemes.js");
   const show = (name, sec) => { const r = check(sec); console.log(`${name.padEnd(22)} base ${String(r.base).padStart(3)}  families ${r.families.map(f => `${f.h}:${Math.round(f.share * 100)}%`).join(" ")}`); for (const i of r.issues) console.log(`   - ${i.rule}: ${i.say}`); return r; };
