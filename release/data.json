@@ -33,8 +33,8 @@
    "kind": "Normal level",
    "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
    "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
-   "level": "levels/gdlm_44_hellgate_short.gdlvl",
-   "version": "short v4 (46.6 s, 4 modes, judge Layout 6.8); full Hellgate with lives v11",
+   "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+   "version": "short v5 (47.4 s, 68 presses, Harder, judge Layout 7.7, no unfair spot, no lazy slide), dressed in look F",
    "stage": "viewer",
    "thread": {
     "title": "Stitch full Hellgate end to end",
@@ -49,29 +49,29 @@
     "Short v4 built: 46.6 s, 72 presses, Harder, judge Layout 6.8 (v3 5.4); flying no longer hugs the roof",
     "AUTO sign held 2.4 s; ending rebuilt with the signature plate",
     "Lives v11 (full Hellgate): D tiles at all 6 wave entries, the hard saw at block 841 out; 0 deadly transitions",
-    "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains"
+    "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains",
+    "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot"
    ],
    "open": [
-    "Short v4: 3 lazy slides (UFO hold / ship release), 1 unfair spot at block 123, transitions 4.5/10",
-    "Pick a look from the deco chunks, put it on the short version",
+    "Short v5: your look and play in the viewer; then \"install\"",
     "Your run of lives v11 in GD",
     "Song for the upload: Hellgate's song is not CC"
    ],
    "shots": [
     {
-     "file": "levels/gdlm_44_hellgate_short.gdlvl",
+     "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
      "t": 8,
-     "cap": "short v4: the cube opening"
+     "cap": "short v5: the cube opening"
     },
     {
-     "file": "levels/gdlm_44_hellgate_short.gdlvl",
+     "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
      "t": 30,
-     "cap": "short v4: the UFO part"
+     "cap": "short v5: the UFO part"
     },
     {
-     "file": "levels/gdlm_44_hellgate_short.gdlvl",
+     "file": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
      "t": 42,
-     "cap": "short v4: the drop"
+     "cap": "short v5: the drop"
     }
    ],
    "links": [
@@ -86,24 +86,24 @@
    ],
    "upload": "ThroughHell-GDWB",
    "commit": {
-    "hash": "4e2cc3d4",
-    "at": "2026-11-30T04:10:39+00:00",
-    "msg": "Hellgate short v4: flying seeds scored by height (tophug), judge Layout 6.8 (v3 5.4); ship"
+    "hash": "f823029",
+    "at": "2026-11-30T06:37:12+00:00",
+    "msg": "ThroughHell v5.1: colour channels past GD's range moved under 1000 (they drew white in GD)"
    },
    "pics": [
     {
      "src": "shots/hellgate_0.jpg",
-     "cap": "short v4: the cube opening",
+     "cap": "short v5: the cube opening",
      "t": 8
     },
     {
      "src": "shots/hellgate_1.jpg",
-     "cap": "short v4: the UFO part",
+     "cap": "short v5: the UFO part",
      "t": 30
     },
     {
      "src": "shots/hellgate_2.jpg",
-     "cap": "short v4: the drop",
+     "cap": "short v5: the drop",
      "t": 42
     }
    ]
@@ -162,9 +162,9 @@
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "f9207184",
-    "at": "2026-11-30T05:22:39+00:00",
-    "msg": "GDLM 90 round 8: cat over the TV, telescoping paw, sphere ball, a game in the computer, or"
+    "hash": "e66510b",
+    "at": "2026-11-30T09:16:22+02:00",
+    "msg": "HouseAdventure: a button held from the first frame no longer puts the 3D cube under the ta"
    },
    "pics": [
     {
@@ -257,9 +257,9 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "62e8c371",
-    "at": "2026-11-30T07:25:41+02:00",
-    "msg": "TowerOfSkill v6: UFO saw room, hearts re-locked past teleports, hidden reset portals, star"
+    "hash": "f4f4283",
+    "at": "2026-11-30T08:59:25+02:00",
+    "msg": "TowerOfSkill v7: signs off the player's path, GD colour channels, wave exit D tiles, harde"
    },
    "pics": [
     {
@@ -285,7 +285,7 @@
    "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
    "level": "levels/gdlm_93_highscore_auto.gdlvl",
    "base": "gdlm_93_highscore_auto",
-   "version": "GDLM 93 v7 (ready)",
+   "version": "GDLM 93 v7.1 (ready)",
    "stage": "checked",
    "thread": {
     "title": "Build the auto level with pong and tetris",
@@ -307,7 +307,8 @@
     "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
     "v7: the R of BORING whole again: the pong net stays under the score plate, behind the word (textcover COVERED now checks a panel's own pieces)",
     "v7: the tetris comes in on the drop and its pieces fall at once, slower first, faster to the bang (new check tools/idleprop.js: no prop sits idle)",
-    "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\""
+    "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\"",
+    "v7.1: the cliff up to the pong lane has its block designs again (the deco clip had taken them); new check tools/bareblocks.js"
    ],
    "open": [
     "Optional: small geometric fun bits he may add himself"
@@ -332,7 +333,7 @@
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "a13334b8",
+    "hash": "a13334b",
     "at": "2026-11-30T03:47:38+00:00",
     "msg": "Merge origin/main"
    },
@@ -411,7 +412,7 @@
    "links": [],
    "upload": "FamilyGuard-GDWB",
    "commit": {
-    "hash": "3254bfee",
+    "hash": "3254bfe",
     "at": "2026-11-30T04:56:47+00:00",
     "msg": "FamilyGuard v4: framed dialogue plates, moon on its own layer, depthflip check"
    },
@@ -439,8 +440,8 @@
    ]
   }
  ],
- "at": "2026-11-30T06:01:52.875Z",
- "commit": "3f00cf59",
+ "at": "2026-11-30T07:40:14.481Z",
+ "commit": "15eb94e",
  "mains": [
   {
    "n": 1,
