@@ -625,3 +625,10 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   `effects.js pump` from the tetris (beat 176) on; the floor flashes to a bright tint on every beat, near-white on bars
   (measured 59 -> 120 light, was 60 -> 100). `tools/endbright.py`: the end's light 15.7 -> 43.5 (level median 23), bright
   share 1.4% -> 4.3%: ok.
+- **v5 (Evgeni 2026-11-30: "game of life is crazy i like it", a live equalizer and the waveform "at some parts", "Snake that
+  plays itself and eats dots on the beat"):** tools/gridfx.js where the level has room (stageFx 3f, `--grid` names): part A's
+  sky is a dim Game of Life behind the play (22x12, a generation a beat, poked on the song's impacts; dim and small so it never
+  reads as blocks; part A's auto climbs to y 255, so no screen fits above it); the finale has the snake on the left and the
+  stems' equalizer on the right where the tetris was (the equalizer leaves before the signature takes the top right) and the
+  song's waveform along the floor, flashing on each beat. Part B has no room (the auto rides the whole top half over pong).
+  ~2.4k more objects (14k total).
