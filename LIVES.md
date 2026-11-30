@@ -234,6 +234,19 @@ appears: no press and nothing in the way, and prints each checkpoint's grace. He
 3 / 2 / 1 sitting on the ceiling saws ahead. The countdown now stands behind the player under the hearts ("-1 LIFE" under the
 digit, digit 1.5x) and the arrival glow is small; run hgl_cp1c shows it clear of the play.
 
+## v10: the checkpoint marker in the level's own look (2026-11-30)
+
+Evgeni: "1 checkpoint ... something clear in the level in the themeing of the level and the other blocks/spikes (but its deco
+so much softer and bit different) ... on places we dont instantly need to hit". The default marker is now a BANNER
+(lib/lives.js `banner`; the torch stays as `marker: "torch"`): a thin pole, a cloth banner with a stripe and a cap, in the
+level's own colour channels near the spot (tools/lives.js reads the most used block channel within 10 blocks for the pole and
+cloth, the hazards' channel for the stripe, cap and light), only plain squares (211) and balls (1764) -- nothing that reads as a
+spike, saw or block edge -- in one group faded to 0.5 at x 3 (`markAlpha`), hung 45 units ABOVE the route's top within 5 blocks
+of the spot (under its bottom upside down: `markY`), 1.5 blocks behind the spot. Lit (passed / respawned there): a glow in
+the accent channel. `tools/lives.js check` now prints "markers: N objects, 0 gameplay-like, 0 on the route -> ok" (the marker
+group's objects against the route's player box and their kinds). Hellgate lives with banners: 66 marker objects, 0 / 0;
+GDLM 73 sunny streets: 42, 0 / 0. Not seen in GD yet.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
