@@ -3,6 +3,8 @@
 //   the ship hand-over) and the corridor back to the cube is played held all the way and tapped every 0.3 s: the level must
 //   still clear. Stops before the ship are re-planned around the presses (tools/storyplan.js extra), later ones replay the
 //   seeded route with the zone's presses swapped. STORYFIGHT.md "Safe transitions".
+//   v2 (Evgeni's GD run, 2026-11-30: "i have to wait too long ... in between actions"): also the waits -- each stop at most
+//   4.5 s, and outside the stops at most 3.5 s with nothing to press (rows "wait").
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), { GD } = require("./io.js"), { build } = require("./make.js"), { plan } = require("./storyplan.js");
@@ -11,7 +13,7 @@ function check(spec) {
   let B; try { B = build(spec, "story"); } finally { console.log = log; }
   const w = GD.makeWorld(B.level.objects, B.level.header), base = [];
   for (const p of spec.seedPresses || []) { const t = Math.round(p.t * 240); base.push({ tick: t, type: "press" }, { tick: t + Math.max(1, Math.round(p.hold * 240)), type: "release" }); }
-  const zones = S.stops.concat([[S.corridor[0], S.corridor[1] + 0.3]]);
+  const zones = S.stops.concat([[S.corridor[0], S.corridor[1] + 0.3]], S.terrain ? [[S.city, S.end]] : []);
   for (const [a, b] of zones) for (const how of ["hold", "taps"]) {
     const add = [];
     if (how === "hold") add.push({ tick: Math.round(a * 240) + 1, type: "press" }, { tick: Math.round(b * 240) - 1, type: "release" });
@@ -22,11 +24,22 @@ function check(spec) {
       ok = r.done && !r.dead; why = ok ? "" : "dies at " + (r.end.tick / 240).toFixed(2) + " s"; }
     out.push({ zone: [a, +b.toFixed(2)], how, ok, why });
   }
+  // the waits: a stop over 4.5 s, or over 3.5 s of play with no press
+  for (const [a, b] of zones.slice(0, S.stops.length)) out.push({ zone: [a, b], how: "wait", ok: b - a <= 4.5, why: b - a > 4.5 ? `a ${(b - a).toFixed(1)} s stop (4.5 at most)` : "" });
+  if (S.terrain) out.push({ zone: [S.city, S.end], how: "wait", ok: S.end - S.city <= 4.5, why: S.end - S.city > 4.5 ? `the last stop is ${(S.end - S.city).toFixed(1)} s` : "" });
+  const inStop = t => zones.some(([a, b]) => t >= a && t <= b) || (S.terrain && t >= S.city);
+  const ts = (spec.seedPresses || []).map(p => p.t).filter(t => !inStop(t)).sort((a, b) => a - b);
+  // play segments run from a stop's end (or the corridor's) to the next stop, a press or the segment's ends bound a wait
+  const marks = ts.concat(zones.flatMap(z => z)).sort((a, b) => a - b);
+  let gap = [0, 0]; for (let i = 1; i < marks.length; i++) { const m = (marks[i] + marks[i - 1]) / 2;
+    if (!inStop(m) && marks[i] - marks[i - 1] > gap[1] - gap[0]) gap = [marks[i - 1], marks[i]]; }
+  const g = gap[1] - gap[0];
+  out.push({ zone: [+gap[0].toFixed(2), +gap[1].toFixed(2)], how: "wait", ok: g <= 3.5, why: `longest stretch of play with no press: ${g.toFixed(1)} s` + (g > 3.5 ? " (3.5 at most)" : "") });
   return out;
 }
 module.exports = { check };
 if (require.main === module) {
   const r = check(JSON.parse(fs.readFileSync(process.argv[2], "utf8")));
-  for (const q of r) console.log(`${q.ok ? "ok    " : "UNSAFE"} ${q.zone[0]}-${q.zone[1]} s ${q.how}${q.why ? ": " + q.why : ""}`);
+  for (const q of r) console.log(`${q.ok ? "ok    " : q.how === "wait" ? "SLOW  " : "UNSAFE"} ${q.zone[0]}-${q.zone[1]} s ${q.how}${q.why ? ": " + q.why : ""}`);
   process.exit(r.every(q => q.ok) ? 0 : 1);
 }

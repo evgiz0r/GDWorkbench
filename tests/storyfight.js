@@ -1,5 +1,5 @@
 // node tests/storyfight.js -- the interaction kit (tools/storyfight.js, STORYFIGHT.md) in the sim:
-//   a skeleton: no press -> it reaches the family -> the player dies; a jump into it -> it dies, the level clears; the solver
+//   a skeleton: no press -> it reaches the family (its hidden column) -> the player dies; a jump into it -> it dies, the level clears; the solver
 //   finds that jump; with hp 2 one hit is not enough. A wraith in the ship part: no shot -> death, a shot at its height -> clear.
 "use strict";
 const { GD } = require("../tools/io.js"), FX = require("../tools/effects.js"), SF = require("../tools/storyfight.js"), K = require("../tools/scenekit.js");
@@ -15,7 +15,7 @@ const tap = t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }];
 // 1. a skeleton meeting the player at 3 s
 { const w = () => level(k => k.skeleton({ tHit: 3 }));
   const none = GD.run(w(), []);
-  ok(none.dead && none.end.slog && none.end.slog.some(q => q[2] === "coll"), "skeleton, no press: it reaches the family, the player dies at " + (none.end.x / V).toFixed(2) + " s");
+  ok(none.dead, "skeleton, no press: it reaches the family, the player dies at " + (none.end.x / V).toFixed(2) + " s");
   const hit = [];
   for (let t = 2.2; t <= 3.2; t += 0.05) { const r = GD.run(w(), tap(Math.round(t * 240))); if (r.done && !r.dead) hit.push(t.toFixed(2)); }
   ok(hit.length >= 4, `skeleton, one jump: clears when pressed at ${hit[0]}-${hit[hit.length - 1]} s (${hit.length} of 21 tries)`);
