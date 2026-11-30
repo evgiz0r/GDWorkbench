@@ -9,6 +9,7 @@ have more lives than getting one shot" -> every hit flashes, shakes, slashes and
 
 - Level: `specs/95_the_family.json` (GDLM 95, song Sheol by Xtrullor, CC BY-SA), scene `tools/scenes/storyfight.js`.
 - Kit: `tools/storyfight.js` (base, family, hops, say, sword, skeleton, laser, wraith).
+- Safe transitions: `node tools/storysafe.js <spec>` (below).
 - Test: `node tests/storyfight.js` (no press -> death through the family; a jump / a shot -> a clear; the solver finds them; hp 2).
 
 ## GD's interaction triggers (keys from 48 rated 2.2 levels on the PC)
@@ -60,3 +61,12 @@ switched-off groups and the queued spawns (LISKEY), so a missed monster's later 
 - Is GD's background texture covered by our sky bands everywhere, and does the ground strip hide the buried skeletons?
 - Lock to the player with a move on top (the family walking in) adds in GD as in the sim?
 - Options 2899 key 165 (disable player 1 controls, glungus uses it 20 times) is not used: a press in a stop only jumps.
+
+## Safe transitions (Evgeni 2026-11-30, for every level)
+
+"in transitions where no gameplay is done i shouldnt be able to die or skip anything." The stops (the family talking, the
+ship hand-over) and the corridor back to the cube are played held all the way and tapped every 0.3 s by
+`node tools/storysafe.js <spec>`; all 8 cases clear on GDLM 95. What made them safe: the ship portal stands two high (a jump
+in the stop cannot pass over it), the ship part's roof is solid only flat at row 10 (the walls closing in are background, so
+a held ship slides the roof), and the cube portal covers the corridor's whole height. Play resumes at least 0.5 s after a
+stop (first skeleton 11 s after, first wraith 6.8 s after the ship portal).

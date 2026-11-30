@@ -7,13 +7,13 @@
 const fs = require("fs"), path = require("path");
 const { GD } = require("./io.js"), { build } = require("./make.js");
 const TPS = 240;
-function plan(spec) {
+function plan(spec, opts = {}) {
   const T0 = Date.now();
   const log = console.log; console.log = () => {};
   let B; try { B = build(spec, "story"); } finally { console.log = log; }
   const w = GD.makeWorld(B.level.objects, B.level.header), S = spec.story;
   const end = Math.round((S.end + 1) * TPS), shipT = Math.round(S.ship[0] * TPS), corrT = Math.round(S.corridor[1] * TPS);
-  const ev = [];
+  const ev = (opts.extra || []).slice();   // extra presses (a player pressing in a stop): planned around
   const runTo = (events, tick) => { let s = GD.startState(w), i = 0, held = false;
     const sorted = events.slice().sort((a, b) => a.tick - b.tick);
     while (s.tick < tick && !s.dead && !s.done) { let press = false;

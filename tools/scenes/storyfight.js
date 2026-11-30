@@ -27,7 +27,7 @@ module.exports = function ({ spec, xOfT, header }) {
     k.add(k.rect(sx, 12, 34, 10, shipDk, "T2", 1, gs), k.rect(sx + 4, 16, 24, 6, shipCh, "T2", 2, gs), ...k.poly([[sx + 17, 7], [sx + 30, 12], [sx + 17, 17]], shipCh, "T2", 3, gs));
     k.add(T.alpha(at(g0), g, 1, 0.3), T.move(at(g0 + 0.5), g, -sx, 3, g1 - g0 - 0.8, 13), T.alpha(at(S.ship[0]), g, 0, 0.1));
     const portal = ctx.hideAtStart(ctx.group());
-    k.add(K.obj(13, at(S.ship[0]), 45, { groups: [portal] }));
+    k.add(K.obj(13, at(S.ship[0]), 45, { groups: [portal] }), K.obj(13, at(S.ship[0]), 135, { groups: [portal] }));   // two high: a jump in the stop cannot pass over it
     // the family's ships: under each cube, from the hand-over to the corridor's end; the family rides at 0.85 of the player's height
     const fg = ctx.hideAtStart(ctx.group());
     for (const c of k.groups.cubes) k.add(k.rect(c.dx, -2, c.s + 14, 7, shipDk, "T1", 0, [k.G.P, k.groups.famY, c.g, fg]), k.rect(c.dx + 2, 1, c.s + 6, 3, shipCh, "T1", 0, [k.G.P, k.groups.famY, c.g, fg]));
@@ -35,18 +35,19 @@ module.exports = function ({ spec, xOfT, header }) {
     k.add(T.lockPlayer(at(S.ship[0] - 0.2), k.groups.famY, S.corridor[1] - S.ship[0] + 1.8, { x: false, y: true, modY: 0.85 })); }
   k.laser({ t0: S.ship[0] + 0.1, t1: S.corridor[1] });
   const wr = S.wraiths.map(w => k.wraith(w));
-  // ---- the ship part's roof, the corridor down into a cube portal
-  const blk = ctx.channel(S.blocks || [44, 36, 66]), blkL = ctx.channel([96, 80, 140]);
+  // ---- the ship part's roof: solid and flat at row 10; the corridor's walls closing in below it are background, and a cube
+  //      portal stands over the whole height, so a transition is safe pressed or not (Evgeni 2026-11-30: no death, no skip)
+  const blk = ctx.channel(S.blocks || [44, 36, 66]), blkL = ctx.channel([96, 80, 140]), blkB = ctx.channel([30, 26, 46]);
   const out = [];
-  const block = (x, y) => { out.push(K.obj(1, x, y, { ch: blk })); };
   const x0 = at(S.ship[0]) - 60, xc0 = at(S.corridor[0]), xc1 = at(S.corridor[1]);
   for (let x = Math.ceil(x0 / 30) * 30 + 15; x < xc1 + 60; x += 30) {
     const f = x < xc0 ? 0 : Math.min(1, (x - xc0) / (xc1 - 90 - xc0));
-    const roof = Math.round(10 - 6.5 * f);                       // the roof comes down from row 10 to row 3.5
-    for (let r = roof; r <= 10; r++) block(x, r * 30 + 15);
-    out.push(K.obj(211, x, roof * 30 + 1.5, { ch: blkL, z: "T1", zo: 5, sy: 0.1 }));
+    const roof = Math.round(10 - 4 * f);                         // the walls come down in the background from row 10 to row 6
+    out.push(K.obj(1, x, 315, { ch: blk }));
+    for (let r = roof; r < 10; r++) out.push(K.obj(211, x, r * 30 + 15, { ch: blkB, z: "B1" }));
+    out.push(K.obj(211, x, roof * 30 + 1.5, { ch: blkL, z: roof < 10 ? "B1" : "T1", zo: 5, sy: 0.1 }));
   }
-  out.push(K.obj(12, xc1, 45, {}));
+  for (const y of [45, 135, 225, 285]) out.push(K.obj(12, xc1, y, {}));
   // ---- world props (graveyard, then the city), never in view during a stop
   const free = S.stops.map(([a, b]) => [at(a) - 280, at(b) + 400]).concat([[-1e9, at(S.stops[0][1]) + 400]]);
   const ok = x => !free.some(([a, b]) => x > a && x < b);
