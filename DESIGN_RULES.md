@@ -41,7 +41,10 @@ without a burst in a numbered level (the depth lab has one).
 | The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | The last click of a section is as timed as the rest: the merge after a ball / spider is no free window (hazards on the far side of the join) | `tools/lastclick.js` (rules.js "last click"); typebuild joinBlock |
 | Falls off the map are blocked where they start: a player who leaves the route dies there, not on a side way seconds later | `tools/deadend.js` (rules.js "dead end"); `--fix` in typebuild --run |
-| Robot take-offs and holds are timed: no jumping from anywhere back on the platform, no holding as long as you like (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
+| One tier feels alike in every mode: spider, stair path, swing, ship, ufo eased toward the cube staircases | sectiongen `TYPE_EASE` (his ratings); `tools/secbalance.js --gen` |
+| 2 blocks of flat ground before every portal entered on the ground | `tools/portalflat.js` (rules.js "portal flat"); `--fix` in typebuild --run |
+| Robot take-offs are timed (no jumping from anywhere back on the platform); a FULL hold is a jump, only its take-off timed; a hold cut short by blocks is timed in where and how long (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
+| A drop off a ledge never reads like a jump: no short open gap with a near lower structure where jumping kills; extend the structure so it is a step down (Evgeni 2026-11-30) | tools/dropread.js (rules.js "confusing drop"); typebuild --run fixes |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |

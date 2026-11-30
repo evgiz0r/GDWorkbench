@@ -11,6 +11,7 @@
 // kept for the new file (no re-solve).
 // Also: every mark points into a block -- centred on one of its cells, INDICATOR.lift from its face (Evgeni 2026-11-30:
 // "they should always point to a block ... same distance"; decorate.js targetIssues). Rebuild with make.js --look to fix.
+// Also: never two marks side by side (closer than INDICATOR.adj on one height; decorate.js adjacentIssues).
 // Static: milliseconds per level. POLISH.md "Soft rules from the user's notes".
 const fs = require("fs");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
@@ -22,7 +23,9 @@ let total = 0;
 if (require.main === module) for (const f of args) {
   const L = readGdlvl(f), objs = L.level.objects, w = GD.makeWorld(objs, L.level.header);
   const bad = DECO.indicatorIssues(objs, w), off = DECO.targetIssues(objs, w);
-  total += bad.length + off.length;
+  const adj = DECO.adjacentIssues(objs);
+  total += bad.length + off.length + adj.length;
+  if (adj.length) { console.log(`${L.name}: ${adj.length} pair(s) of marks side by side (Evgeni 2026-11-30)`); for (const q of adj) console.log(`   marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)}`); }
   // every mark points into a block from the same distance (Evgeni 2026-11-30): decorate.js targetIssues
   if (off.length) { console.log(`${L.name}: ${off.length} mark(s) not pointing into a block from ${DECO.INDICATOR.lift} units`); for (const b of off) console.log(`   mark at block ${(b.x / 30 - 0.5).toFixed(1)}, row ${(b.y / 30).toFixed(1)}: ${b.why}`); }
   console.log(`${L.name}: ${bad.length ? bad.length + " mark(s) on or next to a hazard" : "clean"}`);

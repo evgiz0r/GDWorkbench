@@ -12390,7 +12390,15 @@
   "cracks": true,
   "lava": true,
   "fountains": true,
-  "texfx": "swell",
+  "texfx": {
+   "style": [
+    "rise",
+    "diagonal",
+    "bigchess",
+    "stripsleft"
+   ],
+   "every": 2
+  },
   "sections": [
    {
     "x0": 0,

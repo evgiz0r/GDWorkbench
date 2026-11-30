@@ -56,7 +56,8 @@ function analyse(w, sol, opts = {}) {
   });
   // jump takeoffs on the route (where a mark should be)
   const jumps = [];
-  for (let t = 1; t < P.length; t++) if (P[t].act === "jump") jumps.push(P[t - 1].x);
+  // ... and ball flips off a surface, which carry marks too since 2026-11-30 (decorate.js jumpIndicators)
+  for (let t = 1; t < P.length; t++) if (P[t].act === "jump" || (P[t - 1].mode === "ball" && P[t - 1].grounded && (P[t].grav || 1) !== (P[t - 1].grav || 1))) jumps.push(P[t - 1].x);
   const marks = w.objects.filter(o => o.props && String(o.props["57"] || "").split(".").includes(MARK_GROUP))
     .map(o => ({ x: o.x, near: jumps.reduce((m, j) => Math.min(m, Math.abs(j - o.x)), Infinity) }));
   // a player who believes the mark jumps there: does that kill (no way to live after it)?
