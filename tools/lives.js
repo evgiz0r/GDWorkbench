@@ -93,6 +93,19 @@ if (cmd === "spots" || cmd === "add") {
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
+  // the level's start setup (instant colour, alpha, zoom, options triggers at its first 2 blocks) fires in the lane, before the
+  // player is placed: shifted with the level it fired only after the lane, so GD showed the default colours, ground and
+  // the level's hidden machinery for the lane's ~0.2 s (Evgeni on tower v5, 2026-11-30: "it flickered on the first 0.2
+  // seconds from some layout"). Every attempt runs the lane, so they still fire on every attempt, as before.
+  const SETUP = new Set([899, 1007, 1913, 2899, 1006]); let early = 0;
+  for (const o of L.objects) if (SETUP.has(o.id) && o.x - dx <= 60 && !(+(o.props || {})["10"] > 0) && !(o.props || {})["62"]) { o.x = Math.max(3, Math.min(o.x - dx, 45)); early++; }
+  // and their colours go in the header too, so even the very first frame has them (the header's kS38 list, channel by channel)
+  const cols = L.objects.filter(o => o.id === 899 && o.x <= 45 && !(+(o.props || {})["10"] > 0) && !(o.props || {})["62"] && o.props["23"]);
+  if (cols.length) { const m = /(^|,)kS38,([^,]*)/.exec(L.header), list = m ? m[2].split("|").filter(Boolean) : [];
+    for (const o of cols) { const ch = String(o.props["23"]), q = o.props, e = `1_${q["7"] ?? 255}_2_${q["8"] ?? 255}_3_${q["9"] ?? 255}_11_255_12_255_13_255_4_-1_6_${ch}_7_${q["35"] ?? 1}_15_1_18_0_8_1${q["17"] === "1" ? "_5_1" : ""}`;
+      const i = list.findIndex(x => new RegExp("(^|_)6_" + ch + "(_|$)").test(x)); if (i >= 0) list[i] = e; else list.push(e); }
+    const v = list.join("|") + "|"; L.header = m ? L.header.replace(/(^|,)kS38,[^,]*/, `$1kS38,${v}`) : "kS38," + v + "," + L.header; }
+  if (early) console.log(`start setup: ${early} instant trigger(s) moved into the lane, ${cols.length} colour(s) into the header`);
   const endX = Math.max(...L.objects.map(o => o.x)) + 90;
   // the song seeks to each checkpoint's moment on a respawn (custom songs only: GD's Song trigger cannot play RobTop's)
   const song = +(GD.getField(R.rec, "k45") || 0), off = +((/(?:^|,)kA13,([-0-9.]+)/.exec(L.header) || [])[1] || 0);
