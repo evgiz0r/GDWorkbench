@@ -50,7 +50,7 @@ viewer from the windows and costs already measured. USE_CASES.md lists every use
 
 ## Set it up on your own computer
 
-You need your own Geometry Dash (Steam, 2.2) and Node 18+. **[SETUP.md](SETUP.md)** is written so an AI agent can do
+You need your own Geometry Dash (Steam, 2.2), git and Node 18+; ffmpeg, Python, a browser and the Geode probe mod unlock more (SETUP.md "What to install", `node tools/toolcheck.js` says what you have). **[SETUP.md](SETUP.md)** is written so an AI agent can do
 the whole setup itself: open Claude Code (or another coding agent) in this folder and say *"Read SETUP.md and set
 GDWorkbench up on this computer"*. By hand: `node tools/setup.js`, `node tools/rebuild_local.js --quick`, then `node tools/serve.js`. The main levels, GD's
 art and songs come from your own game; nothing of RobTop's is in this repo.
