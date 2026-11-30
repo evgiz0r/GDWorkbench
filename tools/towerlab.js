@@ -14,6 +14,7 @@
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js");
 const T = require("./towergen.js");
+const OB = require("../lib/objects.js");
 const HOLD = 18;
 // --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
 // exit 2064's spot, keep its speed, and fire nothing twice?)
@@ -42,8 +43,11 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
 // plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
 const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
-const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["closecube", "ship", "wave"]]
-  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
+// v8 (Evgeni 2026-11-30 on v7: "im missing some more reverse play ... we have decent generators on stairpath, spider, ball, ship
+// corridor, (wave is soso), swing is ok but hard, robot i dont think ive seen"): his well-rated types, upside-down play on every
+// floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider), robot on two floors, no wave / swing
+const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "spider", "robot"], ["staircase", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["closecube", "robot", "ship"]]
+  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
@@ -53,7 +57,9 @@ function make(o = {}) {
     floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static" });
+  // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
+  // after the top room for the trophy finale, its words and the signature (~9 s)
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 95 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -68,7 +74,9 @@ function make(o = {}) {
   // v4: the deco pass (tools/towerdeco.js: block and structure designs per floor, effects on Sheol), then the route again
   if (faces && z.room.long && r.done && !r.dead && o.deco !== false) { const D = require("./towerdeco.js").deco(L, z, r);
     L.objects.push(...D.objects); L.header = D.header; for (const n of D.notes) console.log("  deco: " + n);
-    w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events); }
+    w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
+    if (!r.done || r.dead) { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); console.log(`  !! the deco kills the route: ${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`);
+      const near = L.objects.filter(q => Math.abs(q.x - X) < 40 && Math.abs(q.y - Y) < 40 && (OB.objInfo(q.id) || {}).kind === "hazard"); console.log("     hazards there: " + near.map(q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y) + " " + JSON.stringify(q.props)).join(" | ")); } }
   if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
@@ -112,7 +120,7 @@ function seal(objects, z) {
     const cols = new Map(); for (const o of objects) if (o.id === 2902 && o.y > top && o.y < top + inner && +((o.props || {})["51"] || 0) >= 9950) { const key = Math.round(o.x); if (!cols.has(key) || cols.get(key).y < o.y) cols.set(key, o); }
     for (const t of cols.values()) { const ys = []; for (let y = t.y + 90; y <= top + inner - 45; y += 90) ys.push(y); if ((ys[ys.length - 1] ?? t.y) < top + inner - 45) ys.push(top + inner - 45);
       for (const y of ys) { out.push(Object.assign({}, t, { y, props: Object.assign({}, t.props) })); nTp++; } } }
-  for (const o of objects) if ([10, 11, 12, 13, 47, 111, 660, 1331, 1933].includes(o.id) && +((o.props || {})["129"] || 1) > 1.5 && String((o.props || {})["57"] || MACH) === MACH) {   // v6: the gates are hidden machinery themselves (MACH_G)
+  for (const o of objects) if ([10, 11, 12, 13, 47, 111, 660, 1331, 1933].includes(o.id) && +((o.props || {})["129"] || 1) > 1.5 && (String((o.props || {})["57"] || "") === MACH || (o.props || {})["135"] === "1") && !(o.props || {})["57"]?.includes(".")) {   // v6: the gates are hidden machinery themselves (MACH_G); v8: only those -- a stretched portal inside a generated floor (the stair path's gravity flips) is gameplay its route was checked with, and stacking it killed the route
     const h = 90 * +o.props["129"];
     for (let y = o.y - h / 2 + 45; y <= o.y + h / 2 - 45 + 0.1; y += 60) { out.push({ id: o.id, x: o.x, y, rot: 0, flipX: false, flipY: false, props: { "57": MACH } }); nGate++; } }
   objects.push(...out);
@@ -170,6 +178,9 @@ function main(argv = process.argv.slice(2)) {
     R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 }));
     // v6.1: D tiles at every wave entry AND exit (Evgeni on v6: "i cant slide with my wave into the swing, need d blocks in the entrance")
     const wa = require("./wavearm.js").arm(R.level); R.level.objects.push(...wa.added);
+    // v8: each door shines up as the player goes in (Evgeni on v7: "when we go inside a door, there should be ideally some animation
+    // by that door, getting shinier"): tools/doorfx.js on the route
+    const dfx = require("./doorfx.js").add(R.level, ev); R.level.objects.push(...dfx.added);
     // colour channels past GD's range (1-999 + the named 1000-1014) draw white in GD (Hellgate thread, PR 255): the door signs'
     // 1180+ were white plates in v6.1. tools/chanfix.js moves them under 1000, as make.js does on every write
     const cf = require("./chanfix.js").remap(R.level);

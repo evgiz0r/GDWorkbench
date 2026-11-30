@@ -75,6 +75,10 @@ without a burst in a numbered level (the depth lab has one).
 | A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |
 | Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
 | Signs never sit on the player's path | rules.js "text" ON PATH (0.4 s+ inside a sign's box) |
+| A wave sliding the floor or roof into its exit lives | rules.js "wave slide" (tools/wavearm.js slides) |
+| Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
+| The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
+| A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
 ## 5. Layout and gameplay

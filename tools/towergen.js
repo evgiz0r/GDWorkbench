@@ -239,7 +239,7 @@ function gen(o = {}) {
       while (map.length < GEN_ROWS) map.unshift([...map[0]].map(ch => ch === "#" ? "#" : ".").join(""));
       map = map.map(l => l + l[l.length - 1].replace(/[^#]/, ".").repeat(L - Wm));
       const heights = m => { const h = m.length, col = c => { let n = 0; while (n < h && "#:".includes(m[h - 1 - n][c])) n++; return n; }; return [col(0), col(m[0].length - 1)]; };
-      const [hIn, hOut] = heights(map); if (k === 0 && hIn > 2) continue;
+      const [hIn, hOut] = heights(map); if (k === 0 && hIn > 5) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "starts", hIn, "rows up"); continue; }
       const np = parts.length, nt = ticks.length, nl = lane.length, G0 = 7600 + 120 * (k + 1);
       const push = (part, go) => { delete go.props["155"]; for (const key of ["51", "57"]) if (go.props[key]) go.props[key] = String(go.props[key]).split(".").map(g => +g >= 7600 && +g < 7720 ? String(+g - 7600 + G0) : g).join(".");
         parts.push({ k, part, o: obj(go.id, go.x, go.y, { rot: go.rot, flipX: go.flipX, flipY: go.flipY, props: go.props }) }); };
@@ -267,7 +267,7 @@ function gen(o = {}) {
       let q = sim(); const tA = start.t == null ? 0 : start.t + q.T0, pc = dc * 30;
       tMin = tA;
       const p0 = q.wp.find(p => p.t >= tA && p.Y >= top - 30 && p.Y < top + inner && p.X >= pc);
-      if (!p0) { parts.length = np; restore(); continue; }
+      if (!p0) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "never reaches the room"); parts.length = np; restore(); continue; }
       const tickOf = x => p0.t - q.T0 + Math.round((x - (p0.X - pc)) / V1 * 240), mine = [];
       for (const sp of r.spec.seedPresses || []) { const t = tickOf(sp.x), h = Math.max(2, Math.round((sp.x1 - sp.x) / V1 * 240)); if (ticks.includes(t)) continue; mine.push(t); ticks.push(t); holds.set(t, h); }
       ticks.sort((a, b) => a - b); q = sim();
@@ -645,7 +645,7 @@ function assemble(room, o = {}) {
   if (room.long) for (const m of objs) m.x = +(m.x + floorShift(room, m.y)).toFixed(3);
   // T0: the tick the player's centre crosses the room's x 0 (it starts at x 0 of the level, on the flat run-up)
   const T0 = Math.ceil(dx / 1.2982501983642578 - 1e-9);
-  return { objects: objs, header, T0, x0: dx, end: (W + after) * 30 + dx + (room.long ? (F - 1) * W * 30 : 0) };
+  return { objects: objs, header, T0, x0: dx, after, end: (W + after) * 30 + dx + (room.long ? (F - 1) * W * 30 : 0) };
 }
 
 // a long tower's x shift for something at height y: the floor it sits in (its band runs from a row under the floor's top to

@@ -40,6 +40,9 @@ const TYPES = {
   "cube-ud": { any: ["closecube", "my-mwz1637w"] },
   ship: { drop: ["fly", "my-mwz1s7po"], any: ["my-mwz1s7po", "fly"] }, wave: { any: ["wave"] }, ufo: { any: ["flappy"] }, ball: { any: ["ball", "my-mwz8kaem"] }, spider: { any: ["my-mwz7nxue"] },
   swing: { any: ["my-mwz1890c"] },
+  // robot (Evgeni 2026-11-30 on the tower: "robot i dont think ive seen"): no robot generator yet, so a cube type with no slopes
+  // (the robot launches higher off slopes in GD than in the sim); the section check solves it as a robot (its long holds)
+  robot: { any: ["closecube", "opencube"] },
 };
 // the generators' presses a second run under the ~2 cps the levels need (Evgeni: "not so sparse"; the first GDLM 76 pass at
 // easy/normal/hard gave 0.9-1.4 cps, every section Easy), so each kind asks a step more of its type's pace
