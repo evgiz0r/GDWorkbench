@@ -35,5 +35,5 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 
 ## Open
 
-- A GD lab of the centring offset in a ship band: GDLM 98 camera lab (`tools/camlab.js`, LABS.md), built, not run yet.
+- **GDLM 98 camera lab, run 1 (2026-11-30, LABS.md): GD's camera y never goes below 0.** A downward offset (1916) moves the camera only as far as its height above 0: at zoom 0.7 the -68.6 offset applied in full (band ~0.5 block above the middle), at zoom 0.5 the -160 offset stopped after 70 (camera y 0) and the band stayed ~2 blocks low; +45.7 at zoom 1.4 applied in full. So a big zoom-out near the ground cannot be centred by an offset; the sim camera (lib/camera.js / sceneview) and tools/zoomcentre.js need the floor at 0 (open: the camera thread). Raise the band instead (play higher), or zoom out less near the ground.
 - The cube dead-zone camera in lib/camera.js (viewer and checks).
