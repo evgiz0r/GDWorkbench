@@ -177,6 +177,11 @@ tv, but still 3d ) and a level complete inside the computer".
   (table -> TV, TV -> room, room -> computer) takes its time: ~1-1.5 s where the effect is seen happening (the zoom, the
   static, the pieces moving into place), eased, not a cut. Slow motion on the player during it is fine (checklist "a
   no-gameplay story moment is slowed down so it reads").
+- **The jumps into the next scene are the biggest problem** (04:32): "maybe the most is the insta jumps into the next scenes
+  ... it would be nice if the next section is not just jumpy". His suggested recipe when the rest of the scene is hard to
+  carry along: at the last jump into the TV, slow down; everything but the TV fades away; the camera zooms slowly into the
+  view the next part wants; then the next part's objects fade / move in around it. Use that (or any smoother way) at every
+  hand-over: one object carries the eye across (the TV, the monitor), the rest clears and re-forms, nothing pops.
 
 ## Defaults until he says otherwise
 
