@@ -1705,3 +1705,14 @@ item 80 += 77 (139 = 1: set to 77, ASSUMED). Instant count 1811: when item 80 co
 2 smaller), group 51 is toggled on (56 = 1) or off, at once. Keys from 2.1's format and the census of 50 rated 2.2
 levels (`tools/itemkeys.js`). An attempt starts with `w.itemStart` (lib/lives.js sets it from the persistent items, 3641
 491 = 1, of the attempt before); the solver's state key includes the items. The lives lab GDLM 87 (LABS.md) checks it.
+
+## OPEN: HouseAdventure's cube -> ship entry rises in GD, not in the sim (2026-11-30, his runs)
+
+Evgeni's 6 HouseAdventure attempts in GD claude-rec 2026-11-30_05-30-59.mkv (probe log, round 7 build 246d2ae9), replayed
+with his own presses: they agree up to tick 4889, then split. That is the TV ship entry, where a yellow pad at x 6255 throws
+the cube into three ship portals stacked at x 6375 (y 45 / 135 / 225; group 7011 is only hidden by an alpha trigger, nothing
+moves it). In the game the ship climbs about 90 units in 12 ticks (probe y 232 -> 321, vy negative throughout, ground flag 1).
+The sim stays near y 224 and later dies on block 1 at (7215, ~200), where he flew past. The frame sheet is on the PC at
+local/tmp/pf_house.txt (ticks 1-5400). The cause is unknown. Guesses to test: what a stacked portal sets for the band (or for y)
+when a cube enters it rising off a pad, and the probe's y frame. Until this is settled, HouseAdventure's route and checks after
+the TV entry are not trusted. A lab station with pad -> stacked ship portals (LABS.md) would measure it.
