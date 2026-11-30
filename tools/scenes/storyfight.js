@@ -15,7 +15,11 @@ module.exports = function ({ spec, xOfT, header }) {
   const S = spec.story, TPS = 240, path = [];
   for (let i = 0; i <= (S.end + 5) * TPS; i += 1) path.push({ x: xOfT(i / TPS), y: 15 });
   const ctx = FX.context({ path, group0: 6001, ch0: 860 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
-  k.base({ end: S.end + 10, sky: S.sky, ground: S.ground, groundLine: S.groundLine });
+  // v6 (Evgeni 2026-11-30: "lets make the skeleton part a bit more dark"): S.dark = {sky, ground, groundLine} are the
+  // colours up to the sword's end; they fade to the level's own (S.sky ...) in the stop before the ship
+  const D_ = S.dark;
+  k.base({ end: S.end + 10, sky: D_ ? D_.sky : S.sky, ground: D_ && D_.ground || S.ground, groundLine: D_ && D_.groundLine || S.groundLine,
+    turn: D_ ? { x: at(S.swordEnd + 0.3), secs: 1.6, sky: S.sky, ground: S.ground, groundLine: S.groundLine } : null });
   // B1, not B2 (v4, tools/depthflip.js): the family walks past the B2 lanterns, graves and mist -- one layer with them let
   // GD flip their order; on B1 it is always in front of the back deco and still behind the play blocks (T1)
   k.family({ arrive: S.arrive || [0.6, 3.4], z: S.terrain ? "B1" : "T1", zo: S.terrain ? 50 : 0 });
@@ -56,10 +60,22 @@ module.exports = function ({ spec, xOfT, header }) {
   //      ground, cycling the kinds; the ground stays flat where a skeleton runs. storyplan.js finds the jumps.
   const terrain = [], tops = [];
   if (S.terrain) {
+    // v6 (Evgeni 2026-11-30: "some kind of block texture which is spooky and not the base" / "and spike design"): with
+    // S.design (a tools/blockdesigns.js palette name) each block is crypt stone and each spike wears a spikedesign.js
+    // dressing in the same palette. Everything stays on B1 between the block (zo 10) and the family (zo 49-53), so the
+    // family still walks in front of it.
+    const BD = require("../blockdesigns.js"), SD = require("../spikedesign.js");
+    const pal = S.design && BD.PAL[S.design], C = {};
+    if (pal) for (const r of BD.ROLES) C[r] = ctx.channel(pal[r], Object.assign({}, r === "glow" ? { opacity: 0.55, blend: true } : r === "core" ? { opacity: 0.75, blend: true } : r === "detail" ? { blend: true } : {}));
+    const onB1 = (objs, zo) => objs.map(o => { delete o.props[155]; o.props[24] = "3"; o.props[25] = String(zo(+(o.props[25] || 0), o)); return o; });
+    const crypt = BD.DESIGNS.find(d => d.name === "crypt stone");
     const blockAt = (c, r, xs) => { const x = xs + c * 30 + 15, y = r * 30 + 15; tops.push({ x0: x - 15, x1: x + 15, top: y + 15 });
-      out.push(K.obj(1, x, y, { ch: blk, z: "B1", zo: 10 }), K.obj(211, x, y + 13.5, { ch: blkL, z: "B1", zo: 11, sy: 0.1 })); };
+      if (!pal) { out.push(K.obj(1, x, y, { ch: blk, z: "B1", zo: 10 }), K.obj(211, x, y + 13.5, { ch: blkL, z: "B1", zo: 11, sy: 0.1 })); return; }
+      out.push(K.obj(1, x, y, { ch: C.deep, z: "B1", zo: 10 }), ...onB1(crypt.draw(x, y, C, { crack: (Math.round(x / 30) + r) % 2 === 0, seam: r % 2 ? 4 : 0 }), (zo, o) => 10 + zo + (o.props[24] === "7" ? 4 : 0))); };
     const spikeAt = (c, r, xs) => { const x = xs + c * 30 + 15; tops.push({ x0: x - 10, x1: x + 10, top: r * 30 + 30 });   // the family hops it
-      out.push(K.obj(8, x, r * 30 + 15, { ch: spk, z: "B1", zo: 12 })); };
+      const h = K.obj(8, x, r * 30 + 15, { ch: pal ? C.line : spk, z: "B1", zo: 30 }); out.push(h);
+      if (pal) out.push(...SD.strip(onB1(SD.dress(h, S.spikeDesign || "layers", { line: C.line, inner: C.inner, glow: C.glow, core: C.core, shadow: C.shadow, deep: C.deep, detail: C.detail }),
+        (zo, o) => o._part && o._part.front ? 31 + Math.max(0, zo - 31) : 26))); };
     const KINDS = {
       spike: xs => spikeAt(4, 0, xs),
       double: xs => { spikeAt(4, 0, xs); spikeAt(5, 0, xs); },

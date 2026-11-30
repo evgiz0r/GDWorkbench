@@ -57,9 +57,15 @@ function kit({ xOfT, ctx }) {
     if (o.zoom) add(T.zoomE(-5, o.zoom, 0));
     // the sky and the ground: bands even in x, locked to the player, so a stop looks still and GD's background never shows
     const sky = o.sky || [[10, 12, 26], [16, 18, 38], [24, 24, 52], [34, 30, 62]];
-    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B5", -10 + i, [G.P])); });   // B5: the farthest layer, nothing static on it (tools/depthflip.js)
+    const skyCh = [];
+    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); skyCh.push(ch); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B5", -10 + i, [G.P])); });   // B5: the farthest layer, nothing static on it (tools/depthflip.js)
     const gch = ctx.channel(o.ground || [18, 16, 24]), lch = ctx.channel(o.groundLine || [70, 60, 90]);
     add(rect(60, -160, 2200, 320, gch, "T3", 20, [G.P]), rect(60, -1.5, 2200, 3, lch, "T3", 21, [G.P]));
+    // o.turn = {x, secs, sky, ground, groundLine}: the world's colours fade to these at x (v6: a darker skeleton part, the
+    // ship's sky back to its own colours after it)
+    for (const tu of [].concat(o.turn || [])) {
+      (tu.sky || []).forEach((rgb, i) => skyCh[i] && add(K.colour(tu.x, skyCh[i], rgb, tu.secs || 1)));
+      if (tu.ground) add(K.colour(tu.x, gch, tu.ground, tu.secs || 1)); if (tu.groundLine) add(K.colour(tu.x, lch, tu.groundLine, tu.secs || 1)); }
   };
   // ---- the kill: a hidden column of spikes over the whole height (y 0-300), at x, in groups (it rides with its monster)
   api.column = (x, dy, groups) => { const kch = api._kch || (api._kch = ctx.channel([255, 0, 0], { opacity: 0 }));
@@ -131,10 +137,24 @@ function kit({ xOfT, ctx }) {
     for (let j = 0; j < n; j++) { const bg = ctx.offAtStart(ctx.group()), id = blockId(); stages.push({ bg, id });
       add(cblock(m.box.x, m.box.y, m.box.w, m.box.h, id, [m.g, bg])); }
     add(T.toggle(at(m.wakeOn), stages[0].bg, true));
+    // v6 (Evgeni 2026-11-30: "lets remove the hit announcement, can we add like "hp bar" on top of them?"): anything that
+    // takes more than one hit carries an HP bar over its head -- a framed row of n segments in the monster's group (it rides
+    // and rises with it), shown from when it can be hit, one segment going out per hit, gone with the body
+    const bar = [];
+    if (n > 1 && m.bar !== false) {
+      const sw = 13, gap = 3, W = n * sw + (n - 1) * gap, bx = m.box.x, by = m.barY ?? m.box.y + m.box.h / 2 + 24, bg = ctx.hideAtStart(ctx.group());
+      const fr = api._barF || (api._barF = ctx.channel([236, 226, 246])), dk = api._barD || (api._barD = ctx.channel([22, 14, 28])),
+        seg = api._barS || (api._barS = ctx.channel([240, 62, 78])), hi = api._barH || (api._barH = ctx.channel([255, 170, 170]));
+      add(rect(bx, by, W + 9, 15, fr, "T2", 40, [m.g, bg]), rect(bx, by, W + 5, 11, dk, "T2", 41, [m.g, bg]));
+      for (let j = 0; j < n; j++) { const sg = ctx.group(), x = bx - W / 2 + sw / 2 + j * (sw + gap);
+        add(rect(x, by, sw, 7, seg, "T2", 42, [m.g, bg, sg]), rect(x, by + 2.2, sw, 1.6, hi, "T2", 43, [m.g, bg, sg])); bar.push(sg); }
+      add(fade(at(m.wakeOn), bg, 1, 0.3));
+    }
     const white = [255, 255, 255];
     stages.forEach((st, j) => {
       const hg = ctx.group(), back = ctx.group();
       add(coll(-15, m.hitter, st.id, hg));
+      if (bar.length) add(sp(T.toggle(0, bar[n - 1 - j], false), hg));   // the HP bar loses its rightmost segment
       add(sp(T.toggle(0, st.bg, false), hg),
           sp(col(m.ch, white, 0, 1, m.blend), hg), sp(spawn(back, 0.07), hg), sp(col(m.ch, m.rgb, 0.25, m.op ?? 1, m.blend), back),   // flash
           sp(T.shake(0, j === n - 1 ? 2.5 : 1.5, 0.15), hg));
@@ -158,6 +178,7 @@ function kit({ xOfT, ctx }) {
         if (m.onDeath) for (const o of m.onDeath) add(sp(o, hg));
       }
     });
+    stages.bar = bar;
     return stages;
   }
 
