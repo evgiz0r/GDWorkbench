@@ -182,18 +182,22 @@ function build(ctx, o) {
   // 8  the hit: the last plane flies in on the player in the tunnel (no control there), a burst, static, the screen goes
   // the plane homes on the player: drawn at the player's height on the saved route (o.yAt: level s -> y; band centre with no
   // route yet) and locked to the player's y from 0.9 s before -- there is no getting away, as the story says
-  if (o.hit) { const xh = xOfT(o.hit.t), yA = o.yAt ? o.yAt(o.hit.t - 0.9) : 150, yh = o.yAt ? o.yAt(o.hit.t) : 150, g = ctx.hideAtStart(ctx.group()), L = 70, cx = xh + 760, cy = yA;
+  if (o.hit) { const xh = xOfT(o.hit.t), yA = o.yAt ? o.yAt(o.hit.t - 0.9) : 150, yh = o.yAt ? o.yAt(o.hit.t) : 150, g = ctx.hideAtStart(ctx.group()), L = 70, cx = xOfT(o.hit.t - 0.9) + 700, cy = yA;   // 700 ahead of the player when it shows
     add(D3.poly([[cx - L, cy], [cx - L + 16, cy + 15], [cx + L - 10, cy + 15], [cx + L, cy + 6], [cx + L, cy - 10], [cx - L + 16, cy - 15]], hull, "T3", 30, [g]));
     add(D3.poly([[cx + L - 22, cy + 8], [cx + L - 2, cy + 40], [cx + L + 6, cy + 40], [cx + L, cy + 6]], red, "T3", 31, [g]));
     add(D3.poly([[cx - 10, cy - 3], [cx + 30, cy - 3], [cx + 46, cy - 22], [cx + 32, cy - 22]], wing, "T3", 32, [g]));
-    const tA = o.hit.t - 0.9, speed = (760 - L - xOfT(o.hit.t) + xOfT(tA)) / 0.9;
-    add([T.alpha(xOfT(tA), g, 1, 0.05), T.move(xOfT(tA), g, -(760 - L + (xOfT(o.hit.t) - xOfT(tA))) , 0, 0.9, 0), T.lockPlayer(xOfT(tA), g, 0.95, { x: false, y: true })]); void speed;
+    const tA = o.hit.t - 0.9;
+    add([T.alpha(xOfT(tA), g, 1, 0.05), T.move(xOfT(tA), g, xh - (cx - L), 0, 0.9, 0), T.lockPlayer(xOfT(tA), g, 0.95, { x: false, y: true })]);   // its nose meets the player at the hit (was 280 past it, 2026-11-30)
     // the burst: orange and white shards out from the player
     const fire = C([255, 150, 40]);
     for (let k = 0; k < 10; k++) { const gk = ctx.hideAtStart(ctx.group()), a = k * 0.63, s = 6 + (k % 3) * 3;
       add(D3.poly([[xh, yh + s], [xh + s, yh - s * 0.6], [xh - s, yh - s * 0.6]], k % 2 ? fire : white, "T3", 33, [gk]));
       add([T.alpha(xOfT(o.hit.t), gk, 1, 0), T.move(xOfT(o.hit.t), gk, Math.cos(a) * 70, Math.sin(a) * 70, 0.35, 3), T.alpha(xOfT(o.hit.t + 0.2), gk, 0, 0.2)]); }
     add([T.hidePlayer(xOfT(o.hit.t)), T.alpha(xOfT(o.hit.t + 0.05), g, 0, 0.1)]);
+    // slow motion over the hit (Evgeni 2026-11-30: "when our ship gets hit, we can slow down to turn up the effect ... now it
+    // flashes straight to the next section"): o.hit.slow = [from s, to s, scale]; no control there, so no gameplay is touched
+    if (o.hit.slow) { const [a, b, sc] = o.hit.slow; add([T.timeWarp(xOfT(a), sc), T.timeWarp(xOfT(b), 1)]);
+      if (a < o.hit.t - 1 || sc < 0.15) notes.push({ level: "WARN", what: `slow motion from ${a} s at ${sc}: it should only cover the hit` }); }
   }
   // 9  out of the TV (o.off): a white cut, the bezel, the desert and its dunes gone, the zoom back to 1 -- the room (part 3,
   //    tools/roomscene.js) is behind it
