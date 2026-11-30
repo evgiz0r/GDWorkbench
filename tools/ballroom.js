@@ -39,7 +39,11 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // far wall at the tables' -V (up-left, LEAN = V[0] / -V[1] per unit up) -- so the room is the same view as the kitchen tables,
 // down on the floor. The drawn ball's across move has an x part now: lock to player y for its height (exact) and moves from
 // the saved route (o.yAt) for its x (off only by a timing slip).
-const THETA = 25, KS = 0.42, KX = 0.9, LEAN = 0.8191520442889918 / 0.573576436351046, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
+// round 9 (Evgeni 2026-11-30: "the whole pathing is wierd ... the movement, the fact its somewhat jumpy, maybe the over angling"):
+// across goes straight up the screen again (LEAN 0) -- the drawn ball then rides the player's y alone, exactly where the real
+// ball is on any route, and the room reads with less angle; the along direction keeps the tables' 25 degrees.
+// KS 0.63: the floor as deep on screen as it was with the lean (0.42 x 1.51 across the walls), now all of it straight up
+const THETA = 25, KS = 0.63, KX = 0.9, LEAN = 0, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
 // what the view shows at a zoom, from the player (x) and in world y, as the viewer and GD frame a ball band of 0-240: the
@@ -63,7 +67,7 @@ function build(ctx, o) {
   const box3 = (x0, x1, a0, a1, h0, h1, c, zo, groups = G) => {
     const r = [];
     if (h1 - h0 > 0.5) r.push(...poly([S(x0, a0, h0), S(x1, a0, h0), S(x1, a0, h1), S(x0, a0, h1)], c.front, zo, groups));
-    if (h1 - h0 > 0.5 && a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h0), S(x0, a1, h0), S(x0, a1, h1), S(x0, a0, h1)], c.side, zo, groups));
+    if (LEAN && h1 - h0 > 0.5 && a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h0), S(x0, a1, h0), S(x0, a1, h1), S(x0, a0, h1)], c.side, zo, groups));
     if (a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h1), S(x1, a0, h1), S(x1, a1, h1), S(x0, a1, h1)], c.top, zo + 1, groups));
     add(r); return r; };
   const flat = (pts, ch, zo, groups = G) => { const r = poly(pts.map(([x, a, h]) => S(x, a, h || 0)), ch, zo, groups); add(r); return r; };
@@ -175,7 +179,7 @@ function build(ctx, o) {
     const last = groupsBy.get(key); if (last && q.x - last.x1 <= 31 && Math.abs(last.y - q.y) < 1) { last.x1 = q.x; last.list.push(q); } else { const g = { k, x0: q.x, x1: q.x, y: q.y, list: [q] }; groupsBy.set(key, g); (build.groups = build.groups || []).push(g); runsSp.push(g); } }
   const things = [];                                                 // each thing's own objects, for the depth sort and the merge check below
   for (const g of runsSp) { const a = g.y * KS, xm = (g.x0 + g.x1) / 2, i0 = out.length; (thing[g.k] || thing.shoe)(xm, a); for (const q of g.list) drawn.add(q);
-    things.push({ k: g.k, xm, a, floor: g.y < 120, objs: out.slice(i0) });
+    things.push({ k: g.k, xm, a, floor: g.y < 120 && Math.abs(+(g.list[0].rot ?? (g.list[0].props || {})[6] ?? 0)) !== 180 && !g.list[0].flipY && (g.list[0].props || {})[5] !== "1", objs: out.slice(i0) });   // a roof spike hanging low (the remote under the sofa) is no floor thing
     // the danger read (as on the tables: a red mark round each hazard's base on the floor)
     flat([[g.x0 - 18, a - 9], [g.x1 + 18, a - 9], [g.x1 + 18, a + 9], [g.x0 - 18, a + 9]], C([235, 40, 40], 0.28), -15); }
   runsSp.length = 0;
@@ -192,15 +196,27 @@ function build(ctx, o) {
   function sofa(xa, xb, r) {
     // the sofa ends at its run's top: a run that stops short of the roof leaves a lane behind it, drawn as the gap between the
     // sofa's back and the wall (Evgeni 2026-11-30: "maybe i could slide behind the sofa")
-    const seat = col([46, 138, 140]), back = col([36, 112, 116]), arm = col([30, 104, 108]), a0 = r.lo * KS, W = Math.min(r.hi * KS, 240 * KS);
-    // the arms: where the run reaches lower (the ends), the seat in between; the back against the wall, high
-    const ends = [...r.cols].sort((p, q) => p - q), aArm = Math.min(...blocks.filter(b => b.x === ends[0] && b.y >= 120 - 31).map(b => b.y - 15)) * KS;
+    // DEPTH (Evgeni 2026-11-30: "its like the ball is on it. instead of being behind (im not supposed to see it from behind)"):
+    // a ball in the lane is BEHIND the sofa, so the sofa is drawn over it (T3, above the ball, below the coins); only the cap of a
+    // ball up against the far wall shows over the back (the back is 40 high: the lane's ball at y 225 tops out ~6 over it). A
+    // ball in front never meets the sofa on screen: the sofa's drawn front stands PUSH behind its blocks' edge (the drawn ball
+    // is 0.78 x 30 wide, its footprint 30 x KS deep), so a ball touching it is drawn in front, never across the seat.
+    const PUSH = Math.ceil(0.78 * 15 - 15 * KS) + 1;
+    const seat = col([46, 138, 140]), back = col([36, 112, 116]), arm = col([30, 104, 108]), a0 = r.lo * KS + PUSH, W = Math.min(r.hi * KS, 240 * KS);
+    const n0 = out.length;
+    // the arms: where the run reaches lower (the ends), the seat in between; the back against the wall
+    const ends = [...r.cols].sort((p, q) => p - q), aArm = Math.min(...blocks.filter(b => b.x === ends[0] && b.y >= 120 - 31).map(b => b.y - 15)) * KS + PUSH;
     box3(xa + 16, xb - 16, a0, W - 14, 0, 18, seat, zoOf(a0));
     const n = Math.max(2, Math.round((xb - xa - 32) / 60)), w = (xb - xa - 32) / n;
     for (let k = 0; k < n; k++) box3(xa + 16 + k * w + 1, xa + 16 + (k + 1) * w - 1, a0 + 2, W - 16, 18, 24, col([60, 160, 160]), zoOf(a0) + 2);
-    box3(xa + 6, xb - 6, W - 16, W - 2, 0, 56, back, zoOf(a0) - 4);
+    const nb = out.length; box3(xa + 6, xb - 6, W - 16, W - 2, 0, 40, back, zoOf(a0) - 4); const topZo = zoOf(a0) - 4 + 1;
+    const backTop = new Set(out.slice(nb).filter(q => +q.props[25] === topZo));
     for (const xx of [xa, xb - 16]) box3(xx, xx + 16, aArm, W - 2, 0, 34, arm, zoOf(aArm) + 4);
-    for (const xx of [xa + 4, xb - 10]) box3(xx, xx + 5, aArm, aArm + 5, -3, 0, col([60, 40, 24]), zoOf(aArm) + 3); }
+    for (const xx of [xa + 4, xb - 10]) box3(xx, xx + 5, aArm, aArm + 5, -3, 0, col([60, 40, 24]), zoOf(aArm) + 3);
+    // onto T3 over the ball (zo 7..19, its own order kept), all but the back's top: the cat sits on that (T2) and stays on top
+    const mine = out.slice(n0).filter(q => q.props && !backTop.has(q)), zs = mine.map(q => +q.props[25] || 0), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    for (const q of mine) { q.props[24] = "9"; q.props[25] = String(7 + Math.round((+q.props[25] - z0) * 12 / Math.max(1, z1 - z0))); }
+    build.sofa = { push: PUSH, lifted: mine.length, backH: 40 }; }
   function desk(xa, xb, a0) {
     const wood = col([156, 104, 60]), dark = col([118, 76, 40]);
     box3(xa, xb, a0, W - 2, 38, 44, wood, zoOf(a0) - 2);
@@ -211,7 +227,7 @@ function build(ctx, o) {
     // through it (Evgeni 2026-11-30: "i want to play in that computer we jumped in. in that scene ... slowly bigger until its
     // full screen ... with the whole scene around")
     const xm = X(o.monitor), [bxm, bym] = S(xm, W - 26, 44), zm = zoOf(a0);
-    const pl = C([36, 36, 44]), plT = C([62, 62, 74]), plS = C([20, 20, 26]), MW = 60, MH = 76, MB = 6, MZ = 14, dep = [-8 * LEAN, 8];
+    const pl = C([36, 36, 44]), plT = C([62, 62, 74]), plS = C([20, 20, 26]), MW = 60, MH = 76, MB = 6, MZ = 14, dep = [-8 * (LEAN || 0.7), 8];
     const T2 = (x0, x1, y0, y1, ch, zo, gs = G) => add(D3.tiles(x0, x1, y0, y1, ch, "T2", zo, gs));
     T2(bxm - 4, bxm + 4, bym, bym + MZ, pl, zm - 1); T2(bxm - 18, bxm + 18, bym - 2, bym + 2, pl, zm - 1);
     const fx0 = bxm - MW, fx1 = bxm + MW, fy0 = bym + MZ, fy1 = bym + MZ + MH;
@@ -268,7 +284,7 @@ function build(ctx, o) {
       add([T.alpha(X(c0), gL, 0, 0), T.alpha(X(c0), gR, 1, 0), T.move(X(c0), gCat, dx, dy, c1 - c0, 0)]);
       for (let t = c0; t + hop <= tLeap + 1e-6; t += hop) add([T.move(X(t), gCat, 0, 7, hop / 2, 3), T.move(X(t + hop / 2), gCat, 0, -7, hop / 2, 2)]);
       const tL2 = c0 + Math.floor((tLeap - c0) / hop + 1e-6) * hop;      // the leap on a hop's landing, so the gait never breaks mid-air
-      add([T.move(X(tL2), gCat, 0, 70, 0.22, 3), T.move(X(tL2 + 0.22), gCat, 0, -14, 0.16, 2)]);
+      add([T.move(X(tL2), gCat, 0, 54, 0.22, 3), T.move(X(tL2 + 0.22), gCat, 0, -14, 0.16, 2)]);   // onto the back's top, 40 up
       if (!sofaR) notes.push({ level: "WARN", what: "the cat's chase: no sofa to leap onto" }); }
   }
 
@@ -286,14 +302,15 @@ function build(ctx, o) {
     O(497, bx - 4.5, by0 + 5, { ch: wht, z: "T3", zo: 6, s: 0.09, groups: [gBall] }));
   const tShow = o.show, tEnd = o.into;
   const finB = !o.ending && o.finale;                                // the finale: the ball stays with the view to the end; its height stops following the player as it goes into the computer
+  // the drawn ball goes where the REAL ball is (Evgeni 2026-11-30: "its like the ball is on it [the sofa]"; "it does some wierd
+  // spinning moves"): the across axis is straight up the screen now (LEAN 0), so the ball's across move is its height alone, a lock
+  // to the player's y. Before, its x part (-LEAN per unit up) was replayed from the saved route (o.yAt): any other route -- the
+  // coin lane behind the sofa, a flip a little early -- drew the ball up to 130 units off its real spot (on the sofa, through
+  // things, swinging round as the two parts disagreed). GD can't add a sideways share of a height lock (a follow trigger keeps
+  // its axes), so the projection changed, not the ball.
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
-  if (o.yAt) { const y0 = o.yAt(tL), dt = 1 / 30; let prev = 0, segT = null, segV = 0;
-    const flush = (t) => { if (segT != null && Math.abs(segV) > 1e-3) add([T.move(X(segT), gBall, segV, 0, t - segT, 0)]); segT = null; segV = 0; };
-    for (let t = tL; t <= tEnd + 1e-6; t += dt) { const a = (o.yAt(t) - y0) * KS, xNow = -a * LEAN, d = xNow - prev; prev = xNow;
-      if (Math.abs(d) < 0.05) { flush(t - dt); continue; } if (segT == null) segT = t - dt; segV += d; }
-    flush(tEnd); }
-  else notes.push({ level: "WARN", what: "no saved route: the drawn ball keeps one x across the room (o.yAt)" });
+  if (LEAN) notes.push({ level: "FAIL", what: "LEAN is not 0: the drawn ball's across move would need an x part GD can only replay from the saved route" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
     out.push(O(497, bx, by0, { ch: ring, z: "T3", zo: 60, s: 1.4, groups: [gBall, gDie] }));
