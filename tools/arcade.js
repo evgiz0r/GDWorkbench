@@ -25,9 +25,9 @@ const PLAN = {
   land: 176, seam2: 176.6,      // the fall onto the ground lands on the 96.4 s drop
   cFrom: 177, cTo: 259,         // part C on the bottom half (tetris 96.4-124.8 s), the auto plays on to the end (142.2 s)
   pongIn: 114, pongPlay: 128, pongOut: 160, pongGone: 166,
-  tetIn: 176, tetPlay: 196, tetDone: 228, tetGone: 234,
+  tetIn: 176, tetPlay: 196, tetBang: 228, tetDone: 230, tetGone: 234,
   zoomBack: 240, end: 260,
-  doneSign: 229.5, finale: 240, troll: 254.5,   // v3: the "ok ok i am done soon" sign in the break, the last drop at full tilt, the fake death ~97%
+  doneSign: 231.5, finale: 240, troll: 254.5,   // v3: the "ok ok i am done soon" sign in the break, the last drop at full tilt, the fake death ~97%
 };
 const LANE = 10 * B;            // the raised lane's top (part B), 10 rows over the ground
 
@@ -165,11 +165,12 @@ function stageFx(level, path, report, opt = {}) {
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
   const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
   for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
-  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3,
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
+   
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
-  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length };
+  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty };
   // 3b. the words at the start (Evgeni 2026-11-30: "there is still no auto sign in the start", then 'A text in the start after
   //     the auto sign when the gameplay starts a bit "Another auto? This has to be good..."'): two designed signs
   //     (tools/levelsigns.js), hung over the lane in the arcade's neon -- AUTO as the auto begins, the doubt a bar later
@@ -306,8 +307,12 @@ function stageFx(level, path, report, opt = {}) {
   const impactsB = gnotes.impacts.map(i => i[1]);
   if (GF.includes("life")) { const g0 = take(400); gadd("life", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: 90, cy: 190, cols: 22, rows: 12, cell: 30, gap: 8,
     inB: PLAN.aFrom + 10, outB: PLAN.rampAt - 4, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.22, ember: 0.35, seed: 2, hue: 265 })); gch += 20; }   // dim and small: it must never read as blocks
+  // the last bars: the Game of Life sky comes back behind the finale and plays on past the end (rules.js "ending" flagged the
+  // last 2 s nearly empty once the panels had left)
+  if (GF.includes("life")) { const g0 = take(720); gadd("lifeEnd", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD, cy: CAM_Y + 20, cols: 34, rows: 20, cell: 36, gap: 6, density: 0.5,
+    inB: PLAN.end - 14, enterB: 6, outB: PLAN.end + 8, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.3, ember: 0.35, seed: 7, hue: 170 })); gch += 20; }
   if (GF.includes("snake")) { const g0 = take(260); gadd("snake", GX.snake({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD - 250, cy: CAM_Y + 175, cols: 14, rows: 8, cell: 26,
-    inB: PLAN.tetGone + 2, outB: PLAN.end - 4, seed: 3, hue: 95 })); gch += 20; }
+    inB: PLAN.tetGone + 2, outB: PLAN.end + 3, seed: 3, hue: 95 })); gch += 20; }   // stays to the end: the last scene keeps going (rules.js "ending")
   if (GF.includes("eq")) { const g0 = take(260); gadd("eq", GX.equalizer({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD + 230, cy: CAM_Y + 170, cell: 20, segs: 10,
     inB: PLAN.tetGone + 2, outB: PLAN.end - 12, notes: gnotes, offset: OFFSET, hue: 320 })); gch += 20; }   // gone before the signature takes the top right
   if (GF.includes("wave")) { const g0 = take(2);
