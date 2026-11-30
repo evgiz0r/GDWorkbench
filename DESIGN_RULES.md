@@ -52,6 +52,7 @@ without a burst in a numbered level (the depth lab has one).
 | rule | check |
 |---|---|
 | The last scene keeps going to the end: never a still or empty floor ending | `tools/endscene.js` STILL / EMPTY (rules.js "ending"), `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
+| The play ends, then the scene stops: no long run-out with the world still scrolling after the last press (GDLM 95 v2: "the ending takes a bit too long and we are still moving") | `tools/endscene.js` WALK (1 s+ of scrolling after the last press; rules.js "ending") |
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
 | The signature: quiet overlay over the last 5 s, top right, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench" on a dark framed plate (T3, words T4, over the play, every line 0.45+ on screen); a human with a Claude wand | `tools/signature.js` overlay + `plate()` (default in make.js, autobeat); `node tests/signature_text.js` (textcover same-layer / COVERED / SMALL, loosetext LOOSE, with blocks at the sign's height); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
@@ -105,7 +106,8 @@ without a burst in a numbered level (the depth lab has one).
 | Structure deco geometry: no merges, wedges, bare blocks | `tools/decogeom.js`, `tools/joints.js` |
 | Energy (glow, pulses) only where he asks for it (Hellgate, tower); elsewhere calm, one calm effect per section, no flashes | ⚠ no check yet (decotaste judges looks, not the brief) |
 | Fill empty space with soft, small, low-contrast deco, off the path | `tools/density.js` (gameplay only) ⚠ no check for empty view in deco |
-| Creatures move by the level's objects, never tied to the player's height | `tools/grounded.js check` (report.js "floating creature") |
+| Creatures move by the level's objects, never tied to the player's height (GDLM 95 v2's family hopped in the air with every jump) | `tools/grounded.js check` (12+ objects; report.js "floating creature", rules.js "grounded") |
+| A threat in the air that comes in from off screen is marked at the edge first, so the player can aim (GDLM 95's wraiths) | `tools/entrymark.js` (rules.js "entry marks") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |

@@ -58,7 +58,9 @@ function plan(spec, opts = {}) {
   const corr0 = Math.round(S.corridor[0] * TPS), target = tk => { const t = tk / TPS; if (tk > corr0) return 50;
     for (const q of W) if (t < q.tMid + 0.35) return q.y; return 150; };
   let s = runTo(ev, shipT), held = false;
-  while (s.tick < corrT + TPS && !s.dead && !s.done) {
+  // through the corridor's cube portal, then hands off: a hover press after it is a cube jump, and the town is a stop (GDLM 95
+  // v2 jumped twice in the town that way)
+  while (s.tick < corrT + TPS && !s.dead && !s.done && !(s.tick > corrT && s.mode === "cube")) {
     if (s.tick % 4 === 0) { const e = s.y + s.vy * 14 - target(s.tick), want = held ? e < 10 : e < -10;   // a band: a person's few holds
       if (want && !held) ev.push({ tick: s.tick, type: "press" }); if (!want && held) ev.push({ tick: s.tick, type: "release" }); held = want; }
     GD.step(w, s, { press: held && ev.length && ev[ev.length - 1].tick === s.tick && ev[ev.length - 1].type === "press", held });
