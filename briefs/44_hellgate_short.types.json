@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short",
- "desc": "Hellgate's opening, song 0-46 s, cut on Evgeni's marks 16 / 28 / 41 s: the reverse cube intro, a ball and a ufo build-up, the 41 s release as a fast ship. Normal to harder.",
+ "desc": "Hellgate's opening, cut on the song's big hits: a reverse cube intro, a ball and a ufo build-up, then the 41 s release as a fast ship.",
  "out": "specs/44_hellgate_short.json",
  "song": 343707,
  "to": 46,
@@ -49,5 +49,6 @@
    28,
    41
   ]
- }
+ },
+ "notes": "Cuts on Evgeni's marks 16 / 28 / 41 s (2026-11-30). Normal to harder."
 }
