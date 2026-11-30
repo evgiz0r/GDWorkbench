@@ -84,9 +84,13 @@ function make(o = {}) {
   if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z, { xEnd: L.end - (L.after || 10) * 30 }); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     // v8: band edges the route rides with no block on them get a real one (tools/bandroof.js: GD put HouseAdventure's ball roof
     // 80 units off the sim's band; hazards hung on a band roof are only right if a block holds that roof)
-    { const B = require("./bandroof.js").solidify(L, events); L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
+    const B = require("./bandroof.js").solidify(L, events); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
-    if (!r.done || r.dead) console.log("  !! sealing kills the route: " + r.why);
+    const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
+    // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
+    if ((!r.done || r.dead) && B.added.length) { const why = where(r), keep = new Set(B.added); for (let i = L.objects.length - 1; i >= 0; i--) if (keep.has(L.objects[i])) L.objects.splice(i, 1);
+      w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events); console.log(`  band edges taken out again: they killed the route (${why})`); }
+    if (!r.done || r.dead) console.log("  !! sealing kills the route: " + where(r));
     const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
     console.log(`  escape: ${X.length ? X.length + " WAY(S) OUT: " + X.slice(0, 3).map(e => `${e.pattern} from ${e.t} s -> x ${e.x} y ${e.y}${e.unscaled ? " (unscaled)" : ""}`).join("; ") : "none (any presses stay in the rooms)"}`); }
   // stations: each floor's landing (world x, y in level units; tick) and each turn
@@ -173,6 +177,11 @@ function main(argv = process.argv.slice(2)) {
   if (!M.r.done || M.r.dead) process.exit(1);
   const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on one unbroken Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
+  // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
+  // tools/lastfix.js on the finished objects and the route (the generators thread, PR on main 518200d)
+  if (side === "faces") { const LF = require("./lastfix.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
+    if (LF.added.length) M.L.objects = LF.objects;
+    console.log(`  last clicks: ${LF.added.length} spike(s) close loose ends, ${LF.left ? LF.left.length : "?"} left` + LF.log.map(l => "\n    " + l).join("")); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
@@ -197,7 +206,11 @@ function main(argv = process.argv.slice(2)) {
     const wa = require("./wavearm.js").arm(R.level); R.level.objects.push(...wa.added);
     // v8: each door shines up as the player goes in (Evgeni on v7: "when we go inside a door, there should be ideally some animation
     // by that door, getting shinier"): tools/doorfx.js on the route
-    const dfx = require("./doorfx.js").add(R.level, ev); R.level.objects.push(...dfx.added);
+    // (doorfx: placed below with the door camera, after the route repair)
+    // v11: the view framed from a door's first tick (Evgeni on v10: "the gameplay on the upper and upper towers in the beggining is
+    // too hght on the screen"): GD's camera climbed ~2 s after each 600-unit teleport; tools/doorcam.js cancels the climb with
+    // a camera offset pulse (zoomcentre below adds the zoom's centring to it). Respawns get theirs from lib/lives.js camSnap.
+    // (placed below, after the route repair: a route that dies before the last door gave that door no pulse)
     // colour channels past GD's range (1-999 + the named 1000-1014) draw white in GD (Hellgate thread, PR 255): the door signs'
     // 1180+ were white plates in v6.1. tools/chanfix.js moves them under 1000, as make.js does on every write
     const cf = require("./chanfix.js").remap(R.level);
@@ -206,7 +219,11 @@ function main(argv = process.argv.slice(2)) {
     { const rf = require("./routefix.js").fix(OUT); if (rf.repairs) console.log(`  route repaired after the lives shift (${rf.repairs}; it died: ${rf.why})`); else if (!rf.ok) console.log("  !! the route dies on the written level and could not be repaired"); }
     // v9: every zoom centred on the play (the camera thread, PR 285: GD zooms with the view's bottom fixed, so 0.7 put each band
     // ~2 blocks under the middle -- Evgeni's 3 deaths of 3 on floor 1); towerlab writes without make.js, so it runs here, last
-    { const R2 = io.readGdlvl(OUT), n = require("./zoomcentre.js").fix(R2.level); if (n) { io.writeGdlvl(OUT, R2.rec, R2.level); console.log(`  zoom centring: ${n} camera offset(s)`); } }
+    { const R2 = io.readGdlvl(OUT), ev2 = JSON.parse(fs.readFileSync(PLf, "utf8")).events;
+      const dfx = require("./doorfx.js").add(R2.level, ev2); R2.level.objects.push(...dfx.added);
+      const dcam = require("./doorcam.js").add(R2.level, ev2, { rowY: 3300 }); R2.level.objects.push(...dcam.added);
+      console.log(`  door camera: ${dcam.doors.length} pulse(s) ` + dcam.doors.map(d => `${d.t} s +${d.L}`).join(", "));
+      const n = require("./zoomcentre.js").fix(R2.level); io.writeGdlvl(OUT, R2.rec, R2.level); if (n) { console.log(`  zoom centring: ${n} camera offset(s)`); } }
     // v10: portals a nearby route jumps past (tools/portalpass.js, the generators thread 2026-11-30: v9 had 5; Evgeni on floor 4's
     // stair path: "im missing a portal") stretched over their corridor, or guarded in ball / spider, with the route still clearing
     { const PP = require("./portalpass.js"), R3 = io.readGdlvl(OUT), pf = OUT.replace(/\.gdlvl$/, ".planned.json");

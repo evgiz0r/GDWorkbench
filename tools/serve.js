@@ -419,6 +419,18 @@ const SERVER = http.createServer((req, res) => {
   // chip and Work panel: who runs, who waits in order, and for the job whose command line holds `match`: its place and an
   // ETA in minutes WITH ITS BASIS (tools/jobtime.js: measured runs of the same tool + level + flags; null = not
   // measured). `cmd`: the estimate for a job not queued yet. `recent`: finished jobs, estimate vs actual.
+  // GET /spot?level=22[&block=1249][&span=30]: a main level's (or a .gdlvl path's) spot as an SVG with the saved route
+  // (tools/spotmap.js), the route's end when no block is given -- the stuck spot of a solve in one link
+  if (p === "/spot") {
+    const sp = new URL(req.url, "http://x").searchParams, num = k => (sp.get(k) != null && sp.get(k) !== "" ? +sp.get(k) : undefined);
+    try {
+      const lv = sp.get("level") || "";
+      if (!/^\d+$/.test(lv) && !/^levels\/[\w\/.-]+\.gdlvl$/.test(lv)) throw new Error("level: an official number or levels/....gdlvl");
+      const r = require("./spotmap.js").render(/^\d+$/.test(lv) ? lv : path.join(__dirname, "..", lv), { block: num("block"), span: num("span"), title: `${lv}${sp.get("block") ? " at block " + sp.get("block") : ""}` });
+      res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" }); res.end(r.svg);
+    } catch (e) { res.writeHead(400, { "Content-Type": "text/plain" }); res.end("spot: " + e.message); }
+    return;
+  }
   if (p === "/heavy/status") {
     const sp = new URL(req.url, "http://x").searchParams, match = sp.get("match") || "", cmdQ = sp.get("cmd") || "";
     let out = { holders: [], waiting: [], mine: null };

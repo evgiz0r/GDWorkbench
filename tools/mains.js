@@ -35,7 +35,10 @@ function stateOf(n) {
   const play = ev => { if (!ev) return { done: false, pct: 0, skip: null };
     const q = GD.run(w, ev), e = q.end || q.path[q.path.length - 1], done = !!(q.done || (!q.dead && !e.hd && e.x >= w.endX)), ex = GD.worldXY(e)[0];
     let skip = null; if (done) { const s = GD.skipCheck(w, q.path, ev); skip = s ? s.skipped : null; }
-    return { done, pct: +Math.min(100, ex / w.endX * 100).toFixed(1), skip }; };
+    // a level that turns its gameplay (Dash) runs back over x, so its world x says nothing about how far a run got: the block
+    // of progress (GD.progressX) goes beside the % there
+    const turned = L.objects.some(o => o.id === 2900);
+    return { done, pct: +Math.min(100, ex / w.endX * 100).toFixed(1), skip, block: turned ? +(GD.progressX(e) / 30).toFixed(1) : null }; };
   const r = play(raw && raw.events), v = play(view && view.solution && view.solution.events);
   const kind = view && view.solution ? view.solution.kind || "?" : "none";
   const part = readJ(path.join(ROOT, "local", "difficulty", tag(n) + ".part.json"));
@@ -44,7 +47,7 @@ function stateOf(n) {
   const need = v.done && !v.skip && kind === "human" ? "ok" : r.done && !r.skip ? "replan" : "resume";
   return { n, name: NAMES[n], raw: r, view: v, kind, need, physics: raw && raw.physics, part: part ? +(part.x / 30).toFixed(1) : null };
 }
-const fmt = p => p.done ? (p.skip ? "skips " + p.skip : "clears") : "dies " + p.pct + "%";
+const fmt = p => p.done ? (p.skip ? "skips " + p.skip : "clears") : p.block != null ? "dies b" + p.block : "dies " + p.pct + "%";
 
 function status() {
   const out = [];

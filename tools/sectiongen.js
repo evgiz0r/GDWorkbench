@@ -1271,7 +1271,10 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // AN EASY START (Evgeni 2026-11-30: "the stairpath is pretty hard to start instantly, and the first click there is hard"):
   // the entry platform is SP0 + 1 columns (6, ~0.55 s at 1x, was 4) so the section starts calm, and the first hop is +1
   // (SP0 = o.sp0 ?? 5, above)
-  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
+  // the pit floor: a saw in EVERY column (Evgeni 2026-11-30, TowerOfSkill v10: "not the whole floor/roof is covered in hazard
+  // and i could skip through the floor" -- a saw every other column left 36 units of bare floor between them, a landing spot to
+  // hop along under the stairs; tools/spikebed.js HOLE)
+  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c++) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
   const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
