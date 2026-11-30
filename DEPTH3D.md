@@ -252,6 +252,24 @@ hole by a camera offset; inside, a short cube level with GD's own blocks and spi
 inner band with a margin, no monitor piece reaches into it. Open: GD's camera centre in cube mode at zoom 0.6 (camY 177 is a
 guess; the TV's ship band measured 305) -- check on his next run.
 
+### v2: one continuous shot into the room's own monitor (2026-11-30, round 5)
+
+Evgeni on v1: "i dont want it flashing back a new computer. i want to play in that computer we jumped in. in that scene. and it
+goes sllooooooooooowly bigger until its full screen ... with the whole scene around". So there is no second monitor now:
+- the room's desk monitor is frontal with a real hole: every room piece behind it is cut round it (211 tiles split, other
+  shapes inside dropped), so the small level (monitorscene `buildWindow`, the world's own blocks and spikes) shows through it;
+- from `ending.a0` the room is locked to the camera on both axes and moved so the hole comes to the screen's centre while the
+  zoom goes 0.85 -> `zS` 1.5 and the camera offset puts the inner band (Yh) in the hole (`camY`, 195 from his r4 run at 0.6);
+- GD's zoom stops at 3, so the room cannot grow 5x by zoom alone: at a1 - 0.5 a copy of the room near the monitor, scaled by
+  `s` 3.3 about the hole's centre, is toggled on as the original goes and the zoom drops to zS / s in the same frame (nothing
+  moves on screen). A scale trigger (2067) did it smoothly in GD terms, but it made the room physics-posed in the viewer;
+- then the zoom creeps to `zEnd` 1.75 by `tFull` while the room and the camera offset move together (`endShift`) so the hole ends
+  centred and fills the view, LEVEL COMPLETE inside it, the room still round the edges.
+- the room's dark canvas is tall and wide enough for the zoomed-out swap, and the level's background goes the room's dark at the
+  cut (round 19: the TV part's orange sky showed round the room).
+Open, to check on his next run: the swap frame in GD (copy vs original exact?), camY at zoom 1.5-1.75, endShift (tuned on the
+viewer's camera).
+
 ## Screens: the hole is checked (2026-11-30)
 
 His clear of a27e27f9 measured the TV hole showing only y 17-332: `D3.tiles()` overshot its last row and column by up to 84
