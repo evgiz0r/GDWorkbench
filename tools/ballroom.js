@@ -472,12 +472,14 @@ function build(ctx, o) {
         add([...[gGl, gBo, ...gSp].map(g => T.alpha(X(G2.in), g, 0, 0.1))]);
         if (FIN.fadeRest) { const gF = ctx.hideAtStart(ctx.group()), dark = C([10, 10, 16]), [tf, df] = FIN.fadeRest, m = 3, B2 = 3000;
           const R = { x0: hole.x0 - hole.mb - m + Math.min(0, hole.dep[0]), x1: hole.x1 + hole.mb + m + Math.max(0, hole.dep[0]), y0: hole.y0 - hole.mb - m, y1: hole.y1 + hole.mb + m + Math.max(0, hole.dep[1]) };
-          const plate = (x0, x1, y0, y1) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch: dark, z: "T3", zo: 60, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: [gT, gF] }));
+          const plate = (x0, x1, y0, y1) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch: dark, z: "T3", zo: -5, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: [gT, gF] }));
           plate(R.x0 - B2, R.x0, R.y0 - B2, R.y1 + B2); plate(R.x1, R.x1 + B2, R.y0 - B2, R.y1 + B2); plate(R.x0, R.x1, R.y1, R.y1 + B2); plate(R.x0, R.x1, R.y0 - B2, R.y0);
           add([T.alpha(X(tf), gF, 1, df)]); }
         if (FIN.zoomIn && FIN.zoomIn[1] === "full") { const fw = hole.x1 - hole.x0 + 2 * hole.mb, fh = hole.y1 - hole.y0 + 2 * hole.mb;
           const zf = Math.min(3, 0.94 * 570 / fw, 0.94 * 320 / fh); build.genie.zoom = +zf.toFixed(2);
           add([T.zoomE(X(FIN.zoomIn[0]), zf, FIN.zoomIn[2], 2)]); }
+        // and the pull back before the end (round 13b): the sign is camera-locked in the view's top right, out of view at zoom 3
+        if (FIN.zoomOut) add([T.zoomE(X(FIN.zoomOut[0]), FIN.zoomOut[1], FIN.zoomOut[2], 1)]);
         return; }
       // 4 the white: a plate over the whole view, locked to the camera, up just before the cut and fading after it
       const gWh = ctx.hideAtStart(ctx.group()), white = C([255, 255, 255]);
