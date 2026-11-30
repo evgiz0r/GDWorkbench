@@ -57,3 +57,7 @@ Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node too
 - Polargeist's 76 s is a cloud sweep, not a PC run.
 - Released levels: the 5 cards show names and pictures; none has an ID yet (set it when one is uploaded).
 - The page stays private until he says to make it public.
+
+The "Auto levels on the beat" card (2026-11-30, Evgeni: "we need some real auto level for the picture"): `img/anim_auto.webp`
+is GDLM 93 Highscore, `shoot.js levels/gdlm_93_highscore_auto.gdlvl --at 29.00,...,31.95,68.00,...,70.95` (120 frames,
+~70 s in the cloud), 640x360 at 0.05 s with a fade through black between pong and tetris (PIL webp, ~0.8 MB).
