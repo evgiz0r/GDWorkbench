@@ -209,6 +209,56 @@ v7 (run 3 in GD, local/labs/lives87_run3/: all five attempts where the sim puts 
 - **No more 3 -> 0:** the HUD fades out before the end reset. No per-checkpoint copies.
 - lib/liveplay.js finds the lives item without a counter (the '>' instant counts).
 
+## v8: group ids stop at 9999 (2026-11-30, Hellgate lives in GD)
+
+Evgeni on Hellgate lives v7: "the lives instantly go away", "its like they are part of the level and not a UI", then "now 2.
+and both moving from screen", "a bit too high on the first attempt". The lab (1 checkpoint) had worked. Hands-off runs of
+Hellgate lives in GD (local/labs/hgl_run2, hgl_run3) found it: with 17 checkpoints lib/lives.js handed out groups up to
+10171, and **GD ignores group ids past 9999 (CONFIRMED)** -- every trigger aimed at 10150+ (the hearts' lock, their fade,
+their toggles) did nothing, so both copies sat in the level and scrolled away. Fix: build() sizes its groups first and puts
+them in the highest free block that ends at 9999 (above the level's own groups, tools/lives.js passes `minGroup`; it throws
+when they don't fit); tools/machinery.js flags any group past 9999 (v7 had 482 such references). Also the first-attempt copy
+sat 18 units high: lib/camera.js want() said 18 at x 280 on Hellgate's start ramp while GD's camera was still at 0, so
+tools/lives.js uses 0 there unless want() is over 90. Run 3 (fresh file, 2 attempts): ONE heart panel, top left, the same
+spot on the first and the second attempt, locked to the camera; 4 hearts after a death.
+
+## v9: time to react after a respawn (2026-11-30)
+
+Evgeni on v8: "in some places after checkpoint i dont have much time to click, but its nice countdown". The cube comes out
+0.24 s (game time) after the exit (the slow motion's crawl) and the spot rule only kept 0.4 s around the spot, so the first
+press could come ~0.15 s after it appeared. `tools/lives.js spots` now wants GRACE (default 0.5 s, `--grace`) after the cube
+appears: no press and nothing in the way, and prints each checkpoint's grace. Hellgate lives v9: 11 checkpoints, grace
+0.6 / 1.6 / 0.7 / 0.35 / 0.29 / 0.5 / 1.6 / 0.6 / 0.7 / 1.5 / 0.6 s at 8.5 / 31.9 / 37.1 / 46.2 / 66.3 / 81.1 / 98.1 / 120.9 / 136.7 /
+157.9 / 167.5 s; the 2x cube stretch (40-80 s) has no spot with 0.5 s, so two with 0.3 s fill it (fewer checkpoints than v8's 17).
+"Something blocking the levels on the start on the ball": run hgl_cp1 (a respawn at checkpoint 1, ball, in GD) showed the big
+3 / 2 / 1 sitting on the ceiling saws ahead. The countdown now stands behind the player under the hearts ("-1 LIFE" under the
+digit, digit 1.5x) and the arrival glow is small; run hgl_cp1c shows it clear of the play.
+
+## v10: the checkpoint marker in the level's own look (2026-11-30)
+
+Evgeni: "1 checkpoint ... something clear in the level in the themeing of the level and the other blocks/spikes (but its deco
+so much softer and bit different) ... on places we dont instantly need to hit". The default marker is now a BANNER
+(lib/lives.js `banner`; the torch stays as `marker: "torch"`): a thin pole, a cloth banner with a stripe and a cap, in the
+level's own colour channels near the spot (tools/lives.js reads the most used block channel within 10 blocks for the pole and
+cloth, the hazards' channel for the stripe, cap and light), only plain squares (211) and balls (1764) -- nothing that reads as a
+spike, saw or block edge -- in one group faded to 0.5 at x 3 (`markAlpha`), hung 45 units ABOVE the route's top within 5 blocks
+of the spot (under its bottom upside down: `markY`), 1.5 blocks behind the spot. Lit (passed / respawned there): a glow in
+the accent channel. `tools/lives.js check` now prints "markers: N objects, 0 gameplay-like, 0 on the route -> ok" (the marker
+group's objects against the route's player box and their kinds). Hellgate lives with banners: 66 marker objects, 0 / 0;
+GDLM 73 sunny streets: 42, 0 / 0. Not seen in GD yet.
+
+## v11: lives gained on the way, the tower (2026-11-30)
+
+Evgeni on TowerOfSkill v4: "we wanted the lives implemented ( lets start with 3 , gain 1 as you go level 1 up, each level
+restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we dont instantly need to hit".
+- `lib/lives.js` `gain`: N lives more at each checkpoint reached on foot (in cp_k: C == k - 1 there, so a respawn at k never adds
+  one); the hearts are counted again right after, so the new heart appears as the player passes. The HUD has room for
+  lives + gain x checkpoints hearts (at most 10). Game over still gives the start's N.
+- `tools/lives.js add ... --gain 1 --respawn off`: `--respawn off` drops the slow-motion "-1 LIFE 3 2 1" (the tower's doors have
+  their own 3-2-1 on the bar before each floor's gameplay, so the respawn is shown there).
+- The tower (tools/towerlab.js --side faces): 3 lives, +1 per floor, a checkpoint at each floor's door (floors 2-5), the song
+  seeking to the door's moment on a respawn. Unchecked in GD: the gain pickup on foot, the hearts recount mid-run.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:

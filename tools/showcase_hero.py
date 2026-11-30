@@ -88,7 +88,7 @@ d.rounded_rectangle(bb, radius=34, fill=(250, 248, 255), outline=(14, 12, 20), w
 d.polygon([(424, 300), (424, 360), (250, 300)], fill=(250, 248, 255))   # the tail, to his mouth
 d.line([(427, 300), (250, 300), (427, 360)], fill=(14, 12, 20), width=6)
 f1 = font(35)
-for i, line in enumerate(["\u201cThree demons chase me", "when I play, and a gate", "closes on them in the end\u201d"]):
+for i, line in enumerate(["\u201cMake a 3D table I play", "on, and a cat jumps", "after me\u201d"]):
     d.text((450, 232 + i * 46), line, font=f1, fill=(30, 20, 40))
 d.text((450, 372), "his idea, after a few rounds with Claude", font=font(24), fill=(120, 110, 140))
 

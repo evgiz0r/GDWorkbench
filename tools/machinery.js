@@ -2,7 +2,7 @@
 //   Visible machinery: objects that only make a feature work and that the player should never see (Evgeni 2026-11-29: "if
 //   something is to implement a feature like tower/checkpoints/lives, we dont want to see the implementation"):
 //   2.2 teleports (2902) and their exits (2064) not faded to 0 at the start (an alpha trigger; key 135 alone fails in GD), checkpoint flags (2063) in a classic level, deco squares
-//   (211) that are only a camera / move target's aim.
+//   (211) that are only a camera / move target's aim; any group id past 9999 (GD ignores it).
 //   Prints one line per level with counts; exit 1 when any level has some. knowledge/checklist.md.
 const fs = require("fs"), path = require("path");
 const { readGdlvl } = require("./io.js");
@@ -14,13 +14,15 @@ function check(level) {
   const aims = new Set(level.objects.filter(o => (o.id === 1914 || o.id === 901) && o.props && o.props["71"]).map(o => o.props["71"]));
   // hidden = in a group an alpha trigger (1007) sets to 0 in no time near the start. Key 135 alone did NOT hide teleports in
   // GD (GDLM 86 v3, Evgeni 2026-11-29: he saw all 12 portals), so 135 counts only together with that fade.
-  const xs = level.objects.map(o => o.x).filter(Number.isFinite), x0 = xs.length ? Math.min(...xs) : 0;
+  const xs = level.objects.map(o => o.x).filter(Number.isFinite), x0 = Math.max(0, xs.length ? Math.min(...xs) : 0);   // the player starts at x 0 (a HUD drawn left of it is not the start)
   const faded = new Set(level.objects.filter(o => o.id === 1007 && o.props && o.props["35"] === "0" && !(+o.props["10"] > 0) && o.x < x0 + 300).map(o => String(o.props["51"])));
   for (const o of level.objects) {
     const hidden = String((o.props && o.props["57"]) || "").split(".").some(g => faded.has(g));
     if (!hidden && !(o.props && (o.props["121"] || o.props["134"])) && o.id === 211 && o.props && String(o.props["57"] || "").split(".").some(g => aims.has(g))) out["aim 211"] = (out["aim 211"] || 0) + 1;
     if ((o.id === 2902 || o.id === 2064) && !hidden) out[o.id] = (out[o.id] || 0) + 1;
     if (o.id === 2063 && !plat && !hidden) out[2063] = (out[2063] || 0) + 1;
+    // group ids past 9999 do nothing in GD (Hellgate lives v7, 2026-11-30: its HUD groups 10150+ never locked or hid)
+    for (const k of ["57", "51", "71"]) if (o.props && o.props[k] && String(o.props[k]).split(".").some(g => +g > 9999)) { out["group > 9999"] = (out["group > 9999"] || 0) + 1; break; }
   }
   return out;
 }

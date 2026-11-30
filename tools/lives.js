@@ -1,7 +1,9 @@
-// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>]
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1] [--respawn off] [--groups g0]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
+//   --gain N: N lives more at each checkpoint the player reaches on foot (the tower: 3 lives, +1 a floor); --respawn off: no
+//          slow-motion "-1 LIFE 3 2 1" (a level with its own countdown at each checkpoint, the tower's doors)
 //   add    shifts the level right by the start lane (lib/lives.js LANE, ~0.5 s of flat run at the start speed, the player hidden until it is placed; the saved
 //          route's ticks shift with it), puts the start logic in the lane, a checkpoint at each spot and the reset before
 //          the end. --lives N (default 5). Spots: --at x (units, in the ORIGINAL level), --every s (one about every s seconds
@@ -46,6 +48,10 @@ function routeOf(R) {
 const GROUND = { cube: 1, ball: 1, robot: 1, spider: 1 }, FLY = { ship: 1, ufo: 1 }, ROOM = 55;
 function spots(R, events) {
   const w = GD.makeWorld(R.level.objects, R.level.header), r = GD.run(w, events), P = r.path, TPS = GD.PHYS.TPS, QUIET = 0.4 * TPS;
+  // GRACE after the respawn (Evgeni 2026-11-30 on Hellgate lives v8: "in some places after checkpoint i dont have much time to
+  // click, but its nice countdown"): the cube comes out APPEAR s (game time) after the exit -- the slow motion's crawl, lib/lives.js
+  // RS.pause * RS.warp -- and must then have GRACE s with no press and nothing in its way. --grace s (default 0.5).
+  const APPEAR = 2.4 * 0.1, GRACE = +opt("grace", 0.5), AHEAD = Math.round((APPEAR + GRACE) * TPS), BEHIND = Math.round(0.2 * TPS);
   const presses = events.filter(e => e.type === "press").map(e => e.tick);
   const hit = (x0, x1, y0, y1) => w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || b.kind === "slope") && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
   const out = [];
@@ -54,15 +60,16 @@ function spots(R, events) {
     if (s.mini || s.p2 || !(GROUND[s.mode] || FLY[s.mode])) continue;
     const x = Math.round(s.x / 30) * 30 + 15, y = Math.round(s.y);
     if (GROUND[s.mode]) {
-      if (!s.grounded || presses.some(p => Math.abs(p - t) < QUIET)) continue;
-      const up = s.grav === 1;   // room on the open side of the floor / ceiling
-      if (hit(x - 60, x + 120, up ? y - 14 : y - 75, up ? y + 75 : y + 14)) continue;
+      if (!s.grounded || presses.some(p => p > t - BEHIND && p < t + AHEAD)) continue;
+      const up = s.grav === 1, reach = Math.round((APPEAR + GRACE) * GD.PHYS.SPEEDS[s.sp].x * 60);   // room on the open side, to the end of the grace
+      if (hit(x - 60, x + Math.max(120, reach), up ? y - 14 : y - 75, up ? y + 75 : y + 14)) continue;
     } else {
-      const ahead = P.slice(t, t + QUIET);
+      const ahead = P.slice(t, t + Math.max(QUIET, AHEAD));
       if (ahead.some(q => Math.abs(q.y - s.y) > 25 || q.mode !== s.mode)) continue;
       if (hit(x - 30, x + 0.6 * TPS * GD.PHYS.SPEEDS[s.sp].x, y - ROOM, y + ROOM)) continue;
     }
-    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
+    const np = presses.find(p => p > t), grace = np == null ? 9 : +((np - t) / TPS - APPEAR).toFixed(2);
+    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), grace, cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
   }
   return { list: out, endT: P.length / TPS, w };
 }
@@ -82,7 +89,7 @@ if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
   const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every") });
-  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""})`).join(", ") || "none"}`);
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s)`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
@@ -100,8 +107,21 @@ if (cmd === "spots" || cmd === "add") {
   else if (song) startSeek = { song, ms: Math.round(off * 1000) };
   // the hearts HUD's first-attempt copy locks at x 280 (~0.9 s in): its height follows the camera's ground row there
   const hudLockX = 280, Pr = GD.run(GD.makeWorld(R.level.objects.map(o => Object.assign({}, o, { x: o.x - dx })), L.header), ev).path;
-  const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = Math.round(CAM.want(sH));
-  const sys = LV.build({ lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = CAM.want(sH) > 90 ? Math.round(CAM.want(sH)) : 0;   // GD's camera had not moved at x 280 on Hellgate's 3-row ramp (probe log: cam y 0) while want() said 18 -> the hearts sat 18 too high on the first attempt (Evgeni: "a bit too high on the first attempt")
+  // each checkpoint's banner in the level's own look (lib/lives.js banner): the blocks' and hazards' colour channels within 10
+  // blocks of the spot, and the route's top there (the banner hangs 45 above it; under its bottom upside down)
+  const OBJ = require("../lib/objects.js"), modeOf = a => { const m = new Map(); for (const v of a) m.set(v, (m.get(v) || 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0]; };
+  for (const c of chosen) {
+    const near = L.objects.filter(o => Math.abs(o.x - dx - c.x) < 300 && o.props && o.props["21"]), kind = o => (OBJ.objInfo(o.id) || {}).kind;
+    const b = modeOf(near.filter(o => kind(o) === "solid").map(o => +o.props["21"])), h = modeOf(near.filter(o => kind(o) === "hazard").map(o => +o.props["21"]));
+    c.body = b ? b[0] : undefined; c.accent = h ? h[0] : c.body;
+    const ys = Pr.filter(q => Math.abs(q.x - c.x) < 150).map(q => q.y);
+    if (ys.length) c.markY = c.grav === -1 ? Math.min(...ys) - 45 : Math.max(...ys) + 45;
+  }
+  const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
+  // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
+  // its machinery at 9800-9953, free 9000-9799)
+  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1 }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
@@ -124,6 +144,22 @@ if (cmd === "check") {
   // --route: the cheap check (no solve) -- from each checkpoint, does the level's own route still clear? The respawn lands
   // on the checkpoint's floor at the start speed, where the route is a grounded cube too, so the route's presses after
   // that x are moved onto the respawn's clock (a few ticks either way tried) and played to the end.
+  // the checkpoint markers (lib/lives.js banner): deco only, never on the route (Evgeni 2026-11-30: "its deco so much softer
+  // and bit different"): the marker group is the one its alpha trigger (1007 at y -360) fades; every object in it must be a
+  // plain deco shape (no solid / hazard id) and stay clear of the player's box along the route
+  {
+    const at = L.objects.find(o => o.id === 1007 && Math.round(o.y) === -360 && o.props && o.props["51"]);
+    if (at) {
+      const g = String(at.props["51"]), mk = L.objects.filter(o => String((o.props || {})["57"] || "").split(".").includes(g));
+      const OBJ = require("../lib/objects.js"), bad = mk.filter(o => ["solid", "hazard", "slope"].includes((OBJ.objInfo(o.id) || {}).kind));
+      const box = o => { const p = o.props || {}; if (o.id === 1764) { const r = 4 * (+p["32"] || 1); return [o.x - r, o.x + r, o.y - r, o.y + r]; }
+        const w = 15 * (+p["128"] || +p["32"] || 1), h = 15 * (+p["129"] || +p["32"] || 1); return [o.x - w, o.x + w, o.y - h, o.y + h]; };
+      const Pm = GD.run(GD.makeWorld(L.objects, L.header), ev).path, boxes = mk.map(box);
+      let hit = 0; const where = [];
+      for (const b of boxes) { const q = Pm.find(s => s.x + 15 > b[0] && s.x - 15 < b[1] && s.y + 15 > b[2] && s.y - 15 < b[3]); if (q) { hit++; where.push(Math.round(b[0])); } }
+      console.log(`markers: ${mk.length} objects, ${bad.length} gameplay-like, ${hit} on the route${hit ? " (x " + [...new Set(where)].slice(0, 6).join(", ") + ")" : ""} -> ${bad.length || hit ? "FIX" : "ok"}`);
+    }
+  }
   if (args.includes("--route")) {
     const fresh = GD.run(GD.makeWorld(L.objects, L.header), ev), P = fresh.path;
     console.log(`from the start: the route ${fresh.done ? "clears" : "DIES at x " + Math.round(P[P.length - 1].x)}`);

@@ -21,14 +21,24 @@ module.exports = function (args) {
   }
   if (args.spec.room) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
-    const ctx = FX.context({ path, group0: 8001, ch0: 905 });
-    const r3 = require("../roomscene.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.room));
-    for (const n of r3.notes) console.log(`   roomscene: ${n.level} ${n.what}`);
+    const ctx = FX.context({ path, group0: 8001, ch0: args.spec.room.ch0 || 100 });
+    // the room in 3D (tools/ballroom.js; the side-on tools/roomscene.js before 2026-11-30)
+    const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.room));
+    for (const n of r3.notes) console.log(`   ballroom: ${n.level} ${n.what}`);
+    if (r3.notes.some(n => n.level === "FAIL") && !args.spec.room.force) throw new Error("ballroom: " + r3.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]);
+  }
+  if (args.spec.monitor) {
+    const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
+    const ctx = FX.context({ path, group0: 8601, ch0: args.spec.monitor.ch0 || 330 });
+    const m = require("../monitorscene.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.monitor));
+    for (const n of m.notes) console.log(`   monitor: ${n.level} ${n.what}`);
+    if (m.notes.some(n => n.level === "FAIL") && !args.spec.monitor.force) throw new Error("monitor: " + m.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
+    out.push(...m.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["monitor", m.objects]);
   }
   // the parts' colour channels must not overlap (2026-11-30: the table dressing pushed part 1's channels into the TV's 760+
   // and table 2 came out pink): every part's channels by its objects, a throw on a shared one
-  const chs = objs => new Set(objs.flatMap(q => [q.props && q.props[21], q.props && q.props[22]]).filter(c => c && +c >= 500).map(Number));
+  const chs = objs => new Set(objs.flatMap(q => [q.props && q.props[21], q.props && q.props[22]]).filter(c => c && +c >= 1 && +c < 1000).map(Number));
   const parts = [["tables", chs(r.objects)], ...partObjs.map(([n, o]) => [n, chs(o)])];
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const both = [...parts[i][1]].filter(c => parts[j][1].has(c));
     if (both.length) throw new Error(`story3d: colour channels ${both.slice(0, 5).join(", ")} used by both ${parts[i][0]} and ${parts[j][0]}: move a part's ch0 (${parts.map(([n, c]) => n + " " + Math.min(...c) + "-" + Math.max(...c) + " (" + c.size + ")").join(", ")})`); }

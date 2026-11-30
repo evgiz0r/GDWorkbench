@@ -22,7 +22,8 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const AB = require("./autobeat.js"), SDC = require("./structdeco.js"), K = require("./scenekit.js");
 const ROOT = path.join(__dirname, "..");
 const TPS = GD.PHYS.TPS;
-const SONG = "343707", OFFSET = 178.47, FROM_BEAT = 436, BEATS = 79;   // beats 436..515 = song 180.5..213.2 s: the home wall 2 beats later, the cube down by 215.4
+const SONG = "343707", OFFSET = 178.47, FROM_BEAT = 436, BEATS = 81;   // beats 436..517 = song 180.5..214.0 s: the home wall 2 beats later (~214.9), the cube down by 215.4
+// (81, was 79: the auto played to 213.0 and then ran flat 5.5 s -- tools/autocheck.js STILL ENDING, Evgeni: "the last scene keeps going")
 const CUT = { raw: 180.7, deco: 190.81, brk: 203.4, end: 215.4 };           // song seconds (tools/sections.js 343707); the decorated look begins ON the mega bang (190.81, was 191.4)
 const lt = s => s - OFFSET;                                                   // song second -> level second
 
@@ -250,7 +251,12 @@ function chaseObjects(file, b, D, o = {}) {
     const from = sky ? mouthAt(di, tl) : { x: xAt(tl) + dxOf(dm, tl) + 20, y: feet(dm, tl) + 0.8 * dm.h };
     out.push(...shots.attack(ctx, { t, from, at: d.at, flight: fl, size: sky ? 1 : 0.8 }));
   });
-  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), stats, header: h => shots.header(kit.header(h)) };
+  // the AUTO sign (Evgeni 2026-11-30: "when we enter auto part, we should mention sign auto somehow. but lets not many just
+  // sloppy text somewhere. lets design the way we present text as well"): tools/levelsigns.js, hung on chains over the lane,
+  // easing in as the cube lands for the run; in the fire palette
+  const SG = require("./levelsigns.js").kit({ g0: 9600, ch0: 1180, palette: { plate: [24, 8, 10], frame: [255, 140, 50], text: [255, 222, 160], glow: [255, 90, 30], chain: [80, 44, 36] } });
+  if (o.sign !== false) { const ts = T0 + 1.9; out.push(...SG.sign(ctx, { t: ts, text: "AUTO", sub: "sit back", style: "hang", objects: LO, hold: 1.6 })); stats.sign = +ts.toFixed(2); }
+  return { objects: out, attacks: pick.length + 3, drop: +tDrop.toFixed(2), stats, header: h => SG.header(shots.header(kit.header(h))) };
 }
 
 function build(o) {
@@ -293,7 +299,10 @@ function build(o) {
   // fireball for each strong dodge landing where the player would have been. The creatures take groups 4001-4099 (the
   // ending's kit starts at 4101), the fireballs their own kit at 5001+ (8 groups each); both share channels 850+ (same colours)
   const chase = chaseObjects(o.out, b, D, o);
-  { const C = readGdlvl(o.out); writeGdlvl(o.out, C.rec, { header: chase.header(C.level.header), objects: C.level.objects.concat(chase.objects) }); }
+  // the piece ends ~0.5 s after the seam: everything past it belongs to the ending (tools/splice.js cuts it there anyway), and deco
+  // reaching on past the seam stretched the level into seconds of plain run (STILL ENDING)
+  { const C = readGdlvl(o.out), cutX = seam.x + 150;
+    writeGdlvl(o.out, C.rec, { header: chase.header(C.level.header), objects: C.level.objects.concat(chase.objects).filter(q => q.x <= cutX) }); }
   stage(o, "deco", o.out, `the chase: ${chase.attacks} fireballs, demons + dragons, ${chase.objects.length} objects`);
   // deco only: the final file must still clear with no press, on the same path
   const F = readGdlvl(o.out), w = GD.makeWorld(F.level.objects, F.level.header), run = GD.run(w, []);

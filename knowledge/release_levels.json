@@ -144,54 +144,56 @@
     {
       "id": "tower",
       "n": 3,
-      "name": "Tower of faces",
+      "name": "Tower of Skill",
       "kind": "Tower climb",
-      "goal": "5 floors, normal to demon, each in its face colours; 3-2-1 between floors, the song synced through teleports.",
-      "song": "Sheol (Xtrullor, CC BY-SA), five parts 48-68 s",
+      "goal": "5 floors, normal to demon, each in its face colours; floors several screens long with the camera following; one unbroken song.",
+      "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
       "level": "levels/gdlm_89_tower_of_faces.gdlvl",
       "base": "gdlm_89_tower_of_faces",
-      "version": "GDLM 89 v3",
+      "version": "GDLM 89 v5",
       "stage": "viewer",
       "thread": {
         "title": "Build a tower climb section",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
       },
       "done": [
-        "Floors from our section generators (rebuilt on the faster cube pieces), harder each floor (windows 238 to 88 ms)",
-        "Sheol jumps to each floor's part over the 3-2-1",
-        "View glides up 1.2 s; a 1-5 strip in face colours",
-        "Rooms, teleports, 3-2-1 checked in GD on GDLM 86"
+        "Each floor mixes modes: cube, ship, ball, UFO, wave, spider, swing (3 parts a floor, 1.0-1.7 presses/s)",
+        "Arch doors in each floor's colours",
+        "Lives: 3 to start, +1 each floor; one checkpoint banner per floor at its door",
+        "Sheol never jumps on a clean run; every checkpoint clears in the sim",
+        "Can't die right after a mode change (transitions check: 0)",
+        "Deco pass: a design per floor, beat effects from the drop, the signature",
+        "v3 checked in GD: landings, teleports, camera"
       ],
       "open": [
-        "Song jumps not checked in GD yet (say \"play 89\")",
-        "Rooms look empty above the run: deco around the tower",
-        "Floors are 30 columns: even the faster cube pieces give 3 presses there (~1 a second); more needs wider rooms, which means zooming out further"
+        "v5 not played in GD yet",
+        "Floor 3 is a bit easier than floor 2 (1.06 vs 1.59 presses/s)"
       ],
       "shots": [
         {
-          "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+          "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
           "crop": [
             0,
             0,
-            960,
+            1920,
             540
           ],
           "cap": "normal and hard floors"
         },
         {
-          "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+          "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
           "crop": [
-            960,
-            540,
-            960,
+            0,
+            1080,
+            1920,
             540
           ],
-          "cap": "insane to demon"
+          "cap": "demon floor and the end"
         }
       ],
       "links": [
         {
-          "t": "lab row: LABS.md GDLM 89 v2"
+          "t": "lab row: LABS.md GDLM 89 v4"
         }
       ],
       "upload": "TowerOfSkill-GDWB"
@@ -205,36 +207,37 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v1",
+      "version": "GDLM 93 v3",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
       },
       "done": [
-        "Normal auto 0-13 s, pong from the drop, tetris from 53 s (PR 179)",
-        "Clears with no press, drop exactly on its beat, at most 3 quick triggers in a row",
-        "Nothing pops in on screen (viewer video)"
+        "v1 then v2 played in GD: the cameras pan fine, pong and the signs fixed (PR 197)",
+        "v3: the 97% death found (in GD a robot climbs a slope later than our sim); no robot slopes in autos now, and a check for them",
+        "v3: a fake death at ~95% (a spike, the death burst, back 0.8 s later)",
+        "v3: block colours change through the level, effects build up to a no-flash last drop with shake, zoom and sway",
+        "v3: signs readable and riding with the camera; \"OK OK / i am done soon\" before the last drop"
       ],
       "open": [
-        "Your look in the viewer",
-        "GD check: do the static cameras pan smoothly (lab queued)"
+        "v3 in GD: the fake death, the camera shake / zoom / sway (the viewer shows only part)"
       ],
       "shots": [
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 8,
-          "cap": "the normal auto"
-        },
-        {
-          "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 30,
+          "t": 37,
           "cap": "pong below"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 70,
-          "cap": "tetris above"
+          "t": 84.5,
+          "cap": "ok ok, i am done soon"
+        },
+        {
+          "file": "levels/gdlm_93_highscore_auto.gdlvl",
+          "t": 95.45,
+          "cap": "the fake death"
         }
       ],
       "links": [],
@@ -247,9 +250,9 @@
       "kind": "Story level",
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
-      "level": "not built yet",
-      "version": "first build running",
-      "stage": "building",
+      "level": "levels/gdlm_95_the_family.gdlvl",
+      "version": "v1, 113 s, 89 presses",
+      "stage": "viewer",
       "thread": {
         "title": "Build the sword and laser story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -257,18 +260,36 @@
       "done": [
         "GD's collision and \"on press\" trigger keys found (48 rated levels)",
         "Sim + viewer: press events and collision triggers",
-        "Song picked: Sheol; jump into a skeleton kills it, a miss reaches the family"
+        "Song picked: Sheol; jump into a skeleton kills it, a miss reaches the family",
+        "First full build: family, sword, 3 skeletons, ship hand-over, laser, 4 wraiths, corridor, city (GDLM 95)",
+        "Hit animations: white flash, shake, slash, chip; the last hit sends the pieces flying",
+        "Monster HP is a setting per monster (hp)",
+        "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)"
       ],
       "open": [
-        "First full build: family, sword, 3 skeletons, ship, laser, 4 wraiths, corridor, city",
-        "Hit animations in viewer frames",
-        "Monster HP as a setting"
+        "Your look in the viewer",
+        "GD lab: collision on toggle-on, the hidden kill spike, the stop illusion"
       ],
       "shots": [
         {
-          "file": "levels/gdlm_sword_fight_lab.gdlvl",
-          "t": 14,
-          "cap": "the earlier sword lab"
+          "file": "levels/gdlm_95_the_family.gdlvl",
+          "t": 4,
+          "cap": "the family arrives"
+        },
+        {
+          "file": "levels/gdlm_95_the_family.gdlvl",
+          "t": 22.7,
+          "cap": "a skeleton cut down"
+        },
+        {
+          "file": "levels/gdlm_95_the_family.gdlvl",
+          "t": 62.4,
+          "cap": "the laser on a wraith"
+        },
+        {
+          "file": "levels/gdlm_95_the_family.gdlvl",
+          "t": 105,
+          "cap": "the city"
         }
       ],
       "links": [],

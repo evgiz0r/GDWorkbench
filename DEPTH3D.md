@@ -226,3 +226,35 @@ that would otherwise look awkward.
 
 Open: his play in GD (never installed), the song only in the viewer on the PC (the cloud video is silent), the hit plane is
 drawn at the saved route's height (a player at another height sees it come in at theirs: it is locked to the player's y).
+
+
+## The ball room (GDLM 90 part 3, 2026-11-30; `tools/ballroom.js`)
+
+Evgeni's sketches: the ball on a 3D floor between two walls (two parallel diagonals), past a box, a door frame, "jump on
+something", "computer here in 3d"; "we play infront of [the sofa] and not behind". The model: **the ball's run as a floor
+plan**. Level x runs along the walls (16 degrees up-right), level y runs ACROSS the floor (straight up the screen), both scaled
+by 0.55. The ball's floor (y 0) is the near wall, the band's roof (y 240) the far wall, so a gravity flip IS the ball rolling
+across the room, and the drawn ball rides the real player's y (lock to player y x 0.55). Floor spikes = things by the near wall
+(shoes, slipper, yarn, a duck), roof spikes = things by the far wall (socks on pegs, the cat's paw, the remote in front of the
+sofa), floor block runs = low crates, **roof block runs = the furniture against the far wall** (the cat's bed, the sofa, the
+desk): we always play in front of big things by construction. A pad = the mouse. Rules in check(): the ball over everything,
+near things low, every object a stand-in, the ball and the next 2 s in the frame, a 1 s settle. The same cat as on the tables
+(depthprops catParts x2): asleep, wakes, swipes, chases along the far wall, sits on the sofa's back. The hand-over: the ship
+flies out of the room's TV over 1.2 s and becomes the ball (his "the transition to the last part is a bit too quick").
+
+## The ending: GD inside the computer (`tools/monitorscene.js`)
+
+Evgeni 2026-11-30: no black screen at the end, the last scene goes on; "we play gd level inside computer inside gd ... making
+the screen slightly bigger ... and a level complete inside the computer". The ball jumps into the desk's monitor; the camera
+zooms to 0.6 on a 3D monitor (bezel, top / side faces, desk, keyboard, mug, the cat sitting beside it), centred on the screen
+hole by a camera offset; inside, a short cube level with GD's own blocks and spikes on a blue sky and ground; then our own
+"LEVEL COMPLETE!" with stars, the cat hops with a heart, and the room stays lit under the signature. Checks: the hole holds the
+inner band with a margin, no monitor piece reaches into it. Open: GD's camera centre in cube mode at zoom 0.6 (camY 177 is a
+guess; the TV's ship band measured 305) -- check on his next run.
+
+## Screens: the hole is checked (2026-11-30)
+
+His clear of a27e27f9 measured the TV hole showing only y 17-332: `D3.tiles()` overshot its last row and column by up to 84
+units (the bezel reached 50 units into the hole), and GD's ship camera sat at y ~305 with the hole centred at 150. Fixed:
+tiles are exact, the view is offset onto the hole (`camY`), and tvscene / monitorscene FAIL when a bezel piece reaches into
+the band's rows + 15 or the hole does not hold the band.
