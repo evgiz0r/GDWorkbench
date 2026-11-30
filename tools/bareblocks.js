@@ -6,13 +6,18 @@
 //   BARE  a run of 3+ solid blocks (within 2 columns of each other) with no deco object covering its centre, in a level where
 //         over half the solids are covered (a level with no structure deco at all is not judged here: decogeom / taste do)
 // bare(level) -> {solids, covered, runs: [{from, to, count, rows: [lo, hi]}]} in blocks. Exit 1 when a level has a run.
-// In tools/rules.js ("bare blocks").
+// Spans left bare on purpose: knowledge/bare_ok.json {level base: [[fromBlock, toBlock, why]]} (Hellgate's auto shows the
+// gameplay behind the scenes). In tools/rules.js ("bare blocks").
 "use strict";
 const fs = require("fs"), path = require("path");
 const { readGdlvl, GD } = require("./io.js");
 const ROOT = path.join(__dirname, "..");
 
+function allowed(file) {
+  try { const a = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "bare_ok.json"), "utf8")); return a[path.basename(String(file || "")).replace(/\.gdlvl$/, "")] || []; } catch (e) { return []; }
+}
 function bare(level, o = {}) {
+  const ok = o.ok || allowed(o.file);
   const minRun = o.minRun ?? 3, O = level.objects;
   const sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const kind = q => GD.objInfo(q.id).kind;
@@ -30,17 +35,17 @@ function bare(level, o = {}) {
   const xs = left.map(b => [Math.round(b.x / 30 - 0.5), Math.round(b.y / 30 - 0.5)]).sort((a, b) => a[0] - b[0]);
   const runs = [];
   for (const [x, y] of xs) { const r = runs[runs.length - 1]; if (r && x - r.to <= 2) { r.to = x; r.count++; r.rows[0] = Math.min(r.rows[0], y); r.rows[1] = Math.max(r.rows[1], y); } else runs.push({ from: x, to: x, count: 1, rows: [y, y] }); }
-  res.runs = runs.filter(r => r.count >= minRun);
+  res.runs = runs.filter(r => r.count >= minRun && !ok.some(([a, b]) => r.from >= a && r.to <= b));
   return res;
 }
-module.exports = { bare };
+module.exports = { bare, allowed };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
   const files = a.length ? a : fs.readdirSync(path.join(ROOT, "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join(ROOT, "levels", f));
   let bad = 0;
   for (const f of files) {
-    let r; try { r = bare(readGdlvl(f).level); } catch (e) { console.log(`${path.basename(f)}: skipped (${e.message})`); continue; }
+    let r; try { r = bare(readGdlvl(f).level, { file: f }); } catch (e) { console.log(`${path.basename(f)}: skipped (${e.message})`); continue; }
     if (r.runs.length) { bad++; console.log(`${path.basename(f)}: BARE ${r.runs.reduce((s, q) => s + q.count, 0)} of ${r.solids} blocks: ` + r.runs.slice(0, 6).map(q => `blocks ${q.from}-${q.to} rows ${q.rows[0]}..${q.rows[1]} (${q.count})`).join("; ")); }
   }
   console.log(bad ? `${bad} level(s) with bare blocks` : "no bare blocks");
