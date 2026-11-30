@@ -2,7 +2,7 @@
 // Each mark is SVG markup on a 64x64 grid using var(--i) (ink) and var(--a) (accent); the page sets them per tile.
 // Usage: in the page (logo/page.html includes it) or node: require("./marks.js").MARKS -> [{id, name, idea, gd, svg}].
 (function (root) {
-  const I = 'var(--i)', A = 'var(--a)';
+  const I = 'var(--i)', A = 'var(--a)', P = 'var(--p)';   // P = the paper colour (the app icon draws on an ink square)
   const r = (x, y, w, h, f, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ""}/>`;
   const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
   const star = (cx, cy, R, k) => { const q = R * (k || 0.28); return `M${cx} ${cy - R} Q${cx + q} ${cy - q} ${cx + R} ${cy} Q${cx + q} ${cy + q} ${cx} ${cy + R} Q${cx - q} ${cy + q} ${cx - R} ${cy} Q${cx - q} ${cy - q} ${cx} ${cy - R}Z`; };
@@ -56,6 +56,38 @@
       gd: "Yes: two triangles (svg2gd) and a 4-point star; the spark can glow and swell.", svg: () =>
         p("M9 56 L32 17 L55 56Z", I) + p("M21 49.5 L32 30.5 L43 49.5Z", A) + p(star(48.5, 13, 6.5), A) },
   ];
+
+  // Round 2 (Evgeni 2026-11-30: "i like the first"): variations of the Bench.
+  const saw = (cx, cy, R, f) => { let d = ""; const n = 11; for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n, b = a + 2 * Math.PI / n * 0.92;   // slanted teeth: a circular saw, not a cog
+      d += (k ? " L" : "M") + (cx + R * Math.sin(a)).toFixed(2) + " " + (cy - R * Math.cos(a)).toFixed(2) + " L" + (cx + R * 0.7 * Math.sin(b)).toFixed(2) + " " + (cy - R * 0.7 * Math.cos(b)).toFixed(2); }
+    return `<path d="${d}Z" fill="${f}"/><circle cx="${cx}" cy="${cy}" r="${(R * 0.24).toFixed(2)}" fill="${P}"/>`; };
+  const bold = (ink, acc, blk) => r(5, 37, 54, 8, ink, 2) + r(9, 45, 8, 14, ink, 1) + r(47, 45, 8, 14, ink, 1) + p("M9 37 L22.5 11 L36 37Z", acc) + r(40, 23, 14, 14, blk || ink, 1.6);
+  const R2 = [
+    { id: "b-bold", name: "Bench, bold", idea: "The same bench drawn heavier, bigger pieces and no cross bar, so it still reads at 16 px.",
+      gd: "Yes: 3 blocks, a spike and a block, 5 objects.", svg: () => bold(I, A) },
+    { id: "b-lit", name: "Bench, both lit", idea: "Spike and block both in the accent: the two pieces stand out from the bench.",
+      gd: "Yes, as Bench, bold.", svg: () => bold(I, A, A) },
+    { id: "b-saw", name: "Bench with a saw", idea: "A spike and a saw on the bench: the two hazards every level is built from.",
+      gd: "Yes: 3 blocks, a spike and a saw, about 6 objects; the saw can spin.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M8 37 L21 12 L34 37Z", A) + saw(46.5, 26, 10.5, I) },
+    { id: "b-place", name: "Bench, placing", idea: "A spike on the bench and a block coming down onto it as an outline: a piece being placed right now.",
+      gd: "Yes: blocks, a spike, an outline block that moves down onto the bench.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M9 37 L22.5 11 L36 37Z", I) +
+        `<rect x="41.3" y="11.3" width="12" height="12" rx="1.5" fill="none" stroke="${A}" stroke-width="2.6"/>` +
+        `<path d="M47.3 26.5 V33.5" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/><path d="M43.9 30.4 L47.3 34 L50.7 30.4" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: "b-3q", name: "Bench in 3/4", idea: "The bench seen from slightly above, with a top you can see: more like a real workbench.",
+      gd: "Partly: the top is a slanted shape (svg2gd triangles), about 12 objects.", svg: () =>
+        p("M5 37 L13 29 L60 29 L52 37Z", I) + r(5, 37, 47, 6, I, 1) + p("M52 37 L60 29 V35 L52 43Z", I) +
+        r(56, 34, 4.5, 15, I, 1) + r(8, 42, 7.5, 16, I, 1) + r(42, 42, 7.5, 16, I, 1) +
+        p("M14 34 L25 12 L36 34Z", A) + r(40, 22, 12, 12, I, 1.4) },
+    { id: "b-icon", name: "App icon", idea: "The bold bench on a rounded square: the icon for a tab, a profile picture or a phone.",
+      gd: "Yes, as a framed sign: a square plate with the 5 objects on it.", svg: () =>
+        r(2, 2, 60, 60, I, 14) + `<g transform="translate(9.6 9.6) scale(.7)">${bold(P, A)}</g>` },
+  ];
+  R2.forEach(m => { m.round = 2; m.lockup = true; });
+  MARKS.forEach(m => { m.round = 1; });
+  MARKS.unshift(...R2);
+  MARKS.find(m => m.id === "bench").lockup = true;
   MARKS.forEach(m => { m.markup = typeof m.svg === "function" ? m.svg() : m.svg; });
   if (typeof module !== "undefined") module.exports = { MARKS }; else root.LOGO_MARKS = MARKS;
 })(this);
