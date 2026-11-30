@@ -224,7 +224,8 @@ const MOTIFS = {
 // scene can move the whole pattern -- the texture AND a design's drawn motifs (Evgeni 2026-11-30 on the bone crypt: "no
 // movement on ground": its floor is mostly skulls / flames / eyes, which were left out of the groups)
 function texTag(objs, o) { if (!o || !o.texGroup) return;
-  for (const q of objs) { const g = o.texGroup(q.x); if (g == null) continue; const P = q.props || (q.props = {}); P[57] = P[57] ? P[57] + "." + g : String(g); } }
+  for (const q of objs) { const g = o.texGroup(q); if (g == null) continue; const P = q.props || (q.props = {}); const add = [].concat(g).join(".");
+    P[57] = P[57] ? P[57] + "." + add : add; } }
 function motifs(st, p, C, names) {
   motifCells(st.S).forEach(([c, r], i) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, k = B.kit(cx, cy, C);
     MOTIFS[names[i % names.length]](k, cx, cy); texTag(k.out, p.opts); p.out.push(...k.out); });
@@ -443,7 +444,7 @@ function interior(st, p, C, o = {}) {
   const n0 = p.out.length, sq = (c, r) => isSq(S, c, r);
   if (o.shade !== false) shade(st, p, C, o);
   if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o);
-    // o.texGroup(x) -> a group the texture's pieces join (one per stretch of the level), so a scene can move the pattern
+    // o.texGroup(piece) -> the group(s) the texture's pieces join (structdeco: pattern groups by cell), so a scene can move the pattern
     // itself (Evgeni 2026-11-30: "an effect on the structures as well (dancing / moving / updown / pulsing / textures moving)")
     texTag(p.out.slice(n1), o);
     return p.out.length - n0; }
