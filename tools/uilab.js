@@ -1,4 +1,4 @@
-// node tools/uilab.js [--check]  -> GDLM 99 UI lab (LABS.md, LIVES.md "v16")
+// node tools/uilab.js [--round 2] [--check]  -> GDLM 99 UI lab (LABS.md, LIVES.md "v16")
 //
 // Is GD 2.2's UI trigger (3613) the static HUD Evgeni asked for ("yes i want solid static ui", "that we control properly")?
 // Its keys from the census of 141 levels on the PC (2026-11-30, `teleportkeys.js --ids 3613`): 51 = the group made UI,
@@ -15,7 +15,8 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
-const ROOT = path.join(__dirname, ".."), OUT = path.join(ROOT, "levels/lab/gdlm_99_ui_lab.gdlvl"), NAME = "GDLM 99 UI lab";
+const ROOT = path.join(__dirname, ".."), R2F = process.argv.includes("--round") && process.argv[process.argv.indexOf("--round") + 1] === "2";
+const OUT = path.join(ROOT, R2F ? "levels/lab/gdlm_99_ui_lab_r2.gdlvl" : "levels/lab/gdlm_99_ui_lab.gdlvl"), NAME = R2F ? "GDLM 99 UI lab r2" : "GDLM 99 UI lab";
 const V = 311.58, X = t => Math.round(t * V);
 const o = (id, x, y, props = {}) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: Object.assign({ 1: String(id), 2: String(x), 3: String(y) }, props) });
 const PANELS = [
@@ -25,15 +26,22 @@ const PANELS = [
   { n: "D", rgb: [255, 230, 0], at: [195, 270], k: { 385: 3, 386: 8, 387: 1, 388: 1 } },
 ];
 const G0 = 9500, CH0 = 950;
+// ROUND 2 (`--round 2`, after run 1: the panels stayed fixed on screen through everything but sat near the middle): ONE target
+// speck out of view, ref 2 / 6, each panel built at its wanted offset from the view's centre in unzoomed screen units (569 x
+// 320): A top left, B top right, C bottom left, D bottom right. Pass = each panel in its corner in every shot.
+const R2 = process.argv.includes("--round") && process.argv[process.argv.indexOf("--round") + 1] === "2";
+const TX = -600, TY = 3000, OFF = { A: [-284.5 + 60, 160 - 45], B: [284.5 - 60, 160 - 45], C: [-284.5 + 60, -160 + 45], D: [284.5 - 60, -160 + 45] };
+if (R2) PANELS.forEach(p => { p.at = [TX + OFF[p.n][0], TY + OFF[p.n][1]]; p.k = { 385: 2, 386: 6 }; });
 function build() {
   const objs = [], end = X(17);
+  if (R2) objs.push(o(211, TX, TY, { 21: "1011", 57: String(G0 + 8), 32: "0.1", 121: "1" }));
   PANELS.forEach((p, i) => {
     const g = G0 + 2 * i, gt = g + 1, ch = CH0 + i, [px, py] = p.at;
     // the panel: a 3 x 2 block plate of squares (no hitbox, on top), a white centre mark
     for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy <= 1; dy++) objs.push(o(211, px + dx * 30, py + dy * 30 - 15, { 21: String(ch), 57: String(g), 24: "9", 25: "10", 121: "1" }));
     objs.push(o(211, px, py, { 21: "1011", 57: String(g), 24: "9", 25: "11", 32: "0.3", 121: "1" }));
-    objs.push(o(211, px, py, { 21: String(ch), 57: String(gt), 24: "9", 25: "9", 32: "0.2", 121: "1" }));   // the UI target
-    objs.push(o(3613, 3, 600 + i * 30, Object.assign({ 51: String(g), 71: String(gt), 36: "1" }, Object.fromEntries(Object.entries(p.k).map(([a, b]) => [a, String(b)])))));
+    if (!R2) objs.push(o(211, px, py, { 21: String(ch), 57: String(gt), 24: "9", 25: "9", 32: "0.2", 121: "1" }));   // the UI target
+    objs.push(o(3613, 3, 600 + i * 30, Object.assign({ 51: String(g), 71: String(R2 ? G0 + 8 : gt), 36: "1" }, Object.fromEntries(Object.entries(p.k).map(([a, b]) => [a, String(b)])))));
     objs.push(o(899, 0, 900 + i * 30, { 7: String(p.rgb[0]), 8: String(p.rgb[1]), 9: String(p.rgb[2]), 23: String(ch), 10: "0" }));
   });
   objs.push(o(1913, X(4.5), 450, { 371: "0.7", 10: "0.3" }), o(1913, X(7.5), 450, { 371: "1", 10: "0.3" }));
@@ -50,7 +58,7 @@ function build() {
   GD.setField(src.rec, "k2", "s", NAME);
   writeGdlvl(OUT, src.rec, { header: src.level.header, objects: objs });
   const ts = [0.5, 3.5, 6.5, 9.5, 11.5, 13, 14];
-  const probe = { level: NAME, from: "tools/uilab.js", events: [], panels: PANELS.map((p, i) => ({ n: p.n, group: G0 + 2 * i, target: G0 + 2 * i + 1, at: p.at, keys: p.k })),
+  const probe = { level: NAME, from: "tools/uilab.js", events: [], stations: [], panels: PANELS.map((p, i) => ({ n: p.n, group: G0 + 2 * i, target: G0 + 2 * i + 1, at: p.at, keys: p.k })),
     shotsAt: ts, watch: { groups: PANELS.map((_, i) => G0 + 2 * i), every: 24, shots: ts.map(t => Math.round(t * 240)), half: true } };
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify(probe, null, 1));
   return { objs, probe };

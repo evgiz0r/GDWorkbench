@@ -151,7 +151,7 @@ const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 36
 function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
@@ -182,6 +182,11 @@ function main(argv = process.argv.slice(2)) {
   if (side === "faces") { const LF = require("./lastfix.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
     if (LF.added.length) M.L.objects = LF.objects;
     console.log(`  last clicks: ${LF.added.length} spike(s) close loose ends, ${LF.left ? LF.left.length : "?"} left` + LF.log.map(l => "\n    " + l).join("")); }
+  // tools/deadend.js (the generators thread; Evgeni: "thats why its better to block falls of the map completely"): side ways a
+  // held / let-go player rides off the route and only dies on later get a mounted spike where they leave, kept if the route clears
+  if (side === "faces") { const DE = require("./deadend.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
+    if (DE.added.length) M.L.objects = DE.objects;
+    console.log(`  dead ends: ${DE.added.length} spike(s) block side ways` + DE.log.map(l => "\n    " + l).join("")); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
@@ -221,6 +226,8 @@ function main(argv = process.argv.slice(2)) {
     // ~2 blocks under the middle -- Evgeni's 3 deaths of 3 on floor 1); towerlab writes without make.js, so it runs here, last
     { const R2 = io.readGdlvl(OUT), ev2 = JSON.parse(fs.readFileSync(PLf, "utf8")).events;
       const dfx = require("./doorfx.js").add(R2.level, ev2); R2.level.objects.push(...dfx.added);
+      // v12: GD's camera follows a door teleport most of the way by itself (lib/camera.js TP_FOLLOW, from the death run); the
+      // pulse is only the rest of the lag (the full sim lag sent the view ABOVE the floor)
       const dcam = require("./doorcam.js").add(R2.level, ev2, { rowY: 3300 }); R2.level.objects.push(...dcam.added);
       console.log(`  door camera: ${dcam.doors.length} pulse(s) ` + dcam.doors.map(d => `${d.t} s +${d.L}`).join(", "));
       const n = require("./zoomcentre.js").fix(R2.level); io.writeGdlvl(OUT, R2.rec, R2.level); if (n) { console.log(`  zoom centring: ${n} camera offset(s)`); } }
