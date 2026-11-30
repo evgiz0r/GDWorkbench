@@ -831,4 +831,5 @@ horizon strip ending at y 330 with the fog band's top at 150, mid-screen once th
   piece covers the run to the end wall.
 - GD puts a level's end 90 units after its LAST OBJECT'S CENTRE, deco included (lib/physics.js makeWorld): deco drawn past
   the gameplay lengthens the level. Cover the tail with one wide piece whose centre stays inside instead.
+- The check: `tools/bgseam.js` (rules.js "background"). First sweep (58 levels, most without a current route: a ghost run on the ground): GD's ground beside designed structures in 27, a sky layer's edge mid-view in 13, the sky stopping in view in 19; round 2's F is flagged (ground + the fog band's edge), round 3's F is clean.
 - Open: the mesa tops of the ranges still form flat lines; the floor's tail slab is plain.
