@@ -396,3 +396,17 @@ Round 12 (2026-11-30, Evgeni on 51d7a892: "the pc is again not centred after pla
 - **The plane** (tvscene.js `hit.approach`, `hit.follow`): shows 2.4 s before the hit at the view's edge and drifts in; a move to target (the player's y, centre object key 395) then a lock to the player's y, so it meets the ship at any height (it used the saved route's height before, so it missed other routes).
 - **Slow motion over the crash and the hand-over**: time warp 0.4 from the hit until the ball has hopped out (the BALL now hops out of the room's TV: `room.handBall`); the music dips at the hit and a Song trigger seeks the main song back to the right second at the warp's end (GD keeps the song at full speed through a warp).
 - **A bug the checks had** (found here): the scene replayed the saved route on the gameplay objects alone, without the TV's triggers (the planes' moves, the warp), so every room check (the ball-vs-things merge, the finale's ball spot) read another path after 45 s. tools/scenes/story3d.js now replays it with the TV part's triggers in.
+
+## Round 13 (Evgeni on round 12, 2026-11-30)
+
+"no. i liked to play on the computer. not on a new screen. i want the scene to continue from that compter exactly. with that gray
+blocks. something very easy ... and that exact screen zooms slowly towards full screen ( you can keep just the pc and fade the rest
+after i jump in )"; and "there is a music spike in the transition to the ball".
+- The inside wave and tools/insidepc.js are out of the level (the tool stays). After the genie's bolt is in, the little level
+  plays ON the monitor's screen again (ballroom.js FIN.mini: the real cube on 4 hidden spikes 1 s apart, drawn small in grey).
+- `FIN.fadeRest [t, secs]`: four dark plates in the room's own group (they ride its pan and locks) cover everything but the
+  monitor's frame.
+- `FIN.zoomIn [t, "full", secs]`: the zoom that fills the view with the monitor's frame, capped at 3 (GD's zoom trigger limit;
+  the frame then fills about 70% of the view's height). The genie's pan centres the monitor BEFORE the zoom, and GD zooms
+  camera-locked deco about the view's centre, so it stays centred.
+- Music: the Song trigger that resyncs the song after the slow motion fades in over 1.2 s (it jumped from the 0.15 dip to full).
