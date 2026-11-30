@@ -2411,6 +2411,46 @@ function onePits(key, r, LC) { const q = z => { const log = console.log; console
     for (const mode of ["top", "fill"]) { const m = r.map.slice(); for (let kk = y; kk > k; kk--) set(m, c, kk, "#"); if (mode === "top") set(m, c, y + 1, "^");
       if (q(Object.assign({}, r, { map: m })).ok) { r.map = m; n++; (r.pits = r.pits || []).push([c, y, mode]); break; } } }
   return n; }
+// BLOCKERS ON PURPOSE (Evgeni 2026-11-30: "in many cases people put a "blocker" to a jump, to avoid just somebody clicking
+// too much. or holding in some cases. thats an "increase" in difficulty in many places, we are not doing almost any of those
+// ( they are there but by accident usually )"): opts.blockers = the share of gaps between presses (0..1) that get one. Per
+// gap, two wrong ways are played in the real physics: SPAM (an extra tap halfway between the two presses) and HOLD (the
+// first press held to the second). Where a wrong way clears, a hazard goes on its own path where it runs 1.2+ rows off the
+// plan's (on a floor a spike, under a roof a hanging one, in the open a small saw), kept only when the plan still clears
+// and that wrong way now dies. r.blockers = [{gap, kind: spam | hold, cell}]. tools/blockers.js counts them on a level.
+function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
+  const P = r.presses || [], W = r.map[0].length, H = r.map.length, out = [];
+  const t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p);
+  const gaps = []; for (let i = 0; i + 1 < P.length; i++) if (t0(P[i + 1]) - t1(P[i]) >= 2.5) gaps.push(i);
+  const want = Math.round(share * gaps.length); if (!want) return out;
+  const R = rng(((seed ?? 1) * 7349 + 11) >>> 0); for (let i = gaps.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [gaps[i], gaps[j]] = [gaps[j], gaps[i]]; }
+  const at = (m, c, row) => row < 0 ? "#" : row >= m.length ? "." : (m[m.length - 1 - row] || "")[c] || ".";
+  const put = (m, c, row, ch) => m.map((l, i) => i === m.length - 1 - row ? l.slice(0, c) + ch + l.slice(c + 1) : l);
+  // a wrong way only counts where it changes the run: a tap while the cube is in the air does nothing, so SPAM is the first of
+  // three extra taps (a quarter, half, three quarters into the gap) that takes the player off the plan's path
+  const yAt = (path, c) => { let best = null; for (const p of path) if (best == null || Math.abs(p[0] - c) < Math.abs(best[0] - c)) best = p; return best ? best[1] : null; };
+  const differs = (wc, plan, a, b) => wc.path.some(p => p[0] >= a && p[0] <= b + 2 && Math.abs(p[1] - yAt(plan.path, p[0])) > 0.4);
+  for (const i of gaps) { if (out.length >= want) break;
+    for (let round = 0; round < 1; round++) { const plan = q(r); if (!plan.ok) break;
+    const a = t1(P[i]), b = t0(P[i + 1]);
+    const spams = [0.25, 0.5, 0.75].map(f => P.slice(0, i + 1).concat([+(a + (b - a) * f).toFixed(2)], P.slice(i + 1)));
+    const wrong = spams.map(ps => ["spam", ps]).concat([["hold", P.map((p, k) => k === i ? [t0(p), b - 0.3] : p)]]);
+    for (const [kind, ps] of wrong) { if (out.some(o => o.gap === i)) break;
+      const wz = Object.assign({}, r, { presses: ps.slice().sort((x, y) => t0(x) - t0(y)) }), wc = q(wz), inGap = c => !c.ok && c.dieCol != null && c.dieCol <= b + 1;
+      if (inGap(wc)) continue;   // already blocked (a later death is the next press landing in the air, not a blocker)
+      if (!differs(wc, plan, a, b)) continue;   // changes nothing (a tap in the air)
+      const cand = [];
+      for (const [c, y] of wc.path) { if (c < a || c > b + 2 || c < 3 || c > W - 4) continue; const cell = Math.round(c - 0.5), row = Math.round(y);
+        if (row < 0 || row >= H || at(r.map, cell, row) !== ".") continue;
+        const near = plan.path.filter(p => Math.abs(p[0] - (cell + 0.5)) < 1.2); if (!near.length || near.some(p => Math.abs(p[1] - row) < 1.2)) continue;
+        const ch = "#/\\".includes(at(r.map, cell, row - 1)) ? "^" : "#".includes(at(r.map, cell, row + 1)) ? "v" : "s";
+        if (ch === "s" && (at(r.map, cell - 1, row) === "#" || at(r.map, cell + 1, row) === "#")) continue;
+        if (!cand.some(k => k.cell === cell && k.row === row)) cand.push({ cell, row, ch }); }
+      for (const k of cand.slice(0, 8)) { const m2 = put(r.map, k.cell, k.row, k.ch), z2 = Object.assign({}, r, { map: m2 });
+        if (!q(z2).ok) continue; if (!inGap(q(Object.assign({}, wz, { map: m2 })))) continue;
+        r.map = m2; out.push({ gap: i, kind, cell: [k.cell, k.row], ch: k.ch }); break; } } } }
+  if (out.length) { const c = q(r); if (c.ok) r.path = c.path; }
+  return out; }
 function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   // drop {from: a, hold}: the plan up to column a, then the button held (or let go) to the end: a slide from there
   const SL = 8, slideOf = z => { const a = drop.from, ps = [];
@@ -2757,6 +2797,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
   // (the page has no layoutcheck: its real-physics replayer checks the thinning there, LC2)
   if (LC2 && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LC2, opts.thin != null ? +opts.thin : 0.4);
   // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes ... control how much ... not all at once"):

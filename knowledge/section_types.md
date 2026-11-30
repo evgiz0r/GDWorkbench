@@ -1148,3 +1148,19 @@ least), and even the ending if we just spam generations". `SG.make(type, {corrid
   both lanes, 0.1-1.1 s a piece. Test `node tests/corridor.js`. Typebuild's side (joining two lanes with no re-solve across
   the seam) is the ThroughHell thread's.
 
+## Blockers against spam and hold (2026-11-30)
+
+Evgeni: "in many cases people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding in some cases.
+thats an "increase" in difficulty in many places, we are not doing almost any of those ( they are there but by accident
+usually )". `make(type, {blockers: share})`: for that share of press gaps (2.5+ columns), the wrong ways are played -- an
+extra tap a quarter, half and three quarters in (a tap in the air changes nothing and does not count), and the press held
+to just before the next one. Where one gets through (or dies only later, from the next press landing in the air), a hazard
+goes on its path at least 1.2 rows off the plan's (a spike on a floor, a hanging one under a roof, else a saw), kept only
+when the plan still clears and the wrong way now dies inside the gap. `z.blockers` lists them. typebuild asks by tier
+(BLOCK_SHARE: easy 0, normal 0.15, hard 0.3, harder 0.45, insane 0.6, extreme 0.7).
+
+Measured with `node tools/blockers.js gen <type> --seeds 3` (tier hard, 48 columns, share 0.5; spam blocked / hold blocked
+/ both, off -> on): closecube 22 -> 67% / 22 -> 67% / 11 -> 56%; opencube 20 -> 67% / 7 -> 47% / 0 -> 47%; ball spam
+27 -> 73%; fly hold 81 -> 94% (a ship's spammed tap barely moves it, so spam rarely gets one); stairpath already blocks
+all spam. ThroughHell short (v5): spam blocked in 30% of 54 gaps, holds 83%.
+

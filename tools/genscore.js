@@ -23,7 +23,7 @@ const FS = require("./flipsizes.js");
 const q = (a, p) => { const s = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
 
 // weights: one place to tune them (each term already in points)
-const W = { mix: 1, heights: 1, flat: 1, ground: 1, interest: 1, lowcps: 1, dead: 1 };
+const W = { mix: 1, heights: 1, flat: 1, ground: 1, interest: 1, lowcps: 1, dead: 1, blockers: 1 };
 const FLIP = new Set(["ball", "spider", "swing"]);
 // the fallback reference (2026-11-30 calibrate) so a session with no knowledge file still scores
 let REF = { gapP97: 1.37, gapP99: 1.89, maxGapMed: 2.75, lowShareP75: 0.145, lowShareMed: 0.105,
@@ -32,7 +32,7 @@ let REF = { gapP97: 1.37, gapP99: 1.89, maxGapMed: 2.75, lowShareP75: 0.145, low
 try { REF = Object.assign(REF, JSON.parse(fs.readFileSync(REF_FILE, "utf8")).ref); } catch (e) {}
 
 // piece = { mode, secs, rows (band height), open (rows the player can be in), inputs: [t...] every press AND release (s),
-//           presses: [t...] (s), path: [[t s, row]], things: {grav, orb, dash} } ; o = {floor: tier's press/s floor}
+//           presses: [t...] (s), path: [[t s, row]], things: {grav, orb, dash}, blockers: n } ; o = {floor: tier's press/s floor}
 function score(pc, o = {}) {
   const parts = {}, notes = [], mode = pc.mode || "cube", ys = pc.path.map(p => p[1]);
   // MIX: a balanced spider / ball / swing, not all one size
@@ -59,6 +59,9 @@ function score(pc, o = {}) {
   if (secs >= 2 && pr.length) { const rate = Math.max(pr.length / secs, o.floor || 0); let n = 0, lo = 0;
     for (let t = 0; t + 2 <= secs + 1e-9; t += 0.5) { n++; if (pr.filter(x => x >= t && x < t + 2).length / 2 < 0.4 * rate) lo++; }
     const sh = n ? lo / n : 0; parts.lowcps = +(-40 * Math.max(0, sh - REF.lowShareP75)).toFixed(1); if (sh > REF.lowShareP75) notes.push(`${Math.round(sh * 100)}% of 2 s windows with little to press (mains p75 ${Math.round(REF.lowShareP75 * 100)}%)`); }
+  // BLOCKERS: hazards put on purpose where a spammed tap or a held press would get through (tools/blockers.js; Evgeni
+  // 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding"); 2 a blocker, at most 8
+  if (pc.blockers) parts.blockers = Math.min(8, 2 * pc.blockers);
   // DEAD: the longest stretch with no input at all
   const inp = (pc.inputs || pc.presses || []).slice().sort((a, b) => a - b); let gap = 0;
   for (let i = 1; i < inp.length; i++) gap = Math.max(gap, inp[i] - inp[i - 1]);
@@ -69,7 +72,7 @@ function score(pc, o = {}) {
 const report = r => `${r.score >= 0 ? "+" : ""}${r.score}  ` + Object.entries(r.parts).map(([k, v]) => `${k} ${v}`).join(", ") + (r.notes.length ? "  | " + r.notes.join("; ") : "");
 
 // a section map + its layoutcheck result (route [[col, row]] every 8 ticks, inputs [[press col, release col]]) -> a piece
-function fromSection(map, c, mode, bps) {
+function fromSection(map, c, mode, bps, z) {
   const H = map.length, W0 = map[0].length, route = (c && c.route) || [], inputs = (c && c.inputs) || [];
   const path = route.filter(p => p[0] >= 0 && p[0] <= W0).map(p => [p[0] / bps, p[1]]);
   const at = (cc, r) => r < 0 || r >= H || cc < 0 || cc >= W0 ? "." : map[H - 1 - r][cc];
@@ -80,7 +83,7 @@ function fromSection(map, c, mode, bps) {
     else if ("YBEOF".includes(ch) && near(cc, r, 1.2)) things.orb++;
     else if ("QM".includes(ch) && near(cc, r, 1.2)) things.dash++; }
   const open = [...Array(H).keys()].filter(r => [...map[H - 1 - r]].some(ch => !"#/\\7r".includes(ch))).length;
-  return { mode, secs: W0 / bps, rows: H, open, path, presses: inputs.map(x => x[0] / bps), inputs: inputs.flat().map(x => x / bps), things };
+  return { mode, secs: W0 / bps, rows: H, open, path, presses: inputs.map(x => x[0] / bps), inputs: inputs.flat().map(x => x / bps), things, blockers: z && z.blockers ? z.blockers.length : 0 };
 }
 // a sim run's samples ({t ticks, Y units}) inside a band from `top` (units) + the press ticks -> a piece (towergen floors)
 function fromRun(samples, ticks, o) {
