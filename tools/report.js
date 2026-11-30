@@ -30,7 +30,7 @@ const fs = require("fs"), path = require("path");
 // no press around a section change for more than this is a dead transition (GDLM 78 v9; the settle a new place gets
 // is kept inside it: Evgeni 2026-11-29 found 2.1 s "a bit too long")
 const DEAD_GAP = 1.6;
-const RANK = { "unfair wave entry": -6, "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "visible machinery": -3, "floating spike": -3, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
+const RANK = { "unfair wave entry": -6, "no grace": -6, "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "visible machinery": -3, "floating spike": -3, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
   const { readGdlvl, GD } = require("./io.js"), S = require("./solutions.js"), J = require("./judge.js");
@@ -133,6 +133,10 @@ function report(file, opt = {}) {
   // after wave in a calm transition"): an unfair note per entry, at its spot
   try { for (const q of require("./waveentry.js").entries(GD, w, sol.events, run.path)) if (q.noinput.dies) j.notes.push({ kind: "unfair wave entry", t: q.t, x: q.x,
     note: `the wave entry at ${q.t} s kills a player who does not click (after ${q.noinput.at} s): D blocks on its floor, or room to fall (tools/waveentry.js)` }); } catch (e) {}
+  // grace at every mode change (Evgeni 2026-11-30, GDLM 90's ship entry: "cant die in like 0.5 seconds of transition", "in
+  // transitions where no gameplay is done i shouldnt be able to die or skip anything", for every level): pressed or not, 0.5 s
+  try { for (const q of require("./waveentry.js").entries(GD, w, sol.events, run.path, { all: true })) if (q.to !== "wave" && (q.noinput.dies || q.held.dies)) j.notes.push({ kind: "no grace", t: q.t, x: q.x,
+    note: `the ${q.from} -> ${q.to} change at ${q.t} s kills a player who ${q.noinput.dies ? "does not press" : "holds"} within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)` }); } catch (e) {}
   // the structure deco's geometry (tools/decogeom.js; Evgeni 2026-11-28 "a lot of structures have 3d or merging issues",
   // "the blocks sometimes lose their texture"): counts on the Deco line, one note per kind at its first spot; never a score
   try { const g = require("./decogeom.js").check(L.level); out.decogeom = g.counts;
