@@ -21,6 +21,7 @@ function spikeObj(c, r, rot) { return { id: 8, x: c * 30 + 15, y: r * 30 + 15, r
 
 function fix(level, events, o = {}) {
   let objs = level.objects.slice(); const added = [], log = [];
+  const solidK = (x, y) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 16 && Math.abs(q.y - y) < 16; });
   const solidAt = (x, y) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "hazard" || k === "slope") && Math.abs(q.x - x) < 30 && Math.abs(q.y - y) < 30; });
   for (let round = 0; round < (o.rounds || 4); round++) {
     const w = GD.makeWorld(objs, level.header), run = GD.run(w, events);
@@ -32,7 +33,11 @@ function fix(level, events, o = {}) {
       const routeNear = x => run.path.filter((p, i) => i % 4 === 0 && Math.abs(p.x - x) < 60);
       // strict spots first (1.5 blocks off the route), then looser ones (1 block) when none of those works
       const spots = (off, clear) => s.pts.filter(([x, y, ry]) => Math.abs(y - ry) >= off && routeNear(x).every(p => Math.hypot(p.x - x, p.y - y) >= clear && Math.abs(p.y - y) >= clear) && !solidAt(x, y));
-      const cand = spots(OFF, CLEAR).concat(spots(30, 30));
+      // only spots where the spike stands on something (a block over it to hang from, under it to stand on): a free spike in
+      // mid air is a "reversed spike" (Evgeni 2026-11-30; tools/spikebase.js)
+      const mounted = ([x, y, ry]) => { const c = Math.floor(x / 30) * 30 + 15, r = Math.floor(y / 30) * 30 + 15, rot = y < ry ? 0 : 180;
+        return rot === 180 ? solidK(c, r + 30) : (r - 15 <= 0 || solidK(c, r - 30)); };
+      const cand = spots(OFF, CLEAR).concat(spots(30, 30)).filter(mounted);
       cand.sort((a, b) => Math.abs(a[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2) - Math.abs(b[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2));
       let done = false;
       const tried = new Set();
@@ -49,7 +54,6 @@ function fix(level, events, o = {}) {
       // none on the slide's own path: every empty cell over the slide's span, mounted on a block (hanging under one, standing on
       // one), 1+ block from the route (the short Hellgate's last ship corridor: the hold rides 1 row over the route)
       if (!done) {
-        const solidK = (x, y) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 16 && Math.abs(q.y - y) < 16; });
         const c0 = Math.floor(s.x0), c1 = Math.ceil(s.x1), rows = s.pts.map(q => Math.floor(q[1] / 30)).concat(s.pts.map(q => Math.floor(q[2] / 30)));
         const opts = [];
         for (let c = c0; c <= c1; c++) for (let r = Math.max(0, Math.min(...rows) - 1); r <= Math.max(...rows) + 1; r++) {

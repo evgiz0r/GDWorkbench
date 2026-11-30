@@ -83,8 +83,16 @@ function facingSpikes(map) {
 function blockSlide(map, q) {
   const H = map.length, cells = (q.cells || []).filter(([c, r]) => r >= 0 && r < H && map[H - 1 - r][c] === ".");
   if (!cells.length) return null;
-  const [c, r] = cells[Math.floor(cells.length / 2)], g = map.map(l => [...l]);
-  g[H - 1 - r][c] = q.input === "hold" ? "v" : "^";
+  // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
+  // air): a cell with a block over it (hanging) or under it / the floor (standing) first, the middle one of those; with none,
+  // the middle cell gets a one-block holder on its base side. tools/spikebase.js checks every level for the rest.
+  const at = (c, r) => r < 0 ? "#" : r >= H ? "." : map[H - 1 - r][c], sol = ch => "#/\\7".includes(ch);
+  const mount = ([c, r]) => sol(at(c, r + 1)) ? "v" : sol(at(c, r - 1)) ? "^" : null;
+  const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
+  const g = map.map(l => [...l]);
+  if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
+  else { const [c, r] = mid, ch = q.input === "hold" ? "v" : "^", rb = ch === "v" ? r + 1 : r - 1;
+    g[H - 1 - r][c] = ch; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
   // pointing away from what holds it (GDLM 78's flappy had a hanging spike standing on the floor): same box, flipped
   return require("./sectiongen.js").orientHazards(g.map(l => l.join(""))).map;
 }
@@ -476,6 +484,13 @@ function build(brief, o = {}) {
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
+    // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
+    // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
+    // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
+    if (!prev && s.type !== "entrance" && mode === "cube") {
+      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t)).map(q => q.r + 1));
+      if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
+        jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
     const c0 = col + jn;
     // an apron after a mode portal: no hazard in the new section's first APRON columns (a section is generated and
     // checked entering at its own start, but the portal can leave the player at another row: GDLM 76 v3's swing put a saw
@@ -766,6 +781,11 @@ if (require.main === module) {
     const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
     if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
       if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
+    // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
+    // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
+    const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
+    if (/fixed [1-9]/.test(sb.stdout || "")) { const m3 = run(["tools/make.js", brief.out], "make again with the spikes held");
+      if (m3.status !== 0) { console.log("!! make with the held spikes did not finish"); process.exit(1); } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
