@@ -182,27 +182,34 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 1. **Brief.** Song (a Creative Commons one from `knowledge/free_songs.md` for a public level), the part of it, tier, the
    story / vibe, and which energy he asked for. Write `briefs/NN_name.types.json` (or a builder like story3d / towerlab).
    Add the level to `knowledge/release_levels.json` (the release page).
-2. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
+2. **Intake: the user steers first** (INTAKE.md; Evgeni 2026-11-30: "lets suggest the user to say where he thinks the
+   transitions and events should happen ... asking what color palette, suggesting the design"). `node tools/intake.js new
+   <key> --song <id> [--from s --to s]` + `preview <key>` + `page`, republish the intake page
+   (https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt) and ask him for: his song marks (transitions, releases, breaks,
+   events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
+   his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
+   cutter and palette are the fallback; say so.
+3. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
    4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
-3. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
+4. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
    alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
-4. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
+5. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
    <level>` (the judge card). Fix by the generator, never a spot fix.
-5. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
+6. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
    effects on the music, the signature. Then `tools/bgseam.js`, `tools/actorview.js`, `tools/popin.js`,
    `tools/decogeom.js`, `tools/textcover.js`, `tools/machinery.js`, `tools/visualjudge.js shots --sections`; what the player
    sees: `tools/endscene.js`, `tools/loosetext.js`, `tools/beatearly.js`, `tools/hudcheck.js`, `tools/deathvis.js` (all in
    `node tools/rules.js <level>`).
-6. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
-7. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
+7. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
+8. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
    page; send him the link (`node tools/link.js <level> --zoom 0.5 --beats --md`) and name what to look at.
-8. **GD.** Only on his "install": `node tools/install.js <level>` (latest from main). Labs for unsure mechanics:
+9. **GD.** Only on his "install": `node tools/install.js <level>` (latest from main). Labs for unsure mechanics:
    `probe.js play file:` (ask first), then `tools/labsummary.js`.
-9. **Feedback -> check (AUTO-CATCH).** For each note: name the family, add one line to `knowledge/checklist.md` and a row
+10. **Feedback -> check (AUTO-CATCH).** For each note: name the family, add one line to `knowledge/checklist.md` and a row
    here, add or tighten the check that should have caught it, sweep every level, fix the generator. Reply with the rule and
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
-10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
+11. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
 
 - No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
