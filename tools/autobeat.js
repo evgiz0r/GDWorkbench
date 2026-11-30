@@ -785,7 +785,7 @@ function build(opts = {}) {
     if (!opts.quiet) process.stdout.write(`  b${String(plan[i].beat).padStart(3)} ${(best.kind === want ? "" : "~").padEnd(1)}${best.label.padEnd(18)} ${best.err >= 0 ? "+" : ""}${(best.err / TPS * 1000).toFixed(0)} ms\n`);
   }
   // ---- home: a wall of portals back to the cube, normal gravity and size, 1x; then the run-out
-  const tEnd = tickOf(plan[plan.length - 1].beat) + Math.round(g.period * 2 * TPS);
+  const tEnd = tickOf(plan[plan.length - 1].beat) + Math.round(g.period * (opts.tailBeats ?? (opts.ending === false ? 2 : 0.5)) * TPS);   // a finished level plays to the end (Evgeni 2026-11-30: no empty floor ending); a piece for splicing (ending false) runs on past its seam
   const sE = base.p[Math.min(tEnd, base.p.length - 1)];
   const wx = sE.x + 60, homeObjs = [];
   const top = Math.max(sE.y + 120, ...st.segs.filter(q => q.x1 > wx).map(q => q.H + 60));
@@ -793,7 +793,7 @@ function build(opts = {}) {
   for (const sg of st.segs) if (sg.x1 > wx - 30) sg.x1 = Math.max(sg.x0 + 30, Math.floor((wx - 30) / B) * B);
   for (let y = 45; y <= top; y += 60) for (const [k, id] of [[0, ID.cube], [1, ID.gravUp], [2, ID.normalSize], [3, ID["1x"]]]) homeObjs.push({ id, x: wx + k * 40, y, kind: "home" });
   st.objs = st.objs.concat(homeObjs);
-  const endX = wx + 160 + 10 * 30 * 3;
+  const endX = wx + 160 + (opts.runout ?? (opts.ending === false ? 30 : 2)) * 30;   // opts.runout: blocks of plain run after the home wall; 2 since 2026-11-30 (was 30: 3-4 s of empty floor, Evgeni: "i dont like this empty 5 seconds on the floor endings")
   st.objs.push({ id: ID.deco, x: endX, y: SKY, ch: 1000, kind: "end" });   // the level's end marker: in the sky, in the sky's colour (on the ground with no channel GD drew it as a white square by the cube: Evgeni's run 2026-11-28)
   const M0 = {};
   // ---- spikes where the path never goes (sparse), kept only if it still clears

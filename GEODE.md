@@ -268,6 +268,7 @@ The user asked (2026-11-25): "do we have something that can make a run from a pr
 ## Install into a running GD (v0.6.0, 2026-11-27; board task `mod-hot-install`)
 
 No more closing GD to install: `node tools/install.js <level.gdlvl>` with GD running hands the level to the probe mod.
+- **Only "GDLM ..." names** (main.cpp: "only levels named GDLM ... are installed this way"): a release name such as TowerOfSkill-GDWB was refused on 2026-11-30. install.js now sends such a level to the install queue instead (installed when GD closes; the watcher `node tools/install_queue.js watch --exit-after-install` must run). Open: let the mod take the -GDWB names too (rebuild with GD closed).
 - **The inbox:** `<GD save>/geode/mods/gdlm.probe/install/<id>.req.json` = `{id, name, record, save}`, record = the level's
   plist record exactly as install.js would put it in the save (spec description + signature, length label k23). Written as
   .tmp + rename. Answer: `<id>.result.json` `{status: installed | failed, why, position, replaced, online_id, saved, song}`;

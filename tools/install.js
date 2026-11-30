@@ -190,6 +190,13 @@ const levelString = inner => (inner.match(/<k>k4<\/k><s>([^<]*)<\/s>/) || [])[1]
 function hot(files, save, args, H = require("./hotinstall.js")) {
   if (args.includes("--slot")) { console.log("Geometry Dash is running: --slot needs it closed (or: node tools/install_queue.js add ...)."); return 3; }
   const ready = H.modReady();
+  // the mod's inbox installs only levels named "GDLM ..." (mods/gdlm-probe main.cpp); a release name (TowerOfSkill-GDWB,
+  // 2026-11-30: "failed ... only levels named GDLM") goes to the install queue instead, installed when GD closes
+  if (ready.ok) { const other = files.filter(f => !/^GDLM/.test(prepare(f).name));
+    if (other.length) { const rq = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "install_queue.js"), "add", ...other, "--by", "install.js"], { windowsHide: true, encoding: "utf8" });
+      process.stdout.write(rq.stdout || ""); process.stderr.write(rq.stderr || "");
+      console.log(`queued (the running game's inbox takes only "GDLM ..." names): installed when GD closes, if the watcher runs (node tools/install_queue.js watch --exit-after-install)`);
+      files = files.filter(f => !other.includes(f)); if (!files.length) return 3; } }
   if (!ready.ok) {
     console.log(`Geometry Dash is running and the install inbox is not available (${ready.why}).`);
     const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "install_queue.js"), "add", ...files, "--by", "install.js"], { windowsHide: true, encoding: "utf8" });

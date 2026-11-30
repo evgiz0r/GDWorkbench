@@ -67,6 +67,12 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   (signature.js `overlay`, the default in make.js and autobeat): it shows over the last 5 s, behind the player, no effects, and
   the level ends at its last gameplay object. The two lines below (designed ending, no plain blocks) apply only to a level
   that asks for the old stage ending. Checked: tests/autobeat.js "quiet sign".
+- [ ] **The last scene keeps going: no empty floor at the end** (Evgeni 2026-11-30 on GDLM 93: "i want some cooler ending,
+  maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"; a general rule): the gameplay (or the
+  auto) runs to the level's last second, the quiet signature over it; never a black or empty ending. Checked: `tools/autocheck.js`
+  STILL ENDING (auto levels, > 1.5 s), judge.js "flat ending" (levels with a route); autobeat's run-out is 2 blocks by default.
+- [ ] **Words in front of their plate** (GDLM 93 v1's pong "BORING" never showed in GD): a text object (914) on the same layer
+  as a block under it is drawn below it in GD. Plate on B2, words on B1. Checked: `tools/textcover.js`.
 - [ ] **The ending is designed, not a flat walk to the signature** (same review: "design the last sign/gameplay a bit more.
   maybe some auto gameplay which is not just on the ground"): the last seconds get a set piece -- e.g. an auto (no-click)
   ride on pads / portals that climbs or flies -- leading into the signature. Checked: `tools/judge.js` "flat ending"; make.js `"outro": <seed>` builds one (AUTO.md).
@@ -704,3 +710,4 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - In a drawn (3D / screen) scene the player sees how they died (Evgeni 2026-11-30: "some animation of when I'm dead. sometimes i cant understand what kills me"): a death burst at the drawn avatar's spot and the drawn killer flashing. Not caught by a tool yet.
 - Gameplay inside a drawn screen / hole is all inside it (Evgeni 2026-11-30, GDLM 90's TV: "the ship is still on the bottom somewhere i think the screen not showing properly the whole gameplay"): the hole shows the whole playable band -- floor and roof included, with the player's full drawn size at both -- plus a margin of ~half a block; nothing the route meets sits under the bezel. Measured on his run: the hole showed level y 17-332, the floor ship (y 15) showed 3 px, the floor cloud columns' bases were hidden. Caught since 2026-11-30 by tools/tvscene.js and tools/monitorscene.js (FAIL: a bezel piece in the band's rows + 15, or a hole that does not hold the band); not yet for a hole another builder draws.
 - No black-screen ending: the last scene continues to the end (Evgeni 2026-11-30: "not to blackscreen completely ... the last scene would conitnue ( pretty much always )"): the last place stays lit and moving under the signature, no fade to black, no void (BUILDING.md section 5). Not caught by a tool yet: brightness of the last 5 s vs the level.
+- A checkpoint is marked by deco in the level's own look, softer (alpha ~0.5), plain shapes only, above / behind the route (Evgeni 2026-11-30): `node tools/lives.js check <level>` -> "markers: ... 0 gameplay-like, 0 on the route".
