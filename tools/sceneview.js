@@ -75,7 +75,10 @@ function prepare(file, o = {}) {
   P.view = (t, st) => {
     const k = P.tick(t), s = path[k], px = GD.progressX ? GD.progressX(s) : s.x, z = Math.max(0.2, (st && st.zoom) || 1);
     let cx = px + (AHEAD - BACK) / 2, cy = cam[k] - CAM.BELOW + CAM.VIEW_H / 2;   // the view runs from ~3 blocks under the camera value (tools/actorview.js)
-    if (st && st.static && st.static.to && st.static.k >= 0.99) { cx = +st.static.to[0]; cy = +st.static.to[1]; }
+    // a static camera (1914) eases from its last aim (or the follow camera) to its aim over its time: in between the view is
+    // on the way, not back on the player (GDLM 93's chain of 1 s pans read as the follow camera nearly all the time)
+    if (st && st.static && st.static.to) { const k = Math.max(0, Math.min(1, +st.static.k || 0)), f = st.static.from || [cx, cy];
+      cx = +f[0] + (+st.static.to[0] - +f[0]) * k; cy = +f[1] + (+st.static.to[1] - +f[1]) * k; }
     const hw = (BACK + AHEAD) / 2 / z, hh = CAM.VIEW_H / 2 / z, off = (st && st.camOff) || [0, 0];
     cx += +off[0] || 0; cy += +off[1] || 0;
     return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh, px, py: s.y, cx, cy };

@@ -5,13 +5,17 @@ process.env.GDLM_HEAVY = "off";
 const path = require("path"), R = p => path.join(__dirname, "..", p);
 let fail = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fail++; };
 const E = require("../tools/endscene.js"), T = require("../tools/loosetext.js"), B = require("../tools/beatearly.js"), H = require("../tools/hudcheck.js"), D = require("../tools/deathvis.js");
-// Hellgate's gate ending: "the sky goes black" (tools/hellgate_ending.js F) -- the rule it breaks
-const he = E.check(R("levels/gdlm_44_hellgate_ending.gdlvl")); ok(he.black, "endscene: Hellgate's gate ending is BLACK");
+// Hellgate's gate ending: it went black ("the sky goes black", the first case this rule caught); since PR 215 the gate settles
+// into embers, lit and turning, and the cube hops on to the end (tools/hellgate_ending.js F)
+const he = E.check(R("levels/gdlm_44_hellgate_ending.gdlvl")); ok(!he.black && !he.empty && !he.still, "endscene: Hellgate's gate ending ends lit and moving");
 const dc = E.check(R("levels/gdlm_44_deco_chunk_f_coherent_energetic.gdlvl")); ok(!dc.black && !dc.still, "endscene: deco chunk f ends lit and moving");
-// the family's dialogue lines are shown ~2.5 s for 3-5 words
-const fam = T.check(R("levels/gdlm_95_the_family.gdlvl")); ok(fam.issues.some(s => /^SHORT/.test(s)) && !fam.issues.some(s => /^LOOSE/.test(s)), "loosetext: the family's lines are on plates but too short to read");
-const tow = T.check(R("levels/gdlm_89_tower_of_faces.gdlvl")); ok(tow.issues.some(s => /^LOOSE: "FLOOR 1 \/ 5"/.test(s)), "loosetext: the tower's floor labels have no plate");
-const cat = T.check(R("levels/gdlm_90_cat_and_tv.gdlvl")); ok(!cat.issues.length, "loosetext: cat and tv's words are fine");
+// the family v1 showed its lines ~1.3 s for 3-5 words; v2 holds each one long enough (into the play, over the family)
+// the end signature built before 2026-11-30 has no plate (tools/signature.js plate(); tests/signature_text.js checks a fresh one):
+// these levels get it on their next build, so their own words are what is checked here
+const SIGW = /"(MADE BY EVGIZ0R|with Claude|GDWorkbench)"/, own = r => (r.issues = r.issues.filter(s => !SIGW.test(s)), r);
+const fam = own(T.check(R("levels/gdlm_95_the_family.gdlvl"))); ok(!fam.issues.length, "loosetext: the family's lines are on plates and long enough to read (" + fam.issues.join("; ") + ")");
+const tow = own(T.check(R("levels/gdlm_89_tower_of_faces.gdlvl"))); ok(!tow.issues.some(s => /^LOOSE/.test(s)) && tow.texts >= 15, "loosetext: the tower's floor labels sit on plates (towergen plateLabel, v5.1)");
+const cat = own(T.check(R("levels/gdlm_90_cat_and_tv.gdlvl"))); ok(!cat.issues.length, "loosetext: cat and tv's words are fine");
 // the lives HUD sits top left, fixed (lives v8)
 const lv = H.check(R("levels/gdlm_87_lives_lab.gdlvl")); ok(lv.huds.length >= 1 && !lv.issues.length && lv.huds[0].x < 0.3 && lv.huds[0].y > 0.7, "hudcheck: the lives lab's HUD is in the top-left corner, fixed");
 const hg = H.check(R("levels/gdlm_44_hellgate.gdlvl")); ok(!hg.huds.length, "hudcheck: plain Hellgate has no HUD (backdrops locked to the camera are not one)");

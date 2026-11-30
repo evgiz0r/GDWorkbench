@@ -1,7 +1,7 @@
 {
  "name": "GDLM 44 deco chunk e everything",
  "desc": "Deco variant E (everything) of a 30 s Hellgate stretch.",
- "notes": "b's every-beat pulse + c's creatures, the sky at its hottest from the drop on. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
+ "notes": "b's 2-beat pulse + c's creatures, the sky at its hottest from the drop on. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -8052,17 +8052,19 @@
    "pattern": "all"
   },
   "breathe": {
-   "per": 1,
-   "lo": 0.05,
-   "hi": 0.65
+   "per": 2,
+   "lo": 0.1,
+   "hi": 0.55
   },
   "spikeGlow": true,
   "skyPulse": {
-   "per": 1,
-   "lo": 0.04,
-   "hi": 0.3
+   "per": 2,
+   "lo": 0.05,
+   "hi": 0.25
   },
-  "glow": "inner rim",
+  "wave": {
+   "per": 2
+  },
   "live": {
    "horde": [
     {
