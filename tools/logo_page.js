@@ -9,7 +9,7 @@ html = html.replace("<!--REFRESH-->", fs.readFileSync(path.join(R, "tools/snippe
   .replace("MARKS_JS", fs.readFileSync(path.join(R, "logo/marks.js"), "utf8").replace(/<\//g, "<\\/"));
 fs.writeFileSync(out, html);
 fs.mkdirSync(path.join(R, "logo/svg"), { recursive: true });
-for (const m of MARKS) for (const [k, i, a] of [["light", "#16171d", "#ff6a1a"], ["dark", "#f3f1ea", "#ff8a3a"]])
+for (const m of MARKS) for (const [k, i, a, pp] of [["light", "#16171d", "#ff6a1a", "#ffffff"], ["dark", "#f3f1ea", "#ff8a3a", "#101118"]])
   fs.writeFileSync(path.join(R, `logo/svg/${m.id}-${k}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" style="--i:${i};--a:${a}">` +
-    m.markup.replace(/var\(--i\)/g, i).replace(/var\(--a\)/g, a) + `</svg>\n`);
+    m.markup.replace(/var\(--i\)/g, i).replace(/var\(--a\)/g, a).replace(/var\(--p\)/g, pp) + `</svg>\n`);
 console.log("wrote", out, "and", MARKS.length * 2, "svgs");

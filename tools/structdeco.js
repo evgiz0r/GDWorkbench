@@ -116,7 +116,12 @@ function pass(level, events, opts, spec) {
     // past the floor's end: one wide slab whose centre stays inside the level (GD ends a level 90 after its last object's
     // centre, so a wide piece covers the run to the end wall without making the level longer)
     const fC = pals.get(palKey(o.secs[o.secs.length - 1].pal)).C, fx1 = Math.max(...floorB.map(b => b.x)) + 15;
-    out.push(K.obj(211, fx1 - 150, -nFloor * 15, { ch: fC.base, z: "T1", zo: 3, sx: 900 / 30, sy: nFloor })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
+    // round 6 ("in some places the background is just squares ... in the end"): 3000 wide (the viewer's end screen looks
+    // past the end wall), in the floor's deep colour with its row seams and its lit top line, so it reads as the same floor
+    const SW = 3000, sc = fx1 - 150;
+    out.push(K.obj(211, sc, -nFloor * 15, { ch: fC.deep || fC.base, z: "T1", zo: 3, sx: SW / 30, sy: nFloor }));
+    for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
+    out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
     out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior })); });
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the

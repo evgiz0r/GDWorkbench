@@ -85,6 +85,15 @@ function channelsOf(opts = {}) {
   return { CH, RGB, blend: { spot: true, spark: true } };
 }
 const BADGE = ["claude", "claude2", "claudeRay"];
+// The GDWorkbench mark (logo/README.md, Evgeni 2026-11-30 picked "Bench, bold"): a workbench with a spike and a block on it,
+// as a 16 x 16 pixel grid (logo/marks.js "b-bold" at a quarter: 64 -> 16) for lib/pixelart.js toObjects. "ink" = bench and
+// block, "acc" = the spike. Drawn beside the sign's "GDWorkbench" line.
+function benchGrid() {
+  const PA = require("../lib/pixelart.js"), g = PA.grid(16, 16);
+  g.rect(1, 9, 14, 2, "ink"); g.rect(2, 11, 2, 4, "ink"); g.rect(12, 11, 2, 4, "ink");
+  g.poly([[1.75, 9.25], [5.5, 1.75], [9.25, 9.25]], "acc"); g.rect(10, 6, 4, 3, "ink");
+  return g;
+}
 // the words' plate (knowledge/text_design.md, Evgeni 2026-11-30: "lets design the way we present text as well"): a dark panel
 // (the stage colour) with a thin grey frame, on T3 behind the words (T4), sized from GD's big font (~25 units a capital at
 // scale 1, tools/levelsigns.js CHAR_W); lines = [{str, y, scale}] with scale the 914 scale on screen. Returns objects.
@@ -227,6 +236,13 @@ function overlay(opts = {}) {
   // a small third line, the tool's name, matching the -GDWB upload names (Evgeni 2026-11-29: "yes" to a GDWorkbench line)
   if (opts.text3 !== false) lines.push({ str: opts.text3 || WORKBENCH_LINE, y: base + 101 * sc, scale: 0.645 * sc, ch: 1011 });
   out.push(...plate(lines, cx, CH, { group: G }));
+  // the GDWorkbench mark left of its line, the line's height, on the words' layer (opts.mark false = none)
+  if (opts.text3 !== false && opts.mark !== false) {
+    const l3 = lines[2], hh = 42 * l3.scale, w3 = l3.str.length * 25 * l3.scale * 0.8;
+    const m = require("../lib/pixelart.js").toObjects(benchGrid(), { x: cx - w3 / 2 - hh / 2 - 3, y: l3.y + 1 * sc, px: hh / 16, anchor: "center",
+      z: "T4", zo: 8, groups: [G], ch: { ink: 1011, acc: CH.shirt } });
+    out.push(...m.objects);
+  }
   for (const l of lines) o(914, cx, l.y, Object.assign(both(l.ch), { 24: "11", 25: "8", 32: r3(l.scale), 57: String(G),
     31: Buffer.from(l.str).toString("base64").replace(/\+/g, "-").replace(/\//g, "_") }));
   // hidden until T - secs (the alpha well before it comes into view), then one calm fade in, locked to the camera to the end
@@ -257,16 +273,18 @@ function describe(desc) {
 // "the workbench details and made outside the edit[or]"): the player's text, the signature, then one soft line
 // about the repo. GD keeps about 180 characters, so the player's text is cut at a word to fit; the two lines stay.
 const WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench";
+// Evgeni 2026-11-30: "Dont forget to credit :)" after the repo line, on every level
+const CREDIT = "Dont forget to credit :)";
 const DESC_MAX = 180;
 function release(desc) {
-  let d = String(desc || "").split(WORKBENCH).join("").replace(/[\s.\-]+$/, "").trim();
+  let d = String(desc || "").split(CREDIT).join("").split(WORKBENCH).join("").replace(/[\s.\-]+$/, "").trim();
   for (const old of [...OLD_SIGNS, SIGN]) d = d.split(old).join("");
   d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").trim();
-  const tail = SIGN + ". " + WORKBENCH, room = DESC_MAX - tail.length - 4;
+  const tail = SIGN + ". " + WORKBENCH + " " + CREDIT, room = DESC_MAX - tail.length - 4;
   if (d.length > room) { d = d.slice(0, room - 3); d = d.slice(0, Math.max(d.lastIndexOf(" "), 0) || d.length).replace(/[\s,;:.-]+$/, "") + "..."; }
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { signature, overlay, plate, header, describe, release, WORKBENCH, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,

@@ -1,7 +1,7 @@
 {
  "name": "GDLM 44 deco chunk f coherent, energetic",
  "desc": "Deco variant F (coherent, energetic) of a 30 s Hellgate stretch.",
- "notes": "the base under b-e: one smooth mountain range (no straight cuts) that glows once a bar, one hue, brighter red rock with one even glow inside and a fiery wave rolling through it once a bar, his best light breathing slowly with the spikes glowing in phase, no section effects, no blackout in the middle. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
+ "notes": "the base under b-e: one smooth mountain range that glows once a bar, one sky colour all through, bright red rock with clear dark panel seams, a narrow heat streak running through it once a bar, dark towers with glowing windows filling the empty views, his best light breathing slowly with the spikes glowing in phase. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -140,14 +140,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -160,9 +160,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -206,7 +206,7 @@
     ],
     "sky": 0,
     "backdrop": "a",
-    "rung": 2,
+    "rung": 3,
     "hue": 8
    },
    {
@@ -214,14 +214,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -234,9 +234,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -288,14 +288,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -308,9 +308,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -354,7 +354,7 @@
     ],
     "sky": 0,
     "backdrop": "c",
-    "rung": 2,
+    "rung": 3,
     "hue": 8
    },
    {
@@ -362,14 +362,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -382,9 +382,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -436,14 +436,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -456,9 +456,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -8063,7 +8063,14 @@
    "hi": 0.2
   },
   "wave": {
-   "per": 4
-  }
+   "per": 4,
+   "rise": 0.12,
+   "fall": 0.35,
+   "opacity": 0.3
+  },
+  "fill": true,
+  "cracks": true,
+  "lava": true,
+  "fountains": true
  }
 }
