@@ -15,7 +15,13 @@ for (const change of Object.keys(SL.CHANGE)) {
   for (const k of ["design", "spikes", "saws"]) assert.strictEqual(new Set(P.sections.map(s => s[k])).size, 4, "new world: every section its own " + k);
   assert.strictEqual(new Set(P.sections.map(s => s.material)).size, 4, "new world: every section its own material");
   assert.strictEqual(P.sections[0].material, "forge", "the theme's own material opens");
-  assert.strictEqual(P.sections.filter(s => s.away).length, 1, "one playful section leaves the theme"); }
+  assert.strictEqual(P.sections.filter(s => s.away).length, 0, "no playful section, nothing leaves the theme");
+  const dim = P.sections.filter(s => s.dim); assert.ok(dim.length === 1 && dim[0].kind === "break" && dim[0].sky.value <= -0.35, "a break dims the mood (a third of the level at most)");
+  assert.ok(SL.MATERIALS.hellgate[dim[0].material].dark, "a dim section takes a dark material"); }
+// the level stays in its theme: only a small playful section goes away (Evgeni 2026-11-30)
+{ const kinds = ["entry", "groove", "drop", "groove", "drop"], P = SL.plan({ theme: "hellgate", kinds, change: "new", seed: 2, lens: [60, 200, 80, 40, 80] });
+  assert.deepStrictEqual(P.sections.map(s => !!s.away), [false, false, false, true, false], "the short groove, not the long one");
+  for (const s of P.sections) if (!s.away) assert.ok(!SL.MATERIALS.hellgate[s.material].away && Math.abs(s.sky.hue) <= 20, "warm everywhere else"); }
 // the away material goes to the most playful section, never a drop, and turns its sky
 { const P = SL.plan({ theme: "hellgate", kinds: ["entry", "drop", "groove", "drop"], change: "new", seed: 2 });
   assert.strictEqual(P.sections[2].material, "jade"); assert.ok(Math.abs(P.sections[2].sky.hue) > 90);

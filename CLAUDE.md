@@ -241,6 +241,16 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
   one gets `runaway: true` in local/timings.jsonl and a loud line as it ends; `node tools/jobtime.js runaways [hours]` lists
   them. A session that sees one tells the user the same day and fixes the tool or its estimate's key (the first sweep found
   22 in 24 h, most of them `difficulty_solve` runs whose key has no level, so one level's time is used for another's).
+- **Every job has a timeout, by its own watchdog** (Evgeni 2026-11-30: "7+ hours???" -- a `tight.js 21 --fix` held a slot 7 h
+  unseen; "every job gets a timeout for the expected of that task"): claim() starts `tools/heavywatch.js` beside each job (a
+  separate process: the solver's loops block timers). At 3x its measured estimate one "overdue" alert; **every job has a 30 min timeout**
+  (Evgeni: "there is no cost in a lower timeout, lets set 30 minutes and then you decide if to continue"): a resumable one
+  (heavywatch.js `RESUMABLE`: checkpoints or results kept as it goes -- difficulty_solve, mains, tight ...) is stopped, any other
+  (a cold full build) gets a check-in alert every 30 min instead. The session that started it then decides: resume
+  (difficulty_solve `--resume` carries on from its checkpoint) or let it go on, or
+  `GDLM_HEAVY_CAP=<min>` for a run that must go longer (say why to Evgeni), or change the approach. Alerts go to
+  `local/heavy_alerts.jsonl` and the slot file; `node tools/heavy.js` and `/heavy/status` (`alerts`) show them. A tool that searches spot by spot also stops itself: 3 min a spot (tight.js / easierRoute `spotMs`). Test
+  `node tests/heavywatch.js`.
 - **A new heavy tool adds the line** `if (require.main === module) require("./heavy.js").claim();` after
   its header (tests/heavy.js checks the main ones). Never run heavy work outside a tool that claims it
   (`node -e` solves, scratch scripts); `GDLM_HEAVY=off` only when the user says so.
