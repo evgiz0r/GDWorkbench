@@ -57,10 +57,15 @@ function draw(spans, o = {}) {
     // the rung's colours, faded in over 1 s
     if (i) { for (const k of KEYS) out.push(K.colour(xt, CH[k], C[k], 1)); out.push(K.colour(xt, 1000, skyOf(C), 1), K.colour(xt, 1001, gndOf(C), 1), K.colour(xt, 1009, C.near, 1), K.colour(xt, 1013, C.mid, 1), K.colour(xt, 1014, C.near, 1)); }
     // the depth background (seams hidden: each piece runs a little past its span); continuous: drawn once, over all spans
-    const bx0 = o.continuous ? spans[0].x0 : x0, bx1 = o.continuous ? spans[spans.length - 1].x1 : x1;
+    const bx0 = o.continuous ? spans[0].x0 - 300 : x0, bx1 = o.continuous ? spans[spans.length - 1].x1 + 300 : x1;   // a screen past the last gameplay (the run carries on to the end wall); not more: GD's end follows its last object
     if (!o.continuous || i === 0) {
-      out.push(...K.splitLong([grad(bx0, 0, bx1 + 30, 330, CH.hor, "B5", -19), grad(bx0, 60, bx1 + 30, 150, CH.fog, "B4", -9)]));
+      // continuous: one tall soft horizon over the whole view (a 330-high strip ended mid-screen when the camera rose: "a cut
+      // in the middle"), the fog spread wider and softer
+      const hh = o.continuous ? 560 : 330, fy0 = o.continuous ? 20 : 60, fy1 = o.continuous ? 260 : 150;
+      out.push(...K.splitLong([grad(bx0, o.continuous ? -60 : 0, bx1 + 30, hh, CH.hor, "B5", -19), grad(bx0, fy0, bx1 + 30, fy1, CH.fog, "B4", -9)]));
       out.push(...range(bx0, bx1, 120, 90, CH.far, "B5", -10, R, 140), ...range(bx0, bx1, 70, 60, CH.mid, "B4", -8, R, 110), ...range(bx0, bx1, 25, 40, CH.near, "B3", -6, R, 80));
+      // past the end: one wide piece of the horizon whose centre stays inside the level (it covers the run to the end wall)
+      if (o.continuous) out.push(grad(bx1 - 750, -60, bx1 + 450, hh, CH.hor, "B5", -19));
       if (o.moon !== false) { const mx = bx0 + (bx1 - bx0) * (o.continuous ? 0.15 : 0.3 + 0.4 * R()), my = 330 + 80 * R();
         out.push(K.obj(1764, mx, my, { ch: CH.light, z: "B5", zo: -15, s: 18 }), K.obj(1764, mx, my, { ch: CH.moon, z: "B5", zo: -14, s: 6 })); } }
     // the rung's extras (backdroplab hellExtras)
