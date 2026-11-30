@@ -652,3 +652,12 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   clears (3 spikes). The last panels `stay` (gridfx: a trigger timed past the run's end fires AT the end, so they had vanished
   as the level ended), the last Life sky draws its dead cells as faint tiles (`board`). sceneview.js now eases a static
   camera's view between its aims (it fell back to the follow camera mid-pan).
+- **v7 (Evgeni 2026-11-30: "the R in boring is cut"):** the pong net ran on B1 through the word; a block on a text's layer
+  covers it in GD, so the R lost its leg. The net now sits on B2 and stops under the score plate. textcover COVERED missed it
+  because it skipped objects in the text's own (moving) group; it now checks the panel's mates at the build spot (found 2 more:
+  the old signature in gdlm_44_hellgate_full / _lives). tests/arcade.js asserts no covered or crowded words.
+- **v7, the tetris (Evgeni: "the tetris pops up too early and pieces fall only after a while"):** the well came in on the drop
+  (beat 176) and its first piece fell 6.3 s later (the game was timed back from the bang). Now pieces start as the well lands
+  (`play` = from + 4) and the first 40% fall slower (arcadefx tetris `slowF`, up to a row a beat) so the game fills the time to
+  the bang. New check `tools/idleprop.js` (rules.js "idle prop"): a prop that slides in and waits 2.5 s+ before anything in it
+  moves; first sweep: one more, GDLM 90's group 7017 (in at 20.6 s, first move 32.8 s).

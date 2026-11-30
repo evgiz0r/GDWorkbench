@@ -52,6 +52,7 @@ textarea{width:100%;min-height:58px;font:15px system-ui;padding:8px;border-radiu
 .lk .row svg{width:64px;height:64px;flex:none}.lk .word{font:500 32px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lk .word b{font-weight:800}
 .lk .stk{flex-direction:column;gap:6px}.lk .stk svg{width:84px;height:84px}.lk .stk .word{font-size:26px}
 .lk .cap{padding:6px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line);background:var(--panel)}
+.card.chosen{outline:3px solid var(--acc)}
 .card.top3{outline:2px solid var(--acc)}
 /* HOVER ON EVERY BUTTON (Evgeni 2026-11-27) */
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
@@ -101,7 +102,7 @@ body.rfflash{animation:rfflash .7s ease-out}
 
 <div class="wrap">
   <h1>GDWorkbench logo</h1>
-  <p class="lead">You liked the Bench, so round 2 is six versions of it, including an app icon. Slide a score from 0 to 10 under each one and add a note if you like; both save as you go. Then press send.</p>
+  <p class="lead">Chosen: <b>Bench, bold</b> (round 2's first). It now sits beside the GDWorkbench line in every level's end sign. The rest stays here to compare; scores and notes still save.</p>
   <div class="bar"><button class="main" id="send">📨 send to Claude</button><button id="foldall">fold all</button><span id="say"></span></div>
   <section class="sec" data-fold="r2"><h2>Round 2: the Bench, six ways</h2><div class="body"><div class="grid" id="grid2"></div></div></section>
   <section class="sec" data-fold="locks"><h2>With the name</h2><div class="body"><p class="lead">The bench next to the name and stacked over it, the way it would sit on a page header or a level's end sign.</p><div class="locks" id="locks"></div></div></section>
@@ -229,7 +230,7 @@ function card(m, i) {
   </div></details></article>`;
 }
 R1 = M.filter(m => m.round === 1); R2 = M.filter(m => m.round === 2);
-$("#grid").innerHTML = R1.map(card).join(""); $("#grid2").innerHTML = R2.map(card).join("");
+$("#grid").innerHTML = R1.map(card).join(""); $("#grid2").innerHTML = R2.map(card).join(""); $("#c-b-bold").classList.add("chosen");
 const word = '<span class="word"><b>GD</b>Workbench</span>';
 $("#locks").innerHTML = ["b-bold", "b-icon", "bench"].map(id => M.find(m => m.id === id)).filter(Boolean).flatMap(m => [["L", "light"], ["D", "dark"]].flatMap(([c, t]) => [
   `<div class="lk ${c}"><div class="row">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, beside the name, ${t}</div></div>`,

@@ -84,10 +84,16 @@ function covered(level, o = {}) {
     let x0 = t.x - w / 2, x1 = t.x + w / 2;
     for (const g of tg) for (const L of locks.get(g) || []) x1 = Math.max(x1, t.x + w / 2 + travel(L.x, L.secs));
     const ty = t.y + firstDy(tg);
-    const hit = others.find(b => { if (b === t || groupsOf(b).some(g => tg.has(g))) return false;
+    // the panel the text rides in (objects sharing a moved group with it) is checked at the build spot too: they move as one
+    // (v7: GDLM 93's pong net, a B1 dash through the B1 word, cut its R in GD and was missed here)
+    const mates = level.objects.filter(b => b !== t && b.id !== 914 && GD.objInfo(b.id).kind !== "trigger" && !(b.props && b.props["135"]) &&
+      groupsOf(b).some(g => tg.has(g) && moves.has(g)));
+    const hit = [...others, ...mates].find(b => { if (b === t || (groupsOf(b).some(g => tg.has(g)) && !mates.includes(b))) return false;
       const rb = rankOf(b); if (rb < rt || (rb === rt && b.id === 914)) return false;
       const sx = +(b.props && (b.props["128"] || b.props["32"])) || 1, sy = +(b.props && (b.props["129"] || b.props["32"])) || 1;
-      return b.x + 15 * sx > x0 && b.x - 15 * sx < x1 && Math.abs(b.y - ty) < h / 2 + 15 * sy; });
+      // a mate moves with the text; it may touch the word's estimated edge by 4 units (a mark set beside its line)
+      const mate = mates.includes(b), m4 = mate ? 4 : 0, bx1 = mate ? t.x + w / 2 : x1, by = mate ? t.y : ty;
+      return b.x + 15 * sx > x0 + m4 && b.x - 15 * sx < bx1 - m4 && Math.abs(b.y - by) < h / 2 + 15 * sy; });
     if (hit) out.push({ x: Math.round(t.x), y: Math.round(t.y), text: str, by: hit.id, at: [Math.round(hit.x), Math.round(hit.y)], layer: rt, over: rankOf(hit) });
   }
   return out;
