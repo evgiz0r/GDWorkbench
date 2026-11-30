@@ -871,6 +871,19 @@ let build = function build(brief, o = {}) {
     seedPresses: seedPresses.length ? seedPresses : undefined,
     objects,
   };
+  // SECTION LOOKS (Evgeni 2026-11-30: "background deco color changes, and general deco changes between the sections. all in the
+  // theme of the song, keeping proper contrasts"): brief "sectionLook": {change: subtle | medium | bold | new, seed, vary, lock,
+  // shared, sections} -> tools/sectionlook.js plans each section's look, items and sky from the song's energy, and the
+  // chunk extras (scenes/decochunk.js, which runs typefx first) are switched on per section. brief "decochunk" = base extras.
+  if (brief.sectionLook) {
+    const SL = require("./sectionlook.js"), L = brief.sectionLook === true ? {} : brief.sectionLook;
+    const Pl = SL.plan(Object.assign({ theme: (lsecs[0] || {}).theme || "hellgate", kinds: parts.map(p => p.kind), energy: SL.energyOf(+brief.song, SL.rangesOf(spec)) }, L));
+    const ap = SL.apply(spec, Pl); for (const n of [...SL.describe(Pl), ...ap.notes, ...Pl.notes]) console.log("   look: " + n);
+    if (L.change === "new") lsecs.forEach((q, i) => { if (q.rung != null) q.rung = Math.max(0, Math.min(4, Math.round(Pl.sections[i].energy * 4))); });
+    spec.scene = "tools/scenes/decochunk.js";
+    spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk || {}, { sections: spec.decochunk.sections });
+    spec.objColour = spec.objColour || "auto";
+  } else if (brief.decochunk) { spec.scene = "tools/scenes/decochunk.js"; spec.decochunk = Object.assign({ route: "auto" }, brief.decochunk); }
   PGs("step", "layout", "done", { note: `${Math.ceil(col)} columns, ${portals.length} portal walls`, now: "", next: "solve + deco (make.js)" });
   return { spec, report, map: mapW, parts, aligned, secTimes, ms: Date.now() - tBuild };
 }

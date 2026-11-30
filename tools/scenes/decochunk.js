@@ -92,7 +92,7 @@ module.exports = function (args) {
   // [{x0, x1, extras: [...]}]; an extra runs where some section asks for it and its pieces / triggers are kept only inside
   // those sections. The hell sky's own colour fades between sections stay (the sky pulse then lights only its blending copy).
   const SECX = V.sections && V.sections.length ? V.sections : null, EXTRAS = ["light", "breathe", "spikeGlow", "glow", "wave", "skyPulse", "cracks", "lava", "fountains", "fill"];
-  if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).includes(e)); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
+  if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).some(x => x === e || x.startsWith(e + ":"))); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
   if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
   if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
   const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
@@ -141,16 +141,18 @@ module.exports = function (args) {
     notes.push(`spike glow: ${n} spikes`);
   }
   cut('spikeGlow', n0_spikeGlow); }
-{ const n0_glow = out.length;
-    if (V.glow) {
-    const G = require("../glowlab.js"), S = G.STYLES[V.glow]; if (!S) throw new Error("decochunk: no glow style " + V.glow);
-    const L = { hot: CH_GL[0], soft: CH_GL[1], wash: CH_GL[2], dark: CH_GL[3] }, hi = (P0 && P0.hi) || [255, 200, 150], sh = (P0 && P0.shadow) || [6, 1, 2];
-    Object.assign(defs, { [L.hot]: { rgb, blend: true, opacity: 0.8 }, [L.soft]: { rgb, blend: true, opacity: 0.4 }, [L.wash]: { rgb: hi, blend: true, opacity: 0.2 }, [L.dark]: { rgb: sh, opacity: 0.7 } });
+{ // a glow style per section (Evgeni 2026-11-30: "different effects on the blocks"): a section's extras may name its own
+  // style as "glow:<style>" (sectionlook.js materials); plain "glow" = V.glow; each style is cut to the sections that want it
+  const styles = SECX ? [...new Set(SECX.flatMap(q => (q.extras || []).filter(e => e === "glow" || e.startsWith("glow:")).map(e => e === "glow" ? (V.glow || "top light") : e.slice(5))))] : V.glow ? [V.glow] : [];
+  const G = require("../glowlab.js"), L = { hot: CH_GL[0], soft: CH_GL[1], wash: CH_GL[2], dark: CH_GL[3] }, hi = (P0 && P0.hi) || [255, 200, 150], sh = (P0 && P0.shadow) || [6, 1, 2];
+  if (styles.length) Object.assign(defs, { [L.hot]: { rgb, blend: true, opacity: 0.8 }, [L.soft]: { rgb, blend: true, opacity: 0.4 }, [L.wash]: { rgb: hi, blend: true, opacity: 0.2 }, [L.dark]: { rgb: sh, opacity: 0.7 } });
+  for (const style of styles) { const S = G.STYLES[style]; if (!S) throw new Error("decochunk: no glow style " + style);
     const C = { hi: 912 + B.ROLES.indexOf("hi") }, n0 = out.length;   // neon / lamps: the first palette's highlight (structdeco CH0 912 + its "hi" role)
     for (const st of sts) S.light(st, out, C, L);
-    notes.push(`glow "${V.glow}": ${out.length - n0} pieces`);
-  }
-  cut('glow', n0_glow); }
+    if (SECX) { const R = SECX.filter(q => (q.extras || []).some(e => e === "glow:" + style || (e === "glow" && (V.glow || "top light") === style)));
+      const keep = out.splice(n0).filter(o2 => R.some(q => o2.x >= q.x0 - 15 && o2.x <= q.x1 + 15)); out.push(...keep); }
+    notes.push(`glow "${style}": ${out.length - n0} pieces`); }
+}
 { const n0_wave = out.length;
     if (V.wave) {
     const w = Object.assign({ per: 4, rest: 0, peak: 1, speed: 700, rise: 0.35, fall: 1.4, opacity: 0.4 }, V.wave === true ? {} : V.wave), wrgb = w.rgb || [255, 140, 40];
