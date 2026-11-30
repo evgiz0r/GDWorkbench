@@ -2891,7 +2891,10 @@ function drawObj(o) {
     const c = GD.LOOK.css(LS.col[+(o.props && o.props[21])] || LS.col[1004]), hb = d.hit || { w: 30, h: 30 };
     ctx.beginPath();
     if (d.kind === "slope") { ctx.moveTo(-15, -15); ctx.lineTo(15, -15); ctx.lineTo(15, 15); ctx.closePath(); }
-    else if (d.kind === "hazard") ctx.arc(0, 0, d.r, 0, 7);
+    else if (d.kind === "hazard") {   // a saw with teeth (a plain ring read as an orb: ThroughHell section looks, 2026-11-30)
+      const R = d.r * 1.25, r = d.r, n = Math.max(8, Math.round(R / 2.2));
+      for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, rr = i % 2 ? r : R; ctx.lineTo(rr * Math.cos(a), rr * Math.sin(a)); }
+      ctx.closePath(); }
     else ctx.rect((hb.ox || 0) - hb.w / 2, (hb.oy || 0) - hb.h / 2, hb.w, hb.h);
     ctx.fillStyle = "rgba(0,0,0,.85)"; ctx.fill();
     ctx.strokeStyle = c; ctx.lineWidth = 2; glow(c, 8 * scale / 3); ctx.stroke(); ctx.shadowBlur = 0;

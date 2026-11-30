@@ -27,6 +27,8 @@ const b = I.toBrief(r);
 assert.deepStrictEqual(b.marks.map(m => m.t), [15.5, 28, 41, 50, 55.2], "cuts at his marks (+ the build's end)");
 assert.strictEqual(b.marksOnly, true); assert.deepStrictEqual(b.moments.events, [2]);
 assert.deepStrictEqual(b.palette, { hue: 195, accent: 345 }); assert.strictEqual(b.intake.look, "f");
+{ const rs = { ...r, looks: [{ id: "j", sectionLook: { change: "new", seed: 3 } }], answers: { marks: [], pick: { look: "j" } } }, bs = I.toBrief(rs);
+  assert.deepStrictEqual(bs.sectionLook, { change: "new", seed: 3 }, "a per-section look goes to typebuild"); assert.strictEqual(bs.intake.dress, null); }
 assert.strictEqual(I.toBrief({ ...r, answers: { marks: [], pick: { palette: { hue: 10, accent: 200 } } } }).palette.hue, 10, "his own hue");
 // moments: a hand event gets a moment on its hit
 const MO = require("../tools/moments.js"), parts = [{ i: 0, b0: 1, b1: 200, floor: 2, hue: 10 }];
