@@ -48,11 +48,19 @@ function check(z) {
   try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, name: z.name, mode: z.mode, ok: false, why: "build failed: " + e.message }; }
   // coarse to fine (lib/physics.js solveSweep opts.coarse): the full 1-frame sweep was 77% of a generated section's time
   // (tools/genprof.js, PERF.md); the natural plan re-times the route after, and the planned presses already clear it
-  const w = GD.makeWorld(level.objects, level.header), r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" }), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
+  // z.baseEvents (typebuild's polish steps, Evgeni 2026-11-30 "yes, all three"): the route of the map this one was made from
+  // (one spike added on a slide, or spikes facing a platform taken out). When that route still clears this map it is the
+  // route: no solve and no natural plan (28 of a ship section's 30 s), only the measures below on it. Else a full check.
+  const w = GD.makeWorld(level.objects, level.header), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
+  let r = null, kept = false;
+  if (Array.isArray(z.baseEvents) && z.baseEvents.length) try { const q = GD.run(w, z.baseEvents).path; if (q.length && q[q.length - 1].done) { r = { ok: true, events: z.baseEvents }; kept = true; out.incremental = true; } } catch (e) {}
+  if (!r) r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" });
   if (!r.ok) { const bx = r.dieAt.x / 30 - S.x0; return Object.assign(out, { ok: false, dieCol: +bx.toFixed(1), dieRow: +(r.dieAt.y / 30).toFixed(1), why: r.why + (r.killer ? " (" + (r.killer.name || r.killer.id || JSON.stringify(r.killer)) + ")" : "") }); }
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
   // definition score.js, the viewer and difficulty share); only the section's own inputs count, not the run-up's
-  let ev = r.events; try { const n = require("../lib/natural.js").naturalPlan(w, r, level.objects); if (n && n.path[n.path.length - 1].done) ev = n.events; } catch (e) {}
+  // z.noNatural (typebuild's seed candidates, Evgeni 2026-11-30 "1,2"): the solver's own route, no natural plan -- the plan is
+  // ~96% of a ship / wave check; the winning seed is checked again in full
+  let ev = r.events; if (!kept && !z.noNatural) try { const n = require("../lib/natural.js").naturalPlan(w, r, level.objects); if (n && n.path[n.path.length - 1].done) ev = n.events; } catch (e) {}
   // the section alone as a level with its route (tools/progress.js: the level page plays each section the moment it exists)
   try { out.levelStr = GD.serializeLevel(level); out.events = ev.map(e => ({ tick: e.tick, type: e.type })); out.x0 = S.x0; } catch (e) {}
   const p = GD.run(w, ev).path, colOf = t => (p[Math.min(t, p.length - 1)] || {}).x / 30 - S.x0, inSec = t => { const c = colOf(t); return c >= -1 && c <= S.x1 - S.x0 + 1; };

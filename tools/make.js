@@ -695,7 +695,7 @@ function make(specFile, specObj) {
   // the human route, planned once: the jump indicators, the saved solution and the prejump check all use it (before
   // 2026-11-29 the natural plan ran twice and sightread solved the whole level again: ~70% of a make, PERF.md)
   let human = { events: [], kind: "unbeaten" };
-  if (r.ok) try { const L1 = { objects: level.objects, header: level.header }; human = require("./solutions.js").humanPlan(L1, r, { name: spec.name, file: out }); }
+  if (r.ok) try { const L1 = { objects: level.objects, header: level.header }; human = require("./solutions.js").humanPlan(L1, r, { name: spec.name, file: out, base }); }
     catch (e) { console.log("   (human plan failed: " + e.message + ")"); }
   if (spec.indicators && r.ok) {
     // jump indicators come from the solved run, so they go in after the first check (no hitbox:

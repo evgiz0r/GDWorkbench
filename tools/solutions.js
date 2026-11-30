@@ -28,6 +28,9 @@ const DIR = process.env.GDLM_SOLUTIONS_DIR || path.join(__dirname, "..", "local"
 // key 155 (GD's colour-batch index) is left out of the hash: levels stopped carrying it on 2026-11-24 (tools/io.js
 // strip155) and a level with and without it is the same level (tools/strip155.js moved the saved routes over)
 const keyOf = levelStr => crypto.createHash("sha1").update(String(levelStr).replace(/,155,[^,;]*/g, "")).digest("hex").slice(0, 16);
+// a window cache kept for later builds (humanPlan): the level's key and the code it was measured on (physics, the natural
+// plan and difficulty, the window code), so a cache from other code is never read
+const wcKey = levelStr => keyOf(levelStr) + "-" + crypto.createHash("sha1").update([physicsCommit(), planCommit(), windowsCommit()].join("|")).digest("hex").slice(0, 8);
 // the physics a solution was solved on: the last commit that changed lib/physics.js or lib/objects*.js
 // (as tools/difficulty_solve.js stamps the official answers). A cached solution from other physics is
 // stale: get() returns null for it, so it is solved again.
@@ -77,7 +80,7 @@ function put(levelStr, sol, level, w) {
   sol.physics = physicsCommit(); if (sol.plan === undefined) sol.plan = null; sol.solvedAt = new Date().toISOString();
   if (level) { try { measureWindows(level, sol, w); } catch (e) { delete sol.windows; } }
   // the window cache of that world goes along (local/solutions/wc/), so a later edit of this level starts warm
-  if (w && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(keyOf(levelStr), GD.exportWindowCache(w)); } catch (e) { /* a cache */ }
+  if (w && GD.exportWindowCache) try { const ex = GD.exportWindowCache(w), IS = require("./inc_store.js"); IS.saveWindowCache(keyOf(levelStr), ex); IS.saveWindowCache(wcKey(levelStr), ex); } catch (e) { /* a cache */ }
   if (level) incSave(levelStr, sol, level);
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, keyOf(levelStr) + ".json"), JSON.stringify(sol));
@@ -118,6 +121,23 @@ function humanPlan(level, r, opts) {
   // jump indicators after the check, decoration that changes no window)
   if (r && r.world) try { const INC = require("../lib/incsolve.js").incsolve, d = INC.diffObjects(r.world.objects, level.objects);
     INC.carryWindows(r.world, w, INC.influence(r.world, w, d, level.header, level.header), d); } catch (e) { /* cold */ }
+  // no world handed over (a seeded solve, or a fresh solve): windows measured by an earlier build (PERF.md "Rebuilds": a
+  // rebuild with nothing changed measured every window again, ~95 s of the short Hellgate's ~115 s make). This exact level
+  // seen before (its humanPlan-stage world, same code): its whole cache. Else the previous build's (opts.base: its final level,
+  // the cache put() saved with it), carried wherever this level's gameplay is the same -- the same exact carry as above.
+  // Both exact: a window depends only on what its key holds, so the route and every window come out the same as cold.
+  let hpKey = null;
+  if (!(r && r.world)) try {
+    const IS = require("./inc_store.js"), ls = GD.serializeLevel({ header: level.header, objects: level.objects }); hpKey = "hp-" + wcKey(ls);
+    const own = IS.loadWindowCache(hpKey);
+    if (own) { const n = GD.importWindowCache(w, own); if (opts.log !== false) console.log(`   windows: ${n} from an earlier build of this same level`); }
+    else if (opts.base && opts.base.level && opts.base.levelStr) {
+      const INC = require("../lib/incsolve.js").incsolve, wc = IS.loadWindowCache(wcKey(opts.base.levelStr));
+      // the old level was read back from its file (objects with their props), this one is in memory: compared as written
+      const cur = GD.parseLevel(ls).objects;
+      if (wc && cur.length === level.objects.length) { const wOld = GD.makeWorld(opts.base.level.objects, opts.base.level.header), d = INC.diffObjects(opts.base.level.objects, cur);
+        const n = INC.carryWindows(wOld, w, INC.influence(wOld, w, d, opts.base.level.header, level.header), d, wc);
+        if (opts.log !== false) console.log(`   windows: ${n} carried from the previous build`); } } } catch (e) { /* cold */ }
   // THE DEFAULT (the user, 2026-11-23: "let's by default solve with the human route, then in the limits we
   // will see"): every saved route is the human route -- lib/natural.js with humanCost (no skips, no unneeded
   // presses, short taps, holds only where the mode needs them, early in each window, flying the safe line).
@@ -139,6 +159,7 @@ function humanPlan(level, r, opts) {
       if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }
     if (clean(n)) { events = n.events; kind = "human"; why = undefined; }
     else if (n && n.path[n.path.length - 1].done) why = "the natural plan skips a portal or orb the solver's route takes: the solver's raw route"; } catch (e) { why = "natural plan failed: " + e.message; }
+  if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) { /* a cache */ }
   return { events, kind, why, w };
 }
 // a saved solution as a solver result with its timing windows: clicks carry lo / hi (tools/sightread.js opts.route);
