@@ -149,7 +149,7 @@ function deco(L, z, r, o = {}) {
     // THE TROPHY (Evgeni on v7: "the end of level is just regular blocks ... Lets do something that happens on top of towers.
     // like getting the treasure where there is a demon trophy", "you defeated the tower in the end")
     const TR = o.trophy !== false ? trophyFinale({ path, xAt, tOfX, beats: t0 => ctx.beats(t0, tEnd + 2, 1), x0, y: exitY, tEnd, light: light(F - 1), sky: sky(F - 1) }) : null;
-    out.push(...summit({ objects: L.objects, x0, xs, x1: lastX + 120, y: exitY, F, light: light(F - 1), sky: sky(F - 1), beats: ctx.beats(tEndF, tEnd + 2, 1).map(t => ({ x: xAt(t) })),
+    out.push(...summit({ objects: L.objects, x0, xs, x1: lastX + 120, y: exitY, F, light: light(F - 1), sky: sky(F - 1), beats: ctx.beats(tEndF, TR && TR.tCalm != null ? TR.tCalm : tEnd + 2, 1).map(t => ({ x: xAt(t) })),
       lockX: TR && TR.lockX, lockSecs: TR && TR.lockSecs }));
     if (TR) { out.push(...TR.objects); header = K.channels(header, TR.chans); notes.push(TR.note);
       if (TR.tSign != null) { const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9720, ch0: 1260, palette: { plate: [40, 6, 8], frame: [255, 200, 60], text: [255, 240, 200], glow: [255, 200, 60], chain: [120, 30, 20] } });
@@ -181,18 +181,21 @@ function trophyFinale(o) {
   const T = FX.T, xa = o.xAt(Math.max(0, tRun - 2));
   out.push(T.alpha(xa - 5, g.glow, 0.45, 0), T.alpha(xa - 5, g.rays, 0.35, 0));
   for (const gc of coins) out.push(T.alpha(xa - 5, gc, 0, 0));
-  out.push(K.rotate(xa, g.rays, 360 * Math.ceil((o.tEnd + 2 - tRun) / 6), o.tEnd + 2 - (tRun - 2), { centre: g.ctr }));
-  out.push(T.lockPlayer(xL, g.all, o.tEnd - tLock + 2), T.move(xL + 1, g.all, 0, -DROP, tGet - tLock, 3));   // rides with the player, falls in
+  out.push(K.rotate(xa, g.rays, 360 * Math.ceil((o.tEnd + 2 - tRun) / 12), o.tEnd + 2 - (tRun - 2), { centre: g.ctr }));
+  out.push(T.lockPlayer(xL, g.all, o.tEnd - tLock + 25), T.move(xL + 1, g.all, 0, -DROP, tGet - tLock, 3));   // rides with the player, falls in
   const xg = o.xAt(tGet);
   out.push(T.shake(xg, 2, 0.3), T.alpha(xg, g.glow, 1, 0.05), T.alpha(o.xAt(tGet + 0.1), g.glow, 0.6, 0.8), T.alpha(xg, g.rays, 0.9, 0.1), T.alpha(o.xAt(tGet + 0.3), g.rays, 0.5, 1));
   coins.forEach((gc, i) => { const a = (20 + i * 14) * Math.PI / 180, d = 140 + (i % 3) * 40;
     out.push(T.alpha(xg, gc, 1, 0.05), T.move(xg + 1, gc, Math.round(d * Math.cos(a)) - 40, Math.round(d * Math.sin(a)), 0.7, 3), T.alpha(o.xAt(tGet + 0.45), gc, 0, 0.4)); });
-  // then it bobs and breathes on the beats to the end (the scene keeps going: endscene STILL)
-  for (const tb of o.beats(tGet + 0.6)) { const x = o.xAt(tb); out.push(T.alpha(x, g.glow, 0.95, 0.05), T.alpha(x + 10, g.glow, 0.6, 0.35)); }
+  // then it settles (v10, Evgeni on v9: "it keeps moving too much on the top ... it should just stop or something"): the
+  // pillars stop pulsing once it lands (summit beats end at tCalm), the glow breathes slowly, once every 4 beats, softly --
+  // calm, not frozen (endscene STILL); the rays turn once per 12 s (was 6)
+  const tCalm = tGet + 0.6;
+  o.beats(tCalm).filter((_, i) => i % 4 === 0).forEach(tb => { const x = o.xAt(tb); out.push(T.alpha(x, g.glow, 0.8, 0.4), T.alpha(x + 40, g.glow, 0.6, 1.2)); });
   const chans = { [ch.gold]: { rgb: [255, 200, 60] }, [ch.shade]: { rgb: [205, 135, 35] }, [ch.dark]: { rgb: [40, 14, 10] }, [ch.white]: { rgb: [255, 250, 225] },
     [ch.body]: { rgb: require("./diffface.js").COLOURS.demon }, [ch.light]: { rgb: [255, 190, 80], blend: true } };
   const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 5.6 - tSign));
-  return { objects: out, chans, tSign, hold, lockX: o.xAt(tLock), lockSecs: o.tEnd - tLock + 2, note: `trophy: lands at ${tGet.toFixed(1)} s, ${(o.tEnd - tGet).toFixed(1)} s to the end` };
+  return { objects: out, chans, tSign, hold, tCalm, lockX: o.xAt(tLock), lockSecs: o.tEnd - tLock + 25, note: `trophy: lands at ${tGet.toFixed(1)} s, ${(o.tEnd - tGet).toFixed(1)} s to the end` };
 }
 module.exports = { deco, summit, trophyFinale, THEMES };
 if (require.main === module) console.log("used by tools/towerlab.js --side faces; THEMES:", JSON.stringify(THEMES));
