@@ -81,6 +81,13 @@ const VARIANTS = [
   { id: "e", name: "everything", idea: "b's 2-beat pulse + c's creatures",
     decochunk: { breathe: { per: 2, lo: 0.1, hi: 0.55 }, skyPulse: { per: 2, lo: 0.05, hi: 0.25 }, wave: { per: 2, rise: 0.12, fall: 0.35, opacity: 0.3 },
       live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
+  // SECTION LOOKS (tools/sectionlook.js; Evgeni 2026-11-30: "background deco color changes, and general deco changes between the
+  // sections ... each section might have its unique items or deco ... we will steer how much more to change or to add"): the
+  // coherent base, then each section its own block look, hazards, holders, sky shift and signature items, at three amounts
+  { id: "g", name: "sections, subtle", look: { change: "subtle", seed: 3 }, idea: "each section a little different: the drop gets its own block look, the other sections share one; one signature item each; the sky shifts a few degrees" },
+  { id: "h", name: "sections, medium", look: { change: "medium", seed: 3 }, idea: "three block looks by the song's energy, new spikes where a look repeats, two signature items in the loud sections, a clearer sky shift" },
+  { id: "i", name: "sections, bold", look: { change: "bold", seed: 3 }, idea: "every section its own block design, 3D, spikes, saws and holders, up to three signature items each (only the empty-view towers shared), a big sky shift" },
+  { id: "j", name: "sections, new world", look: { change: "new", seed: 3 }, idea: "every section a new place: its own block MATERIAL (forge brick, bone with drawings, obsidian with magma veins, charcoal ash, molten magma -- palette, texture, 3D, its own light on the blocks and block effect), the floor changing with it, its own spike and saw design, holders, items and a big sky turn; one playful section leaves hell for teal jade (teal sky, mint hazards)" },
 ];
 
 function route() {
@@ -105,15 +112,18 @@ function render(only, fps) {
   }
 }
 
-function page() {
-  const io = require("./io.js"), dir = path.join(ROOT, "local", "decochunk", "page");
+function page(only) {
+  const io = require("./io.js"), dir = path.resolve(ROOT, argOf("--page") || path.join("local", "decochunk", "page"));
   fs.mkdirSync(path.join(dir, "v"), { recursive: true });
-  const variants = VARIANTS.map(v => { const f = outOf(v); let stats = "";
+  const sectionsOf = v => { try { const L = JSON.parse(fs.readFileSync(BASE_SPEC.replace(/\.json$/, `_${v.id}.json`), "utf8")).sectionLook; if (!L) return "";
+      return " SECTIONS: " + L.sections.map((q, i) => `s${i + 1} ${q.kind} (energy ${q.energy}): ${q.design}, ${[].concat(q.effects).join(" + ")}, spikes ${q.spikes}, holders ${q.holders}, items ${[...q.props, ...q.extras.filter(x => x !== "fill" && x !== "light")].join(" + ") || "the towers only"}, sky ${q.sky.hue >= 0 ? "+" : ""}${q.sky.hue} deg`).join("; ") + "."; } catch (e) { return ""; } };
+  const variants = VARIANTS.filter(v => !only || only.includes(v.id)).map(v => { const f = outOf(v); let stats = "";
     try { const L = io.readGdlvl(f); stats = `${L.level.objects.length} objects`; } catch (e) { stats = "not built"; }
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
-    return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
+    return { id: v.id, name: v.name, idea: v.idea + sectionsOf(v), video: `v/${v.id}.mp4`, stats }; });
+  const looks = variants.length && variants.some(v => VARIANTS.find(x => x.id === v.id).look);
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: looks ? `Section looks. The short Hellgate (${BASE_NAME}, 47 s, 4 sections: cube intro, ball, ufo, the 2x ship drop) on the coherent base, then each section dressed by the section designer inside the hellgate theme: its own block design and 3D, spikes, saws, holders, a sky shift and its OWN signature items (props, cracks, lava, fountains, spike glow, the heat wave, the breathing light, the sky pulse), shared only by the empty-view towers. The song's loudness sets each section's energy: the louder, the hotter the look and the more items. F is the base with no section changes (now with the 3D lit, no pure black, whole lava columns). G, H, I are the same rules at three amounts of change; J is a new world per section: a new block texture and palette, spike and saw design, holders, background and items each time. Tell me which amount, and what to add or take away.` : "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
@@ -139,9 +149,17 @@ function specOf(v) {
     s.structures.lights = C.lights; s.structures.floor = C.floor;   // one floor: GD's ground hidden, our blocks under y 0 (round 3)   // the per-section block lights off: the breathing light is the one moving light
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
+  if (v.look) {   // the section look plan on top of the coherent base (tools/sectionlook.js)
+    const SL = require("./sectionlook.js"), kinds = (s.sectionsInfo || []).map(q => q.kind), theme = (s.structures.sections[0] || {}).theme || "hellgate";
+    const P = SL.plan(Object.assign({ theme, kinds, energy: SL.energyOf(s.song && s.song.custom, SL.rangesOf(s)) }, v.look));
+    s.structures.sections.forEach(q => { q.rung = null; });   // the plan sets each section's rung by its energy
+    const r = SL.apply(s, P); for (const n of [...SL.describe(P), ...r.notes, ...P.notes]) console.log("   look: " + n);
+    if (v.look.change === "new") s.structures.sections.forEach((q, i) => { q.rung = Math.max(0, Math.min(4, Math.round(P.sections[i].energy * 4))); });   // new world: the whole ladder
+    else s.structures.sections.forEach((q, i) => { q.rung = Math.max(1, Math.min(3, 1 + Math.round(P.sections[i].energy * 2))); });   // neighbouring rungs only (round 3: never smoulder beside inferno)
+    v.plan = SL.describe(P); }
   s.scene = "tools/scenes/decochunk.js";
   s.objColour = s.objColour || "auto";   // no white rims of plain blocks / spikes in GD (tools/basecolour.js, Evgeni 2026-11-30)
-  s.decochunk = Object.assign({ route: ROUTE }, v.raw ? {} : COHERENT.energy, v.decochunk || {});
+  s.decochunk = Object.assign({ route: ROUTE }, v.raw ? {} : COHERENT.energy, v.decochunk || {}, v.look ? { sections: s.decochunk.sections } : {});
   s.session = "deco-chunk";
   return s;
 }
@@ -166,7 +184,7 @@ if (require.main === module) {
   if (a[0] === "route") route();
   else if (a[0] === "build") build(only);
   else if (a[0] === "render") { const fi = a.indexOf("--fps"); render(only, fi >= 0 ? +a[fi + 1] : 30); }
-  else if (a[0] === "page") page();
+  else if (a[0] === "page") page(argOf("--only") ? argOf("--only").split(",") : null);
   else if (a[0] === "list") for (const v of VARIANTS) console.log(`${v.id} ${v.name.padEnd(22)} ${v.idea}`);
   else { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
 }

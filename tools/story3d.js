@@ -55,7 +55,7 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -35, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
@@ -113,7 +113,8 @@ o.push(["block", col(END), 6]);
 // switched on only by catching all three parachutes in the desert (tools/scenes/story3d.js COINS) --, coin 3 at the far wall
 // just past the sofa's end (a flip up and back that no route needs). The main route never takes one; a coin route takes all
 // three (tools/coinroute.js).
-const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 54.25, row: 7 },
+const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 53.7, row: 7 },   // Evgeni 2026-11-30 (his sketch): on the far wall just BEFORE the sofa, not over it ("it looks like its on the sofa"): a click there takes it and the ball slides on behind the sofa
+ 
   // the parachutes: [time the ship meets it, its height (units)], each falling slowly into that spot
   chutes: [[35.4, 232], [38.0, 62], [40.6, 236]], fall: 70, lead: 3.0, onG: 9053 };
 put(1329, COINS.c1.t, COINS.c1.row, { group: COINS.c1.g });

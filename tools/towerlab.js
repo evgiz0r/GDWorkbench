@@ -60,8 +60,10 @@ function make(o = {}) {
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
-  // after the top room for the trophy finale, its words and the signature (~9 s)
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
+  // after the top room for the trophy finale, its words and the signature; v10 (Evgeni on v9: "it keeps moving too much on the
+  // top, for like another 10 seconds after i finish. it should just stop"): 90 columns (~8.7 s, was 110 ~10.6 s), the least
+  // that holds the trophy's landing, its sign and the 5 s signature apart
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 90 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -145,7 +147,7 @@ const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 36
 function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
@@ -205,6 +207,11 @@ function main(argv = process.argv.slice(2)) {
     // v9: every zoom centred on the play (the camera thread, PR 285: GD zooms with the view's bottom fixed, so 0.7 put each band
     // ~2 blocks under the middle -- Evgeni's 3 deaths of 3 on floor 1); towerlab writes without make.js, so it runs here, last
     { const R2 = io.readGdlvl(OUT), n = require("./zoomcentre.js").fix(R2.level); if (n) { io.writeGdlvl(OUT, R2.rec, R2.level); console.log(`  zoom centring: ${n} camera offset(s)`); } }
+    // v10: portals a nearby route jumps past (tools/portalpass.js, the generators thread 2026-11-30: v9 had 5; Evgeni on floor 4's
+    // stair path: "im missing a portal") stretched over their corridor, or guarded in ball / spider, with the route still clearing
+    { const PP = require("./portalpass.js"), R3 = io.readGdlvl(OUT), pf = OUT.replace(/\.gdlvl$/, ".planned.json");
+      const evs = fs.existsSync(pf) ? (JSON.parse(fs.readFileSync(pf, "utf8")).events || null) : null;
+      if (evs) { const fx = PP.fixGate(R3.level.objects, R3.level.header, evs); if (fx.added && (fx.added.length || fx.added > 0)) { R3.level.objects = fx.objects; io.writeGdlvl(OUT, R3.rec, R3.level); console.log(`  portal pass: ${fx.added} fix(es) for ${fx.rows.length} portal(s) a nearby route passed`); } } }
     console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles; ${Object.keys(cf.map || {}).length} colour channel(s) moved under 1000`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)

@@ -127,4 +127,4 @@ if (require.main === module) {
   const oi = process.argv.indexOf("--out"); if (oi > 0 && r.events) require("fs").writeFileSync(process.argv[oi + 1], JSON.stringify({ ok: r.ok, events: r.events }));
   for (const l of r.log) console.log("  " + l);
 }
-module.exports = { solveSeeded, seedEvents, despam };
+module.exports = { solveSeeded, seedEvents, despam, timed };

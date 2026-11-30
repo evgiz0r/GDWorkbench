@@ -45,6 +45,8 @@ for (const r of R) {
   const e = ev[r.i], p = xAt(e.tick), j = r.j, last = j > 0 ? j : r.i, gap = j > 0 ? ev[j].tick - e.tick : 0, { lo, hi } = r;
   const lo0 = r.i > 0 ? ev[r.i - 1].tick + 1 : 0, hi0 = last + 1 < ev.length ? ev[last + 1].tick - 1 - gap : e.tick + SPAN;
   const n = hi - lo + 1, frames = Math.floor(hi / 4) - Math.ceil(lo / 4) + 1;  // 60 fps boundaries (every 4th tick) inside
-  const edge = (lo === lo0 || hi === hi0) ? " (up to the next input)" : (lo === e.tick - SPAN || hi === e.tick + SPAN) ? " (or more)" : "";
+  // r.open: the player's search (lib/difficulty.js MAX_SHIFT, 200 ms each way) hit its limit -- the window is at least this,
+  // often free (Evgeni 2026-11-30, ThroughHell's ball at 42%: "completely free", shown as "208 ms" with no mark)
+  const edge = (lo === lo0 || hi === hi0) ? " (up to the next input)" : (r.open || lo === e.tick - SPAN || hi === e.tick + SPAN) ? " (OPEN: at least this, the search stops at 200 ms a side)" : "";
   console.log(`${(j > 0 ? "tap" : e.type).padEnd(7)} tick ${String(e.tick).padStart(5)}  x ${p.x.toFixed(0).padStart(5)} y ${p.y.toFixed(0).padStart(4)} ${p.mode.padEnd(6)} window ${lo}-${hi} = ${(n / 240 * 1000).toFixed(0)} ms, ${Math.max(frames, 0)} frames, pressed ${n > 1 ? Math.round((e.tick - lo) / (n - 1) * 100) : 50}% in${edge}`);
 }

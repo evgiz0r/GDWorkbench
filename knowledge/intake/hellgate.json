@@ -1,0 +1,2229 @@
+{
+ "key": "hellgate",
+ "name": "Hellgate (his marks, the model)",
+ "song": "343707",
+ "songKey": "custom_343707",
+ "title": "Infertehno 2 by SOcollab",
+ "free": false,
+ "from": 0,
+ "to": 230,
+ "tier": "Normal",
+ "bpm": 145.01,
+ "period": 0.413759,
+ "t0": 1.101,
+ "end": 230.96,
+ "step": 0.25,
+ "loud": [
+  0.09,
+  0.56,
+  0.68,
+  0.37,
+  0.22,
+  0.59,
+  0.56,
+  0.46,
+  0.44,
+  0.38,
+  0.23,
+  0.19,
+  0.18,
+  0.09,
+  0.16,
+  0.2,
+  0.15,
+  0.13,
+  0.15,
+  0.16,
+  0.11,
+  0.1,
+  0.13,
+  0.15,
+  0.16,
+  0.16,
+  0.1,
+  0.07,
+  0.15,
+  0.16,
+  0.13,
+  0.11,
+  0.19,
+  0.07,
+  0.09,
+  0.04,
+  0.19,
+  0.18,
+  0.14,
+  0.16,
+  0.15,
+  0.16,
+  0.13,
+  0.09,
+  0.16,
+  0.12,
+  0.14,
+  0.18,
+  0.11,
+  0.41,
+  0.44,
+  0.37,
+  0.25,
+  0.26,
+  0.23,
+  0.24,
+  0.29,
+  0.25,
+  0.24,
+  0.29,
+  0.27,
+  0.28,
+  0.32,
+  0.31,
+  0.26,
+  0.27,
+  0.32,
+  0.27,
+  0.25,
+  0.28,
+  0.29,
+  0.26,
+  0.29,
+  0.34,
+  0.31,
+  0.33,
+  0.36,
+  0.3,
+  0.36,
+  0.35,
+  0.36,
+  0.38,
+  0.39,
+  0.39,
+  0.42,
+  0.5,
+  0.5,
+  0.55,
+  0.59,
+  0.62,
+  0.63,
+  0.69,
+  0.66,
+  0.69,
+  0.7,
+  0.78,
+  0.73,
+  0.69,
+  0.67,
+  0.69,
+  0.7,
+  0.69,
+  0.68,
+  0.68,
+  0.71,
+  0.7,
+  0.68,
+  0.68,
+  0.67,
+  0.67,
+  0.69,
+  0.69,
+  0.67,
+  0.67,
+  0.68,
+  0.68,
+  0.74,
+  0.76,
+  0.76,
+  0.69,
+  0.69,
+  0.7,
+  0.68,
+  0.71,
+  0.66,
+  0.71,
+  0.68,
+  0.72,
+  0.68,
+  0.7,
+  0.72,
+  0.71,
+  0.72,
+  0.74,
+  0.71,
+  0.73,
+  0.73,
+  0.79,
+  0.92,
+  0.83,
+  0.72,
+  0.75,
+  0.74,
+  0.78,
+  0.74,
+  0.74,
+  0.71,
+  0.75,
+  0.7,
+  0.74,
+  0.74,
+  0.73,
+  0.74,
+  0.75,
+  0.75,
+  0.71,
+  0.75,
+  0.75,
+  0.72,
+  0.69,
+  0.73,
+  0.73,
+  0.73,
+  0.74,
+  0.74,
+  0.73,
+  0.72,
+  0.74,
+  0.72,
+  0.74,
+  0.72,
+  0.74,
+  0.74,
+  0.71,
+  0.74,
+  0.74,
+  1,
+  0.94,
+  0.84,
+  0.76,
+  0.92,
+  0.94,
+  0.93,
+  0.84,
+  0.77,
+  0.76,
+  0.77,
+  0.76,
+  0.74,
+  0.77,
+  0.75,
+  0.75,
+  0.74,
+  0.75,
+  0.77,
+  0.75,
+  0.75,
+  0.76,
+  0.75,
+  0.72,
+  0.77,
+  0.77,
+  0.76,
+  0.75,
+  0.75,
+  0.75,
+  0.78,
+  0.74,
+  0.75,
+  0.75,
+  0.71,
+  0.77,
+  0.77,
+  0.74,
+  0.75,
+  0.75,
+  0.77,
+  0.76,
+  0.76,
+  0.78,
+  0.77,
+  0.76,
+  0.82,
+  0.82,
+  0.8,
+  0.81,
+  0.82,
+  0.81,
+  0.8,
+  0.78,
+  0.81,
+  0.78,
+  0.76,
+  0.78,
+  0.77,
+  0.72,
+  0.73,
+  0.73,
+  0.72,
+  0.72,
+  0.74,
+  0.77,
+  0.7,
+  0.7,
+  0.75,
+  0.73,
+  0.69,
+  0.71,
+  0.73,
+  0.74,
+  0.7,
+  0.74,
+  0.73,
+  0.7,
+  0.73,
+  0.74,
+  0.73,
+  0.66,
+  0.74,
+  0.74,
+  0.76,
+  0.74,
+  0.75,
+  0.75,
+  0.71,
+  0.75,
+  0.75,
+  0.75,
+  0.67,
+  0.76,
+  0.74,
+  0.78,
+  0.74,
+  0.76,
+  0.75,
+  0.73,
+  0.74,
+  0.75,
+  0.74,
+  0.69,
+  0.74,
+  0.73,
+  0.8,
+  0.74,
+  0.74,
+  0.73,
+  0.73,
+  0.72,
+  0.73,
+  0.75,
+  0.69,
+  0.74,
+  0.72,
+  0.76,
+  0.72,
+  0.75,
+  0.76,
+  0.72,
+  0.72,
+  0.74,
+  0.75,
+  0.69,
+  0.73,
+  0.75,
+  0.75,
+  0.73,
+  0.76,
+  0.76,
+  0.74,
+  0.72,
+  0.77,
+  0.78,
+  0.77,
+  0.89,
+  0.99,
+  0.9,
+  0.75,
+  0.75,
+  0.75,
+  0.71,
+  0.77,
+  0.76,
+  0.72,
+  0.75,
+  0.76,
+  0.76,
+  0.74,
+  0.74,
+  0.75,
+  0.71,
+  0.7,
+  0.76,
+  0.73,
+  0.67,
+  0.76,
+  0.74,
+  0.75,
+  0.74,
+  0.72,
+  0.77,
+  0.74,
+  0.7,
+  0.79,
+  0.77,
+  0.7,
+  0.74,
+  0.76,
+  0.71,
+  0.7,
+  0.73,
+  0.74,
+  0.75,
+  0.73,
+  0.76,
+  0.73,
+  0.67,
+  0.74,
+  0.63,
+  0.76,
+  0.7,
+  0.73,
+  0.76,
+  0.75,
+  0.72,
+  0.77,
+  0.78,
+  0.72,
+  0.76,
+  0.76,
+  0.77,
+  0.77,
+  0.73,
+  0.75,
+  0.7,
+  0.72,
+  0.73,
+  0.72,
+  0.65,
+  0.71,
+  0.72,
+  0.75,
+  0.75,
+  0.72,
+  0.75,
+  0.71,
+  0.72,
+  0.73,
+  0.73,
+  0.67,
+  0.75,
+  0.74,
+  0.76,
+  0.78,
+  0.72,
+  0.77,
+  0.7,
+  0.7,
+  0.73,
+  0.72,
+  0.69,
+  0.75,
+  0.83,
+  0.87,
+  0.6,
+  0.44,
+  0.45,
+  0.52,
+  0.51,
+  0.61,
+  0.55,
+  0.54,
+  0.65,
+  0.74,
+  0.87,
+  0.78,
+  0.77,
+  0.74,
+  0.75,
+  0.75,
+  0.75,
+  0.77,
+  0.72,
+  0.77,
+  0.76,
+  0.75,
+  0.76,
+  0.76,
+  0.78,
+  0.72,
+  0.78,
+  0.76,
+  0.78,
+  0.74,
+  0.78,
+  0.78,
+  0.71,
+  0.76,
+  0.75,
+  0.78,
+  0.71,
+  0.77,
+  0.75,
+  0.79,
+  0.75,
+  0.76,
+  0.77,
+  0.73,
+  0.77,
+  0.76,
+  0.81,
+  0.75,
+  0.78,
+  0.75,
+  0.79,
+  0.79,
+  0.8,
+  0.9,
+  0.83,
+  0.87,
+  0.83,
+  0.8,
+  0.75,
+  0.8,
+  0.77,
+  0.78,
+  0.75,
+  0.77,
+  0.76,
+  0.73,
+  0.79,
+  0.79,
+  0.76,
+  0.77,
+  0.78,
+  0.75,
+  0.76,
+  0.74,
+  0.75,
+  0.76,
+  0.74,
+  0.79,
+  0.77,
+  0.77,
+  0.76,
+  0.78,
+  0.78,
+  0.77,
+  0.77,
+  0.77,
+  0.79,
+  0.76,
+  0.8,
+  0.78,
+  0.76,
+  0.78,
+  0.76,
+  0.75,
+  0.75,
+  0.76,
+  0.75,
+  0.78,
+  0.77,
+  0.74,
+  0.74,
+  0.68,
+  0.68,
+  0.69,
+  0.73,
+  0.67,
+  0.71,
+  0.74,
+  0.7,
+  0.69,
+  0.71,
+  0.74,
+  0.68,
+  0.73,
+  0.69,
+  0.73,
+  0.72,
+  0.71,
+  0.69,
+  0.66,
+  0.65,
+  0.71,
+  0.73,
+  0.66,
+  0.69,
+  0.69,
+  0.71,
+  0.69,
+  0.74,
+  0.72,
+  0.73,
+  0.72,
+  0.77,
+  0.74,
+  0.67,
+  0.74,
+  0.69,
+  0.71,
+  0.65,
+  0.69,
+  0.7,
+  0.81,
+  1,
+  0.98,
+  0.83,
+  0.7,
+  0.69,
+  0.69,
+  0.67,
+  0.74,
+  0.68,
+  0.72,
+  0.72,
+  0.7,
+  0.7,
+  0.72,
+  0.68,
+  0.7,
+  0.68,
+  0.64,
+  0.68,
+  0.63,
+  0.7,
+  0.65,
+  0.71,
+  0.66,
+  0.68,
+  0.7,
+  0.63,
+  0.66,
+  0.69,
+  0.71,
+  0.72,
+  0.7,
+  0.71,
+  0.7,
+  0.7,
+  0.73,
+  0.71,
+  0.7,
+  0.73,
+  0.65,
+  0.69,
+  0.66,
+  0.68,
+  0.66,
+  0.65,
+  0.65,
+  0.67,
+  0.67,
+  0.61,
+  0.64,
+  0.68,
+  0.71,
+  0.67,
+  0.7,
+  0.68,
+  0.67,
+  0.69,
+  0.71,
+  0.73,
+  0.66,
+  0.74,
+  0.67,
+  0.67,
+  0.66,
+  0.69,
+  0.68,
+  0.68,
+  0.71,
+  0.72,
+  0.73,
+  0.68,
+  0.69,
+  0.72,
+  0.69,
+  0.69,
+  0.72,
+  0.67,
+  0.72,
+  0.73,
+  0.72,
+  0.73,
+  0.69,
+  0.75,
+  0.74,
+  0.75,
+  0.79,
+  0.78,
+  0.81,
+  0.87,
+  1,
+  1,
+  0.89,
+  0.82,
+  0.8,
+  0.79,
+  0.82,
+  0.81,
+  0.79,
+  0.81,
+  0.81,
+  0.79,
+  0.77,
+  0.81,
+  0.83,
+  0.83,
+  0.81,
+  0.82,
+  0.82,
+  0.8,
+  0.81,
+  0.79,
+  0.8,
+  0.77,
+  0.8,
+  0.83,
+  0.84,
+  0.81,
+  0.81,
+  0.83,
+  0.76,
+  0.82,
+  0.79,
+  0.81,
+  0.78,
+  0.82,
+  0.83,
+  0.83,
+  0.85,
+  0.82,
+  0.83,
+  0.77,
+  0.82,
+  0.79,
+  0.84,
+  0.84,
+  0.85,
+  0.83,
+  0.85,
+  0.82,
+  0.83,
+  0.82,
+  0.8,
+  0.81,
+  0.82,
+  0.8,
+  0.8,
+  0.83,
+  0.83,
+  0.82,
+  0.82,
+  0.83,
+  0.79,
+  0.79,
+  0.81,
+  0.82,
+  0.82,
+  0.81,
+  0.84,
+  0.85,
+  0.84,
+  0.83,
+  0.83,
+  0.83,
+  0.82,
+  0.83,
+  0.81,
+  0.82,
+  0.81,
+  0.82,
+  0.82,
+  0.8,
+  0.82,
+  0.8,
+  0.82,
+  0.83,
+  0.82,
+  0.83,
+  0.82,
+  0.82,
+  0.84,
+  0.83,
+  0.82,
+  0.84,
+  0.85,
+  0.82,
+  0.83,
+  0.82,
+  0.84,
+  0.8,
+  0.82,
+  0.82,
+  0.81,
+  0.8,
+  0.83,
+  0.83,
+  0.83,
+  0.82,
+  0.84,
+  0.84,
+  0.81,
+  0.84,
+  0.87,
+  0.83,
+  0.83,
+  0.84,
+  0.86,
+  0.83,
+  0.83,
+  0.83,
+  0.83,
+  0.81,
+  0.8,
+  0.81,
+  0.74,
+  0.72,
+  0.73,
+  0.69,
+  0.73,
+  0.75,
+  0.78,
+  0.82,
+  0.95,
+  1,
+  0.86,
+  0.83,
+  0.52,
+  0.28,
+  0.18,
+  0.14,
+  0.11,
+  0.14,
+  0.07,
+  0.07,
+  0.06,
+  0.04,
+  0.03,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "proposed": [
+  {
+   "t": 8.8,
+   "kind": "transition",
+   "type": "break",
+   "mode": "ball"
+  },
+  {
+   "t": 17.1,
+   "kind": "transition",
+   "type": "break",
+   "mode": "ufo"
+  },
+  {
+   "t": 23.7,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "ship"
+  },
+  {
+   "t": 29.1,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "robot"
+  },
+  {
+   "t": 32.4,
+   "kind": "transition",
+   "type": "build",
+   "mode": "cube"
+  },
+  {
+   "t": 35.7,
+   "kind": "transition",
+   "type": "break",
+   "mode": "ball"
+  },
+  {
+   "t": 39,
+   "kind": "transition",
+   "type": "build",
+   "mode": "cube"
+  },
+  {
+   "t": 42.3,
+   "kind": "transition",
+   "type": "drop",
+   "mode": "wave"
+  },
+  {
+   "t": 48.5,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube-ud"
+  },
+  {
+   "t": 52.7,
+   "kind": "transition",
+   "type": "build",
+   "mode": "ball"
+  },
+  {
+   "t": 56,
+   "kind": "transition",
+   "type": "drop",
+   "mode": "ship"
+  },
+  {
+   "t": 61.8,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube"
+  },
+  {
+   "t": 70.1,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "wave"
+  },
+  {
+   "t": 75,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube"
+  },
+  {
+   "t": 81.6,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "ship"
+  },
+  {
+   "t": 88.3,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "ufo"
+  },
+  {
+   "t": 96.5,
+   "kind": "transition",
+   "type": "break",
+   "mode": "cube"
+  },
+  {
+   "t": 104.8,
+   "kind": "transition",
+   "type": "build",
+   "mode": "ball"
+  },
+  {
+   "t": 108.1,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "wave"
+  },
+  {
+   "t": 114.7,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube"
+  },
+  {
+   "t": 121.8,
+   "kind": "transition",
+   "type": "build",
+   "mode": "ball"
+  },
+  {
+   "t": 125.1,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "wave"
+  },
+  {
+   "t": 131.3,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "spider"
+  },
+  {
+   "t": 137.9,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "robot"
+  },
+  {
+   "t": 142.9,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "ship"
+  },
+  {
+   "t": 147.8,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube"
+  },
+  {
+   "t": 154.5,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "spider"
+  },
+  {
+   "t": 164.4,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "ufo"
+  },
+  {
+   "t": 174.3,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "ship"
+  },
+  {
+   "t": 177.6,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "cube"
+  },
+  {
+   "t": 182.6,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "wave"
+  },
+  {
+   "t": 188,
+   "kind": "transition",
+   "type": "build",
+   "mode": "cube"
+  },
+  {
+   "t": 191.3,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "ufo"
+  },
+  {
+   "t": 200.8,
+   "kind": "transition",
+   "type": "groove",
+   "mode": "ship"
+  },
+  {
+   "t": 207.4,
+   "kind": "transition",
+   "type": "break",
+   "mode": "cube"
+  },
+  {
+   "t": 214,
+   "kind": "transition",
+   "type": "break",
+   "mode": "ball"
+  },
+  {
+   "t": 220.7,
+   "kind": "transition",
+   "type": "entry",
+   "mode": "ufo"
+  },
+  {
+   "t": 224,
+   "kind": "transition",
+   "type": "break",
+   "mode": "cube"
+  }
+ ],
+ "hits": [
+  {
+   "t": 1.51,
+   "kind": "event",
+   "s": 0.82,
+   "why": "entry"
+  },
+  {
+   "t": 11.86,
+   "kind": "event",
+   "s": 0.64,
+   "why": "entry"
+  },
+  {
+   "t": 14.76,
+   "kind": "event",
+   "s": 0.69,
+   "why": "entry"
+  },
+  {
+   "t": 93.78,
+   "kind": "event",
+   "s": 0.63,
+   "why": "entry"
+  },
+  {
+   "t": 102.47,
+   "kind": "event",
+   "s": 0.6,
+   "why": "entry"
+  },
+  {
+   "t": 119.85,
+   "kind": "event",
+   "s": 0.64,
+   "why": "accent"
+  },
+  {
+   "t": 152.12,
+   "kind": "event",
+   "s": 0.63,
+   "why": "accent"
+  },
+  {
+   "t": 156.26,
+   "kind": "event",
+   "s": 0.71,
+   "why": "accent"
+  },
+  {
+   "t": 158.74,
+   "kind": "event",
+   "s": 0.66,
+   "why": "accent"
+  },
+  {
+   "t": 162.05,
+   "kind": "event",
+   "s": 0.73,
+   "why": "accent"
+  }
+ ],
+ "palettes": [
+  {
+   "id": "ember",
+   "name": "Ember",
+   "hue": 15,
+   "accent": 165,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      66,
+      30,
+      30
+     ],
+     "ground": [
+      24,
+      10,
+      10
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      87,
+      57,
+      39
+     ],
+     "ground": [
+      31,
+      20,
+      12
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      77,
+      41,
+      34
+     ],
+     "ground": [
+      28,
+      13,
+      11
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      92,
+      46,
+      41
+     ],
+     "ground": [
+      33,
+      15,
+      13
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      107,
+      77,
+      48
+     ],
+     "ground": [
+      39,
+      27,
+      15
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     186,
+     69,
+     30
+    ],
+    "deep": [
+     134,
+     50,
+     22
+    ],
+    "line": [
+     255,
+     127,
+     40
+    ],
+    "glow": [
+     255,
+     117,
+     30
+    ],
+    "inline": [
+     24,
+     6,
+     4
+    ]
+   },
+   "accentRgb": [
+    64,
+    255,
+    207
+   ]
+  },
+  {
+   "id": "blood",
+   "name": "Blood",
+   "hue": 352,
+   "accent": 142,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      66,
+      30,
+      44
+     ],
+     "ground": [
+      24,
+      10,
+      15
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      87,
+      39,
+      39
+     ],
+     "ground": [
+      31,
+      12,
+      12
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      77,
+      34,
+      44
+     ],
+     "ground": [
+      28,
+      11,
+      15
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      92,
+      41,
+      56
+     ],
+     "ground": [
+      33,
+      13,
+      19
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      107,
+      54,
+      48
+     ],
+     "ground": [
+      39,
+      18,
+      15
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     186,
+     30,
+     51
+    ],
+    "deep": [
+     134,
+     22,
+     37
+    ],
+    "line": [
+     255,
+     44,
+     40
+    ],
+    "glow": [
+     255,
+     31,
+     30
+    ],
+    "inline": [
+     24,
+     4,
+     10
+    ]
+   },
+   "accentRgb": [
+    64,
+    255,
+    134
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "hue": 42,
+   "accent": 192,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      66,
+      46,
+      30
+     ],
+     "ground": [
+      24,
+      16,
+      10
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      87,
+      79,
+      39
+     ],
+     "ground": [
+      31,
+      28,
+      12
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      77,
+      60,
+      34
+     ],
+     "ground": [
+      28,
+      21,
+      11
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      92,
+      68,
+      41
+     ],
+     "ground": [
+      33,
+      24,
+      13
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      107,
+      103,
+      48
+     ],
+     "ground": [
+      39,
+      37,
+      15
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     186,
+     139,
+     30
+    ],
+    "deep": [
+     134,
+     100,
+     22
+    ],
+    "line": [
+     255,
+     224,
+     40
+    ],
+    "glow": [
+     255,
+     218,
+     30
+    ],
+    "inline": [
+     24,
+     15,
+     4
+    ]
+   },
+   "accentRgb": [
+    64,
+    217,
+    255
+   ]
+  },
+  {
+   "id": "toxic",
+   "name": "Toxic",
+   "hue": 95,
+   "accent": 245,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      55,
+      66,
+      30
+     ],
+     "ground": [
+      19,
+      24,
+      10
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      53,
+      87,
+      39
+     ],
+     "ground": [
+      18,
+      31,
+      12
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      56,
+      77,
+      34
+     ],
+     "ground": [
+      20,
+      28,
+      11
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      71,
+      92,
+      41
+     ],
+     "ground": [
+      25,
+      33,
+      13
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      59,
+      107,
+      48
+     ],
+     "ground": [
+      20,
+      39,
+      15
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     95,
+     186,
+     30
+    ],
+    "deep": [
+     69,
+     134,
+     22
+    ],
+    "line": [
+     96,
+     255,
+     40
+    ],
+    "glow": [
+     93,
+     255,
+     30
+    ],
+    "inline": [
+     16,
+     24,
+     4
+    ]
+   },
+   "accentRgb": [
+    80,
+    64,
+    255
+   ]
+  },
+  {
+   "id": "ice",
+   "name": "Ice",
+   "hue": 195,
+   "accent": 345,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      30,
+      66,
+      66
+     ],
+     "ground": [
+      10,
+      24,
+      24
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      39,
+      68,
+      87
+     ],
+     "ground": [
+      12,
+      24,
+      31
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      34,
+      70,
+      77
+     ],
+     "ground": [
+      11,
+      25,
+      28
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      41,
+      88,
+      92
+     ],
+     "ground": [
+      13,
+      31,
+      33
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      48,
+      79,
+      107
+     ],
+     "ground": [
+      15,
+      27,
+      39
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     30,
+     147,
+     186
+    ],
+    "deep": [
+     22,
+     106,
+     134
+    ],
+    "line": [
+     40,
+     168,
+     255
+    ],
+    "glow": [
+     30,
+     168,
+     255
+    ],
+    "inline": [
+     4,
+     22,
+     24
+    ]
+   },
+   "accentRgb": [
+    255,
+    64,
+    112
+   ]
+  },
+  {
+   "id": "night",
+   "name": "Night",
+   "hue": 232,
+   "accent": 22,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      30,
+      44,
+      66
+     ],
+     "ground": [
+      10,
+      15,
+      24
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      39,
+      39,
+      87
+     ],
+     "ground": [
+      12,
+      12,
+      31
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      34,
+      44,
+      77
+     ],
+     "ground": [
+      11,
+      15,
+      28
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      41,
+      56,
+      92
+     ],
+     "ground": [
+      13,
+      19,
+      33
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      54,
+      48,
+      107
+     ],
+     "ground": [
+      18,
+      15,
+      39
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     30,
+     51,
+     186
+    ],
+    "deep": [
+     22,
+     37,
+     134
+    ],
+    "line": [
+     44,
+     40,
+     255
+    ],
+    "glow": [
+     31,
+     30,
+     255
+    ],
+    "inline": [
+     4,
+     10,
+     24
+    ]
+   },
+   "accentRgb": [
+    255,
+    134,
+    64
+   ]
+  },
+  {
+   "id": "violet",
+   "name": "Violet",
+   "hue": 278,
+   "accent": 68,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      43,
+      30,
+      66
+     ],
+     "ground": [
+      15,
+      10,
+      24
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      76,
+      39,
+      87
+     ],
+     "ground": [
+      27,
+      12,
+      31
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      57,
+      34,
+      77
+     ],
+     "ground": [
+      20,
+      11,
+      28
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      65,
+      41,
+      92
+     ],
+     "ground": [
+      22,
+      13,
+      33
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      99,
+      48,
+      107
+     ],
+     "ground": [
+      35,
+      15,
+      39
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     129,
+     30,
+     186
+    ],
+    "deep": [
+     93,
+     22,
+     134
+    ],
+    "line": [
+     209,
+     40,
+     255
+    ],
+    "glow": [
+     203,
+     30,
+     255
+    ],
+    "inline": [
+     13,
+     4,
+     24
+    ]
+   },
+   "accentRgb": [
+    230,
+    255,
+    64
+   ]
+  },
+  {
+   "id": "rose",
+   "name": "Rose",
+   "hue": 325,
+   "accent": 115,
+   "sections": [
+    {
+     "kind": "break",
+     "bg": [
+      66,
+      30,
+      61
+     ],
+     "ground": [
+      24,
+      10,
+      22
+     ]
+    },
+    {
+     "kind": "groove",
+     "bg": [
+      87,
+      39,
+      60
+     ],
+     "ground": [
+      31,
+      12,
+      21
+     ]
+    },
+    {
+     "kind": "entry",
+     "bg": [
+      77,
+      34,
+      63
+     ],
+     "ground": [
+      28,
+      11,
+      22
+     ]
+    },
+    {
+     "kind": "build",
+     "bg": [
+      92,
+      41,
+      79
+     ],
+     "ground": [
+      33,
+      13,
+      28
+     ]
+    },
+    {
+     "kind": "drop",
+     "bg": [
+      107,
+      48,
+      69
+     ],
+     "ground": [
+      39,
+      15,
+      24
+     ]
+    }
+   ],
+   "blocks": {
+    "base": [
+     186,
+     30,
+     121
+    ],
+    "deep": [
+     134,
+     22,
+     88
+    ],
+    "line": [
+     255,
+     40,
+     132
+    ],
+    "glow": [
+     255,
+     30,
+     130
+    ],
+    "inline": [
+     24,
+     4,
+     19
+    ]
+   },
+   "accentRgb": [
+    80,
+    255,
+    64
+   ]
+  }
+ ],
+ "kinds": [
+  "break",
+  "groove",
+  "entry",
+  "build",
+  "drop"
+ ],
+ "looks": [
+  {
+   "id": "a",
+   "name": "today",
+   "idea": "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders",
+   "level": "levels/gdlm_44_deco_chunk_a_today.gdlvl"
+  },
+  {
+   "id": "f",
+   "name": "coherent, energetic",
+   "idea": "the base under b-e: one smooth mountain range that glows once a bar, one sky colour all through, bright red rock with clear dark panel seams, a narrow heat streak running through it once a bar, dark towers with glowing windows filling the empty views, his best light breathing slowly with the spikes glowing in phase",
+   "level": "levels/gdlm_44_deco_chunk_f_coherent_energetic.gdlvl"
+  },
+  {
+   "id": "b",
+   "name": "pulse every 2 beats",
+   "idea": "f with the light, spike glow, mountains and the wave twice as often (every 2 beats) and a bit harder: the most energetic",
+   "level": "levels/gdlm_44_deco_chunk_b_pulse_every_2_beats.gdlvl"
+  },
+  {
+   "id": "c",
+   "name": "living hell",
+   "idea": "f + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
+   "level": "levels/gdlm_44_deco_chunk_c_living_hell.gdlvl"
+  },
+  {
+   "id": "d",
+   "name": "lit from above",
+   "idea": "f with the blocks also lit from above (glow lab 'top light': hot top edge, soft wash, shadow below), the hotter rung all through",
+   "level": "levels/gdlm_44_deco_chunk_d_lit_from_above.gdlvl"
+  },
+  {
+   "id": "e",
+   "name": "everything",
+   "idea": "b's 2-beat pulse + c's creatures",
+   "level": "levels/gdlm_44_deco_chunk_e_everything.gdlvl"
+  }
+ ],
+ "preview": {
+  "at": [
+   3,
+   10,
+   15,
+   24
+  ],
+  "looks": {
+   "a": [
+    "look_a_0.jpg",
+    "look_a_1.jpg",
+    "look_a_2.jpg",
+    "look_a_3.jpg"
+   ],
+   "f": [
+    "look_f_0.jpg",
+    "look_f_1.jpg",
+    "look_f_2.jpg",
+    "look_f_3.jpg"
+   ],
+   "b": [
+    "look_b_0.jpg",
+    "look_b_1.jpg",
+    "look_b_2.jpg",
+    "look_b_3.jpg"
+   ],
+   "c": [
+    "look_c_0.jpg",
+    "look_c_1.jpg",
+    "look_c_2.jpg",
+    "look_c_3.jpg"
+   ],
+   "d": [
+    "look_d_0.jpg",
+    "look_d_1.jpg",
+    "look_d_2.jpg",
+    "look_d_3.jpg"
+   ],
+   "e": [
+    "look_e_0.jpg",
+    "look_e_1.jpg",
+    "look_e_2.jpg",
+    "look_e_3.jpg"
+   ]
+  },
+  "palettes": {
+   "ember": [
+    "pal_f_ember_0.jpg",
+    "pal_f_ember_1.jpg",
+    "pal_f_ember_2.jpg",
+    "pal_f_ember_3.jpg"
+   ],
+   "blood": [
+    "pal_f_blood_0.jpg",
+    "pal_f_blood_1.jpg",
+    "pal_f_blood_2.jpg",
+    "pal_f_blood_3.jpg"
+   ],
+   "gold": [
+    "pal_f_gold_0.jpg",
+    "pal_f_gold_1.jpg",
+    "pal_f_gold_2.jpg",
+    "pal_f_gold_3.jpg"
+   ],
+   "toxic": [
+    "pal_f_toxic_0.jpg",
+    "pal_f_toxic_1.jpg",
+    "pal_f_toxic_2.jpg",
+    "pal_f_toxic_3.jpg"
+   ],
+   "ice": [
+    "pal_f_ice_0.jpg",
+    "pal_f_ice_1.jpg",
+    "pal_f_ice_2.jpg",
+    "pal_f_ice_3.jpg"
+   ],
+   "night": [
+    "pal_f_night_0.jpg",
+    "pal_f_night_1.jpg",
+    "pal_f_night_2.jpg",
+    "pal_f_night_3.jpg"
+   ],
+   "violet": [
+    "pal_f_violet_0.jpg",
+    "pal_f_violet_1.jpg",
+    "pal_f_violet_2.jpg",
+    "pal_f_violet_3.jpg"
+   ],
+   "rose": [
+    "pal_f_rose_0.jpg",
+    "pal_f_rose_1.jpg",
+    "pal_f_rose_2.jpg",
+    "pal_f_rose_3.jpg"
+   ]
+  },
+  "clips": {},
+  "base": "f",
+  "paletteLook": "f",
+  "made": "2026-11-30T19:30:41.300Z",
+  "secs": 40
+ },
+ "answers": {
+  "marks": [
+   {
+    "id": "seed0",
+    "t": 2,
+    "kind": "event",
+    "what": "big boom: some kind of event in the game or gameplay",
+    "by": "user"
+   },
+   {
+    "id": "seed1",
+    "t": 15.5,
+    "kind": "transition",
+    "what": "first transition (the music changes at about 16 s)",
+    "by": "user"
+   },
+   {
+    "id": "seed2",
+    "t": 28,
+    "kind": "event",
+    "what": "big boom: a transition or an event of sorts",
+    "by": "user"
+   },
+   {
+    "id": "seed3",
+    "t": 28,
+    "t1": 41,
+    "kind": "build",
+    "what": "build-up",
+    "by": "user"
+   },
+   {
+    "id": "seed4",
+    "t": 41,
+    "kind": "release",
+    "what": "VERY big release of energy: an energetic change of speed is needed",
+    "by": "user"
+   },
+   {
+    "id": "seed5",
+    "t": 54,
+    "kind": "change",
+    "what": "music change: a transition or a gameplay change",
+    "by": "user"
+   },
+   {
+    "id": "seed6",
+    "t": 67,
+    "t1": 88,
+    "kind": "break",
+    "what": "the music calms down: a pretty long break",
+    "by": "user"
+   },
+   {
+    "id": "seed7",
+    "t": 88,
+    "t1": 94,
+    "kind": "build",
+    "what": "small build-up with the music",
+    "by": "user"
+   },
+   {
+    "id": "seed8",
+    "t": 94,
+    "kind": "transition",
+    "what": "the music shuts down into something very calm but melodic, with a beat",
+    "by": "user"
+   },
+   {
+    "id": "seed9",
+    "t": 120,
+    "t1": 124,
+    "kind": "transition",
+    "what": "silence, released on a high note (sounds like a transition)",
+    "by": "user"
+   },
+   {
+    "id": "seed10",
+    "t": 137,
+    "kind": "transition",
+    "what": "change of music: something more playful",
+    "by": "user"
+   },
+   {
+    "id": "seed11",
+    "t": 150,
+    "kind": "change",
+    "what": "same melody with some pieces removed: an even purer effect",
+    "by": "user"
+   },
+   {
+    "id": "seed12",
+    "t": 163,
+    "kind": "transition",
+    "what": "the calm section released into a faster beat: feels like a transition",
+    "by": "user"
+   },
+   {
+    "id": "seed13",
+    "t": 176,
+    "t1": 190,
+    "kind": "build",
+    "what": "more music merging in: the final build-up",
+    "by": "user"
+   },
+   {
+    "id": "seed14",
+    "t": 190,
+    "kind": "release",
+    "what": "the biggest release of the song, on its highest note (ragnarok ends here)",
+    "by": "user"
+   },
+   {
+    "id": "seed15",
+    "t": 190,
+    "t1": 231,
+    "kind": "outro",
+    "what": "outro: music ups but overall consistent, \"back to our town after the war\" vibes",
+    "by": "user"
+   }
+  ],
+  "pick": null,
+  "notes": []
+ },
+ "at": "2026-11-30T19:30:41.301Z"
+}
