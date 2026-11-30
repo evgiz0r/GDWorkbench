@@ -47,6 +47,55 @@ function peaks(x0, x1, yb, amp, ch, z, zo, R, step, tail = 0) {
   if (tail) { const h = yb + amp * 0.5, c = x1 - 300; out.push(K.obj(693, c - tail, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30 }), K.obj(693, c, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30, flipX: true })); }
   return out;
 }
+// BACKGROUND SCENES (o.scene, continuous only; Evgeni 2026-11-30: five looks that are "completely different ... not just
+// color, not just texture" all had the same mountains): the same depth layers (far B5, mid B4, near B3) and the same rung
+// colours, drawn as another place. Each returns {far, mid, rest} (far + mid get the beat pulse copy). "mountains" = the default.
+const tri = (x, yc, w, h, ch, z, zo, fx, fy) => K.obj(693, x, yc, { ch, z, zo, sx: w / 30, sy: h / 30, flipX: fx, flipY: fy });
+const spire = (x, y0, w, h, ch, z, zo, down) => [tri(x - w / 2, y0 + (down ? -h / 2 : h / 2), w, h, ch, z, zo, false, !!down), tri(x + w / 2, y0 + (down ? -h / 2 : h / 2), w, h, ch, z, zo, true, !!down)];
+const SCENES = {
+  // a cave: a ceiling of stalactites high over the play, stalagmites on the floor, lava light pooling on the ground
+  cave(x0, x1, CH, R) { const far = [], mid = [], rest = []; const C1 = 330, C2 = 370;   // the view at the floor is ~320 high: the ceiling shows
+    for (let x = x0; x < x1; x += 260) { far.push(sq(x, C1, x + 260, C1 + 700, CH.far, "B5", -10)); mid.push(sq(x, C2, x + 260, C2 + 700, CH.mid, "B4", -8)); }
+    for (let x = x0; x < x1; x += 50 + R() * 70) far.push(...spire(x, C1, 18 + R() * 30, 50 + R() * 130, CH.far, "B5", -10, true));
+    for (let x = x0 + 30; x < x1; x += 80 + R() * 110) mid.push(...spire(x, C2, 16 + R() * 26, 50 + R() * 110, CH.mid, "B4", -8, true));
+    for (let x = x0; x < x1; x += 110 + R() * 160) rest.push(...spire(x, 0, 40 + R() * 40, 18 + R() * 30, CH.far, "B5", -9));   // low wide stalagmites, far: never a spike shape by the play
+    return { far, mid, rest }; },
+  // ruins: rows of broken pillars and arches in front of low hills, rubble on the ground
+  ruins(x0, x1, CH, R) { const far = peaks(x0, x1, 40, 40, CH.far, "B5", -10, R, 160), mid = [], rest = [];
+    for (let x = x0 + 40; x < x1; x += 150 + R() * 170) { const w = 26 + R() * 18, h = 120 + R() * 230, broken = R() < 0.35;
+      mid.push(sq(x - w / 2, 0, x + w / 2, broken ? h * 0.6 : h, CH.mid, "B4", -8));
+      if (broken) mid.push(K.obj(211, x + w, h * 0.6 + 12, { ch: CH.mid, z: "B4", zo: -8, sx: w / 30, sy: 0.8, rot: 25 }));
+      else { mid.push(sq(x - w / 2 - 8, h, x + w / 2 + 8, h + 14, CH.mid, "B4", -8));
+        if (R() < 0.45) { const x2 = x + 120 + R() * 40; mid.push(sq(x2 - w / 2, 0, x2 + w / 2, h, CH.mid, "B4", -8), sq(x - w / 2 - 8, h + 10, x2 + w / 2 + 8, h + 34, CH.mid, "B4", -8)); x = x2; } } }
+    rest.push(...peaks(x0, x1, 8, 22, CH.near, "B3", -6, R, 70));
+    return { far, mid, rest }; },
+  // a lava sea: a bright molten surface to the horizon, lava ripples, black rock spires and far islands standing in it
+  lavasea(x0, x1, CH, R) { const far = [], mid = [], rest = [];
+    for (let x = x0; x < x1; x += 260 + R() * 420) far.push(...spire(x, 30, 50 + R() * 90, 25 + R() * 50, CH.far, "B5", -10));
+    rest.push(...K.splitLong([grad(x0, -40, x1, 120, CH.light, "B4", -7), grad(x0, -40, x1, 60, CH.light, "B4", -7)]));
+    for (let x = x0; x < x1; x += 40 + R() * 80) rest.push(K.obj(211, x, 10 + R() * 75, { ch: CH.lit, z: "B4", zo: -6, sx: (40 + R() * 110) / 30, sy: 0.1 }));   // ripples
+    for (let x = x0 + 60; x < x1; x += 200 + R() * 260) { const w = 30 + R() * 30, h = 50 + R() * 90; mid.push(...spire(x, 0, w, h, CH.mid, "B4", -8)); }   // wide rocks, not spike shapes
+    for (let x = x0; x < x1; x += 160 + R() * 220) rest.push(...spire(x, 0, 30 + R() * 30, 20 + R() * 40, CH.near, "B3", -6));
+    return { far, mid, rest }; },
+  // a city of towers: tall dark blocks with antennas far back, lower ones in front with lit windows
+  city(x0, x1, CH, R) { const far = [], mid = [], rest = [];
+    for (let x = x0; x < x1;) { const w = 50 + R() * 70, h = 150 + R() * 260; far.push(sq(x, 0, x + w, h, CH.far, "B5", -10));
+      if (R() < 0.4) far.push(sq(x + w / 2 - 2, h, x + w / 2 + 2, h + 40 + R() * 50, CH.far, "B5", -10)); x += w + R() * 30; }
+    for (let x = x0 + 20; x < x1;) { const w = 40 + R() * 60, h = 70 + R() * 170; mid.push(sq(x, 0, x + w, h, CH.mid, "B4", -8));
+      for (let wy = 20; wy < h - 15; wy += 22) for (let wx = x + 8; wx < x + w - 10; wx += 16) if (R() < 0.28) rest.push(K.obj(211, wx + 4, wy, { ch: CH.lit, z: "B4", zo: -7, sx: 0.2, sy: 0.27 }));
+      x += w + 20 + R() * 60; }
+    rest.push(...peaks(x0, x1, 6, 16, CH.near, "B3", -6, R, 60));
+    return { far, mid, rest }; },
+  // a rift: a starry sky torn by glowing cracks, rocks floating in front, a low ridge below
+  rift(x0, x1, CH, R) { const far = peaks(x0, x1, 30, 35, CH.far, "B5", -10, R, 150), mid = [], rest = [];
+    for (let x = x0; x < x1; x += 14 + R() * 30) rest.push(K.obj(1764, x, 90 + R() * 360, { ch: CH.lit, z: "B5", zo: -12, s: 0.08 + R() * 0.14 }));
+    for (let x = x0 + 300; x < x1; x += 900 + R() * 700) { let y = 400, cx = x;
+      while (y > 130) { const len = 40 + R() * 40, ang = (R() - 0.5) * 50; rest.push(K.obj(1293, cx, y - len / 2, { ch: CH.light, z: "B5", zo: -11, sx: 0.9, sy: len / 30, rot: ang }));
+        cx += Math.sin(ang * Math.PI / 180) * len; y -= len * 0.9; } }
+    for (let x = x0 + 80; x < x1; x += 220 + R() * 260) { const w = 30 + R() * 50, y = 180 + R() * 240, h = 30 + R() * 60;
+      mid.push(sq(x - w, y, x + w, y + 12 + R() * 14, CH.mid, "B4", -8), ...spire(x, y, w, h, CH.mid, "B4", -8, true)); }
+    return { far, mid, rest }; },
+};
 // a rung's colours turned to a level palette's hue (tools/palettecheck.js levelPalette, the orchestrator's colour; the deco
 // thread 2026-11-29): HELL is drawn around hue HUE0, each colour keeps its saturation and value
 const HUE0 = 8;
@@ -78,8 +127,11 @@ function draw(spans, o = {}) {
       const hh = o.continuous ? 560 : 330, fy0 = o.continuous ? 20 : 60, fy1 = o.continuous ? 260 : 150;
       const xe = o.continuous ? bx1 - 750 : bx1 + 30;   // continuous: the strips stop where their tail piece starts (see-through 1293 overlaps draw bright seams)
       out.push(...K.splitLong([grad(bx0, o.continuous ? -60 : 0, xe, hh, CH.hor, "B5", -19), grad(bx0, fy0, xe, fy1, CH.fog, "B4", -9)]));
-      const TL = o.continuous ? 1600 : 0, RG = o.continuous ? peaks : range, far = RG(bx0, bx1, 120, 90, CH.far, "B5", -10, R, 140, TL), mid = RG(bx0, bx1, 70, 60, CH.mid, "B4", -8, R, 110, TL);
-      out.push(...far, ...mid, ...RG(bx0, bx1, 25, 40, CH.near, "B3", -6, R, 80, TL));
+      const TL = o.continuous ? 1600 : 0, RG = o.continuous ? peaks : range;
+      let far, mid;
+      if (o.continuous && o.scene && SCENES[o.scene]) { const S = SCENES[o.scene](bx0, bx1 - 300, CH, R); far = S.far; mid = S.mid; out.push(...far, ...mid, ...S.rest); }
+      else { far = RG(bx0, bx1, 120, 90, CH.far, "B5", -10, R, 140, TL); mid = RG(bx0, bx1, 70, 60, CH.mid, "B4", -8, R, 110, TL);
+        out.push(...far, ...mid, ...RG(bx0, bx1, 25, 40, CH.near, "B3", -6, R, 80, TL)); }
       // o.pulse: the far and mid ranges again on one blending channel just in front of each, so a scene can make the
       // mountains glow on the beat (colour triggers on channels.pulse) without touching the section colours
       if (o.pulse) for (const [set, zo] of [[far, -9], [mid, -7]]) for (const q of set) { const c = Object.assign({}, q, { props: Object.assign({}, q.props) }); c.props[21] = String(CH.pulse); c.props[25] = String(zo); out.push(c); }
@@ -101,7 +153,7 @@ function draw(spans, o = {}) {
 }
 // the rung of a section from its kind (typebuild) -- the song's energy inside the theme, never out of it
 const rungOf = (kind, drop, silence) => silence ? 0 : kind === "drop" ? (drop === "main" ? 4 : 3) : ({ break: 0, entry: 1, groove: 2, build: 3 }[kind] ?? 2);
-module.exports = { draw, rungOf, rungColours, RUNGS };
+module.exports = { draw, rungOf, rungColours, RUNGS, SCENES };
 
 if (require.main === module) {
   const path = require("path"), { readGdlvl, writeGdlvl } = require("./io.js");

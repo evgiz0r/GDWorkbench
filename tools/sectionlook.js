@@ -196,7 +196,7 @@ function plan(o = {}) {
     sections.push(s); }
   // wide: the away section's own hazards may have been taken by a later look; give the later one an unused option
   if (C.wide) for (const k of ["spikes", "saws", "holders"]) { if (lock.has(k)) continue; const opts = [...new Set([...(V[k] || []), ...(BASE_VARY[k] || [])])];
-    sections.forEach((s, i) => { if (s.away || !sections.some((q, j) => j !== i && q[k] === s[k] && (q.away || j < i))) return;
+    sections.forEach((s, i) => { if (s.away || (o.sections && o.sections[i] && o.sections[i][k] !== undefined) || !sections.some((q, j) => j !== i && q[k] === s[k] && (q.away || j < i))) return;
       const free = opts.filter(v => !sections.some(q => q[k] === v)); if (free.length) s[k] = pick(R, free); }); }
   // neighbours must differ in at least C.flip knobs (sky and items always differ; count the rest)
   for (let i = 1; i < n; i++) { const a = sections[i - 1], b = sections[i];

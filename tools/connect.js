@@ -45,13 +45,17 @@ function connectors(blocks, o = {}) {
   const withCells = (q, I) => Object.defineProperty(q, "cells", { value: { set: new Set(I.cs.map(c => c.join(","))), ox, oy }, enumerable: false });
   // a vertical line at x from y0 upward (dir 1) or downward (dir -1) until a solid, the ground or the top: its far end,
   // or null when the route crosses it
+  let relax = false;
   const run = (x, y0, dir) => {
     const c = Math.floor((x - ox) / 30);
     for (let r = Math.floor((y0 - oy) / 30) + (dir > 0 ? 0 : -1); ; r += dir) {
       if (dir < 0 && r < ground) return 0;
       if (dir > 0 && r > top) return Y(top + 1);
       if (all.has(c + "," + r)) return dir > 0 ? Y(r) : Y(r + 1);
-      if (inPath(x, Y(r) + 15) || (o.hazCells && o.hazCells.has(Math.floor(x / 30) + "," + Math.floor((Y(r) + 15) / 30)))) return null;   // nor through a spike or saw
+      // a spike or saw on the way no longer stops it (Evgeni 2026-11-30: "some blocks dont have a hanger or anything holding them.
+      // even if the spot below them is not empty, it should be a holder down from them (beneath the hazards)"): the holder runs on
+      // behind the hazard; only the player's route stops a line, and with relax (the fallback below) not even that
+      if (!relax && inPath(x, Y(r) + 15)) return null;
     }
   };
   for (const I of isl) {
@@ -110,7 +114,9 @@ function connectors(blocks, o = {}) {
       for (let k = 0; k <= half; k++) for (const c of [I.c0 + half - k, I.c0 + half + k + 1]) { if (c < I.c0 || c > I.c1) continue; const q = seg(X(c) + 15, d); if (q) return [q]; }
       return null;
     };
-    const high = I.r0 - ground >= 4, pick = (high ? [1, -1] : [-1, 1]).map(tryDir).find(Boolean);
+    const high = I.r0 - ground >= 4; let pick = (high ? [1, -1] : [-1, 1]).map(tryDir).find(Boolean);
+    // NO BLOCK FLOATS: when every line crosses the route, hold it anyway (behind the player: a holder is deco, never solid)
+    if (!pick) { relax = true; pick = (high ? [1, -1] : [-1, 1]).map(tryDir).find(Boolean); relax = false; }
     // a wide island also gets one in the middle (Evgeni 2026-11-27: "holders ... on the sides (maybe some in the middle)")
     if (pick && pick.length === 2 && w >= (o.midFrom ?? 10)) { const d = pick[0].kind === "hang" ? 1 : -1, mc = I.c0 + Math.floor(w / 2);
       const q = seg(X(mc), d); if (q && Math.abs(q.x0 - pick[0].x0) >= 60 && Math.abs(q.x0 - pick[1].x0) >= 60) pick.push(q); }

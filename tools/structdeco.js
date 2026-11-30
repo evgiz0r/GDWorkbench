@@ -134,6 +134,20 @@ function pass(level, events, opts, spec) {
     out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
     out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior })); });
+  // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
+  // two decos on blocks together"): where a block of one section touches a block of the next across the section change, a
+  // forged joint over the cut -- a dark band in the old look's deep colour with the new look's hot line down its middle and a
+  // rivet per row -- so the handover reads as built, not as a texture cut in half
+  if (splitFloor) { const cells = new Set(dressB.concat(floorB).map(b => Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30)));
+    for (let k = 1; k < o.secs.length; k++) { const xb = o.secs[k].from * 30, A = pals.get(palKey(o.secs[k - 1].pal)).C, Bc = pals.get(palKey(o.secs[k].pal)).C;
+      if (palKey(o.secs[k - 1].pal) === palKey(o.secs[k].pal) && o.secs[k - 1].design === o.secs[k].design) continue;
+      const cb = Math.round(xb / 30); let nj = 0;
+      for (const key of cells) { const [c, r] = key.split(",").map(Number); if (c !== cb - 1 || !cells.has(cb + "," + r)) continue;
+        const y = r * 30 + 15; nj++;
+        out.push(K.obj(211, xb, y, { ch: A.deep || A.base, z: "T1", zo: 6, sx: 10 / 30, sy: 1 }),
+          K.obj(211, xb, y, { ch: Bc.line || Bc.hi, z: "T1", zo: 7, sx: 2.4 / 30, sy: 1 }),
+          K.obj(1764, xb, y, { ch: Bc.hi || Bc.line, z: "T1", zo: 8, s: 0.16 })); }
+      if (nj) notes.push(`seam s${k - 1}/s${k}: ${nj} joint pieces at x ${xb}`); } }
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;

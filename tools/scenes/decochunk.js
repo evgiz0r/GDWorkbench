@@ -94,7 +94,7 @@ module.exports = function (args) {
   const SECX = V.sections && V.sections.length ? V.sections : null, EXTRAS = ["light", "breathe", "spikeGlow", "glow", "wave", "skyPulse", "cracks", "lava", "fountains", "fill"];
   if (SECX) for (const e of EXTRAS) { const want = SECX.some(q => (q.extras || []).some(x => x === e || x.startsWith(e + ":"))); V[e] = want ? (V[e] && V[e] !== false ? V[e] : (e === "glow" ? "top light" : true)) : false; }
   if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
-  if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
+  if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 3, shape: "round", opacity: 0.3, pattern: "all" };
   const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
     const kept = out.splice(n0).filter(o => R.some(q => o.x >= q.x0 - 15 && o.x < q.x1 + 15)); out.push(...kept); };
   // the route the extras need (lava, fountains, fill): V.route, or "auto" = the build's planned presses replayed on its gameplay
@@ -241,6 +241,17 @@ module.exports = function (args) {
       out.push(...r.objects); notes.push(...r.notes); }
     cut('fountains', n0_fountains); }
   }
+  // ADDITIVE GLOW OVER A BRIGHT SKY GOES WHITE (the Hellgate thread 2026-11-30, ThroughHell s4: a fountain's core drew as a
+  // white column with blue fringes over the bright pink sky; over look F's dark sky it never showed): per section, the
+  // blending channels of the cracks, lava and fountains are scaled down by how bright that section's sky is (a colour
+  // trigger at the section's start, blending kept: key 17)
+  { const SS = (spec.structures && spec.structures.sections) || [], lumaOf = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const blends = [[CH_CRACK.core, defs[CH_CRACK.core]], [CH_CRACK.glow, defs[CH_CRACK.glow]], [CH_FOUNT.hot, defs[CH_FOUNT.hot]], [CH_FOUNT.white, defs[CH_FOUNT.white]],
+      [CH_LAVA.hot, defs[CH_LAVA.hot]], [CH_LAVA.splash, defs[CH_LAVA.splash]]].filter(([, d]) => d && d.blend);
+    if (blends.length && SS.length > 1) SS.forEach((q, i) => { const sk = q.skies && q.skies[q.sky || 0]; if (!sk || !sk.bg) return;
+      const f = Math.max(0.35, Math.min(1, (190 - lumaOf(sk.bg)) / 110));
+      for (const [ch, d] of blends) { const t = K.colour(Math.max(0, q.from * 30 - 30), ch, d.rgb.map(v => Math.round(v * f)), 0.5, d.opacity ?? 1); t.props[17] = "1"; out.push(t); } });
+    if (blends.length) notes.push(`blend vs sky: ${blends.length} glow channels scaled per section by the sky's brightness`); }
 { const n0_fill = out.length;
     if (V.fill && V.route) {
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;
