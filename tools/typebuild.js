@@ -29,6 +29,12 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const GR = require("./genrating.js"), OU = require("./outside.js"), SG = require("./sectiongen.js"), LS = require("./layoutsections.js"), SJ = require("../lib/scenejoin.js");
 const APRON = 3, HAZ = new Set(["^", "v", "o", "q", "s"]);   // hazard letters of the section maps (tools/layoutsections.js)
+const RAW_PLAN = new Set(["ship", "wave"]);
+// TALL CANDIDATES (Evgeni 2026-11-30, the seams): the pool's seeds past the first 10 are generated TALL_ROWS high for the types
+// that stay sound there (planned way in and out measured: staircase / opencube / ball / spider reach rows 7-12 at 14, 1-5 at
+// their default), so a section can meet a previous one that leaves high; the ship's planner dies at 14 rows (7 of 8), the wave
+// always leaves on the ground, so neither is made taller
+const TALL_OK = new Set(["staircase", "opencube", "ball", "my-mwz7nxue"]), TALL_ROWS = 14;   // modes whose seed candidates are checked without the natural plan (see THE WINNER IN FULL)
 const BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6, "4x": 19.2 };   // blocks a second (planbuild.js)
 const PORTAL = { cube: "cube portal", ship: "ship portal", wave: "wave portal", ufo: "ufo portal", ball: "ball portal", swing: "swing portal", robot: "robot portal", spider: "spider portal" };
 const SPEEDN = { "0.5x": "0.5x speed", "1x": "1x speed", "2x": "2x speed", "3x": "3x speed", "4x": "4x speed" };
@@ -286,7 +292,7 @@ const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir =
   // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
   const fresh = v => !(v && v.ok && !v.inputs);
   return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const t0 = Date.now(), v = JSON.parse(fs.readFileSync(f(k), "utf8")); PROF.add("cache load", Date.now() - t0); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
-    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets);
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets) + (z.noNatural ? "|raw" : "");
 // the timing knob's nudges in full (was their JSON's length: two different nudges of the same length shared a check); none = 2 as before
 const offKey = o => { const j = JSON.stringify(o || {}); return j === "{}" ? 2 : j; };
 // many section checks at once in child processes (tools/lc_batch.js)
@@ -314,17 +320,18 @@ function* polishSteps(z, sI, seed) {
   let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
   for (let round = 0; lazy && round < 4; round++) {
     const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q); if (!m2) break;
-    const z2 = Object.assign({}, z, { map: m2 }), c2 = yield z2, l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
+    const z2 = Object.assign({}, z, { map: m2, baseEvents: c.events }), c2 = yield z2, l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
     console.log(`   s${sI} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
     if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
     z = z2; c = c2; lazy = l2; around = OU.outsideMap(z.map, c.route);
   }
   if (c.ok) { const fs_ = facingSpikes(z.map);
     if (fs_.length) { const H = z.map.length, g = z.map.map(l => [...l]); for (const [cc, rr] of fs_) g[H - 1 - rr][cc] = ".";
-      const z2 = Object.assign({}, z, { map: g.map(l => l.join("")) }), c2 = yield z2;
+      const z2 = Object.assign({}, z, { map: g.map(l => l.join("")), baseEvents: c.events }), c2 = yield z2;
       const l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity, a2 = c2.ok ? OU.outsideMap(z2.map, c2.route) : 1;
       console.log(`   s${sI} seed ${seed}: ${fs_.length} spike(s) pointing into a platform -> ${c2.ok && l2 <= lazy && a2 <= around + 0.01 ? "taken out" : "kept (the section needs them)"}`);
       if (c2.ok && l2 <= lazy && a2 <= around + 0.01) { z = z2; c = c2; } } }
+  if (z.baseEvents) { z = Object.assign({}, z); delete z.baseEvents; }   // the parent's route was only for the checks above
   return { z, c, lazy, around };
 }
 function polishSeed(z, check, sI, seed) {
@@ -356,13 +363,23 @@ function build(brief, o = {}) {
   const { SP, P, secs } = plan(brief, o);
   // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
   const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };
-  if (PB && !o.pre) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
+  if (PB && (!o.pre || o.first)) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
   PGs("step", "plan", "done", { note: `${secs.length} sections from the song${o.pre ? " (second pass: portals on the beat)" : ""}`, now: "generating sections", next: "join the layout" });
   PGs("step", "sections", "doing");
   for (const [si, s] of secs.entries()) PGs("section", si, { kind: s.kind, mode: s.mode, speed: s.speed, type: s.type, b0: s.b0, b1: s.b1, t0: +((s.b0 - 1) * P).toFixed(2), t1: +((s.b1 - 1) * P).toFixed(2), state: "todo", level: null, solution: null });
   const LC = require("./layoutcheck.js"), nSeeds = o.seeds || 9, minSeeds = Math.min(nSeeds, o.minSeeds ?? 6), seed0 = brief.seed || 7;
   // columns: each section ends where its song section ends (joins come out of the section's own length)
   let col = 0, prev = null, prevSpeed = "1x";
+  // and the rows each type can come in at (probed once a type and speed: its planned way in asked at the bottom and the top),
+  // so a section is also scored on leaving where the NEXT one can come in (both sides of a seam aim at it)
+  const ENTRY_RANGE = new Map(), entryRange = (type, speed) => { const k = type + "|" + speed; if (ENTRY_RANGE.has(k)) return ENTRY_RANGE.get(k);
+    let v = null; try { const PR = require("../lib/planreplay.js"), { GD } = require("./io.js"), at = (e, rows) => { const z = GC.make(SG, type, Object.assign({ cols: 40, seed: 1, tier: "normal", speed: BPS[speed] / BPS["1x"], window: false, entry: e }, rows ? { rows } : {})); if (!z) return null;
+      const p = PR.replay(Object.assign({}, z, { speedName: speed }), { GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; };
+      // several asks, not only the two ends: a type can clamp an out-of-range ask to a row in its middle (flappy: 99 -> 1)
+      const got = [0, 2, 4, 6, 8, 99].map(e => at(e)).concat(TALL_OK.has(type) ? [at(8, TALL_ROWS), at(99, TALL_ROWS)] : []).filter(x => x != null);
+      if (got.length) v = { lo: Math.min(...got), hi: Math.max(...got) }; } catch (e) {}
+    ENTRY_RANGE.set(k, v); return v; };
+  const ENTRY_OFF = new Map();   // per type: the planned way-in row minus the entry asked (see MATCHED SEAMS), learned as seeds come
   const chosen = [], parts = [], tiles = [], portals = [], report = [], offsets = {}, extra = [], arrivals = [];
   // the portal on the beat (Evgeni on GDLM 78 v9: "on 40.49 there is a big beat, but we still didnt enter the portal ... it needs to
   // match the speed (even entering the speed very slightly before the song)"): the next section's join and portal wall used to
@@ -388,7 +405,25 @@ function build(brief, o = {}) {
     let best = null, tier = s.tier;
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
-    const preZ = new Map(), polished = new Map();
+    const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null;
+    const rankSeeds = genBoth => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
+      if (s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
+      const nx = secs[si + 1], nr = nx && nx.type !== "entrance" ? entryRange(nx.type, nx.speed) : null, miss = {};
+      PROF.time("generation (seed pool)", () => { for (const kk of ids) { const z = genBoth(rank0(kk), kk), e = plannedEnds(z);
+        miss[kk] = !e ? 99 : (prev && prev.exitRow != null && e.in != null ? Math.max(0, Math.abs(e.in - prev.exitRow) - 1) : 0) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0); } });
+      const order = ids.slice().sort((a, b) => miss[a] - miss[b] || a - b), good = ids.filter(kk => miss[kk] === 0).length;
+      console.log(`   s${s.i}: ${pool} seeds generated, ${good} meet both seams within a row${prev && prev.exitRow != null ? ` (in at ${prev.exitRow}` : " ("}${nr ? `${prev && prev.exitRow != null ? ", " : ""}out at ${nr.lo}-${nr.hi} for the ${nx.type})` : ")"}`);
+      return order; }, rank0 = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk);
+    // MATCHED SEAMS: the row this section is asked to come in at (null = a free entry) and where a piece's planned presses
+    // really come in (the first route point past column 1, as layoutcheck's route and the climb below read it)
+    const entryTarget = (seed, kk) => !prev || prev.exitRow == null || s.type === "entrance" || brief.match === false || kk % 3 === 2 ? null
+      : Math.max(0, prev.exitRow + [0, 1, -1, 0][((seed * 2654435761) >>> 0) % 4]);
+    const plannedEnds = z => { if (!z) return null; try { const p = require("../lib/planreplay.js").replay(Object.assign({}, z, { speedName: s.speed }), { GD: require("./io.js").GD, SJ });
+      // a plan that dies on the way (common in the flying types: the solver finds a way the plan did not) still tells where it
+      // comes in; its way out is then the generator's own planned path (z.path, the route's units)
+      if (!p) return null; const W = z.map[0].length, a = p.path.find(q => q[0] >= 1), b = p.ok ? p.path.filter(q => q[0] <= W).pop() : Array.isArray(z.path) && z.path.length ? z.path.filter(q => q[0] <= W).pop() : null;
+      return { in: a ? Math.round(a[1]) : null, out: b ? Math.round(b[1]) : null }; } catch (e) { return null; } };
+    const plannedEntry = z => { if (!z) return null; try { const p = require("../lib/planreplay.js").replay(Object.assign({}, z, { speedName: s.speed }), { GD: require("./io.js").GD, SJ }).path, q = p && p.find(q => q[0] >= 1); return q ? Math.round(q[1]) : null; } catch (e) { return null; } };
     // is this section's arrival new (see joinPad)? then the extra tail columns after the portal
     const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
       Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
@@ -396,14 +431,26 @@ function build(brief, o = {}) {
     for (let k = 0; k < nSeeds; k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
       if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
-      const seedOf = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + kk, seed = seedOf(k);
-      if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (the join check found no way through it)`); continue; }
+      const baseSeed = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk), seedOf = kk => baseSeed(rank ? rank[kk] : kk);
+      let seed = seedOf(k);
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
-      const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => { const z = GC.make(SG, s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
+        // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
+        // every three seeds are generated to come in where the previous section leaves (its exit row, a +-1 row jitter by seed;
+        // gravity, speed and mode are set by the wall), measured on the piece's own planned presses (lib/planreplay.js, ms) and
+        // regenerated once or twice with the entry moved by the miss; the third seed keeps a random entry for variety, and the
+        // seed score below takes 15 a row off an entry 3+ rows from the exit (one that needs a climb)
+        const tgt = entryTarget(seed, kk); if (tgt == null) return genRaw(W, seed, kk);
+        let e = tgt - (ENTRY_OFF.get(s.type) || 0), z = genRaw(W, seed, kk, e), ep = plannedEntry(z);
+        for (let t = 0; t < 2 && z && ep != null && Math.abs(tgt - ep) > 1; t++) { ENTRY_OFF.set(s.type, ep - e);
+          const e2 = e + tgt - ep, z2 = genRaw(W, seed, kk, e2), ep2 = plannedEntry(z2);
+          if (!z2 || ep2 == null || Math.abs(tgt - ep2) >= Math.abs(tgt - ep)) break; z = z2; e = e2; ep = ep2; }
+        return z; },
+      genRaw = (W, seed, kk = k, ent = null) => { const z = GC.make(SG, s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
             const z2 = GC.make(SG, k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
@@ -411,10 +458,17 @@ function build(brief, o = {}) {
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
         return z; };
-      const genBoth = (sd, kk = k) => { let z = gen(endCol - col - 4, sd, kk); if (!z) return null;
+      const genBoth = (sd, kk = k) => { const gk = sd + "|" + gt; if (gz.has(gk)) return gz.get(gk); const z = genBoth0(sd, kk); gz.set(gk, z); return z; },
+        genBoth0 = (sd, kk = k) => { let z = gen(endCol - col - 4, sd, kk); if (!z) return null;
         const cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length };
         const jn = prev ? joinPad(prev.cur, cur, settleOf(cur)).n : 0;
-        z = gen(endCol - col - jn, sd, kk); if (z) z.speedName = s.speed; return z; };
+        z = gen(endCol - col - jn, sd, kk); if (z) { z.speedName = s.speed; if (RAW_PLAN.has(s.mode) && !o.dry && brief.rawCandidates !== false) z.noNatural = true; } return z; };
+      // SPAM AND FILTER (Evgeni 2026-11-30: "just spam until we hit a proper generation if its fast"): a pool of seeds is
+      // generated first (0.1-1 s each, no solve) and ordered by how far their planned presses come in from where the previous
+      // section leaves and go out from the rows the next one can come in at (a row of slack each); the checks then go
+      // through them in that order, so the seeds solved are the ones that meet both seams. A brief's pinned seed keeps its order.
+      if (!rank) { rank = rankSeeds(genBoth); seed = seedOf(k); }
+      if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (the join check found no way through it)`); continue; }
       // --jobs N: the seeds of a batch (0-2, then 3-5 after the tier step) generated in order, as one at a time would, and
       // checked in parallel (tools/lc_batch.js); the choice below reads them in order, so the result is the same
       if (o.jobs > 1 && !o.dry && k % 3 === 0) {
@@ -469,7 +523,15 @@ function build(brief, o = {}) {
       if (ff.share > 0.1 || under) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}`);
       const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt })) : null;
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
-      const score = c.ok ? 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
+      const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
+      const seam = 15 * Math.max(0, way - 2);
+      if (seam) console.log(`   s${s.i} seed ${seed}: comes in ${way} rows from where s${secs[si - 1] ? secs[si - 1].i : "?"} leaves (-${seam})`);
+      // ... and the way out: an exit 2+ rows outside the rows the next section's type can come in at, 10 a row
+      const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
+      const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
+      if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };
@@ -490,6 +552,11 @@ function build(brief, o = {}) {
       if (z2.tuned && z2.tuned.length) { const mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, PROF.time("checks (solver, new maps)", () => LC.check(z2))); const c2 = MEMO.get(mk2);
         console.log(`   s${s.i} timing knob: ${z2.tuned.length} side(s) set to ${tgt} ms -> ${c2.ok ? "solves" : "no longer solves, kept as built"}`);
         if (c2.ok) { best.z = z2; best.c = c2; } } }
+    // THE WINNER IN FULL (Evgeni 2026-11-30, "1,2"): ship / wave seeds are checked with the solver's own route (no natural plan,
+    // ~96% of their check: PERF.md); the chosen one is checked again with it, for its inputs, route and windows
+    if (best.z.noNatural) { const zf = Object.assign({}, best.z); delete zf.noNatural; const mk = memoKey(zf);
+      if (!MEMO.has(mk)) MEMO.set(mk, PROF.time("checks (solver, new maps)", () => LC.check(zf))); const cf = MEMO.get(mk);
+      if (cf.ok || !best.c.ok) { best.z = zf; best.c = cf; } else console.log(`   s${s.i}: the full check of seed ${best.seed} failed (${cf.why}): kept its candidate check`); }
     { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
       tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
       level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }
@@ -674,8 +741,12 @@ function build(brief, o = {}) {
   // portal over a whole column (a run of G / N cells, which sampleOf stretched with key 129 so no route could miss it) becomes
   // one plain portal that follows the player, as the joins' portals do (tools/followportal.js; rules.js "stretched portal")
   if (brief.followPortals !== false) { let fk = 0;
-    for (let i = 1; i < objects.length; i++) { const e = objects[i];
-      if (!Array.isArray(e) || ![10, 11].includes(e[0]) || !e[3] || !e[3].props || !(+e[3].props["129"] > 1.3)) continue;
+    // numbered left to right (was: in the map's row order, so a new portal high up in a later section renumbered every one
+    // before it, and a one-section rebuild changed groups -- and the incremental solve's reach -- all over the level)
+    const order = []; for (let i = 1; i < objects.length; i++) { const e = objects[i];
+      if (Array.isArray(e) && [10, 11].includes(e[0]) && e[3] && e[3].props && +e[3].props["129"] > 1.3) order.push(i); }
+    order.sort((a, b) => objects[a][1] - objects[b][1] || objects[a][2] - objects[b][2] || a - b);
+    for (const i of order) { const e = objects[i];
       const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
       const props = Object.assign({}, e[3].props); delete props["129"];
       objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, group: +G })];
@@ -730,7 +801,7 @@ function build(brief, o = {}) {
 }
 function joinCheck(brief, r, bo, rounds = 4) {
   const { GD } = require("./io.js"), SS = require("./seedsolve.js"), MK = require("./make.js"), avoid = new Set();
-  let known = [], fromX = 0;
+  let known = [], fromX = 0; const fails = {};
   for (let round = 0; round <= rounds; round++) {
     const t0 = Date.now(), spec = r.spec, info = spec.sectionsInfo || [];
     if (!spec.seedPresses || !spec.seedPresses.length) { console.log("   join check: no section routes to start from, left to make.js"); return r; }
@@ -786,7 +857,11 @@ function joinCheck(brief, r, bo, rounds = 4) {
       return r;
     }
     const col = sd.dieX / 30, k = info.findIndex(q => col < q.to + 0.5);
-    const near = k > 0 && col - info[k].from < 15 ? k : k;   // dies at the way into section k, or inside it: k's seed is the one to change
+    // dies at the way into section k, or inside it: k's seed is the one to change -- until k has failed twice near its start
+    // (Short Hellgate with a new s2 seed, 2026-11-30: every seed of s3 stuck at the same block 8 columns in, five rounds,
+    // ~25 min; the way in is made by the section before it, so after two such failures that one gets a new seed)
+    fails[k] = (fails[k] || 0) + (k >= 0 && info[k] && col - info[k].from < 15 ? 1 : 0);
+    const near = k > 0 && col - info[k].from < 15 && fails[k] > 2 ? k - 1 : k;
     const sec = info[near];
     if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
     avoid.add(sec.seed);
@@ -815,21 +890,49 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const brief = JSON.parse(fs.readFileSync(a[0], "utf8"));
-  let r = build(brief, { dry: a.includes("--dry"), seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0] });
+  // THE LAST BUILD'S LEADS (Evgeni 2026-11-30, "yes, all three"): the align passes below cost most of a one-section change
+  // (3 passes x every section after it re-checked: ~26 of 31 min). Each build writes the leads it ended on beside its spec
+  // (<out>.leads.json) and the next build starts from them, so a rebuild with nothing changed lands on its last result in
+  // one pass and a changed section needs only the passes its own joins ask for. The leads only move where the sections end,
+  // so stale ones (another brief, other sections) cost at most an extra pass, never a wrong level. --fresh-leads: start from
+  // the default lead, as before.
+  const leadsFile = path.join(ROOT, brief.out.replace(/\.json$/, ".leads.json"));
+  let saved = null, savedLate = {};
+  if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
+  if (saved) console.log(`align: starting from the last build's leads (${path.relative(ROOT, leadsFile)}: ${Object.entries(saved).map(([k, v]) => "s" + k + " " + v).join(", ")})`);
+  // THE TIMING KNOB ONCE (Evgeni 2026-11-30, "1,2"): the align passes build with it off, then one build on the kept leads
+  // tunes the chosen seeds (every check of that build is cached from the passes but the knob's)
+  const alignOn = !a.includes("--dry") && !a.includes("--no-align");
+  let r = build(brief, { dry: a.includes("--dry"), seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: saved ? Object.assign({}, saved) : undefined, first: true, window: alignOn ? false : undefined });
   // the portals on the beat: a second pass with each section's lead set from the first pass's joins (a hair early: 0.5 column)
   // repeated (up to --align-passes, default 3) while a portal is over a column off: a pass changes the sections after a moved
   // one, so one pass left Hellgate's full gameplay up to 4 columns (0.3 s at 2x) off; the pass with the smallest worst miss wins
   const worst = r => Math.max(0, ...(r.aligned || []).map(q => Math.abs(q.late + 0.5)));
-  const pre = {};
+  const pre = Object.assign({}, saved || {});
+  let bestPre = Object.assign({}, pre); const tried = new Set([JSON.stringify(Object.entries(pre).sort())]);
   if (!a.includes("--dry") && !a.includes("--no-align")) for (let pass = 0, best = r; pass < +(opt("--align-passes") || 3); pass++) {
     const off = (r.aligned || []).filter(q => Math.abs(q.late + 0.5) > 1);
     if (!off.length) break;
     console.log(`portals off the beat by ${off.map(q => q.late).join(", ")} columns: pass ${pass + 2} with the leads set`);
-    for (const q of r.aligned) pre[q.si] = Math.max(0, q.pre + q.late + 0.5);
-    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
+    // a join that lands where it landed in the last build, on the same lead, keeps its lead: the last build's passes already
+    // tried moving it and kept this (on the one-section change, moving the untouched first join rebuilt every section after it)
+    const frozen = [];
+    for (const q of r.aligned) { if (saved && saved[q.si] != null && savedLate[q.si] != null && Math.abs(savedLate[q.si] - q.late) < 0.01 && Math.abs(saved[q.si] - q.pre) < 0.01) { frozen.push("s" + q.si); continue; }
+      pre[q.si] = Math.max(0, q.pre + q.late + 0.5); }
+    if (frozen.length) console.log(`   (${frozen.join(", ")}: as in the last build, lead kept)`);
+    // leads tried already give the same build again (the passes go back to the best one): nothing new to try
+    const pk = JSON.stringify(Object.entries(pre).sort()); if (tried.has(pk)) { console.log("   (those leads were tried already: the best pass stands)"); break; } tried.add(pk);
+    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), window: false });
     console.log(`after: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`);
-    if (worst(r) < worst(best)) best = r; else r = best;
+    if (worst(r) < worst(best)) { best = r; bestPre = Object.assign({}, pre); }
     r = best; }
+  const bestLate = {}; for (const q of (r.aligned || [])) bestLate[q.si] = q.late;
+  // the leads the kept build was made with (not the last pass's, when an earlier pass was better)
+  if (!a.includes("--dry") && !a.includes("--no-align")) { Object.keys(pre).forEach(k => delete pre[k]); Object.assign(pre, bestPre);
+    try { fs.writeFileSync(leadsFile, JSON.stringify({ note: "typebuild's align leads (columns before each section change) and where each join landed with them (late); the next build starts from them", pre, late: bestLate }, null, 1) + "\n"); } catch (e) {} }
+  if (alignOn) { console.log("timing knob: the chosen seeds tuned, on the kept leads");
+    r = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre) });
+    console.log(`after the knob: ${r.aligned.map(q => q.late).join(", ")} columns from the beat (worst ${worst(r).toFixed(1)})`); }
   // THE JOIN CHECK (Evgeni 2026-11-29, "what takes so long today": a dead join at 159 s was found only by make's solve, an hour
   // and a half into the build, and a person had to restart it): the joined layout is solved here, from the sections' own
   // routes (tools/seedsolve.js, the same seeded solve make.js runs). Where it finds no way, the section it dies in (or enters

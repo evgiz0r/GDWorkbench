@@ -105,12 +105,54 @@ Evgeni: "4.5 min for sections, is it the generation itself?" Yes. typebuild now 
    slidefix + make again 2 + 16 s, judge 26 s, 3D joints 11 s); the level byte-identical to the cold build's, and the spec
    identical after the cached passes.
 
-**A one-section change is still ~31 min** (a new seed for s2): the changed section's 9 seeds need real checks, the next
-section changes too (its join and width move), and every align pass shifts the leads so passes 2-3 meet new maps again
-(3 x 7-10 min). Open, and each changes which seeds win (levels come out different from today's builds, so Evgeni decides):
-- start the align passes from the previous build's leads (saved with the spec), so pass 1 lands where the last build ended;
-- slide / spike re-checks as an incremental re-solve of the parent check's route (one spike changed), not a full solve;
-- judge: fairness.analyse is 25 of report.js's 27 s (its `survives` replays), cacheable by canonical state + local objects.
+**A one-section change was ~31 min** (a new seed for s2): the changed section's 9 seeds need real checks, the next section
+changes too (its join and width move), and every align pass shifted the leads so passes 2-3 met new maps again.
+
+## One-section changes and matched seams (2026-11-30)
+
+Evgeni OK'd changes that make levels come out different ("yes, all three", then "1,2" and "aim for them to match"):
+- **Leads kept** (`specs/<name>.leads.json`): the align passes start from the last build's leads, a join that lands where it
+  landed last time keeps its lead (frozen), leads tried already end the passes.
+- **Polish re-checks are local** (layoutcheck `z.baseEvents`): a slide spike / facing-spike map keeps the parent's route when
+  it still clears; no solve, no natural plan (`node tests/lc_incremental.js`).
+- **Fairness cache** (tools/fairness.js `SWITCH_CACHE`, `local/fairness_cache/<code hash>.json`, `GDLM_FAIRCACHE=off`): each
+  mode switch's survival keyed by the canonical state there, the sub-column phase and the objects round it; judge 26 -> 14 s on
+  a rebuild (`node tests/faircache.js`: off = cold = warm).
+- **Follow portals have no x reach** (lib/physics.js `reach`: a y-only move-to-target, key 101 = 2): before, every edit's
+  influence covered the whole level and make carried 0 windows. Stretched follow portals are numbered left to right.
+- **joinCheck blames the section before** after 3 stuck rounds at a section's first 15 columns (the s2 -> s3 join).
+- First one-section change with these: **31 -> 15.7 min**.
+
+What a seed check costs, per mode (60-col normal piece, one seed): ship 34-40 s, wave 18-19 s (~96% the natural plan,
+lib/natural.js `fly()` -> `tightestMs`), ufo 5 s, swing 2-3 s (difficulty windows), cube / ball / spider under 1 s; the timing
+knob on the chosen seed: cube 5-9 s, ball 20-24 s, spider 34-42 s. Generation 0.1-1.8 s a piece. In the cold log the checks
+reject almost no seed; they place slide spikes (47) and take facing spikes out (50, 9 kept).
+
+Then (Evgeni: "1,2" and "aim for them to match"):
+- **Raw candidates** (typebuild `RAW_PLAN`, layoutcheck `z.noNatural`, MEMO key `|raw`): ship / wave seeds are checked with
+  the solver's own route; the chosen seed is checked again in full ("THE WINNER IN FULL"). Measured on 12 ship / wave seeds:
+  raw 12-28 s vs full 29-61 s (with other jobs running), the same label on all 12, presses within 3, tightest window the same
+  on 9.
+- **The timing knob once**: the first build and the align passes run with it off, then one build on the kept leads tunes
+  the chosen seeds (everything else of that build comes from the check cache).
+- **Matched seams**: a section is generated to come in where the previous one leaves (sectiongen's `entry` aimed at the exit
+  row, measured on the piece's planned presses with lib/planreplay.js and regenerated with the miss), and a pool of 16 seeds
+  is generated first (no solve) and ranked by how far their planned way in / way out are from the previous exit and from the
+  rows the next type can come in at (`entryRange`, probed per type); the checks go through them in that order. Seeds past the
+  first 10 of the pool are 14 rows high for staircase / opencube / ball / spider (their planned exits reach rows 7-12 there,
+  1-5 at their default height). The seed score takes 15 a row off a way in 3+ rows from the exit, 10 a row off a way out 2+
+  rows outside the next type's rows. `brief.match: false` = off, `brief.seedPool` = the pool's size.
+  Planned exits over 30 seeds (entry 4, default height): wave always row 0 (it leaves on the ground by design), fly 2-3, cube
+  1-5, ball 0-7, flappy / spider 0-9; at 14 rows the ship planner dies 7 of 8, so ship and wave are not made taller (open).
+
+Measured with all of it (cloud, 4 jobs, 2026-11-30): the short Hellgate **cold 30.2 min** (was 36; the knob build 79 s), the
+join check cleared in its first round (no stuck join; Layout 7.2). The **one-section change (s2's seed) 19.9 min**, join check
+first round, Layout 7.3 -- the same change before matched seams took 22.5 min with 4 stuck join rounds. Where those 20 min go
+now: three align passes (sections 219 + 326 + 301 s: real checks of the new seeds 139-188 s, generation of the seed pools
+60-116 s a pass -- the entry asked changes with the exit before it, so gencache misses), the knob build 91 s, make 130 + 77 s,
+judge 28 s. Next: fewer align passes when only one section moved; the pool generated once per pass, not again per width.
+Open: the wave planner always leaves on the ground; the ship planner fails at 14 rows with an entry of 3+ (falls back to the
+shape-first fly, which dies); a planned path that dies in planreplay (the flying types, often) reads its way out from z.path.
 
 ## Fixed (same results, checked)
 
