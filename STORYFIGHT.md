@@ -141,7 +141,17 @@ and "spike design".
 - **Crypt stone**: spec `story.design` = a tools/blockdesigns.js palette (`crypt`: grey-violet stone, ghost-green light), the
   terrain blocks drawn as the "crypt stone" design (mortar seams, lit top, a glowing crack on every other block), the
   spikes dressed with spikedesign.js `story.spikeDesign` ("layers") in the same palette, all on B1 between the block (zo 10)
-  and the family (zo 49+).
+  and the family (zo 49+). Built: the block design sits on T1 over its block (as the structure deco pass does; a design on B1
+  under a B2 block drew black in the viewer, which draws play blocks after all back deco), the spikes' parts on B1.
+- **Ship part, a night flight** (Evgeni: "the deco in the family in the ship is still bit soso"; spec `story.shipSky`): the
+  roof in crypt stone, its spikes dressed, saws `sawforge`, puffy clouds of round puffs in two depths (far B3 darker, near B2
+  with a faint lit rim), 46 twinkling stars riding with the view (two sets fading against each other), a far ruined skyline
+  of broken towers low behind the floor spikes.
+- The scene's colour channels start at 600: from 860 they had run into the signature's 973-989 and the ship's clouds came
+  out in the sign's colours. tools/effects.js `context` now prints `!!!` when a context reaches 973.
+- End scene: the view locks hold 25 s past the end (tools/endscene.js DRIFT: GD keeps moving behind its level complete).
+- Checked: storyplan (143 planned, make 138 presses, 36 min), storysafe ok, tests/storyfight.js all ok (bars), entrymark,
+  depthflip, endscene, loosetext, brightness (sword part mean 69-72, ok) ok.
 
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 

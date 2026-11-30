@@ -168,7 +168,7 @@ const DESIGNS = [
     const off = (o && o.seam) || 0;   // the mortar: a brick seam across, a short upright one shifted per row
     k.rect(k.X, cy - 1, k.X + 30, cy + 0.6, "inline", 6); k.rect(k.X + 9 + off, cy, k.X + 10.6 + off, k.Y + 30 - b, "inline", 6);
     k.rect(k.X + 19 - off, k.Y, k.X + 20.6 - off, cy - 1, "inline", 6);
-    if (!o || o.crack !== false) { k.put(211, cx - 4, cy - 6, "core", 6, { sx: 0.2, sy: 0.42, rot: 30 });
+    if (!o || o.crack !== false) { k.put(211, cx - 4, cy - 6, "core", 6, { sx: 0.11, sy: 0.36, rot: 30 });
       k.put(211, cx - 4, cy - 6, "glow", 7, { sx: 0.05, sy: 0.4, rot: 30 }); k.put(211, cx + 1, cy - 11, "glow", 7, { sx: 0.05, sy: 0.22, rot: -25 });
       k.put(1764, cx - 8, cy, "detail", 7, { s: 0.18 }); }
     k.frame(0, 1.6, "line", 8); return k.out; } },
