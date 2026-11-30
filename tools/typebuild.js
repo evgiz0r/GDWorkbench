@@ -966,6 +966,26 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
       }
+      // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
+      // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
+      // under the planned route; where the route stays 2+ rows above it, each free cell gets the same hazard. tools/floorskip.js
+      // checks finished levels. brief.floorFill === false = off.
+      if (brief.floorFill !== false) {
+        const path = GD.run(w, sd.events).path, low = new Map();
+        for (const st of path) { const c = Math.floor(GD.progressX(st) / 30), y = GD.worldXY(st)[1]; low.set(c, Math.min(low.has(c) ? low.get(c) : 1e9, y)); }
+        const isFH = o => Array.isArray(o) && (o[0] === 1707 || o[0] === 1706 || o[0] === "spike") && o[2] === 0;
+        const at = new Map(); for (const o of spec.objects) if (isFH(o)) at.set(o[1], o);
+        const solid0 = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope") && o[2] === 0).map(o => o[1]));
+        let n = 0;
+        for (const [c, o] of [...at]) { const g = c + 1;
+          if (at.has(g) || !at.has(c + 2) || solid0.has(g)) continue;
+          if ([g - 1, g, g + 1].some(cc => (low.has(cc) ? low.get(cc) : 1e9) < 75)) continue;   // the route comes near the floor here
+          const f = JSON.parse(JSON.stringify(o)); f[1] = g; spec.objects.push(f); n++; }
+        if (n) { console.log(`   join check: ${n} free cell(s) in hazard floors under the route filled (no floor skip)`);
+          const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          w = GD.makeWorld(level.objects, level.header);
+          if (GD.run(w, sd.events).path.some(st => st.dead)) console.log("   join check: !! the route dies after the floor fill (make.js solves again)"); }
+      }
       // GRACE AT EVERY MODE CHANGE (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "there is a block very near or inside the
       // portals ... they should be easy to transition"; the rule: no death within ~0.5 s of a transition, held or let go --
       // tools/waveentry.js --all, rules.js "transitions"): on the clearing route, each mode change where holding or letting go
