@@ -87,6 +87,11 @@ without a burst in a numbered level (the depth lab has one).
 | A wave's entry and its exit have D tiles on the surfaces it can slide on | `tools/wavearm.js`, rules.js "wave D" |
 | Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
 | Signs never sit on the player's path | rules.js "text" ON PATH (0.4 s+ inside a sign's box) |
+| A wave sliding the floor or roof into its exit lives | rules.js "wave slide" (tools/wavearm.js slides) |
+| Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
+| The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
+| A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
+| A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
 ## 5. Layout and gameplay
@@ -182,3 +187,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
 10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
+
+- No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
+- Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).

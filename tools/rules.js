@@ -106,6 +106,16 @@ function rulesOf(file, opts = {}) {
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
   try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
+  // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
+  // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
+  try { let ev = sol && sol.events; const pf = out.file.replace(/\.gdlvl$/, ".planned.json");
+    if (!ev && fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); ev = pj.events || (Array.isArray(pj) ? pj : null); }
+    if (ev) add("wave slide", require("./wavearm.js").slides(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(b => `block ${b.block}: a wave sliding into the ${b.to} portal dies (${b.how.join(", ")}): D tiles on that surface through the portal (tools/wavearm.js)`));
+  } catch (e) { add("wave slide", ["error: " + e.message]); }
+  // every door the player goes into shines up (Evgeni 2026-11-30: "when we go inside a door, there should be ideally some animation
+  // by that door"): tools/doorfx.js
+  try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
+  try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
