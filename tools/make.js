@@ -72,7 +72,19 @@
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs");
 const path = require("path");
-const { GD, writeGdlvl } = require("./io.js");
+const { GD } = require("./io.js");
+// every write of a made level drops move / alpha / rotate / toggle / scale triggers aimed at a group NO object has (the judge's
+// "missing creature", tools/actorview.js orphans: the short Hellgate's deco pass left 16 such groups -- heat-wave columns past
+// the last block, run-out towers that found no room -- 59 triggers moving nothing)
+const MOVERS = new Set([901, 1007, 1346, 1049, 2067]);
+function dropEmptyTargets(level) {
+  const have = new Set();
+  for (const o of level.objects) for (const g of String((o.props || {})[57] || "").split(".")) if (g) have.add(+g);
+  const n0 = level.objects.length;
+  level.objects = level.objects.filter(o => !(MOVERS.has(o.id) && o.props && +o.props[51] && !have.has(+o.props[51])));
+  if (level.objects.length < n0) console.log(`   ${n0 - level.objects.length} trigger(s) aimed at empty groups dropped`);
+}
+const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
