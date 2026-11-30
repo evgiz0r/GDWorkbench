@@ -134,7 +134,8 @@ if (cmd === "spots" || cmd === "add") {
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
   // its machinery at 9800-9953, free 9000-9799)
-  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1 }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : undefined });
+  const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
+  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

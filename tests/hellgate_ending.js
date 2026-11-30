@@ -9,7 +9,7 @@ const HE = require("../tools/hellgate_ending.js");
 const r = HE.build({});
 assert.ok(r.measures.clears, "the ending dies");
 assert.ok(!r.measures.showChangesRun, "the show changes the zero-press run");
-const OK = new Set([901, 1007, 1346, 899, 1913, 1612]);   // zoom 1913 since v2 (energy pass); hide player 1612 at the very end (no still ending); never pulse 1006 or scale 2067
+const OK = new Set([901, 1007, 1346, 899, 1913]);   // zoom 1913 since v2 (energy pass); never pulse 1006 or scale 2067
 for (const o of r.objects) {
   const k = (GD.objInfo(o.id) || {}).kind;
   assert.ok(k === "decoration" || o.id === 914 || o.id === 140 || (k === "trigger" && OK.has(o.id)), `object ${o.id} (${k}) is not deco or a trusted trigger`);

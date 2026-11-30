@@ -75,6 +75,7 @@ without a burst in a numbered level (the depth lab has one).
 | rule | check |
 |---|---|
 | Presses first, blocks around them; the planned presses alone clear the layout | `tools/gencheck.js`, lib/planreplay.js |
+| Generate a bunch, keep the best gameplay: every generator builds several candidates and keeps the highest gameplay score (typebuild 6-9 seeds a section + 3 align passes, towergen up to 8 pieces a floor, autobeat 3-8 seeds by `playScore`) | built in; the seed table prints per run |
 | No skips: no press you can leave out, no lazy slide, no secret way around a structure, no holdable "fake cps" staircase | `tools/skippress.js`, `tools/slides.js`, `tools/outside.js`, `tools/holds.js`, `tools/secretways.js` |
 | Triples up to hard: 2 full spikes + a small 3rd spike on the floor touching them (size = difficulty knob); few triples; none in labs he plays | gencheck `smallspike`, `tools/floatspikes.js`, `tools/triples.js` (score.js gate) |
 | Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |

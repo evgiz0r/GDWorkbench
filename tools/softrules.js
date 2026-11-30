@@ -17,7 +17,8 @@
 //            The user on a modern-look level: "waaaay too flashy ... hard to tell what kills you".
 //            WARN over 120 pulses/min, over 10 white pulses, or more than 1 sky flash (the signature's
 //            own flashes not counted). Calm reference:
-//            GDLM 50 v2 (bars only, tints, one dim flash).
+//            GDLM 50 v2 (bars only, tints, one dim flash). Also colour triggers (899) that raise one channel's opacity
+//            within 0.2 s: WARN over 80 a minute (the deco chunk round 4's mountains on every beat, "a bit too flashy").
 //   opener   the first obstacle has an orb or pad in it (WARN). GDLM 52 v2's real play: 4 of 11 attempts died on its
 //            opening pink-orb pit; official levels open with a plain jump. tools/planlevel.js opens orb-free.
 // A level may break a rule on purpose: say why in its spec's "notes".
@@ -80,8 +81,17 @@ function flash(level) {
   const white = ps.filter(o => +o.props[7] >= 230 && +o.props[8] >= 230 && +o.props[9] >= 230).length;
   const sky = ps.filter(o => o.props[51] === "1000" && o.props[52] !== "1").length;
   const perMin = ps.length / mins;
-  const warn = perMin > 120 || white > 10 || sky > 1;
-  return { bad: warn ? 1 : 0, status: warn ? "WARN" : "PASS", text: `${Math.round(perMin)} pulses/min, ${white} to white, ${sky} sky flashes` };
+  // colour-trigger flashes (Evgeni 2026-11-30 on the deco chunk round 4, mountains lifted on every beat: "its a bit too
+  // flashy, maybe every strong beat or just somehow slower"): per channel, the 899 triggers that raise its opacity within
+  // 0.2 s; over 80 a minute on one channel (a beat at ~134 bpm is 134, every 2 beats 67, a bar 34) is too flashy
+  const byCh = new Map();
+  for (const o of level.objects) if (o.id === 899 && o.props[35] != null && !(+o.props[23] >= 988 && +o.props[23] <= 999)) (byCh.get(o.props[23]) || byCh.set(o.props[23], []).get(o.props[23])).push(o);
+  let cRate = 0, cCh = null;
+  for (const [ch, ts] of byCh) { ts.sort((a, b) => a.x - b.x); let n = 0, prev = null;
+    for (const o of ts) { const v = +o.props[35]; if (prev != null && v > prev + 0.05 && +(o.props[10] || 0) <= 0.2) n++; prev = v; }
+    if (n / mins > cRate) { cRate = n / mins; cCh = ch; } }
+  const warn = perMin > 120 || white > 10 || sky > 1 || cRate > 80;
+  return { bad: warn ? 1 : 0, status: warn ? "WARN" : "PASS", text: `${Math.round(perMin)} pulses/min, ${white} to white, ${sky} sky flashes, colour flashes ${Math.round(cRate)}/min${cCh ? " (channel " + cCh + ")" : ""}` };
 }
 
 // opener: the level's first obstacle (the hazards, orbs and pads within 4 blocks of the first one) has an orb or pad
