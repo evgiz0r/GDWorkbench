@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 70 rules; 58 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 71 rules; 58 fully checked, **13 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -46,6 +46,7 @@ without a burst in a numbered level (the depth lab has one).
 | Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
 | A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |
 | Strong beats at a section change get a moment; events land on the hit or just after, never before | `tools/moments.js check` ("flat transition"), `tools/beatearly.js` (EARLY: an effect lands 40-350 ms before a strong hit, nothing on it; rules.js "beat early") |
+| ⚠ A big hit (strength 0.75+, `tools/moments.js` BOOM_S) gets a deco moment on the hit, anywhere in the song, the first seconds too; a section that starts on one has the gameplay already going when it lands -- its portal the settle plus half a beat early (Evgeni 2026-11-30: "time just slightly after gameplay starts, not before. ideally with some deco effect") | built by typebuild `boomLead` + moments.js "big booms anywhere"; partial check: `moments.js check` sees the moment, nothing checks yet that the first press comes before the hit |
 | Cuts follow the song: 4-bar phrases, in-mode changes and big instrument changes count as transitions | `tools/songplan.js`, `tools/cutcompare.js` (F1 vs the mains) |
 | A camera trigger covers the full height (the player can't jump over it) | ⚠ no check yet |
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |

@@ -32,6 +32,13 @@ function strongBeats(music) {
   return out.sort((a, b) => a.t - b.t);
 }
 
+// the song's big hit at song time t, if any: the strongest impact / drop of strength `big` (BOOM_S) or more within `near` s
+// (Evgeni 2026-11-30 on Hellgate: "2 sec big boom, should be some kind event in the game or gameplay")
+const BOOM_S = 0.75;
+function boomAt(music, t, { big = BOOM_S, near = 0.6 } = {}) {
+  return strongBeats(music).filter(b => b.s >= (big ?? BOOM_S) && Math.abs(b.t - t) <= near).sort((a, b) => b.s - a.s)[0] || null;
+}
+
 function plan({ music, from = 0, P, parts, opts = {} }) {
   if (opts === false) return [];
   const min = opts.min ?? 0.6, big = opts.big ?? 0.9, near = opts.near ?? 0.6, sets = opts.kinds || SETS, beats = strongBeats(music), out = [];
@@ -58,6 +65,14 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     if (out.some(m => Math.abs(m.t - t) < 1)) continue;
     out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.0, y: (p.floor + 1.5) * 30, hue: p.hue,
       why: `the hit after the s${p.i} bridge (${p.bridge.join("-")} s)`, section: p.i, s: cand ? cand.s : 0.5, bridge: true }); }
+  // BIG BOOMS ANYWHERE (Evgeni 2026-11-30: "2 sec big boom, should be some kind event in the game or gameplay"; "ideally with
+  // some deco effect"): a hit of BOOM_S+ that is no section change -- the song's first seconds included -- is a big moment of
+  // its own, on the hit, where nothing else happens within 1.5 s; before the fills and layer changes, so a fill next to a boom gives way to it. opts.booms === false = off; opts.boom = the strength.
+  if (opts.booms !== false) for (const b of beats) { const t = b.t - from; if (b.s < (opts.boom ?? BOOM_S) || t < 0.5) continue;
+    const p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P); if (!p || p.moment === "none") continue;
+    if (out.some(m => Math.abs(m.t - t) < 1.5)) continue;
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.size ?? 1.15, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `big ${b.kind} ${b.s.toFixed(2)} at ${b.t.toFixed(2)} s inside s${p.i}`, section: p.i, s: b.s, boom: true }); }
   // DRUM FILLS (tools/sections.js fills; Evgeni 2026-11-29 on Polargeist's 19 s drum roll: "must be accounted somehow"):
   // a small event at the first fill of a section where nothing else happens within 1.5 s. opts.fills === false = off.
   if (opts.fills !== false) for (const f of require("./sections.js").fills(music, P)) { const t = f.t - from;
@@ -84,7 +99,7 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
   if (opts.story !== false) {
     const SF = require("./storyfx.js"); let prev = null;
     for (const p of parts) {
-      const m = out.find(m => m.section === p.i);
+      const m = out.find(m => m.section === p.i && !m.boom);   // a boom inside the section is no portal moment
       if (m && prev && p.mode && p.mode !== prev && SF.handoff.modes.includes(p.mode) && !Array.isArray(p.moment) && (m === top || m.size >= 1.15)) {
         m.to = p.mode; m.effects = m === top ? ["darkHandoff", "cameraBreath"] : ["handoff", m.effects.find(e => e !== "riseReveal") || "cameraBreath"];
         m.why += `, story hand-off -> ${p.mode}`;
@@ -127,7 +142,7 @@ function transitions({ objects, path, events, music, from = 0 }) {
     return { t: +tc.toFixed(2), gap: before != null && after != null ? +(after - before).toFixed(2) : null, late: b ? +(tc - (b.t - from)).toFixed(2) : null, beat: b ? +b.s.toFixed(2) : null };
   });
 }
-module.exports = { plan, check, transitions, strongBeats, SETS, BIG };
+module.exports = { boomAt, strongBeats, BOOM_S, plan, check, transitions, SETS, BIG };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--"));
