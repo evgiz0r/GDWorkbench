@@ -229,7 +229,10 @@ function gen(o = {}) {
       for (let i = tMin; i < res.path.length; i++) if (GD.worldXY(res.path[i])[1] > top + inner) return true; return false; };
     const tk0 = ticks.slice(), h0 = new Map(holds), restore = () => { ticks.length = 0; ticks.push(...tk0); holds.clear(); for (const [a, b] of h0) holds.set(a, b); };
     let lastQ = null;
-    for (let att = 0; att < (o.floorTries ?? 12); att++) {   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
+    // v11: a floor that clears but runs over the dead-time limits is remembered (the least over), and if no try meets them it is
+    // built again and kept (v10 accepted whatever the LAST try was; when that one died the tower had no floor at all)
+    const NT = o.floorTries ?? 12; let bestAtt = null, bestOver = Infinity;
+    for (let ai = 0; ai <= NT; ai++) { const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
       const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
@@ -299,14 +302,14 @@ function gen(o = {}) {
       // ... and across the door: from the floor below's last press (o.maxDoorGap, 2.8 s: its run-out, the teleport, this run-in)
       // the limits ease by 15% on the second half of the tries (v9: main's grace at mode changes made floor 2 run 2.3-2.5 s gaps on
       // all 8 tries, and its last try died: no floor at all)
-      const slack = att >= (o.floorTries ?? 12) / 2 ? 1.15 : 1;
+      const slack = att >= NT / 2 ? 1.15 : 1;
       { const pts = (k > 0 ? [tA - q.T0] : []).concat(tks), gap = Math.max(0, ...pts.slice(1).map((t, i) => (t - pts[i]) / 240));
         const prev = tk0.filter(t => t < tA - q.T0), door = k > 0 && prev.length && tks.length ? (tks[0] - Math.max(...prev)) / 240 : 0;
         rec.doorGap = +door.toFixed(2);
         // ... and from the last press to this floor's door (the next floor cannot make up for a floor that ends idle)
         const pDoor = last ? null : q.wp.find(p => p.t >= tA && p.X >= (rec.padX || 1e9) - 30), tail = pDoor && tks.length ? (pDoor.t - q.T0 - tks[tks.length - 1]) / 240 : 0;
         rec.endGap = +tail.toFixed(2);
-        if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && att < (o.floorTries ?? 12) - 1) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
+        if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && !forced) { const over = Math.max(gap / (o.maxGap ?? 2.2), door / (o.maxDoorGap ?? 2.8), tail / (o.maxEndGap ?? 1.6)); if (over < bestOver) { bestOver = over; bestAtt = att; } if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
         rec.maxGap = +gap.toFixed(2); }
       rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
       rec.windows = []; rec.wMed = null; rec.skips = null;

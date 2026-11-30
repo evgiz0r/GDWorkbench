@@ -256,6 +256,13 @@ if (require.main === module) {
     const r = args.includes("--resume") || fi >= 0 ? resumeOfficial(n, o) : solveOfficial(n, o);
     console.log(`${n}: ${r.ok ? "beaten" : "stops at block " + (r.dieX / 30).toFixed(1) + " (" + r.why + ")"}, ${r.events.length} events, ${r.secs.toFixed(0)} s, physics ${r.physics}` +
       (r.resumedFrom != null ? `, resumed from block ${(r.resumedFrom / 30).toFixed(1)}` : r.resumedOver !== undefined ? ", old inputs still hold" : ""));
+    // a stop gets its picture at once (Evgeni 2026-11-30: "why its not easy to just ... get a picture of that stuck place"):
+    // local/shots/stuck/<NN>_b<block>.svg, also served by serve.js /spot?level=N&block=B
+    if (!r.ok && /^\d+$/.test(String(n))) try {
+      const sm = require("./spotmap.js").render(n, { title: `official ${n}: stops (${r.why})`, levelText: levelText(n) });
+      const f = path.join(__dirname, "..", "local", "shots", "stuck", `${tag(n)}${COINS ? "_coins" : ""}_b${sm.endBlock}.svg`);
+      fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, sm.svg); console.log(`${n}: picture of the stop: ${f}`);
+    } catch (e) { console.log(`${n}: no stop picture (${e.message})`); }
   }
 }
 module.exports = { levelText, solveOfficial, resumeOfficial, continueFrom, toViewer, physicsCommit, SRC, OUT };

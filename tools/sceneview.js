@@ -23,11 +23,11 @@ function textOf(o) { try { return Buffer.from(String((o.props || {})[31] || ""),
 
 // the route a check should use: the saved solution, else the viewer's, else the build's planned presses, else none
 function routeOf(file, R) {
-  try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events) return { events: S.events, from: "saved" }; } catch (e) {}
+  try { const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events && S.events.length && S.ok !== false) return { events: S.events, from: "saved" }; } catch (e) {}
   try { global.window = global.window || {}; if (!global.window.GD_LEVELS) require("../viewer/levels.js");
     const rel = path.relative(path.join(__dirname, ".."), path.resolve(file)).replace(/\\/g, "/");
     const e = (global.window.GD_LEVELS || []).find(l => l.file === rel || (l.level === R.levelStr));
-    if (e && e.solution && e.solution.events) return { events: e.solution.events, from: "viewer" }; } catch (e) {}
+    if (e && e.solution && e.solution.events && e.solution.events.length) return { events: e.solution.events, from: "viewer" }; } catch (e) {}
   try { const ev = require("./planned.js").plannedEvents(R.name, file); if (ev && ev.length) return { events: ev, from: "planned" }; } catch (e) {}
   return { events: [], from: "none" };
 }

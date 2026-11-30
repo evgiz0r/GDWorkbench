@@ -1271,7 +1271,10 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // AN EASY START (Evgeni 2026-11-30: "the stairpath is pretty hard to start instantly, and the first click there is hard"):
   // the entry platform is SP0 + 1 columns (6, ~0.55 s at 1x, was 4) so the section starts calm, and the first hop is +1
   // (SP0 = o.sp0 ?? 5, above)
-  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
+  // the pit floor: a saw in EVERY column (Evgeni 2026-11-30, TowerOfSkill v10: "not the whole floor/roof is covered in hazard
+  // and i could skip through the floor" -- a saw every other column left 36 units of bare floor between them, a landing spot to
+  // hop along under the stairs; tools/spikebed.js HOLE)
+  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c++) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
   const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
@@ -2778,13 +2781,21 @@ function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD =
   return Object.assign({}, q, { map: rows, ud: true,
     presses: (q.presses || []).map(p => Array.isArray(p) ? p.map(x => +(x + LEAD).toFixed(4)) : +(p + LEAD).toFixed(4)),
     path: (q.path || []).map(([c, r]) => [+(c + LEAD).toFixed(2), +(H - 1 - r).toFixed(2)]) }); }
+const OPEN_FLY = new Set(["ship", "wave", "ufo", "swing", "robot"]);
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
   const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => r < 0 || r >= H ? null : rows[H - 1 - r][c];
   for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
     if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
-    let lo = r, hi = r; while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++;
+    // ONE NORMAL PORTAL, STATIC (Evgeni 2026-11-30: "in the cube stairpath, lets make the portals normal size and not moving";
+    // the whole open run used to be stretched, then typebuild made the stretched ones follow the player): the gate is the
+    // portal's own 3 rows round the cell the generator put on its path (sampleOf: a run of 3 = scale 1). opts.tall = the old run.
+    // ... but in a flying mode's big open space a moving portal is fine (Evgeni 2026-11-30: "in the flying or wave, ufo (and even
+    // robot), its fine to do something in big open space", "and swing yeah"): there the run stays whole (6+ rows), stretched,
+    // and typebuild makes it one portal that follows the player
+    let lo = r, hi = r; { let a = r, b = r; while (at(c, a - 1) === ".") a--; while (at(c, b + 1) === ".") b++; if (b - a + 1 <= 5 || OPEN_FLY.has(mode) && b - a + 1 >= 6) { lo = a; hi = b; } }   // a corridor of 5 rows or less: the whole run (x1.67 at most), so no held jump passes it (gencheck pass)
+    if (gateFill.tall) { while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++; } else { if (at(c, lo - 1) === ".") lo--; if (at(c, hi + 1) === ".") hi++; }
     // the whole open run in its column (Evgeni 2026-11-28 on a stack of copies: "will need to worry about visuals of such
     // portal chain"): sampleOf turns a run of one portal letter into ONE portal stretched over it (scale y), not copies
     for (let y = lo; y <= hi; y++) rows[H - 1 - y][c] = ch; }

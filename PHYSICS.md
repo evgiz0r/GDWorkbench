@@ -675,6 +675,16 @@ test: `node tests/rotated.js`.
   pass is not a skip; a strict sweep still calls it one. Next: let the skip check count a portal in a loop only once the
   route leaves the loop (or add it to TRAPS), and check the route takes the second pass and the ship. `tools/stuck.js 22
   --x 18708 --sweeps --bounded` reproduces it in ~30 s per sweep; allowSkips gets past.
+- **Dash after the maze, and Evgeni's clear (2026-11-30, evening):** with the maze's first-lap teleport a trap portal
+  (lib/physics.js TRAPS), a resume went from block 856.8 to block 1249.4 of travelled distance (a spike at world (2207, 29), the
+  backwards run at the end); every bounded sweep from 600 units back stops there too (`stuck.js 22 --x 37482 --sweeps
+  --bounded`). Evgeni then beat Dash on a recording (Videos/Captures `GD claude-rec 2026-11-30_22-51-06.mkv`, windowed GD
+  `--window 161,97,1598`, `replay_run.js ... official:22 --any`): 4 of his 5 deaths agree with the sim; his clear's presses
+  (local/replays/..., also local/tmp/dash_clear_2251.json) die in the sim at world block 381 (progress 416.7) on a hidden slope
+  1746 turned -90 right after the swing -> spider + gravity portals, inside two H blocks (1859, scale 2.89).
+  `GDLM_HSLOPE=1` (experiment: an armed H block makes slopes head-safe as it does blocks) takes his clear 10 blocks further, to
+  a spike at world 11740 (block 426.7): not settled. Next: frame-check his clear around 11300-11800 (`tools/framecheck.js`,
+  the video's take-offs) to see what the spider really does there, then go on to block 1249.4 with his inputs as the guide.
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer

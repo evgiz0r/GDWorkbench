@@ -9,6 +9,7 @@
 //            writes the mod's play.json from the level's saved route (local/solutions): GD opens the level from the
 //            menu, the mod presses on the route's ticks, then GD quits without saving (--stay: no quit).
 //            --launch starts GD through Steam (refused while it runs) and waits for the result.
+//            a --events file with "runs": [{events}, ...] (mod v0.9.0+): attempt i plays run i (tools/deathroute.js: a death per floor)
 //            a --events file with a "watch" block (mod v0.8.0+): object states + screenshots at chosen ticks (tools/fxvs.js)
 //            file:<lvl.gdlvl> (mod v0.7.0+): played from the file's record, never added to My Levels (no install, nothing left).
 //            The level must be in the user's save (Create) under the same name and start with "GDLM", or be a main
@@ -65,8 +66,10 @@ function files(dir) {
 // (spec description, length label), and the song's mp3 is copied into GD's folder from local/songs (a plain file).
 function recordEntry(file, { songs = true } = {}) {
   const { prepare, addSongs } = require("./install.js"), { recordOf } = require("./hotinstall.js");
-  const { name, inner } = prepare(file);
-  if (!/^GDLM/.test(name)) throw new Error(`${name}: play from record is for GDLM levels only`);
+  let { name, inner } = prepare(file);
+  // a release level keeps its upload name (TowerOfSkill-GDWB); the mod plays only "GDLM..." names, so the record it gets is
+  // renamed for the run (nothing is saved: the file and My Levels keep the real name)
+  if (!/^GDLM/.test(name)) { const nn = "GDLM " + name; inner = inner.replace(`<k>k2</k><s>${name}</s>`, `<k>k2</k><s>${nn}</s>`); if (!inner.includes(nn)) throw new Error(`${name}: could not rename the record for playback`); name = nn; }
   const song = (inner.match(/<k>k45<\/k><i>(\d+)<\/i>/) || [])[1];
   if (songs && song) {
     const save = path.join(require("./gdpaths.js").SAVE, "CCLocalLevels.dat");
@@ -113,6 +116,7 @@ function play(args, dir) {
     let R;
     try { R = routeOf(what, eventsFile); } catch (e) { console.log(`skip ${what}: ${e.message}`); continue; }
     const off = /^official:(\d+)$/.exec(what);
+    if (/^file:/.test(what) && !/^GDLM/.test(R.name)) R.name = "GDLM " + R.name;   // recordEntry renames the record the same way
     if (!off && !/^GDLM/.test(R.name)) { console.log(`skip ${R.name}: playback is for GDLM levels and main levels (official:N) only`); continue; }
     const len = (R.run.path.length - 1) / 240;
     if (maxSec && len > maxSec) { console.log(`skip ${R.name}: ${len.toFixed(0)} s > --max-seconds`); continue; }
@@ -122,6 +126,11 @@ function play(args, dir) {
       try { const r = recordEntry(what.slice(5)); if (r.name !== R.name) throw new Error(`the record's name '${r.name}' is not '${R.name}'`); e.record = r.record; }
       catch (err) { console.log(`skip ${what}: ${err.message}`); continue; }
     }
+    // --events <file> with "runs": [{events}, ...] (mod v0.9.0, tools/deathroute.js): attempt i plays run i's own presses
+    if (eventsFile) { try { const RU = JSON.parse(fs.readFileSync(eventsFile, "utf8")).runs; if (Array.isArray(RU) && RU.length) {
+      e.runs = RU.map((r) => (r.events || r).filter((x) => x.type === "press" || x.type === "release").map((x) => [x.tick, x.type === "press" ? 1 : 0, 0]));
+      e.attempts = Math.max(e.attempts, e.runs.length); e.ticks = RU.reduce((a, r) => a + (r.ticks || 14400), 0) / e.attempts;
+      console.log(`  ${e.runs.length} runs, one per attempt`); } } catch {} }
     // --events <lab.probe.json> with a "watch" block (mod v0.8.0, tools/fxvs.js): object states / screenshots at chosen ticks
     if (eventsFile) { try { const W = JSON.parse(fs.readFileSync(eventsFile, "utf8")).watch; if (W) e.watch = W; } catch {} }
     entries.push(e);
@@ -133,6 +142,7 @@ function play(args, dir) {
     // an older mod ignores "record" and looks the name up in My Levels ("missing" when it is not there)
     let v = null; try { v = JSON.parse(fs.readFileSync(path.join(path.dirname(dir), "probe.status.json"), "utf8")).version; } catch {}
     if (entries.some((e) => e.watch) && (!v || !require("./hotinstall.js").atLeast(v, [0, 8, 0]))) console.log(`!! "watch" needs the probe mod v0.8.0+ (seen in GD: ${v || "none"}): node tools/geode_pack.js --install after tools\\geode_build.cmd, GD closed`);
+    if (entries.some((e) => e.runs) && (!v || !require("./hotinstall.js").atLeast(v, [0, 9, 0]))) console.log(`!! "runs" needs the probe mod v0.9.0+ (seen in GD: ${v || "none"}): tools\\geode_build.cmd, then node tools/geode_pack.js --install, GD closed`);
     if (!v || !require("./hotinstall.js").atLeast(v, [0, 7, 0])) console.log(`!! play from record needs the probe mod v0.7.0+ (the last one seen in GD: ${v || "none"}): build it with tools\\geode_build.cmd`);
   }
   // one GD launch per level: the in-game switch to the next entry (onQuit -> edit page -> open) stalled twice on
