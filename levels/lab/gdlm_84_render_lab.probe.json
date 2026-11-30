@@ -1,0 +1,57 @@
+{
+ "level": "GDLM 84 render lab",
+ "from": "tools/renderlab.js",
+ "source": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
+ "stations": [
+  {
+   "n": 1,
+   "name": "as is",
+   "from": 20,
+   "to": 40
+  },
+  {
+   "n": 2,
+   "name": "cracks off blending",
+   "from": 46,
+   "to": 66
+  },
+  {
+   "n": 3,
+   "name": "cracks on T2",
+   "from": 72,
+   "to": 92
+  },
+  {
+   "n": 4,
+   "name": "fountain cores on T1",
+   "from": 98,
+   "to": 118
+  },
+  {
+   "n": 5,
+   "name": "saw mounds off blending",
+   "from": 124,
+   "to": 144
+  },
+  {
+   "n": 6,
+   "name": "all of 2-5",
+   "from": 150,
+   "to": 170
+  }
+ ],
+ "events": [],
+ "watch": {
+  "groups": [],
+  "every": 60,
+  "shots": [
+   601,
+   1202,
+   1803,
+   2404,
+   3004,
+   3605
+  ],
+  "half": true
+ }
+}
