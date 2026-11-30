@@ -575,8 +575,9 @@ function themeOf(tiers, F) {
   const face = k => faceOf(tiers[Math.min(k, tiers.length - 1)]), col = k => FACES[face(k)];
   const ground = k => col(k)[1].map(v => Math.round(v * 0.55));
   return { zoom: 0.92, face, col, name: k => FACE_NAME[face(k)],
-    fade: k => [[1000, col(k)[0]], [1001, ground(k)]],
-    start: () => { const out = [[1000, col(0)[0]], [1001, ground(0)]];
+    // the middleground hills (1013 / 1014) a shade off the sky: left undefined the game draws them lilac (v3 GD run)
+    fade: k => [[1000, col(k)[0]], [1001, ground(k)], [1013, col(k)[0].map(v => Math.round(v * 1.4 + 4))], [1014, ground(k)]],
+    start: () => { const out = [[1000, col(0)[0]], [1001, ground(0)], [1013, col(0)[0].map(v => Math.round(v * 1.4 + 4))], [1014, ground(0)]];
       for (let k = 0; k < F; k++) out.push([TH_BLOCK + k, col(k)[1]], [TH_LIGHT + k, col(k)[2], { blend: true }], [TH_GLOW + k, col(k)[2], { blend: true, opacity: 0.3 }]);
       return out; } };
 }

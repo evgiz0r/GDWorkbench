@@ -60,6 +60,11 @@ function deco(L, z, r, o = {}) {
   // the run out of the top room reaches past the last deco (GD's own ground lies everywhere at y 0: a run that ends short
   // drops the cube 40 rows at the end)
   const lastX = Math.max(...L.objects.concat(out).map(m => m.x)), exitY = (F - 1) * room.P * 30, runEnd = L.end;
+  // THE SIGNATURE (CLAUDE.md: every level, quiet, the last 5 s, riding with the camera), at the top floor's height
+  const SIG = require("./signature.js"), tx = s => path[Math.min(path.length - 1, Math.max(0, Math.round(s * 240)))].x;
+  const tOfX = x => { const i = path.findIndex(p => p.x >= x); return (i < 0 ? path.length - 1 : i) / 240; };
+  header = SIG.header(header, { shirt: light(F - 1) });
+  out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1) }));
   for (let x = runEnd + 15; x < lastX + 120; x += 30) L.objects.push({ id: 1, x, y: exitY - 15, rot: 0, flipX: false, flipY: false, props: { "21": String(600 + F - 1), "96": "1" } });
   // no GD glow sprite round dressed blocks (structdeco.apply's rule: the design covers the block, the glow would blur it)
   const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);

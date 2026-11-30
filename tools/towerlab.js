@@ -18,7 +18,7 @@ const HOLD = 18;
 // --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
 // exit 2064's spot, keep its speed, and fire nothing twice?)
 const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["GDLM 85 same side tower lab", "gdlm_85_same_side_tower_lab.gdlvl"], rooms: ["GDLM 86 tower rooms lab", "gdlm_86_tower_rooms_lab.gdlvl"],
-  faces: ["GDLM 89 tower of faces", "gdlm_89_tower_of_faces.gdlvl"] };
+  faces: ["TowerOfSkill-GDWB", "gdlm_89_tower_of_faces.gdlvl"] };
 // --side faces: GDLM 89, the designed tower (Evgeni 2026-11-29): the rooms tower, 5 floors normal -> hard -> harder -> insane
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1
@@ -63,9 +63,10 @@ function make(o = {}) {
   let unsafe = null;
   if (faces && z.room.long && r.done && !r.dead) { unsafe = []; const W = z.cols, P = z.pitch, pc = z.room.long.cd * 30, end = (z.room.long.cd + z.room.long.span) * 30;
     const wp = r.path.map(s => { const [X, Y] = GD.worldXY(s), k = Math.max(0, Math.min(z.floors - 1, Math.floor((Y + 30) / (P * 30)))); return { X: X - L.x0 - k * W * 30, k, t: s.tick }; });
-    const spans = []; for (let k = 0; k < z.floors; k++) { const f = wp.filter(p => p.k === k);
+    const spans = []; for (let k = 0; k < z.floors; k++) { const up = wp.find(p => p.k === k + 1), f = wp.filter(p => p.k === k && (!up || p.t < up.t));
       const a = f.find(p => p.X >= (k ? 45 : 0)), b = f.find(p => p.X >= pc), c = f.find(p => p.X >= end), d = f[f.length - 1];
       if (a && b) spans.push([k, "run-in", a.t + 6, b.t - 6]); if (c && d && k < z.floors - 1) spans.push([k, "run-out", c.t + 6, d.t - 2]); }
+    if (process.env.TL_DEBUG) console.log(JSON.stringify(spans));
     for (const [k, what, t0, t1] of spans) for (let t = t0; t <= t1; t += 24) {
       const ev = events.concat([{ tick: t, type: "press" }, { tick: t + HOLD, type: "release" }]).sort((p, q) => p.tick - q.tick);
       const rr = GD.run(GD.makeWorld(L.objects, L.header), ev); if (!rr.done || rr.dead) unsafe.push({ floor: k, what, tick: t, why: rr.why }); }
@@ -84,7 +85,7 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of faces: five rooms, normal to demon, each in its difficulty's colours. Song: Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
+  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on one unbroken Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
