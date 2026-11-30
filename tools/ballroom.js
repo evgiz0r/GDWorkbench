@@ -141,14 +141,15 @@ function build(ctx, o) {
   // ball's stretch drawn as a big shiny coin standing where its spot is on the floor plan; caught -> it rises and fades
   { const CK = require("./coinkit.js"), CC = (rgb, op) => ctx.channel(rgb, op || {}); let nC = 0;
     for (const q of inPlay.filter(q => q.id === 1329 || q.id === 142)) { const R = 13, a = q.y * KS, p = S(q.x, a, R + 3), gA = ctx.group(), tq = tOf(q.x);
-      add(CK.art({ ctx, x: p[0], y: p[1], r: R, C: CC, groups: [...G, gA], z: "T2", zo: zoOf(a) + 24, xOfT: X, t0: o.show, t1: tq + 0.6 }).objects);
-      add(CK.collect({ ctx, x: q.x, y: q.y, id: 80 + (++nC), at: X(o.cut) - 30, gArt: gA }).objects); drawn.add(q); }
+      const A = CK.art({ ctx, x: p[0], y: p[1], r: R, C: CC, groups: [...G, gA], z: "T2", zo: zoOf(a) + 24, xOfT: X, t0: o.show, t1: tq + 0.6 }); add(A.objects);
+      add(CK.collect({ ctx, x: q.x, y: q.y, id: 80 + (++nC), at: X(o.cut) - 30, gArt: gA, fx: A.fx }).objects); drawn.add(q); }
     // the coin of the 3 parachutes (o.tvCoin.g: toggled on only when all three were caught, tools/scenes/story3d.js): it flies
     // out of the room's TV with the ship at the hand-over, up, sparkling, and away -- taken on the way (its real coin sits
     // where every route passes, switched on with it)
     if (o.tvCoin) { const tc = o.cut + 0.1, p = S(xTV + 50, W - 18, 44), gA = ctx.hideAtStart(ctx.group());
-      add(CK.art({ ctx, x: p[0], y: p[1], r: 14, C: CC, groups: [...G, gA, o.tvCoin.g], z: "T2", zo: 40, xOfT: X, t0: tc, t1: tc + 1.6 }).objects);
-      add([T.alpha(X(tc), gA, 1, 0.2), T.move(X(tc), gA, 30, 60, 1.2, 2), T.move(X(tc + 1.2), gA, 0, 25, 0.4, 1), T.alpha(X(tc + 1.2), gA, 0, 0.4)]); } }
+      const A = CK.art({ ctx, x: p[0], y: p[1], r: 14, C: CC, groups: [...G, gA, o.tvCoin.g], z: "T2", zo: 40, xOfT: X, t0: tc, t1: tc + 1.6 }); add(A.objects);
+      // ... and taken with the same "collected" burst as a touched coin (Evgeni 2026-11-30: "not just destroyed")
+      add([T.alpha(X(tc), gA, 1, 0.2), T.move(X(tc), gA, 30, 60, 1.2, 2)]); add(CK.celebrate({ ctx, x: X(tc + 1.2), fx: A.fx }).objects); } }
   // floor things (by the near wall); each one's footprint covers its spike's box on the plan, a little more
   const shoeW = col([244, 244, 248]), shoeR = C([220, 64, 60]), sole = C([56, 56, 66]), lace = C([60, 60, 70]);
   const thing = { shoe: (x, a) => { box3(x - 20, x + 34, a - 7, a + 7, 0, 3, { top: sole, front: sole, side: sole }, zoOf(a));

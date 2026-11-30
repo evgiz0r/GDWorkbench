@@ -67,12 +67,13 @@ module.exports = function (args) {
         add(D3.poly([[x, cy - 6], [x + 30 * Math.cos(a0), cy + 20 * Math.sin(a0)], [x + 30 * Math.cos(a1), cy + 20 * Math.sin(a1)]], i % 2 ? white : red, "T2", 26, [gP, gA])); }
       for (const dx of [-28, 0, 28]) { const a = [x + dx, cy], b = [x, y0 + 9], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
         add(K.obj(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch: cord, z: "T2", zo: 25, sx: d / 30, sy: 1.4 / 30, rot: -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, groups: [gP, gA] })); }
-      add(CK.art({ ctx, x, y: y0, r: 9, C, groups: [gP, gA], z: "T2", zo: 27, xOfT: X, t0: tc - CO.lead - 0.5, t1: tc + 0.6 }).objects);
+      const A = CK.art({ ctx, x, y: y0, r: 9, C, groups: [gP], z: "T2", zo: 27, xOfT: X, t0: tc - CO.lead - 0.5, t1: tc + 0.6 }); add(A.objects);
       add(K.obj(1816, x, y0, { sx: 54 / 30, sy: 60 / 30, groups: [gP], props: { 80: String(id) } }));
       add(T.move(X(tc - CO.lead), gP, 0, -CO.fall, CO.lead + 1, 0));
-      // caught: it pops up and fades
+      // caught: the canopy pops up and fades, its coin gets the "collected" burst (tools/coinkit.js)
       const gS = ctx.group(); add(coll(X(tc - CO.lead) - 30, id, gS));
       add([sp(T.move(0, gA, 0, 36, 0.35, 2), gS), sp(T.alpha(0, gA, 0, 0.35), gS)]);
+      add(CK.anim(ctx, gS, { fx: A.fx }));
       // the chain: this parachute's listener is on (k = 0) or switched on by the one before; caught in turn, it switches on
       // the next one's, the last one the coin
       const gQ = ctx.group(), lis = coll(X(tc) - 0.7 * 311.58, id, gQ); if (L[k]) lis.props[57] = String(L[k]); add(lis);

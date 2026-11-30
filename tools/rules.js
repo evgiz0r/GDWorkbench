@@ -46,6 +46,8 @@
 //   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
+//   portal press    a tap / hold / nothing within 0.6 s of a mode change that leaves the player out of the play with no single
+//                   tap or release bringing the route back (STUCK; tools/portalpress.js)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
@@ -93,6 +95,10 @@ function rulesOf(file, opts = {}) {
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
   // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
+  // Evgeni 2026-11-30 on HouseAdventure's ball: "stuck in the middle ... depends what i clicked in the portal": a press at a
+  // portal may put the player somewhere else; that's fine only if one tap or release brings the route back (tools/portalpress.js)
+  try { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
+    .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); } catch (e) { add("portal press", ["error: " + e.message]); }
   try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
   // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")
