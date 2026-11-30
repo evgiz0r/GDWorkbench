@@ -973,6 +973,10 @@ function playScore(b) {
   const secs = p.length / TPS, still = (p.length - 1 - lastMove) / TPS;
   const parts = { beat: 40 * m.onBeat, wanted: 20 * m.asWanted, kinds: 4 * Math.min(8, Object.keys(m.byKind).length), modes: 3 * Math.min(5, m.modesSeen.length),
     flat: -10 * Math.max(0, flat - 3), still: -10 * Math.max(0, still - 1.5), hops: -8 * hops / Math.max(1, secs) };
+  // the shared generation score's path terms (tools/genscore.js: heights used, ground time, flat stretches, gravity flips; no
+  // presses in an auto level, so its press terms stay out)
+  try { const GS = require("./genscore.js"), pieces = GS.fromPath(p, []);
+    if (pieces.length) parts.gen = pieces.reduce((a, pc) => a + GS.score(pc).score * pc.secs, 0) / pieces.reduce((a, pc) => a + pc.secs, 0); } catch (e) {}
   for (const k in parts) parts[k] = +parts[k].toFixed(1);
   return { score: +Object.values(parts).reduce((a, x) => a + x, 0).toFixed(1), parts };
 }
