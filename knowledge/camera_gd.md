@@ -24,6 +24,16 @@ the gameplay we generated top to bottom (or what's needed)".
   player's screen y passes ~250, down under ~70, settles grounded players at 120, mirrored upside down. lib/camera.js is off by
   up to ~4 blocks in ThroughHell's upside-down cube; **open** (fit it on the logs before trusting cube framing numbers).
 
+## Ground modes keep GD's own framing (TowerOfSkill v13, 2026-12-01)
+
+Evgeni on v12: "the player is too high after the first level". His v11 probe log on floor 2: the climbing cube at 82% of the
+view's height right after the door, then 66-73% for good. That is the dead zone above plus the centring: a cube that keeps
+climbing rides the dead zone's top edge (~250 of the camera's 320), at zoom 0.7 with the bottom fixed that is 55% of the view,
+and the -68.6 centring offset lifted it to 70%. **Rule: the zoom's centring is for banded modes only; cube / robot stretches
+get it taken off again** (`tools/zoomcentre.js` `groundModes(level, events, GD)`, a 0.4 s eased offset at each mode change on
+the route; towerlab runs it after `fix`). Not caught by a tool yet: lib/camera.js has no dead zone, so tools/gdframe.js and
+doorcam.js can't see a climbing cube ride the top edge (fit the dead zone on the probe logs first).
+
 ## GDLM 98 camera lab (2026-11-30, played in GD from file, cleared, 5032 ticks)
 
 - A zoom keeps the view's bottom fixed: confirmed (zoom 0.7 / 0.5 with no offset sit low, 1.4 high, as the sim said).
