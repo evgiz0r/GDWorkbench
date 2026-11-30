@@ -30,6 +30,7 @@
 //            presses, ticks after the player's centre crosses the section's x 0), exitRow, info }
 // level(z, {runup, after, camera}) -> {objects (GD objects), header, x0, ticks (absolute)}: the section alone as a level.
 "use strict";
+const GS = require("./genscore.js");
 const path = require("path");
 const { GD } = require("./io.js");
 const SG = require("./sectiongen.js");
@@ -198,7 +199,11 @@ function gen(o = {}) {
         while (a < 80 && at(-(a + 2))) a += 2; while (b < 80 && at(b + 2)) b += 2; return Math.round((a + b + 1) / 240 * 1000); });
       const wMed = win.slice().sort((p, q) => p - q)[Math.floor(win.length / 2)] || 400;
       rec.pps = +(tks.length / secs).toFixed(2); rec.skips = skips; rec.windows = win;
-      cands.push({ rec, add: parts.slice(np), tks, lan: lane.slice(nl), hIn, score: Math.abs(tks.length / secs - target) + 0.5 * skips + 1.5 * Math.abs(Math.log(wMed / wantMs)) + (prevMed && wMed > prevMed ? 2 : 0) });
+      // A GOOD GENERATION (tools/genscore.js, the score every best-of-N shares; Evgeni 2026-11-30): heights used, ground time,
+      // low-cps parts, time with no input; higher is better there, so a tenth of it comes off this lower-is-better score
+      const gs = GS.score(GS.fromRun(after.filter(p => p.Y >= top - 30 && p.Y < top + GEN_ROWS * 30), tks.map(t => t + q1.T0), { t0, top, rows: GEN_ROWS, secs, mode: "cube" }));
+      rec.genscore = gs.score; if (process.env.TG_DEBUG || o.verbose) console.error(`floor ${k} ${type}: genscore ${GS.report(gs)}`);
+      cands.push({ rec, add: parts.slice(np), tks, lan: lane.slice(nl), hIn, score: Math.abs(tks.length / secs - target) + 0.5 * skips + 1.5 * Math.abs(Math.log(wMed / wantMs)) + (prevMed && wMed > prevMed ? 2 : 0) - gs.score / 10 });
       rec.wMed = wMed;
       parts.length = np; ticks.length = nt; lane.length = nl;
     }

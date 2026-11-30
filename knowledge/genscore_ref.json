@@ -1,0 +1,30 @@
+{
+ "made": "2026-11-30",
+ "note": "tools/genscore.js calibrate: the 21 mains' human routes (knowledge/mains/routes.json, inputs only) and move_study.json's official bricks; numbers only",
+ "n": 21,
+ "ref": {
+  "gapP97": 1.367,
+  "gapP99": 1.892,
+  "maxGapMed": 2.75,
+  "lowShareP75": 0.145,
+  "lowShareMed": 0.105,
+  "yRangeP10": {
+   "cube": 2.13,
+   "ship": 0.77,
+   "ball": 1.79,
+   "ufo": 1.61,
+   "wave": 2.25,
+   "robot": 1.06,
+   "spider": 1.86
+  },
+  "groundP90": {
+   "cube": 0.33,
+   "ship": 0.1,
+   "ball": 0.54,
+   "ufo": 0.21,
+   "wave": 0.1,
+   "robot": 0.48,
+   "spider": 0.6
+  }
+ }
+}

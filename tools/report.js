@@ -29,7 +29,7 @@ if (require.main === module) require("./heavy.js").claim();   // fairness replay
 const fs = require("fs"), path = require("path");
 // no press around a section change for more than this is a dead transition (GDLM 78 v9; the settle a new place gets
 // is kept inside it: Evgeni 2026-11-29 found 2.1 s "a bit too long")
-const DEAD_GAP = 1.6;
+const DEAD_GAP = 1.4;   // 1.4 (was 1.6, 2026-11-30 "transitions still feel long"): the mains' input gaps p97 1.37 s
 const RANK = { "missing creature": -4, "hidden creature": -3, "unfair wave entry": -6, "no grace": -6, "uneven piece": -4, "busy section": -4, "too much cube": -3, "no reverse": -3, "lazy slide": -5, "off-screen gameplay": -5, "late portal": -3, "walked portal": -2, "flat transition": -2, "dead transition": -2, "rushed arrival": -2, "visible machinery": -3, "floating spike": -3, "unseen arrival": -2, "abrupt switch": -2, "ground start": -2, "no rests": -2, "unseen roof": -1, "pointless orb": 0, "few clicks": 1, "gap": 2, "long corridor": 3, "same corridor": 4, "no variety": 5, "too easy": 6 };
 
 function report(file, opt = {}) {
