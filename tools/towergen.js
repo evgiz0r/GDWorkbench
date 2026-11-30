@@ -682,7 +682,10 @@ function plateLabel(x, y, text, s, k, props) {
   const b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), extra = props || {};
   const w = String(text).length * 25 * s + 24, h = 30 * s + 12, sq = (ww, hh, ch, zo) => obj(211, x, y, { props: Object.assign({}, extra,
     { "21": String(ch), "128": String(+(ww / 30).toFixed(3)), "129": String(+(hh / 30).toFixed(3)), "24": "9", "25": String(zo) }) });
-  return [sq(w + 4, h + 4, TH_LIGHT + k, 1), sq(w, h, TH_BLOCK + k, 2),
+  const fr = require("../lib/plateframe.js").frame({ x, y, w, h, light: TH_LIGHT + k, dark: TH_BLOCK + k, line: TH_LIGHT + k, layer: 9, zo: 3,
+    make: (id, fx, fy, op) => { const q = obj(id, fx, fy, { rot: op.rot || 0, props: Object.assign({}, extra, { "21": String(op.ch), "24": String(op.layer), "25": String(op.zo) },
+      op.sx != null ? { "128": String(+op.sx.toFixed(3)) } : {}, op.sy != null ? { "129": String(+op.sy.toFixed(3)) } : {}) }); return q; } });
+  return [sq(w, h, TH_BLOCK + k, 2), ...fr,   // the shared frame (lib/plateframe.js; rules.js "text" BAREPLATE)
     obj(914, x, y, { props: Object.assign({}, extra, { "31": b64(text), "32": String(s), "21": String(TH_LIGHT + k), "24": "11", "25": "3" }) })];
 }
 function themeOf(tiers, F) {

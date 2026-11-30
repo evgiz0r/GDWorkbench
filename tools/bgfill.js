@@ -15,7 +15,7 @@
 const K = require("./scenekit.js");
 const CAM = require("../lib/camera.js");
 const { GD } = require("./io.js");
-const HOLE = 5, CELL = 30, STEP = 30 * 2;
+const HOLE = 4, CELL = 30, STEP = 30 * 2;
 
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 function isHaz(id) { const i = GD.objInfo(id) || {}; return i.kind === "hazard"; }
@@ -47,7 +47,7 @@ function fill(o) {
     if (best.s < HOLE) continue;
     // the hole's centre column in the world, kept 5+ blocks from the last tower and inside the run-out
     const hc = c0 + best.i - Math.floor(best.s / 2), cx = hc * CELL + 15;
-    if (cx - lastX < 30 * 4 || cx > endX) continue;
+    if (cx - lastX < 30 * 3 || cx > endX) continue;
     const top = (r0 + best.j + 1) * CELL, bottom = top - best.s * CELL, w = 2 + Math.floor(R() * 3);   // 2-4 blocks wide
     // from the floor when the hole reaches down near it, else hanging from above the view
     const fromFloor = bottom <= 4 * CELL || R() < 0.5;
@@ -59,16 +59,16 @@ function fill(o) {
   // past the level's last centre without making it longer (GD ends a level 90 after it). So a skyline of towers is built just
   // past x0 and locked to the player's x from there (scenekit lockX): it drifts by slowly, like a far city, and rides into the
   // end screen while every object's build position stays inside the level (the coordinator, 2026-11-30)
-  if (o.runout) { const g0 = o.runout.group, x0 = o.runout.x0, span = o.runout.span || 300, MUL = [0.7, 0.8, 0.88, 0.94, 1, 1];
+  if (o.runout) { const g0 = o.runout.group, x0 = o.runout.x0, span = o.runout.span || 300, MUL = [0.55, 0.65, 0.73, 0.8, 0.86, 0.91, 0.96, 1];
     // built in the first `span` past x0 (further would push the deco floor and the sky, and so the level's end, out); each
     // tower in its own group, locked at its own rate, so they start on the right of the view and fan out as the run goes on
     let x = x0 + 30, k = 0;
-    while (x < x0 + span && k < MUL.length) { const w = (2 + Math.floor(R() * 3)) * CELL, h = 100 + R() * 100, at = out.length;
+    while (x < x0 + span && k < MUL.length) { const w = (1 + Math.floor(R() * 3)) * CELL, h = 80 + R() * 200, at = out.length;
       tower(out, x + w / 2, w, -90, h, true, ch, R);
       for (let j = at; j < out.length; j++) { out[j].props[57] = String(g0 + k); }
       out.push(K.lockX(x0, g0 + k, o.runout.secs || 12, MUL[k]));
-      towers.push({ x: Math.round(x + w / 2), w: w / CELL, y0: -90, y1: Math.round(h), runout: true, mul: MUL[k] }); x += 45 + w / 2; k++; }
-    notes.push(`bgfill: run-out skyline of ${k} towers locked to the player (0.7-1, the rightmost rides with the view) from x ${Math.round(x0)}`); }
+      towers.push({ x: Math.round(x + w / 2), w: w / CELL, y0: -90, y1: Math.round(h), runout: true, mul: MUL[k] }); x += 20 + w / 2; k++; }
+    notes.push(`bgfill: run-out skyline of ${k} towers locked to the player (0.55-1, the rightmost rides with the view) from x ${Math.round(x0)}`); }
   return { objects: out, towers, notes: [`bgfill: ${towers.filter(t => !t.runout).length} background towers in empty views (holes of ${HOLE}+ blocks)`].concat(notes) };
 }
 

@@ -33,9 +33,9 @@
       "kind": "Normal level",
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
-      "level": "specs/44_hellgate_short.json (not built yet)",
-      "version": "lives v10 (full Hellgate, installed); short version being rebuilt",
-      "stage": "building",
+      "level": "levels/gdlm_44_hellgate_short.gdlvl",
+      "version": "short v4 (46.6 s, 4 modes, judge Layout 6.8); full Hellgate with lives v11",
+      "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
@@ -45,24 +45,33 @@
         "Look options A-F on 30 s of Hellgate; deco chunk rounds 3-6: one floor and sky, smooth hell sky, visible seams",
         "Full Hellgate with lives v10: re-stitched with the chase demons back, banner checkpoints, lives words on plates (installed in GD)",
         "Gate ending now ends lit and moving, never black (PR 215)",
-        "Wave entries armed with D tiles (6 unfair wave transitions -> 1)"
+        "Wave entries armed with D tiles (6 unfair wave transitions -> 1)",
+        "Short v4 built: 46.6 s, 72 presses, Harder, judge Layout 6.8 (v3 5.4); flying no longer hugs the roof",
+        "AUTO sign held 2.4 s; ending rebuilt with the signature plate",
+        "Lives v11 (full Hellgate): D tiles at all 6 wave entries, the hard saw at block 841 out; 0 deadly transitions",
+        "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains"
       ],
       "open": [
-        "Short version: rebuild running (PR 215)",
-        "Pick a look from the deco chunks, put it on",
-        "Your run of lives v10 in GD",
+        "Short v4: 3 lazy slides (UFO hold / ship release), 1 unfair spot at block 123, transitions 4.5/10",
+        "Pick a look from the deco chunks, put it on the short version",
+        "Your run of lives v11 in GD",
         "Song for the upload: Hellgate's song is not CC"
       ],
       "shots": [
         {
-          "file": "levels/gdlm_44_hellgate_lives.gdlvl",
-          "t": 14.5,
-          "cap": "lives v10: the opening"
+          "file": "levels/gdlm_44_hellgate_short.gdlvl",
+          "t": 8,
+          "cap": "short v4: the cube opening"
         },
         {
-          "file": "levels/gdlm_44_hellgate_lives.gdlvl",
-          "t": 70,
-          "cap": "lives v10: mid level"
+          "file": "levels/gdlm_44_hellgate_short.gdlvl",
+          "t": 30,
+          "cap": "short v4: the UFO part"
+        },
+        {
+          "file": "levels/gdlm_44_hellgate_short.gdlvl",
+          "t": 42,
+          "cap": "short v4: the drop"
         }
       ],
       "links": [
@@ -212,8 +221,8 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v7",
-      "stage": "gd",
+      "version": "GDLM 93 v7 (ready)",
+      "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
@@ -233,11 +242,11 @@
         "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
         "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
         "v7: the R of BORING whole again: the pong net stays under the score plate, behind the word (textcover COVERED now checks a panel's own pieces)",
-        "v7: the tetris comes in on the drop and its pieces fall at once, slower first, faster to the bang (new check tools/idleprop.js: no prop sits idle)"
+        "v7: the tetris comes in on the drop and its pieces fall at once, slower first, faster to the bang (new check tools/idleprop.js: no prop sits idle)",
+        "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\""
       ],
       "open": [
-        "Last fixes (PRs 217, 224, 225): AUTO readable 2 s+, one floor, held grace at every mode change, the ending panels stay",
-        "v6 in GD: the computed panels, the pumping circle, the bright finale"
+        "Optional: small geometric fun bits he may add himself"
       ],
       "shots": [
         {
@@ -267,8 +276,8 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v2",
-      "stage": "gd",
+      "version": "v3, 61 s, 144 presses (FamilyGuard-GDWB)",
+      "stage": "viewer",
       "thread": {
         "title": "Build the sword and laser story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -283,13 +292,12 @@
         "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
         "v2 from your GD run: a monster you ignore kills you (hidden hazard column behind it)",
         "v2: brighter, shorter waits (stops under 4.5 s, no gap over 3.5 s), dialogue held long enough to read",
-        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)"
+        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)",
+        "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded"
       ],
       "open": [
-        "Deco (in progress)",
-        "Ghost markers (in progress)",
-        "The ending (in progress)",
-        "The family walking on the ground (in progress)"
+        "Your look in the viewer (v3)",
+        "GD run of v3"
       ],
       "shots": [
         {

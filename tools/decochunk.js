@@ -51,7 +51,7 @@ const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, 
 const COHERENT = { rungs: [3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
   pal: { base: [186, 64, 30], deep: [134, 46, 22], inline: [24, 5, 4] }, fx: [], moments: ["cameraBreath"],
   floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.45 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.05, hi: 0.2 },
-    wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.3 }, fill: true, cracks: true, lava: true }, lights: false };
+    wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.3 }, fill: true, cracks: true, lava: true, fountains: true }, lights: false };
 // Round 5 (Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not
 // consistent in colour / there is still no movement in the structure (no moving wave, beats, something fiery)"): the sky
 // pulse and the breathe only on each bar's first beat, slower; "inner rim" out (it lit small blocks through and left big
@@ -109,7 +109,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 7. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",

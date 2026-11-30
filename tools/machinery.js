@@ -2,12 +2,13 @@
 //   Visible machinery: objects that only make a feature work and that the player should never see (Evgeni 2026-11-29: "if
 //   something is to implement a feature like tower/checkpoints/lives, we dont want to see the implementation"):
 //   2.2 teleports (2902) and their exits (2064) not faded to 0 at the start (an alpha trigger; key 135 alone fails in GD), checkpoint flags (2063) in a classic level, a portal in the level's last 6% or stretched over 2.5x not faded ("finale portal"), deco squares
-//   (211) that are only a camera / move target's aim; any group id past 9999 (GD ignores it).
+//   (211) that are only a camera / move target's aim; any group id past 9999 (GD ignores it); portals left visible while the
+//   player is hidden (a story scene that draws its own player).
 //   Prints one line per level with counts; exit 1 when any level has some. knowledge/checklist.md.
 const fs = require("fs"), path = require("path");
 const { readGdlvl } = require("./io.js");
 const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => f.endsWith(".gdlvl")).map(f => path.join("levels", f));
-const PORTALS = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 286, 287, 200, 201, 202, 203, 1334, 2926]);   // gravity, cube / ship / ball / ufo / wave / robot / spider / swing, size, dual, speeds, gravity toggle
+const PORTAL_IDS = new Set([10, 11, 12, 13, 47, 111, 660, 745, 1331, 1933, 99, 101, 286, 287, 200, 201, 202, 203, 1334, 2926]);   // gravity, cube / ship / ball / ufo / wave / robot / spider / swing, size, dual, speeds, gravity toggle
 function check(level) {
   const plat = /(^|,)kA22,1/.test(level.header || ""), out = {};
   // groups that only serve as a trigger's aim (static camera 1914 / move-to-target 901 key 71): a visible object there is a
@@ -25,11 +26,23 @@ function check(level) {
     if (o.id === 2063 && !plat && !hidden) out[2063] = (out[2063] || 0) + 1;
     // a portal in the finale (the last 6% of the level, after the play): a reset nobody plays, shown as a big frame at the end
     // (Evgeni on TowerOfSkill v5.1, 2026-11-30: "the portal near the end is realyl ugly, lets just hide it")
-    if (PORTALS.has(o.id) && !hidden && o.x > xEnd - 0.06 * (xEnd - x0)) out["finale portal"] = (out["finale portal"] || 0) + 1;
+    if (PORTAL_IDS.has(o.id) && !hidden && o.x > xEnd - 0.06 * (xEnd - x0)) out["finale portal"] = (out["finale portal"] || 0) + 1;
     // a portal stretched over a whole room (key 129 / 32 over 2.5): a reset gate, a giant frame on screen (the same note)
-    else if (PORTALS.has(o.id) && !hidden && +((o.props || {})["129"] || (o.props || {})["32"] || 1) > 2.5) out["stretched portal"] = (out["stretched portal"] || 0) + 1;
+    else if (PORTAL_IDS.has(o.id) && !hidden && +((o.props || {})["129"] || (o.props || {})["32"] || 1) > 2.5) out["stretched portal"] = (out["stretched portal"] || 0) + 1;
     // group ids past 9999 do nothing in GD (Hellgate lives v7, 2026-11-30: its HUD groups 10150+ never locked or hid)
     for (const k of ["57", "51", "71"]) if (o.props && o.props[k] && String(o.props[k]).split(".").some(g => +g > 9999)) { out["group > 9999"] = (out["group > 9999"] || 0) + 1; break; }
+  }
+  // portals where the player is hidden (a story scene drawing its own player, 1612 hide player .. 1613 show player): the real
+  // portals that steer the hidden player are machinery there (Evgeni 2026-11-30, GDLM 90: "when i enter the last computer, i see
+  // the portal spam behind me"). Visible = in no group faded to 0 at the start and in no group a later alpha trigger sets to 0.
+  const PORTALS = new Set([10, 11, 12, 13, 45, 46, 47, 99, 101, 111, 200, 201, 202, 203, 286, 287, 660, 745, 747, 1331, 1334, 1933, 2926]);
+  const hides = level.objects.filter(o => o.id === 1612 || o.id === 1613).sort((a, b) => a.x - b.x);
+  if (hides.some(o => o.id === 1612)) {
+    const offLater = new Set(level.objects.filter(o => o.id === 1007 && o.props && +o.props["35"] === 0).map(o => String(o.props["51"])));
+    const hiddenAt = x => { let h = false; for (const o of hides) { if (o.x > x) break; h = o.id === 1612; } return h; };
+    for (const o of level.objects) if (PORTALS.has(o.id) && hiddenAt(o.x)) {
+      const gs = String((o.props && o.props["57"]) || "").split(".").filter(Boolean);
+      if (!gs.some(g => faded.has(g) || offLater.has(g))) out["portal while the player is hidden"] = (out["portal while the player is hidden"] || 0) + 1; }
   }
   return out;
 }

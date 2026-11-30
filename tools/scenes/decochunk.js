@@ -33,7 +33,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const K = require("../scenekit.js"), D = require("../structdesign.js"), B = require("../blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 }, G_RUN = 4990,
-  CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980;
+  CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980, CH_FOUNT = { dark: 1175, hot: 1176 }, G_FOUNT = 4984;
 const GDobj = id => require("../io.js").GD.objInfo(id);   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
 // his best light ("outside/6/round", decoround.js) puts 5 soft disks every 2 units of edge: 74k objects on a 26 s level. The
@@ -145,7 +145,7 @@ module.exports = function (args) {
     header = sc.header(header);
     notes.push(`live: ${sc.events.map(e => `${e.kind} ${e.t0}-${e.t1} s${e.n != null ? " x" + e.n : ""}${e.open == null ? " (no open band: fixed line at y " + Math.round(e.y) + ")" : ""}`).join(", ")}`);
   }
-  if (V.cracks || V.lava) {
+  if (V.cracks || V.lava || V.fountains) {
     const LF = require("../lavafall.js"), nF = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0;
     const cells = blocks.filter(b => b.id !== 1338).slice(), xMax = Math.max(...blocks.map(b => b.x)) + 240;   // the floor's cracks stop with the wave: further would push the deco floor, the sky and the level's end out
     for (let c = -20; c <= Math.ceil(xMax / 30); c++) for (let r = 1; r <= nF; r++) cells.push({ x: c * 30 + 15, y: 15 - r * 30 });
@@ -157,6 +157,11 @@ module.exports = function (args) {
       defs[CH_LAVA.splash] = { rgb: [255, 150, 50], blend: true, opacity: 0.6 }; defs[CH_CRACK.core] = defs[CH_CRACK.core] || { rgb: [255, 200, 90], blend: true };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
       const r = LF.falls({ route: p, cells, ch: CH_LAVA, group: G_LAVA, times: [0, end], xOfT, seed: Lv.seed || 9, every: Lv.every, step: Lv.step || beat * 2, endX: gEnd });
+      out.push(...r.objects); notes.push(...r.notes); }
+    if (V.fountains && V.route) { const Fo = V.fountains === true ? {} : V.fountains, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
+      defs[CH_FOUNT.dark] = { rgb: Fo.dark || [170, 34, 8], opacity: 0.6 }; defs[CH_FOUNT.hot] = { rgb: Fo.hot || [255, 190, 70], blend: true, opacity: 0.8 };
+      const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
+      const r = LF.fountains({ route: p, cells, ch: CH_FOUNT, group: G_FOUNT, times: [0, end], xOfT, seed: Fo.seed || 13, every: Fo.every || 9, step: Fo.step || beat * 2, endX: gEnd });
       out.push(...r.objects); notes.push(...r.notes); }
   }
   if (V.fill && V.route) {
