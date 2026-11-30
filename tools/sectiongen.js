@@ -1936,7 +1936,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 6) break;
     const fail = () => ++tries < 4;
     // the release on a beat too (a full hold only needs to outlast the boost: ~3 columns)
-    const full = R() < mix(0.35, 0.5), hold = full ? 4 : R.pick([0.3, 0.9, 1.6]), rel = onBeat(p + hold, p + (full ? 3 : 0.25)), ps = presses.concat([[+p.toFixed(4), +rel.toFixed(4)]]);
+    const full = R() < (o.robotFull ?? mix(0.3, 0.1)), hold = full ? 4 : R.pick([0.3, 0.9, 1.6]), rel = onBeat(p + hold, p + (full ? 3 : 0.25)), ps = presses.concat([[+p.toFixed(4), +rel.toFixed(4)]]);
     // a gravity portal on this jump: into upside down from the 2nd platform on (not in the last 24 columns), back again
     // after 2+ hanging ones, and always back before the end (the join after is the right way up)
     const hanging = plats.filter(P => P.s < 0).length, nHang = (() => { let n = 0; for (let i = plats.length - 1; i >= 0 && plats[i].s < 0; i--) n++; return n; })();
@@ -1961,7 +1961,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     if (!rows.length) { undo(); if (fail()) continue; break; }
     // JUMPS ON THE GROUND (the same note): the ground itself is a landing now and then, when the arc reaches it
     const ground = g2 > 0 && rows.find(t => t.h === 1);
-    const t = ground && R.chance(0.35) ? ground : R.pick(rows), len = R.int(imix(5, 3), imix(7, 4)), a = Math.floor(t.x - 0.4), b = Math.min(W - 1, a + len - 1);
+    const t = ground && R.chance(0.35) ? ground : R.pick(rows), len = R.int(imix(4, 3), imix(6, 3)), a = Math.floor(t.x - 0.4), b = Math.min(W - 1, a + len - 1);
     const P = { a, b, h: t.h, s: g2 }; G.box(a, b, blk(P), blk(P));
     const c2 = q(withSpikes(), ps), on = c2.path.find(pt => pt[0] >= a && pt[0] <= b + 1 && Math.abs(pt[1] - t.h) < 0.06 && pt[0] > p + 1);
     if (!on) { G.box(a, b, blk(P), blk(P), t.h === 1 && g2 > 0 ? "." : "."); undo(); if (fail()) continue; break; }
@@ -1992,6 +1992,38 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
         const near = plan.filter(([x]) => Math.abs(x - (c + 0.5)) < 0.9); if (!near.length || near.some(([, y]) => Math.abs(y - nx.h) < 0.6)) continue;
         if (G.rows()[H - 1 - nx.h][c] !== ".") continue; G.put(c, nx.h, nx.s > 0 ? "^" : "v");
         if (q(withSpikes(), presses).ok && !skip()) done = true; else G.put(c, nx.h, "."); } } }
+  // A CAP OVER EVERY HELD JUMP (Evgeni 2026-11-30: "the robot platforms are too easy basically free ... at both where you
+  // jump from and how far"): a robot that jumps early and holds longer, or holds past the plan, rose higher and still landed
+  // on the long platform -- press windows ~235 ms and release windows open (404 ms) at every tier (tools/balltime.js
+  // --type my-mwzejbmf --modes robot). A hanging spike (on a block) where a hold `robotCap` ms longer than the plan flies
+  // and the plan never comes within a row (110 ms on easy down to 45 on the top tier), kept where the plan still clears and
+  // that longer hold now dies. Platforms are shorter up the tiers too (fewer columns to take off from early). Full holds (the boost spent, so the release is free by nature) are rarer up the tiers (robotFull).
+  if (o.robotCap !== false) { const TPC = 30 / CUBE.X, dc = (o.robotCap ?? mix(110, 45)) / 1000 * 240 / TPC;   // ms a longer hold may take, in columns
+    const rowsAt = (c, r) => (G.rows()[H - 1 - r] || "")[c];
+    for (let i = 0; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0 || !plats[i + 1]) continue;
+      const longer = presses.map((x, k) => k === i ? [x[0], x[1] + dc] : x);
+      if (!q(withSpikes(), longer).ok === true) continue;   // a longer hold already dies
+      const plan = q(withSpikes(), presses).path || [], lp = (q(withSpikes(), longer).path || []).filter(pt => pt[0] > presses[i][1] && pt[0] < plats[i + 1].b + 1);
+      // cells the longer hold flies through and the plan never comes within a row of; a hanging spike there (on a block)
+      const cells = [], seen = new Set();
+      for (const [x, y] of lp) { const c = Math.floor(x), r = Math.floor(y + 0.5); if (seen.has(c + "," + r)) continue; seen.add(c + "," + r);
+        if (plan.some(([px, py]) => Math.abs(px - (c + 0.5)) < 1.1 && Math.abs(py - r) < 1.05)) continue;
+        if (c < 1 || c >= W - 1 || r < 2 || r > H - 3 || rowsAt(c, r) !== "." || rowsAt(c, r + 1) !== "." || rowsAt(c, r - 1) !== ".") continue;
+        cells.push({ c, r }); }
+      for (const { c, r } of cells) { G.put(c, r + 1, "#"); G.put(c, r, "v");
+        if (q(withSpikes(), presses).ok && !q(withSpikes(), longer).ok) break;
+        G.put(c, r + 1, "."); G.put(c, r, "."); } } }
+  // A LOW ROOF BEFORE EACH TAKE-OFF (the same note: "where you jump from"): a robot that takes off early and holds longer lands
+  // in the same place, so hanging spikes (on blocks) right over the robot's head on the platform up to `robotRoof` columns before the planned
+  // take-off: an early jump rises into them. Kept where the plan clears.
+  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? mix(1.4, 0.8);
+    for (let i = 1; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0) continue; const r = P.h + (o.roofGap ?? 1);   // not the way in (the first press right after the join)
+      if (r + 1 > H - 3) continue;
+      for (let c = Math.floor(presses[i][0] - m0); c >= Math.max(P.a, Math.floor(presses[i][0]) - 4); c--) {
+        const at = (cc, rr) => (G.rows()[H - 1 - rr] || "")[cc];
+        if (at(c, r) !== "." || at(c, r + 1) !== "." || at(c, r - 1) !== ".") break;
+        G.put(c, r + 1, "#"); G.put(c, r, "v");
+        if (!q(withSpikes(), presses).ok) { G.put(c, r + 1, "."); G.put(c, r, "."); break; } } } }
   const map = withSpikes(), c = q(map, presses); if (!c.ok) return null;
   return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined, reversed: plats.some(P => P.s < 0) || undefined }; }
 GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
