@@ -225,7 +225,8 @@
         "v5: every sign and the signature drawn over the gameplay (T3 / T4); textcover COVERED checks",
         "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
         "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
-        "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)"
+        "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
+        "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
       ],
       "open": [
         "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"

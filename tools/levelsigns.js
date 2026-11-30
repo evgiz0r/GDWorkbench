@@ -98,7 +98,8 @@ function kit(o = {}) {
     out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
     const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
     // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
-    if (p.ride !== false && hold > 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
+    // (a one-word sign holds the minimum 1.2 s: it rides too, else it scrolled out after 1.7 s on screen -- GDLM 93 "AUTO", loosetext SHORT)
+    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }

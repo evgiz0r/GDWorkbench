@@ -62,7 +62,7 @@ function rulesOf(file, opts = {}) {
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
-  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path);
+  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
@@ -71,19 +71,23 @@ function rulesOf(file, opts = {}) {
     const ws = WI.inputWindows(w, sol.events, p, {}).map(x => ({ x: (p[x.tick] || {}).x || 0, t: x.tick / GD.PHYS.TPS, type: x.type, ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }));
     add("player timing", ws.filter(x => x.ms < (opts.minMs || 60)).map(x => `block ${(x.x / 30).toFixed(1)} (${x.t.toFixed(2)} s) ${x.type} ${x.ms} ms`));
   }
-  add("hazards matter", S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`));
+  // an auto level (its route has no press) is not judged on the player's inputs, as in score.js: a hazard there need not make
+  // anyone jump, and the floor-change targets are for played levels (an auto's motion: tools/autojank.js, autocheck.js)
+  const auto = presses.length === 0;
+  if (auto) out.auto = true;
+  add("hazards matter", auto ? [] : S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`));
   { const N = require("../lib/natural.js");   // physics' route checks (the user's buffer / walk-off rules)
     if (N.unbufferedOrbs) add("orb buffer", N.unbufferedOrbs(w, sol.events).map(o => `block ${(o.x / 30).toFixed(0)}: only a precise click takes it`));
     if (N.pointlessJumps) add("pointless jumps", N.pointlessJumps(w, sol.events).map(j => `block ${(j.x / 30).toFixed(0)}: a jump over nothing${j.down ? " (off a step)" : ""}`)); }
   const m = F.measure(L.level, sol.events), h = [];
-  if (m.jumpS >= 10) {
+  if (m.jumpS >= 10 && !auto) {
     if (m.changesPer10s < 10) h.push(`${m.changesPer10s} floor changes per 10 s (want 10+)`);
     if (m.range != null && m.range < 3) h.push(`range ${m.range} blocks (want 3+)`);
     if (m.flat10 > 0) h.push(`${Math.round(m.flat10 * 100)}% of 10 s windows flat`);
     if (m.ground > 0.45) h.push(`${Math.round(m.ground * 100)}% on the bare floor (want 45% or less)`);
   }
   add("height", h);
-  add("repetition", m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []);
+  add("repetition", !auto && m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []);
   out.flow = m;
   return out;
 }

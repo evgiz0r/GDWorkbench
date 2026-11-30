@@ -47,3 +47,7 @@ console.log("arcade ok");
     assert(cl.slice(0, -1).every(n => n === 0) && cl[cl.length - 1] === 40, "one 4-line clear, last: " + cl);
     assert(p.board.every(r => r.every(c => !c)), "board empty after seed " + sd); }
   console.log("tetris perfect clear ok"); }
+// v6 rule spots: every mode change gives a held button its 0.5 s (transitions.js grace), the tetris bangs and empties
+assert(r.grace && r.grace.left.length === 0, "grace left: " + JSON.stringify(r.grace && r.grace.left));
+assert(r.tetris.empty && r.tetris.bang, "tetris ends empty on a bang");
+console.log("v6 rule spots ok");
