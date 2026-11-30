@@ -855,3 +855,24 @@ every 2 beats); the scene's `wave` -- one blending square (211, T2) per column r
 one group per world column (5000+), all at a rest alpha 0.35, and once a bar a wave rolls through the view left to right at
 700 units/s (rise 0.35 s, fall 1.4 s). A wave must run well past the view (it once stopped in view and left a hard edge),
 and per-cell soft disks (1764) bled into blobs past the blocks and sat under the walls' interior: squares, not disks.
+
+### Round 6 (2026-11-30): seams you can see, one colour, a full ending, no empty views
+
+Evgeni on round 5: "the patterns on the structures are too soft, i dont see them at all, more visible / and still there
+are different colors on hte sections / also in some places the background is just squares idk what happens in the end /
+some very empty sections - as a rule we need to check for such, and think how to add more deco or structures".
+- Patterns: the wave's resting tint (T2, alpha 0.35) lay over the panel seams. The wave is now on T1 zo 9, under the seams
+  (zo 11), rests at 0, and the even glow went into the rock's colour (base [186,64,30], deep [134,46,22]); the seams are
+  2.6 units wide (structdesign SW, was 1.4) in a darker inline [24,5,4].
+- Colour per section: one hell rung through the chunk (the rung changed per section); the wave a narrow heat streak (rise
+  0.12 s, fall 0.35 s, opacity 0.3: its 1.4 s trail had tinted half the screen, so one part of a wall read brighter).
+- The ending: the mountains end in one long low ridge (hellsky `peaks` tail, 1600: its centre at the range's end, its slope
+  running 800 past), the horizon, fog and lava glow in one wide tail piece each (the strips stop where it starts: see-through
+  1293 overlaps draw bright seams), and the floor's slab past its last block is 3000 wide in the floor's deep colour with
+  its row seams and lit top line. All centred inside the level, so it is no longer.
+- Empty views: `tools/emptyview.js` (rules.js "empty views") rasters the view along the run in 30-unit cells against the play
+  layers (B2 up, glows and anything under 30% opacity left out) and flags 1 s+ with a 6x6 block hole and under 60% filled;
+  on round 5's F it found the ship stretch at 11-12 s (his screenshot) and the run-out. `tools/bgfill.js` stands a background
+  tower in every such hole as the level is built (scene `fill`): a dark silhouette of the rock on B2 from the floor or hanging
+  from above the view, a lit outline, a cap, glowing windows. Round 6 F: the ship stretch is filled; the last 3 s (the run-out
+  past the last jump, 26.3-29.5 s) still flag, because nothing may stand past the floor's end without making the level longer.

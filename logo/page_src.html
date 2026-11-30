@@ -25,7 +25,7 @@ h1{font:800 clamp(30px,4vw,44px)/1.05 Sora,system-ui,sans-serif;letter-spacing:-
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .tiles{display:grid;grid-template-columns:1fr 1fr}
 .tile{display:grid;place-items:center;aspect-ratio:1.35;padding:12px}
-.L{background:#ffffff;--i:#16171d;--a:#ff6a1a}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a}
+.L{background:#ffffff;--i:#16171d;--a:#ff6a1a;--p:#ffffff}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a;--p:#101118}
 .tile svg{width:min(62%,170px);height:auto}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px 2px}
 .top b{font:700 18px Sora,system-ui}.top .n{color:var(--dim);font-size:13px}
@@ -47,6 +47,11 @@ summary{padding:10px 14px;color:var(--dim);font-size:14px;cursor:pointer}
 .gd{font-size:14px}.gd b{color:var(--acc)}
 textarea{width:100%;min-height:58px;font:15px system-ui;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .st{font-size:12px;color:var(--dim)}
+.locks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.lk{border:1px solid var(--line);border-radius:12px;overflow:hidden}.lk .row{display:flex;align-items:center;justify-content:center;gap:14px;padding:22px 16px;min-height:130px}
+.lk .row svg{width:64px;height:64px;flex:none}.lk .word{font:500 32px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lk .word b{font-weight:800}
+.lk .stk{flex-direction:column;gap:6px}.lk .stk svg{width:84px;height:84px}.lk .stk .word{font-size:26px}
+.lk .cap{padding:6px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line);background:var(--panel)}
 .card.top3{outline:2px solid var(--acc)}
 /* HOVER ON EVERY BUTTON (Evgeni 2026-11-27) */
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
@@ -56,9 +61,11 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 <!--REFRESH-->
 <div class="wrap">
   <h1>GDWorkbench logo</h1>
-  <p class="lead">Eight first ideas, all drawn fresh (no Geometry Dash art). Slide a score from 0 to 10 under each one and add a note if you like; both save as you go. Then press send.</p>
+  <p class="lead">You liked the Bench, so round 2 is six versions of it, including an app icon. Slide a score from 0 to 10 under each one and add a note if you like; both save as you go. Then press send.</p>
   <div class="bar"><button class="main" id="send">📨 send to Claude</button><button id="foldall">fold all</button><span id="say"></span></div>
-  <section class="sec" data-fold="concepts"><h2>Concepts</h2><div class="body"><div class="grid" id="grid"></div></div></section>
+  <section class="sec" data-fold="r2"><h2>Round 2: the Bench, six ways</h2><div class="body"><div class="grid" id="grid2"></div></div></section>
+  <section class="sec" data-fold="locks"><h2>With the name</h2><div class="body"><p class="lead">The bench next to the name and stacked over it, the way it would sit on a page header or a level's end sign.</p><div class="locks" id="locks"></div></div></section>
+  <section class="sec shut" data-fold="concepts"><h2>Round 1: the first eight ideas</h2><div class="body"><div class="grid" id="grid"></div></div></section>
   <section class="sec shut" data-fold="about"><h2>What each card shows</h2><div class="body"><p class="lead">Top: the mark large on white and on night. Fold-out: the mark with the wordmark, its tiny sizes (32 px and 16 px, as a browser tab icon would be), and whether it could be built from objects inside a level, for example next to the end signature "MADE BY EVGIZ0R / with Claude / GDWorkbench".</p></div></section>
 </div>
 <script>MARKS_JS</script>
@@ -69,10 +76,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const svg = (m, cls) => `<svg viewBox="0 0 64 64"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${m.markup}</svg>`;
 const S = {}; let db = null, CM = null, lastKey = 0;
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+let R1, R2;
 function card(m, i) {
   return `<article class="card" id="c-${m.id}" data-id="${m.id}">
   <div class="tiles"><div class="tile L">${svg(m)}</div><div class="tile D">${svg(m)}</div></div>
-  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${M.length}</span></div>
+  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${(m.round === 2 ? R2 : R1).length}</span></div>
   <p class="idea">${esc(m.idea)}</p>
   <div class="rate"><input type="range" min="0" max="10" step="1" value="5" aria-label="score for ${esc(m.name)}"><span class="v none">not rated</span></div>
   <details data-fold="d-${m.id}"><summary>sizes, wordmark, in a level, note</summary><div class="more">
@@ -81,13 +89,18 @@ function card(m, i) {
     <div class="small">
       <div class="chip L">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
       <div class="chip D">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
-      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a"')}GDWorkbench</div>
+      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a;--p:#e4e2dc"')}GDWorkbench</div>
     </div>
     <div class="gd"><b>In a level:</b> ${esc(m.gd)}</div>
     <textarea placeholder="a note on this one (saves as you type)"></textarea><span class="st"></span>
   </div></details></article>`;
 }
-$("#grid").innerHTML = M.map(card).join("");
+R1 = M.filter(m => m.round === 1); R2 = M.filter(m => m.round === 2);
+$("#grid").innerHTML = R1.map(card).join(""); $("#grid2").innerHTML = R2.map(card).join("");
+const word = '<span class="word"><b>GD</b>Workbench</span>';
+$("#locks").innerHTML = ["b-bold", "b-icon", "bench"].map(id => M.find(m => m.id === id)).filter(Boolean).flatMap(m => [["L", "light"], ["D", "dark"]].flatMap(([c, t]) => [
+  `<div class="lk ${c}"><div class="row">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, beside the name, ${t}</div></div>`,
+  `<div class="lk ${c}"><div class="row stk">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, stacked, ${t}</div></div>`])).join("");
 function show(id) {
   const el = $("#c-" + id), s = S[id] || {}, v = el.querySelector(".v"), r = el.querySelector("input");
   if (typeof s.score === "number") { r.value = s.score; v.textContent = s.score; v.classList.remove("none"); el.querySelector(".rate").classList.remove("un"); } else { v.textContent = "not rated"; v.classList.add("none"); el.querySelector(".rate").classList.add("un"); }

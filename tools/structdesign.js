@@ -309,7 +309,7 @@ const EFFECTS = {
 const erode = S => { const E = new Set(); for (const [c, r] of cellsOf(S)) { let ok = true;
   for (let dc = -1; dc <= 1 && ok; dc++) for (let dr = -1; dr <= 1; dr++) if (!isSq(S, c + dc, r + dr)) { ok = false; break; }
   if (ok) E.add(key(c, r)); } return E; };
-const PW = 3, PH = 2, TRIM = 9, SW = 1.4;
+const PW = 3, PH = 2, TRIM = 9, SW = 2.6;   // SW 1.4 -> 2.6 (Evgeni 2026-11-30: "the patterns on the structures are too soft, i dont see them at all")
 const plate = (c, r) => { const row = Math.floor(r / PH); return Math.floor((c + (row % 2 ? 1 : 0) + 1000 * PW) / PW) + "," + row; };
 // SHADE (Evgeni: "can we have small gradients in colors? or maybe some layers along the structure"), for big structures:
 //   a layer      one more thin dim line following the whole outline at inset RING (inside the design's own layers)
