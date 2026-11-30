@@ -322,7 +322,7 @@ need to take. i want some orb used".
 - The orb is needed now: orb on row 1 at 14.0 s and four spikes after it; with no orb press the level dies. tools/rules.js "orbs used"
   flags orbs the route never takes and presses on an orb that can be left out.
 
-### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30)
+### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30; WRONG model, see Round 8.3)
 
 Evgeni in GD: "the computer goes off screen in house adventure cant see the gameplay". His probe log shows how GD's camera
 zooms: the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge, so the 0.75 -> 1.8 zoom
@@ -335,6 +335,18 @@ zooms; the pan is now [147, -156]). The hole ends at 0.50 / 0.44 of the view. Th
 (camera-locked deco a zoom pushes off screen). It still flags the TV push at 43 s (the TV is camera-locked through 0.5 -> 1)
 -- in GD the TV slides right ~200 units there, unconfirmed whether it looked wrong; and its every-0.25 s sampler is noisy on
 huge groups.
+
+### Round 8.3: measured in GD, the hold was wrong (2026-11-30)
+
+Round 8.1's hold made it worse: Evgeni's 92% screenshot had the room and computer at the bottom left. The GDLM 96 zoom lock
+lab (run 1, `knowledge/labs/gdlm96_run1.log`) measured it: the view's left edge is 0.36 * 569 / z behind the player and its
+bottom stays put (cam.y 0), and an object locked to the camera (141 / 142) keeps its WORLD offset from the view's CENTRE
+(x = cam.x + c + 284.7 / z, y = cam.y + c' + 160 / z). On screen, locked deco zooms about the view's centre: a computer
+brought near the middle stays there, but anything held against the zoom (Round 8.1's hold) is pushed out by (1/z1 - 1/z0)
+* (80, 160) units (left and down). Fixed: lib/vfx.js (the measured formula, `node tests/zoomlock.js` checks it against the
+lab's numbers to 0.5 units), tools/camzoom.js (`shift()` / `hold()` on that formula), tools/ballroom.js (no hold), and the
+pan is now [216, -30]: the monitor ends right of centre (0.41-0.79 x 0.26-0.73 of the view), clear of the signature plate,
+in view the whole zoom.
 
 ### Round 8.2: room to flip early in the ball room (2026-11-30)
 

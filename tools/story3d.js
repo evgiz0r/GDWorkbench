@@ -83,7 +83,7 @@ const END = 68.2;
 // (tools/ballroom.js FIN.mini) -- then confetti out of the screen and GD's own level complete
 const MINI = { from: 62.4, to: 67.6, spikes: [64.4, 65.25, 66.1, 66.95], sc: 0.27 };
 for (const t of MINI.spikes) put("spike", t, 0);
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [147, -156, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [216, -30, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
   bpm: 141.012, t0: 0.2826, yLock: 61.85, zoomIn: [62.0, 1.8, 1.918], mini: MINI };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
