@@ -41,6 +41,7 @@ function plannedEvents(name, levelFile) {
   const side = levelFile ? levelFile.replace(/\.gdlvl$/, ".planned.json") : null;
   for (const f of [side, path.join(ROOT, "levels", slug + ".planned.json")].filter(Boolean))
     if (!raw && fs.existsSync(f)) try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j && j.auto === true) return [];   // an auto level: the plan is no press at all
+      if (j && Array.isArray(j.events) && j.events.length && j.events[0].tick != null) return j.events.map(e => ({ tick: e.tick, type: e.type }));   // {events} as escape.js / towerlab write it: exact ticks
       raw = Array.isArray(j) ? j : j.planned; } catch (e) {}
   if (!raw || !raw.length) return null;
   const items = raw.map(e => typeof e === "number" ? { t: e, what: "press" } : e).filter(e => isFinite(+e.t))

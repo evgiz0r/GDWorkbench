@@ -21,6 +21,30 @@ const THEMES = { normal: { theme: "toxic" }, hard: { theme: "temple" }, harder: 
 const KIND = ["groove", "build", "drop", "drop", "drop"];
 const CH0 = [700, 710, 720, 730, 740], HAZ0 = [750, 757, 764, 771, 778];
 
+// THE SUMMIT (DESIGN_RULES.md "Endings": never black, the last scene keeps going; rules.js "ending" on v5: after the demon
+// floor the cube ran out on one row of blocks under the demon sky, near black, 9% of the view drawn): the run-out past the top
+// room is the tower's roof -- a solid mass under the lane in the top floor's block colour with its light line on top, the sky
+// lifted from the demon black to a deep lit red, and light pillars along it that breathe on every beat to the end.
+//   summit({x0, xs, x1, y, F, light, sky, beats: [{x}], g}) -> objects; x0..x1 the run-out past the top room, xs where the sky
+//   lifts (the top floor's last bar), y the lane's top (the cube's feet)
+function summit(o) {
+  const out = [], ch = 600 + o.F - 1, L1 = 620 + o.F - 1, GL = 640 + o.F - 1, g = o.g || 9930;
+  const busy = new Set((o.objects || []).filter(q => q.id === 1 && q.y < o.y - 30 && q.y > o.y - 300).map(q => Math.floor(q.x / 30)));
+  for (let x = o.x0 + 15; x < o.x1; x += 30) if (!busy.has(Math.floor(x / 30))) for (let r = 1; r <= 8; r++)
+    out.push({ id: 1, x, y: o.y - 15 - 30 * r, rot: 0, flipX: false, flipY: false, props: { "21": String(ch), "96": "1" } });
+  const w = (o.x1 - o.x0) / 30;
+  out.push(K.obj(211, (o.x0 + o.x1) / 2, o.y + 1, { ch: L1, sx: w, sy: 0.07, zo: -2 }), K.obj(211, (o.x0 + o.x1) / 2, o.y + 4, { ch: GL, sx: w, sy: 0.3, zo: -4 }));
+  const lit = o.sky.map((v, i) => Math.min(255, Math.round(v * 0.4 + o.light[i] * 0.32)));
+  const xs = o.xs ?? o.x0;
+  out.push(FX.T.colour(xs, 1000, lit, 1.5), FX.T.colour(xs, 1001, o.sky.map(v => Math.round(v * 0.8)), 1.5));
+  // the pillars: tall soft bars of light behind the play (B3), in a group that breathes on the beats
+  for (let x = o.x0 + 60; x < o.x1; x += 150)
+    out.push(K.obj(211, x, o.y + 150, { ch: GL, z: "B3", zo: -6, sx: 0.6, sy: 10, groups: [g] }), K.obj(211, x, o.y + 150, { ch: L1, z: "B3", zo: -5, sx: 0.08, sy: 10, groups: [g] }));
+  out.push(FX.T.alpha(o.x0 - 300, g, 0.35, 0));
+  for (const b of o.beats) if (b.x < o.x1 - 20) out.push(FX.T.alpha(b.x, g, 1, 0.05), FX.T.alpha(b.x + 12, g, 0.35, 0.4));
+  return out;
+}
+
 function deco(L, z, r, o = {}) {
   const room = z.room, F = room.F, W = room.W, song = z.song, off = room.songOffset, notes = [];
   const faces = (z.tiers || []).map((t, k) => room.theme ? room.theme.face(k) : "normal");
@@ -66,11 +90,13 @@ function deco(L, z, r, o = {}) {
   header = SIG.header(header, { shirt: light(F - 1) });
   out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1) }));
   for (let x = runEnd + 15; x < lastX + 120; x += 30) L.objects.push({ id: 1, x, y: exitY - 15, rot: 0, flipX: false, flipY: false, props: { "21": String(600 + F - 1), "96": "1" } });
+  { const tEndF = song.starts[F - 1] - off + (BARS - 1) * bar, x0 = runEnd, xs = Math.min(runEnd, xAt(tEndF)), tEnd = (path.length - 1) / 240;
+    out.push(...summit({ objects: L.objects, x0, xs, x1: lastX + 120, y: exitY, F, light: light(F - 1), sky: sky(F - 1), beats: ctx.beats(tEndF, tEnd + 2, 1).map(t => ({ x: xAt(t) })) })); }
   // no GD glow sprite round dressed blocks (structdeco.apply's rule: the design covers the block, the glow would blur it)
   const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);
   for (const b of L.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; b.props[96] = "1"; }
   notes.push(`effects: ${F} floors, rings + path glow everywhere, beat swell + bar flares + zoom punches from the drop`);
   return { objects: out, header, notes };
 }
-module.exports = { deco, THEMES };
+module.exports = { deco, summit, THEMES };
 if (require.main === module) console.log("used by tools/towerlab.js --side faces; THEMES:", JSON.stringify(THEMES));

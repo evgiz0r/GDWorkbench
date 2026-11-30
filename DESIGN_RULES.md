@@ -53,7 +53,7 @@ without a burst in a numbered level (the depth lab has one).
 |---|---|
 | The last scene keeps going to the end: never a still or empty floor ending | `tools/endscene.js` STILL / EMPTY (rules.js "ending"), `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
-| The signature: quiet overlay over the last 5 s, top right, behind the player, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench"; a human with a Claude wand | `tools/signature.js` overlay (default in make.js, autobeat); tests/autobeat.js "quiet sign" |
+| The signature: quiet overlay over the last 5 s, top right, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench" on a dark framed plate (T3, words T4, over the play, every line 0.45+ on screen); a human with a Claude wand | `tools/signature.js` overlay + `plate()` (default in make.js, autobeat); `node tests/signature_text.js` (textcover same-layer / COVERED / SMALL, loosetext LOOSE, with blocks at the sign's height); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
 
 ## 4. Text, HUD and hidden machinery
