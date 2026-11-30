@@ -14,7 +14,7 @@ const T = FX.T, V = SF.V;
 module.exports = function ({ spec, xOfT, header }) {
   const S = spec.story, TPS = 240, path = [];
   for (let i = 0; i <= (S.end + 5) * TPS; i += 1) path.push({ x: xOfT(i / TPS), y: 15 });
-  const ctx = FX.context({ path, group0: 6001, ch0: 860 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
+  const ctx = FX.context({ path, group0: 6001, ch0: 600 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
   // v6 (Evgeni 2026-11-30: "lets make the skeleton part a bit more dark"): S.dark = {sky, ground, groundLine} are the
   // colours up to the sword's end; they fade to the level's own (S.sky ...) in the stop before the ship
   const D_ = S.dark;
