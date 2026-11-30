@@ -6,7 +6,7 @@
 //   end), keeps that, and goes on with the seeds after it -- presslib.js solveWithLib's repair loop with the bricks'
 //   presses in place of the press library. So only the joins and the stretches with no seed are searched.
 //   seed.json: [{ t: <level s>, hold?: <s> }] or [{ x: <player x>, x1?: <x at release> }] (hold default 0.02 s: a tap). make.js uses it when a spec has "seedPresses".
-// As a module: solveSeeded(w, seeds, { maxRepairs, cap }) -> { ok, events, repairs, ms, log } (ok false: fall back to GD.solveAny).
+// As a module: solveSeeded(w, seeds, { maxRepairs, cap, through }) -> { ok, events, repairs, ms, log } (ok false: fall back to GD.solveAny).
 if (require.main === module) require("./heavy.js").claim();
 "use strict";
 const { GD } = require("./io.js");
@@ -65,7 +65,10 @@ function solveSeeded(w, seeds, opts = {}) {
   let events = seedEvents(seeds), repairs = 0, lastDie = -1, sameDie = 0, spotX = -1e9, spotT0 = 0;
   for (;;) {
     const res = GD.run(w, events), p = res.path, end = p[p.length - 1];
-    const skip = !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
+    // opts.through(res): a goal short of the level's end (tools/towergen.js: one floor of a tower whose upper floors are not
+    // built yet) -- reached = solved, no skip check (the whole level's check comes later)
+    if (opts.through && opts.through(res)) return { ok: true, events, repairs, ms: Date.now() - t0, log };
+    const skip = !opts.through && !res.dead && end.done ? GD.skipCheck(w, p, events) : null;
     if (end.done && !skip) { const d = despam(w, events); if (d.dropped) log.push(`despam: ${d.dropped} press(es) of too-fast chains dropped, ${d.left} chain(s) left`); return { ok: true, events: d.events, repairs, ms: Date.now() - t0, log }; }
     if (repairs >= (opts.maxRepairs || 120)) return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: end.x };
     repairs++;

@@ -50,7 +50,10 @@ function arrivals(GD, objects, path, events) {
       a.mark = decos.some(d => Math.abs(d.x - XY[0]) < 60 && Math.abs(d.y - XY[1]) < 60);
       // camera triggers met before leaving: by touch (within 45 of the path) or by x in the last EARLY s
       const before = []; for (let u = t - 1, n = 0; u >= 0 && n < EARLY * TPS; u--) if (!hidden[u]) { n++; if (n % 2 === 0) before.push(pt(u)); }
-      a.camera = !cams.length ? "game camera" : cams.some(c => before.some(([x, y]) => (c.props && c.props["11"] === "1") ? met(c, x, y, null) : Math.abs(c.x - x) < 45)) ? "early" : "late";
+      // only the camera triggers near this way in count: a level that leaves a teleport to GD's own camera while it moves the
+      // camera elsewhere (the tower v5: its floors' sections have their own camera offsets) is "game camera" here
+      const near = cams.filter(c => c.id === 1914 || Math.abs(c.x - a.from[0]) < 300 || Math.abs(c.x - XY[0]) < 300);
+      a.camera = !near.length ? "game camera" : near.some(c => before.some(([x, y]) => (c.props && c.props["11"] === "1") ? met(c, x, y, null) : Math.abs(c.x - x) < 45)) ? "early" : "late";
       a.view = isNaN(aim[t]) ? null : Math.abs(aim[t] - XY[1]) <= 150;
       a.ok = a.calm && a.mark && a.camera !== "late" && a.view !== false;
       out.push(a); }

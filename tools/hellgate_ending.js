@@ -67,6 +67,15 @@ function fireTimes() {
   for (const [t, st] of NOTES.notes) if (t >= beatS(4) && t < beatS(27) && st >= 0.8 && t - lastF > NOTES.period * 1.9) { lastF = t; ts.push(t); }
   return ts;
 }
+// BEAT HOPS from the last shot to the slam (Evgeni 2026-11-30: "the last scene keeps going", no dead endings; tools/autocheck.js
+// found the last 6.6 s a plain run): the player hops on the strong notes while the gate builds, and on past it after the
+// portcullis drops behind him, a pink pad each, never closer than ~2 beats, none in the 0.4 s around the drop, until the song
+// fades (~230.8 s; the level ends ~1.5 s later)
+function hopTimes() {
+  const ts = fireTimes(); let last = ts.length ? ts[ts.length - 1] : -9;
+  for (const [t, st] of NOTES.notes) if (t > last + NOTES.period * 1.9 && t < 230.8 && Math.abs(t - SLAM) > 0.4 && st >= 0.3) { ts.push(t); last = t; }
+  return ts;
+}
 let kitHeader = h => h;   // the chase kit's colour channels (850+), set by parts(), into the header by build()
 // The show: songT(s) = level seconds of song second s; ctx from FX.context on the level's run.
 function parts(ctx, songT, o = {}) {
@@ -328,6 +337,8 @@ function parts(ctx, songT, o = {}) {
   for (const gd of dr.groups) out.push(FX.T.alpha(xs(214.0), gd, 0, 0), FX.T.move(xs(214.0), gd, -300, 80, 0),
     FX.T.alpha(xs(beatS(2)), gd, 1, 0.3), FX.T.move(xs(beatS(2)), gd, 300, -80, 1.8, FX.E.sineOut));     // they swoop in from the top left
   dr.groups.forEach((gd, i) => out.push(FX.T.move(xs(SLAM + 0.3 + i * 0.2), gd, 420, 160, 1.2, 11)));   // and climb away after the slam
+  // the cube runs on into the dark after its last hop and is gone as the gate goes black (no still run at the end: tools/autocheck.js)
+  out.push(FX.T.hidePlayer(xs(230.6)));
   // fire: the dragons breathe it down and the lead demon hurls it, on the strong notes -- each lands where the player is,
   // and the pad build() put there hops him over it
   let fires = 0, fi = 0;
@@ -439,7 +450,7 @@ function build(o = {}) {
   let plan = null;
   if (o.play) header = K.channels(header, { [PLAYCH]: { rgb: COL.rim } });
   if (o.play) { const r = playObstacles(header, end, xFlat, songT); plan = r.events; }
-  else for (const t of fireTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
+  else for (const t of hopTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
   const base = plan ? (() => { const lv = GD.parseLevel(levelStr(header, end)); return GD.run(GD.makeWorld(lv.objects, lv.header), plan); })() : runOf(header, end);
   if (base.dead) throw new Error("the empty run dies: " + base.why);
   const ctx = FX.context({ path: base.path, grid: { t0: NOTES.t0 - from, period: NOTES.period } });

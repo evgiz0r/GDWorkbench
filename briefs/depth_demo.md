@@ -160,6 +160,18 @@ tv, but still 3d ) and a level complete inside the computer".
   screen fills the view -- "with the whole scene around" (03:33): the desk, the room and the cat stay drawn and zoom with it
   (they slide out of the frame as it grows; nothing is hidden or cut away). The play inside stays inside the hole all the way (checklist "Gameplay inside a drawn screen").
 
+## His notes on round 5 (2026-11-30 04:26)
+
+- **One cat, the same drawing everywhere**: "the cat is ugly in the second, can we reuse the exact same one as in the first
+  table?" -- the kitchen table's cat (tools/depthprops.js) is THE cat; the TV-paw cat and the room cat use the same model
+  (same shapes, colours, proportions), only posed / scaled.
+- **Slower motions around the play**: "the switching is fine, but the motions around have to be slower. the hand the cat,
+  slower movements" -- the remote hand and the cat move at least ~2x slower (each move 0.6-1 s+, eased), the channel switch
+  itself stays as it is.
+- **The last part (the room) looks skewed / warped and janky**: "the last part is scewed with no gameplay. it looks bit
+  wrapped". He wants the SAME view as the kitchen table -- the table's iso projection, extended down to the floor -- so the
+  room part is drawn in the one projection the level already uses (no new skew), with the gameplay visible in it.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).

@@ -1006,6 +1006,25 @@ each level ... now the song is cut off on each level its not smooth. if i just 1
   from the drop the sky swells on every beat, the room's lines flare and the camera punches in on every bar, a shake and a
   camera breath on each floor's first downbeat; the signature over the last 5 s. Not checked in GD yet.
 
+**GDLM 89 v5: mixed-mode floors, arch doors, lives** (Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all
+cube. i want good variance, more gameplay per section", "the doors should be nicer visually", lives "start with 3, gain 1 as
+you go level 1 up, each level restarts", one checkpoint per floor). `towergen.gen({..., floorBuild: [{modes: [{mode, type?}],
+pace?}], genRows, floorPace})`:
+- each floor is a little tools/typebuild.js level: one section per mode (cube first, at the door), cut evenly over the floor's
+  bars, joined with typebuild's portal walls (follow portals, wave arms), each section's seeds checked by the solver and the
+  best kept; its map goes in the room after the run-in (padded: walls up to the ceiling), its checked presses (holds too:
+  towergen `holds`, `L.events()`) timed from where the sim crosses the map's column 0; where the stitched presses die (the
+  joins) tools/seedsolve.js repairs only there, with a goal at the floor's end (`opts.through`). Out of a flying or flipping
+  last section one stretched cube + gravity portal in the run-out, so every door is a cube on its feet. The follow-portal
+  groups get their own range per floor (7600 + 120 (k + 1)). The rooms 17 rows tall (wave / spider maps are 16);
+- the floors (towerlab FACE_FLOORS): opencube + ship + ball, staircase + ufo + wave, closecube + spider + ship, opencube + wave
+  + swing, staircase + ball + wave; pace 1.45 on top of the tier (typebuild brief / section `pace` -> sectiongen paceMul;
+  at pace 1 floor 1 had 9 presses in 9 s);
+- the doors (towergen archDoor): an arch in the floor's colours -- a lit outline round a dark doorway with the floor's soft
+  glow, jambs with light capitals, a keystone, a threshold, a chevron over the way up;
+- lives: towerlab runs `tools/lives.js add --lives 3 --gain 1 --respawn off --at <each door>` on the written level (LIVES.md
+  "v11"): a checkpoint in each door's calm bar, the lives' marker in the floor's colours, the song seeking there on a respawn.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be

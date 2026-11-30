@@ -45,7 +45,7 @@ const BEST_LIGHT_UNUSED = { where: "outside", width: 6, shape: "round", opacity:
 const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
 const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false },
   pal: { base: [78, 30, 22], deep: [52, 18, 14], inline: [24, 8, 6] }, fx: [], moments: ["cameraBreath"],
-  energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true }, lights: false };
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true }, lights: false };
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
@@ -92,7 +92,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 2. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was (now without its peach-mountain colour bug); F is the new base: one coherent mountain range and hue, blocks lifted off the ground, more heat and the light breathing on the beat; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 3. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: GD's own ground is gone, the structures stand on one designed floor, and one sky covers the whole view (no cut mid-screen), with the light breathing on the beat; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
@@ -115,7 +115,7 @@ function specOf(v) {
     s.structures.sky = Object.assign({}, C.sky, s.structures.sky);
     s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: C.rungs[Math.min(i, C.rungs.length - 1)], hue: C.hue,
       pal: Object.assign({}, typeof q.pal === "object" ? q.pal : {}, C.pal) }));
-    s.structures.lights = C.lights;   // the per-section block lights off: the breathing light is the one moving light
+    s.structures.lights = C.lights; s.structures.floor = C.floor;   // one floor: GD's ground hidden, our blocks under y 0 (round 3)   // the per-section block lights off: the breathing light is the one moving light
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
