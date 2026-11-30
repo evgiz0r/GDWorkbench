@@ -92,38 +92,25 @@ for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity
 // so the cube went in upside down and fell into the sky (tools/portalpress.js STUCK, Evgeni 2026-11-30: "depends what i clicked
 // in the portal"): a second normal gravity column just past the cube portal, where only a cube (that can't flip) arrives
 for (let r = 0; r <= 9; r++) put("normal gravity", 60.72, r);
-// PART 4, the ending. Round 12 (Evgeni 2026-11-30 on 51d7a892: "the pc is again not centred after play / lets do so when the
-// ball jumps into the pc, it slowly turns into a lightning, and like the reverse of a geenee goes inside the compuer. and we
-// are the wave. and something easy"): no zoom on the room any more (GD zooms camera-locked deco about another point than our
-// viewer: the 0.75 -> 1.8 push left the monitor at the view's right edge, cut off; tools/camzoom.js). The room's slide eases to a
-// stop, the room pans the computer to the view's middle at the room's own zoom, the ball on the ramp's top turns into a
-// lightning bolt (sparks, a glow, the bolt growing out of it), and on the song's entry (61.70 s) the bolt streams into the
-// screen on a spiral, wide end first, its tail last -- a genie going back into its lamp. The screen fills white and we are
-// INSIDE the computer (tools/insidepc.js): a circuit world, the player shown again, an easy wave (tools/sectiongen.js "wave",
-// easy tier, 10 rows: zoom 1), then a short calm run out with confetti and GD's own level complete.
+// PART 4, the ending. Round 13 (Evgeni 2026-11-30 on round 12: "no. i liked to play on the computer. not on a new screen. i
+// want the scene to continue from that compter exactly. with that gray blocks. something very easy ... and that exact screen
+// zooms slowly towards full screen ( you can keep just the pc and fade the rest after i jump in )"). The room slide eases to a
+// stop, the room pans the computer to the view's middle, the ball turns into a lightning bolt and streams into the screen
+// (round 12's genie, tools/ballroom.js), and then -- no white cut, no new world -- the little level plays ON that screen (FIN.mini:
+// the real cube on real hidden spikes, drawn small in the screen), everything round the monitor fades to dark, and the camera
+// zooms slowly until the screen fills the view. The monitor is at the view's middle before the zoom starts, and GD zooms
+// camera-locked deco about the view's centre (tools/camzoom.js, GDLM 96 lab), so it stays centred. Then YOU WIN in the screen
+// and GD's own level complete.
 const BPS = 60 / 141.012, beatAt = t => 0.2826 + Math.ceil((t - 0.2826) / BPS - 1e-6) * BPS;
-const GENIE = { t0: 60.95, entry: 61.70, in: 61.70 + 2 * BPS };   // the bolt forms, the song's entry (the stream starts), the white cut
-const INSIDE = { cut: +GENIE.in.toFixed(3), seed: 3, cols: 52 };
-{ const SG = require("./sectiongen.js"), SJ = require("../lib/scenejoin.js"), LS = require("./layoutsections.js"), { sampleOf, withOffsets } = require("./designthemes.js");
-  const z = SG.make("wave", { cols: INSIDE.cols, seed: INSIDE.seed, tier: "easy", rows: 10 });
-  if (!z.planOk) throw new Error("story3d: the inside wave's plan dies");
-  const Tt = LS.tiles(z), w = z.map[0].length, h = z.map.length, flat = { T: [], w: 1, h };
-  const ja = SJ.join(Object.assign({ mode: "cube" }, flat), { T: Tt, w, h, mode: z.mode }), jb = SJ.join({ T: Tt, w, h }, flat);
-  const c0 = col(INSIDE.cut + 0.35), x0 = c0 + ja.n;     // the cube runs 0.35 s on the computer's floor before the join's ramp
-  const mapOf = (tiles, n) => { const g = Array.from({ length: h }, () => Array(n).fill(".")); for (const q of tiles) if (q.r < h && q.c >= 0 && q.c < n) g[h - 1 - q.r][q.c] = q.t; return g.map(l => l.join("")); };
-  const putMap = (map, dc, offs) => { for (const [kind, c, r, ex] of withOffsets(sampleOf(map), offs)) o.push(ex ? [kind, c + dc, r, ex] : [kind, c + dc, r]); };
-  putMap(mapOf(ja.tiles, ja.n), c0); putMap(z.map, x0, z.offsets); putMap(mapOf(jb.tiles, jb.n), x0 + w);
-  const on = [...ja.tiles.filter(q => q.c >= ja.n).map(q => ({ t: q.t, c: q.c - ja.n, r: q.r })), ...jb.tiles.filter(q => q.c < 0).map(q => ({ t: q.t, c: w + q.c, r: q.r }))]
-    .filter(q => q.c >= 0 && q.c < w && q.r < h && z.map[h - 1 - q.r][q.c] === ".");
-  if (on.length) putMap(mapOf(on, w).map(l => l.replace(/[^D]/g, ".")), x0);
-  if (ja.portal) o.push(["wave portal", c0 + ja.portal.c, ja.portal.r]);
-  INSIDE.x0 = c0; INSIDE.x1 = x0 + w + jb.n; INSIDE.waveFrom = (x0) / V; INSIDE.waveTo = (x0 + w) / V; INSIDE.out = INSIDE.x1 / V; }
-const END = +beatAt(INSIDE.out + 2.6).toFixed(3);   // a calm run out of 2.6 s+ (confetti, the signature), ending on a beat
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END, cut: INSIDE.cut,
-  bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, win: false };
-ROOM.endAll = END + 1; ROOM.innerFrom = INSIDE.cut - 0.2;  // the room's gameplay hidden up to the computer; the inside is seen
-const ENDMARK = col(END);
-o.push(["block", ENDMARK, 9]);
+const GENIE = { t0: 60.95, entry: 61.70, in: 61.70 + 2 * BPS };   // the bolt forms, the song's entry (the stream starts), the bolt is in
+const MINI = { from: +(GENIE.in + 0.15).toFixed(3), to: 67.45, spikes: [63.75, 64.8, 65.85, 66.9], sc: 0.27 };   // very easy: 4 single spikes 1 s apart
+for (const t of MINI.spikes) put("spike", t, 0);
+const END = +beatAt(MINI.to + 1.7).toFixed(3);       // the win reads 1.7 s+ in the screen, ending on a beat
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END,
+  bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
+  fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", 4.6] };
+ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
+o.push(["block", col(END), 6]);
 
 // THE 3 COINS (Evgeni 2026-11-30: "1 if you skip the first pad / the coins look like big 3d coins there / then in the flying
 // desert, there are 3 parasshutes, that if you catch, you get a coin in the trasition to the next. / and the last coin ...";
@@ -146,7 +133,7 @@ put(1329, COINS.c3.t, COINS.c3.row);
 // all the way (it clears, but nobody plays it so).
 const taps = [];
 for (const [type, c] of o) if (type === "spike" && c < col(20)) taps.push(+(c / V - 0.2).toFixed(3));
-taps.push(6.12, 13.95, 17.85); taps.sort((a, b) => a - b);
+taps.push(6.12, 13.95, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3))); taps.sort((a, b) => a - b);
 // the orb is needed (Evgeni round 7: "we have an orb still in the level i dont need to take. i want some orb used"): four things
 // in a row on the table right after it -- no jump from the table clears them, only the orb's (a sim sweep of every tap / hold:
 // 0 clears without the orb); added after the taps so the route has ONE press there, the orb's (13.95)
@@ -176,9 +163,8 @@ const spec = {
     hit: { t: 45.2, approach: 2.4, ahead: 600, slow: [45.19, ROOM.show, 0.4] }, planes },
   // the music under the slow motion: GD plays the song at full speed through a time warp, so it would run 2+ s ahead of the
   // level; it dips at the hit and comes back on the room's first beat from the right second (a seek in the main song)
-  music: [{ at: "t45.22", volume: 0.15, over: 0.4 }, { at: `t${ROOM.show}`, song: "main", from: +(169.633 + ROOM.show).toFixed(3) }],
+  music: [{ at: "t45.22", volume: 0.15, over: 0.4 }, { at: `t${ROOM.show}`, song: "main", from: +(169.633 + ROOM.show).toFixed(3), fadeIn: 1.2 }],
   room: Object.assign(ROOM, { tvCoin: { g: COINS.c2.g } }),
-  inside: { cut: INSIDE.cut, from: INSIDE.x0 / V, waveFrom: INSIDE.waveFrom, waveTo: INSIDE.waveTo, out: INSIDE.out, end: END, endMark: ENDMARK },
   coins: COINS,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
   story: { beats: [
@@ -223,8 +209,8 @@ const spec = {
     { t: 60.3, say: "the ball jumps into the monitor" },
     { t: 61.3, say: "the computer in the view's middle; the ball on the ramp's top crackles into a lightning bolt" },
     { t: 62.0, say: "the bolt streams into the screen on a spiral, wide end first (a genie into its lamp)" },
-    { t: +(INSIDE.cut + 0.5).toFixed(2), say: "inside the computer: a circuit world, the cube on its floor, the wave portal ahead" },
-    { t: +((INSIDE.waveFrom + INSIDE.waveTo) / 2).toFixed(2), say: "an easy wave between circuit blocks" },
+    { t: +(MINI.from + 0.6).toFixed(2), say: "the little level plays on the computer's own screen, the room fading round it" },
+    { t: +(MINI.to - 0.4).toFixed(2), say: "the screen zoomed to fill the view, centred" },
     { t: +(END - 1.5).toFixed(2), say: "out of the wave: confetti, then GD's own level complete" },
   ] },
   // the tables' u (along them) x1.45 (Evgeni 2026-11-30: "i still want the jump a bit further. not high though, but just

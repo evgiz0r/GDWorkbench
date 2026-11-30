@@ -882,3 +882,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 
 - A HUD is made UI by GD's UI trigger (3613, ref 2 / 6, its offset from one target = its spot on an unzoomed 569 x 320 screen), never kept in place by camera locks or pulses (Evgeni 2026-11-30: "yes i want solid static ui"); `tools/hudcheck.js` UIOFF / UICORNER / UIWIDE. Every lives level gets a GD death run (`tools/deathroute.js`) before release.
 - A small piece (3 x 3 cells or less) gets one round glow, not a square edge halo (scenes/decochunk.js capsules). A world's sky has a big far body and floating bits (hellsky skyFill); floating rocks on the far colour.
+- A Song trigger that comes back after a volume dip fades in (Evgeni 2026-11-30, HouseAdventure: "a music spike in the transition"). Not caught by a tool yet: a check for a volume step up of more than 0.5 in under 0.3 s along lib/music.js spans.
+- A "zoom into a screen" ending continues the scene that was on that screen; it does not cut to a new world (Evgeni 2026-11-30). Not caught by a tool yet.
