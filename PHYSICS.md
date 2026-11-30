@@ -653,8 +653,20 @@ test: `node tests/rotated.js`.
   block 179 (x 5366), where it dies in a swing stretch (swing physics, open).
   Our solver (difficulty_solve 22 --resume, 2026-11-25, 2.0 h) gets further than the plan: through that swing to the
   second turned stretch, where a swing turned to travel +Y dies on a block 30 ticks after the turn (world 6746, 266).
+- **Dash orb line, teleport options (2026-11-30, from gdsolver's port of GD's disassembly, dp/src/dp/upd.hpp startDashing and
+  modifiers.hpp TpForce):** a dash goes along the orb's angle ON SCREEN -- a = -rot (+180 flipX), mirrored into (-90, 90],
+  clamped to +-70, dy per x = sin a / |cos a| -- and the gravity plays no part (the old rule was sin, times the gravity: a 45
+  degree orb climbed at 35 degrees, and DOWN when upside down). A teleport's key 354 sets the gravity after the move (1 normal,
+  2 flipped, 3 toggle), key 345 a static force: the velocity SET to key 346 along (portal-like exit ? 180 : 90) - the exit's
+  rotation (443: added instead; 347 redirected force not modelled; 352 / 353 are ignore X / Y). In the mains only Dash has
+  either: its 747 at block 434.5 (354 = 1, force 18) turns the upside-down cube to normal gravity going up at 18, to the yellow
+  orb and the -45 degree green dash orb at 444 that carries it over the wall at 453; its 2902s at 518.5 / 525.7 (354 = 1) put
+  it on top of the sky ledge at y 1800 and back down onto the ship + 3x portal. Before, every sweep rose past the room into
+  the sky and walked the ledge's underside (block 562, "skipped a portal": the teleport at 525.7). UNCHECKED in our own probe
+  runs; `node tests/dash_teleport.js`; GDLM_DASH_OLD=1 / GDLM_TP_OPTS=off = the old rules. `tools/stuck.js --sweeps --bounded`
+  (progress x, turned gameplay) found it.
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
-  clamp in turned frames (gdsolver --dashframe3), the 2899 options trigger (disables P1 controls; consumed, no effect),
+  clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
   draws turned stretches in world coordinates, unturned).
 
@@ -743,7 +755,7 @@ Not fixed yet: these rows are for the physics session (lib/physics.js orbs / pad
 
 ## Not in the sim yet (the game has it)
 
-Modes/portals: mirror. Teleport portals (747) are in, unchecked: same x, speed kept, exit height = portal y + key 54 along the portal's turned axis (54 x cos(rotation)), but the full 54 straight up/down when key 55 is set or the portal is turned a quarter (90/-90/270: cos would make it a no-op; Deadlocked's ball part 441-561 passes only so, neither "no move" nor "x moves by 54" does -- "angle mod 90" fits the same cases) (fitted on Deadlocked, 2026-11-23: its -53 degree portal at block 76.5 needs the turned offset to pass under a spike; its -46 degree portal with 55 at 360.8 lands exactly on the gravity + speed portals 224 below; whether GD also moves x is not known; smooth teleport and the 2.2 options 345+ not modelled); first used by Deadlocked at block 77, Fingerdash 205, Dash 435. Triggers: count/pickup items,
+Modes/portals: mirror. Teleport portals (747) are in, unchecked: same x, speed kept (unless a static force, key 345: see "Dash orb line, teleport options"), exit height = portal y + key 54 along the portal's turned axis (54 x cos(rotation)), but the full 54 straight up/down when key 55 is set or the portal is turned a quarter (90/-90/270: cos would make it a no-op; Deadlocked's ball part 441-561 passes only so, neither "no move" nor "x moves by 54" does -- "angle mod 90" fits the same cases) (fitted on Deadlocked, 2026-11-23: its -53 degree portal at block 76.5 needs the turned offset to pass under a spike; its -46 degree portal with 55 at 360.8 lands exactly on the gravity + speed portals 224 below; whether GD also moves x is not known; smooth teleport and the 2.2 options 345+ not modelled); first used by Deadlocked at block 77, Fingerdash 205, Dash 435. Triggers: count/pickup items,
 scale, follow, on death, collision blocks, area triggers, gravity trigger. Others:
 keys and user coins (collectables only), start positions (levels always start at x 0), practice
 checkpoints, speed portals touched mid-air at a slant, force blocks, platformer mode, dash orbs'
