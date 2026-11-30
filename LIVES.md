@@ -408,3 +408,20 @@ every checkpoint and plays on from each respawn (attempt 1 dies before checkpoin
 the start to the first checkpoint not yet tested; the last attempt clears) -> `<level>.deaths.json` with one press list per
 attempt (probe mod v0.9.0 `runs`) and shots 0.25 s and 1.5 s after each respawn. Tower v11: 12 attempts, respawns at all 9
 checkpoints, one game over (sim). Play: `node tools/probe.js play file:<level> --events <level>.deaths.json --launch`.
+
+### v16 results (GD, 2026-11-30)
+
+- **UI trigger, GDLM 99 r1 + r2: CONFIRMED.** A group made UI (3613: 51 group, 71 target, 385 = 2, 386 = 6, 36 = 1, fired by x at
+  the start of every attempt) sits at its offset from the target's centre, measured from the centre of an UNZOOMED 569 x 320
+  screen, and stays there through a zoom 0.7 (no shrink), camera offsets, a 600-unit teleport and a restart. r2's panels at
+  (+-224, +-115) landed at 2.5-18.5% / 4.5-23% from each corner, exactly as that model says. With its target at its own centre
+  (r1) every group sat at the screen's middle. `tools/hudcheck.js` checks UI HUDs from the level data by this model.
+- **Death run (v11, 12 attempts):** every respawn landed on its checkpoint. GD's camera already starts ABOVE the player after a
+  respawn teleport; v15's camSnap pulse pushed it up to +600 more, then it slid down ~1.5 s ("the respawn comes from the skies").
+  A door: cam 338 -> 683 with the full +449 pulse, settling at 477, so GD's own lag is ~0.31 of the sim's. The hearts (camera
+  locks) were mid-screen, low, or gone after respawns. One sim / game mismatch: the game kills at x 5858 y 641 on floor 2
+  (attempts 4 and 7), the sim does not (open).
+- **v12 (tower, `--hud-ui`):** hearts and floor label on the UI trigger, solid panel, no camera locks; no respawn camera pulse:
+  a black UI cover with "-1 LIFE" over the 2 s respawn pause, fading out as play resumes; door pulses x 0.31; checkpoint banner
+  1.5x at full alpha ("the checkpoint is completely invislbe").
+- Open (v12): lib/vfx.js's camera (camY, what the viewer and tools/sceneview.js use) does not follow a teleport like GD (lib/camera.js TP_FOLLOW 0.69); tools/doorcam.js check flags HIGH on the tower's doors until it does.
