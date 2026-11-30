@@ -1,0 +1,140 @@
+<title>GDWorkbench logo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a design review sheet
+   IDEA a brand proof sheet: each mark proofed large, small, light and dark, with a rating
+   PICTURE the marks themselves, big tiles in a grid
+   COLOUR warm paper white / ink #16171d / amber-orange accent #ff6a1a; night #101118
+   TYPE Sora (the wordmark and titles) + system text
+   LAYOUT title row with send; two columns of proof cards on a laptop, one on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0c0d12);--panel:light-dark(#fff,#16171f);--ink:light-dark(#16171d,#efede6);--dim:light-dark(#5d6070,#9a9cab);--line:light-dark(#dedbd2,#2a2c38);--acc:#e85a10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:48px 60px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(30px,4vw,44px)/1.05 Sora,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--dim);margin:0 0 16px;max-width:66ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar button,.card button{font:600 14px system-ui;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.bar .main{background:var(--acc);border-color:var(--acc);color:#fff}
+#say{color:var(--dim);font-size:13px}
+.sec>h2{font:700 18px Sora,system-ui;margin:22px 0 10px;cursor:pointer;user-select:none}
+.sec>h2::before{content:"▾ ";color:var(--dim)}.sec.shut>h2::before{content:"▸ "}.sec.shut>.body{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tiles{display:grid;grid-template-columns:1fr 1fr}
+.tile{display:grid;place-items:center;aspect-ratio:1.35;padding:12px}
+.L{background:#ffffff;--i:#16171d;--a:#ff6a1a}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a}
+.tile svg{width:min(62%,170px);height:auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px 2px}
+.top b{font:700 18px Sora,system-ui}.top .n{color:var(--dim);font-size:13px}
+.idea{margin:2px 14px 8px;color:var(--dim);font-size:14px}
+.rate{display:flex;align-items:center;gap:12px;padding:0 14px 12px}
+.rate.un input{opacity:.55}
+.rate input{flex:1;accent-color:var(--acc);height:28px}
+.rate .v{font:800 22px Sora,system-ui;min-width:2.4em;text-align:right;white-space:nowrap}
+.rate .v.none{color:var(--dim);min-width:0;font-weight:500;font-size:14px}
+details{border-top:1px solid var(--line)}
+summary{padding:10px 14px;color:var(--dim);font-size:14px;cursor:pointer}
+.more{padding:0 14px 14px;display:grid;gap:12px}
+.lock{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px}
+.lock svg{width:44px;height:44px;flex:none}
+.lock span{font:500 24px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lock span b{font-weight:800}
+.small{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--i)}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px 8px 0 0;background:#e4e2dc;color:#333;font-size:12px}
+.gd{font-size:14px}.gd b{color:var(--acc)}
+textarea{width:100%;min-height:58px;font:15px system-ui;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.st{font-size:12px;color:var(--dim)}
+.card.top3{outline:2px solid var(--acc)}
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+</style>
+<!--REFRESH-->
+<div class="wrap">
+  <h1>GDWorkbench logo</h1>
+  <p class="lead">Eight first ideas, all drawn fresh (no Geometry Dash art). Slide a score from 0 to 10 under each one and add a note if you like; both save as you go. Then press send.</p>
+  <div class="bar"><button class="main" id="send">📨 send to Claude</button><button id="foldall">fold all</button><span id="say"></span></div>
+  <section class="sec" data-fold="concepts"><h2>Concepts</h2><div class="body"><div class="grid" id="grid"></div></div></section>
+  <section class="sec shut" data-fold="about"><h2>What each card shows</h2><div class="body"><p class="lead">Top: the mark large on white and on night. Fold-out: the mark with the wordmark, its tiny sizes (32 px and 16 px, as a browser tab icon would be), and whether it could be built from objects inside a level, for example next to the end signature "MADE BY EVGIZ0R / with Claude / GDWorkbench".</p></div></section>
+</div>
+<script>MARKS_JS</script>
+<script>
+{
+const M = window.LOGO_MARKS, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const svg = (m, cls) => `<svg viewBox="0 0 64 64"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${m.markup}</svg>`;
+const S = {}; let db = null, CM = null, lastKey = 0;
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+function card(m, i) {
+  return `<article class="card" id="c-${m.id}" data-id="${m.id}">
+  <div class="tiles"><div class="tile L">${svg(m)}</div><div class="tile D">${svg(m)}</div></div>
+  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${M.length}</span></div>
+  <p class="idea">${esc(m.idea)}</p>
+  <div class="rate"><input type="range" min="0" max="10" step="1" value="5" aria-label="score for ${esc(m.name)}"><span class="v none">not rated</span></div>
+  <details data-fold="d-${m.id}"><summary>sizes, wordmark, in a level, note</summary><div class="more">
+    <div class="lock L">${svg(m)}<span><b>GD</b>Workbench</span></div>
+    <div class="lock D">${svg(m)}<span><b>GD</b>Workbench</span></div>
+    <div class="small">
+      <div class="chip L">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
+      <div class="chip D">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
+      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a"')}GDWorkbench</div>
+    </div>
+    <div class="gd"><b>In a level:</b> ${esc(m.gd)}</div>
+    <textarea placeholder="a note on this one (saves as you type)"></textarea><span class="st"></span>
+  </div></details></article>`;
+}
+$("#grid").innerHTML = M.map(card).join("");
+function show(id) {
+  const el = $("#c-" + id), s = S[id] || {}, v = el.querySelector(".v"), r = el.querySelector("input");
+  if (typeof s.score === "number") { r.value = s.score; v.textContent = s.score; v.classList.remove("none"); el.querySelector(".rate").classList.remove("un"); } else { v.textContent = "not rated"; v.classList.add("none"); el.querySelector(".rate").classList.add("un"); }
+  const ta = el.querySelector("textarea"); if (document.activeElement !== ta) ta.value = s.note || "";
+  const scored = M.map(m => S[m.id]).filter(x => x && typeof x.score === "number").map(x => x.score).sort((a, b) => b - a);
+  document.querySelectorAll(".card").forEach(c => { const x = S[c.dataset.id]; c.classList.toggle("top3", !!(x && typeof x.score === "number" && scored.length >= 3 && x.score >= scored[2] && x.score >= 7)); });
+}
+const timers = {};
+function save(id, patch, st) {
+  S[id] = Object.assign({}, S[id], patch, { at: new Date().toISOString() }); ls("logo:local", S); show(id);
+  clearTimeout(timers[id]); timers[id] = setTimeout(async () => {
+    if (!db) { st && (st.textContent = "saved on this device only (shared save not available here)"); return; }
+    try { await db.doc("logo/" + id).set(S[id]); st && (st.textContent = "saved"); } catch (e) { st && (st.textContent = "not saved: " + (e && e.code || "error")); }
+  }, 500);
+}
+document.querySelectorAll(".card").forEach(c => {
+  const id = c.dataset.id, st = c.querySelector(".st");
+  c.querySelector("input").addEventListener("input", e => save(id, { score: +e.target.value }, st));
+  c.querySelector("textarea").addEventListener("input", e => { lastKey = Date.now(); save(id, { note: e.target.value }, st); });
+});
+// folds, remembered; one open details at a time
+const F = ls("logo:folds") || {};
+document.querySelectorAll(".sec").forEach(s => { const k = s.dataset.fold; if (k in F) s.classList.toggle("shut", F[k]); s.querySelector("h2").onclick = () => { s.classList.toggle("shut"); F[k] = s.classList.contains("shut"); ls("logo:folds", F); }; });
+document.querySelectorAll("details").forEach(d => { if (F[d.dataset.fold] === false) d.open = true; d.addEventListener("toggle", () => { F[d.dataset.fold] = !d.open; if (d.open) document.querySelectorAll("details").forEach(o => { if (o !== d && o.open) { o.open = false; F[o.dataset.fold] = true; } }); ls("logo:folds", F); }); });
+$("#foldall").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = false); };
+try { const y = ls("logo:scroll"); if (y) setTimeout(() => scrollTo(0, y), 60); addEventListener("scroll", () => ls("logo:scroll", scrollY), { passive: true }); } catch (e) {}
+Object.assign(S, ls("logo:local") || {}); M.forEach(m => show(m.id));
+// send to Claude: only what changed since the last send
+const say = t => $("#say").textContent = t;
+$("#send").onclick = async () => {
+  const sent = ls("logo:sent") || {};
+  const ch = M.filter(m => S[m.id] && JSON.stringify([S[m.id].score, S[m.id].note || ""]) !== sent[m.id]);
+  if (!ch.length) { say("nothing new to send"); return; }
+  if (!CM || !CM.sendToClaude) { say("not sent: sending works on the claude.ai page"); return; }
+  const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say("sending in " + Math.ceil(wait / 1000) + " s"); await new Promise(r => setTimeout(r, wait)); }
+  const text = "Logo ratings (collection logo): " + ch.map(m => `${m.name} ${S[m.id].score ?? "-"}/10${S[m.id].note ? ' "' + S[m.id].note + '"' : ""}`).join("; ");
+  try { await CM.sendToClaude({ anchor: await CM.anchorFor($("#grid")), text: text.slice(0, 4000) }); ch.forEach(m => sent[m.id] = JSON.stringify([S[m.id].score, S[m.id].note || ""])); ls("logo:sent", sent); say("sent " + ch.length + " ✓ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })); }
+  catch (e) { say("not sent: " + (e && e.code || "error") + " (your scores are still saved)"); }
+};
+(async () => {
+  if (!window.claude || !claude.use) return;
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try {
+    db = await claude.use("db"); if (!db) return;
+    const t = setTimeout(() => say("shared scores not loaded yet"), 10000);
+    db.collection("logo").onSnapshot(snap => { clearTimeout(t); (snap.docs || []).forEach(d => { const v = d.data ? d.data() : d; const id = d.id; if (!S[id] || (v.at || "") >= (S[id].at || "")) S[id] = Object.assign({}, v); show(id); }); ls("logo:local", S); }, () => clearTimeout(t));
+  } catch (e) {}
+})();
+}
+</script>
