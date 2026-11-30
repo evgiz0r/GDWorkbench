@@ -24,7 +24,14 @@ Rebuild: `node tools/mainmoments.js <levels.local.js>` (the private viewer's fil
 
 ## Released levels
 
-The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html` (name, GD ID, picture, a short note), five slots, empty ones shown as "next release". Add a level when Evgeni publishes it on the server or shares it with someone (2026-11-29). Hellgate (152848491) is the first.
+The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html`, the five release levels of
+knowledge/release_levels.json by their upload names (ThroughHell, HouseAdventure, TowerOfSkill, BoringAuto, FamilyGuard
+-GDWB; Evgeni 2026-11-30 "update all the cards with the names"), pictures `img/rel/` from release/shots/. Set a card's `id`
+when that level goes on the server: it then shows the ID and a copy button instead of "coming soon".
+
+The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 22 s of GDLM 90 cat and tv's v2 video
+(/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
+-vf scale=800:450,fade=out`; the bubble's prompt is in tools/showcase_hero.py.
 
 ## Solve times on the main cards (2026-11-29)
 
@@ -48,5 +55,5 @@ Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node too
 - Fingerdash (21) and Dash (22) have no card moments: `mainmoments.js` timed out on 21; Dash still dies in the sim.
 - Hexagon Force (16) and Geometrical Dominator (19) have no pictures: `mainshots.js` loses the player in their crops.
 - Polargeist's 76 s is a cloud sweep, not a PC run.
-- Released levels: Hellgate only; 4 slots wait for the next releases (add when Evgeni publishes or shares one).
+- Released levels: the 5 cards show names and pictures; none has an ID yet (set it when one is uploaded).
 - The page stays private until he says to make it public.

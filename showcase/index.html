@@ -159,7 +159,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .rel .lv{border:1px solid var(--line,#3334);border-radius:12px;overflow:hidden;background:var(--card,transparent)}
 .rel .lv img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .rel .lv div{padding:10px 12px}.rel .lv b{display:block}.rel .lv .meta{margin:4px 0 0}
-.rel .lv.soon{border-style:dashed;opacity:.6}.rel .lv.soon .ph{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mute)}
+.rel .lv.soon{border-style:dashed}.rel .lv.soon img{opacity:.75}.rel .lv.soon .ph{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mute)}
 .rel button{margin-top:8px;font:inherit;font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
 </style>
 <header class="hero2 band">
@@ -176,13 +176,13 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     <a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a>
    </div>
   </div>
-  <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: three demons chase me when I play, and a gate closes on them in the end. Title: made by evgiz0r, with Claude. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="Three demons and two dragons chase the player through a generated Hellgate level (cube, ship, ball), then the gate closes on them; thanks for playing"></video></div>
+  <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: make a 3D table I play on, and a cat jumps after me. Title: made by evgiz0r, with Claude. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="The cube runs along a long kitchen table seen in 3D while a cat jumps after it, then it dives into a TV and flies on as a ship"></video></div>
  </div>
 </header>
 
 <section class="band play" id="play"><div class="wrap">
   <h2>Just go play these levels first</h2>
-  <p class="lead">Made with the workbench and released. Search the ID in GD's online levels.</p>
+  <p class="lead">Five levels made with the workbench, each on one idea. Search the name or ID in GD's online levels once it's out.</p>
   <div class="rel" id="rel"></div>
 </div></section>
 
@@ -275,10 +275,14 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 <script>
 // released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
-const REL=[{name:"Hellgate",id:"152848491",img:"img/hero.jpg",note:"our first, an early demo of the pipeline"}];
-const SLOTS=5;
-document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv"><img src="${l.img}" alt="A frame of ${l.name}" loading="lazy"><div><b>${l.name}</b><span class="meta">ID <b class="id" style="display:inline">${l.id}</b> · ${l.note}</span><br><button data-id="${l.id}">copy ID</button></div></div>`).join("")+
- Array.from({length:Math.max(0,SLOTS-REL.length)},()=>`<div class="lv soon"><div class="ph">next release</div><div><b>Coming</b><span class="meta">not released yet</span></div></div>`).join("");
+// the 5 release levels (knowledge/release_levels.json: upload name, what it is); id once it is on the server
+const REL=[
+ {name:"ThroughHell-GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",id:null,note:"the early long Hellgate is up as 152848491"},
+ {name:"HouseAdventure-GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",id:null},
+ {name:"TowerOfSkill-GDWB",what:"Tower of faces · tower climb",img:"img/rel/tower.jpg",id:null},
+ {name:"BoringAuto-GDWB",what:"Highscore · auto level",img:"img/rel/highscore.jpg",id:null},
+ {name:"FamilyGuard-GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",id:null}];
+document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv${l.id?"":" soon"}"><img src="${l.img}" alt="A frame of ${l.name}" loading="lazy"><div><b>${l.name}</b><span class="meta">${l.what}</span><br>${l.id?`<span class="meta">ID <b class="id" style="display:inline">${l.id}</b></span> <button data-id="${l.id}">copy ID</button>`:`<span class="meta">coming soon${l.note?" · "+l.note:""}</span>`}</div></div>`).join("");
 document.getElementById("rel").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;try{navigator.clipboard.writeText(b.dataset.id);b.textContent="copied ✓"}catch(x){b.textContent=b.dataset.id}setTimeout(()=>b.textContent="copy ID",1500)});
 </script>
 <script src="gens.js"></script>
