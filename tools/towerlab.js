@@ -45,7 +45,7 @@ const FACE_GEN_TIERS = FIVE ? ["hard", "harder", "insane", "extreme", "extreme"]
 // v7 (Evgeni on v6, 2026-11-30: "can we do bit more difficult, i feel the cps on the higher ones is not big"; v6's floor 5 was
 // 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
 // plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
-const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
+const FACE_PACE = process.argv.includes("--floors5") ? [1.3, 1.55, 1.8, 2.1, 2.4] : [1.55, 2.1];   // v15 two floors: the hard and insane paces
 // v8 (Evgeni 2026-11-30 on v7: "im missing some more reverse play ... we have decent generators on stairpath, spider, ball, ship
 // corridor, (wave is soso), swing is ok but hard, robot i dont think ive seen"): his well-rated types, upside-down play on every
 // floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider; "ship-ud" is supported, but on the top floor
