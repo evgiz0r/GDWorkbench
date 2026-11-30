@@ -1071,9 +1071,14 @@ const ballTravel = (rows, v0 = 3.354) => { let y = 0, vy = v0, n = 0; const h = 
 GEN.ball = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel });
 // the ball's body, shared with the spider (a 9-row band, and it crosses instantly: the spider teleports to the other side)
 // and with "ball portals" (some flips made by a gravity portal at the surface's end instead of a click)
-function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null }) { const { R, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
+function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null }) { const { R, d, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
+  // A TIMED BALL (Evgeni 2026-11-30 on ThroughHell: "the ball is too free, like no timings almost at all"; its presses had
+  // 300-500 ms windows at hard): from normal up to harder `tight` grows 0 -> 1 (o.ballTight overrides): every surface ends
+  // in a spike, and ends right after its latest press, so a late flip rolls into it instead of off the edge; the flip
+  // window itself (win) narrows a little more. 0 = the old ball.
+  const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.normal) / (TIERS.harder - TIERS.normal), 0, 1) : 0;
   const rollBase = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5))]);   // the ball's roll between presses for this generation
-  const win = mix(2.6, 1.4), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before
+  const win = mix(2.6, 1.4) * (1 - 0.25 * tight), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before
   // THE ENTRY (Evgeni 2026-11-28, random): the row it comes in at (a mass from the ground), and the band the mode portal
   // in the join's last column sets from there (lib/physics.js: floor = the portal's y - half the band, so 3 rows under the
   // entry for the ball and the spider): taller maps any height, short ones 2-3 (the band stays at the ground)
@@ -1167,7 +1172,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     if (byPortal) { p.end = false; p.portal = p.c1 + 1; p.c1 += 4; }
     // the spider: the next piece overlaps this one by `overlap` columns, and that overlap is the click's window
     const c0b = overlap && !byPortal ? Math.max(p.c0 + 2, flip + 1 - overlap()) : c0;
-    const nw = { O, side, kind, y, c0: c0b, c1: c0b + w, thick: kind === "mid" ? (R.chance(0.7) ? 1 : 2) : 0, end: chance(0.25, 0.5) };
+    const nw = { O, side, kind, y, c0: c0b, c1: c0b + w, thick: kind === "mid" ? (R.chance(0.7) ? 1 : 2) : 0, end: chance(0.25, 0.5) || (tight > 0 && R.chance(tight)) };
     if (travel === ballTravel) { nw.press = +nextPress.toFixed(2); if (nw.end) nw.c1++; }   // the end spike sits past the latest press
     nw.portalNext = portalNext; nw.bigNext = bigNext;
     S.push(nw);
@@ -1198,8 +1203,9 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     // each column's band (a surface with a mover spans two bands; its s.y is in the new one)
     for (let c = s.c0; c <= c1; c++) { if (s.side > 0 && y === Oc[c]) G.put(c, Oc[c], "."); if (s.side < 0 && y === Oc[c] + BT - 1) G.put(c, Oc[c] + BT - 1, "."); }
     // a saw in the two columns before a surface at the edges reaches the ball flying onto its first column: cleared
+    // (a timed ball: spikes there instead, on the side it lands -- a flip too early lands on them, not on bare edge)
     if (s.side > 0 ? y - Oc[Math.max(0, s.c0 - 1)] <= 1 : y - Oc[Math.max(0, s.c0 - 1)] >= BT - 2) for (let c = Math.max(0, s.c0 - 2); c < s.c0; c++) for (const d of [0, BT - 1])
-      if (G.rows()[H - 1 - (Oc[c] + d)][c] === "o") G.put(c, Oc[c] + d, ".");
+      if (G.rows()[H - 1 - (Oc[c] + d)][c] === "o" || (tight && (d === 0) === (s.side > 0) && G.rows()[H - 1 - (Oc[c] + d)][c] === ".")) G.put(c, Oc[c] + d, tight && (d === 0) === (s.side > 0) ? (d === 0 ? "^" : "v") : ".");
     // and the two columns past a surface at the edges stay clear: a saw there reaches the player rolling off its end
     if (s.side > 0 ? y - Oc[c1] <= 1 : y - Oc[c1] >= BT - 2) for (let c = c1 + 1; c <= Math.min(W - 1, c1 + 2); c++) for (const d of [0, BT - 1])
       G.put(c, Oc[c] + d, ".");
@@ -2727,7 +2733,7 @@ function gateFill(map, mode) {
   return rows.map(l => l.join(""));
 }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same

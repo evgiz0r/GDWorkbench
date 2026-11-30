@@ -167,6 +167,13 @@ function rulesOf(file, opts = {}) {
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
+  // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
+  { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
+    add("stretched portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind)).filter(o => { const p = o.props || {}, s = +(p[32] || 1);
+      return Math.max(s * +(p[128] || 1), s * +(p[129] || 1)) > 1.3; }).map(o => { const p = o.props || {}; return `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} scaled x${(+(p[32] || 1) * Math.max(+(p[128] || 1), +(p[129] || 1))).toFixed(2)}: use one plain portal that follows the player (tools/followportal.js)`; })); }
+  if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
+  if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
+  { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
   { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
