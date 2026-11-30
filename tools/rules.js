@@ -17,7 +17,9 @@
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
-//   ending          a black, empty or still last scene (tools/endscene.js)
+//   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
+//   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
+//   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
@@ -51,6 +53,11 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
+  // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
+  // no creature / set piece locked to the player's height (tools/grounded.js check)
+  try { add("entry marks", require("./entrymark.js").check(file).issues); } catch (e) { add("entry marks", ["error: " + e.message]); }
+  add("grounded", require("./grounded.js").check(L.level).map(q => `x ${Math.round(q.x)}: group ${q.group} (${q.objects} objects) follows the player's y x${q.mod} for ${q.secs} s: grounded.js runner / glide`));
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who

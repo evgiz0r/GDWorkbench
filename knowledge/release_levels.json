@@ -259,7 +259,7 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "v2, 62 s, 146 presses",
+      "version": "v3, 61 s, 144 presses (FamilyGuard-GDWB)",
       "stage": "viewer",
       "thread": {
         "title": "Build the sword and laser story level",
@@ -272,11 +272,13 @@
         "First full build: family, sword, 3 skeletons, ship hand-over, laser, 4 wraiths, corridor, city (GDLM 95)",
         "Hit animations: white flash, shake, slash, chip; the last hit sends the pieces flying",
         "Monster HP is a setting per monster (hp)",
-        "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)"
+        "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
+        "v2 from his GD run: kills on a miss, brighter, shorter waits, terrain + ship hazards, everyone stops in the town",
+        "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded"
       ],
       "open": [
-        "Your look in the viewer",
-        "GD lab: collision on toggle-on, the hidden kill spike, the stop illusion"
+        "Your look in the viewer (v3)",
+        "GD run of v3"
       ],
       "shots": [
         {
