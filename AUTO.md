@@ -608,31 +608,6 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
     default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every finished auto level (a piece made for splicing, `ending: false`, keeps the long run past its seam);
     `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
     ending" needs a saved route, so it never looked at an auto level.
-<<<<<<< HEAD
-- **v2 in GD (Evgeni's run, 2026-11-30 03:52, "it works but i died on 97% lol troll auto"):** the auto killed him at
-  99.1 s on the first of the two spikes after the robot -> cube portal; the sim clears it. A physics gap, not the design: the
-  robot rides a 45-degree slope (1338 at x 35881) lower than the sim and is launched later and harder (vy 7.673 vs the
-  sim's ~7.0), so it reaches the cube portal 16-20 units higher; robot -> cube keeps vy (-4.743), the sim zeroes it.
-  Numbers: local/tmp/pf93.txt, real_stats. Until the robot's slope is calibrated (PHYSICS.md), an auto level keeps robot
-  slopes away from its hazards, or gives the landing a margin of a block either way.
-- **His idea from that death (03:54): "can we do something like actually? looks like we die into a spike? but we dont?
-  with the death effect"** -- a fake death as a planned troll: the player seems to hit a spike, the death burst plays
-  (EFFECTS.md "fake death": hide player + shards and a ring in the player's colour + shake + a zoom punch), then the
-  player is shown again a beat later and the auto carries on (maybe a sign: "just kidding"). The spike is deco (no hitbox),
-  the real path passes it; the timing reads as a real death. For GDLM 93: put it near the end, where his real death was
-  (~97%), so the joke lands on the same spot. Never in a played level (only autos / scenes): a fake death in gameplay
-  confuses what killed you.
-- **v3 asks (Evgeni, 2026-11-30 03:55, after the v2 run):**
-  - more colour changes on the blocks through the level (the block colours themselves shift, section by section);
-  - **effects escalate**: calm at the start and more extreme the further in, "as if we are trying not to make this boring" --
-    each section a step up in what moves, how big and how often (beat pulses -> colour shifts -> camera moves -> shakes /
-    zooms / rotations), never back down until the last stretch;
-  - the "Another auto? This has to be good..." sign is gone before it can be read: hold each sign long enough to read
-    (rule: ~0.3 s a word + 1 s, so ~3 s for that one), fully in view the whole time;
-  - before the last part a new sign: **"ok ok i am done soon"**;
-  - the last stretch at **max intensity with every effect we have, no flashes** (no full-screen flash / white-out; checklist
-    flash rate).
-=======
 - **v3 (Evgeni's v2 run, 2026-11-30: died at 97% -- "troll auto" -- and "can we do something like actually? looks like we die
   into a spike? but we dont? with the death effet"; "i want some more color changes through the level, on the blocks. i want
   effects to go more and more extreme into the level"; the "this has to be good..." sign too short to read; "before the last
@@ -650,4 +625,3 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   `effects.js pump` from the tetris (beat 176) on; the floor flashes to a bright tint on every beat, near-white on bars
   (measured 59 -> 120 light, was 60 -> 100). `tools/endbright.py`: the end's light 15.7 -> 43.5 (level median 23), bright
   share 1.4% -> 4.3%: ok.
->>>>>>> origin/main
