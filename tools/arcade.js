@@ -159,7 +159,7 @@ function stageFx(level, path, report, opt = {}) {
   // 3. pong under the lane, tetris over the ground lane
   const beat = b => lt(b);
   const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
-    word: "BORING", G0: take(30), seed: 5, rgb: { L: PONG_L, R: PONG_R },
+    word: "BORING", G0: take(60), seed: 5, rgb: { L: PONG_L, R: PONG_R },
     ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim, inkL: CH.inkL, inkR: CH.inkR, ball: CH.ball } });
   out.push(...pg.objects);
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
