@@ -785,6 +785,8 @@ Confirmed:
 - A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at
   c.x - 66 and a "show player" at x 75 fired on every respawn teleporting from x 63 to c.x). A backward one does not re-fire
   them (GDLM 85). The sim does not model it yet (open). LIVES.md "v7".
+- Group ids stop at 9999: a trigger aimed at a group past 9999 does nothing in GD (Hellgate lives v7, 2026-11-30: its HUD
+  groups 10150+ never locked or hid). Allocate groups below 10000; `tools/machinery.js` flags any past 9999. LIVES.md "v8".
 - A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is
   parked; the object stays where it was: GDLM 87 run 2); fired later, or on any later attempt, it works and rides a teleport.
   EFFECTS.md "The camera on the FIRST attempt is parked".

@@ -686,3 +686,5 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - A seeded route is a person's route (GDLM 90): planned taps go in as `seedPresses` so the saved route taps over each hazard instead of one press held across a whole table. Caught by tools/storyloop.js (route gate: holds over 1 s).
 - A world-placed scene that waits ahead stays hidden until its cut (GDLM 90's room showed through the TV screen view): group it and show it under the cut's flash or dark. Not caught by a tool yet: deco of a later scene seen during an earlier one (storyloop's frames show it; no automatic check).
 - A full screen shutdown is allowed for any awkward scene change (Evgeni 2026-11-29): storyfx `sceneCut`, with nothing to play while dark (sceneCutCheck).
+
+- Group ids stay at 9999 or under (GD ignores higher ones, 2026-11-30): `node tools/machinery.js <level>` flags them.
