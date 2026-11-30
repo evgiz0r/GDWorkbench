@@ -43,6 +43,12 @@ const TYPES = {
 };
 // the generators' presses a second run under the ~2 cps the levels need (Evgeni: "not so sparse"; the first GDLM 76 pass at
 // easy/normal/hard gave 0.9-1.4 cps, every section Easy), so each kind asks a step more of its type's pace
+// deliberate blockers (sectiongen opts.blockers): the share of a piece's press gaps that get a hazard against a spammed tap or
+// a held press, rising with the tier (Evgeni 2026-11-30); brief / section key `blockers` overrides
+const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.6, extreme: 0.7 };
+// quick flips (sectiongen opts.quickFlip, the orb piece): a blue / green orb's flip lands a column later, so the press must be
+// let go at once (Evgeni 2026-11-30: a short release window is a known difficulty spike); hard+ only, rising with the tier
+const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
 const TIER_OF = { bridge: "normal", break: "normal", entry: "hard", groove: "hard", build: "harder", drop: "harder" };
 // calm effects only (Evgeni: "no pulses or too flashy effects"), a different one each section by its kind, so sections differ
 // in effects as well as colour and pace ("i want veriaty between sections, in colors/pacing/effects. keeping the same vibe")
@@ -388,7 +394,7 @@ function build(brief, o = {}) {
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
             const z2 = SG.make(k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
@@ -445,9 +451,16 @@ function build(brief, o = {}) {
       // A GOOD GENERATION (Evgeni 2026-11-30: balanced spider / ball moves, not much on the ground, all heights, reverse
       // portals / orbs / dashes for interest, no low-cps parts, no long stretch without gameplay): tools/genscore.js, the one
       // score every best-of-N adds; its terms are logged so a pick can be read
-      const gs = c.ok ? GS.score(GS.fromSection(z.map, c, s.mode, B)) : null;
+      // FLAT FLIGHT and TOO EASY FOR ITS TIER (Evgeni 2026-11-30 on ThroughHell v5.3: "a big dropdown ... where we do nothing";
+      // the 2x ship drop, asked hard, solved as Easy with 7-11 presses on every seed and flew ~1.2 s level): a seed whose route
+      // flies level (tools/flatflight.js) or whose solve is 2+ tiers under the one asked is scored down
+      const ff = c.ok && FLY.has(s.mode) ? require("./flatflight.js").flatOfRoute(c.route, B) : { share: 0 };
+      const LBL = ["Easy", "Normal", "Hard", "Harder", "Insane", "Extreme"], gap = c.ok ? LBL.indexOf(String(gt || tier).replace(/^./, x => x.toUpperCase())) - LBL.indexOf(c.label) : 0;
+      const under = c.ok && gap >= 2 && LBL.indexOf(c.label) >= 0 ? 20 * (gap - 1) : 0;
+      if (ff.share > 0.1 || under) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}`);
+      const gs = c.ok ? GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt }) : null;
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
-      const score = c.ok ? 100 + Math.round(gs.score) - hug.penalty + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };
@@ -558,7 +571,7 @@ function build(brief, o = {}) {
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const wallCells = [], slopeCells = [];
+  const wallCells = [], slopeCells = [], clearCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
     if (p.row == null && (p.from === "cube" || p.from === "robot")) { let f = 0; const ci = Math.floor(p.c); while (f < H - 1 && !".D".includes(map[H - 1 - f][ci])) f++; p.row = f; }   // no route (a --dry build): the floor
@@ -613,6 +626,12 @@ function build(brief, o = {}) {
       if (FOLLOW) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
         extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
         extra.push([901, tc, top + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }                                 // then ride with it
+      // A CLEAR ZONE round the gate (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "in one transition there is a block very near
+      // or inside the portals ... they should be easy to transition"): the gate's rows (and a row above and below it between two
+      // flying modes) kept open 2 columns either side of the wall, so no block, slope or spike of either section sits in the
+      // portals (tools/portalroom.js CROWDED, rules.js "portal room")
+      { const GRD = new Set(["cube", "robot", "ball", "spider"]), pad = GRD.has(p.from) || GRD.has(p.mode) ? 0 : 1;
+        for (let cc = c - 2; cc <= c + 2; cc++) for (let r = gate.a - pad; r <= gate.b + pad; r++) if (r >= 0 && r <= top) clearCells.push([cc, r]); }
       return gate;
     });
     const inGate = r => gates.some(g => r >= g.a && r <= g.b);
@@ -624,6 +643,10 @@ function build(brief, o = {}) {
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
   for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
+  { const wset = new Set(wallCells.map(([cc, r]) => Math.floor(cc) + "," + r)); let nc = 0;
+    for (const [cc, r] of clearCells) { const ci = Math.floor(cc); if (ci < 0 || ci >= W || wset.has(ci + "," + r) || r >= Hw) continue; const ch = gw[Hw - 1 - r][ci];
+      if (ch !== "." && ch !== "D" && !/[A-Z]/.test(ch)) { gw[Hw - 1 - r][ci] = "."; nc++; } }
+    if (nc) console.log(`   portal clear zones: ${nc} cell(s) emptied round the gates`); }
   // NO INPUT NEVER KILLS AT A WAVE ENTRY (Evgeni 2026-11-29, Hellgate: "in the wave transitions, sometimes there are no D blocks
   // on the floors so if i dont click i just die ... cant expect anybody to avoid the ground after wave in a calm transition"):
   // scenejoin's D tiles missed the portal's own cell, joinPad's lead / tail columns and raised floors (a bar with air under it).
@@ -636,6 +659,17 @@ function build(brief, o = {}) {
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);
   objects.push(...extra);
+  // NO STRETCHED PORTALS (Evgeni 2026-11-30 on ThroughHell v5.3 in GD: "the big stretched portals are ugly"): a section's gravity
+  // portal over a whole column (a run of G / N cells, which sampleOf stretched with key 129 so no route could miss it) becomes
+  // one plain portal that follows the player, as the joins' portals do (tools/followportal.js; rules.js "stretched portal")
+  if (brief.followPortals !== false) { let fk = 0;
+    for (let i = 1; i < objects.length; i++) { const e = objects[i];
+      if (!Array.isArray(e) || ![10, 11].includes(e[0]) || !e[3] || !e[3].props || !(+e[3].props["129"] > 1.3)) continue;
+      const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
+      const props = Object.assign({}, e[3].props); delete props["129"];
+      objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, group: +G })];
+      objects.push([901, tc, Hw + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }], [901, tc, Hw + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }
+    if (fk) console.log(`   ${fk} stretched gravity portal(s) -> plain portals that follow the player`); }
   // looks: one design theme per look, a look per section, changed only where the look changes
   const looks = brief.looks || { calm: "void", drop: "hellgate", break: "frost" };
   // and inside one look every section gets its own sky and backdrop option (variety between sections, the look's vibe kept)

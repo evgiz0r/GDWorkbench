@@ -7,7 +7,12 @@
 //              (wave, ship, ufo, swing) that is a likely death in GD even where the sim lives;
 //     STACK    3 or more portals of different kinds within 3 columns (90 units) of x: a "morse code" wall that reads
 //              as junk (his words on v13's end); one kind stacked over the height is a wall, not a stack.
-//   Library: check(level, events) -> {noRoom: [...], stacks: [...]}.
+//     CROWDED  (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "in one transition there is a block very near or inside the
+//              portals. it should happen in such corridors, they should be easy to transition"): where the route changes
+//              mode or gravity, a block, slope or hazard inside the clear zone round the player there -- CLEAR_X (1.5 blocks)
+//              either side, CLEAR_Y (1.4 blocks) above and below, the portal's own height. Read where the player meets the
+//              portal, so a portal that follows the player is judged where it ends up. rules.js "portal room".
+//   Library: check(level, events) -> {noRoom: [...], stacks: [...], crowded: [...]}.
 "use strict";
 const path = require("path");
 const { GD, readGdlvl } = require("./io.js");
@@ -30,6 +35,17 @@ function check(level, events, o = {}) {
       break;
     }
   }
+  // CROWDED: the clear zone round the player at each mode / gravity change
+  const crowded = [], CX = o.clearX ?? 45, CY = o.clearY ?? 42;
+  const near = w.items.filter(b => b.kind === "solid" || b.kind === "slope" || b.kind === "hazard");
+  for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i]; if (a.mode === b.mode && a.grav === b.grav) continue;
+    const x = b.x, y = b.y, px = GD.progressX ? GD.progressX(b) : x;
+    if (!portals.some(q => Math.abs(q.x - px) < 60 && (kindOf(q) === "mode" || kindOf(q) === "gravity"))) continue;   // a flip by a click (ball, spider ...) is play, not a portal
+    // the floor (or roof) the player stands on is not in the way
+    const feet = a.grounded || a.onSlope ? (a.grav < 0 || a.upside ? 1 : -1) : 0;
+    const hit = near.filter(q => q.x1 > x - CX && q.x0 < x + CX && q.y1 > y - CY && q.y0 < y + CY && !(feet < 0 && q.y1 <= y - 14) && !(feet > 0 && q.y0 >= y + 14));
+    if (hit.length) crowded.push({ t: +(i / TPS).toFixed(2), x: Math.round(GD.progressX ? GD.progressX(b) : x), y: Math.round(y), from: a.mode, to: b.mode, n: hit.length,
+      what: [...new Set(hit.map(q => q.kind))].join(" / "), gap: Math.round(Math.min(...hit.map(q => Math.max(q.x0 - x, x - q.x1, q.y0 - y, y - q.y1, 0)))) }); }
   const stacks = [];
   for (let i = 0; i < portals.length; ) {
     let j = i; while (j + 1 < portals.length && portals[j + 1].x - portals[i].x <= 90) j++;
@@ -37,7 +53,7 @@ function check(level, events, o = {}) {
     if (kinds.size >= 3) stacks.push({ x: Math.round(portals[i].x), n: j - i + 1, kinds: [...kinds].map(id => (GD.objInfo(id) || {}).name || id) });
     i = j + 1;
   }
-  return { noRoom, stacks, secs: +(p.length / TPS).toFixed(1), dies: p[p.length - 1].dead ? p[p.length - 1].why : null };
+  return { noRoom, stacks, crowded, secs: +(p.length / TPS).toFixed(1), dies: p[p.length - 1].dead ? p[p.length - 1].why : null };
 }
 
 module.exports = { check };
@@ -47,7 +63,8 @@ if (require.main === module) {
   const R = readGdlvl(path.resolve(a[0])), sol = require("./solutions.js").get(R.levelStr, true);
   const r = check(R.level, sol && sol.ok ? sol.events : [], { ticks: +(opt("--ticks") || 6) });
   if (a.includes("--json")) { console.log(JSON.stringify(r, null, 1)); process.exit(0); }
-  console.log(`${R.name}: ${r.noRoom.length} portal exits with no room (${r.noRoom.filter(q => q.flying).length} flying), ${r.stacks.length} portal stacks` + (sol ? "" : " (no saved route: zero-press run)"));
+  console.log(`${R.name}: ${r.noRoom.length} portal exits with no room (${r.noRoom.filter(q => q.flying).length} flying), ${r.crowded.length} crowded mode changes, ${r.stacks.length} portal stacks` + (sol ? "" : " (no saved route: zero-press run)"));
   for (const q of r.noRoom) console.log(`  NO ROOM ${q.t} s x ${q.x}: ${q.from} -> ${q.to}, touches a block ${q.ticks} ticks after (vy ${q.vy})`);
+  for (const q of r.crowded) console.log(`  CROWDED ${q.t} s x ${q.x}: ${q.from} -> ${q.to}, ${q.n} ${q.what} piece(s) in the clear zone round the player (nearest ${q.gap} units away)`);
   for (const q of r.stacks) console.log(`  STACK x ${q.x}: ${q.n} portals of ${q.kinds.length} kinds (${q.kinds.join(", ")})`);
 }

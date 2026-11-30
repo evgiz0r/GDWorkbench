@@ -31,10 +31,12 @@
    "tier": "normal"
   },
   {
-   "tier": "hard"
+   "tier": "normal",
+   "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md)"
   },
   {
-   "tier": "harder"
+   "tier": "hard",
+   "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md)"
   }
  ],
  "title": "ThroughHell-GDWB"

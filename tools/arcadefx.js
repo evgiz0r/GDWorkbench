@@ -31,6 +31,13 @@ function screen(k, cx, cy, w, h, ch, G) {
   k.sq(cx, cy, w + 8, h + 8, ch.frame, "B2", 1, [G]);             // the frame
   k.sq(cx, cy, w, h, ch.glass, "B2", 2, [G]);                     // the glass
 }
+// a framed plate for words (T3 plate + lib/plateframe.js frame on T3, words go on T4 over it): never a bare rectangle
+function plate(k, x, y, w, h, ch, groups) {
+  const PFR = require("../lib/plateframe.js");
+  k.sq(x, y, w, h, ch.glass, "T3", 2, groups);
+  for (const q of PFR.frame({ x, y, w, h, light: ch.frame, dark: ch.dim || ch.frame, line: ch.frame, layer: 9, zo: 3,
+    make: (id, fx, fy, op) => K.obj(id, fx, fy, { ch: op.ch, ch2: op.ch, sx: op.sx, sy: op.sy, rot: op.rot, z: op.layer, zo: op.zo, groups }) })) k.out.push(q);
+}
 // typed: one letter at a time on the beats (each letter its own text object and group, faded in)
 // one letter's advance at scale 1 in GD's big font (units; capitals ~ 25, an I or punctuation about half, M / W wider)
 // lowercase ~0.8 of a capital (i, l, j, t narrower), as tools/signature.js spaces its mixed-case lines
@@ -132,6 +139,17 @@ function pong(o) {
     if (tn2 !== tn) { k.T(K.alpha(x, GS, 0, 0)); k.T(K.alpha(x, GS + 3, 1, 0)); }
     k.T(K.pulse(x, o.ch.frame, [255, 255, 255], 0, 0.05, 0.6));
     if (rgb.L && o.ch.word) k.T(K.pulse(x, o.ch.word, rgb.L, 0, 0.05, 0.8));
+  }
+  // the players' names over their sides (Evgeni 2026-11-30, v8: "in the pong , left is messi and the right is ronaldo"):
+  // text only, top corners of the glass on T4 (never under a block), inside the paddles' reach so nothing covers them
+  if (o.names) {
+    const ns = o.nameScale || 0.95, ny = cy + h / 2 - 34;
+    o.names.forEach((nm, i) => { if (!nm) return;
+      const wN = [...nm].reduce((a2, c) => a2 + GLYPH_W(c), 0) * ns, side = i ? 1 : -1;
+      const nx = cx + side * (px - 34 - wN / 2);
+      plate(k, nx, ny, wN + 20, 30 * ns + 10, o.ch, [G]);
+      k.text(nm, nx, ny, ns, i ? (o.ch.nameR || cR) : (o.ch.nameL || cL), "T4", 6, [G]);
+    });
   }
   // closing: the ball fades, the paddles centre, the screen goes down out of the view (ease in) and is hidden after
   k.T(K.alpha(k.at(tOut), GB, 0, 0.4));
@@ -320,6 +338,7 @@ function tetris(o) {
       t += step * 2.5;
     } else if (m.clear.length) {
       for (const id of m.clear) k.T(K.alpha(k.at(t), cellG[id], 0, step * 1.4));
+      (k._clears = k._clears || []).push({ t, n: m.clear.length / cols });
       for (const d of m.drops) k.T(K.move(k.at(t + step * 1.5), cellG[d.id], 0, -d.by * C, step * 0.8, 3, 2));
       t += step * 2.5;
     }
@@ -328,6 +347,36 @@ function tetris(o) {
   // the question, typed beside the well
   if (o.text) o.text.forEach((line, i) => typed(k, line, cx + (o.textX || -w / 2 - 150), cy + 40 - i * 38, o.textScale || 0.8, o.ch.word, G, GT + 100 + i * 40,
     [...line].map((_, j) => bt(o.textAt + i * 4 + j * 0.25))));
+  // the score (Evgeni 2026-11-30, v8: "in the tetris , we see a score. and when the rows explode , the score goes to a number
+  // that keeps going while it all dissapears"): a framed plate beside the well (T3, digits T4: never under a block). It
+  // counts the lines as they clear, then from the bang it runs up and up, faster and faster, while the board fades and the
+  // well leaves -- one text object per value, each shown for its moment by alpha
+  if (o.score) {
+    const S = o.score, sc = S.scale || 1, sx = cx + (S.x ?? (w / 2 + 160)), sy = cy + (S.y ?? 40), pw = S.w || 25 * sc * 8 + 30, ph2 = 30 * sc * 2 + 18;
+    plate(k, sx, sy, pw, ph2, o.ch, [G]);
+    k.text("SCORE", sx, sy + 30 * sc * 0.5 + 1, sc * 0.95, o.ch.word, "T4", 6, [G]);
+    const GS = GC0 + 600, vy = sy - 30 * sc * 0.5 - 1, vals = [];
+    // the lines: 100 a line, a little more for doubles
+    let v = 0; vals.push([tFirst, 0]);
+      // the times of the clears, as the game above placed them
+    for (const c of (k._clears || [])) { v += c.n >= 4 ? 0 : c.n * 100 + (c.n > 1 ? 50 : 0); vals.push([c.t, v]); }
+    // the run-up: from the bang to after the well is gone, each step quicker and bigger
+    const r0 = tBang ?? tDone, r1 = tGone + (S.tail ?? 1.2), nSteps = S.steps || 44;
+    for (let i = 1; i <= nSteps; i++) {
+      const f = i / nSteps, ti = r0 + 0.1 + (r1 - r0 - 0.1) * Math.pow((i - 1) / (nSteps - 1), 0.6);
+      v = Math.round(Math.max(v + 37, (S.to || 9999999) * Math.pow(f, 3.2)) / 7) * 7 + (i % 10);
+      vals.push([ti, v]);
+    }
+    vals.forEach(([ti, val], i) => {
+      const g = GS + i, next = vals[i + 1];
+      k.text(String(val), sx, vy, sc, o.ch.word, "T4", 6, [G, g]);
+      k.T(K.alpha(-200, g, 0, 0)); k.T(K.alpha(k.at(ti), g, 1, 0));
+      if (next) k.T(K.alpha(k.at(next[0]), g, 0, 0));
+    });
+    // the plate itself lingers a moment after the well: the last number stays on the frame's flash
+    if (S.flash !== false) for (let i = 0; i < 6; i++) k.T(K.pulse(k.at(r0 + i * (r1 - r0) / 6), o.ch.frame, [255, 255, 255], 0, 0.05, 0.25));
+    k._scoreVals = vals.length;
+  }
   // done: every cell on the board fades, the well goes back up out of the view
   for (const id of Object.keys(cellG)) k.T(K.alpha(k.at(tDone), cellG[id], 0, 0.6));
   k.T(K.move(k.at(bt(o.done + 2)), G, 0, above, tGone - bt(o.done + 2), 2, 2));

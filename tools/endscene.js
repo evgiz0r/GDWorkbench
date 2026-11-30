@@ -9,6 +9,9 @@
 //          was made dark: the sky turned darker than 60% of its median, or something dark covers the view
 //   EMPTY  the final 2 s show under 15% of the cells drawn (just the sky and the signature) while the level's median is 2x that
 //   STILL  the last 3 s: the player's height and mode never change, no press, and no trigger moves, fades or turns anything in view
+//   DRIFT  a lock to the camera / player (move 901 with 58 / 59 / 141 / 142) holds a scene through the level's end but lets go
+//          less than DRIFT_S s after it: GD keeps the camera (and the player) going behind its level complete, so the scene and the
+//          sign slide off under the panel (Evgeni 2026-11-30 on HouseAdventure: "the youwin moves in the end screen")
 //   WALK   the gameplay is over (the last press) but the world still scrolls by for more than 1 s before the level stops or
 //          ends: Evgeni on GDLM 95 v2 (2026-11-30), "the ending takes a bit too long and we are still moving". Scrolling =
 //          a third or more of the objects in view move on the screen between two samples 0.1 s apart (a scene locked to the
@@ -19,7 +22,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js"), GDx = require("./io.js").GD;
-const LAST = 5, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.0;
+const LAST = 5, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.0, DRIFT_S = 20;
 
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
@@ -60,6 +63,13 @@ function check(file, o = {}) {
         prev = m; }
       out.walk = +walk.toFixed(1);
       if (walk > WALK_S) out.issues.push(`WALK: the last press is at ${last.toFixed(1)} s, but the world still scrolls by for ${walk.toFixed(1)} s after it: stop the scene (lock it to the player) right after the play, or end the level`); } }
+  // DRIFT: locks that hold through the end and let go too soon after it
+  out.drift = [];
+  for (const q of P.objs) { if (q.id !== 901) continue; const p = q.props || {};
+    if (!["58", "59", "141", "142"].some(k => p[k] === "1")) continue;
+    const f = P.tOfX(q.x), d = +p[10] || 0; if (!isFinite(f) || f > T || f + d < T - 0.3 || f + d >= T + DRIFT_S) continue;
+    out.drift.push({ group: +p[51] || 0, until: +(f + d - T).toFixed(2) }); }
+  if (out.drift.length) out.issues.push(`DRIFT: ${out.drift.length} lock(s) on the end scene let go ${Math.min(...out.drift.map(d => d.until))}-${Math.max(...out.drift.map(d => d.until))} s after the level ends (groups ${[...new Set(out.drift.map(d => d.group))].slice(0, 6).join(", ")}): GD keeps moving behind its level complete, hold them ${DRIFT_S} s+ past the end`);
   return out;
 }
 // is any move / alpha / rotate / pulse / colour event running on something in view between t0 and t1?

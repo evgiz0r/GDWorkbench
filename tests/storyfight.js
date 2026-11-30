@@ -1,6 +1,6 @@
 // node tests/storyfight.js -- the interaction kit (tools/storyfight.js, STORYFIGHT.md) in the sim:
 //   a skeleton: no press -> it reaches the family (its hidden column) -> the player dies; a jump into it -> it dies, the level clears; the solver
-//   finds that jump; with hp 2 one hit is not enough. A wraith in the ship part: no shot -> death, a shot at its height -> clear.
+//   finds that jump; with hp 2 one hit is not enough; v5 bosses (hp 3 skeleton, hp 5 wraith) are cut down too. A wraith in the ship part: no shot -> death, a shot at its height -> clear.
 "use strict";
 const { GD } = require("../tools/io.js"), FX = require("../tools/effects.js"), SF = require("../tools/storyfight.js"), K = require("../tools/scenekit.js");
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
@@ -29,4 +29,12 @@ const tap = t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }];
     k.laser({ t0: 0.6 }); k.wraith({ tMid: 3, y: 120 }); });
   const none = GD.run(w(), []); ok(none.dead, "wraith, no shot: it reaches the family, death at " + (none.end.x / V).toFixed(2) + " s");
   const s = GD.solveAny(w()); ok(s.ok, "wraith: the solver flies to it and shoots (" + (s.clicks || []).length + " inputs)"); }
+// 3. v5 bosses: a big skeleton with 3 hits, a big wraith with 5
+{ const w = () => level(k => k.skeleton({ tHit: 3, hp: 3, h: 170, boss: true }));
+  ok(GD.run(w(), []).dead, "boss skeleton, no press: death");
+  const s = GD.solve(w()); ok(s.ok && s.clicks.length >= 3, "boss skeleton (hp 3): the solver hits it " + (s.clicks || []).length + " times"); }
+{ const w = () => level(k => { k.add(K.obj(13, xOfT(0.5), 45, {}), ...Array.from({ length: 40 }, (_, i) => K.obj(1, 300 + i * 30, 315, {})));
+    k.laser({ t0: 0.6 }); k.wraith({ tMid: 3, y: 150, hp: 5, size: 170, kb: 160, boss: true }); });
+  ok(GD.run(w(), []).dead, "boss wraith, no shot: death");
+  const s = GD.solveAny(w()); ok(s.ok, "boss wraith (hp 5): the solver shoots it down (" + (s.clicks || []).length + " inputs)"); }
 console.log(fails ? `${fails} FAILED` : "all ok"); process.exit(fails ? 1 : 0);
