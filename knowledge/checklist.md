@@ -91,6 +91,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   own group, cut the R of BORING). Checked: `tools/textcover.js` COVERED (panel mates checked at the build spot).
 - [ ] **A prop plays as it arrives** (GDLM 93 v6: "the tetris pops up too early and pieces fall only after a while"): a panel /
   game / set piece slides in when it is needed and something in it moves within 2.5 s. Checked: `tools/idleprop.js` (rules.js).
+- Every play block of a designed level carries its design (Evgeni 2026-11-30, GDLM 93's cliff: "the blocks dont have texture"): no
+  run of 3+ plain grid blocks where most are dressed; a deco clip must stop where the blocks start. Checked: `tools/bareblocks.js` (rules.js).
 - [ ] **The end is as lively as the level** (GDLM 93 v3: "its still a bit dim in the end"): the last 15% not darker than the
   level's median light, nor fewer bright pixels. Checked: `python3 tools/endbright.py <level>` (DIM END).
 - [ ] **A beat effect on the ground must be seen** (GDLM 93 v3: "the ground effects are also very minor, cant tell if its

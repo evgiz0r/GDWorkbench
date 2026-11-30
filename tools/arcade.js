@@ -338,7 +338,8 @@ function stageFx(level, path, report, opt = {}) {
   const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true, floor: true }, {});   // floor: our own floor over GD's ground (bgseam GROUND)
   report.deco = dressed.notes.slice(0, 3);
   // the games' halves stay clear: no holder or deco reaching down into the pong screen or up into the tetris well
-  const xB0 = xAt(lt(PLAN.pongIn - 2)), xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
+  const xB0 = Math.max(xAt(lt(PLAN.pongIn - 2)), report.ramp.x + LANE + 15),   // past the ramp: its fill is dressed like every block (Evgeni 2026-11-30: "the blocks dont have texture" on the cliff)
+    xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));
   const clear = dressed.objects.filter(q => GD.objInfo(q.id).kind === "trigger" || !((q.x > xB0 && q.x < xB1 && q.y < LANE - 35) || (q.x > xC0 && q.y > CAM_Y - 10)));
   report.decoClipped = dressed.objects.length - clear.length;
   out.push(...clear);
