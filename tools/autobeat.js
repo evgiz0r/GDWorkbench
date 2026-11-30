@@ -1,4 +1,4 @@
-// node tools/autobeat.js [--song Electrodynamix] [--seed S: that seed only | --best N: best of N seeds, the default (N from the measured pace)] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
+// node tools/autobeat.js [--song Electrodynamix] [--seed S: that seed only | --best N: best of N seeds, the default (N from the measured pace)] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl] (best-of-N also scores each seed down by tools/gdframe.js framing issues, FRAME_PEN each)
 //                        [--offset <song s>: the level starts that far into its song, kA13; --from-beat stays a song beat]
 //                        [--modes cube,robot] [--max-y <units>] [--calm <gap s>]
 //                        [--name "GDLM auto beat"] [--rate R] [--ending quiet|beat|outro|none] [--end-look floating|ground|plain] [--end-dress floating|ice|ground] [--quiet]
@@ -984,11 +984,25 @@ function playScore(b) {
 // 58-62 beats, node start included -> ~0.06 s a beat), 3 at least, 8 at most
 const BEST_SECS = 40, SECS_PER_BEAT = 0.06;
 function bestCount(beats) { return Math.max(3, Math.min(8, Math.floor(BEST_SECS / (SECS_PER_BEAT * Math.max(20, beats || 120))))); }
+// FRAMING (the camera thread, 2026-11-30, Evgeni: the view must show the generated gameplay top to bottom, centred): each
+// clearing seed's level run through tools/gdframe.js with no presses; every HIDDEN / OFFCENTRE stretch costs FRAME_PEN points
+const FRAME_PEN = 8;
+function frameScore(b, sc, seed) {
+  if (!b.measures.clears || sc.score == null || process.env.AUTOBEAT_NOFRAME) return;
+  try {
+    const os = require("os"), tmp = path.join(os.tmpdir(), `autobeat_frame_${process.pid}_${seed}.gdlvl`);
+    writeGdlvl(tmp, GD.newRecord("frame check", ""), GD.parseLevel(b.lv.str));
+    const r = require("./gdframe.js").check(tmp, { events: [] }); fs.unlinkSync(tmp);
+    const n = r.issues.length; b.measures.framing = n;
+    if (n) { sc.parts.frame = -FRAME_PEN * n; sc.score = +(sc.score - FRAME_PEN * n).toFixed(1); }
+  } catch (e) { b.measures.framing = "error: " + String(e.message).split("\n")[0]; }
+}
 function bestOf(opts, n) {
   n = n || bestCount(opts.beats); const s0 = opts.seed || 1, all = [];
   let best = null;
   for (let k = 0; k < n; k++) {
     const b = buildInSong(Object.assign({}, opts, { seed: s0 + k, quiet: true })), sc = playScore(b);
+    frameScore(b, sc, s0 + k);
     all.push({ seed: s0 + k, score: sc.score == null ? sc : sc.score, parts: sc.parts });
     if (!opts.quiet) console.log(`  seed ${s0 + k}: ${b.measures.clears ? "score " + sc.score + "  " + JSON.stringify(sc.parts) : "dies (" + b.fin.why + ")"}`);
     if (!best || (sc.score ?? -1e9) > best.sc) best = { b, sc: sc.score ?? -1e9, seed: s0 + k };
