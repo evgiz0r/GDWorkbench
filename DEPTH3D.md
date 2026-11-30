@@ -384,3 +384,5 @@ there"; "the cat moves somewhat wierd in the ball section"; "some items \"merge\
   was drawn across it. Things on the near floor now go over the ball (T3 zo 7-29, under the hand-over ship); the build
   checks every thing's drawn box against the drawn ball at each tick it passes and FAILs where the nearer one is drawn under
   (`merge:` notes; GDLM 90: 1 of 14 things crossed -- the remote -- 0 wrong after the sort, 1 wrong before).
+
+Round 10 (2026-11-30, Evgeni: "the lines from top to bottom cannot be orthogonal in 3d", "i want the 3d not full 2d plane front view"; he picked "gentler diagonal room"): the room's angle THETA 14, the across axis placed straight (LEAN 0) so the drawn ball sits exactly where the real one is on any route, and each thing's depth geometry leaned locally (ballroom.js DLEAN 0.5) around its own front anchor, so its depth edges are diagonal again while its hitbox stays where it is drawn. Sofa parts share one anchor; the ball's shadow is the depth cue. Videos: /mnt/project-files/house/room_v10*.mp4.
