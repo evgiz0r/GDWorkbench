@@ -226,6 +226,7 @@ function rulesOf(file, opts = {}) {
   { const b = require("./behindplay.js").check(L.level); add("deco behind play", b.spots.length ? [`${b.spots.length} spot(s) where bright glow / fountains crowd the blocks and hazards (worst ${b.worst} block^2 per 3 blocks): blocks ${b.spots.slice(0, 10).map(s => s.block).join(", ")}`] : []); }
   { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); }
   { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
+  { const m = require("./sheetorder.js").check(L.level); add("sheet order", m.map(e => `${e.what}: ${e.n} overlap(s) where GD may flip which is in front (blocks ${e.spots.join(", ")})`)); }
   { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
