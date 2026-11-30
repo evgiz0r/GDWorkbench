@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
-      "version": "v5.7",
+      "version": "v5.8",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -218,7 +218,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v8 (ready)",
+      "version": "GDLM 93 v9 (ready)",
       "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -243,7 +243,8 @@
         "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\"",
         "v7.1: the cliff up to the pong lane has its block designs again (the deco clip had taken them); new check tools/bareblocks.js",
         "v7.2: the AUTO sign says \"stick till the end ;)\"",
-        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves"
+        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves",
+        "v9: once the tetris score shows, every move the auto makes (jump, flip, mode change) adds +200, with a \"+200\" popping over the plate"
       ],
       "open": [
         "Optional: small geometric fun bits he may add himself"
@@ -276,7 +277,7 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v6 (ready), 61 s, 143 presses: boss HP bars, darker crypt part",
+      "version": "GDLM 95 v7 (ready), 61 s, 143 presses: end portals hidden, nicer ghosts",
       "stage": "checked",
       "thread": {
         "title": "Build the sword and laser story level",

@@ -183,7 +183,8 @@ function specOf(v) {
   if (v.bundle && !v.look) {   // one whole world on every section (the five worlds above)
     const M = require("./sectionlook.js").materialsOf("hellgate")[v.bundle.material] || {}, n = (s.sectionsInfo || []).length || 1;
     const ex = [...(v.bundle.world ? [] : ["fill"]), "light", ...v.bundle.extras, ...(M.fx || []), ...(M.glow ? ["glow:" + M.glow] : [])];
-    const { rung, world, ...b } = v.bundle; if (world) { s.structures.sky = Object.assign({}, s.structures.sky, { scene: world }); v.decochunk = Object.assign({}, v.decochunk, { fill: false }); }   // a world brings its own background: no filler towers on top of it (Evgeni: "that square appearing doesnt really fit", "poles ... connect to the air")
+    const { rung, world, ...b } = v.bundle; if (world) { s.structures.sky = Object.assign({}, s.structures.sky, { scene: world }); v.decochunk = Object.assign({}, v.decochunk, { fill: false }); }
+    if (M.motion) v.decochunk = Object.assign({}, v.decochunk, { texfx: M.motion });   // a world brings its own background: no filler towers on top of it (Evgeni: "that square appearing doesnt really fit", "poles ... connect to the air")
     v.look = { change: "new", seed: 7, away: false, dim: false, sections: Array.from({ length: n }, () => Object.assign({}, b, { extras: [...new Set(ex)] })) }; v.rung = rung; }
   if (v.look) {   // the section look plan on top of the coherent base (tools/sectionlook.js)
     const SL = require("./sectionlook.js"), kinds = (s.sectionsInfo || []).map(q => q.kind), theme = (s.structures.sections[0] || {}).theme || "hellgate";

@@ -1,0 +1,105 @@
+{
+ "name": "GDLM 44 hellgate long",
+ "desc": "Hellgate's gameplay, cut on the song's big moments: calm breaks, two fast releases, beatable without grinding.",
+ "notes": "Evgeni 2026-11-30: the full level with per-section deco variance; a good long layout first, in parallel with the deco; he verifies it himself, so Normal to Hard. Cuts = his marks (knowledge/song_notes/hellgate_marks.json).",
+ "out": "specs/44_hellgate_long.json",
+ "song": 343707,
+ "to": 180.7,
+ "exactEnd": true,
+ "marks": [
+  16,
+  28,
+  41,
+  54,
+  67,
+  88,
+  94,
+  120,
+  124,
+  137,
+  150,
+  163,
+  176
+ ],
+ "marksOnly": true,
+ "split": 14,
+ "moments": {
+  "booms": [
+   2,
+   28,
+   41,
+   124,
+   163
+  ]
+ },
+ "tier": "Normal",
+ "seed": 44,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "session": "hellgate-long",
+ "sections": [
+  {
+   "tier": "normal",
+   "why": "intro 0-16: the same opening as ThroughHell",
+   "mode": "cube-ud"
+  },
+  {
+   "tier": "normal",
+   "why": "16-28 after the first transition"
+  },
+  {
+   "tier": "hard",
+   "why": "28-41 build-up"
+  },
+  {
+   "tier": "hard",
+   "why": "41-54 VERY big release: energetic speed change",
+   "speed": "2x"
+  },
+  {
+   "tier": "normal",
+   "why": "54-67 music change"
+  },
+  {
+   "tier": "easy",
+   "why": "67-88 long break: calm, dim"
+  },
+  {
+   "tier": "normal",
+   "why": "88-94 small build-up"
+  },
+  {
+   "tier": "normal",
+   "why": "94-120 calm but melodic"
+  },
+  {
+   "tier": "easy",
+   "why": "120-124 silence before the high note"
+  },
+  {
+   "tier": "hard",
+   "why": "124-137 released on the high note"
+  },
+  {
+   "tier": "normal",
+   "why": "137-150 playful (a non-hellish look allowed here)"
+  },
+  {
+   "tier": "normal",
+   "why": "150-163 same melody, purer"
+  },
+  {
+   "tier": "hard",
+   "why": "163-176 released into a faster beat",
+   "speed": "2x"
+  },
+  {
+   "tier": "hard",
+   "why": "176-180.7 the final build-up into the auto part"
+  }
+ ]
+}
