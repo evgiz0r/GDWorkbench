@@ -26,7 +26,7 @@ function lastOf(GD, w, events, opts = {}) {
     if (xs.length < MIN_PRESSES || b >= path.length - 2) continue;   // the level's own end is the sign, not a join
     const last = xs[xs.length - 1], rest = xs.slice(0, -1).map(q => q.ms).sort((p, q) => p - q), med = rest[Math.floor(rest.length / 2)];
     const loose = last.open || (last.ms > med * LOOSE_X && last.ms > med + LOOSE_MS);
-    out.push({ mode, t: +(last.tick / 240).toFixed(2), block: Math.round(last.x / 30), ms: Math.round(last.ms), open: !!last.open, median: Math.round(med), presses: xs.length, loose, toEnd: +((b - last.tick) / 240).toFixed(2) });
+    out.push({ mode, tick: last.tick, lo: last.lo, hi: last.hi, a, b, t: +(last.tick / 240).toFixed(2), block: Math.round(last.x / 30), ms: Math.round(last.ms), open: !!last.open, median: Math.round(med), presses: xs.length, loose, toEnd: +((b - last.tick) / 240).toFixed(2) });
   }
   return out;
 }
