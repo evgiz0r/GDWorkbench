@@ -87,6 +87,7 @@ without a burst in a numbered level (the depth lab has one).
 | Signs and HUD stay in GD's safe area (clear of the progress bar and the edges) | rules.js "text" SHORT (safe area); ⚠ the sim's view and GD's camera can still differ |
 | Signs never sit on the player's path | rules.js "text" ON PATH (0.4 s+ inside a sign's box) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
+| A monster that takes several hits shows its HP as a bar over its head, never as a sign (Evgeni 2026-11-30, FamilyGuard) | storyfight.js `hits()` builds it; `node tests/storyfight.js` section 4 |
 
 ## 5. Layout and gameplay
 

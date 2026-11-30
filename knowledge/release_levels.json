@@ -276,7 +276,7 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v5 (ready), 61 s, 138 presses: two bosses",
+      "version": "GDLM 95 v6 (ready), 61 s, 143 presses: boss HP bars, darker crypt part",
       "stage": "checked",
       "thread": {
         "title": "Build the sword and laser story level",
@@ -296,7 +296,8 @@
         "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded",
         "v4: dialogue on framed plates, the moon on its own layer (steady), depthflip check",
         "v4 approved by Evgeni (2026-11-30): \"i like family guard ... cool for now\"",
-        "v5: a boss skeleton (3 hits) ends the sword part; two marked wraiths at once, then a boss wraith (5 hits) end the laser part"
+        "v5: a boss skeleton (3 hits) ends the sword part; two marked wraiths at once, then a boss wraith (5 hits) end the laser part",
+        "v6: HP bars over the bosses (no hit signs), final boss 3 hits, a darker skeleton part with crypt-stone blocks and layered spooky spikes"
       ],
       "open": [
         "Optional: small improvements later"

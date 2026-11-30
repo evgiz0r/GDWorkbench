@@ -296,7 +296,8 @@
       ]
     },
     "design": "crypt",
-    "spikeDesign": "layers"
+    "spikeDesign": "layers",
+    "shipSky": true
   },
   "objects": [],
   "seedPresses": [

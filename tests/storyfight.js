@@ -37,4 +37,14 @@ const tap = t => [{ tick: t, type: "press" }, { tick: t + 1, type: "release" }];
     k.laser({ t0: 0.6 }); k.wraith({ tMid: 3, y: 150, hp: 5, size: 170, kb: 160, boss: true }); });
   ok(GD.run(w(), []).dead, "boss wraith, no shot: death");
   const s = GD.solveAny(w()); ok(s.ok, "boss wraith (hp 5): the solver shoots it down (" + (s.clicks || []).length + " inputs)"); }
+// 4. v6 HP bars (Evgeni 2026-11-30: "can we add like "hp bar" on top of them?"): a monster with more than one hit carries
+//    one segment per hit, each switched off by its own hit; a one-hit monster has none
+{ let one, boss, wb; const objs = [];
+  level(k => { one = k.skeleton({ tHit: 3 }); boss = k.skeleton({ tHit: 6, hp: 3, h: 170, boss: true }); k.laser({ t0: 7 }); wb = k.wraith({ tMid: 9, y: 150, hp: 3, size: 150, boss: true }); objs.push(...k.objects()); });
+  const inG = g => objs.filter(o => String((o.props || {})[57] || "").split(".").includes(String(g)));
+  const offs = g => objs.filter(o => o.id === 1049 && String(o.props[51]) === String(g) && String(o.props[56] || "0") !== "1");
+  ok(one.bar.length === 0, "one-hit skeleton: no HP bar");
+  ok(boss.bar.length === 3 && boss.bar.every(g => inG(g).length === 2 && inG(g).every(o => inG(boss.g).includes(o))), "boss skeleton: 3 bar segments riding with it");
+  ok(boss.bar.every(g => offs(g).length === 1), "boss skeleton: each segment switched off by one hit");
+  ok(wb.bar.length === 3 && wb.bar.every(g => offs(g).length === 1), "boss wraith (hp 3): 3 segments, one off per hit"); }
 console.log(fails ? `${fails} FAILED` : "all ok"); process.exit(fails ? 1 : 0);

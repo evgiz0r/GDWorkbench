@@ -224,9 +224,9 @@ function kit({ xOfT, ctx }) {
     add(T.move(at(tW), g, 0, bury, rise, 18));
     const runT = T.move(at(tW + rise), g, -u * 8, 0, 8, 0); runT.props["57"] = String(run); add(runT);
     for (let t = tW + rise; t < tW + rise + 4; t += 0.24) add(T.rotate(at(t), lg, 14, 0.12), T.rotate(at(t + 0.12), lg, -14, 0.12));
-    hits({ g, parts: [[sk, 70, 110, 400], [to, 50, 30, -200], [lg, 20, -20, 120]], ch, ch2: sh, rgb, hp: o.hp, kb: o.kb,
+    const st = hits({ g, parts: [[sk, 70, 110, 400], [to, 50, 30, -200], [lg, 20, -20, 120]], ch, ch2: sh, rgb, hp: o.hp, kb: o.kb,
       box, hitter: "P1", wakeOn: tW, run, chip: true, bodyG: body, onDeath: o.boss ? api.burst(box.x, box.y, 70 * s, [g]) : null });
-    return { x0, tW, g, boss: !!o.boss };
+    return { x0, tW, g, boss: !!o.boss, bar: st.bar };
   };
 
   // ---- the laser: a beam ahead of the player on every press for `beam` s, from t0 to t1
@@ -268,7 +268,7 @@ function kit({ xOfT, ctx }) {
     // v5: a boss can only be hit once it is well in view (250 ahead), and its small knockback keeps it there, so the whole
     // fight is seen (the first try was shot at the screen's edge and knocked off it)
     const hitOn = o.boss ? tW + Math.max(0, (x0 - at(tW) - 250) / (V + u)) : tW;
-    hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
+    const st = hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
       box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: hitOn, run, bodyG: body,
       onDeath: o.boss ? api.burst(x0, y, sz * 0.35, [g]) : [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
     // v3 (Evgeni 2026-11-30: "in the flying, lets mark where the ghost is coming from, so we can aim properly"): o.mark = lead
@@ -285,7 +285,7 @@ function kit({ xOfT, ctx }) {
       for (let t = t0 + 0.2, n = 0; t < tIn - 0.1; t += 0.2, n++) add(fade(at(t), mg, n % 2 ? 1 : 0.45, 0.15));
       add(fade(at(tIn + 0.15), mg, 0, 0.3));
       api.marks = (api.marks || []).concat([{ tIn: +tIn.toFixed(2), t0: +t0.toFixed(2), y }]); }
-    return { x0, tW, g };
+    return { x0, tW, g, bar: st.bar };
   };
 
   api.objects = () => out.concat(ctx.prelude());

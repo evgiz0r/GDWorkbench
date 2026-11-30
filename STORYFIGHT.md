@@ -126,6 +126,23 @@ very end we have 2 at once from both sides (both marked), and after it a bit, on
 - Checked: `node tests/storyfight.js` (a boss skeleton needs 3 jumps, a boss wraith dies to the laser), make clears (138
   presses), storysafe ok, entrymark (both pair marks).
 
+## v6 (2026-11-30): HP bars, a darker crypt
+
+Evgeni: "lets make the final boss in family 3 hits not 5 / lets make the skeleton part a bit more dark / lets remove the hit
+announcement, can we add like "hp bar" on top of them?", then "some kind of block texture which is spooky and not the base"
+and "spike design".
+- **HP bars** (`hits()` in tools/storyfight.js): anything with hp > 1 carries a framed bar of hp segments over its head
+  (T2, light frame, dark back, red segments with a lit strip), in the monster's group so it rides and rises with it, shown
+  from when it can be hit, one segment switched off by each hit (rightmost first), faded with the body. `m.bar: false` = none.
+  The two "big one" signs are gone. Test: `node tests/storyfight.js` section 4.
+- Boss wraith: hp 3, kb 120.
+- **Darker sword part**: spec `story.dark` = {sky, ground, groundLine}, the world's colours up to the sword's end, fading
+  (1.6 s) to the level's own in the stop before the ship (`api.base({turn})`).
+- **Crypt stone**: spec `story.design` = a tools/blockdesigns.js palette (`crypt`: grey-violet stone, ghost-green light), the
+  terrain blocks drawn as the "crypt stone" design (mortar seams, lit top, a glowing crack on every other block), the
+  spikes dressed with spikedesign.js `story.spikeDesign` ("layers") in the same palette, all on B1 between the block (zo 10)
+  and the family (zo 49+).
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having
