@@ -359,9 +359,23 @@ function tetris(o) {
     // the lines: 100 a line, a little more for doubles
     let v = 0; vals.push([tFirst, 0]);
       // the times of the clears, as the game above placed them
-    for (const c of (k._clears || [])) { v += c.n >= 4 ? 0 : c.n * 100 + (c.n > 1 ? 50 : 0); vals.push([c.t, v]); }
+    // + every move the auto makes while the score shows (Evgeni 2026-11-30, v9: "once the score appears. lets add +200 points
+    // to every jump/beat we do"): `S.jumps` = the player's take-offs, flips and portal changes in level seconds
+    const r0 = tBang ?? tDone, per = S.per ?? 200;
+    const evs = [...(k._clears || []).map(c => ({ t: c.t, add: c.n >= 4 ? 0 : c.n * 100 + (c.n > 1 ? 50 : 0) })),
+      ...(S.jumps || []).filter(t => t > tFirst + 0.05 && t < r0).map(t => ({ t, add: per, jump: true }))].sort((a, b) => a.t - b.t);
+    for (const e of evs) { v += e.add; if (vals.length && Math.abs(vals[vals.length - 1][0] - e.t) < 1e-3) vals[vals.length - 1][1] = v; else vals.push([e.t, v]); }
+    // a "+200" pops up over the plate on each move: 4 copies taking turns, each rising and fading
+    const pops = evs.filter(e => e.jump), GP = GC0 + 590, NP = 4;
+    if (pops.length) for (let j = 0; j < NP; j++) {
+      const g = GP + j; k.text("+" + per, sx + pw / 2 - 30 * sc, sy + ph2 / 2 + 16, sc * 0.95, o.ch.word, "T4", 7, [G, g]);
+      k.T(K.alpha(-200, g, 0, 0));
+      pops.forEach((e, i) => { if (i % NP !== j) return;
+        k.T(K.alpha(k.at(e.t), g, 1, 0)); k.T(K.move(k.at(e.t), g, 0, 24, 0.45, 2, 2));
+        k.T(K.alpha(k.at(e.t + 0.15), g, 0, 0.3)); k.T(K.move(k.at(e.t + 0.47), g, 0, -24, 0, 0, 2)); });
+    }
     // the run-up: from the bang to after the well is gone, each step quicker and bigger
-    const r0 = tBang ?? tDone, r1 = tGone + (S.tail ?? 1.2), nSteps = S.steps || 44;
+    const r1 = tGone + (S.tail ?? 1.2), nSteps = S.steps || 44;
     for (let i = 1; i <= nSteps; i++) {
       const f = i / nSteps, ti = r0 + 0.1 + (r1 - r0 - 0.1) * Math.pow((i - 1) / (nSteps - 1), 0.6);
       v = Math.round(Math.max(v + 37, (S.to || 9999999) * Math.pow(f, 3.2)) / 7) * 7 + (i % 10);
