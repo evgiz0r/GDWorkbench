@@ -65,6 +65,23 @@ function build(ctx, o) {
     add(box(xa + 10, xb - 10, 40, 160, white, "T1", 5, [gF]));
     add([T.alpha(X(o.show - 0.08), gF, 1, 0.05), T.alpha(X(o.show + 0.05), gF, 0, 0.25), T.showPlayer(X(o.show))]); }
 
+  // 3b out of the TV (Evgeni 2026-11-30: "from the tv the flew out and became a ball, and it would transition somehow (not even
+  //    instantly, through some 0.5-1s time where we move what we need where we need for the next section"): the ship (drawn)
+  //    flies out of the room TV's screen on an arc, spinning, and turns into the ball on the floor where the real ball shows
+  //    (o.show); meanwhile the room fades in and rises into place (3c below)
+  { const xa = X(o.tv[0]), xb = X(o.tv[1]), sx = (xa + xb) / 2, sy = 100, t0 = o.cut + 0.04, d = Math.max(0.3, o.show - t0), ex = X(o.show), ey = 15;
+    const gM = ctx.hideAtStart(ctx.group()), gShip = ctx.group(), gBall = ctx.hideAtStart(ctx.group()), gC = ctx.group();
+    const grn = C([120, 236, 60]), dk = C([40, 120, 30]), cyan = C([80, 230, 255]), blk = C([20, 30, 20]);
+    add(box(sx - 20, sx + 16, sy - 5, sy + 5, grn, "T2", 30, [gM, gShip])); add(box(sx + 16, sx + 24, sy - 3, sy + 3, grn, "T2", 30, [gM, gShip]));
+    add(box(sx - 16, sx + 12, sy - 2, sy + 2, cyan, "T2", 31, [gM, gShip])); add(box(sx - 8, sx + 4, sy + 5, sy + 15, grn, "T2", 31, [gM, gShip]));
+    add(box(sx - 5, sx + 1, sy + 7, sy + 13, blk, "T2", 32, [gM, gShip]));
+    add([disk(sx, sy, 15, blk, "T2", 33, [gM, gBall]), disk(sx, sy, 13, grn, "T2", 34, [gM, gBall]), disk(sx, sy, 7, dk, "T2", 35, [gM, gBall]), disk(sx, sy, 4, cyan, "T2", 36, [gM, gBall, gC])]);
+    const h = d / 2;
+    add([T.alpha(X(t0), gM, 1, 0), T.move(X(t0), gM, (ex - sx) * 0.5, 45, h, 2), T.move(X(t0 + h), gM, (ex - sx) * 0.5, ey - sy - 45, h, 1),
+      T.rotate(X(t0), gM, 540, d, { centre: gC }), T.alpha(X(t0 + h * 0.8), gShip, 0, h * 0.8), T.alpha(X(t0 + h * 0.8), gBall, 1, h * 0.8),
+      T.alpha(X(o.show), gM, 0, 0)]);
+    if (d < 0.4 || d > 1.2) notes.push({ level: "WARN", what: `fly-out takes ${d.toFixed(2)} s (Evgeni: 0.5-1 s)` }); }
+
   // 4  the hazards, each drawn over its spikes
   const sole = C([56, 56, 66]), shoeW = C([244, 244, 248]), shoeR = C([220, 64, 60]), lace = C([60, 60, 70]);
   for (const t of o.shoes) { const xa = X(t) - 8, xb = xa + 70;          // a sneaker, toe to the left, over two spikes
@@ -134,7 +151,8 @@ function build(ctx, o) {
   // (the drawings with no group of their own go in gRoom; the ones with one -- static, flashes, the end screen -- are hidden
   // by it already)
   for (const q of out) if (!TRIG.has(q.id) && !(q.props && q.props[57])) q.props[57] = String(gRoom);
-  add([T.alpha(X(o.cut), gRoom, 1, 0)]);
+  // 3c the room arranges itself while the ship flies out: it fades in and rises the last 40 units into place
+  add([T.move(X(o.cut) - 2, gRoom, 0, -40, 0, 0), T.alpha(X(o.cut), gRoom, 1, 0.3), T.move(X(o.cut), gRoom, 0, 40, Math.max(0.3, o.show - o.cut), 2)]);
   return { objects: out, notes };
 }
 module.exports = { build };

@@ -133,6 +133,14 @@ function waveArm(g, H, W, cols) {
       if (c > pc && c - pc >= Math.min(14, reach)) break; } }
   return n;
 }
+// the last gravity portal of a section map in column order ("G" upside down, "N" normal, null none); a blue / green orb or a blue pad (B, E, K)
+// after it can flip the player too, so it counts as "G"
+const CLICKFLIP = new Set(["ball", "spider", "swing"]);
+function lastGrav(map) {
+  const H = map.length, W = map[0].length;
+  for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
+  return null;
+}
 function joinPad(a, b, settle = 0, climb = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
@@ -385,7 +393,13 @@ function build(brief, o = {}) {
     // the same mode only to set the band again (he: "many portals where we dont really need to change the view").
     // (a wave never flips by itself: only when its section has gravity portals; Evgeni 2026-11-29: "in the transition, there are
     // sometimes 3 portals not sure why")
-    const fixGrav = prev && FLIPS.has(prev.raw) && (prev.raw !== "wave" || prev.flips);
+    // and only when the player CAN come out upside down (Evgeni 2026-11-30, Hellgate lives v8: "sometimes i have 2 portals of
+    // the same gravity in a row"): a wave or an upside-down cube flips only by its own gravity portals, which the route takes
+    // (gateFill), so when the last of them is a normal one the wall's N repeats it; ball, spider and swing flip by a click and
+    // keep theirs (tools/gravrepeat.js: REPEAT vs SAFETY)
+    // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
+    // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
+    const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     const c0 = col + jn;
@@ -411,7 +425,7 @@ function build(brief, o = {}) {
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
-    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
+    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
   }
   if (arrivals.length) console.log(`   arrivals shown: ${arrivals.map(q => `s${q.i} at col ${Math.round(q.c)}${q.camera ? " (camera " + (q.camera > 0 ? "+" : "") + q.camera + " rows)" : ""}`).join(", ")}`);
   // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the

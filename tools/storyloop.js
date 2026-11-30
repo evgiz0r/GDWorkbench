@@ -40,6 +40,11 @@ const gates = [], gate = (name, ok, what) => gates.push({ name, ok, what });
 if (spec.seedPresses) { const L0 = require("./io.js").readGdlvl(level), sol = require("./solutions.js").get(L0.levelStr, true);
   const holds = sol && sol.events ? sol.events.filter((e, i, a) => e.type === "press" && a[i + 1] && a[i + 1].tick - e.tick > 240).length : 0;
   gate("route", !!(sol && sol.ok), sol && sol.ok ? `the saved route clears it (${sol.events.filter(e => e.type === "press").length} presses, ${holds} held over 1 s)` : "no saved route that clears it");
+  // grace at every transition (Evgeni 2026-11-30: "cant die in like 0.5 seconds of transition", "in transitions where no
+  // gameplay is done i shouldnt be able to die"): at each mode change on the route, no input AND held must both live 0.5 s
+  if (sol && sol.ok) { const { GD } = require("./io.js"), w = GD.makeWorld(L0.level.objects, L0.level.header), p = GD.run(w, sol.events).path;
+    const r = require("./waveentry.js").entries(GD, w, sol.events, p, { secs: 0.5, all: true }), bad = r.filter(q => q.noinput.dies || q.held.dies);
+    gate("grace", !bad.length, bad.length ? bad.map(q => `${q.from} -> ${q.to} at ${q.t} s: ${q.noinput.dies ? "no input dies after " + q.noinput.at + " s" : ""}${q.held.dies ? " held dies after " + q.held.at + " s" : ""}`).join("; ") : `${r.length} mode changes, each lives 0.5 s pressed or not`); }
 } else { const tap = require("./taproute.js").save(level);
   gate("route", tap.ok, tap.ok ? `the planned taps clear it (${tap.presses} presses)` : tap.why); }
 

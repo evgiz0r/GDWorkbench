@@ -27,7 +27,8 @@ for (const r of [1, 4, 7]) put("ship portal", 20.45, r);
 
 // PART 2, in the TV (20.65-45.4 s): the ship on the screen. Clouds (21.6-32.4): cloud columns from the floor and the roof with
 // a 4-row gap, the gap wandering; each column 2 squares wide (tools/tvscene.js draws the clouds, the blocks hide)
-const GATES = [[21.8, 5], [23.15, 3], [24.5, 6], [25.85, 4], [27.2, 7], [28.55, 4], [29.9, 6], [31.25, 3]];
+// the first gate 2.6 s after the ship portal (Evgeni 2026-11-30 died twice 0.2 s into the ship on a gate at 21.8 s: "cant die in like 0.5 seconds of transition")
+const GATES = [[23.15, 3], [24.5, 6], [25.85, 4], [27.2, 7], [28.55, 4], [29.9, 6], [31.25, 3]];
 for (const [t, c] of GATES) for (let dc = 0; dc < 2; dc++) { const cc = col(t) + dc;
   for (let r = 0; r <= c - 3; r++) o.push(["block", cc, r]); for (let r = c + 2; r <= 9; r++) o.push(["block", cc, r]); }
 // the desert (33.2-44.6): planes flying at us, one lane each; plane i reaches the player at tr, in row r: three hidden saws
@@ -78,7 +79,7 @@ const spec = {
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
   tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.5, tilt: -8, glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
-    hit: { t: 45.2 }, planes },
+    hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
   story: { beats: [
@@ -119,15 +120,17 @@ const spec = {
     { t: 61.0, say: "THE END on the screen" },
     { t: 64.0, say: "the signature over THE END" },
   ] },
+  // the tables' u (along them) x1.45 (Evgeni 2026-11-30: "i still want the jump a bit further. not high though, but just
+  // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
-    { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 20, 55], [8.2, 860, 55]], table: { Lu: 872, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 360, u1: 540 }, dress: { seed: 11, skipWall: [[360, 540]] },
-        cat: { u: 470, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [690, 101], pounce: [7.45, 8.2], land: [846, 57], leap: 46 } } },
+    { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]] },
+        cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
-    { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 1500, Lv: 230 }, coverUntil: 20.7, handOff: 20.62,
+    { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62,
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
-      path: [[8.2, 12, 55], [12.2, 492, 55], [13.0, 572, 115], [15.0, 812, 115], [15.8, 892, 175], [20.6, 1468, 175]],
-      props: { tv: { u: 1478, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[1380, 1500]] } } },
+      path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.0, 1177, 115], [15.8, 1293, 175], [20.6, 2129, 175]],
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]] } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them
