@@ -196,9 +196,10 @@ function stageFx(level, path, report, opt = {}) {
   const place = (b0, b1, w, h, hold, yLo, yHi) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold, yLo, yHi); if (y != null) return { b, y }; } return { b: b0, y: null }; };
   const RH = (t, u) => sk.readHold(t, u);   // a sign stays long enough to read (levelsigns.js readHold), riding with the camera
   const BX = (t, u, z) => { const q = sk.signBox(t, u, { zoom: z }); return [q.w, q.h]; };
-  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO"), RH("AUTO"));
+  const SUBA = "stick till the end ;)";   // Evgeni 2026-11-30 (v7.2): 'in the auto sign "stick till end the end <winky face>"'
+  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO", SUBA), RH("AUTO", SUBA));
   const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, ...BX("ANOTHER AUTO?", "this has to be good..."), RH("ANOTHER AUTO?", "this has to be good..."), 140, 270);
-  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects }));
+  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", sub: SUBA, style: "hang", objects }));
   out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", style: "hang", objects }));
   // (Evgeni 2026-11-30, v2 in GD: 'before the last part, lets do another sign "ok ok i am done soon"'): in the break before
   // the last drop, down on the ground lane under the tetris well (zoom 0.5: the view's top ~ 600 over the ground)
