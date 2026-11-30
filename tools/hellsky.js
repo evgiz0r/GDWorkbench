@@ -42,9 +42,9 @@ function peaks(x0, x1, yb, amp, ch, z, zo, R, step, tail = 0) {
     out.push(K.obj(693, x + hw / 2, h / 2, { ch, z, zo, sx: hw / 30, sy: h / 30, flipX: true }));
     x += Math.max(step * 0.4, hw * (0.75 + 0.35 * R())); }
   // the tail (round 6, "in some places the background is just squares ... what happens in the end"): one long low ridge whose
-  // right slope ends half a tail past x1 while its centre stays at x1, so the range runs on under the level's run-out and end
+  // right slope ends half a tail past x1 - 300 while its centre stays 300 inside x1 (the peaks before it reach x1 + ~50), so the range runs on under the level's run-out and end
   // screen without lengthening the level (GD ends it 90 after its last object's centre)
-  if (tail) { const h = yb + amp * 0.5; out.push(K.obj(693, x1 - tail, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30 }), K.obj(693, x1, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30, flipX: true })); }
+  if (tail) { const h = yb + amp * 0.5, c = x1 - 300; out.push(K.obj(693, c - tail, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30 }), K.obj(693, c, h / 2, { ch, z, zo, sx: tail / 30, sy: h / 30, flipX: true })); }
   return out;
 }
 // a rung's colours turned to a level palette's hue (tools/palettecheck.js levelPalette, the orchestrator's colour; the deco

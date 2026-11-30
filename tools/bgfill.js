@@ -30,13 +30,14 @@ function views(route) {
 }
 
 function fill(o) {
+  ZB = 0;
   const route = o.route || [], objs = o.objects || [], ch = o.ch, R = K.rng(o.seed || 7), out = [], towers = [];
   if (!route.length) return { objects: out, towers, notes: ["bgfill: no route"] };
   const occ = new Set(), mark = (x, y) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) occ.add((c + dc) + "," + (r + dr)); };
   for (const q of objs) if (SOLID(q.id) || isHaz(q.id)) mark(q.x, q.y);
   const V = views(route), endX = o.endX || route[route.length - 1].x + 600, VW = 18;   // the view is ~18.5 blocks wide
   const behind = 6.5;   // the player sits ~6.5 blocks from the view's left edge
-  let lastX = -1e9;
+  let lastX = -1e9; const notes = [];
   for (let x = route[0].x; x < endX; x += STEP) {
     const v = V.find(p => p.x >= x) || V[V.length - 1], c0 = Math.floor((x - behind * 30) / CELL), r0 = Math.max(0, Math.floor(v.y0 / CELL)), r1 = Math.floor(v.y1 / CELL);
     // the biggest empty square in this view (cells free of play objects), its column and row
@@ -50,25 +51,42 @@ function fill(o) {
     const top = (r0 + best.j + 1) * CELL, bottom = top - best.s * CELL, w = 2 + Math.floor(R() * 3);   // 2-4 blocks wide
     // from the floor when the hole reaches down near it, else hanging from above the view
     const fromFloor = bottom <= 4 * CELL || R() < 0.5;
-    const y0 = fromFloor ? -90 : bottom + best.s * CELL * (0.35 + 0.25 * R()), y1 = fromFloor ? bottom + best.s * CELL * (0.65 + 0.25 * R()) : v.y1 + 300;
+    const y0 = fromFloor ? -90 : bottom + best.s * CELL * (0.35 + 0.25 * R()), y1 = fromFloor ? Math.min(bottom + best.s * CELL * (0.65 + 0.25 * R()), v.y0 + (v.y1 - v.y0) * 0.62) : v.y1 + 300;   // a floor tower stops at ~60% of the view's height: the sky and the mountains stay
     tower(out, cx, w * CELL, y0, y1, fromFloor, ch, R);
     towers.push({ x: cx, w, y0: Math.round(y0), y1: Math.round(y1), hole: best.s, floor: fromFloor }); lastX = cx;
   }
-  return { objects: out, towers, notes: [`bgfill: ${towers.length} background towers in empty views (holes of ${HOLE}+ blocks)`] };
+  // the run-out (o.runout = {x0, group, span}): past the last gameplay the level runs on to its end wall, and nothing may stand
+  // past the level's last centre without making it longer (GD ends a level 90 after it). So a skyline of towers is built just
+  // past x0 and locked to the player's x from there (scenekit lockX): it drifts by slowly, like a far city, and rides into the
+  // end screen while every object's build position stays inside the level (the coordinator, 2026-11-30)
+  if (o.runout) { const g0 = o.runout.group, x0 = o.runout.x0, span = o.runout.span || 300, MUL = [0.7, 0.8, 0.88, 0.94, 1, 1];
+    // built in the first `span` past x0 (further would push the deco floor and the sky, and so the level's end, out); each
+    // tower in its own group, locked at its own rate, so they start on the right of the view and fan out as the run goes on
+    let x = x0 + 30, k = 0;
+    while (x < x0 + span && k < MUL.length) { const w = (2 + Math.floor(R() * 3)) * CELL, h = 100 + R() * 100, at = out.length;
+      tower(out, x + w / 2, w, -90, h, true, ch, R);
+      for (let j = at; j < out.length; j++) { out[j].props[57] = String(g0 + k); }
+      out.push(K.lockX(x0, g0 + k, o.runout.secs || 12, MUL[k]));
+      towers.push({ x: Math.round(x + w / 2), w: w / CELL, y0: -90, y1: Math.round(h), runout: true, mul: MUL[k] }); x += 45 + w / 2; k++; }
+    notes.push(`bgfill: run-out skyline of ${k} towers locked to the player (0.7-1, the rightmost rides with the view) from x ${Math.round(x0)}`); }
+  return { objects: out, towers, notes: [`bgfill: ${towers.filter(t => !t.runout).length} background towers in empty views (holes of ${HOLE}+ blocks)`].concat(notes) };
 }
 
 // one silhouette: body, a lit outline 3 units wide on the sides and the open end, a cap 1 block wider, windows
+// each tower draws in its own z-order band (zb, 3 apart), so a tower in front hides the outline of the one behind it
+let ZB = 0;
 function tower(out, cx, W, y0, y1, fromFloor, ch, R) {
+  const zb = 3 * (ZB++ % 30) - 45;
   const H = y1 - y0, cy = (y0 + y1) / 2, z = "B2";
-  out.push(K.obj(211, cx, cy, { ch: ch.body, z, zo: 2, sx: W / 30, sy: H / 30 }));
-  for (const s of [-1, 1]) out.push(K.obj(211, cx + s * (W / 2 - 1.5), cy, { ch: ch.edge, z, zo: 3, sx: 3 / 30, sy: H / 30 }));
+  out.push(K.obj(211, cx, cy, { ch: ch.body, z, zo: zb, sx: W / 30, sy: H / 30 }));
+  for (const s of [-1, 1]) out.push(K.obj(211, cx + s * (W / 2 - 1.5), cy, { ch: ch.edge, z, zo: zb + 1, sx: 3 / 30, sy: H / 30 }));
   const capY = fromFloor ? y1 : y0, capS = fromFloor ? 1 : -1;
-  out.push(K.obj(211, cx, capY + capS * 6, { ch: ch.body, z, zo: 2, sx: (W + 18) / 30, sy: 12 / 30 }));
-  out.push(K.obj(211, cx, capY + capS * 12, { ch: ch.edge, z, zo: 3, sx: (W + 18) / 30, sy: 3 / 30 }));
+  out.push(K.obj(211, cx, capY + capS * 6, { ch: ch.body, z, zo: zb, sx: (W + 18) / 30, sy: 12 / 30 }));
+  out.push(K.obj(211, cx, capY + capS * 12, { ch: ch.edge, z, zo: zb + 1, sx: (W + 18) / 30, sy: 3 / 30 }));
   // windows: small glowing slits up the tower, never more than one per block of height
   for (let y = y0 + 30; y < y1 - 30; y += 30 * (1.5 + R() * 1.5)) {
     const n = W >= 90 ? 2 : 1;
-    for (let k = 0; k < n; k++) out.push(K.obj(211, cx + (n === 1 ? 0 : (k ? 1 : -1) * W / 5), y, { ch: ch.win, z, zo: 4, sx: 6 / 30, sy: 12 / 30 }));
+    for (let k = 0; k < n; k++) out.push(K.obj(211, cx + (n === 1 ? 0 : (k ? 1 : -1) * W / 5), y, { ch: ch.win, z, zo: zb + 2, sx: 6 / 30, sy: 12 / 30 }));
   }
 }
 

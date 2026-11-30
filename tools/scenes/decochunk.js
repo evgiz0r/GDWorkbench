@@ -19,6 +19,10 @@
 //              Round 6 ("the patterns on the structures are too soft, i dont see them"): the tint sat on T2 over the panel
 //              seams; it is now on T1 zo 9, under the seams (zo 11), and rests at 0 (the even colour is the palette's own
 //              base), so where the wave ends nothing changes colour (round 5's floor turned darker past its last column)
+//     cracks   {share, seed}  glowing cracks through the rock and the floor, above the panel seams (tools/lavafall.js; round 6:
+//              "i still dont see any clear patterns, its too soft"), breathing with the light when `breathe` is on
+//     lava     {every, step, seed}  lava falls behind the gameplay where the view is empty, flowing down (tools/lavafall.js;
+//              "some lava things flowing from top to bottom here and there in the structures especially where its empty")
 //     fill     {seed}  background towers in empty views (tools/bgfill.js; Evgeni 2026-11-30: "some very empty sections"):
 //              dark silhouettes of the rock on B2 with a lit outline and glowing windows, on the route's camera
 //     rgb      the light colour (default the first look palette's glow)
@@ -28,7 +32,9 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const K = require("../scenekit.js"), D = require("../structdesign.js"), B = require("../blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
-const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 };   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
+const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000, CH_FILL = { body: 1197, edge: 1198, win: 1199 }, G_RUN = 4990,
+  CH_CRACK = { core: 1170, glow: 1171 }, CH_LAVA = { lava: 1172, hot: 1173, splash: 1174, core: 1170 }, G_LAVA = 4980;
+const GDobj = id => require("../io.js").GD.objInfo(id);   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
 // his best light ("outside/6/round", decoround.js) puts 5 soft disks every 2 units of edge: 74k objects on a 26 s level. The
 // same look from one STRETCHED disk per edge and ring (1764 scaled along the edge: radial falloff across it, rounded ends),
@@ -100,7 +106,7 @@ module.exports = function (args) {
     defs[CH_WAVE] = { rgb: wrgb, blend: true, opacity: w.opacity };
     const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cols = new Map();
     for (const b of blocks) if (b.id !== 1338) { const c = Math.floor(b.x / 30); (cols.get(c) || cols.set(c, []).get(c)).push(b.y); }
-    const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 600) / 30);   // as far as structdeco's floor (max x + 600): past it the floor is one wide slab
+    const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);   // the wave rests at 0, so where it stops nothing shows; further would push the floor and the sky (and the level end) out
     if (nFloor) for (let c = Math.floor(-600 / 30); c <= cMax; c++) for (let r = 1; r <= nFloor; r++) (cols.get(c) || cols.set(c, []).get(c)).push(15 - r * 30);
     const cs = [...cols.keys()].sort((a, b) => a - b), gOf = c => G_WAVE + (c - cs[0]);
     if (gOf(cs[cs.length - 1]) > 9999) throw new Error("decochunk wave: groups past 9999");
@@ -139,13 +145,28 @@ module.exports = function (args) {
     header = sc.header(header);
     notes.push(`live: ${sc.events.map(e => `${e.kind} ${e.t0}-${e.t1} s${e.n != null ? " x" + e.n : ""}${e.open == null ? " (no open band: fixed line at y " + Math.round(e.y) + ")" : ""}`).join(", ")}`);
   }
+  if (V.cracks || V.lava) {
+    const LF = require("../lavafall.js"), nF = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0;
+    const cells = blocks.filter(b => b.id !== 1338).slice(), xMax = Math.max(...blocks.map(b => b.x)) + 240;   // the floor's cracks stop with the wave: further would push the deco floor, the sky and the level's end out
+    for (let c = -20; c <= Math.ceil(xMax / 30); c++) for (let r = 1; r <= nF; r++) cells.push({ x: c * 30 + 15, y: 15 - r * 30 });
+    if (V.cracks) { const C = V.cracks === true ? {} : V.cracks;
+      defs[CH_CRACK.core] = { rgb: C.core || [255, 200, 90], blend: true }; defs[CH_CRACK.glow] = { rgb: C.glow || rgb, blend: true, opacity: 0.55 };
+      const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share }); out.push(...r.objects); notes.push(...r.notes); }
+    if (V.lava && V.route) { const Lv = V.lava === true ? {} : V.lava, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
+      defs[CH_LAVA.lava] = { rgb: [255, 120, 30] }; defs[CH_LAVA.hot] = { rgb: [255, 80, 20], blend: true, opacity: 0.35 };
+      defs[CH_LAVA.splash] = { rgb: [255, 150, 50], blend: true, opacity: 0.6 }; defs[CH_CRACK.core] = defs[CH_CRACK.core] || { rgb: [255, 200, 90], blend: true };
+      const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
+      const r = LF.falls({ route: p, cells, ch: CH_LAVA, group: G_LAVA, times: [0, end], xOfT, seed: Lv.seed || 9, every: Lv.every, step: Lv.step || beat * 2, endX: gEnd });
+      out.push(...r.objects); notes.push(...r.notes); }
+  }
   if (V.fill && V.route) {
     const BF = require("../bgfill.js"), F = V.fill === true ? {} : V.fill;
     const p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));
     const pdeep = (P0 && P0.deep) || [98, 26, 16], dk = (c, k) => c.map(v => Math.round(v * k));
     defs[CH_FILL.body] = { rgb: F.body || dk(pdeep, 0.55) }; defs[CH_FILL.edge] = { rgb: F.edge || dk(rgb, 0.55) };
     defs[CH_FILL.win] = { rgb: F.win || rgb, blend: true, opacity: 0.85 };
-    const r = BF.fill({ route: p, objects, ch: CH_FILL, seed: F.seed || 44, endX: Math.max(...objects.map(o => o.x)) + 600 });
+    const gEnd = Math.max(...objects.filter(q => SOLID(q.id) || (GDobj(q.id) || {}).kind === "hazard").map(q => q.x));   // the last gameplay
+    const r = BF.fill({ route: p, objects, ch: CH_FILL, seed: F.seed || 44, endX: gEnd, runout: { x0: gEnd, group: G_RUN } });
     out.push(...r.objects); notes.push(...r.notes);
   }
   header = K.channels(header, defs);

@@ -8068,6 +8068,8 @@
    "fall": 0.35,
    "opacity": 0.3
   },
-  "fill": true
+  "fill": true,
+  "cracks": true,
+  "lava": true
  }
 }
