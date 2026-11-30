@@ -162,9 +162,9 @@
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "4f2c1db1",
-    "at": "2026-11-30T03:14:53+00:00",
-    "msg": "GDLM 90 round 6: one cat drawing, room in the table projection, slow transitions, slower m"
+    "hash": "f9207184",
+    "at": "2026-11-30T05:22:39+00:00",
+    "msg": "GDLM 90 round 8: cat over the TV, telescoping paw, sphere ball, a game in the computer, or"
    },
    "pics": [
     {
@@ -257,9 +257,9 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "7efd12de",
-    "at": "2026-11-30T05:01:07+02:00",
-    "msg": "Tower v5.1: lit summit ending, floor labels on plates, HUD follows camera offset; checks r"
+    "hash": "62e8c371",
+    "at": "2026-11-30T07:25:41+02:00",
+    "msg": "TowerOfSkill v6: UFO saw room, hearts re-locked past teleports, hidden reset portals, star"
    },
    "pics": [
     {
@@ -362,8 +362,8 @@
    "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
    "song": "Sheol (Xtrullor, CC BY-SA)",
    "level": "levels/gdlm_95_the_family.gdlvl",
-   "version": "GDLM 95 v2",
-   "stage": "gd",
+   "version": "GDLM 95 v4 (ready), 61 s, 144 presses: framed lines, steady moon",
+   "stage": "checked",
    "thread": {
     "title": "Build the sword and laser story level",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -378,13 +378,13 @@
     "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
     "v2 from your GD run: a monster you ignore kills you (hidden hazard column behind it)",
     "v2: brighter, shorter waits (stops under 4.5 s, no gap over 3.5 s), dialogue held long enough to read",
-    "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)"
+    "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)",
+    "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded",
+    "v4: dialogue on framed plates, the moon on its own layer (steady), depthflip check",
+    "v4 approved by Evgeni (2026-11-30): \"i like family guard ... cool for now\""
    ],
    "open": [
-    "Deco (in progress)",
-    "Ghost markers (in progress)",
-    "The ending (in progress)",
-    "The family walking on the ground (in progress)"
+    "Optional: small improvements later"
    ],
    "shots": [
     {
@@ -411,9 +411,9 @@
    "links": [],
    "upload": "FamilyGuard-GDWB",
    "commit": {
-    "hash": "7dc72c7b",
-    "at": "2026-11-30T02:56:53+00:00",
-    "msg": "GDLM 95 the family v2: monsters kill when ignored, brighter, shorter waits, terrain and sh"
+    "hash": "3254bfee",
+    "at": "2026-11-30T04:56:47+00:00",
+    "msg": "FamilyGuard v4: framed dialogue plates, moon on its own layer, depthflip check"
    },
    "pics": [
     {
@@ -439,14 +439,14 @@
    ]
   }
  ],
- "at": "2026-11-30T04:14:38.393Z",
- "commit": "6eee682c",
+ "at": "2026-11-30T06:01:52.875Z",
+ "commit": "3f00cf59",
  "mains": [
   {
    "n": 1,
    "name": "Stereo Madness",
    "seconds": 84.9,
-   "presses": 123,
+   "presses": 54,
    "diff": null,
    "cpu": 1.6,
    "secs": 0.9,
@@ -460,7 +460,7 @@
    "n": 2,
    "name": "Back On Track",
    "seconds": 80.5,
-   "presses": 110,
+   "presses": 60,
    "diff": null,
    "cpu": 1.6,
    "secs": 0.9,
@@ -474,7 +474,7 @@
    "n": 3,
    "name": "Polargeist",
    "seconds": 88.9,
-   "presses": 145,
+   "presses": 88,
    "diff": null,
    "cpu": 2.3,
    "secs": 1.3,
@@ -487,8 +487,8 @@
   {
    "n": 4,
    "name": "Dry Out",
-   "seconds": 80.1,
-   "presses": 120,
+   "seconds": 80.2,
+   "presses": 59,
    "diff": null,
    "cpu": 40.3,
    "secs": 23.7,
@@ -502,7 +502,7 @@
    "n": 5,
    "name": "Base After Base",
    "seconds": 82.6,
-   "presses": 133,
+   "presses": 70,
    "diff": null,
    "cpu": 17.9,
    "secs": 16.2,
@@ -515,8 +515,8 @@
   {
    "n": 6,
    "name": "Cant Let Go",
-   "seconds": 79.4,
-   "presses": 124,
+   "seconds": 79.5,
+   "presses": 86,
    "diff": null,
    "cpu": 16.1,
    "secs": 9.4,
@@ -530,7 +530,7 @@
    "n": 7,
    "name": "Jumper",
    "seconds": 85.3,
-   "presses": 148,
+   "presses": 93,
    "diff": null,
    "cpu": 2.3,
    "secs": 0.9,
@@ -544,7 +544,7 @@
    "n": 8,
    "name": "Time Machine",
    "seconds": 94.8,
-   "presses": 124,
+   "presses": 84,
    "diff": null,
    "cpu": 102.4,
    "secs": 59.6,
@@ -558,7 +558,7 @@
    "n": 9,
    "name": "Cycles",
    "seconds": 78,
-   "presses": 102,
+   "presses": 84,
    "diff": null,
    "cpu": 4.4,
    "secs": 2.9,
@@ -572,7 +572,7 @@
    "n": 10,
    "name": "xStep",
    "seconds": 80.4,
-   "presses": 118,
+   "presses": 104,
    "diff": null,
    "cpu": 31.4,
    "secs": 22.9,
@@ -586,7 +586,7 @@
    "n": 11,
    "name": "Clutterfunk",
    "seconds": 94.8,
-   "presses": 159,
+   "presses": 131,
    "diff": null,
    "cpu": 16.2,
    "secs": 12.6,
@@ -600,7 +600,7 @@
    "n": 12,
    "name": "Theory of Everything",
    "seconds": 82.2,
-   "presses": 136,
+   "presses": 119,
    "diff": null,
    "cpu": 14.1,
    "secs": 10.3,
@@ -614,7 +614,7 @@
    "n": 13,
    "name": "Electroman Adventures",
    "seconds": 83.8,
-   "presses": 135,
+   "presses": 115,
    "diff": null,
    "cpu": 48.3,
    "secs": 37.7,
@@ -628,7 +628,7 @@
    "n": 14,
    "name": "Clubstep",
    "seconds": 85.7,
-   "presses": 154,
+   "presses": 143,
    "diff": null,
    "cpu": 64.8,
    "secs": 49.7,
@@ -642,7 +642,7 @@
    "n": 15,
    "name": "Electrodynamix",
    "seconds": 80.4,
-   "presses": 115,
+   "presses": 105,
    "diff": null,
    "cpu": 8.6,
    "secs": 6.1,
@@ -656,7 +656,7 @@
    "n": 16,
    "name": "Hexagon Force",
    "seconds": 87.4,
-   "presses": 226,
+   "presses": 201,
    "diff": null,
    "cpu": 352,
    "secs": 255.5,
@@ -670,7 +670,7 @@
    "n": 17,
    "name": "Blast Processing",
    "seconds": 98.6,
-   "presses": 145,
+   "presses": 125,
    "diff": null,
    "cpu": 41.8,
    "secs": 31.5,
@@ -683,8 +683,8 @@
   {
    "n": 18,
    "name": "Theory of Everything 2",
-   "seconds": 47.7,
-   "presses": 175,
+   "seconds": 88.3,
+   "presses": 157,
    "diff": null,
    "cpu": 88.9,
    "secs": 70.8,
@@ -718,8 +718,8 @@
    "secs": 3016.3,
    "mode": "coarse",
    "solvedAt": "2026-11-29",
-   "current": true,
-   "why": "",
+   "current": false,
+   "why": "physics changed since 2f7be1d",
    "sections": null
   }
  ]
