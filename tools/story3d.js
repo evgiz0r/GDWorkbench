@@ -76,14 +76,14 @@ for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity
 // monitor any more (tools/monitorscene.js stays for other levels). The ball goes into the computer, the room's slide eases to
 // a stop, the screen flashes and glows on the beat with a burst of confetti, the room stays lit, and GD's own level complete
 // plays over it at the end. The signature rides the last 5 s as everywhere.
-const END = 68.2;
+const END = 69.21;                                 // on a beat (0.2826 + 162 x 60 / 141.012); 1 s later than round 8 so the win in the screen reads before GD's level complete
 // round 8 (Evgeni 2026-11-30: "i wanted to see some gameplay in that computer in the end, even keeping that scene. few more
 // jumps"): after the ball goes in, the room pans the computer to the middle and the camera zooms in on it slowly (the room
 // stays round it); a little cube level plays in the screen -- the real cube on real (hidden) spikes, drawn small in the screen
 // (tools/ballroom.js FIN.mini) -- then confetti out of the screen and GD's own level complete
 const MINI = { from: 62.4, to: 67.6, spikes: [64.4, 65.25, 66.1, 66.95], sc: 0.27 };
 for (const t of MINI.spikes) put("spike", t, 0);
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [216, -30, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, hop: 0.6, drop: 0.5, pan: [186.6, -30, 1.8], end: END,   // the flash lands on the song's entry at 61.70 s (stop + 0.05 + hop + drop)
   bpm: 141.012, t0: 0.2826, yLock: 61.85, zoomIn: [62.0, 1.8, 1.918], mini: MINI };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
