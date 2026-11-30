@@ -672,3 +672,7 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   `pong({names})` puts each name on a small framed plate in its top corner (MESSI wins 67 - 0); `tetris({score})` adds a framed
   SCORE plate under the question that counts the lines, then from the bang runs up to 10,000,000 while the board fades and the
   well leaves (one text object per value, shown by alpha). Plates use lib/plateframe.js (rules.js "text" BAREPLATE).
+- v9 (Evgeni 2026-11-30: "in the auto, once the score appears. lets add +200 points to every jump/beat we do"): arcade.js
+  reads the auto's own moves off the final path (a vy kick over 3, a gravity flip or a mode change, 0.12 s apart: 50 between
+  the score's first frame and the bang) and passes them as `score.jumps`; arcadefx adds `score.per` (200) for each, merged
+  with the line clears, and a "+200" rises and fades over the plate's corner on each one (4 copies taking turns).

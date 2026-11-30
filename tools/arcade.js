@@ -169,10 +169,13 @@ function stageFx(level, path, report, opt = {}) {
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
   const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
   for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
-  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 4, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(760), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
+  // the auto's own moves (take-offs, gravity flips, mode changes) for the tetris score's +200 each (Evgeni 2026-11-30, v9)
+  const jumps = []; for (let i = 1; i < path.length; i++) { const a = path[i - 1], q = path[i];
+    if (q.vy - a.vy > 3 || a.grav !== q.grav || a.mode !== q.mode) { const t = i / TPS; if (!jumps.length || t - jumps[jumps.length - 1] > 0.12) jumps.push(t); } }
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 4, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(800), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
    
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
-    score: { to: 9999999, x: -30 * 5 - 190, y: -60 },   // v8: a score that runs up and up as the board goes (Evgeni 2026-11-30)
+    score: { to: 9999999, x: -30 * 5 - 190, y: -60, jumps, per: 200 },   // v8: a score that runs up and up as the board goes (Evgeni 2026-11-30)
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
   report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty, down: +tt.down.toFixed(2), first: +tt.first.toFixed(2), slow: +tt.slow.toFixed(2) };
