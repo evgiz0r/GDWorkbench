@@ -14,6 +14,8 @@ the sim's prediction per station in its `.probe.json`. Since probe mod v0.7.0 a 
 - After a run: `node tools/labvs.js <probe.json>`, write the result here (date, agree / differ) and every DIFF row in
   PHYSICS.md (the mode's section or "Orbs and pads per mode"), then queue the re-run for after the physics fix.
 
+After a run: `node tools/labsummary.js` writes its summary to knowledge/labs/ (in git).
+
 **Run one**
 ```
 node tools/probe.js play file:<lab.gdlvl> --launch --events <lab.probe.json>

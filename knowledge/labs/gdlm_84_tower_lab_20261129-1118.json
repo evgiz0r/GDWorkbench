@@ -1,0 +1,47 @@
+{
+ "lab": "gdlm_84_tower_lab",
+ "level": "GDLM 84 tower lab",
+ "run": "20261129-1118",
+ "attempts": [
+  {
+   "file": "1795951135004_GDLM_84_tower_lab_0.jsonl",
+   "level": "GDLM 84 tower lab",
+   "wall": "2026-11-29T11:18:55.004Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2372,
+   "presses": 12,
+   "result": "complete",
+   "death": null
+  },
+  {
+   "file": "1795951521307_GDLM_84_tower_lab_0.jsonl",
+   "level": "GDLM 84 tower lab",
+   "wall": "2026-11-29T11:25:21.307Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 2372,
+   "presses": 12,
+   "result": "complete",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "towervs.js",
+  "probe": "levels\\lab\\gdlm_84_tower_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 84 tower lab: 1795951135004_GDLM_84_tower_lab_0.jsonl, 2372 ticks, complete",
+   " 1 lands on floor 0 (tick 0): game x 0.00 y 15.00 | +1: x 1.30 y 15.00 | sim x 0 y 15 -> ok (0.00)",
+   " 2 lands on floor 1 (tick 769): game x 540.07 y 228.81 | +1: x 538.77 y 228.85 | sim x 788.04 y 165 -> DIFF 256.0",
+   " 3 lands on floor 2 (tick 1174): game x 728.32 y 384.02 | +1: x 729.62 y 387.64 | sim x 471.56 y 315 -> DIFF 265.9",
+   " 4 lands on floor 3 (tick 1588): game x 463.47 y 624.49 | +1: x 464.77 y 623.16 | sim x 767.57 y 465 -> DIFF 341.6",
+   " 5 lands on floor 4 (tick 1986): game x 980.19 y 615.00 | +1: x 981.49 y 615.00 | sim x 492.33 y 615 -> DIFF 487.9",
+   " teleport at tick 2365: from x 1478.18 y 151.69 to x 1498.73 y 139.22; speed 0.000 -> 0.000 units/tick",
+   " group 9990: y 240 -> 840 (+600.00), starts tick ~540, settles tick ~1600",
+   " group 9991: y 780 -> 840 (+60.00), starts tick ~1956, settles tick ~2072",
+   " camera y 0.0 -> 80.0: ticks 140-260 (start: cube x 180 y 15)",
+   "4 station(s) differ"
+  ]
+ }
+}

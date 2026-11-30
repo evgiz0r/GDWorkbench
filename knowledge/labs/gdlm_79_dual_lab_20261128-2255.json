@@ -1,0 +1,360 @@
+{
+ "lab": "gdlm_79_dual_lab",
+ "level": "GDLM 79 dual lab",
+ "run": "20261128-2255",
+ "attempts": [
+  {
+   "file": "1795906518138_GDLM_79_dual_lab_0.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:55:18.138Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 1083,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 1083,
+    "x": 1402.1,
+    "y": 45,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1795906525167_GDLM_79_dual_lab_1.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:55:25.167Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 4076,
+   "presses": 9,
+   "result": "death",
+   "death": {
+    "tick": 4076,
+    "x": 5286.7,
+    "y": 36.7,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906543609_GDLM_79_dual_lab_2.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:55:43.609Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 4111,
+   "presses": 10,
+   "result": "death",
+   "death": {
+    "tick": 4111,
+    "x": 5333.4,
+    "y": 88.7,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906562343_GDLM_79_dual_lab_3.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:56:02.343Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 7020,
+   "presses": 21,
+   "result": "death",
+   "death": {
+    "tick": 7020,
+    "x": 9109.7,
+    "y": 262.3,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906593062_GDLM_79_dual_lab_4.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:56:33.062Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 7139,
+   "presses": 22,
+   "result": "death",
+   "death": {
+    "tick": 7139,
+    "x": 9264.4,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906624424_GDLM_79_dual_lab_5.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:57:04.424Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 4273,
+   "presses": 11,
+   "result": "death",
+   "death": {
+    "tick": 4273,
+    "x": 5546.4,
+    "y": 86.4,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906643308_GDLM_79_dual_lab_6.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:57:23.308Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 8270,
+   "presses": 22,
+   "result": "death",
+   "death": {
+    "tick": 8270,
+    "x": 10733.6,
+    "y": 45,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1795906679889_GDLM_79_dual_lab_7.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:57:59.889Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 3100,
+   "presses": 6,
+   "result": "death",
+   "death": {
+    "tick": 3100,
+    "x": 14242.7,
+    "y": 45,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906693875_GDLM_79_dual_lab_8.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:13.875Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 1760,
+   "presses": 4,
+   "result": "death",
+   "death": {
+    "tick": 1760,
+    "x": 16102.5,
+    "y": 27.3,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906702312_GDLM_79_dual_lab_9.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:22.312Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 484,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 484,
+    "x": 16242.6,
+    "y": 37.3,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906705407_GDLM_79_dual_lab_10.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:25.407Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 463,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 463,
+    "x": 16216.7,
+    "y": 229,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906708414_GDLM_79_dual_lab_11.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:28.414Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 376,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 376,
+    "x": 16102.5,
+    "y": 31.4,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906711020_GDLM_79_dual_lab_12.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:31.020Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 445,
+   "presses": 3,
+   "result": "death",
+   "death": {
+    "tick": 445,
+    "x": 16195.9,
+    "y": 236.2,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906713955_GDLM_79_dual_lab_13.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:33.955Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 538,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 538,
+    "x": 16315.3,
+    "y": 104.4,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906717308_GDLM_79_dual_lab_14.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:37.308Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 120,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 120,
+    "x": 16102.5,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906718917_GDLM_79_dual_lab_15.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:38.917Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 374,
+   "presses": 3,
+   "result": "death",
+   "death": {
+    "tick": 374,
+    "x": 16434.8,
+    "y": 29.6,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906721614_GDLM_79_dual_lab_16.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:41.614Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 189,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 189,
+    "x": 16195.9,
+    "y": 255,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906723514_GDLM_79_dual_lab_17.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:43.514Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 2900,
+   "presses": 11,
+   "result": "death",
+   "death": {
+    "tick": 2900,
+    "x": 19713,
+    "y": 10,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906736668_GDLM_79_dual_lab_18.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:56.668Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 439,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 439,
+    "x": 19883.2,
+    "y": 255,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795906739575_GDLM_79_dual_lab_19.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:58:59.575Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 2764,
+   "presses": 6,
+   "result": "death",
+   "death": {
+    "tick": 2764,
+    "x": 22901.6,
+    "y": 100,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1795906752187_GDLM_79_dual_lab_20.jsonl",
+   "level": "GDLM 79 dual lab",
+   "wall": "2026-11-28T22:59:12.187Z",
+   "playback": 0,
+   "practice": 1,
+   "ticks": 40,
+   "presses": 0,
+   "result": "quit",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\gdlm_79_dual_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 79 dual lab: 1795906518138_GDLM_79_dual_lab_0.jsonl, 1083 ticks, death",
+   "1 cube mirror            p1 game 45..73    sim 45..169   | p2 game 73..255   sim 72..255   DIFF",
+   "3 cube holes             p1 game -         sim 44..139   | p2 game -         sim 72..255   DIFF",
+   "1 ship mirror            p1 game -         sim 15..105   | p2 game -         sim 45..285   DIFF",
+   "1 wave mirror            p1 game -         sim 10..113   | p2 game -         sim 10..290   DIFF",
+   "3 ufo holes              p1 game -         sim 15..129   | p2 game -         sim 45..285   DIFF",
+   "2 cube + ship            p1 game -         sim 45..169   | p2 game -         sim 72..255   DIFF",
+   "2 cube + wave            p1 game -         sim 45..169   | p2 game -         sim 72..290   DIFF",
+   "4 cube + ufo             p1 game -         sim 15..109   | p2 game -         sim 72..255   DIFF",
+   "2 ship + cube            p1 game -         sim 15..105   | p2 game -         sim 45..255   DIFF",
+   "4 ship + wave            p1 game -         sim 15..105   | p2 game -         sim 45..290   DIFF",
+   "2 wave + cube            p1 game -         sim 10..113   | p2 game -         sim 10..256   DIFF",
+   "5 cube swap              p1 game -         sim 45..169   | p2 game -         sim 72..255   DIFF",
+   "5 wave swap              p1 game -         sim 10..290   | p2 game -         sim 10..290   DIFF",
+   "13 of 13 stations differ (sim: clears)"
+  ]
+ }
+}
