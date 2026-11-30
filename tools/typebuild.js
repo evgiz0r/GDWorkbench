@@ -1118,29 +1118,29 @@ if (require.main === module) {
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) { console.log("!! make did not finish: no judge report"); process.exit(1); }
     // lazy slides left in the WHOLE level (the seed-level blockSlide sees one section at a time; the short Hellgate v4 still
     // had 3, 2026-11-30): tools/slidefix.js puts a blocking spike in the spec for each and make.js runs again (incremental)
-    const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
-    if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
-      if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
-    // the last click of each section timed like the rest (Evgeni 2026-11-30: "the last click in the tower in almost every
-    // section is free"): tools/lastfix.js puts a spike where an early / late last press still lives, then make again
-    if (brief.lastfix !== false) { const lf = run(["tools/lastfix.js", brief.out, "--level", lv], "loose last clicks");
-      if (/[1-9]\d* spike\(s\) added/.test(lf.stdout || "")) { const m4 = run(["tools/make.js", brief.out], "make again with the last-click spikes");
-        if (m4.status !== 0) { console.log("!! make with the last-click spikes did not finish"); process.exit(1); } } }
-    // side ways that kill only later (Evgeni 2026-11-30: "its better to block falls of the map completely"): tools/deadend.js
-    // puts a mounted spike where a held / let-go player leaves the route, then make again
-    if (brief.deadend !== false) { const de = run(["tools/deadend.js", "--fix", brief.out, "--level", lv], "dead ends off the route");
-      if (/[1-9]\d* spike\(s\) added/.test(de.stdout || "")) { const m5 = run(["tools/make.js", brief.out], "make again with the dead-end spikes");
-        if (m5.status !== 0) { console.log("!! make with the dead-end spikes did not finish"); process.exit(1); } } }
-    // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
-    // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
-    const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
-    if (/fixed [1-9]/.test(sb.stdout || "")) { const m3 = run(["tools/make.js", brief.out], "make again with the spikes held");
-      if (m3.status !== 0) { console.log("!! make with the held spikes did not finish"); process.exit(1); } }
-    // 2 blocks of flat ground before every portal entered on the ground (Evgeni 2026-11-30: "a hole in the ground before the
-    // portal ... at least like 2 blocks of flat space before the portals"): tools/portalflat.js fills the cells, make again
-    if (brief.portalflat !== false) { const pf = run(["tools/portalflat.js", "--fix", brief.out, "--level", lv], "flat ground before portals");
-      if (/fixed [1-9]/.test(pf.stdout || "")) { const m6 = run(["tools/make.js", brief.out], "make again with the flat ground");
-        if (m6.status !== 0) { console.log("!! make with the flat ground did not finish"); process.exit(1); } } }
+    // THE FIX PASSES, TWO REMAKES AT MOST (2026-11-30, speed: each pass that added a spike ran make.js again, ~25 s a time, up to
+    // 5 times). Slides, last clicks and dead ends all read the built level and add spikes far apart (each kept only where the
+    // saved route still clears), so they run on the same level and make runs once after them; spikes on nothing and flat ground
+    // before portals look at those new spikes, so they come after that make, with one more make. A make that fails with the
+    // batch goes back to one pass at a time (brief.fixBatch: false = always one at a time).
+    const remake = label => { const m2 = run(["tools/make.js", brief.out], label); if (m2.status !== 0) { console.log("!! " + label + " did not finish"); process.exit(1); } };
+    const added = (r, re) => re.test(r.stdout || "");
+    const specTxt0 = fs.readFileSync(path.join(ROOT, brief.out), "utf8"), batch = brief.fixBatch !== false;
+    const passA = [["tools/slidefix.js", brief.out, "--level", lv, "lazy slides of the whole level", true],
+      ["tools/lastfix.js", brief.out, "--level", lv, "loose last clicks", brief.lastfix !== false],
+      ["tools/deadend.js", "--fix", brief.out, "--level", lv, "dead ends off the route", brief.deadend !== false]].filter(q => q[q.length - 1]);
+    const RE_ADD = /[1-9]\d* spike\(s\) added/, RE_FIX = /fixed [1-9]/;
+    if (batch) { let any = false; for (const q of passA) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD) || any;
+      if (any) { const m2 = run(["tools/make.js", brief.out], "make again with the slide / last-click / dead-end spikes");
+        if (m2.status !== 0) { console.log("   the batched spikes did not make: one pass at a time");
+          fs.writeFileSync(path.join(ROOT, brief.out), specTxt0); remake("make back without them");
+          for (const q of passA) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD)) remake("make again (" + q[q.length - 2] + ")"); } } }
+    else for (const q of passA) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD)) remake("make again (" + q[q.length - 2] + ")");
+    const passB = [["tools/spikebase.js", "--fix", brief.out, "--level", lv, "spikes on nothing", true],
+      ["tools/portalflat.js", "--fix", brief.out, "--level", lv, "flat ground before portals", brief.portalflat !== false]].filter(q => q[q.length - 1]);
+    if (batch) { let any = false; for (const q of passB) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX) || any;
+      if (any) remake("make again with the held spikes / flat ground"); }
+    else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)

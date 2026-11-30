@@ -231,14 +231,22 @@ function gen(o = {}) {
     let lastQ = null;
     // v11: a floor that clears but runs over the dead-time limits is remembered (the least over), and if no try meets them it is
     // built again and kept (v10 accepted whatever the LAST try was; when that one died the tower had no floor at all)
-    const NT = o.floorTries ?? 12; let bestAtt = null, bestOver = Infinity;
-    for (let ai = 0; ai <= NT; ai++) { const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
+    const NT = o.floorTries ?? 12, tbMemo = new Map(); let bestAtt = null, bestOver = Infinity;
+    // NO TRIES IN VAIN (2026-11-30, speed: v12's floors 3 and 4 built all 12 tries, none under the dead-time limits, then kept their
+    // best: ~22 of the tower's 37 floor builds, ~10 min, changed nothing): once the slack is on and the best try is within it, or
+    // 4 tries in a row have not beaten the best, the best is kept now (o.floorPatience)
+    const PAT = o.floorPatience ?? 4;
+    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= NT / 2 && bestOver <= 1.15)) ai = NT;
+      const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
       const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
         seed: (seed * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
-      let r; try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; }
+      // the forced last pass rebuilds the best try: its typebuild result kept from the first time (2026-11-30, speed: floors 3 and 4
+      // of v12 each built their best try twice, ~30-60 s)
+      let r = tbMemo.get(att); if (r === undefined) try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; tbMemo.set(att, r); }
+      console.log = log;
       if (o.floorLog) o.floorLog(k, att, lines);
       if (!r || !r.map) continue;
       let map = r.map.slice(); const H0 = map.length, Wm = map[0].length;
