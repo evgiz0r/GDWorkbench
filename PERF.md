@@ -80,6 +80,38 @@ exactly, the unchanged one already goes incremental); the cached pass still cost
 scores); carrying a check's window cache into its slide re-check (one spike changed) would make the re-checks
 themselves cheaper (lib/incsolve.js `carryWindows`).
 
+## Rebuilds in about a minute: generation cache, windows kept (2026-11-30)
+
+Evgeni: "4.5 min for sections, is it the generation itself?" Yes. typebuild now prints where each section pass goes
+(`time: sections ... -- checks, slide/spike polish, timing knob, generation, seed scores`). Short Hellgate, cloud, `--jobs 4`:
+
+| | cold pass | cached pass, before | cached pass, now |
+|---|---|---|---|
+| solver checks of new maps | 7.8-9.9 min (63-73 maps) | 0 | 0 |
+| ... of it the slide / facing-spike re-checks | 5.5-7.5 min | 0 | 0 |
+| timing knob | 2.1-2.4 min | 0 | 0 |
+| generation (sectiongen make, ~0.6-2.2 s a call, ~66 calls) | ~55 s | ~55 s | 0.1-0.4 s |
+
+1. **Generation cached** (`tools/gencache.js`, test `node tests/gencache.js`): `SG.make(type, opts)` is a pure function of its
+   options and the generator's code, so each piece is kept in `local/gencache/<code key>/`, the key a hash of sectiongen.js,
+   layoutcheck.js, the files those two require, lib/ and the layout_sections data (+ GDLM_* env switches). A hit is the same
+   value a generation returns (checked: deep-equal, JSON-clean; the generator's own `opts._check` hook is dropped, as every
+   JSON copy typebuild makes already did). `GDLM_GENCACHE=off` = generate always.
+2. **make.js keeps the timing windows** (tools/solutions.js humanPlan): a rebuild measured every window again (~95 of make's
+   ~115 s). Now the window cache is saved per level (local/solutions/wc/, keyed by the level and the physics / plan / window
+   commits): the same level again -> its whole cache; another level -> the previous build's windows carried by lib/incsolve's
+   exact carry wherever the gameplay did not change. make 115 -> 17 s.
+3. Whole `typebuild --run` with nothing changed: **8.2 min -> 1 min 17 s** (sections 4 x 0.1 s, join check 1 s, make 17 s,
+   slidefix + make again 2 + 16 s, judge 26 s, 3D joints 11 s); the level byte-identical to the cold build's, and the spec
+   identical after the cached passes.
+
+**A one-section change is still ~31 min** (a new seed for s2): the changed section's 9 seeds need real checks, the next
+section changes too (its join and width move), and every align pass shifts the leads so passes 2-3 meet new maps again
+(3 x 7-10 min). Open, and each changes which seeds win (levels come out different from today's builds, so Evgeni decides):
+- start the align passes from the previous build's leads (saved with the spec), so pass 1 lands where the last build ended;
+- slide / spike re-checks as an incremental re-solve of the parent check's route (one spike changed), not a full solve;
+- judge: fairness.analyse is 25 of report.js's 27 s (its `survives` replays), cacheable by canonical state + local objects.
+
 ## Fixed (same results, checked)
 
 - **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js

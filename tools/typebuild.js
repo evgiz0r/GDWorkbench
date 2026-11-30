@@ -65,7 +65,7 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
 const EDGE_S = 0.5, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
-const GS = require("./genscore.js");
+const GS = require("./genscore.js"), GC = require("./gencache.js");
 function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
   const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
@@ -266,6 +266,11 @@ function plan(brief, o = {}) {
   return { SP, FE, P, secs: out };
 }
 
+// where the sections stage spends its time (PERF.md "Where a section pass goes"): buckets of wall time, printed per pass
+const PROF = { t: {}, n: {}, add(k, ms, n = 1) { this.t[k] = (this.t[k] || 0) + ms; this.n[k] = (this.n[k] || 0) + n; },
+  time(k, f) { const t = Date.now(); try { return f(); } finally { this.add(k, Date.now() - t); } },
+  line() { const ks = Object.keys(this.t).sort((a, b) => this.t[b] - this.t[a]); return ks.map(k => `${k} ${(this.t[k] / 1000).toFixed(1)} s (${this.n[k]})`).join(", "); },
+  reset() { this.t = {}; this.n = {}; } };
 // a section map's check, kept for the run: the second (portals on the beat) pass mostly makes the same maps again
 // ... and on disk (local/typebuild_checks/<physics commit>/), so a rebuild after one section's change re-checks only that
 // section's maps (the Hellgate full build: 55 min of section checks for 30 sections)
@@ -274,13 +279,16 @@ const MEMO = (() => { const m = new Map(), crypto = require("crypto"); let dir =
   const f = k => path.join(dir, crypto.createHash("sha1").update(k).digest("hex") + ".json");
   // a cached check from before checks kept the route's inputs (the seed plan, the click-spam score) counts as missing
   const fresh = v => !(v && v.ok && !v.inputs);
-  return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const v = JSON.parse(fs.readFileSync(f(k), "utf8")); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
-    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets);
+  return { has: k => { if (m.has(k)) return fresh(m.get(k)); if (!dir || !fs.existsSync(f(k))) return false; try { const t0 = Date.now(), v = JSON.parse(fs.readFileSync(f(k), "utf8")); PROF.add("cache load", Date.now() - t0); m.set(k, v); return fresh(v); } catch (e) { return false; } }, get: k => { if (!m.has(k) && dir) try { m.set(k, JSON.parse(fs.readFileSync(f(k), "utf8"))); } catch (e) {} return m.get(k); },
+    set: (k, v) => { m.set(k, v); if (dir && v && v.why !== "check crashed") try { fs.writeFileSync(f(k), JSON.stringify(v)); } catch (e) {} } }; })(), memoKey = z => PROF.time("cache key", () => memoKey0(z)), memoKey0 = z => z.key + "|" + z.speedName + "|" + z.map.length + "x" + z.map[0].length + "|" + require("./layoutcheck.js").hashMap(z.map) + "|" + offKey(z.offsets);
 // the timing knob's nudges in full (was their JSON's length: two different nudges of the same length shared a check); none = 2 as before
 const offKey = o => { const j = JSON.stringify(o || {}); return j === "{}" ? 2 : j; };
 // many section checks at once in child processes (tools/lc_batch.js)
 function checkMany(zs, jobs) {
   if (!zs.length) return [];
+  const t0 = Date.now(); try { return checkMany0(zs, jobs); } finally { PROF.add("checks (solver, new maps)", Date.now() - t0, zs.length); }
+}
+function checkMany0(zs, jobs) {
   const os = require("os"), dir = fs.mkdtempSync(path.join(os.tmpdir(), "lcb-")), fin = path.join(dir, "in.json"), fout = path.join(dir, "out.json");
   fs.writeFileSync(fin, JSON.stringify(zs));
   const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lc_batch.js"), fin, fout, "--jobs", String(jobs)], { stdio: ["ignore", "inherit", "inherit"], windowsHide: true });
@@ -335,6 +343,7 @@ function polishMany(items, sI, jobs, many = checkMany) {
 }
 
 function build(brief, o = {}) {
+  PROF.reset(); const tBuild = Date.now();
   // the level's description is checked by make.js at the very end (GD's limit ~180): fail now, not after the sections (2026-11-29:
   // a 30 s chunk failed there after 38 min of section building)
   if (brief.desc && brief.desc.length > 180) throw new Error(`brief "desc" is ${brief.desc.length} characters (GD's limit is about 180): one or two short sentences for players; notes go in "notes"`);
@@ -388,10 +397,10 @@ function build(brief, o = {}) {
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
       const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
-      const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => { const z = GC.make(SG, s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
-            const z2 = SG.make(k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
+            const z2 = GC.make(SG, k2, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier, beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, hitsOpt));
             if (z2.map.some(l => /G/.test(l))) { s.type = k2; return z2; } }
           return kk > 1 ? z : null; }   // none flips at this length: the plain cube after a few tries
         if (z && (s.mode === "ship" || s.mode === "wave")) z.map = closeBelow(z.map);
@@ -410,13 +419,13 @@ function build(brief, o = {}) {
         // the slide blockers and facing spikes of the whole batch, one round of checks at a time in parallel (PERF.md
         // 2026-11-30: a ship seed's 3 serial slide rounds were ~40 s each, 10 min of the short Hellgate's 14 min section pass)
         const ok = ks.filter((kk, i) => zs[i]);
-        polishMany(ok.map(kk => ({ kk, z: preZ.get(kk), seed: seedOf(kk) })), s.i, o.jobs).forEach(q => polished.set(q.kk, q.out));
+        PROF.time("slide/spike polish (incl. its checks)", () => polishMany(ok.map(kk => ({ kk, z: preZ.get(kk), seed: seedOf(kk) })), s.i, o.jobs)).forEach(q => polished.set(q.kk, q.out));
       }
       let z = preZ.has(k) ? preZ.get(k) : genBoth(seed); if (!z) continue;
       if (o.dry) { best = { z, c: { ok: null, presses: 0 }, seed }; break; }
       // the seed's check, its lazy-slide blockers and its facing spikes (polishSeed): every check through MEMO, and with --jobs
       // the seeds of a batch went through it together above (polishMany: one round of their checks at a time, in parallel)
-      const pz = polished.has(k) ? polished.get(k) : polishSeed(z, chk => { const m = memoKey(chk); if (!MEMO.has(m)) MEMO.set(m, LC.check(chk)); return MEMO.get(m); }, s.i, seed);
+      const pz = polished.has(k) ? polished.get(k) : polishSeed(z, chk => { const m = memoKey(chk); if (!MEMO.has(m)) MEMO.set(m, PROF.time("checks (solver, new maps)", () => LC.check(chk))); return MEMO.get(m); }, s.i, seed);
       if (pz.lines) pz.lines.forEach(l => console.log(l));
       z = pz.z; let c = pz.c, lazy = pz.lazy, around = pz.around;
       if (lazy) console.log(`   s${s.i} seed ${seed}: ${c.slides.map(q => q.input + " skips " + q.skipped).join(", ")}`);
@@ -440,12 +449,12 @@ function build(brief, o = {}) {
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
       // generation"): a flying seed whose route rides its roof (top quarter over 35% of the way) or keeps to a few heights is
       // scored down (tools/tophug.js hugOfMap), so one of the other seeds that uses the section's height wins
-      const hug = c.ok ? require("./tophug.js").hugOfMap(z.map, c.route, s.mode) : { penalty: 0 };
+      const hug = c.ok ? PROF.time("seed scores", () => require("./tophug.js").hugOfMap(z.map, c.route, s.mode)) : { penalty: 0 };
       if (hug.penalty) console.log(`   s${s.i} seed ${seed}: flies the top quarter ${Math.round(hug.top * 100)}% of the way, ${Math.round(hug.used * 8)}/8 heights (-${hug.penalty})`);
       // A GOOD GENERATION (Evgeni 2026-11-30: balanced spider / ball moves, not much on the ground, all heights, reverse
       // portals / orbs / dashes for interest, no low-cps parts, no long stretch without gameplay): tools/genscore.js, the one
       // score every best-of-N adds; its terms are logged so a pick can be read
-      const gs = c.ok ? GS.score(GS.fromSection(z.map, c, s.mode, B)) : null;
+      const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B))) : null;
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       const score = c.ok ? 100 + Math.round(gs.score) - hug.penalty + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
@@ -463,9 +472,9 @@ function build(brief, o = {}) {
       // same seed does not tune it again (~20-50 s a section, PERF.md 2026-11-30)
       const kk = "knob|" + tgt + "|" + memoKey(best.z), kv = MEMO.get(kk);
       if (kv && kv.knob) { if (kv.tuned) { z2.offsets = kv.offsets; z2.tuned = kv.tuned; if (kv.path) z2.path = kv.path; } }
-      else { console.log = () => {}; try { SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"]); } catch (e) {} finally { console.log = log; }
+      else { console.log = () => {}; try { PROF.time("timing knob", () => SG.tuneWindows(s.type, z2, LC, tgt, BPS[s.speed] / BPS["1x"])); } catch (e) {} finally { console.log = log; }
         MEMO.set(kk, { knob: true, ok: true, inputs: [], tuned: z2.tuned || null, offsets: z2.offsets || null, path: z2.path || null }); }
-      if (z2.tuned && z2.tuned.length) { const mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, LC.check(z2)); const c2 = MEMO.get(mk2);
+      if (z2.tuned && z2.tuned.length) { const mk2 = memoKey(z2); if (!MEMO.has(mk2)) MEMO.set(mk2, PROF.time("checks (solver, new maps)", () => LC.check(z2))); const c2 = MEMO.get(mk2);
         console.log(`   s${s.i} timing knob: ${z2.tuned.length} side(s) set to ${tgt} ms -> ${c2.ok ? "solves" : "no longer solves, kept as built"}`);
         if (c2.ok) { best.z = z2; best.c = c2; } } }
     { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
@@ -537,6 +546,8 @@ function build(brief, o = {}) {
       for (const [a, b] of c.inputs) seedPresses.push({ x: +((q.c0 + a) * 30).toFixed(1), x1: +((q.c0 + b) * 30).toFixed(1) }); }
     console.log(`   seed plan: ${seedPresses.length} presses from ${chosen.filter(q => q.c && q.c.inputs).length} of ${chosen.length} sections`);
   }
+  { const tot = Date.now() - tBuild, known = Object.keys(PROF.t).filter(k => !/incl\.|cache key/.test(k)).reduce((a, k) => a + PROF.t[k], 0);   // nested buckets not summed twice
+    console.log(`   time: sections ${(tot / 1000).toFixed(1)} s -- ${PROF.line()}, the rest ${((tot - known) / 1000).toFixed(1)} s`); }
   PGs("step", "sections", "done", { note: parts.length + " sections, each checked alone" }); PGs("step", "layout", "doing", { now: "joining the layout" });
   // the joined map -> objects
   const H = Math.max(...tiles.map(q => q.r)) + 1, W = Math.ceil(col), g = Array.from({ length: H }, () => Array(W).fill("."));
