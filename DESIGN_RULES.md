@@ -180,3 +180,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
 10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
+
+- No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
+- Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).

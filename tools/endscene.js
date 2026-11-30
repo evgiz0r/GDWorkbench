@@ -50,7 +50,10 @@ function check(file, o = {}) {
     if (!ghost && !moved && !pressed && !ev) { out.still = true; out.issues.push(`STILL: the last ${STILL_S} s nothing moves but the scroll (no height or mode change, no press, no trigger on anything in view)`); } }
   { const presses = P.route.events.filter(e => e.type === "press"), last = presses.length ? presses[presses.length - 1].tick / P.TPS : null;
     if (last != null && T - last > WALK_S) { let prev = null, walk = 0;
-      for (let t = last + 0.2; t <= T + 1e-6; t += 0.1) { const s = sample(Math.min(t, T)), m = new Map(s.list.map(e => [e.i, e.q.x - s.v.cx]));
+      // the lane under the player's feet (its top within a row under them) runs by as it runs: that is the run, not the world
+      // (TowerOfSkill v8: the summit rides with the player, its floor cannot)
+      const lane = (s, e) => { const p = P.path[Math.min(P.path.length - 1, P.tick(s.t))], py = p ? GDx.worldXY(p)[1] : null; return py != null && e.q.y < py - 5 && e.q.y > py - 55; };
+      for (let t = last + 0.2; t <= T + 1e-6; t += 0.1) { const s = sample(Math.min(t, T)), m = new Map(s.list.filter(e => !lane(s, e)).map(e => [e.i, e.q.x - s.v.cx]));
         if (prev) { let n = 0, mv = 0; for (const [i, sx] of m) { if (!prev.has(i)) continue; n++; if (Math.abs(sx - prev.get(i)) > 3) mv++; }
           const play = s.list.some(e => (GDx.objInfo(P.objs[e.i].id) || {}).kind === "hazard");   // hazards in view: still play (an auto part), not a run-out
           if (n >= 5 && mv >= n / 3 && !play) walk += 0.1; }

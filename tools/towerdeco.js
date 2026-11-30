@@ -120,16 +120,18 @@ function deco(L, z, r, o = {}) {
       const fch = { body: 1240 + k * 3, dark: 1241 + k * 3, white: 1242 + k * 3 };
       // (v7: in the hearts' row, ahead of the player and camera-locked -- v6.1 sat on his icon: loosetext ON PATH; +180 keeps clear
       // of the progress bar as the view jitters)
-      out.push(...kit.sign(ctx, { t: ts(k, tl), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, x: xAtS(ts(k, tl)) + 300, y: camAt(ts(k, tl)) + 180, objects: L.objects,
+      // v8 (Evgeni 2026-11-30: "static UI of the floor instead of the signs at the start could be nice"): the floor and its face
+      // go in the hearts' panel (lib/lives.js hudLabels / hudIcon, "FLOOR 3/5"); this sign only with o.floorSigns
+      if (o.floorSigns) out.push(...kit.sign(ctx, { t: ts(k, tl), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, x: xAtS(ts(k, tl)) + 300, y: camAt(ts(k, tl)) + 180, objects: L.objects,
         icon: (cx, cy, R) => DF.face(faces[k], cx, cy, R, fch, { z: "T4", zo: 6 }) }));
       header = K.channels(header, DF.faceChannels(faces[k], fch));
       // v8 (Evgeni on v7: "lets do something like you have sign near each exit"): the tower talks at each door. The run-out to a
       // door is ~1 s, under the 1.5 s + 0.55 s a word a sign needs (loosetext SHORT), so it comes in 2 s before the door in the
       // top band of the view (over the progress bar's 18%, off the lane), rides the camera through the teleport and leaves on
       // the next floor before its FLOOR sign comes in (that one waits for it: tauntEnd)
-      if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, tq = Math.max(tl + 3, tDoor - 2), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
-        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "plain", zoom: zoom0, size: 0.5, x: xAtS(tq) + 140, y: camAt(tq) + 245, objects: L.objects }));
-        tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 0.6; }
+      if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, tq = Math.max(tl + 3, tDoor - 2.6), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
+        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "plain", hold: SG.readHold(ta, tb) + 0.6, zoom: zoom0, size: 0.5, x: xAtS(tq) + 200, y: camAt(tq) + 250, objects: L.objects }));
+        tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 1.2; }   // v8: held 0.6 s past its read time (loosetext SHORT by 0.2 s)
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
   out.push(...ctx.prelude()); header = ctx.header(header);

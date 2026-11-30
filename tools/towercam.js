@@ -4,7 +4,7 @@
 // lower per floor". Each door dropped the player at its floor's piece start height (0-5 rows over the room's floor), and GD's
 // cube camera keeps the framing the teleport gave it until the player moves out of its band, so every floor sat differently on
 // screen (and the floor sign, placed by the camera, met the path on some). For every teleport landing on the route (an x or y
-// jump of 200+ units) this measures, 0.25 s and 1.5 s after it:
+// jump of 200+ units) this measures, 0.25 s and 0.5 s after it:
 //   lift  the player's height over its room's floor (the lowest block top under it ahead, within 8 rows)
 //   row   the player's height over the view's bottom edge (lib/camera.js, GD's look, as towerdeco places its signs)
 // UNEVEN when lift or row differ by more than --tol units (default 30, a block) between floors.
@@ -27,7 +27,7 @@ function check(file, o = {}) {
   for (let i = 1; i < P.length; i++) {
     if (Math.abs(xy[i][0] - xy[i - 1][0]) < 200 && Math.abs(xy[i][1] - xy[i - 1][1]) < 200) continue;
     if (xy[i][0] < 200) continue;   // a lives lane's respawn
-    const at = d => Math.min(P.length - 1, i + Math.round(d * 240)), a = at(0.25), b = at(1.5);
+    const at = d => Math.min(P.length - 1, i + Math.round(d * 240)), a = at(0.25), b = at(0.5);   // v8: the row 0.5 s in, as the floor comes on screen (by 1.5 s the v8 ramps have lifted the player 0-5 rows, and the camera with it)
     const f = floorUnder(xy[a][0], xy[a][1]);
     out.floors.push({ t: +(i / 240).toFixed(2), x: Math.round(xy[i][0]), y: Math.round(xy[i][1]), lift: Math.round(xy[a][1] - 15 - f), row: Math.round(xy[b][1] - (cam[b] - CAM.BELOW)) });
   }
