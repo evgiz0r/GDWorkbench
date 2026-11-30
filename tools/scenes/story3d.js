@@ -6,6 +6,13 @@ const FX = require("../effects.js"), TV = require("../tvscene.js");
 module.exports = function (args) {
   const r = require("./depth.js")(args), out = r.objects.slice();
   let header = r.header; const partObjs = [];
+  // the player's height over time on the last build's saved route (the TV's homing plane, the room's drawn ball), if any
+  let yAtRoute = null;
+  try { const fs = require("fs"), p2 = require("path"), f = p2.join(__dirname, "..", "..", "levels", args.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
+    if (fs.existsSync(f)) { const sol = require("../solutions.js").get(require("../io.js").readGdlvl(f).levelStr, true);
+      if (sol && sol.ok) { const P = args.GD.run(args.GD.makeWorld(args.objects, args.header), sol.events).path;
+        // by x, not tick: the hit's slow motion (time warp) puts ticks off level time after it
+        yAtRoute = t => { const x = args.xOfT(t); let lo = 0, hi = P.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P[m].x < x) lo = m + 1; else hi = m; } return P[lo].y; }; } } } catch (e) { console.log("   story3d: no saved route (" + e.message + ")"); }
   if (args.spec.tv) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
     const ctx = FX.context({ path, group0: 7001, ch0: 800 });
@@ -14,7 +21,7 @@ module.exports = function (args) {
     try { const fs = require("fs"), p2 = require("path"), f = p2.join(__dirname, "..", "..", "levels", args.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".gdlvl");
       if (fs.existsSync(f)) { const sol = require("../solutions.js").get(require("../io.js").readGdlvl(f).levelStr, true);
         if (sol && sol.ok) { const P = args.GD.run(args.GD.makeWorld(args.objects, args.header), sol.events).path; yAt = t => (P[Math.min(P.length - 1, Math.round(t * 240))] || P[P.length - 1]).y; } } } catch (e) { console.log("   tvscene: no saved route (" + e.message + ")"); }
-    const t = TV.build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects, yAt }, args.spec.tv));
+    const t = TV.build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects, yAt, grid: args.spec.grid }, args.spec.tv));
     for (const n of t.notes) console.log(`   tvscene: ${n.level} ${n.what}`);
     if (t.notes.some(n => n.level === "FAIL") && !args.spec.tv.force) throw new Error("tvscene: " + t.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...t.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["tv", t.objects]);
@@ -24,7 +31,7 @@ module.exports = function (args) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
     const ctx = FX.context({ path, group0: 8001, ch0: args.spec.room.ch0 || 100 });
     // the room in 3D (tools/ballroom.js; the side-on tools/roomscene.js before 2026-11-30)
-    const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.room));
+    const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects, yAt: yAtRoute }, args.spec.room));
     for (const n of r3.notes) console.log(`   ballroom: ${n.level} ${n.what}`);
     if (r3.notes.some(n => n.level === "FAIL") && !args.spec.room.force) throw new Error("ballroom: " + r3.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]); roomModel = r3.model;
