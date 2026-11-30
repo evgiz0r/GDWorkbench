@@ -1,7 +1,7 @@
 {
  "name": "GDLM 44 deco chunk f coherent, energetic",
  "desc": "Deco variant F (coherent, energetic) of a 30 s Hellgate stretch.",
- "notes": "the base under b-e: one smooth mountain range (no straight cuts) that glows on every beat, one hue, brighter red rock with light inside every edge, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
+ "notes": "the base under b-e: one smooth mountain range (no straight cuts) that glows once a bar, one hue, brighter red rock with one even glow inside and a fiery wave rolling through it once a bar, his best light breathing slowly with the spikes glowing in phase, no section effects, no blackout in the middle. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -8052,16 +8052,18 @@
    "pattern": "all"
   },
   "breathe": {
-   "per": 2,
-   "lo": 0.08,
-   "hi": 0.5
+   "per": 4,
+   "lo": 0.15,
+   "hi": 0.45
   },
   "spikeGlow": true,
   "skyPulse": {
-   "per": 1,
-   "lo": 0.04,
-   "hi": 0.3
+   "per": 4,
+   "lo": 0.05,
+   "hi": 0.2
   },
-  "glow": "inner rim"
+  "wave": {
+   "per": 4
+  }
  }
 }
