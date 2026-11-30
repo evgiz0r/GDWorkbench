@@ -22,7 +22,6 @@
 //   3  the ball stays in the view frame the whole part, and what comes in the next AHEAD s is in view too;
 //   4  a settle: nothing to dodge in the first SETTLE s after the ball shows.
 "use strict";
-const CZ = require("./camzoom.js");
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // round 6 (Evgeni 2026-11-30: "the last part is scewed ... it looks bit wrapped. the view we had on the table, but somehow
@@ -280,9 +279,8 @@ function build(ctx, o) {
     if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + 1 - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + 1 - FIN.yLock, { x: false })]);
     // and the camera zooms in slowly on the computer (its middle brought to the view's middle by FIN.pan), ending on a beat
     if (FIN.zoomIn) { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
-      // GD's camera keeps the player 0.36 of the view from its left edge, so the zoom moves the camera ~160 units ahead of the
-      // player and the camera-locked room with it: the computer went off the right edge in GD (Evgeni r8). Cancel that slide.
-      add(CZ.hold(T, X, [gT, gCv, gBall], o.zoom || 0.85, FIN.zoomIn[1], FIN.zoomIn[0], FIN.zoomIn[2], 2)); }
+      // no hold: GD zooms camera-locked deco about the view's centre (GDLM 96 lab), so a computer brought to the middle stays there
+    }
     // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
     if (FIN.pan) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]); }
 
@@ -291,7 +289,6 @@ function build(ctx, o) {
   //    readable hand-over (Evgeni: "the transition to the last part is a bit too quick"); nothing to dodge until SETTLE s on
   add([T.alpha(X(o.cut), gT, 1, 0), T.alpha(X(o.cut), gCv, 1, 0), ...(o.zoomFrom ? [T.zoomE(X(o.cut), o.zoomFrom, 0), T.zoomE(X(o.cut + 0.03), o.zoom || 0.85, o.settle || 1.2, 2)] : [T.zoomE(X(o.cut), o.zoom || 0.85, 0)])]);
   // the same for the settle zoom (o.zoomFrom -> o.zoom): the room, its cover and the ball are camera-locked from tL
-  if (o.zoomFrom) add(CZ.hold(T, X, [gT, gCv, gBall], o.zoomFrom, o.zoom || 0.85, o.cut + 0.03, o.settle || 1.2, 2));
   { const sp = S(xTV + 50, W - 18, 44), t0 = o.cut + 0.1, d = o.show - t0, ep = [bx, by0];
     const gM = ctx.hideAtStart(ctx.group()), gShip = ctx.group(), gB2 = ctx.hideAtStart(ctx.group()), gC2 = ctx.group();
     const [sx, sy] = sp, R = (x0, x1, y0, y1, ch, zo, gs) => out.push(O(211, (x0 + x1) / 2, (y0 + y1) / 2, { ch, z: "T3", zo, sx: (x1 - x0) / 30, sy: (y1 - y0) / 30, groups: gs }));

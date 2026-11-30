@@ -79,10 +79,13 @@ Evgeni (2026-11-29): close the gaps so any effect or trigger can be used safely,
   Where does the ship end up in GD (y and band)? This comes from the HouseAdventure TV entry mismatch (PHYSICS.md "OPEN:
   HouseAdventure's cube -> ship entry"). Status: not built.
 
-### GDLM 96 zoom lock lab (queued 2026-11-30)
+### GDLM 96 zoom lock lab (run 1 done 2026-11-30)
 
 `tools/zoomlock.js` -> `levels/lab/gdlm_96_zoom_lock_lab.gdlvl` + `.probe.json`. Question: what does a camera-locked group (141 / 142,
 x only, y only) and a player-x-locked group do while the camera zooms 0.75 -> 1.8 -> 1 (HouseAdventure's ending)? In GD the
 computer ended off screen to the bottom left both without and with tools/camzoom.js's hold (Evgeni's 92% screenshot), so
 neither "locks follow m_cameraPosition" nor "locks follow the player" fits. Read the objs lines (each group's x, y per
 frame vs cam x, y, zoom) and the 7 shots; then fix lib/vfx.js / tools/sceneview.js / camzoom.js to match.
+**Run 1 result** (`knowledge/labs/gdlm96_run1.log`): a camera-locked object keeps its world offset from the view's centre
+(x = cam.x + 74.2 + 284.7 / z, y = 5 + 160 / z for group 101; cam.x = the left edge, cam.y = 0 throughout), so it zooms about
+the screen centre. lib/vfx.js now does this; `node tests/zoomlock.js` checks the viewer against these numbers. DEPTH3D.md Round 8.3.
