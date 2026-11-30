@@ -171,6 +171,12 @@ tv, but still 3d ) and a level complete inside the computer".
 - **The last part (the room) looks skewed / warped and janky**: "the last part is scewed with no gameplay. it looks bit
   wrapped". He wants the SAME view as the kitchen table -- the table's iso projection, extended down to the floor -- so the
   room part is drawn in the one projection the level already uses (no new skew), with the gameplay visible in it.
+- **More behind the TV** (04:28): a picture on the wall behind the TV -- a framed picture of the cat holding a cup (the same
+  cat, a wink at the cup it pushed off the kitchen table). "its all the same cat."
+- **Transitions are too instant**: "we should slowdown a bit and show the effect, otherwise its instant" -- every hand-over
+  (table -> TV, TV -> room, room -> computer) takes its time: ~1-1.5 s where the effect is seen happening (the zoom, the
+  static, the pieces moving into place), eased, not a cut. Slow motion on the player during it is fine (checklist "a
+  no-gameplay story moment is slowed down so it reads").
 
 ## Defaults until he says otherwise
 
