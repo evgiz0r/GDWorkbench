@@ -25,7 +25,7 @@ h1{font:800 clamp(30px,4vw,44px)/1.05 Sora,system-ui,sans-serif;letter-spacing:-
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .tiles{display:grid;grid-template-columns:1fr 1fr}
 .tile{display:grid;place-items:center;aspect-ratio:1.35;padding:12px}
-.L{background:#ffffff;--i:#16171d;--a:#ff6a1a}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a}
+.L{background:#ffffff;--i:#16171d;--a:#ff6a1a;--p:#ffffff}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a;--p:#101118}
 .tile svg{width:min(62%,170px);height:auto}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px 2px}
 .top b{font:700 18px Sora,system-ui}.top .n{color:var(--dim);font-size:13px}
@@ -47,6 +47,12 @@ summary{padding:10px 14px;color:var(--dim);font-size:14px;cursor:pointer}
 .gd{font-size:14px}.gd b{color:var(--acc)}
 textarea{width:100%;min-height:58px;font:15px system-ui;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .st{font-size:12px;color:var(--dim)}
+.locks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.lk{border:1px solid var(--line);border-radius:12px;overflow:hidden}.lk .row{display:flex;align-items:center;justify-content:center;gap:14px;padding:22px 16px;min-height:130px}
+.lk .row svg{width:64px;height:64px;flex:none}.lk .word{font:500 32px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lk .word b{font-weight:800}
+.lk .stk{flex-direction:column;gap:6px}.lk .stk svg{width:84px;height:84px}.lk .stk .word{font-size:26px}
+.lk .cap{padding:6px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line);background:var(--panel)}
+.card.chosen{outline:3px solid var(--acc)}
 .card.top3{outline:2px solid var(--acc)}
 /* HOVER ON EVERY BUTTON (Evgeni 2026-11-27) */
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
@@ -96,16 +102,18 @@ body.rfflash{animation:rfflash .7s ease-out}
 
 <div class="wrap">
   <h1>GDWorkbench logo</h1>
-  <p class="lead">Eight first ideas, all drawn fresh (no Geometry Dash art). Slide a score from 0 to 10 under each one and add a note if you like; both save as you go. Then press send.</p>
+  <p class="lead">Chosen: <b>Bench, bold</b> (round 2's first). It now sits beside the GDWorkbench line in every level's end sign. The rest stays here to compare; scores and notes still save.</p>
   <div class="bar"><button class="main" id="send">📨 send to Claude</button><button id="foldall">fold all</button><span id="say"></span></div>
-  <section class="sec" data-fold="concepts"><h2>Concepts</h2><div class="body"><div class="grid" id="grid"></div></div></section>
+  <section class="sec" data-fold="r2"><h2>Round 2: the Bench, six ways</h2><div class="body"><div class="grid" id="grid2"></div></div></section>
+  <section class="sec" data-fold="locks"><h2>With the name</h2><div class="body"><p class="lead">The bench next to the name and stacked over it, the way it would sit on a page header or a level's end sign.</p><div class="locks" id="locks"></div></div></section>
+  <section class="sec shut" data-fold="concepts"><h2>Round 1: the first eight ideas</h2><div class="body"><div class="grid" id="grid"></div></div></section>
   <section class="sec shut" data-fold="about"><h2>What each card shows</h2><div class="body"><p class="lead">Top: the mark large on white and on night. Fold-out: the mark with the wordmark, its tiny sizes (32 px and 16 px, as a browser tab icon would be), and whether it could be built from objects inside a level, for example next to the end signature "MADE BY EVGIZ0R / with Claude / GDWorkbench".</p></div></section>
 </div>
 <script>// GDWorkbench logo concepts (Evgeni 2026-11-30: "lets think of a logo"). Original marks, no Geometry Dash / RobTop art.
 // Each mark is SVG markup on a 64x64 grid using var(--i) (ink) and var(--a) (accent); the page sets them per tile.
 // Usage: in the page (logo/page.html includes it) or node: require("./marks.js").MARKS -> [{id, name, idea, gd, svg}].
 (function (root) {
-  const I = 'var(--i)', A = 'var(--a)';
+  const I = 'var(--i)', A = 'var(--a)', P = 'var(--p)';   // P = the paper colour (the app icon draws on an ink square)
   const r = (x, y, w, h, f, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ""}/>`;
   const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
   const star = (cx, cy, R, k) => { const q = R * (k || 0.28); return `M${cx} ${cy - R} Q${cx + q} ${cy - q} ${cx + R} ${cy} Q${cx + q} ${cy + q} ${cx} ${cy + R} Q${cx - q} ${cy + q} ${cx - R} ${cy} Q${cx - q} ${cy - q} ${cx} ${cy - R}Z`; };
@@ -159,6 +167,38 @@ body.rfflash{animation:rfflash .7s ease-out}
       gd: "Yes: two triangles (svg2gd) and a 4-point star; the spark can glow and swell.", svg: () =>
         p("M9 56 L32 17 L55 56Z", I) + p("M21 49.5 L32 30.5 L43 49.5Z", A) + p(star(48.5, 13, 6.5), A) },
   ];
+
+  // Round 2 (Evgeni 2026-11-30: "i like the first"): variations of the Bench.
+  const saw = (cx, cy, R, f) => { let d = ""; const n = 11; for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n, b = a + 2 * Math.PI / n * 0.92;   // slanted teeth: a circular saw, not a cog
+      d += (k ? " L" : "M") + (cx + R * Math.sin(a)).toFixed(2) + " " + (cy - R * Math.cos(a)).toFixed(2) + " L" + (cx + R * 0.7 * Math.sin(b)).toFixed(2) + " " + (cy - R * 0.7 * Math.cos(b)).toFixed(2); }
+    return `<path d="${d}Z" fill="${f}"/><circle cx="${cx}" cy="${cy}" r="${(R * 0.24).toFixed(2)}" fill="${P}"/>`; };
+  const bold = (ink, acc, blk) => r(5, 37, 54, 8, ink, 2) + r(9, 45, 8, 14, ink, 1) + r(47, 45, 8, 14, ink, 1) + p("M9 37 L22.5 11 L36 37Z", acc) + r(40, 23, 14, 14, blk || ink, 1.6);
+  const R2 = [
+    { id: "b-bold", name: "Bench, bold", idea: "The same bench drawn heavier, bigger pieces and no cross bar, so it still reads at 16 px.",
+      gd: "Yes: 3 blocks, a spike and a block, 5 objects.", svg: () => bold(I, A) },
+    { id: "b-lit", name: "Bench, both lit", idea: "Spike and block both in the accent: the two pieces stand out from the bench.",
+      gd: "Yes, as Bench, bold.", svg: () => bold(I, A, A) },
+    { id: "b-saw", name: "Bench with a saw", idea: "A spike and a saw on the bench: the two hazards every level is built from.",
+      gd: "Yes: 3 blocks, a spike and a saw, about 6 objects; the saw can spin.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M8 37 L21 12 L34 37Z", A) + saw(46.5, 26, 10.5, I) },
+    { id: "b-place", name: "Bench, placing", idea: "A spike on the bench and a block coming down onto it as an outline: a piece being placed right now.",
+      gd: "Yes: blocks, a spike, an outline block that moves down onto the bench.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M9 37 L22.5 11 L36 37Z", I) +
+        `<rect x="41.3" y="11.3" width="12" height="12" rx="1.5" fill="none" stroke="${A}" stroke-width="2.6"/>` +
+        `<path d="M47.3 26.5 V33.5" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/><path d="M43.9 30.4 L47.3 34 L50.7 30.4" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: "b-3q", name: "Bench in 3/4", idea: "The bench seen from slightly above, with a top you can see: more like a real workbench.",
+      gd: "Partly: the top is a slanted shape (svg2gd triangles), about 12 objects.", svg: () =>
+        p("M5 37 L13 29 L60 29 L52 37Z", I) + r(5, 37, 47, 6, I, 1) + p("M52 37 L60 29 V35 L52 43Z", I) +
+        r(56, 34, 4.5, 15, I, 1) + r(8, 42, 7.5, 16, I, 1) + r(42, 42, 7.5, 16, I, 1) +
+        p("M14 34 L25 12 L36 34Z", A) + r(40, 22, 12, 12, I, 1.4) },
+    { id: "b-icon", name: "App icon", idea: "The bold bench on a rounded square: the icon for a tab, a profile picture or a phone.",
+      gd: "Yes, as a framed sign: a square plate with the 5 objects on it.", svg: () =>
+        r(2, 2, 60, 60, I, 14) + `<g transform="translate(9.6 9.6) scale(.7)">${bold(P, A)}<\/g>` },
+  ];
+  R2.forEach(m => { m.round = 2; m.lockup = true; });
+  MARKS.forEach(m => { m.round = 1; });
+  MARKS.unshift(...R2);
+  MARKS.find(m => m.id === "bench").lockup = true;
   MARKS.forEach(m => { m.markup = typeof m.svg === "function" ? m.svg() : m.svg; });
   if (typeof module !== "undefined") module.exports = { MARKS }; else root.LOGO_MARKS = MARKS;
 })(this);
@@ -170,10 +210,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const svg = (m, cls) => `<svg viewBox="0 0 64 64"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${m.markup}</svg>`;
 const S = {}; let db = null, CM = null, lastKey = 0;
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+let R1, R2;
 function card(m, i) {
   return `<article class="card" id="c-${m.id}" data-id="${m.id}">
   <div class="tiles"><div class="tile L">${svg(m)}</div><div class="tile D">${svg(m)}</div></div>
-  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${M.length}</span></div>
+  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${(m.round === 2 ? R2 : R1).length}</span></div>
   <p class="idea">${esc(m.idea)}</p>
   <div class="rate"><input type="range" min="0" max="10" step="1" value="5" aria-label="score for ${esc(m.name)}"><span class="v none">not rated</span></div>
   <details data-fold="d-${m.id}"><summary>sizes, wordmark, in a level, note</summary><div class="more">
@@ -182,13 +223,18 @@ function card(m, i) {
     <div class="small">
       <div class="chip L">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
       <div class="chip D">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
-      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a"')}GDWorkbench</div>
+      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a;--p:#e4e2dc"')}GDWorkbench</div>
     </div>
     <div class="gd"><b>In a level:</b> ${esc(m.gd)}</div>
     <textarea placeholder="a note on this one (saves as you type)"></textarea><span class="st"></span>
   </div></details></article>`;
 }
-$("#grid").innerHTML = M.map(card).join("");
+R1 = M.filter(m => m.round === 1); R2 = M.filter(m => m.round === 2);
+$("#grid").innerHTML = R1.map(card).join(""); $("#grid2").innerHTML = R2.map(card).join(""); $("#c-b-bold").classList.add("chosen");
+const word = '<span class="word"><b>GD</b>Workbench</span>';
+$("#locks").innerHTML = ["b-bold", "b-icon", "bench"].map(id => M.find(m => m.id === id)).filter(Boolean).flatMap(m => [["L", "light"], ["D", "dark"]].flatMap(([c, t]) => [
+  `<div class="lk ${c}"><div class="row">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, beside the name, ${t}</div></div>`,
+  `<div class="lk ${c}"><div class="row stk">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, stacked, ${t}</div></div>`])).join("");
 function show(id) {
   const el = $("#c-" + id), s = S[id] || {}, v = el.querySelector(".v"), r = el.querySelector("input");
   if (typeof s.score === "number") { r.value = s.score; v.textContent = s.score; v.classList.remove("none"); el.querySelector(".rate").classList.remove("un"); } else { v.textContent = "not rated"; v.classList.add("none"); el.querySelector(".rate").classList.add("un"); }

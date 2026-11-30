@@ -34,27 +34,35 @@
    "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
    "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
    "level": "specs/44_hellgate_short.json (not built yet)",
-   "version": "brief only",
+   "version": "lives v10 (full Hellgate, installed); short version being rebuilt",
    "stage": "building",
    "thread": {
     "title": "Stitch full Hellgate end to end",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
    },
    "done": [
-    "Plan: 4 sections on your marks: cube intro, ball, ufo (hard), the 40.4 s drop as a 2x ship (PR 177)",
-    "Look options: 5 deco variants A-E on 30 s of Hellgate (deco chunks thread)"
+    "Plan for the short version: 4 sections on your marks (cube intro, ball, hard ufo, the 40.4 s drop as a 2x ship), PR 177",
+    "Look options A-F on 30 s of Hellgate; deco chunk rounds 3-6: one floor and sky, smooth hell sky, visible seams",
+    "Full Hellgate with lives v10: re-stitched with the chase demons back, banner checkpoints, lives words on plates (installed in GD)",
+    "Gate ending now ends lit and moving, never black (PR 215)",
+    "Wave entries armed with D tiles (6 unfair wave transitions -> 1)"
    ],
    "open": [
-    "Build the gameplay (running)",
-    "Pick a look from A-E, put it on",
-    "Watch as a video, fix, then into the viewer",
+    "Short version: rebuild running (PR 215)",
+    "Pick a look from the deco chunks, put it on",
+    "Your run of lives v10 in GD",
     "Song for the upload: Hellgate's song is not CC"
    ],
    "shots": [
     {
-     "file": "levels/gdlm_44_hellgate.gdlvl",
+     "file": "levels/gdlm_44_hellgate_lives.gdlvl",
      "t": 14.5,
-     "cap": "the long 180 s version (being replaced)"
+     "cap": "lives v10: the opening"
+    },
+    {
+     "file": "levels/gdlm_44_hellgate_lives.gdlvl",
+     "t": 70,
+     "cap": "lives v10: mid level"
     }
    ],
    "links": [
@@ -71,8 +79,13 @@
    "pics": [
     {
      "src": "shots/hellgate_0.jpg",
-     "cap": "the long 180 s version (being replaced)",
+     "cap": "lives v10: the opening",
      "t": 14.5
+    },
+    {
+     "src": "shots/hellgate_1.jpg",
+     "cap": "lives v10: mid level",
+     "t": 70
     }
    ]
   },
@@ -85,90 +98,71 @@
    "song": "Swirl! (Waterflame, CC) from 2:49",
    "level": "levels/gdlm_90_cat_and_tv.gdlvl",
    "base": "gdlm_90_cat_and_tv",
-   "version": "GDLM 90 v1 (round 2 in progress)",
+   "version": "GDLM 90 round 6",
    "stage": "viewer",
    "thread": {
     "title": "Build the 3D story level",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonQApwLsmWYdMQUmh3vcEtTK"
    },
    "done": [
-    "v1 in the viewer: tables, TV ship, room ball, THE END (PR 176)",
-    "Viewer shows camera tilt",
-    "TV as a 3D box: smaller screen, tilted play, scanlines, glitch",
-    "Check: props never hide the path (your sofa note)"
+    "Rounds 1-4: tables, TV ship (3D box, tilt, glitch), the ball room in 3D, the cat's paw and the remote hand (PR 176 on)",
+    "Round 5: the ending inside the room's own monitor, one continuous zoom; LEVEL COMPLETE in view",
+    "Round 6: one cat drawing everywhere (table, sideboard, the framed picture behind the TV)",
+    "Round 6: the room drawn in the table's projection, down to the floor",
+    "Round 6: no jump cuts: everything but the TV fades while the camera zooms in, slow eased views; slower hands and cat",
+    "Checks: props never hide the path; ambient loops never end just before a hit"
    ],
    "open": [
-    "Into the TV: jump in from the side, glitch cut",
-    "Out of the TV: ship flies out, becomes the ball",
-    "Ball part in 3D, played in front of the sofa",
-    "Table: glasses, spoons, forks; the orb needed",
-    "Sync to Swirl!, then a new video"
+    "The cat (in progress)",
+    "The ball easier to see in the room (in progress)",
+    "A plain level-complete ending (in progress)",
+    "Your look at round 6, then GD"
    ],
    "shots": [
     {
-     "file": "levels/gdlm_90_cat_and_tv.gdlvl",
-     "t": 1.5,
-     "cap": "the kitchen tables"
+     "img": "/mnt/project-files/release/gdlm90_r6_5.jpg",
+     "cap": "round 6: the kitchen table"
     },
     {
-     "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
-     "crop": [
-      0,
-      430,
-      640,
-      360
-     ],
-     "cap": "inside the TV: the ship (round 2)"
+     "img": "/mnt/project-files/release/gdlm90_r6_35.jpg",
+     "cap": "inside the TV, the cat's picture beside it"
     },
     {
-     "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
-     "crop": [
-      640,
-      825,
-      640,
-      360
-     ],
-     "cap": "desert planes"
+     "img": "/mnt/project-files/release/gdlm90_r6_50.jpg",
+     "cap": "the room, in the table's view"
     },
     {
-     "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
-     "crop": [
-      1280,
-      1220,
-      640,
-      360
-     ],
-     "cap": "out into the room"
+     "img": "/mnt/project-files/release/gdlm90_r6_65.jpg",
+     "cap": "into the computer"
     }
    ],
    "links": [
     {
-     "t": "video v1: project files depth3d/gdlm90_cat_and_tv.mp4"
+     "t": "video round 6: project files depth3d/gdlm90_r6.mp4"
     }
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "8f82cb4",
-    "at": "2026-11-30T02:30:01+00:00",
-    "msg": "GDLM 90 round 5: the ending inside the room's own monitor (dark around, fills the view, LE"
+    "hash": "4f2c1db1",
+    "at": "2026-11-30T03:14:53+00:00",
+    "msg": "GDLM 90 round 6: one cat drawing, room in the table projection, slow transitions, slower m"
    },
    "pics": [
     {
      "src": "shots/cat_tv_0.jpg",
-     "cap": "the kitchen tables",
-     "t": 1.5
+     "cap": "round 6: the kitchen table"
     },
     {
      "src": "shots/cat_tv_1.jpg",
-     "cap": "inside the TV: the ship (round 2)"
+     "cap": "inside the TV, the cat's picture beside it"
     },
     {
      "src": "shots/cat_tv_2.jpg",
-     "cap": "desert planes"
+     "cap": "the room, in the table's view"
     },
     {
      "src": "shots/cat_tv_3.jpg",
-     "cap": "out into the room"
+     "cap": "into the computer"
     }
    ]
   },
@@ -181,8 +175,8 @@
    "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
    "level": "levels/gdlm_89_tower_of_faces.gdlvl",
    "base": "gdlm_89_tower_of_faces",
-   "version": "GDLM 89 v5",
-   "stage": "viewer",
+   "version": "GDLM 89 v5.1",
+   "stage": "gd",
    "thread": {
     "title": "Build a tower climb section",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
@@ -194,32 +188,47 @@
     "Sheol never jumps on a clean run; every checkpoint clears in the sim",
     "Can't die right after a mode change (transitions check: 0)",
     "Deco pass: a design per floor, beat effects from the drop, the signature",
-    "v3 checked in GD: landings, teleports, camera"
+    "v3 checked in GD: landings, teleports, camera",
+    "v5.1: lit summit ending (the tower's roof, red sky, light pillars on the beat), FLOOR k / 5 and tier names on plates (PR 221)",
+    "v5.1 played in GD: \"its not bad\", cleared on the third life"
    ],
    "open": [
-    "v5 not played in GD yet",
-    "Floor 3 is a bit easier than floor 2 (1.06 vs 1.59 presses/s)"
+    "The UFO room's saw too hard (both deaths there): smaller saw or a taller room (in progress)",
+    "Lives HUD gone after the first death, lives still worked (in progress)",
+    "Otherwise slightly too easy: raise the difficulty (in progress)",
+    "Camera jump at the very start of the first attempt: hide the first moments and fade in (in progress)",
+    "Death resets almost at once: bring back a short countdown (in progress)"
    ],
    "shots": [
     {
-     "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
+     "img": "/mnt/project-files/tower/v5_floors.jpg",
      "crop": [
       0,
       0,
-      1920,
-      540
+      853,
+      480
      ],
-     "cap": "normal and hard floors"
+     "cap": "floor 1, normal"
     },
     {
-     "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
+     "img": "/mnt/project-files/tower/v5_floors.jpg",
      "crop": [
       0,
-      1080,
-      1920,
-      540
+      960,
+      853,
+      480
      ],
-     "cap": "demon floor and the end"
+     "cap": "floor 3"
+    },
+    {
+     "img": "/mnt/project-files/tower/v5_floors.jpg",
+     "crop": [
+      0,
+      1920,
+      853,
+      480
+     ],
+     "cap": "floor 5, demon"
     }
    ],
    "links": [
@@ -229,18 +238,22 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "a5c052f",
-    "at": "2026-11-30T04:31:18+02:00",
-    "msg": "Tower v5.1: sealed rooms, no start flicker, escape check (#209)"
+    "hash": "7efd12de",
+    "at": "2026-11-30T05:01:07+02:00",
+    "msg": "Tower v5.1: lit summit ending, floor labels on plates, HUD follows camera offset; checks r"
    },
    "pics": [
     {
      "src": "shots/tower_0.jpg",
-     "cap": "normal and hard floors"
+     "cap": "floor 1, normal"
     },
     {
      "src": "shots/tower_1.jpg",
-     "cap": "demon floor and the end"
+     "cap": "floor 3"
+    },
+    {
+     "src": "shots/tower_2.jpg",
+     "cap": "floor 5, demon"
     }
    ]
   },
@@ -254,7 +267,7 @@
    "level": "levels/gdlm_93_highscore_auto.gdlvl",
    "base": "gdlm_93_highscore_auto",
    "version": "GDLM 93 v6",
-   "stage": "viewer",
+   "stage": "gd",
    "thread": {
     "title": "Build the auto level with pong and tetris",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
@@ -275,7 +288,8 @@
     "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
    ],
    "open": [
-    "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
+    "Last fixes (PRs 217, 224, 225): AUTO readable 2 s+, one floor, held grace at every mode change, the ending panels stay",
+    "v6 in GD: the computed panels, the pumping circle, the bright finale"
    ],
    "shots": [
     {
@@ -297,9 +311,9 @@
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "8b3834b",
-    "at": "2026-11-30T02:55:34+00:00",
-    "msg": "BoringAuto v6: pong score earned (66-0 -> 67-0 on a missed ball), tetris ends on a 4-line "
+    "hash": "e97c50da",
+    "at": "2026-11-30T03:07:38+00:00",
+    "msg": "BoringAuto: the rule spots -- AUTO rides 2 s+, one floor, held grace at every mode change,"
    },
    "pics": [
     {
@@ -327,8 +341,8 @@
    "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
    "song": "Sheol (Xtrullor, CC BY-SA)",
    "level": "levels/gdlm_95_the_family.gdlvl",
-   "version": "v1, 113 s, 89 presses",
-   "stage": "viewer",
+   "version": "GDLM 95 v2",
+   "stage": "gd",
    "thread": {
     "title": "Build the sword and laser story level",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -340,11 +354,16 @@
     "First full build: family, sword, 3 skeletons, ship hand-over, laser, 4 wraiths, corridor, city (GDLM 95)",
     "Hit animations: white flash, shake, slash, chip; the last hit sends the pieces flying",
     "Monster HP is a setting per monster (hp)",
-    "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)"
+    "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
+    "v2 from your GD run: a monster you ignore kills you (hidden hazard column behind it)",
+    "v2: brighter, shorter waits (stops under 4.5 s, no gap over 3.5 s), dialogue held long enough to read",
+    "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)"
    ],
    "open": [
-    "Your look in the viewer",
-    "GD lab: collision on toggle-on, the hidden kill spike, the stop illusion"
+    "Deco (in progress)",
+    "Ghost markers (in progress)",
+    "The ending (in progress)",
+    "The family walking on the ground (in progress)"
    ],
    "shots": [
     {
@@ -354,26 +373,26 @@
     },
     {
      "file": "levels/gdlm_95_the_family.gdlvl",
-     "t": 22.7,
+     "t": 18,
      "cap": "a skeleton cut down"
     },
     {
      "file": "levels/gdlm_95_the_family.gdlvl",
-     "t": 62.4,
-     "cap": "the laser on a wraith"
+     "t": 36,
+     "cap": "the laser ship, family in tow"
     },
     {
      "file": "levels/gdlm_95_the_family.gdlvl",
-     "t": 105,
-     "cap": "the city"
+     "t": 52,
+     "cap": "the laser on a wraith"
     }
    ],
    "links": [],
    "upload": "FamilyGuard-GDWB",
    "commit": {
-    "hash": "1f8833e",
-    "at": "2026-11-30T01:02:46+00:00",
-    "msg": "GDLM 95 the family: story fight level, kit, planner, safe transitions"
+    "hash": "7dc72c7b",
+    "at": "2026-11-30T02:56:53+00:00",
+    "msg": "GDLM 95 the family v2: monsters kill when ignored, brighter, shorter waits, terrain and sh"
    },
    "pics": [
     {
@@ -384,23 +403,23 @@
     {
      "src": "shots/sword_1.jpg",
      "cap": "a skeleton cut down",
-     "t": 22.7
+     "t": 18
     },
     {
      "src": "shots/sword_2.jpg",
-     "cap": "the laser on a wraith",
-     "t": 62.4
+     "cap": "the laser ship, family in tow",
+     "t": 36
     },
     {
      "src": "shots/sword_3.jpg",
-     "cap": "the city",
-     "t": 105
+     "cap": "the laser on a wraith",
+     "t": 52
     }
    ]
   }
  ],
- "at": "2026-11-30T03:07:38.128Z",
- "commit": "300a6ac",
+ "at": "2026-11-30T03:28:03.479Z",
+ "commit": "114f3ed7",
  "mains": [
   {
    "n": 1,
