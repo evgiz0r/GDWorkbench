@@ -177,6 +177,11 @@ function main(argv = process.argv.slice(2)) {
   if (!M.r.done || M.r.dead) process.exit(1);
   const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on one unbroken Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
+  // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
+  // tools/lastfix.js on the finished objects and the route (the generators thread, PR on main 518200d)
+  if (side === "faces") { const LF = require("./lastfix.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
+    if (LF.added.length) M.L.objects = LF.objects;
+    console.log(`  last clicks: ${LF.added.length} spike(s) close loose ends, ${LF.left ? LF.left.length : "?"} left` + LF.log.map(l => "\n    " + l).join("")); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
