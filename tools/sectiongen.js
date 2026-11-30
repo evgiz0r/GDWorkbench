@@ -2778,13 +2778,21 @@ function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD =
   return Object.assign({}, q, { map: rows, ud: true,
     presses: (q.presses || []).map(p => Array.isArray(p) ? p.map(x => +(x + LEAD).toFixed(4)) : +(p + LEAD).toFixed(4)),
     path: (q.path || []).map(([c, r]) => [+(c + LEAD).toFixed(2), +(H - 1 - r).toFixed(2)]) }); }
+const OPEN_FLY = new Set(["ship", "wave", "ufo", "swing", "robot"]);
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
   const H = map.length, rows = map.map(l => l.split("")), at = (c, r) => r < 0 || r >= H ? null : rows[H - 1 - r][c];
   for (let r = 0; r < H; r++) for (let c = 0; c < rows[0].length; c++) { const ch = at(c, r); if (ch !== "G" && ch !== "N") continue;
     if (at(c, r - 1) === ch || at(c, r + 1) === ch || at(c, r - 2) === ch || at(c, r + 2) === ch) continue;   // already a gate
-    let lo = r, hi = r; while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++;
+    // ONE NORMAL PORTAL, STATIC (Evgeni 2026-11-30: "in the cube stairpath, lets make the portals normal size and not moving";
+    // the whole open run used to be stretched, then typebuild made the stretched ones follow the player): the gate is the
+    // portal's own 3 rows round the cell the generator put on its path (sampleOf: a run of 3 = scale 1). opts.tall = the old run.
+    // ... but in a flying mode's big open space a moving portal is fine (Evgeni 2026-11-30: "in the flying or wave, ufo (and even
+    // robot), its fine to do something in big open space", "and swing yeah"): there the run stays whole (6+ rows), stretched,
+    // and typebuild makes it one portal that follows the player
+    let lo = r, hi = r; { let a = r, b = r; while (at(c, a - 1) === ".") a--; while (at(c, b + 1) === ".") b++; if (OPEN_FLY.has(mode) && b - a + 1 >= 6) { lo = a; hi = b; } }
+    if (gateFill.tall) { while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++; } else { if (at(c, lo - 1) === ".") lo--; if (at(c, hi + 1) === ".") hi++; }
     // the whole open run in its column (Evgeni 2026-11-28 on a stack of copies: "will need to worry about visuals of such
     // portal chain"): sampleOf turns a run of one portal letter into ONE portal stretched over it (scale y), not copies
     for (let y = lo; y <= hi; y++) rows[H - 1 - y][c] = ch; }

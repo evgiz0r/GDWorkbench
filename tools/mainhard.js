@@ -92,4 +92,4 @@ function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { measure, hardest };
+module.exports = { measure, hardest, itemsOf };
