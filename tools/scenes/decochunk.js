@@ -11,6 +11,11 @@
 //     glow     a glow lab style by name (tools/glowlab.js STYLES: "top light", "inner rim", "neon", "lamps")
 //     live     {horde: [{t0, t1, n}], flyby: [{t0, t1}], strafe: [{t0, t1}]}  living scenery (tools/livescene.js) placed
 //              on the route spec.decochunk.route (a JSON file of the base level's run path: [{x, y}] per tick)
+//     wave     {per, rest, peak, rgb, speed}  movement INSIDE the structures (Evgeni 2026-11-30: "there is still no movement in
+//              the structure (no moving wave, beats, something fiery)"): every block cell (and the designed floor rows) holds
+//              a soft fiery glow at the same rest level -- one even tint, big walls and small blocks alike ("the structure is
+//              not consistent in colour") -- and every `per` beats a wave of heat rolls through the view left to right,
+//              column by column, and dies back slowly. One group per world column (5000+), triggers only near the view
 //     rgb      the light colour (default the first look palette's glow)
 //   Deco only: no hitbox, no group on a play object, nothing locked to the player.
 "use strict";
@@ -18,7 +23,7 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const K = require("../scenekit.js"), D = require("../structdesign.js"), B = require("../blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
-const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195];   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
+const CH_LIGHT = 1190, CH_HALO = 1191, CH_GL = [1192, 1193, 1194, 1195], CH_WAVE = 1196, G_WAVE = 5000;   // free: livescene 1101-1140, effects 800-849, structdeco 912-963, signature 960+
 
 // his best light ("outside/6/round", decoround.js) puts 5 soft disks every 2 units of edge: 74k objects on a 26 s level. The
 // same look from one STRETCHED disk per edge and ring (1764 scaled along the edge: radial falloff across it, rounded ends),
@@ -84,6 +89,29 @@ module.exports = function (args) {
     const C = { hi: 912 + B.ROLES.indexOf("hi") }, n0 = out.length;   // neon / lamps: the first palette's highlight (structdeco CH0 912 + its "hi" role)
     for (const st of sts) S.light(st, out, C, L);
     notes.push(`glow "${V.glow}": ${out.length - n0} pieces`);
+  }
+  if (V.wave) {
+    const w = Object.assign({ per: 4, rest: 0.35, peak: 1, speed: 700, rise: 0.35, fall: 1.4, opacity: 0.4 }, V.wave === true ? {} : V.wave), wrgb = w.rgb || [255, 140, 40];
+    defs[CH_WAVE] = { rgb: wrgb, blend: true, opacity: w.opacity };
+    const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cols = new Map();
+    for (const b of blocks) if (b.id !== 1338) { const c = Math.floor(b.x / 30); (cols.get(c) || cols.set(c, []).get(c)).push(b.y); }
+    const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);
+    if (nFloor) for (let c = Math.floor(-600 / 30); c <= cMax; c++) for (let r = 1; r <= nFloor; r++) (cols.get(c) || cols.set(c, []).get(c)).push(15 - r * 30);
+    const cs = [...cols.keys()].sort((a, b) => a - b), gOf = c => G_WAVE + (c - cs[0]);
+    if (gOf(cs[cs.length - 1]) > 9999) throw new Error("decochunk wave: groups past 9999");
+    // one blending square per run of cells in the column, over the design (a soft disk per cell bled into round blobs
+    // past the blocks and sat under the walls' interior): the same tint on every cell, big wall or small block
+    for (const c of cs) { const ys = [...new Set(cols.get(c))].sort((a, b) => a - b); let i = 0;
+      while (i < ys.length) { let j = i; while (j + 1 < ys.length && ys[j + 1] - ys[j] <= 30.5) j++;
+        const y0 = ys[i] - 15, y1 = ys[j] + 15; out.push(K.obj(211, c * 30 + 15, (y0 + y1) / 2, { ch: CH_WAVE, z: "T2", zo: 1, sx: 1, sy: (y1 - y0) / 30, groups: [gOf(c)] })); i = j + 1; } }
+    for (const c of cs) out.push(K.alpha(-30, gOf(c), w.rest, 0));
+    // where the player is at time t, and the view's edges (the player sits ~30% in from the left of a ~570 wide view)
+    let n = 0;
+    for (const t0 of beats(w.per)) { const xl = xOfT(t0) - 170;
+      for (const c of cs) { const xc = c * 30 + 15; if (xc < xl - 30) continue;
+        const tc = t0 + (xc - xl) / w.speed; if (xc > xOfT(tc) + 900) break;   // run well past the view: a wave that stopped in view left a hard edge
+        out.push(K.alpha(xOfT(tc), gOf(c), w.peak, w.rise), K.alpha(xOfT(tc + w.rise), gOf(c), w.rest, w.fall)); n += 2; } }
+    notes.push(`wave: ${cs.length} columns, ${n} alpha triggers, every ${w.per} beats, rest ${w.rest}`);
   }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next

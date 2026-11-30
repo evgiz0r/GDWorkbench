@@ -23,6 +23,7 @@
 //   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -58,6 +59,10 @@ function rulesOf(file, opts = {}) {
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
+  // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path);
+    add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route

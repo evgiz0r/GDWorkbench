@@ -844,3 +844,14 @@ by 0.3 units (a bright line every ~270 units). Fixes: hellsky continuous draws `
 no flat tops), no tongues, one lava glow; splitLong no longer overlaps 1293 pieces; `sky.pulse` adds a blending copy of the
 far and mid ranges on channel 1159 that the deco chunk scene lifts on every beat (`skyPulse`). The rock went from
 [78,30,22] to [150,44,24] with the glow lab's "inner rim" inside every edge. bgseam.js got CUT (narrow tall glow strips).
+
+### Round 5 (2026-11-30): calmer, even, moving
+
+Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not consistent in
+color / there is still no movement in the structure (no moving wave, beats, something fiery)". The uneven colour was the
+glow lab's "inner rim" (a lit strip inside every edge, on top): a 1-block structure is all edge, so it glowed through,
+while a big wall stayed dark inside. Fixes: inner rim out; the sky pulse and the breathe on each bar's first beat (B and E:
+every 2 beats); the scene's `wave` -- one blending square (211, T2) per column run of block cells and the designed floor,
+one group per world column (5000+), all at a rest alpha 0.35, and once a bar a wave rolls through the view left to right at
+700 units/s (rise 0.35 s, fall 1.4 s). A wave must run well past the view (it once stopped in view and left a hard edge),
+and per-cell soft disks (1764) bled into blobs past the blocks and sat under the walls' interior: squares, not disks.
