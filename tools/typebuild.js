@@ -757,6 +757,11 @@ if (require.main === module) {
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) pg("solve", "failed", { note: "make did not finish", now: "" });
     else { pg("solve", "done"); pg("deco", "done"); pg("judge", "doing", { now: "judge report + secret ways + view + deco sheets" }); }
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) { console.log("!! make did not finish: no judge report"); process.exit(1); }
+    // lazy slides left in the WHOLE level (the seed-level blockSlide sees one section at a time; the short Hellgate v4 still
+    // had 3, 2026-11-30): tools/slidefix.js puts a blocking spike in the spec for each and make.js runs again (incremental)
+    const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
+    if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
+      if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
