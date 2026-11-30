@@ -288,6 +288,22 @@ restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we don
   the lives text clean; 6 wave entries in Hellgate's own gameplay fail the transitions check (41.7, 55.0, 73.2, 106.4,
   126.3, 172.6 s: a player who lets go, or holds, dies within 0.5 s) -- the Hellgate thread's to fix, not lives'.
 
+## v12 build notes (2026-11-30)
+
+- Frames: every lives plate and the hearts panel use lib/plateframe.js (bevel, inner line, notched corners; BAREPLATE in
+  tools/loosetext.js flags a plate with none). Before / after: PC local/shots/frames_before_after.png.
+- Lives' own colours go on 10 channels the level does not use, under 990 (tools/lives.js picks them): tools/chanfix.js moves a
+  level's channels past GD's range (1150+, drawn white) into 990-999, where lives' defaults were.
+- The stitch's 2-hour hangs were tools/splice.js looping forever for a free colour channel once 600-989 were all taken
+  (`c >= 990` never stopped); it now wraps to 1 and throws when none is free. The stitch takes ~2 s.
+- tools/depthsplit.js in tools/hellgate_full.js: the chase's creatures in front of the fire props (depthflip 12 -> 0).
+- tools/machinery.js: a hide-player (1612) in a group is conditional (lives' respawn hide): no "portal while the player is
+  hidden" from it.
+- Hellgate lives v12: the PR 231 ending, wave entries and exits armed (tools/wavearm.js, 145 D tiles at 12 wave portals), the
+  same 11 checkpoints (all clear in the sim), channels all GD's, depthflip 0, no MISSING creature. Open in Hellgate's own
+  layout (rules.js): 5 stretched gravity portals, empty views, GD ground beside structures, saw room 48-68 at four ufo saws,
+  "WALK" after the last press. The wave-slide check (tower thread) was not on main yet.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
