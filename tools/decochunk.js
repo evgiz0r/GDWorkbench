@@ -43,22 +43,39 @@ const BEST_LIGHT_UNUSED = { where: "outside", width: 6, shape: "round", opacity:
 // anything"): the hotter rungs (2-3: lava glow on the ground, flame tongues behind the far range, more embers), his best
 // light breathing on every 2 beats and the spikes glowing in phase, on every variant (a variant's own decochunk overrides)
 const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
-const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false },
-  pal: { base: [78, 30, 22], deep: [52, 18, 14], inline: [24, 8, 6] }, fx: [], moments: ["cameraBreath"],
-  energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true }, lights: false };
+// Round 4 (Evgeni 2026-11-30 on round 3: "there are sometimes orthogonal cuts on the background ... if it was smooth it
+// would be nice ... maybe can try some small pulses on those mountains" and "some effects in the structure (we have many,
+// can do some soft) / we need the structures more vibrant in general"): smooth peaks (hellsky continuous: no flat tops, no
+// flame-tongue rectangles, one lava glow), the mountains glowing on every beat (sky.pulse + skyPulse), the rock a step
+// brighter and redder, and the glow lab's "inner rim" (light inside every edge) in the structures
+const COHERENT = { rungs: [3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
+  pal: { base: [186, 64, 30], deep: [134, 46, 22], inline: [24, 5, 4] }, fx: [], moments: ["cameraBreath"],
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.45 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.05, hi: 0.2 },
+    wave: { per: 4, rise: 0.12, fall: 0.35, opacity: 0.3 }, fill: true, cracks: true, lava: true, fountains: true }, lights: false };
+// Round 5 (Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not
+// consistent in colour / there is still no movement in the structure (no moving wave, beats, something fiery)"): the sky
+// pulse and the breathe only on each bar's first beat, slower; "inner rim" out (it lit small blocks through and left big
+// walls dark); a fiery wave rolling through every structure once a bar over one even glow (scene `wave`)
+// Round 6 (Evgeni on round 5: "the patterns on the structures are too soft, i dont see them at all, more visible / and still
+// there are different colors on the sections / also in some places the background is just squares idk what happens in the
+// end / some very empty sections"): one rung for the whole chunk (the sky's shade changed per section); the wave a narrow
+// heat streak (its long 1.4 s trail tinted half the screen, so one part of a structure read brighter than the next), under
+// the panel seams and resting at 0, the even glow baked into the rock's colour; wider, darker seams (structdesign SW);
+// hellsky and the floor run on past the level's end in wide pieces; background towers in every empty view (tools/bgfill.js,
+// checked by tools/emptyview.js)
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
   { id: "a", name: "today", raw: true, idea: "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders" },
-  { id: "f", name: "coherent, energetic", idea: "the new base under b-e: one mountain range and one hue through the whole chunk, the heat shifting a step (lava glow and flame tongues), blocks lifted off the ground in warm rock, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle" },
-  { id: "b", name: "pulse every beat", idea: "f with the light and spike glow pulsing on EVERY beat and harder (low 0.05, high 0.65): the most energetic",
-    decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 } } },
+  { id: "f", name: "coherent, energetic", idea: "the base under b-e: one smooth mountain range that glows once a bar, one sky colour all through, bright red rock with clear dark panel seams, a narrow heat streak running through it once a bar, dark towers with glowing windows filling the empty views, his best light breathing slowly with the spikes glowing in phase" },
+  { id: "b", name: "pulse every 2 beats", idea: "f with the light, spike glow, mountains and the wave twice as often (every 2 beats) and a bit harder: the most energetic",
+    decochunk: { breathe: { per: 2, lo: 0.1, hi: 0.55 }, skyPulse: { per: 2, lo: 0.05, hi: 0.25 }, wave: { per: 2, rise: 0.12, fall: 0.35, opacity: 0.3 } } },
   { id: "c", name: "living hell", idea: "f + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
     decochunk: { live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
   { id: "d", name: "lit from above", idea: "f with the blocks also lit from above (glow lab 'top light': hot top edge, soft wash, shadow below), the hotter rung all through",
     rung: 3, decochunk: { glow: "top light" } },
-  { id: "e", name: "everything", idea: "b's every-beat pulse + c's creatures, the sky at its hottest from the drop on",
-    rungs: [2, 3, 3, 3, 3], decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 },
+  { id: "e", name: "everything", idea: "b's 2-beat pulse + c's creatures",
+    decochunk: { breathe: { per: 2, lo: 0.1, hi: 0.55 }, skyPulse: { per: 2, lo: 0.05, hi: 0.25 }, wave: { per: 2, rise: 0.12, fall: 0.35, opacity: 0.3 },
       live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
 ];
 
@@ -92,7 +109,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 2. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was (now without its peach-mountain colour bug); F is the new base: one coherent mountain range and hue, blocks lifted off the ground, more heat and the light breathing on the beat; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 8. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: one designed floor, one smooth sky in one colour all through, glowing cracks through the rock and the floor, lava streams flowing down the rock and lava falls in empty sky behind the gameplay (a bright band runs down every 2 beats), soft lava fountains rising behind the gameplay in the open middle, dark towers with glowing windows fill the empty views and a skyline drifts by to the very end; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
@@ -115,7 +132,7 @@ function specOf(v) {
     s.structures.sky = Object.assign({}, C.sky, s.structures.sky);
     s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: C.rungs[Math.min(i, C.rungs.length - 1)], hue: C.hue,
       pal: Object.assign({}, typeof q.pal === "object" ? q.pal : {}, C.pal) }));
-    s.structures.lights = C.lights;   // the per-section block lights off: the breathing light is the one moving light
+    s.structures.lights = C.lights; s.structures.floor = C.floor;   // one floor: GD's ground hidden, our blocks under y 0 (round 3)   // the per-section block lights off: the breathing light is the one moving light
     s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";

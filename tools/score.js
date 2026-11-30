@@ -281,10 +281,13 @@ function scoreLevel0(level, brief, opts = {}) {
   } catch (e) { /* portalwalls.js missing */ }
 
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"):
-  // tools/transitions.js, along the saved route or from each portal's way in. WARN.
+  // tools/transitions.js, along the saved route or from each portal's way in. FAIL (WARN on an auto level).
   if (opts.file) try {
-    const q = require("./transitions.js").checkLevel(opts.file).checks.filter(x => x.fail);
-    gate("transitions", q.length ? "WARN" : "PASS", q.length ? `${q.length} transition(s) kill a player who lets go or holds within 0.5 s` : "every transition gives 0.5 s of grace",
+    const TC = require("./transitions.js").checkLevel(opts.file), q = TC.checks.filter(x => x.fail);
+    // a FAIL since 2026-11-30 (the joins give every transition its grace: typebuild's jump room and slope-up steps); an auto
+    // level (a route with no press) only WARNs: nobody presses there
+    const auto = TC.route && TC.presses === 0;
+    gate("transitions", q.length ? (auto ? "WARN" : "FAIL") : "PASS", q.length ? `${q.length} transition(s) kill a player who lets go or holds within 0.5 s` : "every transition gives 0.5 s of grace",
       q.slice(0, 6).map(x => `block ${x.x} ${x.change}`).join("; "));
   } catch (e) { /* transitions.js missing */ }
 

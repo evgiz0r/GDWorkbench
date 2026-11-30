@@ -980,6 +980,67 @@ true, song: {id, parts, bpm, t0}})`, rooms only:
 - notation: beside each room a strip of 5 squares in the faces' colours, lit up to this floor (where you are on the way to
   demon); the view glides up to the next room over 1.2 s (was 0.5).
 
+**GDLM 89 v4, TowerOfSkill-GDWB: long floors on one unbroken song** (Evgeni 2026-11-30, after the v3 run cleared in GD:
+"lets make somethjing not only 1 screen length. the camera is stuck on our level, but lets make it longer. and it gets harder
+each level ... now the song is cut off on each level its not smooth. if i just 1 attempt it i should not hear any jumps").
+`towergen.gen({..., song: {id, starts, bpm, t0}, long: {bars, cd, zoom}})`:
+- every floor lasts exactly `bars` bars of the song (8 at Sheol's 170 bpm = 11.3 s): a one-bar run-in from the door with a
+  3 / 2 / 1 on its beats (touch toggles, room-tall), the generated piece (~4 screens, 117 columns), a short run-out, a
+  teleport straight to the next room's door. No holding lane, no Song trigger: the song is never touched, a death restarts
+  it with the level. Each teleport's x is tuned on the sim until the next floor's piece starts on its bar to the tick
+  (z.sync: 56.697 / 67.993 / 79.289 ... against 56.6975 / 67.9916 / 79.2857). Sheol's bar lines from its stems: 56.70
+  drums + melody, 67.99 the bass drop, 79.29, 90.58, 101.88 the loudest stretch (demon), out at 113.17 as the drums drop;
+- a STAIRCASE of rooms: room k sits k room-widths to the right of room 0 (towergen floorShift, applied in assemble), so
+  level x only goes forward. Every x trigger fires on its own floor -- the whole standard deco kit works (structdeco by
+  sections, block lights, effects.js) -- and each teleport is a lift straight up. No static camera: GD's own camera
+  follows the cube along the floor (zoom 0.8);
+- a transition you can't die in or skip (Evgeni 2026-11-30, for every level: "in transitions where no gameplay is done i
+  shouldnt be able to die or skip anything"): the teleport is stacked to the ceiling (a jump in the run-out still takes it;
+  a single one let a jump fly over it into the far wall), and towerlab checks an extra press every 0.1 s in each run-in and
+  run-out (v4: never dies);
+- seed 2: closecube, opencube, staircase, hanging, entrance; 0.95 -> 1.27 presses a second, median windows 238, 196, 163,
+  113, 96 ms; 56 presses in 60 s;
+- the deco pass, tools/towerdeco.js (Evgeni 2026-11-30: "nice block and structures designs and effects. this song is very
+  hype so decently big effects would be nice"): a design theme per floor (toxic, temple, hellgate fire, void, hellgate
+  charred) through structdeco, hazards dressed, block lights; rings on every take-off and landing, glow dots on the path;
+  from the drop the sky swells on every beat, the room's lines flare and the camera punches in on every bar, a shake and a
+  camera breath on each floor's first downbeat; the signature over the last 5 s. Not checked in GD yet.
+
+**GDLM 89 v5: mixed-mode floors, arch doors, lives** (Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all
+
+v5 in GD (Evgeni 2026-11-30): the first ~0.2 s showed default colours (the room's colour triggers sat after the lives' start lane; now moved into it + into the header); at floor 1's end the ball flew out: the run-out's stretched cube / gravity gate missed (or GD does not grow a portal box with key 129) and part of floor 1's ceiling was missing. towerlab `seal()` now fills each floor's ceiling, stacks normal-size gate portals (hidden, MACH_G) over each stretched gate and runs the teleport column to the ceiling; `tools/escape.js --unscaled` finds no way out.
+
+v5.1 against rules.js (2026-11-30; the checks had judged the tower on a ghost: planned.js did not read towerlab's exact `{events}` file, fixed): the end went near black (after the demon floor the cube ran out on one row of blocks under the demon sky) -- towerdeco `summit()` now puts the tower's roof under the run-out (top floor's block colour, its light line), lifts the sky to a lit red after the last flare and stands light pillars along it that breathe on every beat to the end; the floor names and FLOOR k / 5 labels are on plates (towergen `plateLabel`: block-colour plate, light frame, T3 / words T4; label 0.6, name 0.7 so they read at the 0.8 zoom); the rail digits moved to T4 (glows covered them); the end signature rebuilt with today's signature.js (the old one had its words on B1, behind the tower's blocks).
+cube. i want good variance, more gameplay per section", "the doors should be nicer visually", lives "start with 3, gain 1 as
+you go level 1 up, each level restarts", one checkpoint per floor). `towergen.gen({..., floorBuild: [{modes: [{mode, type?}],
+pace?}], genRows, floorPace})`:
+- each floor is a little tools/typebuild.js level: one section per mode (cube first, at the door), cut evenly over the floor's
+  bars, joined with typebuild's portal walls (follow portals, wave arms), each section's seeds checked by the solver and the
+  best kept; its map goes in the room after the run-in (padded: walls up to the ceiling), its checked presses (holds too:
+  towergen `holds`, `L.events()`) timed from where the sim crosses the map's column 0; where the stitched presses die (the
+  joins) tools/seedsolve.js repairs only there, with a goal at the floor's end (`opts.through`). Out of a flying or flipping
+  last section one stretched cube + gravity portal in the run-out, so every door is a cube on its feet. The follow-portal
+  groups get their own range per floor (7600 + 120 (k + 1)). The rooms 17 rows tall (wave / spider maps are 16);
+- the floors (towerlab FACE_FLOORS): opencube + ship + ball, staircase + ufo + wave, closecube + spider + ship, opencube + wave
+  + swing, staircase + ball + wave; pace 1.45 on top of the tier (typebuild brief / section `pace` -> sectiongen paceMul;
+  at pace 1 floor 1 had 9 presses in 9 s);
+- the doors (towergen archDoor): an arch in the floor's colours -- a lit outline round a dark doorway with the floor's soft
+  glow, jambs with light capitals, a keystone, a threshold, a chevron over the way up;
+- lives: towerlab runs `tools/lives.js add --lives 3 --gain 1 --respawn off --at <each door>` on the written level (LIVES.md
+  "v11"): a checkpoint in each door's calm bar, the lives' marker in the floor's colours, the song seeking there on a respawn.
+
+**GDLM 89 v5.1 in GD (Evgeni 2026-11-30 05:11, TowerOfSkill-GDWB 7efd12de, no recording; probe logs 1796008104983 / 126312 /
+133936):** "its not bad". Three attempts with lives: died twice in the UFO room, then cleared on the next life.
+- **The saw in the UFO is too hard.** Both deaths are at x ~5983-6021: a saw 1706 at (6015, 780), scale 1.3, in a room from
+  the floor top at 720 to the roof bottom at 870 (150 units). The gap above the saw is ~2 blocks and the gap below ~1 block,
+  for a UFO that hops. Death 1: the saw itself (tick 4503, UFO, y 802 level). Death 2: obj -1 at (6021, 869), the roof by
+  the gap over the saw. Fix: smaller saw or a taller room (3+ blocks of room on the side the route takes:
+  tools/shiproom.js's rule, which should flag it -- check why it didn't, UFO may not be covered).
+- **After the first death the lives HUD stopped showing, though the lives still worked** (LIVES.md: the HUD's groups or
+  its show trigger are not re-fired after a respawn teleport).
+- **Apart from the UFO saw it is maybe slightly too easy.**
+
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be

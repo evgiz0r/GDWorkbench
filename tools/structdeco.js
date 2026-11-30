@@ -47,7 +47,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, skies: opts.skies !== false && !spec.theme };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, floor: opts.floor, skies: opts.skies !== false && !spec.theme };
 }
 
 function pass(level, events, opts, spec) {
@@ -71,12 +71,20 @@ function pass(level, events, opts, spec) {
   if (looks.size > (o.maxLooks || MAX_LOOKS)) notes.push(`WARN ${looks.size} structure looks: the rule is 2-3 a level (knowledge/checklist.md "One block design and one spike design at a time")`);
   // whole structures, each to the section of its left end
   const blocks = level.objects.filter(b => SOLID(b.id));
+  // ONE FLOOR (Evgeni 2026-11-30 on the deco chunk: "they all seem like they have a cut in the middle ... this half old half
+  // new looks ugly"): GD's own ground (hexagon tiles) under our designed structures read as two levels in one. floor: N
+  // hides GD's ground and middleground (options 2899, confirmed in GD; the ground still holds the player) and lays N rows
+  // of blocks under y 0 as deco cells, dressed with the structures (blocks standing on the ground join it)
+  const nFloor = o.floor === true ? 4 : +o.floor || 0, floorB = [];
+  if (nFloor) { const xs = level.objects.map(b => b.x), xa = Math.floor((Math.min(0, ...xs) - 600) / 30), xb = Math.ceil((Math.max(...xs) + 600) / 30)   /* as far as the sky (a screen past the last gameplay); further would lengthen the level: GD ends it after its last object */;
+    for (let c = xa; c <= xb; c++) for (let r = 1; r <= nFloor; r++) floorB.push({ id: 1, x: c * 30 + 15, y: 15 - r * 30, floor: true }); }
   const secOf = x => { let k = 0; o.secs.forEach((s, i) => { if (x >= s.from * 30 - 1) k = i; }); return k; };
   const groups = o.secs.map(() => []);
-  for (const st of SD.structures(blocks)) {
+  const dressB = blocks.concat(floorB);
+  for (const st of SD.structures(dressB)) {
     let cmin = Infinity; for (const k of st.S) cmin = Math.min(cmin, +k.split(",")[0]);
     const x0 = cmin * 30 + st.ox;
-    const mine = blocks.filter(b => st.S.has(Math.round((b.x - 15 - st.ox) / 30) + "," + Math.round((b.y - 15 - st.oy) / 30)));
+    const mine = dressB.filter(b => st.S.has(Math.round((b.x - 15 - st.ox) / 30) + "," + Math.round((b.y - 15 - st.oy) / 30)));
     groups[secOf(x0)].push(...mine);
   }
   // holders first, so their pieces are known before the structures are dressed
@@ -104,6 +112,16 @@ function pass(level, events, opts, spec) {
       /* fillets are drawn by connect.js in the hanger's look (Evgeni: "of the hanger type, not the structure") */ });
   }
   const out = [];
+  if (nFloor) { out.push(K.trig(2899, -2, { 161: "1", 195: "1" }));
+    // past the floor's end: one wide slab whose centre stays inside the level (GD ends a level 90 after its last object's
+    // centre, so a wide piece covers the run to the end wall without making the level longer)
+    const fC = pals.get(palKey(o.secs[o.secs.length - 1].pal)).C, fx1 = Math.max(...floorB.map(b => b.x)) + 15;
+    // round 6 ("in some places the background is just squares ... in the end"): 3000 wide (the viewer's end screen looks
+    // past the end wall), in the floor's deep colour with its row seams and its lit top line, so it reads as the same floor
+    const SW = 3000, sc = fx1 - 150;
+    out.push(K.obj(211, sc, -nFloor * 15, { ch: fC.deep || fC.base, z: "T1", zo: 3, sx: SW / 30, sy: nFloor }));
+    for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
+    out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
     out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior })); });
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the

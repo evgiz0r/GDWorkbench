@@ -91,15 +91,30 @@ function gen(o = {}) {
   // = each floor's run is a cube piece of tools/sectiongen.js (entrance, opencube, closecube, staircase, hanging), made at the
   // floor's own tier, GEN_ROWS rows tall (the room's air), its planned presses turned into ticks on the floor's arrival;
   // flat run-ins before and after it at its entry / exit heights, the arrival and the teleport at those heights.
-  const GENF = ROOMS && !!o.floorGen, GEN_ROWS = o.genRows ?? 8, SONG = o.song && o.song.parts ? o.song : null;
+  const GENF = ROOMS && !!o.floorGen, GEN_ROWS = o.genRows ?? 8, SONG = o.song && (o.song.parts || o.song.starts) ? o.song : null;
+  // LONG FLOORS ON ONE UNBROKEN SONG (v4, Evgeni 2026-11-30: "lets make somethjing not only 1 screen length. the camera is
+  // stuck on our level, but lets make it longer. and it gets harder each level ... now the song is cut off on each level its
+  // not smooth. if i just 1 attempt it i should not hear any jumps"): o.long = {bars, cd} with o.song.starts (the song second
+  // each floor's gameplay starts on, a bar line): every floor lasts exactly `bars` bars of the song -- a one-bar run-in with
+  // a 3-2-1 on its beats (cd columns from the door), a generated piece several screens long, a short run-out to the teleport --
+  // and the teleport straight to the next room's door (no holding lane, no Song trigger: the song is never touched, a death
+  // restarts it with the level). Each teleport's x is tuned on the sim so the next floor's piece starts on its bar to the
+  // tick. No static camera: GD's own camera follows the cube along the floor (zoomed out a bit).
+  const LONG = GENF && SONG && SONG.starts && o.long ? o.long : null, V1 = 1.2982501983642578 * 240;
+  const BAR = SONG ? 240 / SONG.bpm : 0, LCD = LONG ? (LONG.cd ?? 16) : 0;
+  // the room: wide enough that the teleport (one floor's time after the door, ~45 + bars * bar * V) stands a few columns
+  // before the far wall; the piece fills it but a short run-out
+  const LW = LONG ? Math.ceil((45 + LONG.bars * BAR * V1 + 90) / 30) : 0, LL = LONG ? LW - LCD - 8 : 0;
   let F = o.floors ?? (o.tiers ? o.tiers.length : 5); if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
   // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
   // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
   // leaves its turn a 4-8 tick window there (fragile), the red pad 14-20; pitch 5 gives 32-50.
   const tall = o.pitch ? o.pitch >= 6 : (d >= 0.5 && o.climb !== "orb" && R.chance(0.5));
-  const W = o.cols ?? 22, P = GENF ? GEN_ROWS + 1 + GR : (o.pitch ?? (tall ? 6 : PITCH)) + GR, climbKind = P - GR >= 6 ? "pad" : (o.climb || "mix");
+  const W = LONG ? LW : o.cols ?? 22, P = GENF ? GEN_ROWS + 1 + GR : (o.pitch ?? (tall ? 6 : PITCH)) + GR, climbKind = P - GR >= 6 ? "pad" : (o.climb || "mix");
   const S = o.shaft ?? (climbKind === "pad" ? 3 : 4), base = o.chanBase ?? CHAN_BASE;
   const blocks = shell(W, F, S, P, SAME, GR), parts = [], ticks = [], floors = [];
+  // a press's own hold (ticks) where it is not a tap: the mixed-mode floors (o.floorBuild) hold the ship / ufo / wave
+  const holds = new Map(), evOf = (tk, T0) => tk.map(t => holds.has(t) ? [{ tick: t + T0, type: "press" }, { tick: t + T0 + holds.get(t), type: "release" }] : [t + T0]).flat();
   const fy = k => k * P * 30;   // floor k's top, units
   // THE PAUSE (rooms, Evgeni 2026-11-29: "a delay in the gameplay, and a marker, and then the gameplay continues. lets say
   // 3 2 1 countdown per level before the gameplay resumes"): a GD cube can't stand still, so each teleport sends it to a
@@ -107,18 +122,19 @@ function gen(o = {}) {
   // shown with a big 3 / 2 / 1 (text 914, toggled by touch triggers in the lane, one a second); at the lane's end the cube is
   // shown (1613) and a second teleport puts it at the room's door. Every trigger the lane might cross is touch-triggered
   // (an x trigger would fire again from the lane). PAUSE <= 3.3 s keeps the lane inside the level's x range.
-  const PAUSE = Math.min(3.3, o.pause ?? (ROOMS ? 3 : 0)), lane = [];
-  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back", lane, pause: PAUSE, theme: o.theme ? themeOf(o.tiers || [o.tier], F) : null };
+  const PAUSE = LONG ? 0 : Math.min(3.3, o.pause ?? (ROOMS ? 3 : 0)), lane = [];
+  const room = { W, F, P, S, chanBase: base, gr: GR, side: o.side || "back", lane, pause: PAUSE, theme: o.theme ? themeOf(o.tiers || [o.tier], F) : null, long: LONG ? Object.assign({}, LONG, { cd: LCD, span: LL }) : null };
   // world sim of what is built so far, the player starting RUNUP columns before the room
-  const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane }, { runup: RUNUP, after: AFTER });
+  const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane, long: LONG }, { runup: RUNUP, after: AFTER });
     const w = GD.makeWorld(L.objects, L.header), T0 = L.T0;
-    const r = GD.run(w, (tk || ticks).map(t => t + T0));
-    return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0, Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
+    const r = GD.run(w, evOf(tk || ticks, T0));
+    return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0 - (LONG ? floorShift({ W, F, P }, Y) : 0), Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
   // one generated floor: tries up to 8 pieces (types never the floor below's, seeds on), each placed, its presses timed on the
   // sim's own arrival, kept when the run gets from the arrival to the teleport (or the room's exit) alive
   const GEN_TYPES = o.genTypes || ["opencube", "closecube", "staircase", "hanging", "entrance"];
   function genFloor(k, top, start, dk) {
-    const dc = k === 0 ? 3 : 5, L = W - 2 - dc - 3, r0 = top / 30, last = k === F - 1;
+    if (o.floorBuild) return tbFloor(k, top, start, dk);
+    const dc = LONG ? LCD : k === 0 ? 3 : 5, L = LONG ? LL : W - 2 - dc - 3, r0 = top / 30, last = k === F - 1;
     const heights = map => { const h = map.length, col = c => { let n = 0; while (n < h && "#:".includes(map[h - 1 - n][c])) n++; return n; };
       return [col(0), col(map[0].length - 1)]; };
     // CANDIDATES (the tower's ramp: "each level we increase the difficulty"): up to NC pieces that clear, kept on the side;
@@ -137,7 +153,7 @@ function gen(o = {}) {
       if (process.env.TG_DEBUG) console.error('floor', k, 'try', type, att);
       // ON THE SONG (o.song: {id, parts: song second each floor starts at, bpm, t0}): the piece's column 0 comes at song second
       // part_k + its run from the door; the song's beats from there are the generator's beats (presses near them)
-      let beats; if (SONG) { const V = 311.58, s0 = SONG.parts[k] + ((dc * 30) - (k === 0 ? 0 : start.X)) / V, per = 60 / SONG.bpm; beats = [];
+      let beats; if (SONG) { const V = 311.58, s0 = LONG ? SONG.starts[k] : SONG.parts[k] + ((dc * 30) - (k === 0 ? 0 : start.X)) / V, per = 60 / SONG.bpm; beats = [];
         for (let i = Math.ceil((s0 - SONG.t0) / per); SONG.t0 + i * per < s0 + L / 10.386 + 1; i++) beats.push({ t: SONG.t0 + i * per - s0, s: i % 4 === 0 ? 1 : 0.7 }); }
       let z; try { z = SG.GEN[type]({ cols: L, rows: GEN_ROWS, seed: seedK, tier: dk, entry: k === 0 ? 0 : undefined, beats, paceMul: o.genPace ? o.genPace(dk) : 1 }); } catch (e) { continue; }
       if (!z || !z.map || !Array.isArray(z.presses) || z.presses.some(q => Array.isArray(q)) || z.mode !== "cube") continue;
@@ -164,8 +180,12 @@ function gen(o = {}) {
       ticks.push(...tks); ticks.sort((a, b) => a - b);
       const rec = { k, right: true, start, type, seed: seedK, tier: dk, jumps: tks.map(t => ({ tick: t, kind: "gen", spikes: [] })), hIn, hOut };
       if (!last) {   // the teleport at the exit's height, its way out at the next floor's door (moved once that floor is made)
-        rec.padX = (W - 3) * 30 + 15; rec.kind = "tp"; const G = TP_G + k;
+        rec.padX = LONG ? 45 + LONG.bars * BAR * V1 - 20 : (W - 3) * 30 + 15; rec.kind = "tp"; const G = TP_G + k;
         parts.push({ k, part: "tp", o: obj(2902, rec.padX, top + hOut * 30 + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
+        // A TRANSITION YOU CAN'T DIE IN OR SKIP (Evgeni 2026-11-30: "in transitions where no gameplay is done i shouldnt be
+        // able to die or skip anything"): the long floor's teleport stacked to the ceiling, so a jump in the run-out still
+        // takes it (one alone, a jump over it ran into the far wall)
+        if (LONG) for (let y = top + hOut * 30 + 135; y < top + (P - 1 - GR) * 30 - 30; y += 90) parts.push({ k, part: "tpstack", o: obj(2902, rec.padX, y, { props: { "51": String(G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
         parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(G), "135": "1" } }) });
         if (PAUSE) lane.push(...laneOf(k, rec.padX, top + hOut * 30, F * P * 30, fy(k + 1), W, PAUSE, (P - 1 - GR) * 30, room.theme, SONG)); }
       const q1 = sim(), after = q1.wp.filter(p => p.t >= t0);
@@ -189,6 +209,83 @@ function gen(o = {}) {
     best.rec.cands = cands.length; best.rec.target = +target.toFixed(2); best.rec.wantMs = Math.round(wantMs);
     return { rec: best.rec };
   }
+  // MIXED-MODE FLOORS (v5, Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all cube. i want good variance, more
+  // gameplay per section", "much more gameplay difference"): o.floorBuild[k] = the floor's modes ([{mode, type?}], the first a
+  // cube: the door is a cube run) -- the floor is built by tools/typebuild.js as a little level of its own (a section per mode,
+  // cut on the song's bars, joined with its portal walls, follow portals, wave arms; each section's seed checked by the
+  // solver), its map put in the room after the run-in, and its checked presses (holds too) timed on the sim's arrival; where
+  // the stitched presses die (a join), tools/seedsolve.js repairs only there. Out of a flying or flipped last section, one
+  // stretched cube + gravity portal in the run-out, so every door is a cube on its feet.
+  function tbFloor(k, top, start, dk) {
+    const TB = require("./typebuild.js"), SS = require("./seedsolve.js"), dc = LCD, L = LL, r0 = top / 30, last = k === F - 1;
+    const plan = o.floorBuild[k] || o.floorBuild[o.floorBuild.length - 1], tierName = Object.entries(SG.TIERS).reduce((a, b) => Math.abs(b[1] - dk) < Math.abs(a[1] - dk) ? b : a)[0];
+    const s0 = SONG.starts[k], nS = plan.modes.length; let secs = (L - 8) / 10.386;   // the joins add columns: shorter on each retry that came out too wide
+    let tMin = 0; const inner = (P - 1 - GR) * 30, through = res => { if (last) return !!res.done && !res.dead;
+      for (let i = tMin; i < res.path.length; i++) if (GD.worldXY(res.path[i])[1] > top + inner) return true; return false; };
+    const tk0 = ticks.slice(), h0 = new Map(holds), restore = () => { ticks.length = 0; ticks.push(...tk0); holds.clear(); for (const [a, b] of h0) holds.set(a, b); };
+    let lastQ = null;
+    for (let att = 0; att < (o.floorTries ?? 3); att++) {
+      const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false,
+        seed: (seed * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
+      const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
+      let r; try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; }
+      if (o.floorLog) o.floorLog(k, att, lines);
+      if (!r || !r.map) continue;
+      let map = r.map.slice(); const H0 = map.length, Wm = map[0].length;
+      if (Wm > L) secs -= (Wm - L + 3) / 10.386;
+      if (H0 > GEN_ROWS || Wm > L) { if (process.env.TG_DEBUG) console.error("floor", k, "map", H0, "x", Wm, "too big for", GEN_ROWS, "x", L); continue; }
+      // pad: walls (a solid top row) up to the room's ceiling; the last column on to the run-out
+      while (map.length < GEN_ROWS) map.unshift([...map[0]].map(ch => ch === "#" ? "#" : ".").join(""));
+      map = map.map(l => l + l[l.length - 1].replace(/[^#]/, ".").repeat(L - Wm));
+      const heights = m => { const h = m.length, col = c => { let n = 0; while (n < h && "#:".includes(m[h - 1 - n][c])) n++; return n; }; return [col(0), col(m[0].length - 1)]; };
+      const [hIn, hOut] = heights(map); if (k === 0 && hIn > 2) continue;
+      const np = parts.length, nt = ticks.length, nl = lane.length, G0 = 7600 + 120 * (k + 1);
+      const push = (part, go) => { delete go.props["155"]; for (const key of ["51", "57"]) if (go.props[key]) go.props[key] = String(go.props[key]).split(".").map(g => +g >= 7600 && +g < 7720 ? String(+g - 7600 + G0) : g).join(".");
+        parts.push({ k, part, o: obj(go.id, go.x, go.y, { rot: go.rot, flipX: go.flipX, flipY: go.flipY, props: go.props }) }); };
+      for (const q of r.spec.objects) if (Array.isArray(q)) push("gen", MK.toObj([q[0], q[1] + dc, q[2] + r0, q[3]], "towergen"));
+      // the padded cells (walls up to the ceiling, the floor carried on)
+      for (let rr = 0; rr < GEN_ROWS; rr++) for (let c = 0; c < L; c++) { const ch = map[GEN_ROWS - 1 - rr][c];
+        if (ch === "#" && (rr >= H0 || c >= Wm)) parts.push({ k, part: "genpad", o: obj(1, (c + dc) * 30 + 15, top + rr * 30 + 15) }); }
+      for (let c = 1; c < dc; c++) for (let rr = 0; rr < hIn; rr++) { const ramp = k === 0 && c - (dc - hIn) === rr; if (k === 0 && c - (dc - hIn) < rr) continue;
+        parts.push({ k, part: "genfill", o: ramp ? obj(MK.TYPES.slope, c * 30 + 15, top + rr * 30 + 15) : obj(1, c * 30 + 15, top + rr * 30 + 15) }); }
+      for (let c = dc + L; c < W - 1; c++) for (let rr = 0; rr < hOut; rr++) parts.push({ k, part: "genfill", o: obj(1, c * 30 + 15, top + rr * 30 + 15) });
+      // back to a cube the right way up before the door (one portal of each, stretched over the run-out's air)
+      const lastMode = plan.modes[nS - 1].mode, flips = map.some(l => /G/.test(l)) || ["ball", "spider", "swing", "wave"].includes(lastMode);
+      if (lastMode !== "cube" || flips) { const gx = (dc + L) * 30 + 15, h = inner - hOut * 30, cy = top + hOut * 30 + h / 2, sc = String(+(h / 90).toFixed(3));
+        if (lastMode !== "cube") parts.push({ k, part: "exitgate", o: obj(12, gx, cy, { props: { "129": sc } }) });
+        if (flips) parts.push({ k, part: "exitgate", o: obj(10, gx - 10, cy, { props: { "129": sc } }) }); }
+      if (k > 0) { const pe = parts.find(p => p.part === "tpexit" && p.k === k - 1); if (pe) pe.o.y = top + hIn * 30 + 15; floors[k - 1].nextEntry = hIn; }
+      const rec = { k, right: true, start, type: plan.modes.map(m => m.mode).join("+"), seed: brief.seed, tier: dk, hIn, hOut, modes: (r.spec.sectionsInfo || []).map(x => x.mode + ":" + x.type) };
+      if (!last) { rec.padX = 45 + LONG.bars * BAR * V1 - 20; rec.kind = "tp"; const Gt = TP_G + k;
+        parts.push({ k, part: "tp", o: obj(2902, rec.padX, top + hOut * 30 + 45, { props: { "51": String(Gt), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
+        for (let y = top + hOut * 30 + 135; y < top + inner - 30; y += 90) parts.push({ k, part: "tpstack", o: obj(2902, rec.padX, y, { props: { "51": String(Gt), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
+        parts.push({ k, part: "tpexit", o: obj(2064, 45, fy(k + 1) + 15, { props: { "57": String(Gt), "135": "1" } }) }); }
+      // the presses: the floor's checked route by place (x from the map's column 0), timed from where the sim crosses it
+      let q = sim(); const tA = start.t == null ? 0 : start.t + q.T0, pc = dc * 30;
+      tMin = tA;
+      const p0 = q.wp.find(p => p.t >= tA && p.Y >= top - 30 && p.Y < top + inner && p.X >= pc);
+      if (!p0) { parts.length = np; restore(); continue; }
+      const tickOf = x => p0.t - q.T0 + Math.round((x - (p0.X - pc)) / V1 * 240), mine = [];
+      for (const sp of r.spec.seedPresses || []) { const t = tickOf(sp.x), h = Math.max(2, Math.round((sp.x1 - sp.x) / V1 * 240)); if (ticks.includes(t)) continue; mine.push(t); ticks.push(t); holds.set(t, h); }
+      ticks.sort((a, b) => a - b); q = sim();
+      let ok = through(q.r), rep = 0;
+      if (!ok) {   // the joins: seedsolve from the stitched presses, a goal at the floor's end
+        const seeds = ticks.map(t => ({ t: (t + q.T0) / 240, hold: (holds.get(t) || 2) / 240 }));
+        const sv = SS.solveSeeded(q.w, seeds, { through, maxRepairs: 30, repairMs: o.repairMs ?? 90000 }); rep = sv.repairs;
+        if (sv.ok) { ticks.length = 0; holds.clear(); const ev = sv.events.slice().sort((a, b) => a.tick - b.tick);
+          for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type === "release"), t = ev[i].tick - q.T0;
+            ticks.push(t); if (rl && rl.tick - ev[i].tick > 1) holds.set(t, rl.tick - ev[i].tick); }
+          q = sim(); ok = through(q.r); } }
+      if (!ok) { if (process.env.TG_DEBUG) { const e = q.wp[q.wp.length - 1]; console.error("floor", k, "att", att, "dies", e && Math.round(e.X / 30), e && ((e.Y - top) / 30).toFixed(1), q.r.why); }
+        lastQ = q; parts.length = np; restore(); continue; }
+      const tks = ticks.filter(t => t >= tA - q.T0);
+      rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
+      rec.windows = []; rec.wMed = null; rec.skips = null;
+      return { rec };
+    }
+    return { fail: "no mixed-mode floor " + k + " clears", q: lastQ };
+  }
   for (let k = 0; k < F; k++) {
     const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k), d = dOf(k);   // this floor's tier
     // where floor k's run starts: the entrance (floor 0) or where the climb from below landed
@@ -199,7 +296,15 @@ function gen(o = {}) {
       start = { X: land.X, t: land.t - q.T0 }; }
     // the climb at the far end (not on the top floor): a red pad (auto) or a jump to an orb, in the shaft
     let padX = null;
-    if (GENF) { const g = genFloor(k, top, start, d); if (g.fail) return fail(g.fail, g.q); floors[k] = g.rec; padX = g.rec.padX; }
+    if (GENF) { const g = genFloor(k, top, start, d); if (g.fail) return fail(g.fail, g.q); floors[k] = g.rec; padX = g.rec.padX;
+      if (LONG) { const pc = LCD * 30, cross = (q, kk, from) => { const t1 = fy(kk); const p = q.wp.find(w => w.t >= from && w.Y > t1 && w.Y < t1 + GEN_ROWS * 30 && w.X >= pc); return p ? p.t : null; };
+        let q = sim(); const tS = cross(q, k, start.t == null ? 0 : start.t + q.T0); floors[k].pieceT = tS;
+        if (k < F - 1) { const tp = parts.find(p => p.part === "tp" && p.k === k), want = tS + Math.round(LONG.bars * BAR * 240);
+          for (let it = 0; it < 6; it++) { q = sim(); const tN = cross(q, k + 1, tS + 240); if (tN == null) return fail("long floor " + k + ": no arrival on floor " + (k + 1) + " (tp x " + tp.o.x + ", " + (q.r.why || "") + ")", q);
+            if (process.env.TG_DEBUG) console.error("long tp", k, "it", it, "x", tp.o.x, "tN", tN, "want", want);
+            if (tN === want) break; const nx = +(tp.o.x + (want - tN) / 240 * V1).toFixed(3); for (const p of parts) if (p.k === k && (p.part === "tp" || p.part === "tpstack")) p.o.x = nx; }
+          floors[k].padX = padX = tp.o.x; }
+        lane.push(...longRunIn(k, fy(k), LCD, 60 / SONG.bpm, (P - 1 - GR) * 30, room.theme, F)); } }
     else if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
       parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
@@ -370,7 +475,9 @@ function gen(o = {}) {
   // part on the tick the cube passes the room's left wall. Errors only from the 1 ms grid.
   const sync = []; if (SONG) {
     const wp = q.wp, V = 311.58;
-    const t0 = (wp.find(p => p.X >= 0) || wp[0]).t; room.songOffset = +(SONG.parts[0] - t0 / 240).toFixed(3);
+    const t0 = (wp.find(p => p.X >= 0) || wp[0]).t; room.songOffset = LONG ? +(SONG.starts[0] - floors[0].pieceT / 240).toFixed(3) : +(SONG.parts[0] - t0 / 240).toFixed(3);
+    if (LONG) for (let k = 0; k < F; k++) { const tP = (q.wp.find(w => w.t >= floors[k].pieceT - 1 && w.Y > fy(k) && w.Y < fy(k) + GEN_ROWS * 30 && w.X >= LCD * 30) || {}).t;
+      sync.push({ floor: k, songAt: tP == null ? null : +(room.songOffset + tP / 240).toFixed(3), want: SONG.starts[k] }); }
     for (const so of lane.filter(o => o.seekFloor != null)) { const k1 = so.seekFloor, tT = (wp.find(p => p.Y > so.y - 40 && p.Y < so.y + 40 && p.X >= so.x - 20) || {}).t,
         fl = floors[k1] || {}, tA = fl.start && fl.start.t != null ? fl.start.t + q.T0 : null;
       if (tT == null || tA == null) { sync.push({ floor: k1, ok: false }); continue; }
@@ -379,8 +486,8 @@ function gen(o = {}) {
   // the song's beat grid -> ms to the nearest beat, per floor
   if (SONG) { const per = 60 / SONG.bpm, wp = q.wp, tX0 = (wp.find(p => p.X >= 0) || wp[0]).t;
     room.beatMs = floors.map((f, k) => { const tA = k === 0 ? tX0 : f.start && f.start.t != null ? f.start.t + q.T0 : null; if (tA == null) return null;
-      return (f.jumps || []).map(j => { const st = SONG.parts[k] + (j.tick + q.T0 - tA) / 240, ph = ((st - SONG.t0) / per) % 1; return Math.round(Math.min(ph, 1 - ph) * per * 1000); }); }); }
-  const z = { key: "tower", song: SONG, sync, beatMs: room.beatMs, side: ROOMS ? "rooms" : SAME ? "same" : "back", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(),
+      return (f.jumps || []).map(j => { const st = LONG ? room.songOffset + (j.tick + q.T0) / 240 : SONG.parts[k] + (j.tick + q.T0 - tA) / 240, ph = ((st - SONG.t0) / per) % 1; return Math.round(Math.min(ph, 1 - ph) * per * 1000); }); }); }
+  const z = { key: "tower", song: SONG, sync, beatMs: room.beatMs, side: ROOMS ? "rooms" : SAME ? "same" : "back", mode: "cube", cols: W, rows: F * P + 1, floors: F, pitch: P, shaft: S, room, blocks, parts, ticks: ticks.slice(), holds: Object.fromEntries(holds),
     exitRow: (F - 1) * P, tier: o.tier, tiers: o.tiers || null, seed, info: floors.map(f => ({ k: f.k, turnWindow: f.turnWindow, dir: f.right ? "right" : "left", jumps: (f.jumps || []).length, spikes: (f.jumps || []).map(j => j.spikes.length), kinds: (f.jumps || []).map(j => j.kind), type: f.type, pps: f.pps, skips: f.skips, target: f.target, cands: f.cands, windows: f.windows, wantMs: f.wantMs })) };
   z.ok = !!q.r.done && !q.r.dead; if (!z.ok) z.why = q.r.why || "not done";
   z.deco = room.deco = SAME ? doorsOf(z) : [];
@@ -433,15 +540,56 @@ function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner, theme, song) {
   return out;
 }
 
+// THE RUN-IN OF A LONG FLOOR (v4): the bar before the floor's piece. On its beats 2, 3, 4 a big 3 / 2 / 1 high in the room
+// ahead of the cube (shown and hidden by touch toggles as tall as the room: the x range repeats on every floor, so x
+// triggers would all fire on floor 0), gone as the piece starts on the next downbeat; the room's colours fade in over that
+// bar (from the door); the floor's number and tier name by the door. The cube is never stopped: the song never waits.
+function longRunIn(k, top, cd, beat, inner, theme, F) {
+  const V = 1.2982501983642578 * 240, out = [], b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  const touch = (id, x, props) => obj(id, x, top + inner / 2, { props: Object.assign({ "11": "1", "129": String(inner / 30) }, props || {}) });
+  const xb = i => cd * 30 - (4 - i) * beat * V, g = i => CD_G + k * 3 + i;
+  ["3", "2", "1"].forEach((t, i) => { const x = xb(i + 1);
+    out.push(obj(914, x + 150, top + inner - 55, { props: Object.assign({ "31": b64(t), "57": String(g(i)), "32": "1.6", "25": "-2" }, theme ? { "21": String(TH_LIGHT + k) } : {}) }));
+    out.push(touch(1049, x, { "51": String(g(i)), "56": "1" }));
+    out.push(touch(1049, i < 2 ? xb(i + 2) - 4 : cd * 30, { "51": String(g(i)), "56": "0" })); });
+  // hidden from the start (touch at the run-up's height, before the room)
+  for (let i = 0; i < 3; i++) out.push(obj(1049, -RUNUP * 30 + 75 + i * 8 + k * 24, 15, { props: { "11": "1", "51": String(g(i)), "56": "0" } }));
+  if (theme) { if (k > 0) for (const [ch, rgb] of theme.fade(k)) out.push(touch(899, 60, { "23": String(ch), "7": String(rgb[0]), "8": String(rgb[1]), "9": String(rgb[2]), "10": String(+(4 * beat).toFixed(3)) }));
+    out.push(...plateLabel(105, top + inner - 36, "FLOOR " + (k + 1) + " / " + F, 0.6, k));
+    out.push(...plateLabel(105, top + inner - 68, theme.name(k), 0.7, k)); }
+  return out;
+}
+
 // DOORS (rooms / same side): a panel behind each way in (the teleport's exit, the entrance) in the player's colour 1 and
 // each way out (the teleport, the top exit) in colour 2, so the player sees where they come out and where to go. Deco
 // (211, 3 rows tall, behind: z -5), drawn by the game only; the channels 1005 / 1006 always exist.
 // v4 (Evgeni 2026-11-29: "the visuals of the portals has to be clear. can be even a door or something, or stairs that you go
 // up"; the teleports themselves are hidden): an open doorway -- two posts and a lintel in the colour, a knob -- and over each
 // way out a small "UP".
+// v5 (Evgeni 2026-11-30 on TowerOfSkill v4: "the doors should be nicer visually"): in a themed long tower every door is an
+// ARCH in its floor's colours -- a lit outline (the floor's light) round a dark doorway filled with the floor's soft glow, stone
+// jambs with light capitals, a keystone, a threshold step; the way out carries a chevron up. Deco only, behind the player.
+function archDoor(out, x, y, k, up) {
+  const R = (cx, cy, w, h, ch, zo, rot) => out.push(obj(211, cx, cy, { rot: rot || 0, props: { "21": String(ch), "128": String(+(w / 30).toFixed(3)), "129": String(+(h / 30).toFixed(3)), "25": String(zo) } }));
+  const D = (cx, cy, d, ch, zo) => out.push(obj(497, cx, cy, { props: { "21": String(ch), "32": String(+(d / 50).toFixed(3)), "25": String(zo) } }));
+  const BL = TH_BLOCK + k, LI = TH_LIGHT + k, GL = TH_GLOW + k, w = 50, h = 82, r = w / 2;
+  R(x, y + h / 2, w + 8, h, LI, -9); D(x, y + h, w + 8, LI, -9);            // the outline
+  R(x, y + h / 2, w, h, BL, -8); D(x, y + h, w, BL, -8);                      // the dark doorway
+  R(x, y + h / 2, w - 6, h, GL, -7); D(x, y + h, w - 6, GL, -7);              // its glow
+  R(x, y + 10, w - 6, 20, GL, -7);                                            // brighter at the floor
+  for (const sx of [-1, 1]) { const jx = x + sx * (r + 12);
+    R(jx, y + 52, 13, 104, BL, -6); R(jx, y + 106, 19, 6, LI, -5); R(jx, y + 4, 19, 8, BL, -6); R(jx + sx * -5, y + 52, 2, 92, LI, -5); }
+  R(x, y + h + r + 6, 12, 12, LI, -5, 45);                                    // the keystone
+  R(x, y + 2, w + 46, 5, BL, -5); R(x, y + 5, w + 46, 1.5, LI, -4);           // the threshold
+  if (up) for (const sx of [-1, 1]) R(x + sx * 5, y + h + r + 28, 16, 3, LI, -5, sx * 45);   // a chevron: the way up
+}
 function doorsOf(z) { const out = [], sq = (x, y, sx, sy, ch) => obj(211, x, y, { props: { "21": String(ch), "128": String(sx), "129": String(sy), "25": "-5" } });
   const door = (x, y, ch, up) => { out.push(sq(x - 19, y + 48, 0.2, 3.2, ch), sq(x + 19, y + 48, 0.2, 3.2, ch), sq(x, y + 96, 1.5, 0.2, ch), sq(x + 12, y + 42, 0.15, 0.15, ch));
     if (up) out.push(obj(914, x, y + 114, { props: { "31": "VVA=", "32": "0.6", "25": "-5" } })); };
+  if (z.room && z.room.theme && z.room.long) { const P = z.pitch * 30;
+    archDoor(out, 15 + 30, 0, 0, false);
+    for (const p of z.parts) if (p.part === "tpexit") archDoor(out, p.o.x + 10, p.o.y - 15, p.k + 1, false); else if (p.part === "tp") archDoor(out, p.o.x, p.o.y - 45, p.k, true);
+    archDoor(out, (z.cols - 2) * 30, z.exitRow * 30, z.floors - 1, true); return out; }
   door(15, 0, 1005, false);
   for (const p of z.parts) if (p.part === "tpexit") door(p.o.x, p.o.y - 15, 1005, false); else if (p.part === "tp") door(p.o.x, p.o.y - 45, 1006, true);
   door((z.cols - 1) * 30 + 15, z.exitRow * 30, 1006, true);
@@ -475,21 +623,32 @@ function assemble(room, o = {}) {
   for (const d of room.lane || []) objs.push(Object.assign({}, d, { x: d.x + dx }));
   const exitY = (F - 1) * P * 30;   // the top floor's top: a run out at that height, then the end
   for (let c = W; c < W + after; c++) objs.push(obj(1, c * 30 + 15 + dx, exitY - 15));
-  if (o.camera && o.camera !== "none") objs.push(...cameraObjs(room, dx, o.camera, room.chanBase));
+  if (o.camera && o.camera !== "none" && !room.long) objs.push(...cameraObjs(room, dx, o.camera, room.chanBase));
+  // LONG floors: GD's own camera follows the cube; zoomed out a bit (one zoom trigger on the run-up, fired once)
+  if (room.long) objs.push(obj(1913, -runup * 30 + dx + 50, 15, { props: { "371": String(room.long.zoom ?? 0.8), "10": "0", "30": "1", "85": "2" } }));
   // hide the machinery in GD too: key 135 alone did not hide the teleports there (GDLM 86 v3, 2026-11-29),
   // so every teleport and camera aim also joins MACH_G and an alpha trigger at the run start sets it to 0
   for (const m of objs) {
     if (!m.props || m.props["135"] !== "1" || ![2902, 2064, 211].includes(m.id)) continue;
-    const g = m.props["57"]; m.props["57"] = g ? g + "." + MACH_G : String(MACH_G);
+    const g = m.props["57"]; if (g && String(g).split(".").includes(String(MACH_G))) continue;   // assemble runs on every sim: once only
+    m.props = Object.assign({}, m.props, { "57": g ? g + "." + MACH_G : String(MACH_G) });
   }
   if (room.theme) objs.push(...themeObjs(room, objs, dx, runup));
   objs.push(obj(1007, -runup * 30 + dx + 30, 15, { props: { "51": String(MACH_G), "35": "0", "10": "0", "11": "1" } }));
   let header = GD.DEFAULT_HEADER;
   if (room.songOffset != null) header = /(^|,)kA13,/.test(header) ? header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + room.songOffset) : header + ",kA13," + room.songOffset;
+  // LONG floors: each room one room further right than the one below (a staircase of rooms), so level x and time only ever
+  // go forward -- every x trigger fires on its own floor (effects, colours, block lights, the deco pass by x), and each
+  // teleport is a lift straight up into the next room's door, just ahead
+  if (room.long) for (const m of objs) m.x = +(m.x + floorShift(room, m.y)).toFixed(3);
   // T0: the tick the player's centre crosses the room's x 0 (it starts at x 0 of the level, on the flat run-up)
   const T0 = Math.ceil(dx / 1.2982501983642578 - 1e-9);
-  return { objects: objs, header, T0, x0: dx, end: (W + after) * 30 + dx };
+  return { objects: objs, header, T0, x0: dx, end: (W + after) * 30 + dx + (room.long ? (F - 1) * W * 30 : 0) };
 }
+
+// a long tower's x shift for something at height y: the floor it sits in (its band runs from a row under the floor's top to
+// a row under the next floor's), times the room's width
+function floorShift(room, y) { const k = Math.max(0, Math.min(room.F - 1, Math.floor((y + 30) / (room.P * 30)))); return k * room.W * 30; }
 
 // THE CAMERA (keys from EFFECTS.md "Camera and player triggers"): a static camera trigger (1914, key 71 = the centre group)
 // a few columns before the room, aimed at a centre object (a deco square 211 the sim never touches) a screen's middle above
@@ -514,12 +673,23 @@ const FACE_NAME = { easy: "EASY", normal: "NORMAL", hard: "HARD", harder: "HARDE
 const TH_BLOCK = 600, TH_LIGHT = 620, TH_GLOW = 640;
 function faceOf(t) { if (typeof t === "string") return FACES[t] ? t : "normal";
   return Object.entries(TIERS).reduce((a, [n, v]) => Math.abs(v - t) < Math.abs(TIERS[a] - t) ? n : a, "normal"); }
+// A LABEL ON A PLATE (DESIGN_RULES.md "Text", knowledge/text_design.md; rules.js "text" flagged v5's floor names as loose words):
+// a dark plate in the floor's block colour with a thin frame in its light, on T3, the words on T4 over it (GD draws a text
+// under a plain block of its own layer, so the words sit a layer up). Static wall labels: no arrival, they are part of the room.
+function plateLabel(x, y, text, s, k, props) {
+  const b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), extra = props || {};
+  const w = String(text).length * 25 * s + 24, h = 30 * s + 12, sq = (ww, hh, ch, zo) => obj(211, x, y, { props: Object.assign({}, extra,
+    { "21": String(ch), "128": String(+(ww / 30).toFixed(3)), "129": String(+(hh / 30).toFixed(3)), "24": "9", "25": String(zo) }) });
+  return [sq(w + 4, h + 4, TH_LIGHT + k, 1), sq(w, h, TH_BLOCK + k, 2),
+    obj(914, x, y, { props: Object.assign({}, extra, { "31": b64(text), "32": String(s), "21": String(TH_LIGHT + k), "24": "11", "25": "3" }) })];
+}
 function themeOf(tiers, F) {
   const face = k => faceOf(tiers[Math.min(k, tiers.length - 1)]), col = k => FACES[face(k)];
   const ground = k => col(k)[1].map(v => Math.round(v * 0.55));
   return { zoom: 0.92, face, col, name: k => FACE_NAME[face(k)],
-    fade: k => [[1000, col(k)[0]], [1001, ground(k)]],
-    start: () => { const out = [[1000, col(0)[0]], [1001, ground(0)]];
+    // the middleground hills (1013 / 1014) a shade off the sky: left undefined the game draws them lilac (v3 GD run)
+    fade: k => [[1000, col(k)[0]], [1001, ground(k)], [1013, col(k)[0].map(v => Math.round(v * 1.4 + 4))], [1014, ground(k)]],
+    start: () => { const out = [[1000, col(0)[0]], [1001, ground(0)], [1013, col(0)[0].map(v => Math.round(v * 1.4 + 4))], [1014, ground(0)]];
       for (let k = 0; k < F; k++) out.push([TH_BLOCK + k, col(k)[1]], [TH_LIGHT + k, col(k)[2], { blend: true }], [TH_GLOW + k, col(k)[2], { blend: true, opacity: 0.3 }]);
       return out; } };
 }
@@ -542,11 +712,11 @@ function themeObjs(room, objs, dx, runup) {
     out.push(sq(cx, top + 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, top + 4, W, 0.3, TH_GLOW + k, -4));
     out.push(sq(cx, ceil - 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, ceil - 4, W, 0.3, TH_GLOW + k, -4));
     // the tier's name over the room, in the gap above its ceiling
-    out.push(obj(914, cx, ceil + 30 + (GR > 1 ? 15 : 0), { props: { "31": b64(th.name(k)), "32": "0.55", "21": String(TH_LIGHT + k), "25": "-2" } }));
+    out.push(...plateLabel(cx, ceil + 30 + (GR > 1 ? 15 : 0), th.name(k), 0.7, k));
     // the rail outside both walls: a thin line the room's height, a tick at its floor, the floor's number on the left
     for (const side of [-1, 1]) { const x = side < 0 ? dx - 24 : dx + W * 30 + 24;
       out.push(sq(x, (top + ceil) / 2, 0.06, (ceil - top) / 30, TH_LIGHT + k, -2), sq(x - side * 6, top + 1, 0.4, 0.07, TH_LIGHT + k, -2));
-      if (side < 0) out.push(obj(914, x - 22, top + 20, { props: { "31": b64(String(k + 1)), "32": "0.5", "21": String(TH_LIGHT + k), "25": "-2" } })); }
+      if (side < 0) out.push(obj(914, x - 22, top + 20, { props: { "31": b64(String(k + 1)), "32": "0.6", "21": String(TH_LIGHT + k), "24": "11", "25": "-2" } })); }
     // THE CLIMB SO FAR (the notation round the tower, Evgeni 2026-11-29: "some interesting notation around that tower"): a
     // strip of F squares beside the right rail, bottom to top, one per floor in that floor's face colour -- lit up to this
     // floor, the floors still to come dark in their own block colour: where you are on the way to demon, at a glance
@@ -589,7 +759,10 @@ function cameraObjs(room, dx, how, base = CHAN_BASE) {
 }
 
 // the section alone as a level with its planned presses at absolute ticks
-function level(z, o = {}) { const L = assemble(z.room ? Object.assign({}, z.room, { blocks: z.blocks, parts: z.parts, deco: z.deco, lane: z.room.lane }) : z, o); return Object.assign(L, { ticks: z.ticks.map(t => t + L.T0) }); }
+function level(z, o = {}) { const L = assemble(z.room ? Object.assign({}, z.room, { blocks: z.blocks, parts: z.parts, deco: z.deco, lane: z.room.lane }) : z, o);
+  // events(tap): the route as press / release events, each press held its own ticks (z.holds) or `tap` ticks
+  const H = z.holds || {}, events = (tap = 18) => z.ticks.flatMap(t => [{ tick: t + L.T0, type: "press" }, { tick: t + L.T0 + (H[t] || tap), type: "release" }]);
+  return Object.assign(L, { ticks: z.ticks.map(t => t + L.T0), events }); }
 
 // THE CHECKS (the generators' critic, as tools/gencheck.js does for the map types):
 //   plan     the planned presses clear it
@@ -661,7 +834,7 @@ function svg(z, o = {}) {
   out.push("</svg>"); return out.join("\n");
 }
 
-module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G, CD_G, LANE_G, MK_G };
+module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, plateLabel, PITCH, CAM_G, CD_G, LANE_G, MK_G, TP_G };
 
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "show", arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

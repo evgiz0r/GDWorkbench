@@ -11,7 +11,7 @@
 //     D  k 28-30 227.0 - 228.2  the music thins: the ring slows, the runes dim, the sky cools
 //     E  228.25 (the song's last big hit, "change" impact 0.55 / break 0.96): two doors slam shut over the player (hides it),
 //                a hot seam glows where they meet, the sky flashes once and the whole stage thuds down and settles
-//     F  228.6 - 231  the gate dims into the dark, the sky goes black, the quiet Claude sign (tools/signature.js overlay)
+//     F  228.6 - end  the gate settles into embers: lit, the ring still turning (never a black end), the quiet Claude sign
 //   v3 (Evgeni on v2: "a bit tame still. some more things on the background ... still a lot of dead space ... no story yet"):
 //     the STORY: a demon wakes inside the gate and tries to get out; the doors are dragged shut on it by two chains.
 //       C  its eyes open in the dark doorway (k 16), it rises behind the rune seal, roars on the bars (jaw drops, glow flares),
@@ -52,7 +52,7 @@ const COL = {
   stone: [46, 20, 40], stoneLit: [92, 38, 52], rim: [255, 110, 40], ember: [255, 170, 70], rune: [255, 200, 120],
   door: [22, 8, 16], seam: [255, 140, 50],
   sky0: [84, 36, 96], dark: [22, 8, 26], groundDark: [10, 3, 12], heat: [92, 18, 22], heat2: [120, 30, 16],
-  flash: [210, 90, 30], black: [5, 1, 6],
+  flash: [210, 90, 30], black: [5, 1, 6], emberSky: [52, 14, 30],
   city: [24, 7, 18], city2: [36, 11, 28], win: [255, 150, 60], lava: [255, 80, 20], moon: [190, 40, 30], moonGlow: [120, 24, 30],
   smoke: [60, 24, 40], void: [8, 2, 6], claw: [120, 24, 14], talon: [235, 215, 170], chain: [70, 50, 60], spark: [255, 210, 120],
   soul: [255, 210, 190], eyeR: [255, 60, 20], ash: [120, 110, 115],
@@ -65,6 +65,17 @@ const FLIGHT = 1.1, PAD = 140, PAD_LEAD = 35;    // pink pad: a 55-unit hop, 0.4
 function fireTimes() {
   const ts = []; let lastF = -9;
   for (const [t, st] of NOTES.notes) if (t >= beatS(4) && t < beatS(27) && st >= 0.8 && t - lastF > NOTES.period * 1.9) { lastF = t; ts.push(t); }
+  return ts;
+}
+// BEAT HOPS from the last shot to the slam (Evgeni 2026-11-30: "the last scene keeps going", no dead endings; tools/autocheck.js
+// found the last 6.6 s a plain run): the player hops on the strong notes while the gate builds, and on past it after the
+// portcullis drops behind him, a pink pad each, never closer than ~2 beats, none in the 0.4 s around the drop, until the song
+// fades (~230.8 s; the level ends ~1.5 s later)
+function hopTimes() {
+  const ts = fireTimes(); let last = ts.length ? ts[ts.length - 1] : -9;
+  for (const [t, st] of NOTES.notes) if (t > last + NOTES.period * 1.9 && t < 230.8 && Math.abs(t - SLAM) > 0.4 && st >= 0.3) { ts.push(t); last = t; }
+  // and on, every 2 beats, as the song rings out: the cube keeps hopping in the ember light to the level's end (~232.8 s)
+  for (let t = last + NOTES.period * 2; t < 232.3; t += NOTES.period * 2) ts.push(t);
   return ts;
 }
 let kitHeader = h => h;   // the chase kit's colour channels (850+), set by parts(), into the header by build()
@@ -374,16 +385,17 @@ function parts(ctx, songT, o = {}) {
   out.push(FX.T.zoom(xs(SLAM) + 0.4, 1.2, 0.05), FX.T.zoom(xs(SLAM + 0.08), 0.85, 1.4));   // then out: the closed gate behind us
   log.push(`ENERGY: stage thump on 31 beats, zoom punches on bars + ${shudders} strongest notes (towers shudder), sky flares on the loud bars, slam shake + zoom`);
 
-  // F. the closed gate dims into the dark
-  const f0 = 229.5;
-  for (const gr of fades.concat([PC], cs.demons.map(d => d.group))) out.push(FX.T.alpha(xs(f0), gr, 0.3, 1.5));
-  for (const gr of [BACK, LAVA, SMOKE, MOON, VOID].concat(WIN)) out.push(FX.T.alpha(xs(SLAM + 0.3), gr, 0, f0 + 1.2 - SLAM));
-  out.push(FX.T.alpha(xs(f0), RING, 0, 1.2));
-  for (const gr of runes.concat(caps)) out.push(FX.T.alpha(xs(f0), gr, 0, 1.2));
-  out.push(FX.T.colour(xs(f0), 1000, COL.black, 1.8), FX.T.colour(xs(f0) + 1, 1001, COL.black, 1.8));
-  out.push(FX.T.colour(xs(f0) + 2, 1013, COL.black, 1.8), FX.T.colour(xs(f0) + 3, 1014, COL.black, 1.8));
-  for (const gr of fades.concat([PC], cs.demons.map(d => d.group))) out.push(FX.T.alpha(xs(231.0), gr, 0, 1.0));
-  log.push(`F gate dims from ${f0} s, dark by 232 s`);
+  // F. the closed gate settles into embers -- and the scene stays lit and moving to the end (Evgeni 2026-11-30: "not to
+  // blackscreen completely ... the last scene would continue (pretty much always)"; tools/endscene.js BLACK / EMPTY / STILL):
+  // the sky cools to a deep ember red (never black), the stage dims to ~60%, the ring keeps turning slowly, the runes glow low
+  const f0 = 229.5, tEnd2 = 233;
+  for (const gr of fades.concat([PC], cs.demons.map(d => d.group))) out.push(FX.T.alpha(xs(f0), gr, 0.7, 1.5));
+  for (const gr of [BACK, LAVA, SMOKE, MOON, VOID].concat(WIN)) out.push(FX.T.alpha(xs(SLAM + 0.3), gr, 0.55, f0 + 1.2 - SLAM));
+  out.push(FX.T.alpha(xs(f0), RING, 0.6, 1.2), FX.T.rotate(xs(f0), RING, 40, tEnd2 - f0, { centre: CEN }));
+  for (const gr of runes.concat(caps)) out.push(FX.T.alpha(xs(f0), gr, 0.45, 1.2));
+  out.push(FX.T.colour(xs(f0), 1000, COL.emberSky, 1.8), FX.T.colour(xs(f0) + 1, 1001, COL.dark, 1.8));
+  out.push(FX.T.colour(xs(f0) + 2, 1013, COL.heat, 1.8), FX.T.colour(xs(f0) + 3, 1014, COL.city2, 1.8));
+  log.push(`F gate settles into embers from ${f0} s, lit and turning to the end`);
   return { objects: out, log };
 }
 
@@ -439,7 +451,7 @@ function build(o = {}) {
   let plan = null;
   if (o.play) header = K.channels(header, { [PLAYCH]: { rgb: COL.rim } });
   if (o.play) { const r = playObstacles(header, end, xFlat, songT); plan = r.events; }
-  else for (const t of fireTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
+  else for (const t of hopTimes()) end.push({ id: PAD, x: +(xFlat(songT(t)) - PAD_LEAD).toFixed(2), y: 2, rot: 0, props: {} });
   const base = plan ? (() => { const lv = GD.parseLevel(levelStr(header, end)); return GD.run(GD.makeWorld(lv.objects, lv.header), plan); })() : runOf(header, end);
   if (base.dead) throw new Error("the empty run dies: " + base.why);
   const ctx = FX.context({ path: base.path, grid: { t0: NOTES.t0 - from, period: NOTES.period } });

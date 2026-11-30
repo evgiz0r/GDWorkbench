@@ -16,7 +16,16 @@
 //   attempt counter text under GD's "Attempt N" at the start
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
+//   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
+//   ending          a black, empty or still last scene (tools/endscene.js)
+//   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
+//   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
+//   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
+//   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
+//   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -35,6 +44,17 @@ function rulesOf(file, opts = {}) {
     if (o.x - half < Z.x1 && o.x + half > Z.x0 && o.y > Z.y0 - 20 && o.y < Z.y1 + 20) att.push(`"${t}" at block ${((o.x - 15) / 30).toFixed(0)}`);
   }
   add("attempt counter", att);
+  // one world from top to bottom (Evgeni 2026-11-30, deco chunk: "a cut in the middle ... half old half new looks ugly"): GD's
+  // ground beside designed structures, a background layer's hard edge mid-view, the background stopping in view (tools/bgseam.js)
+  try { add("background", require("./bgseam.js").lines(require("./bgseam.js").checkLevel(file))); } catch (e) { add("background", ["error: " + e.message]); }
+  // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
+  // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
+  // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
+    try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
+  // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
+  try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
@@ -44,6 +64,10 @@ function rulesOf(file, opts = {}) {
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
+  // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
+    add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route
@@ -51,19 +75,23 @@ function rulesOf(file, opts = {}) {
     const ws = WI.inputWindows(w, sol.events, p, {}).map(x => ({ x: (p[x.tick] || {}).x || 0, t: x.tick / GD.PHYS.TPS, type: x.type, ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000) }));
     add("player timing", ws.filter(x => x.ms < (opts.minMs || 60)).map(x => `block ${(x.x / 30).toFixed(1)} (${x.t.toFixed(2)} s) ${x.type} ${x.ms} ms`));
   }
-  add("hazards matter", S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`));
+  // an auto level (its route has no press) is not judged on the player's inputs, as in score.js: a hazard there need not make
+  // anyone jump, and the floor-change targets are for played levels (an auto's motion: tools/autojank.js, autocheck.js)
+  const auto = presses.length === 0;
+  if (auto) out.auto = true;
+  add("hazards matter", auto ? [] : S.inertHazards(L.level, w, r).map(s => `blocks ${s.a}-${s.b}: ${s.why}`));
   { const N = require("../lib/natural.js");   // physics' route checks (the user's buffer / walk-off rules)
     if (N.unbufferedOrbs) add("orb buffer", N.unbufferedOrbs(w, sol.events).map(o => `block ${(o.x / 30).toFixed(0)}: only a precise click takes it`));
     if (N.pointlessJumps) add("pointless jumps", N.pointlessJumps(w, sol.events).map(j => `block ${(j.x / 30).toFixed(0)}: a jump over nothing${j.down ? " (off a step)" : ""}`)); }
   const m = F.measure(L.level, sol.events), h = [];
-  if (m.jumpS >= 10) {
+  if (m.jumpS >= 10 && !auto) {
     if (m.changesPer10s < 10) h.push(`${m.changesPer10s} floor changes per 10 s (want 10+)`);
     if (m.range != null && m.range < 3) h.push(`range ${m.range} blocks (want 3+)`);
     if (m.flat10 > 0) h.push(`${Math.round(m.flat10 * 100)}% of 10 s windows flat`);
     if (m.ground > 0.45) h.push(`${Math.round(m.ground * 100)}% on the bare floor (want 45% or less)`);
   }
   add("height", h);
-  add("repetition", m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []);
+  add("repetition", !auto && m.jumpS >= 10 && m.repeat > 0.05 ? [`${Math.round(m.repeat * 100)}% of 4-move patterns repeat within 10 s`] : []);
   out.flow = m;
   return out;
 }

@@ -818,3 +818,84 @@ the map without anything". What was behind each:
 - **Energy:** his best light (capsules) breathing every 2 beats, spike halos in phase, rungs 2-3 (lava glow, flame tongues,
   more embers).
 - Open: the big block bodies of the ship stretch are still wide plain areas ("spaces without anything").
+
+### Round 3 (2026-11-30): one floor, one sky
+Evgeni on round 2: "they all seem like they have a cut in the middle it looks bad / if we hide the background or do something
+i think we just to do something over all of it. this half old half new looks ugly". Two causes: GD's own ground (hexagon
+tiles) under our designed structures (the bottom third of every cube screen looked like another level), and the hell sky's
+horizon strip ending at y 330 with the fog band's top at 150, mid-screen once the camera rose. Fixes:
+- `structures.floor: N` (tools/structdeco.js): an options trigger 2899 hides GD's ground and middleground (161, 195;
+  confirmed in GD; the ground still holds the player) and N rows of deco cells under y 0 are dressed with the structures,
+  so blocks that stand on the ground grow out of the same floor. Past its end one wide slab, its centre inside the level.
+- hellsky continuous: the horizon gradient y -60..560 and the fog 20..260, so one sky covers the whole view; a wide last
+  piece covers the run to the end wall.
+- GD puts a level's end 90 units after its LAST OBJECT'S CENTRE, deco included (lib/physics.js makeWorld): deco drawn past
+  the gameplay lengthens the level. Cover the tail with one wide piece whose centre stays inside instead.
+- The check: `tools/bgseam.js` (rules.js "background"). First sweep (58 levels, most without a current route: a ghost run on the ground): GD's ground beside designed structures in 27, a sky layer's edge mid-view in 13, the sky stopping in view in 19; round 2's F is flagged (ground + the fog band's edge), round 3's F is clean.
+- Open: the mesa tops of the ranges still form flat lines; the floor's tail slab is plain.
+
+### Round 4 (2026-11-30): a smooth sky that pulses, brighter rock
+
+Evgeni on round 3: "there are sometimes orthogonal cuts on the background ... if it was smooth it would be nice ... maybe can
+try some small pulses on those mountains" and "some effects in the structure (we have many can do some soft) / we need the
+structures more vibrant in general". The cuts were three things: the flame tongues (1293 strips 30-70 wide with hard sides),
+the lava glow drawn per section (a vertical edge at each section change), and splitLong overlapping see-through 1293 pieces
+by 0.3 units (a bright line every ~270 units). Fixes: hellsky continuous draws `peaks()` (two slopes per peak, overlapping,
+no flat tops), no tongues, one lava glow; splitLong no longer overlaps 1293 pieces; `sky.pulse` adds a blending copy of the
+far and mid ranges on channel 1159 that the deco chunk scene lifts on every beat (`skyPulse`). The rock went from
+[78,30,22] to [150,44,24] with the glow lab's "inner rim" inside every edge. bgseam.js got CUT (narrow tall glow strips).
+
+### Round 5 (2026-11-30): calmer, even, moving
+
+Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not consistent in
+color / there is still no movement in the structure (no moving wave, beats, something fiery)". The uneven colour was the
+glow lab's "inner rim" (a lit strip inside every edge, on top): a 1-block structure is all edge, so it glowed through,
+while a big wall stayed dark inside. Fixes: inner rim out; the sky pulse and the breathe on each bar's first beat (B and E:
+every 2 beats); the scene's `wave` -- one blending square (211, T2) per column run of block cells and the designed floor,
+one group per world column (5000+), all at a rest alpha 0.35, and once a bar a wave rolls through the view left to right at
+700 units/s (rise 0.35 s, fall 1.4 s). A wave must run well past the view (it once stopped in view and left a hard edge),
+and per-cell soft disks (1764) bled into blobs past the blocks and sat under the walls' interior: squares, not disks.
+
+### Round 6 (2026-11-30): seams you can see, one colour, a full ending, no empty views
+
+Evgeni on round 5: "the patterns on the structures are too soft, i dont see them at all, more visible / and still there
+are different colors on hte sections / also in some places the background is just squares idk what happens in the end /
+some very empty sections - as a rule we need to check for such, and think how to add more deco or structures".
+- Patterns: the wave's resting tint (T2, alpha 0.35) lay over the panel seams. The wave is now on T1 zo 9, under the seams
+  (zo 11), rests at 0, and the even glow went into the rock's colour (base [186,64,30], deep [134,46,22]); the seams are
+  2.6 units wide (structdesign SW, was 1.4) in a darker inline [24,5,4].
+- Colour per section: one hell rung through the chunk (the rung changed per section); the wave a narrow heat streak (rise
+  0.12 s, fall 0.35 s, opacity 0.3: its 1.4 s trail had tinted half the screen, so one part of a wall read brighter).
+- The ending: the mountains end in one long low ridge (hellsky `peaks` tail, 1600: its centre at the range's end, its slope
+  running 800 past), the horizon, fog and lava glow in one wide tail piece each (the strips stop where it starts: see-through
+  1293 overlaps draw bright seams), and the floor's slab past its last block is 3000 wide in the floor's deep colour with
+  its row seams and lit top line. All centred inside the level, so it is no longer.
+- Empty views: `tools/emptyview.js` (rules.js "empty views") rasters the view along the run in 30-unit cells against the play
+  layers (B2 up, glows and anything under 30% opacity left out) and flags 1 s+ with a 6x6 block hole and under 60% filled;
+  on round 5's F it found the ship stretch at 11-12 s (his screenshot) and the run-out. `tools/bgfill.js` stands a background
+  tower in every such hole as the level is built (scene `fill`): a dark silhouette of the rock on B2 from the floor or hanging
+  from above the view, a lit outline, a cap, glowing windows. Round 6 F: the ship stretch is filled; the last 3 s (the run-out
+    past the last jump, 26.3-29.5 s) still flagged in the first build. Fixed the same day (the coordinator: background deco
+  needs no extra length): a run-out skyline (bgfill `runout`) -- 3-4 towers built in the 300 units past the last gameplay,
+  each in its own group locked to the player's x at 0.7-0.97 (scenekit lockX), so they start on the right of the view and fan
+  out slowly into the end screen while their build positions stay inside the level. emptyview passes, F stays 29.1 s.
+  Gotcha: every object counts for the level's end, triggers too, and structdeco's floor and sky run to the furthest object +
+  600: a scene object (a tower, an alpha trigger timed past the rock) beyond the gameplay pushed the end out 0.9-1.4 s.
+
+### Round 7 (2026-11-30): cracks and lava
+
+Evgeni on round 6: "i still dont see any clear patterns, its too soft. the buildings and deco look nicer. im thinking some
+more deco in missing places. some lava things flowing from top to bottom here and there in the structures especially where
+its empty, behind the gameplay". `tools/lavafall.js` (scene keys `cracks`, `lava`):
+- cracks: from 28% of the open-top cells a crooked walk down through the rock (blockart's veins), a soft glow under a hot
+  tapering core, on T1 zo 12-13 above the panel seams: a pattern that reads at a glance (45% of cells read as lightning).
+- lava streams down the rock: from an open top down a column of 3+ cells, one every ~7 blocks, over the design (T1).
+- lava falls in empty sky: from the underside of rock above the player's band (or from above the view) down to rock or the
+  floor, on B2, never across the route's band +-60 (lava there reads as a hazard), with a splash glow.
+- fountains (round 8; Evgeni: "in the middle of gameplay we need some more deco too ... the lava to go behind the game play as a
+  soft fountain"): `fountains()` -- every ~9-12 blocks, in the column with the most air nearby, a jet from the floor up to
+  55-85% of the room under the roof (2+ blocks left for the crown), opening into two curtains of drops falling back; on B3
+  behind the towers and every play object, a dark-red sheath at 0.6 so it reads on the bright sky and a blended hot core; it
+  may cross the player's band since it is faint and far. A band runs UP it every 2 beats. Short where corridors are low.
+- flowing: every lava column is cut in 15-unit segments in 4 groups by height; every 2 beats a bright band runs down
+  (alpha triggers), the groups resting at 0.55.

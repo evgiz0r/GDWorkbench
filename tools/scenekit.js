@@ -333,7 +333,7 @@ function splitLong(objs, max = 270) {
     for (let i = 0; i < n; i++) {
       const c = Object.assign({}, q, { props: Object.assign({}, p) });
       c.x = +(q.x - w / 2 + pw * (i + 0.5)).toFixed(2); if (p[2] != null) c.props[2] = String(c.x);
-      c.props[128] = r3((pw + 0.3) / base); if (p[129] == null) c.props[129] = r3(k); delete c.props[32];
+      c.props[128] = r3((pw + (q.id === 1293 ? 0 : 0.3)) / base); if (p[129] == null) c.props[129] = r3(k); delete c.props[32];   // a 1293 fade is see-through: an overlap drew a bright seam line (deco chunk round 4)
       out.push(c);
     }
   }

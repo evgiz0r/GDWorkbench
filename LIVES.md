@@ -234,6 +234,42 @@ appears: no press and nothing in the way, and prints each checkpoint's grace. He
 3 / 2 / 1 sitting on the ceiling saws ahead. The countdown now stands behind the player under the hearts ("-1 LIFE" under the
 digit, digit 1.5x) and the arrival glow is small; run hgl_cp1c shows it clear of the play.
 
+## v10: the checkpoint marker in the level's own look (2026-11-30)
+
+Evgeni: "1 checkpoint ... something clear in the level in the themeing of the level and the other blocks/spikes (but its deco
+so much softer and bit different) ... on places we dont instantly need to hit". The default marker is now a BANNER
+(lib/lives.js `banner`; the torch stays as `marker: "torch"`): a thin pole, a cloth banner with a stripe and a cap, in the
+level's own colour channels near the spot (tools/lives.js reads the most used block channel within 10 blocks for the pole and
+cloth, the hazards' channel for the stripe, cap and light), only plain squares (211) and balls (1764) -- nothing that reads as a
+spike, saw or block edge -- in one group faded to 0.5 at x 3 (`markAlpha`), hung 45 units ABOVE the route's top within 5 blocks
+of the spot (under its bottom upside down: `markY`), 1.5 blocks behind the spot. Lit (passed / respawned there): a glow in
+the accent channel. `tools/lives.js check` now prints "markers: N objects, 0 gameplay-like, 0 on the route -> ok" (the marker
+group's objects against the route's player box and their kinds). Hellgate lives with banners: 66 marker objects, 0 / 0;
+GDLM 73 sunny streets: 42, 0 / 0. Not seen in GD yet.
+
+## v11: lives gained on the way, the tower (2026-11-30)
+
+Evgeni on TowerOfSkill v4: "we wanted the lives implemented ( lets start with 3 , gain 1 as you go level 1 up, each level
+restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we dont instantly need to hit".
+- `lib/lives.js` `gain`: N lives more at each checkpoint reached on foot (in cp_k: C == k - 1 there, so a respawn at k never adds
+  one); the hearts are counted again right after, so the new heart appears as the player passes. The HUD has room for
+  lives + gain x checkpoints hearts (at most 10). Game over still gives the start's N.
+- `tools/lives.js add ... --gain 1 --respawn off`: `--respawn off` drops the slow-motion "-1 LIFE 3 2 1" (the tower's doors have
+  their own 3-2-1 on the bar before each floor's gameplay, so the respawn is shown there).
+- The tower (tools/towerlab.js --side faces): 3 lives, +1 per floor, a checkpoint at each floor's door (floors 2-5), the song
+  seeking to the door's moment on a respawn. Unchecked in GD: the gain pickup on foot, the hearts recount mid-run.
+
+## v10 build notes (2026-11-30)
+
+- The words lives shows ("-1 LIFE", the countdown digit, the burst's "CHECKPOINT") are signs now: a dark plate (channel 996,
+  0.8) and a thin frame in the word's colour on T3, the word on T4 (tools/rules.js "text" LOOSE: 17 spots -> 0).
+- The logic's groups go in the level's highest FREE run of ids under 10000 (`usedGroups`): Hellgate v10's re-stitched chase
+  keeps its groups up to 9757, so "above the level's own" no longer fit.
+- Hellgate lives v10 = the re-stitched full Hellgate (the chase's demons back: tools/splice.js had cut every 1764 ball of
+  the first part, so the second splice dropped the chase's; actorview: no MISSING) + 11 banner checkpoints. rules.js on it:
+  the lives text clean; 6 wave entries in Hellgate's own gameplay fail the transitions check (41.7, 55.0, 73.2, 106.4,
+  126.3, 172.6 s: a player who lets go, or holds, dies within 0.5 s) -- the Hellgate thread's to fix, not lives'.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
@@ -255,3 +291,9 @@ planned.json dies at x 418). v6 (lives v6: slow-motion respawn, -1 LIFE / 3 2 1,
 - The arrival rule (tools/arrival.js): mark where the respawn lands and give a short calm moment.
 - Platformer levels: 2063 checkpoints + on death (1812) instead of the lane.
 - A generator / brief option (`"lives": {count, every}`) in typebuild / make.js: the keys it needs are confirmed (run 1).
+
+### v12: the start lane shows the level's look (2026-11-30)
+Evgeni on tower v5: "at first it flickered on the first 0.2 seconds from some layout". The level was shifted right by the lane, so its
+instant start setup (colour, alpha, zoom, options triggers at its first 2 blocks) fired only after the lane: GD drew the default
+colours, ground and the hidden machinery for ~0.2 s. `lives.js add` now moves those triggers into the lane (x <= 45, before the
+lane's teleports at 63) and writes their colours into the header (kS38), so frame 0 already has them.

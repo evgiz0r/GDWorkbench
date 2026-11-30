@@ -2,7 +2,9 @@
 //   -> EVERY transition is safe (Evgeni 2026-11-30: "we have a check on a level has ok transitions? doesnt die instantly after
 //      some portal if on the ground normally"; before: 2026-11-30 on GDLM 90's ship entry, "cant die in like 0.5 seconds of
 //      transition"). A transition = any portal that changes the player: mode, gravity, speed, size, dual. After it, a player who
-//      does NOTHING (lets go) and a player who HOLDS must both live `secs` (0.5 s), until the next change.
+//      does NOTHING (lets go) and a player who HOLDS must both live `secs` (0.5 s), until the next change. A gravity or speed
+//      portal alone (a section's own flip, the cube on the ground) gets `secs` x 0.6 (0.3 s: not "instantly"; a press is
+//      often planned right after a flip, that is its gameplay).
 //   With a saved route (the viewer's, tools/solutions.js or <level>.planned.json events): at every tick the route's state
 //   changes (mode / gravity / speed / mini / dual), the route is played to there and the button let go or held from there.
 //   With none (a fresh build, the cloud): each portal gate from its way in -- a jumping mode (cube, robot, ball, spider) from
@@ -10,7 +12,10 @@
 //   span -- the player put 45 units before it in the state before it. A gate FAILs when the ground start dies, or a flying
 //   start dies at its middle height or at a third of its heights.
 //   Covers wave entries too (tools/waveentry.js stays for its own report note). In tools/rules.js ("transitions"), score.js
-//   gate "transitions" (WARN), report.js note "no grace".
+//   gate "transitions" (FAIL; WARN on an auto level), report.js note "no grace" (waveentry --all).
+//   The joins that make it pass (tools/typebuild.js, 2026-11-30): a full jump's room over the floor through the gate and the
+//   next section's first columns (cube 4 rows, robot 6, into or out of either), and a slope up onto the gate's one-block step.
+//   A gravity / speed portal alone gets 0.3 s (0.6 x secs): a press is often planned right after a section's own flip.
 //   Exported: routeChecks(GD, w, events, path, {secs}), staticChecks(GD, w, objects, header, {secs}), checkLevel(file, o)
 "use strict";
 const TPS = 240;
@@ -31,11 +36,11 @@ function routeChecks(GD, w, events, path, o = {}) {
     const a = path[t - 1], b = path[t];
     if (!a || !b || b.dead || keyOf(a) === keyOf(b)) continue;
     const pre = events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
+    const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2, NN = big ? N : Math.round(N * 0.6);
     const tryIt = hold => { const ev = pre.slice(); if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
       const p = GD.run(w, ev).path, k1 = keyOf(b);
-      for (let k = t; k < Math.min(p.length, t + N); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1) break; }
+      for (let k = t; k < Math.min(p.length, t + NN); k++) { if (p[k].dead) return { dies: true, at: +((k - t) / TPS).toFixed(2), why: p[k].why }; if (k > t && keyOf(p[k]) !== k1) break; }
       return { dies: false }; };
-    const big = a.mode !== b.mode || !!a.mini !== !!b.mini || !!a.p2 !== !!b.p2;
     if (!big && !GROUNDED.has(b.mode)) continue;   // a gravity / speed portal inside a flying section is its gameplay
     out.push({ t: +(t / TPS).toFixed(2), x: +((GD.progressX ? GD.progressX(b) : b.x) / 30).toFixed(1), change: what(a, b), from: a.mode, big, noinput: tryIt(false), held: big ? tryIt(true) : { dies: false } });
   }
@@ -57,7 +62,7 @@ function staticChecks(GD, w, objects, header, o = {}) {
       if (e.kind === "mode") mode = e.mode; else if (e.kind === "gravity") grav = e.grav === 0 ? -grav : e.grav; else if (e.kind === "speed") sp = e.speed; else if (e.kind === "size") mini = e.mini; }
     const big = g.some(q => ["mode", "size", "dual"].includes(info(q).kind) && (info(q).kind !== "mode" || info(q).mode !== before.mode));
     if (!big && !GROUNDED.has(before.mode)) continue;
-    const starts = [];
+    const NN = big ? N : Math.round(N * 0.6), starts = [];
     if (GROUNDED.has(before.mode)) {   // the floor under the way in (the roof when upside down), inside the portal's span
       let best = null;
       for (const b of w.items) { if (b.kind !== "solid" && b.kind !== "slope") continue; if (b.x1 < x0 - 15 || b.x0 > x0 + 15) continue;
@@ -71,9 +76,9 @@ function staticChecks(GD, w, objects, header, o = {}) {
     for (const s0 of starts) for (const hold of big ? [false, true] : [false]) {
       const s = Object.assign(GD.startState(w), { x: x0, y: s0.y, vy: 0, sp: before.sp, mode: before.mode, grav: before.grav, mini: before.mini, grounded: s0.ground, floorY: 0, ceilY: Infinity });
       const r = (() => { let t0 = -1, k0 = keyOf(s);
-        let k = 0; for (; k < N + 120 && !s.dead && !s.done; k++) { GD.step(w, s, { press: hold && k === 0, held: hold }); const kk = keyOf(s);
+        let k = 0; for (; k < NN + 120 && !s.dead && !s.done; k++) { GD.step(w, s, { press: hold && k === 0, held: hold }); const kk = keyOf(s);
           if (t0 < 0) { if (kk !== k0) { t0 = k; k0 = kk; } else if (k > 60) return null; continue; }
-          if (kk !== k0 || k - t0 >= N) break; }
+          if (kk !== k0 || k - t0 >= NN) break; }
         if (t0 < 0) return null; return s.dead ? { dies: true, at: +((k - t0) / TPS).toFixed(2), why: s.why } : { dies: false }; })();
       if (r) res.push({ y: Math.round(s0.y), ground: s0.ground, hold, ...r });
     }
@@ -86,16 +91,41 @@ function staticChecks(GD, w, objects, header, o = {}) {
   return out;
 }
 
+// grace(GD, level, events) -> {removed: [{x, y, id, t}], left: [...]}: for a level whose route is fixed (an auto, a planned
+// level), every transition where a held (or let-go) button dies within the grace: the hazard the player dies on is taken out,
+// as long as the route still clears without it. Changes level.objects in place; up to 8 rounds. (GDLM 93 v6: a UFO portal
+// under a hanging spike row killed a held button 0.2 s in.)
+function grace(GD, level, events = [], o = {}) {
+  const removed = []; const kill = (hold, t, ev) => { const e = ev.slice(); const pre = e.filter(q => q.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
+    if (down && !hold) e.push({ tick: t, type: "release" }); if (!down && hold) e.push({ tick: t, type: "press" }); return e.filter(q => q.tick <= t).concat([]).sort((a, b) => a.tick - b.tick); };
+  for (let round = 0; round < (o.rounds || 8); round++) {
+    const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path;
+    const bad = routeChecks(GD, w, events, path, o).filter(q => q.fail);
+    if (!bad.length) return { removed, left: [] };
+    const q = bad[0], t = Math.round(q.t * TPS), hold = q.held.dies && !q.noinput.dies;
+    const p = GD.run(w, kill(hold, t, events)).path, d = p.findIndex((s, k) => k >= t && s.dead);
+    if (d < 0) return { removed, left: bad };
+    const s = p[d], hs = level.objects.map((ob, i) => ({ ob, i, k: (GD.objInfo(ob.id) || {}).kind })).filter(h => h.k === "hazard")
+      .map(h => ({ ...h, dist: Math.hypot(h.ob.x - s.x, h.ob.y - s.y) })).filter(h => h.dist < 45).sort((a, b) => a.dist - b.dist);
+    if (!hs.length) return { removed, left: bad };
+    const h = hs[0], keep = level.objects.slice(); level.objects.splice(h.i, 1);
+    const w2 = GD.makeWorld(level.objects, level.header), r2 = GD.run(w2, events), last = r2.path[r2.path.length - 1];
+    if (last.dead) { level.objects = keep; return { removed, left: bad }; }
+    removed.push({ x: Math.round(h.ob.x), y: Math.round(h.ob.y), id: h.ob.id, t: q.t });
+  }
+  return { removed, left: ["rounds"] };
+}
+
 function checkLevel(f, o = {}) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
   let ev = null;
   if (!o.static) { const GR = require("./gravrepeat.js"); try { const S = require("./solutions.js").get(L.levelStr, true); if (S && S.events) ev = S.events; } catch (e) {}
     if (!ev) { try { global.window = global.window || {}; if (!window.GD_LEVELS) require("../viewer/levels.js"); const e = (window.GD_LEVELS || []).find(l => l.file && f.replace(/\\/g, "/").endsWith(l.file)); if (e && e.solution && e.solution.events) ev = e.solution.events; } catch (e) {} }
     if (!ev) ev = GR.routeOf(f); }
-  if (ev) { const p = GD.run(w, ev).path; return { file: f, name: L.name, route: true, checks: routeChecks(GD, w, ev, p, o) }; }
+  if (ev) { const p = GD.run(w, ev).path; return { file: f, name: L.name, route: true, presses: ev.filter(e => e.type === "press").length, checks: routeChecks(GD, w, ev, p, o) }; }
   return { file: f, name: L.name, route: false, checks: staticChecks(GD, w, L.level.objects, L.level.header, o) };
 }
-module.exports = { routeChecks, staticChecks, checkLevel, keyOf };
+module.exports = { routeChecks, staticChecks, checkLevel, keyOf, grace };
 
 if (require.main === module) {
   const fs = require("fs"), path = require("path"), a = process.argv.slice(2), secs = a.includes("--secs") ? +a[a.indexOf("--secs") + 1] : 0.5;

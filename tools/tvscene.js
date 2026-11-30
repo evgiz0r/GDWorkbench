@@ -28,8 +28,17 @@ function build(ctx, o) {
   // is centred on the view: GD zooms round the screen's centre, 0.14 of a 1x view (569) right of the player.
   const [ix0, ix1, iy0, iy1] = o.inner || [-230, 400, -26, 326];
   const xOn = xOfT(o.on), dur = o.off - o.on;
-  // 1  into the TV: a burst of static over everything (a glitch cut, not a plain white flash), locked to the camera
-  { const g = ctx.hideAtStart(ctx.group()), xF = xOfT(o.flash - 0.15), white = C([236, 238, 244]), grey = C([120, 122, 132]), dark = C([40, 40, 48]);
+  // the looping motions start on the song's beats (o.grid = {bpm, t0}; tools/rules.js "beat early": events land on or after
+  // the music, never just before)
+  const BP = o.grid ? 60 / o.grid.bpm : 0.4255, onBeat = t => o.grid ? o.grid.t0 + Math.ceil((t - o.grid.t0) / BP - 1e-6) * BP : t;
+  // 1  into the TV. Round 6 (Evgeni 2026-11-30: "the insta jumps into the next scenes ... slowly zoom in into the view you want,
+  //    and then the other objects appear"): o.dip = [in s, out s] -- the table's scene has cleared to the TV (depth3d
+  //    handFade), the view dips softly to the room's dark, and the TV in its room comes up out of it while the camera eases
+  //    from o.from = {zoom, tilt} to the TV's view over o.settle s. Without o.dip: the old burst of static.
+  if (o.dip) { const g = ctx.hideAtStart(ctx.group()), xF = xOfT(o.flash - 0.15), dk = C(o.dipRgb || [16, 12, 18]);
+    add(D3.tiles(xF - 1400, xF + 1800, -900, 1200, dk, "T3", 60, [g]));
+    add([T.lockCamera(xF, g, o.on - o.flash + o.dip[1] + 0.6), T.alpha(xOfT(o.on - o.dip[0]), g, 1, o.dip[0]), T.alpha(xOfT(o.on + 0.02), g, 0, o.dip[1])]); }
+  else { const g = ctx.hideAtStart(ctx.group()), xF = xOfT(o.flash - 0.15), white = C([236, 238, 244]), grey = C([120, 122, 132]), dark = C([40, 40, 48]);
     add(D3.tiles(xF - 1100, xF + 1500, -700, 1000, white, "T3", 60, [g]));
     const gN = ctx.hideAtStart(ctx.group());
     for (let y = -400, k = 0; y < 760; y += 18, k++) add([O(211, xF + 200 + ((k * 37) % 90) - 45, y, { ch: k % 3 ? grey : dark, z: "T3", zo: 61, sx: 50, sy: k % 4 ? 0.25 : 0.5, groups: [gN] })]);
@@ -42,7 +51,8 @@ function build(ctx, o) {
   const woodF = C([118, 76, 44]), woodT = C([150, 100, 60]), sofa = C([28, 22, 34]), lampC = C([255, 214, 140], 0.85), shadeC = C([236, 196, 120]);
   const X0 = xOn, Bz = 26, D = [52, 30];                               // bezel width, the box's depth on screen (back and up)
   const R = (x0, x1, y0, y1, ch, zo) => D3.tiles(X0 + x0, X0 + x1, y0, y1, ch, "T3", zo, [gB]);
-  const P = (pts, ch, zo) => D3.poly(pts.map(([x, y]) => [X0 + x, y]), ch, "T3", zo, [gB]);
+  // (P draws as well as returns: until 2026-11-30 its result was dropped in most calls, so the TV's top and side faces never drew)
+  const P = (pts, ch, zo, groups = [gB]) => { const r = D3.poly(pts.map(([x, y]) => [X0 + x, y]), ch, "T3", zo, groups); add(r); return []; };
   // the wall everywhere outside the TV (big: the turn shows past the view's corners), wallpaper stripes
   const fx0 = ix0 - Bz, fx1 = ix1 + Bz, fy0 = iy0 - Bz - 8, fy1 = iy1 + Bz;
   add(R(-1300, fx0, -900, 1300, wallC, 40)); add(R(fx1, 1700, -900, 1300, wallC, 40)); add(R(fx0, fx1, fy1, 1300, wallC, 40)); add(R(fx0, fx1, -900, fy0, wallC, 40));
@@ -60,16 +70,32 @@ function build(ctx, o) {
   add(R(fx0 - 120, fx1 + 120, fy0 - 260, fy0 - 48, woodF, 42));
   P([[fx0 - 120, fy0 - 48], [fx1 + 120, fy0 - 48], [fx1 + 120 + D[0], fy0 - 48 + D[1]], [fx0 - 120 + D[0], fy0 - 48 + D[1]]], woodT, 42);
   for (const xx of [fx0 - 60, mx, fx1 + 60]) add(R(xx - 2, xx + 2, fy0 - 240, fy0 - 70, plastic, 43));
-  add(R(fx0 - 230, fx0 - 222, fy0 - 48, fy1 - 30, plastic, 43)); add(P([[fx0 - 270, fy1 - 30], [fx0 - 182, fy1 - 30], [fx0 - 200, fy1 + 40], [fx0 - 252, fy1 + 40]], shadeC, 44) || []);
+  add(R(fx0 - 230, fx0 - 222, fy0 - 48, fy1 - 30, plastic, 43)); P([[fx0 - 270, fy1 - 30], [fx0 - 182, fy1 - 30], [fx0 - 200, fy1 + 40], [fx0 - 252, fy1 + 40]], shadeC, 44);
   add([O(497, X0 + fx0 - 226, fy1 - 20, { ch: lampC, z: "T3", zo: 43, s: 3.5, groups: [gB] })]);
   for (let k = 0; k < 9; k++) add([O(497, X0 + fx0 - 140 + k * 120, fy0 - 250 + (k % 2) * 14, { ch: sofa, z: "T3", zo: 48, sx: 3.6, sy: 2.4, groups: [gB] })]);
   // the screen's own look: scanlines and a glass glare over the play (faint, never hiding it)
   const scan = C([0, 0, 0], 0.13), glare = C([255, 255, 255], 0.07);
   for (let y = iy0 + 6; y < iy1; y += 9) add([O(211, X0 + (ix0 + ix1) / 2, y, { ch: scan, z: "T3", zo: 39, sx: (ix1 - ix0) / 30, sy: 0.07, groups: [gB] })]);
   P([[ix0 + 40, iy1], [ix0 + 150, iy1], [ix0 + 40, iy1 - 180], [ix0 - 0, iy1 - 180]].map(([x, y]) => [Math.max(ix0, x), y]), glare, 39);
+  // the hole is clear (the rule since 2026-11-30, knowledge/checklist.md "Gameplay inside a drawn screen"): no opaque piece of
+  // the TV or the wall (zo 40+, not the scanlines / glare) reaches into the band's rows plus half a block, floor and roof
+  { const band = o.band || [0, 300], m = 15, bx0 = X0 + ix0, bx1 = X0 + ix1;
+    if (iy0 > band[0] - m || iy1 < band[1] + m) notes.push({ level: "FAIL", what: `the screen hole (y ${iy0}-${iy1}) does not hold the band ${band[0]}-${band[1]} with a ${m}-unit margin` });
+    for (const q of out) { if (!(q.props && String(q.props[57] || "").split(".").includes(String(gB))) || q.id !== 211) continue;
+      const zo = +(q.props[25] || 0); if (zo < 40) continue;
+      const hw = 15 * (+(q.props[128] || q.props[32] || 1)), hh = 15 * (+(q.props[129] || q.props[32] || 1));
+      if (q.x + hw > bx0 + 1 && q.x - hw < bx1 - 1 && q.y + hh > band[0] - m + 1 && q.y - hh < band[1] + m - 1) {
+        notes.push({ level: "FAIL", what: `a TV / wall piece at (${(q.x - X0).toFixed(0)}, ${q.y.toFixed(0)}) reaches into the screen hole over the band` }); break; } } }
   add([T.lockCamera(xOn, gB, dur + 0.5, { y: false }), T.alpha(xOn, gB, 1, 0)]);
   // the zoom and the turn: the TV in the room, then the push in (straightening as the screen fills the view)
-  add([T.zoomE(xOn, o.zoom || 0.5, 0), T.camRotate(xOn, o.tilt != null ? o.tilt : -8, 0)]);
+  if (o.dip && o.from) add([T.zoomE(xOn, o.from.zoom, 0), T.camRotate(xOn, o.from.tilt || 0, 0), T.zoomE(xOfT(o.on + 0.03), o.zoom || 0.5, o.settle || 1.3, 2),
+    T.camRotate(xOfT(o.on + 0.03), o.tilt != null ? o.tilt : -8, o.settle || 1.3, { ease: 2 })]);
+  else add([T.zoomE(xOn, o.zoom || 0.5, 0), T.camRotate(xOn, o.tilt != null ? o.tilt : -8, 0)]);
+  // the view centred on the hole (Evgeni on a27e27f9: "the ship is still on the bottom somewhere"; his clear measured GD's
+  // camera at y ~305 through the ship, the hole's centre at 150 -- the hole sat in the view's lower half, its bottom at the
+  // view's edge): a camera offset down by the difference, back to 0 out of the TV. o.camY = GD's camera centre in the ship.
+  const camDy = (iy0 + iy1) / 2 - (o.camY != null ? o.camY : 305);
+  if (Math.abs(camDy) > 4) add([T.camOffset(xOn, 0, o.dip && o.from ? camDy * 0.6 : camDy, 0), T.camOffset(xOfT(o.on + 0.03), 0, camDy, o.dip && o.from ? (o.settle || 1.3) : 0, 2), T.camOffset(xOfT(o.off), 0, 0, 0)]);
   if (o.push) add([T.zoomE(xOfT(o.push[0]), o.push[2], o.push[1] - o.push[0], 2), T.camRotate(xOfT(o.push[0]), 0, o.push[1] - o.push[0], { ease: 2 })]);
   // glitches: a few short bursts of colour bars over the screen (o.glitch: [s]), the TV being a TV
   { const gG = ctx.hideAtStart(ctx.group()), mag = C([255, 40, 200], 0.45), cyan = C([40, 240, 255], 0.45), wht = C([255, 255, 255], 0.5);
@@ -103,7 +129,7 @@ function build(ctx, o) {
       add(D3.poly([[bx - 6, by + 3], [bx, by], [bx, by - 1.5], [bx - 6, by + 1.5]], birdC, "B3", 4, [gBird]));
       add(D3.poly([[bx, by], [bx + 6, by + 3], [bx + 6, by + 1.5], [bx, by - 1.5]], birdC, "B3", 4, [gBird])); }
     add([T.lockCamera(xOn, gBird, d + 0.4, { y: false, modX: 0.75 }), T.alpha(xOn, gSky, 1, 0), T.alpha(xOn, gFar, 1, 0), T.alpha(xOn, gBird, 1, 0)]);
-    for (let k = 0; k < 6; k++) add([T.move(xOfT(o.on + 0.5 + k * 1.6), gBird, -30, k % 2 ? 8 : -8, 1.6, 0)]);
+    for (let k = 0; k < 6; k++) add([T.move(xOfT(onBeat(o.on + 0.5) + k * 6 * BP), gBird, -30, k % 2 ? 8 : -8, 6 * BP, 0)]);
     const xg = xOfT(o.channel + 0.15); add([T.alpha(xg, gSky, 0, 0), T.alpha(xg, gFar, 0, 0), T.alpha(xg, gBird, 0, 0)]);
   }
   { // the desert channel
@@ -132,12 +158,17 @@ function build(ctx, o) {
   // 4  the clouds: the real blocks there hidden, each drawn as a cloud puff over its square (never past it into the open
   //    corridor by more than a few units: the cloud IS the block), the floor and the roof of the band a cloud bank
   const white = C([250, 252, 255]), shade = C([214, 226, 244]), litTop = C([255, 255, 255]), gHide = ctx.hideAtStart(ctx.group());
+  // soft motion on the clouds (Evgeni on a27e27f9: "some soft animations on the clouds"): the lit puffs on top of each cloud
+  // column breathe up and down 3 units, every other column the other way, the banks and the far clouds drift; the cloud body
+  // over the hitbox never moves (the cloud IS the block)
+  const gPuff = [ctx.group(), ctx.group()];
+  for (let t = onBeat(o.on), k = 0; t < o.clouds[1]; t += 5 * BP, k++) for (let i = 0; i < 2; i++) add([T.move(xOfT(t), gPuff[i], 0, (k + i) % 2 ? 3 : -3, 5 * BP, 13)]);
   const inT = (q, a, b) => q.x >= xOfT(a) && q.x <= xOfT(b);
   const isMach = q => [12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 200, 201, 202, 203, 1334, 2902, 2064].includes(q.id);
   for (const q of o.objects) if (inT(q, o.flash - 0.3, o.off + 0.5) && (q.id === 1 || isMach(q) || (q.id === 98 && q.props && q.props[57]))) {
     q.props = q.props || {}; q.props[57] = [q.props[57], gHide].filter(Boolean).join(".");
     if (q.id === 1 && inT(q, o.clouds[0], o.clouds[1])) {
-      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 }), O(497, q.x + 5, q.y + 6, { ch: litTop, z: "T1", zo: 6, s: 0.55 })]);
+      add([O(497, q.x, q.y, { ch: white, z: "T1", zo: 5, s: 1.05 }), O(497, q.x - 6, q.y - 5, { ch: shade, z: "T1", zo: 4, s: 0.95 }), O(497, q.x + 5, q.y + 6, { ch: litTop, z: "T1", zo: 6, s: 0.55, groups: [gPuff[(q.x / 30 | 0) % 2]] })]);
     }
   }
   // the cloud banks under and over the band (world-placed: they scroll), and a few far clouds
@@ -148,6 +179,73 @@ function build(ctx, o) {
     add([O(497, x, -28 + k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] }), O(497, x + 11, 330 - k, { ch: white, z: "B1", zo: 2, s: 1.3, groups: [gBank] })]);
   }
   add([T.alpha(xOfT(o.channel + 0.15), gBank, 0, 0)]);
+  for (let t = onBeat(o.on), k = 0; t < o.clouds[1]; t += 6 * BP, k++) add([T.move(xOfT(t), gBank, k % 2 ? 10 : -10, k % 2 ? 4 : -4, 6 * BP, 13)]);
+  // 4b the cat outside the TV (Evgeni: "maybe the cat trying to hit us from outside the screen for few seconds"; round 5: "the
+  //    cat on the tv is not that visible. i actually want some kind of cat obscure some of its gameplay with its paw ( not
+  //    instant movements )"): the same grey cat as on the tables -- its head peeks over the TV's top edge, ears up, and its big
+  //    paw comes slowly down INTO the screen ahead of the ship, pats there, covering what comes for a while, and slowly lifts.
+  //    It covers only the stretch ahead of the ship (things pass out from under it with o.pawLead s or more to go), never the
+  //    ship itself; every move eases over 0.6 s or more (no snaps)
+  if (o.catPaw) { const [pa, pb] = o.catPaw, gP = ctx.group(), gHd = ctx.hideAtStart(ctx.group());
+    // round 6 (Evgeni: "the cat is ugly in th second, can we reuse the exact same one as in the first table? ... its all the
+    // same cat"; "the motions around have to be slower"): THE table cat (tools/depthprops.js drawCat), k times its size, walks
+    // onto the TV's top, and its arm -- a box in the cat's own fur, hidden behind its body and the top bezel -- reaches down
+    // into the screen. Every move 1.2 s+.
+    // round 6b: the TV's top is at the view's edge in GD (and the video), so the cat sits on the sideboard right of the TV and
+    // reaches up-left into the screen (its arm along the tables' -V, the way the cat reaches on the table); the arm fades in as
+    // it reaches and out as it pulls back
+    const DP = require("./depthprops.js"), k = o.catK || 7, px = o.catPawX != null ? o.catPawX : ix1 - 95;
+    const ox = fx1 + 70, oy = fy0;
+    const cat = DP.drawCat({ x: X0 + ox, y: oy, k, cu: 11, cv: 0, d: [-1, 0], C, z: "T3", zo: 50, groups: [gB, gHd] }); add(cat.objects);
+    const L = Math.abs((ox - px) / (k * D3.V[0]));
+    add(D3.prism({ S: cat.S }, [[-1.8, -L + 2], [1.8, -L + 2], [1.8, 0], [-1.8, 0]], 4, 9, cat.fur, "T3", 47, [gB, gHd, gP]));
+    add(D3.prism({ S: cat.S }, [[-3, -L - 2], [3, -L - 2], [3, -L + 3], [-3, -L + 3]], 5, 8.5, cat.dark, "T3", 48, [gB, gHd, gP]));
+    const walk = o.catWalk || 1.6, dn = o.pawDown || 1.6, up = o.pawUp || 1.6, hold = pb - pa - dn - up, aV = [k * L * D3.V[0], k * L * D3.V[1]];
+    add([T.move(xOn - 5, gHd, 160, 0, 0, 0), T.move(xOn - 5, gP, aV[0], aV[1], 0, 0), T.alpha(xOn - 5, gP, 0, 0),
+      T.alpha(xOfT(pa - walk), gHd, 1, walk * 0.6), T.move(xOfT(pa - walk), gHd, -160, 0, walk, 2),
+      T.move(xOfT(pa), gP, -aV[0], -aV[1], dn, 2), T.alpha(xOfT(pa), gP, 1, dn * 0.4)]);
+    const tipY = oy + k * (10 + L * -D3.V[1]); if (tipY < iy0 + 40 || tipY > iy1 - 40) notes.push({ level: "WARN", what: `the cat's paw reaches y ${tipY.toFixed(0)}, near the screen's edge` });
+    for (let t = pa + dn, j = 0; t + 1.2 <= pa + dn + hold; t += 1.2, j++) add([T.move(xOfT(t), gP, j % 2 ? -8 : 8, j % 2 ? 8 : -8, 1.2, 2)]);
+    add([T.move(xOfT(pb - up), gP, aV[0], aV[1], up, 2), T.alpha(xOfT(pb - up * 0.5), gP, 0, up * 0.5), T.move(xOfT(pb + 0.2), gHd, 160, 0, walk, 2), T.alpha(xOfT(pb + 0.2 + walk * 0.4), gHd, 0, walk * 0.6)]);
+    // the checks: the paw ahead of the ship (the ship is drawn at ~x 0 of the view), things pass out from under it in time
+    const lead = (px - 40) / 311.58, minLead = o.pawLead != null ? o.pawLead : 0.6;
+    if (lead < minLead) notes.push({ level: "FAIL", what: `the cat's paw covers the stretch only ${lead.toFixed(2)} s ahead of the ship (< ${minLead})` });
+    if (px + 40 > ix1 + 20) notes.push({ level: "WARN", what: "the cat's paw sits past the screen's right edge" }); }
+  // 4d a framed picture on the wall by the TV (Evgeni 2026-11-30: "lets add more stuff behind the tv , some kind of picture, with
+  //    the cat holding a cup -- its all the same cat"): THE cat (drawCat), small, sitting up with a mug in its paws, in a wooden
+  //    frame with a cream mat, hung left of the TV (o.picture = {x, y, w, h} in screen units, relative to the hole's corner)
+  { const pc = o.picture || {}, w = pc.w || 170, h = pc.h || 130, cx = pc.x != null ? pc.x : fx0 - 40 - w / 2, cy = pc.y != null ? pc.y : (fy0 + fy1) / 2 + 70;
+    const wood = C([118, 76, 42]), woodL = C([150, 102, 60]), mat = C([236, 226, 204]), bgP = C([168, 196, 214]), nail = C([60, 60, 66]);
+    add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy - h / 2 - 10, cy + h / 2 + 10, wood, 41)); add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy + h / 2 + 4, cy + h / 2 + 10, woodL, 42));
+    add(R(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, mat, 42)); add(R(cx - w / 2 + 12, cx + w / 2 - 12, cy - h / 2 + 12, cy + h / 2 - 12, bgP, 42));
+    P([[cx - 2, cy + h / 2 + 10], [cx, cy + h / 2 + 30], [cx + 2, cy + h / 2 + 10]], nail, 41);
+    const kc = o.pictureK || 2.2, pcat = require("./depthprops.js").drawCat({ x: X0 + cx + 6, y: cy - h / 2 + 18, k: kc, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 43, groups: [gB] });
+    add(pcat.objects);
+    // the mug in front of its chest, the same mug as on the table (white, coffee on top, a handle)
+    const mug = { top: C([92, 54, 30]), front: C([244, 242, 236]), side: C([186, 184, 196]) }, mu = -12, mv = -7;
+    const oct = Array.from({ length: 8 }, (_, j) => [mu + 3.2 * Math.cos(j * Math.PI / 4 + Math.PI / 8), mv + 3.2 * Math.sin(j * Math.PI / 4 + Math.PI / 8)]);
+    add(D3.prism({ S: pcat.S }, oct, 7, 8, mug, "T3", pcat.zoNext + 2, [gB]));
+    add(D3.prism({ S: pcat.S }, [[mu + 3, mv - 0.8], [mu + 5, mv - 0.8], [mu + 5, mv + 0.8], [mu + 3, mv + 0.8]], 4, 9.5, mug, "T3", pcat.zoNext + 1, [gB]));
+    if (cx - w / 2 < fx0 - 330) notes.push({ level: "WARN", what: "the cat picture may sit past GD's view left of the TV" }); }
+  // 4c a hand with the remote (Evgeni: "when the channel switches the tv, lets add some hand clicking that button in the 3d"):
+  //    from the bottom right of the room, below the TV (never over the screen), it comes up holding a remote at the TV, the
+  //    thumb presses as the channel switches, and it goes again
+  { const tc = o.channel, gH = ctx.hideAtStart(ctx.group()), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
+    const hx = ix1 + 80, hy = (iy0 + iy1) / 2 - 40;           // beside the TV's right edge, mid height: in GD's view (his round-4 run: under the TV it was off screen)
+    // the sleeve and the hand (back of the hand toward us, fingers round the remote), the remote pointing up-left at the TV
+    P([[hx + 40, hy - 150], [hx + 110, hy - 150], [hx + 70, hy - 20], [hx + 20, hy - 30]].map(([x, y]) => [x, y]), cuff, 57, [gB, gH]);
+    P([[hx - 20, hy - 34], [hx + 72, hy - 24], [hx + 60, hy + 30], [hx - 26, hy + 20]], skin, 58, [gB, gH]);
+    P([[hx - 44, hy + 6], [hx + 30, hy + 40], [hx + 24, hy + 56], [hx - 50, hy + 22]], rem, 59, [gB, gH]);
+    P([[hx - 40, hy + 12], [hx + 24, hy + 42], [hx + 22, hy + 47], [hx - 42, hy + 17]], remT, 60, [gB, gH]);
+    add([O(497, X0 + hx - 28, hy + 22, { ch: btn, z: "T3", zo: 61, s: 0.16, groups: [gB, gH] })]);
+    for (let k = 0; k < 3; k++) P([[hx - 14 + k * 20, hy + 14], [hx + 4 + k * 20, hy + 22], [hx - 2 + k * 20, hy + 40], [hx - 20 + k * 20, hy + 30]], skinD, 62, [gB, gH]);
+    // the thumb, its own group: it dips onto the button
+    P([[hx - 30, hy + 30], [hx - 4, hy + 18], [hx + 2, hy + 30], [hx - 22, hy + 42]], skin, 63, [gB, gH, gT2]);
+    add([T.move(xOn - 5, gH, 0, -260, 0, 0), T.alpha(xOfT(tc - 1.5), gH, 1, 0), T.move(xOfT(tc - 1.5), gH, 0, 260, 1.2, 2),
+      T.move(xOfT(tc - 0.12), gT2, -6, -6, 0.1, 3), T.move(xOfT(tc + 0.1), gT2, 6, 6, 0.12, 2),
+      T.move(xOfT(tc + 0.6), gH, 0, -260, 1.2, 2), T.alpha(xOfT(tc + 1.85), gH, 0, 0)]);
+    if (hx - 52 < ix1) notes.push({ level: "FAIL", what: "the remote hand reaches over the screen" });
+    if (hx + 120 > ix1 + 260) notes.push({ level: "WARN", what: "the remote hand may sit past GD's view (his run: the view shows ~220 units right of the hole)" }); }
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's
   { const xc = xOfT(o.channel), gS = ctx.hideAtStart(ctx.group()), grey = C([170, 170, 176]), lite = C([236, 236, 240]);
     for (let y = iy0, k = 0; y < iy1; y += 14, k++) add([O(211, xc + (ix0 + ix1) / 2 - 15, y + 7, { ch: k % 3 ? grey : lite, z: "T3", zo: 40, sx: (ix1 - ix0) / 30, sy: 0.4, groups: [gS] })]);
@@ -201,9 +299,11 @@ function build(ctx, o) {
   }
   // 9  out of the TV (o.off): a white cut, the bezel, the desert and its dunes gone, the zoom back to 1 -- the room (part 3,
   //    tools/roomscene.js) is behind it
-  { const xo = xOfT(o.off), g = ctx.hideAtStart(ctx.group()), whiteC = C([255, 255, 255]), xF = xOfT(o.off - 0.12);
-    add(D3.tiles(xF - 900, xF + 1300, -500, 800, whiteC, "T3", 60, [g]));
-    add([T.lockCamera(xF, g, 0.6), T.alpha(xF, g, 1, 0.08), T.alpha(xOfT(o.off + 0.05), g, 0, 0.3),
+  //    round 6: o.dipOut = [in s, out s] -- a soft dip to the dark instead of the white cut; the room eases in out of it
+  { const xo = xOfT(o.off), g = ctx.hideAtStart(ctx.group()), dI = o.dipOut ? o.dipOut[0] : 0.12, dO = o.dipOut ? o.dipOut[1] : 0.3;
+    const whiteC = C(o.dipOut ? (o.dipRgb || [16, 12, 18]) : [255, 255, 255]), xF = xOfT(o.off - dI);
+    add(D3.tiles(xF - 1400, xF + 1800, -900, 1200, whiteC, "T3", 60, [g]));
+    add([T.lockCamera(xF, g, dI + dO + 0.6), T.alpha(xF, g, 1, o.dipOut ? dI : 0.08), T.alpha(xOfT(o.off + 0.05), g, 0, dO),
       T.alpha(xo, gB, 0, 0), T.alpha(xo, gD, 0, 0), T.alpha(xo, gDune, 0, 0), T.zoomE(xo, 1, 0)]); }
   add([T.showPlayer(xOn)]);
   return { objects: out, notes };

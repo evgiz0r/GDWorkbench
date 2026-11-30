@@ -107,6 +107,8 @@ Asked next: study the community auto levels Evgeni played (sync, long varied mot
 
 ## Beat-first (2026-11-26, round 5): `tools/autobeat.js`
 
+**Best of N seeds by default (2026-11-30, Evgeni: "generate a bunch and take something with best gameplay"):** with no `--seed`, the CLI builds N seeds (`bestCount`: as many as fit ~40 s at the measured ~0.06 s a beat, 3-8; `--best N` sets it) and keeps the highest `playScore`: must clear; + triggers on the beat (40) and as the motif wanted (20), kinds (4 each, up to 8) and modes (3 each); - 10 a second of a flat stretch over 3 s or a still ending over 1.5 s, - 8 per small hop a second (autojank). `--seed S` = that seed alone; library callers (arcade, hellgate_auto) keep their hand-picked seeds. First run, Electrodynamix 60 beats: 8 seeds in 18 s, seed 2 dropped for a 9.8 s flat stretch, seed 8 kept (84).
+
 Evgeni, after round 4: "its terrible ... we dont treat this as an artistic level ... we should plan our change of movement
 ( pad/portal ) , according to the beat ... if we place trigger by trigger, and follow the path and place the next one ...
 you need to fill the gap, and play to the next. stacking some motifs ... few of these in a row, and then few of these, and
@@ -589,3 +591,73 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   splice's seam colour triggers for the sky channels removed; the signature placed for the held view.
 - Checked in the viewer / video: clears with no press, 0 PORT / 0 FLASH (popin.js), hops 0.46/s (autojank).
   Open: the GD run (LABS.md "GDLM 93").
+- **v2 (Evgeni's run, 2026-11-30: "when the pong plays there is no text / there is still no auto sign in the start / i want
+  some effects on the blocks with the song, something more dynamic / A text in the start after the auto sign when the
+  gameplay starts a bit 'Another auto? This has to be good...' / some more colors into the pong / i want some cooler
+  ending, maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"):**
+  - "BORING" missing in GD: the word sat on the pong glass on the same layer (B1). GD sorts z order only inside one sprite
+    sheet and text draws from the font's, so the glass covered it (the tetris text, on the open sky, showed). The screens are
+    on B2 / B3 now, words on B1; `tools/textcover.js` flags a word over a same-layer block (it found the same in 5 other
+    levels: Hellgate auto calm's AUTO sign, GDLM 95's dialogue, GDLM 90, the live scenery lab, the signs lab -- levelsigns.js
+    fixed at the source). knowledge/text_design.md.
+  - Two designed signs at the start (tools/levelsigns.js, arcade neon): AUTO at beat 81, then "ANOTHER AUTO? / this has to
+    be good..." at beat 99.5, each at the first beat with open air 150-250 over the ground while it shows.
+  - The blocks pulse with the song: the rims on every beat, the glow on each bar's first beat (each part its own accent:
+    violet, cyan, amber), every light role flashes white on the song's cuts (beats 114, 128, 160, 176, 196, 228, 244).
+  - Pong in colour: pink and green paddles, the ball takes the hitter's colour, the frame flashes it on each hit, the glass
+    drifts through four dark tints (one every 8 beats).
+  - The ending: the auto plays to the last second (C runs to beat 259, a 2-block run-out), the signature over it. autobeat's
+    default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every finished auto level (a piece made for splicing, `ending: false`, keeps the long run past its seam);
+    `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
+    ending" needs a saved route, so it never looked at an auto level.
+- **v3 (Evgeni's v2 run, 2026-11-30: died at 97% -- "troll auto" -- and "can we do something like actually? looks like we die
+  into a spike? but we dont? with the death effet"; "i want some more color changes through the level, on the blocks. i want
+  effects to go more and more extreme into the level"; the "this has to be good..." sign too short to read; "before the last
+  part, lets do another sign 'ok ok i am done soon'" and "max intense on that stretch with the effects we have (no flashes)"):**
+  the 97% death was a robot on a rising slope (PHYSICS.md queue 3b): autobeat places no slope under a robot now and
+  `tools/autocheck.js` flags ROBOT SLOPE and FLAT STRETCH (over 3 s; C's seed 1 rode a ceiling 6 s, seed 3 since). Signs stay
+  readable (levelsigns readHold, riding the camera). One intensity per song stretch (0.2 .. 1) drives block body colours
+  (every 16 beats .. every beat), rim / inline / glow / inner pulses, shakes, zoom punches and camera sways; the last drop
+  (beat 240) has no white flash. The troll: `effects.js fakeDeath` ~95% (deco spike, the death burst, hidden 0.8 s, back).
+- **v4 (Evgeni's v3 run, 2026-11-30: "auto worked, the fotnt bit too small / and the boring letters mangled up / its still a
+  bit dim in the end"; then "some 'pumping circle' on our icon like in those electronic videos. when the tetris starts maybe" and
+  "the ground effects are also very minor"):** signs sized for the zoom (label 0.5, x2 at zoom 0.5), letters spaced by GD's
+  font (arcadefx GLYPH_W, 25 units a capital); textcover LETTERS / SMALL catch both. The finale (from beat 240, `--finale`):
+  the sky, ground and MG in a vivid hue every 4 beats swelling on each beat, the blocks' light roles held bright, a path trail;
+  `effects.js pump` from the tetris (beat 176) on; the floor flashes to a bright tint on every beat, near-white on bars
+  (measured 59 -> 120 light, was 60 -> 100). `tools/endbright.py`: the end's light 15.7 -> 43.5 (level median 23), bright
+  share 1.4% -> 4.3%: ok.
+- **v5 (Evgeni 2026-11-30: "game of life is crazy i like it", a live equalizer and the waveform "at some parts", "Snake that
+  plays itself and eats dots on the beat"):** tools/gridfx.js where the level has room (stageFx 3f, `--grid` names): part A's
+  sky is a dim Game of Life behind the play (22x12, a generation a beat, poked on the song's impacts; dim and small so it never
+  reads as blocks; part A's auto climbs to y 255, so no screen fits above it); the finale has the snake on the left and the
+  stems' equalizer on the right where the tetris was (the equalizer leaves before the signature takes the top right) and the
+  song's waveform along the floor, flashing on each beat. Part B has no room (the auto rides the whole top half over pong).
+  ~2.4k more objects (14k total).
+  Signs and the signature on T3 / T4 over the play ("the blocks sometimes hide them"; textcover COVERED). The pong keeps score
+  ("add a score in the pong - 67 - 0"): one side counts 0 -> 67, faster and faster, on a small plate over the play
+  (arcadefx pong `score`: a text object per digit value swapped by alpha).
+- **v6 (Evgeni 2026-11-30):** the pong score is earned: "we gain point without winning a point ... starts from 66-0 and we score
+  one more" -- 66 - 0 from the start of play, the last rally ends on a shot the right paddle misses (it reaches the wrong way, the
+  ball fades at the glass), then 67 - 0 with a flash. The tetris ends empty: "it feels triggering that we leave without emptying
+  ... ends on a bit where all 4 rows do a bang" -- arcadefx `perfectScript` (a seeded search: the bottom 4 rows filled but one
+  well column, each piece dropped straight onto what is there, no early line), the last 6 pieces at double speed, an I into the
+  well on the song's entry (beat 228, 81.8 s): the board flashes white, the rows go bottom to top, the well is empty. The "OK OK"
+  sign moved after it (beat 231.5). The ending (rules.js "ending", PR 214: the last 2 s at 14% drawn vs the level's 30%): the
+  snake stays to the end and a second, larger Game of Life fills the sky from beat 246 past the end.
+- **v6, the rule spots (PR 214's checks):** "AUTO" now rides with the camera (levelsigns: a one-word sign holds the minimum 1.2 s
+  and did not ride, so it scrolled out after 1.7 s; loosetext SHORT). Our own floor under the whole level (structdeco
+  `floor: true`, GD's ground hidden for good; bgseam GROUND). The cube -> UFO at 8.95 s killed a held button on the floor spikes
+  under it: `transitions.js grace()` takes out the hazard a held / let-go player dies on within the grace when the auto still
+  clears (3 spikes). The last panels `stay` (gridfx: a trigger timed past the run's end fires AT the end, so they had vanished
+  as the level ended), the last Life sky draws its dead cells as faint tiles (`board`). sceneview.js now eases a static
+  camera's view between its aims (it fell back to the follow camera mid-pan).
+- **v7 (Evgeni 2026-11-30: "the R in boring is cut"):** the pong net ran on B1 through the word; a block on a text's layer
+  covers it in GD, so the R lost its leg. The net now sits on B2 and stops under the score plate. textcover COVERED missed it
+  because it skipped objects in the text's own (moving) group; it now checks the panel's mates at the build spot (found 2 more:
+  the old signature in gdlm_44_hellgate_full / _lives). tests/arcade.js asserts no covered or crowded words.
+- **v7, the tetris (Evgeni: "the tetris pops up too early and pieces fall only after a while"):** the well came in on the drop
+  (beat 176) and its first piece fell 6.3 s later (the game was timed back from the bang). Now pieces start as the well lands
+  (`play` = from + 4) and the first 40% fall slower (arcadefx tetris `slowF`, up to a row a beat) so the game fills the time to
+  the bang. New check `tools/idleprop.js` (rules.js "idle prop"): a prop that slides in and waits 2.5 s+ before anything in it
+  moves; first sweep: one more, GDLM 90's group 7017 (in at 20.6 s, first move 32.8 s).

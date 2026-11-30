@@ -193,7 +193,7 @@ Read from 583 rated levels (numbers only); every one of them writes 10 = seconds
 
 Recipes: a continuous spin = 2015 with 68 360, 70 1, re-fired every T seconds (ease in on the first, out on the last). A
 fake death = hide player + shards and a ring on channel 1005 (the player's colour) moved out + shake + a short zoom punch,
-then show player a second later. "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
+then show player a second later. Pumping circle round the icon (Evgeni 2026-11-30, GDLM 93 v4: "like in those electronic videos"): `FX.pump(ctx, {t0, t1, r, k, kBar, rgb, rgb2})`, a neon ring locked to the player that punches on every beat (harder on bars) with a ghost ring flying out each bar; 497 is a filled disk, so the hole is a disk in the sky's channel (1000) and the whole thing sits on B4 behind the play (two blended disks on T2 read as a white plate). As an effect: `FX.fakeDeath(ctx, {t, back, flip})` in tools/effects.js (a deco spike drawn like the real one at the player's front; GDLM 93 v3). "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
 table"). v2, the fake 3D: a room + a table in true perspective (one eye, one vanishing point) covering the screen on T2, all
 locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
 as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
@@ -247,3 +247,19 @@ once we hit them, they do some death animation". Scene `tools/scenes/swordfight.
 - Death: the blade swings (rotate the sword group about its grip group, -75 then back), a slash arc and 7 sparks (hidden at
   start), the foe's top half flies up and spins about its own centre object, the bottom slumps, both fade. All of it plays in
   the viewer too (move / rotate / alpha triggers).
+
+## Computed panels: Game of Life, equalizer, snake, waveform (tools/gridfx.js, 2026-11-30)
+Evgeni on GDLM 93 BoringAuto: "game of life is crazy i like it", a live equalizer, the song's waveform, "snake that plays itself
+and eats dots on the beat". Things worked out in code that nobody would place by hand.
+- **One trick for the grids** (life, snake, equalizer): one object per cell that is ever lit, its own group, and an alpha
+  trigger only where a cell changes between frames (`cells()`). Life 26x12: ~170 cells, ~45 triggers a generation with embers
+  (a dying cell keeps 0.25 for one generation); the equalizer 8 bars x 10 LEDs: 160 cells, ~21 triggers a half beat; the snake
+  ~2 a step plus its gliding head and dot.
+- Panels: arcadefx's screen, locked to the player's x, slid in from out of the view and out again (no pop-in: popin.js 0 / 0).
+- Life: a soup in the middle, a generation per beat, a glider / R-pentomino poked in on the song's impacts and every 8 beats
+  (never dies out, never settles). Snake: a move per half beat, each dot placed an even number of moves away within 10, so
+  every eat lands on a beat; the frame flashes on it. Equalizer: knowledge/song_notes env bands + Demucs stems, each bar
+  scaled to its own loud end (range 24 dB), green / yellow / red rows, falling peak caps. Waveform: bars laid in the world
+  where the player is when that bit of the song plays (scrolls with no trigger), between the stretch's p5 and p98 loudness.
+- Lab: `node tools/gridlab.js` -> levels/lab/gdlm_grid_lab.gdlvl (all four on one flat run). Test: `node tests/gridfx.js`.
+- Open: all four in GD (thousands of alpha triggers on separate groups: smooth in GD? the lab's GD run says).

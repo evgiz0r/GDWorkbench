@@ -1,4 +1,4 @@
-// node tools/autobeat.js [--song Electrodynamix] [--seed 1] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
+// node tools/autobeat.js [--song Electrodynamix] [--seed S: that seed only | --best N: best of N seeds, the default (N from the measured pace)] [--beats N] [--from-beat B] [--out levels/lab/auto_beat.gdlvl]
 //                        [--offset <song s>: the level starts that far into its song, kA13; --from-beat stays a song beat]
 //                        [--modes cube,robot] [--max-y <units>] [--calm <gap s>]
 //                        [--name "GDLM auto beat"] [--rate R] [--ending quiet|beat|outro|none] [--end-look floating|ground|plain] [--end-dress floating|ice|ground] [--quiet]
@@ -400,6 +400,10 @@ const KIND = {
   // ledge (or the ground) ends on the note in a 45-degree slope, 1 or 2 rows up or down, and goes on from its other end
   slope(s, st) {
     if (s.grav < 0 || !PADMODES.has(s.mode)) return null;
+    // no slope under a robot (st.robotSlopes to allow): GDLM 93 v2 in the game (probe log 2026-11-30, Evgeni's run) -- a
+    // robot running onto a rising 45-degree slope stayed flat ~7 ticks before it climbed, the sim climbed at once; it arrived
+    // 16-20 units off and died at 97% on a spike the sim clears. tools/autocheck.js flags any robot on a slope.
+    if (s.mode === "robot" && !st.robotSlopes) return null;
     if (!s.g) {
       // OFF until the sim is checked (opts.airSlopes): GDLM auto beat v6 in the game (probe log 2026-11-26) matched the sim
       // tick for tick for 10 s, then a cube falling onto a rising slope LANDED in the game (vy -> 0, then 3.09) while the sim
@@ -573,7 +577,7 @@ function build(opts = {}) {
   const plan = opts.music ? notePlan(g, opts.music, opts.from || 4, lastBeat, opts) : triggerBeats(g, opts.from || 4, lastBeat);
   // opts.modes: the only icons the piece may use (tools/arcade.js keeps half-screen parts to the modes with no camera band)
   // opts.maxY: the player's centre never above this (units), for a piece that must stay inside a strip of the screen
-  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes, allowModes: opts.modes || null };
+  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes, robotSlopes: !!opts.robotSlopes, allowModes: opts.modes || null };
   const farX = () => 20000 + (plan.length ? 0 : 0);   // far enough for any song at 3x: replaced by the real end at the end
   const FAR = 400 * B * 4;
   const placed = [];            // per trigger: {beat, tick, kind, label, fired, off}
@@ -785,7 +789,7 @@ function build(opts = {}) {
     if (!opts.quiet) process.stdout.write(`  b${String(plan[i].beat).padStart(3)} ${(best.kind === want ? "" : "~").padEnd(1)}${best.label.padEnd(18)} ${best.err >= 0 ? "+" : ""}${(best.err / TPS * 1000).toFixed(0)} ms\n`);
   }
   // ---- home: a wall of portals back to the cube, normal gravity and size, 1x; then the run-out
-  const tEnd = tickOf(plan[plan.length - 1].beat) + Math.round(g.period * 2 * TPS);
+  const tEnd = tickOf(plan[plan.length - 1].beat) + Math.round(g.period * (opts.tailBeats ?? (opts.ending === false ? 2 : 0.5)) * TPS);   // a finished level plays to the end (Evgeni 2026-11-30: no empty floor ending); a piece for splicing (ending false) runs on past its seam
   const sE = base.p[Math.min(tEnd, base.p.length - 1)];
   const wx = sE.x + 60, homeObjs = [];
   const top = Math.max(sE.y + 120, ...st.segs.filter(q => q.x1 > wx).map(q => q.H + 60));
@@ -793,7 +797,7 @@ function build(opts = {}) {
   for (const sg of st.segs) if (sg.x1 > wx - 30) sg.x1 = Math.max(sg.x0 + 30, Math.floor((wx - 30) / B) * B);
   for (let y = 45; y <= top; y += 60) for (const [k, id] of [[0, ID.cube], [1, ID.gravUp], [2, ID.normalSize], [3, ID["1x"]]]) homeObjs.push({ id, x: wx + k * 40, y, kind: "home" });
   st.objs = st.objs.concat(homeObjs);
-  const endX = wx + 160 + 10 * 30 * 3;
+  const endX = wx + 160 + (opts.runout ?? (opts.ending === false ? 30 : 2)) * 30;   // opts.runout: blocks of plain run after the home wall; 2 since 2026-11-30 (was 30: 3-4 s of empty floor, Evgeni: "i dont like this empty 5 seconds on the floor endings")
   st.objs.push({ id: ID.deco, x: endX, y: SKY, ch: 1000, kind: "end" });   // the level's end marker: in the sky, in the sky's colour (on the ground with no channel GD drew it as a white square by the cube: Evgeni's run 2026-11-28)
   const M0 = {};
   // ---- spikes where the path never goes (sparse), kept only if it still clears
@@ -951,6 +955,44 @@ function buildInSong(opts) {
   return b;
 }
 
+// BEST OF N (Evgeni 2026-11-30: "when we generate, i hope we generate a bunch and take something with "best" gameplay"):
+// a seed's auto run scored as gameplay to watch -- it must clear; then triggers on the beat and as the motif wanted, variety
+// (kinds of trigger, modes), and the autocheck looks scored down: a flat stretch over 3 s, a still ending over 1.5 s, small
+// hops (the jumpy look, autojank). Higher is better.
+function playScore(b) {
+  const m = b.measures, p = b.fin.p;
+  if (!m.clears) return -1e9;
+  let flat = 0, f0 = 0, lastMove = 0, hops = 0, dir = 0, y0 = p[0].y;
+  for (let t = 1; t < p.length; t++) {
+    const moved = Math.abs(p[t].y - p[t - 1].y) > 0.01 || p[t].mode !== p[t - 1].mode || p[t].grav !== p[t - 1].grav;
+    if (moved) { flat = Math.max(flat, (t - f0) / TPS); f0 = t; lastMove = t; }
+    const d = Math.sign(Math.round((p[t].y - p[t - 1].y) * 10));
+    if (d && dir && d !== dir) { if (Math.abs(p[t - 1].y - y0) < 45) hops++; y0 = p[t - 1].y; }
+    if (d) dir = d;
+  }
+  const secs = p.length / TPS, still = (p.length - 1 - lastMove) / TPS;
+  const parts = { beat: 40 * m.onBeat, wanted: 20 * m.asWanted, kinds: 4 * Math.min(8, Object.keys(m.byKind).length), modes: 3 * Math.min(5, m.modesSeen.length),
+    flat: -10 * Math.max(0, flat - 3), still: -10 * Math.max(0, still - 1.5), hops: -8 * hops / Math.max(1, secs) };
+  for (const k in parts) parts[k] = +parts[k].toFixed(1);
+  return { score: +Object.values(parts).reduce((a, x) => a + x, 0).toFixed(1), parts };
+}
+// how many seeds: as many as fit BEST_SECS of building at the measured pace (local/timings.jsonl, 2026-11-26: 3-5.4 s for
+// 58-62 beats, node start included -> ~0.06 s a beat), 3 at least, 8 at most
+const BEST_SECS = 40, SECS_PER_BEAT = 0.06;
+function bestCount(beats) { return Math.max(3, Math.min(8, Math.floor(BEST_SECS / (SECS_PER_BEAT * Math.max(20, beats || 120))))); }
+function bestOf(opts, n) {
+  n = n || bestCount(opts.beats); const s0 = opts.seed || 1, all = [];
+  let best = null;
+  for (let k = 0; k < n; k++) {
+    const b = buildInSong(Object.assign({}, opts, { seed: s0 + k, quiet: true })), sc = playScore(b);
+    all.push({ seed: s0 + k, score: sc.score == null ? sc : sc.score, parts: sc.parts });
+    if (!opts.quiet) console.log(`  seed ${s0 + k}: ${b.measures.clears ? "score " + sc.score + "  " + JSON.stringify(sc.parts) : "dies (" + b.fin.why + ")"}`);
+    if (!best || (sc.score ?? -1e9) > best.sc) best = { b, sc: sc.score ?? -1e9, seed: s0 + k };
+  }
+  best.b.measures.bestOf = { seed: best.seed, of: n, score: best.sc, all };
+  return best.b;
+}
+
 function measures(fin, placed, g) {
   const p = fin.p, trig = placed.filter(t => t.kind !== "none");
   let modeCh = 0, rev = 0, maxY = 0, air = 0;
@@ -1021,11 +1063,14 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
   const notes = opt("--notes") ? JSON.parse(fs.readFileSync(opt("--notes"), "utf8")) : a.includes("--beats-only") ? null : undefined;
-  const b = buildInSong({ ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, modes: opt("--modes") ? opt("--modes").split(",") : undefined, maxY: opt("--max-y") ? +opt("--max-y") : undefined, calm: opt("--calm") ? +opt("--calm") : undefined, quiet: a.includes("--quiet") });
+  const bo = {  ending: opt("--ending") === "none" ? false : opt("--ending") || undefined, endLook: opt("--end-look") || undefined, endDress: opt("--end-dress") || undefined, music: notes, minGap: opt("--min-gap") ? +opt("--min-gap") : undefined, rate: opt("--rate") ? +opt("--rate") : undefined, song: opt("--song") || "Electrodynamix", seed: +(opt("--seed") || 1), beats: opt("--beats") != null ? +opt("--beats") : null, from: opt("--from-beat") != null ? +opt("--from-beat") : 2, offset: opt("--offset") ? +opt("--offset") : undefined, modes: opt("--modes") ? opt("--modes").split(",") : undefined, maxY: opt("--max-y") ? +opt("--max-y") : undefined, calm: opt("--calm") ? +opt("--calm") : undefined, quiet: a.includes("--quiet")  };
+  // no --seed: best of N seeds by playScore (--best N sets N, --best 1 = seed 1 alone); --seed S = that seed only
+  const b = opt("--seed") || opt("--best") === "1" ? buildInSong(bo) : bestOf(bo, opt("--best") ? +opt("--best") : 0);
+  if (b.measures.bestOf) console.log(`best of ${b.measures.bestOf.of} seeds: seed ${b.measures.bestOf.seed} (score ${b.measures.bestOf.score})`);
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "lab", "auto_beat.gdlvl"));
   write(out, b, opt("--name") || "GDLM auto beat");
   console.log("motifs (blocks of AAAA, BBBB, a mix):\n  " + b.motifs.join("\n  "));
   console.log(JSON.stringify(b.measures));
   console.log(`${b.measures.clears ? "CLEARS with no press" : "DIES: " + b.fin.why} -> ${path.relative(ROOT, out)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
-module.exports = { shiftMusic, build, buildInSong, write, triggerBeats, notePlan, musicOf, loadGrid, strays, run, clips };
+module.exports = { shiftMusic, build, buildInSong, bestOf, playScore, bestCount, write, triggerBeats, notePlan, musicOf, loadGrid, strays, run, clips };
