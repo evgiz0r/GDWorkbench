@@ -40,6 +40,9 @@ function build(o) {
   const g2 = sketch ? { xA: pAuto[Math.round((SEAM2 - aS) * TPS)].x + r1.dx } : { pathA: GD.run(GD.makeWorld(r1.level.objects, r1.level.header), ev).path };
   const r2 = splice(mid, E, Object.assign({ at: SEAM2, leadB: Infinity, fade: 0.6 }, g2));
   const level = r2.level;
+  // the chase's creatures and the gate's pieces move over the fire deco of their own layer and flicker in GD (tools/depthflip.js
+  // SHARED, 2026-11-30): from the first seam on, moving deco goes in front (B3 and up), still deco behind (B4): tools/depthsplit.js
+  { const d = require("./depthsplit.js").depthsplit(level, { from: r1.report.xA }); console.log(`   depth: ${d.lifted} moving deco lifted, ${d.dropped} still deco dropped behind them`); }
   // the whole run: the gameplay's presses, then nothing
   // too-fast chains (3 presses inside 0.4 s) left by the gameplay's local searches or cut by the seam: dropped where the run still clears
   { const d = require("./seedsolve.js").despam(GD.makeWorld(level.objects, level.header), ev); if (d.dropped) { ev.length = 0; ev.push(...d.events); } }
