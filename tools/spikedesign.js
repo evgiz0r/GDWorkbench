@@ -48,7 +48,9 @@ function place(h, l, size) {
   const a = (h.rot || 0) * Math.PI / 180;   // GD turns clockwise
   const x = h.x + lx * Math.cos(a) + ly * Math.sin(a), y = h.y - lx * Math.sin(a) + ly * Math.cos(a);
   const hz = +((h.props || {})[24] || 5);  // the hazard's layer (T1 by default)
-  const z = l.z != null ? l.z : l.front ? Math.max(hz, 5) : 1;          // front: on the hazard's layer, above it; behind: B2
+  // front: on the hazard's layer, above it (T1 at least, unless the hazard sits behind a structure on B1: then B1 too, so
+  // the structure's body still covers what is inside it); behind: B2
+  const z = l.z != null ? l.z : l.front ? (hz === 3 ? 3 : Math.max(hz, 5)) : 1;
   // GD draws a spike / saw at z order 2 on T1 (lib/objects_art.js): front parts go above it, behind parts below
   const hzo = +((h.props || {})[25] || 2);
   const o = K.obj(l.id, x, y, { ch: l.ch, z, zo: l.front ? hzo + 1 + (l.zo || 0) : -2 + (l.zo || 0), s: +(l.s * size).toFixed(3), rot: ((h.rot || 0) + (!!h.flipX !== !!h.flipY ? -1 : 1) * (l.rot || 0) + 360) % 360, flipX, flipY });
