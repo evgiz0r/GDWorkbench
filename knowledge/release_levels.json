@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
-      "version": "short v5.2 (46.5 s, 76 presses, judge Insane ~80 attempts, Layout 6.9, no unfair spot; opens with gravity-flip cube play from 0 s, every spike held, colour channels GD has)",
+      "version": "short v5.3 (47.4 s, 70 presses, judge Harder ~5 attempts, Layout 6.6, no unfair spot, no lazy slide; upside-down cube from 0 s with a kill ceiling; glowing cracks and lava cores lifted so GD draws them)",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -52,14 +52,15 @@
         "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains",
         "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot",
         "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell-GDWB, new rules.js check for a late start / dull cube (PR 255)",
-        "v5.2: straight gameplay from the start with reverse (upside-down) cube play; floating spikes held (tools/spikebase.js); look F with colours GD draws"
+        "v5.2: straight gameplay from the start with reverse (upside-down) cube play; floating spikes held (tools/spikebase.js); look F with colours GD draws",
+        "v5.3: back to Harder (UFO normal, ship hard, easier stairpath start), upside-down falls die at a ceiling, the 40 s ship slide gone; the GD render lab (GDLM 84) found GD draws glowing deco under its layer's plain pieces: fixed in every build (tools/blendlayer.js, PR 268)"
       ],
       "open": [
-        "v5.2: your look and play in the viewer; then \"install\" (the installed copy is v5, from before the white-colour fix, so it shows no textures or lava)",
-        "One ship release slide left at 40.2 s (skips 3 presses)",
-        "Harder than planned (Insane in the judge): ease it if it plays too hard",
+        "v5.3: your look and play in the viewer; then \"install\"",
+        "Saw mounds read dark in GD (colour, open)",
         "Your run of lives v11 in GD",
-        "Song for the upload: Hellgate's song is not CC"
+        "Song for the upload: Hellgate's song is not CC",
+        "Next: join sections through matching corridors"
       ],
       "shots": [
         {
