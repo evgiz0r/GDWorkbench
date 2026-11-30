@@ -271,7 +271,8 @@
     "v5: every sign and the signature drawn over the gameplay (T3 / T4); textcover COVERED checks",
     "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
     "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
-    "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)"
+    "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
+    "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
    ],
    "open": [
     "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
@@ -296,9 +297,9 @@
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "6b4fd14",
-    "at": "2026-11-30T02:44:05+00:00",
-    "msg": "GDLM 93: pong score counting to 67 - 0, over the play"
+    "hash": "8b3834b",
+    "at": "2026-11-30T02:55:34+00:00",
+    "msg": "BoringAuto v6: pong score earned (66-0 -> 67-0 on a missed ball), tetris ends on a 4-line "
    },
    "pics": [
     {
@@ -398,8 +399,8 @@
    ]
   }
  ],
- "at": "2026-11-30T02:55:24.875Z",
- "commit": "ed08611",
+ "at": "2026-11-30T03:07:38.128Z",
+ "commit": "300a6ac",
  "mains": [
   {
    "n": 1,

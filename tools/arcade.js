@@ -106,6 +106,9 @@ function build(o = {}) {
   const s2 = SP.splice({ level: L1, levelStr: GD.serializeLevel(L1) }, { level: C.level, levelStr: C.levelStr }, { at: tb(PLAN.seam2), pathA: p1 });
   report.seam2 = s2.report;
   const level = s2.level;
+  // a held button gets its 0.5 s of grace after every mode change (tools/transitions.js grace: the spike it dies on goes,
+  // if the auto still clears; DESIGN_RULES "transitions")
+  report.grace = require("./transitions.js").grace(GD, level, []);
   const pf = zeroRun(level).path, last = pf[pf.length - 1];
   report.final = { dead: !!last.dead, why: last.why || null, secs: +(pf.length / TPS).toFixed(1), maxRows: +(Math.max(...pf.map(s => s.y)) / B).toFixed(1) };
   if (o.stage === "gameplay") return { level, report, rec: C.rec, path: pf };
@@ -155,7 +158,8 @@ function stageFx(level, path, report, opt = {}) {
   let hid = 0; for (const list of clusters) if (list.length > 3) for (const q of list) { q.props = Object.assign({}, q.props, { 57: [q.props && q.props[57], MACH].filter(Boolean).join(".") }); hid++; }
   report.hiddenPortals = hid;
   // 2. the ground hidden while part B plays up on its lane (the pong screen rises where it was), back for part C
-  out.push(K.trig(2899, xAt(lt(PLAN.pongIn - 2)), { 161: "1" }), K.trig(2899, xAt(lt(PLAN.land - 3)), { 161: "-1" }));
+  //    (v6: never back: the structure pass lays our own floor over the whole level, bgseam GROUND)
+  out.push(K.trig(2899, xAt(lt(PLAN.pongIn - 2)), { 161: "1" }));
   // 3. pong under the lane, tetris over the ground lane
   const beat = b => lt(b);
   const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
@@ -310,13 +314,13 @@ function stageFx(level, path, report, opt = {}) {
   // the last bars: the Game of Life sky comes back behind the finale and plays on past the end (rules.js "ending" flagged the
   // last 2 s nearly empty once the panels had left)
   if (GF.includes("life")) { const g0 = take(720); gadd("lifeEnd", GX.life({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD, cy: CAM_Y + 20, cols: 34, rows: 20, cell: 36, gap: 6, density: 0.5,
-    inB: PLAN.end - 14, enterB: 6, outB: PLAN.end + 8, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.3, ember: 0.35, seed: 7, hue: 170 })); gch += 20; }
+    inB: PLAN.end - 14, enterB: 6, outB: PLAN.end + 8, pokes: impactsB, bare: true, enter: "fade", z: "B4", bright: 0.3, ember: 0.35, board: 0.14, stay: true, seed: 7, hue: 170 })); gch += 20; }
   if (GF.includes("snake")) { const g0 = take(260); gadd("snake", GX.snake({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD - 250, cy: CAM_Y + 175, cols: 14, rows: 8, cell: 26,
-    inB: PLAN.tetGone + 2, outB: PLAN.end + 3, seed: 3, hue: 95 })); gch += 20; }   // stays to the end: the last scene keeps going (rules.js "ending")
+    inB: PLAN.tetGone + 2, outB: PLAN.end + 3, stay: true, seed: 3, hue: 95 })); gch += 20; }   // stays to the end: the last scene keeps going (rules.js "ending")
   if (GF.includes("eq")) { const g0 = take(260); gadd("eq", GX.equalizer({ xAt, beat, G0: g0, ch0: gch, cx: AHEAD + 230, cy: CAM_Y + 170, cell: 20, segs: 10,
     inB: PLAN.tetGone + 2, outB: PLAN.end - 12, notes: gnotes, offset: OFFSET, hue: 320 })); gch += 20; }   // gone before the signature takes the top right
   if (GF.includes("wave")) { const g0 = take(2);
-    const wv = GX.waveform({ xAt, G0: g0, ch0: gch, t0: lt(PLAN.finale), t1: path.length / TPS - 0.3, cy: 60, h: 50, dx: 14, notes: gnotes, offset: OFFSET, rgb: [60, 140, 200] });
+    const wv = GX.waveform({ xAt, G0: g0, ch0: gch, t0: lt(PLAN.finale), t1: path.length / TPS - 0.3, cy: 80, h: 90, dx: 14, notes: gnotes, offset: OFFSET, rgb: [60, 140, 200] });
     gadd("wave", wv); for (let b = PLAN.finale; b < PLAN.end; b++) out.push(K.pulse(xAt(lt(b)), gch, [255, 255, 255], 0, 0.04, G.P * 0.6)); gch += 4; }
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
@@ -331,7 +335,7 @@ function stageFx(level, path, report, opt = {}) {
   const looks = [{ from: 0, design: "corner brackets", pal: "void", effects: ["bevel"] },
     { from: col(lt(PLAN.rampAt - 2)), design: "nested frames", pal: "ice", effects: ["bevel"] },
     { from: col(lt(PLAN.land - 1)), design: "corner brackets", pal: "void", effects: ["bevel"] }];
-  const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true }, {});
+  const dressed = SDC.pass({ header: level.header, objects }, [], { sections: looks, holders: "rope", interior: true, floor: true }, {});   // floor: our own floor over GD's ground (bgseam GROUND)
   report.deco = dressed.notes.slice(0, 3);
   // the games' halves stay clear: no holder or deco reaching down into the pong screen or up into the tetris well
   const xB0 = xAt(lt(PLAN.pongIn - 2)), xB1 = xAt(lt(PLAN.land - 2)), xC0 = xAt(lt(PLAN.land - 1));

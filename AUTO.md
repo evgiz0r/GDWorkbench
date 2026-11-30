@@ -645,3 +645,10 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   well on the song's entry (beat 228, 81.8 s): the board flashes white, the rows go bottom to top, the well is empty. The "OK OK"
   sign moved after it (beat 231.5). The ending (rules.js "ending", PR 214: the last 2 s at 14% drawn vs the level's 30%): the
   snake stays to the end and a second, larger Game of Life fills the sky from beat 246 past the end.
+- **v6, the rule spots (PR 214's checks):** "AUTO" now rides with the camera (levelsigns: a one-word sign holds the minimum 1.2 s
+  and did not ride, so it scrolled out after 1.7 s; loosetext SHORT). Our own floor under the whole level (structdeco
+  `floor: true`, GD's ground hidden for good; bgseam GROUND). The cube -> UFO at 8.95 s killed a held button on the floor spikes
+  under it: `transitions.js grace()` takes out the hazard a held / let-go player dies on within the grace when the auto still
+  clears (3 spikes). The last panels `stay` (gridfx: a trigger timed past the run's end fires AT the end, so they had vanished
+  as the level ended), the last Life sky draws its dead cells as faint tiles (`board`). sceneview.js now eases a static
+  camera's view between its aims (it fell back to the follow camera mid-pan).

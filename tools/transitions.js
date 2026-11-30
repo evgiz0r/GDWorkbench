@@ -91,6 +91,31 @@ function staticChecks(GD, w, objects, header, o = {}) {
   return out;
 }
 
+// grace(GD, level, events) -> {removed: [{x, y, id, t}], left: [...]}: for a level whose route is fixed (an auto, a planned
+// level), every transition where a held (or let-go) button dies within the grace: the hazard the player dies on is taken out,
+// as long as the route still clears without it. Changes level.objects in place; up to 8 rounds. (GDLM 93 v6: a UFO portal
+// under a hanging spike row killed a held button 0.2 s in.)
+function grace(GD, level, events = [], o = {}) {
+  const removed = []; const kill = (hold, t, ev) => { const e = ev.slice(); const pre = e.filter(q => q.tick < t), down = pre.length && pre[pre.length - 1].type === "press";
+    if (down && !hold) e.push({ tick: t, type: "release" }); if (!down && hold) e.push({ tick: t, type: "press" }); return e.filter(q => q.tick <= t).concat([]).sort((a, b) => a.tick - b.tick); };
+  for (let round = 0; round < (o.rounds || 8); round++) {
+    const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path;
+    const bad = routeChecks(GD, w, events, path, o).filter(q => q.fail);
+    if (!bad.length) return { removed, left: [] };
+    const q = bad[0], t = Math.round(q.t * TPS), hold = q.held.dies && !q.noinput.dies;
+    const p = GD.run(w, kill(hold, t, events)).path, d = p.findIndex((s, k) => k >= t && s.dead);
+    if (d < 0) return { removed, left: bad };
+    const s = p[d], hs = level.objects.map((ob, i) => ({ ob, i, k: (GD.objInfo(ob.id) || {}).kind })).filter(h => h.k === "hazard")
+      .map(h => ({ ...h, dist: Math.hypot(h.ob.x - s.x, h.ob.y - s.y) })).filter(h => h.dist < 45).sort((a, b) => a.dist - b.dist);
+    if (!hs.length) return { removed, left: bad };
+    const h = hs[0], keep = level.objects.slice(); level.objects.splice(h.i, 1);
+    const w2 = GD.makeWorld(level.objects, level.header), r2 = GD.run(w2, events), last = r2.path[r2.path.length - 1];
+    if (last.dead) { level.objects = keep; return { removed, left: bad }; }
+    removed.push({ x: Math.round(h.ob.x), y: Math.round(h.ob.y), id: h.ob.id, t: q.t });
+  }
+  return { removed, left: ["rounds"] };
+}
+
 function checkLevel(f, o = {}) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(f), w = GD.makeWorld(L.level.objects, L.level.header);
   let ev = null;
@@ -100,7 +125,7 @@ function checkLevel(f, o = {}) {
   if (ev) { const p = GD.run(w, ev).path; return { file: f, name: L.name, route: true, presses: ev.filter(e => e.type === "press").length, checks: routeChecks(GD, w, ev, p, o) }; }
   return { file: f, name: L.name, route: false, checks: staticChecks(GD, w, L.level.objects, L.level.header, o) };
 }
-module.exports = { routeChecks, staticChecks, checkLevel, keyOf };
+module.exports = { routeChecks, staticChecks, checkLevel, keyOf, grace };
 
 if (require.main === module) {
   const fs = require("fs"), path = require("path"), a = process.argv.slice(2), secs = a.includes("--secs") ? +a[a.indexOf("--secs") + 1] : 0.5;
