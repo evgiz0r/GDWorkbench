@@ -166,6 +166,8 @@ function rulesOf(file, opts = {}) {
     const openAt = o => !solids.some(q => Math.abs(q.x - o.x) < 45 && Math.abs(q.y - o.y) < 105);
     add("moving portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind) && [].concat(o.groups || [], o.props && o.props[57] ? String(o.props[57]).split(".") : []).some(g => moved.has(String(g))) && !openAt(o))
       .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); }
+  // 2 blocks of flat ground before a portal entered on the ground (Evgeni 2026-11-30)
+  try { add("portal flat", require("./portalflat.js").check(file).issues); } catch (e) { add("portal flat", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
   // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
   // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
