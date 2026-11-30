@@ -932,7 +932,7 @@ const waveShape = o => { const { R, mix, imix, room, W, H, G } = ctx(o, 13), gap
   if (H > 13) bandMovers(G, W, H, "A", x => e(x) + gap / 2, x => Math.max(e(x), e(x + 1)), x => Math.min(e(x), e(x + 1)) + gap);
   // no hidden band movers inside a wave (Evgeni 2026-11-27: "no need portals inside the wave sections if they reach, it will
   // make the screen go bad"; his room-mover lab run showed GD 2.2091 holding no band at all, PHYSICS.md)
-  const gp = gravPair(W, 30);
+  const gp = o.grav === false ? null : gravPair(W, 30);
   // portals on a TURN (the join of two inputs), never mid-leg (Evgeni 2026-11-27 on a generated wave: "portals in waves
   // should usually be on connecting points of clicks or holds, putting them in the middle of a corridor is big difficulty
   // spike"): the nearest column where the line changes direction, at the corridor's middle height there
@@ -2824,6 +2824,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // EASE BY TYPE (Evgeni 2026-11-30, playing the tower: spider / stair path / swing "very hard", ship corridor / ufo "hard",
   // ball "a bit too hard early", cube staircases "all ok"): one tier must feel alike in every mode, so a type's numeric tier
   // is scaled by TYPE_EASE before it builds; `ease: false` = the raw tier. tools/secbalance.js --gen shows the spread.
+  // REVERSE WAVE ONLY AT EXTREME (Evgeni 2026-11-30 after Thumper v2: "reverse wave bit too hard, lets keep it only for extreme
+  // for now"): below extreme a wave is never mirrored upside down (opts.ud) and carries no gravity pair of its own (o.grav)
+  if (key === "wave") { const d0 = o.tier == null ? 0.2 : typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
+    if (d0 < TIERS.extreme && !opts.reverseWave) { o.grav = false; opts = Object.assign({}, opts, { ud: false, grav: false }); } }
   if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
   if (typeof opts.replayer === "function") o.replayer = opts.replayer;   // the real-physics replay, for generators that sim inside (robot)

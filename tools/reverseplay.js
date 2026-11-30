@@ -10,7 +10,13 @@ function shareOf(path) { let n = 0, up = 0; const by = {};
   for (const q of path) { if (!q || CLICKFLIP.has(q.mode)) continue; n++; const b = by[q.mode] = by[q.mode] || [0, 0]; b[0]++; if (q.grav < 0) { up++; b[1]++; } }
   const byMode = {}; for (const [m, [a, u]] of Object.entries(by)) byMode[m] = +(u / a).toFixed(2);
   return { share: n ? +(up / n).toFixed(3) : 0, secs: +(path.length / 240).toFixed(1), byMode }; }
-module.exports = { shareOf, MIN };
+// REVERSE WAVE (Evgeni 2026-11-30 after Thumper v2: "reverse wave bit too hard, lets keep it only for extreme for now"): every
+// stretch of 0.25 s+ the route flies the wave upside down -> [{t0, t1}]; rules.js "reverse wave" lists them (fine on Extreme only)
+function reverseWave(path) { const out = []; let a = null;
+  for (let t = 0; t <= path.length; t++) { const q = path[t], on = q && q.mode === "wave" && q.grav < 0;
+    if (on && a == null) a = t; else if (!on && a != null) { if (t - a >= 60) out.push({ t0: +(a / 240).toFixed(1), t1: +(t / 240).toFixed(1) }); a = null; } }
+  return out; }
+module.exports = { shareOf, reverseWave, MIN };
 
 if (require.main === module) {
   const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require("./io.js"), GR = require("./gravrepeat.js");
