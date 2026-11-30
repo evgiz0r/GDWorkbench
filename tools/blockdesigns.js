@@ -21,6 +21,10 @@ const ROLES = ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow"
 const PAL = {
   // charred rock with ember lines (Evgeni 2026-11-29: the hell ladder's blocks -- dark blocks on a dark-red sky, the fire in
   // the lines; tools/backdroplab.js round 3 HELLBLK)
+  // crypt stone with a ghostly green light in its cracks (Evgeni 2026-11-30 on FamilyGuard's skeleton part: "some kind of
+  // block texture which is spooky and not the base" / "and spike design"): grey-violet stone under a dark purple sky
+  crypt: { base: [62, 56, 82], deep: [34, 30, 48], inner: [120, 240, 170], line: [124, 114, 156], inline: [10, 8, 18],
+    glow: [110, 255, 170], hi: [150, 140, 184], shadow: [18, 15, 28], detail: [210, 255, 228], core: [120, 255, 175] },
   charred: { base: [26, 8, 8], deep: [12, 3, 4], inner: [200, 70, 30], line: [255, 120, 40], inline: [4, 0, 0],
     glow: [255, 110, 30], hi: [255, 205, 120], shadow: [6, 1, 2], detail: [255, 235, 170], core: [255, 170, 60] },
   ice: { base: [34, 74, 128], deep: [14, 30, 66], inner: [120, 190, 235], line: [150, 225, 255], inline: [2, 6, 20],
@@ -158,6 +162,16 @@ const DESIGNS = [
     const k = kit(cx, cy, C, o); k.base("deep"); pixels(k, cx, cy, DRAWN.skull); k.outline(); return k.out; } },
   { name: "drawn key", note: "a pixel drawing: a key", draw(cx, cy, C, o) {
     const k = kit(cx, cy, C, o); k.base("deep"); pixels(k, cx, cy, DRAWN.key); k.outline(); return k.out; } },
+  { name: "crypt stone", note: "old stone: two mortar seams, a lit top-left, a ghostly glowing crack on every other block (o.crack)", draw(cx, cy, C, o) {
+    const k = kit(cx, cy, C, o), b = 3; k.base();
+    k.rect(k.X, k.Y + 30 - b, k.X + 30, k.Y + 30, "hi", 5); k.rect(k.X + 30 - b, k.Y, k.X + 30, k.Y + 30 - b, "shadow", 5);
+    const off = (o && o.seam) || 0;   // the mortar: a brick seam across, a short upright one shifted per row
+    k.rect(k.X, cy - 1, k.X + 30, cy + 0.6, "inline", 6); k.rect(k.X + 9 + off, cy, k.X + 10.6 + off, k.Y + 30 - b, "inline", 6);
+    k.rect(k.X + 19 - off, k.Y, k.X + 20.6 - off, cy - 1, "inline", 6);
+    if (!o || o.crack !== false) { k.put(211, cx - 4, cy - 6, "core", 6, { sx: 0.11, sy: 0.36, rot: 30 });
+      k.put(211, cx - 4, cy - 6, "glow", 7, { sx: 0.05, sy: 0.4, rot: 30 }); k.put(211, cx + 1, cy - 11, "glow", 7, { sx: 0.05, sy: 0.22, rot: -25 });
+      k.put(1764, cx - 8, cy, "detail", 7, { s: 0.18 }); }
+    k.frame(0, 1.6, "line", 8); return k.out; } },
 ];
 
 
