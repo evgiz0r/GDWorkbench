@@ -2579,6 +2579,51 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // GEN.flappy's reverse, the robot its own (o.reverse); the cube its "cube-ud" types.
 const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G" };
 const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
+// CORRIDOR ENDS (Evgeni 2026-11-30: "the point of the generation that we start and end in a small corridor of any height (we
+// can force the start at least), and even the ending if we just spam generations"): opts.corridor = true | {len, gap} on
+// make(). THE START is forced: `len` columns (4, ~0.4 s at 1x) of a lane `gap` rows tall (cube / robot 4, the rest 3) at the
+// piece's own start height, floor under it and a roof over it, prepended to the map (presses shifted). THE END is found:
+// seeds are made until one's last `len` columns are such a lane with the replayed route level in it (corridorEnd); its roof
+// is added there. z.corridors = {start: {row, gap, len}, end: {...} | null}. The join between two pieces is then two lanes
+// side by side (typebuild, the ThroughHell thread). Test: node tests/corridor.js.
+const SOLID = "#/\\7r", HAZ = "^vijmnoqs";
+const GROUND = new Set(["cube", "robot", "ball", "spider"]);
+const corGap = (mode, o) => (o && o.gap) || (mode === "cube" || mode === "robot" ? 4 : 3);
+function corridorStart(q, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, wave = q.mode === "wave", gap = corGap(q.mode, o) + (wave ? 2 : 0), wall = wave ? "D" : "#", at = (c, r) => m[H - 1 - r][c];
+  let lo;
+  if (GROUND.has(q.mode)) { lo = 0; while (lo < H && SOLID.includes(at(0, lo))) lo++; }
+  else { const p0 = q.path && q.path.length ? Math.round(q.path[0][1]) : null; let best = null;
+    for (let r = 0; r < H;) { if (SOLID.includes(at(0, r)) || HAZ.includes(at(0, r))) { r++; continue; } let e = r; while (e < H && !SOLID.includes(at(0, e)) && !HAZ.includes(at(0, e))) e++;
+      const run = [r, e - 1], hit = p0 != null && p0 >= r && p0 < e; if (!best || hit || (!best.hit && e - r > best.n)) best = { run, n: e - r, hit }; if (hit) break; r = e; }
+    if (!best) return q; lo = clamp((p0 != null && best.hit ? p0 : Math.round((best.run[0] + best.run[1]) / 2)) - Math.floor(gap / 2), 1, H - gap - 1); }
+  if (lo + gap >= H) { const add = lo + gap - H + 1; return corridorStart(Object.assign({}, q, { map: Array(add).fill(".".repeat(W)).concat(m) }), o); }   // room for the roof: the map grows up
+  const rows = m.map((line, i) => { const r = H - 1 - i; let ch = ".";
+    if (r < lo) ch = GROUND.has(q.mode) ? "#" : r === lo - 1 ? wall : "."; else if (r === lo + gap) ch = wall; return ch.repeat(K) + line; });
+  const shift = v => Array.isArray(v) ? v.map(x => x + K) : v + K;
+  const out = Object.assign({}, q, { map: rows, corridors: { start: { row: lo, gap, len: K }, end: null } });
+  if (q.presses) out.presses = q.presses.map(shift); if (q.path) out.path = q.path.map(p => [p[0] + K, p[1]]);
+  return out; }
+// the end: the last K columns a clear lane over one floor (ground modes: the route on it; flying: the route level in it)
+function corridorEnd(q, path, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, gap = corGap(q.mode, o), at = (c, r) => r < 0 ? "#" : r >= H ? "." : m[H - 1 - r][c];
+  const tail = (path || []).filter(p => p[0] >= W - K - 0.5 && p[0] <= W + 0.5); if (tail.length < 2) return null;
+  const ys = tail.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y0 > 0.6) return null;
+  let lo;
+  if (GROUND.has(q.mode)) { lo = Math.round(y0); for (let c = W - K; c < W; c++) if (!SOLID.includes(at(c, lo - 1)) && lo > 0) return null; }
+  else lo = clamp(Math.round((y0 + y1) / 2) - Math.floor(gap / 2), 1, H - gap - 1);
+  if (lo + gap >= H) { if (!GROUND.has(q.mode)) return null; const add = lo + gap - H + 1; return corridorEnd(Object.assign({}, q, { map: Array(add).fill(".".repeat(W)).concat(m) }), path, o); }
+  for (let c = W - K; c < W; c++) for (let r = lo; r < lo + gap; r++) if (SOLID.includes(at(c, r)) || HAZ.includes(at(c, r))) return null;
+  const rows = m.map(l => [...l]);
+  for (let c = W - K; c < W; c++) { if (rows[H - 1 - lo - gap][c] === ".") rows[H - 1 - lo - gap][c] = "#"; if (!GROUND.has(q.mode) && lo > 0 && rows[H - lo][c] === ".") rows[H - lo][c] = "#"; }
+  return { map: rows.map(l => l.join("")), end: { row: lo, gap, len: K } }; }
+// no seed ended in a lane (the flying modes: a wave never flies level, a ship seldom): one is added after the piece at the
+// height the route leaves it, its floor and roof D blocks for the wave (it slides only on those), then checked again
+function corridorAppend(q, path, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, wave = q.mode === "wave", gap = corGap(q.mode, o) + (wave ? 2 : 0);
+  const tail = (path || []).filter(p => p[0] <= W + 0.5); if (!tail.length) return null; const y = tail[tail.length - 1][1];
+  const lo = GROUND.has(q.mode) ? Math.max(0, Math.round(y)) : clamp(Math.round(y) - Math.floor(gap / 2), 1, H - gap - 1);
+  const grow = Math.max(0, lo + gap - H + 1), Hn = H + grow, base = Array(grow).fill(".".repeat(W)).concat(m), wall = wave ? "D" : "#";
+  const rows = base.map((line, i) => { const r = Hn - 1 - i; let ch = ".";
+    if (r < lo) ch = GROUND.has(q.mode) ? "#" : r === lo - 1 ? wall : "."; else if (r === lo + gap) ch = wall; return line + ch.repeat(K); });
+  return Object.assign({}, q, { map: rows, corridors: Object.assign({}, q.corridors, { end: { row: lo, gap, len: K, added: true } }) }); }
 // A REVERSE CUBE DIES AS SOON AS ONE ON ITS FEET (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the
 // cube for example i just die to the top flying a lot of time and its annoying, we need to die sooner if we fall. same as we
 // would on the bottom"): where a cube / robot piece plays upside down (from a G portal to the next N), its top row gets a row
@@ -2655,9 +2700,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
-  for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
+  const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
+  for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
@@ -2666,7 +2713,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)
         r.path = c.ok ? c.path.concat(own.filter(p => p[0] > last + 0.1)) : c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
       if (!c.ok) r.planDies = { col: c.dieCol, row: c.dieRow, why: c.why }; else delete r.planDies; }
+    // the end corridor: keep making seeds until one ends in a lane (CO.tries, 16); none -> the first piece that clears
+    if (c.ok && CO && r.corridors) { const e = corridorEnd(r, c.path, CO); if (e) { r.map = e.map; r.corridors = Object.assign({}, r.corridors, { end: e.end }); break; }
+      if (!firstOk) firstOk = r; r = null; continue; }
     if (c.ok) break; }
+  if (CO && (!r || !r.planOk) && firstOk) r = firstOk;
+  if (CO && r && r.corridors && !r.corridors.end && r.planOk && o._check && r.path) { const a = corridorAppend(r, r.path, CO);
+    if (a) { let c2 = null; try { c2 = o._check(Object.assign({ key }, a)); } catch (e) {} if (c2 && c2.ok) { r = Object.assign(a, { path: c2.path, planOk: true }); } } }
   // flying and the rest: held all the way, no press, then each input; one that nothing forces stays (it shapes the path)
   // the forced-press passes below in the page too (Evgeni 2026-11-28, robot platforms 66425: "im asking if in the page i get
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
