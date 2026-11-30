@@ -198,6 +198,18 @@ module.exports = function (args) {
     notes.push(`wave: ${cs.length} columns, ${n} alpha triggers, every ${w.per} beats, rest ${w.rest}`);
   }
   cut('wave', n0_wave); }
+  // texfx: the structures' own pattern moves, by stretch of the level (structdeco groups TEX_G0 + x / 120): twinkle = a few
+  // stretches flicker on each beat, run = a dip runs left to right on each beat, breathe = the whole view fades down and up
+  // over two beats, swell = a deep pulse on every bar. Triggers only near the view.
+  if (V.texfx) { const SDx = require("../structdeco.js"), st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, R = K.rng(17);
+    const gx = g => (g - SDx.TEX_G0) * 120 + 60, gs = [...new Set(objects.filter(o => o.x > -600).map(o => SDx.TEXG(o.x)))].sort((a, b) => a - b);
+    const inView = t => { const xl = xOfT(t) - 200; return gs.filter(g => gx(g) > xl - 60 && gx(g) < xl + 900); };
+    let n = 0; const A = (x, g, a, d) => { out.push(K.alpha(x, g, a, d)); n++; };
+    if (st.style === "twinkle") for (const t of beats(1)) for (const g of inView(t)) { if (R() > 0.35) continue; A(xOfT(t), g, 0.25, 0.06); A(xOfT(t + 0.12), g, 1, 0.25); }
+    if (st.style === "run") for (const t of beats(1)) for (const g of inView(t)) { const tc = t + (gx(g) - (xOfT(t) - 200)) / 900; A(xOfT(tc), g, 0.3, 0.08); A(xOfT(tc + 0.1), g, 1, 0.3); }
+    if (st.style === "breathe") for (const t of beats(2)) for (const g of inView(t)) { A(xOfT(t), g, 0.45, beat * 0.9); A(xOfT(t + beat), g, 1, beat * 0.9); }
+    if (st.style === "swell") for (const t of beats(4)) for (const g of inView(t)) { A(xOfT(t), g, 1, 0); A(xOfT(t + 0.02), g, 0.2, beat * 1.6); A(xOfT(t + beat * 2), g, 1, beat * 1.6); }
+    notes.push(`texfx ${st.style}: ${n} alpha triggers over ${gs.length} stretches`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
 { const n0_skyPulse = out.length;
