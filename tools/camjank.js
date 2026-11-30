@@ -14,7 +14,13 @@ const fs = require("fs"), { readGdlvl, GD } = require("./io.js");
 function check(file) {
   const L = readGdlvl(file), objs = L.level.objects, w = GD.makeWorld([], L.level.header), sp = (GD.SPEEDS && GD.SPEEDS[w.startSpeed]) || 311.58;
   const ups = (sp && sp.x ? sp.x : sp);
-  const cams = objs.filter(q => q.id === 1913 || q.id === 1916 || q.id === 1914).sort((a, b) => a.x - b.x), issues = [];
+  // not counted: camera triggers in groups switched off at the start (lives' respawn-only snaps, which fire on a respawn and
+  // never on the run) -- and a move with its own way back right after it (within 5 units: tools/doorcam.js's pulse, which holds
+  // the view still while GD's camera climbs) is one move
+  const offAtStart = new Set(objs.filter(q => q.id === 1049 && q.x < 60 && (q.props || {})[56] !== "1").map(q => +(q.props || {})[51] || 0));
+  const gOf = q => String((q.props || {})[57] || "").split(".").map(Number).filter(n => n > 0);
+  const cams = objs.filter(q => (q.id === 1913 || q.id === 1916 || q.id === 1914) && !gOf(q).some(g => offAtStart.has(g))).sort((a, b) => a.x - b.x)
+    .filter((q, i, a) => !(i > 0 && q.id === a[i - 1].id && q.x - a[i - 1].x <= 5)), issues = [];
   // HUD locks: 901 with 141 (camera x) lasting 20 s+, their x
   const huds = objs.filter(q => q.id === 901 && (q.props || {})[141] === "1" && +((q.props || {})[10] || 0) >= 20).map(q => q.x);
   const hud0 = huds.length ? Math.min(...huds) : Infinity;

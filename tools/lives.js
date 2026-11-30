@@ -141,9 +141,14 @@ if (cmd === "spots" || cmd === "add") {
   // within 6 units of where it wants to be: GD eases too, and a copy placed by the wanted height while the camera still climbs
   // sat 160 too high in the sim), a HUD copy placed at that camera and locked
   const relocks = list => { const cam = new Float64Array(Pr.length); let c = null; for (let k = 0; k < Pr.length; k++) { const w = CAM.want(Pr[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / GD.PHYS.TPS, Pr[k], true); cam[k] = c; }
-    return list.map(ch => { let i = Pr.findIndex(q => q.x >= ch.x + 60); if (i < 0) i = Pr.length - 1;
-      let j = i; while (j < Pr.length - 1 && (Math.abs(cam[j] - CAM.want(Pr[j], { look: true })) > 6 || Math.abs(cam[j] - cam[Math.max(0, j - 24)]) > 3)) j++;
-      return { x: Math.round(Pr[j].x + dx), camY: Math.round(cam[j]) }; }); };
+    // v13 (Evgeni 2026-11-30 on TowerOfSkill v10: "can we make the lives and floor UI not to dissapear between levels ... or
+    // appear faster after we spawn"): the copy re-locks just past the exit (x + 10), not where the camera settles 2-3 s on --
+    // the view is already there: tools/doorcam.js's pulse on a door (camY = where the camera wants to be) and lib/lives.js
+    // camSnap on a respawn. And a start copy first, locked at the end of GD's first-attempt park on every attempt (li -1).
+    const yOf = q => GD.worldXY(q)[1];
+    return [{ x: hudLockX + 3, camY: hudCamY, li: -1 }].concat(list.map((ch, li) => { let i = Pr.findIndex(q => q.x >= ch.x + 10); if (i < 0) i = Pr.length - 1;
+      let tele = false; for (let k = Math.max(1, i - 60); k <= i; k++) if (Math.abs(yOf(Pr[k]) - yOf(Pr[k - 1])) >= 200) tele = true;
+      return { x: Math.round(Pr[i].x + dx), camY: Math.round(tele ? CAM.want(Pr[i], { look: true }) : cam[i]), li }; })); };
   // each checkpoint's banner in the level's own look (lib/lives.js banner): the blocks' and hazards' colour channels within 10
   // blocks of the spot, and the route's top there (the banner hangs 45 above it; under its bottom upside down)
   const OBJ = require("../lib/objects.js"), modeOf = a => { const m = new Map(); for (const v of a) m.set(v, (m.get(v) || 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0]; };
@@ -171,7 +176,8 @@ if (cmd === "spots" || cmd === "add") {
   if (freeCh.length < 10) throw new Error("lives: not 10 free colour channels under 990");
   const chOpts = { markCh: [freeCh[0], freeCh[1]], lostCh: freeCh[2], hudCh: [freeCh[3], freeCh[4], freeCh[5]], plateCh: freeCh[6], frameDarkCh: freeCh[7] };
   const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, hudIcon: hudFloors && opt("hud-faces") ? (i, cx, cy, r) => { const tiers = opt("hud-faces").split(","), f = i < 0 ? 0 : hudFloors.filter(d => d <= chosen[i].x + 200).length, c0 = +opt("hud-face-ch", 1240) + f * 3;
+  const RLK = args.includes("--hud-relock") ? relocks(chosen) : undefined;
+  const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, camL: RLK ? RLK[chosen.indexOf(c) + 1].camY : undefined, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: RLK, camSnap: !!RLK, hudFade: RLK ? 0 : undefined, hudIcon: hudFloors && opt("hud-faces") ? (i, cx, cy, r) => { const tiers = opt("hud-faces").split(","), f = i < 0 ? 0 : hudFloors.filter(d => d <= chosen[i].x + 200).length, c0 = +opt("hud-face-ch", 1240) + f * 3;
     return require("./diffface.js").face(tiers[Math.min(f, tiers.length - 1)], cx, cy, r || 10, { body: c0, dark: c0 + 1, white: c0 + 2 }, { z: "T4", zo: 63 }); } : undefined, hudY: opt("hud-y") ? +opt("hud-y") : undefined, hudZoom: opt("hud-zoom") ? +opt("hud-zoom") : undefined, hudCamOff: opt("hud-cam-off") ? +opt("hud-cam-off") : undefined, hudStack: args.includes("--hud-stack"), hudOffX: opt("hud-off") ? +opt("hud-off") + dx : undefined, hudLabels: hudFloors ? { start: `FLOOR 1/${hudFloors.length + 1}`, at: chosen.map(c => `FLOOR ${1 + hudFloors.filter(d => d <= c.x + 200).length}/${hudFloors.length + 1}`) } : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));

@@ -85,6 +85,7 @@ without a burst in a numbered level (the depth lab has one).
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
+| The HUD never leaves the screen, through doors, teleports and respawns (Evgeni 2026-11-30, tower v10: "never disspaear in this level on a constant place on the screen"; GD drops a camera lock at a teleport of 200+ units, so the HUD relocks at every landing with no fade, and once more just past the start on every attempt) | `tools/hudcheck.js` GAP (rules.js "hud"); lib/lives.js `hudRelock` (tools/lives.js `--hud-relock`) |
 | The HUD is small and in the corner at the level's own zoom; its word and icon never overlap (Evgeni 2026-11-30, tower v8: "too centered ... the face covers the text") | `tools/hudcheck.js` WIDE + CORNER at a steady zoom; lib/lives.js `hudStack` / `hudZoom` |
 | No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
 | A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
@@ -102,6 +103,7 @@ without a burst in a numbered level (the depth lab has one).
 | Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
 | The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
 | A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
+| After a teleport up (or down) a floor the play is framed from the first moment, not after GD's camera has climbed for ~2 s (Evgeni 2026-11-30, tower v10: "the gameplay on the upper and upper towers in the beggining is too hght on the screen") | rules.js "door camera" (`tools/doorcam.js check`: HIGH / LOW in the first 2 s); cure `doorcam.js add` (an offset that shrinks as the camera climbs), towerlab runs it; lives respawns at a door: lib/lives.js `camSnap` |
 | A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 | A monster that takes several hits shows its HP as a bar over its head, never as a sign (Evgeni 2026-11-30, FamilyGuard) | storyfight.js `hits()` builds it; `node tests/storyfight.js` section 4 |
@@ -117,6 +119,7 @@ without a burst in a numbered level (the depth lab has one).
 | Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |
 | Edge jumps off platforms get a lip spike; a 1-wide pit is no hazard | sectiongen; gencheck |
 | Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 / extreme 15 units; a UFO 30 more, a whole hop: Evgeni on the tower, 2026-11-30) | `tools/shiproom.js` (rules.js "saw room", judge note "saw too tight", typebuild's join fix, towerlab) |
+| A hazard floor / ceiling is closed: no bare cells between its spikes / saws the player can land on and hop along under the gameplay (Evgeni 2026-11-30, tower v10: "not the whole floor/roof is covered in hazard and i could skip through the floor"; the stair path's pit had a saw every other column) | rules.js "spike bed" (`tools/spikebed.js`, beds the route can land on); sectiongen stair path fills its pit |
 | Waves never touch a block face; generated as corridors | gencheck (openwave); PHYSICS.md "No slide on a block face" |
 | Floating ledges get spikes on the unplayed side | gencheck |
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
