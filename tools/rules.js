@@ -21,6 +21,7 @@
 //   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
 //   coins           a coin a scene hides with no shiny drawn coin for it (tools/coinshine.js)
 //   coin view       a coin out of GD's view where its way leaves the main route, or one the main route takes (tools/coinview.js)
+//   coin count      user coins GD does not count: the record's k64 missing or wrong, so the complete screen shows none (tools/coincount.js)
 //   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
 //   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
@@ -116,6 +117,7 @@ function rulesOf(file, opts = {}) {
   try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
   // a coin is a choice you can see: in GD's view where its way leaves the main route, and not on the main route (tools/coinview.js)
   try { add("coin view", require("./coinview.js").check(file).issues); } catch (e) { add("coin view", ["error: " + e.message]); }
+  try { add("coin count", require("./coincount.js").check(file).issues); } catch (e) { add("coin count", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
