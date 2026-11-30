@@ -34,6 +34,12 @@
 //   7  every real object in the station has a stand-in (a kind with no drawing is a FAIL: an invisible hazard is unfair);
 //   8  nothing of the 2D level shows (the scene: coverGaps over the stations and the start cover);
 //   9  a settle: no hazard, orb or pad in the first second after a scene starts (a joined one also arrives early, gated).
+//  10  a thing that falls onto the path is down FALL_LEAD s before the cube gets there, and lands in view;
+//  11  nothing nearer the camera hides the path (Evgeni 2026-11-30, his sofa sketch: "we play infront of it and not behind ...
+//      items in or outside dont block the intended path view (too much)"): every prop box nearer than the path (larger v) is
+//      projected; where its screen shape covers the cube, its jump arc or the path's next AHEAD_VIEW s, that is a FAIL over a
+//      thing to jump or take (or 0.3 s+ in a row), else a WARN. Boxes come from the station's props (closet, shelf, tv) and
+//      `occluders: [{name, u0, u1, v0, v1, h0, h1}]` for any other drawing.
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), SV = require("./svg2gd.js");
 const GD = require("../lib/gd.js"); require("../lib/objects.js");
@@ -81,6 +87,48 @@ function fallersOf(st) {
   return out;
 }
 
+
+// rule 11: prop boxes [{name, u0, u1, v0, v1, h0, h1}] of a station (its props + o.occluders), in table coordinates
+const AHEAD_VIEW = 2.0, ARC = 75;                                       // s of path ahead that must show; the jump arc's height (units on the table)
+function occludersOf(st) {
+  const out = (st.occluders || []).slice(), p = st.props || {}, floorH = -((st.tb.thick || 10) + (st.tb.legs || 70));
+  if (p.closet) { const c = p.closet; out.push({ name: "closet", u0: c.u0, u1: c.u1, v0: c.v0 != null ? c.v0 : -46, v1: c.v1 != null ? c.v1 : -18, h0: floorH, h1: floorH + (c.h || 250) }); }
+  if (p.shelf) { const c = p.shelf, v0 = c.v != null ? c.v - 8 : -86; out.push({ name: "shelf", u0: c.u0, u1: c.u1, v0, v1: v0 + 16, h0: (c.h || 120) - 22, h1: c.h || 120 }); }
+  if (p.tv) { const c = p.tv; out.push({ name: "tv", u0: c.u, u1: c.u + (c.d || 16), v0: c.v0, v1: c.v1, h0: 0, h1: c.h1 || 130 }); }
+  return out;
+}
+function hull(pts) {
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = []; for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function inHull(h, [x, y], pad = 0) {                                   // inside, pad units in from every edge
+  for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length], ex = b[0] - a[0], ey = b[1] - a[1], L = Math.hypot(ex, ey) || 1;
+    if ((ex * (y - a[1]) - ey * (x - a[0])) / L < pad) return false; }
+  return true;
+}
+// -> [{name, from, to, over}] the stretches where a nearer box covers what the player must see
+function hidden(st) {
+  const res = [], [t0, t1] = st.t, things = st.real.filter(r => r.kind !== "solid").map(r => ({ t: st.tOfX(r.o.x), kind: r.kind }));
+  for (const b of occludersOf(st)) {
+    const sh = hull([b.u0, b.u1].flatMap(u => [b.v0, b.v1].flatMap(v => [b.h0, b.h1].map(h => st.S(u, v, h)))));
+    let run = null; const close = t => { if (run) { res.push(Object.assign(run, { to: +t.toFixed(2) })); run = null; } };
+    for (let t = Math.max(st.tL, t0); t <= t1; t += 0.05) {
+      let hit = null;
+      for (let ta = t; ta <= Math.min(t1, t + AHEAD_VIEW) && !hit; ta += 0.1) { const [u, v] = st.at(ta);
+        if (b.v0 <= v) continue;                                          // the box is behind (or level with) the path here: drawn behind
+        for (const h of [0, ARC * 0.5, ARC]) if (inHull(sh, st.S(u, v, h), 6)) { hit = ta; break; } }
+      if (hit == null) { close(t); continue; }
+      const over = things.find(q => Math.abs(q.t - hit) < 0.25);
+      if (!run) run = { name: b.name, from: +t.toFixed(2), over: null };
+      if (over && !run.over) run.over = `${over.kind} at ${over.t.toFixed(2)} s`;
+    }
+    close(t1);
+  }
+  return res;
+}
+
 function check(st) {
   const out = [], f = (level, what) => out.push({ level, what }), { path, tb } = st, [t0, t1] = st.t;
   for (let i = 1; i < path.length; i++) {
@@ -113,6 +161,7 @@ function check(st) {
   // GD holds the camera at x 15 for ~0.65 s on the FIRST attempt after entering a level (later attempts start it at -178;
   // all agree from 0.75 s: probe logs of Evgeni's 8 attempts on the first lab, which locked its scene at 0.1 s -- "the first
   // attempt is offscreen and dies"). A lock to the camera before then keeps that ~193-unit offset for the whole station.
+  for (const H of hidden(st)) f(H.over || H.to - H.from >= 0.3 ? "FAIL" : "WARN", `rule 11: the ${H.name} is in front of the path ${H.from}-${H.to} s${H.over ? ", over the " + H.over : ""}: play goes in front of big things, never behind`);
   if (st.tL < 1.2) f("FAIL", `rule 3: the scene locks to the camera at ${st.tL.toFixed(2)} s, in the level's first 1.2 s: GD's first-attempt camera puts it off screen (start the station at 1.7 s or later)`);
   return out;
 }
@@ -443,7 +492,7 @@ function coverGaps(spans, from, to) {
   return gaps.filter(([a, b]) => b - a > 1 / 240);
 }
 
-module.exports = { fallersOf, RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
+module.exports = { hidden, occludersOf, AHEAD_VIEW, fallersOf, RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
 
 if (require.main === module) {
   // node tools/depth3d.js check <spec.json> [level.gdlvl]: the rules on the spec's stations, against the built level's objects

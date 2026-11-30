@@ -1,1 +1,5 @@
 knowledge/measurements.jsonl merge=union
+knowledge/timings/pc.jsonl merge=union
+knowledge/song_notes/stems_results.jsonl merge=union
+knowledge/stuckhelp_results.jsonl merge=union
+knowledge/mains/history.jsonl merge=union

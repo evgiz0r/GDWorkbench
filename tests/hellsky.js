@@ -12,3 +12,7 @@ assert(r.objects.some(q => q.id === 901), "embers drift");
 assert(!r.objects.some(q => q.id === 1006 || q.id === 1007), "nothing flashes");
 assert.deepStrictEqual([0, 1, 2, 3, 4, 3, 0], [["break"], ["entry"], ["groove"], ["build"], ["drop", "main"], ["drop", "big"], ["groove", null, true]].map(a => H.rungOf(...a)));
 console.log(`ok hellsky: ${r.objects.length} pieces, ${used.size} channels, ${trig.length} colour fades`);
+// its channels never overlap another background / props pass that shares the deco stage (2026-11-30: 860-869 met
+// themeprops' 860-865 and Hellgate's first mountains took the props' peach)
+{ const TP = require("../tools/themeprops.js"), mine = Object.values(H.draw([{ x0: 0, x1: 900, rung: 2 }]).channels);
+  for (const c of Object.values(TP.CH)) assert(!mine.includes(c), "hellsky channel " + c + " is also a themeprops channel"); }

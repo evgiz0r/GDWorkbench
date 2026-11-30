@@ -1,0 +1,51 @@
+{
+ "lab": "gdlm_77_missing_physics_lab",
+ "level": "GDLM 77 missing physics lab",
+ "run": "20261129-0944",
+ "attempts": [
+  {
+   "file": "1795945466147_GDLM_77_missing_physics_lab_0.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-29T09:44:26.147Z",
+   "playback": 1,
+   "practice": 0,
+   "ticks": 9741,
+   "presses": 40,
+   "result": "death",
+   "death": {
+    "tick": 9741,
+    "x": 12644,
+    "y": 14.9,
+    "obj": -1
+   }
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\gdlm_77_missing_physics_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 77 missing physics lab: 1795945466147_GDLM_77_missing_physics_lab_0.jsonl, 9741 ticks, death",
+   "1 mirror portal: jump inside p1 game 15..79    sim 15..79    | p2 game -         sim -        ",
+   "2 mirror portal: jump outside (same spike) p1 game 15..79    sim 15..79    | p2 game -         sim -        ",
+   "3 pink pad: cube         p1 game 15..70    sim 15..70    | p2 game -         sim -        ",
+   "4 pink pad: ball         p1 game 15..54    sim 15..54    | p2 game -         sim -        ",
+   "5 pink pad: ship         p1 game 15..51    sim 15..51    | p2 game -         sim -        ",
+   "6 pink orb launch        p1 game 15..81    sim 15..81    | p2 game -         sim -        ",
+   "7 ship entry RISING      p1 game 15..114   sim 15..114   | p2 game -         sim -        ",
+   "8 ship entry FALLING     p1 game 15..147   sim 15..146   | p2 game -         sim -        ",
+   "9 UFO: flaps over a spike row p1 game 15..161   sim 15..161   | p2 game -         sim -        ",
+   "10 robot: held jump over a long gap p1 game 15..73    sim 15..70    | p2 game -         sim -        ",
+   "11 spider: to the roof and back p1 game 14..137   sim 14..137   | p2 game -         sim -        ",
+   "12 swing: floor, roof, floor p1 game 15..149   sim 15..144   | p2 game -         sim -         DIFF",
+   "13 ball up a 45-degree slope p1 game 15..131   sim 15..132   | p2 game -         sim -        ",
+   "14 ship up a 45-degree slope p1 game 15..140   sim 15..142   | p2 game -         sim -        ",
+   "15 teleport turned 0     p1 game 15..195   sim 15..195   | p2 game -         sim -        ",
+   "16 teleport turned 45    p1 game 15..195   sim 15..195   | p2 game -         sim -        ",
+   "17 teleport turned 90    p1 game 15..195   sim 15..195   | p2 game -         sim -        ",
+   "18 a block lifts the cube p1 game 15..171   sim 15..171   | p2 game -         sim -        ",
+   "19 green orb throw into the ground p1 game 15..81    sim 15..165   | p2 game -         sim -         DIFF",
+   "2 of 19 stations differ (sim: clears)"
+  ]
+ }
+}

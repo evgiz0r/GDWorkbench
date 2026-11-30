@@ -1,0 +1,185 @@
+{
+ "lab": "gdlm_77_missing_physics_lab",
+ "level": "GDLM 77 missing physics lab",
+ "run": "20261128-1001",
+ "attempts": [
+  {
+   "file": "1795860104971_GDLM_77_missing_physics_lab_1.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:01:44.971Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 738,
+   "presses": 0,
+   "result": "death",
+   "death": {
+    "tick": 738,
+    "x": 955.5,
+    "y": 15,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860110554_GDLM_77_missing_physics_lab_2.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:01:50.554Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 9692,
+   "presses": 33,
+   "result": "death",
+   "death": {
+    "tick": 9692,
+    "x": 12576.5,
+    "y": 18.2,
+    "obj": -1
+   }
+  },
+  {
+   "file": "1795860152409_GDLM_77_missing_physics_lab_3.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:02:32.409Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 738,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 738,
+    "x": 955.5,
+    "y": 34.9,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860156553_GDLM_77_missing_physics_lab_4.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:02:36.553Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 755,
+   "presses": 2,
+   "result": "death",
+   "death": {
+    "tick": 755,
+    "x": 976.3,
+    "y": 41,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860160766_GDLM_77_missing_physics_lab_5.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:02:40.766Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 6006,
+   "presses": 18,
+   "result": "death",
+   "death": {
+    "tick": 6006,
+    "x": 7795.1,
+    "y": 27.9,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860186858_GDLM_77_missing_physics_lab_6.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:03:06.858Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 6283,
+   "presses": 20,
+   "result": "death",
+   "death": {
+    "tick": 6283,
+    "x": 8153.4,
+    "y": 33.3,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860214102_GDLM_77_missing_physics_lab_7.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:03:34.102Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 738,
+   "presses": 1,
+   "result": "death",
+   "death": {
+    "tick": 738,
+    "x": 955.5,
+    "y": 24.6,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860218855_GDLM_77_missing_physics_lab_8.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:03:38.855Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 9874,
+   "presses": 38,
+   "result": "death",
+   "death": {
+    "tick": 9874,
+    "x": 12815.3,
+    "y": 38.5,
+    "obj": 8
+   }
+  },
+  {
+   "file": "1795860261473_GDLM_77_missing_physics_lab_9.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:04:21.473Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 116,
+   "presses": 0,
+   "result": "quit",
+   "death": null
+  },
+  {
+   "file": "1795860263852_GDLM_77_missing_physics_lab_10.jsonl",
+   "level": "GDLM 77 missing physics lab",
+   "wall": "2026-11-28T10:04:23.852Z",
+   "playback": 0,
+   "practice": 0,
+   "ticks": 0,
+   "presses": 0,
+   "result": "quit",
+   "death": null
+  }
+ ],
+ "compare": {
+  "tool": "labvs.js",
+  "probe": "levels\\gdlm_77_missing_physics_lab.probe.json",
+  "rc": 0,
+  "lines": [
+   "GDLM 77 missing physics lab: 1795860104971_GDLM_77_missing_physics_lab_1.jsonl, 738 ticks, death",
+   "1 mirror portal: jump inside p1 game 15..15    sim 15..79    | p2 game -         sim -         DIFF",
+   "2 mirror portal: jump outside (same spike) p1 game -         sim 15..79    | p2 game -         sim -         DIFF",
+   "3 pink pad: cube         p1 game -         sim 15..70    | p2 game -         sim -         DIFF",
+   "4 pink pad: ball         p1 game -         sim 15..54    | p2 game -         sim -         DIFF",
+   "5 pink pad: ship         p1 game -         sim 15..51    | p2 game -         sim -         DIFF",
+   "6 pink orb launch        p1 game -         sim 15..81    | p2 game -         sim -         DIFF",
+   "7 ship entry RISING      p1 game -         sim 15..114   | p2 game -         sim -         DIFF",
+   "8 ship entry FALLING     p1 game -         sim 15..146   | p2 game -         sim -         DIFF",
+   "9 UFO: flaps over a spike row p1 game -         sim 15..161   | p2 game -         sim -         DIFF",
+   "10 robot: held jump over a long gap p1 game -         sim 15..70    | p2 game -         sim -         DIFF",
+   "11 spider: to the roof and back p1 game -         sim 14..137   | p2 game -         sim -         DIFF",
+   "12 swing: floor, roof, floor p1 game -         sim 15..144   | p2 game -         sim -         DIFF",
+   "13 ball up a 45-degree slope p1 game -         sim 15..132   | p2 game -         sim -         DIFF",
+   "14 ship up a 45-degree slope p1 game -         sim 15..142   | p2 game -         sim -         DIFF",
+   "15 teleport turned 0     p1 game -         sim 15..195   | p2 game -         sim -         DIFF",
+   "16 teleport turned 45    p1 game -         sim 15..195   | p2 game -         sim -         DIFF",
+   "17 teleport turned 90    p1 game -         sim 15..195   | p2 game -         sim -         DIFF",
+   "18 a block lifts the cube p1 game -         sim 15..171   | p2 game -         sim -         DIFF",
+   "19 green orb throw into the ground p1 game -         sim 15..165   | p2 game -         sim -         DIFF",
+   "19 of 19 stations differ (sim: clears)"
+  ]
+ }
+}

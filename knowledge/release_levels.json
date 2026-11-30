@@ -1,0 +1,278 @@
+{
+  "_about": "The 5 release levels (Evgeni 2026-11-29). Source of the release progress page: node tools/release_data.js --shots, then republish release/page.html (RELEASE.md). Each level's thread updates its own entry when its state moves. stage: plan | building | viewer | gd | checked. A shot is {file, t} (rendered by tools/thumb.js) or {img, crop:[x,y,w,h]} (a picture a level's thread already made, e.g. in /mnt/project-files; skipped where missing).",
+  "page": "https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw",
+  "phone": "https://claude.ai/artifact/7H1RG2YT5Qmn4jZUPdpM27",
+  "project": "https://claude.ai/code/project/chan_01UhHXBhA2632pZNgQvi9gon",
+  "stages": [
+    {
+      "key": "plan",
+      "name": "Plan"
+    },
+    {
+      "key": "building",
+      "name": "Building"
+    },
+    {
+      "key": "viewer",
+      "name": "In the viewer"
+    },
+    {
+      "key": "gd",
+      "name": "In GD"
+    },
+    {
+      "key": "checked",
+      "name": "Checked in GD"
+    }
+  ],
+  "levels": [
+    {
+      "id": "hellgate",
+      "n": 1,
+      "name": "Short Hellgate",
+      "kind": "Normal level",
+      "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
+      "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
+      "level": "specs/44_hellgate_short.json (not built yet)",
+      "version": "brief only",
+      "stage": "building",
+      "thread": {
+        "title": "Stitch full Hellgate end to end",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
+      },
+      "done": [
+        "Plan: 4 sections on your marks: cube intro, ball, ufo (hard), the 40.4 s drop as a 2x ship (PR 177)",
+        "Look options: 5 deco variants A-E on 30 s of Hellgate (deco chunks thread)"
+      ],
+      "open": [
+        "Build the gameplay (running)",
+        "Pick a look from A-E, put it on",
+        "Watch as a video, fix, then into the viewer",
+        "Song for the upload: Hellgate's song is not CC"
+      ],
+      "shots": [
+        {
+          "file": "levels/gdlm_44_hellgate.gdlvl",
+          "t": 14.5,
+          "cap": "the long 180 s version (being replaced)"
+        }
+      ],
+      "links": [
+        {
+          "t": "deco chunks thread",
+          "thread": "cmsg_01UhHXBhA2632pZNgQvi9gonG97ETzBm1n7e9tFxNo621u"
+        },
+        {
+          "t": "Hellgate level page",
+          "u": "https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd"
+        }
+      ],
+      "upload": "ThroughHell-GDWB"
+    },
+    {
+      "id": "cat_tv",
+      "n": 2,
+      "name": "Cat and TV",
+      "kind": "3D story level",
+      "goal": "Tables + cat chase, jump into the TV as the ship, out as the ball in the room, into the computer, THE END.",
+      "song": "Swirl! (Waterflame, CC) from 2:49",
+      "level": "levels/gdlm_90_cat_and_tv.gdlvl",
+      "base": "gdlm_90_cat_and_tv",
+      "version": "GDLM 90 v1 (round 2 in progress)",
+      "stage": "viewer",
+      "thread": {
+        "title": "Build the 3D story level",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gonQApwLsmWYdMQUmh3vcEtTK"
+      },
+      "done": [
+        "v1 in the viewer: tables, TV ship, room ball, THE END (PR 176)",
+        "Viewer shows camera tilt",
+        "TV as a 3D box: smaller screen, tilted play, scanlines, glitch",
+        "Check: props never hide the path (your sofa note)"
+      ],
+      "open": [
+        "Into the TV: jump in from the side, glitch cut",
+        "Out of the TV: ship flies out, becomes the ball",
+        "Ball part in 3D, played in front of the sofa",
+        "Table: glasses, spoons, forks; the orb needed",
+        "Sync to Swirl!, then a new video"
+      ],
+      "shots": [
+        {
+          "file": "levels/gdlm_90_cat_and_tv.gdlvl",
+          "t": 1.5,
+          "cap": "the kitchen tables"
+        },
+        {
+          "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
+          "crop": [
+            0,
+            430,
+            640,
+            360
+          ],
+          "cap": "inside the TV: the ship (round 2)"
+        },
+        {
+          "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
+          "crop": [
+            640,
+            825,
+            640,
+            360
+          ],
+          "cap": "desert planes"
+        },
+        {
+          "img": "/mnt/project-files/depth3d/gdlm90_tv_v2_sheet.jpg",
+          "crop": [
+            1280,
+            1220,
+            640,
+            360
+          ],
+          "cap": "out into the room"
+        }
+      ],
+      "links": [
+        {
+          "t": "video v1: project files depth3d/gdlm90_cat_and_tv.mp4"
+        }
+      ],
+      "upload": "HouseAdventure-GDWB"
+    },
+    {
+      "id": "tower",
+      "n": 3,
+      "name": "Tower of faces",
+      "kind": "Tower climb",
+      "goal": "5 floors, normal to demon, each in its face colours; 3-2-1 between floors, the song synced through teleports.",
+      "song": "Sheol (Xtrullor, CC BY-SA), five parts 48-68 s",
+      "level": "levels/gdlm_89_tower_of_faces.gdlvl",
+      "base": "gdlm_89_tower_of_faces",
+      "version": "GDLM 89 v3",
+      "stage": "viewer",
+      "thread": {
+        "title": "Build a tower climb section",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
+      },
+      "done": [
+        "Floors from our section generators (rebuilt on the faster cube pieces), harder each floor (windows 238 to 88 ms)",
+        "Sheol jumps to each floor's part over the 3-2-1",
+        "View glides up 1.2 s; a 1-5 strip in face colours",
+        "Rooms, teleports, 3-2-1 checked in GD on GDLM 86"
+      ],
+      "open": [
+        "Song jumps not checked in GD yet (say \"play 89\")",
+        "Rooms look empty above the run: deco around the tower",
+        "Floors are 30 columns: even the faster cube pieces give 3 presses there (~1 a second); more needs wider rooms, which means zooming out further"
+      ],
+      "shots": [
+        {
+          "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+          "crop": [
+            0,
+            0,
+            960,
+            540
+          ],
+          "cap": "normal and hard floors"
+        },
+        {
+          "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+          "crop": [
+            960,
+            540,
+            960,
+            540
+          ],
+          "cap": "insane to demon"
+        }
+      ],
+      "links": [
+        {
+          "t": "lab row: LABS.md GDLM 89 v2"
+        }
+      ],
+      "upload": "TowerOfSkill-GDWB"
+    },
+    {
+      "id": "highscore",
+      "n": 4,
+      "name": "Highscore",
+      "kind": "Auto level",
+      "goal": "Auto 10-20 s, then auto on top while pong plays below (\"BORING\"), then the bottom while tetris plays above.",
+      "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
+      "level": "levels/gdlm_93_highscore_auto.gdlvl",
+      "base": "gdlm_93_highscore_auto",
+      "version": "GDLM 93 v1",
+      "stage": "viewer",
+      "thread": {
+        "title": "Build the auto level with pong and tetris",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
+      },
+      "done": [
+        "Normal auto 0-13 s, pong from the drop, tetris from 53 s (PR 179)",
+        "Clears with no press, drop exactly on its beat, at most 3 quick triggers in a row",
+        "Nothing pops in on screen (viewer video)"
+      ],
+      "open": [
+        "Your look in the viewer",
+        "GD check: do the static cameras pan smoothly (lab queued)"
+      ],
+      "shots": [
+        {
+          "file": "levels/gdlm_93_highscore_auto.gdlvl",
+          "t": 8,
+          "cap": "the normal auto"
+        },
+        {
+          "file": "levels/gdlm_93_highscore_auto.gdlvl",
+          "t": 30,
+          "cap": "pong below"
+        },
+        {
+          "file": "levels/gdlm_93_highscore_auto.gdlvl",
+          "t": 70,
+          "cap": "tetris above"
+        }
+      ],
+      "links": [],
+      "upload": "BoringAuto-GDWB"
+    },
+    {
+      "id": "sword",
+      "n": 5,
+      "name": "Sword and laser",
+      "kind": "Story level",
+      "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
+      "song": "Sheol (Xtrullor, CC BY-SA)",
+      "level": "not built yet",
+      "version": "first build running",
+      "stage": "building",
+      "thread": {
+        "title": "Build the sword and laser story level",
+        "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
+      },
+      "done": [
+        "GD's collision and \"on press\" trigger keys found (48 rated levels)",
+        "Sim + viewer: press events and collision triggers",
+        "Song picked: Sheol; jump into a skeleton kills it, a miss reaches the family"
+      ],
+      "open": [
+        "First full build: family, sword, 3 skeletons, ship, laser, 4 wraiths, corridor, city",
+        "Hit animations in viewer frames",
+        "Monster HP as a setting"
+      ],
+      "shots": [
+        {
+          "file": "levels/gdlm_sword_fight_lab.gdlvl",
+          "t": 14,
+          "cap": "the earlier sword lab"
+        }
+      ],
+      "links": [],
+      "upload": "FamilyGuard-GDWB"
+    }
+  ]
+}

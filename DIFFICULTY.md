@@ -1020,3 +1020,19 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
+
+## Solver struggle vs difficulty (2026-11-29)
+
+Evgeni: "maybe some how the solver data can help as it really struggles in more difficult levels". Measured with
+`node tools/solvestruggle.js` (seconds; the newest coarse solve of each main in knowledge/measurements.jsonl, CPU per
+second of level): Spearman with his ranking 0.67, stars 0.63, our v2 0.61 -- against v2's 0.94 / 0.95. Blended into v2 at
+a tenth of its weight (z-scores of the logs) it moves his-rank agreement 0.94 -> 0.95 (one level's place), and worse
+from a fifth up. So the solver's effort is shown (showcase cards, release page) but NOT scored: it measures the search
+(how many player states stay apart -- Hexagon Force's 352 s, Deadlocked's 52 min), which follows the layout's openness more
+than a person's difficulty. Where it may still help: per SECTION (tools/sweepgrain.js, tools/frontwhy.js -- which part of a
+level keeps the most states apart) as a hint for the hardest stretches; not tried yet.
+
+**The two hardest sections of a main** (`tools/mainhard.js <levels.local.js>`, PC, after `difficulty_solve N --replan`):
+the two non-overlapping 5 s stretches whose presses and flown seconds cost the most in the v2 score, with their modes,
+presses, tightest window, the room in flight and their share of the score -> knowledge/mains/hard.json (numbers only,
+stamped) -> tools/showcase_mains.js (showcase cards) and tools/release_data.js (release page, "Main levels: our solver").

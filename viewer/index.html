@@ -1886,7 +1886,10 @@ function beep() {
 // in a loop and shows its marks. Saved by tools/serve.js to local/marks.jsonl on the PC (one JSON line per save; a later line
 // with the same id updates it, e.g. {id, done:true, reply}); on the phone page to its database (tools/web.js); without
 // either, in this browser only.
-let MARKS = [], marking = false;   // `marking` stays false: there is no mark mode any more (kept for old tests and pages)
+// MARK MODE (Evgeni, 2026-11-30: "i dont like that every click on the level is a mark, give some 'mark' mode which is off
+// by default and i can select it"): taps and drags on the level make marks only while ✎ mark is on (button or key M);
+// it starts off on every load. Turning it on pauses where it is; nothing else changes (no new view).
+let MARKS = [], marking = false;
 const markKey = "gdlm.marks.local";
 function foldMarks(lines) {
   const by = new Map();
@@ -1927,20 +1930,26 @@ function markTable() {
   el.innerHTML = (ms.length ? `<table><tr><th>#</th><th>time</th><th>block</th><th>note</th><th></th></tr>` + ms.map(m =>
     `<tr class="${m.done ? "done" : ""}" data-mark="${escA(m.id)}" style="cursor:pointer" title="go there and edit it in the marks bar"><td>${all.indexOf(m) + 1}</td><td>${m.t.toFixed(2)} s</td><td>${(m.x / 30).toFixed(1)}</td><td>${m.kind ? `<span class="muted">${esc(m.kind)}:</span> ` : ""}${esc(m.note || "")}${m.stroke ? ` <span class="muted">✍ drawn</span>` : ""}${m.reply ? `<br><span class="muted">↳ ${esc(m.reply)}</span>` : ""}</td>` +
     `<td class="muted">${markState(m)}</td></tr>`).join("") + `</table>` : `<span class="muted">${pt ? "none in this part" : "none yet"}</span>`) +
-    `<p class="muted">Tap the level to pin a note, or drag on it to draw; type in the marks bar above the level (it saves as you type), then 📨 send.${pt ? " Showing part " + (PART.list.indexOf(pt) + 1) + " only." : ""}</p>`;
+    `<p class="muted">Turn on ✎ mark (key M), then tap the level to pin a note, or drag on it to draw; type in the marks bar above the level (it saves as you type), then 📨 send.${pt ? " Showing part " + (PART.list.indexOf(pt) + 1) + " only." : ""}</p>`;
   el.querySelectorAll("tr[data-mark]").forEach(r => r.onclick = () => { const m = MARKS.find(q => q.id === r.dataset.mark); if (m) markOpen(m, true); });
 }
 // the old pick-a-mark row is the marks bar now
 function markPick(m) { if (m) markOpen(m, false); }
 const escA = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const markBtn = document.getElementById("markBtn");
-function setMarking(on) { if (on) { playing = false; setPlay(); syncSong(); MK.hint = true; markBar(); } }
-markBtn.title = "tap the level to pin a note, drag on it to draw (no mode: it always works)";
-markBtn.onclick = () => setMarking(true);
+function setMarking(on) {
+  marking = !!on; markBtn.classList.toggle("on", marking); cv.classList.toggle("marking", marking);
+  if (marking) { playing = false; setPlay(); syncSong(); MK.hint = true; } else if (MK.down) { MK.down = null; MK.live = null; draw(); }
+  markBar();
+}
+markBtn.title = "mark mode on / off (key M): while on, tap the level to pin a note, drag on it to draw";
+markBtn.onclick = () => setMarking(!marking);
+addEventListener("keydown", e => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "m" || e.key === "M") { e.preventDefault(); setMarking(!marking); } });
 // ---- the gesture on the level: tap = pin, drag = drawing ----
 function levelXY(e) { const r = cv.getBoundingClientRect(), d = DPR(), px = (e.clientX - r.left) * d, py = (e.clientY - r.top) * d;
   return [+(px / scale + camX).toFixed(1), +(camY + (groundY - py) / scale).toFixed(1), px, py]; }
-const markFree = () => L && !SHOOT && !(PLAY && PLAY.on) && !(typeof DRAWM !== "undefined" && DRAWM.on);
+const markFree = () => marking && L && !SHOOT && !(PLAY && PLAY.on) && !(typeof DRAWM !== "undefined" && DRAWM.on);
 cv.addEventListener("pointerdown", e => {
   if (!markFree() || e.button > 0) return;
   if (MK.down) { MK.down = null; MK.live = null; draw(); return; }   // a second finger: a pinch, not a mark
@@ -2033,7 +2042,7 @@ function markBar() {
     markStatus();
   } else {
     const n = markBar.newOnes().length;
-    bar.innerHTML = part + `<span class="muted mkHint">${MK.hint ? "<b>✎ tap the level</b> to pin a note, <b>drag</b> on it to draw" : "✎ tap the level to pin a note · drag to draw"}</span>` +
+    bar.innerHTML = part + `<span class="muted mkHint">${!marking ? "✎ mark is off: turn it on (key M) to pin notes" : MK.hint ? "<b>✎ tap the level</b> to pin a note, <b>drag</b> on it to draw" : "✎ tap the level to pin a note · drag to draw"}</span>` +
       `<button id="mkSend" title="send Claude every mark that is new or changed since you last sent">📨 send${n ? " " + n + " new" : ""}</button><span id="mkSt" class="muted">${escA(MK.sendSt || "")}</span>`;
     bar.querySelector("#mkSend").onclick = markSend;
   }
@@ -2255,6 +2264,9 @@ function draw() {
   if (sc) { if (!AR.drawBackground(ctx, view, LS, sc)) GD.LOOK.drawBackground(ctx, view, LS); if (!LS.hideMG) AR.drawMiddleground(ctx, view, LS, sc); }
   else if (LS) { GD.LOOK.drawBackground(ctx, view, LS); if (!LS.hideMG) GD.LOOK.drawMiddleground(ctx, view, LS); }
   else { ctx.fillStyle = "#0e0828"; ctx.fillRect(0, 0, W, H); }
+  // camera rotate 2015 (lib/look.js camRot): everything after the background turns about the screen's centre
+  const camRot = LS && LS.camRot && !MAPCAM ? LS.camRot : 0;
+  if (camRot) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(camRot * Math.PI / 180); ctx.translate(-W / 2, -H / 2); }
   // grid
   if (!LS) for (const _ of [0]) { ctx.strokeStyle = "rgba(120,100,220,.10)"; ctx.lineWidth = 1;
   for (let gx = Math.floor(camX / 30) * 30; sx(gx) < W; gx += 30) { ctx.beginPath(); ctx.moveTo(sx(gx), 0); ctx.lineTo(sx(gx), groundY); ctx.stroke(); }
@@ -2412,6 +2424,7 @@ function draw() {
   else if (ps.mode === "ufo") drawUfo(ps);
   else drawCube(ps);
   }
+  if (camRot) ctx.restore();
   if (showHit) { const hh = s.mini ? 9 : 15; ctx.strokeStyle = "#fff"; rectW({ x0: s.x - hh, x1: s.x + hh, y0: s.y - hh, y1: s.y + hh }); ctx.strokeStyle = "#f0f"; rectW({ x0: s.x - 4.5, x1: s.x + 4.5, y0: s.y - 4.5, y1: s.y + 4.5 }); }
   // the click table row of the input just made (the button strip shows it in the view)
   L.sol.clicks.forEach((c, i) => {

@@ -1,0 +1,248 @@
+<title>Release levels</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tracker for one person, game-flavoured
+   IDEA a level-select screen: five level cards, each with its own progress track like GD's progress bar
+   PICTURE the top strip: five tiles with a frame of each level and its 5-step track; cards repeat the frames large
+   COLOUR night ground #0f1118, ink #eef1f6, GD green #5ee14b (done), amber #ffb02e (in progress), dim slate (to do)
+   TYPE Chakra Petch (display, arcade feel) + Inter
+   LAYOUT laptop: 5 tiles in a row, cards below one column; phone: tiles 2-up, cards stacked */
+:root{color-scheme:dark;--bg:#0f1118;--panel:#171a24;--line:#2a3042;--ink:#eef1f6;--dim:#97a0b3;--go:#5ee14b;--now:#ffb02e;--todo:#3a4152;--acc:#6aa7ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 60px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "Chakra Petch",system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:18px;padding-right:150px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;color:inherit;padding:0;font:inherit}
+.tile img,.tile .noimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0a0c12}
+.tile .tb{padding:8px 10px 10px}
+.tile .nm{font:700 15px/1.2 "Chakra Petch",sans-serif}
+.tile .up{font:600 12px/1.2 ui-monospace,Menlo,monospace;color:var(--dim);margin-top:2px}
+.tile .st{font-size:12px;color:var(--dim);margin-top:2px}
+.track{display:flex;gap:3px;margin-top:7px}
+.track i{flex:1;height:6px;border-radius:3px;background:var(--todo)}
+.track i.d{background:var(--go)}.track i.n{background:var(--now);box-shadow:0 0 8px rgba(255,176,46,.5)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--dim)}
+.bar button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit}
+details.lv{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+details.lv>summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px}
+details.lv>summary::-webkit-details-marker{display:none}
+.num{font:700 22px/1 "Chakra Petch",sans-serif;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#222838;color:var(--go)}
+.ttl{font:700 19px/1.2 "Chakra Petch",sans-serif}
+.ttl small{font:500 13px Inter,sans-serif;color:var(--dim);margin-left:6px}
+.goal{font-size:13px;color:var(--dim);margin-top:2px}
+.chip{font-size:12px;padding:3px 9px;border-radius:20px;white-space:nowrap;border:1px solid var(--line)}
+.chip.building,.chip.plan{color:var(--now);border-color:rgba(255,176,46,.5)}
+.chip.viewer,.chip.gd,.chip.checked{color:var(--go);border-color:rgba(94,225,75,.5)}
+.in{padding:0 14px 16px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 14px}
+.steps div{font-size:11px;color:var(--dim);border-top:5px solid var(--todo);padding-top:4px}
+.steps div.d{border-color:var(--go);color:var(--ink)}.steps div.n{border-color:var(--now);color:var(--now);font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-bottom:12px}
+.facts b{color:var(--dim);font-weight:500;margin-right:4px}
+.pics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.pics figure{margin:0}.pics img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0a0c12}
+.pics figcaption{font-size:12px;color:var(--dim);margin-top:3px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+.cols h4{margin:0 0 6px;font:600 13px Inter,sans-serif;color:var(--dim)}
+.cols ul{margin:0;padding:0;list-style:none;font-size:14px}
+.cols li{padding:3px 0 3px 22px;position:relative}
+.cols li::before{position:absolute;left:0;top:3px;font-weight:700}
+.done li::before{content:"✓";color:var(--go)}.open li::before{content:"○";color:var(--now)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.links a,.links span{font-size:13px;padding:5px 11px;border-radius:8px;background:#222838;color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.links a.play{background:var(--go);color:#0b1a07;font-weight:600;border-color:var(--go)}
+.links span{color:var(--dim)}
+.mk textarea{width:100%;min-height:58px;resize:vertical;background:#0c0e14;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:15px/1.4 Inter,sans-serif}
+.mk .ms{font-size:12px;color:var(--dim);margin-top:3px}
+.mk .rep{font-size:13px;margin-top:6px;padding:6px 10px;border-left:3px solid var(--acc);background:#141a26;border-radius:0 6px 6px 0}
+.err{color:#ff7b72;font-size:12px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.steps div{font-size:10px}details.lv>summary{grid-template-columns:auto 1fr}.chip{grid-column:2;justify-self:start}.sub{padding-right:0;margin-top:30px}}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+.links a:hover,.tile:hover{filter:brightness(1.15);box-shadow:0 0 0 2px rgba(120,170,255,.35)}
+.mt{width:100%;border-collapse:collapse;font-size:13px}.mt th,.mt td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,#8883);vertical-align:top}.mt small{opacity:.7}.mt .old{color:#c80}
+@media (max-width:600px){.mt{font-size:11px}.mt td,.mt th{padding:3px}}
+</style>
+<div class="wrap">
+  <h1>Release levels</h1>
+  <div class="sub" id="sub">loading…</div>
+  <div class="tiles" id="tiles"></div>
+  <div class="bar"><button id="foldall">fold all</button><span>Notes save as you type; 📨 sends the new ones to Claude.</span><span id="err" class="err"></span></div>
+  <div id="cards"></div>
+  <div id="mainsec"></div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const okUrl = u => /^https:\/\//.test(String(u || ""));
+let D = null, DB = null, CM = null, NOTES = {}, LAST = "", lastKey = 0;
+const KV = "release-view";
+let view = {}; try { view = JSON.parse(localStorage.getItem(KV) || "{}"); } catch (e) {}
+const saveView = () => { try { view.y = scrollY; localStorage.setItem(KV, JSON.stringify(view)); } catch (e) {} };
+addEventListener("scroll", () => { clearTimeout(saveView.t); saveView.t = setTimeout(saveView, 300); });
+const err = (w, e) => { $("err").textContent = w + ": " + (e && (e.code || e.message) || e); };
+
+function stepIdx(key) { return Math.max(0, D.stages.findIndex(s => s.key === key)); }
+function track(L, cls) {
+  const k = stepIdx(L.stage);
+  return D.stages.map((s, i) => cls === "steps" ? `<div class="${i < k ? "d" : i === k ? "n" : ""}">${esc(s.name)}</div>` : `<i class="${i < k ? "d" : i === k ? "n" : ""}" title="${esc(s.name)}"></i>`).join("");
+}
+const stageName = L => (D.stages[stepIdx(L.stage)] || {}).name || L.stage;
+const threadUrl = id => D.project + "?thread=" + encodeURIComponent(id);
+function tiles() {
+  $("tiles").innerHTML = D.levels.map(L => `<button class="tile" data-go="${esc(L.id)}">${L.pics[0] ? `<img src="${esc(L.pics[0].src)}" alt="">` : '<div class="noimg"></div>'}
+    <div class="tb"><div class="nm">${esc(L.n)}. ${esc(L.name)}</div>${L.upload ? `<div class="up">${esc(L.upload)}</div>` : ""}<div class="st">${esc(stageName(L))}</div><div class="track">${track(L)}</div></div></button>`).join("");
+}
+function card(L) {
+  const n = NOTES[L.id] || {}, open = view.open === L.id;
+  const links = [];
+  if (L.base) links.push(`<a class="play" href="${esc(D.phone + "#" + L.base)}">▶ open in the viewer</a>`);
+  links.push(`<a href="${esc(threadUrl(L.thread.id))}">💬 thread: ${esc(L.thread.title)}</a>`);
+  for (const l of L.links || []) {
+    if (l.thread) links.push(`<a href="${esc(threadUrl(l.thread))}">💬 ${esc(l.t)}</a>`);
+    else if (okUrl(l.u)) links.push(`<a href="${esc(l.u)}">${esc(l.t)}</a>`);
+    else links.push(`<span>${esc(l.t)}</span>`);
+  }
+  const st = n.note ? (n.seen ? "seen by Claude" : String(n.at) <= LAST ? "sent" : "saved, not sent yet") : "";
+  return `<details class="lv" data-id="${esc(L.id)}"${open ? " open" : ""}><summary>
+      <div class="num">${esc(L.n)}</div>
+      <div><div class="ttl">${esc(L.name)}<small>${esc(L.kind)}</small></div><div class="goal">${esc(L.goal)}</div></div>
+      <span class="chip ${esc(L.stage)}">${esc(stageName(L))}</span></summary>
+    <div class="in">
+      <div class="steps">${track(L, "steps")}</div>
+      <div class="facts">${L.upload ? `<span><b>Upload name</b>${esc(L.upload)}</span>` : ""}<span><b>Song</b>${esc(L.song)}</span><span><b>Version</b>${esc(L.version)}</span>${L.commit ? `<span><b>Last change</b>${esc(new Date(L.commit.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}</div>
+      ${L.pics.length ? `<div class="pics">${L.pics.map(p => `<figure><img src="${esc(p.src)}" alt="" loading="lazy"><figcaption>${esc(p.cap)}</figcaption></figure>`).join("")}</div>` : ""}
+      <div class="cols"><div class="done"><h4>Done</h4><ul>${L.done.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="open"><h4>Open</h4><ul>${L.open.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
+      <div class="links">${links.join("")}</div>
+      <div class="mk" data-level="${esc(L.id)}" data-label="${esc(L.name)}"><textarea placeholder="Your note on ${esc(L.name)} for Claude…">${esc(n.note || "")}</textarea>
+        <div class="ms">${esc(st)}</div>${n.reply ? `<div class="rep">Claude: ${esc(n.reply)}</div>` : ""}</div>
+    </div></details>`;
+}
+// the main levels' solver data (D.mains from tools/release_data.js: numbers only)
+const fmtT = t => { t = +t; return Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const dur = t => t == null ? "–" : t < 90 ? (+t).toFixed(t < 10 ? 1 : 0) + " s" : Math.round(t / 60) + " min";
+function mainsCard() {
+  if (!D.mains || !D.mains.length) return "";
+  const open = view.open === "mains";
+  const rows = D.mains.map(m => `<tr><td>${m.n}</td><td>${esc(m.name)}</td>
+    <td>${m.diff ? `${(+m.diff.score).toFixed(2)} <small>${esc(m.diff.label)} · ~${m.diff.stars}★</small>` : "<small>after the re-plan</small>"}</td>
+    <td title="${esc((m.mode || "") + " solve, " + (m.secs != null ? m.secs + " s on the clock" : "") + ", " + (m.solvedAt || "") + (m.current === false ? " · older than main: " + (m.why || "") : " · current code"))}">${dur(m.cpu != null ? m.cpu : m.secs)}${m.cpu != null ? " <small>CPU</small>" : ""}${m.current === false ? ' <small class="old">older code</small>' : ""}</td>
+    <td>${m.sections && m.sections.length ? m.sections.map(h => `${fmtT(h.from)}–${fmtT(h.to)} ${esc(h.modes.join("+"))} <small>${Math.round(h.share * 100)}%${h.tightestMs != null ? " · " + h.tightestMs + " ms" : ""}</small>`).join("<br>") : "<small>after the re-plan</small>"}</td></tr>`).join("");
+  return `<details class="lv" data-id="mains"${open ? " open" : ""}><summary><div class="num">★</div>
+    <div><div class="ttl">Main levels: our solver<small>numbers only</small></div><div class="goal">Every main level: our difficulty score, how long the solver takes, its two hardest 5 s sections.</div></div></summary>
+    <div class="in"><table class="mt"><thead><tr><th>#</th><th>Level</th><th>Our score</th><th>Solved in</th><th>Two hardest sections <small>(share of the score · tightest window)</small></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="goal">The solver's effort follows difficulty only loosely (Spearman 0.67 with your ranking, our score 0.94), so it is shown, not scored.</p></div></details>`;
+}
+function render() {
+  if (!D) return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".mk")) return;   // never lose typing
+  tiles();
+  $("cards").innerHTML = D.levels.map(card).join("");
+  $("mainsec").innerHTML = mainsCard();
+  for (const d of document.querySelectorAll("details.lv")) d.addEventListener("toggle", () => {
+    if (d.open) { view.open = d.dataset.id; for (const o of document.querySelectorAll("details.lv[open]")) if (o !== d) o.open = false; }
+    else if (view.open === d.dataset.id) view.open = null;
+    saveView(); });
+  const atxt = new Date(D.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  $("sub").textContent = `The 5 levels for the first release · uploaded as <Name>-GDWB · data ${atxt}${D.commit ? " · repo " + D.commit : ""}${DB ? "" : " · notes need the claude.ai page"}`;
+  topSend();
+}
+// ---- notes: autosave per level (db notes), one 📨 for what is new
+async function saveNote(box) {
+  const level = box.dataset.level, ta = box.querySelector("textarea"), ms = box.querySelector(".ms");
+  const rec = { level, label: box.dataset.label, note: ta.value, at: new Date().toISOString(), seen: false, reply: "" };
+  NOTES[level] = rec;
+  if (!DB) { ms.textContent = "not saved: no database in this view"; return; }
+  try { await DB.collection("notes").doc(level + "-" + Date.now().toString(36)).set(rec); ms.textContent = "saved, not sent yet"; }
+  catch (e) { ms.textContent = "not saved: " + (e.code || e.message); }
+  topSend();
+}
+let tm = null;
+document.addEventListener("input", e => { const box = e.target.closest(".mk"); if (!box) return; box.querySelector(".ms").textContent = "…"; clearTimeout(tm); tm = setTimeout(() => saveNote(box), 800); });
+document.addEventListener("keydown", e => { lastKey = Date.now(); });
+const unsent = () => Object.values(NOTES).filter(m => m.note && m.note.trim() && String(m.at) > LAST && !m.seen);
+async function sendNew() {
+  const ms = unsent(), st = $("sendst"); if (!ms.length) { st.textContent = "nothing new"; return true; }
+  try {
+    if (!CM || !CM.sendToClaude) throw new Error("sending works on the claude.ai page");
+    st.textContent = "sending…";
+    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) await new Promise(r => setTimeout(r, wait));   // the app holds sends right after a key
+    await CM.sendToClaude({ anchor: await CM.anchorFor($("sub")), text: ("📝 notes on the release levels page:\n" + ms.map((m, i) => `${i + 1}. ${m.label}: ${m.note.trim()}`).join("\n")).slice(0, 4000) });
+  } catch (e) { st.textContent = "saved ✓, not sent: " + (e.message || e); return false; }
+  LAST = new Date().toISOString(); try { await DB.collection("send").doc("s-" + Date.now().toString(36)).set({ at: LAST }); } catch (e) {}
+  st.textContent = "sent " + ms.length; render(); return true;
+}
+function topSend() { const rf = $("rf"); if (!rf) return; let b = $("sendall");
+  if (!b) { b = document.createElement("button"); b.id = "sendall"; b.style.cssText = "width:auto;border-radius:15px;padding:0 10px;height:30px";
+    const s = document.createElement("span"); s.id = "sendst"; rf.prepend(s); rf.insertBefore(b, $("rfb")); b.onclick = sendNew; }
+  const n = unsent().length; b.textContent = n ? "📨 " + n + " new" : "📨"; b.title = "send new notes to Claude"; }
+window.rfBeforeReload = async () => { if (unsent().length) { try { await sendNew(); } catch (e) {} } return true; };
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]");
+  if (g) { const d = document.querySelector(`details.lv[data-id="${CSS.escape(g.dataset.go)}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (e.target.id === "foldall") { for (const d of document.querySelectorAll("details.lv[open]")) d.open = false; view.open = null; saveView(); }
+});
+// ---- load
+fetch("data.json", { cache: "no-store" }).then(r => r.json()).then(d => {
+  D = d; window.DATA_AT = d.at; if (window.rfShow) window.rfShow(); render();
+  if (view.y) { let n = 0; const go = () => { if (document.body.scrollHeight > view.y + 200 || n++ > 20) scrollTo(0, view.y); else setTimeout(go, 100); }; go(); }
+}).catch(e => { $("sub").textContent = "data did not load"; err("data", e); });
+(async () => {
+  if (!window.claude || !window.claude.use) return;
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try { DB = await claude.use("db"); } catch (e) {}
+  if (!DB) { render(); return; }
+  const copy = x => JSON.parse(JSON.stringify(x));   // db data comes back frozen (WORKBOOKS.md)
+  DB.collection("notes").onSnapshot(s => { const by = {}; for (const d of s.docs) { const m = copy(d.data()); if (!by[m.level] || String(m.at) >= String(by[m.level].at)) by[m.level] = m; }
+    // a "seen" row written by Claude (same level, seen:true) marks the newest note seen
+    for (const d of s.docs) { const m = d.data(); if (m.seen && by[m.level] && String(m.seenAt || m.at) >= String(by[m.level].at)) { by[m.level] = Object.assign({}, by[m.level], { seen: true, reply: m.reply || by[m.level].reply }); } }
+    NOTES = by; render(); }, e => err("notes", e));
+  DB.collection("send").onSnapshot(s => { LAST = s.docs.map(d => d.data().at).sort().pop() || ""; render(); }, () => {});
+})();
+}
+</script>
+<!-- ⟳ REFRESH (tools/snippets/refresh.html) -->
+<style>
+#rf{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim,#8a93a3)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#3a4150);background:var(--panel,#1c212b);color:var(--ink,#e8ecf2);cursor:pointer}
+#rf button:hover{border-color:var(--acc,#6aa7ff)}
+#rf.go #rfb{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+#rft{position:fixed;top:44px;right:10px;z-index:9999;padding:6px 12px;border-radius:14px;background:var(--acc,#6aa7ff);color:#fff;font:600 12px system-ui;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
+#rft.on{opacity:1;transform:none}
+body.rfflash{animation:rfflash .7s ease-out}
+@keyframes rfflash{0%{filter:brightness(1.35)}100%{filter:none}}
+</style>
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div><div id="rft">refreshed ✓</div>
+<script>
+(function () {
+  const K = "rf:" + (document.title || location.pathname), hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+  const now = Date.now(), L = document.getElementById("rfl");
+  const show = window.rfShow = () => { const d = window.DATA_AT ? new Date(window.DATA_AT) : null;
+    L.textContent = d ? "data from " + d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + hm(d) : "last refreshed " + hm(s.at || now); };
+  if (s.pending && now - s.pending < 30e3) {
+    s.at = now; delete s.pending;
+    requestAnimationFrame(() => { document.body.classList.add("rfflash"); const t = document.getElementById("rft"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); });
+  } else s.at = now;
+  try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+  show();
+  document.getElementById("rfb").onclick = async () => {
+    document.getElementById("rf").classList.add("go");
+    if (typeof window.rfBeforeReload === "function") { let ok = true; try { ok = await window.rfBeforeReload(); } catch (e) { ok = false; }
+      if (ok === false) { document.getElementById("rf").classList.remove("go"); return; } }
+    try { s.pending = Date.now(); localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event("scroll")); } catch (e) {}
+    setTimeout(() => location.reload(), 350);
+  };
+})();
+</script>

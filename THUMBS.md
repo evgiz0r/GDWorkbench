@@ -1,6 +1,6 @@
 # Thumbnails: a level -> its best-looking moment
 
-`node tools/thumb.js <level> [--gif] [--size 1280x720] [--cands 8] [--at s] [--shapes]` (the user, 2026-11-25:
+`node tools/thumb.js <level> [--gif] [--size 1280x720] [--cands 8] [--at s[,s...]] [--shapes]` (the user, 2026-11-25:
 "Level -> thumbnail"). One picture of a level at a moment that shows it well, for sharing, the work board and level
 lists; `--gif` adds a 3 s loop around that moment. Used by `tools/compare.js --thumbs` (COMPARE.md).
 

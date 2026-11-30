@@ -49,6 +49,8 @@ Stop and tell the user at any step that fails, with the line the script printed.
      want it to fast-forward its own checkout to `origin/main` every minute (it only does that on branch `main`
      with a clean tree).
 6. **Tell the user** what works: how many main levels replay, whether GD's art and songs were found, the viewer link.
+   Then suggest the welcome page: play the released levels first, then look around (`knowledge/public_links.json`
+   "welcome"; `node tools/setup.js` prints it at the end once it is set, and says nothing while it is still private).
 
 That is the whole setup. Re-running `node tools/setup.js` is safe: it keeps routes already in `local/` (`--force`
 replaces them with the ones from git).

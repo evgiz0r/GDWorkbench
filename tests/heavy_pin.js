@@ -16,14 +16,17 @@ assert.strictEqual(H.pin(path.join(ROOT, "tools", "heavy.js")), a, "an unchanged
 assert.strictEqual(H.pin(path.join(ROOT, "tests", "heavy.js")), null, "a script outside tools/ lib/ is not pinned");
 // a heavy job from tools/: it re-runs itself from the pin
 const probe = path.join(ROOT, "tools", "_pin_probe.js");
-fs.writeFileSync(probe, 'require("./heavy.js").claim(); console.log("DIR " + __dirname); console.log("TOP " + require("child_process").execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8", windowsHide: true }).trim());\n');
+fs.writeFileSync(probe, 'require("./heavy.js").claim(); console.log("DIR " + __dirname); console.log("TOP " + require("child_process").execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8", windowsHide: true }).trim()); console.log("LOG " + require("child_process").execFileSync("git", ["log", "-1", "--format=%h", "--", "lib/physics.js"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8", windowsHide: true }).trim());\n');
 try {
   const env = Object.assign({}, process.env, { GDLM_HEAVY_NOSYNC: "1", GDLM_LOCKDIR: path.join(require("os").tmpdir(), "pin_test_lock"), GDLM_HEAVY_FREE_MB: "9000", GDLM_SESSION: "test", GDLM_GAME: "0", GDLM_HEAVY_NOREC: "1" });
   delete env.GDLM_HEAVY_HELD; delete env.GDLM_HEAVY; delete env.GDLM_HEAVY_PINNED;
   const r = cp.spawnSync(process.execPath, [probe], { env, encoding: "utf8", windowsHide: true });
   const dir = (/DIR (.*)/.exec(r.stdout) || [])[1];
-  assert(dir && dir.includes(path.join("local", "pins")), "the job ran from the pin: " + r.stdout + r.stderr);
+  assert(dir && dir.startsWith(path.dirname(path.dirname(path.dirname(a)))), "the job ran from the pin: " + r.stdout + r.stderr);
   const top = (/TOP (.*)/.exec(r.stdout) || [])[1];
   assert.strictEqual(top && fs.realpathSync(top), fs.realpathSync(ROOT), "git inside the pinned job acts on the live worktree");
+  // a git pathspec in the pinned job sees the live tree from its top (the empty physics stamps of 2026-11-29)
+  const r2 = cp.spawnSync(process.execPath, [probe], { env, encoding: "utf8", windowsHide: true });
+  assert(/LOG [0-9a-f]{6,}/.test(r2.stdout), "git log -- lib/physics.js inside a pinned job finds the commit: " + r2.stdout + r2.stderr);
 } finally { fs.unlinkSync(probe); }
 console.log("ok: heavy jobs run from pinned code");

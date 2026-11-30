@@ -10,7 +10,8 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
   audio (Hellgate's 343707 is CC BY-NC but "not hosted": third-party samples, knowledge/free_songs.md); no main-level
   video, level data or bricks -- the main levels appear only as names and our numbers.
 - **Not on GitHub Pages yet.** It goes up only on Evgeni's OK. Then: tools/pages.js copies `showcase/` to the site
-  (its image refusal needs an allow-list for exactly these files, as it has for songs/free/), and the README links it.
+  (its image refusal needs an allow-list for exactly these files, as it has for songs/free/), and its URL goes in
+  `knowledge/public_links.json` "welcome": README, SETUP.md step 6 and `node tools/setup.js` then point newcomers to it.
 - Rebuild the pictures: `node tools/shoot.js levels/<level>.gdlvl --shapes --at ...` (cloud: ~5-15 s per level);
   the two animations are 80 frames at 0.05 s (`--at 40.00,40.05,...`) made into webp (Python PIL, 640x360, ~1 MB each).
   `gens.js` = `tools/sectiongen.js` GEN[key]({cols: 60, seed, tier}) for 10 types x easy/normal/hard.
@@ -31,6 +32,14 @@ Each card shows the newest clearing solve of that main from knowledge/measuremen
 "solved in" for a full solve (sweep / plain), "re-solved in" for a resume from the saved route; CPU seconds when the row
 has `detail.cpu`. Hovering it shows the mode, date, physics and route commits, and whether those files changed on main
 since (tools/measures.js `staleWhy`); a changed one gets a small "old solver" tag.
+
+## Difficulty and hardest sections on the main cards (2026-11-29)
+
+Evgeni: "push the main level solver data as well for the release - two most difficult sections, time solved, difficulty".
+Each card's score comes from knowledge/mains/hard.json (`tools/mainhard.js` on the PC, today's v2 on today's human route,
+hover for the date and commits) and falls back to the 2026-11-28 ladder in the page's `M` table; under the meta line, its two
+hardest 5 s sections (time, mode, share of the score, tightest window). Solve times: the coarse solves of 2026-11-29 (CPU s).
+Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node tools/showcase_mains.js` -> republish.
 
 ## Where it stands / open (handoff 2026-11-29, v38)
 

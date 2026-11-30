@@ -45,3 +45,12 @@ const VFX = require("../lib/vfx.js").VFX, LOOK = require("../lib/look.js").LOOK,
   assert(spec.seedPresses.every(p => p.t < 20.2), "seeded taps on the tables only");
   assert(spec.objects.some(o => o[0] === 2902) && spec.objects.some(o => o[0] === "ball portal"), "teleports to the floor, then the ball"); }
 console.log("story3d: ok");
+
+// rule 11 (Evgeni 2026-11-30, the sofa sketch): a box nearer the camera than the path, over it on screen, fails; behind it passes
+{ const D3 = require("../tools/depth3d.js"), assert = require("assert");
+  const base = { t: [2, 6], tL: 1.7, xOfT: t => t * 311.58, tOfX: x => x / 311.58, objects: [{ id: 8, x: 4 * 311.58, y: 15 }], path: [[1.7, 30, 75], [6, 440, 75]] };
+  const front = D3.station(Object.assign({ occluders: [{ name: "sofa", u0: 230, u1: 300, v0: 110, v1: 140, h0: 0, h1: 110 }] }, base));
+  const back = D3.station(Object.assign({ occluders: [{ name: "sofa", u0: 230, u1: 300, v0: 10, v1: 40, h0: 0, h1: 110 }] }, base));
+  assert(D3.check(front).some(n => n.level === "FAIL" && /rule 11: the sofa/.test(n.what)), "a sofa in front of the path is flagged");
+  assert(!D3.check(back).some(n => /rule 11/.test(n.what)), "a sofa behind the path is fine");
+  console.log("ok rule 11: props never hide the path"); }
