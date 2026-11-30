@@ -64,19 +64,30 @@ ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn:
 // uses, so the ball rode 80 units over every far-wall thing (Evgeni 2026-11-30: "im sliding on the top with the ball and the
 // things dont kill me"; the autorun probe log: the ball rests at y 305 in GD, 225 in the sim). A solid roof is the same in both;
 // tools/bandroof.js flags a band roof the route leans on with no block behind it.
-for (let c = col(ROOM.cut) + 1; c <= col(60.6); c++) o.push(["block", c, 8]);
+// the roof from right after the teleport column: a gap at the ball portal let an early flip rise over the room in GD, whose ball
+// band roof sits higher than the sim's (Evgeni 2026-11-30: "in the ball i am somewhat stuck in the middle")
+for (let c = col(45.27) + 1; c <= col(60.6); c++) o.push(["block", c, 8]);
 for (const t of ROOM.shoes) { put("spike", t, 0); o.push(["spike", col(t) + 1, 0]); }
 for (const t of ROOM.socks) put("spike", t, 7, { rot: 180 });
 for (let k = 0; k < ROOM.crate[1]; k++) for (const r of [0, 1]) o.push(["block", col(ROOM.crate[0]) + k, r]);
-for (const t of [ROOM.slipper, ROOM.yarn, ROOM.duck]) put("spike", t, 0);
+for (const t of [ROOM.slipper, ROOM.duck]) put("spike", t, 0);
+// the yarn by the FAR wall: it keeps the ball low coming to the sofa, so the lane behind the sofa (coin 3) is a choice -- a flip up
+// once past the yarn, the coin in view -- not the easy path (Evgeni 2026-11-30: "otherwise you have to predict that the coin is there";
+// with the yarn on the floor its dodge put the ball on top and the lane took the coin for free)
+put("spike", ROOM.yarn, 7, { rot: 180 });
 for (let k = -1; k <= 1; k++) for (const r of [5, 6, 7]) o.push(["block", col(ROOM.cat) + k, r]);
 put("spike", ROOM.cat, 4, { rot: 180 });
-{ const a = col(ROOM.sofa[0]), b = col(ROOM.sofa[1]); for (let c = a; c <= b; c++) { const lo = c === a || c === b ? 3 : 4; for (let r = lo; r <= 7; r++) o.push(["block", c, r]); } }
+{ const a = col(ROOM.sofa[0]), b = col(ROOM.sofa[1]); for (let c = a; c <= b; c++) { const lo = c === a || c === b ? 3 : 4; for (let r = lo; r <= 5; r++)   // rows 6-7 left open: a lane behind the sofa to the wall (Evgeni: "maybe i could slide behind the sofa")
+ o.push(["block", c, r]); } }
 put("spike", ROOM.remote, 3, { rot: 180 });
 { const a = col(ROOM.desk[0]), b = col(ROOM.desk[1]); for (let c = a; c <= b; c++) for (let r = 5; r <= 7; r++) o.push(["block", c, r]); }
 put("yellow pad", ROOM.mouse, 0);
 // into the computer: normal gravity and the cube, over the whole band (the ball is up under the desk after the mouse)
 for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity", 60.58, r); }
+// a flip pressed AT those portals lands after the gravity portal (the ball's press is read after the portal on the same tick),
+// so the cube went in upside down and fell into the sky (tools/portalpress.js STUCK, Evgeni 2026-11-30: "depends what i clicked
+// in the portal"): a second normal gravity column just past the cube portal, where only a cube (that can't flip) arrives
+for (let r = 0; r <= 9; r++) put("normal gravity", 60.72, r);
 // PART 4, the ending. Round 7 (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a
 // level"; "there is still a \"jump\", when the computer screen transitions after the zoom"): no small GD level inside the
 // monitor any more (tools/monitorscene.js stays for other levels). The ball goes into the computer, the room's slide eases to
@@ -102,7 +113,7 @@ o.push(["block", col(END), 6]);
 // switched on only by catching all three parachutes in the desert (tools/scenes/story3d.js COINS) --, coin 3 at the far wall
 // just past the sofa's end (a flip up and back that no route needs). The main route never takes one; a coin route takes all
 // three (tools/coinroute.js).
-const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 56.75, row: 7 },
+const COINS = { c1: { t: 4.5, row: 0, g: 9050 }, c2: { t: 45.55, row: 0, g: 9052 }, c3: { t: 54.25, row: 7 },
   // the parachutes: [time the ship meets it, its height (units)], each falling slowly into that spot
   chutes: [[35.4, 232], [38.0, 62], [40.6, 236]], fall: 70, lead: 3.0, onG: 9053 };
 put(1329, COINS.c1.t, COINS.c1.row, { group: COINS.c1.g });

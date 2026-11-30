@@ -89,6 +89,13 @@ function dropEmptyTargets(level) {
 const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`);
   // blending deco under plain pieces of its own layer: GD draws a layer's blending objects under all its plain ones (GDLM 84
   // render lab): lifted one layer so it shows as the viewer draws it (tools/blendlayer.js)
+  // GD's own white through a dressed level (Evgeni 2026-11-30, ThroughHell v5.5: bare blocks, white spike rims, white fires):
+  // two-part objects' detail coloured always; Obj (1004) set to the design's glowing edge colour when the spec asks ("objColour":
+  // "auto" or [r, g, b]: a white Obj is sometimes the look, e.g. BoringAuto's pong) (tools/basecolour.js)
+  const bc = require("./basecolour.js").fix(level, { obj: OBJ_COLOUR }); if (bc.obj || bc.detail) console.log(`   base colour: ${bc.obj ? "Obj (1004) -> rgb " + bc.obj.join(",") + ", " : ""}${bc.detail} two-part object detail(s) coloured (tools/basecolour.js)`);
+  // zooms about the view's middle: GD keeps the view's bottom on a zoom, so each zoom gets the camera offset that centres it
+  // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
+  if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
@@ -372,7 +379,9 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+let OBJ_COLOUR = null, ZOOM_CENTRE = true;
+function build(spec, specFile = "spec", opts = {}) {
+  OBJ_COLOUR = spec.objColour || null; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;
