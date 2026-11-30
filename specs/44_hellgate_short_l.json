@@ -12390,7 +12390,15 @@
   "cracks": true,
   "lava": true,
   "fountains": true,
-  "texfx": "run",
+  "texfx": {
+   "style": [
+    "chess",
+    "antidiag",
+    "rowswap",
+    "fall"
+   ],
+   "every": 2
+  },
   "sections": [
    {
     "x0": 0,

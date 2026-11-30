@@ -966,6 +966,26 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
       }
+      // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
+      // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
+      // under the planned route; where the route stays 2+ rows above it, each free cell gets the same hazard. tools/floorskip.js
+      // checks finished levels. brief.floorFill === false = off.
+      if (brief.floorFill !== false) {
+        const path = GD.run(w, sd.events).path, low = new Map();
+        for (const st of path) { const c = Math.floor(GD.progressX(st) / 30), y = GD.worldXY(st)[1]; low.set(c, Math.min(low.has(c) ? low.get(c) : 1e9, y)); }
+        const isFH = o => Array.isArray(o) && (o[0] === 1707 || o[0] === 1706 || o[0] === "spike") && o[2] === 0;
+        const at = new Map(); for (const o of spec.objects) if (isFH(o)) at.set(o[1], o);
+        const solid0 = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope") && o[2] === 0).map(o => o[1]));
+        let n = 0;
+        for (const [c, o] of [...at]) { const g = c + 1;
+          if (at.has(g) || !at.has(c + 2) || solid0.has(g)) continue;
+          if ([g - 1, g, g + 1].some(cc => (low.has(cc) ? low.get(cc) : 1e9) < 75)) continue;   // the route comes near the floor here
+          const f = JSON.parse(JSON.stringify(o)); f[1] = g; spec.objects.push(f); n++; }
+        if (n) { console.log(`   join check: ${n} free cell(s) in hazard floors under the route filled (no floor skip)`);
+          const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          w = GD.makeWorld(level.objects, level.header);
+          if (GD.run(w, sd.events).path.some(st => st.dead)) console.log("   join check: !! the route dies after the floor fill (make.js solves again)"); }
+      }
       // GRACE AT EVERY MODE CHANGE (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "there is a block very near or inside the
       // portals ... they should be easy to transition"; the rule: no death within ~0.5 s of a transition, held or let go --
       // tools/waveentry.js --all, rules.js "transitions"): on the clearing route, each mode change where holding or letting go
@@ -1136,6 +1156,16 @@ if (require.main === module) {
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
     if (/fixed [1-9]/.test(sb.stdout || "")) { const m3 = run(["tools/make.js", brief.out], "make again with the spikes held");
       if (m3.status !== 0) { console.log("!! make with the held spikes did not finish"); process.exit(1); } }
+    // 2 blocks of flat ground before every portal entered on the ground (Evgeni 2026-11-30: "a hole in the ground before the
+    // portal ... at least like 2 blocks of flat space before the portals"): tools/portalflat.js fills the cells, make again
+    if (brief.portalflat !== false) { const pf = run(["tools/portalflat.js", "--fix", brief.out, "--level", lv], "flat ground before portals");
+      if (/fixed [1-9]/.test(pf.stdout || "")) { const m6 = run(["tools/make.js", brief.out], "make again with the flat ground");
+        if (m6.status !== 0) { console.log("!! make with the flat ground did not finish"); process.exit(1); } } }
+    // drops that read like jumps (Evgeni 2026-11-30: "if we have a gap that we fall ( and its pretty close ), then its not
+    // obvious we cant jump ... extend the structure a bit"): tools/dropread.js extends the landing back, make again
+    if (brief.dropread !== false) { const dr = run(["tools/dropread.js", "--fix", brief.out, "--level", lv], "confusing drops");
+      if (/fixed [1-9]/.test(dr.stdout || "")) { const m7 = run(["tools/make.js", brief.out], "make again with the drops extended");
+        if (m7.status !== 0) { console.log("!! make with the extended drops did not finish"); process.exit(1); } } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
