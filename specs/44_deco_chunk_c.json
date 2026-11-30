@@ -8069,6 +8069,8 @@
    "opacity": 0.3
   },
   "fill": true,
+  "cracks": true,
+  "lava": true,
   "live": {
    "horde": [
     {

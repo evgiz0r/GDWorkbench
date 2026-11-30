@@ -875,4 +875,22 @@ some very empty sections - as a rule we need to check for such, and think how to
   on round 5's F it found the ship stretch at 11-12 s (his screenshot) and the run-out. `tools/bgfill.js` stands a background
   tower in every such hole as the level is built (scene `fill`): a dark silhouette of the rock on B2 from the floor or hanging
   from above the view, a lit outline, a cap, glowing windows. Round 6 F: the ship stretch is filled; the last 3 s (the run-out
-  past the last jump, 26.3-29.5 s) still flag, because nothing may stand past the floor's end without making the level longer.
+    past the last jump, 26.3-29.5 s) still flagged in the first build. Fixed the same day (the coordinator: background deco
+  needs no extra length): a run-out skyline (bgfill `runout`) -- 3-4 towers built in the 300 units past the last gameplay,
+  each in its own group locked to the player's x at 0.7-0.97 (scenekit lockX), so they start on the right of the view and fan
+  out slowly into the end screen while their build positions stay inside the level. emptyview passes, F stays 29.1 s.
+  Gotcha: every object counts for the level's end, triggers too, and structdeco's floor and sky run to the furthest object +
+  600: a scene object (a tower, an alpha trigger timed past the rock) beyond the gameplay pushed the end out 0.9-1.4 s.
+
+### Round 7 (2026-11-30): cracks and lava
+
+Evgeni on round 6: "i still dont see any clear patterns, its too soft. the buildings and deco look nicer. im thinking some
+more deco in missing places. some lava things flowing from top to bottom here and there in the structures especially where
+its empty, behind the gameplay". `tools/lavafall.js` (scene keys `cracks`, `lava`):
+- cracks: from 28% of the open-top cells a crooked walk down through the rock (blockart's veins), a soft glow under a hot
+  tapering core, on T1 zo 12-13 above the panel seams: a pattern that reads at a glance (45% of cells read as lightning).
+- lava streams down the rock: from an open top down a column of 3+ cells, one every ~7 blocks, over the design (T1).
+- lava falls in empty sky: from the underside of rock above the player's band (or from above the view) down to rock or the
+  floor, on B2, never across the route's band +-60 (lava there reads as a hazard), with a splash glow.
+- flowing: every lava column is cut in 15-unit segments in 4 groups by height; every 2 beats a bright band runs down
+  (alpha triggers), the groups resting at 0.55.
