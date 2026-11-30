@@ -1029,6 +1029,18 @@ pace?}], genRows, floorPace})`:
 - lives: towerlab runs `tools/lives.js add --lives 3 --gain 1 --respawn off --at <each door>` on the written level (LIVES.md
   "v11"): a checkpoint in each door's calm bar, the lives' marker in the floor's colours, the song seeking there on a respawn.
 
+**GDLM 89 v5.1 in GD (Evgeni 2026-11-30 05:11, TowerOfSkill-GDWB 7efd12de, no recording; probe logs 1796008104983 / 126312 /
+133936):** "its not bad". Three attempts with lives: died twice in the UFO room, then cleared on the next life.
+- **The saw in the UFO is too hard.** Both deaths are at x ~5983-6021: a saw 1706 at (6015, 780), scale 1.3, in a room from
+  the floor top at 720 to the roof bottom at 870 (150 units). The gap above the saw is ~2 blocks and the gap below ~1 block,
+  for a UFO that hops. Death 1: the saw itself (tick 4503, UFO, y 802 level). Death 2: obj -1 at (6021, 869), the roof by
+  the gap over the saw. Fix: smaller saw or a taller room (3+ blocks of room on the side the route takes:
+  tools/shiproom.js's rule, which should flag it -- check why it didn't, UFO may not be covered).
+- **After the first death the lives HUD stopped showing, though the lives still worked** (LIVES.md: the HUD's groups or
+  its show trigger are not re-fired after a respawn teleport).
+- **Apart from the UFO saw it is maybe slightly too easy.**
+
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
