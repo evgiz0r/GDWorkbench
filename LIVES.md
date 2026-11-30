@@ -338,3 +338,6 @@ lane's teleports at 63) and writes their colours into the header (kS38), so fram
   nearest dressed neighbour's deco; wide structure strips cut to one block). spikebase 0, bareblocks 0, the v12 route still
   clears, all 11 checkpoints clear from their respawn. Same open flags as v12: 5 stretched gravity portals (machinery.js),
   channels.js "white" on channels only colour triggers define.
+- Band roofs (tools/bandroof.js, PR 266): blocks on the band rows the route rides with nothing under it -- the ball's roof row 8
+  at blocks 421-429, the UFO floor row 1 at blocks 2085-2142 (plain: the auto's "behind the scenes" stretch) and row 5 at blocks
+  2161-2200 (dressed by dressblock.js). 102 blocks, bandroof 0 of 14 rides bare, the route and all 11 checkpoints still clear.
