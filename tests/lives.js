@@ -38,7 +38,7 @@ const o = (id, x, y, p) => ({ id, x, y, rot: 0, flipX: false, flipY: false, prop
   const SOL = require("../tools/solutions.js"), str = GD.serializeLevel(B.level);
   quiet(() => SOL.put(str, { ok: true, events: ev }, null, null));
   const run = (...a) => cp.execFileSync("node", [path.join(__dirname, "..", "tools", "lives.js"), ...a], { encoding: "utf8", env, windowsHide: true });
-  const add = run("add", f, "--lives", "3", "--every", "5");
+  const add = run("add", f, "--lives", "3", "--every", "5", "--grace", "0.3");   // the test level is dense: a spike every 12 blocks
   const m = /(\d+) checkpoints/.exec(add); ok(m && +m[1] >= 1, "add: " + add.trim().split("\n").pop());
   const chk = run("check", f.replace(/\.gdlvl$/, "_lives.gdlvl"), "--attempts", "5", "--solve");
   console.log(chk.trim().split("\n").map(l => "     " + l).join("\n"));

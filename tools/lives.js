@@ -46,6 +46,10 @@ function routeOf(R) {
 const GROUND = { cube: 1, ball: 1, robot: 1, spider: 1 }, FLY = { ship: 1, ufo: 1 }, ROOM = 55;
 function spots(R, events) {
   const w = GD.makeWorld(R.level.objects, R.level.header), r = GD.run(w, events), P = r.path, TPS = GD.PHYS.TPS, QUIET = 0.4 * TPS;
+  // GRACE after the respawn (Evgeni 2026-11-30 on Hellgate lives v8: "in some places after checkpoint i dont have much time to
+  // click, but its nice countdown"): the cube comes out APPEAR s (game time) after the exit -- the slow motion's crawl, lib/lives.js
+  // RS.pause * RS.warp -- and must then have GRACE s with no press and nothing in its way. --grace s (default 0.5).
+  const APPEAR = 2.4 * 0.1, GRACE = +opt("grace", 0.5), AHEAD = Math.round((APPEAR + GRACE) * TPS), BEHIND = Math.round(0.2 * TPS);
   const presses = events.filter(e => e.type === "press").map(e => e.tick);
   const hit = (x0, x1, y0, y1) => w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || b.kind === "slope") && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
   const out = [];
@@ -54,15 +58,16 @@ function spots(R, events) {
     if (s.mini || s.p2 || !(GROUND[s.mode] || FLY[s.mode])) continue;
     const x = Math.round(s.x / 30) * 30 + 15, y = Math.round(s.y);
     if (GROUND[s.mode]) {
-      if (!s.grounded || presses.some(p => Math.abs(p - t) < QUIET)) continue;
-      const up = s.grav === 1;   // room on the open side of the floor / ceiling
-      if (hit(x - 60, x + 120, up ? y - 14 : y - 75, up ? y + 75 : y + 14)) continue;
+      if (!s.grounded || presses.some(p => p > t - BEHIND && p < t + AHEAD)) continue;
+      const up = s.grav === 1, reach = Math.round((APPEAR + GRACE) * GD.PHYS.SPEEDS[s.sp].x * 60);   // room on the open side, to the end of the grace
+      if (hit(x - 60, x + Math.max(120, reach), up ? y - 14 : y - 75, up ? y + 75 : y + 14)) continue;
     } else {
-      const ahead = P.slice(t, t + QUIET);
+      const ahead = P.slice(t, t + Math.max(QUIET, AHEAD));
       if (ahead.some(q => Math.abs(q.y - s.y) > 25 || q.mode !== s.mode)) continue;
       if (hit(x - 30, x + 0.6 * TPS * GD.PHYS.SPEEDS[s.sp].x, y - ROOM, y + ROOM)) continue;
     }
-    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
+    const np = presses.find(p => p > t), grace = np == null ? 9 : +((np - t) / TPS - APPEAR).toFixed(2);
+    out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), grace, cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
   }
   return { list: out, endT: P.length / TPS, w };
 }
@@ -82,7 +87,7 @@ if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
   const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every") });
-  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""})`).join(", ") || "none"}`);
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s)`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
