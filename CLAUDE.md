@@ -241,6 +241,14 @@ at once and the PC hung (0.2 GB free), so the rule is now a lock every heavy too
   one gets `runaway: true` in local/timings.jsonl and a loud line as it ends; `node tools/jobtime.js runaways [hours]` lists
   them. A session that sees one tells the user the same day and fixes the tool or its estimate's key (the first sweep found
   22 in 24 h, most of them `difficulty_solve` runs whose key has no level, so one level's time is used for another's).
+- **Every job has a timeout, by its own watchdog** (Evgeni 2026-11-30: "7+ hours???" -- a `tight.js 21 --fix` held a slot 7 h
+  unseen; "every job gets a timeout for the expected of that task"): claim() starts `tools/heavywatch.js` beside each job (a
+  separate process: the solver's loops block timers). At 3x its measured estimate (1 h with none) one "overdue" alert; at its
+  timeout -- 5x the estimate, at least 15 min, never past its tool's ceiling (`CAP_MIN`: tight 60, difficulty_solve / mains /
+  make 120, typebuild 180 min; others 2 h) -- the job's process tree is stopped. Alerts go to `local/heavy_alerts.jsonl` and the
+  slot file; `node tools/heavy.js` and `/heavy/status` (`alerts`) show them. `GDLM_HEAVY_CAP=off | <min>` for a job the user
+  wants longer. A tool that searches spot by spot also stops itself: 3 min a spot (tight.js / easierRoute `spotMs`). Test
+  `node tests/heavywatch.js`.
 - **A new heavy tool adds the line** `if (require.main === module) require("./heavy.js").claim();` after
   its header (tests/heavy.js checks the main ones). Never run heavy work outside a tool that claims it
   (`node -e` solves, scratch scripts); `GDLM_HEAVY=off` only when the user says so.
@@ -675,6 +683,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **`tools/waveentry.js <level> [...]` -- wave entries that kill a player who lets go** (Evgeni 2026-11-29): the route let go (and held) at each wave entry for 0.5 s, or with no route each wave portal from its whole height; report.js "unfair wave entry"; typebuild `waveArm` puts the D tiles; test `node tests/waveentry.js`. **`tools/wavestudy.js [--mains | --gen | level]`** -- what a wave section is made of along the route, column by column (corridor rows, open share, slope / spike-lined share, bends, inputs a second), streamed to local/wavestudy/, `--write` -> knowledge/wave_study.json.
 - **`tools/shiproom.js <level> [--fix]` -- saws too tight for a flying player** (Evgeni 2026-11-29: "this hazard almost impossible for my ship"): the room past each saw on the route vs a rule per tier; judge note, typebuild join check fixes them; HAZARDS.md "Room past a saw".
 - **`tools/slidefix.js <spec> [--dry]`** -- lazy slides left in a BUILT level blocked in its spec: a spike on each slide's own path 1-1.5 blocks off the route, kept when the saved route still clears and the slide dies; typebuild --run runs it after make and makes again.
+- **`tools/spotmap.js <n | level> --x0 --x1 [--y0 --y1]`** -- a light SVG of one spot: blocks, hazards, labelled portals / orbs and the saved route in world coordinates (turned gameplay where it really is), presses, where it ends; no browser, no heavy slot (stuck-spot pictures for the mains).
 - **`tools/spikebase.js [level ...]`** -- spikes standing on nothing (no block, slope or spike on the base side, not on the ground; Evgeni 2026-11-30: "a reversed spike"); rules.js "spike base"; `--fix <spec>` gives each a holder block (or takes it out) with the saved route still clearing, typebuild --run does it after make.
 - **`tools/flatflight.js <level>`** -- flying stretches that fly level (nothing to do; rules.js "flat flight", typebuild's seed score). **`tools/glowjoints.js <level>`** -- drawn lines (cracks) with rough or folded joints (rules.js "glow joints"). **`tools/motionlab.js`** -> GDLM 97 motion lab: one stretch of a level with its deco triggers, shot every 1/8 s by the probe mod, to see if the pulses and flows move in GD as in the viewer (LABS.md). tools/portalroom.js CROWDED: blocks in the clear zone round a mode change (rules.js "portal room"); rules.js "stretched portal".
 - **`tools/blendlayer.js <level> [--fix]`** -- blending deco GD hides: GD draws a layer's blending objects under all its plain ones whatever their z order (GDLM 84 render lab, `tools/renderlab.js`); lib/art.js draws it that way, make.js lifts them a layer on every write, rules.js "blend layer".
