@@ -14,7 +14,7 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n);
 function render(lv, o = {}) {
   let L, events = [];
   if (/^\d+$/.test(String(lv))) {
-    L = GD.parseLevel(require("./difficulty_solve.js").levelText(+lv));
+    L = GD.parseLevel(o.levelText || require("./difficulty_solve.js").levelText(+lv));   // o.levelText: from difficulty_solve itself (a circular require)
     const rf = o.route || path.join(__dirname, "..", "local", "difficulty", String(lv).padStart(2, "0") + ".json");
     if (fs.existsSync(rf)) events = JSON.parse(fs.readFileSync(rf, "utf8")).events || [];
   } else { const r = readGdlvl(lv); L = r.level; const sol = require("./solutions.js").get(r.levelStr, true); events = sol ? sol.events : []; }
