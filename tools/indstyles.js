@@ -118,7 +118,8 @@ function colourFor(objects, header) {
     if (ss > 0.15 && sv > 0.08 && gap(h, sh) < 60) { let best = h, bg = -1;
       for (let d = -90; d <= 90; d += 15) { const c = (hh + 180 + d + 360) % 360; if (gap(c, hh) >= 90 && gap(c, sh) > bg) { bg = gap(c, sh); best = c; } }
       h = best; why += `, turned to ${Math.round(h)} (the sky is at ${Math.round(sh)})`; } }
-  return { rgb: hsvRgb(h, 0.5, 1), hazardHue: Math.round(hh), why };
+  // vivid, not pastel (Evgeni 2026-11-30, ThroughHell: marks at saturation 0.5 were lost on the bright orange sky)
+  return { rgb: hsvRgb(h, 0.85, 1), hazardHue: Math.round(hh), why };
 }
 // put the colour channel in the header and the marks on it (the pieces carry opts.ch, so call before expand, or pass ch)
 // opts.colour: "auto", [r, g, b], or per section [[column, "auto" | [r, g, b]], ...] (design themes: each section's marks

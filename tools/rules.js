@@ -93,6 +93,7 @@ function rulesOf(file, opts = {}) {
   // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
   // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
   try { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); } catch (e) { add("indicator target", ["error: " + e.message]); }
+  try { const D = require("./decorate.js"), W = GD.makeWorld(L.level.objects, L.level.header); add("indicator spike", D.indicatorIssues(L.level.objects, W).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)} on or next to a hazard (Evgeni 2026-11-30: "an indicator directly into a spike")`)); } catch (e) { add("indicator spike", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
