@@ -47,7 +47,7 @@ function normalise(opts, spec = {}) {
   const top = look(opts);
   const base = Object.assign({ design: "layered", pal: themeName === "ice" ? "ice" : "fire", effects: [] }, top);
   const secs = (opts.sections && opts.sections.length ? opts.sections : [{ from: 0 }]).map(s => Object.assign({}, base, look(s), { from: s.from || 0 })).sort((a, b) => a.from - b.from);
-  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, skies: opts.skies !== false && !spec.theme };
+  return { secs, holders: opts.holders === undefined ? (top.holders || "chain") : opts.holders, interior: opts.interior !== false, lights: opts.lights, ch0: opts.ch0, hazCh0: opts.hazCh0, bgCh0: opts.bgCh0, maxLooks: opts.maxLooks, backdrops: opts.backdrops !== false, sky: opts.sky || {}, skies: opts.skies !== false && !spec.theme };
 }
 
 function pass(level, events, opts, spec) {
@@ -131,7 +131,7 @@ function pass(level, events, opts, spec) {
       bgs.set(key, C); }
     const objs = require("./scenekit.js").splitLong(BD.draw(names, x0, x1, bgs.get(key), { seed: i + 1 }));   // long backdrop strips cut too (decogeom LONG) out.push(...objs); nb += objs.length;
   });
-  if (hell.length) { const HS = require("./hellsky.js").draw(hell, { ch0: 860, group: 7900 });
+  if (hell.length) { const HS = require("./hellsky.js").draw(hell, Object.assign({ ch0: 1150, group: 7900 }, o.sky));   // o.sky: {continuous, moon} (hellsky.js). 1150-1159: 860-869 clashed with themeprops 860-865 (2026-11-30: the first section's mountains came out peach, its "hi" colour)
     out.push(...HS.objects); header = K.channels(header, HS.defs);
     notes.push(`hell sky: ${hell.length} sections, rungs ${hell.map(h => h.rung).join(" ")}, ${HS.objects.length} pieces`); }
   if (ns || nb) notes.push(`backdrops: ${ns} skies, ${nb} background pieces`);

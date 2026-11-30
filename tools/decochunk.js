@@ -28,19 +28,37 @@ const slugOf = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g
 const BASE_NAME = fs.existsSync(BASE_SPEC) ? JSON.parse(fs.readFileSync(BASE_SPEC, "utf8")).name : "GDLM 44 deco chunk", BASE_SLUG = slugOf(BASE_NAME);
 const BASE_LVL = path.resolve(ROOT, argOf("--level") || path.join("levels", BASE_SLUG + ".gdlvl"));
 const ROUTE = `local/decochunk/${BASE_SLUG}.route.json`;
-const BEST_LIGHT = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };   // his best-rated light (anim lab BASE)
+const BEST_LIGHT_UNUSED = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };   // his best-rated light (anim lab BASE)
+
+// THE COHERENT BASE (Evgeni 2026-11-30 on round 1: "all bad. the colors are too similar to the ground. the contrasts are too
+// strong between some structures. in the middle there is a black bulb. if its mountains it has to be coherent"). Every
+// variant but "a" is built on it:
+//   - one background for the whole chunk: one horizon and one mountain range running through, no moon (hellsky continuous);
+//     the sections only shift its colours, one hue and neighbouring rungs (1-2), never calm smoulder next to inferno
+//   - the blocks lifted off the ground: warm mid-dark rock (base / deep) over the near-black ground and near range
+//   - no per-section effects (clouds, screen frames: the "city" bars) and no blackout hand-off in the middle (darkHandoff:
+//     the black ball); the moments keep only the camera breath
+// and, for Hellgate (Evgeni 2026-11-30: "i want hellgate to be energetic a bit more than we do usually. the previous
+// iterations with the glow and pulses was a good step in feel. need to make a little less spaces around the map without
+// anything"): the hotter rungs (2-3: lava glow on the ground, flame tongues behind the far range, more embers), his best
+// light breathing on every 2 beats and the spikes glowing in phase, on every variant (a variant's own decochunk overrides)
+const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
+const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false },
+  pal: { base: [78, 30, 22], deep: [52, 18, 14], inline: [24, 8, 6] }, fx: [], moments: ["cameraBreath"],
+  energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true }, lights: false };
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
-  { id: "a", name: "today", idea: "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders" },
-  { id: "b", name: "breathing light", idea: "his best-rated light round every structure (outside, round, slants lit) breathing on the beat, spikes glowing from their own outline in phase; the per-section block lights off, so one thing moves",
-    structures: { lights: false }, decochunk: { light: BEST_LIGHT, breathe: { per: 2, lo: 0.04, hi: 0.4 }, spikeGlow: true } },
-  { id: "c", name: "living hell", idea: "today's look + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
+  { id: "a", name: "today", raw: true, idea: "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders" },
+  { id: "f", name: "coherent, energetic", idea: "the new base under b-e: one mountain range and one hue through the whole chunk, the heat shifting a step (lava glow and flame tongues), blocks lifted off the ground in warm rock, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle" },
+  { id: "b", name: "pulse every beat", idea: "f with the light and spike glow pulsing on EVERY beat and harder (low 0.05, high 0.65): the most energetic",
+    decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 } } },
+  { id: "c", name: "living hell", idea: "f + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
     decochunk: { live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
-  { id: "d", name: "dark, lit from above", idea: "very dark hell (the calm rung all through), blocks lit only from above (glow lab 'top light': hot top edge, soft wash, shadow below), no moving light",
-    structures: { lights: false }, rung: 0, decochunk: { glow: "top light" } },
-  { id: "e", name: "everything, tuned", idea: "b's breathing light and spike glow + c's creatures, the sky heating up the ladder with the song (calm, embers, then inferno on the drop)",
-    structures: { lights: false }, rungs: [0, 1, 4, 4, 3, 3, 3], decochunk: { light: BEST_LIGHT, breathe: { per: 2, lo: 0.04, hi: 0.4 }, spikeGlow: true,
+  { id: "d", name: "lit from above", idea: "f with the blocks also lit from above (glow lab 'top light': hot top edge, soft wash, shadow below), the hotter rung all through",
+    rung: 3, decochunk: { glow: "top light" } },
+  { id: "e", name: "everything", idea: "b's every-beat pulse + c's creatures, the sky at its hottest from the drop on",
+    rungs: [2, 3, 3, 3, 3], decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 },
       live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
 ];
 
@@ -74,7 +92,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "The same 30 s of Hellgate gameplay (song 27-57 s: two calm breaks, the drop at 13.5 s here, the 52/53 s marks near the end), dressed five ways. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 2. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was (now without its peach-mountain colour bug); F is the new base: one coherent mountain range and hue, blocks lifted off the ground, more heat and the light breathing on the beat; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
@@ -93,9 +111,15 @@ function specOf(v) {
   s.desc = `Deco variant ${v.id.toUpperCase()} (${v.name}) of a 30 s Hellgate stretch.`;
   s.notes = `${v.idea}. Gameplay identical to ${BASE_NAME} (tools/decochunk.js). ` + (s.notes || "");
   s.structures = Object.assign({}, s.structures, v.structures || {});
+  if (!v.raw) { const C = COHERENT;   // the coherent base (above)
+    s.structures.sky = Object.assign({}, C.sky, s.structures.sky);
+    s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: C.rungs[Math.min(i, C.rungs.length - 1)], hue: C.hue,
+      pal: Object.assign({}, typeof q.pal === "object" ? q.pal : {}, C.pal) }));
+    s.structures.lights = C.lights;   // the per-section block lights off: the breathing light is the one moving light
+    s.fx = C.fx; s.moments = (s.moments || []).map(m => Object.assign({}, m, { effects: m.effects.filter(e => C.moments.includes(e)) })).filter(m => m.effects.length); }
   if (v.rung != null || v.rungs) s.structures.sections = s.structures.sections.map((q, i) => Object.assign({}, q, { rung: v.rungs ? v.rungs[Math.min(i, v.rungs.length - 1)] : v.rung }));
   s.scene = "tools/scenes/decochunk.js";
-  s.decochunk = Object.assign({ route: ROUTE }, v.decochunk || {});
+  s.decochunk = Object.assign({ route: ROUTE }, v.raw ? {} : COHERENT.energy, v.decochunk || {});
   s.session = "deco-chunk";
   return s;
 }

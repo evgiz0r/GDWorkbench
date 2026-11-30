@@ -795,3 +795,26 @@ rating and notes per look (db `chunknotes`, 📨 send): https://claude.ai/artifa
   the route's highest point there (the scene's `sky()`); in the videos it mostly passes along the top edge -- open.
 - Times (cloud): typebuild of the chunk 50 min (the ship's slide blocking ~5-10 min a seed, use `--seeds 5 --min-seeds 3`);
   each variant 15-40 s; each 30 fps video 32-39 s. Any built level can be the base: `--spec specs/X.json`.
+
+### Round 2 (2026-11-30): coherent, then energetic
+
+His verdict on round 1: "all bad. the colors are too similar to the ground. the contrasts are too strong between some
+structures. in the middle there is a black bulb. if its mountains it has to be coherent"; and for Hellgate (via the
+coordinator): "energetic a bit more than we do usually ... the glow and pulses was a good step in feel ... less spaces around
+the map without anything". What was behind each:
+- **A channel clash (a bug in every hellgate-themed level):** tools/hellsky.js used colour channels 860-869, and
+  tools/themeprops.js uses 860-865. Until the first section's colour fade, the mountains took the props' colours, so the
+  opening range came out peach-white next to black blocks. The sky is on 1150-1159 now, and tests/hellsky.js fails if the
+  two ever overlap again.
+- **Not coherent:** hellsky drew a new range and moon in each section, at rungs 0/3/0/4/2 and hues 344-14, so it read as
+  five different places. `structures.sky: {continuous: true, moon: false}` draws one horizon and one range through the whole
+  level, and the sections only fade its colours. Neighbouring rungs only (2-3), one hue.
+- **The black bulb:** the moments put a darkHandoff (a blackout with a dark ball flying in) at the middle section change,
+  and the sky top is near black where the ball section's camera climbs. The coherent base keeps only cameraBreath, and in
+  continuous mode the sky top is lifted halfway to the far range and the ground to the mid range.
+- **Blocks the colour of the ground:** the charred palette's base [26,8,8] sat on a ground of [10,2,2]. The base lifts the
+  block body to warm rock (78,30,22 / 52,18,14).
+- **Section effects:** typefx's clouds and screen frames drew the "city" bars. They are off in the base.
+- **Energy:** his best light (capsules) breathing every 2 beats, spike halos in phase, rungs 2-3 (lava glow, flame tongues,
+  more embers).
+- Open: the big block bodies of the ship stretch are still wide plain areas ("spaces without anything").
