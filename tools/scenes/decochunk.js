@@ -129,7 +129,17 @@ module.exports = function (args) {
   if (V.skyPulse) {
     const b = Object.assign({ per: 1, lo: 0.04, hi: 0.3, ch: 1159 }, V.skyPulse === true ? {} : V.skyPulse), prgb = b.rgb || [255, 120, 50], ts = beats(b.per);
     ts.forEach(t => out.push(blend(K.colour(xOfT(t), b.ch, prgb, 0.05, b.hi)), blend(K.colour(xOfT(t + 0.06), b.ch, prgb, b.per * beat * 0.8, b.lo))));
-    notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}`);
+    // and the sky itself (Evgeni 2026-11-30 on v5.3 in GD: the background does not pulse; GDLM 97 motion lab: no sky pulse in
+    // GD, the blending copy above sits under the mountains' plain pieces of its layer, so only their peaks show it): the hell
+    // sky's horizon and far / mid ranges (plain channels 1150-1152, tools/hellsky.js) lit towards the pulse colour on the beat
+    // and back, colour triggers on plain channels, which GD draws as the viewer does
+    const base = c => { const m = /(^|,)kS38,([^,]*)/.exec(header || ""); if (!m) return null; const d = m[2].split("|").find(x => new RegExp("(^|_)6_" + c + "(_|$)").test(x)); if (!d) return null;
+      const a = d.split("_"), f = {}; for (let i = 0; i + 1 < a.length; i += 2) f[a[i]] = +a[i + 1]; return [f[1], f[2], f[3]]; };
+    const lit = (c, k) => c.map((v, i) => Math.round(v + (prgb[i] - v) * k));
+    let nsky = 0;
+    for (const [c, k] of b.sky === false ? [] : [[1150, b.skyK ?? 0.3], [1151, b.farK ?? 0.4], [1152, b.midK ?? 0.3]]) { const c0 = base(c); if (!c0) continue;
+      ts.forEach(t => { out.push(K.colour(xOfT(t), c, lit(c0, k), 0.05), K.colour(xOfT(t + 0.06), c, c0, b.per * beat * 0.8)); nsky += 2; }); }
+    notes.push(`sky pulse: ${ts.length} beats, ${b.lo}-${b.hi}${nsky ? `, the sky and far / mid ranges lit with it (${nsky} colour triggers)` : " (no hell sky channels in the header: only the blending copy)"}`);
   }
   if (V.live && V.route) {
     const FX = require("../effects.js"), LS = require("../livescene.js");

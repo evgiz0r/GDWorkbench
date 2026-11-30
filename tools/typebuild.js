@@ -753,6 +753,34 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
       }
+      // GRACE AT EVERY MODE CHANGE (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "there is a block very near or inside the
+      // portals ... they should be easy to transition"; the rule: no death within ~0.5 s of a transition, held or let go --
+      // tools/waveentry.js --all, rules.js "transitions"): on the clearing route, each mode change where holding or letting go
+      // for 0.5 s dies has the pieces round that death point (blocks, slopes, spikes, saws; never within a row of the route)
+      // taken out, up to 6 rounds; fewer pieces never kill the route, which make.js replays
+      if (brief.grace !== false) for (let k = 0; k < 6; k++) {
+        const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
+        const bad = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
+        if (!bad.length) break;
+        const routeY = new Map(); for (const s of path) { const c = Math.floor(GD.progressX(s) / 30), xy = GD.worldXY(s); if (!routeY.has(c)) routeY.set(c, []); routeY.get(c).push(xy[1]); }
+        let n = 0; const what = [];
+        for (const q of bad) for (const hold of [false, true]) { if (!(hold ? q.held : q.noinput).dies) continue;
+          const t = Math.round(q.t * TPS), pre = sd.events.filter(e => e.tick < t), down = pre.length && pre[pre.length - 1].type === "press", ev = pre.slice();
+          if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
+          const P = GD.run(w, ev).path, d = P.find(s => s.dead); if (!d) continue;
+          const [dx, dy] = GD.worldXY(d);
+          for (let i = spec.objects.length - 1; i >= 0; i--) { const o = spec.objects[i];
+            if (!Array.isArray(o) || !["block", "slope", "spike", 1707, 1706].includes(o[0])) continue;
+            const cx = o[1] * 30 + 15, cy = o[2] * 30 + 15 + (((o[3] || {}).dy) || 0);
+            if (Math.hypot(cx - dx, cy - dy) > 40) continue;
+            const ys = routeY.get(o[1]) || []; if (ys.some(y => Math.abs(y - cy) < 40)) continue;
+            spec.objects.splice(i, 1); n++; }
+          what.push(`${q.from} -> ${q.to} at ${q.t} s ${hold ? "held" : "let go"}`); }
+        console.log(`   join check: no grace at ${what.join(", ")}: ${n} piece(s) round the death point taken out`);
+        if (!n) break;
+        const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+        w = GD.makeWorld(level.objects, level.header);
+      }
       spec.seedPresses = toTimed(sd.events);
       console.log(`   join check: clears (${sd.repairs} local searches, ${((Date.now() - t0) / 1000).toFixed(0)} s); make.js replays this route`);
       return r;

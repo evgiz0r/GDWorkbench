@@ -14,8 +14,12 @@ const T = FX.T, V = SF.V;
 module.exports = function ({ spec, xOfT, header }) {
   const S = spec.story, TPS = 240, path = [];
   for (let i = 0; i <= (S.end + 5) * TPS; i += 1) path.push({ x: xOfT(i / TPS), y: 15 });
-  const ctx = FX.context({ path, group0: 6001, ch0: 860 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
-  k.base({ end: S.end + 10, sky: S.sky, ground: S.ground, groundLine: S.groundLine });
+  const ctx = FX.context({ path, group0: 6001, ch0: 600 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
+  // v6 (Evgeni 2026-11-30: "lets make the skeleton part a bit more dark"): S.dark = {sky, ground, groundLine} are the
+  // colours up to the sword's end; they fade to the level's own (S.sky ...) in the stop before the ship
+  const D_ = S.dark;
+  k.base({ end: S.end + 25, sky: D_ ? D_.sky : S.sky, ground: D_ && D_.ground || S.ground, groundLine: D_ && D_.groundLine || S.groundLine,
+    turn: D_ ? { x: at(S.swordEnd + 0.3), secs: 1.6, sky: S.sky, ground: S.ground, groundLine: S.groundLine } : null });
   // B1, not B2 (v4, tools/depthflip.js): the family walks past the B2 lanterns, graves and mist -- one layer with them let
   // GD flip their order; on B1 it is always in front of the back deco and still behind the play blocks (T1)
   k.family({ arrive: S.arrive || [0.6, 3.4], z: S.terrain ? "B1" : "T1", zo: S.terrain ? 50 : 0 });
@@ -54,12 +58,27 @@ module.exports = function ({ spec, xOfT, header }) {
   const out = [], spk = ctx.channel(S.spikes || [236, 232, 248]);
   // ---- v2: play between the fights. Each gap between two skeletons (and after the first stop) gets one obstacle on the
   //      ground, cycling the kinds; the ground stays flat where a skeleton runs. storyplan.js finds the jumps.
+  // v6 (Evgeni 2026-11-30: "some kind of block texture which is spooky and not the base" / "and spike design"): with
+  // S.design (a tools/blockdesigns.js palette name) each block is crypt stone and each spike wears a spikedesign.js
+  // dressing in the same palette. The block design sits on T1 over its block, as the structure deco pass does (the
+  // family walks the tops on B1, behind the blocks); the spikes' parts stay on B1 around their spike (zo 26 / 31+). A first
+  // try put the design on B1 under a B2 block: the viewer draws play blocks after all back deco, so they came out black.
+  const BD = require("../blockdesigns.js"), SD = require("../spikedesign.js");
+  const pal = S.design && BD.PAL[S.design], C = {};
+if (pal) for (const r of BD.ROLES) C[r] = ctx.channel(pal[r], Object.assign({}, r === "glow" ? { opacity: 0.55, blend: true } : r === "core" ? { opacity: 0.6, blend: true } : r === "detail" ? { blend: true } : {}));
+  const onB1 = (objs, zo) => objs.map(o => { delete o.props[155]; o.props[24] = "3"; o.props[25] = String(zo(+(o.props[25] || 0), o)); return o; });
+  const crypt = BD.DESIGNS.find(d => d.name === "crypt stone");
+  // the dressing of one hazard on B1 (spikes zo 30 with their front parts above, behind parts at 26)
+  const dressOn = (h, name) => pal ? SD.strip(onB1(SD.dress(h, name, { line: C.line, inner: C.inner, glow: C.glow, core: C.core, shadow: C.shadow, deep: C.deep, detail: C.detail }),
+    (zo, o) => o._part && o._part.front ? 31 + Math.max(0, zo - 31) : 26)) : [];
   const terrain = [], tops = [];
   if (S.terrain) {
     const blockAt = (c, r, xs) => { const x = xs + c * 30 + 15, y = r * 30 + 15; tops.push({ x0: x - 15, x1: x + 15, top: y + 15 });
-      out.push(K.obj(1, x, y, { ch: blk, z: "B1", zo: 10 }), K.obj(211, x, y + 13.5, { ch: blkL, z: "B1", zo: 11, sy: 0.1 })); };
+      if (!pal) { out.push(K.obj(1, x, y, { ch: blk, z: "B1", zo: 10 }), K.obj(211, x, y + 13.5, { ch: blkL, z: "B1", zo: 11, sy: 0.1 })); return; }
+      out.push(K.obj(1, x, y, { ch: C.deep }), ...crypt.draw(x, y, C, { crack: (Math.round(x / 30) + r) % 2 === 0, seam: r % 2 ? 4 : 0 })); };
     const spikeAt = (c, r, xs) => { const x = xs + c * 30 + 15; tops.push({ x0: x - 10, x1: x + 10, top: r * 30 + 30 });   // the family hops it
-      out.push(K.obj(8, x, r * 30 + 15, { ch: spk, z: "B1", zo: 12 })); };
+      const h = K.obj(8, x, r * 30 + 15, { ch: pal ? C.line : spk, z: "B1", zo: 30 }); out.push(h);
+      out.push(...dressOn(h, S.spikeDesign || "layers")); };
     const KINDS = {
       spike: xs => spikeAt(4, 0, xs),
       double: xs => { spikeAt(4, 0, xs); spikeAt(5, 0, xs); },
@@ -89,7 +108,7 @@ module.exports = function ({ spec, xOfT, header }) {
   for (let x = Math.ceil(x0 / 30) * 30 + 15; x < xc1 + 60; x += 30) {
     const f = x < xc0 ? 0 : Math.min(1, (x - xc0) / (xc1 - 90 - xc0));
     const roof = Math.round(10 - 4 * f);                         // the walls come down in the background from row 10 to row 6
-    out.push(K.obj(1, x, 315, { ch: blk }));
+    out.push(K.obj(1, x, 315, { ch: pal ? C.deep : blk })); if (pal) out.push(...crypt.draw(x, 315, C, { crack: Math.round(x / 30) % 3 === 0, seam: Math.round(x / 30) % 2 ? 4 : 0 }));
     for (let r = roof; r < 10; r++) out.push(K.obj(211, x, r * 30 + 15, { ch: blkB, z: "B1" }));
     out.push(K.obj(211, x, roof * 30 + 1.5, { ch: blkL, z: roof < 10 ? "B1" : "T1", zo: 5, sy: 0.1 }));
   }
@@ -98,11 +117,14 @@ module.exports = function ({ spec, xOfT, header }) {
   //      stretch at the height away from the next wraith (the planned hover keeps clear of them)
   if (S.shipHazards) {
     const xa = at(S.ship[0] + 1.3), xb = at(S.corridor[0]) - 30;
-    for (let x = Math.ceil(xa / 60) * 60 + 15; x < xb; x += 60) out.push(K.obj(8, x, 15, { ch: spk, z: "B1", zo: 12 }), K.obj(8, x + 30, 285, { ch: spk, z: "B1", zo: 12, flipY: true }));
+    // v6 (Evgeni 2026-11-30: "the deco in the family in the ship is still bit soso"): the corridor's spikes and saws wear the
+    // same crypt dressing as the sword part's
+    for (let x = Math.ceil(xa / 60) * 60 + 15; x < xb; x += 60) { const lo = K.obj(8, x, 15, { ch: pal ? C.line : spk, z: "B1", zo: 30 }), hi = K.obj(8, x + 30, 285, { ch: pal ? C.line : spk, z: "B1", zo: 30, flipY: true });
+      out.push(lo, hi, ...dressOn(lo, S.spikeDesign || "layers"), ...dressOn(hi, S.spikeDesign || "layers")); }
     const W = S.wraiths.slice().sort((a, b) => a.tMid - b.tMid);
     for (let i = 1; i < W.length; i++) { if (W[i].tMid - W[i - 1].tMid < 2.4) continue;
       const y = W[i].y > 165 ? 70 : 235, t = W[i].tMid - 0.95;
-      out.push(K.obj(1705, at(t), y, { ch: spk, z: "B1", zo: 12 })); terrain.push({ kind: "saw", t0: +t.toFixed(2), y }); }
+      const sw = K.obj(1705, at(t), y, { ch: pal ? C.line : spk, z: "B1", zo: 30 }); out.push(sw, ...dressOn(sw, "sawforge")); terrain.push({ kind: "saw", t0: +t.toFixed(2), y }); }
   }
   // ---- world props (graveyard, then the city), never in view during a stop
   const stopsAll = S.stops.concat(S.terrain ? [[S.city, S.end + 1]] : []);
@@ -158,8 +180,33 @@ module.exports = function ({ spec, xOfT, header }) {
   // v2: the ship flies in a band of open sky; drifting clouds behind it (tools/brightness.js called those frames FLAT:
   // one sky colour and nothing else)
   if (S.terrain) { const cl = ctx.channel(S.clouds || [138, 132, 192]), cl2 = ctx.channel(S.clouds2 || [118, 112, 174]);
-    for (let x = at(S.stops[1][1]) + 420; x < xc1; x += 120 + rnd() * 160) { const y = 50 + rnd() * 220, w = 70 + rnd() * 140, h = 10 + rnd() * 14;
-      out.push(K.obj(211, x, y, { ch: rnd() < 0.5 ? cl : cl2, z: "B3", zo: 2, sx: w / 30, sy: h / 30 }), K.obj(211, x + w * 0.15, y + h * 0.7, { ch: cl, z: "B3", zo: 3, sx: w * 0.5 / 30, sy: h * 0.8 / 30 })); } }
+    if (!S.shipSky) for (let x = at(S.stops[1][1]) + 420; x < xc1; x += 120 + rnd() * 160) { const y = 50 + rnd() * 220, w = 70 + rnd() * 140, h = 10 + rnd() * 14;
+      out.push(K.obj(211, x, y, { ch: rnd() < 0.5 ? cl : cl2, z: "B3", zo: 2, sx: w / 30, sy: h / 30 }), K.obj(211, x + w * 0.15, y + h * 0.7, { ch: cl, z: "B3", zo: 3, sx: w * 0.5 / 30, sy: h * 0.8 / 30 })); }
+    // v6 (Evgeni 2026-11-30: "the deco in the family in the ship is still bit soso"; v5's sky was flat rectangles on one
+    // colour): S.shipSky = a night flight -- puffy clouds of round puffs in two depths with a lit rim on top, twinkling stars
+    // riding with the view, and a far ruined skyline low behind the floor spikes
+    if (S.shipSky) { const R3 = K.rng(23), xs0 = at(S.ship[0]) - 200, xs1 = xc1;
+      const cF = ctx.channel([84, 80, 132]), cN = ctx.channel([108, 102, 158]), cR = ctx.channel([150, 142, 200], { blend: true, opacity: 0.16 });
+      const puff = (x, y, w, chB, z, zo) => { const n = 3 + Math.floor(R3() * 2);
+        for (let j = 0; j < n; j++) { const r = w * (0.18 + R3() * 0.12), px = x - w / 2 + (j + 0.5) * w / n, py = y + r * 0.4 + R3() * 6;
+          k.add(...k.disc(px, py, r, chB, z, zo, [], 10)); if (z === "B2") k.add(...k.disc(px - r * 0.1, py + r * 0.35, r * 0.45, cR, z, zo + 1, [], 8)); }
+        out.push(K.obj(211, x, y, { ch: chB, z, zo, sx: w / 30, sy: 0.5 })); };
+      for (let x = xs0; x < xs1; x += 260 + R3() * 220) puff(x, 70 + R3() * 170, 110 + R3() * 90, cF, "B3", 2);   // far, darker
+      for (let x = xs0 + 150; x < xs1; x += 420 + R3() * 300) puff(x, 60 + R3() * 190, 140 + R3() * 80, cN, "B2", 2);   // near, lit rim
+      // the far skyline: broken towers and a wall, low and dark (below the floor spikes' tips, so the play stays clear)
+      const sk = ctx.channel([40, 34, 62]);
+      for (let x = xs0; x < xs1; x += 90 + R3() * 110) { const h = 26 + R3() * 34, w = 30 + R3() * 30;
+        out.push(K.obj(211, x, h / 2, { ch: sk, z: "B3", zo: -3, sx: w / 30, sy: h / 30 }));
+        if (R3() < 0.5) out.push(K.obj(211, x - w / 4, h + 5, { ch: sk, z: "B3", zo: -3, sx: w * 0.2 / 30, sy: 10 / 30 }), K.obj(211, x + w / 4, h + 5, { ch: sk, z: "B3", zo: -3, sx: w * 0.2 / 30, sy: 10 / 30 })); }
+      // stars: ride with the view, shown over the flight only, two sets twinkling against each other
+      const st = ctx.channel([255, 250, 230], { blend: true }), sA = ctx.hideAtStart(ctx.group()), sB = ctx.hideAtStart(ctx.group());
+      for (let j = 0; j < 46; j++) { const x = -380 + R3() * 1300, y = 170 + R3() * 140, sz = 0.06 + R3() * 0.1;
+        k.add(K.obj(211, x, y, { ch: st, z: "B5", zo: 20, sx: sz, sy: sz, rot: 45, groups: [k.G.P, j % 2 ? sA : sB] })); }
+      const t0s = S.ship[0] - 0.4, t1s = S.corridor[1];
+      k.add(T.alpha(at(t0s), sA, 1, 0.6), T.alpha(at(t0s), sB, 0.5, 0.6));
+      for (let t = t0s + 0.8; t < t1s - 1; t += 1.6) k.add(T.alpha(at(t), sA, 0.45, 0.8), T.alpha(at(t), sB, 1, 0.8), T.alpha(at(t + 0.8), sA, 1, 0.8), T.alpha(at(t + 0.8), sB, 0.45, 0.8));
+      k.add(T.alpha(at(t1s - 0.5), sA, 0, 0.5), T.alpha(at(t1s - 0.5), sB, 0, 0.5));
+    } }
   // the city: lit windows on towers. v2: the last stop starts at S.city with the city in view, locked to the player from then
   // on, so the family and the player stand still in the town to the end (Evgeni: "they keep moving for another many seconds")
   const cityG = ctx.group(), cityA = S.terrain ? at(S.city) + 60 : at(S.city) + 420, winG = [ctx.group(), ctx.group(), ctx.group()];
@@ -171,14 +218,14 @@ module.exports = function ({ spec, xOfT, header }) {
     const wg = S.finale ? winG[Math.min(2, Math.floor((x - cityA) / ((cityEnd - cityA) / 3)))] : null;
     for (let yy = 24; yy < h - 14; yy += 22) for (let xx = -w / 2 + 12; xx < w / 2 - 8; xx += 16) if (rnd() < 0.55) out.push(K.obj(211, x + xx, yy, { ch: win, z: "B3", zo: 1, sx: 0.2, sy: 0.26, groups: wg ? [cityG, wg] : [cityG] }));
   }
-  if (S.terrain && !S.finale) { k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 2)); k.hops(S.city + 0.3, S.end - 0.2, 1.6, 7); }
+  if (S.terrain && !S.finale) { k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 25)); k.hops(S.city + 0.3, S.end - 0.2, 1.6, 7); }
   // v3 (Evgeni 2026-11-30: "the ending takes a bit too long and we are still moving ... we can do something much cooler"):
   // the stop comes right after the corridor and everything in view is locked from that tick (nothing scrolls,
   // tools/endscene.js WALK), and the arrival is a short show on the song's beats: the town's windows light up street by
   // street, home lights its door, fireworks go up over the roofs and the family jumps for joy on the bars.
   if (S.terrain && S.finale) {
     const b = S.finale.beat || 0.353125, t0 = S.city, beat = n => t0 + n * b, hx = at(S.city) + 240;
-    k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 2));
+    k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 25));
     for (const g of winG) k.add(T.alpha(at(S.city - 2.5), g, 0.15, 0));
     winG.forEach((g, i) => k.add(T.alpha(at(beat(1 + i)), g, 1, 0.12)));
     // home: a small house in front of the towers, its door lit on the first bar

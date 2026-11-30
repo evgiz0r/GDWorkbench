@@ -14,7 +14,8 @@ const DISC = 8.1;
 function bars(level) {
   const out = [];
   for (const o of level.objects) { if (o.id !== 211) continue; const p = o.props || {}, s = +(p[32] || 1), w = 30 * s * +(p[128] || 1), h = 30 * s * +(p[129] || 1);
-    if (w < 3 * h && h < 3 * w) continue; const long = Math.max(w, h), a = (+(o.rot || 0) + (h > w ? 90 : 0)) * Math.PI / 180;
+    if (w < 3 * h && h < 3 * w) continue; if (Math.max(w, h) < 15) continue;   // a short stroke (a block design's X or chevron mark, 10 units) is a drawn mark, not a line
+    const long = Math.max(w, h), a = (+(o.rot || 0) + (h > w ? 90 : 0)) * Math.PI / 180;
     const dx = Math.cos(a) * long / 2, dy = -Math.sin(a) * long / 2;   // GD turns clockwise
     out.push({ turned: Math.abs(+(o.rot || 0)) % 90 > 0.5, ch: +(p[21] || 0), ends: [[o.x - dx, o.y - dy], [o.x + dx, o.y + dy]], dir: [dx, dy], w: Math.min(w, h), x: o.x }); }
   return out;

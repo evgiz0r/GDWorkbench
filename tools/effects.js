@@ -106,7 +106,9 @@ function context(o) {
     contacts(t0, t1) { const out = []; for (let i = Math.max(1, Math.round(t0 * TPS)); i < Math.min(p.length, t1 * TPS); i++) { const a = p[i - 1].grounded, b = p[i].grounded; if (a !== b) out.push({ t: i / TPS, x: p[i].x, y: p[i].y, kind: b ? "land" : "off" }); } return out; },
     group: () => nextGroup++,
     // a colour channel of the effects', defined in the header; blend = additive (glows)
-    channel(rgb, o = {}) { const ch = nextCh++; chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
+    // v6 FamilyGuard: its scene ran from 860 into the signature's 973-989 and the ship's clouds came out in the sign's
+    // colours; a context that runs into them says so loudly
+    channel(rgb, o = {}) { const ch = nextCh++; if (ch === 973) console.warn(`!!! effects context: colour channels ran into the signature's 973-989 (from ch0 ${o.ch0 || 800}): start lower`); chans[ch] = { rgb, blend: !!o.blend, opacity: o.opacity ?? 1 }; return ch; },
     hideAtStart: gr => { hidden.add(gr); return gr; },     // alpha 0 from the first tick
     offAtStart: gr => { off.add(gr); return gr; },         // toggled off from the first tick
     // behind the start, so it acts on load: at x + 3 GD drew the group on the first frames (Evgeni 2026-11-28, held items
