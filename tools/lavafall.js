@@ -19,26 +19,44 @@ const K = require("./scenekit.js");
 const BF = require("./bgfill.js");
 const FLOW = 4, SEG = 15;
 
+// a joint between two pieces of a line: a round disc as wide as the line (1764 is 0.27 blocks: 8.1 units)
+const DISC = 8.1, disc = (x, y, d, opt) => K.obj(1764, x, y, Object.assign({}, opt, { sx: d / DISC, sy: d / DISC }));
 function cracks(cells, o = {}) {
   const R = K.rng(o.seed || 11), out = [], has = new Set(cells.map(b => Math.floor(b.x / 30) + "," + Math.floor(b.y / 30)));
-  const H = (c, r) => has.has(c + "," + r), z = o.z || "T1";
+  const H = (c, r) => has.has(c + "," + r), z = o.z || "T1", g0 = o.group;
   let n = 0;
   for (const k of has) { const [c0, r0] = k.split(",").map(Number);
     if (H(c0, r0 + 1) || !H(c0, r0 - 1) || R() > (o.share ?? 0.28)) continue;
-    let c = c0, r = r0, px = c * 30 + 15 + (R() - 0.5) * 14, py = r * 30 + 22; n++;
+    let c = c0, r = r0, px = c * 30 + 15 + (R() - 0.5) * 14, py = r * 30 + 22, last = null, w0 = 2.6; n++;
+    const seen = new Set([c + "," + r]);
+    // Evgeni 2026-11-30 on v5.3 in GD: "the connetions are unsmooth": a walk never turns back on itself (a sideways step
+    // undone by the next one drew a bar over a bar) nor into a cell it crossed, and every joint gets a round disc as wide as
+    // the line, so the bars read as one bent line
+    const piece = (x, y, d, ch, zo, k) => disc(x, y, d, { ch, z, zo, groups: g0 ? [g0 + (k % FLOW)] : [] });
+    piece(px, py, w0 + 5, o.ch.glow, 12, 0); piece(px, py, w0, o.ch.core, 13, 0);
     for (let step = 0; step < 5; step++) {
-      const moves = [[0, -1], [0, -1], [-1, -1], [1, -1], [1, 0], [-1, 0]].filter(([dc, dr]) => H(c + dc, r + dr));
+      const moves = [[0, -1], [0, -1], [-1, -1], [1, -1], [1, 0], [-1, 0]].filter(([dc, dr]) => H(c + dc, r + dr) && !seen.has((c + dc) + "," + (r + dr))
+        && !(last && dc !== 0 && dc === -last[0]) && !(last && last[1] === 0 && dr === 0));   // never back the way it came sideways, no two sideways steps in a row
       if (!moves.length) break;
-      const [dc, dr] = moves[Math.floor(R() * moves.length)]; c += dc; r += dr;
+      const [dc, dr] = moves[Math.floor(R() * moves.length)]; c += dc; r += dr; last = [dc, dr]; seen.add(c + "," + r);
       const nx = c * 30 + 15 + (R() - 0.5) * 16, ny = r * 30 + 15 + (R() - 0.5) * 12, len = Math.hypot(nx - px, ny - py), ang = -Math.atan2(ny - py, nx - px) * 180 / Math.PI;
       const w = Math.max(0.6, 2.6 - step * 0.3);   // tapering as it goes down
-      out.push(K.obj(211, (px + nx) / 2, (py + ny) / 2, { ch: o.ch.glow, z, zo: 12, sx: (len + 5) / 30, sy: (w + 5) / 30, rot: ang, groups: o.group ? [o.group] : [] }));
-      out.push(K.obj(211, (px + nx) / 2, (py + ny) / 2, { ch: o.ch.core, z, zo: 13, sx: (len + 1.5) / 30, sy: w / 30, rot: ang, groups: o.group ? [o.group] : [] }));
+      const gs = g0 ? [g0 + (step % FLOW)] : [];
+      out.push(K.obj(211, (px + nx) / 2, (py + ny) / 2, { ch: o.ch.glow, z, zo: 12, sx: len / 30, sy: (w + 5) / 30, rot: ang, groups: gs }));
+      out.push(K.obj(211, (px + nx) / 2, (py + ny) / 2, { ch: o.ch.core, z, zo: 13, sx: len / 30, sy: w / 30, rot: ang, groups: gs }));
+      out.push(piece(nx, ny, w + 5, o.ch.glow, 12, step), piece(nx, ny, w, o.ch.core, 13, step));
       px = nx; py = ny;
       if (step > 1 && R() < 0.25) break;
     }
   }
-  return { objects: out, notes: [`cracks: ${n} glowing cracks, ${out.length} pieces`] };
+  // movement in the rock (Evgeni 2026-11-30: "i still barely see any morement or flashes or pattern doing anything on the
+  // structures"): the cracks rest dim and a hot band runs down every crack every `step` seconds, from its mouth to its tip
+  if (g0 && o.times && o.xOfT && out.length) { const step = o.step || 0.6, rest = o.rest ?? 0.35, xEnd = o.endX ?? 1e9;
+    for (let k = 0; k < FLOW; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
+    for (let t = 0; t < o.times[1]; t += step) for (let k = 0; k < FLOW; k++) { const tk = t + k * step / FLOW;
+      if (o.xOfT(tk + step / FLOW) > xEnd) continue;
+      out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.5), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, rest, step / FLOW * 1.6)); } }
+  return { objects: out, notes: [`cracks: ${n} glowing cracks, ${out.length} pieces${g0 && o.times ? ", a hot band running down them every " + (o.step || 0.6).toFixed(2) + " s" : ""}`] };
 }
 
 function falls(o) {
@@ -83,8 +101,8 @@ function falls(o) {
       out.push(K.obj(211, x, y - h / 2, { ch: o.ch.lava, z, zo: zb + 1, sx: w / 30, sy: (h + 0.4) / 30, groups: [g0 + (k % FLOW)] })); }
     out.push(K.obj(211, x, (f.yTop + f.yBot) / 2, { ch: o.ch.core, z, zo: zb + 2, sx: 2 / 30, sy: f.len / 30 }));
     if (f.rock) continue;
-    out.push(K.obj(1764, x, f.yBot + 2, { ch: o.ch.splash, z: "B2", zo: 23, sx: (w * 3) / 30, sy: (w * 1.2) / 30 }));
-    if (f.fromRock) out.push(K.obj(1764, x, f.yTop - 2, { ch: o.ch.splash, z: "B2", zo: 23, sx: (w * 2) / 30, sy: (w * 0.8) / 30 })); }
+    out.push(K.obj(1764, x, f.yBot + 2, { ch: o.ch.splash, z: "B2", zo: 23, sx: (w * 3) / DISC, sy: (w * 1.2) / DISC }));
+    if (f.fromRock) out.push(K.obj(1764, x, f.yTop - 2, { ch: o.ch.splash, z: "B2", zo: 23, sx: (w * 2) / DISC, sy: (w * 0.8) / DISC })); }
   // the flow: FLOW groups at a dim rest, a bright band running down every `step` seconds (group k lights at k * step / FLOW)
   if ((list.length || streams.length) && o.times && o.xOfT) { const step = o.step || 0.6;
     for (let k = 0; k < FLOW; k++) out.push(K.alpha(-30, g0 + k, 0.55, 0));
@@ -124,21 +142,24 @@ function fountains(o) {
     // the sheath and the core, tapering from the base up; each piece in a flow group by height
     for (let k = 0; k < N; k++) { const y = f.yb + seg * (k + 0.5), u = k / N, w = 26 - 14 * u, a = k % FLOW;
       out.push(K.obj(211, f.x, y, { ch: o.ch.dark, z: "B3", zo: -4, sx: w / 30, sy: seg / 30, groups: [g0 + a] }));
-      out.push(K.obj(211, f.x, y, { ch: o.ch.hot, z: "B3", zo: -3, sx: (w * 0.45) / 30, sy: seg / 30, groups: [g0 + a] })); }
+      out.push(K.obj(211, f.x, y, { ch: o.ch.hot, z: "B3", zo: -3, sx: (w * 0.6) / 30, sy: seg / 30, groups: [g0 + a] }));
+      // a white-hot thread up the middle (Evgeni 2026-11-30 on v5.3 in GD: "our fountian is pretty dim")
+      out.push(K.obj(211, f.x, y, { ch: o.ch.white || o.ch.hot, z: "B3", zo: -2, sx: Math.max(2, w * 0.18) / 30, sy: seg / 30, groups: [g0 + a] })); }
     // the crown: the jet opens at the top and falls back on two curtains of drops, each on a parabola out to ~2.5 blocks and down
     // towards the floor (the part of a fountain that says "fountain")
     for (const s of [-1, 1]) for (const lane of [0.7, 1]) for (let j = 1; j <= 12; j++) { const dx = s * j * 6 * lane, dy = 10 - (j * j) * 2.4 * lane, sz = Math.max(4, 12 - j);
       if (f.yt + dy < f.yb + 20) break;
       out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.dark, z: "B3", zo: -4, sx: (sz + 5) / 30, sy: (sz + 5) / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] }));
       out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.hot, z: "B3", zo: -3, sx: sz / 30, sy: sz / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] })); }
-    out.push(K.obj(1764, f.x, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 / 30, sy: 30 / 30 }));
-    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 / 30, sy: 22 / 30 })); }
+    // the crown's and the base's glow (1764 is 8.1 units: these were a third of the size meant, and read as a dim dot in GD)
+    out.push(K.obj(1764, f.x, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 / DISC, sy: 30 / DISC }));
+    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 / DISC, sy: 22 / DISC })); }
   if (list.length && o.times && o.xOfT) { const step = o.step || 0.6;
-    for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, 0.6, 0));
+    const rest = o.rest ?? 0.85; for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
     for (let t = 0; t < o.times[1]; t += step) {
       for (let k = 0; k < FLOW; k++) { const tk = t + k * step / FLOW;   // k = 0 is the base: the bright band runs up
         if (o.xOfT(tk + step / FLOW) > xEnd + 240) continue;
-        out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, 0.6, step / FLOW * 1.4)); }
+        out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, rest, step / FLOW * 1.4)); }
       const j = Math.round(t / step) % 2; if (o.xOfT(t + step) > xEnd + 240) continue;
       out.push(K.alpha(o.xOfT(t), g0 + FLOW + j, 1, step * 0.3), K.alpha(o.xOfT(t + step * 0.5), g0 + FLOW + j, 0.25, step * 0.5)); } }
   return { objects: out, notes: [`fountains: ${list.length} soft lava fountains behind the gameplay, ${out.length} pieces`], fountains: list };
