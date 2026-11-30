@@ -6,6 +6,7 @@
 //   LOOSE  no plate behind it: no drawn non-text object on a lower layer (key 24, or the same layer earlier in order) covering
 //          70%+ of the words' box -- words floating in the air
 //   BAREPLATE the plate under the words has no frame (4+ thin bars / corners along its edges, lib/plateframe.js)
+//   ON PATH the player inside a shown sign for 0.4 s+ (a brush past a speech bubble, GDLM 95: 0.2 s, is not; TowerOfSkill v6.1: 0.9-2.7 s)
 //   SHORT  on screen (inside GD's safe area: not under the progress bar's top 18%, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
 // The signature is held to the same rules since 2026-11-30 (tools/signature.js plate(): its words over a plate, T4); words that never show on the
 // run (a respawn's "-1 LIFE") get only the LOOSE test; a text with no word of 2+ letters (a countdown digit, a HUD count, a "z") is drawing and left out. textcover.js checks the other half (a block over the words).
@@ -35,7 +36,9 @@ function check(file, o = {}) {
       // the progress bar at the top edge): the top 18% (progress bar, its margin), the bottom 8% and 5% each side do not count
       const vh = v.y1 - v.y0, vw = v.x1 - v.x0, bb = box(q0);
       const inV = q && q.x - bb.hw > v.x0 + 0.05 * vw && q.x + bb.hw < v.x1 - 0.05 * vw && q.y - bb.hh > v.y0 + 0.08 * vh && q.y + bb.hh < v.y1 - 0.18 * vh;
-      s.run = inV ? s.run + step : 0; if (s.run > s.best) s.best = s.run; }
+      s.run = inV ? s.run + step : 0; if (s.run > s.best) s.best = s.run;
+      // ON PATH (Evgeni on TowerOfSkill v6.1, 2026-11-30: "the floor number is in my icon"): the player inside a shown sign's box
+      if (q && a > 0.5 && Math.abs(v.px - q.x) < bb.hw + 20 && Math.abs(v.py - q.y) < bb.hh + 20) s.onPath = (s.onPath || 0) + step; }
   }
   for (const i of texts) {
     const q = objs[i], txt = SV.textOf(q).replace(/\s+/g, " ").trim(), b = box(q), z = SV.zOf(q), zo = +((q.props || {})[25] || 0), words = txt.split(" ").length;
@@ -62,6 +65,7 @@ function check(file, o = {}) {
       }
     }
     const need = 1.5 + 0.55 * words, s = seen.get(i);
+    if (s.onPath >= 0.4) out.issues.push(`ON PATH: ${label} is over the player for ${s.onPath.toFixed(1)} s: put it above the play or ahead of it (HUD row)`);
     // under 0.3 s on screen: a flash on a ghost run, not words shown to read
     if (s.best >= 0.3 && s.best + 1e-6 < need) out.issues.push(`SHORT: ${label} is on screen ${s.best.toFixed(1)} s in one stretch, ${need.toFixed(1)} s needed to read ${words} word(s)`);
   }
