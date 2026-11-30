@@ -12309,6 +12309,35 @@
     }
    }
   ],
+  [
+   "spike",
+   216,
+   0
+  ],
+  [
+   1707,
+   218,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   352,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   413,
+   0,
+   {
+    "dy": -15
+   }
+  ],
   "// tools/deadend.js: spikes where a side way leaves the route (it died later)",
   [
    "spike",
