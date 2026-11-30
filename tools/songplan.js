@@ -92,12 +92,15 @@ function plan(song, o = {}) {
   for (let i = 0; i < out.length; i++) out[i].b1 = i + 1 < out.length ? out[i + 1].b0 : beat(endCut);
   for (const s of out) { const b = BR.find(b => !b.cut && Math.abs(b.t0 - s.t0) <= P * 1.01); if (b && !s.part && !s.bridge) s.bridge = [+b.t0.toFixed(2), +b.t1.toFixed(2)]; }
   // modes
-  let last = null, lastFly = null, udUsed = false, cubeT = 0, totT = 0;
+  let last = null, lastFly = null, udUsed = false, cubeT = 0, totT = 0, ships = 0;
+  // the low-band entry modes in turn, the least used first (Evgeni 2026-11-30: "robot i dont think ive seen"; spider and robot
+  // were never picked, only the ball)
+  const LOW = ["ball", "robot", "spider"], lowN = { ball: 0, robot: 0, spider: 0 }, lowPick = () => LOW.filter(m => m !== last).sort((a, b) => lowN[a] - lowN[b])[0];
   const FLYM = new Set(["ship", "wave", "ufo"]);
   for (const s of out) { const d = (s.b1 - s.b0) * P; let m;
     const cubeOk = (cubeT + d) / (totT + d) <= (o.cubeMax || 0.5) || totT === 0;
     if (s.type === "drop") m = lastFly === "ship" ? "wave" : "ship";
-    else if (s.type === "entry") m = s.entering === "top" || s.lead === "top" ? "wave" : s.entering === "mid" || s.lead === "mid" ? (!udUsed && cubeOk && last !== "cube" ? "cube-ud" : "ufo") : "ball";   // (upside down is reverse variety: not held to the cube share)
+    else if (s.type === "entry") m = s.entering === "top" || s.lead === "top" ? "wave" : s.entering === "mid" || s.lead === "mid" ? (!udUsed && cubeOk && last !== "cube" ? "cube-ud" : "ufo") : lowPick();   // (upside down is reverse variety: not held to the cube share)
     else if (s.type === "build") m = cubeOk ? "cube" : "ball";
     else if (s.type === "groove") m = last === "wave" || last === "ship" ? (!udUsed && cubeOk ? "cube-ud" : "cube") : lastFly === "ship" ? "wave" : "ship";
     else if (s.entering === "mid" && !udUsed && last !== "cube") m = "cube-ud";   // a break with a new mid sound
@@ -105,6 +108,11 @@ function plan(song, o = {}) {
     if (totT === 0) m = "cube";   // a level starts as a cube up on blocks (typebuild's entrance), also one cut mid-song (GDLM 80 started as a ship and died at x 1)
     if (m === last || (m === "cube-ud" && last === "cube") || (m === "cube" && last === "cube-ud")) m = m === "ball" ? "cube" : m === "cube" || m === "cube-ud" ? "ball" : m === "wave" ? "ship" : m === "ship" ? "wave" : "cube";
     if (m === "cube-ud") udUsed = true;
+    if (lowN[m] != null) lowN[m]++;
+    // REVERSE PLAY (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains ~17% upside down): every other
+    // flying section (ufo, ship, wave) flies upside down, the 2nd, 4th ...: a ship or wave by sectiongen opts.ud (the
+    // mirrored piece behind a gravity portal), a ufo by GEN.flappy's own reverse; o.ud === false = never
+    if (FLYM.has(m)) { ships++; if (o.ud !== false && ships % 2 === 0) s.ud = true; }
     s.mode = m; if (FLYM.has(m)) lastFly = m; last = m; totT += d; if (/cube/.test(m)) cubeT += d;
     // a rest in a calm section over 8 s, in its middle bar
     if (s.type === "break" && d > 8) { const mid = Math.round(((s.b0 + s.b1) / 2 - 1) / 4) * 4 + 1; s.rest = [[mid, mid + 4]]; }
