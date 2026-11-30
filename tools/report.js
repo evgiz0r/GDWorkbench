@@ -129,6 +129,10 @@ function report(file, opt = {}) {
   // with the gameplay objects"): a warning note per group, never a score
   try { for (const c of require("./grounded.js").check(L.level)) j.notes.push({ kind: "floating creature", t: 0, x: c.x / 30,
     note: `group ${c.group} (${c.objects} objects) follows the player's y for ${c.secs} s: put it on the level's blocks (tools/grounded.js runner / glide)` }); } catch (e) {}
+  // two gravity portals of the same gravity in a row (tools/gravrepeat.js; Evgeni 2026-11-30: "sometimes i have 2 portals of the
+  // same gravity in a row"): a note per REPEAT, at its spot
+  try { const tk = 1 / 240; for (const q of require("./gravrepeat.js").repeatsOf(w, run.path)) if (q.kind === "REPEAT") j.notes.push({ kind: "repeated gravity portal", t: +(q.tick * tk).toFixed(1), x: q.x / 30,
+    note: `a ${q.grav > 0 ? "normal" : "upside-down"} gravity portal at block ${q.block} sets the gravity the player already has (${q.prevX == null ? "since the start" : "the last one at block " + (q.prevX / 30).toFixed(1)}), nothing in between flips: take it out (tools/gravrepeat.js)` }); } catch (e) {}
   // wave entries that kill a player who lets go (tools/waveentry.js; Evgeni 2026-11-29: "cant expect anybody to avoid the ground
   // after wave in a calm transition"): an unfair note per entry, at its spot
   try { for (const q of require("./waveentry.js").entries(GD, w, sol.events, run.path)) if (q.noinput.dies) j.notes.push({ kind: "unfair wave entry", t: q.t, x: q.x,

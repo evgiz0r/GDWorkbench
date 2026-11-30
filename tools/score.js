@@ -280,6 +280,14 @@ function scoreLevel0(level, brief, opts = {}) {
       q.slice(0, 6).map(w => w.kind === "TALL" ? `block ${(w.x / 30).toFixed(0)}: ${w.n} portals in a column` : `blocks ${(w.x / 30).toFixed(0)}-${(w.x1 / 30).toFixed(0)}: ${w.n} columns`).join("; "));
   } catch (e) { /* portalwalls.js missing */ }
 
+  // two gravity portals of the same gravity in a row (Evgeni 2026-11-30, Hellgate lives v8): tools/gravrepeat.js along the
+  // layout (no route needed); the "back to normal" portal after a ball / spider / swing is a SAFETY, not counted. WARN.
+  try {
+    const lvO = level.objects ? level : GD.parseLevel(level), q = require("./gravrepeat.js").staticRepeats(GD, lvO.objects, lvO.header).filter(x => x.kind === "REPEAT");
+    gate("gravrepeat", q.length ? "WARN" : "PASS", q.length ? `${q.length} gravity portal(s) set the gravity the player already has` : "no repeated gravity portal",
+      q.slice(0, 6).map(x => `block ${x.block}`).join("; "));
+  } catch (e) { /* gravrepeat.js missing */ }
+
   // hazards that follow the path (Evgeni 2026-11-26: auto levels' saws "look random and don't follow the path"): the role
   // mix of the level's hazards around its own route -- threat (within a block), guard (1-3 blocks: the lane's frame,
   // shuts secret ways), fill -- and jumps with something under them, against rated levels. tools/hazards.js, HAZARDS.md. WARN.
