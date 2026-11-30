@@ -23,7 +23,7 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 const TPS = GD.PHYS.TPS;
 const MODE_ID = { cube: 12, ship: 13, ball: 47, ufo: 111, wave: 660, robot: 745, spider: 1331, swing: 1933 };
 const SPEED_ID = { 0.5: 200, 1: 201, 2: 202, 3: 203, 4: 1334 };
-const END = new Set([1764, 3600]);   // A's level end goes (B's stays)
+const END = new Set([3600]);   // A's level end (the end trigger 3600) goes, B's stays. 1764 was here too, but it is a small ball (deco): every 1764 of A was cut, so a second splice dropped the chase's 1764 parts -- 116 groups left with triggers and no objects in Hellgate lives v10 (actorview MISSING, 2026-11-30)
 const kindOf = q => (GD.objInfo(q.id) || {}).kind || "decoration";
 const songStart = h => +((String(h).match(/(?:^|,)kA13,([-0-9.]+)/) || [])[1] || 0);
 
