@@ -120,6 +120,15 @@ camera offset; no pulse, no flash). Knobs: brief `"moments": false | {min, big, 
 `"moment": "none" | [effects]`. The judge (report.js) notes each strong transition beat with nothing on it ("flat transition",
 -1.5 on the transitions sub-score). Test: `node tests/moments.js`. A big moment at a MODE change gets a story hand-off instead (the new mode's world meets the player at the portal: STORY.md, tools/storyfx.js); `"moments": {"story": false}` = off.
 
+**Every transition is safe, in every builder** (Evgeni, 2026-11-30, after dying 0.2 s into GDLM 90's ship: "in transitions where
+no gameplay is done i shouldnt be able to die or skip anything. people put corridors or some other effects"; "not just you, in
+any transition that should be an idea"): a scene change, a mode hand-over, a teleport, a respawn, a section join -- wherever the
+player is not meant to play -- runs in a closed corridor (floor and roof the player cannot leave, no hazards, nothing a press or
+hold skips), or with the controls off for that moment; and after it at least 0.5 s with nothing to hit, the player entering in
+the air (a jump in). Builders: typebuild joins, storyfx hand-offs, story3d / depth scenes, towergen (the tower rooms' sealed
+rooms + 3-2-1 pause already do it), lib/lives.js respawns, splice seams. The check to build: press / hold / release variations
+through each transition window must neither kill nor change the route (like tools/skippress.js / slides.js).
+
 ## 1. Sections first, like a collab
 
 The user: "usually it is easy to make a level in sections, where those section stops are defined... thats how
@@ -309,6 +318,13 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
   (`"signature": {"style": "stage"}` = the old stage sign, `"secs"` = another length); autobeat does it itself (`--ending
   beat | outro | none` = the older endings). The auto outro (`"outro": <seed>`) is optional, no longer part of every level.
   A builder that writes levels without make.js calls `overlay` itself. When the sign changes, it changes in signature.js.
+- **A level never ends on a black screen: the last scene goes on** (Evgeni, 2026-11-30: "i want in the end of levels, not to
+  blackscreen completely. it would be cool if the last scene would conitnue ( pretty much always )"): the last place stays lit and
+  alive to the level's end -- the player keeps moving through it (an auto run, a calm stretch, the camera easing) while the
+  signature fades in over it; no fade to black, no blackout cover, no empty void after the last gameplay. A dim or a vignette is
+  fine; the scene must still read. Story levels end inside their last scene (GDLM 90: a small GD level played inside the
+  computer's screen, with its own "level complete"). Not caught by a tool yet: the view's mean brightness in the last 5 s
+  against the level's (a frame check in storyloop / visualjudge would).
 
 ## 6. Reverse: decompile a real level, rebuild it from its spec, diff (tools/recompile.js)
 
