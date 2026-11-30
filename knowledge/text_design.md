@@ -13,6 +13,8 @@ name, THE END) goes through `tools/levelsigns.js`, so all levels present text on
 - **Arrives, never pops.** Fades in over 0.5 s while it settles on its chains (ease out), ~1.5 s before the player reaches it;
   its frame brightens once as the player passes under it; it fades away ~1.2 s after.
 - **Out of the play.** Placed where no block or hazard is, behind the player, nothing with a hitbox.
+- **Long enough to read, in view** (GDLM 93 v2: "doesnt stay for enough time to read in vision"): readable 1.5 s + 0.55 s a
+  word (levelsigns.js readHold), and a sign that stays longer rides with the camera's x so it never scrolls out of view.
 - **Words one layer in front of their plate** (plate, frame, mount on B2; words on B1). GD sorts z order only inside one
   sprite sheet, and a text object (914) uses the font's sheet, so a word on the same layer as a plain block behind it is
   drawn under it: GDLM 93 v1's pong word "BORING" on its B1 glass never showed in GD while the tetris text beside its well

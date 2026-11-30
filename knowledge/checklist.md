@@ -71,6 +71,16 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"; a general rule): the gameplay (or the
   auto) runs to the level's last second, the quiet signature over it; never a black or empty ending. Checked: `tools/autocheck.js`
   STILL ENDING (auto levels, > 1.5 s), judge.js "flat ending" (levels with a route); autobeat's run-out is 2 blocks by default.
+- [ ] **A sign stays long enough to read** (Evgeni 2026-11-30 on GDLM 93 v2: 'the note "this has to be good..." doesnt stay
+  for enough time to read in vision'): readable for 1.5 s + 0.55 s a word, riding with the camera so it never scrolls away.
+  Done by `tools/levelsigns.js` (readHold) for every sign; not caught by a tool yet for loose text made elsewhere.
+- [ ] **An auto never sits flat for long** (GDLM 93 v3's last drop rode a ceiling 6 s): no stretch over 3 s with no height,
+  mode or gravity change. Checked: `tools/autocheck.js` FLAT STRETCH.
+- [ ] **No robot on a slope in an auto** (GDLM 93 v2 died at 97% in GD: the robot climbs a slope later than the sim): an auto
+  leans on the sim being exact, so unchecked physics stays out of it. Checked: `tools/autocheck.js` ROBOT SLOPE; autobeat
+  places no slope under a robot.
+- [ ] **Effects build up through a level** (Evgeni 2026-11-30: "i want effects to go more and more extreme into the level"):
+  one intensity per section, rising to the last drop (tools/arcade.js 3c is the example). Not caught by a tool yet.
 - [ ] **Words in front of their plate** (GDLM 93 v1's pong "BORING" never showed in GD): a text object (914) on the same layer
   as a block under it is drawn below it in GD. Plate on B2, words on B1. Checked: `tools/textcover.js`.
 - [ ] **The ending is designed, not a flat walk to the signature** (same review: "design the last sign/gameplay a bit more.
