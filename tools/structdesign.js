@@ -178,7 +178,7 @@ const flatAt = (h, sg) => { const tx = -h.ny * sg, ty = h.nx * sg, d = 15 * Math
 const slant = (h, a, b, role, zo, extra = {}) => { const m = (a + b) / 2, cut = b + LW, end = sg => onAt(h, sg) ? 0 : flatAt(h, sg) ? -(b - a) * 0.4 : cut, c0 = end(-1), c1 = end(1);
     const len = Math.max(0.1, 30 * Math.SQRT2 - c0 - c1), sh = (c0 - c1) / 2, tx = -h.ny, ty = h.nx;
     out.push(K.obj(211, X0 + h.mx + h.nx * m + tx * sh, Y0 + h.my + h.ny * m + ty * sh, Object.assign({ ch: C[role], z: "T1", zo, sx: len / 30, sy: (b - a) / 30, rot: h.rot, groups: o.groups }, extra))); };
-  return { out, rect, tri, fill, slant, X0, Y0, groups: o.groups };
+  return { out, rect, tri, fill, slant, X0, Y0, groups: o.groups, opts: o };
 }
 // cells for a motif: the inside cells (blocks on all four sides), else the square blocks of a thin shape; placed SYMMETRICALLY
 // along each run (Evgeni 2026-11-30, a bone slab with its one skull at the left end: "if we have a pattern put it symmetrically
@@ -220,9 +220,14 @@ const MOTIFS = {
   eye: (k, cx, cy) => B.pixels(k, cx, cy, B.DRAWN.eye, 9, 20), flame: (k, cx, cy) => B.pixels(k, cx, cy, B.DRAWN.flame, 9, 20),
   skull: (k, cx, cy) => B.pixels(k, cx, cy, B.DRAWN.skull, 9, 20), key: (k, cx, cy) => B.pixels(k, cx, cy, B.DRAWN.key, 9, 20),
 };
+// the pattern's pieces join the texture's motion groups (o.texGroup: x -> group; structdeco's one per block column), so a
+// scene can move the whole pattern -- the texture AND a design's drawn motifs (Evgeni 2026-11-30 on the bone crypt: "no
+// movement on ground": its floor is mostly skulls / flames / eyes, which were left out of the groups)
+function texTag(objs, o) { if (!o || !o.texGroup) return;
+  for (const q of objs) { const g = o.texGroup(q.x); if (g == null) continue; const P = q.props || (q.props = {}); P[57] = P[57] ? P[57] + "." + g : String(g); } }
 function motifs(st, p, C, names) {
   motifCells(st.S).forEach(([c, r], i) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, k = B.kit(cx, cy, C);
-    MOTIFS[names[i % names.length]](k, cx, cy); p.out.push(...k.out); });
+    MOTIFS[names[i % names.length]](k, cx, cy); texTag(k.out, p.opts); p.out.push(...k.out); });
 }
 
 // the designs Evgeni liked as single blocks (knowledge/design_votes.json), rebuilt to follow the structure
@@ -242,9 +247,11 @@ const DESIGNS = {
       const a = k.inner ? [k.x, k.y, k.x + k.dx * L, k.y - k.dy * w] : [k.x, k.y, k.x + k.dx * L, k.y + k.dy * w];
       const b = k.inner ? [k.x, k.y, k.x - k.dx * w, k.y + k.dy * L] : [k.x, k.y, k.x + k.dx * w, k.y + k.dy * L];
       for (const q of [a, b]) p.rect([Math.min(q[0], q[2]), Math.min(q[1], q[3]), Math.max(q[0], q[2]), Math.max(q[1], q[3])], k.inner ? "hi" : "line", 8); } } },
-  "inner diamond": { note: "the layered body with a turned square in the inside blocks", draw(st, p, C) {
+  "inner diamond": { free: true, note: "the layered body with a turned square in the inside blocks", draw(st, p, C) {
     DESIGNS.layered.draw(st, p, C); motifs(st, p, C, ["diamond"]); } },
-  drawn: { note: "the inner base with little drawings in the inside blocks: eye, flame, skull, key", draw(st, p, C) {
+  // free: its motifs want the block's face to themselves (Evgeni 2026-11-30: "such patterns usually want to be on a free
+  // space without other things running over them"), so dress() leaves out the bevel's light / dark bands on it
+  drawn: { free: true, note: "the inner base with little drawings in the inside blocks: eye, flame, skull, key", draw(st, p, C) {
     p.fill(0, "line", 4); p.fill(LW, "deep", 4); motifs(st, p, C, ["eye", "flame", "skull", "key"]); } },
 };
 // 3D for the blocks (an effect on top of any design)
@@ -298,8 +305,10 @@ function depth(st, p, C, d, v) {
   const g = d / 2 + IW / 2;
   edges(st.S, "E", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
   edges(st.S, "N", IW).forEach(q => p.rect([q[0] + g, q[1] + g, q[2] + g, q[3] + g], "inline", 3, { z: "B1", hsv: "0a1a0.9a0a0" }));
-  edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
-  edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 0, rim));
+  // the far rim ABOVE the lit faces and their groove (Evgeni 2026-11-30, a bone block: "the outline on the 3d is not
+  // complete": on zo 0 the faces' outer strips covered most of it, so only the corner joins showed)
+  edges(st.S, "N", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 4, rim));
+  edges(st.S, "E", LW).forEach(q => p.rect([q[0] + d, q[1] + d, q[2] + d, q[3] + d], "line", 4, rim));
   for (const k of corners(st.S)) if (!k.inner && ((k.dx > 0 && k.dy < 0) || (k.dx < 0 && k.dy > 0))) {
     // the corner wedge in the colour of the lit face it ends (the right face at the bottom-right, the top face at the
     // top-left): in the body's dark shade it read as a dark notch under the side face, the bevel line hanging past it
@@ -436,7 +445,7 @@ function interior(st, p, C, o = {}) {
   if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o);
     // o.texGroup(x) -> a group the texture's pieces join (one per stretch of the level), so a scene can move the pattern
     // itself (Evgeni 2026-11-30: "an effect on the structures as well (dancing / moving / updown / pulsing / textures moving)")
-    if (o.texGroup) for (const q of p.out.slice(n1)) { const g = o.texGroup(q.x); if (g == null) continue; const P = q.props || (q.props = {}); P[57] = P[57] ? P[57] + "." + g : String(g); }
+    texTag(p.out.slice(n1), o);
     return p.out.length - n0; }
   // a seam end: runs on when the cells past it on both sides are body, else stops TRIM short of the side
   const H = [], V = [], ends = [];
@@ -558,7 +567,8 @@ function dress(blocks, design, C, o = {}) {
     DESIGNS[design].draw(st, p, C);
     if (o.interior !== false && !interior(st, p, C, o)) { const cs = cellsOf(st.S), w = new Set(cs.map(q => q[0])).size, h = new Set(cs.map(q => q[1])).size;
       if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
-    for (const e of [].concat(o.effects || [])) EFFECTS[e].draw(st, p, C);
+    for (const e of [].concat(o.effects || [])) { if (DESIGNS[design].free && /bevel/.test(e)) { if (/depth/.test(e)) EFFECTS.depth.draw(st, p, C); continue; }
+      EFFECTS[e].draw(st, p, C); }
     out.push(...K.splitLong(p.out.filter(q => !foreignFace(q, cellOf, st.ox, st.oy))));
   }
   return out;
