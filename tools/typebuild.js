@@ -1117,6 +1117,11 @@ if (require.main === module) {
     const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
     if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
       if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
+    // the last click of each section timed like the rest (Evgeni 2026-11-30: "the last click in the tower in almost every
+    // section is free"): tools/lastfix.js puts a spike where an early / late last press still lives, then make again
+    if (brief.lastfix !== false) { const lf = run(["tools/lastfix.js", brief.out, "--level", lv], "loose last clicks");
+      if (/[1-9]\d* spike\(s\) added/.test(lf.stdout || "")) { const m4 = run(["tools/make.js", brief.out], "make again with the last-click spikes");
+        if (m4.status !== 0) { console.log("!! make with the last-click spikes did not finish"); process.exit(1); } } }
     // spikes standing on nothing (blockSlide / slidefix put them where a slide ran; Evgeni 2026-11-30: "a reversed spike"):
     // tools/spikebase.js gives each a holder block or takes it out, the saved route still clearing; make again when it did
     const sb = run(["tools/spikebase.js", "--fix", brief.out, "--level", lv], "spikes on nothing");
