@@ -3,31 +3,34 @@
 // a slot. A watchdog is a separate process because the solver is synchronous: a timer inside the job never fires while it
 // searches. Every 30 s it reads the job's slot file (its cmd, start and estimate) and:
 //   - past OVERDUE_X (3) x its estimate, or 1 h with none: one alert, "overdue";
-//   - past its timeout (capOf below: 5x its estimate, at least 15 min, at most its tool's ceiling): an alert, "stopped", and the job is stopped (its process tree). A job that is stopped
+//   - past its timeout (30 min): a resumable job is stopped ("stopped", its process tree), any other gets a "checkin" alert each 30 min. A stopped job
 //     gets `runaway` in local/timings.jsonl as usual (heavy.js records it on SIGTERM);
 // alerts go to local/heavy_alerts.jsonl (`node tools/heavy.js` and the viewer's /heavy/status show the last 24 h) and onto
 // the slot file (`alert`), so the queue status says it while it runs. GDLM_HEAVY_CAP=off = never stop (alerts still),
 // GDLM_HEAVY_CAP=<min> = this cap for the job. Tests: node tests/heavywatch.js.
 const fs = require("fs"), path = require("path");
-const OVERDUE_X = 3, NOEST_OVERDUE_S = 3600;
-// the timeout (Evgeni 2026-11-30: "every job gets a timeout for the expected of that task", "7 hours for dash when we solve in 1
-// minute stuff is crazy"): 5x the job's measured estimate (at least 15 min), never past its tool's ceiling below; with no
-// estimate, the ceiling. Resumable tools (difficulty_solve checkpoints every 30 s) lose nothing when stopped.
-const CAP_MIN = { "tight": 60, "typebuild": 180, "make": 120, "score": 60, "wip": 60, "difficulty_solve": 120, "mains": 120,
-  "solvebench": 240, "genstudy": 480, "mains_solvetime": 480 };
-const DEFAULT_CAP_MIN = 120, CAP_X = 5, CAP_FLOOR_S = 900;
+const OVERDUE_X = 3;
+// the timeout: 30 min for every job (Evgeni 2026-11-30: "there is no cost in a lower timeout, lets set 30 minutes and then you
+// decide if to continue"). A job that can resume (RESUMABLE: it checkpoints, or keeps each result as it goes) is STOPPED at 30
+// min; any other (a cold full build) gets a CHECK-IN alert every 30 min instead, so it is never lost work. Either way the session
+// that started it decides: resume / let it go on, or change the approach. GDLM_HEAVY_CAP=<min> moves the 30, =off = never.
+const CAP_MIN = 30;
+const RESUMABLE = new Set(["difficulty_solve", "mains", "tight", "greedyroute", "solutions", "demonladder", "genstudy", "solvebench", "mains_solvetime"]);
 const toolOf = cmd => { const m = /tools[\\/]([\w.-]+?)\.js/.exec(cmd || ""); return m ? m[1] : null; };
 function capOf(rec, env = process.env) {
   const e = env.GDLM_HEAVY_CAP; if (e === "off") return null; if (e && +e > 0) return +e * 60;
-  const t = toolOf(rec.cmd), ceil = (t && CAP_MIN[t] || DEFAULT_CAP_MIN) * 60;
-  return rec.est ? Math.min(ceil, Math.max(CAP_FLOOR_S, CAP_X * rec.est)) : ceil;
+  return CAP_MIN * 60;
 }
-// what the watchdog should do now (pure: tested): null | "overdue" | "stop"
+// what the watchdog should do now (pure: tested): null | "overdue" (3x its estimate, once) | "stop" (resumable, past the cap)
+// | "checkin" (not resumable: once per cap period)
 function verdict(rec, nowMs, env) {
   const secs = (nowMs - Date.parse(rec.start)) / 1000, cap = capOf(rec, env);
-  if (cap != null && secs > cap) return "stop";
+  if (cap != null && secs > cap) {
+    if (RESUMABLE.has(toolOf(rec.cmd))) return "stop";
+    const n = Math.floor(secs / cap); return (rec.checkins || 0) < n ? "checkin" : null;
+  }
   if (rec.alert) return null;
-  if (rec.est ? secs > OVERDUE_X * rec.est && secs > 600 : secs > NOEST_OVERDUE_S) return "overdue";
+  if (rec.est && secs > OVERDUE_X * rec.est && secs > 600) return "overdue";
   return null;
 }
 const alertsFile = root => process.env.GDLM_HEAVY_ALERTS || path.join(root, "local", "heavy_alerts.jsonl");
@@ -48,7 +51,7 @@ function stopTree(pid) {
   else { try { cp.execFileSync("pkill", ["-TERM", "-P", String(pid)], { stdio: "ignore" }); } catch (e) {} }
   try { process.kill(pid, "SIGTERM"); } catch (e) {}
 }
-module.exports = { capOf, verdict, recent, toolOf, CAP_MIN, CAP_X, OVERDUE_X, alertsFile };
+module.exports = { capOf, verdict, recent, toolOf, CAP_MIN, RESUMABLE, OVERDUE_X, alertsFile };
 
 if (require.main === module) {
   const pid = +process.argv[2], slotFile = process.argv[3], root = path.join(__dirname, "..");
@@ -59,9 +62,13 @@ if (require.main === module) {
     const v = verdict(rec, Date.now()), secs = (Date.now() - Date.parse(rec.start)) / 1000;
     if (!v) return;
     const cap = capOf(rec);
-    alert(root, rec, v === "stop" ? "stopped" : "overdue", secs, cap);
-    try { rec.alert = v === "stop" ? `stopped at ${Math.round(secs / 60)} min (cap ${Math.round(cap / 60)} min)` : `overdue: ${Math.round(secs / 60)} min${rec.est ? `, ${Math.round(secs / rec.est)}x its estimate` : ", no estimate"}`;
-      fs.writeFileSync(slotFile, JSON.stringify(rec)); } catch (e) {}
+    alert(root, rec, v === "stop" ? "stopped" : v, secs, cap);
+    const m = Math.round(secs / 60);
+    if (v === "checkin") rec.checkins = (rec.checkins || 0) + 1;
+    rec.alert = v === "stop" ? `stopped at ${m} min (timeout ${Math.round(cap / 60)} min): resume it or change the approach`
+      : v === "checkin" ? `check-in: ${m} min, past the ${Math.round(cap / 60)} min timeout (not resumable, so not stopped): let it go on or stop it`
+      : `overdue: ${m} min, ${Math.round(secs / rec.est)}x its estimate`;
+    try { fs.writeFileSync(slotFile, JSON.stringify(rec)); } catch (e) {}
     if (v === "stop") { stopTree(pid); setTimeout(() => process.exit(0), 5000); }
   };
   setInterval(tick, +(process.env.GDLM_HEAVYWATCH_MS || 30000)); tick();
