@@ -4,10 +4,10 @@
 // left edge) and "the sign and the tropgy overlap" (the signature drawn over the demon trophy). A sign = the objects sharing a
 // group with a text object (914): its plate, frame and words (tools/levelsigns.js, tools/signature.js). Every 0.25 s while a
 // sign is shown (from --from, default the whole level), with tools/sceneview.js's camera and poses:
-//   OFFVIEW  a fifth of the sign's box or more outside GD's view (the words cut at the edge)
+//   OFFVIEW  (signs that ride the camera; a still sign scrolls past like the level) a fifth of the sign's box or more outside GD's view (the words cut at the edge)
 //   OVERLAP  drawn deco that belongs to no sign (a trophy, rays, a creature) covering 15%+ of the sign's box -- not the sky or
 //            backdrops (anything 3x+ the sign's area) and not the play (blocks, spikes)
-// Each issue once per sign, with its first time. check(file, o) -> {name, signs, issues}; rules.js "sign clear".
+// Each lasting 0.5 s+ (a sign sliding in, a trophy falling past it, are not flagged), once per sign, with the time it was seen. check(file, o) -> {name, signs, issues}; rules.js "sign clear".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const path = require("path");
@@ -24,7 +24,10 @@ function check(file, o = {}) {
   const inSign = new Set(); for (const s of signG.values()) for (const i of s) inSign.add(i);
   out.signs = signG.size; if (!signG.size) return out;
   const play = i => { const k = (GD.objInfo(objs[i].id) || {}).kind; return k === "solid" || k === "hazard" || k === "slope" || k === "portal" || k === "orb" || k === "pad"; };
-  const seen = new Map(), t0 = o.from != null ? +o.from : 0;
+  // a still sign (tools/levelsigns.js p.still: part of the place) scrolls through the view like the level does: only a sign that
+  // rides with the camera (a move / lock on its group) must stay whole on screen
+  const moving = g => !!(P.V.move && P.V.move[g]);
+  const seen = new Map(), run = new Map(), t0 = o.from != null ? +o.from : 0;
   for (let t = t0; t <= P.endT; t += 0.25) {
     const st = P.state(t), view = P.view(t, st), list = P.inView(t, st, view), by = new Map(list.map(e => [e.i, e]));
     for (const [g, mem] of signG) {
@@ -34,19 +37,22 @@ function check(file, o = {}) {
       const inter = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
       const offShare = 1 - inter(bx, view) / area;
       const key = (k) => `${k}:${g}`;
-      if (offShare >= 0.2 && !seen.has(key("OFF"))) { seen.set(key("OFF"), 1); out.issues.push(`OFFVIEW: sign ${g} at ${t.toFixed(2)} s: ${Math.round(offShare * 100)}% of it outside the view`); }
+      const hold = (k, on) => { const v = on ? (run.get(key(k)) ?? t) : null; run.set(key(k), v); return on && t - v >= 0.5 - 1e-9; };   // a state that lasts 0.5 s (an arrival sliding in, a trophy falling past, is not one)
+      if (hold("OFF", offShare >= 0.2 && moving(g)) && !seen.has(key("OFF"))) { seen.set(key("OFF"), 1); out.issues.push(`OFFVIEW: sign ${g} at ${t.toFixed(2)} s: ${Math.round(offShare * 100)}% of it outside the view`); }
       // cover: a 10-unit grid over the sign's box, cells under non-sign deco
       const nx = Math.max(1, Math.ceil((bx.x1 - bx.x0) / 10)), ny = Math.max(1, Math.ceil((bx.y1 - bx.y0) / 10)), cov = new Uint8Array(nx * ny);
       let who = null;
       for (const e of list) { if (inSign.has(e.i) || e.a < 0.3 || play(e.i)) continue;
+        if (e.a < 0.6) continue;   // faint glow and rays behind a sign are light, not a cover
+        const r = (+e.q.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)), hw = e.w * c + e.h * sn, hh = e.w * sn + e.h * c;   // turned: its real box
         const ea = 4 * e.w * e.h; if (ea >= 3 * area) continue;
-        const b = { x0: e.q.x - e.w, x1: e.q.x + e.w, y0: e.q.y - e.h, y1: e.q.y + e.h }; if (!inter(b, bx)) continue;
+        const b = { x0: e.q.x - hw, x1: e.q.x + hw, y0: e.q.y - hh, y1: e.q.y + hh }; if (!inter(b, bx)) continue;
         if ((+(e.q.props || {})[24] || 0) && (+(e.q.props || {})[24]) < -1) continue;   // B4 / B5 backdrop layers
         for (let j = Math.max(0, Math.floor((b.y0 - bx.y0) / 10)); j < Math.min(ny, Math.ceil((b.y1 - bx.y0) / 10)); j++)
           for (let ii = Math.max(0, Math.floor((b.x0 - bx.x0) / 10)); ii < Math.min(nx, Math.ceil((b.x1 - bx.x0) / 10)); ii++) cov[j * nx + ii] = 1;
         who = who || e.q.id; }
       let n = 0; for (const c of cov) n += c; const share = n / cov.length;
-      if (share >= 0.15 && !seen.has(key("OVER"))) { seen.set(key("OVER"), 1); out.issues.push(`OVERLAP: sign ${g} at ${t.toFixed(2)} s: ${Math.round(share * 100)}% of it under other deco (id ${who})`); }
+      if (hold("OVER", share >= 0.15) && !seen.has(key("OVER"))) { seen.set(key("OVER"), 1); out.issues.push(`OVERLAP: sign ${g} at ${t.toFixed(2)} s: ${Math.round(share * 100)}% of it under other deco (id ${who})`); }
     }
   }
   return out;
