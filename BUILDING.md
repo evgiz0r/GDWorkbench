@@ -318,6 +318,13 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
   (`"signature": {"style": "stage"}` = the old stage sign, `"secs"` = another length); autobeat does it itself (`--ending
   beat | outro | none` = the older endings). The auto outro (`"outro": <seed>`) is optional, no longer part of every level.
   A builder that writes levels without make.js calls `overlay` itself. When the sign changes, it changes in signature.js.
+- **A level never ends on a black screen: the last scene goes on** (Evgeni, 2026-11-30: "i want in the end of levels, not to
+  blackscreen completely. it would be cool if the last scene would conitnue ( pretty much always )"): the last place stays lit and
+  alive to the level's end -- the player keeps moving through it (an auto run, a calm stretch, the camera easing) while the
+  signature fades in over it; no fade to black, no blackout cover, no empty void after the last gameplay. A dim or a vignette is
+  fine; the scene must still read. Story levels end inside their last scene (GDLM 90: a small GD level played inside the
+  computer's screen, with its own "level complete"). Not caught by a tool yet: the view's mean brightness in the last 5 s
+  against the level's (a frame check in storyloop / visualjudge would).
 
 ## 6. Reverse: decompile a real level, rebuild it from its spec, diff (tools/recompile.js)
 

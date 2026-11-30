@@ -128,6 +128,19 @@ More (2026-11-30 01:15):
   the room clicks a remote's button (or the TV's own button), timed so the click lands on the switch; in the room, outside the
   screen, never over the play.
 
+## The ending: GD inside the computer inside GD (2026-11-30 02:57)
+
+His words: "here if we can just start playing something inside the screen as the last part, of a small gd level. will be cool
+meta inside meta, we play gd level inside computer inside gd. making the screen slightly bigger for us to play ( like in the
+tv, but still 3d ) and a level complete inside the computer".
+- No black screen at the end: the room scene goes on to the end (BUILDING.md section 5 rule).
+- The last part: the ball reaches the computer; the camera moves in so the monitor is a bit bigger (like the TV, still a 3D
+  monitor at an angle in the room, not full screen), and inside its screen we play a short, simple GD-style level (cube, a few
+  jumps) -- the real gameplay seen through the monitor, as the ship was through the TV, with all of it inside the screen
+  (checklist "Gameplay inside a drawn screen").
+- It ends with a "LEVEL COMPLETE" inside the monitor (our own drawn text and burst on the monitor's screen, not GD's), the room
+  still lit around it (the cat can react), then the signature.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
