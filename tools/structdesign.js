@@ -224,7 +224,8 @@ const MOTIFS = {
 // scene can move the whole pattern -- the texture AND a design's drawn motifs (Evgeni 2026-11-30 on the bone crypt: "no
 // movement on ground": its floor is mostly skulls / flames / eyes, which were left out of the groups)
 function texTag(objs, o) { if (!o || !o.texGroup) return;
-  for (const q of objs) { const g = o.texGroup(q.x); if (g == null) continue; const P = q.props || (q.props = {}); P[57] = P[57] ? P[57] + "." + g : String(g); } }
+  for (const q of objs) { const g = o.texGroup(q); if (g == null) continue; const P = q.props || (q.props = {}); const add = [].concat(g).join(".");
+    P[57] = P[57] ? P[57] + "." + add : add; } }
 function motifs(st, p, C, names) {
   motifCells(st.S).forEach(([c, r], i) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, k = B.kit(cx, cy, C);
     MOTIFS[names[i % names.length]](k, cx, cy); texTag(k.out, p.opts); p.out.push(...k.out); });
@@ -443,7 +444,7 @@ function interior(st, p, C, o = {}) {
   const n0 = p.out.length, sq = (c, r) => isSq(S, c, r);
   if (o.shade !== false) shade(st, p, C, o);
   if (o.texture && o.texture !== "panels" && TEXTURES[o.texture]) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o);
-    // o.texGroup(x) -> a group the texture's pieces join (one per stretch of the level), so a scene can move the pattern
+    // o.texGroup(piece) -> the group(s) the texture's pieces join (structdeco: pattern groups by cell), so a scene can move the pattern
     // itself (Evgeni 2026-11-30: "an effect on the structures as well (dancing / moving / updown / pulsing / textures moving)")
     texTag(p.out.slice(n1), o);
     return p.out.length - n0; }
@@ -555,7 +556,19 @@ function foreignFace(q, cellOf, ox, oy) {
   let bad = false; hits(X0, X1, Y0, Y1, (g, ex, ey) => { if (g !== owner && ex > 3 && ey > 3) bad = true; });
   return bad;
 }
+// OFF-GRID BLOCKS (Thumper jumper, Evgeni 2026-11-30: "some black squares in the deco"): the timing knob (sectiongen
+// tuneWindows) moves a block half a cell off the grid; rounded into its structure's grid it shared a cell with a dressed
+// block and its other half stayed GD's bare block -- a black slot at the foot of step faces. So blocks are dressed per grid
+// offset: the main grid as one pass, every other offset as its own pass drawn UNDER it (zo lowered), so only the part
+// sticking out shows, with its own edge on the true silhouette. tools/decogeom.js HALF flags a block under 85% covered.
 function dress(blocks, design, C, o = {}) {
+  if (!o._grid && blocks.length) {
+    const off = b => (((b.x - 15) % 30 + 30) % 30) + "," + (((b.y - 15) % 30 + 30) % 30), by = new Map();
+    for (const b of blocks) { const k = off(b); if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
+    if (by.size > 1) { const cls = [...by.values()].sort((a, b) => b.length - a.length), out = dress(cls[0], design, C, { ...o, _grid: true });
+      for (const minor of cls.slice(1)) for (const q of dress(minor, design, C, { ...o, _grid: true })) { if (q.props) q.props[25] = String((+q.props[25] || 0) - 40); out.unshift(q); }
+      return out; }
+  }
   const out = [], sts = structures(blocks), cellOf = edgeGroups(sts);
   // ONE BODY PER SECTION (Evgeni on Hellgate v13, 30 s / 37 s: "a section or subsection or a part should have consistent
   // blocks, on both sides"; "different block kinds ... looks random"): a dress() call is one section's look, so its thin

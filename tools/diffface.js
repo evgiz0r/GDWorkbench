@@ -26,7 +26,7 @@ function face(tier, cx, cy, R, ch, o = {}) {
   // the horns first (behind the head): two leaning bars and their tips
   if (demon) for (const s of [-1, 1]) { bar(s * 0.62, 0.82, 0.2, 0.55, ch.dark, -s * 28, 0); bar(s * 0.8, 1.12, 0.11, 0.32, ch.dark, -s * 40, 0);
     bar(s * 0.62, 0.8, 0.12, 0.45, ch.body, -s * 28, 1); }
-  disk(0, 0, 1 + 6 / R, ch.dark, 2);           // the outline
+  disk(0, 0, 1 + (o.ring ?? 6) / R, ch.dark, 2);   // the outline (o.ring units; the HUD's small face 1.2: Evgeni 2026-11-30, a 6-unit ring on an r 7 face read as a black blot over the UI)
   disk(0, 0, 1, ch.body, 3);                     // the head
   disk(-0.56, 0.52, 0.11, ch.white, 4);          // a shine top left
   for (const s of [-1, 1]) {

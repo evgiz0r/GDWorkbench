@@ -131,7 +131,11 @@ function deco(L, z, r, o = {}) {
       // top band of the view (over the progress bar's 18%, off the lane), rides the camera through the teleport and leaves on
       // the next floor before its FLOOR sign comes in (that one waits for it: tauntEnd)
       if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, tq = Math.max(tl + 3, tDoor - 2.6), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
-        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "plain", hold: SG.readHold(ta, tb) + 0.6, zoom: zoom0, size: 0.5, x: xAtS(tq) + 200, y: camAt(tq) + 250, objects: L.objects }));
+        // v14 (Evgeni on v13: "the texts each floor, they are flashing too fast. can we just put a sign in the end of each floor
+        // ... no need to move it around or fade"): one still sign in the room before the door, in view for the floor's last
+        // ~3 s (levelsigns p.still), in the open air over the lane (openY)
+        const tS = Math.max(tl + 3, tDoor - 1.1);
+        out.push(...kit.sign(ctx, { t: tS, text: ta, sub: tb, style: "plain", still: true, zoom: zoom0, size: 0.5, x: xAtS(tS), objects: L.objects }));
         tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 1.2; }   // v8: held 0.6 s past its read time (loosetext SHORT by 0.2 s)
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
@@ -143,7 +147,7 @@ function deco(L, z, r, o = {}) {
   const SIG = require("./signature.js"), tx = s => path[Math.min(path.length - 1, Math.max(0, Math.round(s * 240)))].x;
   const tOfX = x => { const i = path.findIndex(p => p.x >= x); return (i < 0 ? path.length - 1 : i) / 240; };
   header = SIG.header(header, { shirt: light(F - 1) });
-  out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1) }));
+  out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1), dx: o.trophy !== false ? 330 : undefined }));   // v15: right of the trophy (signclear OVERLAP)
   for (let x = runEnd + 15; x < lastX + 120; x += 30) L.objects.push({ id: 1, x, y: exitY - 15, rot: 0, flipX: false, flipY: false, props: { "21": String(600 + F - 1), "96": "1" } });
   { const tEndF = song.starts[F - 1] - off + (BARS - 1) * bar, x0 = runEnd - (L.after ?? 10) * 30, xs = Math.min(x0 + 300, xAt(tEndF)), tEnd = (path.length - 1) / 240;
     // THE TROPHY (Evgeni on v7: "the end of level is just regular blocks ... Lets do something that happens on top of towers.
@@ -153,7 +157,7 @@ function deco(L, z, r, o = {}) {
       lockX: TR && TR.lockX, lockSecs: TR && TR.lockSecs }));
     if (TR) { out.push(...TR.objects); header = K.channels(header, TR.chans); notes.push(TR.note);
       if (TR.tSign != null) { const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9720, ch0: 1260, palette: { plate: [40, 6, 8], frame: [255, 200, 60], text: [255, 240, 200], glow: [255, 200, 60], chain: [120, 30, 20] } });
-        out.push(...kit.sign(ctx, { t: TR.tSign, text: "YOU DEFEATED THE TOWER", style: "plain", zoom: zoom0, hold: TR.hold, size: 0.55, x: xAtS(TR.tSign) - 150, y: camAt(TR.tSign) + 300, objects: L.objects }));
+        out.push(...kit.sign(ctx, { t: TR.tSign, text: "YOU DEFEATED THE TOWER", style: "plain", zoom: zoom0, hold: TR.hold, size: 0.5, x: xAtS(TR.tSign) + Math.round(0.14 * 569 / zoom0), y: camAt(TR.tSign) + 330,   /* v15: centred in the view (it ran off the left edge: signclear OFFVIEW) */ objects: L.objects }));
         header = kit.header(header); } } }
   // no GD glow sprite round dressed blocks (structdeco.apply's rule: the design covers the block, the glow would blur it)
   const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);
@@ -170,7 +174,9 @@ function trophyFinale(o) {
   if (room < 4) return { objects: [], chans: {}, tSign: null, note: `trophy: no room (${room.toFixed(1)} s of run-out)` };
   // v8.1 (endscene WALK): the summit holds still around the player from the room's exit (summit lockX), so the trophy comes TO
   // the player: it drops out of the sky in front of it in its crown of rays, lands, bursts, and stays there with it
-  const tLock = tRun + 0.1, tGet = tRun + 1.3, xL = o.xAt(tLock), xT = xL + 190, yT = o.y + 135, S = 110, DROP = 420;
+  const tLock = tRun + 0.1, tGet = tRun + 1.3, xL = o.xAt(tLock), xT = xL + 130, yT = o.y + 105, S = 85, DROP = 420;
+  // v15 (Evgeni on v13's ending: "the sign and the tropgy overlap"): a smaller trophy, nearer the player and lower, so the
+  // signature fits on its right and "YOU DEFEATED THE TOWER" above it (tools/signclear.js OVERLAP)
   const all = [g.all], mk = (id, x, y, op) => K.obj(id, x, y + DROP, Object.assign({ z: "T3" }, op, { groups: all.concat(op.groups || []) }));
   out.push(mk(1764, xT, yT, { ch: ch.light, s: 6, zo: -4, groups: [g.glow] }));                      // the glow behind it
   out.push(mk(1764, xT, yT, { ch: ch.light, s: 0.3, zo: -3, groups: [g.ctr] }));                     // the rays' centre
@@ -194,7 +200,7 @@ function trophyFinale(o) {
   o.beats(tCalm).filter((_, i) => i % 4 === 0).forEach(tb => { const x = o.xAt(tb); out.push(T.alpha(x, g.glow, 0.8, 0.4), T.alpha(x + 40, g.glow, 0.6, 1.2)); });
   const chans = { [ch.gold]: { rgb: [255, 200, 60] }, [ch.shade]: { rgb: [205, 135, 35] }, [ch.dark]: { rgb: [40, 14, 10] }, [ch.white]: { rgb: [255, 250, 225] },
     [ch.body]: { rgb: require("./diffface.js").COLOURS.demon }, [ch.light]: { rgb: [255, 190, 80], blend: true } };
-  const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 5.6 - tSign));
+  const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 6.2 - tSign));   // v14: its 0.6 s fade ends before the 5 s signature
   return { objects: out, chans, tSign, hold, tCalm, lockX: o.xAt(tLock), lockSecs: o.tEnd - tLock + 25, note: `trophy: lands at ${tGet.toFixed(1)} s, ${(o.tEnd - tGet).toFixed(1)} s to the end` };
 }
 module.exports = { deco, summit, trophyFinale, THEMES };

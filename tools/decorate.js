@@ -124,7 +124,7 @@ function setHeaderArt(header, bg, ground) {
 // to point at the ground, scale 0.7, on white (1011: its own channel 1006 is the player's colour) in
 // its own group, faded to `alpha` by an alpha trigger at the start. Any id works per spec:
 // "indicators": {"id": N, "rot": n, "ch": n}; id 914 = a text object showing `text` (e.g. "v").
-const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.85, lift: 30, clear: 40 }; // alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
+const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.85, lift: 18, clear: 40, adj: 45 }; // lift 18 (was 30; Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes ... lets just make the indicator much lower": low marks sit on their block, clear of hanging deco and away from spike tips); alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
 function jumpIndicators(w, r, id, GD, opts = {}) {
   const path = GD.run(w, r.events).path, out = [], marks = [];
   const boxes = w.items || [];
@@ -180,9 +180,14 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
     // spike before a jump's own spikes, and the mark stayed there)
     const hazGap = xx => boxes.filter(b => b.kind === "hazard").reduce((m, b) => Math.min(m, Math.max(b.x0 - xx, xx - b.x1, b.y0 - markY(), markY() - b.y1, 0)), 1e9);
     let bestX = x, bestGap = hazGap(x);
-    for (let k = 0; k < 8 && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; const g2 = hazGap(x); if (g2 > bestGap) { bestGap = g2; bestX = x; } }
+    // a ball flip's mark stays on its flip block: moved back it reads as a flip too early (fairness "mark")
+    for (let k = 0; k < (ballFlip ? 0 : 8) && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; const g2 = hazGap(x); if (g2 > bestGap) { bestGap = g2; bestX = x; } }
     if (hazNear(x)) x = bestX;
     if (hazGap(x) < 12) continue;   // a mark inside or touching a spike reads as a trap: no mark there
+    // never two marks side by side (Evgeni 2026-11-30: "there are two adjustent indicators ... not specifically in hellgate in
+    // general"): the dedupe above is on the jump's x, but a mark moved back onto its block can land next to the last one --
+    // within ADJ units on the same face it is one cue, so the second is left out. Check: adjacentIssues (rules.js "indicator pair").
+    if (out.some(m => Math.abs(m.x - x) < INDICATOR.adj && Math.abs(m.y - markY()) < 25)) continue;
     out.push({ id, x, y: markY(),
       rot: ((opts.rot ?? INDICATOR.rot) + (up ? 0 : 180)) % 360, flipX: false, flipY: false, props: markProps(id, opts), why: why.join(",") });
   }
@@ -219,6 +224,29 @@ function targetIssues(objects, w) {
     const b = best.b, n = Math.max(1, Math.round((b.x1 - b.x0) / 30)), cw = (b.x1 - b.x0) / n, off = Math.abs(((c.x - b.x0) % cw) - cw / 2);
     if (off > 6) out.push({ x: Math.round(c.x), y: Math.round(c.y), why: `${Math.round(off)} units off its block's centre` });
   }
+  return out;
+}
+// The pair check (rules.js "indicator pair", tools/indicators.js): two jump marks (clusters of group INDICATOR.group pieces)
+// closer than INDICATOR.adj in x on about the same height read as one doubled cue. -> [{x, y, dx}]
+function adjacentIssues(objects) {
+  const g = String(INDICATOR.group), pcs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id));
+  const cl = [];
+  for (const o of pcs.slice().sort((a, b) => a.x - b.x)) { const c = cl.find(c => Math.abs(c.x - o.x) < 20 && Math.abs(c.y - o.y) < 25); if (c) { c.n++; c.sx += o.x; c.sy += o.y; c.x = c.sx / c.n; c.y = c.sy / c.n; } else cl.push({ x: o.x, y: o.y, sx: o.x, sy: o.y, n: 1 }); }
+  cl.sort((a, b) => a.x - b.x); const out = [];
+  for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length && cl[j].x - cl[i].x < INDICATOR.adj; j++)
+    if (Math.abs(cl[j].y - cl[i].y) < 25) out.push({ x: Math.round(cl[j].x), y: Math.round(cl[j].y), dx: Math.round(cl[j].x - cl[i].x) });
+  return out;
+}
+// The missing-mark check (rules.js "missing marks"): every ground jump of a cube / robot and every ball flip in the route
+// (path = GD.run(...).path) has a jump mark (a cluster of group INDICATOR.group) within 4 blocks before its take-off to 1 after.
+// Evgeni 2026-11-30: "missing indicator before 2 spikes". -> [{x}]
+function missingMarks(objects, path) {
+  const g = String(INDICATOR.group), xs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id)).map(o => o.x), out = [];
+  for (let t = 1; t < (path || []).length; t++) { const a = path[t - 1], s = path[t];
+    const ball = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    const jump = a.grounded && !s.grounded && (a.mode === "cube" || a.mode === "robot") && s.act === "jump" && s.vy * (s.grav || 1) > 0;
+    if (!ball && !jump) continue;
+    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) && !out.some(q => Math.abs(q.x - a.x) < 60)) out.push({ x: Math.round(a.x) }); }
   return out;
 }
 const GDtrig = id => [899, 901, 1007, 1006, 1268, 1049, 1616, 1913, 1914, 1916].includes(id);
@@ -338,4 +366,4 @@ function modernPass(objects, sections, opts = {}) {
   return out;
 }
 
-module.exports = { takeoffBlock, targetIssues, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
+module.exports = { takeoffBlock, targetIssues, adjacentIssues, missingMarks, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };

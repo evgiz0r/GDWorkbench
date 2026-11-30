@@ -780,6 +780,8 @@ and 2 level issues before, 0 after.
 on the PC (header + colour triggers per section) and refit them. (2) The harmonised skies are calmer but risk a flat,
 monochrome look (C3 warns about it): his eye decides, then designthemes' skies and typebuild's looks follow.
 
+
+**Mud (Evgeni 2026-11-30):** "green + poop color together look bad. teal seems to mix better with darker things, but i think not in the yellow range" (a teal block under an olive-yellow sky). palettecheck rule `mud`: a green / teal (hue 80-200) beside an olive / mustard (40-75) or a dull brown (20-40), neither under value 0.25, is a soft warning; `levelPalette` turns its accent on round the wheel until it is clear. First sweep: 1 of 70 levels (GDLM 73 sunny streets, a green ground under yellow blocks, 4 of 7 sections). He called it partly taste: a warning, never a gate.
 ## Deco chunk variants: our deco labs on a real level (2026-11-29)
 
 Evgeni: "lets even start on 30 second chunk based on all our latest deco ideas, we could have several tries for different
@@ -903,3 +905,17 @@ its empty, behind the gameplay". `tools/lavafall.js` (scene keys `cracks`, `lava
   may cross the player's band since it is faint and far. A band runs UP it every 2 beats. Short where corridors are low.
 - flowing: every lava column is cut in 15-unit segments in 4 groups by height; every 2 beats a bright band runs down
   (alpha triggers), the groups resting at 0.55.
+
+## Worlds from a section's request (2026-11-30)
+
+Evgeni: "create like 20 variations now all around the same hellish theme ... there is some relations after the pace of
+patterns, how glowy, compared to the vibe of the song. some things the section might need to 'request'".
+`tools/worldgen.js` turns a request {energy, glow, pace, dark} (each 0..1) into a whole bundle for tools/decochunk.js:
+energy = the hell rung, the sky's value and which effects (calm: cracks, spike glow, breathe; hot: fountains, lava, sky
+pulse, the heat wave); glow = the light layer's opacity (+ spike glow); pace = how fast the light pattern on the blocks
+steps (a step a beat or every 2) and changes (every 1, 2 or 4 bars), and which patterns (slow: breathe, big chess, swaps,
+rise / fall; fast: chess, strips, diagonals, up-down). The rest (background world, material, spikes, saws, holders,
+props) is drawn at random from what fits. `variants(20, 1)` spreads 20 requests over the space: decochunk ids w1-w20,
+on the section looks page (https://claude.ai/artifact/6rzRnhp5iZeifqDCA4e95f). The 20 levels are not in git (the viewer's
+levels.js is past 60 MB): rebuild with `node tools/decochunk.js build --spec specs/44_hellgate_short.json --only w1,...,w20`
+(~22 s each). Open: which request fits which song moment -- the section's own request from tools/sectionlook.js energy.

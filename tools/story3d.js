@@ -59,6 +59,7 @@ const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
+const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
 // the room's roof as SOLID blocks (row 8, hidden with the rest): GD gave this ball a roof at y 320, not the band's 240 our sim
@@ -105,10 +106,13 @@ const BPS = 60 / 141.012, beatAt = t => 0.2826 + Math.ceil((t - 0.2826) / BPS - 
 const GENIE = { t0: 60.95, entry: 61.70, in: 61.70 + 2 * BPS };   // the bolt forms, the song's entry (the stream starts), the bolt is in
 const MINI = { from: +(GENIE.in + 0.15).toFixed(3), to: 67.45, spikes: [63.75, 64.8, 65.85, 66.9], sc: 0.27 };   // very easy: 4 single spikes 1 s apart
 for (const t of MINI.spikes) put("spike", t, 0);
-const END = +beatAt(MINI.to + 1.7).toFixed(3);       // the win reads 1.7 s+ in the screen, ending on a beat
+// round 13b (Evgeni: "there is no gdworkboard sign"): at the zoom's end (3) the camera-locked sign sat off screen (GD zooms locked
+// deco about the view's centre, so the top-right corner is pushed out), so after the win the camera pulls back to 1 and the
+// sign comes in its usual place over the dark room, with the little screen still showing YOU WIN in the middle
+const END = +beatAt(MINI.to + 4.6).toFixed(3);       // the win, a pull back, then 3.4 s of the sign, ending on a beat
 ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END,
   bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
-  fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", 4.6] };
+  fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", 4.6], zoomOut: [+(MINI.to + 0.9).toFixed(3), 1, 1.1] };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
 
@@ -143,7 +147,7 @@ for (let k = 1; k <= 4; k++) o.push(["spike", col(14.0) + k, 0]);
 
 const spec = {
   name: "GDLM 90 cat and tv", title: "HouseAdventure-GDWB",
-  signature: { secs: 4.2 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
+  signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   // Swirl! by Waterflame (CC BY-NC-SA; Evgeni's pick 2026-11-29), from 2:49.6 on a beat: its layer changes land on our part
@@ -160,10 +164,11 @@ const spec = {
     // round 12 (Evgeni 2026-11-30: "can it just slowly fly towards us and we cant avoid it. and in the crash ( lets make it
     // slower motion in those transitions if possibe ) we can see the ball jumping out into the next scene"): the plane comes in
     // over 2.4 s, homing on the player's height; slow motion (0.4) from the hit until the ball has hopped out of the room's TV
-    hit: { t: 45.2, approach: 2.4, ahead: 600, slow: [45.19, ROOM.show, 0.4] }, planes },
-  // the music under the slow motion: GD plays the song at full speed through a time warp, so it would run 2+ s ahead of the
-  // level; it dips at the hit and comes back on the room's first beat from the right second (a seek in the main song)
-  music: [{ at: "t45.22", volume: 0.15, over: 0.4 }, { at: `t${ROOM.show}`, song: "main", from: +(169.633 + ROOM.show).toFixed(3), fadeIn: 1.2 }],
+    hit: { t: 45.2, approach: 2.4, ahead: 600, slow: [45.19, ROOM.show, SLOW] }, planes },
+  // the music plays straight through, no Song triggers (Evgeni 2026-11-30 on round 13: "there is still a music glitch in the
+  // trasition to the ball. there are no lives or respawns or something not sure why we change the music"). GD plays the song at
+  // full speed through the slow motion's time warp, so the song comes out of it ahead of the level; SLOW is set so that lead is
+  // exactly one bar (4 beats), and every beat after it still lands on the level's beat grid.
   room: Object.assign(ROOM, { tvCoin: { g: COINS.c2.g } }),
   coins: COINS,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show

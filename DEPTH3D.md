@@ -410,3 +410,22 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
   the frame then fills about 70% of the view's height). The genie's pan centres the monitor BEFORE the zoom, and GD zooms
   camera-locked deco about the view's centre, so it stays centred.
 - Music: the Song trigger that resyncs the song after the slow motion fades in over 1.2 s (it jumped from the 0.15 dip to full).
+- Round 13b (Evgeni: "there is no gdworkboard sign"): at zoom 3 the camera-locked sign (view's top right) is pushed off screen,
+  because GD zooms locked deco about the view's centre. After YOU WIN the camera pulls back to 1 (`FIN.zoomOut`), and the sign
+  shows its last 3.4 s over the dark room. The dark plates moved under it (T3 zo -5).
+
+## Round 14 (Evgeni on round 13b, 2026-11-30)
+
+- "there is still a music glitch in the trasition to the ball ... not sure why we change the music": no Song triggers at all
+  now. GD plays the song at full speed through the hit's time warp, so the song comes out ahead; the slow motion's scale is
+  set (story3d `SLOW`, 0.462) so that lead is exactly one bar and the beats after it stay on the level's grid. The bolt now
+  streams in one bar after the song's entry. New check: `tools/songjump.js` (rules.js "song jump").
+- "a blue line on the pc on the bottom in the end ( and a bit on the sides )": the screen's fill and the little level were
+  drawn over the bezel; the bezel is now on top (zo + 12).
+- "the explosion seems to happen in the wrong place": the burst was drawn at the saved route's height, the plane rides the
+  player's; the burst's group is moved to the player's y (move to target) at the hit.
+- "make the ball completely invisible if it goes behind the sofa": a collision block on the lane behind the sofa; the player
+  entering it fades the drawn ball out, leaving fades it back (1815 enter / exit).
+- "the pc is bit ugly and idk what that black thing under it": the dark plates round the monitor were single 3000-unit
+  objects; GD culls by an object's centre, so only the bottom one showed, as a black block. Now 84-unit tiles that go round
+  the whole PC (chin, neck, foot); the monitor got a chin with a power light, a lit lip round the glass and a top highlight.

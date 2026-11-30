@@ -10,9 +10,14 @@ assert.deepStrictEqual(D.takeoffBlock(run, 340, 90, true), { cx: 345, face: 90 }
 assert.deepStrictEqual(D.takeoffBlock(run, 320, 60, false), { cx: 315, face: 60 });
 // in the air over nothing -> no target
 assert.strictEqual(D.takeoffBlock(run, 600, 90, true), null);
-// the check: a mark centred 30 over a block passes, one over the gap or off-centre fails
+// the check: a mark centred INDICATOR.lift over a block passes, one over the gap or off-centre fails
 const w = { items: run }, mk = (x, y) => ({ id: 460, x, y, props: { 57: String(D.INDICATOR.group) } });
-assert.strictEqual(D.targetIssues([mk(375, 120)], w).length, 0);
-assert.strictEqual(D.targetIssues([mk(420, 120)], w).length, 1);
-assert.strictEqual(D.targetIssues([mk(390, 120)], w).length, 1);
+assert.strictEqual(D.targetIssues([mk(375, 90 + D.INDICATOR.lift)], w).length, 0);
+assert.strictEqual(D.targetIssues([mk(420, 90 + D.INDICATOR.lift)], w).length, 1);
+assert.strictEqual(D.targetIssues([mk(390, 90 + D.INDICATOR.lift)], w).length, 1);
 console.log("indicator target: ok");
+// every jump has a mark (Evgeni 2026-11-30: "missing indicator before 2 spikes"): a ground jump with no mark is flagged
+{ const path = [{ x: 400, mode: "cube", grounded: true, grav: 1 }, { x: 402, mode: "cube", grounded: false, grav: 1, act: "jump", vy: 11 }];
+  assert.strictEqual(D.missingMarks([], path).length, 1);
+  assert.strictEqual(D.missingMarks([mk(375, 90 + D.INDICATOR.lift)], path).length, 0);
+  console.log("missing marks: ok"); }
