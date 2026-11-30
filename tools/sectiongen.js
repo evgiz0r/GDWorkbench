@@ -1079,10 +1079,10 @@ GEN.ball = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel });
 // and with "ball portals" (some flips made by a gravity portal at the surface's end instead of a click)
 function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null }) { const { R, d, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
   // A TIMED BALL (Evgeni 2026-11-30 on ThroughHell: "the ball is too free, like no timings almost at all"; its presses had
-  // 300-500 ms windows at hard): from normal up to harder `tight` grows 0 -> 1 (o.ballTight overrides): every surface ends
+  // 300-500 ms windows at hard): from easy up to harder `tight` grows 0 -> 1 (normal 0.35: Evgeni 2026-11-30, the ball at normal "completely free") (o.ballTight overrides): every surface ends
   // in a spike, and ends right after its latest press, so a late flip rolls into it instead of off the edge; the flip
   // window itself (win) narrows a little more. 0 = the old ball.
-  const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.normal) / (TIERS.harder - TIERS.normal), 0, 1) : 0;
+  const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.easy) / (TIERS.harder - TIERS.easy), 0, 1) : 0;
   const rollFast = 1 + 0.6 * tight + (tight ? 0.5 * Math.max(0, d - TIERS.harder) : 0);   // the roll between flips, / this (see below)
   const rollBase = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5))]);   // the ball's roll between presses for this generation
   const win = mix(2.6, 1.4) * (1 - 0.25 * tight), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before

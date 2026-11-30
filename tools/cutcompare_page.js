@@ -6,9 +6,9 @@ const fs = require("fs"), path = require("path");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function write(rows, sum, out, o = {}) {
-  const data = rows.filter(r => !r.skip).map(r => ({ n: r.n, name: r.name, T: r.tEnd, score: r.score, before: r.before, base: r.base,
+  const data = rows.filter(r => !r.skip).map(r => ({ n: r.n, name: r.name, marks: r.marks || false, T: r.tEnd, score: r.score, before: r.before, base: r.base,
     secs: r.sections.map(s => [s.t0, s.t1, s.type, s.drop || "", s.real.mode, s.vibeOk ? 1 : 0, s.why, s.real.cpsRel]),
-    real: r.real.map(c => [c.t, c.what.join(", "), c.hit ? 1 : 0, c.kinds.includes("mode") || c.kinds.includes("bg") ? 1 : 0, c.kinds.every(k => k === "play" || k === "new") ? 1 : 0]),
+    real: r.real.map(c => [c.t, c.what.join(", "), c.hit ? 1 : 0, c.kinds.includes("mode") || c.kinds.includes("bg") || c.kinds.includes("mark") ? 1 : 0, c.kinds.every(k => k === "play" || k === "new") ? 1 : 0]),
     cuts: r.ourCuts.map(c => [c.t, c.hit ? 1 : 0]), fills: r.fills || [], layers: r.layers || [], spans: r.spans,
     times: require("./cutcompare.js").pairTimes(r.ourCuts.map(c => c.t), r.real).map(x => [x.ours, x.his, x.d == null ? null : x.d, x.what ? x.what.join(", ") : ""]) }));
   const skipped = rows.filter(r => r.skip).map(r => `${r.name} (${r.skip})`);
@@ -110,7 +110,7 @@ L.innerHTML=D.data.map((r,i)=>{const T=r.T,s=r.score;
  const lys=(r.layers||[]).map(l=>'<div class="ly" data-tip="'+esc(l[1]+(l[2]>0?" comes in":" drops out")+" at "+l[0].toFixed(1)+" s ("+l[2]+" dB) · an in-game event inside the section")+'" style="left:'+pct(l[0],T)+'">'+(l[2]>0?"▲":"▼")+'</div>').join("");
  let ax="";for(let t=0;t<T;t+=T>120?30:15)ax+='<span style="left:'+pct(t,T)+'">'+t+'s</span>';
  const rows=r.secs.map(x=>"<tr><td>"+x[0]+"-"+x[1]+"</td><td>"+x[2]+(x[3]?" ("+x[3]+" drop)":"")+"</td><td>"+esc(x[4])+", "+x[7]+"x clicks</td><td>"+(x[5]?"✓":"✗")+" "+esc(x[6])+"</td></tr>").join("");
- return '<div class="lv" data-sf="'+r.n+'"><div class="lh"><strong>'+r.n+". "+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+' · precision '+f(s.precision)+' of '+s.nOurs+' · vibe '+f(s.vibe)+'</span></div><div class="lb">'+
+ return '<div class="lv" data-sf="'+r.n+'"><div class="lh"><strong>'+(r.marks?"":r.n+". ")+esc(r.name)+'</strong><span class="sc">F1 <em>'+f(s.f1)+'</em> (was '+f(r.before.f1)+', 4-bar grid '+f(r.base.grid16)+') · recall '+f(s.recall)+' of '+s.nReal+(r.marks?' of your marks':'')+' · precision '+f(s.precision)+' of '+s.nOurs+(r.marks?' · ▼ = your marks (no level yet: no mode lane, no vibe)':' · vibe '+f(s.vibe))+'</span></div><div class="lb">'+
   (D.songs[r.n]?'<div class="pl"><audio controls preload="metadata" data-i="'+i+'" src="'+esc(D.songs[r.n])+'"></audio><small>whole song · click the lanes or a time in the table to jump there</small><div class="sk"><button data-d="-0.1">-0.1</button><input type="range" min="0" max="'+T+'" step="0.1" value="0" data-i="'+i+'"><button data-d="0.1">+0.1</button><b>0.0 s</b><button class="nat" data-i="'+i+'">📍 note here</button></div></div>':'')+
   '<div class="tl" data-i="'+i+'"><div class="ph"></div><div class="lane">'+top+'</div><div class="gap">'+ticks+rk+fls+lys+'</div><div class="lane r">'+sp+'</div></div><div class="axis">'+ax+'</div>'+
   '<details class="det" open><summary>our times vs his times</summary><div class="scroll"><table><tr><th>ours</th><th>his</th><th>his change is</th><th>what he changes</th><th>your note</th></tr>'+r.times.map(x=>{const ok=x[2]!=null&&Math.abs(x[2])<=D.tol;const jt=v=>v!=null?'<td class="jt" data-i="'+i+'" data-t="'+v+'">'+v.toFixed(1)+" s</td>":"<td>·</td>";return "<tr>"+jt(x[0])+jt(x[1])+"<td"+(ok?" class=ok":"")+">"+(x[2]!=null?(Math.abs(x[2])<0.05?"on ours":Math.abs(x[2]).toFixed(1)+" s "+(x[2]>0?"earlier":"later")):"")+"</td><td>"+esc(x[3])+"</td>"+ntd(r,x[0]!=null?x[0]:x[1],x[0]!=null?"ours":"his")+"</tr>";}).join("")+'</table></div><div class="fn" data-i="'+i+'"></div></details>'+
@@ -175,7 +175,7 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(V));}catch(e){}};
 V.f=V.f||{how:1};
 document.querySelectorAll("[data-fold]").forEach(s=>{const k=s.dataset.fold;if(V.f[k])s.classList.add("folded");s.querySelector(".fold-h").onclick=()=>{s.classList.toggle("folded");V.f[k]=s.classList.contains("folded")?1:0;save();};});
 V.s=V.s||{};
-document.querySelectorAll(".lv[data-sf]").forEach(s=>{const k=s.dataset.sf;if(V.s[k]!==0)s.classList.add("sfold");s.querySelector(".lh").onclick=e=>{if(e.target.closest("a,button,input"))return;s.classList.toggle("sfold");V.s[k]=s.classList.contains("sfold")?1:0;save();};});
+document.querySelectorAll(".lv[data-sf]").forEach(s=>{const k=s.dataset.sf;if(k==="0"?V.s[k]===1:V.s[k]!==0)s.classList.add("sfold");s.querySelector(".lh").onclick=e=>{if(e.target.closest("a,button,input"))return;s.classList.toggle("sfold");V.s[k]=s.classList.contains("sfold")?1:0;save();};});
 addEventListener("scroll",()=>{V.y=scrollY;save();},{passive:true});
 if(V.y)requestAnimationFrame(()=>scrollTo(0,V.y));
 }
