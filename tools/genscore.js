@@ -23,7 +23,7 @@ const FS = require("./flipsizes.js");
 const q = (a, p) => { const s = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : null; };
 
 // weights: one place to tune them (each term already in points)
-const W = { mix: 1, heights: 1, flat: 1, ground: 1, interest: 1, lowcps: 1, dead: 1, blockers: 1 };
+const W = { mix: 1, heights: 1, flat: 1, ground: 1, interest: 1, lowcps: 1, dead: 1, blockers: 1, release: 1 };
 const FLIP = new Set(["ball", "spider", "swing"]);
 // the fallback reference (2026-11-30 calibrate) so a session with no knowledge file still scores
 let REF = { gapP97: 1.37, gapP99: 1.89, maxGapMed: 2.75, lowShareP75: 0.145, lowShareMed: 0.105,
@@ -32,7 +32,8 @@ let REF = { gapP97: 1.37, gapP99: 1.89, maxGapMed: 2.75, lowShareP75: 0.145, low
 try { REF = Object.assign(REF, JSON.parse(fs.readFileSync(REF_FILE, "utf8")).ref); } catch (e) {}
 
 // piece = { mode, secs, rows (band height), open (rows the player can be in), inputs: [t...] every press AND release (s),
-//           presses: [t...] (s), path: [[t s, row]], things: {grav, orb, dash}, blockers: n } ; o = {floor: tier's press/s floor}
+//           presses: [t...] (s), path: [[t s, row]], things: {grav, orb, dash}, blockers: n, release: [ms] } ;
+//           o = {floor: tier's press/s floor, tier}
 function score(pc, o = {}) {
   const parts = {}, notes = [], mode = pc.mode || "cube", ys = pc.path.map(p => p[1]);
   // MIX: a balanced spider / ball / swing, not all one size
@@ -62,6 +63,11 @@ function score(pc, o = {}) {
   // BLOCKERS: hazards put on purpose where a spammed tap or a held press would get through (tools/blockers.js; Evgeni
   // 2026-11-30: "people put a "blocker" to a jump, to avoid just somebody clicking too much. or holding"); 2 a blocker, at most 8
   if (pc.blockers) parts.blockers = Math.min(8, 2 * pc.blockers);
+  // RELEASE: presses that must be let go fast (a held press jumps or flips again; Evgeni 2026-11-30: "you click and have to
+  // release not to jump again ... from a blue orb ... really really hard"), windows under 200 ms: wanted at hard+ (+2 each,
+  // at most 6), kept out of easy / normal (-4 each)
+  if (pc.release && pc.release.length) { const n = pc.release.filter(ms => ms < 200).length;
+    if (n) parts.release = /^(easy|normal)$/.test(o.tier || "") ? -4 * n : /^(hard|harder|insane|extreme)$/.test(o.tier || "") ? Math.min(6, 2 * n) : 0; }
   // DEAD: the longest stretch with no input at all
   const inp = (pc.inputs || pc.presses || []).slice().sort((a, b) => a - b); let gap = 0;
   for (let i = 1; i < inp.length; i++) gap = Math.max(gap, inp[i] - inp[i - 1]);
@@ -83,7 +89,7 @@ function fromSection(map, c, mode, bps, z) {
     else if ("YBEOF".includes(ch) && near(cc, r, 1.2)) things.orb++;
     else if ("QM".includes(ch) && near(cc, r, 1.2)) things.dash++; }
   const open = [...Array(H).keys()].filter(r => [...map[H - 1 - r]].some(ch => !"#/\\7r".includes(ch))).length;
-  return { mode, secs: W0 / bps, rows: H, open, path, presses: inputs.map(x => x[0] / bps), inputs: inputs.flat().map(x => x / bps), things, blockers: z && z.blockers ? z.blockers.length : 0 };
+  return { mode, secs: W0 / bps, rows: H, open, path, presses: inputs.map(x => x[0] / bps), inputs: inputs.flat().map(x => x / bps), things, blockers: z && z.blockers ? z.blockers.length : 0, release: z && z.release ? z.release.filter(r => !r.open).map(r => r.ms) : [] };
 }
 // a sim run's samples ({t ticks, Y units}) inside a band from `top` (units) + the press ticks -> a piece (towergen floors)
 function fromRun(samples, ticks, o) {

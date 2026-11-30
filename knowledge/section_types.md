@@ -1164,3 +1164,15 @@ Measured with `node tools/blockers.js gen <type> --seeds 3` (tier hard, 48 colum
 27 -> 73%; fly hold 81 -> 94% (a ship's spammed tap barely moves it, so spam rarely gets one); stairpath already blocks
 all spam. ThroughHell short (v5): spam blocked in 30% of 54 gaps, holds 83%.
 
+## Release windows (2026-11-30)
+
+Evgeni: "its a "known" difficulty spike if you click and have to release not to jump again. for example from a blue orb. if
+the blue orb is close to the ground its sometimes really really hard". The release window of a press = how long it may stay
+down before the run changes (a held cube jumps again on landing, a held flip flips again): `tools/releasewin.js` moves each
+release later in 33 ms steps until the run dies; sectiongen `releaseWin` does the same on a piece (halving, 0.25 column).
+Measured: every level in levels/ has none under 167 ms (most 240-500 ms); generated pieces at harder none under 214 ms --
+we never made this spike. `make("my-mwz2haf0", {quickFlip: p})`: after a blue / green orb, with chance p, the flipped cube
+lands on a platform a row or two on, a column after the orb. 6 seeds at harder: 5 quick flips, 2 windows of 87 and 124 ms
+(0 without); the other 3 stay open (holding there harms nothing) -- the next step is a blocker on the held re-jump.
+typebuild asks QUICK_FLIP by tier (hard 0.25, harder 0.45, insane 0.6, extreme 0.75); easy / normal have no blue orbs.
+
