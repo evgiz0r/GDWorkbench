@@ -150,12 +150,53 @@ function compare(n, o = {}) {
   // drum fills (tools/sections.js fills): how many sit within 1 s of one of his changes, against chance
   const fl = (plan.fills || []).filter(t => t < R.tEnd), fillNear = fl.filter(t => real.some(c => Math.abs(c.t - t) <= 1)).length;
   const chanceNear = R.tEnd ? Math.min(1, real.length * 2 / R.tEnd) : 0;
-  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, fills: fl.map(r2), layers: (plan.layers || []).filter(l => (l.ta ?? l.t) < R.tEnd).map(l => [r2(l.ta ?? l.t), l.stem, l.d]), fillNear, chanceNear: r2(chanceNear),
+  return { n, name, song, tEnd: r2(R.tEnd), routeDies: R.dead || false, sections: ours, booms: boomsOf(song, R.tEnd), fills: fl.map(r2), layers: (plan.layers || []).filter(l => (l.ta ?? l.t) < R.tEnd).map(l => [r2(l.ta ?? l.t), l.stem, l.d]), fillNear, chanceNear: r2(chanceNear),
     real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
     score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: share(s => s.vibeOk), modeExact: share(s => s.modeExact), modeClass: share(s => s.modeClass),
       nReal: real.length, nOurs: cutsOurs.length, meanRealGap: real.length > 1 ? r2(R.tEnd / (real.length + 1)) : null, meanOurGap: r2(R.tEnd / (cutsOurs.length + 1)) },
     byType, spans: R.spans.map(x => [r2(x.t), x.mode + (x.grav < 0 ? "-ud" : ""), SPEED[x.sp] || x.sp]) ,
     base: baselines(song, real.map(c => c.t), cutsOurs.length, R.tEnd, tol) };
+}
+// HELLGATE on top of the page (Evgeni 2026-11-30: "can you add hellgate on top of this workbook"): our split of his song
+// his marks -> the changes a split should hit: transitions, changes, releases and the start of each stretch (build, break,
+// outro); marks within 1 s merge. An "event" alone (a boom the game reacts to) is a moment, not a cut: kept as kind "play"
+// (drawn small, never counted). Old marks with no kind count as cuts.
+// the song's big hits (tools/moments.js boomAt's strength): each one gets a deco moment on the hit, with the gameplay already
+// going (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay starts, not before")
+function boomsOf(song, T) { const MO = require("./moments.js");
+  return MO.strongBeats(SX.load(String(song)).music).filter(b => b.s >= MO.BOOM_S && b.t < T).map(b => [r2(b.t), r2(b.s)]); }
+
+function marksAsChanges(marks) {
+  const out = [];
+  for (const m of [...marks].sort((a, b) => a.t - b.t)) {
+    const cut = m.kind !== "event", what = (m.t1 != null ? `${m.kind} ${m.t}-${m.t1} s: ` : m.kind ? m.kind + ": " : "") + m.what;
+    const o = out.find(c => Math.abs(c.t - m.t) <= 1);
+    if (o) { o.what.push(what); if (cut && o.kinds[0] === "play") { o.kinds = ["mark"]; o.t = m.t; } continue; }
+    out.push({ t: m.t, what: [what], kinds: [cut ? "mark" : "play"] });
+  }
+  return out;
+}
+
+// against HIS marks by ear (knowledge/song_notes/hellgate_marks.json) instead of a RobTop level's changes. No level route:
+// no mode lane, no vibe check -- the cuts only. n 0 = shown first, left out of the mains' averages.
+function compareMarks(o = {}) {
+  const tol = o.tol || 1, M = require(path.join(ROOT, "knowledge", "song_notes", "hellgate_marks.json")), song = String(M.song);
+  const { end } = SX.load(song), T = r2(end);
+  const plan = SP.plan(song, { to: T, grid: o.grid, exactEnd: true });
+  const ours = plan.sections.map(s => ({ t0: s.t0, t1: s.t1, part: s.part, type: s.type, drop: s.drop && s.drop.rank, bridge: s.bridge, mode: s.mode,
+    real: { mode: "-", cpsRel: 0 }, vibeOk: true, why: "his marks only (no level to compare the vibe)" }));
+  const cutsOurs = ours.slice(1).map(s => s.t0), real = marksAsChanges(M.marks).filter(c => c.t > 1 && c.t < T - 1);
+  const near = (t, arr) => arr.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, Infinity);
+  const isCut = c => c.kinds[0] !== "play", rc = real.filter(isCut).map(c => c.t);
+  const hitReal = real.map(c => Math.abs(near(c.t, cutsOurs) - c.t) <= tol), hitOurs = cutsOurs.map(t => Math.abs(near(t, rc) - t) <= tol);
+  const recall = rc.length ? hitReal.filter((h, i) => h && isCut(real[i])).length / rc.length : 1, precision = cutsOurs.length ? hitOurs.filter(Boolean).length / cutsOurs.length : 1;
+  const f1 = recall + precision ? 2 * recall * precision / (recall + precision) : 0;
+  return { n: 0, name: "Hellgate · your marks by ear", song, marks: true, tEnd: T, sections: ours, booms: boomsOf(song, T), fills: (plan.fills || []).filter(t => t < T).map(r2),
+    layers: (plan.layers || []).filter(l => (l.ta ?? l.t) < T).map(l => [r2(l.ta ?? l.t), l.stem, l.d]),
+    real: real.map((c, i) => ({ ...c, hit: hitReal[i] })), ourCuts: cutsOurs.map((t, i) => ({ t, hit: hitOurs[i] })),
+    score: { recall: r2(recall), precision: r2(precision), f1: r2(f1), vibe: 0, modeExact: 0, modeClass: 0, nReal: rc.length, nOurs: cutsOurs.length,
+      meanRealGap: r2(T / (rc.length + 1)), meanOurGap: r2(T / (cutsOurs.length + 1)) },
+    byType: {}, spans: [], base: baselines(song, rc, cutsOurs.length, T, tol) };
 }
 // what a dumb cutter scores on the same level: the same number of cuts evenly spaced, and a cut every 16 beats (4 bars)
 // from the song's first beat -- our cuts are worth something only above these
@@ -187,7 +228,7 @@ function pairTimes(ours, real, near = 2) {
   ours.forEach((t, i) => { if (!used.has(i)) rows.push({ ours: t, his: null }); });
   return rows.sort((a, b) => (a.his != null ? a.his : a.ours) - (b.his != null ? b.his : b.ours));
 }
-module.exports = { compare, realChanges, summary, pairTimes };
+module.exports = { marksAsChanges, compare, compareMarks, realChanges, summary, pairTimes };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
@@ -216,5 +257,9 @@ if (require.main === module) {
   console.log(`  cuts F1 ${s.f1} (recall ${s.recall}, precision ${s.precision}; a real change every ${s.realGap} s, ours every ${s.ourGap} s)  vibe ${s.vibe}  mode ${s.modeExact} / fly-vs-ground ${s.modeClass}`);
   for (const [t, v] of Object.entries(s.byType)) console.log(`  ${t.padEnd(6)} ${String(v.n).padStart(3)} sections, real does it ${v.okShare}, real clicks median ${v.cpsMedian}x`);
   console.log(`-> ${path.relative(ROOT, out)}`);
-  const pg = opt("--page"); if (pg) { require("./cutcompare_page.js").write(rows, s, pg, { tol }); console.log("-> " + pg); }
+  const pg = opt("--page"); if (pg) { let top = [];
+    try { const h = compareMarks({ tol }); h.before = compareMarks({ tol, grid: false }).score; top = [h];
+      console.log(`Hellgate vs his marks: cuts F1 ${h.score.f1} (recall ${h.score.recall} of ${h.score.nReal}, precision ${h.score.precision} of ${h.score.nOurs})`); }
+    catch (e) { console.log("Hellgate row skipped: " + e.message); }
+    require("./cutcompare_page.js").write([...top, ...rows], s, pg, { tol }); console.log("-> " + pg); }
 }

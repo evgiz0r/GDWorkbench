@@ -247,6 +247,14 @@ function plan(brief, o = {}) {
   if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
     secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
       s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
+  // BIG BOOMS: GAMEPLAY ALREADY GOING (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay
+  // starts, not before. ideally with some deco effect"): a section that starts on one of the song's big hits (tools/moments.js
+  // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
+  // plus half a beat -- so its first presses run when the hit lands; tools/moments.js puts the deco moment on the hit itself.
+  // brief.boomLead: false = off (the portal on the beat, as before).
+  if (brief.boomLead !== false) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
+    for (const s of secs) { if (!s.i) continue; const b = MO.boomAt(music, s.t0, { big: brief.boomS });
+      if (b) { s.boom = +b.t.toFixed(2); s.boomLead = +Math.max(0, s.t0 - b.t + SETTLE_S + P / 2).toFixed(3); } } }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
   let last = null; const usedT = new Set();
@@ -269,7 +277,7 @@ function plan(brief, o = {}) {
     if (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit) { out.push(s); continue; }
     const mid = s.b0 + Math.max(4, Math.round((s.b1 - s.b0) / 2 / 4) * 4), T = TYPES[s.mode] || TYPES.cube;
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
-    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
+    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     usedB.add(b.type);
     if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);
@@ -393,7 +401,8 @@ function build(brief, o = {}) {
   let tPrev = 0;
   for (const [si, s] of secs.entries()) {
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
-    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
+    const nb = portalNext(s, secs[si + 1]) ? (secs[si + 1].boomLead || 0) * BPS[s.speed] : 0;   // a big boom next: the portal earlier (BIG BOOMS)
+    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) + nb : 0));
     const beatCols = P * BPS[s.speed];
     // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
     // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
@@ -580,7 +589,7 @@ function build(brief, o = {}) {
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
@@ -695,15 +704,23 @@ function build(brief, o = {}) {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
       const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
-      const mid = (gate.a + gate.b) / 2, at = tall ? Math.floor(mid) : rp, ex = tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
-      if (FOLLOW && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
-      const fx = FOLLOW ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
+      // ON THE GROUND, ANCHORED (Evgeni 2026-11-30 on Tower v9 in GD: "we miss some portals sometimes ( they are not always fully
+      // on the ground ), and sometimes we skip them"): a follower glides to the row the player is on WHEN its trigger fires -- a
+      // cube or robot mid-jump then leaves it in the air and lands under it. Out of a ground mode the portal stands on the step,
+      // one portal, fixed, its foot on the step and scaled up to 1.3 (rules.js "stretched portal": no more; Evgeni: "the big
+      // stretched portals are ugly"), so a run can't pass under it and a jump from the step can't clear it
+      // (tools/portalpass.js: extra taps and held jumps before each portal)
+      const anchor = !!(ground && jr && !FLIPS.has(p.from)), F = FOLLOW && !anchor, AS = Math.min(1.3, (gate.b - gate.a + 1) / 3);
+      const mid = (gate.a + gate.b) / 2, at = anchor ? gate.a : tall ? Math.floor(mid) : rp;
+      const ex = anchor ? { dy: 45 * AS - 15, props: AS > 1.01 ? { 129: String(+AS.toFixed(3)) } : {} } : tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
+      if (F && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
+      const fx = F ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
       // need to waste spot for the double portal"): speed, gravity and mode portal a few units apart in the wall's column, not
       // a column each (tools/portalwalls.js SPREAD)
       const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, fx || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
       if (p.mode) add(PORTAL[p.mode], 0); if (p.speed) add(SPEEDN[p.speed], p.mode ? dxS : 0); if (p.grav) add(10, p.mode ? -GATE_DX : 0);
-      if (FOLLOW) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
+      if (F) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
         extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
         extra.push([901, tc, top + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }                                 // then ride with it
       // A CLEAR ZONE round the gate (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "in one transition there is a block very near

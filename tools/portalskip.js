@@ -89,7 +89,7 @@ function skipsOf(GD, w, events, o = {}) {
   }
   return out;
 }
-module.exports = { skipsOf };
+module.exports = { skipsOf, routeFor: (...a) => routeFor(...a) };
 
 function routeFor(GD, f, L, given) {
   if (given) { const j = JSON.parse(fs.readFileSync(given, "utf8")); return Array.isArray(j) ? j : j.events; }

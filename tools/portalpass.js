@@ -46,6 +46,12 @@ function passOf(objects, header, events, o = {}) {
     const near = ev0.map((e, j) => j).filter(j => ev0[j].tick >= k0 && ev0[j].tick <= kb);
     for (const j of near) { tries.push(["drop " + ev0[j].type + " " + (ev0[j].tick / 240).toFixed(2) + "s", ev0.filter((_, q) => q !== j)]);
       for (const dt of [-48, -24, -12, 12, 24, 48]) tries.push([ev0[j].type + " " + (dt > 0 ? "+" : "") + dt + " ticks", ev0.map((e, q) => q === j ? Object.assign({}, e, { tick: Math.max(0, e.tick + dt) }) : e).sort((a, b) => a.tick - b.tick)]); }
+    // JUMPS OVER / UNDER IT (Evgeni 2026-11-30, Tower v9: "we miss some portals sometimes ( they are not always fully on the
+    // ground ), and sometimes we skip them"): an extra tap 0.05-0.6 s before it -- a jump over a portal that stops short of
+    // the roof, or a fall under one that stops short of the floor
+    for (const dt of [12, 30, 48, 72, 96, 144]) { const t = kb - dt; if (t < 0) continue;
+      tries.push(["extra tap " + (t / 240).toFixed(2) + "s", ev0.concat([{ type: "press", tick: t }, { type: "release", tick: t + 6 }]).sort((a, b) => a.tick - b.tick)]);
+      tries.push(["held jump from " + (t / 240).toFixed(2) + "s", ev0.filter(e => e.tick < t).concat([{ type: "press", tick: t }, { type: "release", tick: t + 40 }], ev0.filter(e => e.tick > t + 40)).sort((a, b) => a.tick - b.tick)]); }
     for (let k = k0; k <= kb; k += 24) for (const hold of [true, false]) {
       const keep = ev0.filter(e => e.tick < k), was = keep.length && keep[keep.length - 1].type === "press";
       const tail = hold ? (was ? [] : [{ type: "press", tick: k }]) : (was ? [{ type: "release", tick: k }] : []);
@@ -99,7 +105,8 @@ if (require.main === module) {
   const all = {};
   for (const f of files) {
     const L = readGdlvl(f), rf = opt("--route");
-    const ev = rf ? (j => Array.isArray(j) ? j : j.events)(JSON.parse(fs.readFileSync(rf, "utf8"))) : require("./autoclose.js").routeOf(f, L.levelStr);
+    let ev = rf ? (j => Array.isArray(j) ? j : j.events)(JSON.parse(fs.readFileSync(rf, "utf8"))) : require("./autoclose.js").routeOf(f, L.levelStr);
+    if (!ev || !ev.length) try { ev = require("./portalskip.js").routeFor(GD, f, L); } catch (e) {}   // the planned route, the viewer's
     if (!ev) { console.log(f + ": no saved route"); continue; }
     if (a.includes("--fix")) { const { writeGdlvl } = require("./io.js"), fx = fixGate(L.level.objects, L.level.header, ev); L.level.objects = fx.objects;
       writeGdlvl(opt("--out") || f, L.rec, L.level); console.log(`${path.basename(f)}: ${fx.rows.length} gates stretched over their corridor (${fx.added} portals stretched or guard spikes) -> ${opt("--out") || f}`); continue; }

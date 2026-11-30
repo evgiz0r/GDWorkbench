@@ -665,6 +665,16 @@ test: `node tests/rotated.js`.
   the sky and walked the ledge's underside (block 562, "skipped a portal": the teleport at 525.7). UNCHECKED in our own probe
   runs; `node tests/dash_teleport.js`; GDLM_DASH_OLD=1 / GDLM_TP_OPTS=off = the old rules. `tools/stuck.js --sweeps --bounded`
   (progress x, turned gameplay) found it.
+- **Dash's rotation maze, blocks 500-625 (2026-11-30, the next lead):** with the dash / teleport fixes the resume gets to block
+  623.6 (65.7%, progress x 18708), "skipped a portal": the 2902 at (15555, 615). The route goes ONCE round the loop of paired
+  2900s (16125 / 16131, 16005 / 16011, 15399 / 15405: up the right wall, left along y 770, down, right along y 523) and passes
+  under that teleport. gdsolver's notes on GD's own runs (dp/src/dp/triggers.hpp "--chanmove", dynamics.hpp g_xTrackCh /
+  "THIRD crossing of x=15,765") say GD sends the player round it TWICE: a Move on channel 10 at x 15945 fires only on the
+  second pass (t 14378), the ship portal (15765, 555, group 309) is toggled off at t 10100 and on by a channel-10 Toggle at
+  x 15765 on the third crossing (t 14272), and the ship flies there at t ~14673. So passing that teleport's x on the first
+  pass is not a skip; a strict sweep still calls it one. Next: let the skip check count a portal in a loop only once the
+  route leaves the loop (or add it to TRAPS), and check the route takes the second pass and the ship. `tools/stuck.js 22
+  --x 18708 --sweeps --bounded` reproduces it in ~30 s per sweep; allowSkips gets past.
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer

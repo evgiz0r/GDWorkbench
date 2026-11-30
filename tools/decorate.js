@@ -158,20 +158,57 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
     if (opts.only && !why.length) continue;   // opts.only: just the jumps that cannot be read in time
     if (marks.length && a.x - marks[marks.length - 1] < 60) continue;
     marks.push(a.x);
-    let x = Math.round((a.x + 15) / 15) * 15;  // loosely: the area, half a block past the press (rated: ~0.5 block before the hazard)
-    // ... but never on or next to the hazard it is for (the user, hellgate round 2: "indicator inside spike"):
-    // its centre stays INDICATOR.clear units in front of the hazard's hitbox (tools/indicators.js checks it)
-    if (cue !== Infinity) { const hz0 = a.x + 15 + cue; if (x > hz0 - INDICATOR.clear) x = Math.floor((hz0 - INDICATOR.clear) / 15) * 15; }
-    const hazNear = xx => boxes.find(b => b.kind === "hazard" && b.x0 - INDICATOR.clear < xx && b.x1 + INDICATOR.clear > xx && (up ? b.y0 <= surface + 60 && b.y1 >= surface - 5 : b.y1 >= surface - 60 && b.y0 <= surface + 5));
-    for (let k = 0, h; k < 6 && (h = hazNear(x)); k++) x = Math.floor((h.x0 - INDICATOR.clear) / 15) * 15;
-    // ... and on the platform it is for (Evgeni, GDLM 78: "they point to weird places"): a press at a ledge put the
-    // mark half a block past the edge, over the pit; slide it back until there is ground under it
-    if (solidAt(a.x, under)) for (let k = 0; k < 8 && !solidAt(x, under); k++) x -= 15;
-    out.push({ id, x, y: up ? surface + INDICATOR.lift : surface - INDICATOR.lift,
+    // A MARK POINTS AT A BLOCK (Evgeni 2026-11-30, Hellgate: "the indicators are confusing. they should always be in the same
+    // distance from the block they are pointing to. they should always point to a block, not outside. if its set of blocks,
+    // just point into that last block"): the target is the block the jump goes off -- the one under the press, else the last
+    // block of the run the feet are still on -- and the mark sits centred over it, INDICATOR.lift from its top (below it
+    // upside down), pointing into it. Next to a hazard it moves back along the same run, a block at a time, never into the
+    // air; with no block to point at there is no mark. Check: targetIssues (tools/indicators.js, rules.js "indicator target").
+    const tgt = takeoffBlock(boxes, a.x, surface, up);
+    if (!tgt) continue;
+    let x = tgt.cx, yTop = tgt.face;
+    const markY = () => up ? yTop + INDICATOR.lift : yTop - INDICATOR.lift;
+    const hazNear = xx => boxes.find(b => b.kind === "hazard" && b.x0 - (INDICATOR.clear - 10) < xx && b.x1 + (INDICATOR.clear - 10) > xx && b.y0 - (INDICATOR.clear - 10) < markY() && b.y1 + (INDICATOR.clear - 10) > markY());
+    for (let k = 0; k < 4 && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; }
+    out.push({ id, x, y: markY(),
       rot: ((opts.rot ?? INDICATOR.rot) + (up ? 0 : 180)) % 360, flipX: false, flipY: false, props: markProps(id, opts), why: why.join(",") });
   }
   return out;
 }
+// the block a jump at x goes off: a solid / slope whose face (top, or bottom upside down) is the surface the player stands
+// on, under x, else the last one of that run (the feet still on its edge). The ground (y 0) counts as a block row. -> {cx, face}
+function takeoffBlock(boxes, x, surface, up, strict) {
+  const on = boxes.filter(b => (b.kind === "solid" || b.kind === "slope") && Math.abs((up ? b.y1 : b.y0) - surface) <= 3 && b.x0 < x + 15 && b.x1 > x - 15);
+  const cell = b => { const n = Math.max(1, Math.round((b.x1 - b.x0) / 30)), w = (b.x1 - b.x0) / n, i = Math.max(0, Math.min(n - 1, Math.floor((x - b.x0) / w))); return { cx: Math.round(b.x0 + w * (i + 0.5)), face: up ? b.y1 : b.y0 }; };
+  const under = on.find(b => b.x0 <= x && b.x1 >= x);
+  if (under) return cell(under);
+  if (strict) return up && Math.abs(surface) <= 2 && !on.length ? { cx: Math.floor(x / 30) * 30 + 15, face: 0 } : null;
+  if (on.length) { const last = on.reduce((p, b) => b.x1 > p.x1 ? b : p); return { cx: Math.round(last.x1 - Math.min(15, (last.x1 - last.x0) / 2)), face: up ? last.y1 : last.y0 }; }
+  if (up && Math.abs(surface) <= 2) return { cx: Math.floor(x / 30) * 30 + 15, face: 0 };   // GD's ground
+  return null;
+}
+// The target check (rules.js "indicator target", tools/indicators.js): every jump mark (a cluster of group INDICATOR.group
+// pieces) sits over or under a block, centred on one of its cells (within 6 units), its centre INDICATOR.lift +- 8 from the
+// block's face. -> [{x, y, why}]
+function targetIssues(objects, w) {
+  const g = String(INDICATOR.group), pcs = objects.filter(o => o.props && o.props[57] === g && o.id !== 1007 && o.id !== 1006 && !(GDtrig(o.id)));
+  const cl = [];
+  for (const o of pcs.slice().sort((a, b) => a.x - b.x)) { const c = cl.find(c => Math.abs(c.x - o.x) < 20 && Math.abs(c.y - o.y) < 25); if (c) { c.n++; c.sx += o.x; c.sy += o.y; c.x = c.sx / c.n; c.y = c.sy / c.n; } else cl.push({ x: o.x, y: o.y, sx: o.x, sy: o.y, n: 1 }); }
+  const solids = (w.items || []).filter(b => b.kind === "solid" || b.kind === "slope"), out = [];
+  for (const c of cl) {
+    let best = null;
+    for (const up of [true, false]) {
+      const faces = solids.filter(b => b.x0 - 1 <= c.x && b.x1 + 1 >= c.x).map(b => ({ b, d: up ? c.y - b.y1 : b.y0 - c.y })).filter(q => q.d > 0 && q.d < 75);
+      if (up) faces.push({ b: { x0: Math.floor(c.x / 30) * 30, x1: Math.floor(c.x / 30) * 30 + 30, ground: true }, d: c.y });
+      for (const q of faces) if (q.d < 75 && (!best || Math.abs(q.d - INDICATOR.lift) < Math.abs(best.d - INDICATOR.lift))) best = q;
+    }
+    if (!best || Math.abs(best.d - INDICATOR.lift) > 8) { out.push({ x: Math.round(c.x), y: Math.round(c.y), why: best ? `${Math.round(best.d)} units from the block it points at (want ${INDICATOR.lift})` : "points at no block" }); continue; }
+    const b = best.b, n = Math.max(1, Math.round((b.x1 - b.x0) / 30)), cw = (b.x1 - b.x0) / n, off = Math.abs(((c.x - b.x0) % cw) - cw / 2);
+    if (off > 6) out.push({ x: Math.round(c.x), y: Math.round(c.y), why: `${Math.round(off)} units off its block's centre` });
+  }
+  return out;
+}
+const GDtrig = id => [899, 901, 1007, 1006, 1268, 1049, 1616, 1913, 1914, 1916].includes(id);
 // The shared check (tools/indicators.js, score.js): jump marks (group INDICATOR.group) whose centre is within
 // `clear` units of a hazard's hitbox. w = GD.makeWorld(objects, header). Returns [{x, y, gap}].
 function indicatorIssues(objects, w, clear = INDICATOR.clear - 10) {
@@ -288,4 +325,4 @@ function modernPass(objects, sections, opts = {}) {
   return out;
 }
 
-module.exports = { ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
+module.exports = { takeoffBlock, targetIssues, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };

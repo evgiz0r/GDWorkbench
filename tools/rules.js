@@ -50,6 +50,8 @@
 //   portal skip     a section entered at a portal but not played as built: an early / late / dropped / extra input round the
 //                   portal leaves the player 0.75 s+ off the route's height alive, or lets it reach the section's end with no
 //                   input (tools/portalskip.js)
+//   portal pass     a portal the route takes that a nearby input gets past without taking it: a jump over it, a run under it,
+//                   a dropped / moved press, a hold (tools/portalpass.js; Evgeni 2026-11-30 on Tower v9: "we miss some portals")
 //   portal frame    a section's way in at the view's edge, or its first 2 s cut by the view or far off its middle (tools/portalframe.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
@@ -86,8 +88,11 @@ function rulesOf(file, opts = {}) {
   // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
   // sceneview finds (saved, the viewer's, the planned presses)
   let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
+  try { const ev = SVP && SVP.route && SVP.route.events; add("portal pass", ev && ev.length ? require("./portalpass.js").passOf(L.level.objects, L.level.header, ev).map(q => `${q.name} at block ${q.block} (${q.t} s, ${q.mode}): ${q.how} gets past it`) : []); } catch (e) { add("portal pass", ["error: " + e.message]); }
   try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
   // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
+  // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
+  try { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); } catch (e) { add("indicator target", ["error: " + e.message]); }
   try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
   try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air

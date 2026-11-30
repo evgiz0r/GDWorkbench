@@ -1,5 +1,7 @@
 # DECOART -- deco as a picture: paint the scene first, then build it from GD shapes
 
+All deco options in one list, by who chooses them: knowledge/deco_toolbox.md.
+
 Why (Evgeni, 2026-11-26): "upgrading our deco, doing some iterative testing on how we can decorate more picture like, or
 more esthetically, im not pleased with those tasteless decos [...] almost like video/picture generation [...] thats a big gap
 in skill". Our kits (ART.md "Theme kits") place good pieces by rules -- ranges of triangles, glows, embers -- but nobody
@@ -333,6 +335,8 @@ arch. Gallery: deco-art/gdlm_structure_designs v4. Viewer fix: the art-free look
 draws them with the blocks (T1+ deco covers them, as in the game).
 
 ## Indicator styles (2026-11-26)
+
+**Every mark points into a block (2026-11-30).** Evgeni on Hellgate: "they should always point to a block, not outside". decorate.js jumpIndicators centres each mark on the block the jump goes off, 30 units from its face; spark and halo (no direction) now draw as caret and drop (indstyles.js POINTS). Check: rules.js "indicator target".
 
 Evgeni: "and stylish indicator, maybe regardless of the designs ( dont want to confuse blocks and indicators imo )".
 `tools/indstyles.js`: 8 styles, each a few flat pieces round the mark's spot, all in the indicator group (faded soft by its

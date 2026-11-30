@@ -315,6 +315,12 @@ const tierGap = mix => Math.max(0.3, mix(1, 0.6));
 const holdGapOf = d => { const on = d >= TIERS.hard - 1e-9, f = on ? w => w ? (w.e + 5) * CUBE.X / 30 : 0 : () => 0; f.on = on; return f; };
 const cubeAfter = (R, d, style) => { const g0 = R.pick([0.7, 0.85, 1, 1.2]) * 0.4 * Math.exp(-1.6 * d), rest = 0.12 - 0.065 * Math.min(1.4, d);
   return c => Math.max(0.05, g0 * (0.85 + R() * 0.3) * (R.chance(rest) ? 1.6 + R() * 0.4 : 1) / style.pace(c)) * COLS_PER_SEC; };
+// THE FIRST CLICK SOONER, THE LAST LATER (Evgeni 2026-11-30: "those cube sections are so bad with so little cps compared to
+// some other modes"): a 5.8 s cube piece spent 1.3-3.2 s with no press -- the first click 4-6 columns in, the loop stopping
+// 8-11 columns before the end -- ~30-55% of it idle, so its presses/s sat at 1.0-1.6 while the rate between its clicks was
+// ~1.9-2.1. Now the first click comes 2-3 columns in (the join gives its own 0.25 s of calm) and opencube plays on to 5
+// columns from its end. tools/gencps.js before / after in knowledge/section_types.md "Cube press rate".
+const cubeLead = R => R.int(2, 3) + 0.5;
 const CUBE_CPS = { easy: 0.7, normal: 0.9, hard: 1.05, harder: 1.2, insane: 1.25, extreme: 1.3 };   // gencheck "slowcube": the floor per tier (presses/s over the piece)
 // TIGHT PITS (genstudy 2026-11-29: a jump over 1-3 spikes or a 2-3 pit has a window of 35 ticks at best, ~145 ms, so
 // insane / extreme were as loose as harder -- gencheck "loose" on 13 of 17 types): from hard up a pit can carry a spike on
@@ -332,14 +338,14 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
   // one base gap per generation (its click style), each click +-15% around it, a rest (x1.6-2) one click in 8
   const after = cubeAfter(R, mix(0, 1), style);   // columns from a landing to the next press (CUBE PRESS RATE BY TIER)
   const surf = [{ r: entry(1, H - 3), c0: 0, c1: null }], presses = [];   // r: the row the player runs in (block under it at r - 1)
-  let x = onBeat(R.int(4, 6) + 0.5, 3.5), tgt = null;   // the first click's column; tgt: tall maps head for it
-  while (x < W - 8) { const s = surf[surf.length - 1];
+  let x = onBeat(cubeLead(R), 2.5), tgt = null;   // the first click's column; tgt: tall maps head for it
+  while (x < W - 5) { const s = surf[surf.length - 1];
     // where it lands: a height step drawn first, toward the middle more often, the edges now and then
     // tall maps: head for a far target row (up in 1-2 row steps, down in drops), a new one once reached
     let dh = R.pick([2, 1, 1, 0, -1, -1, -2, -3]);
     if (H > 10) { if (tgt == null || Math.abs(tgt - s.r) < 2) tgt = s.r < H / 2 ? R.int(Math.ceil(H * 0.6), hiRow) : R.int(1, Math.floor(H * 0.35));
       if (R.chance(0.8)) dh = tgt > s.r ? R.pick([1, 2, 2]) : -R.pick([1, 2, 3]); } if (s.r + dh < 1 || s.r + dh > hiRow) dh = clamp(-dh, -3, 2); const r = clamp(s.r + dh, 1, hiRow);
-    const arc = cubeArc(x * 30, (s.r) * 30, r); if (!arc || arc.land > W - 3) break;
+    const arc = cubeArc(x * 30, (s.r) * 30, r); if (!arc || arc.land > W - 2) break;
     if (r > s.r && (arc.up == null || arc.top < r + 0.1)) { x += 1; continue; }   // out of a jump's reach: draw again
     let e = early; if (arc.up != null) e = Math.min(e, arc.land - arc.up - 0.6);   // an up-landing: the platform's side must be under the arc
     s.c1 = Math.floor(x + late); presses.push(+x.toFixed(2));
@@ -394,7 +400,7 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
   const portals = gp ? [gp[0], gp[1]] : [];
   const nearP = (a, b) => portals.some(g => b > g - 1.5 && a < g + 3.5);   // a jump or hazard across a portal's flip
-  let x = onBeat(R.int(4, 6) + 0.5, 3.5), tgt = null, lastStep = -9, settle = 0;
+  let x = onBeat(cubeLead(R), 2.5), tgt = null, lastStep = -9, settle = 0;
   while (x < W - 7) {
     if (nearP(x - 1, x + 5)) { const g = portals.find(g => x + 5 > g - 1.5 && x - 1 < g + 3.5); x = onBeat(g + 4.6 + R() * 1.5, g + 4.51); continue; }
     const h = f[Math.floor(x)];
@@ -562,7 +568,7 @@ GEN.hanging = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 12
   const setF = (c, h) => { for (let x = c; x < f.length; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, hi));
   const after = cubeAfter(R, mix(0, 1), style), holdGap = holdGapOf(mix(0, 1));   // columns from a landing to the next press (CUBE PRESS RATE BY TIER)
-  let x = onBeat(R.int(4, 6) + 0.5, 3.5), lastStep = -9, settle = 0, tgt = null;
+  let x = onBeat(cubeLead(R), 2.5), lastStep = -9, settle = 0, tgt = null;
   while (x < W - 7) { const h = f[Math.floor(x)];
     // tall maps: head for a far floor height -- up a row a press, down a row a walk-off (gencheck "low": rows 5-8 of 12)
     let up = false;
@@ -1073,10 +1079,10 @@ GEN.ball = o => rollers(o, { mode: "ball", band: 8, travel: ballTravel });
 // and with "ball portals" (some flips made by a gravity portal at the surface's end instead of a click)
 function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null }) { const { R, d, mix, imix, chance, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, band);   // the band: rows 0..band-1
   // A TIMED BALL (Evgeni 2026-11-30 on ThroughHell: "the ball is too free, like no timings almost at all"; its presses had
-  // 300-500 ms windows at hard): from normal up to harder `tight` grows 0 -> 1 (o.ballTight overrides): every surface ends
+  // 300-500 ms windows at hard): from easy up to harder `tight` grows 0 -> 1 (normal 0.35: Evgeni 2026-11-30, the ball at normal "completely free") (o.ballTight overrides): every surface ends
   // in a spike, and ends right after its latest press, so a late flip rolls into it instead of off the edge; the flip
   // window itself (win) narrows a little more. 0 = the old ball.
-  const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.normal) / (TIERS.harder - TIERS.normal), 0, 1) : 0;
+  const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.easy) / (TIERS.harder - TIERS.easy), 0, 1) : 0;
   const rollFast = 1 + 0.6 * tight + (tight ? 0.5 * Math.max(0, d - TIERS.harder) : 0);   // the roll between flips, / this (see below)
   const rollBase = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5))]);   // the ball's roll between presses for this generation
   const win = mix(2.6, 1.4) * (1 - 0.25 * tight), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before
@@ -1623,7 +1629,7 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
   // it comes in on a mass of random height from the ground (taller maps any height, short ones 2-3), in the band the
   // join's spider portal sets from there (3 rows under it: lib/physics.js)
   const aE = entry(2, tall ? H - BT + 2 : 3); let O = clamp(aE - 3, 0, Math.max(0, H - 1 - BT));
-  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(R.int(4, 6) + 0.5, 3.5);
+  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(cubeLead(R), 2.5);
   while (p < W - 3) { const q = S[S.length - 1];
     q.b = Math.ceil(p + l - 1.5);
     // tall: a portal on a long surface re-bands around the spider (between its landing window and its leaving one)
