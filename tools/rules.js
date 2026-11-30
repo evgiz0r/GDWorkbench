@@ -17,7 +17,13 @@
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
+//   ending          a black, empty or still last scene (tools/endscene.js)
+//   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
+//   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
+//   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -39,6 +45,11 @@ function rulesOf(file, opts = {}) {
   // one world from top to bottom (Evgeni 2026-11-30, deco chunk: "a cut in the middle ... half old half new looks ugly"): GD's
   // ground beside designed structures, a background layer's hard edge mid-view, the background stopping in view (tools/bgseam.js)
   try { add("background", require("./bgseam.js").lines(require("./bgseam.js").checkLevel(file))); } catch (e) { add("background", ["error: " + e.message]); }
+  // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
+  // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
+  // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
+  for (const [rule, tool] of [["ending", "endscene"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
+    try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
@@ -48,6 +59,10 @@ function rulesOf(file, opts = {}) {
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
+  // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path);
+    add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
   add("reactive", re.map(s => `block ${s.block}: ${s.why}`));
   if (!opts.fast) {   // lib/windows.js's player windows (the viewer's number), every input of the route
