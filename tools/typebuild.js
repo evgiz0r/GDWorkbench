@@ -165,7 +165,7 @@ function lastGrav(map) {
   for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
   return null;
 }
-function joinPad(a, b, settle = 0, climb = null) {
+function joinPad(a, b, settle = 0, climb = null, exitRow = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
   for (let k = 0; k < LEAD; k++) for (const q of first) if (q.t === "#") out.push({ t: "#", c: k, r: q.r });
@@ -180,7 +180,7 @@ function joinPad(a, b, settle = 0, climb = null) {
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
   const n = LEAD + j.n + TAIL, portalAt = LEAD + j.n - 1 + Math.min(2, TAIL - 2);
-  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt) };
+  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt), blocked: joinBlock(a, out, n, portalAt, exitRow) };
 }
 // A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
 // more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
@@ -201,6 +201,35 @@ function joinJump(a, out, n, portalAt) {
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
   // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
   const c = ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
+}
+// THE MERGE IS NO FREE TIMING (Evgeni 2026-11-30: "in some sections, the last click is very free and not blocked (spider
+// ball) -- it just uses the merge as a huge free timing"): out of a ball or spider the join is a corridor where any flip
+// lived, so the section's last flip (and a stray one at the portal) had an open window (tools/lastclick.js: 8 of 14 mode
+// stretches on Hellgate and the tower). The side the player is NOT on gets hazards over the join -- 2 spikes then a saw,
+// as the rollers' band edges -- so a flip there dies; the 2 columns before the portal stay clear. Returns the count.
+function joinBlock(a, out, n, portalAt, exitRow) {
+  if (!a || !/^(ball|spider)$/.test(a.mode || "") || exitRow == null) return 0;
+  const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
+  const solid = (c, r) => { const m = at.get(c); return r < 0 || (m && /[#\/]/.test(m.get(r) || "")); };
+  // the band edge the section ends with (its own hazard line, drawn up to its last column): the far side's row when the
+  // join has no roof or floor of its own there -- the ball / spider band carries on past the section's end
+  const edge = (a.T || []).filter(q => q.c >= a.w - 4 && /[\^vo]/.test(q.t));
+  const above = edge.filter(q => q.r > exitRow + 1).map(q => q.r), below = edge.filter(q => q.r < exitRow - 1).map(q => q.r);
+  // which side the player leaves on: a block over its row at the section's end = hanging under it (the far side is below)
+  const tAt = (c, r) => (a.T || []).some(q => q.c === c && q.r === r && q.t === "#");
+  const side = tAt(a.w - 1, exitRow + 1) ? -1 : exitRow === 0 || tAt(a.w - 1, exitRow - 1) ? 1 : 0;
+  let k = 0, put = 0;
+  for (let c = 0; c <= portalAt - 3; c++) {
+    if (solid(c, exitRow)) { k = 0; continue; }
+    let f = exitRow; while (f > 0 && !solid(c, f - 1)) f--;
+    let t = exitRow; while (t < exitRow + 40 && !solid(c, t + 1)) t++;
+    const onFloor = side ? side > 0 : exitRow - f <= (t >= exitRow + 40 ? 99 : t - exitRow);
+    const row = onFloor ? (t < exitRow + 40 ? t : above.length ? Math.min(...above) : null) : f;
+    if (row == null || Math.abs(row - exitRow) < 3 || solid(c, row)) { k = 0; continue; }
+    const m = at.get(c) || new Map(); if (m.has(row)) continue;
+    out.push({ t: k % 3 === 2 ? "o" : onFloor ? "v" : "^", c, r: row }); k++; put++;
+  }
+  return put;
 }
 // INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
 // ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
@@ -574,7 +603,7 @@ function build(brief, o = {}) {
     let jn = 0, j = null;
     const climb = prev ? (() => { const rt = best.c && best.c.route, ep = rt && rt.find(q => q[0] >= 1); return climbOf(mode0, prev.exitRow, ep ? Math.round(ep[1]) : null); })() : null;
     if (climb) console.log(`   s${s.i}: way in ${climb.hi - 2 - (climb.lo + 1)} rows from where ${prev.raw} leaves: a ${climb.cols}-column climb after the wall (rows ${climb.lo}-${climb.hi} open)`);
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb, /^(ball|spider)$/.test(prev.mode) ? prev.exitRow : null); jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); if (j.blocked) console.log(`   join before s${s.i}: ${j.blocked} hazard(s) on the far side of the ${prev.mode}'s way out (no free flip in the merge)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
