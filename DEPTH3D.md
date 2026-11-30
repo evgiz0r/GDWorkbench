@@ -322,7 +322,7 @@ need to take. i want some orb used".
 - The orb is needed now: orb on row 1 at 14.0 s and four spikes after it; with no orb press the level dies. tools/rules.js "orbs used"
   flags orbs the route never takes and presses on an orb that can be left out.
 
-### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30)
+### Round 8.1: the computer stayed on screen only in the viewer (2026-11-30; WRONG model, see Round 8.3)
 
 Evgeni in GD: "the computer goes off screen in house adventure cant see the gameplay". His probe log shows how GD's camera
 zooms: the follow camera keeps the player 0.36 of the view's width (569 / zoom) from its left edge, so the 0.75 -> 1.8 zoom
@@ -336,9 +336,42 @@ zooms; the pan is now [147, -156]). The hole ends at 0.50 / 0.44 of the view. Th
 -- in GD the TV slides right ~200 units there, unconfirmed whether it looked wrong; and its every-0.25 s sampler is noisy on
 huge groups.
 
+### Round 8.3: measured in GD, the hold was wrong (2026-11-30)
+
+Round 8.1's hold made it worse: Evgeni's 92% screenshot had the room and computer at the bottom left. The GDLM 96 zoom lock
+lab (run 1, `knowledge/labs/gdlm96_run1.log`) measured it: the view's left edge is 0.36 * 569 / z behind the player and its
+bottom stays put (cam.y 0), and an object locked to the camera (141 / 142) keeps its WORLD offset from the view's CENTRE
+(x = cam.x + c + 284.7 / z, y = cam.y + c' + 160 / z). On screen, locked deco zooms about the view's centre: a computer
+brought near the middle stays there, but anything held against the zoom (Round 8.1's hold) is pushed out by (1/z1 - 1/z0)
+* (80, 160) units (left and down). Fixed: lib/vfx.js (the measured formula, `node tests/zoomlock.js` checks it against the
+lab's numbers to 0.5 units), tools/camzoom.js (`shift()` / `hold()` on that formula), tools/ballroom.js (no hold), and the
+pan is now [216, -30]: the monitor ends right of centre (0.41-0.79 x 0.26-0.73 of the view), clear of the signature plate,
+in view the whole zoom.
+
 ### Round 8.2: room to flip early in the ball room (2026-11-30)
 
 Evgeni: "in the last section i always click early in the ball thinking it would go further". His four r8 attempts (probe logs,
 the sim re-based on the game's state at 45.5 s: it matches his deaths to the tick): before each flip 0-300 ms of room, after it
 450-600+; both ball deaths on the last ceiling sock (57.7 s) after a flip at 57.2 s (the clear flipped at 57.7). The sock moved
 to 57.4 s; the level still clears (incremental re-solve, 0.3 s; make 2 min).
+
+## Round 9 (Evgeni on round 8.3, 2026-11-30)
+
+His notes: "the ending moves a bit from the screen and the end screen our screen is half split ant see if there is a win
+there"; "the cat moves somewhat wierd in the ball section"; "some items \"merge\" with the ball path looks like it scratches them".
+- **The computer, centred.** With the measured zoom model (camera-locked deco keeps its world offset from the view's centre)
+  the screen's centre sat at 0.60 of the view's width after the zoom to 1.918 (shoot.js frames, the screen's run of pixels);
+  the pan moved 216 -> 186.6 units, so it sits at 0.506 from the zoom to the end. A zoom keeps a centred thing centred, an
+  off-centre one is pushed out by the zoom's factor: centre the focal thing BEFORE the zoom.
+- **The win, in the screen.** After the little level (FIN.mini) the screen turns to ink and "YOU WIN!" in gold pixel letters
+  (ballroom `GLYPH`, 211 cells, `FIN.winText`) fills it from the confetti to the end, 1.6 s; the end moved 68.2 -> 69.21 s (a
+  beat) so it reads before GD's own level complete covers the view. Open: what "half split" was in GD -- the auto run's
+  frames of the end will show it (the screen had a lighter top band; it is now covered by the ink).
+- **The cat ran backwards.** It was drawn facing the ball as it comes and kept that facing for the chase; now two cats in the
+  same spot (gL facing the ball, gR facing the run), swapped on the chase's first take-off, and the leap onto the sofa's back
+  is timed from the sofa's arm (a body and a third before it, on a hop's landing) instead of 0.4 s before the run's end,
+  which had the cat inside the arm.
+- **Things vs the ball's path.** The ball is drawn over everything (rule 1), so rolling BEHIND a thing on the near floor it
+  was drawn across it. Things on the near floor now go over the ball (T3 zo 7-29, under the hand-over ship); the build
+  checks every thing's drawn box against the drawn ball at each tick it passes and FAILs where the nearer one is drawn under
+  (`merge:` notes; GDLM 90: 1 of 14 things crossed -- the remote -- 0 wrong after the sort, 1 wrong before).

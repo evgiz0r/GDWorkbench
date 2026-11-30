@@ -1,0 +1,8 @@
+{
+  "_about": "Play blocks left bare ON PURPOSE, read by tools/bareblocks.js: {level base: [[fromBlock, toBlock, why]]}. A run inside a listed span is not flagged.",
+  "gdlm_44_hellgate_full": [[2030, 2110, "auto stretch 180.7-190.8 s: Evgeni asked to show the actual gameplay behind the scenes"]],
+  "gdlm_44_hellgate_lives": [[2035, 2115, "auto stretch 180.7-190.8 s: Evgeni asked to show the actual gameplay behind the scenes"]],
+  "gdlm_44_hellgate_auto": [[45, 125, "the same auto stretch on its own: gameplay behind the scenes, on purpose"]],
+  "gdlm_44_hellgate_auto_calm": [[45, 125, "the same auto stretch on its own: gameplay behind the scenes, on purpose"]],
+  "gdlm_44_hellgate_auto_hover": [[45, 125, "the same auto stretch on its own: gameplay behind the scenes, on purpose"]]
+}

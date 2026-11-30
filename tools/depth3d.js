@@ -438,7 +438,14 @@ function build(st, ctx, o = {}) {
   const tEnd = o.coverUntil != null ? o.coverUntil : t1 + 0.6;
   const dur = Math.max(tEnd, o.joinOut ? t1 + GLIDE_OUT : 0) + 0.6 - st.tL + pre, fo = st.follow || 0;
   for (const g of [gT, gCube, gSh]) add([T.lockCamera(xL, g, dur, { y: false })]);
-  add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xL, gCube, dur, { x: false, y: true, modY: st.lift })]);
+  // the height lock moves gCube by the player's y CHANGES from the moment it fires, so it must fire where the player's height is
+  // certain: a player still in the air then leaves the drawn cube that far (x lift) under the table for the whole station
+  // (Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" -- GD takes a button held while
+  // the level loads as a first-tick jump). When the plan stays on the ground from the level's start to the station (no air span
+  // before xL), the lock fires at the level's start (tick 0: always on the ground) and runs on to the station's end; checked by
+  // tools/holdstart.js
+  const grounded0 = o.lockFromStart !== false && !(st.air || []).some(([a]) => xOfT(a) < xL), xP = grounded0 ? -15 : xL;
+  add([T.lockCamera(xL, gCv, dur, { y: false }), T.lockPlayer(xP, gCube, dur + (xL - xP) / V1X, { x: false, y: true, modY: st.lift })]);
   for (let i = 0; i < P.length; i++) { const ta = i ? P[i - 1][0] : st.tL, tb4 = P[i][0]; if (tb4 <= ta) continue;
     const a = Sw(...st.at(ta)), b = Sw(...st.at(tb4)), dx = b[0] - a[0], dy = b[1] - a[1], x = xOfT(ta), secs = tb4 - ta;
     const fy = st.followY != null ? st.followY : 1;

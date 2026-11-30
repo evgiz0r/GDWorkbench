@@ -38,8 +38,14 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // typebuild level per floor), a cube first at the door; the modes change from floor to floor, the rooms 14 rows tall.
 // (the door's cube is a cube piece, never the "entrance"; the last section may fly: towergen turns it back into a cube at the
 // run-out)
-const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["staircase", "ball", "wave"]]
-  .map(ms => ({ modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
+// v7 (Evgeni on v6, 2026-11-30: "can we do bit more difficult, i feel the cps on the higher ones is not big"; v6's floor 5 was
+// 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
+// plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
+const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
+// (Evgeni 2026-11-30: "im missing some more reverse play though ... robot i dont think ive seen": floor 4 has the robot in
+// place of a 3rd wave, floor 5 its ship upside down -- "ship-ud", sectiongen opts.ud)
+const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "robot", "swing"], ["closecube", "ship-ud", "wave"]]
+  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
@@ -166,7 +172,10 @@ function main(argv = process.argv.slice(2)) {
     R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 }));
     // v6.1: D tiles at every wave entry AND exit (Evgeni on v6: "i cant slide with my wave into the swing, need d blocks in the entrance")
     const wa = require("./wavearm.js").arm(R.level); R.level.objects.push(...wa.added);
-    io.writeGdlvl(OUT, R.rec, R.level); console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles`); }
+    // colour channels past GD's range (1-999 + the named 1000-1014) draw white in GD (Hellgate thread, PR 255): the door signs'
+    // 1180+ were white plates in v6.1. tools/chanfix.js moves them under 1000, as make.js does on every write
+    const cf = require("./chanfix.js").remap(R.level);
+    io.writeGdlvl(OUT, R.rec, R.level); console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles; ${Object.keys(cf.map || {}).length} colour channel(s) moved under 1000`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
   if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);

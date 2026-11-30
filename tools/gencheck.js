@@ -37,7 +37,8 @@
 //   portalclicks a portal piece with fewer clicks than the plain ball at the same seed (a portal took a click)
 //   offmap    the generator's own drawn path leaves the map's rows
 //   drawn     the generator's own drawn path is over half a row off the real replay
-//   shortflip ball / spider: over 30% of the flips move under 3 rows
+//   shortflip ball / spider: over 60% of the flips move under 3 rows
+//   flipmix   ball / spider: 6+ flips with under 15% short ones (< 3 rows) or a median of 5+ rows (no small movements)
 //   longflip  spider: a teleport over 80% of the height (a difficulty spike)
 //   burst     tap modes (ufo, cube, robot, ball, spider): two planned taps closer than the tier's BURST ms press to press
 //             (Evgeni 2026-11-28 on a ufo plan's 3 taps 33 ms apart: "humans cant do such adjustant clicks")
@@ -251,7 +252,13 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   if (["ball", "spider"].includes(z.mode) && route.length && z.presses.length > 2) { const yAt = c => { let b = route[0]; for (const q of route) if (Math.abs(q[0] - c) < Math.abs(b[0] - c)) b = q; return b[1]; };
     const ps = z.presses.map(p => [].concat(p)[0]), legs = []; for (let i = 0; i + 1 < ps.length; i++) { { const pc = []; for (let c = Math.ceil(ps[i]); c < ps[i + 1]; c++) for (let r2 = 0; r2 < H; r2++) if ("GN".includes(z.map[H - 1 - r2][c])) pc.push(c); if (pc.length) continue; }   // a leg with a portal flip in it: not one flip
       legs.push(Math.abs(yAt(ps[i + 1] - 0.3) - yAt(ps[i] - 0.3))); }
-    const sh = legs.filter(x => x < 2.9).length / legs.length; if (sh > 0.3) f.shortflip = { share: +sh.toFixed(2) };
+    const sh = legs.filter(x => x < 2.9).length / legs.length; if (sh > 0.6) f.shortflip = { share: +sh.toFixed(2) };
+    // flipmix, the other side (Evgeni 2026-11-30: "is length of motion rewarded too much now in spider ball so we dont almost
+    // get small movements?"; the 2026-11-28 push for long flips had left the ball's median move at 5 rows, 10% short, against
+    // the official 2.3): a piece of 6+ flips with under 15% short ones or a median of 5+ rows. shortflip above is now over 60%
+    // (it was 30%: the mix is the goal, not all long). tools/flipsizes.js measures the spread.
+    if (legs.length >= 6) { const md = legs.slice().sort((a, b) => a - b)[Math.floor(legs.length / 2)];
+      if (sh < 0.15 || md >= 5) f.flipmix = { short: +sh.toFixed(2), median: +md.toFixed(1) }; }
     // nobigflip (Evgeni 2026-11-28: "the spider patterns still dont do big jumps, max half screen im seeing. same for ball"):
     // a piece of 5+ flips with none of 6 rows or more (most of the band)
     if (legs.length >= 5 && Math.max(...legs) < 5.5) f.nobigflip = { max: +Math.max(...legs).toFixed(1) };
@@ -310,7 +317,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "gravrepeat", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "flipmix", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "gravrepeat", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);

@@ -36,7 +36,9 @@ function check(level) {
   // portals that steer the hidden player are machinery there (Evgeni 2026-11-30, GDLM 90: "when i enter the last computer, i see
   // the portal spam behind me"). Visible = in no group faded to 0 at the start and in no group a later alpha trigger sets to 0.
   const PORTALS = new Set([10, 11, 12, 13, 45, 46, 47, 99, 101, 111, 200, 201, 202, 203, 286, 287, 660, 745, 747, 1331, 1334, 1933, 2926]);
-  const hides = level.objects.filter(o => o.id === 1612 || o.id === 1613).sort((a, b) => a.x - b.x);
+  // only the hides every run meets: a 1612 / 1613 in a group is conditional (lives' respawn hides the cube for its countdown
+  // only when that checkpoint's teleport group is on: a normal run never hides there)
+  const hides = level.objects.filter(o => (o.id === 1612 || o.id === 1613) && !(o.props && o.props["57"])).sort((a, b) => a.x - b.x);
   if (hides.some(o => o.id === 1612)) {
     const offLater = new Set(level.objects.filter(o => o.id === 1007 && o.props && +o.props["35"] === 0).map(o => String(o.props["51"])));
     const hiddenAt = x => { let h = false; for (const o of hides) { if (o.x > x) break; h = o.id === 1612; } return h; };

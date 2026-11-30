@@ -87,10 +87,16 @@ function deco(L, z, r, o = {}) {
   if (room.theme && o.signs !== false) { const SG = require("./levelsigns.js");
     // when the player is in floor k's room: the teleport landings (an x / y jump on the route); the sign comes in after it
     const lands = [0]; for (let i = 1; i < path.length; i++) if (Math.abs(path[i].x - path[i - 1].x) > 200 || Math.abs(path[i].y - path[i - 1].y) > 200) lands.push(i / 240);
+    // v6.2 (Evgeni on v6.1: "the floor number is in my icon"): the sign rides the camera in the HUD's row (205 over the
+    // camera's bottom, as the hearts, which GD showed right) and ahead of the player (+260: right of the hearts, off the path)
+    const CAMm = require("../lib/camera.js"), camE = new Float64Array(path.length); { let c = null; for (let i = 0; i < path.length; i++) { const w = CAMm.want(r.path[i], { look: true }); c = c == null ? w : CAMm.ease(c, w, 1 / 240, r.path[i], true); camE[i] = c; } }
+    const ix = t => Math.max(0, Math.min(path.length - 1, Math.round(t * 240))), camAt = t => Math.round(camE[ix(t)]), xAtS = t => path[ix(t)].x;
+    // its moment: after the landing, once the camera has settled there (the lock keeps the offset it had)
+    const ts = (k, tl) => { let i = ix(Math.max(k === 0 ? 2.6 : 0, tl + 1.6)); while (i < path.length - 1 && (Math.abs(camE[i] - CAMm.want(r.path[i], { look: true })) > 6 || Math.abs(camE[i] - camE[Math.max(0, i - 24)]) > 3)) i++; return i / 240; };
     const landY = t => { const i = Math.min(path.length - 1, Math.round((t + 0.3) * 240)); return path[i].y; };
     for (let k = 0; k < F; k++) { const t0 = song.starts[k] - off, rgb = light(k), dk = sky(k).map(v => Math.round(v * 0.45)), tl = lands[k] ?? Math.max(0, t0 - bar);
       const kit = SG.kit({ g0: 9600 + k * 20, ch0: 1180 + k * 6, palette: { plate: dk, frame: rgb, text: rgb.map(v => Math.min(255, Math.round(v * 0.35 + 255 * 0.65))), glow: rgb, chain: sky(k).map(v => Math.round(v * 0.7)) } });
-      out.push(...kit.sign(ctx, { t: Math.max(k === 0 ? 2.6 : 0, tl + 1.6), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, y: landY(tl) + 50, objects: L.objects }));   // just over the player's head in the room (v6: openY climbed over the low ceiling, so GD showed it cut off under the progress bar)   // a bit lower and smaller: the tower's camera rides high on the run-in (rules.js text SHORT on floor 4)
+      out.push(...kit.sign(ctx, { t: ts(k, tl), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, x: xAtS(ts(k, tl)) + 260, y: camAt(ts(k, tl)) + 180, objects: L.objects }));   // v7: in the hearts' row, 260 ahead of the player and camera-locked (v6.1 sat on his icon: loosetext ON PATH); +180 keeps clear of the progress bar as the view jitters
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
   out.push(...ctx.prelude()); header = ctx.header(header);
