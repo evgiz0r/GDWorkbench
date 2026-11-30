@@ -1,21 +1,23 @@
-ThumperJumper-GDWB: 41.5 s, 52 presses, 2 modes
-Layout     5.6/10  balance 5.8 · modes 0 · transitions 3 · rests 10 · flow 7.9 · variety 7.5 · pacing 10 · clarity 10 · height 10 · ending 10
-Difficulty Normal (~2 attempts, tightest 83 ms)
-Fairness   15 unfair spots: markw at block 200, markw at block 201, mark at block 216
+ThumperJumper-GDWB: 41.7 s, 63 presses, 4 modes
+Layout     4.2/10  balance 5.8 · modes 10 · transitions 2 · rests 3.6 · flow 10 · variety 10 · pacing 6 · clarity 0 · height 10 · ending 10
+Difficulty Insane (~42 attempts, tightest 71 ms)
+Fairness   1 unfair spot: switch at block 146
 Taste      76/100
 Deco       not judged yet; geometry: LONG 1
-Colour     1 of 4 sections break a colour rule; hues 353 > 353 > 353 > 353
+Colour     0 of 4 sections break a colour rule; hues 353 > 353 > 353 > 353
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 20):
-  1. 29.9 s, block 316: uneven piece: a piece 79 ms tight, the level's typical piece 154 ms (unbalanced: one far harder than the rest)
-  2. 0 s, block 0: too much cube: 87% of the play is cube (want 50% or less: the harder mains 24-50%)
-  3. 10.9 s, block 113.17669270833333: hidden creature: group 2010 (10 objects, 10.9-15.4 s): 77% covered by objects in front, contrast 1.57 on the sky
-  4. 14.01 s, block 145.46207682291666: late portal: the portal comes 0.53 s after the strong beat (0.82) it belongs to: put it on the beat, a hair early
-  5. 21.5 s, block 223.27591145833333: hidden creature: group 7902 (15 objects, 21.5-25 s): mostly in view only 0% of its time
+Top notes (5 of 27):
+  1. 19.18 s, block 199.3: off-screen gameplay: wave: a hazard below the view for 0.16 s
+  2. 20.49 s, block 212.9: off-screen gameplay: wave: a hazard below the view for 0.15 s
+  3. 30.67 s, block 326.1: lazy slide: ship: release the whole way from here skips 3 presses (to 32.27 s)
+  4. 35.17 s, block 384.2: lazy slide: ship: release the whole way from here skips 3 presses (to 36.8 s)
+  5. 26.17 s, block 271.8: uneven piece: a piece 67 ms tight, the level's typical piece 242 ms (unbalanced: one far harder than the rest)
 Deco geometry: LONG 1
 3D joint sheets: local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_1.jpg, local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_99_thumper_jumper.gdlvl <answer> --focus joints
-Secret ways: ThumperJumper-GDWB: takes all 7 portals, 0 of 0 orbs/pads untouched; ThumperJumper-GDWB: the route stays inside the structures
-View: ThumperJumper-GDWB: the gameplay stays in GD's view
+Secret ways: ThumperJumper-GDWB: takes all 8 portals, 0 of 0 orbs/pads untouched; ThumperJumper-GDWB: the route stays inside the structures
+View: ThumperJumper-GDWB: 2 stretch(es) of gameplay out of GD's view
+   19.18-19.34 s, block 199.3, wave: a hazard below the view
+   20.49-20.64 s, block 212.9, wave: a hazard below the view
 Deco sheets (2 frames a section): none (failed)
