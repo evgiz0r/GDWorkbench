@@ -7,10 +7,15 @@
 //   - MOUNTED: it hangs on two chains from above the view (style "hang"), stands on a post on a block (style "post"), or sits
 //     in the wall as a plate (style "plate"). Never floating.
 //   - A PLATE BEHIND THE WORD: a dark panel with a thin frame in the theme's line colour, so the word reads on any sky.
+//   - READS ON SCREEN: the label at 0.5, the title at 0.75 at zoom 1, scaled by 1 / zoom where the camera is zoomed (p.zoom).
 //   - SMALL AND HIGH: about two blocks tall, its bottom 3+ blocks over the player's lane, so it never crowds the play.
 //   - ONE TYPE SCALE: a level's words share sizes -- "title" (one word, AUTO / THE END) and "label" (a short line under it).
 //   - ARRIVES, NEVER POPS: it drops in on its chains (or rises) with an ease-out and a fade over 0.5 s, about 1.5 s before the
 //     player reaches it, its frame brightens once as the player passes under it, and fades away after the player has passed.
+//   - LONG ENOUGH TO READ (Evgeni 2026-11-30 on GDLM 93: 'the note "this has to be good..." doesnt stay for enough time to read
+//     in vision'): it stays readable (from its fade-in's end to its fade-out) at least 1.5 s + 0.55 s a word (readHold), and a
+//     sign that stays longer than the player takes to pass it RIDES with the camera's x from the moment the player is under it,
+//     so it never scrolls out of the view while it is read. p.hold can only make it longer.
 //   - OUT OF THE PLAY: placed above the player's lane where no block or hazard is (or under it for "post" on the ground),
 //     drawn behind the player (plate on B2, words on B1: text under a same-layer block never shows in GD), no hitbox.
 //   - THE MACHINERY HIDDEN: its triggers are ordinary trusted triggers; no marker objects.
@@ -25,8 +30,16 @@ const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const K = require("./scenekit.js"), FX = require("./effects.js"), OB = require("../lib/objects.js");
 const T = FX.T;
-const SIZES = { title: 0.75, label: 0.38 };          // text 914 scale per role
-const CHAR_W = 21, LINE_H = 30;                       // units per character at scale 1 (GD's big font, roughly), line height
+const SIZES = { title: 0.75, label: 0.5 };           // text 914 scale per role at zoom 1 (label 0.38 until v4: "font bit too small")
+const CHAR_W = 25, LINE_H = 30;                       // units per character at scale 1 (GD's big font, roughly: arcadefx GLYPH_W), line height
+// how long a sign must stay after the player passes under it (its readable span starts 1 s before: the fade-in's end)
+const readHold = (title, sub) => { const words = (String(title || "") + " " + String(sub || "")).trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1.2, 1.5 + 0.55 * words - 1.0); };
+// a sign's plate size (units) for its words at text scales sT / sL
+const box = (title, sub, sT, sL) => ({ w: Math.max(String(title).length * CHAR_W * sT, sub ? String(sub).length * CHAR_W * sL : 0) + 40,
+  h: LINE_H * sT + (sub ? LINE_H * sL + 4 : 0) + 18 });
+// the plate size a sign will have: {w, h} (o: {size, zoom}), for finding open air before placing it
+const signBox = (title, sub, o = {}) => { const zf = 1 / (o.zoom || 1); return box(title || "AUTO", sub, (o.size || SIZES.title) * zf, SIZES.label * zf); };
 const DEF = { plate: [22, 10, 12], frame: [255, 150, 60], text: [255, 226, 170], glow: [255, 110, 40], chain: [90, 60, 50] };
 
 function kit(o = {}) {
@@ -45,8 +58,11 @@ function kit(o = {}) {
 
   function sign(ctx, p) {
     const out = [], t = p.t, style = p.style || "hang", title = String(p.text || "AUTO"), sub = p.sub ? String(p.sub) : null;
-    const sT = p.size || SIZES.title, sL = SIZES.label;
-    const w = Math.max(title.length * CHAR_W * sT, sub ? sub.length * CHAR_W * sL : 0) + 40, h = LINE_H * sT + (sub ? LINE_H * sL + 4 : 0) + 18;
+    // sized for the view it is seen in: p.zoom (the camera's zoom there, e.g. 0.5 = zoomed out) scales the words up so they
+    // read the same on screen (GDLM 93 v3's "ok ok i am done soon" at zoom 0.5 came out half size: "fotnt bit too small");
+    // textcover.js SMALL checks every text's size on screen
+    const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
+    const { w, h } = box(title, sub, sT, sL);
     const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
@@ -76,13 +92,15 @@ function kit(o = {}) {
     // the glow breathes once as the player passes under it, then the sign leaves 1.2 s after
     out.push(T.alpha(-1, GG, 0.7, 0));
     out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
-    const tout = t + (p.hold || 1.2);
+    const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
+    // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
+    if (p.ride !== false && hold > 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }
-  return { sign, header: h => K.channels(h, chans), channels: C, SIZES };
+  return { sign, header: h => K.channels(h, chans), channels: C, SIZES, readHold, signBox };
 }
-module.exports = { kit, SIZES };
+module.exports = { kit, SIZES, readHold, signBox };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

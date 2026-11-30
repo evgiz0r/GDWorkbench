@@ -150,23 +150,24 @@
       "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
       "level": "levels/gdlm_89_tower_of_faces.gdlvl",
       "base": "gdlm_89_tower_of_faces",
-      "version": "GDLM 89 v4",
+      "version": "GDLM 89 v5",
       "stage": "viewer",
       "thread": {
         "title": "Build a tower climb section",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
       },
       "done": [
-        "Floors ~4 screens long, the game camera following (a staircase of rooms)",
-        "Sheol never jumps: each floor starts on its bar to the tick",
-        "Harder each floor: 0.95 to 1.27 presses/s, windows 238 to 96 ms",
-        "Can't die or skip in a transition (checked: an extra press every 0.1 s)",
+        "Each floor mixes modes: cube, ship, ball, UFO, wave, spider, swing (3 parts a floor, 1.0-1.7 presses/s)",
+        "Arch doors in each floor's colours",
+        "Lives: 3 to start, +1 each floor; one checkpoint banner per floor at its door",
+        "Sheol never jumps on a clean run; every checkpoint clears in the sim",
+        "Can't die right after a mode change (transitions check: 0)",
         "Deco pass: a design per floor, beat effects from the drop, the signature",
         "v3 checked in GD: landings, teleports, camera"
       ],
       "open": [
-        "v4 not played in GD yet",
-        "Deco is a first pass: look in the viewer and mark what to change"
+        "v5 not played in GD yet",
+        "Floor 3 is a bit easier than floor 2 (1.06 vs 1.59 presses/s)"
       ],
       "shots": [
         {
@@ -206,38 +207,40 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v2",
+      "version": "GDLM 93 v4",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
       },
       "done": [
-        "v1 played in GD: static camera pans work (PR 179)",
-        "v2 (PR 197): BORING now on top of the pong glass (GD hid text under a same-layer block)",
-        "AUTO sign, then \"ANOTHER AUTO? this has to be good...\"",
-        "Blocks pulse on the beats, flash on the song cuts; coloured pong",
-        "The auto plays to the very end, signature over it"
+        "v1 then v2 played in GD: the cameras pan fine, pong and the signs fixed (PR 197)",
+        "v3: the 97% death found (in GD a robot climbs a slope later than our sim); no robot slopes in autos now, and a check for them",
+        "v3: a fake death at ~95% (a spike, the death burst, back 0.8 s later)",
+        "v3: block colours change through the level, effects build up to a no-flash last drop with shake, zoom and sway",
+        "v3: signs readable and riding with the camera; \"OK OK / i am done soon\" before the last drop",
+        "v4: signs bigger for the zoom, BORING spaced for GD's font (checks: textcover LETTERS / SMALL)",
+        "v4: a pumping circle round the icon from the tetris on; the floor flashes on every beat; a bright finale (endbright.py: end light 16 -> 44)"
       ],
       "open": [
-        "Your look in the viewer",
-        "Your GD run of v2 (BORING and the signs should now show)"
+        "v4 in GD: the pumping circle, the bright finale, the fake death and camera effects",
+        "next: Game of Life, a live equalizer, the song's waveform and a self-playing snake (Evgeni's picks)"
       ],
       "shots": [
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 1.4,
-          "cap": "the AUTO sign"
+          "t": 75.27,
+          "cap": "pumping circle at the tetris"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 34,
-          "cap": "pong in colour, BORING"
+          "t": 84.5,
+          "cap": "ok ok, i am done soon"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 97,
-          "cap": "auto to the end"
+          "t": 95.45,
+          "cap": "the fake death"
         }
       ],
       "links": [],

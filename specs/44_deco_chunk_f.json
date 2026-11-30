@@ -510,7 +510,8 @@
    "continuous": true,
    "moon": false
   },
-  "lights": false
+  "lights": false,
+  "floor": 4
  },
  "indicators": {
   "style": "spark",

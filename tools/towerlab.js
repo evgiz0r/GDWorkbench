@@ -30,12 +30,21 @@ const FACE_TIERS = ["normal", "hard", "harder", "insane", "extreme"];
 // v4 (Evgeni 2026-11-30: floors longer than a screen, the camera following, harder each floor, the song unbroken on a clean
 // run): towergen o.long -- every floor 8 bars of Sheol, its piece starting on a bar line: 56.70 (drums + melody), 67.99 (the
 // bass drop), 79.29, 90.58, 101.88 (the loudest stretch, demon), out at 113.17 as the drums drop away.
+// v5 (Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all cube. i want good variance, more gameplay per
+// section", "much more gameplay difference"): every floor three sections of different modes (towergen o.floorBuild: a little
+// typebuild level per floor), a cube first at the door; the modes change from floor to floor, the rooms 14 rows tall.
+// (the door's cube is a cube piece, never the "entrance"; the last section may fly: towergen turns it back into a cube at the
+// run-out)
+const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["staircase", "ball", "wave"]]
+  .map(ms => ({ modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
-    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 16, zoom: 0.8 } : undefined, genCands: faces ? 5 : undefined });
+    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 16, zoom: 0.8 } : undefined, genCands: faces ? 5 : undefined,
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
+    floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static" });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
@@ -47,7 +56,7 @@ function make(o = {}) {
   // teleport brings the cube back past its x (marker up 60+) or once only (30, what the sim does)?
   if (o.side === "same") { L.objects.push({ id: 211, x: L.x0 + z.cols * 15, y: z.rows * 30 + 60, rot: 0, flipX: false, flipY: false, props: { "57": "9992", "135": "1" } });
     L.objects.push({ id: 901, x: L.x0 + z.cols * 15, y: 75, rot: 0, flipX: false, flipY: false, props: { "51": "9992", "28": "0", "29": "30", "10": "0.25", "30": "1", "85": "2" } }); }
-  const events = L.ticks.flatMap(t => [{ tick: t, type: "press" }, { tick: t + HOLD, type: "release" }]);
+  const events = L.events(HOLD);
   let w = GD.makeWorld(L.objects, L.header), r = GD.run(w, events);
   // v4: the deco pass (tools/towerdeco.js: block and structure designs per floor, effects on Sheol), then the route again
   if (faces && z.room.long && r.done && !r.dead && o.deco !== false) { const D = require("./towerdeco.js").deco(L, z, r);
@@ -75,9 +84,23 @@ function make(o = {}) {
   return { z, L, events, r, stations, unsafe, marker: Object.keys(fired).length };
 }
 
+function addLives(OUT, events, objects) {
+  const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
+  const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn", "off", "--groups", "9000", "--at", doors.join(","), "--route", PL, "--out", OUT],
+    { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
+  console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
+  const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
+  const sh = ev[0].tick - events[0].tick; probe.events = ev; probe.stations.forEach(st => { st.at += sh; }); probe.watch.shots = probe.watch.shots.map(t => t + sh); probe.lives = { lives: 3, gain: 1, doors };
+  fs.writeFileSync(pj, JSON.stringify(probe, null, 1)); console.log("  lives: route and probe file moved by the start lane (" + sh + " ticks)");
+}
+
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
   const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);
+  // --lives-only: the lives step again on the written level (its .planned.json = the route without lives)
+  if (argv.includes("--lives-only")) { const R = require("./io.js").readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
+    if (R.level.objects.some(q => q.id === 3641)) { console.log("already has lives: rebuild without --lives-only"); process.exit(1); } addLives(OUT, ev, R.level.objects); return; }
   const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side });
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
@@ -96,6 +119,13 @@ function main(argv = process.argv.slice(2)) {
   fs.writeFileSync(OUT.replace(/\.gdlvl$/, ".probe.json"), JSON.stringify({ level: NAME, from: "tools/towerlab.js", stations: M.stations, events: M.events,
     watch: { groups: [...Array(M.z.floors).keys()].map(k => T.CAM_G + k).concat([9991, 9992], cd), every: 4, shots, half: true } }, null, 1));
   console.log("wrote", path.relative(process.cwd(), OUT), "+ .probe.json");
+  // v5 LIVES (Evgeni 2026-11-30: "we wanted the lives implemented ( lets start with 3 , gain 1 as you go level 1 up, each level
+  // restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we dont instantly need to hit"): tools/lives.js on
+  // the written level -- 3 lives, +1 at each floor reached, one checkpoint at each floor's door (the calm bar of its 3-2-1, no
+  // press needed), the lives' own marker in the floor's colours; no slow-motion respawn (the door's 3-2-1 is the countdown);
+  // the song seeks to the floor's moment on a respawn. The route and the probe file follow the lives' start lane.
+  if (side === "faces" && !argv.includes("--no-lives")) addLives(OUT, M.events, M.L.objects);
+
 }
 module.exports = { make, main };
 if (require.main === module) main();
