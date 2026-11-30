@@ -8,8 +8,8 @@ const E = require("../tools/endscene.js"), T = require("../tools/loosetext.js"),
 // Hellgate's gate ending: "the sky goes black" (tools/hellgate_ending.js F) -- the rule it breaks
 const he = E.check(R("levels/gdlm_44_hellgate_ending.gdlvl")); ok(he.black, "endscene: Hellgate's gate ending is BLACK");
 const dc = E.check(R("levels/gdlm_44_deco_chunk_f_coherent_energetic.gdlvl")); ok(!dc.black && !dc.still, "endscene: deco chunk f ends lit and moving");
-// the family's dialogue lines are shown ~2.5 s for 3-5 words
-const fam = T.check(R("levels/gdlm_95_the_family.gdlvl")); ok(fam.issues.some(s => /^SHORT/.test(s)) && !fam.issues.some(s => /^LOOSE/.test(s)), "loosetext: the family's lines are on plates but too short to read");
+// the family v1 showed its lines ~1.3 s for 3-5 words; v2 holds each one long enough (into the play, over the family)
+const fam = T.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fam.issues.length, "loosetext: the family's lines are on plates and long enough to read (" + fam.issues.join("; ") + ")");
 const tow = T.check(R("levels/gdlm_89_tower_of_faces.gdlvl")); ok(tow.issues.some(s => /^LOOSE: "FLOOR 1 \/ 5"/.test(s)), "loosetext: the tower's floor labels have no plate");
 const cat = T.check(R("levels/gdlm_90_cat_and_tv.gdlvl")); ok(!cat.issues.length, "loosetext: cat and tv's words are fine");
 // the lives HUD sits top left, fixed (lives v8)
