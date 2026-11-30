@@ -32,6 +32,26 @@ function catParts(cu, cv, d, o = {}) {
   return parts;
 }
 
+// THE cat, drawn anywhere (Evgeni 2026-11-30: "the cat is ugly in the second, can we reuse the exact same one as in the first
+// table? ... its all the same cat"): catParts in the tables' projection (D3.U, D3.V) scaled by k, with an origin; the same
+// fur, dark and eye colours as the table's cat. o = { x, y (screen spot of the cat's (0, 0, 0)), k, cu, cv, d, paw, C, z, zo,
+// groups, pawGroups }. Returns the objects; the paw part goes in pawGroups when given.
+const CAT_COL = { fur: { top: [82, 82, 94], front: [58, 58, 68], side: [40, 40, 48] }, dark: { top: [46, 46, 54], front: [30, 30, 36], side: [22, 22, 26] }, eye: [200, 255, 80], pupil: [10, 10, 12] };
+function drawCat(o) {
+  const D3 = require("./depth3d.js"), k = o.k || 1, cu = o.cu || 0, cv = o.cv || 0, d = o.d || [-1, 0], out = [];
+  const S = (u, v, h) => [o.x + k * (u * D3.U[0] + v * D3.V[0]), o.y + k * (u * D3.U[1] + v * D3.V[1] + h)], st = { S };
+  const C3 = c => ({ top: o.C(c.top), front: o.C(c.front), side: o.C(c.side) }), fur = C3(CAT_COL.fur), dark = C3(CAT_COL.dark);
+  const parts = catParts(cu, cv, d, { paw: o.paw }).map(q => Object.assign(q, { dep: depthOf(D3.U, D3.V, q.base.reduce((s2, b) => [s2[0] + b[0] / 4, s2[1] + b[1] / 4], [0, 0])) }));
+  parts.sort((a, b) => b.dep - a.dep);
+  let zo = o.zo || 0;
+  for (const q of parts) { out.push(...D3.prism(st, q.base, q.h, q.h0, q.k === "dark" ? dark : fur, o.z || "T2", zo, q.tag === "paw" && o.pawGroups ? o.pawGroups : o.groups)); zo += 3; }
+  if (d[0] * D3.U[1] + d[1] * D3.V[1] < 0) for (const b of [-2.6, 2.6]) {
+    const n = [-d[1], d[0]], c = [cu + 19 * d[0] + b * n[0], cv + 19 * d[1] + b * n[1]];
+    const sq = (r, hh) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => S(c[0] + x * n[0], c[1] + x * n[1], hh + y));
+    out.push(...D3.poly(sq(1.5, 16), o.C(CAT_COL.eye), o.z || "T2", zo, o.groups)); out.push(...D3.poly(sq(0.6, 16), o.C(CAT_COL.pupil), o.z || "T2", zo + 1, o.groups)); }
+  return { objects: out, S, zoNext: zo + 2, fur, dark };
+}
+
 // screen depth of a point (u, v): bigger = farther (up the screen); draw far first
 function depthOf(U, V, q) { return q[0] * U[1] + q[1] * V[1]; }
 
@@ -169,6 +189,7 @@ function tv(env, c) {
   add(poly(scr, glass, "T2", 40, [gT]));
   add(poly([Sw(u - 0.4, v0 + m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 8), Sw(u - 0.4, v0 + m, h1 - m - 8)], glow, "T2", 41, [gT]));
   for (let hh = h0 + m + 8; hh < h1 - m - 20; hh += 12) add(poly([Sw(u - 0.4, v0 + m, hh), Sw(u - 0.4, v1 - m, hh), Sw(u - 0.4, v1 - m, hh + 1.5), Sw(u - 0.4, v0 + m, hh + 1.5)], line, "T2", 41, [gT]));
+  for (const q of out) q.keep = true;          // what stays when the rest of the scene clears (depth3d handFade)
   return out;
 }
 
@@ -323,4 +344,4 @@ function propCheck(st, props, scene) {
   const seen = new Set(); return notes.filter(n => { const k = n.level + n.what.split(" at ")[0]; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-module.exports = { dressing, build, propCheck, catParts, AHEAD };
+module.exports = { dressing, build, propCheck, catParts, drawCat, CAT_COL, AHEAD };

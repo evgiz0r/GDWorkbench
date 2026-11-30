@@ -1009,6 +1009,8 @@ each level ... now the song is cut off on each level its not smooth. if i just 1
 **GDLM 89 v5: mixed-mode floors, arch doors, lives** (Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all
 
 v5 in GD (Evgeni 2026-11-30): the first ~0.2 s showed default colours (the room's colour triggers sat after the lives' start lane; now moved into it + into the header); at floor 1's end the ball flew out: the run-out's stretched cube / gravity gate missed (or GD does not grow a portal box with key 129) and part of floor 1's ceiling was missing. towerlab `seal()` now fills each floor's ceiling, stacks normal-size gate portals (hidden, MACH_G) over each stretched gate and runs the teleport column to the ceiling; `tools/escape.js --unscaled` finds no way out.
+
+v5.1 against rules.js (2026-11-30; the checks had judged the tower on a ghost: planned.js did not read towerlab's exact `{events}` file, fixed): the end went near black (after the demon floor the cube ran out on one row of blocks under the demon sky) -- towerdeco `summit()` now puts the tower's roof under the run-out (top floor's block colour, its light line), lifts the sky to a lit red after the last flare and stands light pillars along it that breathe on every beat to the end; the floor names and FLOOR k / 5 labels are on plates (towergen `plateLabel`: block-colour plate, light frame, T3 / words T4; label 0.6, name 0.7 so they read at the 0.8 zoom); the rail digits moved to T4 (glows covered them); the end signature rebuilt with today's signature.js (the old one had its words on B1, behind the tower's blocks).
 cube. i want good variance, more gameplay per section", "the doors should be nicer visually", lives "start with 3, gain 1 as
 you go level 1 up, each level restarts", one checkpoint per floor). `towergen.gen({..., floorBuild: [{modes: [{mode, type?}],
 pace?}], genRows, floorPace})`:
@@ -1026,6 +1028,18 @@ pace?}], genRows, floorPace})`:
   glow, jambs with light capitals, a keystone, a threshold, a chevron over the way up;
 - lives: towerlab runs `tools/lives.js add --lives 3 --gain 1 --respawn off --at <each door>` on the written level (LIVES.md
   "v11"): a checkpoint in each door's calm bar, the lives' marker in the floor's colours, the song seeking there on a respawn.
+
+**GDLM 89 v5.1 in GD (Evgeni 2026-11-30 05:11, TowerOfSkill-GDWB 7efd12de, no recording; probe logs 1796008104983 / 126312 /
+133936):** "its not bad". Three attempts with lives: died twice in the UFO room, then cleared on the next life.
+- **The saw in the UFO is too hard.** Both deaths are at x ~5983-6021: a saw 1706 at (6015, 780), scale 1.3, in a room from
+  the floor top at 720 to the roof bottom at 870 (150 units). The gap above the saw is ~2 blocks and the gap below ~1 block,
+  for a UFO that hops. Death 1: the saw itself (tick 4503, UFO, y 802 level). Death 2: obj -1 at (6021, 869), the roof by
+  the gap over the saw. Fix: smaller saw or a taller room (3+ blocks of room on the side the route takes:
+  tools/shiproom.js's rule, which should flag it -- check why it didn't, UFO may not be covered).
+- **After the first death the lives HUD stopped showing, though the lives still worked** (LIVES.md: the HUD's groups or
+  its show trigger are not re-fired after a respawn teleport).
+- **Apart from the UFO saw it is maybe slightly too easy.**
+
 
 ## The timing knob: every click's window to a target (2026-11-29)
 

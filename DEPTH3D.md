@@ -276,3 +276,33 @@ His clear of a27e27f9 measured the TV hole showing only y 17-332: `D3.tiles()` o
 units (the bezel reached 50 units into the hole), and GD's ship camera sat at y ~305 with the hole centred at 150. Fixed:
 tiles are exact, the view is offset onto the hole (`camY`), and tvscene / monitorscene FAIL when a bezel piece reaches into
 the band's rows + 15 or the hole does not hold the band.
+
+## Round 6 (Evgeni on GDLM 90, 2026-11-30)
+
+- **One cat drawing:** `depthprops.drawCat(o)` is the table cat as a function; the TV part's cat on the sideboard (reaching
+  into the screen with a slow arm, 1.6 s in / out) and the framed picture behind the TV (the cat holding a mug) both use it.
+- **The room in the table's projection** ("the view we had on the table, but somehow extending it to floor"): ballroom.js
+  THETA 25, across lean -V (0.819 / 0.574), KS 0.42, KX 0.9, cy -35. The ball is drawn at the near wall, its height locked
+  to the player, its x moved by triggers made from the saved route's y(t) (looked up by x, since the hit's time warp shifts ticks).
+- **No jump cuts:** table -> TV = `handFade` (everything but the TV fades while the camera slowly zooms onto it), a short dark
+  dip, then the TV view eases in from zoom 0.8 / tilt 0 over 1.4 s; TV -> room = a dark dip and a 1.25 -> 0.85 zoom-out over 1.2 s.
+- **Slower motion** for hands and the cat (1.2-1.6 s moves). Ambient loops start on a beat and last 5-6 beats, so no tween ends
+  just before a hit (rules.js "beat early": 0).
+- The review video runs from 0 s (`--from 0`), not from the first scene change.
+
+## Round 7 (Evgeni on round 6, 2026-11-30)
+
+- **The room ball was never drawn in the viewer**: the ending's scale trigger (2067) on the ball's group sent it to the
+  physics' pose, which has no camera / player locks, so it was drawn where it was built, far behind the view. lib/vfx.js now
+  keeps a locked + scaled group (`node tests/vfx_lockscale.js`). The round-6 FRAME box was also wrong (the view's bottom was
+  at y -68 at zoom 0.85, not -40): ballroom.js `frameAt(zoom)` from the camera's own rule, and rule 3 checks the ball's spot
+  and the far wall level with it (where the cat sleeps and runs). The room is at zoom 0.75, cx -30.
+- **The TV cat** jumps from the sideboard onto the TV's top (an arc), leans down as its near front leg reaches over the screen
+  (the body dips toward the paw and bobs with each pat), pulls back, sits, and jumps off later; it sits low on the TV's top (catSink) so it stays in the view (the viewer ignores a camera offset in y, so no lift).
+- **The room cat's chase** ends 0.9 s ahead of the ball (on the sofa's back), so it stays in the frame.
+- **The ending**: no GD level inside the monitor (Evgeni: "just the regular effect of finishing a level"). The ball goes into
+  the computer, the room's slide eases to a stop and pans the computer to the middle, the screen flashes, confetti, a glow on
+  every other beat, the signature, and GD's own level complete over the room (story3d.js `ROOM.finale`). The ball hops into the
+  screen (lift 45, 0.6 s up, 0.5 s down) and shrinks, so the flash lands on the strong beat at 61.70 s (rules.js beat early 0).
+- **Portals while the player is hidden** (Evgeni: "when i enter the last computer, i see the portal spam behind me"):
+  tools/machinery.js now flags a real portal on screen between hide-player and show-player, in rules.js; GDLM 90: 0.

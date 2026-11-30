@@ -1,7 +1,7 @@
 // tools/storyfight.js -- the interaction kit: deco that the player fights (STORYFIGHT.md).
 //   const SF = require("./storyfight.js"); const kit = SF.kit({ xOfT, ctx });   // ctx: tools/effects.js FX.context
-//   kit.base({ sky, ground })            the whole-level machinery: player-relative locks, the family's collision block,
-//                                        the hidden kill spike, GD's ground hidden and our own drawn in its place
+//   kit.base({ sky, ground })            the whole-level machinery: player-relative locks, GD's ground hidden and our own
+//                                        drawn in its place
 //   kit.family({ colours, arrive: [t0, t1] })   three cubes behind the player that walk in, hop and follow
 //   kit.skeleton({ tHit, hp, ... })      a big skeleton buried in the ground: wakes, rises, runs at the player; a jump into
 //                                        its upper body hits it (flash, knockback, a bone chip, a slash); the last hit kills
@@ -11,8 +11,11 @@
 //   kit.objects()                         everything made, + the prelude
 // How it works in GD (keys read from 48 rated 2.2 levels, STORYFIGHT.md "GD's interaction triggers"):
 //   - a collision trigger 1815 (player 1, 138 = 1) meets a collision block 1816 on the monster -> it SPAWNS the hit group
-//   - the monster's body block (shared id) meets the family's tall block -> the family flashes and a hidden spike locked
-//     on the player is switched on: the player dies. Monsters themselves never kill.
+//   - the kill is a plain hazard: a hidden column of spikes (opacity 0, the whole height) rides just behind each monster, so
+//     a monster nobody cut down kills the player as it reaches the family (v2, 2026-11-30: in GD the v1 body-block-meets-
+//     family-block collision never fired, an idle player lived). The last hit switches the column off with the body.
+//   - only the laser's beam is a dynamic collision block (94); the monsters' stage blocks are not (GD checks a dynamic block
+//     against the others: one dynamic side is enough either way)
 //   - hit points = stages: block j is on; hit j switches it off, and 0.35 s later block j+1 on (a new collision start)
 //   - an event trigger 3604 (430 = 69, the button goes down in any mode) spawns the sword swing / the laser
 //   - the sim (lib/physics.js "listeners") and the viewer (lib/vfx.js, the run's spawn log) do the same.
@@ -30,7 +33,7 @@ const stop = g => K.trig(1616, 0, { 51: String(g) });
 const coll = (x, a, b, g, o = {}) => K.trig(1815, x, Object.assign(a === "P1" ? { 138: "1" } : { 80: String(a) }, { 95: String(b), 51: String(g), 56: "1" }, o.exit ? { 93: "1" } : {}));
 const event = (x, evs, g) => K.trig(3604, x, { 430: evs.join("."), 51: String(g) });
 const col = (ch, rgb, secs, op, blend) => { const t = K.colour(0, ch, rgb, secs, op); if (blend) t.props["17"] = "1"; return t; };
-const cblock = (x, y, w, h, id, groups) => K.obj(1816, x, y, { sx: w / 30, sy: h / 30, groups, props: { 80: String(id), 94: "1" } });
+const cblock = (x, y, w, h, id, groups, dyn) => K.obj(1816, x, y, { sx: w / 30, sy: h / 30, groups, props: Object.assign({ 80: String(id) }, dyn ? { 94: "1" } : {}) });
 
 function kit({ xOfT, ctx }) {
   const out = [], add = (...as) => { for (const a of as) for (const o of [].concat(a)) out.push(o); };
@@ -57,16 +60,10 @@ function kit({ xOfT, ctx }) {
     sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B4", -10 + i, [G.P])); });
     const gch = ctx.channel(o.ground || [18, 16, 24]), lch = ctx.channel(o.groundLine || [70, 60, 90]);
     add(rect(60, -160, 2200, 320, gch, "T3", 20, [G.P]), rect(60, -1.5, 2200, 3, lch, "T3", 21, [G.P]));
-    // the family's block (tall: a monster at any height reaching the family counts) and the hidden kill spike
-    add(cblock(-95, 300, 100, 900, ids.family, [G.P]));
-    const kch = ctx.channel([255, 0, 0], { opacity: 0 });
-    add(D(8, 0, 15, { ch: kch, s: 2, z: "B1", groups: [G.PY, K_.kill] }), T.toggle(-20, K_.kill, false));
-    // a monster's body reaching the family: they flash red, the screen shakes, 0.3 s later the spike under the player is on
-    add(coll(-15, ids.body, ids.family, K_.famHit));
-    add(sp(T.alpha(0, K_.fam, 0.25, 0.05), K_.famHit), sp(spawn(api._famBack || (api._famBack = ctx.group()), 0.12), K_.famHit),
-        sp(T.alpha(0, K_.fam, 1, 0.1), api._famBack), sp(T.shake(0, 3, 0.3), K_.famHit),
-        sp(spawn(api._killOn || (api._killOn = ctx.group()), 0.3), K_.famHit), sp(T.toggle(0, K_.kill, true), api._killOn));
   };
+  // ---- the kill: a hidden column of spikes over the whole height (y 0-300), at x, in groups (it rides with its monster)
+  api.column = (x, dy, groups) => { const kch = api._kch || (api._kch = ctx.channel([255, 0, 0], { opacity: 0 }));
+    for (const y of [30, 90, 150, 210, 270]) add(D(8, x, y + dy, { ch: kch, sx: 1, sy: 5.5, z: "B1", groups: [].concat(groups) })); };
 
   // ---- the family: three cubes with eyes, behind the player (relative x -55, -95, -135), walking in over `arrive`
   api.family = (o = {}) => {
@@ -78,9 +75,10 @@ function kit({ xOfT, ctx }) {
       const g = ctx.group(), dx = -55 - 40 * i, s = 24 - 2 * i, ch = ctx.channel(rgb), dk = ctx.channel(rgb.map(v => Math.round(v * 0.55)));
       const x = dx - (o.from || 380), y = s / 2;
       const gs = [G.P, K_.fam, K_.famY, walk, g];
-      add(rect(x, y, s + 4, s + 4, dk, "T1", 1, gs), rect(x, y, s, s, ch, "T1", 2, gs),
-          rect(x + s * 0.18, y + s * 0.12, s * 0.22, s * 0.3, wh, "T1", 3, gs), rect(x + s * 0.38, y + s * 0.12, s * 0.22, s * 0.3, wh, "T1", 3, gs),
-          rect(x + s * 0.22, y + s * 0.08, s * 0.1, s * 0.16, eye, "T1", 4, gs), rect(x + s * 0.42, y + s * 0.08, s * 0.1, s * 0.16, eye, "T1", 4, gs));
+      const Z = o.z || "T1", z0 = o.zo || 0;   // o.z "B2": a back lane, behind the play blocks (v2: no walking through walls)
+      add(rect(x, y, s + 4, s + 4, dk, Z, z0 + 1, gs), rect(x, y, s, s, ch, Z, z0 + 2, gs),
+          rect(x + s * 0.18, y + s * 0.12, s * 0.22, s * 0.3, wh, Z, z0 + 3, gs), rect(x + s * 0.38, y + s * 0.12, s * 0.22, s * 0.3, wh, Z, z0 + 3, gs),
+          rect(x + s * 0.22, y + s * 0.08, s * 0.1, s * 0.16, eye, Z, z0 + 4, gs), rect(x + s * 0.42, y + s * 0.08, s * 0.1, s * 0.16, eye, Z, z0 + 4, gs));
       K_.cubes.push({ g, dx, s, rgb });
     });
     add(T.move(at(ta), walk, o.from || 380, 0, tb - ta, 13));
@@ -96,7 +94,8 @@ function kit({ xOfT, ctx }) {
     const g = ctx.hideAtStart(ctx.group()), ch = o.ch || (api._txt || (api._txt = ctx.channel([255, 248, 230])));
     const bch = api._bub || (api._bub = ctx.channel([8, 8, 16], { opacity: 0.7 }));
     const dx = o.dx ?? -40, y = o.y ?? 120, w = Math.max(80, text.length * 7.6 + 20), gs = [o.y != null && o.py ? G.PY : G.P, g];
-    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T3", zo: 40, groups: gs }), rect(dx, y, w, 26, bch, "T3", 39, gs));
+    // the plate one layer behind the words: GD draws text under a plain block on its own layer (tools/textcover.js)
+    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T3", zo: 40, groups: gs }), rect(dx, y, w, 26, bch, "T2", 39, gs));
     add(fade(at(t0), g, 1, 0.25), fade(at(t1 - 0.3), g, 0, 0.3));
   };
 
@@ -174,9 +173,10 @@ function kit({ xOfT, ctx }) {
     // a mound of dirt where it lies (stays when it rises)
     const mch = api._mound || (api._mound = ctx.channel([34, 28, 36]));
     add(...poly([[x0 - 34, 0], [x0 - 18, 9], [x0 + 18, 9], [x0 + 34, 0]], mch, "T3", 22, []));
-    // the hit box: the upper body (only a jumping player reaches it); the body box for the family
+    // the hit box: the upper body (only a jumping player reaches it); the kill column 55 behind it (it reaches the player as
+    // the skeleton reaches the family)
     const box = { x: x0 - 4 * s, y: y0 + 80 * s, w: 64 * s, h: 64 * s };   // where it lies; it rises with the skeleton
-    add(cblock(x0, y0 + 55 * s, 40 * s, 110 * s, ids.body, [g, body]));
+    api.column(x0 + 55, -bury, [g, body]);
     add(T.toggle(at(tW), body, true));
     // wake: a shake of the skull, rise, run (the run trigger is in its own group, so the last hit can stop it)
     add(T.rotate(at(tW - 0.25), sk, 12, 0.12), T.rotate(at(tW - 0.12), sk, -12, 0.12));
@@ -194,7 +194,7 @@ function kit({ xOfT, ctx }) {
     const c1 = ctx.channel([255, 70, 90], { blend: true }), c2 = ctx.channel([255, 230, 230], { blend: true });
     const gs = [G.PY, g];
     add(rect(20 + len / 2, 15, len, 8, c1, "T2", 10, gs), rect(20 + len / 2, 15, len, 2.5, c2, "T2", 11, gs), ...disc(22, 15, 8, c2, "T2", 12, gs));
-    add(cblock(20 + len / 2, 15, len, 10, ids.laser, gs));
+    add(cblock(20 + len / 2, 15, len, 10, ids.laser, gs, true));
     add(event(at(o.t0), [69], on));
     add(sp(T.toggle(0, g, true), on), sp(spawn(offG, o.beam || 0.12), on), sp(T.toggle(0, g, false), offG));
     // after t1 a press still spawns the beam (a listener stays on), but it is drawn at opacity 0 and nothing is left to hit
@@ -215,13 +215,27 @@ function kit({ xOfT, ctx }) {
     add(...poly([[x0 + sz * 0.15, y - sz * 0.55], [x0 + sz * 0.55, y - sz * 0.25], [x0 + sz * 0.75, y - sz * 0.62]], ch2, "B1", 3, [g, wisp]));
     add(...disc(x0 - sz * 0.12, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6), ...disc(x0 + sz * 0.06, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6));
     add(rect(x0 - sz * 0.48, y + sz * 0.02, sz * 0.22, sz * 0.07, ch2, "B1", 6, [g, core], { rot: -15 }));
-    add(cblock(x0, y, sz * 0.7, sz * 0.8, ids.body, [g, body]));
+    api.column(x0 + 60, 0, [g, body]);
     add(fade(at(tW - 0.3), g, 1, 0.4), T.toggle(at(tW), body, true));
     const runT = T.move(at(tW), g, -u * 10, 0, 10, 0); runT.props["57"] = String(run); add(runT);
     for (let t = tW - 0.3; t < tW + 5; t += 0.8) add(T.move(at(t), g, 0, 12, 0.4, 13), T.move(at(t + 0.4), g, 0, -12, 0.4, 13));
     hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
       box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: tW, run, bodyG: body,
       onDeath: [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
+    // v3 (Evgeni 2026-11-30: "in the flying, lets mark where the ghost is coming from, so we can aim properly"): o.mark = lead
+    // seconds. A glowing chevron at the right edge of the view, at the wraith's height, pulsing from `lead` s before the wraith
+    // comes into view until it is in; tools/entrymark.js checks every threat that comes in from off screen has one.
+    if (o.mark) { const AHEAD = 360, tIn = tW + Math.max(0, (x0 - sz * 0.4 - at(tW) - AHEAD) / (V + u));
+      const mg = ctx.hideAtStart(ctx.group()), mx = AHEAD - 26, gs = [G.P, mg];
+      const glow = api._mglow || (api._mglow = ctx.channel(rgb, { blend: true, opacity: 0.55 })), mk = api._mk || (api._mk = ctx.channel([255, 236, 120], { blend: true }));
+      add(...disc(mx, y + 4, 22, glow, "T1", 20, gs, 10));
+      for (const [ox, L, th] of [[-10, 18, 4], [5, 13, 3]]) { const cx = mx + ox + L / 2 * 0.82, dy = L / 2 * 0.57;   // two "<" arrows, pointing the way it comes
+        add(rect(cx, y + 4 + dy, L, th, mk, "T1", 21, gs, { rot: -35 }), rect(cx, y + 4 - dy, L, th, mk, "T1", 21, gs, { rot: 35 })); }
+      const t0 = tIn - o.mark;
+      add(fade(at(t0), mg, 1, 0.15));
+      for (let t = t0 + 0.2, n = 0; t < tIn - 0.1; t += 0.2, n++) add(fade(at(t), mg, n % 2 ? 1 : 0.45, 0.15));
+      add(fade(at(tIn + 0.15), mg, 0, 0.3));
+      api.marks = (api.marks || []).concat([{ tIn: +tIn.toFixed(2), t0: +t0.toFixed(2), y }]); }
     return { x0, tW, g };
   };
 

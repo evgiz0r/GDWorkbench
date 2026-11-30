@@ -5,8 +5,9 @@
 // itself is built by tools/levelsigns.js (knowledge/text_design.md). For every text object (914) the run shows:
 //   LOOSE  no plate behind it: no drawn non-text object on a lower layer (key 24, or the same layer earlier in order) covering
 //          70%+ of the words' box -- words floating in the air
+//   BAREPLATE the plate under the words has no frame (4+ thin bars / corners along its edges, lib/plateframe.js)
 //   SHORT  on screen (in GD's view, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
-// The signature overlay (channels 976-989 / groups 960-969) is its own design and is left out; words that never show on the
+// The signature is held to the same rules since 2026-11-30 (tools/signature.js plate(): its words over a plate, T4); words that never show on the
 // run (a respawn's "-1 LIFE") get only the LOOSE test; a text with no word of 2+ letters (a countdown digit, a HUD count, a "z") is drawing and left out. textcover.js checks the other half (a block over the words).
 // check(file) -> {name, texts, issues: [..]}; rules.js "text".
 "use strict";
@@ -15,14 +16,13 @@ const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js");
 const CHAR_W = 21, LINE_H = 30, COVER = 0.7;
 
-const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 function box(q) { const t = SV.textOf(q), s = +((q.props || {})[32] || 1), lines = t.split("\n"), n = Math.max(...lines.map(l => l.length));
   return { hw: Math.max(8, n * CHAR_W * s / 2), hh: Math.max(8, lines.length * LINE_H * s / 2) }; }
 
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, out = { name: P.R.name, file, texts: 0, issues: [] };
   const texts = []; // words only: a lone number (a countdown, a HUD count) or a lone glyph (a sleeping cat's "z", an arcade's falling letters) is drawing, not words
-  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && !isSig(q) && t && /[A-Za-z]{2,}/.test(t)) texts.push(i); });
+  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && t && /[A-Za-z]{2,}/.test(t)) texts.push(i); });
   out.texts = texts.length; if (!texts.length) return out;
   // plates: drawn objects near each text, on a lower layer (or the same layer, earlier in z order)
   const near = new Map(); for (const i of P.drawn) { const q = objs[i]; if (q.id === 914) continue; const c = Math.floor(q.x / 300); if (!near.has(c)) near.set(c, []); near.get(c).push(i); }
@@ -44,6 +44,19 @@ function check(file, o = {}) {
     for (let ix = -2; ix <= 2; ix++) for (let iy = -1; iy <= 1; iy++) { n++; const x = q.x + ix * b.hw / 2.5, y = q.y + iy * b.hh / 1.5;
       if (cands.some(p => { const [w, h] = SV.sizeOf(p); return Math.abs(p.x - x) <= w && Math.abs(p.y - y) <= h; })) hit++; }
     if (hit / n < COVER) out.issues.push(`LOOSE: ${label} has no plate behind it (${Math.round(hit / n * 100)}% of its box): make it a sign (tools/levelsigns.js)`);
+    else {
+      // BAREPLATE (Evgeni 2026-11-30: "a nicer frame ... it seems like a rectangle. we need frames around texts"): the plate under
+      // the words needs a frame -- 4+ thin pieces (bars / corners, half-size 6 or less one way) along its edges (lib/plateframe.js)
+      const plate = cands.filter(p => { const [w, h] = SV.sizeOf(p); return Math.abs(p.x - q.x) <= w && Math.abs(p.y - q.y) <= h; })
+        .sort((u, v) => { const a1 = SV.sizeOf(u), a2 = SV.sizeOf(v); return a2[0] * a2[1] - a1[0] * a1[1]; })[0];
+      if (plate) { const [pw, ph] = SV.sizeOf(plate);
+        const all = [].concat(...[-1, 0, 1].map(d => near.get(Math.floor(q.x / 300) + d) || [])).map(j => objs[j]);
+        const edge = all.filter(f => { if (f === plate) return false; const [fw, fh] = SV.sizeOf(f); if (Math.min(fw, fh) > 6) return false;
+          const nx = Math.abs(Math.abs(f.x - plate.x) - pw) <= 8 && Math.abs(f.y - plate.y) <= ph + 8, ny = Math.abs(Math.abs(f.y - plate.y) - ph) <= 8 && Math.abs(f.x - plate.x) <= pw + 8;
+          return nx || ny; }).length;
+        if (edge < 4) out.issues.push(`BAREPLATE: ${label} sits on a bare rectangle (${edge} frame piece(s)): give it a frame (lib/plateframe.js)`);
+      }
+    }
     const need = 1.5 + 0.55 * words, s = seen.get(i);
     // under 0.3 s on screen: a flash on a ghost run, not words shown to read
     if (s.best >= 0.3 && s.best + 1e-6 < need) out.issues.push(`SHORT: ${label} is on screen ${s.best.toFixed(1)} s in one stretch, ${need.toFixed(1)} s needed to read ${words} word(s)`);

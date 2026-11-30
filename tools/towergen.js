@@ -555,8 +555,8 @@ function longRunIn(k, top, cd, beat, inner, theme, F) {
   // hidden from the start (touch at the run-up's height, before the room)
   for (let i = 0; i < 3; i++) out.push(obj(1049, -RUNUP * 30 + 75 + i * 8 + k * 24, 15, { props: { "11": "1", "51": String(g(i)), "56": "0" } }));
   if (theme) { if (k > 0) for (const [ch, rgb] of theme.fade(k)) out.push(touch(899, 60, { "23": String(ch), "7": String(rgb[0]), "8": String(rgb[1]), "9": String(rgb[2]), "10": String(+(4 * beat).toFixed(3)) }));
-    out.push(obj(914, 105, top + inner - 40, { props: { "31": b64("FLOOR " + (k + 1) + " / " + F), "32": "0.5", "21": String(TH_LIGHT + k), "25": "-2" } }));
-    out.push(obj(914, 105, top + inner - 62, { props: { "31": b64(theme.name(k)), "32": "0.7", "21": String(TH_LIGHT + k), "25": "-2" } })); }
+    out.push(...plateLabel(105, top + inner - 36, "FLOOR " + (k + 1) + " / " + F, 0.6, k));
+    out.push(...plateLabel(105, top + inner - 68, theme.name(k), 0.7, k)); }
   return out;
 }
 
@@ -673,6 +673,16 @@ const FACE_NAME = { easy: "EASY", normal: "NORMAL", hard: "HARD", harder: "HARDE
 const TH_BLOCK = 600, TH_LIGHT = 620, TH_GLOW = 640;
 function faceOf(t) { if (typeof t === "string") return FACES[t] ? t : "normal";
   return Object.entries(TIERS).reduce((a, [n, v]) => Math.abs(v - t) < Math.abs(TIERS[a] - t) ? n : a, "normal"); }
+// A LABEL ON A PLATE (DESIGN_RULES.md "Text", knowledge/text_design.md; rules.js "text" flagged v5's floor names as loose words):
+// a dark plate in the floor's block colour with a thin frame in its light, on T3, the words on T4 over it (GD draws a text
+// under a plain block of its own layer, so the words sit a layer up). Static wall labels: no arrival, they are part of the room.
+function plateLabel(x, y, text, s, k, props) {
+  const b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_"), extra = props || {};
+  const w = String(text).length * 25 * s + 24, h = 30 * s + 12, sq = (ww, hh, ch, zo) => obj(211, x, y, { props: Object.assign({}, extra,
+    { "21": String(ch), "128": String(+(ww / 30).toFixed(3)), "129": String(+(hh / 30).toFixed(3)), "24": "9", "25": String(zo) }) });
+  return [sq(w + 4, h + 4, TH_LIGHT + k, 1), sq(w, h, TH_BLOCK + k, 2),
+    obj(914, x, y, { props: Object.assign({}, extra, { "31": b64(text), "32": String(s), "21": String(TH_LIGHT + k), "24": "11", "25": "3" }) })];
+}
 function themeOf(tiers, F) {
   const face = k => faceOf(tiers[Math.min(k, tiers.length - 1)]), col = k => FACES[face(k)];
   const ground = k => col(k)[1].map(v => Math.round(v * 0.55));
@@ -702,11 +712,11 @@ function themeObjs(room, objs, dx, runup) {
     out.push(sq(cx, top + 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, top + 4, W, 0.3, TH_GLOW + k, -4));
     out.push(sq(cx, ceil - 1, W, 0.07, TH_LIGHT + k, -2), sq(cx, ceil - 4, W, 0.3, TH_GLOW + k, -4));
     // the tier's name over the room, in the gap above its ceiling
-    out.push(obj(914, cx, ceil + 30 + (GR > 1 ? 15 : 0), { props: { "31": b64(th.name(k)), "32": "0.55", "21": String(TH_LIGHT + k), "25": "-2" } }));
+    out.push(...plateLabel(cx, ceil + 30 + (GR > 1 ? 15 : 0), th.name(k), 0.7, k));
     // the rail outside both walls: a thin line the room's height, a tick at its floor, the floor's number on the left
     for (const side of [-1, 1]) { const x = side < 0 ? dx - 24 : dx + W * 30 + 24;
       out.push(sq(x, (top + ceil) / 2, 0.06, (ceil - top) / 30, TH_LIGHT + k, -2), sq(x - side * 6, top + 1, 0.4, 0.07, TH_LIGHT + k, -2));
-      if (side < 0) out.push(obj(914, x - 22, top + 20, { props: { "31": b64(String(k + 1)), "32": "0.5", "21": String(TH_LIGHT + k), "25": "-2" } })); }
+      if (side < 0) out.push(obj(914, x - 22, top + 20, { props: { "31": b64(String(k + 1)), "32": "0.6", "21": String(TH_LIGHT + k), "24": "11", "25": "-2" } })); }
     // THE CLIMB SO FAR (the notation round the tower, Evgeni 2026-11-29: "some interesting notation around that tower"): a
     // strip of F squares beside the right rail, bottom to top, one per floor in that floor's face colour -- lit up to this
     // floor, the floors still to come dark in their own block colour: where you are on the way to demon, at a glance
@@ -824,7 +834,7 @@ function svg(z, o = {}) {
   out.push("</svg>"); return out.join("\n");
 }
 
-module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, PITCH, CAM_G, CD_G, LANE_G, MK_G, TP_G };
+module.exports = { gen, check, level, assemble, mapOf, cameraObjs, svg, plateLabel, PITCH, CAM_G, CD_G, LANE_G, MK_G, TP_G };
 
 if (require.main === module) {
   const a = process.argv.slice(2), cmd = a[0] || "show", arg = (k, d) => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : d; };

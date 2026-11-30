@@ -76,10 +76,11 @@ function kit(o = {}) {
     const D = (id, xx, yy, op) => K.obj(id, xx, yy + drop, Object.assign({ z: Z.plate, groups: [G] }, op, { groups: [G].concat(op.groups || []) }));
     // glow behind (blending, breathes once on the beat), frame, plate, words
     // (a 1293 glow behind it drew as a hard pink box under the plate in the render: the frame itself breathes instead)
-    out.push(D(211, x, y, { ch: C.frame, zo: 1, sx: (w + 6) / 30, sy: (h + 6) / 30, groups: [GG] }));
-    out.push(D(211, x, y, { ch: C.plate, zo: 2, sx: w / 30, sy: h / 30 }));
-    // corner studs: small diamonds in the frame colour
-    for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) out.push(D(211, x + cx * (w / 2 - 8), y + cy * (h / 2 - 8), { ch: C.frame, zo: 3, sx: 0.14, sy: 0.14, rot: 45, groups: [GG] }));
+    out.push(D(211, x, y, { ch: C.plate, zo: 1, sx: w / 30, sy: h / 30 }));
+    // the frame: lib/plateframe.js, the one frame style for text plates (Evgeni 2026-11-30: "we need frames around texts and such
+    // rectangles"): a bevel (light = the frame colour, dark = the mount colour), a thin inner line, notched corners; it breathes (GG)
+    for (const q of require("../lib/plateframe.js").frame({ x, y, w, h, light: C.frame, dark: C.chain, line: C.frame, layer: null, zo: 2,
+      make: (id, xx, yy, op) => D(id, xx, yy, { ch: op.ch, zo: op.zo, sx: op.sx, sy: op.sy, rot: op.rot, groups: [GG] }) })) out.push(q);
     const ty = sub ? y + (LINE_H * sL + 8) / 2 : y;
     out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: Z.words, zo: 4, groups: [G] }));
     if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: Z.words, zo: 4, groups: [G] }));
@@ -98,7 +99,8 @@ function kit(o = {}) {
     out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
     const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
     // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
-    if (p.ride !== false && hold > 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
+    // (a one-word sign holds the minimum 1.2 s: it rides too, else it scrolled out after 1.7 s on screen -- GDLM 93 "AUTO", loosetext SHORT)
+    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }

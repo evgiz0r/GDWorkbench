@@ -1,0 +1,287 @@
+<title>GDWorkbench logo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a design review sheet
+   IDEA a brand proof sheet: each mark proofed large, small, light and dark, with a rating
+   PICTURE the marks themselves, big tiles in a grid
+   COLOUR warm paper white / ink #16171d / amber-orange accent #ff6a1a; night #101118
+   TYPE Sora (the wordmark and titles) + system text
+   LAYOUT title row with send; two columns of proof cards on a laptop, one on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0c0d12);--panel:light-dark(#fff,#16171f);--ink:light-dark(#16171d,#efede6);--dim:light-dark(#5d6070,#9a9cab);--line:light-dark(#dedbd2,#2a2c38);--acc:#e85a10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:48px 60px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font:800 clamp(30px,4vw,44px)/1.05 Sora,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--dim);margin:0 0 16px;max-width:66ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar button,.card button{font:600 14px system-ui;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.bar .main{background:var(--acc);border-color:var(--acc);color:#fff}
+#say{color:var(--dim);font-size:13px}
+.sec>h2{font:700 18px Sora,system-ui;margin:22px 0 10px;cursor:pointer;user-select:none}
+.sec>h2::before{content:"▾ ";color:var(--dim)}.sec.shut>h2::before{content:"▸ "}.sec.shut>.body{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tiles{display:grid;grid-template-columns:1fr 1fr}
+.tile{display:grid;place-items:center;aspect-ratio:1.35;padding:12px}
+.L{background:#ffffff;--i:#16171d;--a:#ff6a1a;--p:#ffffff}.D{background:#101118;--i:#f3f1ea;--a:#ff8a3a;--p:#101118}
+.tile svg{width:min(62%,170px);height:auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px 2px}
+.top b{font:700 18px Sora,system-ui}.top .n{color:var(--dim);font-size:13px}
+.idea{margin:2px 14px 8px;color:var(--dim);font-size:14px}
+.rate{display:flex;align-items:center;gap:12px;padding:0 14px 12px}
+.rate.un input{opacity:.55}
+.rate input{flex:1;accent-color:var(--acc);height:28px}
+.rate .v{font:800 22px Sora,system-ui;min-width:2.4em;text-align:right;white-space:nowrap}
+.rate .v.none{color:var(--dim);min-width:0;font-weight:500;font-size:14px}
+details{border-top:1px solid var(--line)}
+summary{padding:10px 14px;color:var(--dim);font-size:14px;cursor:pointer}
+.more{padding:0 14px 14px;display:grid;gap:12px}
+.lock{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px}
+.lock svg{width:44px;height:44px;flex:none}
+.lock span{font:500 24px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lock span b{font-weight:800}
+.small{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:12px;color:var(--i)}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px 8px 0 0;background:#e4e2dc;color:#333;font-size:12px}
+.gd{font-size:14px}.gd b{color:var(--acc)}
+textarea{width:100%;min-height:58px;font:15px system-ui;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.st{font-size:12px;color:var(--dim)}
+.locks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.lk{border:1px solid var(--line);border-radius:12px;overflow:hidden}.lk .row{display:flex;align-items:center;justify-content:center;gap:14px;padding:22px 16px;min-height:130px}
+.lk .row svg{width:64px;height:64px;flex:none}.lk .word{font:500 32px Sora,system-ui;letter-spacing:-.02em;color:var(--i);white-space:nowrap}.lk .word b{font-weight:800}
+.lk .stk{flex-direction:column;gap:6px}.lk .stk svg{width:84px;height:84px}.lk .stk .word{font-size:26px}
+.lk .cap{padding:6px 12px;font-size:13px;color:var(--dim);border-top:1px solid var(--line);background:var(--panel)}
+.card.chosen{outline:3px solid var(--acc)}
+.card.top3{outline:2px solid var(--acc)}
+/* HOVER ON EVERY BUTTON (Evgeni 2026-11-27) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+</style>
+<!-- ⟳ REFRESH for every workbook page (Evgeni 2026-11-27: "add refresh on every workbook ... and last refreshed, and some
+     effect when i click refresh"; CLAUDE.md Rules). Paste once into a page; it adds a fixed button top-right. Click: the icon
+     spins, the page saves its view (pages keep their own view: tab, scroll, folds), reloads with fresh data, then flashes a
+     "refreshed" toast. "last refreshed HH:MM" stays beside the button. A page may set window.rfBeforeReload (async, false = stay) to send unsent work first. No dependencies; storage wrapped in try/catch. -->
+<style>
+#rf{position:fixed;top:8px;right:10px;z-index:9999;display:flex;align-items:center;gap:6px;font:12px system-ui,sans-serif;color:var(--dim,#8a93a3)}
+#rf button{font:16px/1 system-ui;width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#3a4150);background:var(--panel,#1c212b);color:var(--ink,#e8ecf2);cursor:pointer}
+#rf button:hover{border-color:var(--acc,#6aa7ff)}
+#rf.go button{animation:rfspin .6s linear infinite}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+#rft{position:fixed;top:44px;right:10px;z-index:9999;padding:6px 12px;border-radius:14px;background:var(--acc,#6aa7ff);color:#fff;font:600 12px system-ui;opacity:0;transform:translateY(-6px);transition:.35s;pointer-events:none}
+#rft.on{opacity:1;transform:none}
+body.rfflash{animation:rfflash .7s ease-out}
+@keyframes rfflash{0%{filter:brightness(1.35)}100%{filter:none}}
+</style>
+<div id="rf"><span id="rfl"></span><button id="rfb" title="refresh: fresh data, keeps your place">⟳</button></div><div id="rft">refreshed ✓</div>
+<script>
+(function () {
+  const K = "rf:" + (document.title || location.pathname), hm = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) {}
+  const now = Date.now(), L = document.getElementById("rfl");
+  const show = () => { const d = window.DATA_AT ? new Date(window.DATA_AT) : null;   // a page with window.DATA_AT shows when its data was rebuilt (PREFERENCES.md)
+    L.textContent = d ? "data from " + d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + hm(d) : "last refreshed " + hm(s.at || now); };
+  if (s.pending && now - s.pending < 30e3) {          // came back from a ⟳ click: the effect
+    s.at = now; delete s.pending;
+    requestAnimationFrame(() => { document.body.classList.add("rfflash"); const t = document.getElementById("rft"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1600); });
+  } else s.at = now;                                  // any load is a refresh too
+  try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+  show();
+  document.getElementById("rfb").onclick = async () => {
+    document.getElementById("rf").classList.add("go");
+    // a page with unsent notes sends them first (window.rfBeforeReload -> false = the send failed: stay, the page says why)
+    if (typeof window.rfBeforeReload === "function") { let ok = true; try { ok = await window.rfBeforeReload(); } catch (e) { ok = false; }
+      if (ok === false) { document.getElementById("rf").classList.remove("go"); return; } }
+    try { s.pending = Date.now(); localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+    try { window.dispatchEvent(new Event("scroll")); } catch (e) {}   // the page's keep-the-view saves the scroll
+    setTimeout(() => location.reload(), 350);         // let the spin show and the view save land
+  };
+})();
+</script>
+
+<div class="wrap">
+  <h1>GDWorkbench logo</h1>
+  <p class="lead">Chosen: <b>Bench, bold</b> (round 2's first). It now sits beside the GDWorkbench line in every level's end sign. The rest stays here to compare; scores and notes still save.</p>
+  <div class="bar"><button class="main" id="send">📨 send to Claude</button><button id="foldall">fold all</button><span id="say"></span></div>
+  <section class="sec" data-fold="r2"><h2>Round 2: the Bench, six ways</h2><div class="body"><div class="grid" id="grid2"></div></div></section>
+  <section class="sec" data-fold="locks"><h2>With the name</h2><div class="body"><p class="lead">The bench next to the name and stacked over it, the way it would sit on a page header or a level's end sign.</p><div class="locks" id="locks"></div></div></section>
+  <section class="sec shut" data-fold="concepts"><h2>Round 1: the first eight ideas</h2><div class="body"><div class="grid" id="grid"></div></div></section>
+  <section class="sec shut" data-fold="about"><h2>What each card shows</h2><div class="body"><p class="lead">Top: the mark large on white and on night. Fold-out: the mark with the wordmark, its tiny sizes (32 px and 16 px, as a browser tab icon would be), and whether it could be built from objects inside a level, for example next to the end signature "MADE BY EVGIZ0R / with Claude / GDWorkbench".</p></div></section>
+</div>
+<script>// GDWorkbench logo concepts (Evgeni 2026-11-30: "lets think of a logo"). Original marks, no Geometry Dash / RobTop art.
+// Each mark is SVG markup on a 64x64 grid using var(--i) (ink) and var(--a) (accent); the page sets them per tile.
+// Usage: in the page (logo/page.html includes it) or node: require("./marks.js").MARKS -> [{id, name, idea, gd, svg}].
+(function (root) {
+  const I = 'var(--i)', A = 'var(--a)', P = 'var(--p)';   // P = the paper colour (the app icon draws on an ink square)
+  const r = (x, y, w, h, f, rx) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ""}/>`;
+  const p = (d, f) => `<path d="${d}" fill="${f}"/>`;
+  const star = (cx, cy, R, k) => { const q = R * (k || 0.28); return `M${cx} ${cy - R} Q${cx + q} ${cy - q} ${cx + R} ${cy} Q${cx + q} ${cy + q} ${cx} ${cy + R} Q${cx - q} ${cy + q} ${cx - R} ${cy} Q${cx - q} ${cy - q} ${cx} ${cy - R}Z`; };
+  function blocks() {           // W and B from 5-row block patterns
+    const W = ["10001", "10001", "10101", "10101", "01010"], B = ["1110", "1001", "1110", "1001", "1110"];
+    const c = 5.2, g = 0.7, w0 = (10 * c), x0 = (64 - w0) / 2, y0 = (64 - 5 * c) / 2; let s = "";
+    W.forEach((row, j) => [...row].forEach((v, i) => { if (v === "1") s += r((x0 + i * c).toFixed(2), (y0 + j * c).toFixed(2), c - g, c - g, I, 0.6); }));
+    B.forEach((row, j) => [...row].forEach((v, i) => { if (v === "1") s += r((x0 + (6 + i) * c).toFixed(2), (y0 + j * c).toFixed(2), c - g, c - g, A, 0.6); }));
+    return s;
+  }
+  function stack() {            // beat stack: columns of blocks like a level meter
+    const H = [2, 4, 3, 5, 3], b = 8.2, gap = 1.6; let s = "";
+    H.forEach((h, i) => { for (let k = 0; k < h; k++) { const top = k === h - 1 && h === 5; s += r(7 + i * (b + 1.9), (57 - (k + 1) * b - k * gap + gap).toFixed(1), b, b, top ? A : I, 1.2); } });
+    return s;
+  }
+  function cube() {             // isometric cube: lit top, solid left, the right face still a grid (being built)
+    const T = [32, 7], UR = [53.6, 19.5], LR = [53.6, 44.5], Bt = [32, 57], LL = [10.4, 44.5], UL = [10.4, 19.5], C = [32, 32];
+    const pt = a => a.join(" "), poly = (ps, f) => `<path d="M${ps.map(pt).join(" L")}Z" fill="${f}"/>`;
+    let s = poly([T, UR, C, UL], A) + poly([UL, C, Bt, LL], I);
+    const L = (a, b) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${I}" stroke-width="2.4" stroke-linecap="round"/>`;
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    s += L(C, UR) + L(UR, LR) + L(LR, Bt);
+    for (const t of [1 / 3, 2 / 3]) { s += L(lerp(C, UR, t), lerp(Bt, LR, t)); s += L(lerp(C, Bt, t), lerp(UR, LR, t)); }
+    return s;
+  }
+  const MARKS = [
+    { id: "bench", name: "Bench", idea: "A workbench with a spike and a block on it: the level pieces being built.",
+      gd: "Yes, easily: 5 blocks/slabs and 1 spike, about 7 objects.", svg: () =>
+        r(7, 36, 50, 7, I, 1.5) + r(11, 43, 6, 15, I) + r(47, 43, 6, 15, I) + r(17, 50, 30, 3, I) + p("M12 36 L23 14 L34 36Z", A) + r(39, 24.5, 11, 11, I, 1.2) },
+    { id: "blocks", name: "Block letters", idea: "W and B laid out of square blocks, like a level drawn on its grid.",
+      gd: "Yes, the easiest: one block per square, about 30 blocks; each letter can light up on the beat.", svg: blocks },
+    { id: "jump", name: "Planned jump", idea: "A cube, a spike and the dotted path over it to a ghost landing: the route is planned before it is played.",
+      gd: "Yes: blocks, a spike, small dots for the arc and an outline cube, about 15 objects.", svg: () =>
+        r(5, 50, 54, 4, I, 1) + r(7, 39, 11, 11, I, 1) + p("M27 50 L33 38 L39 50Z", I) +
+        `<path d="M12.5 39 Q33 6 52.5 39" fill="none" stroke="${A}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 6.2"/>` +
+        `<rect x="48" y="40" width="9.5" height="9.5" rx="1" fill="none" stroke="${A}" stroke-width="2.4"/>` },
+    { id: "stack", name: "Beat stack", idea: "Columns of blocks like a level meter: levels built on the music's beat. The loudest block lit.",
+      gd: "Yes: 17 square blocks; in a level they can bounce to the song with move or scale triggers.", svg: stack },
+    { id: "cube", name: "Build cube", idea: "A cube half made: lit top, solid side, the other side still a grid. Generated, then built.",
+      gd: "Partly: the faces need slanted triangle pieces (svg2gd, about 20 objects); the grid side is thin slabs.", svg: cube },
+    { id: "pencil", name: "Pencil spike", idea: "A pencil that has just drawn a spike on a line: design by hand, with tools.",
+      gd: "Yes: a spike, a slab and a pencil from 3 turned pieces, about 6 objects.", svg: () =>
+        r(5, 51, 38, 3.5, I, 1) + p("M8 51 L22.5 22 L37 51Z", A) +
+        `<g transform="translate(40.5 49.5) rotate(-48)">${p("M0 0 L9 -4.6 L9 4.6Z", I)}${r(10.3, -4.6, 13, 9.2, I, 1)}${r(24.6, -4.6, 4.6, 9.2, A, 1.4)}<\/g>` },
+    { id: "brackets", name: "Code cube", idea: "A spinning cube between code brackets: a game level that is written as code.",
+      gd: "Yes: slab brackets and one block; a rotate trigger can spin the cube.", svg: () =>
+        `<path d="M20 11 H10 V53 H20" fill="none" stroke="${I}" stroke-width="5.5" stroke-linejoin="round"/>` +
+        `<path d="M44 11 H54 V53 H44" fill="none" stroke="${I}" stroke-width="5.5" stroke-linejoin="round"/>` +
+        `<rect x="23.5" y="23.5" width="17" height="17" rx="2" fill="${A}" transform="rotate(20 32 32)"/>` },
+    { id: "spark", name: "Spark spike", idea: "A spike with a smaller spike inside and a spark beside its tip, the same spark as the wand in the end signature.",
+      gd: "Yes: two triangles (svg2gd) and a 4-point star; the spark can glow and swell.", svg: () =>
+        p("M9 56 L32 17 L55 56Z", I) + p("M21 49.5 L32 30.5 L43 49.5Z", A) + p(star(48.5, 13, 6.5), A) },
+  ];
+
+  // Round 2 (Evgeni 2026-11-30: "i like the first"): variations of the Bench.
+  const saw = (cx, cy, R, f) => { let d = ""; const n = 11; for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n, b = a + 2 * Math.PI / n * 0.92;   // slanted teeth: a circular saw, not a cog
+      d += (k ? " L" : "M") + (cx + R * Math.sin(a)).toFixed(2) + " " + (cy - R * Math.cos(a)).toFixed(2) + " L" + (cx + R * 0.7 * Math.sin(b)).toFixed(2) + " " + (cy - R * 0.7 * Math.cos(b)).toFixed(2); }
+    return `<path d="${d}Z" fill="${f}"/><circle cx="${cx}" cy="${cy}" r="${(R * 0.24).toFixed(2)}" fill="${P}"/>`; };
+  const bold = (ink, acc, blk) => r(5, 37, 54, 8, ink, 2) + r(9, 45, 8, 14, ink, 1) + r(47, 45, 8, 14, ink, 1) + p("M9 37 L22.5 11 L36 37Z", acc) + r(40, 23, 14, 14, blk || ink, 1.6);
+  const R2 = [
+    { id: "b-bold", name: "Bench, bold", idea: "The same bench drawn heavier, bigger pieces and no cross bar, so it still reads at 16 px.",
+      gd: "Yes: 3 blocks, a spike and a block, 5 objects.", svg: () => bold(I, A) },
+    { id: "b-lit", name: "Bench, both lit", idea: "Spike and block both in the accent: the two pieces stand out from the bench.",
+      gd: "Yes, as Bench, bold.", svg: () => bold(I, A, A) },
+    { id: "b-saw", name: "Bench with a saw", idea: "A spike and a saw on the bench: the two hazards every level is built from.",
+      gd: "Yes: 3 blocks, a spike and a saw, about 6 objects; the saw can spin.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M8 37 L21 12 L34 37Z", A) + saw(46.5, 26, 10.5, I) },
+    { id: "b-place", name: "Bench, placing", idea: "A spike on the bench and a block coming down onto it as an outline: a piece being placed right now.",
+      gd: "Yes: blocks, a spike, an outline block that moves down onto the bench.", svg: () =>
+        r(5, 37, 54, 8, I, 2) + r(9, 45, 8, 14, I, 1) + r(47, 45, 8, 14, I, 1) + p("M9 37 L22.5 11 L36 37Z", I) +
+        `<rect x="41.3" y="11.3" width="12" height="12" rx="1.5" fill="none" stroke="${A}" stroke-width="2.6"/>` +
+        `<path d="M47.3 26.5 V33.5" stroke="${A}" stroke-width="2.6" stroke-linecap="round"/><path d="M43.9 30.4 L47.3 34 L50.7 30.4" fill="none" stroke="${A}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` },
+    { id: "b-3q", name: "Bench in 3/4", idea: "The bench seen from slightly above, with a top you can see: more like a real workbench.",
+      gd: "Partly: the top is a slanted shape (svg2gd triangles), about 12 objects.", svg: () =>
+        p("M5 37 L13 29 L60 29 L52 37Z", I) + r(5, 37, 47, 6, I, 1) + p("M52 37 L60 29 V35 L52 43Z", I) +
+        r(56, 34, 4.5, 15, I, 1) + r(8, 42, 7.5, 16, I, 1) + r(42, 42, 7.5, 16, I, 1) +
+        p("M14 34 L25 12 L36 34Z", A) + r(40, 22, 12, 12, I, 1.4) },
+    { id: "b-icon", name: "App icon", idea: "The bold bench on a rounded square: the icon for a tab, a profile picture or a phone.",
+      gd: "Yes, as a framed sign: a square plate with the 5 objects on it.", svg: () =>
+        r(2, 2, 60, 60, I, 14) + `<g transform="translate(9.6 9.6) scale(.7)">${bold(P, A)}<\/g>` },
+  ];
+  R2.forEach(m => { m.round = 2; m.lockup = true; });
+  MARKS.forEach(m => { m.round = 1; });
+  MARKS.unshift(...R2);
+  MARKS.find(m => m.id === "bench").lockup = true;
+  MARKS.forEach(m => { m.markup = typeof m.svg === "function" ? m.svg() : m.svg; });
+  if (typeof module !== "undefined") module.exports = { MARKS }; else root.LOGO_MARKS = MARKS;
+})(this);
+</script>
+<script>
+{
+const M = window.LOGO_MARKS, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const svg = (m, cls) => `<svg viewBox="0 0 64 64"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${m.markup}</svg>`;
+const S = {}; let db = null, CM = null, lastKey = 0;
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+let R1, R2;
+function card(m, i) {
+  return `<article class="card" id="c-${m.id}" data-id="${m.id}">
+  <div class="tiles"><div class="tile L">${svg(m)}</div><div class="tile D">${svg(m)}</div></div>
+  <div class="top"><b>${esc(m.name)}</b><span class="n">${i + 1} of ${(m.round === 2 ? R2 : R1).length}</span></div>
+  <p class="idea">${esc(m.idea)}</p>
+  <div class="rate"><input type="range" min="0" max="10" step="1" value="5" aria-label="score for ${esc(m.name)}"><span class="v none">not rated</span></div>
+  <details data-fold="d-${m.id}"><summary>sizes, wordmark, in a level, note</summary><div class="more">
+    <div class="lock L">${svg(m)}<span><b>GD</b>Workbench</span></div>
+    <div class="lock D">${svg(m)}<span><b>GD</b>Workbench</span></div>
+    <div class="small">
+      <div class="chip L">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
+      <div class="chip D">${svg(m).replace("<svg", '<svg width="32" height="32"')}${svg(m).replace("<svg", '<svg width="16" height="16"')}</div>
+      <div class="tab">${svg(m).replace("<svg", '<svg width="16" height="16" style="--i:#16171d;--a:#ff6a1a;--p:#e4e2dc"')}GDWorkbench</div>
+    </div>
+    <div class="gd"><b>In a level:</b> ${esc(m.gd)}</div>
+    <textarea placeholder="a note on this one (saves as you type)"></textarea><span class="st"></span>
+  </div></details></article>`;
+}
+R1 = M.filter(m => m.round === 1); R2 = M.filter(m => m.round === 2);
+$("#grid").innerHTML = R1.map(card).join(""); $("#grid2").innerHTML = R2.map(card).join(""); $("#c-b-bold").classList.add("chosen");
+const word = '<span class="word"><b>GD</b>Workbench</span>';
+$("#locks").innerHTML = ["b-bold", "b-icon", "bench"].map(id => M.find(m => m.id === id)).filter(Boolean).flatMap(m => [["L", "light"], ["D", "dark"]].flatMap(([c, t]) => [
+  `<div class="lk ${c}"><div class="row">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, beside the name, ${t}</div></div>`,
+  `<div class="lk ${c}"><div class="row stk">${svg(m)}${word}</div><div class="cap">${esc(m.name)}, stacked, ${t}</div></div>`])).join("");
+function show(id) {
+  const el = $("#c-" + id), s = S[id] || {}, v = el.querySelector(".v"), r = el.querySelector("input");
+  if (typeof s.score === "number") { r.value = s.score; v.textContent = s.score; v.classList.remove("none"); el.querySelector(".rate").classList.remove("un"); } else { v.textContent = "not rated"; v.classList.add("none"); el.querySelector(".rate").classList.add("un"); }
+  const ta = el.querySelector("textarea"); if (document.activeElement !== ta) ta.value = s.note || "";
+  const scored = M.map(m => S[m.id]).filter(x => x && typeof x.score === "number").map(x => x.score).sort((a, b) => b - a);
+  document.querySelectorAll(".card").forEach(c => { const x = S[c.dataset.id]; c.classList.toggle("top3", !!(x && typeof x.score === "number" && scored.length >= 3 && x.score >= scored[2] && x.score >= 7)); });
+}
+const timers = {};
+function save(id, patch, st) {
+  S[id] = Object.assign({}, S[id], patch, { at: new Date().toISOString() }); ls("logo:local", S); show(id);
+  clearTimeout(timers[id]); timers[id] = setTimeout(async () => {
+    if (!db) { st && (st.textContent = "saved on this device only (shared save not available here)"); return; }
+    try { await db.doc("logo/" + id).set(S[id]); st && (st.textContent = "saved"); } catch (e) { st && (st.textContent = "not saved: " + (e && e.code || "error")); }
+  }, 500);
+}
+document.querySelectorAll(".card").forEach(c => {
+  const id = c.dataset.id, st = c.querySelector(".st");
+  c.querySelector("input").addEventListener("input", e => save(id, { score: +e.target.value }, st));
+  c.querySelector("textarea").addEventListener("input", e => { lastKey = Date.now(); save(id, { note: e.target.value }, st); });
+});
+// folds, remembered; one open details at a time
+const F = ls("logo:folds") || {};
+document.querySelectorAll(".sec").forEach(s => { const k = s.dataset.fold; if (k in F) s.classList.toggle("shut", F[k]); s.querySelector("h2").onclick = () => { s.classList.toggle("shut"); F[k] = s.classList.contains("shut"); ls("logo:folds", F); }; });
+document.querySelectorAll("details").forEach(d => { if (F[d.dataset.fold] === false) d.open = true; d.addEventListener("toggle", () => { F[d.dataset.fold] = !d.open; if (d.open) document.querySelectorAll("details").forEach(o => { if (o !== d && o.open) { o.open = false; F[o.dataset.fold] = true; } }); ls("logo:folds", F); }); });
+$("#foldall").onclick = () => { document.querySelectorAll("details").forEach(d => d.open = false); };
+try { const y = ls("logo:scroll"); if (y) setTimeout(() => scrollTo(0, y), 60); addEventListener("scroll", () => ls("logo:scroll", scrollY), { passive: true }); } catch (e) {}
+Object.assign(S, ls("logo:local") || {}); M.forEach(m => show(m.id));
+// send to Claude: only what changed since the last send
+const say = t => $("#say").textContent = t;
+$("#send").onclick = async () => {
+  const sent = ls("logo:sent") || {};
+  const ch = M.filter(m => S[m.id] && JSON.stringify([S[m.id].score, S[m.id].note || ""]) !== sent[m.id]);
+  if (!ch.length) { say("nothing new to send"); return; }
+  if (!CM || !CM.sendToClaude) { say("not sent: sending works on the claude.ai page"); return; }
+  const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say("sending in " + Math.ceil(wait / 1000) + " s"); await new Promise(r => setTimeout(r, wait)); }
+  const text = "Logo ratings (collection logo): " + ch.map(m => `${m.name} ${S[m.id].score ?? "-"}/10${S[m.id].note ? ' "' + S[m.id].note + '"' : ""}`).join("; ");
+  try { await CM.sendToClaude({ anchor: await CM.anchorFor($("#grid")), text: text.slice(0, 4000) }); ch.forEach(m => sent[m.id] = JSON.stringify([S[m.id].score, S[m.id].note || ""])); ls("logo:sent", sent); say("sent " + ch.length + " ✓ " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })); }
+  catch (e) { say("not sent: " + (e && e.code || "error") + " (your scores are still saved)"); }
+};
+(async () => {
+  if (!window.claude || !claude.use) return;
+  try { CM = await claude.use("comments"); } catch (e) {}
+  try {
+    db = await claude.use("db"); if (!db) return;
+    const t = setTimeout(() => say("shared scores not loaded yet"), 10000);
+    db.collection("logo").onSnapshot(snap => { clearTimeout(t); (snap.docs || []).forEach(d => { const v = d.data ? d.data() : d; const id = d.id; if (!S[id] || (v.at || "") >= (S[id].at || "")) S[id] = Object.assign({}, v); show(id); }); ls("logo:local", S); }, () => clearTimeout(t));
+  } catch (e) {}
+})();
+}
+</script>

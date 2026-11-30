@@ -33,7 +33,8 @@ function screen(k, cx, cy, w, h, ch, G) {
 }
 // typed: one letter at a time on the beats (each letter its own text object and group, faded in)
 // one letter's advance at scale 1 in GD's big font (units; capitals ~ 25, an I or punctuation about half, M / W wider)
-const GLYPH_W = c => (c === "I" || c === "!" || c === "." || c === "," || c === "'" ? 0.5 : c === " " ? 0.6 : c === "M" || c === "W" ? 1.2 : 1) * 25;
+// lowercase ~0.8 of a capital (i, l, j, t narrower), as tools/signature.js spaces its mixed-case lines
+const GLYPH_W = c => (c === "I" || c === "!" || c === "." || c === "," || c === "'" || c === "i" || c === "l" || c === "j" ? 0.5 : c === " " ? 0.6 : c === "M" || c === "W" ? 1.2 : c === "m" || c === "w" ? 1 : c === "t" || c === "f" || c === "r" ? 0.6 : c >= "a" && c <= "z" ? 0.8 : 1) * 25;
 function typed(k, str, x, y, scale, ch, G, g0, times, z = "B1") {
   // per-letter widths (GD's text font is not monospace: an I or a space is narrow)
   // v4 (Evgeni 2026-11-30, v3 in GD: "the boring letters mangled up"): GD's big font is far wider than the 15.75 units a letter
@@ -62,8 +63,10 @@ function pong(o) {
   const below = o.below || 520;                                    // built this far under its place: out of the view
   const cx = k.at(t0 - 0.6) + o.cx, cy = o.cy - below, w = o.w, h = o.h;
   screen(k, cx, cy, w, h, o.ch, G);
-  // the net: a dashed line
-  for (let y = -h / 2 + 15; y < h / 2 - 8; y += 30) k.sq(cx, cy + y, 4, 16, o.ch.dim, "B1", 3, [G]);
+  // the net: a dashed line, behind the play (B2, over the glass) and stopped under the word and the score plate (v7, Evgeni
+  // 2026-11-30: "the R in boring is cut" -- the net ran on B1 through the word, and a block on a text's layer covers it in GD)
+  const netTop = o.score !== false ? h / 2 - 34 - ((o.score || {}).below ?? 62) - (30 * ((o.score || {}).scale || 1.4) + 16) / 2 - 10 : h / 2 - 34 - 26;
+  for (let y = -h / 2 + 15; y + 8 < netTop; y += 30) k.sq(cx, cy + y, 4, 16, o.ch.dim, "B2", 3, [G]);
   // paddles and ball (inside G: they ride with the screen)
   const px = w / 2 - 26, ph = 54, half = h / 2 - 14;
   // colours (Evgeni 2026-11-30: "some more colors into the pong"): each paddle its own colour, the ball takes the colour of
@@ -79,7 +82,10 @@ function pong(o) {
   let bx = 0, by = 0, lY = 0, rY = 0, side = 1, b = o.from + 4;
   k.T(K.alpha(-200, GB, 0, 0)); k.T(K.alpha(k.at(tUp), GB, 1, 0.3));
   const hitX = px - 4 - 5.5 - 4.5;                                 // the ball's centre at a paddle's face
-  while (bt(b + 2) <= tOut) {
+  // the point (Evgeni 2026-11-30: "the scoring in the pong make no sense, we gain point without winning a point ... starts from
+  // 66-0 and we score one more"): the rally runs to the last beats, ends on a shot to the right, and the right paddle misses it
+  const scoring = o.score !== false, room = scoring ? 6 : 2;        // scoring: keep room for one more shot and the miss
+  while (bt(b + room) <= tOut || (scoring && side < 0 && bt(b + 4) <= tOut)) {
     const tx = side * hitX, ty = Math.round((r() * 2 - 1) * (half - 10)), t = bt(b), t2 = bt(b + 2);
     // half the time off a wall on the way (a bounce at the middle beat)
     if (r() < 0.45) {
@@ -95,26 +101,37 @@ function pong(o) {
     if (hit) k.T(K.pulse(k.at(t2), o.ch.frame, hit, 0, 0.06, 0.45));
     bx = tx; by = ty; side = -side; b += 2;
   }
+  let tPoint = null;
+  if (scoring && side > 0 && bt(b + 2) <= tOut + 1e-6) {
+    // the miss: the ball flies past the right paddle to the glass's edge, the paddle reaches the wrong way, the ball fades
+    const ex = w / 2 - 8, ey = Math.round((by > 0 ? -1 : 1) * (half - 18)), t = bt(b), t2 = bt(b + 2);
+    k.T(K.move(k.at(t), GB, ex - bx, ey - by, t2 - t, 0));
+    const wrong = Math.max(-half + ph / 2, Math.min(half - ph / 2, -ey)), wait = bt(b + 0.8);
+    k.T(K.move(k.at(wait), GR, 0, wrong - rY, bt(b + 1.9) - wait, 1, 2)); rY = wrong;
+    k.T(K.alpha(k.at(t2), GB, 0, 0.15));
+    tPoint = t2;
+  }
   // the word, typed on the beats from `play`
   const word = o.word || "BORING";
   typed(k, word, cx, cy + h / 2 - 34, o.wordScale || 1.25, o.ch.word, G, GW, [...word].map((_, i) => bt(o.play + i * 0.5)));
-  // the score (Evgeni 2026-11-30: "add a score in the pong - 67 - 0"): one side counts up, faster and faster, from `play` to
-  // 67 a beat before the screen leaves; the other stays 0. A small plate over the play (T3), digits on T4 (the sign rule: never
-  // under a block). One text object per digit value (tens 1-6, ones 0-9), each its own group, swapped by alpha: ~135 triggers.
+  // the score (Evgeni 2026-11-30): "67 - 0", but earned: it shows 66 - 0 from `play` and the left side's point is the one
+  // rally the right paddle misses (tPoint above). A small plate over the play (T3), digits on T4 (the sign rule: never under a
+  // block). One text object per ones digit shown (6 and 7), swapped by alpha on the point, with a white flash of the frame.
   if (o.score !== false) {
     const S = o.score || {}, to = S.to ?? 67, sc = S.scale || 1.4, gw = 25 * sc, sy = cy + h / 2 - 34 - (S.below ?? 62);
-    const GS = G + 30, tens = d => GS + d, ones = d => GS + 10 + d;            // groups G+30 .. G+49
-    const xO = cx - gw * 1.1, xT = xO - gw, plateW = gw * 5.6, plateH = 30 * sc + 10;
+    const GS = G + 30, from = to - 1, xO = cx - gw * 1.1, xT = xO - gw, plateW = gw * 5.6, plateH = 30 * sc + 10;
     k.sq(cx, sy, plateW + 6, plateH + 6, o.ch.frame, "T3", 1, [G]); k.sq(cx, sy, plateW, plateH, o.ch.glass, "T3", 2, [G]);
     k.text("-", cx, sy, sc, o.ch.word, "T4", 3, [G]); k.text(String(S.right ?? 0), cx + gw * 1.1, sy, sc, o.ch.word, "T4", 3, [G]);
-    for (let d = 1; d <= 6 && d <= Math.floor(to / 10); d++) { k.text(String(d), xT, sy, sc, o.ch.word, "T4", 3, [G, tens(d)]); k.T(K.alpha(-200, tens(d), 0, 0)); }
-    for (let d = 0; d <= 9; d++) { k.text(String(d), xO, sy, sc, o.ch.word, "T4", 3, [G, ones(d)]); if (d) k.T(K.alpha(-200, ones(d), 0, 0)); }
-    // point i at play + D * sqrt(i / to): slow at first, a blur at the end (the last gaps ~0.15 s)
-    const tA = tPlay, D = bt(o.out - 1) - tA;
-    for (let i = 1; i <= to; i++) { const x = k.at(tA + D * Math.sqrt(i / to)), a = i - 1;
-      if (a % 10 !== i % 10) { k.T(K.alpha(x, ones(a % 10), 0, 0)); k.T(K.alpha(x, ones(i % 10), 1, 0)); }
-      const ta = Math.floor(a / 10), ti = Math.floor(i / 10);
-      if (ta !== ti) { if (ta) k.T(K.alpha(x, tens(ta), 0, 0)); k.T(K.alpha(x, tens(ti), 1, 0)); k.T(K.pulse(x, o.ch.frame, [255, 255, 255], 0, 0.04, 0.3)); } }
+    const tn = Math.floor(from / 10), tn2 = Math.floor(to / 10);
+    if (tn) k.text(String(tn), xT, sy, sc, o.ch.word, "T4", 3, [G, GS]);
+    k.text(String(from % 10), xO, sy, sc, o.ch.word, "T4", 3, [G, GS + 1]);
+    k.text(String(to % 10), xO, sy, sc, o.ch.word, "T4", 3, [G, GS + 2]); k.T(K.alpha(-200, GS + 2, 0, 0));
+    if (tn2 !== tn) { k.text(String(tn2), xT, sy, sc, o.ch.word, "T4", 3, [G, GS + 3]); k.T(K.alpha(-200, GS + 3, 0, 0)); }
+    const x = k.at(tPoint ?? bt(o.out - 1));
+    k.T(K.alpha(x, GS + 1, 0, 0)); k.T(K.alpha(x, GS + 2, 1, 0));
+    if (tn2 !== tn) { k.T(K.alpha(x, GS, 0, 0)); k.T(K.alpha(x, GS + 3, 1, 0)); }
+    k.T(K.pulse(x, o.ch.frame, [255, 255, 255], 0, 0.05, 0.6));
+    if (rgb.L && o.ch.word) k.T(K.pulse(x, o.ch.word, rgb.L, 0, 0.05, 0.8));
   }
   // closing: the ball fades, the paddles centre, the screen goes down out of the view (ease in) and is hidden after
   k.T(K.alpha(k.at(tOut), GB, 0, 0.4));
@@ -138,6 +155,45 @@ function rotations(cells) {
   }
   return out;
 }
+// a planned game that ends on a tetris with the well empty (Evgeni 2026-11-30: "it feels triggering that we leave without
+// emptying ... ends on a bit where all 4 rows do a bang"): the bottom 4 rows filled except one well column, piece by piece
+// (each one dropped straight down onto what is there, never under an overhang, never clearing a line early), then an I
+// dropped into the well clears all 4 at once. A seeded search: the lowest, leftmost empty cell is covered first.
+// -> [{kind, cs (cells relative), x, y}] or null
+function perfectScript(cols, seed, fill = 4) {
+  const r = K.rng(seed || 5), well = Math.floor(r() * cols), kinds = Object.keys(SHAPES).filter(k => k !== "I" || r() < 0.6);
+  const grid = Array.from({ length: fill }, () => Array(cols).fill(false));
+  for (let y = 0; y < fill; y++) grid[y][well] = true;            // the well column is kept free (marked filled while searching)
+  const out = [];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const opts = []; for (const k of Object.keys(SHAPES)) rotations(SHAPES[k]).forEach(cs => opts.push({ kind: k, cs }));
+  let tries = 0;
+  const dfs = () => {
+    if (++tries > 20000) return false;
+    let fy = -1, fx = -1;
+    for (let y = 0; y < fill && fy < 0; y++) for (let x = 0; x < cols; x++) if (!grid[y][x]) { fy = y; fx = x; break; }
+    if (fy < 0) return true;
+    for (const o of shuffle(opts.slice())) {
+      if (o.kind === "I" && !kinds.includes("I")) continue;
+      // anchor: the piece's lowest-leftmost cell on (fx, fy)
+      const a = o.cs.slice().sort((p, q) => p[1] - q[1] || p[0] - q[0])[0], x0 = fx - a[0], y0 = fy - a[1];
+      const cells = o.cs.map(([u, v]) => [x0 + u, y0 + v]);
+      if (!cells.every(([x, y]) => x >= 0 && x < cols && y >= 0 && y < fill && !grid[y][x])) continue;
+      // falls straight down: nothing filled above any of its cells, and it rests (a cell on the floor or on a filled cell)
+      const mine = (x, y) => cells.some(c => c[0] === x && c[1] === y);
+      if (!cells.every(([x, y]) => { for (let yy = y + 1; yy < fill; yy++) if (grid[yy][x] && !mine(x, yy)) return false; return true; })) continue;
+      if (!cells.some(([x, y]) => y === 0 || (grid[y - 1][x] && !mine(x, y - 1)))) continue;
+      cells.forEach(([x, y]) => grid[y][x] = true);
+      out.push({ kind: o.kind, cs: o.cs, x: x0, y: y0 });
+      if (dfs()) return true;
+      out.pop(); cells.forEach(([x, y]) => grid[y][x] = false);
+    }
+    return false;
+  };
+  if (!dfs()) return null;
+  out.push({ kind: "I", cs: [[0, 0], [0, 1], [0, 2], [0, 3]], x: well, y: 0 });
+  return out;
+}
 // a greedy player over a cols x rows well: each piece put where the board scores best (lines, then low, few holes)
 function plan(o) {
   const cols = o.cols || 10, rows = o.rows || 9, r = K.rng(o.seed || 3), bag = [];
@@ -145,7 +201,15 @@ function plan(o) {
   const fits = (cs, x, y) => cs.every(([a, b]) => x + a >= 0 && x + a < cols && y + b >= 0 && !board[y + b][x + a]);
   const moves = [];
   let id = 0;
-  for (let n = 0; n < (o.pieces || 12); n++) {
+  const script = o.script;
+  for (let n = 0; n < (script ? script.length : (o.pieces || 12)); n++) {
+    if (script) { const sp = script[n], kind = sp.kind;
+      const cells = sp.cs.map(([a, b]) => ({ id: id++, x: sp.x + a, y: sp.y + b }));
+      cells.forEach(c => board[c.y][c.x] = Object.assign({}, c));
+      const full = []; for (let yy = 0; yy < rows; yy++) if (board[yy].every(Boolean)) full.push(yy);
+      const gone = full.flatMap(yy => board[yy]);
+      if (full.length) for (const yy of full.slice().reverse()) { board.splice(yy, 1); board.push(Array(cols).fill(null)); }
+      moves.push({ kind, cells, x: sp.x, y: sp.y, clear: gone.map(c => c.id), drops: [] }); continue; }
     if (!bag.length) { const ks = Object.keys(SHAPES); while (ks.length) bag.push(ks.splice(Math.floor(r() * ks.length), 1)[0]); }
     const kind = o.order && o.order[n] ? o.order[n] : bag.shift();
     let best = null;
@@ -201,16 +265,36 @@ function tetris(o) {
   k.T(K.lockX(k.at(t0 - 0.6), G, tGone - t0 + 2));
   k.T(K.move(k.at(t0), G, 0, -above, tDown - t0, 3, 2));
   // the game: pieces one after another from `play`, a row per half beat, sliding sideways in the first steps
-  const step = (bt(1) - bt(0)) / 2;
-  const nMax = Math.floor((tDone - bt(o.play)) / (step * (rows + 3))) + 2;
-  const p = plan({ cols, rows, seed: o.seed, pieces: Math.max(4, nMax) });
+  const step0 = (bt(1) - bt(0)) / 2;
+  const nMax = Math.floor((tDone - bt(o.play)) / (step0 * (rows + 3))) + 2;
+  // o.perfect (a seed, or true): the planned game that ends on a 4-line clear with the well empty, its bang on a bar
+  const script = o.perfect != null && o.perfect !== false ? perfectScript(cols, o.perfect === true ? (o.seed || 5) : o.perfect) : null;
+  const p = script ? plan({ cols, rows, script }) : plan({ cols, rows, seed: o.seed, pieces: Math.max(4, nMax) });
   const cellXY = (x, y) => [cx - w / 2 + C / 2 + x * C, cy - h / 2 + C / 2 + y * C];
   const spawnRow = rows + 2, spawnCol = Math.floor(cols / 2) - 1;
-  let t = bt(o.play), placed = 0;
+  let t = bt(o.play), placed = 0, tBang = null, stop = false;
+  // the planned game speeds up to the bang: rows at a half beat, then a quarter beat for the last pieces
+  // v7 (Evgeni 2026-11-30: "the tetris pops up too early and pieces fall only after a while"): the first pieces fall slower
+  // (up to a row a beat) so the game fills the time from `play` to the bang -- pieces fall as soon as the well is down
+  let slowF = 1;
+  const stepOf = i => script && i >= Math.floor(p.moves.length * 0.4) ? step0 / 2 : step0 * slowF;
+  if (script) {
+    // the landing of the last piece on a bar (counted from `from`), as late as leaves room for the bang before `done`
+    const landOf = () => { let land = 0; p.moves.forEach((m, i) => { const st = stepOf(i); land += (spawnRow - m.y) * st + st; if (i < p.moves.length - 1 && m.clear.length) land += st * 2.5; }); return land - stepOf(p.moves.length - 1); };   // to the last landing
+    let B = o.bangAt ?? o.done - 2; if (o.bangAt == null) while ((B - o.from) % 4) B--;
+    let land = landOf();
+    while (B > o.play && bt(B) - land < bt(o.play)) B -= 4;
+    const fast = (() => { slowF = 0; const v = landOf(); slowF = 1; return v; })(), slow = land - fast;
+    if (slow > 0) slowF = Math.max(1, Math.min(o.slowMax || 2, (bt(B) - bt(o.play) - fast) / slow));
+    land = landOf();
+    if (bt(B) - land >= bt(o.play)) t = bt(B) - land;
+  }
+  const tFirst = t;
   const cellG = {};
-  for (const m of p.moves) {
+  p.moves.forEach((m, mi) => { if (stop) return;
+    const step = stepOf(mi);
     const fall = spawnRow - m.y, end = t + fall * step;
-    if (end > tDone - step) break;
+    if (end > tDone - step) { stop = true; return; }
     const pg = GC0 + 200 + placed;                                 // the piece's own group (falls as one)
     for (const c of m.cells) {
       const g = GC0 + c.id; cellG[c.id] = g;
@@ -225,14 +309,22 @@ function tetris(o) {
       const ts = t + s * step, side = s < Math.abs(dxCells) ? Math.sign(dxCells) * C : 0;
       k.T(K.move(k.at(ts), pg, side, -C, step * 0.55, 3, 2));
     }
-    t = end + step;                                               // it lands; a half beat to lock
-    if (m.clear.length) {
+    t = end + step;                                               // it lands; a half beat to lock (the bang lands with it)
+    if (m.clear.length >= 4 * cols) {
+      // the bang: the board flashes white, the frame and glow blaze, the rows go one after another from the bottom
+      tBang = t - step;
+      for (const ch of new Set([...Object.values(o.ch.piece), ...Object.values(o.ch.pieceHi || {})])) k.T(K.pulse(k.at(tBang), ch, [255, 255, 255], 0.02, 0.1, 0.5));
+      k.T(K.pulse(k.at(tBang), o.ch.frame, [255, 255, 255], 0, 0.15, 1.2)); if (o.ch.glow) k.T(K.pulse(k.at(tBang), o.ch.glow, [255, 255, 255], 0, 0.15, 1.6));
+      const cy0 = {}; for (const c of [...p.moves.flatMap(q => q.cells)]) cy0[c.id] = c.y;
+      for (const id of m.clear) k.T(K.alpha(k.at(tBang + 0.12 + (cy0[id] || 0) * step * 0.35), cellG[id], 0, step * 1.2));
+      t += step * 2.5;
+    } else if (m.clear.length) {
       for (const id of m.clear) k.T(K.alpha(k.at(t), cellG[id], 0, step * 1.4));
       for (const d of m.drops) k.T(K.move(k.at(t + step * 1.5), cellG[d.id], 0, -d.by * C, step * 0.8, 3, 2));
       t += step * 2.5;
     }
     placed++;
-  }
+  });
   // the question, typed beside the well
   if (o.text) o.text.forEach((line, i) => typed(k, line, cx + (o.textX || -w / 2 - 150), cy + 40 - i * 38, o.textScale || 0.8, o.ch.word, G, GT + 100 + i * 40,
     [...line].map((_, j) => bt(o.textAt + i * 4 + j * 0.25))));
@@ -240,7 +332,7 @@ function tetris(o) {
   for (const id of Object.keys(cellG)) k.T(K.alpha(k.at(tDone), cellG[id], 0, 0.6));
   k.T(K.move(k.at(bt(o.done + 2)), G, 0, above, tGone - bt(o.done + 2), 2, 2));
   k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3));
-  return { objects: k.out, placed, plan: p, box: { cx, cy: o.cy, w, h } };
+  return { objects: k.out, placed, plan: p, bang: tBang, down: tDown, first: tFirst, slow: slowF, empty: script ? p.board.every(row => row.every(c => !c)) : false, box: { cx, cy: o.cy, w, h } };
 }
 
 if (require.main === module) {
@@ -250,4 +342,4 @@ if (require.main === module) {
     console.log(boardText(p)); }
   else console.log("usage: node tools/arcadefx.js tetris [--seed N] [--pieces 12]");
 }
-module.exports = { GLYPH_W, pong, tetris, plan, boardText, SHAPES, kit, screen };
+module.exports = { GLYPH_W, pong, tetris, plan, perfectScript, boardText, SHAPES, kit, screen };
