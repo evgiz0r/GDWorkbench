@@ -1129,3 +1129,7 @@ that a type needs orbs or pads in the air (open).
   idea) in every cube type.
 - gencheck `slowcube`: a cube piece under its tier's floor (`CUBE_CPS`: easy 0.7, normal 0.9, hard 1.05, harder 1.2,
   insane 1.25, extreme 1.3). Today it flags closecube at hard up and a few staircase pieces.
+
+## Upside down (opts.ud)
+
+Evgeni 2026-11-30: "im missing some more reverse play though". `SG.make(type, {ud: true})` on a ship or wave type builds the piece, mirrors it top to bottom (spikes, slopes, G/N swapped) and puts a lead in front: a G gate on the lowest 6 rows (a 12-row stretched G did not fire in the sim), an N gate at the end; the wave lead leaves its floor open (GD ground: no slide death), is H + 4 columns (45 degree climb) and has a band mover A on its line so the band follows. Planned replays: fly 6/6, my-mwz1s7po 6/6, wave 8/8 clear. A ufo flies upside down by GEN.flappy `reverse`. songplan sets `ud` on every 2nd flying section; typebuild passes it.

@@ -27,6 +27,7 @@ without a burst in a numbered level (the depth lab has one).
 | A transition with no gameplay (dialogue stop, hand-over, closing corridor) is safe pressed or not: no death, no skip, portals over the whole reachable height | `tools/storysafe.js` (story levels only) ⚠ no check on other levels |
 | Joins: 0.25 s calm, room around each portal (0.2 s before, 0.4 s after) | typebuild joins; `tools/portalroom.js` (exit with no room, portal stacks) |
 | One portal gate per change, its portals overlapping (12 units apart), normal size; no extra portals at a transition | `tools/portalwalls.js` (TALL / STACK / SPREAD, score.js gate) |
+| Reverse play: 8%+ of the play upside down outside ball / spider / swing (mains ~17%); every 2nd flying section upside down | `tools/reverseplay.js` (rules.js "reverse play"); songplan `ud`, sectiongen `opts.ud` |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
@@ -133,6 +134,9 @@ without a burst in a numbered level (the depth lab has one).
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
 | A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| Where the drawn ball crosses a prop, the nearer one is drawn on top (a ball behind a floor thing is covered by it, never drawn across it) | tools/ballroom.js build `merge:` (FAIL) |
+| A creature that runs faces the way it runs | ⚠ no check yet |
+| The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | ⚠ no check yet (`tools/camzoom.js` only flags off the view) |
 | A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 | Ball / spider moves mix short and long flips, near the officials (ball median ~2.3 rows, spider ~4.1) | gencheck `flipmix`, tools/flipsizes.js |
 
