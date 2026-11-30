@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 69 rules; 57 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 70 rules; 58 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -65,10 +65,12 @@ without a burst in a numbered level (the depth lab has one).
 | A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold`, `tools/loosetext.js` SHORT |
 | Words sit above their plate's layer (GD sorts z only inside one sprite sheet: plate on B2, words on B1) | `tools/textcover.js` |
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
-| Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group) | `tools/machinery.js` |
-| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; rules.js "hud") ⚠ partial: GD after a respawn teleport is not simulated |
+| Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
+| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
+| The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
+| A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
 | No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
@@ -82,7 +84,7 @@ without a burst in a numbered level (the depth lab has one).
 | Triples up to hard: 2 full spikes + a small 3rd spike on the floor touching them (size = difficulty knob); few triples; none in labs he plays | gencheck `smallspike`, `tools/floatspikes.js`, `tools/triples.js` (score.js gate) |
 | Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |
 | Edge jumps off platforms get a lip spike; a 1-wide pit is no hazard | sectiongen; gencheck |
-| Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 units) | `tools/shiproom.js` (judge note "saw too tight") |
+| Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 / extreme 15 units; a UFO 30 more, a whole hop: Evgeni on the tower, 2026-11-30) | `tools/shiproom.js` (rules.js "saw room", judge note "saw too tight", typebuild's join fix, towerlab) |
 | Waves never touch a block face; generated as corridors | gencheck (openwave); PHYSICS.md "No slide on a block face" |
 | Floating ledges get spikes on the unplayed side | gencheck |
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
@@ -93,6 +95,7 @@ without a burst in a numbered level (the depth lab has one).
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
 | Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
+| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
 
 ## 6. Deco and look
 
@@ -108,6 +111,7 @@ without a burst in a numbered level (the depth lab has one).
 | Fill empty space with soft, small, low-contrast deco, off the path | `tools/density.js` (gameplay only) ⚠ no check for empty view in deco |
 | Creatures move by the level's objects, never tied to the player's height (GDLM 95 v2's family hopped in the air with every jump) | `tools/grounded.js check` (12+ objects; report.js "floating creature", rules.js "grounded") |
 | A threat in the air that comes in from off screen is marked at the edge first, so the player can aim (GDLM 95's wraiths) | `tools/entrymark.js` (rules.js "entry marks") |
+| A background piece that moves (locked to the view, moved by triggers) has a z layer of its own: never the layer of static deco it passes over, or GD flips their order (GDLM 95 v3's moon over the trees) | `tools/depthflip.js` (rules.js "depth flip") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
@@ -124,6 +128,8 @@ without a burst in a numbered level (the depth lab has one).
 | Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | `tools/deathvis.js` NODEATH (hidden player with play and no on-death 1812 burst; rules.js "death") ⚠ partial: the burst's spot and the killer's flash are not checked |
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
+| A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 
 ## 8. Playbook: making a release level
 

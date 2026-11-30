@@ -50,9 +50,9 @@ function kit(o = {}) {
   const grp = () => g++;
 
   // where the sign can hang: the lowest y over the player's lane (yAt over the approach) with a w x h box free of blocks/hazards
-  function openY(ctx, objects, x, w, h, lane) {
+  function openY(ctx, objects, x, w, h, lane, gap = 105) {   // gap: the plate's bottom over the lane's top (p.gap)
     const solid = (objects || []).filter(q => Math.abs(q.x - x) < w / 2 + 30 && (() => { const k = (OB.objInfo(q.id) || {}).kind; return k === "solid" || k === "hazard" || k === "slope"; })());
-    for (let y = lane + 105 + h / 2; y < lane + 300; y += 10)
+    for (let y = lane + gap + h / 2; y < lane + 300; y += 10)
       if (!solid.some(q => Math.abs(q.x - x) < w / 2 + 20 && q.y > y - h / 2 - 20 && q.y < y + h / 2 + 20)) return y;
     return lane + 120 + h / 2;
   }
@@ -65,7 +65,7 @@ function kit(o = {}) {
     const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
     const { w, h } = box(title, sub, sT, sL);
     const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
-    const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane);
+    const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane, p.gap);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
     // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
     // layer whatever the z order (z order sorts only within one sprite sheet), so words on a same-layer plate never show in

@@ -80,6 +80,18 @@ function deco(L, z, r, o = {}) {
       out.push(T.zoom(xb, +(zoom0 * 1.06).toFixed(3), 0.05), T.zoom(xAt(tb + 0.07), zoom0, per * 1.2));
     }
   }
+  // 3. A SIGN AT EACH FLOOR'S DOOR (Evgeni 2026-11-30: "lets a sign on the tower on floor entrance"): tools/levelsigns.js, hung
+  // over the run-in as the player comes through the door -- "FLOOR 2" over the face's name ("HARD"), in the floor's own
+  // colours (plate the floor's sky, frame and words its light), sized for the tower's zoom, riding the camera ~2.5 s so it is
+  // read before the 3-2-1 ends. It replaces the door's small plated labels (towergen longRunIn, room.doorSigns)
+  if (room.theme && o.signs !== false) { const SG = require("./levelsigns.js");
+    // when the player is in floor k's room: the teleport landings (an x / y jump on the route); the sign comes in after it
+    const lands = [0]; for (let i = 1; i < path.length; i++) if (Math.abs(path[i].x - path[i - 1].x) > 200 || Math.abs(path[i].y - path[i - 1].y) > 200) lands.push(i / 240);
+    for (let k = 0; k < F; k++) { const t0 = song.starts[k] - off, rgb = light(k), dk = sky(k).map(v => Math.round(v * 0.45)), tl = lands[k] ?? Math.max(0, t0 - bar);
+      const kit = SG.kit({ g0: 9600 + k * 20, ch0: 1180 + k * 6, palette: { plate: dk, frame: rgb, text: rgb.map(v => Math.min(255, Math.round(v * 0.35 + 255 * 0.65))), glow: rgb, chain: sky(k).map(v => Math.round(v * 0.7)) } });
+      out.push(...kit.sign(ctx, { t: Math.max(k === 0 ? 2.6 : 0, tl + 1.6), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.65, gap: 80, objects: L.objects }));   // a bit lower and smaller: the tower's camera rides high on the run-in (rules.js text SHORT on floor 4)
+      header = kit.header(header); }
+    notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
   out.push(...ctx.prelude()); header = ctx.header(header);
   // the run out of the top room reaches past the last deco (GD's own ground lies everywhere at y 0: a run that ends short
   // drops the cube 40 rows at the end)

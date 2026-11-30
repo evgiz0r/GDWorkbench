@@ -39,8 +39,8 @@ const T = {
   // keeps the wrong offset, its group off screen on that attempt (EFFECTS.md "parked"; Hellgate lives v6, GDLM 87 run 2;
   // tools/earlylock.js finds them). An earlier lock is moved to LOCK_MIN_X and shortened by the time it lost.
   lockCamera: (x, g, secs, o = {}) => { const x2 = Math.max(x, LOCK_MIN_X), s2 = Math.max(0.1, secs - (x2 - x) / 311.6);
-    return K.trig(901, x2, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(s2), 85: "2", 141: "1", 143: r3(o.modX ?? 1) },
-    o.y !== false ? { 142: "1", 144: r3(o.modY ?? 1) } : {})); },
+    return K.trig(901, x2, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(s2), 85: "2" },
+    o.x !== false ? { 141: "1", 143: r3(o.modX ?? 1) } : {}, o.y !== false ? { 142: "1", 144: r3(o.modY ?? 1) } : {})); },
   // slow motion (GD time warp 1935, key 120 = the time scale): from x on, everything runs at `scale` (player, move triggers),
   // until another warp. Evgeni 2026-11-30: in a no-gameplay visual moment (a hit, a hand-over) slow down so the details read.
   // GD keeps the song at full speed, so the music runs ahead by secs x (1/scale - 1) after it: sync what follows to that.

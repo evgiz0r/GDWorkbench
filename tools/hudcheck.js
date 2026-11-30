@@ -9,6 +9,7 @@
 //   DRIFT      its centre moves more than 8% of the view across the run (it should be fixed)
 //   CORNER     its centre is not in a corner (within 30% of an edge on both axes) -- warn
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
+//   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
@@ -32,6 +33,15 @@ function check(file, o = {}) {
     const xs = m.map(i => objs[i].x), ys = m.map(i => objs[i].y); if (m.length > 150 || Math.max(...xs) - Math.min(...xs) > 0.4 * (SV.BACK + SV.AHEAD) || Math.max(...ys) - Math.min(...ys) > 130 || m.some(i => SV.sizeOf(objs[i])[0] > 150)) continue;
     huds.push({ g, ms: m, t0: lockT.get(g) + 0.9 }); }
   const all = new Set(huds.flatMap(h => h.ms));
+  // TELEPORT: GD's camera lock does not carry a HUD through a teleport to another height (TowerOfSkill v5.1 in GD, 2026-11-30:
+  // the hearts gone from floor 2's door on). Every teleport (2902 -> its 2064) of 200+ units up or down needs a HUD lock within
+  // 50 blocks after its exit (where the camera has settled) (lib/lives.js hudRelock). The sim's lock follows the camera, so this is static too.
+  if (huds.length) { const locks = objs.filter(q => q.id === 901 && (q.props || {})[141] === "1" && huds.some(H => +(q.props || {})[51] === H.g)).map(q => q.x);
+    const exits = new Map(); for (const q of objs) if (q.id === 2064) for (const g of String((q.props || {})[57] || "").split(".").filter(Boolean)) exits.set(g, q);
+    const seen = new Set();
+    for (const q of objs) { if (q.id !== 2902) continue; const e = exits.get(String((q.props || {})[51] || "")); if (!e || Math.abs(e.y - q.y) < 200) continue;
+      const key = Math.round(e.x / 30) + ":" + Math.round(e.y / 300); if (seen.has(key)) continue; seen.add(key);
+      if (!locks.some(x => x >= e.x - 30 && x <= e.x + 1500)) out.issues.push(`TELEPORT: the HUD is not locked again after the teleport to x ${Math.round(e.x)}, y ${Math.round(e.y)} (${Math.round(e.y - q.y)} up): GD drops it there`); } }
   for (const H of huds) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));

@@ -240,14 +240,18 @@ function build(ctx, o) {
   const gBall = ctx.hideAtStart(ctx.group()), gSpin = ctx.group(), gC = ctx.group();
   const bx = xS + cx, by0 = cy + 15 * KS;                            // at the near wall; its x follows the across moves below
   const grn = C([120, 236, 60]), dkg = C([40, 120, 30]), cyan = C([80, 230, 255]), blk = C([16, 22, 16]), shd = C([0, 0, 0], 0.35);
-  out.push(O(497, bx + 2, by0 - 9, { ch: shd, z: "T3", zo: 1, sx: 0.85, sy: 0.3, groups: [gBall] }));
-  out.push(O(497, bx, by0, { ch: blk, z: "T3", zo: 2, s: 0.78, groups: [gBall, gSpin] }), O(497, bx, by0, { ch: grn, z: "T3", zo: 3, s: 0.66, groups: [gBall, gSpin] }));
-  for (let k = 0; k < 4; k++) { const an = k * 90; out.push(O(211, bx + Math.cos(an * d2r) * 5, by0 + Math.sin(an * d2r) * 5, { ch: dkg, z: "T3", zo: 4, sx: 0.32, sy: 0.08, rot: -an, groups: [gBall, gSpin] })); }
-  out.push(O(497, bx, by0, { ch: cyan, z: "T3", zo: 5, s: 0.18, groups: [gBall, gSpin, gC] }));
+  // a shaded sphere, not a flat icon (Evgeni round 7: "the ball ... looks somewhat wrapped": the GD icon's spokes turning in the
+  // screen's plane read as a wheel stuck flat on the 3D floor): dark rim, body, a light from the top left, a spark; its shadow
+  // lies on the floor, long along the floor's own slope (THETA), under the ball's foot. Nothing spins.
+  const lit = C([196, 255, 150]), wht = C([255, 255, 255]);
+  out.push(O(497, bx + 1, by0 - 11, { ch: shd, z: "T3", zo: 1, sx: 0.9, sy: 0.3, rot: -THETA, groups: [gBall] }));
+  out.push(O(497, bx, by0, { ch: blk, z: "T3", zo: 2, s: 0.78, groups: [gBall] }), O(497, bx, by0, { ch: dkg, z: "T3", zo: 3, s: 0.68, groups: [gBall, gC] }),
+    O(497, bx - 1.5, by0 + 1.5, { ch: grn, z: "T3", zo: 4, s: 0.56, groups: [gBall] }), O(497, bx - 3, by0 + 3.5, { ch: lit, z: "T3", zo: 5, s: 0.28, groups: [gBall] }),
+    O(497, bx - 4.5, by0 + 5, { ch: wht, z: "T3", zo: 6, s: 0.09, groups: [gBall] }));
   const tShow = o.show, tEnd = o.into;
   const finB = !o.ending && o.finale;                                // the finale: the ball stays with the view to the end; its height stops following the player as it goes into the computer
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + 1 : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
-    T.alpha(X(tShow), gBall, 1, 0), T.rotate(X(tShow), gSpin, -Math.round((tEnd - tShow) * 520), tEnd - tShow, { centre: gC })]);
+    T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.yAt) { const y0 = o.yAt(tL), dt = 1 / 30; let prev = 0, segT = null, segV = 0;
     const flush = (t) => { if (segT != null && Math.abs(segV) > 1e-3) add([T.move(X(segT), gBall, segV, 0, t - segT, 0)]); segT = null; segV = 0; };
     for (let t = tL; t <= tEnd + 1e-6; t += dt) { const a = (o.yAt(t) - y0) * KS, xNow = -a * LEAN, d = xNow - prev; prev = xNow;
@@ -271,6 +275,10 @@ function build(ctx, o) {
   // room stays lit to the level's end, the screen flashes and glows on the beat, a burst of confetti out of it, and GD's own
   // level complete plays over the room
   if (FIN) { const dE = 311.58 * FIN.ease / 2; add([T.move(X(FIN.stop - FIN.ease), gT, -dE * KX * CO, -dE * KX * SI, FIN.ease, 3)]);
+    // once the cube has landed in the computer, the room rides the camera's height too, so the zoom into the screen stays on it
+    if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + 1 - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + 1 - FIN.yLock, { x: false })]);
+    // and the camera zooms in slowly on the computer (its middle brought to the view's middle by FIN.pan), ending on a beat
+    if (FIN.zoomIn) add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
     // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
     if (FIN.pan) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]); }
 
@@ -317,11 +325,27 @@ function build(ctx, o) {
       add([T.alpha(X(ti), gGlow, 1, 0.12), T.alpha(X(ti + 0.12), gGlow, 0.3, 0.9, 0)]);
       // the glow breathes on every other beat to the end: up on the beat, down to the next one (never ends just before a hit)
       for (let t = onBeat(ti + 1.1); t + 2 * BP < FIN.end; t += 2 * BP) add([T.alpha(X(t), gGlow, 0.7, 0.1), T.alpha(X(t + 0.1), gGlow, 0.3, 2 * BP - 0.1)]);
+      // a few jumps INSIDE the computer (Evgeni round 7: "i wanted to see some gameplay in that computer in the end, even keeping
+      // that scene. few more jumps"): the real cube plays real spikes (hidden, like all the room's gameplay); the screen shows them
+      // small -- a cube that rides the player's height at FIN.mini.sc and spikes that slide past it at the same scale, each
+      // crossing the cube on the tick its real one does. Then the confetti, and GD's own level complete.
+      const MI = FIN.mini;
+      if (MI) { const sc = MI.sc || 0.27, gy = hole.y0 + 8, cxm = hole.x0 + 26, v = 311.58 * sc, gMC = ctx.hideAtStart(ctx.group()), gFl = ctx.hideAtStart(ctx.group());
+        const ink = C([20, 30, 60]), cubeC = C([120, 236, 60]), spk = C([24, 34, 70]);
+        out.push(O(211, (hole.x0 + hole.x1) / 2, (hole.y0 + gy) / 2, { ch: ink, z: "T2", zo: hole.zo + 8, sx: (hole.x1 - hole.x0) / 30, sy: (gy - hole.y0) / 30, groups: [gT, gFl] }));
+        out.push(O(211, cxm, gy + 15 * sc, { ch: ink, z: "T2", zo: hole.zo + 6, s: 34 * sc / 30, groups: [gT, gMC] }), O(211, cxm, gy + 15 * sc, { ch: cubeC, z: "T2", zo: hole.zo + 7, s: 26 * sc / 30, groups: [gT, gMC] }));
+        add([T.alpha(X(MI.from), gFl, 1, 0.4), T.alpha(X(MI.from), gMC, 1, 0.4), T.lockPlayer(X(MI.from), gMC, MI.to - MI.from, { x: false, y: true, modY: sc })]);
+        for (const t of MI.spikes) { const g = ctx.hideAtStart(ctx.group()), span = (hole.x1 - 6 - cxm) / v, back = (cxm - hole.x0 - 6) / v;
+          out.push(O(211, hole.x1 - 6, gy, { ch: spk, z: "T2", zo: hole.zo + 6, s: 28 * sc / 30, rot: 45, groups: [gT, g] }));   // a square on its corner, its lower half under the ground: a spike that is not a hazard
+          add([T.alpha(X(t - span), g, 1, 0.12), T.move(X(t - span), g, -(span + back) * v, 0, span + back, 0), T.alpha(X(t + back - 0.12), g, 0, 0.12)]); }
+        add([T.alpha(X(MI.to), gMC, 0, 0.3), T.alpha(X(MI.to), gFl, 0, 0.3)]);
+        if (MI.spikes.some(t => t < MI.from + 0.6)) notes.push({ level: "WARN", what: "a spike inside the computer comes before the little level has shown" }); }
+      const tConf = MI ? MI.to : ti;
       // confetti out of the screen: small chips in the level's colours, thrown up and out, falling and fading
       const cols = [[255, 214, 60], [120, 236, 60], [80, 230, 255], [255, 120, 160], [255, 255, 255]], hx = (hole.x0 + hole.x1) / 2, hy = (hole.y0 + hole.y1) / 2;
       for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
         out.push(O(211, hx, hy, { ch: C(cols[k % 5]), z: "T3", zo: 40 + k, sx: 0.16, sy: 0.08, rot: (k * 41) % 180, groups: [gT, g] }));
-        const tk = ti + 0.08 + (k % 3) * 0.05;
+        const tk = tConf + 0.08 + (k % 3) * 0.05;
         add([T.alpha(X(tk), g, 1, 0.05), T.move(X(tk), g, dx, up + Math.sin(a) * 30, 0.5, 3), T.move(X(tk + 0.5), g, dx * 0.3, -(up + 160), 1.4, 2),
           T.rotate(X(tk), g, (k % 2 ? 1 : -1) * 540, 1.9), T.alpha(X(tk + 1.2), g, 0, 0.7)]); }
     } else notes.push({ level: "WARN", what: "the finale: no monitor screen found (hole) to light" });
