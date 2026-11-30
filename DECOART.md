@@ -818,3 +818,17 @@ the map without anything". What was behind each:
 - **Energy:** his best light (capsules) breathing every 2 beats, spike halos in phase, rungs 2-3 (lava glow, flame tongues,
   more embers).
 - Open: the big block bodies of the ship stretch are still wide plain areas ("spaces without anything").
+
+### Round 3 (2026-11-30): one floor, one sky
+Evgeni on round 2: "they all seem like they have a cut in the middle it looks bad / if we hide the background or do something
+i think we just to do something over all of it. this half old half new looks ugly". Two causes: GD's own ground (hexagon
+tiles) under our designed structures (the bottom third of every cube screen looked like another level), and the hell sky's
+horizon strip ending at y 330 with the fog band's top at 150, mid-screen once the camera rose. Fixes:
+- `structures.floor: N` (tools/structdeco.js): an options trigger 2899 hides GD's ground and middleground (161, 195;
+  confirmed in GD; the ground still holds the player) and N rows of deco cells under y 0 are dressed with the structures,
+  so blocks that stand on the ground grow out of the same floor. Past its end one wide slab, its centre inside the level.
+- hellsky continuous: the horizon gradient y -60..560 and the fog 20..260, so one sky covers the whole view; a wide last
+  piece covers the run to the end wall.
+- GD puts a level's end 90 units after its LAST OBJECT'S CENTRE, deco included (lib/physics.js makeWorld): deco drawn past
+  the gameplay lengthens the level. Cover the tail with one wide piece whose centre stays inside instead.
+- Open: the mesa tops of the ranges still form flat lines; the floor's tail slab is plain.
