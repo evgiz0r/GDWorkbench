@@ -1041,6 +1041,10 @@ pace?}], genRows, floorPace})`:
 - **Apart from the UFO saw it is maybe slightly too easy.**
 
 
+### GDLM 89 v10 (2026-11-30)
+- Floors choose types by tier through typebuild; `TYPE_MAX_TIER` keeps closecube / staircase to hard and below. A floor is 8 bars at 170 bpm (~11.3 s), joined by typebuild's matched seams.
+- towerlab runs portalpass `fixGate` after the zoomcentre fix (floor 4's stair -> ball portal at 39.6 s no longer passable). The summit settles 0.6 s after the trophy (towerdeco `tCalm`).
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
