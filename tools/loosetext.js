@@ -6,7 +6,7 @@
 //   LOOSE  no plate behind it: no drawn non-text object on a lower layer (key 24, or the same layer earlier in order) covering
 //          70%+ of the words' box -- words floating in the air
 //   SHORT  on screen (in GD's view, alpha 0.3+) for less than 1.5 s + 0.55 s a word in one stretch (levelsigns' readHold)
-// The signature overlay (channels 976-989 / groups 960-969) is its own design and is left out; words that never show on the
+// The signature is held to the same rules since 2026-11-30 (tools/signature.js plate(): its words over a plate, T4); words that never show on the
 // run (a respawn's "-1 LIFE") get only the LOOSE test; a text with no word of 2+ letters (a countdown digit, a HUD count, a "z") is drawing and left out. textcover.js checks the other half (a block over the words).
 // check(file) -> {name, texts, issues: [..]}; rules.js "text".
 "use strict";
@@ -15,14 +15,13 @@ const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js");
 const CHAR_W = 21, LINE_H = 30, COVER = 0.7;
 
-const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 function box(q) { const t = SV.textOf(q), s = +((q.props || {})[32] || 1), lines = t.split("\n"), n = Math.max(...lines.map(l => l.length));
   return { hw: Math.max(8, n * CHAR_W * s / 2), hh: Math.max(8, lines.length * LINE_H * s / 2) }; }
 
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, out = { name: P.R.name, file, texts: 0, issues: [] };
   const texts = []; // words only: a lone number (a countdown, a HUD count) or a lone glyph (a sleeping cat's "z", an arcade's falling letters) is drawing, not words
-  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && !isSig(q) && t && /[A-Za-z]{2,}/.test(t)) texts.push(i); });
+  objs.forEach((q, i) => { const t = SV.textOf(q).trim(); if (q.id === 914 && t && /[A-Za-z]{2,}/.test(t)) texts.push(i); });
   out.texts = texts.length; if (!texts.length) return out;
   // plates: drawn objects near each text, on a lower layer (or the same layer, earlier in z order)
   const near = new Map(); for (const i of P.drawn) { const q = objs[i]; if (q.id === 914) continue; const c = Math.floor(q.x / 300); if (!near.has(c)) near.set(c, []); near.get(c).push(i); }
