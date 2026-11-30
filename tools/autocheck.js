@@ -39,7 +39,11 @@ function check(levelStr, o = {}) {
     rs = r;
   }
   if (cur) touches.push(cur);
-  let lastMove = 0; for (let t = 1; t < P.length; t++) if (Math.abs(P[t].y - P[t - 1].y) > 0.01 || P[t].mode !== P[t - 1].mode) lastMove = t;
+  // a player HIDDEN for good (a hide-player trigger 1612 with no show 1613 after it) is out of the scene: the run after it is not a
+  // still ending (Hellgate's gate slams shut over the cube and the scene plays on without it)
+  const hx = lv.objects.filter(q => q.id === 1612).map(q => q.x), sx = lv.objects.filter(q => q.id === 1613).map(q => q.x);
+  const hideX = hx.filter(x => !sx.some(y => y > x)).sort((a, b) => a - b)[0];
+  let lastMove = 0; for (let t = 1; t < P.length; t++) if (Math.abs(P[t].y - P[t - 1].y) > 0.01 || P[t].mode !== P[t - 1].mode || (hideX != null && P[t].x >= hideX)) lastMove = t;
   const still = +((P.length - 1 - lastMove) / 240).toFixed(1);
   // the longest flat run anywhere (GDLM 93 v3: 6 s on a ceiling in the middle of its last drop, no trigger at all)
   let flat = { secs: 0, t: 0 }, f0 = 0;
