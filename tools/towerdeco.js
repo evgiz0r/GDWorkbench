@@ -90,7 +90,7 @@ function deco(L, z, r, o = {}) {
     const landY = t => { const i = Math.min(path.length - 1, Math.round((t + 0.3) * 240)); return path[i].y; };
     for (let k = 0; k < F; k++) { const t0 = song.starts[k] - off, rgb = light(k), dk = sky(k).map(v => Math.round(v * 0.45)), tl = lands[k] ?? Math.max(0, t0 - bar);
       const kit = SG.kit({ g0: 9600 + k * 20, ch0: 1180 + k * 6, palette: { plate: dk, frame: rgb, text: rgb.map(v => Math.min(255, Math.round(v * 0.35 + 255 * 0.65))), glow: rgb, chain: sky(k).map(v => Math.round(v * 0.7)) } });
-      out.push(...kit.sign(ctx, { t: Math.max(k === 0 ? 2.6 : 0, tl + 1.6), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.65, y: landY(tl) + 105, objects: L.objects }));   // just over the player's head in the room (v6: openY climbed over the low ceiling, so GD showed it cut off under the progress bar)   // a bit lower and smaller: the tower's camera rides high on the run-in (rules.js text SHORT on floor 4)
+      out.push(...kit.sign(ctx, { t: Math.max(k === 0 ? 2.6 : 0, tl + 1.6), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, y: landY(tl) + 50, objects: L.objects }));   // just over the player's head in the room (v6: openY climbed over the low ceiling, so GD showed it cut off under the progress bar)   // a bit lower and smaller: the tower's camera rides high on the run-in (rules.js text SHORT on floor 4)
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
   out.push(...ctx.prelude()); header = ctx.header(header);
