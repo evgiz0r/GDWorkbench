@@ -222,6 +222,20 @@ function kit({ xOfT, ctx }) {
     hits({ g, parts: [[core, 0, 40, 0], [wisp, 80, -40, 90]], ch, rgb, blend: true, op: 0.75, hp: o.hp, kb: o.kb ?? 220,
       box: { x: x0, y, w: sz * 0.7, h: sz * 0.8 }, hitter: ids.laser, wakeOn: tW, run, bodyG: body,
       onDeath: [T.scale(0, g, 1.35, 1.35, 0.5, { centre: core })] });
+    // v3 (Evgeni 2026-11-30: "in the flying, lets mark where the ghost is coming from, so we can aim properly"): o.mark = lead
+    // seconds. A glowing chevron at the right edge of the view, at the wraith's height, pulsing from `lead` s before the wraith
+    // comes into view until it is in; tools/entrymark.js checks every threat that comes in from off screen has one.
+    if (o.mark) { const AHEAD = 360, tIn = tW + Math.max(0, (x0 - sz * 0.4 - at(tW) - AHEAD) / (V + u));
+      const mg = ctx.hideAtStart(ctx.group()), mx = AHEAD - 26, gs = [G.P, mg];
+      const glow = api._mglow || (api._mglow = ctx.channel(rgb, { blend: true, opacity: 0.55 })), mk = api._mk || (api._mk = ctx.channel([255, 236, 120], { blend: true }));
+      add(...disc(mx, y + 4, 22, glow, "T1", 20, gs, 10));
+      for (const [ox, L, th] of [[-10, 18, 4], [5, 13, 3]]) { const cx = mx + ox + L / 2 * 0.82, dy = L / 2 * 0.57;   // two "<" arrows, pointing the way it comes
+        add(rect(cx, y + 4 + dy, L, th, mk, "T1", 21, gs, { rot: -35 }), rect(cx, y + 4 - dy, L, th, mk, "T1", 21, gs, { rot: 35 })); }
+      const t0 = tIn - o.mark;
+      add(fade(at(t0), mg, 1, 0.15));
+      for (let t = t0 + 0.2, n = 0; t < tIn - 0.1; t += 0.2, n++) add(fade(at(t), mg, n % 2 ? 1 : 0.45, 0.15));
+      add(fade(at(tIn + 0.15), mg, 0, 0.3));
+      api.marks = (api.marks || []).concat([{ tIn: +tIn.toFixed(2), t0: +t0.toFixed(2), y }]); }
     return { x0, tW, g };
   };
 

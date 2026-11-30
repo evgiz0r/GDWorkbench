@@ -32,7 +32,12 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 const THETA = 25, KS = 0.42, KX = 0.9, LEAN = 0.8191520442889918 / 0.573576436351046, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
-const FRAME = { x0: -330, x1: 420, y0: -40, y1: 320 };               // what the view shows at zoom 0.85, from the player (x) and world y
+// what the view shows at a zoom, from the player (x) and in world y, as the viewer and GD frame a ball band of 0-240: the
+// view 19 x 10.67 blocks / zoom, the player 36% across, the band's middle in the view's middle (lib/camera.js "flying").
+// Was a fixed box measured at another cy (2026-11-30: it said the ball's spot at y -28 was in view at zoom 0.85; the view's
+// bottom was at -68 and the ball sat in the dark under the near edge)
+const frameAt = (z = 0.85) => { const w = 570 / z, h = 320.1 / z; return { x0: -0.36 * w, x1: 0.64 * w, y0: 120 - h / 2, y1: 120 + h / 2 }; };
+const FRAME = frameAt(0.85);
 
 function build(ctx, o) {
   const out = [], add = a => { for (const q of a) out.push(q); }, notes = [], X = o.xOfT;
@@ -240,7 +245,8 @@ function build(ctx, o) {
   for (let k = 0; k < 4; k++) { const an = k * 90; out.push(O(211, bx + Math.cos(an * d2r) * 5, by0 + Math.sin(an * d2r) * 5, { ch: dkg, z: "T3", zo: 4, sx: 0.32, sy: 0.08, rot: -an, groups: [gBall, gSpin] })); }
   out.push(O(497, bx, by0, { ch: cyan, z: "T3", zo: 5, s: 0.18, groups: [gBall, gSpin, gC] }));
   const tShow = o.show, tEnd = o.into;
-  add([T.lockCamera(X(tL), gBall, tEnd - tL + 1, { y: false }), T.lockPlayer(X(tL), gBall, tEnd - tL + 1, { x: false, y: true, modY: KS }),
+  const finB = !o.ending && o.finale;                                // the finale: the ball stays with the view to the end; its height stops following the player as it goes into the computer
+  add([T.lockCamera(X(tL), gBall, (finB ? finB.end + 1 : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0), T.rotate(X(tShow), gSpin, -Math.round((tEnd - tShow) * 520), tEnd - tShow, { centre: gC })]);
   if (o.yAt) { const y0 = o.yAt(tL), dt = 1 / 30; let prev = 0, segT = null, segV = 0;
     const flush = (t) => { if (segT != null && Math.abs(segV) > 1e-3) add([T.move(X(segT), gBall, segV, 0, t - segT, 0)]); segT = null; segV = 0; };
@@ -256,10 +262,17 @@ function build(ctx, o) {
     add([T.toggle(5, gDie, false), T.onDeath(X(tL), gDie)]); }
 
   // 6  the room moves: locked to the camera, slid back along the walls as the player runs (the ball's spot stays on the screen)
-  const E = o.ending, tA = E ? E.a0 : null;
-  const dX = X(E ? tA : tEnd + 1.5) - xS;
-  add([T.lockCamera(X(tL), gT, (E ? tA : tEnd + 2) - tL, { y: false }), T.lockCamera(X(tL), gCv, (E ? tA : tEnd + 2) - tL, { y: false }),
+  const E = o.ending, tA = E ? E.a0 : null, FIN = !E && o.finale;
+  const dX = X(E ? tA : FIN ? FIN.stop - FIN.ease : tEnd + 1.5) - xS, lockEnd = E ? tA : FIN ? FIN.end + 1 : tEnd + 2;
+  add([T.lockCamera(X(tL), gT, lockEnd - tL, { y: false }), T.lockCamera(X(tL), gCv, lockEnd - tL, { y: false }),
     T.move(X(tL), gT, -dX * KX * CO, -dX * KX * SI, (dX) / 311.58, 0)]);
+  // the finale (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a level"): the room's
+  // slide eases to a stop as the ball goes into the computer (an ease-out over FIN.ease s, half the distance at speed), the
+  // room stays lit to the level's end, the screen flashes and glows on the beat, a burst of confetti out of it, and GD's own
+  // level complete plays over the room
+  if (FIN) { const dE = 311.58 * FIN.ease / 2; add([T.move(X(FIN.stop - FIN.ease), gT, -dE * KX * CO, -dE * KX * SI, FIN.ease, 3)]);
+    // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
+    if (FIN.pan) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]); }
 
   // 7  in: out of the TV (o.cut, the TV part's white cut): the room is there behind the white, zoomed out a little; the ship
   //    (drawn) flies out of the room TV's screen on an arc, spinning, and turns into the ball on its spot (o.show) -- a slow,
@@ -285,7 +298,34 @@ function build(ctx, o) {
 
   // 7b out (o.offAt: the monitor view is up over it): the room, its cover and the ball go, so the small GD level inside the
   //    monitor's screen shows its own sky, not the room behind
-  if (o.offAt != null && !E) add([T.alpha(X(o.offAt), gT, 0, 0), T.alpha(X(o.offAt), gCv, 0, 0), T.alpha(X(o.offAt), gBall, 0, 0)]);
+  if (o.offAt != null && !E && !FIN) add([T.alpha(X(o.offAt), gT, 0, 0), T.alpha(X(o.offAt), gCv, 0, 0), T.alpha(X(o.offAt), gBall, 0, 0)]);
+  if (FIN) {
+    // the ball goes INTO the computer (Evgeni 2026-11-30: "i want it to end inside the computer not to pass near it"): once the
+    // room has stopped, it hops up from where the pad left it and drops into the middle of the screen, shrinking, and is gone;
+    // then the screen flashes. Positions in the view's frame: both the ball and the room ride the camera from tL.
+    const BP = 60 / (FIN.bpm || 141.012), g0 = FIN.t0 || 0, onBeat = t => g0 + Math.ceil((t - g0) / BP - 1e-6) * BP;
+    const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = tin + up + dn;
+    if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
+      const bN = [bx - aI * LEAN, by0 + aI], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
+      add([T.move(X(tin), gBall, d[0] * 0.55, d[1] * 0.55 + lift, up, 3), T.move(X(tin + up), gBall, d[0] * 0.45, d[1] * 0.45 - lift, dn, 2),
+        T.scale(X(tin), gBall, 0.3, 0.3, up + dn, { ease: 2 }), T.alpha(X(ti - 0.08), gBall, 0, 0.1)]);
+      if (Math.hypot(d[0], d[1]) > 400) notes.push({ level: "WARN", what: `the ball's way into the screen is ${Math.hypot(d[0], d[1]).toFixed(0)} long: check its start` }); }
+    else add([T.alpha(X(FIN.into), gBall, 0, 0.3)]);
+    if (hole) {
+      const gGlow = ctx.hideAtStart(ctx.group()), wht = C([255, 255, 255]);
+      out.push(O(211, (hole.x0 + hole.x1) / 2, (hole.y0 + hole.y1) / 2, { ch: wht, z: "T2", zo: hole.zo + 3, sx: (hole.x1 - hole.x0) / 30, sy: (hole.y1 - hole.y0) / 30, groups: [gT, gGlow] }));
+      add([T.alpha(X(ti), gGlow, 1, 0.12), T.alpha(X(ti + 0.12), gGlow, 0.3, 0.9, 0)]);
+      // the glow breathes on every other beat to the end: up on the beat, down to the next one (never ends just before a hit)
+      for (let t = onBeat(ti + 1.1); t + 2 * BP < FIN.end; t += 2 * BP) add([T.alpha(X(t), gGlow, 0.7, 0.1), T.alpha(X(t + 0.1), gGlow, 0.3, 2 * BP - 0.1)]);
+      // confetti out of the screen: small chips in the level's colours, thrown up and out, falling and fading
+      const cols = [[255, 214, 60], [120, 236, 60], [80, 230, 255], [255, 120, 160], [255, 255, 255]], hx = (hole.x0 + hole.x1) / 2, hy = (hole.y0 + hole.y1) / 2;
+      for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
+        out.push(O(211, hx, hy, { ch: C(cols[k % 5]), z: "T3", zo: 40 + k, sx: 0.16, sy: 0.08, rot: (k * 41) % 180, groups: [gT, g] }));
+        const tk = ti + 0.08 + (k % 3) * 0.05;
+        add([T.alpha(X(tk), g, 1, 0.05), T.move(X(tk), g, dx, up + Math.sin(a) * 30, 0.5, 3), T.move(X(tk + 0.5), g, dx * 0.3, -(up + 160), 1.4, 2),
+          T.rotate(X(tk), g, (k % 2 ? 1 : -1) * 540, 1.9), T.alpha(X(tk + 1.2), g, 0, 0.7)]); }
+    } else notes.push({ level: "WARN", what: "the finale: no monitor screen found (hole) to light" });
+  }
   // 7c the ending, one continuous shot (Evgeni 2026-11-30: "i dont want it flashing back a new computer. i want to play in
   //    that computer we jumped in. in that scene. and it goes slowly bigger until its full screen ... with the whole scene
   //    around"): the ball shrinks into the monitor; the room stops sliding and is locked to the camera both ways; over
@@ -353,12 +393,17 @@ function build(ctx, o) {
   const firstHaz = Math.min(...[...drawn].filter(q => q.id !== 1).map(q => tOf(q.x)));
   if (firstHaz - o.show < SETTLE) notes.push({ level: "FAIL", what: `rule 4: the first thing to dodge comes ${(firstHaz - o.show).toFixed(2)} s after the ball shows (< ${SETTLE})` });
   // rule 3: the ball (screen-fixed) in the frame; what comes within AHEAD s in view (at its far-wall top)
-  { const bxR = cx - W / 2 * LEAN; if (bxR < FRAME.x0 || bxR > FRAME.x1 || by0 < FRAME.y0 || cy + W * 1.0 > FRAME.y1) notes.push({ level: "FAIL", what: `rule 3: the ball's lanes (${bxR.toFixed(0)}, ${by0.toFixed(0)}-${(cy + W).toFixed(0)}) leave the frame` });
+  // (the ball's own spot, with a margin, and the far wall level with it -- where the cat sleeps and runs -- not only the lane's
+  //  middle: the cat on its bed was off the view's left edge, Evgeni 2026-11-30 "the cat jumping after us ... out of the frame")
+  { const F = frameAt(o.zoom || 0.85), M = 24, farX = cx - W * LEAN;
+    if (cx < F.x0 + M || cx > F.x1 - M || by0 - 14 < F.y0 + 6 || by0 + 14 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the ball's spot (${cx.toFixed(0)}, ${by0.toFixed(0)}) is not well inside the view (${F.x0.toFixed(0)}..${F.x1.toFixed(0)}, ${F.y0.toFixed(0)}..${F.y1.toFixed(0)})` });
+    if (farX < F.x0 + 40) notes.push({ level: "FAIL", what: `rule 3: the far wall level with the ball (x ${farX.toFixed(0)}) is off the view's left (${F.x0.toFixed(0)}): what sits or runs there is unseen` });
+    if (cy + W + 70 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the far wall's top (${(cy + W + 70).toFixed(0)}) is over the view's top (${F.y1.toFixed(0)})` });
     const u = 311.58 * AHEAD * KX, ax = cx + u * CO, ay = cy + u * SI + W;
-    if (ax > FRAME.x1 + 40 || ay > FRAME.y1) notes.push({ level: "FAIL", what: `rule 3: the floor ${AHEAD} s ahead is at (${ax.toFixed(0)}, ${ay.toFixed(0)}), out of the frame` }); }
+    if (ax > F.x1 + 40 || ay > F.y1) notes.push({ level: "FAIL", what: `rule 3: the floor ${AHEAD} s ahead is at (${ax.toFixed(0)}, ${ay.toFixed(0)}), out of the frame` }); }
   // rule 1: things nearer than the ball's lane are low: a floor thing stands at most LOW (its top under the ball's far lanes)
   for (const r of runs) if (r.floor && Math.min(LOW, 10 + (r.hi - r.lo) * KS * 0.2) > LOW) notes.push({ level: "FAIL", what: `rule 1: the crate at x ${r.x0} stands too high` });
   return { objects: out, notes, model: { THETA, KS, KX, LEAN, W, ending: model } };
 }
 const runsSp = [];
-module.exports = { build, THETA, KS, KX, LEAN, W, FRAME };
+module.exports = { build, THETA, KS, KX, LEAN, W, FRAME, frameAt };

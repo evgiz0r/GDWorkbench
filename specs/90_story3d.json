@@ -45,7 +45,7 @@
    25.6,
    31
   ],
-  "catPawX": 250,
+  "catPawX": 230,
   "band": [
    0,
    300
@@ -125,15 +125,17 @@
  },
  "room": {
   "cut": 45.45,
-  "zoomFrom": 1.25,
+  "zoomFrom": 1.1,
+  "zoom": 0.75,
   "settle": 1.2,
   "cy": -35,
+  "cx": -30,
   "lock": 45.5,
   "show": 46.65,
   "tv": [
    46
   ],
-  "innerFrom": 60.62,
+  "innerFrom": 67.4,
   "end": 61,
   "shoes": [
    47.95,
@@ -165,11 +167,10 @@
   "mouse": 60,
   "monitor": 60.25,
   "into": 60.35,
-  "offAt": 60.75,
   "catChase": [
-   52.55,
+   52.2,
    53.95,
-   54.2
+   54.85
   ],
   "things": {
    "shoe": [
@@ -187,36 +188,22 @@
    "remote": 55.65,
    "paw": 51.95
   },
-  "ending": {
-   "a0": 60.45,
-   "a1": 62.35,
-   "s": 3.3,
-   "zS": 1.5,
-   "zEnd": 1.75,
-   "tFull": 70.5,
-   "Yh": 80,
-   "camY": 195,
-   "offX": [
-    -100,
-    -10
+  "finale": {
+   "into": 60.35,
+   "stop": 60.550000000000004,
+   "ease": 0.8,
+   "hop": 0.6,
+   "drop": 0.5,
+   "pan": [
+    230,
+    0,
+    1.8
    ],
-   "endShift": [
-    10,
-    -81
-   ]
+   "end": 66.4,
+   "bpm": 141.012,
+   "t0": 0.2826
   },
-  "endAll": 73.6
- },
- "monitor": {
-  "a0": 60.45,
-  "a1": 62.35,
-  "complete": 68.3,
-  "end": 72.6,
-  "Yh": 80,
-  "band": [
-   0,
-   160
-  ]
+  "endAll": 67.4
  },
  "story": {
   "beats": [
@@ -377,24 +364,16 @@
     "say": "the ball jumps into the monitor"
    },
    {
-    "t": 61.4,
-    "say": "the same room, the camera going into its computer: the screen opens"
+    "t": 60.6,
+    "say": "the screen flashes, confetti out of it; the room's slide eases to a stop"
    },
    {
-    "t": 63.8,
-    "say": "playing the GD level inside the room's computer, the room around"
+    "t": 62.5,
+    "say": "the room stays lit, the screen glows on the beat, the signature fades in"
    },
    {
-    "t": 66.5,
-    "say": "the screen bigger, the room sliding out of the frame"
-   },
-   {
-    "t": 68.8,
-    "say": "LEVEL COMPLETE inside the computer"
-   },
-   {
-    "t": 71.2,
-    "say": "the screen fills the view, the signature over it"
+    "t": 66,
+    "say": "the end: GD's own level complete over the room"
    }
   ]
  },
@@ -2989,73 +2968,8 @@
    7
   ],
   [
-   "spike",
-   653,
-   0
-  ],
-  [
-   "spike",
-   662,
-   0
-  ],
-  [
-   "spike",
-   663,
-   0
-  ],
-  [
    "block",
-   671,
-   0
-  ],
-  [
-   "block",
-   672,
-   0
-  ],
-  [
-   "block",
-   673,
-   0
-  ],
-  [
-   "block",
-   674,
-   0
-  ],
-  [
-   "block",
-   675,
-   1
-  ],
-  [
-   "block",
-   676,
-   1
-  ],
-  [
-   "spike",
-   684,
-   0
-  ],
-  [
-   "spike",
-   691,
-   0
-  ],
-  [
-   "spike",
-   692,
-   0
-  ],
-  [
-   "spike",
-   700,
-   0
-  ],
-  [
-   "block",
-   754,
+   690,
    6
   ]
  ]

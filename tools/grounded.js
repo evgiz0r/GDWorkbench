@@ -113,7 +113,8 @@ function moves(T, xAt, g, t0, t1, v, o = {}) {
   return out;
 }
 
-// every move trigger locking a group of 30+ objects (a creature or set piece, not a small glow riding with the player) to
+// every move trigger locking a group of 12+ objects (a creature or set piece, not a small glow riding with the player; 30 until
+// GDLM 95 v2, whose 18-object family rode the player's jumps in the air: Evgeni 2026-11-30, "the family is on air") to
 // the player's y (key 59) for over 2 s with a mod >= 0.5: the ones to replace by runner / glide
 function check(level, opts = {}) {
   const groups = new Map();
@@ -122,7 +123,9 @@ function check(level, opts = {}) {
   for (const q of level.objects) {
     if (q.id !== 901 || !q.props || String(q.props[59]) !== "1") continue;
     const secs = +q.props[10] || 0, mod = q.props[144] !== undefined ? +q.props[144] : 1, g = String(q.props[51]);
-    if (secs > 2 && mod >= 0.5 && (groups.get(g) || 0) >= (opts.minObjects ?? 30)) out.push({ x: q.x, group: g, objects: groups.get(g) || 0, secs, mod });
+    // held by the player (x and y both at 1: a sword in the hand, a beam from the ship) rides with it, as it should
+    if (String(q.props[58]) === "1" && (q.props[143] === undefined || +q.props[143] === 1) && mod === 1) continue;
+    if (secs > 2 && mod >= 0.5 && (groups.get(g) || 0) >= (opts.minObjects ?? 12)) out.push({ x: q.x, group: g, objects: groups.get(g) || 0, secs, mod });
   }
   return out;
 }

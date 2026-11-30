@@ -23,4 +23,9 @@ const hg = H.check(R("levels/gdlm_44_hellgate.gdlvl")); ok(!hg.huds.length, "hud
 ok(D.check(R("levels/gdlm_depth_lab.gdlvl")).issues.length > 0, "deathvis: the depth lab's hidden player has no on-death burst");
 ok(!D.check(R("levels/gdlm_90_cat_and_tv.gdlvl")).issues.length, "deathvis: cat and tv shows a death");
 const be = B.check(R("levels/gdlm_95_the_family.gdlvl")); ok(be.beats > 10 && be.early.length <= 3, "beatearly: the family's strong beats are read, few early (" + be.early.length + ")");
+// FamilyGuard v3 (Evgeni 2026-11-30): the town stop right after the play (v2 walked 1.3 s+ after its last press: WALK), every
+// wraith marked at the screen edge before it comes in (v2: none), the family on the block tops (v2: locked to the player's y)
+const fe = E.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fe.issues.length && fe.walk < 1, "endscene: the family's last scene stops right after the play (walk " + fe.walk + " s)");
+const em = require("../tools/entrymark.js").check(R("levels/gdlm_95_the_family.gdlvl")); ok(em.entries.length === 6 && !em.issues.length, "entrymark: the 6 wraiths are marked before they come in (" + em.issues.join("; ") + ")");
+ok(!require("../tools/grounded.js").check(require("../tools/io.js").readGdlvl(R("levels/gdlm_95_the_family.gdlvl")).level).length, "grounded: the family walks the level, not the player's height");
 console.log(fail ? `${fail} failed` : "all passed"); process.exit(fail ? 1 : 0);

@@ -5,6 +5,7 @@
 //   seeded route with the zone's presses swapped. STORYFIGHT.md "Safe transitions".
 //   v2 (Evgeni's GD run, 2026-11-30: "i have to wait too long ... in between actions"): also the waits -- each stop at most
 //   4.5 s, and outside the stops at most 3.5 s with nothing to press (rows "wait").
+//   v3: no planned press inside a stop (rows "still": the player would jump while the family talks).
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), { GD } = require("./io.js"), { build } = require("./make.js"), { plan } = require("./storyplan.js");
@@ -28,6 +29,10 @@ function check(spec) {
   for (const [a, b] of zones.slice(0, S.stops.length)) out.push({ zone: [a, b], how: "wait", ok: b - a <= 4.5, why: b - a > 4.5 ? `a ${(b - a).toFixed(1)} s stop (4.5 at most)` : "" });
   if (S.terrain) out.push({ zone: [S.city, S.end], how: "wait", ok: S.end - S.city <= 4.5, why: S.end - S.city > 4.5 ? `the last stop is ${(S.end - S.city).toFixed(1)} s` : "" });
   const inStop = t => zones.some(([a, b]) => t >= a && t <= b) || (S.terrain && t >= S.city);
+  // a planned press inside a stop is the player jumping while everyone stands and talks (v3: v2's plan jumped twice in the
+  // town, the ship hover's taps carried past the corridor's cube portal); the corridor is play, the stops are not
+  for (const [a, b] of S.stops.concat(S.terrain ? [[S.city, S.end]] : [])) { const n = (spec.seedPresses || []).filter(p => p.t > a + 0.05 && p.t < b).length;
+    out.push({ zone: [a, b], how: "still", ok: !n, why: n ? `${n} planned press(es) in a stop` : "" }); }
   const ts = (spec.seedPresses || []).map(p => p.t).filter(t => !inStop(t)).sort((a, b) => a - b);
   // play segments run from a stop's end (or the corridor's) to the next stop, a press or the segment's ends bound a wait
   const marks = ts.concat(zones.flatMap(z => z)).sort((a, b) => a - b);
@@ -40,6 +45,6 @@ function check(spec) {
 module.exports = { check };
 if (require.main === module) {
   const r = check(JSON.parse(fs.readFileSync(process.argv[2], "utf8")));
-  for (const q of r) console.log(`${q.ok ? "ok    " : q.how === "wait" ? "SLOW  " : "UNSAFE"} ${q.zone[0]}-${q.zone[1]} s ${q.how}${q.why ? ": " + q.why : ""}`);
+  for (const q of r) console.log(`${q.ok ? "ok    " : q.how === "wait" ? "SLOW  " : q.how === "still" ? "JUMPS " : "UNSAFE"} ${q.zone[0]}-${q.zone[1]} s ${q.how}${q.why ? ": " + q.why : ""}`);
   process.exit(r.every(q => q.ok) ? 0 : 1);
 }

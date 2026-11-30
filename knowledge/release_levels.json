@@ -276,8 +276,8 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v2",
-      "stage": "gd",
+      "version": "v3, 61 s, 144 presses (FamilyGuard-GDWB)",
+      "stage": "viewer",
       "thread": {
         "title": "Build the sword and laser story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonGYzRL786pb6RxYgtvFFm9J"
@@ -292,13 +292,12 @@
         "Transitions safe pressed or not: no death, no skip (tools/storysafe.js)",
         "v2 from your GD run: a monster you ignore kills you (hidden hazard column behind it)",
         "v2: brighter, shorter waits (stops under 4.5 s, no gap over 3.5 s), dialogue held long enough to read",
-        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)"
+        "v2: real blocks, spikes and stairs between fights, a ship corridor with spikes and saws, everyone stops in the town (PR 218)",
+        "v3: the family walks the block tops, wraith entry marks, spooky world, a short still ending with fireworks; checks entrymark / endscene WALK / grounded"
       ],
       "open": [
-        "Deco (in progress)",
-        "Ghost markers (in progress)",
-        "The ending (in progress)",
-        "The family walking on the ground (in progress)"
+        "Your look in the viewer (v3)",
+        "GD run of v3"
       ],
       "shots": [
         {

@@ -9,7 +9,7 @@
 // riding behind it (tools/storyfight.js). v2 (Evgeni's GD run, 2026-11-30): brighter, shorter, play between the fights, the
 // family on a back lane following the player's height, a spiked ship corridor with saws, everyone stops in the town.
 "use strict";
-const FX = require("../effects.js"), K = require("../scenekit.js"), SF = require("../storyfight.js");
+const FX = require("../effects.js"), K = require("../scenekit.js"), SF = require("../storyfight.js"), G = require("../grounded.js");
 const T = FX.T, V = SF.V;
 module.exports = function ({ spec, xOfT, header }) {
   const S = spec.story, TPS = 240, path = [];
@@ -17,8 +17,6 @@ module.exports = function ({ spec, xOfT, header }) {
   const ctx = FX.context({ path, group0: 6001, ch0: 860 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
   k.base({ end: S.end + 10, sky: S.sky, ground: S.ground, groundLine: S.groundLine });
   k.family({ arrive: S.arrive || [0.6, 3.4], z: S.terrain ? "B2" : "T1", zo: S.terrain ? 50 : 0 });
-  // the family follows the player's height in the cube part too (a back lane: they pass behind the blocks, never through them)
-  if (S.terrain) k.add(T.lockPlayer(at(S.stops[0][1]), k.groups.famY, S.ship[0] - 0.5 - S.stops[0][1], { x: false, y: true, modY: 0.8 }));
   k.hops(S.arrive ? S.arrive[0] : 0.6, S.arrive ? S.arrive[1] : 3.4, 0.4, 9);
   for (const st of S.stops) k.hops(st[0] + 0.3, st[1] - 0.3, 1.6, 7);
   for (const [t0, t1, text, o] of S.lines) k.say(t0, t1, text, o || {});
@@ -37,20 +35,29 @@ module.exports = function ({ spec, xOfT, header }) {
     const fz = S.terrain ? "B2" : "T1", fzo = S.terrain ? 49 : 0;
     for (const c of k.groups.cubes) k.add(k.rect(c.dx, -2, c.s + 14, 7, shipDk, fz, fzo, [k.G.P, k.groups.famY, c.g, fg]), k.rect(c.dx + 2, 1, c.s + 6, 3, shipCh, fz, fzo, [k.G.P, k.groups.famY, c.g, fg]));
     k.add(T.alpha(at(S.shipGive[1] - 0.6), fg, 1, 0.4), T.alpha(at(S.corridor[1] + 0.4), fg, 0, 0.4));
-    k.add(T.lockPlayer(at(S.ship[0] - 0.2), k.groups.famY, S.corridor[1] - S.ship[0] + 1.8, { x: false, y: true, modY: 0.85 })); }
+    // v3 (Evgeni 2026-11-30: "the family is on air when we jump"): the family's ships fly their own slow line through the
+    // heights the player will shoot from (a little under each wraith), never a lock to the player's y (tools/grounded.js check)
+    if (S.terrain) { const W = S.wraiths.slice().sort((a, b) => a.tMid - b.tMid), key = [[S.ship[0], 0], [S.ship[0] + 1.2, 50]];
+      for (const w of W) key.push([w.tMid - 0.6, Math.max(20, Math.min(210, 0.85 * (w.y - 15)))]);
+      key.push([S.corridor[0], 45], [S.corridor[1] - 0.1, 0]);
+      const line = t => { if (t <= key[0][0]) return 0; for (let i = 1; i < key.length; i++) if (t <= key[i][0]) {
+        const [ta, ya] = key[i - 1], [tb, yb] = key[i], f = (t - ta) / (tb - ta), e = f * f * (3 - 2 * f); return ya + (yb - ya) * e; } return 0; };
+      k.add(G.moves(T, at, k.groups.famY, S.ship[0], S.corridor[1], line, { tol: 2.5, dt: 1 / 30 })); }
+    else k.add(T.lockPlayer(at(S.ship[0] - 0.2), k.groups.famY, S.corridor[1] - S.ship[0] + 1.8, { x: false, y: true, modY: 0.85 })); }
   k.laser({ t0: S.ship[0] + 0.1, t1: S.corridor[1] });
-  const wr = S.wraiths.map(w => k.wraith(w));
+  const wr = S.wraiths.map(w => k.wraith(Object.assign({ mark: S.markWraiths ? 1.4 : 0 }, w)));
   // ---- the ship part's roof: solid and flat at row 10; the corridor's walls closing in below it are background, and a cube
   //      portal stands over the whole height, so a transition is safe pressed or not (Evgeni 2026-11-30: no death, no skip)
   const blk = ctx.channel(S.blocks || [44, 36, 66]), blkL = ctx.channel(S.blockLight || [96, 80, 140]), blkB = ctx.channel(S.blockBack || [30, 26, 46]);
   const out = [], spk = ctx.channel(S.spikes || [236, 232, 248]);
   // ---- v2: play between the fights. Each gap between two skeletons (and after the first stop) gets one obstacle on the
   //      ground, cycling the kinds; the ground stays flat where a skeleton runs. storyplan.js finds the jumps.
-  const terrain = [];
+  const terrain = [], tops = [];
   if (S.terrain) {
-    const blockAt = (c, r, xs) => { const x = xs + c * 30 + 15, y = r * 30 + 15;
+    const blockAt = (c, r, xs) => { const x = xs + c * 30 + 15, y = r * 30 + 15; tops.push({ x0: x - 15, x1: x + 15, top: y + 15 });
       out.push(K.obj(1, x, y, { ch: blk, z: "B1", zo: 10 }), K.obj(211, x, y + 13.5, { ch: blkL, z: "B1", zo: 11, sy: 0.1 })); };
-    const spikeAt = (c, r, xs) => out.push(K.obj(8, xs + c * 30 + 15, r * 30 + 15, { ch: spk, z: "B1", zo: 12 }));
+    const spikeAt = (c, r, xs) => { const x = xs + c * 30 + 15; tops.push({ x0: x - 10, x1: x + 10, top: r * 30 + 30 });   // the family hops it
+      out.push(K.obj(8, x, r * 30 + 15, { ch: spk, z: "B1", zo: 12 })); };
     const KINDS = {
       spike: xs => spikeAt(4, 0, xs),
       double: xs => { spikeAt(4, 0, xs); spikeAt(5, 0, xs); },
@@ -68,6 +75,13 @@ module.exports = function ({ spec, xOfT, header }) {
       if (cols >= need) { const xs = Math.round(at(t0) / 30) * 30; KINDS[kind](xs); terrain.push({ kind, t0: +t0.toFixed(2), x: xs }); }
       prevEnd = q.tHit + ((q.hp || 1) > 1 ? 1.6 : 0.6);
     });
+    // v3 (Evgeni 2026-11-30: "the family is on air when we jump on a platform. they should follow just jump on platforms (and
+    // not jump when we jump)"): each cube walks the block tops under it like a cube (tools/grounded.js runner: a jump up onto
+    // a step, a fall off its end, a hop over a spike), never the player's height
+    const flat = { y: 1e6, mode: "ship", grav: 1 }, R = { atX: x => Object.assign({ x }, flat) };
+    for (const c of k.groups.cubes) { const t0 = S.stops[0][1], t1 = S.stops[1][0];
+      const v = G.runner({ route: R, solids: tops, dx: c.dx, t0, t1, xAt: at });
+      k.add(G.moves(T, at, c.g, t0, t1, v, { tol: 1.5 })); }
   }
   const x0 = at(S.ship[0]) - 60, xc0 = at(S.corridor[0]), xc1 = at(S.corridor[1]);
   for (let x = Math.ceil(x0 / 30) * 30 + 15; x < xc1 + 60; x += 30) {
@@ -99,6 +113,41 @@ module.exports = function ({ spec, xOfT, header }) {
     else if (kind < 0.8) { out.push(K.obj(211, x, 24, { ch: pch, z: "B2", sx: 0.14, sy: 1.6 }), K.obj(211, x, 32, { ch: pch, z: "B2", sx: 0.6, sy: 0.14 })); }
     else { out.push(K.obj(211, x, 50, { ch: pch, z: "B3", sx: 0.2, sy: 3.4 }), K.obj(211, x + 14, 78, { ch: pch, z: "B3", sx: 0.9, sy: 0.12, rot: -25 }), K.obj(211, x - 12, 64, { ch: pch, z: "B3", sx: 0.7, sy: 0.12, rot: 30 })); }
   }
+  // v3 (Evgeni 2026-11-30: "a bit more deco on the background, maybe some spooky stuff"): a moon riding with the view, and a
+  // spooky world between the stops -- graves with crosses, dead trees, a broken fence, lanterns with a glow, mist on the ground,
+  // bats flapping across the sky. All behind the play (B2-B4), never in view in a stop.
+  if (S.spooky) {
+    const moon = ctx.channel([250, 240, 205]), moonG = ctx.channel([255, 240, 190], { blend: true, opacity: 0.25 }), crater = ctx.channel([214, 204, 176]);
+    k.add(...k.disc(230, 178, 30, moon, "B4", -3, [k.G.P], 14), ...k.disc(230, 178, 50, moonG, "B4", -4, [k.G.P], 14),
+      ...k.disc(220, 185, 6, crater, "B4", -2, [k.G.P], 8), ...k.disc(240, 170, 4, crater, "B4", -2, [k.G.P], 8));
+    const mist = ctx.channel([200, 190, 240], { blend: true, opacity: 0.18 }), lamp = ctx.channel([255, 196, 90]), lampG = ctx.channel([255, 170, 60], { blend: true, opacity: 0.35 });
+    const R2 = K.rng(11), x1s = at(S.ship[0]) - 300;
+    for (let x = 0; x < x1s; x += 90 + R2() * 120) { if (!ok(x)) continue; const kind = R2();
+      if (kind < 0.3) {   // a cross over a grave
+        out.push(K.obj(211, x, 30, { ch: pch2, z: "B3", sx: 0.16, sy: 2 }), K.obj(211, x, 44, { ch: pch2, z: "B3", sx: 0.75, sy: 0.15 }), K.obj(211, x, 4, { ch: pch, z: "B3", zo: 1, sx: 1.4, sy: 0.25 }));
+      } else if (kind < 0.5) {   // a fence piece
+        for (let j = 0; j < 4; j++) out.push(K.obj(211, x + j * 14, 16 + (j % 2) * 3, { ch: pch, z: "B3", sx: 0.1, sy: 1.1 + (j % 2) * 0.2, rot: j === 3 ? 12 : 0 }));
+        out.push(K.obj(211, x + 21, 22, { ch: pch, z: "B3", sx: 1.6, sy: 0.08, rot: -4 }));
+      } else if (kind < 0.65) {   // a lantern on a post
+        out.push(K.obj(211, x, 30, { ch: pch, z: "B2", sx: 0.12, sy: 2 }), K.obj(211, x, 63, { ch: lamp, z: "B2", zo: 1, sx: 0.3, sy: 0.36 }),
+          ...k.disc(x, 63, 26, lampG, "B2", 0, [], 10));
+      } else {   // a tall dead tree in the far back
+        const h = 80 + R2() * 70; out.push(K.obj(211, x, h / 2, { ch: pch, z: "B4", zo: 1, sx: 0.28, sy: h / 30 }));
+        for (let j = 0; j < 4; j++) { const yy = h * (0.45 + j * 0.15), sd = j % 2 ? 1 : -1;
+          out.push(K.obj(211, x + sd * 14, yy + 6, { ch: pch, z: "B4", zo: 1, sx: 1.0 - j * 0.15, sy: 0.12, rot: sd * -30 })); } }
+    }
+    for (let x = 0; x < x1s; x += 260) if (ok(x) && ok(x + 200)) out.push(K.obj(211, x + 130, 10 + R2() * 10, { ch: mist, z: "B2", zo: 5, sx: 9 + R2() * 4, sy: 0.7 }));
+    // bats: a small V flapping, flying left across the sky between the fights
+    const bat = ctx.channel([24, 20, 36]);
+    for (let t = S.stops[0][1] + 1.2; t < S.stops[1][0] - 2; t += 3.4 + R2() * 2) {
+      const xb = at(t) + 460, yb = 120 + R2() * 90, g = ctx.group(), bd = ctx.group(), wl = ctx.group(), wr = ctx.group();
+      out.push(K.obj(211, xb, yb, { ch: bat, z: "B3", zo: 4, sx: 0.25, sy: 0.25, groups: [g, bd] }),
+        K.obj(211, xb - 8, yb + 3, { ch: bat, z: "B3", zo: 4, sx: 0.55, sy: 0.12, rot: -25, groups: [g, wl] }), K.obj(211, xb + 8, yb + 3, { ch: bat, z: "B3", zo: 4, sx: 0.55, sy: 0.12, rot: 25, groups: [g, wr] }));
+      k.add(T.move(at(t), g, -520, -30, 3.2, 0));
+      for (let u = t; u < t + 3.2; u += 0.24) k.add(T.rotate(at(u), wl, 40, 0.12, { centre: bd }), T.rotate(at(u + 0.12), wl, -40, 0.12, { centre: bd }),
+        T.rotate(at(u), wr, -40, 0.12, { centre: bd }), T.rotate(at(u + 0.12), wr, 40, 0.12, { centre: bd }));
+    }
+  }
   for (let x = xc1 + 120; x < at(S.city) - 300; x += 160 + rnd() * 160) if (ok(x)) out.push(K.obj(211, x, 18, { ch: pch, z: "B2", sx: 0.75, sy: 1.2 }));
   // v2: the ship flies in a band of open sky; drifting clouds behind it (tools/brightness.js called those frames FLAT:
   // one sky colour and nothing else)
@@ -107,15 +156,49 @@ module.exports = function ({ spec, xOfT, header }) {
       out.push(K.obj(211, x, y, { ch: rnd() < 0.5 ? cl : cl2, z: "B3", zo: 2, sx: w / 30, sy: h / 30 }), K.obj(211, x + w * 0.15, y + h * 0.7, { ch: cl, z: "B3", zo: 3, sx: w * 0.5 / 30, sy: h * 0.8 / 30 })); } }
   // the city: lit windows on towers. v2: the last stop starts at S.city with the city in view, locked to the player from then
   // on, so the family and the player stand still in the town to the end (Evgeni: "they keep moving for another many seconds")
-  const cityG = ctx.group(), cityA = S.terrain ? at(S.city) + 60 : at(S.city) + 420;
+  const cityG = ctx.group(), cityA = S.terrain ? at(S.city) + 60 : at(S.city) + 420, winG = [ctx.group(), ctx.group(), ctx.group()];
   const win = ctx.channel([255, 214, 120]), tw = ctx.channel(S.towers || [30, 28, 46]);
   const cityEnd = S.terrain ? at(S.city) + 1000 : at(S.end) + 600;
   for (let x = cityA, i = 0; x < cityEnd; x += 70 + rnd() * 50, i++) {
     const h = 90 + rnd() * 170, w = 50 + rnd() * 30;
     out.push(K.obj(211, x, h / 2, { ch: tw, z: "B3", sx: w / 30, sy: h / 30, groups: [cityG] }));
-    for (let yy = 24; yy < h - 14; yy += 22) for (let xx = -w / 2 + 12; xx < w / 2 - 8; xx += 16) if (rnd() < 0.55) out.push(K.obj(211, x + xx, yy, { ch: win, z: "B3", zo: 1, sx: 0.2, sy: 0.26, groups: [cityG] }));
+    const wg = S.finale ? winG[Math.min(2, Math.floor((x - cityA) / ((cityEnd - cityA) / 3)))] : null;
+    for (let yy = 24; yy < h - 14; yy += 22) for (let xx = -w / 2 + 12; xx < w / 2 - 8; xx += 16) if (rnd() < 0.55) out.push(K.obj(211, x + xx, yy, { ch: win, z: "B3", zo: 1, sx: 0.2, sy: 0.26, groups: wg ? [cityG, wg] : [cityG] }));
   }
-  if (S.terrain) { k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 2)); k.hops(S.city + 0.3, S.end - 0.2, 1.6, 7); }
+  if (S.terrain && !S.finale) { k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 2)); k.hops(S.city + 0.3, S.end - 0.2, 1.6, 7); }
+  // v3 (Evgeni 2026-11-30: "the ending takes a bit too long and we are still moving ... we can do something much cooler"):
+  // the stop comes right after the corridor and everything in view is locked from that tick (nothing scrolls,
+  // tools/endscene.js WALK), and the arrival is a short show on the song's beats: the town's windows light up street by
+  // street, home lights its door, fireworks go up over the roofs and the family jumps for joy on the bars.
+  if (S.terrain && S.finale) {
+    const b = S.finale.beat || 0.353125, t0 = S.city, beat = n => t0 + n * b, hx = at(S.city) + 240;
+    k.add(T.lockPlayer(at(S.city), cityG, S.end - S.city + 2));
+    for (const g of winG) k.add(T.alpha(at(S.city - 2.5), g, 0.15, 0));
+    winG.forEach((g, i) => k.add(T.alpha(at(beat(1 + i)), g, 1, 0.12)));
+    // home: a small house in front of the towers, its door lit on the first bar
+    const wall = ctx.channel([70, 58, 96]), roof = ctx.channel([120, 56, 70]), door = ctx.channel([255, 200, 110]), doorG = ctx.hideAtStart(ctx.group());
+    out.push(K.obj(211, hx, 34, { ch: wall, z: "B2", zo: 2, sx: 3, sy: 2.3, groups: [cityG] }), K.obj(211, hx, 18, { ch: wall, z: "B2", zo: 3, sx: 0.9, sy: 1.2, groups: [cityG] }),
+      K.obj(211, hx, 18, { ch: door, z: "B2", zo: 4, sx: 0.7, sy: 1.05, groups: [cityG, doorG] }),
+      K.obj(211, hx - 28, 46, { ch: door, z: "B2", zo: 4, sx: 0.45, sy: 0.45, groups: [cityG, doorG] }), K.obj(211, hx + 28, 46, { ch: door, z: "B2", zo: 4, sx: 0.45, sy: 0.45, groups: [cityG, doorG] }));
+    out.push(...k.poly([[hx - 54, 68], [hx, 104], [hx + 54, 68]], roof, "B2", 2, [cityG]));
+    k.add(T.alpha(at(beat(4)), doorG, 1, 0.2));
+    // fireworks: a rocket goes up, a ring of sparks opens and fades
+    const fw = [[255, 214, 90], [255, 120, 190], [120, 230, 255], [190, 255, 140]].map(c => ctx.channel(c, { blend: true }));
+    [[4, 120, 175], [6, 300, 195], [8, 200, 165], [9, 380, 180]].forEach(([n, dx, y], j) => {
+      const tb = beat(n), x = at(S.city) + dx, ch = fw[j % fw.length], rk = ctx.hideAtStart(ctx.group());
+      out.push(K.obj(211, x, 10, { ch, z: "B2", zo: 6, sx: 0.12, sy: 0.4, groups: [cityG, rk] }));
+      k.add(T.alpha(at(tb - 0.35), rk, 1, 0), T.move(at(tb - 0.35), rk, 0, y - 10, 0.35, 12), T.alpha(at(tb), rk, 0, 0.05));
+      const sg = ctx.hideAtStart(ctx.group());
+      for (let i = 0; i < 10; i++) { const a = 2 * Math.PI * i / 10, g = ctx.group();
+        out.push(K.obj(211, x, y, { ch, z: "B2", zo: 6, sx: 0.2, sy: 0.2, rot: i * 36, groups: [cityG, sg, g] }));
+        k.add(T.move(at(tb), g, 62 * Math.cos(a), 62 * Math.sin(a) - 8, 0.6, 12)); }
+      out.push(...k.disc(x, y, 30, ch, "B2", 5, [cityG, sg], 10));
+      k.add(T.alpha(at(tb), sg, 1, 0), T.alpha(at(tb + 0.3), sg, 0, 0.45));
+    });
+    // the family jumps for joy on the bars, one after another
+    for (const n of [4, 8]) k.groups.cubes.forEach((c, i) => k.add(T.move(at(beat(n) + i * 0.08), c.g, 0, 26, 0.17, 15), T.move(at(beat(n) + i * 0.08 + 0.17), c.g, 0, -26, 0.17, 14)));
+    k.hops(S.city + 0.2, beat(3.6), 0.7, 6);
+  }
   // the level's end: GD (and make.js's quiet signature) end a level at its furthest gameplay object, so a hidden block marks it
   const endG = ctx.hideAtStart(ctx.group()); out.push(K.obj(1, at(S.end), 420, { groups: [endG] }));
   k.add(out);
