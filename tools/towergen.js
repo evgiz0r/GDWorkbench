@@ -231,7 +231,8 @@ function gen(o = {}) {
     let lastQ = null;
     for (let att = 0; att < (o.floorTries ?? 8); att++) {   // v8: 8 tries (genscore and the dead-time limits reject more)
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false,
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+       
         seed: (seed * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
       let r; try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; }

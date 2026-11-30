@@ -11,7 +11,7 @@
 //   on the song  (the song is one unbroken Sheol: level time t = song time - kA13)
 //     every take-off and landing a ring in the floor's light (effects contactFlash), glow dots along the path (pathGlow);
 //     from the drop (67.99 s, floor 3) on: the sky swells toward the floor's light on every beat (beatFlash), the room's
-//     glow lines flare on every bar's downbeat, a zoom punch on every bar (from the tower's 0.8, back to it);
+//     glow lines flare on every bar's downbeat (no zoom punches since v9: they made the camera and the HUD jumpy);
 //     each floor's first downbeat: a shake and a camera breath (bigger on the drop and on the demon floor).
 // Deco only: the gameplay and the route never change.
 "use strict";
@@ -85,16 +85,17 @@ function deco(L, z, r, o = {}) {
     ctx.setHue(HUE[faces[k]] ?? 265);
     out.push(...FX.contactFlash(ctx, { t0, t1, rgb: light(k), size: big ? 0.5 : 0.4 }));
     out.push(...FX.pathGlow(ctx, { t0, t1, rgb: light(k), every: big ? 18 : 26 }));
-    // the floor's first downbeat: a shake and a breath of the camera (from the tower's zoom, back to it)
+    // the floor's first downbeat: a shake. NO ZOOM (v8 in GD, Evgeni 2026-11-30: "in the first floor already the camera went
+    // janky"): every zoom slides the camera-locked HUD about the view's centre (tools/camzoom.js) and pumps the view while GD's
+    // camera follows the cube; the tower holds its 0.7 (tools/camjank.js counts camera moves)
     const s = k === 2 ? 1.4 : k === F - 1 ? 1.2 : 0.7, x = xAt(t0);
-    out.push(T.shake(x, 2 * s, 0.35), T.zoom(x, +(zoom0 * (1 - 0.08 * s)).toFixed(3), 0.3), T.zoom(xAt(t0 + 0.45), zoom0, 1.4));
+    out.push(T.shake(x, 2 * s, 0.35));
     if (!big) continue;
     out.push(...FX.beatFlash(ctx, { t0: t0 + per, t1, every: 1, amount: 0.22 + 0.05 * (k - 2), back: sky(k), rgb: light(k) }));
-    for (const tb of ctx.beats(t0 + bar, t1, 4)) {   // every bar's downbeat: the glow lines flare, the camera punches in
+    for (const tb of ctx.beats(t0 + bar, t1, 4)) {   // every bar's downbeat: the glow lines flare (the zoom punch is gone: see above)
       const xb = xAt(tb), G = 640 + k, L1 = 620 + k;
       out.push(T.colour(xb, G, light(k).map(v => Math.min(255, v + 60)), 0.05, 0.85), T.colour(xAt(tb + 0.06), G, light(k), bar * 0.6, 0.3));
       out.push(T.colour(xb, L1, [255, 255, 255], 0.04), T.colour(xAt(tb + 0.05), L1, light(k), per * 1.5));
-      out.push(T.zoom(xb, +(zoom0 * 1.06).toFixed(3), 0.05), T.zoom(xAt(tb + 0.07), zoom0, per * 1.2));
     }
   }
   // 3. A SIGN AT EACH FLOOR'S DOOR (Evgeni 2026-11-30: "lets a sign on the tower on floor entrance"): tools/levelsigns.js, hung
@@ -157,7 +158,7 @@ function deco(L, z, r, o = {}) {
   // no GD glow sprite round dressed blocks (structdeco.apply's rule: the design covers the block, the glow would blur it)
   const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);
   for (const b of L.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; b.props[96] = "1"; }
-  notes.push(`effects: ${F} floors, rings + path glow everywhere, beat swell + bar flares + zoom punches from the drop`);
+  notes.push(`effects: ${F} floors, rings + path glow everywhere, beat swell + bar flares from the drop`);
   return { objects: out, header, notes };
 }
 // the demon trophy over the summit's run: it hangs ahead over the lane in a slow turning crown of rays, and as the player runs
