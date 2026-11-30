@@ -68,6 +68,7 @@ without a burst in a numbered level (the depth lab has one).
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; rules.js "hud") ⚠ partial: GD after a respawn teleport is not simulated |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
+| No real portal on screen while the player is hidden and a scene draws its own player (Evgeni 2026-11-30, GDLM 90: "i see the portal spam behind me") | `tools/machinery.js` (in rules.js) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 
 ## 5. Layout and gameplay

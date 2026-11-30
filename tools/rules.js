@@ -52,6 +52,8 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // visible machinery: teleports, aims, portals left on screen while the player is hidden (tools/machinery.js)
+  try { add("machinery", Object.entries(require("./machinery.js").check(L.level)).map(([k, v]) => `${v} x ${k}`)); } catch (e) { add("machinery", ["error: " + e.message]); }
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
