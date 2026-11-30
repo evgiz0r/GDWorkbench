@@ -133,7 +133,7 @@ function pass(level, events, opts, spec) {
     for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
     out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior })); });
+    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes })); });
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
   // two decos on blocks together"): where a block of one section touches a block of the next across the section change, a
   // forged joint over the cut -- a dark band in the old look's deep colour with the new look's hot line down its middle and a

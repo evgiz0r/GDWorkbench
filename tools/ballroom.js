@@ -48,6 +48,7 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // again (DLEAN) -- but about the thing's OWN front (anchor), so where a thing stands on screen is where its hitbox is: the ball,
 // riding the player's y alone, meets each thing exactly where it is drawn. Only the receding part of a thing leans away.
 const DLEAN = 0.5;
+const RAMP_H = 44, RAMP_W = 30;                      // the ramp to the computer: up to the desk's top, as wide as the ball's lane
 const THETA = 14, KS = 0.63, KX = 0.9, LEAN = 0, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
@@ -178,6 +179,10 @@ function build(ctx, o) {
       box3(x - 16, x + 7, a - 8, a + 2, 0, 7, sr, zoOf(a) + 3); box3(x - 2, x + 2, W - 3, W, 26, 34, col([200, 170, 120]), zoOf(a) + 1); },
     remote: (x, a) => { const rm = col([40, 40, 46]); box3(x - 16, x + 16, a - 5, a + 5, 0, 5, rm, zoOf(a));
       disk(x - 8, a, 6, 2.2, C([230, 70, 60]), zoOf(a) + 3); disk(x, a, 6, 1.8, C([90, 200, 120]), zoOf(a) + 3); disk(x + 7, a, 6, 1.8, C([240, 240, 240]), zoOf(a) + 3); },
+    // the mouse on its mat by the near wall, a hazard now (its cable a red line on the floor): the ramp is the way to the computer
+    mouse: (x, a) => { flat([[x - 26, a - 14], [x + 26, a - 14], [x + 26, a + 14], [x - 26, a + 14]], C([60, 60, 74]), zoOf(a) - 1);
+      box3(x - 9, x + 9, a - 7, a + 7, 0, 6, col([214, 216, 226]), zoOf(a)); disk(x - 2, a, 7, 3, C([255, 214, 60]), zoOf(a) + 3);
+      flat([[x + 9, a - 1], [x + 60, a + 10], [x + 60, a + 12], [x + 9, a + 1]], C([200, 50, 50]), zoOf(a) - 1); },
     paw: () => {} };
   const kindAt = x => { const t = tOf(x); for (const [k, ts] of Object.entries(o.things || {})) for (const tt of [].concat(ts)) if (Math.abs(tt - t) < 0.12) return k; return null; };
   const groupsBy = new Map();                                        // spikes that sit side by side make one thing
@@ -245,7 +250,16 @@ function build(ctx, o) {
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
     T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
     box3(xm - 40, xm + 30, a0 + 8, a0 + 24, 44, 47, col([60, 60, 70]), zoOf(a0) + 3);
-    box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4); }
+    box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4);
+    // the ramp up to the computer (Evgeni 2026-11-30: "we need to be on the ramp to get on the pc ... a real ramp to the pc
+    // where i mentioned. now it looks like telekinesis"): a plank leaning on the desk's front, from the floor up to its top,
+    // just under the monitor; the ball that flipped up to the desk's front rolls up it (the drawn ball is lifted along it, 5)
+    if (o.ramp) { const r0 = X(o.ramp.from), r1 = X(o.ramp.to), aF = a0 - RAMP_W, plank = col([176, 122, 72]), edge = C([110, 70, 36]);
+      flat([[r0, aF, 0], [r1, aF, RAMP_H], [r1, a0, RAMP_H], [r0, a0, 0]], plank.top || plank, zoOf(a0) + 5, G, a0);
+      add(poly([S(r0, aF, 0, a0), S(r1, aF, RAMP_H, a0), S(r1, aF, 0, a0)], plank.front || edge, zoOf(a0) + 6, G));
+      for (let k = 1; k < 4; k++) { const xk = r0 + (r1 - r0) * k / 4, hk = RAMP_H * k / 4;
+        flat([[xk - 2, aF, hk - 0.6], [xk + 2, aF, hk + 0.6], [xk + 2, a0, hk + 0.6], [xk - 2, a0, hk - 0.6]], edge, zoOf(a0) + 7, G, a0); }
+      build.ramp = { from: o.ramp.from, to: o.ramp.to, h: RAMP_H, a: [aF, a0] }; } }
   // pads: the mouse on its mat (the "jump on something" of his sketch)
   for (const p of pads) { drawn.add(p); const a = p.y * KS;
     flat([[p.x - 26, a - 14], [p.x + 26, a - 14], [p.x + 26, a + 14], [p.x - 26, a + 14]], C([60, 60, 74]), zoOf(a) - 1);
@@ -316,6 +330,7 @@ function build(ctx, o) {
   // its axes), so the projection changed, not the ball.
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
+  if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
   if (LEAN) notes.push({ level: "FAIL", what: "LEAN is not 0: the drawn ball's across move would need an x part GD can only replay from the saved route" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
@@ -396,7 +411,7 @@ function build(ctx, o) {
     const BP = 60 / (FIN.bpm || 141.012), g0 = FIN.t0 || 0, onBeat = t => g0 + Math.ceil((t - g0) / BP - 1e-6) * BP;
     const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = tin + up + dn;
     if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
-      const bN = [bx - aI * LEAN, by0 + aI], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
+      const bN = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
       add([T.move(X(tin), gBall, d[0] * 0.55, d[1] * 0.55 + lift, up, 3), T.move(X(tin + up), gBall, d[0] * 0.45, d[1] * 0.45 - lift, dn, 2),
         T.scale(X(tin), gBall, 0.3, 0.3, up + dn, { ease: 2 }), T.alpha(X(ti - 0.08), gBall, 0, 0.1)]);
       if (Math.hypot(d[0], d[1]) > 400) notes.push({ level: "WARN", what: `the ball's way into the screen is ${Math.hypot(d[0], d[1]).toFixed(0)} long: check its start` }); }

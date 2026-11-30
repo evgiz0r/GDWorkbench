@@ -70,21 +70,21 @@ const VARY = {
 // `sections[i].material`.
 const MATERIALS = {
   hellgate: {
-    forge:    { note: "fire brick: warm red-orange body, hot rim, layered", pal: null, design: "layered", effects: ["depth"], glow: null, fx: ["light"] },
+    forge:    { texture: "tiles", note: "fire brick: warm red-orange body, hot rim, layered", pal: null, design: "layered", effects: ["depth"], glow: null, fx: ["light"] },
     // DARK materials (dark: true) go to the calm sections first (Evgeni 2026-11-30: "dark at times ... if the song is calmer we
     // can dim the mood for a bit"); the level stays "mostly orange/red/yellow", so no material leaves the warm family but `away`.
-    obsidian: { dark: true, note: "black-red glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
+    obsidian: { dark: true, texture: "diagonal", note: "black-red glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
       pal: { base: [42, 14, 12], deep: [24, 8, 6], inner: [255, 96, 40], line: [255, 84, 60], inline: [72, 22, 16], glow: [255, 90, 40], hi: [255, 170, 130], shadow: [30, 8, 6], detail: [255, 200, 170], core: [255, 120, 60] } },
-    ash:      { dark: true, note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
+    ash:      { dark: true, texture: "hatch", note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
       pal: { base: [62, 58, 62], deep: [38, 35, 39], inner: [255, 140, 60], line: [176, 170, 172], inline: [90, 50, 40], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
-    bone:     { note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
+    bone:     { texture: "inlay", note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
       pal: { base: [176, 150, 118], deep: [122, 98, 72], inner: [255, 120, 40], line: [250, 236, 204], inline: [100, 62, 42], glow: [255, 140, 60], hi: [255, 240, 200], shadow: [70, 50, 36], detail: [255, 245, 220], core: [255, 150, 70] } },
-    magma:    { note: "molten gold-orange, glowing diamonds, a breathing light", design: "inner diamond", effects: ["depth"], glow: "neon", fx: ["breathe"],
+    magma:    { texture: "inlay", note: "molten gold-orange, glowing diamonds, a breathing light", design: "inner diamond", effects: ["depth"], glow: "neon", fx: ["breathe"],
       pal: { base: [196, 86, 22], deep: [136, 48, 12], inner: [255, 232, 130], line: [255, 242, 184], inline: [112, 32, 12], glow: [255, 210, 90], hi: [255, 250, 210], shadow: [80, 20, 8], detail: [255, 250, 220], core: [255, 225, 120] } },
     // AWAY materials leave the theme for one playful section (Evgeni 2026-11-30: "maybe on someplayful section you can put non
     // hellish theme like the teal or green", keeping the shades of red elsewhere): never in the normal turn; plan() gives one to
     // the most playful section (groove > ride > entry > any calmer one, energy nearest 0.55; never a drop or the opening) and turns that section's sky to `skyHue`.
-    jade:     { away: true, skyHue: 165, note: "teal-green jade with mint light: the level's one breath outside hell", design: "inner base", effects: ["depth", "bevel"], glow: "top light", fx: ["breathe"],
+    jade:     { away: true, skyHue: 165, texture: "tiles", note: "teal-green jade with mint light: the level's one breath outside hell", design: "inner base", effects: ["depth", "bevel"], glow: "top light", fx: ["breathe"],
       spikes: "crystals", saws: "sawglow", holders: "rope",
       pal: { base: [18, 92, 86], deep: [8, 52, 50], inner: [120, 255, 200], line: [150, 255, 215], inline: [6, 36, 34], glow: [90, 255, 190], hi: [200, 255, 235], shadow: [6, 30, 30], detail: [225, 255, 240], core: [140, 255, 210] } },
   },
@@ -171,7 +171,7 @@ function plan(o = {}) {
       const dimN = kinds.slice(0, i).filter((k, j) => dimAt(j)).length, warmN = i - dimN - (ST.awayAt >= 0 && i > ST.awayAt ? 1 : 0);
       const turn = dimAt(i) && dark.length ? dark[dimN % dark.length] : warm.length ? warm[warmN % warm.length] : ST.matOrder[i % ST.matOrder.length];
       const name = (o.sections && o.sections[i] && o.sections[i].material) || (i === ST.awayAt ? ST.awayMat : turn), M = MAT[name];
-      Object.assign(s, { material: name, design: M.design, effects: M.effects, pal: M.pal || null, glowStyle: M.glow, matFx: M.fx });
+      Object.assign(s, { material: name, texture: M.texture, design: M.design, effects: M.effects, pal: M.pal || null, glowStyle: M.glow, matFx: M.fx });
     } else if (C.wide && V.pal && V.pal.length > 1 && !lock.has("pal")) s.pal = V.pal[i % V.pal.length];   // the theme's block palettes in turn
     if (C.wide && i && !lock.has("spikes")) { const fresh = (V.spikes || []).filter(v => !sections.some(q => q.spikes === v)); if (fresh.length && sections.some(q => q.spikes === s.spikes)) s.spikes = pick(R, fresh); }
     if (i && sections[i - 1].look === slot && C.flip >= 2 && !lock.has("spikes")) { const alt = (V.spikes || []).filter(v => v !== sections[i - 1].spikes); if (alt.length) s.spikes = pick(R, alt); }
@@ -225,7 +225,7 @@ function apply(spec, P, opts = {}) {
   const B = require("./blockdesigns.js"), notes = [], dc = [];
   const end = opts.endCol || Math.max(...(spec.sectionsInfo || []).map(s => s.to || 0), S[S.length - 1].from + 60);
   S.forEach((sec, i) => { const p = P.sections[Math.min(i, P.sections.length - 1)];
-    for (const k of ["design", "effects", "spikes", "saws", "holders", "backdrop", "fire"]) if (p[k] !== undefined) sec[k] = p[k];
+    for (const k of ["design", "texture", "effects", "spikes", "saws", "holders", "backdrop", "fire"]) if (p[k] !== undefined) sec[k] = p[k];
     if (p.props) sec.props = p.props;
     if (p.pal) { const P2 = typeof p.pal === "object" ? p.pal : B.PAL[p.pal]; if (P2) sec.pal = P2; }
     if (sec.rung != null && p.energy != null) sec.rung = Math.max(0, Math.min(4, Math.round(p.energy * 4)));

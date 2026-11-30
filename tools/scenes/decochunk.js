@@ -50,11 +50,18 @@ function capsules(st, out, k, ch, d = 0) {
   const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
     const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], far = back && (side === "N" || side === "E");
-    const L = Math.max(e[2] - e[0], e[3] - e[1]) + (back && !far ? d : 0), along = side === "N" || side === "S";
-    const sh = far ? d : 0, ex = back && !far ? d / 2 : 0;   // far edges: out to the back; near edges: stretched along the depth
-    const cx = (e[0] + e[2]) / 2 + n[0] * off + sh + (side === "S" ? ex : 0), cy = (e[1] + e[3]) / 2 + n[1] * off + sh + (side === "W" ? ex : 0);
+    const L = Math.max(e[2] - e[0], e[3] - e[1]), along = side === "N" || side === "S";
+    const sh = far ? d : 0;   // far edges: out to the back
+    const cx = (e[0] + e[2]) / 2 + n[0] * off + sh, cy = (e[1] + e[3]) / 2 + n[1] * off + sh;
     for (const f of RINGS) { const a = (L / 2 + R * f * 0.5) / 4, b = (R * f) / 4;
       out.push(K.obj(1764, cx, cy, { ch, z, zo, sx: along ? a : b, sy: along ? b : a })); }
+    // near edges end in a DIAGONAL up-right along the depth, front corner to back corner (the bottom edge at its right
+    // end, the left edge at its top): stretched straight along the edge they stuck out past the silhouette as two
+    // spikes, top-left and bottom-right (Evgeni 2026-11-30: "some wierd spikes coming out on the top left and bottom right")
+    if (back && !far && (side === "S" || side === "W")) {
+      const qx = side === "S" ? e[2] : e[0], qy = side === "S" ? e[1] : e[3], dn = side === "S" ? [0.7071, -0.7071] : [-0.7071, 0.7071];
+      const mx = qx + d / 2 + dn[0] * off, my = qy + d / 2 + dn[1] * off, Ld = d * Math.SQRT2;
+      for (const f of RINGS) out.push(K.obj(1764, mx, my, { ch, z, zo, sx: (Ld / 2 + R * f * 0.5) / 4, sy: (R * f) / 4, rot: 315 })); }
     if (far) {   // the wash on the lit face (between the front edge and the back one) and the hot rim at the back
       const wx = (e[0] + e[2]) / 2 + d / 2, wy = (e[1] + e[3]) / 2 + d / 2, wa = (L / 2 + d / 2) / 4, wb = (d * 1.6) / 4;
       out.push(K.obj(1764, wx, wy, { ch, z: "B1", zo: 3, sx: along ? wa : wb, sy: along ? wb : wa }));
