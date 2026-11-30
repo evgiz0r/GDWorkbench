@@ -1240,17 +1240,20 @@ CONCEPT["my-mwz1637w"] = "a lattice of single blocks 3 apart; the way climbs, a 
 // The turn (Evgeni: "still no reverse portals on generation" -- the pair is part of the stair path): the top step is a
 // 2-wide block, the gravity portal stands right after it at the player's height, and the next step hangs 3 rows up so the
 // flipped cube meets its underside a block later; the way back down mirrors it with the normal portal.
-function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } = ctx(o, 13), ways = [{ c: 0, e: 3, h: 1, up: false }], DU = o.du ?? 5, top = H - 2 - DU, low = DU + 1;
+function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } = ctx(o, 13), SP0 = o.sp0 ?? 5, ways = [{ c: 0, e: SP0, h: 1, up: false }], DU = o.du ?? 5, top = H - 2 - DU, low = DU + 1;
   // THE FIRST JUMP IS FROM THE PLATFORM (Evgeni 2026-11-28, GDLM 78: "in the stairpath first jump, there is an akward
   // whole, the first jump should be from the platform"): the entry platform is 4 wide (cols 0-3, no 1-column hole after
   // it that the cube rolled over onto a first block at its own height), and the first way column is a real hop from its end
-  G.box(0, 3, 0, 1); for (let c = 5; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
+  // AN EASY START (Evgeni 2026-11-30: "the stairpath is pretty hard to start instantly, and the first click there is hard"):
+  // the entry platform is SP0 + 1 columns (6, ~0.55 s at 1x, was 4) so the section starts calm, and the first hop is +1
+  // (SP0 = o.sp0 ?? 5, above)
+  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
-  const lastC = 4 + 3 * Math.floor((W - 7 - 4) / 3);
+  const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
   turnHi = Math.max(2, Math.min(turnHi, 1 + Math.round((lastC - 4) / 3 * 0.5)));
   // it comes in at a random height, below the first turn so a climb still comes first
-  { const h0 = entry(1, Math.max(1, turnHi - 2)); h = h0; ways[0].h = h0; G.box(0, 3, 0, h0); }
+  { const h0 = entry(1, Math.max(1, turnHi - 2)); h = h0; ways[0].h = h0; G.box(0, SP0, 0, h0); }
   // runs of jumps: about 3 at most, softly (Evgeni 2026-11-27: "stairpath has still like 9 jumps in a row sometimes. max 3
   // jumps in a row", "when i say max, i mean distribute so that anything more much lower chances ... dont want to set hard
   // limits"): after n hops a REST comes with chance 0 / 0 / 0.25 / 0.6 / 0.85 (n = 0..4+): the way block is 3 wide and
@@ -1260,17 +1263,17 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // spacing that hop needs: a 1-wide block 3 on is in reach only if the press can come early enough (Evgeni chose to keep
   // the lattice 3 apart: a column goes 1-2 further only where the cube can't land on it otherwise, e.g. after a +2 or on a
   // -1). Air time of a hop by its height change (columns, GD's arc at 1x, +0.2 for the landing tick):
-  const AIR = { "-2": 5.32, "-1": 4.93, "0": 4.46, "1": 3.85, "2": 2.81 }; let prevC = 3, prevW = 2;
+  const AIR = { "-2": 5.32, "-1": 4.93, "0": 4.46, "1": 3.85, "2": 2.81 }; let prevC = SP0, prevW = 2;
   // PD: the press comes at least this long after the landing (columns; 0.25 = 6 ticks; by tier, 0.4 easy to 0.2 harder), so every hop has a window to press
   // in and the plan has room for the real game's landing tick (the page lands within ~2 ticks of the sim)
   const PD = o.pd ?? mix(0.4, 0.2);   // easy waits longer: a wider window
   let ell = -PD;   // on the platform the cube can press anywhere: the plan presses at its last column
-  for (let c = 6; c <= lastC + 2; c += step, k++) { step = 3;
+  for (let c = SP0 + 3; c <= lastC + 2; c += step, k++) { step = 3;
     {
       if (turn) { turn = false; h = up ? Math.min(H - 2, h + DU) : Math.max(1, h - DU); ell = (ways[ways.length - 1].e - prevC) + (o.gOff ?? 1) - 0.41 + 2.9 - (c - prevC); }
       else { // a hop toward the turn: +1 at most 3 times running (measured: a 4th +1 from a 1-wide block lands past the
         // next one), +2 or a step back -1 between, never a flat run
-        let hop = run >= 3 || chance(0.15, 0.4) ? (R.chance(0.6) ? 2 : -1) : 1;
+        let hop = k === 0 ? 1 : run >= 3 || chance(0.15, 0.4) ? (R.chance(0.6) ? 2 : -1) : 1;   // the first hop always +1
         if (hop === -1 && (up ? h + 1 > H - 2 : h - 1 < 1)) hop = 2;
         run = hop === 1 ? run + 1 : 0;
         const h0 = h; h = up ? Math.max(turnLo, h - hop) : Math.min(turnHi, h + hop);
@@ -1769,10 +1772,10 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
   // the landing goes anywhere in the height (Evgeni: "100% spread or close"): on the ground itself (blocks in place of
   // the spike floor), low or middle, and with the gravity reversed on a ceiling platform up to the top bar; the cube
   // runs along it and jumps off its end. want: the row to come down to (or up to, reversed)
-  const landAt = want => { const up = cur.grav < 0; let q = { ...cur }, n = 0, at = null; const hist = [{ ...cur }];
+  const landAt = (want, gap0 = 2) => { const up = cur.grav < 0; let q = { ...cur }, n = 0, at = null; const hist = [{ ...cur }];
     while (n++ < 1500 && col(q) < W - 16) { step(q); const rq = row(q); if (rq > top + 0.5 || rq < 0.5) break;
       hist.push({ ...q });
-      if (col(q) - lastC >= 2 && (up ? q.vy > 0 && rq >= want - 0.5 : q.vy < 0 && rq <= want + 0.5)) {
+      if (col(q) - lastC >= gap0 && (up ? q.vy > 0 && rq >= want - 0.5 : q.vy < 0 && rq <= want + 0.5)) {
         // the platform's side must not catch the cube: where its front edge reaches the platform's first column, its foot
         // is clear of the platform's top by 5 (a rising arc coming in from the side can't land there)
         const c0 = Math.floor(col(q)), rr = up ? Math.min(top, Math.ceil(rq)) : Math.max(1, Math.floor(rq)), side = hist.filter(h => h.x <= c0 * 30 - 15).pop();
@@ -1795,7 +1798,7 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
     if (up) { let q = { ...cur }; for (let k = 0; k < 400 && row(q) > top - 1.6; k++) { step(q); const cc = Math.floor(col(q) + 0.5); for (let x = cc - 1; x <= cc + 1; x++) if (x > c0 + len && x < W) G.put(x, H - 2, "."); } }
     return true; };
   const wantRow = () => cur.grav < 0 ? top - R.pick([0, 1, 3, 5]) : R.pick([1, 1, 3, 5, 6]);
-  const orbs = [];
+  const orbs = []; let quickN = 0;
   // LOOP, DON'T END (Evgeni 2026-11-28 on a 200-column insane piece that stopped at column 125: "it should loop then or
   // something"): wherever the chain gets stuck before the last 16 columns (no spot for an orb, an orb on top of an
   // earlier one, a landing that didn't fit), land somewhere in the height and start a new set
@@ -1827,6 +1830,11 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
     if (orbs.some(b => Math.abs(b.c - c) < 3 && Math.abs(b.r - r) < 2)) { if (resume()) continue; break; }
    
     orbs.push({ c, r, kind }); cur = apply(spot, kind); since++; presses.push(pressAt ?? spot.x / 30);
+    // QUICK FLIP (o.quickFlip = chance per blue / green orb; Evgeni 2026-11-30: "you click and have to release not to jump again
+    // ... from a blue orb. if the blue orb is close to the ground its sometimes really really hard"): the flipped cube lands on
+    // a platform a row or two away, a column after the orb, so the press must be let go at once (a short release window)
+    if ("BE".includes(kind) && o.quickFlip > 0 && R.chance(o.quickFlip)) { lastC = c; const rq = row(cur);
+      if (landAt(cur.grav < 0 ? Math.min(top, Math.ceil(rq) + 1) : Math.max(1, Math.floor(rq) - 1), 1)) { quickN++; set = R.pick(pool); left = runLen(); continue; } }
     lastC = c; if (--left <= 0 || since >= 5) { set = R.pick(pool); left = runLen();
       // a landing after every set (Evgeni 2026-11-27: "the orb gameplay has only orbs, we want it to land at some parts,
       // every 2-4 orbs"): a platform where the arc comes down through rows 3-6, the cube runs along it and jumps off its end
@@ -1843,7 +1851,7 @@ GEN["my-mwz2haf0"] = o => { const { R, imix, room, chance, W, H, G, beats, onBea
       const side = hist.filter(h => h.x <= l0 * 30 - 15).pop(); if (side && side.y - 15 < r0 * 30 + 5) continue;   // its side would catch the cube
       land = l0; lr = r0; break; } if (col(q) > W) break; }
   land = Math.min(land, W - 3); G.box(land, W - 1, 0, lr - 1); for (let c = land; c < W; c++) G.put(c, lr, ".");
-  return { map: G.rows(), mode: "cube", presses: presses.map(v => +v.toFixed(4)).sort((a, b) => a - b) }; };
+  return { map: G.rows(), mode: "cube", presses: presses.map(v => +v.toFixed(4)).sort((a, b) => a - b), quickFlips: quickN }; };
 
 // ROBOT PLATFORMS (his my-mwzejbmf, 2026-11-28). Idea: floating platforms over a spike floor, the robot's hold length is
 // the gameplay. Evgeni (2026-11-27, on the board): "we want some full jumps in some of the platforms". PRESSES FIRST, by
@@ -2408,6 +2416,59 @@ function onePits(key, r, LC) { const q = z => { const log = console.log; console
     for (const mode of ["top", "fill"]) { const m = r.map.slice(); for (let kk = y; kk > k; kk--) set(m, c, kk, "#"); if (mode === "top") set(m, c, y + 1, "^");
       if (q(Object.assign({}, r, { map: m })).ok) { r.map = m; n++; (r.pits = r.pits || []).push([c, y, mode]); break; } } }
   return n; }
+// BLOCKERS ON PURPOSE (Evgeni 2026-11-30: "in many cases people put a "blocker" to a jump, to avoid just somebody clicking
+// too much. or holding in some cases. thats an "increase" in difficulty in many places, we are not doing almost any of those
+// ( they are there but by accident usually )"): opts.blockers = the share of gaps between presses (0..1) that get one. Per
+// gap, two wrong ways are played in the real physics: SPAM (an extra tap halfway between the two presses) and HOLD (the
+// first press held to the second). Where a wrong way clears, a hazard goes on its own path where it runs 1.2+ rows off the
+// plan's (on a floor a spike, under a roof a hanging one, in the open a small saw), kept only when the plan still clears
+// and that wrong way now dies. r.blockers = [{gap, kind: spam | hold, cell}]. tools/blockers.js counts them on a level.
+function blockers(key, r, LC, share, seed = 1) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } };
+  const P = r.presses || [], W = r.map[0].length, H = r.map.length, out = [];
+  const t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p);
+  const gaps = []; for (let i = 0; i + 1 < P.length; i++) if (t0(P[i + 1]) - t1(P[i]) >= 2.5) gaps.push(i);
+  const want = Math.round(share * gaps.length); if (!want) return out;
+  const R = rng(((seed ?? 1) * 7349 + 11) >>> 0); for (let i = gaps.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [gaps[i], gaps[j]] = [gaps[j], gaps[i]]; }
+  const at = (m, c, row) => row < 0 ? "#" : row >= m.length ? "." : (m[m.length - 1 - row] || "")[c] || ".";
+  const put = (m, c, row, ch) => m.map((l, i) => i === m.length - 1 - row ? l.slice(0, c) + ch + l.slice(c + 1) : l);
+  // a wrong way only counts where it changes the run: a tap while the cube is in the air does nothing, so SPAM is the first of
+  // three extra taps (a quarter, half, three quarters into the gap) that takes the player off the plan's path
+  const yAt = (path, c) => { let best = null; for (const p of path) if (best == null || Math.abs(p[0] - c) < Math.abs(best[0] - c)) best = p; return best ? best[1] : null; };
+  const differs = (wc, plan, a, b) => wc.path.some(p => p[0] >= a && p[0] <= b + 2 && Math.abs(p[1] - yAt(plan.path, p[0])) > 0.4);
+  for (const i of gaps) { if (out.length >= want) break;
+    for (let round = 0; round < 1; round++) { const plan = q(r); if (!plan.ok) break;
+    const a = t1(P[i]), b = t0(P[i + 1]);
+    const spams = [0.25, 0.5, 0.75].map(f => P.slice(0, i + 1).concat([+(a + (b - a) * f).toFixed(2)], P.slice(i + 1)));
+    const wrong = spams.map(ps => ["spam", ps]).concat([["hold", P.map((p, k) => k === i ? [t0(p), b - 0.3] : p)]]);
+    for (const [kind, ps] of wrong) { if (out.some(o => o.gap === i)) break;
+      const wz = Object.assign({}, r, { presses: ps.slice().sort((x, y) => t0(x) - t0(y)) }), wc = q(wz), inGap = c => !c.ok && c.dieCol != null && c.dieCol <= b + 1;
+      if (inGap(wc)) continue;   // already blocked (a later death is the next press landing in the air, not a blocker)
+      if (!differs(wc, plan, a, b)) continue;   // changes nothing (a tap in the air)
+      const cand = [];
+      for (const [c, y] of wc.path) { if (c < a || c > b + 2 || c < 3 || c > W - 4) continue; const cell = Math.round(c - 0.5), row = Math.round(y);
+        if (row < 0 || row >= H || at(r.map, cell, row) !== ".") continue;
+        const near = plan.path.filter(p => Math.abs(p[0] - (cell + 0.5)) < 1.2); if (!near.length || near.some(p => Math.abs(p[1] - row) < 1.2)) continue;
+        const ch = "#/\\".includes(at(r.map, cell, row - 1)) ? "^" : "#".includes(at(r.map, cell, row + 1)) ? "v" : "s";
+        if (ch === "s" && (at(r.map, cell - 1, row) === "#" || at(r.map, cell + 1, row) === "#")) continue;
+        if (!cand.some(k => k.cell === cell && k.row === row)) cand.push({ cell, row, ch }); }
+      for (const k of cand.slice(0, 8)) { const m2 = put(r.map, k.cell, k.row, k.ch), z2 = Object.assign({}, r, { map: m2 });
+        if (!q(z2).ok) continue; if (!inGap(q(Object.assign({}, wz, { map: m2 })))) continue;
+        r.map = m2; out.push({ gap: i, kind, cell: [k.cell, k.row], ch: k.ch }); break; } } } }
+  if (out.length) { const c = q(r); if (c.ok) r.path = c.path; }
+  return out; }
+// RELEASE WINDOWS: for each press of a cube / robot / ball / spider piece, the longest it may stay down with the plan still
+// clearing (a held press through a landing jumps or flips again), by halving between its release and the next press (or
+// MAX columns): [{col, ms, open}] -- open = no limit before the next press. tools/releasewin.js does the same on a level.
+const REL_MODES = new Set(["cube", "robot", "ball", "spider"]);
+function releaseWins(key, r, LC, speed = 1) { if (!REL_MODES.has(r.mode || "cube")) return [];
+  const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
+  const P = r.presses, t0 = p => [].concat(p)[0], t1 = p => Array.isArray(p) ? p[1] : t0(p) + 0.05, cps = COLS_PER_SEC * speed, out = [];
+  for (let i = 0; i < P.length; i++) { const lo0 = t1(P[i]), hi0 = Math.min(i + 1 < P.length ? t0(P[i + 1]) - 0.1 : r.map[0].length, t0(P[i]) + 6);
+    const held = h => q(Object.assign({}, r, { presses: P.map((p, k) => k === i ? [t0(p), h] : p) })).ok;
+    if (hi0 <= lo0 || held(hi0)) { out.push({ col: t0(P[i]), ms: Math.round((hi0 - t0(P[i])) / cps * 1000), open: true }); continue; }
+    let lo = lo0, hi = hi0; while (hi - lo > 0.25) { const m = (lo + hi) / 2; if (held(m)) lo = m; else hi = m; }
+    out.push({ col: t0(P[i]), ms: Math.round((lo - t0(P[i])) / cps * 1000), open: false }); }
+  return out; }
 function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   // drop {from: a, hold}: the plan up to column a, then the button held (or let go) to the end: a slide from there
   const SL = 8, slideOf = z => { const a = drop.from, ps = [];
@@ -2576,6 +2637,62 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // GEN.flappy's reverse, the robot its own (o.reverse); the cube its "cube-ud" types.
 const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G" };
 const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
+// CORRIDOR ENDS (Evgeni 2026-11-30: "the point of the generation that we start and end in a small corridor of any height (we
+// can force the start at least), and even the ending if we just spam generations"): opts.corridor = true | {len, gap} on
+// make(). THE START is forced: `len` columns (4, ~0.4 s at 1x) of a lane `gap` rows tall (cube / robot 4, the rest 3) at the
+// piece's own start height, floor under it and a roof over it, prepended to the map (presses shifted). THE END is found:
+// seeds are made until one's last `len` columns are such a lane with the replayed route level in it (corridorEnd); its roof
+// is added there. z.corridors = {start: {row, gap, len}, end: {...} | null}. The join between two pieces is then two lanes
+// side by side (typebuild, the ThroughHell thread). Test: node tests/corridor.js.
+const SOLID = "#/\\7r", HAZ = "^vijmnoqs";
+const GROUND = new Set(["cube", "robot", "ball", "spider"]);
+const corGap = (mode, o) => (o && o.gap) || (mode === "cube" || mode === "robot" ? 4 : 3);
+function corridorStart(q, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, wave = q.mode === "wave", gap = corGap(q.mode, o) + (wave ? 2 : 0), wall = wave ? "D" : "#", at = (c, r) => m[H - 1 - r][c];
+  let lo;
+  if (GROUND.has(q.mode)) { lo = 0; while (lo < H && SOLID.includes(at(0, lo))) lo++; }
+  else { const p0 = q.path && q.path.length ? Math.round(q.path[0][1]) : null; let best = null;
+    for (let r = 0; r < H;) { if (SOLID.includes(at(0, r)) || HAZ.includes(at(0, r))) { r++; continue; } let e = r; while (e < H && !SOLID.includes(at(0, e)) && !HAZ.includes(at(0, e))) e++;
+      const run = [r, e - 1], hit = p0 != null && p0 >= r && p0 < e; if (!best || hit || (!best.hit && e - r > best.n)) best = { run, n: e - r, hit }; if (hit) break; r = e; }
+    if (!best) return q; lo = clamp((p0 != null && best.hit ? p0 : Math.round((best.run[0] + best.run[1]) / 2)) - Math.floor(gap / 2), 1, H - gap - 1); }
+  if (lo + gap >= H) { const add = lo + gap - H + 1; return corridorStart(Object.assign({}, q, { map: Array(add).fill(".".repeat(W)).concat(m) }), o); }   // room for the roof: the map grows up
+  const rows = m.map((line, i) => { const r = H - 1 - i; let ch = ".";
+    if (r < lo) ch = GROUND.has(q.mode) ? "#" : r === lo - 1 ? wall : "."; else if (r === lo + gap) ch = wall; return ch.repeat(K) + line; });
+  const shift = v => Array.isArray(v) ? v.map(x => x + K) : v + K;
+  const out = Object.assign({}, q, { map: rows, corridors: { start: { row: lo, gap, len: K }, end: null } });
+  if (q.presses) out.presses = q.presses.map(shift); if (q.path) out.path = q.path.map(p => [p[0] + K, p[1]]);
+  return out; }
+// the end: the last K columns a clear lane over one floor (ground modes: the route on it; flying: the route level in it)
+function corridorEnd(q, path, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, gap = corGap(q.mode, o), at = (c, r) => r < 0 ? "#" : r >= H ? "." : m[H - 1 - r][c];
+  const tail = (path || []).filter(p => p[0] >= W - K - 0.5 && p[0] <= W + 0.5); if (tail.length < 2) return null;
+  const ys = tail.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y0 > 0.6) return null;
+  let lo;
+  if (GROUND.has(q.mode)) { lo = Math.round(y0); for (let c = W - K; c < W; c++) if (!SOLID.includes(at(c, lo - 1)) && lo > 0) return null; }
+  else lo = clamp(Math.round((y0 + y1) / 2) - Math.floor(gap / 2), 1, H - gap - 1);
+  if (lo + gap >= H) { if (!GROUND.has(q.mode)) return null; const add = lo + gap - H + 1; return corridorEnd(Object.assign({}, q, { map: Array(add).fill(".".repeat(W)).concat(m) }), path, o); }
+  for (let c = W - K; c < W; c++) for (let r = lo; r < lo + gap; r++) if (SOLID.includes(at(c, r)) || HAZ.includes(at(c, r))) return null;
+  const rows = m.map(l => [...l]);
+  for (let c = W - K; c < W; c++) { if (rows[H - 1 - lo - gap][c] === ".") rows[H - 1 - lo - gap][c] = "#"; if (!GROUND.has(q.mode) && lo > 0 && rows[H - lo][c] === ".") rows[H - lo][c] = "#"; }
+  return { map: rows.map(l => l.join("")), end: { row: lo, gap, len: K } }; }
+// no seed ended in a lane (the flying modes: a wave never flies level, a ship seldom): one is added after the piece at the
+// height the route leaves it, its floor and roof D blocks for the wave (it slides only on those), then checked again
+function corridorAppend(q, path, o = {}) { const m = q.map, H = m.length, W = m[0].length, K = o.len ?? 4, wave = q.mode === "wave", gap = corGap(q.mode, o) + (wave ? 2 : 0);
+  const tail = (path || []).filter(p => p[0] <= W + 0.5); if (!tail.length) return null; const y = tail[tail.length - 1][1];
+  const lo = GROUND.has(q.mode) ? Math.max(0, Math.round(y)) : clamp(Math.round(y) - Math.floor(gap / 2), 1, H - gap - 1);
+  const grow = Math.max(0, lo + gap - H + 1), Hn = H + grow, base = Array(grow).fill(".".repeat(W)).concat(m), wall = wave ? "D" : "#";
+  const rows = base.map((line, i) => { const r = Hn - 1 - i; let ch = ".";
+    if (r < lo) ch = GROUND.has(q.mode) ? "#" : r === lo - 1 ? wall : "."; else if (r === lo + gap) ch = wall; return line + ch.repeat(K); });
+  return Object.assign({}, q, { map: rows, corridors: Object.assign({}, q.corridors, { end: { row: lo, gap, len: K, added: true } }) }); }
+// A REVERSE CUBE DIES AS SOON AS ONE ON ITS FEET (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the
+// cube for example i just die to the top flying a lot of time and its annoying, we need to die sooner if we fall. same as we
+// would on the bottom"): where a cube / robot piece plays upside down (from a G portal to the next N), its top row gets a row
+// of hanging spikes under a ceiling, the mirror of the pit at its floor, so a missed jump up dies a row past the play.
+// tools/falltime.js measures it on a finished level (rules.js "fall time").
+function udCeiling(map) { const H = map.length, W = map[0].length, up = new Array(W).fill(false); let u = false;
+  for (let c = 0; c < W; c++) { for (let r = 0; r < H; r++) { const ch = map[r][c]; if (ch === "G") u = true; else if (ch === "N") u = false; } up[c] = u; }
+  if (!up.some(Boolean)) return map;
+  const top = [...map[0]], roof = new Array(W).fill(".");
+  for (let c = 0; c < W; c++) if (up[c] || up[Math.max(0, c - 1)]) { if (top[c] === ".") top[c] = "v"; roof[c] = "#"; }
+  return [roof.join(""), top.join("")].concat(map.slice(1)); }
 function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD = wave ? (ok.rows ?? 13) + 4 : UD_LEAD;   // the wave climbs at 45 degrees: a column a row
   if (W0 < LEAD + 16) return null;
   const q = g(Object.assign({}, ok, { cols: W0 - LEAD, entry: 0 }));
@@ -2610,7 +2727,7 @@ function gateFill(map, mode) {
   return rows.map(l => l.join(""));
 }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
@@ -2641,8 +2758,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
-  for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
+  const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
+  for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
+    if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
@@ -2651,7 +2771,13 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)
         r.path = c.ok ? c.path.concat(own.filter(p => p[0] > last + 0.1)) : c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
       if (!c.ok) r.planDies = { col: c.dieCol, row: c.dieRow, why: c.why }; else delete r.planDies; }
+    // the end corridor: keep making seeds until one ends in a lane (CO.tries, 16); none -> the first piece that clears
+    if (c.ok && CO && r.corridors) { const e = corridorEnd(r, c.path, CO); if (e) { r.map = e.map; r.corridors = Object.assign({}, r.corridors, { end: e.end }); break; }
+      if (!firstOk) firstOk = r; r = null; continue; }
     if (c.ok) break; }
+  if (CO && (!r || !r.planOk) && firstOk) r = firstOk;
+  if (CO && r && r.corridors && !r.corridors.end && r.planOk && o._check && r.path) { const a = corridorAppend(r, r.path, CO);
+    if (a) { let c2 = null; try { c2 = o._check(Object.assign({ key }, a)); } catch (e) {} if (c2 && c2.ok) { r = Object.assign(a, { path: c2.path, planOk: true }); } } }
   // flying and the rest: held all the way, no press, then each input; one that nothing forces stays (it shapes the path)
   // the forced-press passes below in the page too (Evgeni 2026-11-28, robot platforms 66425: "im asking if in the page i get
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
@@ -2689,6 +2815,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
+  // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
+  // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.releaseWin) r.release = releaseWins(key, r, LC2, opts.speed || 1);
   // (the page has no layoutcheck: its real-physics replayer checks the thinning there, LC2)
   if (LC2 && r.presses && r.planOk && r.dualBase && opts.thin !== 0) dualThin(key, r, LC2, opts.thin != null ? +opts.thin : 0.4);
   // EXTRAS (Evgeni 2026-11-28: "with pads, with orbs, with portals, with dashes ... control how much ... not all at once"):
@@ -2859,7 +2989,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

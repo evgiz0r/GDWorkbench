@@ -1706,6 +1706,14 @@ item 80 += 77 (139 = 1: set to 77, ASSUMED). Instant count 1811: when item 80 co
 levels (`tools/itemkeys.js`). An attempt starts with `w.itemStart` (lib/lives.js sets it from the persistent items, 3641
 491 = 1, of the attempt before); the solver's state key includes the items. The lives lab GDLM 87 (LABS.md) checks it.
 
+## OPEN: a ball band in GD 80 units taller than the sim's (2026-11-30, autorun probe log of HouseAdventure)
+
+After the TV exit (four 2902 teleports at rows 1-10 -> 2064 at row 0, then a ball portal at y 45, zoom 0.75 in effect) GD's
+ball rested at y 305 on its roof (roof 320) and y 15 on the floor; the sim's band is 0-240 (rests at 225). The ship before it
+carried vy into the ball for ~280 ticks too (the sim zeroes it). Not known yet: whether the 240 band is wrong for a low ball
+portal in general (the mains' ball plans clear, so likely not), or the teleport / zoom set it. Same family as the TV ship entry
+below (low stacked portals, GD's band higher). A lab is queued (LABS.md); levels guard it with solid roofs (tools/bandroof.js).
+
 ## OPEN: HouseAdventure's cube -> ship entry rises in GD, not in the sim (2026-11-30, his runs)
 
 Evgeni's 6 HouseAdventure attempts in GD claude-rec 2026-11-30_05-30-59.mkv (probe log, round 7 build 246d2ae9), replayed

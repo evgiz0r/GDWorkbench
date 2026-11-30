@@ -665,3 +665,5 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
 - v7.1 (Evgeni 2026-11-30: "in the auto on the cliff, the blocks dont have texture"): the ramp up to the pong lane had lost its
   designs to the deco clip that keeps the pong screen clear; the clip now starts past the ramp. New check `tools/bareblocks.js`
   (rules.js "bare blocks").
+- v7.2 (Evgeni 2026-11-30: 'in the auto lets add in the auto sign "stick till end the end <winky face>"'): the first sign is
+  "AUTO" with the sub line "stick till the end ;)", in its frame, placed off the path by `place()` as before.
