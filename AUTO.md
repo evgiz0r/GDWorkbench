@@ -661,3 +661,7 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   (`play` = from + 4) and the first 40% fall slower (arcadefx tetris `slowF`, up to a row a beat) so the game fills the time to
   the bang. New check `tools/idleprop.js` (rules.js "idle prop"): a prop that slides in and waits 2.5 s+ before anything in it
   moves; first sweep: one more, GDLM 90's group 7017 (in at 20.6 s, first move 32.8 s).
+
+- v7.1 (Evgeni 2026-11-30: "in the auto on the cliff, the blocks dont have texture"): the ramp up to the pong lane had lost its
+  designs to the deco clip that keeps the pong screen clear; the clip now starts past the ramp. New check `tools/bareblocks.js`
+  (rules.js "bare blocks").

@@ -21,6 +21,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| No band edge does the work of a block: where the route rides a roof (or raised floor) of a ship / ufo / wave / swing / ball / spider band and hazards hang on it, solid blocks make that edge (GD put HouseAdventure's ball roof at 320, the sim at 240) | `tools/bandroof.js` (rules.js "band roof") |
+| No top or bottom cheese: a ball / spider that stops flipping, or a flyer that holds / lets go for good, never lives through 3+ of the route's presses | `tools/slides.js` (input "edge" for ball / spider) |
 | A button held from the first frame (0.2-1.5 s) or a stray tap before a lock to player y changes nothing: no death, the player back on the route, no locked deco left off its place | `tools/holdstart.js` (rules.js "hold start") |
 | Every mode / size / dual change: a player who lets go and one who holds both live 0.5 s; gravity / speed portal on the ground: one who lets go lives | `tools/transitions.js` (score.js gate "transitions", FAIL; rules.js) |
 | The player jumps into the next part: a long join out of cube / robot holds a press (a spike right before the change) | typebuild joinJump; `tools/judge.js` gap notes; no-click gap across a join <= 1.6 s |
@@ -125,6 +127,7 @@ without a burst in a numbered level (the depth lab has one).
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
+| Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
@@ -139,6 +142,9 @@ without a burst in a numbered level (the depth lab has one).
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
 | A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| Where the drawn ball crosses a prop, the nearer one is drawn on top (a ball behind a floor thing is covered by it, never drawn across it) | tools/ballroom.js build `merge:` (FAIL) |
+| A creature that runs faces the way it runs | ⚠ no check yet |
+| The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | ⚠ no check yet (`tools/camzoom.js` only flags off the view) |
 | A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 | Ball / spider moves mix short and long flips, near the officials (ball median ~2.3 rows, spider ~4.1) | gencheck `flipmix`, tools/flipsizes.js |
 
