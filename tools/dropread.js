@@ -51,12 +51,13 @@ function fixSpec(spec, level, events) { const { GD } = require("./io.js"), log =
     if (!add.length) continue;
     const o2 = objs.filter(q => !drop.includes(q)).concat(add.map(([c, r]) => ({ id: 1, x: c * 30 + 15, y: r * 30 + 15, rot: 0, flipX: false, flipY: false, props: {} })));
     if (!clears(o2)) { log.push(`block ${c0}: left (filling the gap breaks the route)`); continue; }
+    if (!spec) { objs = o2; n++; log.push(`block ${typeof c0 !== "undefined" ? c0 : c}: fixed on the objects`); continue; }
     const idx = [...new Set(drop)].map(q => spec.objects.findIndex(e => Array.isArray(e) && Math.floor(q.x / 30) === e[1] && Math.floor(q.y / 30) === e[2] && /spike|slope|saw/.test(String(e[0]))));
     if (idx.some(i => i < 0)) { log.push(`block ${c0}: left (what is there is not a plain spec entry)`); continue; }
     for (const i of [...new Set(idx)].sort((a, b) => b - a)) spec.objects.splice(i, 1);
     for (const [c, r] of add) spec.objects.push(["block", c, r]);
     objs = o2; n++; log.push(`block ${c0}-${c1}: drop at ${d.t} s, landing extended back (${add.length} block(s))`); }
-  return { n, log };
+  return { n, log, objects: objs };
 }
 module.exports = { drops, check, fixSpec };
 if (require.main === module) {

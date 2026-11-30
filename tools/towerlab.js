@@ -50,7 +50,10 @@ const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
 // sliding into its exit died: rules.js "wave slide")
 const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]]   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
   .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
-const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
+// v15 (Evgeni 2026-11-30: a new song for the tower, Sheol stays with FamilyGuard; he picked Glorious Morning 2): Waterflame's
+// Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor from bar 8: drums + bass 13.1 s, the vocal lead 25.9, the
+// big hit 38.7, the full drop 51.5, full to 77.1 (the demon floor); the intro (bars 0-7) plays in the run-in.
+const FACE_SONG = { id: 554504, starts: [8, 16, 24, 32, 40].map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
@@ -176,9 +179,14 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on one unbroken Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
+  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
+  // v14 (the coordinator, from tools/portalflat.js and tools/dropread.js): 2 flat blocks before a portal entered on the ground,
+  // and drops that read like jumps get their landing extended back; each kept only while the route still clears
+  if (side === "faces") for (const [tool, name] of [["./portalflat.js", "portal flat"], ["./dropread.js", "confusing drops"]]) {
+    const r = require(tool).fixSpec(null, { header: M.L.header, objects: M.L.objects }, M.events);
+    if (r.n) M.L.objects = r.objects; console.log(`  ${name}: ${r.n} fixed` + r.log.map(l => "\n    " + l).join("")); }
   // tools/lastfix.js on the finished objects and the route (the generators thread, PR on main 518200d)
   if (side === "faces") { const LF = require("./lastfix.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
     if (LF.added.length) M.L.objects = LF.objects;
