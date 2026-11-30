@@ -249,7 +249,7 @@ function overlay(opts = {}) {
   const ty2 = base + 300;
   o(1007, Math.max(15, x0 - 700), ty2, { 36: "1", 51: String(G), 35: "0", 10: "0" });
   o(1007, x0, ty2 + 30, { 36: "1", 51: String(G), 35: r3(opts.opacity || 0.92), 10: "0.8" });
-  o(901, x0, ty2 + 60, { 36: "1", 51: String(G), 28: "0", 29: "0", 10: r3(secs + 3), 85: "2", 141: "1", 143: "1", 142: "1", 144: "1" });
+  o(901, x0, ty2 + 60, { 36: "1", 51: String(G), 28: "0", 29: "0", 10: r3(secs + 30), 85: "2", 141: "1", 143: "1", 142: "1", 144: "1" });
   return out;
 }
 // Where the level must end so the sign is still on screen at the end (Evgeni, 2026-11-26: "the end screen has to include our

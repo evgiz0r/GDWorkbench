@@ -54,7 +54,8 @@ const LIFT = 1.35;
 
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
-  const k = (GD.objInfo ? GD.objInfo(o.id) : require("../lib/objects.js").objInfo(o.id)).kind;
+  const inf = GD.objInfo ? GD.objInfo(o.id) : require("../lib/objects.js").objInfo(o.id), k = inf.kind;
+  if (inf.coin || o.id === 142 || o.id === 1329) return "coin";   // a coin: drawn as a shiny 3D coin (tools/coinkit.js)
   return ["hazard", "solid", "orb", "pad"].includes(k) ? k : ["decoration", "trigger", "mode", "speed", "gravity", "mirror"].includes(k) ? null : k;   // portals: machinery, under the cover
 }
 
@@ -142,8 +143,8 @@ function check(st) {
     if (hi - lo > RULES.drift) f("FAIL", `rule 3: the cube drifts ${(hi - lo).toFixed(0)} units up or down the screen over the station (> ${RULES.drift}): the view must follow the climb (followY)`); }
   for (const [t, u, v] of path) if (u < RULES.inset || u > tb.Lu - RULES.inset || v < RULES.inset || v > tb.Lv - RULES.inset) f("FAIL", `rule 6: the path at ${t} s (u ${u}, v ${v}) is off the table`);
   for (const r of st.real) {
-    if (!["hazard", "solid", "orb", "pad"].includes(r.kind)) { f("FAIL", `rule 7: no stand-in for ${r.kind} ${r.o.id} at x ${r.o.x}`); continue; }
-    if (r.kind === "solid") continue;
+    if (!["hazard", "solid", "orb", "pad", "coin"].includes(r.kind)) { f("FAIL", `rule 7: no stand-in for ${r.kind} ${r.o.id} at x ${r.o.x}`); continue; }
+    if (r.kind === "solid" || r.kind === "coin") continue;
     const ts = st.tOfX(r.o.x), a = st.onTable(ts - 0.05), b = st.onTable(ts + 0.05), sp = Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1;
     if (r.kind === "hazard" && sp < RULES.minSpeed) f("FAIL", `rule 4: at the spike ${ts.toFixed(2)} s the cube moves ${sp.toFixed(0)} u/s on the table (< ${RULES.minSpeed}): a hop in place`);
     for (const [tk] of path.slice(1, -1)) if (Math.abs(tk - ts) < RULES.bendGap) f("FAIL", `rule 5: a turn at ${tk} s is ${Math.abs(tk - ts).toFixed(2)} s from the ${r.kind} at ${ts.toFixed(2)} s`);
@@ -370,6 +371,12 @@ function build(st, ctx, o = {}) {
         add([O(497, p[0], p[1], { ch: orb, z: "T2", zo: 4, s: 0.26, groups: gs }), O(497, p[0], p[1], { ch: orbIn, z: "T2", zo: 5, s: 0.13, groups: gs }),
              O(497, q[0], q[1], { ch: ch.shade, z: "T2", zo: -5, sx: 0.32, sy: 0.12, groups: gs })]); }
     } else if (r.kind === "pad") add(TH ? TH.pad(tenv, u, v, h, gs) : prism(stw, hz(u, v, 7), 2, h, pad, "T2", 0, gs));
+    else if (r.kind === "coin") {                                       // a big shiny coin standing on the lane (Evgeni 2026-11-30: "the
+      // coins look like big 3d coins there"), bobbing and sparkling from the scene's start to its end; caught -> it rises and fades
+      const CK = require("./coinkit.js"), R = 16, p = Sw(u, v, h + R + 4), gA = ctx.group();
+      add(CK.art({ ctx, x: p[0], y: p[1], r: R, C: (rgb, op) => ctx.channel(rgb, op || {}), groups: [...gs, gA], z: "T2", zo: 30, xOfT, t0: t0, t1: Math.min(t1, ts + 0.6) }).objects);
+      add(CK.collect({ ctx, x: r.o.x, y: r.o.y, id: 70 + (st.coinN = (st.coinN || 0) + 1), at: xOfT(t0) - 30, gArt: gA }).objects);
+    }
     if (r.kind === "hazard" && !(r.o.y > 20)) {                        // v6: the kill zone on the lane, red -- where the cube's
       // centre may not be on the ground (half the player 15 + half the spike's box 3 either side of the spike), along the path
       const [ka, kv] = st.at(tOfX(r.o.x - 18)), [kb, kw] = st.at(tOfX(r.o.x + 18)), L = Math.hypot(kb - ka, kw - kv) || 1;

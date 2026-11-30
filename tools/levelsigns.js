@@ -23,6 +23,7 @@
 //   const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9600, ch0: 1180, palette: { plate, frame, text, glow } });
 //   objects.push(...kit.sign(ctx, { t: 176, text: "AUTO", sub: "sit back", style: "hang", objects }));  // t: level second the
 //        player passes under it; objects: the level's objects so it can find open air; returns the sign's objects + triggers
+//        p.icon(cx, cy, R) -> objects: an icon left of the plate in the sign's group (tools/diffface.js face)
 //   header = kit.header(header);   // once: the sign channels
 //   ctx: tools/effects.js FX.context (xAt(t), yAt(t)).
 "use strict";
@@ -84,6 +85,10 @@ function kit(o = {}) {
     const ty = sub ? y + (LINE_H * sL + 8) / 2 : y;
     out.push(K.text(x, ty + drop, title, sT, { ch: C.text, z: Z.words, zo: 4, groups: [G] }));
     if (sub) out.push(K.text(x, y - (LINE_H * sT) / 2 + 2 + drop, sub, sL, { ch: C.frame, z: Z.words, zo: 4, groups: [G] }));
+    // an icon left of the plate (p.icon(cx, cy, R) -> objects: tools/diffface.js face, a trophy, ...), in the sign's group so it
+    // comes, rides and leaves with it (TowerOfSkill v8: each floor's difficulty face beside "FLOOR N")
+    if (p.icon) { const R = h * 0.62; for (const q of p.icon(x - w / 2 - R - 10, y + drop, R)) {
+      q.props = q.props || {}; q.props[57] = [G].concat(String(q.props[57] || "").split(".").filter(Boolean)).join("."); out.push(q); } }
     // the mount
     if (style === "hang") for (const cx of [-w / 2 + 14, w / 2 - 14]) { const top = y + h / 2, len = 420;
       out.push(D(211, x + cx, top + len / 2, { ch: C.chain, z: Z.mount, zo: 0, sx: 0.1, sy: len / 30 })); }

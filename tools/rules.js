@@ -19,6 +19,7 @@
 //   orbs used       every orb / pad the route takes, and an orb press the level cannot clear without (skips.js, skippress.js)
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
 //   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
+//   coins           a coin a scene hides with no shiny drawn coin for it (tools/coinshine.js)
 //   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
 //   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
@@ -86,6 +87,8 @@ function rulesOf(file, opts = {}) {
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
+  // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
+  try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
@@ -103,6 +106,16 @@ function rulesOf(file, opts = {}) {
   // tower's UFO: "that saw in the ufo its too hard"): tools/shiproom.js on the route it finds (saved, beside the level, planned)
   try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
+  // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
+  // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
+  try { let ev = sol && sol.events; const pf = out.file.replace(/\.gdlvl$/, ".planned.json");
+    if (!ev && fs.existsSync(pf)) { const pj = JSON.parse(fs.readFileSync(pf, "utf8")); ev = pj.events || (Array.isArray(pj) ? pj : null); }
+    if (ev) add("wave slide", require("./wavearm.js").slides(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(b => `block ${b.block}: a wave sliding into the ${b.to} portal dies (${b.how.join(", ")}): D tiles on that surface through the portal (tools/wavearm.js)`));
+  } catch (e) { add("wave slide", ["error: " + e.message]); }
+  // every door the player goes into shines up (Evgeni 2026-11-30: "when we go inside a door, there should be ideally some animation
+  // by that door"): tools/doorfx.js
+  try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
+  try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));

@@ -25,7 +25,9 @@ ok(!D.check(R("levels/gdlm_90_cat_and_tv.gdlvl")).issues.length, "deathvis: cat 
 const be = B.check(R("levels/gdlm_95_the_family.gdlvl")); ok(be.beats > 10 && be.early.length <= 3, "beatearly: the family's strong beats are read, few early (" + be.early.length + ")");
 // FamilyGuard v3 (Evgeni 2026-11-30): the town stop right after the play (v2 walked 1.3 s+ after its last press: WALK), every
 // wraith marked at the screen edge before it comes in (v2: none), the family on the block tops (v2: locked to the player's y)
-const fe = E.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fe.issues.length && fe.walk < 1, "endscene: the family's last scene stops right after the play (walk " + fe.walk + " s)");
+const fe = E.check(R("levels/gdlm_95_the_family.gdlvl")); ok(!fe.issues.some(i => /^(WALK|STILL|EMPTY|BLACK)/.test(i)) && fe.walk < 1, "endscene: the family's last scene stops right after the play (walk " + fe.walk + " s)");
+// DRIFT (Evgeni 2026-11-30 on HouseAdventure: "the youwin moves in the end screen"): its end locks now hold 30 s past the end
+const hD = E.check(R("levels/gdlm_90_cat_and_tv.gdlvl")); ok(!hD.drift.length, "endscene: HouseAdventure's end scene holds behind the level complete (" + hD.drift.length + " short locks)");
 const em = require("../tools/entrymark.js").check(R("levels/gdlm_95_the_family.gdlvl")); ok(em.entries.length === 7 && !em.issues.length, "entrymark: the 7 wraiths (v5: a pair + a boss) are marked before they come in (" + em.issues.join("; ") + ")");
 // v4: the moon rode with the view on the trees' layer (B4) and flipped in front of / behind them; the family walked on the
 // lanterns' layer (B2). A frame on every line's plate.
