@@ -92,7 +92,7 @@ taps.push(6.12, 14.15, 17.85); taps.sort((a, b) => a - b);
 // gets its route from the solver; the tables keep these)
 
 const spec = {
-  name: "GDLM 90 cat and tv",
+  name: "GDLM 90 cat and tv", title: "HouseAdventure-GDWB",
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   // Swirl! by Waterflame (CC BY-NC-SA; Evgeni's pick 2026-11-29), from 2:49.6 on a beat: its layer changes land on our part
