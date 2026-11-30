@@ -87,7 +87,13 @@ function splice(A, B, o) {
   let g = Math.max(9000, ...uA.G, ...uB.G) + 1;
   for (const x of uB.G) if (uA.G.has(x)) gMap[x] = g++;
   const usedC = new Set([...uA.C, ...uB.C, ...Object.keys(hB).map(Number)]);
-  let c = o.ch0 || 600; const freeC = () => { while (usedC.has(c) || (c >= 990)) c++; usedC.add(c); return c; };
+  // a free channel under 990 (GD has 1-999; 990+ are lives' own): from o.ch0 || 600 up, then from 1 up. It used to loop
+  // forever once 600-989 were all taken (`c >= 990` never stops): Hellgate v12's stitch after the ending's channels moved
+  // under 1000 (tools/chanfix.js, 2026-11-30) spun 2 h in splice 2
+  let c = o.ch0 || 600, wrapped = false; const freeC = () => {
+    for (;;) { if (c >= 990) { if (wrapped) throw new Error("splice: no free colour channel under 990"); c = 1; wrapped = true; }
+      if (!usedC.has(c)) break; c++; }
+    usedC.add(c); return c; };
   for (const x of uB.C) if (x < 1000 && uA.C.has(x) && x !== 0) cMap[x] = freeC();
   for (const x of Object.keys(hB).map(Number)) if (x < 1000 && uA.C.has(x) && !cMap[x]) cMap[x] = freeC();
   const G_ = v => gMap[v] ?? v, C_ = v => cMap[v] ?? v;

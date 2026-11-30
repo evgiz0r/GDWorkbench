@@ -143,8 +143,16 @@ if (cmd === "spots" || cmd === "add") {
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
   // its machinery at 9800-9953, free 9000-9799)
+  // lives' own colours (flame, stand, "-1 LIFE", hearts, plates, frame) on channels the level does NOT use, under 1000 (GD has
+  // 1-999 + the named 1000-1014; tools/chanfix.js moves a level's high channels into 990-999, where lives' defaults were:
+  // Hellgate v12, 2026-11-30)
+  const usedCh = new Set(); for (const q of L.objects) { const p = q.props || {}; for (const k of ["21", "22"]) if (p[k] != null) usedCh.add(+p[k]); if (q.id === 899) for (const k of ["23", "50"]) if (p[k] != null) usedCh.add(+p[k]); }
+  for (const m of String(L.header).matchAll(/(?:^|\|)6_(\d+)/g)) usedCh.add(+m[1]);
+  const freeCh = []; for (let ch = 989; ch >= 1 && freeCh.length < 10; ch--) if (!usedCh.has(ch)) freeCh.push(ch);
+  if (freeCh.length < 10) throw new Error("lives: not 10 free colour channels under 990");
+  const chOpts = { markCh: [freeCh[0], freeCh[1]], lostCh: freeCh[2], hudCh: [freeCh[3], freeCh[4], freeCh[5]], plateCh: freeCh[6], frameDarkCh: freeCh[7] };
   const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
+  const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
