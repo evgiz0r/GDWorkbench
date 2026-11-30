@@ -64,7 +64,7 @@ function kit(o = {}) {
     // textcover.js SMALL checks every text's size on screen
     const zf = 1 / (p.zoom || o.zoom || 1), sT = (p.size || SIZES.title) * zf, sL = SIZES.label * zf;
     const { w, h } = box(title, sub, sT, sL);
-    const x = ctx.xAt(t), lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
+    const xl = ctx.xAt(t), x = p.x != null ? p.x : xl, lane = Math.max(...[t - 1.5, t - 0.75, t].map(q => ctx.yAt(Math.max(0, q))));
     const y = p.y != null ? p.y : style === "post" ? Math.max(0, lane) + h / 2 + 50 : openY(ctx, p.objects, x, w, h, lane, p.gap);
     const G = grp(), GG = grp(), drop = style === "hang" ? 60 : style === "post" ? -40 : 0;   // the whole sign; its glow
     // (v1: the plate, frame and mount on B2, the words on B1:) GD draws a text object (914) under every plain block of its own
@@ -96,11 +96,11 @@ function kit(o = {}) {
     if (drop) out.push(T.move(xin, G, 0, -drop, 0.7, 3));
     // the glow breathes once as the player passes under it, then the sign leaves 1.2 s after
     out.push(T.alpha(-1, GG, 0.7, 0));
-    out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
+    out.push(T.alpha(xl, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
     const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
     // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
     // (a one-word sign holds the minimum 1.2 s: it rides too, else it scrolled out after 1.7 s on screen -- GDLM 93 "AUTO", loosetext SHORT)
-    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
+    if (p.ride !== false && hold >= 1.2) out.push(T.lockCamera(xl, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }

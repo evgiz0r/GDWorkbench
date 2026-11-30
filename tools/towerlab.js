@@ -170,7 +170,10 @@ function main(argv = process.argv.slice(2)) {
     R.level.objects.push(...require("./startfade.js").cover(R.level.objects, p, { group: 9590 }));
     // v6.1: D tiles at every wave entry AND exit (Evgeni on v6: "i cant slide with my wave into the swing, need d blocks in the entrance")
     const wa = require("./wavearm.js").arm(R.level); R.level.objects.push(...wa.added);
-    io.writeGdlvl(OUT, R.rec, R.level); console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles`); }
+    // colour channels past GD's range (1-999 + the named 1000-1014) draw white in GD (Hellgate thread, PR 255): the door signs'
+    // 1180+ were white plates in v6.1. tools/chanfix.js moves them under 1000, as make.js does on every write
+    const cf = require("./chanfix.js").remap(R.level);
+    io.writeGdlvl(OUT, R.rec, R.level); console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles; ${Object.keys(cf.map || {}).length} colour channel(s) moved under 1000`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
   if (side === "faces") { const SR = require("./shiproom.js"), q = SR.check(OUT, s => FACE_GEN_TIERS[Math.max(0, Math.min(4, Math.floor(s.cy / (M.z.pitch * 30))))]);
