@@ -76,7 +76,7 @@ const MATERIALS = {
     obsidian: { dark: true, texture: "diagonal", note: "black-red glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
       pal: { base: [42, 14, 12], deep: [24, 8, 6], inner: [255, 96, 40], line: [255, 84, 60], inline: [72, 22, 16], glow: [255, 90, 40], hi: [255, 170, 130], shadow: [30, 8, 6], detail: [255, 200, 170], core: [255, 120, 60] } },
     ash:      { dark: true, texture: "hatch", note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
-      pal: { base: [62, 58, 62], deep: [38, 35, 39], inner: [255, 140, 60], line: [176, 170, 172], inline: [90, 50, 40], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
+      pal: { base: [112, 100, 98], deep: [74, 66, 66], inner: [255, 140, 60], line: [176, 170, 172], inline: [90, 50, 40], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
     bone:     { texture: "inlay", note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
       pal: { base: [176, 150, 118], deep: [122, 98, 72], inner: [255, 120, 40], line: [250, 236, 204], inline: [100, 62, 42], glow: [255, 140, 60], hi: [255, 240, 200], shadow: [70, 50, 36], detail: [255, 245, 220], core: [255, 150, 70] } },
     magma:    { texture: "inlay", note: "molten gold-orange, glowing diamonds, a breathing light", design: "inner diamond", effects: ["depth"], glow: "neon", fx: ["breathe"],

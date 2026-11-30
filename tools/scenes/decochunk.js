@@ -53,7 +53,7 @@ function capsules(st, out, k, ch, d = 0) {
     const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1;
     if (w <= 3 && h <= 3) { const ox = st.ox != null ? st.ox : (st.x0 || 0), oy = st.oy != null ? st.oy : 0;
       const cx = ox + (Math.min(...xs) + w / 2) * 30 + d / 2, cy = oy + (Math.min(...ys) + h / 2) * 30 + d / 2, rad = Math.max(w, h) * 15 + R * 0.5;
-      for (const f of RINGS) out.push(K.obj(1764, cx, cy, { ch, z, zo, s: (rad * (0.55 + 0.45 * f)) / 4 * 0.6 }));
+      for (const f of [1, 0.6]) out.push(K.obj(1764, cx, cy, { ch, z, zo, s: (rad * (0.55 + 0.45 * f)) / 4 * 0.42 }));   // two soft rings: five stacked blazed white (\"too bright compared to the surrounding\")
       return; } } }
   const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
@@ -118,7 +118,7 @@ module.exports = function (args) {
   const rgb = V.rgb || (P0 && P0.glow) || [255, 110, 30];
   const g = spec.grid || { bpm: 120, t0: 0 }, beat = 60 / g.bpm, t0g = (g.t0 || 0) - (spec.offset || 0);
   const end = Math.max(...objects.map(o => o.x)) / 311.58 + 1;   // seconds, roughly (only for the trigger timeline's end)
-  const blocks = objects.filter(o => SOLID(o.id)).map(o => ({ id: o.id, x: o.x, y: o.y }));
+  const blocks = objects.filter(o => SOLID(o.id)).map(o => ({ id: o.id, x: o.x, y: o.y, props: o.props }));
   const sts = blocks.length ? D.structures(blocks) : [];
   const defs = {}, blend = t => { t.props[17] = "1"; return t; };
   const beats = (every) => { const ts = []; for (let k = Math.ceil(-t0g / beat); t0g + k * beat < end; k += every) ts.push(t0g + k * beat); return ts.filter(t => t >= 0); };
@@ -183,6 +183,11 @@ module.exports = function (args) {
     for (const c of cs) { const ys = [...new Set(cols.get(c))].sort((a, b) => a - b); let i = 0;
       while (i < ys.length) { let j = i; while (j + 1 < ys.length && ys[j + 1] - ys[j] <= 30.5) j++;
         const y0 = ys[i] - 15, y1 = ys[j] + 15; out.push(K.obj(211, c * 30 + 15, (y0 + y1) / 2, { ch: CH_WAVE, z: "T1", zo: 9, sx: 1, sy: (y1 - y0) / 30, groups: [gOf(c)] })); i = j + 1; } }
+    // slopes light up with their column (Evgeni 2026-11-30, ash wastes: "still some black on slope" -- the wave skipped the
+    // slope blocks, so on a dark material each slope cell stayed charcoal while the squares around it glowed): a triangle in
+    // the slope's own turn, in the group of its column
+    for (const b of blocks) if (b.id === 1338) { const c = Math.floor(b.x / 30); if (!cols.has(c)) continue;
+      out.push(K.obj(693, b.x, b.y, { ch: CH_WAVE, z: "T1", zo: 9, flipX: !!+(b.props && b.props[4]), flipY: !!+(b.props && b.props[5]), groups: [gOf(c)] })); }
     for (const c of cs) out.push(K.alpha(-30, gOf(c), w.rest, 0));
     // where the player is at time t, and the view's edges (the player sits ~30% in from the left of a ~570 wide view)
     let n = 0;
