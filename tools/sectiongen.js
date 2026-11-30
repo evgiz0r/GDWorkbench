@@ -2794,7 +2794,7 @@ function gateFill(map, mode) {
     // ... but in a flying mode's big open space a moving portal is fine (Evgeni 2026-11-30: "in the flying or wave, ufo (and even
     // robot), its fine to do something in big open space", "and swing yeah"): there the run stays whole (6+ rows), stretched,
     // and typebuild makes it one portal that follows the player
-    let lo = r, hi = r; { let a = r, b = r; while (at(c, a - 1) === ".") a--; while (at(c, b + 1) === ".") b++; if (OPEN_FLY.has(mode) && b - a + 1 >= 6) { lo = a; hi = b; } }
+    let lo = r, hi = r; { let a = r, b = r; while (at(c, a - 1) === ".") a--; while (at(c, b + 1) === ".") b++; if (b - a + 1 <= 5 || OPEN_FLY.has(mode) && b - a + 1 >= 6) { lo = a; hi = b; } }   // a corridor of 5 rows or less: the whole run (x1.67 at most), so no held jump passes it (gencheck pass)
     if (gateFill.tall) { while (at(c, lo - 1) === ".") lo--; while (at(c, hi + 1) === ".") hi++; } else { if (at(c, lo - 1) === ".") lo--; if (at(c, hi + 1) === ".") hi++; }
     // the whole open run in its column (Evgeni 2026-11-28 on a stack of copies: "will need to worry about visuals of such
     // portal chain"): sampleOf turns a run of one portal letter into ONE portal stretched over it (scale y), not copies
