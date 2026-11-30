@@ -189,6 +189,17 @@ tv, but still 3d ) and a level complete inside the computer".
   balances) -- never a paw stretching on its own from a still body. After a while it jumps off again. All moves eased and
   slow (the round 5 note).
 
+## His notes on the next round (2026-11-30 05:20)
+
+- **The room looks much crisper** (good).
+- **The ball still doesn't work: he can't see it** in the room part -- the player (or its drawn ball) is not visible there.
+  Check every frame of the room part for the drawn ball on screen (tools/deathvis.js / actorview.js style check).
+- **The cat jumping after us is out of the frame** -- its chase must happen inside the view (actorview.js "hidden creature").
+- **There is still a "jump" when the computer screen transitions after the zoom**: the cut from the zoomed monitor to what
+  follows is visible.
+- **Remove the GD level inside the computer** (this replaces the 02:57 "GD inside the computer" ending): no small level in
+  the monitor; the level ends with GD's own regular level-complete effect, the room still lit around it.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
