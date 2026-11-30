@@ -43,7 +43,12 @@ const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // across goes straight up the screen again (LEAN 0) -- the drawn ball then rides the player's y alone, exactly where the real
 // ball is on any route, and the room reads with less angle; the along direction keeps the tables' 25 degrees.
 // KS 0.63: the floor as deep on screen as it was with the lean (0.42 x 1.51 across the walls), now all of it straight up
-const THETA = 25, KS = 0.63, KX = 0.9, LEAN = 0, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
+// round 10 (Evgeni 2026-11-30: "the lines from top to bottom cannot be orthogonal in 3d"; "this whole prespective thing makes it
+// really rough to estimate"; he picked "gentler diagonal room"): a lower angle (THETA 14) and every thing's depth edges leaned
+// again (DLEAN) -- but about the thing's OWN front (anchor), so where a thing stands on screen is where its hitbox is: the ball,
+// riding the player's y alone, meets each thing exactly where it is drawn. Only the receding part of a thing leans away.
+const DLEAN = 0.5;
+const THETA = 14, KS = 0.63, KX = 0.9, LEAN = 0, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
 // what the view shows at a zoom, from the player (x) and in world y, as the viewer and GD frame a ball band of 0-240: the
@@ -59,18 +64,19 @@ function build(ctx, o) {
   const tL = o.lock, xS = X(tL), cx = o.cx != null ? o.cx : -150, cy = o.cy != null ? o.cy : -10;
   // a point of the room (level x along the walls, a across from the near wall, h up) -> world, as drawn at tL (the room is
   // then locked to the camera and slid back as the player runs, so the ball's spot stays put on the screen)
-  const S = (x, a, h = 0) => { const u = (x - xS) * KX; return [xS + cx + u * CO - a * LEAN, cy + u * SI + a + h]; };
+  const S = (x, a, h = 0, ar = a) => { const u = (x - xS) * KX; return [xS + cx + u * CO - a * LEAN - (a - ar) * DLEAN, cy + u * SI + a + h]; };
   const poly = (pts, ch, zo, groups) => D3.poly(pts, ch, "T2", zo, groups);
   const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCen = ctx.group(); let hole = null, gScr = null;
   const G = [gT];
   // a box: x0..x1 along, a0..a1 across, h0..h1 up; the faces toward the viewer (near, top, left end)
-  const box3 = (x0, x1, a0, a1, h0, h1, c, zo, groups = G) => {
+  // (ar: the across spot the box leans about -- its front by default, a shared front for the parts of one piece of furniture)
+  const box3 = (x0, x1, a0, a1, h0, h1, c, zo, groups = G, ar = a0) => {
     const r = [];
-    if (h1 - h0 > 0.5) r.push(...poly([S(x0, a0, h0), S(x1, a0, h0), S(x1, a0, h1), S(x0, a0, h1)], c.front, zo, groups));
-    if (LEAN && h1 - h0 > 0.5 && a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h0), S(x0, a1, h0), S(x0, a1, h1), S(x0, a0, h1)], c.side, zo, groups));
-    if (a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h1), S(x1, a0, h1), S(x1, a1, h1), S(x0, a1, h1)], c.top, zo + 1, groups));
+    if (h1 - h0 > 0.5) r.push(...poly([S(x0, a0, h0, ar), S(x1, a0, h0, ar), S(x1, a0, h1, ar), S(x0, a0, h1, ar)], c.front, zo, groups));
+    if ((LEAN || DLEAN) && h1 - h0 > 0.5 && a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h0, ar), S(x0, a1, h0, ar), S(x0, a1, h1, ar), S(x0, a0, h1, ar)], c.side, zo, groups));
+    if (a1 - a0 > 0.5) r.push(...poly([S(x0, a0, h1, ar), S(x1, a0, h1, ar), S(x1, a1, h1, ar), S(x0, a1, h1, ar)], c.top, zo + 1, groups));
     add(r); return r; };
-  const flat = (pts, ch, zo, groups = G) => { const r = poly(pts.map(([x, a, h]) => S(x, a, h || 0)), ch, zo, groups); add(r); return r; };
+  const flat = (pts, ch, zo, groups = G, ar = pts.reduce((m, p) => m + p[1], 0) / pts.length) => { const r = poly(pts.map(([x, a, h]) => S(x, a, h || 0, ar)), ch, zo, groups); add(r); return r; };
   const disk = (x, a, h, r, ch, zo, groups = G, sx = 1, sy = 1) => { const p = S(x, a, h); const q = O(497, p[0], p[1], { ch, z: "T2", zo, sx: r / 15 * sx, sy: r / 15 * sy, groups }); out.push(q); return q; };
   const col = rgb => ({ top: C(rgb), front: C(rgb.map(v => Math.round(v * 0.72))), side: C(rgb.map(v => Math.round(v * 0.55))) });
   const zoOf = a => 10 + Math.round((W - a) / 4);                    // nearer = drawn later
@@ -94,7 +100,7 @@ function build(ctx, o) {
     flat([[x, a], [x + 180, a], [x + 180, Math.min(W, a + 16.5)], [x, Math.min(W, a + 16.5)]], k % 2 ? b1 : b2, -24);
     flat([[x + 178, a], [x + 180, a], [x + 180, Math.min(W, a + 16.5)], [x + 178, Math.min(W, a + 16.5)]], seam, -23); }
   if (o.sofa) { const [s0, s1] = o.sofa.map(X), rug = C(room.rug || [176, 70, 70]), rug2 = C([236, 214, 170]);
-    flat([[s0 - 60, 6], [s1 + 60, 6], [s1 + 60, W - 8], [s0 - 60, W - 8]], rug, -22); flat([[s0 - 48, 12], [s1 + 48, 12], [s1 + 48, 16], [s0 - 48, 16]], rug2, -21); }
+    flat([[s0 - 60, 6], [s1 + 60, 6], [s1 + 60, W - 8], [s0 - 60, W - 8]], rug, -22, G, 6); flat([[s0 - 48, 12], [s1 + 48, 12], [s1 + 48, 16], [s0 - 48, 16]], rug2, -21, G, 6); }
   // the far wall: paper up from the floor's far edge, stripes every 90, a skirting board; the study past the door in blue
   const wall = C(wallC), wall2 = C(wallC.map(v => Math.round(v * 0.93))), study = C(room.study || [176, 196, 214]), study2 = C([160, 182, 204]), skirt = C([248, 242, 230]);
   const WH = o.wallH || 70;
@@ -206,13 +212,13 @@ function build(ctx, o) {
     const n0 = out.length;
     // the arms: where the run reaches lower (the ends), the seat in between; the back against the wall
     const ends = [...r.cols].sort((p, q) => p - q), aArm = Math.min(...blocks.filter(b => b.x === ends[0] && b.y >= 120 - 31).map(b => b.y - 15)) * KS + PUSH;
-    box3(xa + 16, xb - 16, a0, W - 14, 0, 18, seat, zoOf(a0));
+    box3(xa + 16, xb - 16, a0, W - 14, 0, 18, seat, zoOf(a0), G, a0);
     const n = Math.max(2, Math.round((xb - xa - 32) / 60)), w = (xb - xa - 32) / n;
-    for (let k = 0; k < n; k++) box3(xa + 16 + k * w + 1, xa + 16 + (k + 1) * w - 1, a0 + 2, W - 16, 18, 24, col([60, 160, 160]), zoOf(a0) + 2);
-    const nb = out.length; box3(xa + 6, xb - 6, W - 16, W - 2, 0, 40, back, zoOf(a0) - 4); const topZo = zoOf(a0) - 4 + 1;
+    for (let k = 0; k < n; k++) box3(xa + 16 + k * w + 1, xa + 16 + (k + 1) * w - 1, a0 + 2, W - 16, 18, 24, col([60, 160, 160]), zoOf(a0) + 2, G, a0);
+    const nb = out.length; box3(xa + 6, xb - 6, W - 16, W - 2, 0, 40, back, zoOf(a0) - 4, G, a0); const topZo = zoOf(a0) - 4 + 1;
     const backTop = new Set(out.slice(nb).filter(q => +q.props[25] === topZo));
-    for (const xx of [xa, xb - 16]) box3(xx, xx + 16, aArm, W - 2, 0, 34, arm, zoOf(aArm) + 4);
-    for (const xx of [xa + 4, xb - 10]) box3(xx, xx + 5, aArm, aArm + 5, -3, 0, col([60, 40, 24]), zoOf(aArm) + 3);
+    for (const xx of [xa, xb - 16]) box3(xx, xx + 16, aArm, W - 2, 0, 34, arm, zoOf(aArm) + 4, G, a0);
+    for (const xx of [xa + 4, xb - 10]) box3(xx, xx + 5, aArm, aArm + 5, -3, 0, col([60, 40, 24]), zoOf(aArm) + 3, G, a0);
     // onto T3 over the ball (zo 7..19, its own order kept), all but the back's top: the cat sits on that (T2) and stays on top
     const mine = out.slice(n0).filter(q => q.props && !backTop.has(q)), zs = mine.map(q => +q.props[25] || 0), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (const q of mine) { q.props[24] = "9"; q.props[25] = String(7 + Math.round((+q.props[25] - z0) * 12 / Math.max(1, z1 - z0))); }

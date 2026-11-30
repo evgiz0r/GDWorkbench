@@ -1191,6 +1191,10 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     nw.portalNext = portalNext; nw.bigNext = bigNext;
     S.push(nw);
   }
+  // THE LAST CLICK IS TIMED TOO (Evgeni 2026-11-30: "in some sections, the last click is very free and not blocked (spider
+  // ball), it just uses the merge as a huge free timing"; tools/lastclick.js): the surface the section's last planned press
+  // leaves ends in a spike right after that press, so a late flip rolls into it instead of carrying on into the merge
+  if (travel === ballTravel && S.length >= 2) { const q = S[S.length - 2]; if (q.press != null && !q.portal && !q.hop) { q.end = true; q.c1 = Math.min(q.c1, Math.ceil(q.press + late) + 1); } }
   // draw: ground spikes and a row of hanging spikes along the top (the ball band's ceiling holds the ball otherwise, so
   // an early flip must die there, not ride the band edge), then each surface
   // no walls of spikes and no floating spikes (Evgeni 2026-11-27 on 🎲 ball: "just blocking like that with a wall of spike
@@ -1688,7 +1692,9 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
     const y1 = t.mover ? t.mover.rel + t.mover.O : t.y + t.O, y0 = t.y + t.O;
     // and the column before one: a saw there reaches the spider teleported onto the surface's first column
     if (t.a > 0 && (t.side > 0 ? y0 - Oc[t.a] <= 1 : Oc[t.a] + BT - 1 - y0 <= 1)) { const c = t.a - 1; for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] === "o") G.put(c, Oc[c] + d, d ? "v" : "^"); }   // a spike, not a hole: a bare cell of the band's edge was a pad a skipped tap landed on and teleported from (2026-11-28)
-    if (t.side > 0 ? y1 - Oc[b] <= 1 : Oc[b] + BT - 1 - y1 <= 1) for (let c = b + 1; c <= Math.min(W - 1, b + 2); c++) for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] !== "#") G.put(c, Oc[c] + d, ".");
+    // (not past the surface the last tap leaves: there the band's hazard closes the tap's late side, Evgeni 2026-11-30 "the last
+    // click is very free"; tools/lastclick.js)
+    if (t !== S[S.length - 2] && (t.side > 0 ? y1 - Oc[b] <= 1 : Oc[b] + BT - 1 - y1 <= 1)) for (let c = b + 1; c <= Math.min(W - 1, b + 2); c++) for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] !== "#") G.put(c, Oc[c] + d, ".");
     if (t.mover) { const c = t.mover.c, r = t.mover.pr; for (let rr = r - 1; rr <= r + 1; rr++) if (rr >= 0 && rr < H && G.rows()[H - 1 - rr][c] !== "#") G.put(c, rr, "."); G.put(c, r, "P"); } }
   // ... and where that raise could not be made, a saw in the fall's way a column before the next surface on that side (the
   // walk-off dies there; the plan has teleported away, and the saw stays out of reach of the earliest teleport onto it)
