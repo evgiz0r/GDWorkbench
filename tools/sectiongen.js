@@ -2801,6 +2801,8 @@ function gateFill(map, mode) {
     for (let y = lo; y <= hi; y++) rows[H - 1 - y][c] = ch; }
   return rows.map(l => l.join(""));
 }
+// per type: his ratings at one tier, very hard 0.55, hard 0.75, a bit too hard 0.9 (cube = 1)
+const TYPE_EASE = { "my-mwz7nxue": 0.55, "my-mwz1637w": 0.55, "my-mwz1890c": 0.55, fly: 0.75, "my-mwz1s7po": 0.75, flappy: 0.75, ball: 0.9, "my-mwz8kaem": 0.9 };
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -2819,6 +2821,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (opts.holds != null) o.holds = String(opts.holds);   // "allow" | "block": a held button riding the taps (default by tier)
   if (opts.reverse != null) o.reverse = opts.reverse === true || opts.reverse === "true" || opts.reverse === 1;   // upside down (flappy so far)
   if (opts.tier != null) o.tier = isNaN(+opts.tier) ? opts.tier : +opts.tier;
+  // EASE BY TYPE (Evgeni 2026-11-30, playing the tower: spider / stair path / swing "very hard", ship corridor / ufo "hard",
+  // ball "a bit too hard early", cube staircases "all ok"): one tier must feel alike in every mode, so a type's numeric tier
+  // is scaled by TYPE_EASE before it builds; `ease: false` = the raw tier. tools/secbalance.js --gen shows the spread.
+  if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
+    o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
   if (typeof opts.replayer === "function") o.replayer = opts.replayer;   // the real-physics replay, for generators that sim inside (robot)
   if (opts.pageSim) o.pageSim = true;   // as the page runs it: no layoutcheck inside the generators (tests, gencheck --page)
   // NEVER A DYING PIECE (Evgeni 2026-11-28: "any failing generation of physics is obviously a bug"): in node every
@@ -3064,7 +3071,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 const PRIORITY = { hanging: 0.2 };
-module.exports = { releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
