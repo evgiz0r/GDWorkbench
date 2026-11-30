@@ -45,9 +45,11 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
 // v8 (Evgeni 2026-11-30 on v7: "im missing some more reverse play ... we have decent generators on stairpath, spider, ball, ship
 // corridor, (wave is soso), swing is ok but hard, robot i dont think ive seen"): his well-rated types, upside-down play on every
-// floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider), robot on two floors, no wave / swing
-const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "spider", "robot"], ["staircase", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["closecube", "robot", "ship"]]
-  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
+// floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider, the top floor's ship upside down -- "ship-ud",
+// sectiongen opts.ud, from the generators thread), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
+// sliding into its exit died: rules.js "wave slide")
+const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "spider", "robot"], ["staircase", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["closecube", "robot", "ship-ud"]]
+  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {

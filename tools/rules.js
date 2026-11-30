@@ -34,6 +34,9 @@
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
+//   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
+//   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
+//                   off the route or a player-y lock's group off its place (tools/holdstart.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -72,6 +75,8 @@ function rulesOf(file, opts = {}) {
   try { add("depth flip", require("./depthflip.js").check(file).issues); } catch (e) { add("depth flip", ["error: " + e.message]); }
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
+  // Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" (tools/holdstart.js)
+  try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
@@ -116,6 +121,11 @@ function rulesOf(file, opts = {}) {
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
+  // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
+  // down, 15-36% from Dry Out on, knowledge/levels/variety.md "Mode share"): the share of the route upside down in a mode that
+  // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
+  { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
+    add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)
