@@ -1,0 +1,141 @@
+# Design rules and the release-level playbook
+
+Evgeni (2026-11-30): "all these rules of design and transition and slowdowns and stuff are in the repo right?" and "the
+whole point for the next process to be repeatable easier". This page is the short index: every design rule he gave, one
+line each, with the check that enforces it (or **no check yet**), and the playbook for making the next release level.
+The long form of each rule, with his words and the sweeps, is in `knowledge/checklist.md`; topic docs are linked per row.
+
+**Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
+the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
+
+Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only a partial one** (marked ⚠ below).
+
+## 1. Transitions and joins
+
+| rule | check |
+|---|---|
+| Every mode / size / dual change: a player who lets go and one who holds both live 0.5 s; gravity / speed portal on the ground: one who lets go lives | `tools/transitions.js` (score.js gate "transitions", FAIL; rules.js) |
+| The player jumps into the next part: a long join out of cube / robot holds a press (a spike right before the change) | typebuild joinJump; `tools/judge.js` gap notes; no-click gap across a join <= 1.6 s |
+| A transition with no gameplay (dialogue stop, hand-over, closing corridor) is safe pressed or not: no death, no skip, portals over the whole reachable height | `tools/storysafe.js` (story levels only) ⚠ no check on other levels |
+| Joins: 0.25 s calm, room around each portal (0.2 s before, 0.4 s after) | typebuild joins; `tools/portalroom.js` (exit with no room, portal stacks) |
+| One portal gate per change, its portals overlapping (12 units apart), normal size; no extra portals at a transition | `tools/portalwalls.js` (TALL / STACK / SPREAD, score.js gate) |
+| No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
+| No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
+| Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
+| Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
+| A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |
+| Strong beats at a section change get a moment; events land on the hit or just after, never before | `tools/moments.js check` ("flat transition"); ⚠ no check yet that an event is not early |
+| Cuts follow the song: 4-bar phrases, in-mode changes and big instrument changes count as transitions | `tools/songplan.js`, `tools/cutcompare.js` (F1 vs the mains) |
+| A camera trigger covers the full height (the player can't jump over it) | ⚠ no check yet |
+| A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
+
+## 2. Slow-downs, story moments, respawns
+
+| rule | check |
+|---|---|
+| A no-gameplay story moment is slowed down so it reads (slow-mo / held camera), never rushed past | ⚠ no check yet (lives respawn does it: lib/lives.js time warp) |
+| A respawn is a moment: slow-motion arrival, "-1 LIFE" + 3 2 1, then 0.5 s+ with no press and nothing in the way | `tools/lives.js spots|add` (prints each checkpoint's grace) |
+| Checkpoints only where there is 0.5 s+ before the first press | `tools/lives.js spots` |
+| A checkpoint is a soft themed banner/marker (alpha ~0.5, plain shapes, off the route), never gameplay-like | `tools/lives.js check` ("markers") |
+| Story hand-offs travel with the run (drawing meets the player at the portal), reveals never flash black | tests/storyfx.js |
+| A falling hazard lands 1 s+ before the player needs it, in view | depth3d rule 10 ⚠ no check outside depth stations |
+
+## 3. Endings and signature
+
+| rule | check |
+|---|---|
+| The last scene keeps going to the end: never a still or empty floor ending | `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
+| Never a full black-screen ending: the last place stays lit and moving under the signature | ⚠ no check yet (brightness of the last 5 s vs the level) |
+| The signature: quiet overlay over the last 5 s, top right, behind the player, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench"; a human with a Claude wand | `tools/signature.js` overlay (default in make.js, autobeat); tests/autobeat.js "quiet sign" |
+| Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
+
+## 4. Text, HUD and hidden machinery
+
+| rule | check |
+|---|---|
+| Every word in a level is a designed sign (mounted, plate + frame, one type scale, eases in, out of the play) | `tools/levelsigns.js` (builds them) ⚠ no check that flags loose text |
+| A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold` ⚠ no check for text made elsewhere |
+| Words sit above their plate's layer (GD sorts z only inside one sprite sheet: plate on B2, words on B1) | `tools/textcover.js` |
+| No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
+| Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group) | `tools/machinery.js` |
+| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | ⚠ no check yet in GD after a respawn |
+| No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
+| Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
+| A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
+
+## 5. Layout and gameplay
+
+| rule | check |
+|---|---|
+| Presses first, blocks around them; the planned presses alone clear the layout | `tools/gencheck.js`, lib/planreplay.js |
+| No skips: no press you can leave out, no lazy slide, no secret way around a structure, no holdable "fake cps" staircase | `tools/skippress.js`, `tools/slides.js`, `tools/outside.js`, `tools/holds.js`, `tools/secretways.js` |
+| Triples up to hard: 2 full spikes + a small 3rd spike on the floor touching them (size = difficulty knob); few triples; none in labs he plays | gencheck `smallspike`, `tools/floatspikes.js`, `tools/triples.js` (score.js gate) |
+| Spikes stand on something | `tools/floatspikes.js` (FLOAT / LOOSE) |
+| Edge jumps off platforms get a lip spike; a 1-wide pit is no hazard | sectiongen; gencheck |
+| Saws leave a flying player room (easy 45 / normal 40 / hard 30 / harder 24 / insane 18 units) | `tools/shiproom.js` (judge note "saw too tight") |
+| Waves never touch a block face; generated as corridors | gencheck (openwave); PHYSICS.md "No slide on a block face" |
+| Floating ledges get spikes on the unplayed side | gencheck |
+| Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
+| Make clear whether the player plays on top of a structure or inside it; no unseen roof | `tools/judge.js` "unseen roof" |
+| Gameplay never off GD's view | `tools/inview.js` (judge "off-screen gameplay") |
+| No route through a tight timing where an easier way exists; tier windows held | `tools/windows.js`, `tools/difficulty_route.js`, score.js "timing" |
+| Sight-readable: no prejumps; no blind phrases | `tools/sightread.js` |
+| Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
+| Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
+| A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
+
+## 6. Deco and look
+
+| rule | check |
+|---|---|
+| One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
+| Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
+| One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
+| Clear contrast by role: blocks vs sky, hazards vs path, nothing drawn white by accident | `tools/roles.js`, `tools/contrast.js`, `tools/channels.js` (score.js gates) |
+| Hazards stand out (own hot hue), dressed as designed pieces; glow capped to the block | `tools/spikedesign.js check`, `tools/decotaste.js score` |
+| Structure deco geometry: no merges, wedges, bare blocks | `tools/decogeom.js`, `tools/joints.js` |
+| Energy (glow, pulses) only where he asks for it (Hellgate, tower); elsewhere calm, one calm effect per section, no flashes | ⚠ no check yet (decotaste judges looks, not the brief) |
+| Fill empty space with soft, small, low-contrast deco, off the path | `tools/density.js` (gameplay only) ⚠ no check for empty view in deco |
+| Creatures move by the level's objects, never tied to the player's height | `tools/grounded.js check` (report.js "floating creature") |
+| Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
+| No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
+| The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
+
+## 7. 3D / drawn scenes
+
+| rule | check |
+|---|---|
+| Coherent views: path goes right on screen, under the angle limit, view follows the climb, stays on the table | `tools/depth3d.js check` rules 2, 3, 6 |
+| Never hide gameplay: big props stand behind the path, never over the cube, its arc or the next 2 s | depth3d rule 11 |
+| A drawn screen / hole shows the whole playable band plus a margin | ⚠ no check yet |
+| Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | ⚠ no check yet |
+| A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
+| Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
+
+## 8. Playbook: making a release level
+
+The loop each release level follows. Steps and tools are the ones that exist today; BUILDING.md has the detail.
+
+1. **Brief.** Song (a Creative Commons one from `knowledge/free_songs.md` for a public level), the part of it, tier, the
+   story / vibe, and which energy he asked for. Write `briefs/NN_name.types.json` (or a builder like story3d / towerlab).
+   Add the level to `knowledge/release_levels.json` (the release page).
+2. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
+   4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
+   Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
+3. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
+   alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
+4. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
+   <level>` (the judge card). Fix by the generator, never a spot fix.
+5. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
+   effects on the music, the signature. Then `tools/bgseam.js`, `tools/actorview.js`, `tools/popin.js`,
+   `tools/decogeom.js`, `tools/textcover.js`, `tools/machinery.js`, `tools/visualjudge.js shots --sections`.
+6. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
+7. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
+   page; send him the link (`node tools/link.js <level> --zoom 0.5 --beats --md`) and name what to look at.
+8. **GD.** Only on his "install": `node tools/install.js <level>` (latest from main). Labs for unsure mechanics:
+   `probe.js play file:` (ask first), then `tools/labsummary.js`.
+9. **Feedback -> check (AUTO-CATCH).** For each note: name the family, add one line to `knowledge/checklist.md` and a row
+   here, add or tighten the check that should have caught it, sweep every level, fix the generator. Reply with the rule and
+   what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
+10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
+    updated.
