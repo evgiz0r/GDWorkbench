@@ -62,6 +62,10 @@ function make(o = {}) {
   if (faces && z.room.long && r.done && !r.dead && o.deco !== false) { const D = require("./towerdeco.js").deco(L, z, r);
     L.objects.push(...D.objects); L.header = D.header; for (const n of D.notes) console.log("  deco: " + n);
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events); }
+  if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
+    w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
+    const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
+    console.log(`  escape: ${X.length ? X.length + " WAY(S) OUT: " + X.slice(0, 3).map(e => `${e.pattern} from ${e.t} s -> x ${e.x} y ${e.y}${e.unscaled ? " (unscaled)" : ""}`).join("; ") : "none (any presses stay in the rooms)"}`); }
   // stations: each floor's landing (world x, y in level units; tick) and each turn
   const stations = []; let last = -1;
   r.path.forEach(s => { if (!s.grounded) return; const [X, Y] = GD.worldXY(s), k = Math.round((Y - 15) / (z.pitch * 30));
@@ -84,6 +88,30 @@ function make(o = {}) {
   return { z, L, events, r, stations, unsafe, marker: Object.keys(fired).length };
 }
 
+// SEALED ROOMS (Evgeni on v5, 2026-11-30: "in the end of the floor1 i just flew out with the ball", "in these towers need to block
+// flying off really hard"): whatever the generator or the deco left open is closed on the written level --
+//  - each floor's ceiling row filled from its room's first block to its last (floor 1's was open over its first 10 columns);
+//  - every stretched mode / gravity gate (key 129) gets a stack of normal-size copies over its height, hidden as machinery,
+//    in case GD does not grow a portal's box with its scale (unchecked; the ball that flew out had missed one);
+//  - each teleport column reaches up to the ceiling (a ball rolling on the ceiling passed over it).
+// tools/escape.js --unscaled checks the result: any pattern of presses from any moment stays inside.
+function seal(objects, z) {
+  const P = z.pitch, inner = (P - 1 - 2) * 30, MACH = "9940", out = []; let nCeil = 0, nGate = 0, nTp = 0;
+  for (let k = 0; k < z.floors; k++) { const top = k * P * 30, cy = top + inner + 15;
+    const room = objects.filter(o => o.id === 1 && o.y >= top - 15 && o.y <= cy), have = new Set(room.filter(o => o.y === cy).map(o => Math.round(o.x)));
+    if (!room.length) continue; const x0 = Math.min(...room.map(o => o.x)), x1 = Math.max(...room.map(o => o.x)), ch = (room.find(o => o.y === cy) || room[0]).props["21"];
+    for (let x = x0; x <= x1 + 0.1; x += 30) if (!have.has(Math.round(x))) { out.push({ id: 1, x, y: cy, rot: 0, flipX: false, flipY: false, props: ch ? { "21": ch } : {} }); nCeil++; }
+    // teleport columns of this floor up to the ceiling
+    const cols = new Map(); for (const o of objects) if (o.id === 2902 && o.y > top && o.y < top + inner && +((o.props || {})["51"] || 0) >= 9950) { const key = Math.round(o.x); if (!cols.has(key) || cols.get(key).y < o.y) cols.set(key, o); }
+    for (const t of cols.values()) { const ys = []; for (let y = t.y + 90; y <= top + inner - 45; y += 90) ys.push(y); if ((ys[ys.length - 1] ?? t.y) < top + inner - 45) ys.push(top + inner - 45);
+      for (const y of ys) { out.push(Object.assign({}, t, { y, props: Object.assign({}, t.props) })); nTp++; } } }
+  for (const o of objects) if ([10, 11, 12, 13, 47, 111, 660, 1331, 1933].includes(o.id) && +((o.props || {})["129"] || 1) > 1.5 && !(o.props || {})["57"]) {
+    const h = 90 * +o.props["129"];
+    for (let y = o.y - h / 2 + 45; y <= o.y + h / 2 - 45 + 0.1; y += 60) { out.push({ id: o.id, x: o.x, y, rot: 0, flipX: false, flipY: false, props: { "57": MACH } }); nGate++; } }
+  objects.push(...out);
+  return { nCeil, nGate, nTp };
+}
+
 function addLives(OUT, events, objects) {
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
@@ -101,6 +129,9 @@ function main(argv = process.argv.slice(2)) {
   // --lives-only: the lives step again on the written level (its .planned.json = the route without lives)
   if (argv.includes("--lives-only")) { const R = require("./io.js").readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
     if (R.level.objects.some(q => q.id === 3641)) { console.log("already has lives: rebuild without --lives-only"); process.exit(1); } addLives(OUT, ev, R.level.objects); return; }
+  // --seal-only: the sealing step on the written level (it has lives already: its route from .planned.json)
+  if (argv.includes("--seal-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), z = { pitch: 20, floors: 5 };
+    const S = seal(R.level.objects, z); writeGdlvl(OUT, R.rec, R.level); console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`); return; }
   const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side });
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);

@@ -1007,6 +1007,8 @@ each level ... now the song is cut off on each level its not smooth. if i just 1
   camera breath on each floor's first downbeat; the signature over the last 5 s. Not checked in GD yet.
 
 **GDLM 89 v5: mixed-mode floors, arch doors, lives** (Evgeni 2026-11-30 after playing v4: "the gameplay is very bland, all
+
+v5 in GD (Evgeni 2026-11-30): the first ~0.2 s showed default colours (the room's colour triggers sat after the lives' start lane; now moved into it + into the header); at floor 1's end the ball flew out: the run-out's stretched cube / gravity gate missed (or GD does not grow a portal box with key 129) and part of floor 1's ceiling was missing. towerlab `seal()` now fills each floor's ceiling, stacks normal-size gate portals (hidden, MACH_G) over each stretched gate and runs the teleport column to the ceiling; `tools/escape.js --unscaled` finds no way out.
 cube. i want good variance, more gameplay per section", "the doors should be nicer visually", lives "start with 3, gain 1 as
 you go level 1 up, each level restarts", one checkpoint per floor). `towergen.gen({..., floorBuild: [{modes: [{mode, type?}],
 pace?}], genRows, floorPace})`:

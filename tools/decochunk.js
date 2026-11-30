@@ -43,14 +43,19 @@ const BEST_LIGHT_UNUSED = { where: "outside", width: 6, shape: "round", opacity:
 // anything"): the hotter rungs (2-3: lava glow on the ground, flame tongues behind the far range, more embers), his best
 // light breathing on every 2 beats and the spikes glowing in phase, on every variant (a variant's own decochunk overrides)
 const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, pattern: "all" };
-const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false },
-  pal: { base: [78, 30, 22], deep: [52, 18, 14], inline: [24, 8, 6] }, fx: [], moments: ["cameraBreath"],
-  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true }, lights: false };
+// Round 4 (Evgeni 2026-11-30 on round 3: "there are sometimes orthogonal cuts on the background ... if it was smooth it
+// would be nice ... maybe can try some small pulses on those mountains" and "some effects in the structure (we have many,
+// can do some soft) / we need the structures more vibrant in general"): smooth peaks (hellsky continuous: no flat tops, no
+// flame-tongue rectangles, one lava glow), the mountains glowing on every beat (sky.pulse + skyPulse), the rock a step
+// brighter and redder, and the glow lab's "inner rim" (light inside every edge) in the structures
+const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
+  pal: { base: [150, 44, 24], deep: [98, 26, 16], inline: [36, 8, 6] }, fx: [], moments: ["cameraBreath"],
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true, skyPulse: { per: 1, lo: 0.04, hi: 0.3 }, glow: "inner rim" }, lights: false };
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
   { id: "a", name: "today", raw: true, idea: "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders" },
-  { id: "f", name: "coherent, energetic", idea: "the new base under b-e: one mountain range and one hue through the whole chunk, the heat shifting a step (lava glow and flame tongues), blocks lifted off the ground in warm rock, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle" },
+  { id: "f", name: "coherent, energetic", idea: "the base under b-e: one smooth mountain range (no straight cuts) that glows on every beat, one hue, brighter red rock with light inside every edge, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle" },
   { id: "b", name: "pulse every beat", idea: "f with the light and spike glow pulsing on EVERY beat and harder (low 0.05, high 0.65): the most energetic",
     decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 } } },
   { id: "c", name: "living hell", idea: "f + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
@@ -92,7 +97,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 3. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: GD's own ground is gone, the structures stand on one designed floor, and one sky covers the whole view (no cut mid-screen), with the light breathing on the beat; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 4. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: GD's own ground is gone, the structures stand on one designed floor, one smooth sky covers the whole view, the mountains glow on every beat, and the rock is brighter with light inside its edges; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
