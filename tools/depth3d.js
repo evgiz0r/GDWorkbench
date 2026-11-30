@@ -416,6 +416,14 @@ function build(st, ctx, o = {}) {
   const poses = cubePoses(st), sets = poses.headings.map(d => rollFrames(stw, cu, cv, e, d, { cube, eye, dark: ch.dark }));
   const gF = sets.map(fr => fr.map(() => ctx.group()));
   sets.forEach((fr, si) => fr.forEach((objs, k) => { for (const q of objs) { q.props[57] = [gCube, gF[si][k]].join("."); out.push(q); } if (si || k) ctx.hideAtStart(gF[si][k]); }));
+  // a death you can see (Evgeni 2026-11-30: "i want some animation of whative i dead. sometimes i cant understand what kills me
+  // and waht not because of the camera"): red and white shards and a red ring round the drawn cube, riding with it, toggled
+  // off at the level's start and on by GD's on-death trigger (1812) -- the real player's death burst is hidden under the 3D
+  if (o.deathBurst !== false) { const gDie = ctx.group(), c0 = Sw(cu, cv, e), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
+    out.push(O(497, c0[0], c0[1], { ch: ring, z: "T2", zo: 60, s: 1.5, groups: [gCube, gDie] }));
+    for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + 0.3, r = 16 + (k % 3) * 7;
+      out.push(O(211, c0[0] + Math.cos(a) * r, c0[1] + Math.sin(a) * r, { ch: k % 2 ? red : wht, z: "T2", zo: 61, s: 0.22 + (k % 3) * 0.06, rot: (k * 37) % 90, groups: [gCube, gDie] })); }
+    add([T.toggle(5, gDie, false), T.onDeath(xOfT(st.tL), gDie)]); }
   add(poly(hz(cu, cv, e + 2).map(([a, b]) => Sw(a, b, 0)), ch.shade, "T2", 10, [gSh]));
   // v6: the shadow stays on the table under the cube; while the cube is up its wide part fades and only a small dark core
   // stays (the landing spot), back to full on landing -- alpha only, which GD and the viewer both draw

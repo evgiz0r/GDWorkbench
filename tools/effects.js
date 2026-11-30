@@ -41,6 +41,12 @@ const T = {
   lockCamera: (x, g, secs, o = {}) => { const x2 = Math.max(x, LOCK_MIN_X), s2 = Math.max(0.1, secs - (x2 - x) / 311.6);
     return K.trig(901, x2, Object.assign({ 51: String(g), 28: "0", 29: "0", 10: r3(s2), 85: "2", 141: "1", 143: r3(o.modX ?? 1) },
     o.y !== false ? { 142: "1", 144: r3(o.modY ?? 1) } : {})); },
+  // slow motion (GD time warp 1935, key 120 = the time scale): from x on, everything runs at `scale` (player, move triggers),
+  // until another warp. Evgeni 2026-11-30: in a no-gameplay visual moment (a hit, a hand-over) slow down so the details read.
+  // GD keeps the song at full speed, so the music runs ahead by secs x (1/scale - 1) after it: sync what follows to that.
+  // on death (GD 2.2's 1812): when the player dies, toggle group g on (o.off: off). Never in the sim or the viewer (they show no death).
+  onDeath: (x, g, o = {}) => K.trig(1812, x, { 51: String(g), 56: o.off ? "0" : "1" }),
+  timeWarp: (x, scale) => K.trig(1935, x, { 120: r3(scale) }),
   // turn by deg over secs about the centre group (71) or each object's own centre
   rotate: (x, g, deg, secs, o = {}) => K.rotate(x, g, deg, secs, o),
   // scale by (sx, sy) over secs about the centre group (71); o.div: divide instead (undo an earlier scale exactly)
