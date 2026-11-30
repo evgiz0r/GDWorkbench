@@ -56,6 +56,15 @@ function plan({ music, from = 0, P, parts, opts = {} }) {
     out.push({ t: +(cand.t - from).toFixed(3), effects, size: opts.size ?? (dr === "main" ? 1.3 : isBig ? 1.15 : 0.9), y: (p.floor + 1.5) * 30, hue: p.hue,
       why: `${cand.kind} ${cand.s.toFixed(2)} at the s${p.i} change${dr ? ` (${dr} drop)` : ""}`, section: p.i, s: dr === "main" ? 99 : cand.s });
   }
+  // BOOMS the user marked by ear (brief "moments": {"booms": [song s]}; Evgeni 2026-11-30 on Hellgate: "2 sec big boom, should
+  // be some kind event in the game", "when we have a big boom, we want to time just slightly after gameplay starts, not
+  // before. ideally with some deco effect"): a big event on the strongest beat within 0.3 s of the mark, never before it,
+  // at least 0.1 s after the level starts; a section-change moment already within 1 s is made big instead.
+  for (const bs of opts.booms || []) { const tm = bs - from, cand = beats.filter(b => b.t - from >= tm - 0.05 && b.t - from <= tm + 0.3).sort((a, b) => b.s - a.s)[0];
+    const t = Math.max(0.1, cand ? cand.t - from : tm + 0.05), p = parts.find(q => t >= (q.b0 - 1) * P && t < (q.b1 - 1) * P) || parts[0];
+    const near1 = out.find(m => Math.abs(m.t - t) < 1); if (near1) { near1.size = Math.max(near1.size, 1.2); near1.s = Math.max(near1.s, 5); near1.why += `; his boom at ${bs} s`; continue; }
+    out.push({ t: +t.toFixed(3), effects: sets[k++ % sets.length], size: opts.boomSize ?? 1.2, y: (p.floor + 1.5) * 30, hue: p.hue,
+      why: `his boom at ${bs} s`, section: p.i, s: 5, boom: true }); }
   // BRIDGES (tools/songplan.js s.bridge = [t0, t1] song s: a 1-2 bar drop-out at the head of the section): the hit that
   // ends it is an in-game event too, inside the section, not a mode change (Evgeni 2026-11-29: "the hit doesnt have to
   // hit the portal itself, it could be an event in game"). The strongest beat within `near` of the re-entry, any strength.
