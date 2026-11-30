@@ -12,7 +12,10 @@ So every new level starts with three questions, asked on one page, before typebu
    gives none. Why: our cuts match his ear poorly (FEEL.md "Where the cuts fall": F1 0.39 on his Hellgate marks).
 2. **Which colours?** Eight palette cards (one base hue, the accent as its split complement, a step per section kind:
    tools/palettecheck.js levelPalette) plus his own hue / accent sliders.
-3. **How will it look?** The looks to pick from (today: the deco chunk variants A-F, tools/decochunk.js), each shown on the
+3. **How will it look?** The looks to pick from (the deco chunk variants, tools/decochunk.js: A-F dress one chunk alike; G-J
+   are the section designer's looks, tools/sectionlook.js subtle / medium / bold / new world, every section its own blocks,
+   spikes, saws, items and sky, shot at 8 / 30 / 52 / 76 % of the short Hellgate so each picture is another section; picking
+   one puts `sectionLook` {change, seed} in the brief and typebuild dresses each section itself), each shown on the
    same 30 s reference stretch, and every palette shown on the picked look (the dressed level recoloured into the palette's
    hue). This is a reference stretch, not the new level: once the layout exists, the level's own per-section pictures come
    from typebuild's deco sheet (`visualjudge.js shots --sections`) on the level page (LEVELPAGE.md).
@@ -50,8 +53,9 @@ Test: `node tests/intake.js`.
 
 ## Open
 
-- The look choices are the Hellgate deco chunk variants only (fire). A cold / forest / space look needs its own reference
-  chunk (decochunk `--spec` on a level dressed in that theme), then it shows up as a look here.
+- The look choices are Hellgate's only (fire; look J has one teal jade section). A cold / forest / space look needs its own
+  reference chunk (decochunk `--spec` on a level dressed in that theme); a new decochunk variant shows up here on the next
+  `preview` (looks() finds its level by id and name).
 - Recolouring turns every coloured channel by one angle (the sky onto the palette hue); a palette that should change
   value or saturation (a pale ice, a near-black night) is not shown faithfully yet.
 - His marks' span ends (`t1`) cut too when no other mark sits there; check with him whether a build's end should be a cut.

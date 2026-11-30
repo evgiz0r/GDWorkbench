@@ -251,9 +251,9 @@ function noteBox(card) { const n = notes()[card] || {};
   <input type="text" data-note="${card}" data-k="note" value="${esc(n.note || "")}" placeholder="what works, what doesn't">${n.reply ? `<div class="rep">Claude: ${esc(n.reply)}</div>` : ""}`; }
 function looks() { const P = R.preview, pk = pick();
   if (!P) { $("lookhint").textContent = ""; $("looks").innerHTML = '<div class="empty">No pictures yet. <button id="mkprev">🎬 ask Claude for the look pictures</button></div>'; $("palshots").innerHTML = ""; $("clips").innerHTML = ""; return; }
-  $("lookhint").textContent = `Each look on the same 30 s reference stretch (not your level yet), at ${P.at.join(", ")} s. Pick one; the colours below are shown on the picked look (${(R.looks.find(l => l.id === P.paletteLook) || {}).name || P.paletteLook}).`;
+  $("lookhint").textContent = `Each look on a reference stretch (not your level yet). Looks A-F dress one 30 s chunk alike; looks G-J give every section its own blocks, spikes, saws, items and sky, so their four pictures are four different sections. Pick one; the colours below are shown on the picked look (${(R.looks.find(l => l.id === P.paletteLook) || {}).name || P.paletteLook}).`;
   $("looks").innerHTML = R.looks.filter(l => (P.looks[l.id] || []).length).map(l => `<div class="card${pk.look === l.id ? " picked" : ""}"><div class="strip">${P.looks[l.id].map(f => `<img src="${esc(f)}" loading="lazy" alt="">`).join("")}</div>
-   <div class="cb"><div class="ch"><b>${esc(l.name)}</b><small>look ${l.id.toUpperCase()}</small></div><p class="idea">${esc(l.idea)}</p>${noteBox("look:" + l.id)}
+   <div class="cb"><div class="ch"><b>${esc(l.name)}</b><small>${l.sectionLook ? "per section · " : ""}look ${l.id.toUpperCase()}</small></div><p class="idea">${esc(l.idea)}</p>${noteBox("look:" + l.id)}
    <button data-look="${l.id}">${pk.look === l.id ? "✓ picked" : "pick this look"}</button></div></div>`).join("");
   const pid = typeof pk.palette === "string" ? pk.palette : pk.palette ? "custom" : null;
   $("palshots").innerHTML = Object.keys(P.palettes || {}).map(id => { const p = R.palettes.find(q => q.id === id) || { name: id };
