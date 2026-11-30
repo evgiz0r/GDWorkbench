@@ -84,6 +84,8 @@ function rulesOf(file, opts = {}) {
   // sceneview finds (saved, the viewer's, the planned presses)
   let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
   try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
+  // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
+  try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
   try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
   // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
