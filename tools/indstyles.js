@@ -36,6 +36,7 @@ const STYLES = {
     for (const sx of [-1, 1]) put(211, sx * 3, 4, { rot: -sx * 45, sx: 0.3, sy: 0.07, dim: 0.7 }); put(1764, 0, -5, { s: 0.8 }); } },
 };
 
+const POINTS = { spark: "caret", halo: "drop" };   // no direction -> a pointing style
 const styleAt = (opts, x) => {
   const s = opts && opts.style;
   if (!Array.isArray(s)) return s || "chevron";
@@ -51,7 +52,9 @@ function expand(marks, opts = {}) {
     const name = styleAt(opts, m.x);
     if (name === "chevron" && !opts.style) { out.push(m); continue; }   // the old single mark, unchanged
     if (name === "none") continue;   // a stretch with no marks (the gallery's outro)
-    const st = STYLES[name]; if (!st) throw new Error("no indicator style " + name);
+    // a mark points into its block (Evgeni 2026-11-30: "they should always point to a block"): the styles with no direction
+    // (spark, halo) are drawn as the nearest pointing style
+    const st = STYLES[POINTS[name] || name]; if (!st) throw new Error("no indicator style " + name);
     const down = ((m.rot - (opts.rot ?? IND.rot)) % 360 + 360) % 360 < 90;   // jumpIndicators adds 180 upside down
     const k = (opts.scale ?? IND.scale) / IND.scale, ch = opts.chAt ? opts.chAt(m.x) : (opts.ch ?? IND.ch), g = opts.group ?? IND.group;
     st.draw((id, dx, dy, o = {}) => {
