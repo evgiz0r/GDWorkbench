@@ -8,7 +8,8 @@
 //   BR.build(ctx, { xOfT, objects, ...spec.room }) -> { objects, notes }
 //
 // THE MODEL: the room is the real 2D ball run seen as a FLOOR PLAN. The level's x runs along the walls (screen direction
-// THETA degrees up-right), its y runs ACROSS the floor (straight up the screen): the ball's floor (y 0) is the near wall, the
+// THETA degrees up-right, scaled KX: 0.9, so a click carries the ball forward as in 2D -- Evgeni 2026-11-30: "we dont move
+// forward enough on a click so it feels like almost spidder"), its y runs ACROSS (scaled KS 0.42, leaning forward-right by -LEAN) the floor (straight up the screen): the ball's floor (y 0) is the near wall, the
 // band's roof (y 240) the far wall. So the ball's gravity flip IS the ball rolling across the room from wall to wall, and the
 // drawn ball rides the real player's y (lock to player y x K): no guessing. Both axes are scaled by K (x by K along the walls,
 // y by K across), so a gap in the level is the same gap on the floor. Every real object becomes a thing in the room where it
@@ -23,7 +24,7 @@
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
-const THETA = 16, KS = 0.55, LEAN = 0.15, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
+const THETA = 16, KS = 0.42, KX = 0.9, LEAN = -0.3, LOW = 24, AHEAD = 2.0, SETTLE = 1.0;
 const d2r = Math.PI / 180, CO = Math.cos(THETA * d2r), SI = Math.sin(THETA * d2r);
 const W = 240 * KS;                                                  // the floor's depth (near wall to far wall)
 const FRAME = { x0: -330, x1: 420, y0: -40, y1: 320 };               // what the view shows at zoom 0.85, from the player (x) and world y
@@ -31,12 +32,12 @@ const FRAME = { x0: -330, x1: 420, y0: -40, y1: 320 };               // what the
 function build(ctx, o) {
   const out = [], add = a => { for (const q of a) out.push(q); }, notes = [], X = o.xOfT;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
-  const tL = o.lock, xS = X(tL), cx = o.cx != null ? o.cx : -110, cy = o.cy != null ? o.cy : -36;
+  const tL = o.lock, xS = X(tL), cx = o.cx != null ? o.cx : -150, cy = o.cy != null ? o.cy : -10;
   // a point of the room (level x along the walls, a across from the near wall, h up) -> world, as drawn at tL (the room is
   // then locked to the camera and slid back as the player runs, so the ball's spot stays put on the screen)
-  const S = (x, a, h = 0) => { const u = (x - xS) * KS; return [xS + cx + u * CO - a * LEAN, cy + u * SI + a + h]; };
+  const S = (x, a, h = 0) => { const u = (x - xS) * KX; return [xS + cx + u * CO - a * LEAN, cy + u * SI + a + h]; };
   const poly = (pts, ch, zo, groups) => D3.poly(pts, ch, "T2", zo, groups);
-  const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group());
+  const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCen = ctx.group(); let hole = null, gScr = null;
   const G = [gT];
   // a box: x0..x1 along, a0..a1 across, h0..h1 up; the faces toward the viewer (near, top, left end)
   const box3 = (x0, x1, a0, a1, h0, h1, c, zo, groups = G) => {
@@ -70,7 +71,13 @@ function build(ctx, o) {
   // the far wall: paper up from the floor's far edge, stripes every 90, a skirting board; the study past the door in blue
   const wall = C(wallC), wall2 = C(wallC.map(v => Math.round(v * 0.93))), study = C(room.study || [176, 196, 214]), study2 = C([160, 182, 204]), skirt = C([248, 242, 230]);
   const WH = o.wallH || 70;
-  for (let x = x0; x < x1; x += 90) { const inS = x >= xd; flat([[x, W, 0], [x + 90, W, 0], [x + 90, W, WH], [x, W, WH]], inS ? study : wall, -26);
+  const xmon = o.monitor != null ? X(o.monitor) : null, nearMon = (a, b) => xmon != null && b > xmon - 140 && a < xmon + 140;
+  for (let x = x0; x < x1; x += 90) { const inS = x >= xd;
+    if (nearMon(x, x + 90)) {            // as upright tile columns: the monitor's screen is cut out of them (the ending's hole)
+      for (let xx = x; xx < x + 90; xx += 6) { const p0 = S(xx, W, 0), p1 = S(xx + 6, W, WH), st = (xx - x) >= 40 && (xx - x) < 52;
+        add(D3.tiles(p0[0] - 0.4, p1[0] + 0.4, Math.min(p0[1], S(xx + 6, W, 0)[1]), Math.max(p1[1], S(xx, W, WH)[1]), st ? (inS ? study2 : wall2) : (inS ? study : wall), "T2", -26, G)); }
+      continue; }
+    flat([[x, W, 0], [x + 90, W, 0], [x + 90, W, WH], [x, W, WH]], inS ? study : wall, -26);
     flat([[x + 40, W, 0], [x + 52, W, 0], [x + 52, W, WH], [x + 40, W, WH]], inS ? study2 : wall2, -25); }
   flat([[x0, W, 0], [x1, W, 0], [x1, W, 8], [x0, W, 8]], skirt, -24);
   // the near edge: a low skirting strip (the near wall itself is left out: it would stand in front of the play)
@@ -160,10 +167,21 @@ function build(ctx, o) {
     for (const xx of [xa + 2, xb - 8]) box3(xx, xx + 6, a0 + 2, a0 + 8, 0, 38, dark, zoOf(a0) + 2);
     box3(xa + 2, xa + 50, a0 + 2, W - 4, 0, 38, dark, zoOf(a0) - 3);
     // the computer on it: a 3D monitor facing us, its screen glowing; the keyboard; a mug (the ending zooms into this screen)
-    const xm = X(o.monitor), mon = col([36, 36, 44]);
-    box3(xm - 4, xm + 4, W - 30, W - 24, 44, 60, mon, zoOf(a0) - 1); box3(xm - 14, xm + 14, W - 34, W - 20, 44, 46, mon, zoOf(a0) - 1);
-    box3(xm - 46, xm + 46, W - 30, W - 24, 58, 116, mon, zoOf(a0));
-    flat([[xm - 41, W - 30, 62], [xm + 41, W - 30, 62], [xm + 41, W - 30, 112], [xm - 41, W - 30, 112]], C([90, 170, 240]), zoOf(a0) + 2);
+    // the monitor faces us (drawn upright, not along the walls): its screen is an upright rectangle, so the ending can look
+    // through it (Evgeni 2026-11-30: "i want to play in that computer we jumped in. in that scene ... slowly bigger until its
+    // full screen ... with the whole scene around")
+    const xm = X(o.monitor), [bxm, bym] = S(xm, W - 26, 44), zm = zoOf(a0);
+    const pl = C([36, 36, 44]), plT = C([62, 62, 74]), plS = C([20, 20, 26]), MW = 60, MH = 76, MB = 6, MZ = 14, dep = [-8 * LEAN, 8];
+    const T2 = (x0, x1, y0, y1, ch, zo, gs = G) => add(D3.tiles(x0, x1, y0, y1, ch, "T2", zo, gs));
+    T2(bxm - 4, bxm + 4, bym, bym + MZ, pl, zm - 1); T2(bxm - 18, bxm + 18, bym - 2, bym + 2, pl, zm - 1);
+    const fx0 = bxm - MW, fx1 = bxm + MW, fy0 = bym + MZ, fy1 = bym + MZ + MH;
+    add(poly([[fx0, fy1], [fx1, fy1], [fx1 + dep[0], fy1 + dep[1]], [fx0 + dep[0], fy1 + dep[1]]], plT, zm, G));
+    add(poly([[fx1, fy0], [fx1 + dep[0], fy0 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
+    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm };
+    T2(fx0, hole.x0, fy0, fy1, pl, zm + 1); T2(hole.x1, fx1, fy0, fy1, pl, zm + 1); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 1); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 1);
+    disk(xm + 0, W - 30, 0, 0, C([0, 0, 0], 0), zm, [gT, gCen]).x = (hole.x0 + hole.x1) / 2; out[out.length - 1].y = (hole.y0 + hole.y1) / 2;
+    gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
+    T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
     box3(xm - 40, xm + 30, a0 + 8, a0 + 24, 44, 47, col([60, 60, 70]), zoOf(a0) + 3);
     box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4); }
   // pads: the mouse on its mat (the "jump on something" of his sketch)
@@ -183,10 +201,10 @@ function build(ctx, o) {
     // the parts in (u along, v across) of the cat's own frame; v up the screen = farther; draw far first
     parts.sort((p, q) => q.base.reduce((s, b) => s + b[1], 0) - p.base.reduce((s, b) => s + b[1], 0));
     let zo = zoOf(ca) + 4;
-    for (const p of parts) { const us = p.base.map(b => b[0] * sc / KS), vs = p.base.map(b => b[1] * sc);
+    for (const p of parts) { const us = p.base.map(b => b[0] * sc / KX), vs = p.base.map(b => b[1] * sc);
       const xa = cxm + Math.min(...us), xb = cxm + Math.max(...us), a0 = ca + Math.min(...vs), a1 = ca + Math.max(...vs);
       out.push(...[]); box3(xa, xb, a0, a1, p.h0 * sc, (p.h0 + p.h) * sc, p.k === "dark" ? dk : fur, zo, p.tag === "paw" ? [gT, gCat, gPaw] : [gT, gCat]); zo += 2; }
-    { const e = S(cxm - 17 * sc / KS, ca - 5 * sc, 16 * sc), e2 = S(cxm - 17 * sc / KS, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
+    { const e = S(cxm - 17 * sc / KX, ca - 5 * sc, 16 * sc), e2 = S(cxm - 17 * sc / KX, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
       for (const p of [e, e2]) out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, s: 0.13, groups: [gT, gCat] })); }
     const z = C([60, 60, 80]), gZ = ctx.group(), zp = S(cxm, ca, 60);
     add([K.text(zp[0] - 6, zp[1], "z", 0.45, { ch: z, z: "T2", zo: 70, groups: [gT, gZ] }), K.text(zp[0] + 8, zp[1] + 16, "z", 0.6, { ch: z, z: "T2", zo: 70, groups: [gT, gZ] })]);
@@ -199,7 +217,7 @@ function build(ctx, o) {
     const pv = (o.pawReach || 18) * 1;
     for (const tt of [tc - 0.3, tc + 0.15]) add([T.move(X(tt), gPaw, 0, -pv, 0.1, 3), T.move(X(tt + 0.12), gPaw, 0, pv, 0.2, 2)]);
     // the chase: along the far wall after the ball, a little faster than the room slides by, hopping; then up onto the sofa's back
-    if (o.catChase) { const [c0, c1, xTo] = o.catChase, du = (X(xTo != null ? xTo : c1) - cxm) * KS, dx = du * CO, dy = du * SI, hop = 0.25;
+    if (o.catChase) { const [c0, c1, xTo] = o.catChase, du = (X(xTo != null ? xTo : c1) - cxm) * KX, dx = du * CO, dy = du * SI, hop = 0.25;
       add([T.move(X(c0), gCat, dx, dy, c1 - c0, 0)]);
       for (let t = c0; t + hop <= c1 - 0.4; t += hop) add([T.move(X(t), gCat, 0, 7, hop / 2, 3), T.move(X(t + hop / 2), gCat, 0, -7, hop / 2, 2)]);
       add([T.move(X(c1 - 0.4), gCat, 0, 58, 0.2, 3), T.move(X(c1 - 0.2), gCat, 0, -2, 0.2, 2)]); }
@@ -224,9 +242,10 @@ function build(ctx, o) {
     add([T.toggle(5, gDie, false), T.onDeath(X(tL), gDie)]); }
 
   // 6  the room moves: locked to the camera, slid back along the walls as the player runs (the ball's spot stays on the screen)
-  const dX = X(tEnd + 1.5) - xS;
-  add([T.lockCamera(X(tL), gT, tEnd - tL + 2, { y: false }), T.lockCamera(X(tL), gCv, tEnd - tL + 2, { y: false }),
-    T.move(X(tL), gT, -dX * KS * CO, -dX * KS * SI, (dX) / 311.58, 0)]);
+  const E = o.ending, tA = E ? E.a0 : null;
+  const dX = X(E ? tA : tEnd + 1.5) - xS;
+  add([T.lockCamera(X(tL), gT, (E ? tA : tEnd + 2) - tL, { y: false }), T.lockCamera(X(tL), gCv, (E ? tA : tEnd + 2) - tL, { y: false }),
+    T.move(X(tL), gT, -dX * KX * CO, -dX * KX * SI, (dX) / 311.58, 0)]);
 
   // 7  in: out of the TV (o.cut, the TV part's white cut): the room is there behind the white, zoomed out a little; the ship
   //    (drawn) flies out of the room TV's screen on an arc, spinning, and turns into the ball on its spot (o.show) -- a slow,
@@ -252,17 +271,72 @@ function build(ctx, o) {
 
   // 7b out (o.offAt: the monitor view is up over it): the room, its cover and the ball go, so the small GD level inside the
   //    monitor's screen shows its own sky, not the room behind
-  if (o.offAt != null) add([T.alpha(X(o.offAt), gT, 0, 0), T.alpha(X(o.offAt), gCv, 0, 0), T.alpha(X(o.offAt), gBall, 0, 0)]);
+  if (o.offAt != null && !E) add([T.alpha(X(o.offAt), gT, 0, 0), T.alpha(X(o.offAt), gCv, 0, 0), T.alpha(X(o.offAt), gBall, 0, 0)]);
+  // 7c the ending, one continuous shot (Evgeni 2026-11-30: "i dont want it flashing back a new computer. i want to play in
+  //    that computer we jumped in. in that scene. and it goes slowly bigger until its full screen ... with the whole scene
+  //    around"): the ball shrinks into the monitor; the room stops sliding and is locked to the camera both ways; over
+  //    a0..a1 the room scales up by E.s about the screen's centre while the camera zooms out to E.zA, so the room grows only a
+  //    little on screen while the screen's hole becomes a window E.s times its size onto the real level behind it; the drawn
+  //    screen fades and the small GD level plays through the hole; then the camera zooms in slowly (a1..tFull) to E.zEnd, where
+  //    the hole fills the view. Apparent size of the room = zoom x scale; GD's zoom stays inside 0.4-3.
+  let model = null;
+  if (E && hole) {
+    const scr = E.scr || [94, 140];                                   // the screen's centre, relative to (xS, 0), as the room is drawn
+    const hc = [(hole.x0 + hole.x1) / 2 - xS - dX * KX * CO, (hole.y0 + hole.y1) / 2 - dX * KX * SI];
+    const dA = E.a1 - tA, mv = [scr[0] - hc[0], scr[1] - hc[1]], camDy = E.Yh - (E.camY != null ? E.camY : 195);
+    // a1 - 0.5: the swap -- an exact copy of the room near the monitor, scaled by E.s about the screen's centre, shows while the
+    // original goes, in the same frame as the zoom drops from E.zS to E.zS / E.s, so nothing moves on screen; the screen still
+    // shows its glow then, so the level behind it never jumps either. (A scale trigger on the room did the same smoothly, but the
+    // copy needs nothing GD's scale-about-a-moving-centre might do differently.)
+    const tS = E.a1 - 0.5, gCopy = ctx.group(), gOrig = ctx.group();
+    add([T.lockCamera(X(tA), gT, o.endAll - tA, {}), T.lockCamera(X(tA), gCv, o.endAll - tA, {}),
+      T.move(X(tA), gT, mv[0], mv[1], tS - tA - 0.1, 2), T.move(X(tA), gCv, mv[0], mv[1], tS - tA - 0.1, 2),
+      T.zoomE(X(tA), E.zS, tS - tA, 2), T.camOffset(X(tA), 0, camDy, tS - tA, 2),
+      T.toggle(5, gCopy, false), T.toggle(X(tS), gCopy, true), T.toggle(X(tS), gOrig, false), T.zoomE(X(tS), E.zS / E.s, 0, 0),
+      T.camOffset(X(tS), E.offX[0], camDy, 0, 0),
+      T.alpha(X(tS + 0.1), gScr, 0, 0.4),
+      T.zoomE(X(E.a1), E.zEnd, E.tFull - E.a1, 0), T.camOffset(X(E.a1), E.offX[1], camDy, E.tFull - E.a1, 0)]);
+    // the ball into the screen
+    add([T.scale(X(o.into), gBall, 0.2, 0.2, 0.3, { centre: gC }), T.alpha(X(o.into), gBall, 0, 0.3)]);
+    // cut the hole: every room piece behind the screen is split round it (tiles), or dropped (other shapes inside it)
+    const hx0 = hole.x0, hx1 = hole.x1, hy0 = hole.y0, hy1 = hole.y1, keep = [], gs = q => String((q.props || {})[57] || "").split(".");
+    for (const q of out) {
+      const g = gs(q), inRoom = g.includes(String(gT)) || g.includes(String(gCv)), behind = +((q.props || {})[25] || 0) < hole.zo + 1 && !g.includes(String(gScr)) && !g.includes(String(gCen));
+      if (!inRoom || !behind || q.id === 901 || q.id === 1913) { keep.push(q); continue; }
+      const sx = +((q.props || {})[128] || (q.props || {})[32] || 1), sy = +((q.props || {})[129] || (q.props || {})[32] || 1), hw = 15 * sx, hh = 15 * sy;
+      const a0x = q.x - hw, a1x = q.x + hw, a0y = q.y - hh, a1y = q.y + hh;
+      if (a1x <= hx0 || a0x >= hx1 || a1y <= hy0 || a0y >= hy1) { keep.push(q); continue; }
+      if (q.id !== 211 || +((q.props || {})[6] || 0)) { if (q.x > hx0 && q.x < hx1 && q.y > hy0 && q.y < hy1) continue; keep.push(q); continue; }
+      const mk = (x0, x1, y0, y1) => { if (x1 - x0 > 0.3 && y1 - y0 > 0.3) { const n = Object.assign({}, q, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, props: Object.assign({}, q.props) }); delete n.props[32]; n.props[128] = String(+((x1 - x0 + 0.3) / 30).toFixed(4)); n.props[129] = String(+((y1 - y0 + 0.3) / 30).toFixed(4)); keep.push(n); } };
+      mk(a0x, a1x, Math.max(a0y, hy1), a1y); mk(a0x, a1x, a0y, Math.min(a1y, hy0)); mk(a0x, Math.max(a0x, hx0), Math.max(a0y, hy0), Math.min(a1y, hy1)); mk(Math.min(a1x, hx1), a1x, Math.max(a0y, hy0), Math.min(a1y, hy1)); }
+    out.length = 0; out.push(...keep);
+    { const Hx = (hole.x0 + hole.x1) / 2, Hy = (hole.y0 + hole.y1) / 2, vw = 570 / (E.zS / E.s) / E.s / 2 + 40, vh = 320 / (E.zS / E.s) / E.s / 2 + 40, copies = [];
+      for (const q of out) { const g = String((q.props || {})[57] || "").split("."); if (!(g.includes(String(gT)) || g.includes(String(gCv)))) continue;
+        if ([901, 1913, 1916, 1049, 1007, 1346].includes(q.id)) continue;
+        q.props[57] = g.concat(String(gOrig)).filter(Boolean).join(".");
+        if (g.includes(String(gCen))) continue;
+        const sx = +(q.props[128] || q.props[32] || 1), sy = +(q.props[129] || q.props[32] || 1), r = 15 * Math.max(sx, sy) * 1.5;
+        if (Math.abs(q.x - Hx) - r > vw || Math.abs(q.y - Hy) - r > vh) continue;
+        const n = Object.assign({}, q, { x: Hx + (q.x - Hx) * E.s, y: Hy + (q.y - Hy) * E.s, props: Object.assign({}, q.props) });
+        delete n.props[32]; n.props[128] = String(+(sx * E.s).toFixed(4)); n.props[129] = String(+(sy * E.s).toFixed(4));
+        n.props[57] = g.concat(String(gCopy)).filter(Boolean).join("."); copies.push(n); }
+      out.push(...copies); notes.push({ level: "INFO", what: `the ending's room copy: ${copies.length} objects` }); }
+    const hwS = (hole.x1 - hole.x0) / 2 * E.s, hhS = (hole.y1 - hole.y0) / 2 * E.s;
+    model = { hw: hwS, hh: hhS, anchor: X(tA) + scr[0] };
+    if (2 * hhS < 160 + 30) notes.push({ level: "FAIL", what: `the screen's hole at scale ${E.s} is ${(2 * hhS).toFixed(0)} tall: the band 0-160 needs 190` });
+    for (const z of [E.zS, E.zS / E.s, E.zEnd]) if (z < 0.4 || z > 3) notes.push({ level: "FAIL", what: `zoom ${z} is outside GD's 0.4-3` });
+    if (E.tFull - E.a1 < 4) notes.push({ level: "WARN", what: `the zoom into the screen takes ${(E.tFull - E.a1).toFixed(1)} s (Evgeni: slowly)` });
+  }
   // 8  the checks
   const firstHaz = Math.min(...[...drawn].filter(q => q.id !== 1).map(q => tOf(q.x)));
   if (firstHaz - o.show < SETTLE) notes.push({ level: "FAIL", what: `rule 4: the first thing to dodge comes ${(firstHaz - o.show).toFixed(2)} s after the ball shows (< ${SETTLE})` });
   // rule 3: the ball (screen-fixed) in the frame; what comes within AHEAD s in view (at its far-wall top)
   { const bxR = cx - W / 2 * LEAN; if (bxR < FRAME.x0 || bxR > FRAME.x1 || by0 < FRAME.y0 || cy + W * 1.0 > FRAME.y1) notes.push({ level: "FAIL", what: `rule 3: the ball's lanes (${bxR.toFixed(0)}, ${by0.toFixed(0)}-${(cy + W).toFixed(0)}) leave the frame` });
-    const u = 311.58 * AHEAD * KS, ax = cx + u * CO, ay = cy + u * SI + W;
+    const u = 311.58 * AHEAD * KX, ax = cx + u * CO, ay = cy + u * SI + W;
     if (ax > FRAME.x1 + 40 || ay > FRAME.y1) notes.push({ level: "FAIL", what: `rule 3: the floor ${AHEAD} s ahead is at (${ax.toFixed(0)}, ${ay.toFixed(0)}), out of the frame` }); }
   // rule 1: things nearer than the ball's lane are low: a floor thing stands at most LOW (its top under the ball's far lanes)
   for (const r of runs) if (r.floor && Math.min(LOW, 10 + (r.hi - r.lo) * KS * 0.2) > LOW) notes.push({ level: "FAIL", what: `rule 1: the crate at x ${r.x0} stands too high` });
-  return { objects: out, notes, model: { THETA, KS, LEAN, W } };
+  return { objects: out, notes, model: { THETA, KS, KX, LEAN, W, ending: model } };
 }
 const runsSp = [];
-module.exports = { build, THETA, KS, LEAN, W, FRAME };
+module.exports = { build, THETA, KS, KX, LEAN, W, FRAME };

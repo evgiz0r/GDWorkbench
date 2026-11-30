@@ -19,6 +19,7 @@ module.exports = function (args) {
     if (t.notes.some(n => n.level === "FAIL") && !args.spec.tv.force) throw new Error("tvscene: " + t.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
     out.push(...t.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["tv", t.objects]);
   }
+  let roomModel = null;
   if (args.spec.room) {
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
     const ctx = FX.context({ path, group0: 8001, ch0: args.spec.room.ch0 || 100 });
@@ -26,9 +27,10 @@ module.exports = function (args) {
     const r3 = require("../ballroom.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.room));
     for (const n of r3.notes) console.log(`   ballroom: ${n.level} ${n.what}`);
     if (r3.notes.some(n => n.level === "FAIL") && !args.spec.room.force) throw new Error("ballroom: " + r3.notes.filter(n => n.level === "FAIL").map(n => n.what).join("; "));
-    out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]);
+    out.push(...r3.objects, ...ctx.prelude()); header = ctx.header(header); partObjs.push(["room", r3.objects]); roomModel = r3.model;
   }
   if (args.spec.monitor) {
+    if (roomModel && roomModel.ending) args.spec.monitor = Object.assign({}, args.spec.monitor, { window: roomModel.ending });
     const TPS = 240, path = []; for (let i = 0; i <= 120 * TPS; i++) path.push({ x: args.xOfT(i / TPS), y: 15 });
     const ctx = FX.context({ path, group0: 8601, ch0: args.spec.monitor.ch0 || 330 });
     const m = require("../monitorscene.js").build(ctx, Object.assign({ xOfT: args.xOfT, objects: args.objects }, args.spec.monitor));
