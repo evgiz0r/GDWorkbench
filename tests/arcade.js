@@ -51,3 +51,7 @@ console.log("arcade ok");
 assert(r.grace && r.grace.left.length === 0, "grace left: " + JSON.stringify(r.grace && r.grace.left));
 assert(r.tetris.empty && r.tetris.bang, "tetris ends empty on a bang");
 console.log("v6 rule spots ok");
+// v7 (Evgeni 2026-11-30: "the R in boring is cut"): no word is covered -- not even by the pong net riding in the same panel
+{ const TC = require("../tools/textcover.js"), cv = TC.covered(B.level), lt = TC.letters(B.level);
+  assert(!cv.length && !lt.length, "words covered / crowded: " + JSON.stringify(cv.concat(lt)));
+  console.log("words clear ok"); }

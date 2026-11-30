@@ -652,3 +652,7 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   clears (3 spikes). The last panels `stay` (gridfx: a trigger timed past the run's end fires AT the end, so they had vanished
   as the level ended), the last Life sky draws its dead cells as faint tiles (`board`). sceneview.js now eases a static
   camera's view between its aims (it fell back to the follow camera mid-pan).
+- **v7 (Evgeni 2026-11-30: "the R in boring is cut"):** the pong net ran on B1 through the word; a block on a text's layer
+  covers it in GD, so the R lost its leg. The net now sits on B2 and stops under the score plate. textcover COVERED missed it
+  because it skipped objects in the text's own (moving) group; it now checks the panel's mates at the build spot (found 2 more:
+  the old signature in gdlm_44_hellgate_full / _lives). tests/arcade.js asserts no covered or crowded words.

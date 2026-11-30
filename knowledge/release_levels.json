@@ -207,7 +207,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v6",
+      "version": "GDLM 93 v7",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -226,7 +226,8 @@
         "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
         "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
         "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
-        "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
+        "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
+        "v7: the R of BORING no longer cut: the pong net stays under the score plate, behind the word; textcover COVERED now checks objects that ride in the same panel"
       ],
       "open": [
         "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"

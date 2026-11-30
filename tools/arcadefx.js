@@ -62,8 +62,10 @@ function pong(o) {
   const below = o.below || 520;                                    // built this far under its place: out of the view
   const cx = k.at(t0 - 0.6) + o.cx, cy = o.cy - below, w = o.w, h = o.h;
   screen(k, cx, cy, w, h, o.ch, G);
-  // the net: a dashed line
-  for (let y = -h / 2 + 15; y < h / 2 - 8; y += 30) k.sq(cx, cy + y, 4, 16, o.ch.dim, "B1", 3, [G]);
+  // the net: a dashed line, behind the play (B2, over the glass) and stopped under the word and the score plate (v7, Evgeni
+  // 2026-11-30: "the R in boring is cut" -- the net ran on B1 through the word, and a block on a text's layer covers it in GD)
+  const netTop = o.score !== false ? h / 2 - 34 - ((o.score || {}).below ?? 62) - (30 * ((o.score || {}).scale || 1.4) + 16) / 2 - 10 : h / 2 - 34 - 26;
+  for (let y = -h / 2 + 15; y + 8 < netTop; y += 30) k.sq(cx, cy + y, 4, 16, o.ch.dim, "B2", 3, [G]);
   // paddles and ball (inside G: they ride with the screen)
   const px = w / 2 - 26, ph = 54, half = h / 2 - 14;
   // colours (Evgeni 2026-11-30: "some more colors into the pong"): each paddle its own colour, the ball takes the colour of

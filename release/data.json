@@ -229,9 +229,9 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "a5c052f",
-    "at": "2026-11-30T04:31:18+02:00",
-    "msg": "Tower v5.1: sealed rooms, no start flicker, escape check (#209)"
+    "hash": "7efd12d",
+    "at": "2026-11-30T05:01:07+02:00",
+    "msg": "Tower v5.1: lit summit ending, floor labels on plates, HUD follows camera offset; checks r"
    },
    "pics": [
     {
@@ -253,7 +253,7 @@
    "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
    "level": "levels/gdlm_93_highscore_auto.gdlvl",
    "base": "gdlm_93_highscore_auto",
-   "version": "GDLM 93 v6",
+   "version": "GDLM 93 v7",
    "stage": "viewer",
    "thread": {
     "title": "Build the auto level with pong and tetris",
@@ -272,7 +272,8 @@
     "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
     "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
     "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
-    "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
+    "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
+    "v7: the R of BORING no longer cut: the pong net stays under the score plate, behind the word; textcover COVERED now checks objects that ride in the same panel"
    ],
    "open": [
     "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
@@ -297,9 +298,9 @@
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "8b3834b",
-    "at": "2026-11-30T02:55:34+00:00",
-    "msg": "BoringAuto v6: pong score earned (66-0 -> 67-0 on a missed ball), tetris ends on a 4-line "
+    "hash": "e97c50d",
+    "at": "2026-11-30T03:07:38+00:00",
+    "msg": "BoringAuto: the rule spots -- AUTO rides 2 s+, one floor, held grace at every mode change,"
    },
    "pics": [
     {
@@ -327,7 +328,7 @@
    "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
    "song": "Sheol (Xtrullor, CC BY-SA)",
    "level": "levels/gdlm_95_the_family.gdlvl",
-   "version": "v1, 113 s, 89 presses",
+   "version": "v2, 62 s, 146 presses",
    "stage": "viewer",
    "thread": {
     "title": "Build the sword and laser story level",
@@ -371,9 +372,9 @@
    "links": [],
    "upload": "FamilyGuard-GDWB",
    "commit": {
-    "hash": "1f8833e",
-    "at": "2026-11-30T01:02:46+00:00",
-    "msg": "GDLM 95 the family: story fight level, kit, planner, safe transitions"
+    "hash": "7dc72c7",
+    "at": "2026-11-30T02:56:53+00:00",
+    "msg": "GDLM 95 the family v2: monsters kill when ignored, brighter, shorter waits, terrain and sh"
    },
    "pics": [
     {
@@ -399,8 +400,8 @@
    ]
   }
  ],
- "at": "2026-11-30T03:07:38.128Z",
- "commit": "300a6ac",
+ "at": "2026-11-30T03:42:59.937Z",
+ "commit": "4e6e191",
  "mains": [
   {
    "n": 1,
