@@ -37,4 +37,6 @@ for (const k of ["sky", "pump", "ground"]) assert(r.finale && r.finale.includes(
 // v5: the computed panels (tools/gridfx.js) in the level: life, snake on the beat, equalizer, waveform
 assert(r.grid && r.grid.life && r.grid.life.gens > 8, "life sky: " + JSON.stringify(r.grid));
 assert(r.grid.snake && r.grid.snake.eats === r.grid.snake.onBeat && r.grid.eq && r.grid.wave.bars > 100, "finale panels: " + JSON.stringify(r.grid));
+// the pong score ("add a score in the pong - 67 - 0"): digit objects on T4, the last value 67
+{ const tx = B.level.objects.filter(q => q.id === 914 && String(q.props[24]) === "11"); assert(tx.length >= 15, "score digits on T4: " + tx.length); }
 console.log("arcade ok");

@@ -98,13 +98,31 @@ function pong(o) {
   // the word, typed on the beats from `play`
   const word = o.word || "BORING";
   typed(k, word, cx, cy + h / 2 - 34, o.wordScale || 1.25, o.ch.word, G, GW, [...word].map((_, i) => bt(o.play + i * 0.5)));
+  // the score (Evgeni 2026-11-30: "add a score in the pong - 67 - 0"): one side counts up, faster and faster, from `play` to
+  // 67 a beat before the screen leaves; the other stays 0. A small plate over the play (T3), digits on T4 (the sign rule: never
+  // under a block). One text object per digit value (tens 1-6, ones 0-9), each its own group, swapped by alpha: ~135 triggers.
+  if (o.score !== false) {
+    const S = o.score || {}, to = S.to ?? 67, sc = S.scale || 1.4, gw = 25 * sc, sy = cy + h / 2 - 34 - (S.below ?? 62);
+    const GS = G + 30, tens = d => GS + d, ones = d => GS + 10 + d;            // groups G+30 .. G+49
+    const xO = cx - gw * 1.1, xT = xO - gw, plateW = gw * 5.6, plateH = 30 * sc + 10;
+    k.sq(cx, sy, plateW + 6, plateH + 6, o.ch.frame, "T3", 1, [G]); k.sq(cx, sy, plateW, plateH, o.ch.glass, "T3", 2, [G]);
+    k.text("-", cx, sy, sc, o.ch.word, "T4", 3, [G]); k.text(String(S.right ?? 0), cx + gw * 1.1, sy, sc, o.ch.word, "T4", 3, [G]);
+    for (let d = 1; d <= 6 && d <= Math.floor(to / 10); d++) { k.text(String(d), xT, sy, sc, o.ch.word, "T4", 3, [G, tens(d)]); k.T(K.alpha(-200, tens(d), 0, 0)); }
+    for (let d = 0; d <= 9; d++) { k.text(String(d), xO, sy, sc, o.ch.word, "T4", 3, [G, ones(d)]); if (d) k.T(K.alpha(-200, ones(d), 0, 0)); }
+    // point i at play + D * sqrt(i / to): slow at first, a blur at the end (the last gaps ~0.15 s)
+    const tA = tPlay, D = bt(o.out - 1) - tA;
+    for (let i = 1; i <= to; i++) { const x = k.at(tA + D * Math.sqrt(i / to)), a = i - 1;
+      if (a % 10 !== i % 10) { k.T(K.alpha(x, ones(a % 10), 0, 0)); k.T(K.alpha(x, ones(i % 10), 1, 0)); }
+      const ta = Math.floor(a / 10), ti = Math.floor(i / 10);
+      if (ta !== ti) { if (ta) k.T(K.alpha(x, tens(ta), 0, 0)); k.T(K.alpha(x, tens(ti), 1, 0)); k.T(K.pulse(x, o.ch.frame, [255, 255, 255], 0, 0.04, 0.3)); } }
+  }
   // closing: the ball fades, the paddles centre, the screen goes down out of the view (ease in) and is hidden after
   k.T(K.alpha(k.at(tOut), GB, 0, 0.4));
   k.T(K.move(k.at(tOut), GL, 0, -lY, 0.6, 1, 2)); k.T(K.move(k.at(tOut), GR, 0, -rY, 0.6, 1, 2));
   const tDown = bt(o.out + 2);
   k.T(K.move(k.at(tDown), G, 0, -below, tGone - tDown, 2, 2));
   k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3));
-  return { objects: k.out, groups: [G, GW + word.length], box: { cx, cy: o.cy, w, h } };
+  return { objects: k.out, groups: [G, Math.max(GW + word.length, G + 50)], box: { cx, cy: o.cy, w, h } };
 }
 
 // ---- tetris ----

@@ -632,3 +632,6 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   stems' equalizer on the right where the tetris was (the equalizer leaves before the signature takes the top right) and the
   song's waveform along the floor, flashing on each beat. Part B has no room (the auto rides the whole top half over pong).
   ~2.4k more objects (14k total).
+  Signs and the signature on T3 / T4 over the play ("the blocks sometimes hide them"; textcover COVERED). The pong keeps score
+  ("add a score in the pong - 67 - 0"): one side counts 0 -> 67, faster and faster, on a small plate over the play
+  (arcadefx pong `score`: a text object per digit value swapped by alpha).
