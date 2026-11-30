@@ -17,6 +17,8 @@
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
+//   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
+//                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
@@ -34,6 +36,10 @@ function rulesOf(file, opts = {}) {
   }
   add("attempt counter", att);
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
+  // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
+  // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
+  // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
+  try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };

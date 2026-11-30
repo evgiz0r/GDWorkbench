@@ -280,6 +280,14 @@ function scoreLevel0(level, brief, opts = {}) {
       q.slice(0, 6).map(w => w.kind === "TALL" ? `block ${(w.x / 30).toFixed(0)}: ${w.n} portals in a column` : `blocks ${(w.x / 30).toFixed(0)}-${(w.x1 / 30).toFixed(0)}: ${w.n} columns`).join("; "));
   } catch (e) { /* portalwalls.js missing */ }
 
+  // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"):
+  // tools/transitions.js, along the saved route or from each portal's way in. WARN.
+  if (opts.file) try {
+    const q = require("./transitions.js").checkLevel(opts.file).checks.filter(x => x.fail);
+    gate("transitions", q.length ? "WARN" : "PASS", q.length ? `${q.length} transition(s) kill a player who lets go or holds within 0.5 s` : "every transition gives 0.5 s of grace",
+      q.slice(0, 6).map(x => `block ${x.x} ${x.change}`).join("; "));
+  } catch (e) { /* transitions.js missing */ }
+
   // two gravity portals of the same gravity in a row (Evgeni 2026-11-30, Hellgate lives v8): tools/gravrepeat.js along the
   // layout (no route needed); the "back to normal" portal after a ball / spider / swing is a SAFETY, not counted. WARN.
   try {
