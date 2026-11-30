@@ -154,6 +154,16 @@ function humanPlan(level, r, opts) {
   // a windowed or reused plan that fails either is replaced by a whole-level plan
   const N = GD.pointlessJumps || (() => []);
   const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(w, n.path, n.events);
+  // a seeded route with at most 3 small repairs at joins (tools/check.js r.seeded): its presses are the generated pieces' own plans, the human
+  // route ("the plan is the route", PERF.md) -- taken as it is when it clears, skips nothing and has no jump over nothing.
+  // The full Hellgate's whole-level natural plan took ~45 min of a 50 min make (Evgeni 2026-11-30: "50 minutes? we aimed for 5").
+  if (r.seeded && r.seeded.repairs <= 3 && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
+    const q = { events: r.events, path: GD.run(w, r.events).path };
+    if (clean(q) && !N(w, q.events).length) {
+      if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) {}
+      if (opts.log !== false) console.log(`   human route: the pieces' own presses (seeded, ${r.seeded.repairs} repair(s))`);
+      return { events: r.events, kind: "human", w, seeded: true }; }
+  } catch (e) { /* the natural plan below */ }
   try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });
     if ((r.inc || win) && (!clean(n) || N(w, n.events).length)) { const f = GD.naturalPlan(w, r, level.objects, { cost: true, planned });
       if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }
