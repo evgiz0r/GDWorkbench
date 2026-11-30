@@ -336,6 +336,8 @@ draws them with the blocks (T1+ deco covers them, as in the game).
 
 ## Indicator styles (2026-11-26)
 
+**Every mark points into a block (2026-11-30).** Evgeni on Hellgate: "they should always point to a block, not outside". decorate.js jumpIndicators centres each mark on the block the jump goes off, 30 units from its face; spark and halo (no direction) now draw as caret and drop (indstyles.js POINTS). Check: rules.js "indicator target".
+
 Evgeni: "and stylish indicator, maybe regardless of the designs ( dont want to confuse blocks and indicators imo )".
 `tools/indstyles.js`: 8 styles, each a few flat pieces round the mark's spot, all in the indicator group (faded soft by its
 alpha trigger) on the indicator's own channel (white 1011), never in a block's or spike's colours, never shaped like a hazard.

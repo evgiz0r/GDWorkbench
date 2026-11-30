@@ -9,6 +9,8 @@
 // --fix moves each mark that fails back (left, along its surface) to the nearest spot that is clear, and
 // writes the file in place: look-only, the gameplay is untouched; the saved solution is replayed once and
 // kept for the new file (no re-solve).
+// Also: every mark points into a block -- centred on one of its cells, INDICATOR.lift from its face (Evgeni 2026-11-30:
+// "they should always point to a block ... same distance"; decorate.js targetIssues). Rebuild with make.js --look to fix.
 // Static: milliseconds per level. POLISH.md "Soft rules from the user's notes".
 const fs = require("fs");
 const { GD, readGdlvl, writeGdlvl } = require("./io.js");
@@ -19,8 +21,10 @@ if (require.main === module && !args.length) { console.log(fs.readFileSync(__fil
 let total = 0;
 if (require.main === module) for (const f of args) {
   const L = readGdlvl(f), objs = L.level.objects, w = GD.makeWorld(objs, L.level.header);
-  const bad = DECO.indicatorIssues(objs, w);
-  total += bad.length;
+  const bad = DECO.indicatorIssues(objs, w), off = DECO.targetIssues(objs, w);
+  total += bad.length + off.length;
+  // every mark points into a block from the same distance (Evgeni 2026-11-30): decorate.js targetIssues
+  if (off.length) { console.log(`${L.name}: ${off.length} mark(s) not pointing into a block from ${DECO.INDICATOR.lift} units`); for (const b of off) console.log(`   mark at block ${(b.x / 30 - 0.5).toFixed(1)}, row ${(b.y / 30).toFixed(1)}: ${b.why}`); }
   console.log(`${L.name}: ${bad.length ? bad.length + " mark(s) on or next to a hazard" : "clean"}`);
   for (const b of bad) console.log(`   mark at block ${(b.x / 30 - 0.5).toFixed(1)}, ${b.gap} units from a hazard's hitbox`);
   if (process.argv.includes("--fix") && bad.length) {
