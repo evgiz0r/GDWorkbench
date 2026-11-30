@@ -145,22 +145,43 @@ function fountains(o) {
     if (h < 75) continue;
     list.push({ x: best.x, yb: best.yb, yt: best.yb + h });
   }
-  for (const f of list) { const H = f.yt - f.yb, N = Math.max(4, Math.round(H / SEG / 2)), seg = H / N;
-    // the sheath and the core, tapering from the base up; each piece in a flow group by height
-    for (let k = 0; k < N; k++) { const y = f.yb + seg * (k + 0.5), u = k / N, w = 26 - 14 * u, a = k % FLOW;
-      out.push(K.obj(211, f.x, y, { ch: o.ch.dark, z: "B3", zo: -4, sx: w / 30, sy: seg / 30, groups: [g0 + a] }));
-      out.push(K.obj(211, f.x, y, { ch: o.ch.hot, z: "B3", zo: -3, sx: (w * 0.6) / 30, sy: seg / 30, groups: [g0 + a] }));
-      // a white-hot thread up the middle (Evgeni 2026-11-30 on v5.3 in GD: "our fountian is pretty dim")
-      out.push(K.obj(211, f.x, y, { ch: o.ch.white || o.ch.hot, z: "B3", zo: -2, sx: Math.max(2, w * 0.18) / 30, sy: seg / 30, groups: [g0 + a] })); }
-    // the crown: the jet opens at the top and falls back on two curtains of drops, each on a parabola out to ~2.5 blocks and down
-    // towards the floor (the part of a fountain that says "fountain")
-    for (const s of [-1, 1]) for (const lane of [0.7, 1]) for (let j = 1; j <= 12; j++) { const dx = s * j * 6 * lane, dy = 10 - (j * j) * 2.4 * lane, sz = Math.max(4, 12 - j);
+  // ONE KIND OF FOUNTAIN NEVER TWICE IN A ROW (Evgeni 2026-11-30 on v5.4 in GD: "Those lava foutians look the same
+  // everywhere"; tools/decorepeat.js): each fountain gets its own kind -- a jet, twin jets, a squat geyser with a boiling dome,
+  // a leaning jet, a spurting broken column --, its own width, crown spread and beat phase (the bright band is at another
+  // height in each at one moment)
+  const KINDS = o.kinds || ["jet", "twin", "geyser", "lean", "spurt"];
+  let prev = null;
+  for (const f of list) {
+    const kind = (() => { const c = KINDS.filter(k => k !== prev); return c[Math.floor(R() * c.length)]; })(); prev = kind; f.kind = kind;
+    const ph = Math.floor(R() * FLOW), ws = 0.75 + R() * 0.55, spread = 0.7 + R() * 0.6, cg = Math.floor(R() * 2);
+    if (kind === "geyser") f.yt = f.yb + (f.yt - f.yb) * 0.55;
+    const H = f.yt - f.yb, N = Math.max(4, Math.round(H / SEG / 2)), seg = H / N, grp = k => [g0 + ((k + ph) % FLOW)];
+    const stem = (x0, lean, wmul, gaps) => { for (let k = 0; k < N; k++) { if (gaps && k > 1 && k % 3 === 2) continue;
+      const u = k / N, y = f.yb + seg * (k + 0.5), x = x0 + lean * seg * (k + 0.5), w = (26 - 14 * u) * ws * wmul, rot = Math.atan(lean) * 180 / Math.PI;   // GD turns clockwise: a bar leaning right turns +
+      const sy = (gaps ? seg * 0.7 : seg) / 30, opt = (ch, zo, ww) => ({ ch, z: "B3", zo, sx: ww / 30, sy, ...(lean ? { rot } : {}), groups: grp(k) });
+      out.push(K.obj(211, x, y, opt(o.ch.dark, -4, w)), K.obj(211, x, y, opt(o.ch.hot, -3, w * 0.6)),
+        K.obj(211, x, y, opt(o.ch.white || o.ch.hot, -2, Math.max(2, w * 0.18)))); } return x0 + lean * H; };
+    // the crown: curtains of drops on parabolas (sides = which way they fall)
+    const crown = (xt, sides, reach) => { for (const sd of sides) for (const lane of [0.7, 1]) for (let j = 1; j <= 12; j++) {
+      const dx = sd * j * 6 * lane * reach, dy = 10 - (j * j) * 2.4 * lane / reach, sz = Math.max(4, 12 - j) * ws;
       if (f.yt + dy < f.yb + 20) break;
-      out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.dark, z: "B3", zo: -4, sx: (sz + 5) / 30, sy: (sz + 5) / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] }));
-      out.push(K.obj(211, f.x + dx, f.yt + dy, { ch: o.ch.hot, z: "B3", zo: -3, sx: sz / 30, sy: sz / 30, rot: 45, groups: [g0 + FLOW + (j % 2)] })); }
-    // the crown's and the base's glow (1764 is 8.1 units: these were a third of the size meant, and read as a dim dot in GD)
-    out.push(K.obj(1764, f.x, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 / DISC, sy: 30 / DISC }));
-    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 / DISC, sy: 22 / DISC })); }
+      out.push(K.obj(211, xt + dx, f.yt + dy, { ch: o.ch.dark, z: "B3", zo: -4, sx: (sz + 5) / 30, sy: (sz + 5) / 30, rot: 45, groups: [g0 + FLOW + ((j + cg) % 2)] }));
+      out.push(K.obj(211, xt + dx, f.yt + dy, { ch: o.ch.hot, z: "B3", zo: -3, sx: sz / 30, sy: sz / 30, rot: 45, groups: [g0 + FLOW + ((j + cg) % 2)] })); } };
+    let xt = f.x;
+    if (kind === "jet") { stem(f.x, 0, 1); crown(f.x, [-1, 1], spread); }
+    else if (kind === "twin") { const l = 0.08 + R() * 0.06, a = stem(f.x - 5, -l, 0.6), b = stem(f.x + 5, l, 0.6); crown(a, [-1], spread * 0.8); crown(b, [1], spread * 0.8); xt = f.x; }
+    else if (kind === "geyser") { stem(f.x, 0, 1.6);
+      // a boiling dome: discs heaped over the mouth, the biggest in the middle
+      for (let j = 0; j < 9; j++) { const ang = Math.PI * (j + 0.5) / 9, rr = 22 * ws * spread, d = (14 + R() * 10) * ws;
+        out.push(K.obj(1764, f.x + Math.cos(ang) * rr, f.yt + Math.sin(ang) * rr * 0.7, { ch: o.ch.hot, z: "B3", zo: -3, sx: d / DISC, sy: d / DISC, groups: [g0 + FLOW + ((j + cg) % 2)] })); }
+      crown(f.x, [-1, 1], spread * 0.6); }
+    else if (kind === "lean") { const sd = R() < 0.5 ? -1 : 1, l = sd * (0.12 + R() * 0.1); xt = stem(f.x, l, 0.9); crown(xt, [sd], spread * 1.4); crown(xt, [-sd], spread * 0.5); }
+    else { stem(f.x, 0, 0.8, true);
+      // spurts: drops flung up over the broken column
+      for (let j = 0; j < 6; j++) { const d = (7 + R() * 6) * ws; out.push(K.obj(211, f.x + (R() - 0.5) * 18, f.yt + 8 + j * 9, { ch: o.ch.hot, z: "B3", zo: -3, sx: d / 30, sy: d / 30, rot: 45, groups: [g0 + FLOW + ((j + cg) % 2)] })); } }
+    // the crown's and the base's glow (1764 is 8.1 units)
+    out.push(K.obj(1764, xt, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 * ws / DISC, sy: 30 * ws / DISC }));
+    out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 * ws / DISC, sy: 22 / DISC })); }
   if (list.length && o.times && o.xOfT) { const step = o.step || 0.6;
     const rest = o.rest ?? 0.6; for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
     for (let t = 0; t < o.times[1]; t += step) {
@@ -169,7 +190,7 @@ function fountains(o) {
         out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, rest, step / FLOW * 1.4)); }
       const j = Math.round(t / step) % 2; if (o.xOfT(t + step) > xEnd + 240) continue;
       out.push(K.alpha(o.xOfT(t), g0 + FLOW + j, 1, step * 0.3), K.alpha(o.xOfT(t + step * 0.5), g0 + FLOW + j, 0.25, step * 0.5)); } }
-  return { objects: out, notes: [`fountains: ${list.length} soft lava fountains behind the gameplay, ${out.length} pieces`], fountains: list };
+  return { objects: out, notes: [`fountains: ${list.length} soft lava fountains behind the gameplay (${KINDS.map(k => k + " " + list.filter(f => f.kind === k).length).join(", ")}), ${out.length} pieces`], fountains: list };
 }
 
 module.exports = { cracks, falls, fountains };
