@@ -7,6 +7,7 @@
 //   Nothing of RobTop's is copied into the repo: it all stays in local/ (gitignored) or is read from the game folder.
 //   --game: the folder that holds Resources/ (on macOS the .app's Contents), when it is not found by itself.
 //   --force: replace main-level routes already in local/. A shallow git clone is unshallowed once (--no-unshallow: don't).
+//   Ends with a "tool:" line per outside program (tools/toolcheck.js: ffmpeg, Python, a browser, Geode ...), warn only.
 //   Then: node tools/rebuild_local.js lists the rest of local/ and how to rebuild it.
 //   Exit code 0 when the main levels are ready, 1 otherwise.
 const fs = require("fs"), path = require("path"), cp = require("child_process");
@@ -89,6 +90,10 @@ if (gp.found.game && !missingLevels.length) {
 // 5. our own levels (in git) and the viewer's list
 const ours = fs.readdirSync(path.join(ROOT, "levels")).filter(f => f.endsWith(".gdlvl")).length;
 check("viewer level list built", fs.existsSync(path.join(ROOT, "viewer", "levels.local.js")), ours + " GDLM levels + " + rows.filter(r => r.state !== "no level file").length + " main levels", "node tools/index_levels.js");
+
+// 6. outside programs: git is needed, the rest unlock parts (SETUP.md "What to install"; node tools/toolcheck.js)
+for (const t of require("./toolcheck.js").checkAll()) if (t.id !== "node" && t.id !== "gd")
+  check("tool: " + t.id, t.ok, t.ok ? t.detail : t.what, t.get, false);
 
 finish();
 // the welcome page (play the released levels first), once it is public: knowledge/public_links.json "welcome"

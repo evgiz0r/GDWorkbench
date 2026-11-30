@@ -10,13 +10,45 @@ GD's art and the main songs are read from your game folder, and anything made fr
 ignores. What the repo does carry for the main levels is our own work: the press timings that beat them
 (`knowledge/mains/routes.json`, no level data).
 
+## What to install
+
+`node tools/toolcheck.js` says which of these this computer has (and `node tools/setup.js` ends with the same as
+`tool:` lines). Only the first three are needed; everything else unlocks one part and can come later. No `npm install`
+is needed for the main tools: the project has no packages.
+
+| id | need | what it is | what it unlocks | how to get it |
+|---|---|---|---|---|
+| `node` | required | Node.js 18+ | every tool, the solver, the viewer's server | the LTS from nodejs.org |
+| `git` | required | git | caches are keyed by the commit that last touched the physics, so clone with git (not a zip); pull and push | git-scm.com |
+| `gd` | required | Geometry Dash 2.2 on Steam (the owner plays 2.2091) | the main levels, GD's art and songs in the viewer (read from your game, never copied); without it only our own levels work | Steam; `node tools/setup.js` finds it |
+| `ffmpeg` | optional | ffmpeg + ffprobe on PATH | beat grids of a new song (`beats.js`), videos (`video.js`), screen recordings (`record.sh`) and their analysis (`track.py`, `whiteframes.py`) | ffmpeg.org, `winget install Gyan.FFmpeg`, `brew install ffmpeg`, `apt install ffmpeg`; env `FFMPEG` / `FFPROBE` if not on PATH |
+| `browser` | optional | Edge, Chrome or Chromium | pictures and videos of levels, run headless (`shoot.js`, `levelmap.js`, `thumb.js`, `video.js`, `compare_frames.js`). The viewer itself runs in any browser | Edge comes with Windows; in a Linux container Playwright's Chromium under `/opt/pw-browsers` is found by itself |
+| `python` | optional | Python 3.10+ | the `.py` helpers: contact sheets for the visual judge and compare pages, recording analysis | python.org (Windows: tick "Add to PATH" so `python` works); env `PYTHON` picks another |
+| `numpy` | optional | numpy | recording analysis (`track.py`, `whiteframes.py`, `rot_video.py`), `songpos.py`, `songsteps.py`, deco taste features | `pip install numpy` |
+| `pillow` | optional | Pillow | every picture sheet the `.py` helpers draw (`contactsheet.py`, `compare_sheets.py`, design cards) | `pip install pillow` |
+| `demucs` | optional | Demucs + CPU torch (~1 GB) | stems of a NEW song (`stems.js`: where drums and vocals come in, the cuts follow them). The stems of the songs we use are in git already | `pip install torch --index-url https://download.pytorch.org/whl/cpu`, then `pip install demucs soundfile` |
+| `playwright` | optional | the Playwright npm package | a few art labs (`svg2gd.js`, `artlab.js`, `bgconcepts.js`, `sketchshot.js`) and the browser tests (`tests/draw_page.js`, `viewer_draw.js`, ...) | `npm install playwright`, then `npx playwright install chromium` |
+| `geode` | optional, Windows | the Geode mod loader (6.0+) and our GDLM Probe mod (`gdlm.probe`) | Claude plays a level in the real game and logs every tick (`probe.js play`), labs played from file, installing a level while GD runs (GEODE.md) | geode-sdk.org; the mod: `tools\geode_build.cmd --install` (needs the build tools below) or a `.geode` file from the owner in `<GD>/geode/mods/`. Never install mods that change gameplay (GEODE.md) |
+| `powershell` | optional, Windows | PowerShell (built in) | the input and sound loggers that run with `record.sh` (`inputlog.ps1`, `audiolog.ps1`) and the old keyboard bot (`bot.js`) | comes with Windows |
+| `apikey` | optional | env `ANTHROPIC_API_KEY` | `visualjudge.js review` on its own (a Haiku look at a level's frames, ~$0.001 each); without it a Claude session does the review | console.anthropic.com |
+
+Only to **change and rebuild the probe mod** (`tools\geode_build.cmd`, Windows): Visual Studio 2022 Build Tools
+("Desktop development with C++" + Windows SDK), LLVM (clang-cl, lld-link), CMake, Ninja and the Geode SDK 6.0.0 in
+`%USERPROFILE%\geode-sdk`. GEODE.md "Building on this PC" has the steps; the Geode CLI is not needed.
+
+Not programs, but how the owner works with it: **Claude Code** (CLI or the Claude desktop app) runs the tools; the
+desktop app's **Remote Control** lets a cloud Claude session run jobs on the PC; the workbook pages (boards, the phone
+viewer) are claude.ai artifacts and open in the app or any browser. The optional **GDShare** mod (Geode) imports the
+`.gmd` files `export_gmd.js` writes.
+
 ## For the agent: do these steps in order
 
 Stop and tell the user at any step that fails, with the line the script printed. Every command runs from the repo root.
 
 1. **Check Node.js.** `node --version` must be 18 or newer. If it is missing or older, ask the user to install the
    current LTS from nodejs.org (do not install it without asking). No `npm install` is needed: the project has no
-   packages.
+   packages. `node tools/toolcheck.js` lists the other programs (above): report the missing optional ones, install
+   nothing without asking.
 2. **Run the setup script:** `node tools/setup.js`
    - It looks for GD in Steam's usual folders and every Steam library listed in `libraryfolders.vdf` (Windows, macOS,
      Linux with Proton), and for GD's save folder. It writes what it found to `local/gd_paths.json`; every tool reads

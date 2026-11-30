@@ -352,7 +352,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - **WORKBOOKS.md** -- the claude.ai workbook pages: every bug found in the app, the limits, how to test.
 - **Setup on any computer** (SETUP.md: the steps an AI agent follows): `tools/setup.js` (find GD, load the main levels
   with routes, raw solves and coin routes, unshallow a shallow clone, check), **`tools/rebuild_local.js`** (every local-only
-  item, whether this computer has it, one command each, `--quick`; test `node tests/rebuild_local.js`), `tools/gdpaths.js` (where GD's game, levels and save are; every tool reads GD's files through it -- never hardcode
+  item, whether this computer has it, one command each, `--quick`; test `node tests/rebuild_local.js`), **`tools/toolcheck.js`** (every outside program -- git, ffmpeg, Python + numpy / Pillow / Demucs, a browser, Playwright, Geode + the probe mod, PowerShell, an API key -- required or optional, what it unlocks, how to get it; setup.js prints it as `tool:` lines; SETUP.md "What to install"; test `node tests/toolcheck.js`; a tool needing a new program adds a row), `tools/gdpaths.js` (where GD's game, levels and save are; every tool reads GD's files through it -- never hardcode
   the Steam path), `tools/mains_routes.js` (the main levels' routes in git, `knowledge/mains/routes.json`, written by
   `mains.js export`: `import` replays them on a new computer's own game). Test: `node tests/setup.js`.
 - `lib/gd.js` -- the format: base64url + gzip layers, the record (plist) and the level string.
