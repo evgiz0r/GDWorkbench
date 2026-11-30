@@ -8070,6 +8070,7 @@
   },
   "fill": true,
   "cracks": true,
-  "lava": true
+  "lava": true,
+  "fountains": true
  }
 }

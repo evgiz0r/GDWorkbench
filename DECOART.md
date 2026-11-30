@@ -892,5 +892,10 @@ its empty, behind the gameplay". `tools/lavafall.js` (scene keys `cracks`, `lava
 - lava streams down the rock: from an open top down a column of 3+ cells, one every ~7 blocks, over the design (T1).
 - lava falls in empty sky: from the underside of rock above the player's band (or from above the view) down to rock or the
   floor, on B2, never across the route's band +-60 (lava there reads as a hazard), with a splash glow.
+- fountains (round 8; Evgeni: "in the middle of gameplay we need some more deco too ... the lava to go behind the game play as a
+  soft fountain"): `fountains()` -- every ~9-12 blocks, in the column with the most air nearby, a jet from the floor up to
+  55-85% of the room under the roof (2+ blocks left for the crown), opening into two curtains of drops falling back; on B3
+  behind the towers and every play object, a dark-red sheath at 0.6 so it reads on the bright sky and a blended hot core; it
+  may cross the player's band since it is faint and far. A band runs UP it every 2 beats. Short where corridors are low.
 - flowing: every lava column is cut in 15-unit segments in 4 groups by height; every 2 beats a bright band runs down
   (alpha triggers), the groups resting at 0.55.
