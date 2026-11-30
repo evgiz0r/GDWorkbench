@@ -5,18 +5,37 @@
  "song": 343707,
  "to": 46,
  "exactEnd": true,
- "marks": [13.5, 27, 40.5],
+ "marks": [
+  13.5,
+  27,
+  40.5
+ ],
  "marksOnly": true,
  "split": 14,
  "tier": "Normal",
  "seed": 44,
- "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
  "indicator": "spark",
  "session": "hellgate-short",
  "sections": [
-  { "tier": "normal", "why": "Evgeni 2026-11-29: start with 30-45 s, 2-5 decent sections, normal to harder" },
-  { "tier": "normal" },
-  { "tier": "hard" },
-  { "tier": "harder" }
- ]
+  {
+   "tier": "normal",
+   "mode": "cube-ud",
+   "why": "Evgeni 2026-11-30 on v5: \"the initial cube is way too dull ... i want some more reverse play ... straight decent gameplay from the start\""
+  },
+  {
+   "tier": "normal"
+  },
+  {
+   "tier": "hard"
+  },
+  {
+   "tier": "harder"
+  }
+ ],
+ "title": "ThroughHell-GDWB"
 }

@@ -211,7 +211,10 @@ function plan(brief, o = {}) {
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;
     return { i, b0: s.b0, b1: s.b1, t0: s.t0, t1: s.t1, kind: s.type, drop: s.drop, bridge: s.bridge, mode, speed, feel: s.feel, secs: (s.b1 - s.b0) * P,
-      type: over.type || (s.silence ? "entrance" : undefined), pace: over.pace, noSplit: s.silence, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
+      // a quiet song part is a calm "entrance" breath -- but never the level's OPENING (Evgeni 2026-11-30 on ThroughHell v5: "the
+      // initial cube is way too dull ... that entrance is too long too bad, straight decent gameplay from the start"): the
+      // first section is a real cube type at the level's tier, gameplay within ~1 s (rules.js "start")
+      type: over.type || (s.silence && i > 0 ? "entrance" : undefined), pace: over.pace, noSplit: s.silence && i > 0, seed: over.seed, seedB: over.seedB, moment: over.moment, tier: over.tier || (s.silence && i > 0 ? "easy" : TIER_OF[s.type]) || "normal", look: over.look || LOOK_OF[s.type] || "calm" };
   });
   // brief.maxTier caps every section's tier; brief.noModes (["wave"]) swaps a mode out (Evgeni 2026-11-29: "I think the wave is
   // not there so without it"): a wave becomes a ship, or a ufo when a ship is next to it
@@ -225,8 +228,9 @@ function plan(brief, o = {}) {
   let last = null; const usedT = new Set();
   for (const s of secs) {
     if (!s.type) { const T = TYPES[s.mode] || TYPES.cube, list = (T[s.kind] || T.any || Object.values(T)[0]).slice();
-      // the level's opening cube section stays the entrance (the start up on blocks)
-      if (s.i === 0 && s.mode === "cube" && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
+      // the opening is real gameplay, not the entrance walk (Evgeni 2026-11-30: "that entrance is too long too bad, straight
+      // decent gameplay from the start"): the start up on blocks comes from tools/startramp.js; brief.entrance: true = the old way
+      if (s.i === 0 && s.mode === "cube" && brief.entrance === true && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
       // weighted by Evgeni's rating of each generator (tools/genrating.js: a low one is picked rarely), a fresh type first
       s.type = GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
     last = s.type; usedT.add(s.type);
@@ -640,7 +644,7 @@ function build(brief, o = {}) {
   if (moments.length) console.log(`   moments: ${moments.map(m => `${m.effects.join("+")} @${m.t} s (${m.why})`).join("; ")}`);
   const firstTheme = require("./designthemes.js").resolve(typeof (looks[parts[0].look]) === "string" ? looks[parts[0].look] : looks[parts[0].look]);
   const spec = {
-    name: brief.name, desc: brief.desc || "Made by Claude.",
+    name: brief.name, ...(brief.title ? { title: brief.title } : {}), desc: brief.desc || "Made by Claude.",
     notes: `built by tools/typebuild.js from ${o.briefFile || "a brief"}: ${parts.length} sections from section types (${parts.map(p => p.type).join(", ")}), cut at the song's transitions, feel per section; no lego bricks`,
     song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
@@ -757,6 +761,11 @@ if (require.main === module) {
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) pg("solve", "failed", { note: "make did not finish", now: "" });
     else { pg("solve", "done"); pg("deco", "done"); pg("judge", "doing", { now: "judge report + secret ways + view + deco sheets" }); }
     if (m.status !== 0 || !fs.existsSync(path.join(ROOT, lv))) { console.log("!! make did not finish: no judge report"); process.exit(1); }
+    // lazy slides left in the WHOLE level (the seed-level blockSlide sees one section at a time; the short Hellgate v4 still
+    // had 3, 2026-11-30): tools/slidefix.js puts a blocking spike in the spec for each and make.js runs again (incremental)
+    const sf = run(["tools/slidefix.js", brief.out, "--level", lv], "lazy slides of the whole level");
+    if (/[1-9]\d* spike\(s\) added/.test(sf.stdout || "")) { const m2 = run(["tools/make.js", brief.out], "make again with the slide spikes");
+      if (m2.status !== 0) { console.log("!! make with the slide spikes did not finish"); process.exit(1); } }
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
