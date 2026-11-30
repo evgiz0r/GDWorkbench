@@ -343,3 +343,13 @@ lane's teleports at 63) and writes their colours into the header (kS38), so fram
   2161-2200 (dressed by dressblock.js). 102 blocks, bandroof 0 of 14 rides bare, the route and all 11 checkpoints still clear.
   rules.js then found the wave entry at block 435 (right after the ball-roof blocks) with 6 bare cells: tools/wavearm.js put 6 D
   tiles; a new block next to a wave entry needs wavearm again.
+
+## v9: a death at the start costs no life (2026-11-30)
+
+Evgeni on the tower: "if i die on the first level of the tower, (or in any place, return to the starting pos), i dont lose a
+life ... otherwise the user can just restart no point continueing". So `dec` (S == 1) no longer takes the life itself: an
+instant count at x 17 inside `dec` turns `decL` on only when C > 0, and `decL` holds the L - 1 pickup (x 21) and the broken
+heart. A run from the start keeps every life; only a respawn at a checkpoint costs one. Both sit in the start lane, before the
+respawn teleport (x 63+), so a forward teleport cannot fire them again. `tests/lives.js` checks it ("start deaths keep every
+life"). The hearts panel now has as many slots as lives a run can hold (N + the checkpoints that give one, 10 at most), and
+`--hud-stack` / `--hud-zoom z` put the word and face on their own row and the panel in the corner of a zoomed view.

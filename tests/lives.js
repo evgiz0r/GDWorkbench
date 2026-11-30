@@ -44,5 +44,10 @@ const o = (id, x, y, p) => ({ id, x, y, rot: 0, flipX: false, flipY: false, prop
   console.log(chk.trim().split("\n").map(l => "     " + l).join("\n"));
   ok(/starts x [1-9]/.test(chk), "a later attempt starts from a checkpoint");
   ok(!/NOT beatable/.test(chk) && /from checkpoint 1: beatable/.test(chk), "beatable from the start and from every checkpoint");
+  // a death before the first checkpoint costs no life (Evgeni 2026-11-30: "if i die on the first level of the tower ... i dont
+  // lose a life ... otherwise the user can just restart"): two attempts with no presses die at the first spike, lives stay 3
+  { const LV = require("../lib/lives.js"), L2 = require("../tools/io.js").readGdlvl(f.replace(/\.gdlvl$/, "_lives.gdlvl")).level;
+    const S = LV.session(GD, L2.objects, L2.header, { attempts: 3, events: () => [] });
+    ok(S.every(a => (a.items[LV.ITEMS.L] || 0) === 3 && !(a.items0[LV.ITEMS.C] || 0)), "start deaths keep every life: " + S.map(a => a.items[LV.ITEMS.L]).join(",")); }
   fs.rmSync(tmp, { recursive: true, force: true }); }
 console.log(fails ? `${fails} FAILED` : "all ok"); process.exit(fails ? 1 : 0);
