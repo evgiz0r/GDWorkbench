@@ -97,7 +97,12 @@ function kit(o = {}) {
       const body = PF.toGD(mirror(DRAGON.body), { upp, x0: left, y0: top, layer: -1, ch0: dragonCh || ch, k: 6, groups: [gA, ALL], zo0: -40 });
       const wingCh = (dragonCh || ch) + 12;
       const wing = PF.toGD(mirror(DRAGON.wing), { upp, x0: left, y0: top, layer: -1, ch0: wingCh, k: 3, groups: [gA, gW, ALL], zo0: 40 });
-      if (!dragonCh) { dragonCh = ch; for (const [c, d] of Object.entries(Object.assign({}, body.channels, wing.channels))) chans[c] = d; ch = Math.max(ch, ...Object.keys(chans).map(Number)) + 1; }
+      // LIFTED to read on a hell sky (Evgeni 2026-11-30 after beating Hellgate: the chasers were "hidden"; tools/actorview.js
+      // measured the dragons at contrast 1.3 against the sky): the fitted colours x p.lift (default 1.7), and a soft fire glow
+      // behind each dragon (a backlight, blending) so its outline stands off any dark background
+      const lift = p.lift ?? 1.7, up = rgb => rgb.map(v => Math.min(255, Math.round(v * lift + 12)));
+      if (!dragonCh) { dragonCh = ch; for (const [c, d] of Object.entries(Object.assign({}, body.channels, wing.channels))) chans[c] = Object.assign({}, d, d.rgb ? { rgb: up(d.rgb) } : {}); ch = Math.max(ch, ...Object.keys(chans).map(Number)) + 1; }
+      if (p.backlight !== false) out.push(D(1293, left + DRAGON.w * upp / 2, top - DRAGON.h * upp / 2, { ch: C.fire, z: "B2", zo: -60, sx: DRAGON.w * upp / 30 * 0.9, sy: DRAGON.h * upp / 30 * 0.8, groups: [gA, ALL] }));
       out.push(...body.objects, ...wing.objects);
       const hx = left + (DRAGON.w - DRAGON.hinge[0]) * upp, hy = top - DRAGON.hinge[1] * upp;
       out.push(D(211, hx, hy, { ch: 1010, s: 0.01, groups: [gA, gH, ALL] }));

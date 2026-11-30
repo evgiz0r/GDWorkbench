@@ -89,6 +89,58 @@ INTO the TV from the side.
   the same TV turns to face us. If that is too hard: cut to the next scene with the proper 3D TV (smaller screen) and visuals
   that say "TV" -- a glitch / scanlines / a short static burst.
 
+More (2026-11-30 01:15):
+- **TV -> ball hand-over:** the ship flies OUT of the TV and becomes the ball -- not instant: 0.5-1 s where the next section's
+  pieces move into place around the player (the player keeps going; the room re-arranges), then the ball part starts.
+- **A busier table:** many glasses, spoons, forks, plates all over the table, not only on the path, so it looks natural --
+  clutter off the path (never on the danger strips or landing spots).
+- **The orb on the path must be needed:** the route takes it (a jump that only an orb press clears), not a free pass-by
+  (the skippress / gencheck rule: an orb you can skip is a skip).
+- **Sync to the song** eventually: the jumps, the cat's moves, the hand-overs on the song's beats (SYNC.md, loosely).
+
+- **Props never hide the path** (01:22): "notice that we dont hide the gameplay. i drew specifically like the sofa, so we
+  play in front of it and not behind". The path runs IN FRONT of big furniture (sofa, closet, computer, TV); anything nearer
+  the camera than the path stays out of the path's screen corridor (the strip the cube, its jump arc and the next ~2 s of
+  path cover), or is low / see-through. A little overlap at an edge is fine, never on the next jump.
+
+- **Food on the table and things under it** (01:25): food (bread, fruit, a cake slice, a pizza box ...) on the table; under
+  the table, items that foreshadow the next parts (a football, a toy plane, a game controller / small TV) -- the later scenes
+  are hinted before they arrive.
+- **No big empty areas: soft deco there** (01:25): wherever the view has too much empty space, small soft 3D / 2D deco -- a rug,
+  a wall picture, a plant, a lamp glow, dust motes, a window with light -- low contrast, off the path (the rule above), so
+  the room feels lived in. A check: the share of the view that is empty for 2+ s in a scene (not caught by a tool yet).
+
+## His notes after GDLM 90 a27e27f9 (2026-11-30 02:51, "i like it")
+
+- **The TV doesn't show all of the ship part**: "the ship is still on the bottom somewhere". Measured on his clear: the hole
+  shows level y ~17-332 at the ship's column, so a ship on the floor (y 15, at 20.9-21.5 s and 32.9-34.5 s) shows 3 px and
+  the floor cloud columns' bases are under the bezel. Raise the play (or the hole) by ~20-30 units, so the floor and the roof
+  are inside with a margin (checklist "Gameplay inside a drawn screen").
+- **More varied ship gameplay**: corridors at different heights, not one band height all through.
+- **Soft animations on the clouds** (a slow drift / bob), and **the cat trying to hit us from outside the screen** for a few
+  seconds (its paw swiping into the TV from the room side).
+- **The same cat in the last part** ("he is cute"): one cat character through the level -- the kitchen, swiping at the TV,
+  then in the room / ball part.
+- **The transition to the last part (TV -> ball) is too quick**: give it more time (the 0.5-1 s re-arrange asked before is
+  too short as built; aim ~1-1.5 s, on a beat).
+- **The last part is not 3D yet**: the ball room still needs its 3D view (sketches 02 / 03).
+- **A hand presses the remote when the TV switches channel** (02:52): at the channel switch (clouds -> desert), a 3D hand in
+  the room clicks a remote's button (or the TV's own button), timed so the click lands on the switch; in the room, outside the
+  screen, never over the play.
+
+## The ending: GD inside the computer inside GD (2026-11-30 02:57)
+
+His words: "here if we can just start playing something inside the screen as the last part, of a small gd level. will be cool
+meta inside meta, we play gd level inside computer inside gd. making the screen slightly bigger for us to play ( like in the
+tv, but still 3d ) and a level complete inside the computer".
+- No black screen at the end: the room scene goes on to the end (BUILDING.md section 5 rule).
+- The last part: the ball reaches the computer; the camera moves in so the monitor is a bit bigger (like the TV, still a 3D
+  monitor at an angle in the room, not full screen), and inside its screen we play a short, simple GD-style level (cube, a few
+  jumps) -- the real gameplay seen through the monitor, as the ship was through the TV, with all of it inside the screen
+  (checklist "Gameplay inside a drawn screen").
+- It ends with a "LEVEL COMPLETE" inside the monitor (our own drawn text and burst on the monitor's screen, not GD's), the room
+  still lit around it (the cat can react), then the signature.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).

@@ -133,6 +133,14 @@ function waveArm(g, H, W, cols) {
       if (c > pc && c - pc >= Math.min(14, reach)) break; } }
   return n;
 }
+// the last gravity portal of a section map in column order ("G" upside down, "N" normal, null none); a blue / green orb or a blue pad (B, E, K)
+// after it can flip the player too, so it counts as "G"
+const CLICKFLIP = new Set(["ball", "spider", "swing"]);
+function lastGrav(map) {
+  const H = map.length, W = map[0].length;
+  for (let c = W - 1; c >= 0; c--) { let g = null; for (let i = 0; i < H; i++) { const ch = map[i][c]; if (ch === "G" || ch === "B" || ch === "E" || ch === "K") return "G"; if (ch === "N") g = "N"; } if (g) return g; }
+  return null;
+}
 function joinPad(a, b, settle = 0, climb = null) {
   const TAIL = TAIL0 + settle + (climb ? climb.cols : 0);
   const j = SJ.join(a, b), first = j.tiles.filter(q => q.c === 0), last = j.tiles.filter(q => q.c === j.n - 1), out = [];
@@ -147,7 +155,28 @@ function joinPad(a, b, settle = 0, climb = null) {
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
-  return { n: LEAD + j.n + TAIL, tiles: out, floor: j.floor, portalAt: LEAD + j.n - 1 + Math.min(2, TAIL - 2) };
+  const n = LEAD + j.n + TAIL, portalAt = LEAD + j.n - 1 + Math.min(2, TAIL - 2);
+  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt) };
+}
+// A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
+// more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
+// mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
+// in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
+function joinJump(a, out, n, portalAt) {
+  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 10) return null;
+  const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
+  // left of the join is the section before, whose last column the LEAD columns copy: same floor
+  const floor = c => { const m = at.get(Math.max(0, c)); if (!m) return 0; let r = 0; while (m.get(r) === "#") r++; return r; };
+  const clear = (c, r) => { const m = at.get(Math.max(0, c)); for (let k = r; k < r + 4; k++) if (m && m.has(k)) return false; return true; };
+  const ok = [];
+  // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
+  const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
+  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f) continue;
+    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
+  if (!ok.length) return null;
+  // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
+  // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
+  const c = ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
 }
 // INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
 // ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
@@ -350,7 +379,9 @@ function build(brief, o = {}) {
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
       const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
-      const across = zc ? (prev.tail || 0) + joinPad(prev.cur, zc, settleOf(zc)).n / BPS[s.speed] + edges.head : 0;
+      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc)) : null, B = BPS[s.speed];
+      // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
+      const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
       const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       const score = c.ok ? 100 + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
@@ -377,7 +408,7 @@ function build(brief, o = {}) {
     let jn = 0, j = null;
     const climb = prev ? (() => { const rt = best.c && best.c.route, ep = rt && rt.find(q => q[0] >= 1); return climbOf(mode0, prev.exitRow, ep ? Math.round(ep[1]) : null); })() : null;
     if (climb) console.log(`   s${s.i}: way in ${climb.hi - 2 - (climb.lo + 1)} rows from where ${prev.raw} leaves: a ${climb.cols}-column climb after the wall (rows ${climb.lo}-${climb.hi} open)`);
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -385,7 +416,13 @@ function build(brief, o = {}) {
     // the same mode only to set the band again (he: "many portals where we dont really need to change the view").
     // (a wave never flips by itself: only when its section has gravity portals; Evgeni 2026-11-29: "in the transition, there are
     // sometimes 3 portals not sure why")
-    const fixGrav = prev && FLIPS.has(prev.raw) && (prev.raw !== "wave" || prev.flips);
+    // and only when the player CAN come out upside down (Evgeni 2026-11-30, Hellgate lives v8: "sometimes i have 2 portals of
+    // the same gravity in a row"): a wave or an upside-down cube flips only by its own gravity portals, which the route takes
+    // (gateFill), so when the last of them is a normal one the wall's N repeats it; ball, spider and swing flip by a click and
+    // keep theirs (tools/gravrepeat.js: REPEAT vs SAFETY)
+    // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
+    // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
+    const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     const c0 = col + jn;
@@ -411,7 +448,7 @@ function build(brief, o = {}) {
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
-    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
+    const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null }; prevSpeed = s.speed;
   }
   if (arrivals.length) console.log(`   arrivals shown: ${arrivals.map(q => `s${q.i} at col ${Math.round(q.c)}${q.camera ? " (camera " + (q.camera > 0 ? "+" : "") + q.camera + " rows)" : ""}`).join(", ")}`);
   // the seed plan (spec.seedPresses): each chosen section's own route, stitched by place -- the level replays it and the
@@ -429,12 +466,27 @@ function build(brief, o = {}) {
   // the joined map -> objects
   const H = Math.max(...tiles.map(q => q.r)) + 1, W = Math.ceil(col), g = Array.from({ length: H }, () => Array(W).fill("."));
   for (const q of tiles) if (q.r < H && q.c < W) g[H - 1 - q.r][Math.floor(q.c)] = q.t;
+  // ROOM TO JUMP THROUGH THE GATE (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally";
+  // tools/transitions.js: a cube that holds jumps at the gate and, in its new mode, rose into the next section's roof right
+  // after the portal -- full Hellgate cube -> ball, 4 of 4 ball entries). Arriving on the ground in a jumping mode, the join's
+  // columns around the wall and the next section's first APRON columns get no roof, solid or hazard, lower than a full jump
+  // over the floor (cube 4 rows over the step, robot 6): a player who holds lives through the change; the gate below is as tall
+  const JUMP_ROWS = { cube: 4, robot: 6 }, open = ch => ch === "." || ch === "D", CLR = "#/\\7r^vojimnqs";
+  // (and arriving INTO a jumping mode from anywhere: the cube / robot after the portal jumps at once when held)
+  for (const p of portals) { const J = Math.max(JUMP_ROWS[p.from] || 0, JUMP_ROWS[p.mode] || 0); if (!J) continue;
+    const c = Math.floor(p.c); let f = p.row != null ? Math.max(0, Math.min(H - 1, p.row)) : 0;   // no route (a --dry build): from the bottom
+    if (p.row == null) while (f < H - 1 && !open(g[H - 1 - f][c])) f++;
+    while (f > 0 && open(g[H - 1 - (f - 1)][c] || ".")) f--;   // the floor's top row at the wall
+    const c1 = Math.min(W - 1, Math.floor(p.next != null ? p.next : c + 4) + APRON - 1);
+    for (let cc = Math.max(0, c - 3); cc <= c1; cc++) { let seen = false;   // only what hangs over open air (a roof), never the floor
+      for (let r = f; r <= Math.min(H - 1, f + J); r++) { const ch = g[H - 1 - r][cc]; if (open(ch)) { seen = true; continue; } if (seen && CLR.includes(ch)) g[H - 1 - r][cc] = "."; } } }
   const map = g.map(l => l.join(""));
   // portal walls: portals stacked over the open run the player is in there (the section before's route leaves it at
   // exitRow; every 3 rows), and
-  const wallCells = [];
+  const wallCells = [], slopeCells = [];
   // the wall: every other cell of the column is a block, up to above the band, so no path goes around it
   for (const p of portals) {
+    if (p.row == null && (p.from === "cube" || p.from === "robot")) { let f = 0; const ci = Math.floor(p.c); while (f < H - 1 && !".D".includes(map[H - 1 - f][ci])) f++; p.row = f; }   // no route (a --dry build): the floor
     const c = p.c; let run0 = gapOf(map, c, p.row);
     // arriving in a flying mode, the wall opens only onto the next section's way in (its first column's run): an open stretch before
     // the wall left the whole height open, and GDLM 78's ship came through high and flew over the next corridor's roof
@@ -446,8 +498,11 @@ function build(brief, o = {}) {
     const top = Math.max(H, run0.b + 4) + 2;
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
-    const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 4, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
-    if (ground) wallCells.push([c, run0.a]);
+    // (3 rows open over the step are enough for a cube: the short Hellgate's cube -> ball wall had a ceiling 4 rows up and was walked into)
+    const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
+    // with a slope up onto it (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): a cube
+    // that does not press walks up the slope into the portal instead of into the step's side (tools/transitions.js)
+    if (ground) { wallCells.push([c, run0.a]); slopeCells.push([c - 1, run0.a]); }
     // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
     // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
     // mode with one portal). A stack of portals every 3 rows set the flying band by whichever one the player touched, so GD's
@@ -471,7 +526,7 @@ function build(brief, o = {}) {
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
-      const gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
+      const jr = { cube: 4, robot: 6 }[p.from], gate = tall || rn.b - rn.a < 2 ? { a: rn.a, b: Math.min(rn.b, top) } : ground && jr ? { a: rn.a, b: Math.min(rn.b, rn.a + jr - 1) } : { a: Math.max(rn.a, rp - 1), b: Math.min(rn.b, rp + 1) };
       const mid = (gate.a + gate.b) / 2, at = tall ? Math.floor(mid) : rp, ex = tall ? { dy: (mid - Math.floor(mid)) * 30, props: { 129: String(+((gate.b - gate.a + 1) / 3).toFixed(3)) } } : undefined;
       if (FOLLOW && gi > 0) return gate;   // an opening only: the one set of portals follows the player here too
       const fx = FOLLOW ? { group: FGROUP0 + portals.indexOf(p) } : ex;   // a follower is one plain portal: it goes where the player is
@@ -493,6 +548,7 @@ function build(brief, o = {}) {
   // ball "goes on invisible structures" -- the wall blocks were plain extra objects the structure designs never saw)
   const Hw = Math.max(H, ...wallCells.map(([, r]) => r + 1)), gw = Array.from({ length: Hw - H }, () => Array(W).fill(".")).concat(g);
   for (const [cc, r] of wallCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci])) gw[Hw - 1 - r][ci] = "#"; }
+  for (const [cc, r] of slopeCells) { const ci = Math.floor(cc); if (ci >= 0 && ci < W && ".D".includes(gw[Hw - 1 - r][ci]) && (r === 0 || gw[Hw - r][ci] === "#")) gw[Hw - 1 - r][ci] = "/"; }
   // NO INPUT NEVER KILLS AT A WAVE ENTRY (Evgeni 2026-11-29, Hellgate: "in the wave transitions, sometimes there are no D blocks
   // on the floors so if i dont click i just die ... cant expect anybody to avoid the ground after wave in a calm transition"):
   // scenejoin's D tiles missed the portal's own cell, joinPad's lead / tail columns and raised floors (a bar with air under it).
