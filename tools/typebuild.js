@@ -978,7 +978,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
         const solid0 = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope") && o[2] === 0).map(o => o[1]));
         let n = 0;
         for (const [c, o] of [...at]) { const g = c + 1;
-          if (at.has(g) || !at.has(c + 2) || solid0.has(g) || at.get(c + 2)[0] !== o[0]) continue;
+          if (at.has(g) || !at.has(c + 2) || solid0.has(g)) continue;
           if ([g - 1, g, g + 1].some(cc => (low.has(cc) ? low.get(cc) : 1e9) < 75)) continue;   // the route comes near the floor here
           const f = JSON.parse(JSON.stringify(o)); f[1] = g; spec.objects.push(f); n++; }
         if (n) { console.log(`   join check: ${n} free cell(s) in hazard floors under the route filled (no floor skip)`);
