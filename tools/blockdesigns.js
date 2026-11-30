@@ -41,9 +41,18 @@ const PAL = {
 };
 const OPACITY = { glow: 0.55, core: 0.7 }, BLEND = { glow: 1, core: 1, detail: 1 };
 // the channel map for a palette from ch0 (10 channels), and the header definitions for it
+// NO PURE BLACK (Evgeni 2026-11-30, ThroughHell in GD: "pure black is a bit ugly, better something with color"): a role darker
+// than a coloured dark (inline [10,0,0], shadow) is drawn as the palette's own deep hue at a value of 60 / 255 -- still the
+// darkest thing on the block, but red in fire, blue in ice. colouredDark() is the one place it is decided
+const DARK_MIN = 60;
+function colouredDark(rgb, pal) {
+  if (!rgb || Math.max(...rgb) >= DARK_MIN * 0.75) return rgb;
+  const src = pal.deep && Math.max(...pal.deep) > 0 ? pal.deep : pal.base || [60, 60, 60], m = Math.max(...src) || 1;
+  return src.map(v => Math.round(v / m * DARK_MIN));
+}
 function channels(pal, ch0) {
   const C = {}, defs = {};
-  ROLES.forEach((r, i) => { C[r] = ch0 + i; defs[ch0 + i] = Object.assign({ rgb: pal[r] }, OPACITY[r] != null ? { opacity: OPACITY[r] } : {}, BLEND[r] ? { blend: true } : {}); });
+  ROLES.forEach((r, i) => { C[r] = ch0 + i; defs[ch0 + i] = Object.assign({ rgb: colouredDark(pal[r], pal) }, OPACITY[r] != null ? { opacity: OPACITY[r] } : {}, BLEND[r] ? { blend: true } : {}); });
   return { C, defs };
 }
 
@@ -186,7 +195,7 @@ function spec() {
   };
 }
 
-module.exports = { DESIGNS, PAL, ROLES, channels, kit, pixels, DRAWN, spec };
+module.exports = { DESIGNS, PAL, ROLES, channels, colouredDark, kit, pixels, DRAWN, spec };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

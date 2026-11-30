@@ -1,0 +1,26 @@
+// node tests/sectionlook.js -- the section designer (tools/sectionlook.js) and its rules
+"use strict";
+const assert = require("assert"), SL = require("../tools/sectionlook.js"), B = require("../tools/blockdesigns.js");
+const kinds = ["entry", "groove", "build", "drop", "break", "ride"];
+// every change level gives one plan per section, signature items owned by one section each (but the shared ones)
+for (const change of Object.keys(SL.CHANGE)) {
+  const P = SL.plan({ theme: "hellgate", kinds, change, seed: 4 });
+  assert.strictEqual(P.sections.length, kinds.length, change);
+  const own = {}; for (const s of P.sections) for (const x of [...s.props.map(p => "p" + p), ...s.extras.filter(e => e !== "fill" && e !== "light").map(e => "x" + e)]) (own[x] = own[x] || new Set()).add(s.i);
+  assert.ok(Object.values(own).filter(v => v.size > 1).length <= 1, change + ": items are each section's own");
+  for (const s of P.sections) assert.ok(Math.abs(s.sky.hue) <= SL.CHANGE[change].hue, change + ": sky turn within the knob");
+}
+// new world: no design, spike or saw twice in four sections; the theme's palettes in turn
+{ const P = SL.plan({ theme: "hellgate", kinds: ["drop", "break", "break", "drop"], change: "new", seed: 3 });
+  for (const k of ["design", "spikes", "saws"]) assert.strictEqual(new Set(P.sections.map(s => s[k])).size, 4, "new world: every section its own " + k);
+  assert.deepStrictEqual(P.sections.map(s => s.pal || null), [null, "charred", null, "charred"]); }
+// subtle keeps the hottest and calmest apart but shares looks within a band
+{ const P = SL.plan({ theme: "hellgate", kinds: ["break", "break", "drop"], change: "subtle", seed: 1 });
+  assert.strictEqual(P.sections[0].design, P.sections[1].design); }
+// contrast: a sky brighter than the rims is stepped down
+{ const c = SL.contrast({ bg: [240, 200, 180], ground: [100, 80, 60] }, B.PAL.fire); assert.ok(c.ok && c.steps > 0); }
+// no pure black: a near-black role comes back in the palette's own hue
+{ const d = B.colouredDark([10, 0, 0], B.PAL.fire); assert.ok(Math.max(...d) >= 45 && d[0] > d[2], "dark red, not black: " + d); }
+// the sheet-order check runs and finds nothing in an empty level
+assert.deepStrictEqual(require("../tools/sheetorder.js").check({ header: "", objects: [] }), []);
+console.log("sectionlook: ok");

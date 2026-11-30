@@ -1,26 +1,155 @@
 {
  "song": 343707,
  "level": "GDLM 44 hellgate",
- "by": "Evgeni, 2026-11-29, by ear (song seconds)",
+ "by": "Evgeni, 2026-11-30, by ear (song seconds); kind: event = something happens in the game on the hit, transition = a section change, change = transition or a gameplay change, release = a big energy release (a section change with energy), span = a stretch (build, break)",
  "marks": [
-  { "t": 0.5, "what": "big bang: needs dramatic motion (pad, orb, movement)" },
-  { "t": 13.5, "what": "first real change, calm to big and faster" },
-  { "t": 27, "what": "big boom: a small transition preparing for the drop, the music gets intense" },
-  { "t": 40.5, "what": "another big boom: a big transition is expected" },
-  { "t": 52, "what": "a quick trance melody (~1 s, 'tududududu'): a quick spam of fast movements fits" },
-  { "t": 53, "what": "a transition into a different pattern" },
-  { "t": 94, "what": "change of pace, some instruments removed" },
-  { "t": 120, "what": "complete silence for a second: the game cannot just continue, a 'prepare' moment" },
-  { "t": 123, "what": "resume after the silence, quick music" },
-  { "t": 136, "what": "another change: a new section" },
-  { "t": 162, "what": "another change: a different section" },
-  { "t": 189, "what": "MEGA bang, the climax before the outro: the style must change, with an effect on the boom" }
+  {
+   "t": 2,
+   "kind": "event",
+   "what": "big boom: some kind of event in the game or gameplay"
+  },
+  {
+   "t": 15.5,
+   "kind": "transition",
+   "what": "first transition (the music changes at about 16 s)"
+  },
+  {
+   "t": 28,
+   "kind": "event",
+   "what": "big boom: a transition or an event of sorts"
+  },
+  {
+   "t": 28,
+   "t1": 41,
+   "kind": "build",
+   "what": "build-up"
+  },
+  {
+   "t": 41,
+   "kind": "release",
+   "what": "VERY big release of energy: an energetic change of speed is needed"
+  },
+  {
+   "t": 54,
+   "kind": "change",
+   "what": "music change: a transition or a gameplay change"
+  },
+  {
+   "t": 67,
+   "t1": 88,
+   "kind": "break",
+   "what": "the music calms down: a pretty long break"
+  },
+  {
+   "t": 88,
+   "t1": 94,
+   "kind": "build",
+   "what": "small build-up with the music"
+  },
+  {
+   "t": 94,
+   "kind": "transition",
+   "what": "the music shuts down into something very calm but melodic, with a beat"
+  },
+  {
+   "t": 120,
+   "t1": 124,
+   "kind": "transition",
+   "what": "silence, released on a high note (sounds like a transition)"
+  },
+  {
+   "t": 137,
+   "kind": "transition",
+   "what": "change of music: something more playful"
+  },
+  {
+   "t": 150,
+   "kind": "change",
+   "what": "same melody with some pieces removed: an even purer effect"
+  },
+  {
+   "t": 163,
+   "kind": "transition",
+   "what": "the calm section released into a faster beat: feels like a transition"
+  },
+  {
+   "t": 176,
+   "t1": 190,
+   "kind": "build",
+   "what": "more music merging in: the final build-up"
+  },
+  {
+   "t": 190,
+   "kind": "release",
+   "what": "the biggest release of the song, on its highest note (ragnarok ends here)"
+  },
+  {
+   "t": 190,
+   "t1": 231,
+   "kind": "outro",
+   "what": "outro: music ups but overall consistent, \"back to our town after the war\" vibes"
+  }
  ],
  "rules": [
   "swap gameplay on a clear melody change, never keep the same gameplay across it",
   "two sections inside one part of the song are fine",
   "really big events get a moment at the event, not in the middle of a section",
-  "follow the song's actual beat"
+  "follow the song's actual beat",
+  "a big boom early in the song (2 s) is an event in the game, not a section cut",
+  "a very big release wants an energetic change of speed"
  ],
- "ours_before": "tools/songplan.js grid cuts: 14.3, 27.6, 42.5 (2 s late), 55.7, 93.8, 120.3, 133.5 (2.5 s early), 160 (2 s early); no silence handling"
+ "v1": {
+  "by": "Evgeni, 2026-11-29, by ear (song seconds)",
+  "marks": [
+   {
+    "t": 0.5,
+    "what": "big bang: needs dramatic motion (pad, orb, movement)"
+   },
+   {
+    "t": 13.5,
+    "what": "first real change, calm to big and faster"
+   },
+   {
+    "t": 27,
+    "what": "big boom: a small transition preparing for the drop, the music gets intense"
+   },
+   {
+    "t": 40.5,
+    "what": "another big boom: a big transition is expected"
+   },
+   {
+    "t": 52,
+    "what": "a quick trance melody (~1 s, 'tududududu'): a quick spam of fast movements fits"
+   },
+   {
+    "t": 53,
+    "what": "a transition into a different pattern"
+   },
+   {
+    "t": 94,
+    "what": "change of pace, some instruments removed"
+   },
+   {
+    "t": 120,
+    "what": "complete silence for a second: the game cannot just continue, a 'prepare' moment"
+   },
+   {
+    "t": 123,
+    "what": "resume after the silence, quick music"
+   },
+   {
+    "t": 136,
+    "what": "another change: a new section"
+   },
+   {
+    "t": 162,
+    "what": "another change: a different section"
+   },
+   {
+    "t": 189,
+    "what": "MEGA bang, the climax before the outro: the style must change, with an effect on the boom"
+   }
+  ],
+  "ours_before": "tools/songplan.js grid cuts: 14.3, 27.6, 42.5 (2 s late), 55.7, 93.8, 120.3, 133.5 (2.5 s early), 160 (2 s early); no silence handling"
+ }
 }

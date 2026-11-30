@@ -1041,6 +1041,10 @@ pace?}], genRows, floorPace})`:
 - **Apart from the UFO saw it is maybe slightly too easy.**
 
 
+### GDLM 89 v10 (2026-11-30)
+- Floors choose types by tier through typebuild; `TYPE_MAX_TIER` keeps closecube / staircase to hard and below. A floor is 8 bars at 170 bpm (~11.3 s), joined by typebuild's matched seams.
+- towerlab runs portalpass `fixGate` after the zoomcentre fix (floor 4's stair -> ball portal at 39.6 s no longer passable). The summit settles 0.6 s after the trophy (towerdeco `tCalm`).
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be
@@ -1189,7 +1193,7 @@ timings almost at all".
   600 ms. lib/difficulty.js already cut a window closing under SETTLE (300 ms) after a switch, so the stair path's flips cost
   nothing extra; v2 now has a REACT term (REACT_MS 600, REACT_PEN 0.1, a prior) and `portalreact.js mains` fits it on the PC
   (v2 per setting vs his ranking, Spearman -> knowledge/mains/react.json). The stair path keeps its flips: he likes them.
-- **A timed ball** (sectiongen `rollers`, `tight` 0 at normal -> 1 at harder, `o.ballTight`): the ball's windows were 300-500
+- **A timed ball** (sectiongen `rollers`, `tight` 0 at easy, 0.35 at normal, 1 at harder (was 0 up to normal: at normal the median window was 392 ms against 250, now 313), `o.ballTight`): the ball's windows were 300-500
   ms at hard because a surface ran on past its press with no end (a late flip rolled off the edge and still landed) and the
   band edge before a landing was bare (an early flip landed there). Now every surface ends in a spike, the band edge right
   before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,

@@ -178,7 +178,7 @@ in the sim; Fingerdash stops at 6% at a black orb where gdsolver's real-game pla
 | 19 | Geometrical Dominator | Harder 10 | 100% | 206 | 0 | 67 | 1.43 | 0.89 | 191 |
 | 20 | Deadlocked | Demon 15 | 58% | 141 | 7 | 17 | 3.69 | 3.84 | 3951 |
 | 21 | Fingerdash | Insane 12 | 5% | - | - | - | - | - | 296 |
-| 22 | Dash | Harder 10 | route skips the cube + 1x portals at block 91: no number | | | | | | 477 |
+| 22 | Dash | Harder 10 | not beaten: 65.7% (block 623.6, the rotation maze; PHYSICS.md "Dash's rotation maze") | | | | | | 477 |
 
 Fingerdash is left out: a sim bug stops it at block 55, being fixed by the physics session.
 
@@ -951,6 +951,8 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
   (drop then jump) and ToE 2 0:03 (take the orb) with `tight.js --fix` after the replan.
 - Failing after resumes (physics leads): Hexagon Force 48%; Geometrical Dominator 48% (robot into thin line 468 turned 90 at
   ground level, x 15419); Deadlocked's route skips the 0.5x portal at x 27399 (mains runner on it). Dash owned by its thread.
+- 2026-11-30 (physics ab953e4f, the dash orb line + teleport options): xStep and Deadlocked beaten again by `mains.js run`
+  (resumes 24 / 48 min); Geometrical Dominator still 47.9%; Dash 34% -> 65.7% (PHYSICS.md "Dash's rotation maze").
 - Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
   coin pass after the plain routes.
 

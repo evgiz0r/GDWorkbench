@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 70 rules; 58 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 72 rules; 59 fully checked, **13 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -38,7 +38,7 @@ without a burst in a numbered level (the depth lab has one).
 | Presses right after a portal (a reaction, the stair path's flips) count in the difficulty | `tools/portalreact.js` (level / gen / mains fit); lib/difficulty.js v2 REACT term |
 | A section entered at a portal is played as built: an early / late / dropped / extra input round the portal never leaves the player alive off the route or lets it coast to the section's end | tools/portalskip.js (rules.js "portal skip") |
 | Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
-| The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
+| The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
 | Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
@@ -46,6 +46,7 @@ without a burst in a numbered level (the depth lab has one).
 | Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
 | A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |
 | Strong beats at a section change get a moment; events land on the hit or just after, never before | `tools/moments.js check` ("flat transition"), `tools/beatearly.js` (EARLY: an effect lands 40-350 ms before a strong hit, nothing on it; rules.js "beat early") |
+| ⚠ A big hit (strength 0.75+, `tools/moments.js` BOOM_S) gets a deco moment on the hit, anywhere in the song, the first seconds too; a section that starts on one has the gameplay already going when it lands -- its portal the settle plus half a beat early (Evgeni 2026-11-30: "time just slightly after gameplay starts, not before. ideally with some deco effect") | built by typebuild `boomLead` + moments.js "big booms anywhere"; partial check: `moments.js check` sees the moment, nothing checks yet that the first press comes before the hit |
 | Cuts follow the song: 4-bar phrases, in-mode changes and big instrument changes count as transitions | `tools/songplan.js`, `tools/cutcompare.js` (F1 vs the mains) |
 | A camera trigger covers the full height (the player can't jump over it) | ⚠ no check yet |
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
@@ -86,6 +87,8 @@ without a burst in a numbered level (the depth lab has one).
 | No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
 | A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
+| Under a start zoom z the park lasts until x 224.5 / z: a HUD locks at x 224.5 / z + 55 or later | `tools/earlylock.js` (zoom-aware), `tools/hudcheck.js` FIRSTCAM |
+| After the play the scene settles: short run-out, no beat pulses once the finale lands, a slow breathe stays | no check yet (endscene.js WALK counts the scroll only) |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
 | A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
@@ -146,6 +149,7 @@ without a burst in a numbered level (the depth lab has one).
 | Fill empty space with soft, small, low-contrast deco, off the path | `tools/density.js` (gameplay only) ⚠ no check for empty view in deco |
 | Creatures move by the level's objects, never tied to the player's height (GDLM 95 v2's family hopped in the air with every jump) | `tools/grounded.js check` (12+ objects; report.js "floating creature", rules.js "grounded") |
 | A threat in the air that comes in from off screen is marked at the edge first, so the player can aim (GDLM 95's wraiths) | `tools/entrymark.js` (rules.js "entry marks") |
+| A jump mark points into a block, always from the same distance: centred on the block the jump goes off (the last block of a run), 30 units from its face, never into the air; no mark with no block (Evgeni 2026-11-30) | decorate.js targetIssues (rules.js "indicator target", `tools/indicators.js`) |
 | A background piece that moves (locked to the view, moved by triggers) has a z layer of its own: never the layer of static deco it passes over, or GD flips their order (GDLM 95 v3's moon over the trees) | `tools/depthflip.js` (rules.js "depth flip") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
@@ -178,28 +182,37 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 1. **Brief.** Song (a Creative Commons one from `knowledge/free_songs.md` for a public level), the part of it, tier, the
    story / vibe, and which energy he asked for. Write `briefs/NN_name.types.json` (or a builder like story3d / towerlab).
    Add the level to `knowledge/release_levels.json` (the release page).
-2. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
+2. **Intake: the user steers first** (INTAKE.md; Evgeni 2026-11-30: "lets suggest the user to say where he thinks the
+   transitions and events should happen ... asking what color palette, suggesting the design"). `node tools/intake.js new
+   <key> --song <id> [--from s --to s]` + `preview <key>` + `page`, republish the intake page
+   (https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt) and ask him for: his song marks (transitions, releases, breaks,
+   events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
+   his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
+   cutter and palette are the fallback; say so.
+3. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
    4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
-3. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
+4. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
    alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
-4. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
+5. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
    <level>` (the judge card). Fix by the generator, never a spot fix.
-5. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
+6. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
    effects on the music, the signature. Then `tools/bgseam.js`, `tools/actorview.js`, `tools/popin.js`,
    `tools/decogeom.js`, `tools/textcover.js`, `tools/machinery.js`, `tools/visualjudge.js shots --sections`; what the player
    sees: `tools/endscene.js`, `tools/loosetext.js`, `tools/beatearly.js`, `tools/hudcheck.js`, `tools/deathvis.js` (all in
    `node tools/rules.js <level>`).
-6. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
-7. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
+7. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
+8. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
    page; send him the link (`node tools/link.js <level> --zoom 0.5 --beats --md`) and name what to look at.
-8. **GD.** Only on his "install": `node tools/install.js <level>` (latest from main). Labs for unsure mechanics:
+9. **GD.** Only on his "install": `node tools/install.js <level>` (latest from main). Labs for unsure mechanics:
    `probe.js play file:` (ask first), then `tools/labsummary.js`.
-9. **Feedback -> check (AUTO-CATCH).** For each note: name the family, add one line to `knowledge/checklist.md` and a row
+10. **Feedback -> check (AUTO-CATCH).** For each note: name the family, add one line to `knowledge/checklist.md` and a row
    here, add or tighten the check that should have caught it, sweep every level, fix the generator. Reply with the rule and
    what else the sweep found. A note no tool can catch yet gets "⚠ no check yet" here.
-10. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
+11. **Retro.** A line in BUILDS.md (what took time, what broke), measured times into CLAUDE.md's table, the release page
     updated.
 
 - No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
 - Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).
+- Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); no check yet for sections that look alike.
+- Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).

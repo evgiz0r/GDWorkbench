@@ -127,6 +127,10 @@ function closeBelow(map) {
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
 // TYPES THAT PLAY HARDER THAN THEIR TIER (Evgeni 2026-11-30: "stairpath is a bit underated in difficulty"): its hops land on
 // 1-wide blocks, which the difficulty model does not count yet, so it is built a tier under the section's
+// cube types too thin for the upper tiers (Evgeni 2026-11-30 on TowerOfSkill: "we should limit what we generate as we go higher,
+// some cube generators are way too easy"; tools/gencps.js, 6 seeds: closecube 0.9 and staircase 1.1-1.2 inputs/s at hard,
+// insane and extreme alike, against opencube 1.4-1.6 and my-mwz1637w / my-mwz2haf0 1.5-1.7): not picked above this tier
+const TYPE_MAX_TIER = { closecube: "hard", staircase: "hard" };
 const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "extreme", demon: "insane" }, TYPE_EASE = { "my-mwz1637w": 1 };
 // brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
 const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
@@ -251,6 +255,14 @@ function plan(brief, o = {}) {
   if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
     secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
       s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
+  // BIG BOOMS: GAMEPLAY ALREADY GOING (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay
+  // starts, not before. ideally with some deco effect"): a section that starts on one of the song's big hits (tools/moments.js
+  // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
+  // plus half a beat -- so its first presses run when the hit lands; tools/moments.js puts the deco moment on the hit itself.
+  // brief.boomLead: false = off (the portal on the beat, as before).
+  if (brief.boomLead !== false) { const MO = require("./moments.js"), music = require("./sections.js").load(String(brief.song)).music;
+    for (const s of secs) { if (!s.i) continue; const b = MO.boomAt(music, s.t0, { big: brief.boomS });
+      if (b) { s.boom = +b.t.toFixed(2); s.boomLead = +Math.max(0, s.t0 - b.t + SETTLE_S + P / 2).toFixed(3); } } }
   if (brief.maxSections) secs.length = Math.min(secs.length, brief.maxSections);
   // types: the brief's, else by mode + kind: one not used yet in the level, else never the type just used
   let last = null; const usedT = new Set();
@@ -260,6 +272,8 @@ function plan(brief, o = {}) {
       // decent gameplay from the start"): the start up on blocks comes from tools/startramp.js; brief.entrance: true = the old way
       if (s.i === 0 && s.mode === "cube" && brief.entrance === true && GR.scoreOf("entrance") > 0) { s.type = "entrance"; last = s.type; usedT.add(s.type); continue; }
       // weighted by Evgeni's rating of each generator (tools/genrating.js: a low one is picked rarely), a fresh type first
+      { const tr = SG.TIERS[s.tier || brief.tier] ?? null, ok = list.filter(t => !TYPE_MAX_TIER[t] || tr == null || tr <= SG.TIERS[TYPE_MAX_TIER[t]]);
+        if (ok.length) list.splice(0, list.length, ...ok); }
       s.type = GR.pick(list, SG.rng((brief.seed || 7) * 131 + s.i), { avoid: usedT, last }); }
     last = s.type; usedT.add(s.type);
   }
@@ -273,7 +287,7 @@ function plan(brief, o = {}) {
     if (s.secs <= (brief.split ?? SPLIT_S) || s.noSplit) { out.push(s); continue; }
     const mid = s.b0 + Math.max(4, Math.round((s.b1 - s.b0) / 2 / 4) * 4), T = TYPES[s.mode] || TYPES.cube;
     const alts = [...new Set([...(T[s.kind] || []), ...(T.any || []), ...Object.values(T).flat()])].filter(k => k !== s.type && k !== "entrance" && !(SG.PRIORITY[k] < 1));
-    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
+    const b = Object.assign({}, s, { b0: mid, secs: (s.b1 - mid) * P, sub: 1, boom: undefined, boomLead: 0, seed: s.seedB, type: (brief.sections || [])[s.i]?.typeB || (alts.length ? GR.pick(alts, SG.rng((brief.seed || 7) * 977 + s.i), { avoid: usedB }) : s.type) });
     usedB.add(b.type);
     if (b.type === s.type) b.tier = capT(STEP[s.tier] || s.tier);
     out.push(Object.assign({}, s, { b1: mid, secs: (mid - s.b0) * P, sub: 0 }), b);
@@ -402,7 +416,8 @@ let build = function build(brief, o = {}) {
   sections: for (let si = 0; si < secs.length; si++) { const s = secs[si];
     snaps[si] = { col, tcol, tPrev, prev, prevSpeed, type: s.type, n: [tiles.length, portals.length, report.length, extra.length, arrivals.length, aligned.length, chosen.length, parts.length, secTimes.length], off: new Set(Object.keys(offsets)) };
     tPrev = tcol; tcol += s.secs * BPS[s.speed];
-    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) : 0));
+    const nb = portalNext(s, secs[si + 1]) ? (secs[si + 1].boomLead || 0) * BPS[s.speed] : 0;   // a big boom next: the portal earlier (BIG BOOMS)
+    const endCol = Math.max(col + 16, tcol - (portalNext(s, secs[si + 1]) ? preOf(si) + nb : 0));
     const beatCols = P * BPS[s.speed];
     // ULTRA SYNC (brief.hits: true | {min}; Evgeni 2026-11-29: "some ultra synced hellgate easy layout just to play"): the
     // generators press on the song's real hits (tools/sectionbeats.js, knowledge/song_notes), not a plain beat grid; the
@@ -627,7 +642,7 @@ let build = function build(brief, o = {}) {
     // and ANY section whose last gravity thing leaves it upside down gets one, a FLIPS mode or not (the full Hellgate's flappy
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev).toFixed(2), pre: preOf(si - 1) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
@@ -920,12 +935,18 @@ function joinCheck(brief, r, bo, rounds = 4) {
           if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
           const P = GD.run(w, ev).path, d = P.find(s => s.dead); if (!d) continue;
           const [dx, dy] = GD.worldXY(d);
+          // never cut a HOLE (Evgeni 2026-11-30 on v5.6 at 80%: "there is a hole after the tranistion ( like some merge bug
+          // that feels the corridor is a hole ) and i insta die there on the floor with the ship"): a block or slope with
+          // solid on both sides in its row (or above and below) stays -- only end pieces and hazards go; tools/holes.js checks
+          const cell = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope")).map(o => o[1] + "," + o[2]));
+          const inside = o => (cell.has((o[1] - 1) + "," + o[2]) && cell.has((o[1] + 1) + "," + o[2])) || (cell.has(o[1] + "," + (o[2] - 1)) && cell.has(o[1] + "," + (o[2] + 1)));
           for (let i = spec.objects.length - 1; i >= 0; i--) { const o = spec.objects[i];
             if (!Array.isArray(o) || !["block", "slope", "spike", 1707, 1706].includes(o[0])) continue;
+            if ((o[0] === "block" || o[0] === "slope") && inside(o)) continue;
             const cx = o[1] * 30 + 15, cy = o[2] * 30 + 15 + (((o[3] || {}).dy) || 0);
             if (Math.hypot(cx - dx, cy - dy) > 40) continue;
             const ys = routeY.get(o[1]) || []; if (ys.some(y => Math.abs(y - cy) < 40)) continue;
-            spec.objects.splice(i, 1); n++; }
+            spec.objects.splice(i, 1); cell.delete(o[1] + "," + o[2]); n++; }
           what.push(`${q.from} -> ${q.to} at ${q.t} s ${hold ? "held" : "let go"}`); }
         console.log(`   join check: no grace at ${what.join(", ")}: ${n} piece(s) round the death point taken out`);
         if (!n) break;
