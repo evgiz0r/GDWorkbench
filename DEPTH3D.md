@@ -276,3 +276,16 @@ His clear of a27e27f9 measured the TV hole showing only y 17-332: `D3.tiles()` o
 units (the bezel reached 50 units into the hole), and GD's ship camera sat at y ~305 with the hole centred at 150. Fixed:
 tiles are exact, the view is offset onto the hole (`camY`), and tvscene / monitorscene FAIL when a bezel piece reaches into
 the band's rows + 15 or the hole does not hold the band.
+
+## Round 6 (Evgeni on GDLM 90, 2026-11-30)
+
+- **One cat drawing:** `depthprops.drawCat(o)` is the table cat as a function; the TV part's cat on the sideboard (reaching
+  into the screen with a slow arm, 1.6 s in / out) and the framed picture behind the TV (the cat holding a mug) both use it.
+- **The room in the table's projection** ("the view we had on the table, but somehow extending it to floor"): ballroom.js
+  THETA 25, across lean -V (0.819 / 0.574), KS 0.42, KX 0.9, cy -35. The ball is drawn at the near wall, its height locked
+  to the player, its x moved by triggers made from the saved route's y(t) (looked up by x, since the hit's time warp shifts ticks).
+- **No jump cuts:** table -> TV = `handFade` (everything but the TV fades while the camera slowly zooms onto it), a short dark
+  dip, then the TV view eases in from zoom 0.8 / tilt 0 over 1.4 s; TV -> room = a dark dip and a 1.25 -> 0.85 zoom-out over 1.2 s.
+- **Slower motion** for hands and the cat (1.2-1.6 s moves). Ambient loops start on a beat and last 5-6 beats, so no tween ends
+  just before a hit (rules.js "beat early": 0).
+- The review video runs from 0 s (`--from 0`), not from the first scene change.

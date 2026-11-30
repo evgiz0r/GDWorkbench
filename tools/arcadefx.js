@@ -273,14 +273,22 @@ function tetris(o) {
   const spawnRow = rows + 2, spawnCol = Math.floor(cols / 2) - 1;
   let t = bt(o.play), placed = 0, tBang = null, stop = false;
   // the planned game speeds up to the bang: rows at a half beat, then a quarter beat for the last pieces
-  const stepOf = i => script && i >= Math.floor(p.moves.length * 0.4) ? step0 / 2 : step0;
+  // v7 (Evgeni 2026-11-30: "the tetris pops up too early and pieces fall only after a while"): the first pieces fall slower
+  // (up to a row a beat) so the game fills the time from `play` to the bang -- pieces fall as soon as the well is down
+  let slowF = 1;
+  const stepOf = i => script && i >= Math.floor(p.moves.length * 0.4) ? step0 / 2 : step0 * slowF;
   if (script) {
     // the landing of the last piece on a bar (counted from `from`), as late as leaves room for the bang before `done`
-    let land = 0; p.moves.forEach((m, i) => { const st = stepOf(i); land += (spawnRow - m.y) * st + st; if (i < p.moves.length - 1 && m.clear.length) land += st * 2.5; }); land -= stepOf(p.moves.length - 1);   // to the last landing
+    const landOf = () => { let land = 0; p.moves.forEach((m, i) => { const st = stepOf(i); land += (spawnRow - m.y) * st + st; if (i < p.moves.length - 1 && m.clear.length) land += st * 2.5; }); return land - stepOf(p.moves.length - 1); };   // to the last landing
     let B = o.bangAt ?? o.done - 2; if (o.bangAt == null) while ((B - o.from) % 4) B--;
+    let land = landOf();
     while (B > o.play && bt(B) - land < bt(o.play)) B -= 4;
+    const fast = (() => { slowF = 0; const v = landOf(); slowF = 1; return v; })(), slow = land - fast;
+    if (slow > 0) slowF = Math.max(1, Math.min(o.slowMax || 2, (bt(B) - bt(o.play) - fast) / slow));
+    land = landOf();
     if (bt(B) - land >= bt(o.play)) t = bt(B) - land;
   }
+  const tFirst = t;
   const cellG = {};
   p.moves.forEach((m, mi) => { if (stop) return;
     const step = stepOf(mi);
@@ -323,7 +331,7 @@ function tetris(o) {
   for (const id of Object.keys(cellG)) k.T(K.alpha(k.at(tDone), cellG[id], 0, 0.6));
   k.T(K.move(k.at(bt(o.done + 2)), G, 0, above, tGone - bt(o.done + 2), 2, 2));
   k.T(K.alpha(k.at(tGone + 0.3), G, 0, 0.3));
-  return { objects: k.out, placed, plan: p, bang: tBang, empty: script ? p.board.every(row => row.every(c => !c)) : false, box: { cx, cy: o.cy, w, h } };
+  return { objects: k.out, placed, plan: p, bang: tBang, down: tDown, first: tFirst, slow: slowF, empty: script ? p.board.every(row => row.every(c => !c)) : false, box: { cx, cy: o.cy, w, h } };
 }
 
 if (require.main === module) {

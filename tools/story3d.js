@@ -54,7 +54,7 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { cut: 45.45, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { cut: 45.45, zoomFrom: 1.25, settle: 1.2, cy: -35, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35], socks: [48.85, 50.25, 57.7], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35, offAt: 60.75,
   catChase: [52.55, 53.95, 54.2] };
@@ -103,7 +103,7 @@ const spec = {
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
-  tv: { flash: 20.5, on: 20.65, off: 45.45, zoom: 0.5, tilt: -8, catPaw: [26.6, 30.6], band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 250, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
   monitor: MON,
@@ -161,7 +161,7 @@ const spec = {
       props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]] },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
-    { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62,
+    { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
       path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.0, 1177, 115], [15.8, 1293, 175], [20.6, 2129, 175]],
       props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]] } } },

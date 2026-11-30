@@ -476,6 +476,14 @@ function build(st, ctx, o = {}) {
   } else if (o.handOff != null) {
     // handed to the next part (o.handOff, level seconds; e.g. a flash into the TV, tools/tvscene.js): everything goes at once,
     // under the next part's own cover; the real player stays hidden (the next part shows it)
+    // round 6 (Evgeni 2026-11-30: "the insta jumps into the next scenes ... make everything disspear besides the tv and then
+    // slowly zoom in"): o.handFade = {t, secs, zoom, off: [dx, dy]} -- from t the scene clears but for the things marked keep
+    // (the TV) and the cube, while the camera eases in toward them; the next part takes over at handOff
+    if (o.handFade) { const hf = o.handFade, gNT = ctx.group(), xf = xOfT(hf.t), d = o.handOff - hf.t;
+      for (const q of out) { const g = String((q.props || {})[57] || "").split("."); if (q.props && !q.keep && g.includes(String(gT))) q.props[57] = g.concat(String(gNT)).join("."); }
+      add([T.alpha(xf, gNT, 0, hf.secs || 0.5), T.alpha(xf, gSh, 0, 0.3)]);
+      if (hf.zoom) add([T.zoomE(xf, hf.zoom, d, 2)]);
+      if (hf.off) add([T.camOffset(xf, hf.off[0], hf.off[1], d, 2)]); }
     for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xOfT(o.handOff), g, 0, 0)]);
   } else if (o.coverUntil == null) {
     for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xOfT(t1 + 0.1), g, 0, 0.4)]);

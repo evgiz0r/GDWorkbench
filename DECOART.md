@@ -855,3 +855,42 @@ every 2 beats); the scene's `wave` -- one blending square (211, T2) per column r
 one group per world column (5000+), all at a rest alpha 0.35, and once a bar a wave rolls through the view left to right at
 700 units/s (rise 0.35 s, fall 1.4 s). A wave must run well past the view (it once stopped in view and left a hard edge),
 and per-cell soft disks (1764) bled into blobs past the blocks and sat under the walls' interior: squares, not disks.
+
+### Round 6 (2026-11-30): seams you can see, one colour, a full ending, no empty views
+
+Evgeni on round 5: "the patterns on the structures are too soft, i dont see them at all, more visible / and still there
+are different colors on hte sections / also in some places the background is just squares idk what happens in the end /
+some very empty sections - as a rule we need to check for such, and think how to add more deco or structures".
+- Patterns: the wave's resting tint (T2, alpha 0.35) lay over the panel seams. The wave is now on T1 zo 9, under the seams
+  (zo 11), rests at 0, and the even glow went into the rock's colour (base [186,64,30], deep [134,46,22]); the seams are
+  2.6 units wide (structdesign SW, was 1.4) in a darker inline [24,5,4].
+- Colour per section: one hell rung through the chunk (the rung changed per section); the wave a narrow heat streak (rise
+  0.12 s, fall 0.35 s, opacity 0.3: its 1.4 s trail had tinted half the screen, so one part of a wall read brighter).
+- The ending: the mountains end in one long low ridge (hellsky `peaks` tail, 1600: its centre at the range's end, its slope
+  running 800 past), the horizon, fog and lava glow in one wide tail piece each (the strips stop where it starts: see-through
+  1293 overlaps draw bright seams), and the floor's slab past its last block is 3000 wide in the floor's deep colour with
+  its row seams and lit top line. All centred inside the level, so it is no longer.
+- Empty views: `tools/emptyview.js` (rules.js "empty views") rasters the view along the run in 30-unit cells against the play
+  layers (B2 up, glows and anything under 30% opacity left out) and flags 1 s+ with a 6x6 block hole and under 60% filled;
+  on round 5's F it found the ship stretch at 11-12 s (his screenshot) and the run-out. `tools/bgfill.js` stands a background
+  tower in every such hole as the level is built (scene `fill`): a dark silhouette of the rock on B2 from the floor or hanging
+  from above the view, a lit outline, a cap, glowing windows. Round 6 F: the ship stretch is filled; the last 3 s (the run-out
+    past the last jump, 26.3-29.5 s) still flagged in the first build. Fixed the same day (the coordinator: background deco
+  needs no extra length): a run-out skyline (bgfill `runout`) -- 3-4 towers built in the 300 units past the last gameplay,
+  each in its own group locked to the player's x at 0.7-0.97 (scenekit lockX), so they start on the right of the view and fan
+  out slowly into the end screen while their build positions stay inside the level. emptyview passes, F stays 29.1 s.
+  Gotcha: every object counts for the level's end, triggers too, and structdeco's floor and sky run to the furthest object +
+  600: a scene object (a tower, an alpha trigger timed past the rock) beyond the gameplay pushed the end out 0.9-1.4 s.
+
+### Round 7 (2026-11-30): cracks and lava
+
+Evgeni on round 6: "i still dont see any clear patterns, its too soft. the buildings and deco look nicer. im thinking some
+more deco in missing places. some lava things flowing from top to bottom here and there in the structures especially where
+its empty, behind the gameplay". `tools/lavafall.js` (scene keys `cracks`, `lava`):
+- cracks: from 28% of the open-top cells a crooked walk down through the rock (blockart's veins), a soft glow under a hot
+  tapering core, on T1 zo 12-13 above the panel seams: a pattern that reads at a glance (45% of cells read as lightning).
+- lava streams down the rock: from an open top down a column of 3+ cells, one every ~7 blocks, over the design (T1).
+- lava falls in empty sky: from the underside of rock above the player's band (or from above the view) down to rock or the
+  floor, on B2, never across the route's band +-60 (lava there reads as a hazard), with a splash glow.
+- flowing: every lava column is cut in 15-unit segments in 4 groups by height; every 2 beats a bright band runs down
+  (alpha triggers), the groups resting at 0.55.

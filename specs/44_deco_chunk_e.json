@@ -1,7 +1,7 @@
 {
  "name": "GDLM 44 deco chunk e everything",
  "desc": "Deco variant E (everything) of a 30 s Hellgate stretch.",
- "notes": "b's 2-beat pulse + c's creatures, the sky at its hottest from the drop on. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
+ "notes": "b's 2-beat pulse + c's creatures. Gameplay identical to GDLM 44 deco chunk (tools/decochunk.js). built by tools/typebuild.js from briefs/44_deco_chunk.types.json: 5 sections from section types (entrance, ball, closecube, fly, closecube), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
   "custom": 343707
  },
@@ -140,14 +140,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -160,9 +160,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -206,7 +206,7 @@
     ],
     "sky": 0,
     "backdrop": "a",
-    "rung": 2,
+    "rung": 3,
     "hue": 8
    },
    {
@@ -214,14 +214,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -234,9 +234,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -288,14 +288,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -308,9 +308,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -362,14 +362,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -382,9 +382,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -436,14 +436,14 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      150,
-      44,
-      24
+      186,
+      64,
+      30
      ],
      "deep": [
-      98,
-      26,
-      16
+      134,
+      46,
+      22
      ],
      "inner": [
       200,
@@ -456,9 +456,9 @@
       40
      ],
      "inline": [
-      36,
-      8,
-      6
+      24,
+      5,
+      4
      ],
      "glow": [
       255,
@@ -8063,8 +8063,14 @@
    "hi": 0.25
   },
   "wave": {
-   "per": 2
+   "per": 2,
+   "rise": 0.12,
+   "fall": 0.35,
+   "opacity": 0.3
   },
+  "fill": true,
+  "cracks": true,
+  "lava": true,
   "live": {
    "horde": [
     {
