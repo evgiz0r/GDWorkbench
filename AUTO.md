@@ -589,3 +589,22 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   splice's seam colour triggers for the sky channels removed; the signature placed for the held view.
 - Checked in the viewer / video: clears with no press, 0 PORT / 0 FLASH (popin.js), hops 0.46/s (autojank).
   Open: the GD run (LABS.md "GDLM 93").
+- **v2 (Evgeni's run, 2026-11-30: "when the pong plays there is no text / there is still no auto sign in the start / i want
+  some effects on the blocks with the song, something more dynamic / A text in the start after the auto sign when the
+  gameplay starts a bit 'Another auto? This has to be good...' / some more colors into the pong / i want some cooler
+  ending, maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"):**
+  - "BORING" missing in GD: the word sat on the pong glass on the same layer (B1). GD sorts z order only inside one sprite
+    sheet and text draws from the font's, so the glass covered it (the tetris text, on the open sky, showed). The screens are
+    on B2 / B3 now, words on B1; `tools/textcover.js` flags a word over a same-layer block (it found the same in 5 other
+    levels: Hellgate auto calm's AUTO sign, GDLM 95's dialogue, GDLM 90, the live scenery lab, the signs lab -- levelsigns.js
+    fixed at the source). knowledge/text_design.md.
+  - Two designed signs at the start (tools/levelsigns.js, arcade neon): AUTO at beat 81, then "ANOTHER AUTO? / this has to
+    be good..." at beat 99.5, each at the first beat with open air 150-250 over the ground while it shows.
+  - The blocks pulse with the song: the rims on every beat, the glow on each bar's first beat (each part its own accent:
+    violet, cyan, amber), every light role flashes white on the song's cuts (beats 114, 128, 160, 176, 196, 228, 244).
+  - Pong in colour: pink and green paddles, the ball takes the hitter's colour, the frame flashes it on each hit, the glass
+    drifts through four dark tints (one every 8 beats).
+  - The ending: the auto plays to the last second (C runs to beat 259, a 2-block run-out), the signature over it. autobeat's
+    default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every auto level;
+    `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
+    ending" needs a saved route, so it never looked at an auto level.
