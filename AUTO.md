@@ -589,3 +589,35 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   splice's seam colour triggers for the sky channels removed; the signature placed for the held view.
 - Checked in the viewer / video: clears with no press, 0 PORT / 0 FLASH (popin.js), hops 0.46/s (autojank).
   Open: the GD run (LABS.md "GDLM 93").
+- **v2 (Evgeni's run, 2026-11-30: "when the pong plays there is no text / there is still no auto sign in the start / i want
+  some effects on the blocks with the song, something more dynamic / A text in the start after the auto sign when the
+  gameplay starts a bit 'Another auto? This has to be good...' / some more colors into the pong / i want some cooler
+  ending, maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"):**
+  - "BORING" missing in GD: the word sat on the pong glass on the same layer (B1). GD sorts z order only inside one sprite
+    sheet and text draws from the font's, so the glass covered it (the tetris text, on the open sky, showed). The screens are
+    on B2 / B3 now, words on B1; `tools/textcover.js` flags a word over a same-layer block (it found the same in 5 other
+    levels: Hellgate auto calm's AUTO sign, GDLM 95's dialogue, GDLM 90, the live scenery lab, the signs lab -- levelsigns.js
+    fixed at the source). knowledge/text_design.md.
+  - Two designed signs at the start (tools/levelsigns.js, arcade neon): AUTO at beat 81, then "ANOTHER AUTO? / this has to
+    be good..." at beat 99.5, each at the first beat with open air 150-250 over the ground while it shows.
+  - The blocks pulse with the song: the rims on every beat, the glow on each bar's first beat (each part its own accent:
+    violet, cyan, amber), every light role flashes white on the song's cuts (beats 114, 128, 160, 176, 196, 228, 244).
+  - Pong in colour: pink and green paddles, the ball takes the hitter's colour, the frame flashes it on each hit, the glass
+    drifts through four dark tints (one every 8 beats).
+  - The ending: the auto plays to the last second (C runs to beat 259, a 2-block run-out), the signature over it. autobeat's
+    default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every finished auto level (a piece made for splicing, `ending: false`, keeps the long run past its seam);
+    `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
+    ending" needs a saved route, so it never looked at an auto level.
+- **v2 in GD (Evgeni's run, 2026-11-30 03:52, "it works but i died on 97% lol troll auto"):** the auto killed him at
+  99.1 s on the first of the two spikes after the robot -> cube portal; the sim clears it. A physics gap, not the design: the
+  robot rides a 45-degree slope (1338 at x 35881) lower than the sim and is launched later and harder (vy 7.673 vs the
+  sim's ~7.0), so it reaches the cube portal 16-20 units higher; robot -> cube keeps vy (-4.743), the sim zeroes it.
+  Numbers: local/tmp/pf93.txt, real_stats. Until the robot's slope is calibrated (PHYSICS.md), an auto level keeps robot
+  slopes away from its hazards, or gives the landing a margin of a block either way.
+- **His idea from that death (03:54): "can we do something like actually? looks like we die into a spike? but we dont?
+  with the death effect"** -- a fake death as a planned troll: the player seems to hit a spike, the death burst plays
+  (EFFECTS.md "fake death": hide player + shards and a ring in the player's colour + shake + a zoom punch), then the
+  player is shown again a beat later and the auto carries on (maybe a sign: "just kidding"). The spike is deco (no hitbox),
+  the real path passes it; the timing reads as a real death. For GDLM 93: put it near the end, where his real death was
+  (~97%), so the joke lands on the same spot. Never in a played level (only autos / scenes): a fake death in gameplay
+  confuses what killed you.

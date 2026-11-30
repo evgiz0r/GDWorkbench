@@ -106,8 +106,18 @@ if (cmd === "spots" || cmd === "add") {
   // the hearts HUD's first-attempt copy locks at x 280 (~0.9 s in): its height follows the camera's ground row there
   const hudLockX = 280, Pr = GD.run(GD.makeWorld(R.level.objects.map(o => Object.assign({}, o, { x: o.x - dx })), L.header), ev).path;
   const sH = Pr.find(q => q.x >= hudLockX - dx) || Pr[0], hudCamY = CAM.want(sH) > 90 ? Math.round(CAM.want(sH)) : 0;   // GD's camera had not moved at x 280 on Hellgate's 3-row ramp (probe log: cam y 0) while want() said 18 -> the hearts sat 18 too high on the first attempt (Evgeni: "a bit too high on the first attempt")
+  // each checkpoint's banner in the level's own look (lib/lives.js banner): the blocks' and hazards' colour channels within 10
+  // blocks of the spot, and the route's top there (the banner hangs 45 above it; under its bottom upside down)
+  const OBJ = require("../lib/objects.js"), modeOf = a => { const m = new Map(); for (const v of a) m.set(v, (m.get(v) || 0) + 1); return [...m].sort((p, q) => q[1] - p[1])[0]; };
+  for (const c of chosen) {
+    const near = L.objects.filter(o => Math.abs(o.x - dx - c.x) < 300 && o.props && o.props["21"]), kind = o => (OBJ.objInfo(o.id) || {}).kind;
+    const b = modeOf(near.filter(o => kind(o) === "solid").map(o => +o.props["21"])), h = modeOf(near.filter(o => kind(o) === "hazard").map(o => +o.props["21"]));
+    c.body = b ? b[0] : undefined; c.accent = h ? h[0] : c.body;
+    const ys = Pr.filter(q => Math.abs(q.x - c.x) < 150).map(q => q.y);
+    if (ys.length) c.markY = c.grav === -1 ? Math.min(...ys) - 45 : Math.max(...ys) + 45;
+  }
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ minGroup: usedG + 1, lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
+  const sys = LV.build({ minGroup: usedG + 1, lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
@@ -130,6 +140,22 @@ if (cmd === "check") {
   // --route: the cheap check (no solve) -- from each checkpoint, does the level's own route still clear? The respawn lands
   // on the checkpoint's floor at the start speed, where the route is a grounded cube too, so the route's presses after
   // that x are moved onto the respawn's clock (a few ticks either way tried) and played to the end.
+  // the checkpoint markers (lib/lives.js banner): deco only, never on the route (Evgeni 2026-11-30: "its deco so much softer
+  // and bit different"): the marker group is the one its alpha trigger (1007 at y -360) fades; every object in it must be a
+  // plain deco shape (no solid / hazard id) and stay clear of the player's box along the route
+  {
+    const at = L.objects.find(o => o.id === 1007 && Math.round(o.y) === -360 && o.props && o.props["51"]);
+    if (at) {
+      const g = String(at.props["51"]), mk = L.objects.filter(o => String((o.props || {})["57"] || "").split(".").includes(g));
+      const OBJ = require("../lib/objects.js"), bad = mk.filter(o => ["solid", "hazard", "slope"].includes((OBJ.objInfo(o.id) || {}).kind));
+      const box = o => { const p = o.props || {}; if (o.id === 1764) { const r = 4 * (+p["32"] || 1); return [o.x - r, o.x + r, o.y - r, o.y + r]; }
+        const w = 15 * (+p["128"] || +p["32"] || 1), h = 15 * (+p["129"] || +p["32"] || 1); return [o.x - w, o.x + w, o.y - h, o.y + h]; };
+      const Pm = GD.run(GD.makeWorld(L.objects, L.header), ev).path, boxes = mk.map(box);
+      let hit = 0; const where = [];
+      for (const b of boxes) { const q = Pm.find(s => s.x + 15 > b[0] && s.x - 15 < b[1] && s.y + 15 > b[2] && s.y - 15 < b[3]); if (q) { hit++; where.push(Math.round(b[0])); } }
+      console.log(`markers: ${mk.length} objects, ${bad.length} gameplay-like, ${hit} on the route${hit ? " (x " + [...new Set(where)].slice(0, 6).join(", ") + ")" : ""} -> ${bad.length || hit ? "FIX" : "ok"}`);
+    }
+  }
   if (args.includes("--route")) {
     const fresh = GD.run(GD.makeWorld(L.objects, L.header), ev), P = fresh.path;
     console.log(`from the start: the route ${fresh.done ? "clears" : "DIES at x " + Math.round(P[P.length - 1].x)}`);

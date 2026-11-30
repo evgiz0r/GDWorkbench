@@ -148,9 +148,9 @@
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "94fc96d",
-    "at": "2026-11-29T23:56:08+00:00",
-    "msg": "GDLM 90: table dressing and the room round the tables, painted TV skies (gradient, sun glo"
+    "hash": "a86132c",
+    "at": "2026-11-30T01:21:59+00:00",
+    "msg": "GDLM 90 round 4: 3D ball room, GD-inside-GD monitor ending, TV hole fix, varied ship corri"
    },
    "pics": [
     {
@@ -175,61 +175,62 @@
   {
    "id": "tower",
    "n": 3,
-   "name": "Tower of faces",
+   "name": "Tower of Skill",
    "kind": "Tower climb",
-   "goal": "5 floors, normal to demon, each in its face colours; 3-2-1 between floors, the song synced through teleports.",
-   "song": "Sheol (Xtrullor, CC BY-SA), five parts 48-68 s",
+   "goal": "5 floors, normal to demon, each in its face colours; floors several screens long with the camera following; one unbroken song.",
+   "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
    "level": "levels/gdlm_89_tower_of_faces.gdlvl",
    "base": "gdlm_89_tower_of_faces",
-   "version": "GDLM 89 v3",
+   "version": "GDLM 89 v4",
    "stage": "viewer",
    "thread": {
     "title": "Build a tower climb section",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gon3G46ejYNM7zgqGnvdRJMej"
    },
    "done": [
-    "Floors from our section generators (rebuilt on the faster cube pieces), harder each floor (windows 238 to 88 ms)",
-    "Sheol jumps to each floor's part over the 3-2-1",
-    "View glides up 1.2 s; a 1-5 strip in face colours",
-    "Rooms, teleports, 3-2-1 checked in GD on GDLM 86"
+    "Floors ~4 screens long, the game camera following (a staircase of rooms)",
+    "Sheol never jumps: each floor starts on its bar to the tick",
+    "Harder each floor: 0.95 to 1.27 presses/s, windows 238 to 96 ms",
+    "Can't die or skip in a transition (checked: an extra press every 0.1 s)",
+    "Deco pass: a design per floor, beat effects from the drop, the signature",
+    "v3 checked in GD: landings, teleports, camera"
    ],
    "open": [
-    "Song jumps not checked in GD yet (say \"play 89\")",
-    "Rooms look empty above the run: deco around the tower",
-    "Floors are 30 columns: even the faster cube pieces give 3 presses there (~1 a second); more needs wider rooms, which means zooming out further"
+    "v4 not played in GD yet",
+    "Deco is a first pass: look in the viewer and mark what to change"
    ],
    "shots": [
     {
-     "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+     "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
      "crop": [
       0,
       0,
-      960,
+      1920,
       540
      ],
      "cap": "normal and hard floors"
     },
     {
-     "img": "/mnt/project-files/tower/gdlm89_v2_floors.png",
+     "img": "/mnt/project-files/tower/gdlm89_v4_floors.png",
      "crop": [
-      960,
-      540,
-      960,
+      0,
+      1080,
+      1920,
       540
      ],
-     "cap": "insane to demon"
+     "cap": "demon floor and the end"
     }
    ],
    "links": [
     {
-     "t": "lab row: LABS.md GDLM 89 v2"
+     "t": "lab row: LABS.md GDLM 89 v4"
     }
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "42e65bb",
-    "at": "2026-11-30T01:59:45+02:00",
-    "msg": "Tower of faces v3: floors rebuilt on the faster cube pieces, 10 candidates a floor, print "
+    "hash": "3366459",
+    "at": "2026-11-30T03:32:53+02:00",
+    "msg": "TowerOfSkill-GDWB (GDLM 89 v4): long floors on one unbroken Sheol, deco pass (#195)"
    },
    "pics": [
     {
@@ -238,7 +239,7 @@
     },
     {
      "src": "shots/tower_1.jpg",
-     "cap": "insane to demon"
+     "cap": "demon floor and the end"
     }
    ]
   },
@@ -251,60 +252,62 @@
    "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
    "level": "levels/gdlm_93_highscore_auto.gdlvl",
    "base": "gdlm_93_highscore_auto",
-   "version": "GDLM 93 v1",
+   "version": "GDLM 93 v2",
    "stage": "viewer",
    "thread": {
     "title": "Build the auto level with pong and tetris",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
    },
    "done": [
-    "Normal auto 0-13 s, pong from the drop, tetris from 53 s (PR 179)",
-    "Clears with no press, drop exactly on its beat, at most 3 quick triggers in a row",
-    "Nothing pops in on screen (viewer video)"
+    "v1 played in GD: static camera pans work (PR 179)",
+    "v2 (PR 197): BORING now on top of the pong glass (GD hid text under a same-layer block)",
+    "AUTO sign, then \"ANOTHER AUTO? this has to be good...\"",
+    "Blocks pulse on the beats, flash on the song cuts; coloured pong",
+    "The auto plays to the very end, signature over it"
    ],
    "open": [
     "Your look in the viewer",
-    "GD check: do the static cameras pan smoothly (lab queued)"
+    "Your GD run of v2 (BORING and the signs should now show)"
    ],
    "shots": [
     {
      "file": "levels/gdlm_93_highscore_auto.gdlvl",
-     "t": 8,
-     "cap": "the normal auto"
+     "t": 1.4,
+     "cap": "the AUTO sign"
     },
     {
      "file": "levels/gdlm_93_highscore_auto.gdlvl",
-     "t": 30,
-     "cap": "pong below"
+     "t": 34,
+     "cap": "pong in colour, BORING"
     },
     {
      "file": "levels/gdlm_93_highscore_auto.gdlvl",
-     "t": 70,
-     "cap": "tetris above"
+     "t": 97,
+     "cap": "auto to the end"
     }
    ],
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "cee8aef",
-    "at": "2026-11-29T23:12:01+00:00",
-    "msg": "GDLM 93 Highscore: the arcade auto (pong under the lane, tetris above), static cameras in "
+    "hash": "a1250c5",
+    "at": "2026-11-30T01:41:20+00:00",
+    "msg": "GDLM 93 v2: pong word shows in GD, start signs, beat pulses on the blocks, coloured pong, "
    },
    "pics": [
     {
      "src": "shots/highscore_0.jpg",
-     "cap": "the normal auto",
-     "t": 8
+     "cap": "the AUTO sign",
+     "t": 1.4
     },
     {
      "src": "shots/highscore_1.jpg",
-     "cap": "pong below",
-     "t": 30
+     "cap": "pong in colour, BORING",
+     "t": 34
     },
     {
      "src": "shots/highscore_2.jpg",
-     "cap": "tetris above",
-     "t": 70
+     "cap": "auto to the end",
+     "t": 97
     }
    ]
   },
@@ -388,8 +391,8 @@
    ]
   }
  ],
- "at": "2026-11-30T01:03:19.097Z",
- "commit": "1f8833e",
+ "at": "2026-11-30T01:44:29.894Z",
+ "commit": "97a8fa8",
  "mains": [
   {
    "n": 1,
