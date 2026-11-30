@@ -18,6 +18,40 @@ const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 
 function build(ctx, o) {
+  if (o.window) return buildWindow(ctx, o);
+  return buildOwn(ctx, o);
+}
+// the ending through the room's own computer (tools/ballroom.js o.ending, Evgeni 2026-11-30: "i dont want it flashing back a new
+// computer. i want to play in that computer we jumped in"): the room draws the monitor and cuts its screen out; this draws only
+// what is seen through it -- the small level's sky, ground, scanlines and its LEVEL COMPLETE -- locked to the camera from the
+// window's anchor (o.window: {anchor: the camera centre's x when the room locked, hw, hh: the hole's half size in world units},
+// o.Yh the world y the camera centres on)
+function buildWindow(ctx, o) {
+  const out = [], add = a => { for (const q of a) out.push(q); }, notes = [], X = o.xOfT, w = o.window;
+  const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
+  const A = w.anchor, Yh = o.Yh, hw = w.hw, hh = w.hh, gIn = ctx.hideAtStart(ctx.group()), tA = o.a0, dur = o.end - tA + 1;
+  const ix0 = -hw - 200, ix1 = hw + 200, iy0 = Yh - hh - 60, iy1 = Yh + hh + 60;
+  const R = (x0, x1, y0, y1, ch, z, zo, gs = [gIn]) => add(D3.tiles(A + x0, A + x1, y0, y1, ch, z, zo, gs));
+  const top = [40, 90, 220], low = [90, 160, 255], n = 8;
+  for (let k = 0; k < n; k++) { const f = k / (n - 1), c = top.map((v, i) => Math.round(v + (low[i] - v) * f)), y1 = iy1 - k * (iy1 - 0) / n;
+    R(ix0, ix1, y1 - (iy1 - 0) / n, y1, C(c), "B4", -10 + k); }
+  const gridC = C([255, 255, 255], 0.06); for (let x = ix0 + 40; x < ix1; x += 60) R(x, x + 2, 0, iy1, gridC, "B4", -2);
+  R(ix0, ix1, iy0, 0, C([28, 60, 170]), "B1", 5); R(ix0, ix1, -2, 1, C([200, 230, 255]), "B1", 6);
+  const scan = C([0, 0, 0], 0.08); for (let y = iy0 + 6; y < iy1; y += 12) R(ix0, ix1, y, y + 1.4, scan, "T1", 39);
+  add([T.lockCamera(X(tA), gIn, dur, { y: false }), T.alpha(X(tA), gIn, 1, 0), T.showPlayer(X(o.a1 - 0.2))]);
+  if (o.complete) { const xc = X(o.complete), gL = ctx.hideAtStart(ctx.group()), gStar = ctx.hideAtStart(ctx.group()), gold = C([255, 214, 70]), wht = C([255, 255, 255]);
+    const tx = A - 70, ty = Yh + 5;
+    add([K.text(tx, ty, "LEVEL COMPLETE!", 0.9, { ch: gold, z: "T3", zo: 70, groups: [gL] })]);
+    add([K.text(tx, ty - 35, "GD inside GD inside GD", 0.4, { ch: wht, z: "T3", zo: 70, groups: [gL] })]);
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r = 120 + (k % 2) * 24; out.push(O(497, A + Math.cos(a) * r, ty - 10 + Math.sin(a) * r * 0.45, { ch: k % 2 ? gold : wht, z: "T3", zo: 69, s: (4 + (k % 3)) / 15, groups: [gStar] })); }
+    add([T.lockCamera(X(tA), gL, dur, { y: false }), T.lockCamera(X(tA), gStar, dur, { y: false }), T.move(X(tA), gL, 0, 120, 0, 0),
+      T.alpha(xc, gL, 1, 0.1), T.move(xc, gL, 0, -120, 0.45, 8), T.hidePlayer(xc), T.alpha(xc + 40, gStar, 1, 0.2)]);
+    for (let t = o.complete + 0.3, k = 0; t < o.end; t += 0.6, k++) add([T.rotate(X(t), gStar, 30, 0.6), T.alpha(X(t), gStar, k % 2 ? 1 : 0.5, 0.3)]); }
+  { const band = o.band || [0, 160], m = 15;
+    if (Yh - hh > band[0] - m || Yh + hh < band[1] + m) notes.push({ level: "FAIL", what: `the window (y ${(Yh - hh).toFixed(0)}-${(Yh + hh).toFixed(0)}) does not hold the band ${band[0]}-${band[1]} with a ${m}-unit margin` }); }
+  return { objects: out, notes };
+}
+function buildOwn(ctx, o) {
   const out = [], add = a => { for (const q of a) out.push(q); }, notes = [], X = o.xOfT;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
   const [ix0, ix1, iy0, iy1] = o.inner || [-260, 420, -40, 250];

@@ -141,6 +141,43 @@ tv, but still 3d ) and a level complete inside the computer".
 - It ends with a "LEVEL COMPLETE" inside the monitor (our own drawn text and burst on the monitor's screen, not GD's), the room
   still lit around it (the cat can react), then the signature.
 
+## His notes after round 4 (a86132cd, 2026-11-30 03:32, "ok a lot improved")
+
+- **The cat at the TV is hard to see.** He wants the cat's paw to come into the TV and cover part of the gameplay for a
+  while -- a slow reach in, a hold, a slow pull back (never a jump in one frame) -- while the route under it stays readable
+  (it hides deco and the far part of the screen, never the ship or the next obstacle: checklist "big things stand behind the
+  path").
+- **The last 3D part (the ball room) looks a bit janky again.**
+- **The play sits too low on the left** of the view there (the diagonal floor puts the ball near the bottom-left).
+- **A click doesn't move us forward enough, so it feels almost like a spider from that view**: in the 3D floor plan a gravity
+  flip rolls the ball across the room (wall to wall) and the view shows it as a sideways hop, with little forward travel.
+  Each flip should read as going forward: lay the floor plan so the run's direction is the screen's main axis and a flip is
+  a short crossing of a narrower floor, or stretch x / squeeze the cross-room distance in the view.
+- **The ending stays in the same scene, no cut to a new computer** (03:32): "i dont want it flashing back a new computer. i want
+  to play in that computer we jumped in. in that scene. and it goes sllooooooooooowly bigger until its full screen". The
+  monitor the ball jumps into is the one on the desk in the room; the small GD level starts on THAT screen, in the room as it
+  is (no flash, no swap to a separate big monitor), and the camera slowly zooms in on it over the whole ending until the
+  screen fills the view -- "with the whole scene around" (03:33): the desk, the room and the cat stay drawn and zoom with it
+  (they slide out of the frame as it grows; nothing is hidden or cut away). The play inside stays inside the hole all the way (checklist "Gameplay inside a drawn screen").
+
+## His notes on round 5 (2026-11-30 04:26)
+
+- **One cat, the same drawing everywhere**: "the cat is ugly in the second, can we reuse the exact same one as in the first
+  table?" -- the kitchen table's cat (tools/depthprops.js) is THE cat; the TV-paw cat and the room cat use the same model
+  (same shapes, colours, proportions), only posed / scaled.
+- **Slower motions around the play**: "the switching is fine, but the motions around have to be slower. the hand the cat,
+  slower movements" -- the remote hand and the cat move at least ~2x slower (each move 0.6-1 s+, eased), the channel switch
+  itself stays as it is.
+- **The last part (the room) looks skewed / warped and janky**: "the last part is scewed with no gameplay. it looks bit
+  wrapped". He wants the SAME view as the kitchen table -- the table's iso projection, extended down to the floor -- so the
+  room part is drawn in the one projection the level already uses (no new skew), with the gameplay visible in it.
+- **More behind the TV** (04:28): a picture on the wall behind the TV -- a framed picture of the cat holding a cup (the same
+  cat, a wink at the cup it pushed off the kitchen table). "its all the same cat."
+- **Transitions are too instant**: "we should slowdown a bit and show the effect, otherwise its instant" -- every hand-over
+  (table -> TV, TV -> room, room -> computer) takes its time: ~1-1.5 s where the effect is seen happening (the zoom, the
+  static, the pieces moving into place), eased, not a cut. Slow motion on the player during it is fine (checklist "a
+  no-gameplay story moment is slowed down so it reads").
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).

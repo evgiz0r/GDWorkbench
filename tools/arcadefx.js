@@ -32,9 +32,13 @@ function screen(k, cx, cy, w, h, ch, G) {
   k.sq(cx, cy, w, h, ch.glass, "B2", 2, [G]);                     // the glass
 }
 // typed: one letter at a time on the beats (each letter its own text object and group, faded in)
+// one letter's advance at scale 1 in GD's big font (units; capitals ~ 25, an I or punctuation about half, M / W wider)
+const GLYPH_W = c => (c === "I" || c === "!" || c === "." || c === "," || c === "'" ? 0.5 : c === " " ? 0.6 : c === "M" || c === "W" ? 1.2 : 1) * 25;
 function typed(k, str, x, y, scale, ch, G, g0, times, z = "B1") {
   // per-letter widths (GD's text font is not monospace: an I or a space is narrow)
-  const wOf = c => (c === "I" || c === "!" || c === "." ? 0.5 : c === " " ? 0.7 : c === "M" || c === "W" ? 1.2 : 1) * 15 * scale * 1.05;
+  // v4 (Evgeni 2026-11-30, v3 in GD: "the boring letters mangled up"): GD's big font is far wider than the 15.75 units a letter
+  // v1-v3 gave it (the viewer's stand-in font is narrower, so it looked fine there); textcover.js LETTERS checks the spacing
+  const wOf = c => GLYPH_W(c) * scale;
   const total = [...str].reduce((a, c) => a + wOf(c), 0), ids = [];
   let cx = x - total / 2;
   [...str].forEach((c, i) => {
@@ -228,4 +232,4 @@ if (require.main === module) {
     console.log(boardText(p)); }
   else console.log("usage: node tools/arcadefx.js tetris [--seed N] [--pieces 12]");
 }
-module.exports = { pong, tetris, plan, boardText, SHAPES };
+module.exports = { GLYPH_W, pong, tetris, plan, boardText, SHAPES, kit, screen };

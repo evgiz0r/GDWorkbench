@@ -617,3 +617,11 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   readable (levelsigns readHold, riding the camera). One intensity per song stretch (0.2 .. 1) drives block body colours
   (every 16 beats .. every beat), rim / inline / glow / inner pulses, shakes, zoom punches and camera sways; the last drop
   (beat 240) has no white flash. The troll: `effects.js fakeDeath` ~95% (deco spike, the death burst, hidden 0.8 s, back).
+- **v4 (Evgeni's v3 run, 2026-11-30: "auto worked, the fotnt bit too small / and the boring letters mangled up / its still a
+  bit dim in the end"; then "some 'pumping circle' on our icon like in those electronic videos. when the tetris starts maybe" and
+  "the ground effects are also very minor"):** signs sized for the zoom (label 0.5, x2 at zoom 0.5), letters spaced by GD's
+  font (arcadefx GLYPH_W, 25 units a capital); textcover LETTERS / SMALL catch both. The finale (from beat 240, `--finale`):
+  the sky, ground and MG in a vivid hue every 4 beats swelling on each beat, the blocks' light roles held bright, a path trail;
+  `effects.js pump` from the tetris (beat 176) on; the floor flashes to a bright tint on every beat, near-white on bars
+  (measured 59 -> 120 light, was 60 -> 100). `tools/endbright.py`: the end's light 15.7 -> 43.5 (level median 23), bright
+  share 1.4% -> 4.3%: ok.
