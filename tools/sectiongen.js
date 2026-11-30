@@ -1077,6 +1077,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // in a spike, and ends right after its latest press, so a late flip rolls into it instead of off the edge; the flip
   // window itself (win) narrows a little more. 0 = the old ball.
   const tight = travel === ballTravel ? clamp(o.ballTight ?? (d - TIERS.normal) / (TIERS.harder - TIERS.normal), 0, 1) : 0;
+  const rollFast = 1 + 0.6 * tight + (tight ? 0.5 * Math.max(0, d - TIERS.harder) : 0);   // the roll between flips, / this (see below)
   const rollBase = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5))]);   // the ball's roll between presses for this generation
   const win = mix(2.6, 1.4) * (1 - 0.25 * tight), late = win / 2, early = win / 2;   // flip window, columns: half of it after the planned press, half before
   // THE ENTRY (Evgeni 2026-11-28, random): the row it comes in at (a mass from the ground), and the band the mode portal
@@ -1088,7 +1089,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // if i am in height x100"): a hidden portal of the mode on a surface (L ball, P spider: the roller runs through it, so it
   // can't be skipped) re-bands around it (lib/physics.js: floor = its y - band/2), so the band wanders up and down the map;
   // the next surfaces are built in the new band. The ground spikes and the ceiling bar follow the band.
-  const moverCh = mode === "spider" ? "P" : "L", CL = climber(o.seed, H, BT, tall); let O = O0, dr = 0, prevPortal = false;
+  const moverCh = mode === "spider" ? "P" : "L", CL = climber(o.seed, H, BT, tall); let O = O0, dr = 0, prevPortal = false, sinceBig = 0;
   while (S[S.length - 1].c1 < W) {
     { const p = S[S.length - 1];
       if (tall && S.length > 1 && p.c1 - p.c0 >= 4 && p.c1 < W - 4 && (R.chance(0.6) || dr)) {
@@ -1135,7 +1136,9 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     // BIG FLIPS (Evgeni 2026-11-28: "we can allow bigger spider patterns along the y ... the spider patterns still dont do
     // big jumps, max half screen im seeing. same for ball"): now and then (more on a tall map) a flip goes to the band's very
     // edge and the next one crosses the whole band, floor to ceiling (BT - 1 rows: 7 for the ball, 8 for the spider)
-    const bigNow = !!p.bigNext && !p.portalNext, bigNext = !bigNow && !p.portalNext && !p.bigNext && R.chance(o.bigFlip ?? (H > BT ? 0.15 : 0.08));
+    // (a timed ball flips more often, so after 3 flips with no big one the next two make one: gencheck nobigflip)
+    const bigNow = !!p.bigNext && !p.portalNext, bigNext = !bigNow && !p.portalNext && !p.bigNext && (R.chance(o.bigFlip ?? (H > BT ? 0.15 : 0.08)) || (tight > 0 && sinceBig >= 2));
+    sinceBig = bigNow ? 0 : sinceBig + 1;
     let y = side < 0 ? clamp(p.y + pst, Math.max(3, p.y + 2), edge ? BT - 1 : BT - 2) : clamp(p.y - pst, edge ? 0 : 1, Math.min(BT - 4, p.y - 2));
     if (bigNow || bigNext) y = side < 0 ? BT - 1 : 0;
     const kind = side < 0 ? (y >= BT - 2 ? "mass" : "mid") : (y <= 1 ? "mass" : "mid");
@@ -1155,7 +1158,9 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     let d = Math.abs(p.y - y), flip = p.c1 - (p.end ? 1 : 0), roll = R.pick([R.int(2, 3), R.int(imix(4, 3), imix(6, 5)), R.int(imix(4, 3), imix(6, 5)), R.int(imix(9, 7), imix(12, 9))]);   // short, medium, long: his rests vary a lot (CV ~1)
     // the ball (presses first): the generation's own roll, +-1 column, a long rest one surface in 7 (Evgeni: one click style per generation)
     if (travel === ballTravel) roll = R.chance(0.14) ? R.int(imix(9, 7), imix(12, 9)) : rollBase + R.int(-1, 1);
-    if (travel === ballTravel) roll = Math.max(2, Math.round(roll / style.pace(p.c1)));   // the generation's click style
+    // and a timed ball rolls less between flips (Evgeni 2026-11-30, "too free"; the official ball moves 3.3 legs a second,
+    // ours 1.65, its dwell 0.26 against our 0.6: knowledge/move_study.json): 1.6x the pace at harder, 1.7x insane, 1.8x extreme
+    if (travel === ballTravel) roll = Math.max(2, Math.round(roll / style.pace(p.c1) / rollFast));   // the generation's click style
     // around a portal both rolls are short (the portal a column after its surface's landing, the click 2 after the portal's):
     // the two flips then take about one click's gap, so the clicks keep their rate
     if (portalNext) roll = 1; else if (byPortal) roll = 2;
