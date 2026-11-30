@@ -337,3 +337,7 @@ go on:
 A gap found in the spec is a missing layer or field (VIBES.md "The vibe sheet"); a gap found in the build is something
 the pipeline cannot make yet (a mode compose has no section for, mirror portals, per-beat effects): both go into
 VIBES.md "Results" with the level they came from.
+
+### Every transition gives 0.5 s of grace (2026-11-30)
+
+Evgeni: "doesnt die instantly after some portal if on the ground normally". After a mode / size / dual change a player who lets go and one who holds both live 0.5 s; after a gravity or speed portal on the ground, one who lets go lives 0.3 s. `tools/transitions.js` checks it (score.js gate "transitions", FAIL). typebuild's joins do it by construction: no roof, solid or hazard lower than a full jump over the floor (cube 4 rows, robot 6) from 3 columns before the wall to the next section's apron when a cube / robot arrives or leaves, the ground gate as tall as that jump, a slope up onto the gate's one-block step (a cube that does not press walks up into the portal), and a "back to normal" gravity portal only where the player can come out upside down (tools/gravrepeat.js). Checked on every types brief's layout (no-solve build): 0 fails of 150 transitions.
