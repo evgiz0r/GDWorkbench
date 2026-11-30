@@ -193,7 +193,7 @@ Read from 583 rated levels (numbers only); every one of them writes 10 = seconds
 
 Recipes: a continuous spin = 2015 with 68 360, 70 1, re-fired every T seconds (ease in on the first, out on the last). A
 fake death = hide player + shards and a ring on channel 1005 (the player's colour) moved out + shake + a short zoom punch,
-then show player a second later. As an effect: `FX.fakeDeath(ctx, {t, back, flip})` in tools/effects.js (a deco spike drawn like the real one at the player's front; GDLM 93 v3). "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
+then show player a second later. Pumping circle round the icon (Evgeni 2026-11-30, GDLM 93 v4: "like in those electronic videos"): `FX.pump(ctx, {t0, t1, r, k, kBar, rgb, rgb2})`, a neon ring locked to the player that punches on every beat (harder on bars) with a ghost ring flying out each bar; 497 is a filled disk, so the hole is a disk in the sky's channel (1000) and the whole thing sits on B4 behind the play (two blended disks on T2 read as a white plate). As an effect: `FX.fakeDeath(ctx, {t, back, flip})` in tools/effects.js (a deco spike drawn like the real one at the player's front; GDLM 93 v3). "Onto a table" v1 = zoom out + turn + offset (a flat desk seen from above: Evgeni "my thought was more like actual 3d
 table"). v2, the fake 3D: a room + a table in true perspective (one eye, one vanishing point) covering the screen on T2, all
 locked to the camera; the player hidden; a drawn cube (top, front with the icon's face, side; depth drawn at 0.55 or it reads
 as a long box) moved + scaled (2067 about a centre object) in 4 legs that follow the projection, lifted by lock to player y
