@@ -218,7 +218,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v8 (ready)",
+      "version": "GDLM 93 v9 (ready)",
       "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -243,7 +243,8 @@
         "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\"",
         "v7.1: the cliff up to the pong lane has its block designs again (the deco clip had taken them); new check tools/bareblocks.js",
         "v7.2: the AUTO sign says \"stick till the end ;)\"",
-        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves"
+        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves",
+        "v9: once the tetris score shows, every move the auto makes (jump, flip, mode change) adds +200, with a \"+200\" popping over the plate"
       ],
       "open": [
         "Optional: small geometric fun bits he may add himself"

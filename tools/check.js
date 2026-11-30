@@ -50,7 +50,7 @@ function report(file, opts) {
       const sd = require("./seedsolve.js").solveSeeded(w, opts.seed, { verbose: true });
       if (sd.ok) {
         const p = GD.run(w, sd.events).path;
-        r = { ok: true, events: sd.events, clicks: sd.events.map(e => ({ type: e.type, tick: e.tick, x: p[Math.min(e.tick, p.length - 1)].x, ms: null })) };
+        r = { ok: true, seeded: { repairs: sd.repairs }, events: sd.events, clicks: sd.events.map(e => ({ type: e.type, tick: e.tick, x: p[Math.min(e.tick, p.length - 1)].x, ms: null })) };
         console.log(`   seeded: the pieces' presses + ${sd.repairs} local searches in ${(sd.ms / 1000).toFixed(1)} s`);
       } else if (sd.stuck) { console.log(`   seeded solve STUCK at block ${(sd.dieX / 30).toFixed(1)} (a repair over its time limit; local/issues.jsonl): not solving the whole level -- rebuild that section (typebuild's join check does)`);
         return { ok: false, stuck: true, dieAt: { x: sd.dieX, tick: 0 }, why: "seeded repair over its time limit" }; }
