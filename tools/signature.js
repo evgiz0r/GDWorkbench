@@ -204,7 +204,7 @@ function overlay(opts = {}) {
   const { CH, RGB } = channelsOf(opts), sc = opts.scale || 0.7, secs = opts.secs == null ? 5 : opts.secs;
   const tEnd = opts.tOfX(opts.endX), t0 = Math.max(0.5, tEnd - secs), x0 = opts.xOfT(t0);
   const H = 168;   // the plate's top over the feet, at scale 1 (the plate's top 4 units under the view's top)
-  const cx = x0 + (opts.dx == null ? 220 : opts.dx), base = (opts.cam || 0) + 227 - 12 - H * sc;
+  const cx = x0 + (opts.dx == null ? 220 : opts.dx), base = (opts.cam || 0) + (opts.top != null ? opts.top : 227 - 12) - H * sc;   // opts.top: the plate's top over the camera's y (a level ending zoomed in)
   const G = (opts.group0 || 960) + 5, out = [], r3 = v => String(+(+v).toFixed(3));
   const o = (id, x, y, p) => out.push({ id, x: +x.toFixed(2), y: +y.toFixed(2), rot: 0, flipX: false, flipY: false, props: Object.assign({ 155: "1" }, p) });
   const both = ch => ({ 21: String(ch), 22: String(ch) });

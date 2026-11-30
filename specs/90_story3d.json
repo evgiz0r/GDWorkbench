@@ -1,6 +1,12 @@
 {
  "name": "GDLM 90 cat and tv",
  "title": "HouseAdventure-GDWB",
+ "signature": {
+  "secs": 4.2,
+  "scale": 0.3,
+  "dx": -50,
+  "top": 62
+ },
  "desc": "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
  "colours": {
   "bg": [
@@ -47,6 +53,9 @@
    31
   ],
   "catPawX": 230,
+  "catK": 7,
+  "catSink": 140,
+  "pawDrop": 230,
   "band": [
    0,
    300
@@ -136,7 +145,7 @@
   "tv": [
    46
   ],
-  "innerFrom": 67.4,
+  "innerFrom": 69.2,
   "end": 61,
   "shoes": [
    47.95,
@@ -196,15 +205,32 @@
    "hop": 0.6,
    "drop": 0.5,
    "pan": [
-    230,
-    0,
+    177,
+    -162,
     1.8
    ],
-   "end": 66.4,
+   "end": 68.2,
    "bpm": 141.012,
-   "t0": 0.2826
+   "t0": 0.2826,
+   "yLock": 61.85,
+   "zoomIn": [
+    62,
+    1.8,
+    1.918
+   ],
+   "mini": {
+    "from": 62.4,
+    "to": 67.6,
+    "spikes": [
+     64.4,
+     65.25,
+     66.1,
+     66.95
+    ],
+    "sc": 0.27
+   }
   },
-  "endAll": 67.4
+  "endAll": 69.2
  },
  "story": {
   "beats": [
@@ -249,7 +275,7 @@
     "say": "the fallen cups on the lane, marked, ahead of the cube"
    },
    {
-    "t": 14.2,
+    "t": 14,
     "say": "the bubble (orb) over the lane after the bend"
    },
    {
@@ -365,16 +391,24 @@
     "say": "the ball jumps into the monitor"
    },
    {
-    "t": 60.6,
-    "say": "the screen flashes, confetti out of it; the room's slide eases to a stop"
+    "t": 61.8,
+    "say": "the ball is in: the screen flashes on the beat"
    },
    {
-    "t": 62.5,
-    "say": "the room stays lit, the screen glows on the beat, the signature fades in"
+    "t": 63.9,
+    "say": "the camera has zoomed in on the computer, the room round it; a little cube level in the screen"
    },
    {
-    "t": 66,
-    "say": "the end: GD's own level complete over the room"
+    "t": 65.25,
+    "say": "a jump inside the computer"
+   },
+   {
+    "t": 66.1,
+    "say": "another jump inside the computer"
+   },
+   {
+    "t": 67.9,
+    "say": "confetti out of the screen, then GD's own level complete"
    }
   ]
  },
@@ -566,7 +600,7 @@
    "hold": 0.08
   },
   {
-   "t": 14.15,
+   "t": 13.95,
    "hold": 0.08
   },
   {
@@ -579,6 +613,22 @@
   },
   {
    "t": 19.346,
+   "hold": 0.08
+  },
+  {
+   "t": 64.2,
+   "hold": 0.08
+  },
+  {
+   "t": 65.05,
+   "hold": 0.08
+  },
+  {
+   "t": 65.9,
+   "hold": 0.08
+  },
+  {
+   "t": 66.75,
    "hold": 0.08
   }
  ],
@@ -660,7 +710,7 @@
   ],
   [
    "yellow orb",
-   147,
+   145,
    1
   ],
   [
@@ -2969,9 +3019,49 @@
    7
   ],
   [
+   "spike",
+   669,
+   0
+  ],
+  [
+   "spike",
+   678,
+   0
+  ],
+  [
+   "spike",
+   687,
+   0
+  ],
+  [
+   "spike",
+   695,
+   0
+  ],
+  [
    "block",
-   690,
+   708,
    6
+  ],
+  [
+   "spike",
+   146,
+   0
+  ],
+  [
+   "spike",
+   147,
+   0
+  ],
+  [
+   "spike",
+   148,
+   0
+  ],
+  [
+   "spike",
+   149,
+   0
   ]
  ]
 }

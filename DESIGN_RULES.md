@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 69 rules; 57 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 70 rules; 58 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -95,6 +95,7 @@ without a burst in a numbered level (the depth lab has one).
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
 | Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
+| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
 
 ## 6. Deco and look
 
@@ -110,6 +111,7 @@ without a burst in a numbered level (the depth lab has one).
 | Fill empty space with soft, small, low-contrast deco, off the path | `tools/density.js` (gameplay only) ⚠ no check for empty view in deco |
 | Creatures move by the level's objects, never tied to the player's height (GDLM 95 v2's family hopped in the air with every jump) | `tools/grounded.js check` (12+ objects; report.js "floating creature", rules.js "grounded") |
 | A threat in the air that comes in from off screen is marked at the edge first, so the player can aim (GDLM 95's wraiths) | `tools/entrymark.js` (rules.js "entry marks") |
+| A background piece that moves (locked to the view, moved by triggers) has a z layer of its own: never the layer of static deco it passes over, or GD flips their order (GDLM 95 v3's moon over the trees) | `tools/depthflip.js` (rules.js "depth flip") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
@@ -126,6 +128,8 @@ without a burst in a numbered level (the depth lab has one).
 | Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | `tools/deathvis.js` NODEATH (hidden player with play and no on-death 1812 burst; rules.js "death") ⚠ partial: the burst's spot and the killer's flash are not checked |
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
+| A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
+| A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 
 ## 8. Playbook: making a release level
 

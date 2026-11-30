@@ -483,7 +483,8 @@ function build(spec, specFile = "spec", opts = {}) {   // opts.placementsOnly: s
     if (style === "overlay") {
       const endX = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
-      objects.push(...sig.overlay(Object.assign({}, sopts, { endX, xOfT, tOfX, secs: (spec.signature && spec.signature.secs) || 5 })));
+      const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];   // a level that ends zoomed in places its sign for that zoom
+      objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: (spec.signature && spec.signature.secs) || 5 })));
       console.log(`   signature: quiet, the last ${(spec.signature && spec.signature.secs) || 5} s (fades in at x ${Math.round(xOfT(tOfX(endX) - ((spec.signature && spec.signature.secs) || 5)))})`);
       signEndX = endX;
     } else {
