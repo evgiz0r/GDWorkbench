@@ -43,6 +43,7 @@
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
+//   reverse wave    the wave flown upside down (Extreme levels only)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
@@ -127,6 +128,9 @@ function rulesOf(file, opts = {}) {
   // 3+ camera moves in 2 s (tools/camjank.js)
   try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
   try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
+  // "there is still a music glitch in the trasition to the ball. there are no lives ... not sure why we change the music"
+  // (HouseAdventure, 2026-11-30): a Song trigger mid-level with no lives to need it (tools/songjump.js)
+  try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
@@ -207,6 +211,8 @@ function rulesOf(file, opts = {}) {
     add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
+  { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
@@ -214,6 +220,8 @@ function rulesOf(file, opts = {}) {
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
   { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
     add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
+  { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
