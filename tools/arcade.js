@@ -169,12 +169,12 @@ function stageFx(level, path, report, opt = {}) {
   // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
   const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
   for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
-  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
+  const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 4, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3, perfect: 2, bangAt: PLAN.tetBang,   // ends on a 4-line clear, the well empty, on the song's entry at beat 228 (Evgeni 2026-11-30)
    
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
-  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty };
+  report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length, bang: tt.bang && +tt.bang.toFixed(2), empty: tt.empty, down: +tt.down.toFixed(2), first: +tt.first.toFixed(2), slow: +tt.slow.toFixed(2) };
   // 3b. the words at the start (Evgeni 2026-11-30: "there is still no auto sign in the start", then 'A text in the start after
   //     the auto sign when the gameplay starts a bit "Another auto? This has to be good..."'): two designed signs
   //     (tools/levelsigns.js), hung over the lane in the arcade's neon -- AUTO as the auto begins, the doubt a bar later

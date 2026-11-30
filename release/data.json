@@ -143,7 +143,7 @@
    ],
    "upload": "HouseAdventure-GDWB",
    "commit": {
-    "hash": "4f2c1db1",
+    "hash": "4f2c1db",
     "at": "2026-11-30T03:14:53+00:00",
     "msg": "GDLM 90 round 6: one cat drawing, room in the table projection, slow transitions, slower m"
    },
@@ -195,7 +195,9 @@
    "open": [
     "The UFO room's saw too hard (both deaths there): smaller saw or a taller room (in progress)",
     "Lives HUD gone after the first death, lives still worked (in progress)",
-    "Otherwise slightly too easy: raise the difficulty (in progress)"
+    "Otherwise slightly too easy: raise the difficulty (in progress)",
+    "Camera jump at the very start of the first attempt: hide the first moments and fade in (in progress)",
+    "Death resets almost at once: bring back a short countdown (in progress)"
    ],
    "shots": [
     {
@@ -236,7 +238,7 @@
    ],
    "upload": "TowerOfSkill-GDWB",
    "commit": {
-    "hash": "7efd12de",
+    "hash": "7efd12d",
     "at": "2026-11-30T05:01:07+02:00",
     "msg": "Tower v5.1: lit summit ending, floor labels on plates, HUD follows camera offset; checks r"
    },
@@ -264,8 +266,8 @@
    "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
    "level": "levels/gdlm_93_highscore_auto.gdlvl",
    "base": "gdlm_93_highscore_auto",
-   "version": "GDLM 93 v6",
-   "stage": "gd",
+   "version": "GDLM 93 v7 (ready)",
+   "stage": "checked",
    "thread": {
     "title": "Build the auto level with pong and tetris",
     "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
@@ -283,11 +285,13 @@
     "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
     "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
     "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
-    "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
+    "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
+    "v7: the R of BORING whole again: the pong net stays under the score plate, behind the word (textcover COVERED now checks a panel's own pieces)",
+    "v7: the tetris comes in on the drop and its pieces fall at once, slower first, faster to the bang (new check tools/idleprop.js: no prop sits idle)",
+    "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\""
    ],
    "open": [
-    "Last fixes (PRs 217, 224, 225): AUTO readable 2 s+, one floor, held grace at every mode change, the ending panels stay",
-    "v6 in GD: the computed panels, the pumping circle, the bright finale"
+    "Optional: small geometric fun bits he may add himself"
    ],
    "shots": [
     {
@@ -309,9 +313,9 @@
    "links": [],
    "upload": "BoringAuto-GDWB",
    "commit": {
-    "hash": "e97c50da",
-    "at": "2026-11-30T03:07:38+00:00",
-    "msg": "BoringAuto: the rule spots -- AUTO rides 2 s+, one floor, held grace at every mode change,"
+    "hash": "a13334b",
+    "at": "2026-11-30T03:47:38+00:00",
+    "msg": "Merge origin/main"
    },
    "pics": [
     {
@@ -388,7 +392,7 @@
    "links": [],
    "upload": "FamilyGuard-GDWB",
    "commit": {
-    "hash": "7dc72c7b",
+    "hash": "7dc72c7",
     "at": "2026-11-30T02:56:53+00:00",
     "msg": "GDLM 95 the family v2: monsters kill when ignored, brighter, shorter waits, terrain and sh"
    },
@@ -416,8 +420,8 @@
    ]
   }
  ],
- "at": "2026-11-30T03:28:03.479Z",
- "commit": "114f3ed7",
+ "at": "2026-11-30T03:53:23.716Z",
+ "commit": "a13334b",
  "mains": [
   {
    "n": 1,
