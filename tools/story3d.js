@@ -117,8 +117,9 @@ const spec = {
   song: { custom: 550054 }, offset: 169.633, grid: { bpm: 141.012, t0: 0.2826 },
   scene: "tools/scenes/story3d.js",
   // catSink -10 (was 140): GD's frames put the cat's body 250 px below the bezel top, over the glass (Evgeni 2026-11-30: "the cat is
-  // flying on air, and not sitting on the tv"); now it sits on the TV's top and its arm reaches the whole way down to the ship
-  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 230, catK: 7, catSink: -10, pawDrop: 230, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
+  // flying on air, and not sitting on the tv"); now it sits on the TV's top. Round 9 (his circled screenshot): the cat over the
+  // ship, its paw down to just above it (catPawX 30, pawOver; shipTop 220 = the route's highest ship top in 25.6-31.0 s, 205 + 15)
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.8], off: 45.45, zoom: 0.5, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 1.0],
     hit: { t: 45.2, slow: [45.19, 45.44, 0.3] }, planes },
   room: ROOM,
   // the story beats the loop frames and captions (tools/storyloop.js): what each moment must show
@@ -141,7 +142,7 @@ const spec = {
     { t: 24.5, say: "flying between clouds: the gap readable" },
     { t: 27.6, say: "the cat's paw swipes over the TV's top edge" },
     { t: 29.9, say: "clouds still; the ship in view, never off screen" },
-    { t: 32.75, say: "a hand with a remote clicks: the channel switches" },
+    { t: 32.75, say: "static: the channel switches" },
     { t: 32.95, say: "the channel switches: static" },
     { t: 34.0, say: "the desert: sand below, the first plane seen coming" },
     { t: 37.3, say: "dodging planes; each seen ahead" },
