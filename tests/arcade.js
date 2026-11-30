@@ -37,6 +37,13 @@ for (const k of ["sky", "pump", "ground"]) assert(r.finale && r.finale.includes(
 // v5: the computed panels (tools/gridfx.js) in the level: life, snake on the beat, equalizer, waveform
 assert(r.grid && r.grid.life && r.grid.life.gens > 8, "life sky: " + JSON.stringify(r.grid));
 assert(r.grid.snake && r.grid.snake.eats === r.grid.snake.onBeat && r.grid.eq && r.grid.wave.bars > 100, "finale panels: " + JSON.stringify(r.grid));
-// the pong score ("add a score in the pong - 67 - 0"): digit objects on T4, the last value 67
-{ const tx = B.level.objects.filter(q => q.id === 914 && String(q.props[24]) === "11"); assert(tx.length >= 15, "score digits on T4: " + tx.length); }
+// the pong score: 66 - 0, then 67 - 0 on the one point won (the right paddle misses): digits on T4
+{ const tx = B.level.objects.filter(q => q.id === 914 && String(q.props[24]) === "11"); assert(tx.length >= 4, "score digits on T4: " + tx.length); }
 console.log("arcade ok");
+// the tetris ends empty on one 4-line clear (Evgeni 2026-11-30: "ends on a bit where all 4 rows do a bang")
+{ const FXa = require("../tools/arcadefx.js");
+  for (const sd of [1, 2, 3, 4, 5]) { const sc = FXa.perfectScript(10, sd); assert(sc, "perfect script seed " + sd);
+    const p = FXa.plan({ cols: 10, rows: 8, script: sc }), cl = p.moves.map(m => m.clear.length);
+    assert(cl.slice(0, -1).every(n => n === 0) && cl[cl.length - 1] === 40, "one 4-line clear, last: " + cl);
+    assert(p.board.every(r => r.every(c => !c)), "board empty after seed " + sd); }
+  console.log("tetris perfect clear ok"); }

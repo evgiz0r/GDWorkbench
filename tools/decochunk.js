@@ -50,20 +50,24 @@ const BEST_LIGHT0 = { where: "outside", width: 6, shape: "round", opacity: 0.5, 
 // brighter and redder, and the glow lab's "inner rim" (light inside every edge) in the structures
 const COHERENT = { rungs: [2, 3, 2, 3, 3], hue: 8, sky: { continuous: true, moon: false, pulse: { rgb: [255, 120, 50] } },
   pal: { base: [150, 44, 24], deep: [98, 26, 16], inline: [36, 8, 6] }, fx: [], moments: ["cameraBreath"],
-  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 2, lo: 0.08, hi: 0.5 }, spikeGlow: true, skyPulse: { per: 1, lo: 0.04, hi: 0.3 }, glow: "inner rim" }, lights: false };
+  floor: 4, energy: { light: BEST_LIGHT0, breathe: { per: 4, lo: 0.15, hi: 0.45 }, spikeGlow: true, skyPulse: { per: 4, lo: 0.05, hi: 0.2 }, wave: { per: 4 } }, lights: false };
+// Round 5 (Evgeni on round 4: "its a bit too flashy, maybe every strong beat or just somehow slower / the structure is not
+// consistent in colour / there is still no movement in the structure (no moving wave, beats, something fiery)"): the sky
+// pulse and the breathe only on each bar's first beat, slower; "inner rim" out (it lit small blocks through and left big
+// walls dark); a fiery wave rolling through every structure once a bar over one even glow (scene `wave`)
 
 // level seconds = song seconds - 27 (the chunk starts at song 27 s; the drop at 40.5 s is level 13.5 s)
 const VARIANTS = [
   { id: "a", name: "today", raw: true, idea: "what the pipeline makes now: the hellgate design theme, hell ladder sky, block lights by section, ember spikes, props, brick holders" },
-  { id: "f", name: "coherent, energetic", idea: "the base under b-e: one smooth mountain range (no straight cuts) that glows on every beat, one hue, brighter red rock with light inside every edge, his best light breathing every 2 beats with the spikes glowing in phase, no section effects, no blackout in the middle" },
-  { id: "b", name: "pulse every beat", idea: "f with the light and spike glow pulsing on EVERY beat and harder (low 0.05, high 0.65): the most energetic",
-    decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 } } },
+  { id: "f", name: "coherent, energetic", idea: "the base under b-e: one smooth mountain range (no straight cuts) that glows once a bar, one hue, brighter red rock with one even glow inside and a fiery wave rolling through it once a bar, his best light breathing slowly with the spikes glowing in phase, no section effects, no blackout in the middle" },
+  { id: "b", name: "pulse every 2 beats", idea: "f with the light, spike glow, mountains and the wave twice as often (every 2 beats) and a bit harder: the most energetic",
+    decochunk: { breathe: { per: 2, lo: 0.1, hi: 0.55 }, skyPulse: { per: 2, lo: 0.05, hi: 0.25 }, wave: { per: 2 } } },
   { id: "c", name: "living hell", idea: "f + creatures: a zombie horde marching on the ledges in the calm part, a dragon strafing the background on the drop, one more fly-by at the end",
     decochunk: { live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
   { id: "d", name: "lit from above", idea: "f with the blocks also lit from above (glow lab 'top light': hot top edge, soft wash, shadow below), the hotter rung all through",
     rung: 3, decochunk: { glow: "top light" } },
-  { id: "e", name: "everything", idea: "b's every-beat pulse + c's creatures, the sky at its hottest from the drop on",
-    rungs: [2, 3, 3, 3, 3], decochunk: { breathe: { per: 1, lo: 0.05, hi: 0.65 },
+  { id: "e", name: "everything", idea: "b's 2-beat pulse + c's creatures, the sky at its hottest from the drop on",
+    rungs: [2, 3, 3, 3, 3], decochunk: { breathe: { per: 2, lo: 0.1, hi: 0.55 }, skyPulse: { per: 2, lo: 0.05, hi: 0.25 }, wave: { per: 2 },
       live: { horde: [{ t0: 2, t1: 11, n: 6 }], strafe: [{ t0: 13.5, t1: 17.5 }], flyby: [{ t0: 24, t1: 28 }] } } },
 ];
 
@@ -97,7 +101,7 @@ function page() {
     if (fs.existsSync(path.join(VID, v.id + ".mp4"))) fs.copyFileSync(path.join(VID, v.id + ".mp4"), path.join(dir, "v", v.id + ".mp4"));
     return { id: v.id, name: v.name, idea: v.idea, video: `v/${v.id}.mp4`, stats }; });
   const data = { at: new Date().toISOString(), variants,
-    lead: "Round 4. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: GD's own ground is gone, the structures stand on one designed floor, one smooth sky covers the whole view, the mountains glow on every beat, and the rock is brighter with light inside its edges; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
+    lead: "Round 5. The same 30 s of Hellgate gameplay (song 27-57 s, the drop at 13.5 s here). A is round 1 as it was; F is the base: GD's own ground is gone, the structures stand on one designed floor, one smooth sky covers the whole view, the mountains glow once a bar, a fiery wave rolls through the structures once a bar over one even glow; B-E are F with one thing pushed. Rate each look, note what works, pin notes to a moment, then send them.",
     how: ["Gameplay: briefs/44_deco_chunk.types.json -> tools/typebuild.js (section generators, slide blocking, timing knob), one solve; every variant reuses that route (make.js --look), so only the deco differs.",
       "Variants: tools/decochunk.js (VARIANTS), extras in tools/scenes/decochunk.js; the rest is the structure deco pass (tools/structdeco.js) with its knobs moved.",
       "Videos: tools/video.js, the viewer's game look. Rendered in the cloud: no GD art and no song (both stay on the PC); colours, lights, triggers and creatures are as built.",
