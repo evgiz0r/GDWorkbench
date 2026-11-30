@@ -134,6 +134,7 @@ without a burst in a numbered level (the depth lab has one).
 | A press at a portal (tap, hold, nothing, within 0.6 s) may move you, but one tap or release always brings the play back; a clickable-gravity mode (ball / spider / swing) leaving through a gravity column gets a second column past the mode portal (Evgeni 2026-11-30: "depends what i clicked in the portal") | `tools/portalpress.js` (rules.js "portal press") |
 | A coin is a choice off the main route (skip a pad, catch things, a flip nobody needs); the main route takes none, one route takes them all | `tools/coinroute.js` |
 | A coin is a choice you can see: the coin is in GD's view where its way leaves the main route, and the normal way misses it (Evgeni 2026-11-30: "its not sightreadable coin", "if you just go normal way you miss the coin") | `tools/coinview.js` (rules.js "coin view") |
+| GD counts a level's coins: the record carries k64 = the user coin count (GD's editor writes it; we must too) | `tools/coincount.js` |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |

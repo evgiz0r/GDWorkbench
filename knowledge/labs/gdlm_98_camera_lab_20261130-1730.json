@@ -1,0 +1,13 @@
+{"lab": "GDLM 98 camera lab", "commit": "524c2efd", "when": "2026-11-30T17:30Z", "result": "cleared", "ticks": 5032,
+ "camY": [80, 75.7, 7.1, 70, 0, 125.7, 171.4, 80],
+ "stations": [
+  {"n": 1, "zoom": 1, "offset": 0, "game": "as sim"},
+  {"n": 2, "zoom": 0.7, "offset": 0, "game": "band low, as sim"},
+  {"n": 3, "zoom": 0.7, "offset": -68.6, "game": "offset applied in full; band ~0.5 block above the middle", "sim": "centred"},
+  {"n": 4, "zoom": 0.5, "offset": 0, "game": "band low, as sim"},
+  {"n": 5, "zoom": 0.5, "offset": -160, "game": "DIFF: camera stopped at y 0 after 70 down; band ~2 blocks low", "sim": "centred (camera to -170)"},
+  {"n": 6, "zoom": 1.4, "offset": 0, "game": "as sim"},
+  {"n": 7, "zoom": 1.4, "offset": 45.7, "game": "offset applied in full, as sim"},
+  {"n": 8, "zoom": 1, "offset": 0, "game": "as sim"}],
+ "finding": "GD's camera y floors at 0: a downward camera offset is cut at the ground",
+ "data": "PC local/autorun/camlab98/ (written by hand from the run report; labsummary.js not run: the log is on the PC)"}

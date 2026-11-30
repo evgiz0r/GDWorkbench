@@ -1,0 +1,63 @@
+// tools/gencache.js -- the section generators' output kept on disk, so a rebuild does not generate a section again
+// usage: const GC = require("./gencache.js"); const z = GC.make(SG, type, opts)   (same result as SG.make(type, opts))
+//        node tools/gencache.js            -> the code key and how many pieces are kept
+//
+// PERF.md "Where a section pass goes" (2026-11-30): with every check cached, a typebuild rebuild still spent ~1 min a beat
+// pass GENERATING (tools/sectiongen.js make: ~0.6-2.2 s a call, most of it replaying its own plan in the sim), 2 calls a
+// seed, ~9 seeds a section, 4 passes. SG.make is a pure function of (type, opts) and the generator code, so its result is
+// kept keyed by both: the type, the options' JSON, and a hash of the generator's code (see codeKey). Any change to that code is a new key, so a stale piece is never used.
+// Each hit is a fresh copy (JSON), so a caller that edits the piece never edits the cache. GDLM_GENCACHE=off: generate always.
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const ROOT = path.join(__dirname, "..");
+
+let CODE = null;
+// a hash of the generator's code: tools/sectiongen.js, the files it and layoutcheck.js require themselves (one level down:
+// layoutcheck builds and replays each piece through make.js and lib/), and all of lib/. Not the whole tree make.js pulls
+// in (solutions, structdeco, ...): an edit there would throw every piece away for nothing (the first try did, on an
+// edit to solutions.js). The checks' cache (typebuild MEMO) is keyed by the physics commit alone; this one is stricter.
+function codeKey() {
+  if (CODE) return CODE;
+  const seen = new Set(), h = crypto.createHash("sha1");
+  const reqs = f => [...fs.readFileSync(f, "utf8").matchAll(/require\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g)].map(m => { let p = path.resolve(path.dirname(f), m[1]); if (!/\.js(on)?$/.test(p)) p += ".js"; return p; }).filter(p => fs.existsSync(p));
+  const top = [path.join(__dirname, "sectiongen.js"), path.join(__dirname, "layoutcheck.js")];
+  for (const f of top) { seen.add(f); for (const p of reqs(f)) seen.add(p); }
+  seen.delete(path.join(__dirname, "heavy.js"));   // the job lock, not the generator
+  const lib = path.join(ROOT, "lib"); if (fs.existsSync(lib)) for (const f of fs.readdirSync(lib)) if (/\.js$/.test(f)) seen.add(path.join(lib, f));
+  // the data the section list reads (tools/layoutsections.js: his board's drafts, added and removed sections)
+  const kn = path.join(ROOT, "knowledge"); if (fs.existsSync(kn)) for (const f of fs.readdirSync(kn)) if (/^layout_sections.*\.json$/.test(f)) seen.add(path.join(kn, f));
+  // and the switches the generator and the sim read from the environment (GDLM_*, DW, ORBDBG ...)
+  h.update(JSON.stringify(Object.keys(process.env).filter(k => /^(GDLM_(?!HEAVY|SESSION|GENCACHE|TYPEBUILD|PIN|LOCKDIR)|DW$|ORBDBG$|NATURAL_DEBUG$)/.test(k)).sort().map(k => [k, process.env[k]])));
+  for (const f of [...seen].sort()) h.update(path.relative(ROOT, f).replace(/\\/g, "/") + "\0").update(fs.readFileSync(f)).update("\0");
+  return (CODE = h.digest("hex").slice(0, 16));
+}
+const dirOf = () => path.join(ROOT, "local", "gencache", codeKey());
+const on = () => process.env.GDLM_GENCACHE !== "off";
+const fileOf = (type, opts) => path.join(dirOf(), crypto.createHash("sha1").update(type + "\0" + JSON.stringify(opts)).digest("hex") + ".json");
+const stats = { hit: 0, miss: 0 };
+
+function make(SG, type, opts) {
+  if (!on()) return SG.make(type, opts);
+  const f = fileOf(type, opts);
+  try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); stats.hit++; return v.z; } } catch (e) {}
+  const z = SG.make(type, opts); stats.miss++;
+  // kept only when JSON gives back the same piece (no Map, NaN, -0, undefined in an array ...), so a hit is the value a
+  // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody
+  // after make) is left out, the same as every JSON copy typebuild already makes (lc_batch, the knob); a fresh piece is
+  // returned as that copy too, so a hit and a miss give the caller the same thing
+  try { const j = JSON.stringify({ z }), back = JSON.parse(j).z; if (same(z, back)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, j); return back; } } catch (e) {}
+  return z;
+}
+// deep equality as a program reading the value sees it (a missing key = undefined; a function-valued key ignored)
+function same(a, b) {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  if (Array.isArray(a) !== Array.isArray(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) { if (!(i in a) || !same(a[i], b[i])) return false; } return true; }
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (typeof a[k] !== "function" && !same(a[k], b[k])) return false;
+  return true;
+}
+module.exports = { make, codeKey, stats, same };
+
+if (require.main === module) {
+  const d = dirOf(); console.log(`gencache: code ${codeKey()}, ${fs.existsSync(d) ? fs.readdirSync(d).length : 0} pieces kept in ${path.relative(ROOT, d)}`);
+}

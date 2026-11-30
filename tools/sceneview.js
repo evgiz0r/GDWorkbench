@@ -88,6 +88,9 @@ function prepare(file, o = {}) {
     // HouseAdventure's zoom), so the zoom shrinks the window from the top
     if (!(st && st.static && st.static.to)) cy = cam[k] - CAM.BELOW + hh;
     cx += +off[0] || 0; cy += +off[1] || 0;
+    // GD never takes the camera under its ground floor (cam y 0 = the cube's rest view, CAM.BELOW under the ground): the GDLM 98
+    // camera lab (2026-11-30) moved a zoom 0.5 band's camera down only ~70 of a -160 offset, then it stopped at cam y 0
+    if (!(st && st.static && st.static.to) && cy - hh < -CAM.BELOW) cy = -CAM.BELOW + hh;
     return { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh, px, py: s.y, cx, cy };
   };
   P.colourOf = (q, st) => { const p = q.props || {}; const ch = +(p[21] || 0) || (FLAT1.has(q.id) ? 1 : 1004); return st.col[ch] || start[ch] || [255, 255, 255]; };
