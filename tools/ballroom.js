@@ -123,15 +123,15 @@ function build(ctx, o) {
 
   // 3  the stand-ins (rule 2): every real object of the ball's stretch
   const inPlay = real.filter(q => q.x >= X(o.show) - 30);
-  const spikes = inPlay.filter(q => q.id === 8 || q.id === 39 || q.id === 103), blocks = inPlay.filter(q => q.id === 1), pads = inPlay.filter(q => q.id === 35);
-  const runs = [];
+  const spikes = inPlay.filter(q => q.id === 8 || q.id === 39 || q.id === 103), blocks = inPlay.filter(q => q.id === 1 && q.y < 240), pads = inPlay.filter(q => q.id === 35);
+  const runs = [];   // blocks on row 8 and up (the solid roof over the band, story3d.js 2026-11-30) are no furniture
   for (const b of blocks.slice().sort((p, q) => p.x - q.x || p.y - q.y)) {
     const r = runs.find(r => Math.abs(r.x1 - b.x) <= 31 && (b.y < 120) === r.floor);
     if (r) { r.x1 = Math.max(r.x1, b.x); r.lo = Math.min(r.lo, b.y - 15); r.hi = Math.max(r.hi, b.y + 15); r.cols.add(b.x); }
     else runs.push({ x0: b.x, x1: b.x, lo: b.y - 15, hi: b.y + 15, floor: b.y < 120, cols: new Set([b.x]) }); }
   const near = (t, list) => list.find(k => Math.abs(X(k) - 0) >= 0 && Math.abs(t - k) < 0.12);
   const tOf = x => { let lo = 0, hi = 200; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (X(m) < x) lo = m; else hi = m; } return (lo + hi) / 2; };
-  const drawn = new Set();
+  const drawn = new Set(inPlay.filter(q => q.id === 1 && q.y >= 240));   // the roof's stand-in is the far wall itself
   // floor things (by the near wall); each one's footprint covers its spike's box on the plan, a little more
   const shoeW = col([244, 244, 248]), shoeR = C([220, 64, 60]), sole = C([56, 56, 66]), lace = C([60, 60, 70]);
   const thing = { shoe: (x, a) => { box3(x - 20, x + 34, a - 7, a + 7, 0, 3, { top: sole, front: sole, side: sole }, zoOf(a));

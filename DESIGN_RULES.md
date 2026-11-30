@@ -21,6 +21,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| No band edge does the work of a block: where the route rides a roof (or raised floor) of a ship / ufo / wave / swing / ball / spider band and hazards hang on it, solid blocks make that edge (GD put HouseAdventure's ball roof at 320, the sim at 240) | `tools/bandroof.js` (rules.js "band roof") |
+| No top or bottom cheese: a ball / spider that stops flipping, or a flyer that holds / lets go for good, never lives through 3+ of the route's presses | `tools/slides.js` (input "edge" for ball / spider) |
 | A button held from the first frame (0.2-1.5 s) or a stray tap before a lock to player y changes nothing: no death, the player back on the route, no locked deco left off its place | `tools/holdstart.js` (rules.js "hold start") |
 | Every mode / size / dual change: a player who lets go and one who holds both live 0.5 s; gravity / speed portal on the ground: one who lets go lives | `tools/transitions.js` (score.js gate "transitions", FAIL; rules.js) |
 | The player jumps into the next part: a long join out of cube / robot holds a press (a spike right before the change) | typebuild joinJump; `tools/judge.js` gap notes; no-click gap across a join <= 1.6 s |

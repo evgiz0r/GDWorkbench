@@ -7,20 +7,24 @@
 // ends. A SLIDE = it lives through `min` or more of the route's presses (default 3) and 1 s or more: those presses can be
 // skipped. tools/typebuild.js scores section seeds by layoutcheck lazyCheck (the section alone); this is the whole level's check,
 // run by typebuild --run beside skips.js and outside.js, and by the judge report.
+// Ball and spider ride an EDGE (Evgeni on HouseAdventure's ball room, 2026-11-30: "sliding on the top with the ball and the
+// things dont kill me"): from each press in those modes the button is let go and never pressed again, so the player stays on
+// one side of the band (input "edge"); living through 3+ of the route's presses that way is a top / bottom cheese path.
 //   slides(GD, w, events, path, {min, paths}) -> [{t0, t1, mode, input: "hold" | "release", skipped, x0, x1}]
 "use strict";
-const FLY = new Set(["ship", "ufo", "wave", "swing"]);
+const FLY = new Set(["ship", "ufo", "wave", "swing"]), EDGE = new Set(["ball", "spider"]);
 
 function slides(GD, w, events, path, o = {}) {
   const min = o.min ?? 3, TPS = 240, out = [], presses = events.filter(e => e.type === "press").map(e => e.tick);
   // a dash is a hold like a flying mode (Evgeni 2026-11-28): the press that starts one, held for good, is tested too
   const at = t => path[Math.min(t, path.length - 1)] || {};
-  const starts = events.filter(e => FLY.has(at(e.tick).mode) || (e.type === "press" && (at(e.tick + 1).dashing || at(e.tick + 2).dashing)));
+  const starts = events.filter(e => FLY.has(at(e.tick).mode) || (e.type === "press" && EDGE.has(at(e.tick).mode)) || (e.type === "press" && (at(e.tick + 1).dashing || at(e.tick + 2).dashing)));
   let coveredTo = -1;
   for (const e of starts) {
     if (e.tick < coveredTo) continue;
-    const dash = !FLY.has(at(e.tick).mode), mode = path[e.tick].mode, input = e.type === "press" ? "hold" : "release";
-    const prefix = events.filter(q => q.tick <= e.tick);   // up to and with this input, then nothing more: the button stays as it is
+    const edge = EDGE.has(at(e.tick).mode), dash = !edge && !FLY.has(at(e.tick).mode), mode = path[e.tick].mode, input = edge ? "edge" : e.type === "press" ? "hold" : "release";
+    const prefix = events.filter(q => q.tick <= e.tick);
+    if (edge) { const rel = events.find(q => q.type === "release" && q.tick > e.tick); prefix.push({ type: "release", tick: rel ? rel.tick : e.tick + 1 }); }   // up to and with this input, then nothing more: the button stays as it is
     const p = GD.run(w, prefix).path;
     // how far it lives while still in the same mode
     let k = e.tick; while (k + 1 < p.length && !p[k + 1].dead && p[k + 1].mode === mode) k++;
@@ -46,5 +50,5 @@ if (require.main === module) {
   const w = GD.makeWorld(L.level.objects, L.level.header), path = GD.run(w, S.events).path;
   const r = slides(GD, w, S.events, path, { min: a.includes("--min") ? +a[a.indexOf("--min") + 1] : 3 });
   console.log(`${L.name}: ${r.length ? r.length + " lazy slide(s)" : "no lazy slide (holding or letting go never skips 3+ presses)"}`);
-  for (const s of r) console.log(`   ${s.t0}-${s.t1} s, blocks ${s.x0}-${s.x1}, ${s.mode}: ${s.input} the whole way skips ${s.skipped} presses`);
+  for (const s of r) console.log(`   ${s.t0}-${s.t1} s, blocks ${s.x0}-${s.x1}, ${s.mode}: ${s.input === "edge" ? "riding that edge (no more flips)" : s.input + " the whole way"} skips ${s.skipped} presses`);
 }

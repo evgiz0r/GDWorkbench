@@ -79,6 +79,10 @@ Evgeni (2026-11-29): close the gaps so any effect or trigger can be used safely,
   Where does the ship end up in GD (y and band)? This comes from the HouseAdventure TV entry mismatch (PHYSICS.md "OPEN:
   HouseAdventure's cube -> ship entry"). Status: not built.
 
+- **The ball band after a teleport (queued 2026-11-30)**: a ship through 2902 -> 2064 at row 0, then a ball portal at y 45; the
+  same with no teleport; the same with a ball portal at y 120; each under zoom 1 and 0.75. Where is the ball's roof in GD (the
+  House autorun gave 320, the sim 240)? PHYSICS.md "OPEN: a ball band in GD 80 units taller". Status: not built.
+
 ### GDLM 96 zoom lock lab (run 1 done 2026-11-30)
 
 `tools/zoomlock.js` -> `levels/lab/gdlm_96_zoom_lock_lab.gdlvl` + `.probe.json`. Question: what does a camera-locked group (141 / 142,
