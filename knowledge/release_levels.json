@@ -207,7 +207,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v3",
+      "version": "GDLM 93 v4",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -218,16 +218,19 @@
         "v3: the 97% death found (in GD a robot climbs a slope later than our sim); no robot slopes in autos now, and a check for them",
         "v3: a fake death at ~95% (a spike, the death burst, back 0.8 s later)",
         "v3: block colours change through the level, effects build up to a no-flash last drop with shake, zoom and sway",
-        "v3: signs readable and riding with the camera; \"OK OK / i am done soon\" before the last drop"
+        "v3: signs readable and riding with the camera; \"OK OK / i am done soon\" before the last drop",
+        "v4: signs bigger for the zoom, BORING spaced for GD's font (checks: textcover LETTERS / SMALL)",
+        "v4: a pumping circle round the icon from the tetris on; the floor flashes on every beat; a bright finale (endbright.py: end light 16 -> 44)"
       ],
       "open": [
-        "v3 in GD: the fake death, the camera shake / zoom / sway (the viewer shows only part)"
+        "v4 in GD: the pumping circle, the bright finale, the fake death and camera effects",
+        "next: Game of Life, a live equalizer, the song's waveform and a self-playing snake (Evgeni's picks)"
       ],
       "shots": [
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 37,
-          "cap": "pong below"
+          "t": 75.27,
+          "cap": "pumping circle at the tetris"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",

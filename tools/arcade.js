@@ -109,7 +109,7 @@ function build(o = {}) {
   const pf = zeroRun(level).path, last = pf[pf.length - 1];
   report.final = { dead: !!last.dead, why: last.why || null, secs: +(pf.length / TPS).toFixed(1), maxRows: +(Math.max(...pf.map(s => s.y)) / B).toFixed(1) };
   if (o.stage === "gameplay") return { level, report, rec: C.rec, path: pf };
-  const staged = stageFx(level, pf, report);
+  const staged = stageFx(level, pf, report, o);
   return { level: staged, report, rec: C.rec, path: pf };
 }
 
@@ -126,10 +126,10 @@ const COLS = {
 };
 for (const k of Object.keys(PIECE)) COLS[PIECE_HI[k]] = COLS[PIECE[k]].map(v => Math.round(v + (255 - v) * 0.35));
 const ZOOM = 0.5, VIEW_W = 30 * 19 / ZOOM, CAM_Y = 300, AHEAD = Math.round(VIEW_W * 0.14);   // the view centre 14% of its width ahead of the player
-function stageFx(level, path, report) {
+function stageFx(level, path, report, opt = {}) {
   const K = require("./scenekit.js"), FX = require("./arcadefx.js");
   const xAt = t => { const i = Math.max(0, Math.min(path.length - 1, Math.round(t * TPS))); return path[i].x; };
-  const out = []; let extraHeader = h => h;
+  const out = []; let extraHeader = h => h, SKY = { 1000: { rgb: [12, 8, 30] } };
   let g = Math.max(100, ...SP.usage(level.objects).G) + 1;
   const take = n => { const a = g; g += n; return a; };
   // the parts' own sky colours (splice turned B's and C's headers into colour triggers at the seams): off, one arcade sky
@@ -190,14 +190,15 @@ function stageFx(level, path, report) {
     return null; };
   const place = (b0, b1, w, h, hold, yLo, yHi) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold, yLo, yHi); if (y != null) return { b, y }; } return { b: b0, y: null }; };
   const RH = (t, u) => sk.readHold(t, u);   // a sign stays long enough to read (levelsigns.js readHold), riding with the camera
-  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, 140, 40, RH("AUTO"));
-  const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, 300, 52, RH("ANOTHER AUTO?", "this has to be good..."));
+  const BX = (t, u, z) => { const q = sk.signBox(t, u, { zoom: z }); return [q.w, q.h]; };
+  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO"), RH("AUTO"));
+  const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, ...BX("ANOTHER AUTO?", "this has to be good..."), RH("ANOTHER AUTO?", "this has to be good..."), 140, 270);
   out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects }));
-  out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", size: 0.6, style: "hang", objects }));
+  out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", style: "hang", objects }));
   // (Evgeni 2026-11-30, v2 in GD: 'before the last part, lets do another sign "ok ok i am done soon"'): in the break before
   // the last drop, down on the ground lane under the tetris well (zoom 0.5: the view's top ~ 600 over the ground)
-  const sC = place(PLAN.doneSign, PLAN.doneSign + 4, 300, 52, RH("OK OK", "i am done soon"), 150, 420);
-  out.push(...sk.sign(sctx, { t: lt(sC.b), y: sC.y ?? undefined, text: "OK OK", sub: "i am done soon", size: 0.6, style: "hang", objects }));
+  const sC = place(PLAN.doneSign, PLAN.doneSign + 4, ...BX("OK OK", "i am done soon", ZOOM), RH("OK OK", "i am done soon"), 150, 460);
+  out.push(...sk.sign(sctx, { t: lt(sC.b), y: sC.y ?? undefined, text: "OK OK", sub: "i am done soon", zoom: ZOOM, style: "hang", objects }));
   report.signs = { auto: sA, another: sB, done: sC };
   // 3c. the blocks with the song, getting wilder (Evgeni 2026-11-30: v1 "i want some effects on the blocks with the song,
   //     something more dynamic"; v2 "some more color changes through the level, on the blocks. i want effects to go more and
@@ -253,11 +254,52 @@ function stageFx(level, path, report) {
   else report.troll = null;
   report.blockPulses = pulses;
   extraHeader = fctx.header;
+  // 3e. the last drop lit up (Evgeni 2026-11-30, v3 in GD: "its still a bit dim in the end i wonder what could do to lively it
+  //     up in our tools"; tools/endbright.py measured the last 15% at 76% of the level's light and half its bright pixels).
+  //     Options, each tried in render (opt.finale = a list; default the pick, see AUTO.md "v4"):
+  //       sky    the background and ground climb to vivid hues, a new one every bar, swelling on every beat (colour, no flash)
+  //       blocks the block bodies and their light roles held bright for the drop
+  //       ring   a light ring round the player, swelling on the beats
+  //       trail  glow dots along the path, lit as the player passes
+  //       lines  light streaks on the beats around the player
+  const FIN = opt.finale || ["sky", "blocks", "pump", "ground", "trail"];
+  if (FIN.length) {
+    const t0 = lt(PLAN.finale), t1 = lt(PLAN.end) - 0.2, zf = 1 / ZOOM;
+    const ectx = FXE.context({ path, group0: take(400), ch0: 780, grid: { t0: lt(0), period: G.P }, hue: 285 });
+    const BH = [285, 200, 330, 170, 255, 15];
+    if (FIN.includes("sky")) {
+      let k = 0;
+      for (let b = PLAN.finale; b < PLAN.end; b += 4, k++) { const h = BH[k % BH.length], x = xAt(lt(b));
+        out.push(K.colour(x, 1000, hsvC(h, 0.75, 0.42), G.P * 0.5), K.colour(x, 1001, hsvC((h + 30) % 360, 0.8, 0.3), G.P * 0.5),
+          K.colour(x, 1013, hsvC(h, 0.7, 0.5), G.P * 0.5), K.colour(x, 1014, hsvC(h, 0.7, 0.3), G.P * 0.5));
+        for (let j = 1; j < 4; j++) { const xb = xAt(lt(b + j)); out.push(K.colour(xb, 1000, hsvC(h, 0.6, 0.6), G.P * 0.12), K.colour(xAt(lt(b + j) + G.P * 0.15), 1000, hsvC(h, 0.75, 0.42), G.P * 0.7)); } }
+    }
+    if (FIN.includes("blocks")) { const x = xAt(t0);
+      for (const [r, v] of [["line", 1], ["glow", 1], ["hi", 1], ["inner", 0.85], ["core", 0.85]]) out.push(K.colour(x, PAL0[0] + ROLE(r), hsvC(BH[1], 0.35, v), G.P)); }
+    // the pumping circle from the tetris on (Evgeni 2026-11-30: 'some "pumping circle" on our icon like in those electronic
+    // videos. when the tetris starts maybe'); sized for zoom 0.5, punching harder in the last drop
+    if (FIN.includes("pump")) { const tp = lt(PLAN.tetIn);
+      out.push(...FXE.pump(ectx, { t0: tp, t1: t0, r: 26 * zf, k: 1.2, kBar: 1.35 }), ...FXE.pump(ectx, { t0, t1, r: 26 * zf, k: 1.3, kBar: 1.55, rgb: [255, 150, 60] })); }
+    if (FIN.includes("ring")) out.push(...FXE.ring(ectx, { t0, t1, r: 45 * zf, swell: 1.2, spin: 60, rgb: [255, 140, 255] }));
+    // the ground on the beat (v3: "the ground effects are also very minor, cant tell if its because color or actually nothing
+    // happens there"): the ground, its second colour and the line pulse toward the drop's hue on every beat from the tetris on,
+    // harder as the intensity grows, and the floor's block bodies thump with them
+    if (FIN.includes("ground")) for (let b = PLAN.tetIn; b < PLAN.end; b++) { const x = xAt(lt(b)), i = I(b), hue = BH[Math.floor((b - PLAN.tetIn) / 4) % BH.length];
+      // v4 measured: 0.35-0.7 value moved the floor's light only ~60 -> 100 ("cant tell if ... anything happens there"), so the
+      // floor now flashes to a bright tint of the hue on every beat and nearly white on each bar
+      const bar = (b - PLAN.tetIn) % 4 === 0, a = 0.35 + 0.5 * i, ln = hsvC(hue, bar ? 0.15 : 0.4, 1), gr = hsvC(hue, bar ? 0.35 : 0.7, bar ? 1 : 0.65 + 0.3 * i);
+      out.push(K.pulse(x, 1001, gr, 0, 0.05, G.P * 0.75), K.pulse(x, 1009, gr, 0, 0.05, G.P * 0.75), K.pulse(x, 1002, ln, 0, 0.06, G.P * 0.8));
+      out.push(K.pulse(x, PAL0[0] + ROLE("base"), hsvC(hue, 0.7, a), 0, 0.04, G.P * 0.6)); }
+    if (FIN.includes("trail")) out.push(...FXE.pathGlow(ectx, { t0, t1, every: 16, rgb: [120, 230, 255], linger: 1.2 }));
+    if (FIN.includes("lines")) out.push(...FXE.hitLines(ectx, { t0, t1, minS: 0, len: 9 }));
+    out.push(...ectx.prelude()); const eh = extraHeader; extraHeader = h => ectx.header(eh(h));
+    report.finale = FIN;
+  }
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
   const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
   const tOfX = x => { let i = path.findIndex(s => s.x >= x); if (i < 0) i = path.length - 1; return i / TPS; };
-  const so = sg.overlay({ endX, xOfT: xAt, tOfX, secs: 5, cam: CAM_Y + 320 - 227, dx: AHEAD + VIEW_W / 2 - 230, scale: 1.2, group0: take(10) });
+  const so = sg.overlay({ endX, xOfT: xAt, tOfX, secs: 5, cam: CAM_Y + 320 - 227, dx: AHEAD + VIEW_W / 2 - 300, scale: 1.8, group0: take(10) });
   for (const q of so) if (q.id === 901) { delete q.props[142]; delete q.props[144]; }
   out.push(...so);
   // 5. the deco: the structure pass (tools/structdeco.js) with one look per part -- violet neon for the normal auto, the pong
@@ -273,7 +315,7 @@ function stageFx(level, path, report) {
   const clear = dressed.objects.filter(q => GD.objInfo(q.id).kind === "trigger" || !((q.x > xB0 && q.x < xB1 && q.y < LANE - 35) || (q.x > xC0 && q.y > CAM_Y - 10)));
   report.decoClipped = dressed.objects.length - clear.length;
   out.push(...clear);
-  const SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
+  SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
   // colours
   const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
   const header = extraHeader(sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs)));
@@ -283,7 +325,7 @@ function stageFx(level, path, report) {
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
-  const r = build({ stage: opt("--stage") || "all", seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
+  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
   const rec = r.rec; GD.setField(rec, "k2", "s", "BoringAuto-GDWB");   // the upload name (release catalogue, 2026-11-29)
   writeGdlvl(out, rec, r.level);

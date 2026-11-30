@@ -83,6 +83,14 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   one intensity per section, rising to the last drop (tools/arcade.js 3c is the example). Not caught by a tool yet.
 - [ ] **Words in front of their plate** (GDLM 93 v1's pong "BORING" never showed in GD): a text object (914) on the same layer
   as a block under it is drawn below it in GD. Plate on B2, words on B1. Checked: `tools/textcover.js`.
+- [ ] **Text reads in GD: big enough for the zoom, letters not overlapping** (GDLM 93 v3: "the fotnt bit too small / and the
+  boring letters mangled up"): nothing under 0.45 on screen (scale x zoom), single letters spaced by GD's font (25 units a
+  capital). Checked: `tools/textcover.js` SMALL / LETTERS.
+- [ ] **The end is as lively as the level** (GDLM 93 v3: "its still a bit dim in the end"): the last 15% not darker than the
+  level's median light, nor fewer bright pixels. Checked: `python3 tools/endbright.py <level>` (DIM END).
+- [ ] **A beat effect on the ground must be seen** (GDLM 93 v3: "the ground effects are also very minor, cant tell if its
+  because color or actually nothing happens"): measure the floor strip's light across a beat (v4: 59 -> 120); a pulse
+  between two dark shades does not read. Not caught by a tool yet: a per-effect "does it show" measure.
 - [ ] **The ending is designed, not a flat walk to the signature** (same review: "design the last sign/gameplay a bit more.
   maybe some auto gameplay which is not just on the ground"): the last seconds get a set piece -- e.g. an auto (no-click)
   ride on pads / portals that climbs or flies -- leading into the signature. Checked: `tools/judge.js` "flat ending"; make.js `"outro": <seed>` builds one (AUTO.md).
