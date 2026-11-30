@@ -360,3 +360,11 @@ https://geode-sdk.org/mods/fig.zbot, https://geode-sdk.org/mods/zilko.xdbot,
 https://geode-sdk.org/mods/camila314.pathfinder, https://github.com/HJfod/GDShare-mod,
 https://geode-sdk.org/mods/syzzi.click_between_frames, https://geode-sdk.org/mods/tyegurr.accurate-hitboxes,
 https://docs.geode-sdk.org/getting-started (prerequisites, cpp-stuff, sdk, create-mod), https://docs.geode-sdk.org/mods/savedata
+
+## Runs: one press list per attempt (mod v0.9.0, 2026-11-30)
+
+An entry's `"runs": [[presses of attempt 1], [presses of attempt 2], ...]` plays each attempt with its own presses, ticks from
+that attempt's start (attempts = at least the runs' count). For lives levels, where a respawn at a checkpoint is a new
+attempt in GD: `tools/deathroute.js` writes them, `probe.js play ... --events <file with runs>` passes them. probe.js also
+plays a release level from file under a "GDLM " name for the run only (the mod plays only GDLM names; nothing is saved).
+Needs a build (tools\geode_build.cmd, then `node tools/geode_pack.js --install`, GD closed). Test `node tests/deathroute.js`.
