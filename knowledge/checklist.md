@@ -892,3 +892,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Zoom centring only in banded modes: a climbing cube / robot under a zoom-out rides GD's dead-zone top edge, and the centring pushes it to ~70% of the view (TowerOfSkill v12). tools/zoomcentre.js groundModes. Not caught by a tool yet: the sim camera has no dead zone.
 - UI HUD panels small: the tower's floor + hearts panel at 0.7x (lives.js --hud-scale; Evgeni on v12: "the sign of floor and levels bit too big").
 - The end sign must be on screen at the zoom the level ends at: a zoom-in ending pulls back before the sign, or places the sign for that zoom (Evgeni 2026-11-30, HouseAdventure: "there is no gdworkboard sign"). Not caught by a tool yet: a check that the signature group is inside GD's view (with the zoom) for its last seconds.
+- Every spike / saw wears its section's design, also the ones added after the deco pass (tools/barehaz.js, rules.js "bare hazards").
+- A section's last press must be needed: one the route can leave out is a free click too (lastfix counts it loose and only keeps a spike that makes it needed).
+- Tower floor texts: one still sign per floor, no arrival / ride / fade (levelsigns p.still; Evgeni: "flashing too fast").

@@ -34,6 +34,7 @@
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   bare blocks     a run of 3+ play blocks with no design over them in a designed level (tools/bareblocks.js)
+//   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
@@ -123,6 +124,7 @@ function rulesOf(file, opts = {}) {
   try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
   try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
+  try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)

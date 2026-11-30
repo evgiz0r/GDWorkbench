@@ -62,8 +62,9 @@ function make(o = {}) {
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
   // after the top room for the trophy finale, its words and the signature; v10 (Evgeni on v9: "it keeps moving too much on the
   // top, for like another 10 seconds after i finish. it should just stop"): 90 columns (~8.7 s, was 110 ~10.6 s), the least
-  // that holds the trophy's landing, its sign and the 5 s signature apart
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 90 : undefined });
+  // that holds the trophy's landing, its sign and the 5 s signature apart; v14 (Evgeni on v13: "the whole few seconds of end are meh
+  // with texts overlapping on that trophy"): 110 again, so "YOU DEFEATED THE TOWER" fades out before the signature comes in
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -187,6 +188,9 @@ function main(argv = process.argv.slice(2)) {
   if (side === "faces") { const DE = require("./deadend.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
     if (DE.added.length) M.L.objects = DE.objects;
     console.log(`  dead ends: ${DE.added.length} spike(s) block side ways` + DE.log.map(l => "\n    " + l).join("")); }
+  // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
+  // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
+  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects); console.log(`  bare hazards dressed: ${n}`); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched

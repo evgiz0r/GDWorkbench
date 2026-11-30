@@ -131,7 +131,11 @@ function deco(L, z, r, o = {}) {
       // top band of the view (over the progress bar's 18%, off the lane), rides the camera through the teleport and leaves on
       // the next floor before its FLOOR sign comes in (that one waits for it: tauntEnd)
       if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, tq = Math.max(tl + 3, tDoor - 2.6), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
-        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "plain", hold: SG.readHold(ta, tb) + 0.6, zoom: zoom0, size: 0.5, x: xAtS(tq) + 200, y: camAt(tq) + 250, objects: L.objects }));
+        // v14 (Evgeni on v13: "the texts each floor, they are flashing too fast. can we just put a sign in the end of each floor
+        // ... no need to move it around or fade"): one still sign in the room before the door, in view for the floor's last
+        // ~3 s (levelsigns p.still), in the open air over the lane (openY)
+        const tS = Math.max(tl + 3, tDoor - 1.1);
+        out.push(...kit.sign(ctx, { t: tS, text: ta, sub: tb, style: "plain", still: true, zoom: zoom0, size: 0.5, x: xAtS(tS), objects: L.objects }));
         tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 1.2; }   // v8: held 0.6 s past its read time (loosetext SHORT by 0.2 s)
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
@@ -194,7 +198,7 @@ function trophyFinale(o) {
   o.beats(tCalm).filter((_, i) => i % 4 === 0).forEach(tb => { const x = o.xAt(tb); out.push(T.alpha(x, g.glow, 0.8, 0.4), T.alpha(x + 40, g.glow, 0.6, 1.2)); });
   const chans = { [ch.gold]: { rgb: [255, 200, 60] }, [ch.shade]: { rgb: [205, 135, 35] }, [ch.dark]: { rgb: [40, 14, 10] }, [ch.white]: { rgb: [255, 250, 225] },
     [ch.body]: { rgb: require("./diffface.js").COLOURS.demon }, [ch.light]: { rgb: [255, 190, 80], blend: true } };
-  const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 5.6 - tSign));
+  const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 6.2 - tSign));   // v14: its 0.6 s fade ends before the 5 s signature
   return { objects: out, chans, tSign, hold, tCalm, lockX: o.xAt(tLock), lockSecs: o.tEnd - tLock + 25, note: `trophy: lands at ${tGet.toFixed(1)} s, ${(o.tEnd - tGet).toFixed(1)} s to the end` };
 }
 module.exports = { deco, summit, trophyFinale, THEMES };
