@@ -859,12 +859,18 @@ function joinCheck(brief, r, bo, rounds = 4) {
           if (down && !hold) ev.push({ tick: t, type: "release" }); if (!down && hold) ev.push({ tick: t, type: "press" });
           const P = GD.run(w, ev).path, d = P.find(s => s.dead); if (!d) continue;
           const [dx, dy] = GD.worldXY(d);
+          // never cut a HOLE (Evgeni 2026-11-30 on v5.6 at 80%: "there is a hole after the tranistion ( like some merge bug
+          // that feels the corridor is a hole ) and i insta die there on the floor with the ship"): a block or slope with
+          // solid on both sides in its row (or above and below) stays -- only end pieces and hazards go; tools/holes.js checks
+          const cell = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope")).map(o => o[1] + "," + o[2]));
+          const inside = o => (cell.has((o[1] - 1) + "," + o[2]) && cell.has((o[1] + 1) + "," + o[2])) || (cell.has(o[1] + "," + (o[2] - 1)) && cell.has(o[1] + "," + (o[2] + 1)));
           for (let i = spec.objects.length - 1; i >= 0; i--) { const o = spec.objects[i];
             if (!Array.isArray(o) || !["block", "slope", "spike", 1707, 1706].includes(o[0])) continue;
+            if ((o[0] === "block" || o[0] === "slope") && inside(o)) continue;
             const cx = o[1] * 30 + 15, cy = o[2] * 30 + 15 + (((o[3] || {}).dy) || 0);
             if (Math.hypot(cx - dx, cy - dy) > 40) continue;
             const ys = routeY.get(o[1]) || []; if (ys.some(y => Math.abs(y - cy) < 40)) continue;
-            spec.objects.splice(i, 1); n++; }
+            spec.objects.splice(i, 1); cell.delete(o[1] + "," + o[2]); n++; }
           what.push(`${q.from} -> ${q.to} at ${q.t} s ${hold ? "held" : "let go"}`); }
         console.log(`   join check: no grace at ${what.join(", ")}: ${n} piece(s) round the death point taken out`);
         if (!n) break;
