@@ -11,6 +11,10 @@
 //   - ONE TYPE SCALE: a level's words share sizes -- "title" (one word, AUTO / THE END) and "label" (a short line under it).
 //   - ARRIVES, NEVER POPS: it drops in on its chains (or rises) with an ease-out and a fade over 0.5 s, about 1.5 s before the
 //     player reaches it, its frame brightens once as the player passes under it, and fades away after the player has passed.
+//   - LONG ENOUGH TO READ (Evgeni 2026-11-30 on GDLM 93: 'the note "this has to be good..." doesnt stay for enough time to read
+//     in vision'): it stays readable (from its fade-in's end to its fade-out) at least 1.5 s + 0.55 s a word (readHold), and a
+//     sign that stays longer than the player takes to pass it RIDES with the camera's x from the moment the player is under it,
+//     so it never scrolls out of the view while it is read. p.hold can only make it longer.
 //   - OUT OF THE PLAY: placed above the player's lane where no block or hazard is (or under it for "post" on the ground),
 //     drawn behind the player (plate on B2, words on B1: text under a same-layer block never shows in GD), no hitbox.
 //   - THE MACHINERY HIDDEN: its triggers are ordinary trusted triggers; no marker objects.
@@ -27,6 +31,9 @@ const K = require("./scenekit.js"), FX = require("./effects.js"), OB = require("
 const T = FX.T;
 const SIZES = { title: 0.75, label: 0.38 };          // text 914 scale per role
 const CHAR_W = 21, LINE_H = 30;                       // units per character at scale 1 (GD's big font, roughly), line height
+// how long a sign must stay after the player passes under it (its readable span starts 1 s before: the fade-in's end)
+const readHold = (title, sub) => { const words = (String(title || "") + " " + String(sub || "")).trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1.2, 1.5 + 0.55 * words - 1.0); };
 const DEF = { plate: [22, 10, 12], frame: [255, 150, 60], text: [255, 226, 170], glow: [255, 110, 40], chain: [90, 60, 50] };
 
 function kit(o = {}) {
@@ -76,13 +83,15 @@ function kit(o = {}) {
     // the glow breathes once as the player passes under it, then the sign leaves 1.2 s after
     out.push(T.alpha(-1, GG, 0.7, 0));
     out.push(T.alpha(x, GG, 1, 0.12)); out.push(T.alpha(ctx.xAt(t + 0.15), GG, 0.7, 0.6));
-    const tout = t + (p.hold || 1.2);
+    const hold = Math.max(p.hold || 0, readHold(title, sub)), tout = t + hold;
+    // it rides with the camera's x from when the player is under it (p.ride false: stays put), so it stays in the view
+    if (p.ride !== false && hold > 1.2) out.push(T.lockCamera(x, G, hold + 0.7));
     out.push(T.alpha(ctx.xAt(tout), G, 0, 0.6));
     return out;
   }
-  return { sign, header: h => K.channels(h, chans), channels: C, SIZES };
+  return { sign, header: h => K.channels(h, chans), channels: C, SIZES, readHold };
 }
-module.exports = { kit, SIZES };
+module.exports = { kit, SIZES, readHold };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

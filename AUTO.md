@@ -608,3 +608,12 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
     default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every finished auto level (a piece made for splicing, `ending: false`, keeps the long run past its seam);
     `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
     ending" needs a saved route, so it never looked at an auto level.
+- **v3 (Evgeni's v2 run, 2026-11-30: died at 97% -- "troll auto" -- and "can we do something like actually? looks like we die
+  into a spike? but we dont? with the death effet"; "i want some more color changes through the level, on the blocks. i want
+  effects to go more and more extreme into the level"; the "this has to be good..." sign too short to read; "before the last
+  part, lets do another sign 'ok ok i am done soon'" and "max intense on that stretch with the effects we have (no flashes)"):**
+  the 97% death was a robot on a rising slope (PHYSICS.md queue 3b): autobeat places no slope under a robot now and
+  `tools/autocheck.js` flags ROBOT SLOPE and FLAT STRETCH (over 3 s; C's seed 1 rode a ceiling 6 s, seed 3 since). Signs stay
+  readable (levelsigns readHold, riding the camera). One intensity per song stretch (0.2 .. 1) drives block body colours
+  (every 16 beats .. every beat), rim / inline / glow / inner pulses, shakes, zoom punches and camera sways; the last drop
+  (beat 240) has no white flash. The troll: `effects.js fakeDeath` ~95% (deco spike, the death burst, hidden 0.8 s, back).

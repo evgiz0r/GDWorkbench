@@ -461,6 +461,33 @@ FX.slabsFall = (c, o) => {
 doc.skyTurn = "MOMENT, COLOUR: the sky and the ground turn to the next part's colours exactly on the beat (one change, it does not come back): {t, bg, ground}";
 FX.skyTurn = (c, o) => { const x = c.xAt(o.t); return [o.bg && T.colour(x, 1000, o.bg, 0.08), o.ground && T.colour(x, 1001, o.ground, 0.08)].filter(Boolean); };
 
+doc.fakeDeath = "TROLL, HIDE PLAYER + ALPHA + MOVE + SCALE: the player runs into a spike and dies -- the burst, the shake, gone -- and a moment later it is there again and carries on (the spike was deco): {t (the touch), back (s, 0.8), spike (true), flip (on a ceiling), rgb (outline), dark}";
+FX.fakeDeath = (c, o) => {
+  // the burst as GD draws a death (EFFECTS.md "fake death": shards + a ring in the player's colour, channel 1005), on a deco
+  // spike drawn like the real one (white rim, dark inside, no hitbox) right where the player's front meets it at o.t
+  const SV = require("./svg2gd.js"), out = [], t = o.t, x = c.xAt(t), y = c.yAt(t), back = o.back ?? 0.8;
+  const poly = (pts, ch, z, zo, groups) => { for (const q of SV.triToRight(pts.map(([a, b]) => [a, -b]), null, 1, 0.6))
+    out.push(D(693, q.x, -q.y, { ch, z, zo, sx: q.w / 30, sy: q.h / 30, rot: ((q.rot % 360) + 360) % 360, flipX: !!q.fx, groups })); };
+  // o.flip (upside down: the player runs on a ceiling): the spike hangs from it, its tip down
+  const f = o.flip ? -1 : 1, sx = x + 14, base = y - 15 * f;
+  if (o.spike !== false) {
+    const rim = c.channel(o.rgb || [255, 255, 255]), dark = c.channel(o.dark || [0, 0, 0]), gS = c.group();
+    poly([[sx - 15, base], [sx + 15, base], [sx, base + 30 * f]], rim, "B1", 30, [gS]);
+    poly([[sx - 11, base + 2 * f], [sx + 11, base + 2 * f], [sx, base + 24 * f]], dark, "B1", 31, [gS]);
+  }
+  const gB = c.hideAtStart(c.group()), gRing = c.hideAtStart(c.group()), sh = [];
+  for (let i = 0; i < 12; i++) { const gi = c.group(); sh.push(gi); out.push(D(211, x, y, { ch: 1005, z: "T1", zo: 20, s: 0.22 + (i % 3) * 0.08, rot: i * 30, groups: [gB, gi] })); }
+  out.push(D(497, x, y, { ch: 1005, z: "T1", zo: 19, s: 0.4, groups: [gRing] }));
+  out.push(T.hidePlayer(x), T.trailOff(x), T.shake(x, 3, 0.35));
+  out.push(T.alpha(x, gB, 1, 0), T.alpha(x, gRing, 0.9, 0), T.scale(x, gRing, 5, 5, 0.4, { ease: E.hit }), T.alpha(x + 6, gRing, 0, 0.4), T.alpha(c.xAt(t + 0.3), gB, 0, 0.45));
+  sh.forEach((gi, i) => { const a = i * Math.PI * 2 / 12 + 0.2; out.push(T.move(x, gi, Math.cos(a) * 95, Math.max(-10, Math.sin(a) * 95), 0.6, E.hit), T.rotate(x, gi, 200 + i * 15, 0.6)); });
+  // ... back: a pop where the player is now, shown again with a short ghost trail
+  const xs = c.xAt(t + back), gPop = c.hideAtStart(c.group());
+  out.push(D(497, xs, c.yAt(t + back), { ch: 1005, z: "T1", zo: 19, s: 0.3, groups: [gPop] }));
+  out.push(T.showPlayer(xs), T.trailOn(xs), T.alpha(xs, gPop, 0.8, 0), T.scale(xs, gPop, 3, 3, 0.3, { ease: E.hit }), T.alpha(xs + 4, gPop, 0, 0.3), T.trailOff(c.xAt(t + back + 1.2)));
+  return out;
+};
+
 module.exports = Object.assign({ context, T, E, palette, doc }, FX);
 
 if (require.main === module) for (const [k, v] of Object.entries(doc)) console.log(`${k.padEnd(13)} ${v}`);

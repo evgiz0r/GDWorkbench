@@ -18,4 +18,12 @@ assert(r.signs && r.signs.auto.y != null && r.signs.another.y != null, "start si
 { const p = B.path; let last = 0; for (let t = 1; t < p.length; t++) if (Math.abs(p[t].y - p[t - 1].y) > 0.01 || p[t].mode !== p[t - 1].mode) last = t;
   assert(p.length - last < 1.5 * 240, "the auto moves to the end: still for " + ((p.length - last) / 240).toFixed(1) + " s"); }
 assert(r.blockPulses > 100, "block pulses on the beats");
+// v3 (Evgeni 2026-11-30, after dying at 97% of v2): no robot on a slope (GD moves it differently), no flat stretch over 3 s,
+// the "ok ok i am done soon" sign, colours changing on the blocks, the camera joining in, the fake death near the end
+{ const s = require("../tools/io.js").GD.serializeLevel(B.level), c = require("../tools/autocheck.js").check(s, { every: 1e9 });
+  assert.strictEqual(c.robotSlopes.length, 0, "robot on a slope: " + JSON.stringify(c.robotSlopes));
+  assert(c.flat.secs <= 3, "flat stretch " + JSON.stringify(c.flat)); }
+assert(r.signs.done && r.signs.done.y != null, "done sign placed");
+assert(r.recolours > 30 && r.camFx > 20, "block colours and camera effects: " + r.recolours + " / " + r.camFx);
+assert(r.troll && r.troll.pct > 90, "fake death near the end: " + JSON.stringify(r.troll));
 console.log("arcade ok");
