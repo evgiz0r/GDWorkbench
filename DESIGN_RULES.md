@@ -36,6 +36,8 @@ without a burst in a numbered level (the depth lab has one).
 | Blockers on purpose: a spammed tap or a held press through a gap dies there, more of them at higher tiers | `tools/blockers.js` (rules.js "blockers"); sectiongen `opts.blockers`, typebuild BLOCK_SHARE |
 | Short release windows (let go fast or jump again, a blue orb near a surface) on purpose at hard+, never on easy / normal | `tools/releasewin.js` (rules.js "release window"); sectiongen `quickFlip`, typebuild QUICK_FLIP |
 | Presses right after a portal (a reaction, the stair path's flips) count in the difficulty | `tools/portalreact.js` (level / gen / mains fit); lib/difficulty.js v2 REACT term |
+| A section entered at a portal is played as built: an early / late / dropped / extra input round the portal never leaves the player alive off the route or lets it coast to the section's end | tools/portalskip.js (rules.js "portal skip") |
+| Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
