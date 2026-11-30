@@ -93,6 +93,7 @@ without a burst in a numbered level (the depth lab has one).
 | A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
 | A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
+| A monster that takes several hits shows its HP as a bar over its head, never as a sign (Evgeni 2026-11-30, FamilyGuard) | storyfight.js `hits()` builds it; `node tests/storyfight.js` section 4 |
 
 ## 5. Layout and gameplay
 
