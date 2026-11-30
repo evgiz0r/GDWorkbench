@@ -1,4 +1,4 @@
-// node tools/web.js [--out <dir>]  -- builds the phone page (default local/web/): the replay viewer
+// node tools/web.js [--out <dir>] [--private] [--keep-maps gdlm_44_hellgate,...]  -- builds the phone page (default local/web/): the replay viewer
 // as one folder, published as the user's private claude.ai Artifact (PHONE.md has the link file,
 // the publish call and the live data). Publish from a folder inside the session's own directories:
 // local/ is a link in worktrees, which the Artifact tool refuses, so pass --out <scratchpad>/web.
@@ -19,7 +19,13 @@ let html = fs.readFileSync(path.join(ROOT, "viewer", "index.html"), "utf8").repl
 const libs = [...html.matchAll(/<script src="\.\.\/lib\/([\w.]+)"><\/script>/g)].map(m => m[1])
   .filter(f => !/^(art|objects_art|objects_frames)\.js$/.test(f)); // never the GD-art libs (page, worker, publish list)
 for (const f of libs) fs.copyFileSync(path.join(ROOT, "lib", f), path.join(OUT, "lib", f));
-fs.copyFileSync(path.join(ROOT, "viewer", "levels.js"), path.join(OUT, "levels.js"));
+// the levels, in parts under the Artifact's 16 MB per-file limit (2026-11-30: levels.js reached 25 MB with the long
+// Hellgate cuts): levels.js starts the list, levels_2.js ... add to it, each loaded by its own script tag
+const LV = (() => { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w); return w.GD_LEVELS || []; })();
+const levelParts = [[]]; let partBytes = 0;
+for (const l of LV) { const n = Buffer.byteLength(JSON.stringify(l)); if (partBytes + n > 12e6 && levelParts[levelParts.length - 1].length) { levelParts.push([]); partBytes = 0; } levelParts[levelParts.length - 1].push(l); partBytes += n; }
+const levelFiles = levelParts.map((p, i) => i ? `levels_${i + 1}.js` : "levels.js");
+levelParts.forEach((p, i) => fs.writeFileSync(path.join(OUT, levelFiles[i]), i ? `window.GD_LEVELS.push(...${JSON.stringify(p)});\n` : `window.GD_LEVELS = ${JSON.stringify(p)};\n`));
 const beats = path.join(ROOT, "local", "beats.local.js"); // tools/beats.js (run it, or --index, when this is missing)
 fs.writeFileSync(path.join(OUT, "beats.js"), fs.existsSync(beats) ? fs.readFileSync(beats) : "window.GD_BEATS = {};\n");
 
@@ -30,6 +36,7 @@ swap("<body>\n", ""); swap("</body>\n", ""); swap("</html>\n", "");
 swap('<meta charset="utf-8">\n', ""); swap('<meta name="viewport" content="width=device-width, initial-scale=1">\n', "");
 swap("<title>GD Level Viewer</title>", "<title>GDLM Level Replays</title>");
 swap('src="../lib/', 'src="lib/');
+swap('<script src="levels.js"></script>', levelFiles.map(f => `<script src="${f}"></script>`).join("\n"));
 if (!PRIVATE) swap('<script src="levels.local.js" onerror="window.GD_LEVELS_LOCAL = []"></script>', "<script>window.GD_LEVELS_LOCAL = [];</script>");
 // no GD art on the published page: RobTop's sprites never leave the user's PC (VISUALS.md "Phone")
 // Level maps: only the art-free shape drawings (tools/levelmap.js <level> --shapes ->
@@ -38,8 +45,11 @@ if (!PRIVATE) swap('<script src="levels.local.js" onerror="window.GD_LEVELS_LOCA
 // opens it over the page (a new tab may be blocked inside the Artifact frame).
 const MAPS = path.join(ROOT, "local", "maps"), maps = [];
 if (fs.existsSync(MAPS)) for (const f of fs.readdirSync(MAPS)) { const m = /^(gdlm_[\w-]+)_shapes\.jpg$/.exec(f); if (m) maps.push(m[1]); }
+// --keep-maps a,b: maps already published next to the page (a cloud build has no local/maps): listed on the page, not shipped
+const km = process.argv.indexOf("--keep-maps"), keptMaps = km > 0 ? process.argv[km + 1].split(",").filter(m => /^gdlm_[\w-]+$/.test(m) && !maps.includes(m)) : [];
 if (maps.length) fs.mkdirSync(path.join(OUT, "maps"), { recursive: true });
 for (const m of maps) fs.copyFileSync(path.join(MAPS, m + "_shapes.jpg"), path.join(OUT, "maps", m + "_shapes.jpg"));
+const shipMaps = maps.slice(); maps.push(...keptMaps);
 swap('<button id="mapBtn" title="the whole level as one picture with its path (make it with node tools/levelmap.js <level>)">level map</button>\n',
   maps.length ? '<button id="mapBtn" title="the whole level as one picture with its path">level map</button>\n' : "");
 swap('  let ok = false; try { ok = (await fetch(url, { method: "HEAD", cache: "no-store" })).ok; } catch (e) {}\n' +
@@ -320,10 +330,12 @@ fs.writeFileSync(path.join(OUT, "draw.html"), draw);
 for (const f of ["draw_worker.js", "draw_songs.js", "song_grids.js", "bricks.js"]) fs.copyFileSync(path.join(ROOT, "viewer", f), path.join(OUT, f));
 // the main levels' bricks (RobTop's, tools/brickset.js --main): this page is Evgeni's private Artifact, so they may go on it
 const BM = path.join(ROOT, "local", "bricks_main.js"), hasBM = fs.existsSync(BM); if (hasBM) fs.copyFileSync(BM, path.join(OUT, "bricks_main.js"));
-const files = { "levels.js": "levels.js", "beats.js": "beats.js", "solve_worker.js": "solve_worker.js", "windows_worker.js": "windows_worker.js",
+const files = { "beats.js": "beats.js", "solve_worker.js": "solve_worker.js", "windows_worker.js": "windows_worker.js",
   "draw.html": "draw.html", "draw_worker.js": "draw_worker.js", "draw_songs.js": "draw_songs.js", "song_grids.js": "song_grids.js", "bricks.js": "bricks.js" };
 if (hasBM) files["bricks_main.js"] = "bricks_main.js";
-for (const m of maps) files["maps/" + m + "_shapes.jpg"] = "maps/" + m + "_shapes.jpg";
+for (const f of levelFiles) files[f] = f;
+if (!fs.existsSync(beats)) delete files["beats.js"];   // no beat grids here (a cloud session): keep the published copy (the PC's)
+for (const m of shipMaps) files["maps/" + m + "_shapes.jpg"] = "maps/" + m + "_shapes.jpg";
 for (const f of libs) files["lib/" + f] = "lib/" + f;
 // the deco options page (tools/deco_page.js -> local/phone_deco/): GD art inside, allowed on this private page only
 // (VISUALS.md); carried as deco/ when it exists, opened by the "deco" button or #deco

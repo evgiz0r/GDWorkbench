@@ -34,6 +34,12 @@
 //   7  every real object in the station has a stand-in (a kind with no drawing is a FAIL: an invisible hazard is unfair);
 //   8  nothing of the 2D level shows (the scene: coverGaps over the stations and the start cover);
 //   9  a settle: no hazard, orb or pad in the first second after a scene starts (a joined one also arrives early, gated).
+//  10  a thing that falls onto the path is down FALL_LEAD s before the cube gets there, and lands in view;
+//  11  nothing nearer the camera hides the path (Evgeni 2026-11-30, his sofa sketch: "we play infront of it and not behind ...
+//      items in or outside dont block the intended path view (too much)"): every prop box nearer than the path (larger v) is
+//      projected; where its screen shape covers the cube, its jump arc or the path's next AHEAD_VIEW s, that is a FAIL over a
+//      thing to jump or take (or 0.3 s+ in a row), else a WARN. Boxes come from the station's props (closet, shelf, tv) and
+//      `occluders: [{name, u0, u1, v0, v1, h0, h1}]` for any other drawing.
 "use strict";
 const FX = require("./effects.js"), K = require("./scenekit.js"), SV = require("./svg2gd.js");
 const GD = require("../lib/gd.js"); require("../lib/objects.js");
@@ -49,7 +55,7 @@ const LIFT = 1.35;
 function kindOf(o) {
   if (o.id === 1612 || o.id === 1613) return null;
   const k = (GD.objInfo ? GD.objInfo(o.id) : require("../lib/objects.js").objInfo(o.id)).kind;
-  return ["hazard", "solid", "orb", "pad"].includes(k) ? k : k === "decoration" || k === "trigger" ? null : k;
+  return ["hazard", "solid", "orb", "pad"].includes(k) ? k : ["decoration", "trigger", "mode", "speed", "gravity", "mirror"].includes(k) ? null : k;   // portals: machinery, under the cover
 }
 
 function station(o) {
@@ -69,6 +75,58 @@ function station(o) {
   const screen = t => { const p = S(...at(t)); return [p0[0] + (1 - f) * (p[0] - p0[0]), p0[1] + (1 - fy) * (p[1] - p0[1])]; };
   const onTable = t => S(...at(t));
   return Object.assign({ follow: 0, lift: LIFT }, o, { path, at, tb, S, screen, onTable, real, tL });
+}
+
+// the hazards that fall onto the path (station option fall: { t, secs, from: [dv, dh], window: [a, b] }): [{ r, ts, td, lands }]
+const FALL_SECS = 0.42, FALL_LEAD = 1.0;
+function fallersOf(st) {
+  const fl = st.fall, out = []; if (!fl) return out;
+  const win = fl.window || [1.4, 4.2]; let k = 0;
+  for (const r of st.real) { if (r.kind !== "hazard") continue; const ts = st.tOfX(r.o.x); if (ts < fl.t + win[0] || ts > fl.t + win[1]) continue;
+    const td = fl.t + 0.12 * k++; out.push({ r, ts, td, lands: td + (fl.secs || FALL_SECS) }); }
+  return out;
+}
+
+
+// rule 11: prop boxes [{name, u0, u1, v0, v1, h0, h1}] of a station (its props + o.occluders), in table coordinates
+const AHEAD_VIEW = 2.0, ARC = 75;                                       // s of path ahead that must show; the jump arc's height (units on the table)
+function occludersOf(st) {
+  const out = (st.occluders || []).slice(), p = st.props || {}, floorH = -((st.tb.thick || 10) + (st.tb.legs || 70));
+  if (p.closet) { const c = p.closet; out.push({ name: "closet", u0: c.u0, u1: c.u1, v0: c.v0 != null ? c.v0 : -46, v1: c.v1 != null ? c.v1 : -18, h0: floorH, h1: floorH + (c.h || 250) }); }
+  if (p.shelf) { const c = p.shelf, v0 = c.v != null ? c.v - 8 : -86; out.push({ name: "shelf", u0: c.u0, u1: c.u1, v0, v1: v0 + 16, h0: (c.h || 120) - 22, h1: c.h || 120 }); }
+  if (p.tv) { const c = p.tv; out.push({ name: "tv", u0: c.u, u1: c.u + (c.d || 16), v0: c.v0, v1: c.v1, h0: 0, h1: c.h1 || 130 }); }
+  return out;
+}
+function hull(pts) {
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = []; for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function inHull(h, [x, y], pad = 0) {                                   // inside, pad units in from every edge
+  for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length], ex = b[0] - a[0], ey = b[1] - a[1], L = Math.hypot(ex, ey) || 1;
+    if ((ex * (y - a[1]) - ey * (x - a[0])) / L < pad) return false; }
+  return true;
+}
+// -> [{name, from, to, over}] the stretches where a nearer box covers what the player must see
+function hidden(st) {
+  const res = [], [t0, t1] = st.t, things = st.real.filter(r => r.kind !== "solid").map(r => ({ t: st.tOfX(r.o.x), kind: r.kind }));
+  for (const b of occludersOf(st)) {
+    const sh = hull([b.u0, b.u1].flatMap(u => [b.v0, b.v1].flatMap(v => [b.h0, b.h1].map(h => st.S(u, v, h)))));
+    let run = null; const close = t => { if (run) { res.push(Object.assign(run, { to: +t.toFixed(2) })); run = null; } };
+    for (let t = Math.max(st.tL, t0); t <= t1; t += 0.05) {
+      let hit = null;
+      for (let ta = t; ta <= Math.min(t1, t + AHEAD_VIEW) && !hit; ta += 0.1) { const [u, v] = st.at(ta);
+        if (b.v0 <= v) continue;                                          // the box is behind (or level with) the path here: drawn behind
+        for (const h of [0, ARC * 0.5, ARC]) if (inHull(sh, st.S(u, v, h), 6)) { hit = ta; break; } }
+      if (hit == null) { close(t); continue; }
+      const over = things.find(q => Math.abs(q.t - hit) < 0.25);
+      if (!run) run = { name: b.name, from: +t.toFixed(2), over: null };
+      if (over && !run.over) run.over = `${over.kind} at ${over.t.toFixed(2)} s`;
+    }
+    close(t1);
+  }
+  return res;
 }
 
 function check(st) {
@@ -93,9 +151,17 @@ function check(st) {
   // rule 9 (Evgeni: "that small delay gives the adjusting for the new gameplay"): nothing to do in the first second on the table
   const first = st.real.filter(r => r.kind !== "solid").map(r => st.tOfX(r.o.x)).sort((a, b) => a - b)[0];
   if (first != null && first - st.tL < RULES.settle) f("FAIL", `rule 9: the first ${st.real.find(r => st.tOfX(r.o.x) === first).kind} comes ${(first - st.tL).toFixed(2)} s after the scene starts (< ${RULES.settle} s to settle)`);
+  // rule 10 (Evgeni's priorities 2026-11-29: "no hiding of gameplay that i need"): a thing that falls onto the path is down
+  // FALL_LEAD s before the cube gets there, and it lands where it can be seen (inside the frame when it lands)
+  for (const F of fallersOf(st)) {
+    if (F.ts - F.lands < FALL_LEAD) f("FAIL", `rule 10: the hazard falling at ${F.td.toFixed(2)} s is down only ${(F.ts - F.lands).toFixed(2)} s before the cube reaches it (< ${FALL_LEAD})`);
+    const c = st.screen(F.lands), a = st.onTable(F.lands), b = st.onTable(F.ts), x = c[0] + b[0] - a[0], y = c[1] + b[1] - a[1], Fr = RULES.frame;
+    if (x > Fr.x1 + 120 || y > Fr.y1 + 60) f("FAIL", `rule 10: the hazard falling at ${F.td.toFixed(2)} s lands out of view (${x.toFixed(0)}, ${y.toFixed(0)})`);
+  }
   // GD holds the camera at x 15 for ~0.65 s on the FIRST attempt after entering a level (later attempts start it at -178;
   // all agree from 0.75 s: probe logs of Evgeni's 8 attempts on the first lab, which locked its scene at 0.1 s -- "the first
   // attempt is offscreen and dies"). A lock to the camera before then keeps that ~193-unit offset for the whole station.
+  for (const H of hidden(st)) f(H.over || H.to - H.from >= 0.3 ? "FAIL" : "WARN", `rule 11: the ${H.name} is in front of the path ${H.from}-${H.to} s${H.over ? ", over the " + H.over : ""}: play goes in front of big things, never behind`);
   if (st.tL < 1.2) f("FAIL", `rule 3: the scene locks to the camera at ${st.tL.toFixed(2)} s, in the level's first 1.2 s: GD's first-attempt camera puts it off screen (start the station at 1.7 s or later)`);
   return out;
 }
@@ -226,7 +292,7 @@ function build(st, ctx, o = {}) {
   const out = [], add = a => { for (const x of a) out.push(x); }, { xOfT, tOfX, tb } = st, [t0, t1] = st.t;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
   const pal = Object.assign({ room: [28, 22, 34], wall: [40, 32, 46], top: [176, 122, 70], grain: [156, 104, 58], edge: [214, 168, 112], front: [128, 84, 46], side: [96, 60, 32], leg: [82, 52, 28],
-    lane: [204, 156, 100], dash: [252, 244, 220], mark: [255, 120, 70] }, o.pal || {});
+    lane: [204, 156, 100], dash: [252, 244, 220], mark: [255, 120, 70] }, (require("./depththeme.js").get(o.theme) || {}).pal || {}, o.pal || {});
   const ch = {}; for (const [k, v] of Object.entries(pal)) ch[k] = C(v);
   ch.dark = C([16, 12, 18]); ch.kill = C([235, 40, 40]); ch.core = C([0, 0, 0], 0.7); ch.shade = C([0, 0, 0], 0.4);
   const cc = o.cube || {}; const cube = { top: C(cc.top || [160, 255, 60]), front: C(cc.front || [110, 210, 10]), side: C(cc.side || [62, 128, 0]) }, eye = C(cc.eye || [0, 240, 255]);
@@ -272,36 +338,67 @@ function build(st, ctx, o = {}) {
   const hz = (u, v, s) => [[u - s, v - s], [u + s, v - s], [u + s, v + s], [u - s, v + s]];
   const solids = st.real.filter(r => r.kind === "solid").map(r => r.o).sort((a, b) => a.x - b.x), runs = [];
   for (const b of solids) { const last = runs[runs.length - 1], top = b.y + 15; if (last && b.x - last.x1 <= 31 && Math.abs(last.top - top) < 1) last.x1 = b.x; else runs.push({ x0: b.x, x1: b.x, top }); }
+  // themed stand-ins (tools/depththeme.js; Evgeni: "all objects are part of the 'theme', no simple blocks or spikes")
+  const TH = require("./depththeme.js").get(o.theme), tenv = { stw, Sw, C, poly, prism };
+  // things that FALL onto the path (o.fall = { t, secs, from: [dv, dh], window: [a, b] }; Evgeni: "after the cat jumped the
+  // tables shake a bit and some fall on the path"): every hazard the cube reaches between t + window[0] and t + window[1] s
+  // starts on the shelf (dv across, dh up from its spot), drops at t (staggered), bounces and stays; its kill zone and tick
+  // show only once it is down. Fair by rule: it lands at least FALL_LEAD s before the cube reaches it (check()).
+  const fl = o.fall, fallers = new Map();
+  for (const F of fallersOf(st)) fallers.set(F.r, Object.assign(F, { g: ctx.group(), gm: ctx.hideAtStart(ctx.group()) }));
   for (const r of runs) {                                              // a box along the path, as high as the block x LIFT
     const ta = tOfX(r.x0 - 15), tb3 = tOfX(r.x1 + 15), a = st.at(ta), b = st.at(tb3), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nu = -(b[1] - a[1]) / L * 11, nv = (b[0] - a[0]) / L * 11;
-    add(prism(stw, [[a[0] - nu, a[1] - nv], [b[0] - nu, b[1] - nv], [b[0] + nu, b[1] + nv], [a[0] + nu, a[1] + nv]], r.top * st.lift, 0, box, "T2", -6, [gT]));
+    const base = [[a[0] - nu, a[1] - nv], [b[0] - nu, b[1] - nv], [b[0] + nu, b[1] + nv], [a[0] + nu, a[1] + nv]];
+    add(TH ? TH.box(tenv, base, r.top * st.lift, [gT]) : prism(stw, base, r.top * st.lift, 0, box, "T2", -6, [gT]));
   }
-  let nMark = 0;
+  let nMark = 0, hi = 0;
   for (const r of st.real) {
-    const ts = tOfX(r.o.x), [u, v] = st.at(ts), h = Math.max(0, (r.o.y - 15) * st.lift);
+    const ts = tOfX(r.o.x), [u, v] = st.at(ts), h = Math.max(0, (r.o.y - 15) * st.lift), F = fallers.get(r);
+    const gs = F ? [gT, F.g] : [gT], gsm = F ? [gT, F.gm] : [gT];
     if (r.kind === "hazard") {
-      // a pyramid: base square side 12, apex 13 up; on top of a box when the spike stands on one
-      const ap = Sw(u, v, h + 13), base = hz(u, v, 6).map(([a, b]) => Sw(a, b, h));
-      add(poly([base[0], base[1], base[2], base[3]], spk.side, "T2", 0, [gT]));
-      add(poly([base[3], base[2], ap], spk.front, "T2", 2, [gT]), poly([base[1], base[2], ap], spk.side, "T2", 1, [gT]));
+      if (TH) add(TH.hazard(tenv, u, v, h, hi++, gs));
+      else { // a pyramid: base square side 12, apex 13 up; on top of a box when the spike stands on one
+        const ap = Sw(u, v, h + 13), base = hz(u, v, 6).map(([a, b]) => Sw(a, b, h));
+        add(poly([base[0], base[1], base[2], base[3]], spk.side, "T2", 0, gs));
+        add(poly([base[3], base[2], ap], spk.front, "T2", 2, gs), poly([base[1], base[2], ap], spk.side, "T2", 1, gs)); }
     } else if (r.kind === "orb") {
-      const p = Sw(u, v, h + 6), q = Sw(u, v, 0);
-      add([O(497, p[0], p[1], { ch: orb, z: "T2", zo: 4, s: 0.26, groups: [gT] }), O(497, p[0], p[1], { ch: orbIn, z: "T2", zo: 5, s: 0.13, groups: [gT] }),
-           O(497, q[0], q[1], { ch: ch.shade, z: "T2", zo: -5, sx: 0.32, sy: 0.12, groups: [gT] })]);
-    } else if (r.kind === "pad") add(prism(stw, hz(u, v, 7), 2, h, pad, "T2", 0, [gT]));
+      if (TH) add(TH.orb(tenv, u, v, h, gs));
+      else { const p = Sw(u, v, h + 6), q = Sw(u, v, 0);
+        add([O(497, p[0], p[1], { ch: orb, z: "T2", zo: 4, s: 0.26, groups: gs }), O(497, p[0], p[1], { ch: orbIn, z: "T2", zo: 5, s: 0.13, groups: gs }),
+             O(497, q[0], q[1], { ch: ch.shade, z: "T2", zo: -5, sx: 0.32, sy: 0.12, groups: gs })]); }
+    } else if (r.kind === "pad") add(TH ? TH.pad(tenv, u, v, h, gs) : prism(stw, hz(u, v, 7), 2, h, pad, "T2", 0, gs));
     if (r.kind === "hazard" && !(r.o.y > 20)) {                        // v6: the kill zone on the lane, red -- where the cube's
       // centre may not be on the ground (half the player 15 + half the spike's box 3 either side of the spike), along the path
       const [ka, kv] = st.at(tOfX(r.o.x - 18)), [kb, kw] = st.at(tOfX(r.o.x + 18)), L = Math.hypot(kb - ka, kw - kv) || 1;
       const nu = -(kw - kv) / L * (lw / 2 - 1), nv = (kb - ka) / L * (lw / 2 - 1);
-      add(poly([Sw(ka + nu, kv + nv), Sw(kb + nu, kw + nv), Sw(kb - nu, kw - nv), Sw(ka - nu, kv - nv)], ch.kill, "T2", -11, [gT]));
+      add(poly([Sw(ka + nu, kv + nv), Sw(kb + nu, kw + nv), Sw(kb - nu, kw - nv), Sw(ka - nu, kv - nv)], ch.kill, "T2", -11, gsm));
     }
     if (r.kind === "hazard" || r.kind === "orb") {                   // the mark: a tick across the lane 0.35 s before
       const [mu, mv] = st.at(ts - 0.35), [nu2, nv2] = st.at(ts - 0.3), L = Math.hypot(nu2 - mu, nv2 - mv) || 1, du = (nu2 - mu) / L, dv = (nv2 - mv) / L, nu = -dv * lw / 2, nv = du * lw / 2;
-      add(poly([Sw(mu + nu - du * 1.5, mv + nv - dv * 1.5), Sw(mu + nu + du * 1.5, mv + nv + dv * 1.5), Sw(mu - nu + du * 1.5, mv - nv + dv * 1.5), Sw(mu - nu - du * 1.5, mv - nv - dv * 1.5)], ch.mark, "T2", -12, [gT]));
+      add(poly([Sw(mu + nu - du * 1.5, mv + nv - dv * 1.5), Sw(mu + nu + du * 1.5, mv + nv + dv * 1.5), Sw(mu - nu + du * 1.5, mv - nv + dv * 1.5), Sw(mu - nu - du * 1.5, mv - nv - dv * 1.5)], ch.mark, "T2", -12, gsm));
       nMark++;
     }
   }
-
+  // the fall: each faller drawn at its spot, moved up onto the shelf at load, dropped at its time (ease in), a small bounce;
+  // its marks fade in as it lands
+  st.fallers = [];
+  if (fl) { const secs = fl.secs || FALL_SECS;
+    for (const [r, F] of fallers) {
+      // from the shelf (fall.shelf = { v, h }: each one starts right above its spot's u, on the shelf) or a fixed offset
+      const vv = st.at(F.ts)[1], [fdv, fdh] = fl.shelf ? [fl.shelf.v - vv, fl.shelf.h] : (fl.from || [-70, 120]), sx = fdv * V[0], sy = fdv * V[1] + fdh;
+      for (const q of out) if ((q.props[57] || "").split(".").includes(String(F.g))) { q.x += sx; q.y += sy; }
+      // fall.hop: shaken off a spot on the table rather than dropped -- a slide across with a little hop over it
+      if (fl.hop) add([T.move(xOfT(F.td), F.g, -sx, -sy, secs, 0), T.move(xOfT(F.td), F.g, 0, fl.hop, secs / 2, 3), T.move(xOfT(F.td + secs / 2), F.g, 0, -fl.hop, secs / 2, 2)]);
+      else add([T.move(xOfT(F.td), F.g, -sx, -sy, secs, 2)]);
+      add([T.move(xOfT(F.td + secs), F.g, 0, 4, 0.08, 3), T.move(xOfT(F.td + secs + 0.08), F.g, 0, -4, 0.1, 2),
+        T.alpha(xOfT(F.td + secs), F.gm, 1, 0.15)]);
+      st.fallers.push({ x: r.o.x, t: tOfX(r.o.x), lands: F.td + secs, from: [fdv, fdh] });
+    } }
+  // a shake of the table (o.shake = { t, secs, amp }): small side to side moves of the whole table, the props with it
+  if (o.shake) { const { t: ts0, secs = 0.6, amp = 4 } = o.shake, n = 6;
+    for (let k = 0; k < n; k++) { const d = (k % 2 ? -2 : 1) * amp * (1 - k / n) * (k === 0 ? 1 : 1), dt = secs / n;
+      add([T.move(xOfT(ts0 + k * dt), gT, k === 0 ? amp : (k % 2 ? -2 : 2) * amp * (1 - k / n), k % 2 ? 1.5 : -1.5, dt, 0)]); void d; }
+    add([T.move(xOfT(ts0 + secs), gT, (n % 2 ? 1 : -1) * amp * (1 / n), 0, 0.05, 0)]); }
   // props on the table (tools/depthprops.js: the closet behind it, the cat and the cup), deco only, scrolling with the table
   let propNotes = [];
   if (o.props) { const PR = require("./depthprops.js"), floorH = -(tb.thick + tb.legs);
@@ -365,6 +462,10 @@ function build(st, ctx, o = {}) {
   if (o.joinOut) {
     add([T.move(xT1, gT, vout[0] * GLIDE_OUT, vout[1] * GLIDE_OUT, GLIDE_OUT), T.alpha(xOfT(t1 + GLIDE_OUT - 1), gT, 0, 1),
       T.alpha(xT1 + 1, gCube, 0, 0), T.alpha(xT1 + 1, gSh, 0, 0), T.alpha(xOfT(t1 + 0.3), gCv, 0, 0)]);
+  } else if (o.handOff != null) {
+    // handed to the next part (o.handOff, level seconds; e.g. a flash into the TV, tools/tvscene.js): everything goes at once,
+    // under the next part's own cover; the real player stays hidden (the next part shows it)
+    for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xOfT(o.handOff), g, 0, 0)]);
   } else if (o.coverUntil == null) {
     for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xOfT(t1 + 0.1), g, 0, 0.4)]);
     add([T.showPlayer(xOfT(t1 + 0.2))]);
@@ -391,7 +492,7 @@ function coverGaps(spans, from, to) {
   return gaps.filter(([a, b]) => b - a > 1 / 240);
 }
 
-module.exports = { RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
+module.exports = { hidden, occludersOf, AHEAD_VIEW, fallersOf, RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
 
 if (require.main === module) {
   // node tools/depth3d.js check <spec.json> [level.gdlvl]: the rules on the spec's stations, against the built level's objects

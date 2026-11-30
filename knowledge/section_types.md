@@ -953,7 +953,32 @@ land on our transitions, not RobTop's). `python3 tools/songsteps.py` fits five r
 stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- lead alone, drums enter 52, full drums + melody
 56, busier 60, bass drop 68-94 (the demon floor); Glorious Morning 2 (Waterflame, 554504) 0-42 s -- melody, more melody 4,
 drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
-180, vocals 194. Floor lengths then follow the song (towergen cols per floor), the 3-2-1 sitting on the change. Open: his pick.
+180, vocals 194. His pick: **Sheol** ("Sheol is cool"), one song, five parts.
+
+**GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
+the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
+true, song: {id, parts, bpm, t0}})`, rooms only:
+- each floor is a tools/sectiongen.js cube piece (entrance, opencube, closecube, staircase, hanging; never the floor below's
+  type) made at that floor's tier, 8 rows tall (the room's air; pitch = 8 + 1 + 2), with flat run-ins at its entry / exit
+  heights (floor 0: a ramp up), the arrival and the teleport at those heights; its presses timed one at a time on the sim;
+- 6 candidates a floor, the one kept nearest the tier's pace and window (sectiongen WINDOW_MS), never easier than the floor
+  below (median window), a press that can be left out costing it; from harder up the generators' timing knob (tuneWindows)
+  first. v2: medians 238, 138, 113, 113, 96 ms. The cube generators top out at ~1 press/s however hard the tier (a jump's
+  air time and the land + gap rule): the ramp comes from the windows, not the press rate -- the generators' to raise.
+  v3 (main 01078ad, the cube press rate rising with the tier): 10 candidates a floor, the pace target 0.9 + 0.35 x tier, no
+  extra paceMul (the generators pace themselves now). Medians 238, 154, 129, 121, 96 ms -- but still 3 presses a floor: on a
+  30-column piece the faster generators give 3-4 presses (1.0-1.3 a second; their 1.4-1.6 shows on 46+ columns) and the
+  4-press ones lost on window or score. More presses a floor needs wider rooms, i.e. zooming out further than 0.57;
+- the song: the level starts at kA13 so floor 0's part plays as the cube passes the room's left wall; each holding lane
+  starts with a touch Song trigger (1934, the main song's id = a seek, 250 ms fade in) seeking to part(k+1) minus the
+  lane's own run time, read off the sim's ticks (gen's SEEK pass, z.sync), so the countdown plays the 3 s leading into
+  the part and the part starts as the cube comes out. A death restarts the level (no checkpoints in the tower), so kA13
+  covers it. The pieces get the song's beats (sectiongen o.beats), so presses sit on beats: z.beatMs = 1-7 ms off in the
+  sim. Unchecked in GD: whether a touch 1934 seeks on time, and the 250 ms fade. The viewer skips touch Song triggers
+  (lib/music.js), so it plays the song straight through: off after the first teleport (open);
+- sectiongen's new knob `paceMul` (busier styles; barely moves cube pieces, see above);
+- notation: beside each room a strip of 5 squares in the faces' colours, lit up to this floor (where you are on the way to
+  demon); the view glides up to the next room over 1.2 s (was 0.5).
 
 ## The timing knob: every click's window to a target (2026-11-29)
 
@@ -1010,3 +1035,36 @@ clear of get a spike, full where it passes 18+ over the tip, else a small one of
 Wave entries get D blocks from typebuild `waveArm`. `GDLM_WAVEHUG=0` (or `hug: false`) = the old open tunnel. gencheck
 `openwave` flags a piece that is still open. Open: the flight itself rides low in tall pieces (gencheck `sunk`, before and
 after) and the hard tiers are `busy` on some seeds (before and after).
+
+## Cube press rate by tier (2026-11-29, the tower thread)
+
+"The cube section generators top out at about 1 press per second at any tier ... make press rate scale with tier, measured
+against the main levels' cube press rates." The rhythm was a gap from press to press, and the jump's own air time (~0.43 s,
+~4.5 columns) swallowed it from normal up, so every tier ran at the floor `land + 0.6`. Now it is counted from the
+LANDING (`cubeAfter` in tools/sectiongen.js): 0.4 s x e^(-1.6 d) x the generation's style (0.7-1.2), a rest one click in 8
+at easy, 1 in 30 at extreme. Presses a second over a 60-column piece, 6 seeds (before -> after):
+
+| type | easy | normal | hard | harder | insane | extreme |
+|---|---|---|---|---|---|---|
+| opencube | 0.89 -> 0.89 | -> 1.24 | -> 1.44 | -> 1.59 | -> 1.59 | 1.53 -> 1.59 |
+| hanging | 1.04 -> 0.89 | -> 1.21 | -> 1.41 | -> 1.44 | -> 1.44 | 1.41 -> 1.44 |
+| entrance | 0.69 -> 0.81 | -> 1.10 | -> 1.30 | -> 1.50 | -> 1.53 | 1.21 -> 1.56 |
+| staircase | 1.33 -> 1.24 | -> 1.33 | -> 1.15 | -> 1.44 | -> 1.24 | 0.92 -> 1.21 |
+| closecube | 0.72 (kept) | 0.84 | 0.95 | 0.87 | 0.87 | 0.87 |
+
+References: the mains' cube pieces 1.35-1.65 presses/s (knowledge/lego.json), their intense cube stretches 2.1-2.5 (with
+orbs, knowledge/mains/moments.json), rated bricks' median 1.8-2.15. Pure jumps cap near 1.9/s (one arc + a tick); above
+that a type needs orbs or pads in the air (open).
+
+- Staircase: the walk that beats a held button shrinks from 1.7-2.5 columns at hard to 1.25-1.7 at extreme; going down,
+  the wait for a walk-off comes 70% -> 45% of the time. Its hard dip (1.15) is that walk starting at hard.
+- Closecube is unchanged: no jump may cross a gravity flip, so ~1 s around each portal has no press. Moving the portal to
+  the last landing took it to 1.21/s but let a held button ride every piece (gencheck heldride 25% -> 100%), so it was
+  backed out. Open: another way past its portals.
+- The cost: a press right after each landing is close to the held rhythm. gencheck heldride from hard up (before -> after,
+  8 seeds a tier): entrance 13-75% -> 50-100%, opencube 50-75% -> 50-100%, hanging and staircase about the same. Tried and
+  not enough: a gap past the last window's early side (hanging / staircase, `holdGapOf`), a hold-clears candidate scored
+  last, a 1.6-column minimum in the entrance. Open: obstacles placed where a held jump lands (the entrance's heldLands
+  idea) in every cube type.
+- gencheck `slowcube`: a cube piece under its tier's floor (`CUBE_CPS`: easy 0.7, normal 0.9, hard 1.05, harder 1.2,
+  insane 1.25, extreme 1.3). Today it flags closecube at hard up and a few staircase pieces.

@@ -140,10 +140,163 @@ function closet(env, c) {
   return out;
 }
 
+// a wall shelf behind the table (the fallers' start: tools/depth3d.js `fall`): a plank on two brackets at height h over the
+// table top, v just behind the back edge, a few cups that stay up on it
+function shelf(env, c) {
+  const { stw, Sw, gT, C, poly, prism } = env, out = [], add = a => { for (const x of a) out.push(x); };
+  const wood = { top: C([150, 108, 76]), front: C([120, 84, 58]), side: C([88, 60, 42]) }, wall = C([58, 48, 60]);
+  const u0 = c.u0, u1 = c.u1, v0 = c.v != null ? c.v - 8 : -86, v1 = v0 + 16, h = c.h || 120;
+  // a strip of wall behind it, so it reads as on a wall, not floating
+  add(poly([Sw(u0 - 20, v0, h - 60), Sw(u1 + 20, v0, h - 60), Sw(u1 + 20, v0, h + 70), Sw(u0 - 20, v0, h + 70)], wall, "T2", -34, [gT]));
+  add(prism(stw, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], 4, h - 4, wood, "T2", -26, [gT]));
+  for (const bu of [u0 + 14, u1 - 14]) add(prism(stw, [[bu - 2, v0], [bu + 2, v0], [bu + 2, v0 + 3], [bu - 2, v0 + 3]], 18, h - 22, wood, "T2", -27, [gT]));
+  const TH = require("./depththeme.js").get(c.theme || "kitchen"), tenv = { stw, Sw, C, poly, prism };
+  let i = 1; for (const cu of c.cups || []) add(TH.hazard(tenv, cu, v0 + 8, h, i++, [gT]).map(q => Object.assign(q, { props: Object.assign(q.props, {}) })));
+  return out;
+}
+
+// a TV standing on the table's far end, its screen facing back along the table (-u), toward the cube coming: the way into
+// part 2 (tools/tvscene.js). c = { u, v0, v1, h0 (legs), h1 (top) }
+function tv(env, c) {
+  const { stw, Sw, gT, C, poly, prism } = env, out = [], add = a => { for (const x of a) out.push(x); };
+  const body = { top: C([40, 40, 48]), front: C([30, 30, 36]), side: C([22, 22, 26]) }, leg = { top: C([60, 60, 66]), front: C([46, 46, 52]), side: C([34, 34, 40]) };
+  const glass = C([90, 170, 240]), glow = C([170, 220, 255]), line = C([60, 130, 210]);
+  const u = c.u, d = c.d || 16, v0 = c.v0, v1 = c.v1, h0 = c.h0 || 16, h1 = c.h1 || 130;
+  for (const lv of [v0 + 12, v1 - 12]) add(prism(stw, [[u + 4, lv - 3], [u + 10, lv - 3], [u + 10, lv + 3], [u + 4, lv + 3]], h0, 0, leg, "T2", 30, [gT]));
+  add(prism(stw, [[u, v0], [u + d, v0], [u + d, v1], [u, v1]], h1 - h0, h0, body, "T2", 32, [gT]));
+  // the screen on the face toward the cube (u = u): glass, a lighter band, scan lines
+  const m = 7, scr = [Sw(u - 0.3, v0 + m, h0 + m), Sw(u - 0.3, v1 - m, h0 + m), Sw(u - 0.3, v1 - m, h1 - m), Sw(u - 0.3, v0 + m, h1 - m)];
+  add(poly(scr, glass, "T2", 40, [gT]));
+  add(poly([Sw(u - 0.4, v0 + m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 18), Sw(u - 0.4, v1 - m, h1 - m - 8), Sw(u - 0.4, v0 + m, h1 - m - 8)], glow, "T2", 41, [gT]));
+  for (let hh = h0 + m + 8; hh < h1 - m - 20; hh += 12) add(poly([Sw(u - 0.4, v0 + m, hh), Sw(u - 0.4, v1 - m, hh), Sw(u - 0.4, v1 - m, hh + 1.5), Sw(u - 0.4, v0 + m, hh + 1.5)], line, "T2", 41, [gT]));
+  return out;
+}
+
+
+// dressing (Evgeni 2026-11-30: "lets put some food on the table, some items beneath the table (similar to ones we gonna play
+// later). and in any place where we have too much empty space ... small 3d/2d deco ... soft stuff"): deco only, never on the
+// lane. props.dress = { seed, every: 46, lane: 26, under: true, wall: true }
+//   table: plates with food (bread, an apple, cheese, a sandwich), forks, knives and spoons lying flat, glasses, a salt
+//          shaker, napkins -- scattered off the lane (lane units from any path point), low on the near side (<= 8 high) so
+//          they never cover the path (rule 11);
+//   under: on the floor in front of the table: sneakers, socks, a slipper, a ball of yarn (the room part's things, a hint);
+//   wall:  behind the table: a framed picture, a clock, a hanging plant, a window with curtains, each on its own wall patch.
+const dressCache = new WeakMap();
+function dressCols(C) {   // made once per build context: 2 stations share them (channels are few)
+  let c = dressCache.get(C); if (c) return c;
+  c = {
+    plate: { top: C([250, 248, 242]), front: C([220, 218, 226]), side: C([180, 178, 190]) }, rim: C([228, 226, 232]),
+    bread: { top: C([232, 180, 104]), front: C([196, 134, 64]), side: C([150, 96, 44]) },
+    apple: { top: C([226, 62, 56]), front: C([200, 44, 44]), side: C([150, 30, 32]) }, leaf: C([80, 170, 70]),
+    cheese: { top: C([255, 214, 90]), front: C([240, 190, 60]), side: C([200, 150, 40]) },
+    lettuce: C([120, 200, 90]), tomato: C([230, 70, 60]),
+    steel: C([206, 210, 220]), steelD: C([150, 154, 168]),
+    glass: { top: C([210, 236, 250], 0.5), front: C([190, 224, 246], 0.45), side: C([150, 190, 220], 0.45) }, juice: C([255, 170, 40], 0.75),
+    salt: { top: C([240, 240, 244]), front: C([226, 226, 232]), side: C([180, 180, 192]) }, cap: C([170, 176, 190]),
+    napkin: [C([236, 110, 100]), C([120, 180, 230]), C([250, 220, 120])],
+    shoe: { top: C([60, 110, 200]), front: C([44, 88, 170]), side: C([30, 60, 120]) }, sole: { top: C([245, 245, 245]), front: C([226, 226, 230]), side: C([190, 190, 196]) },
+    sock: [C([240, 120, 160]), C([120, 200, 230]), C([250, 210, 90])], slipper: { top: C([150, 110, 200]), front: C([126, 88, 176]), side: C([90, 60, 130]) },
+    yarn: C([230, 80, 90]), yarnL: C([255, 140, 150]),
+    wall: C([70, 58, 80]), frame: { top: C([170, 120, 70]), front: C([150, 100, 56]), side: C([110, 72, 40]) },
+    sky: C([150, 200, 240]), hill: C([110, 180, 110]), clockF: C([244, 240, 230]), hand: C([40, 40, 48]),
+    pot: { top: C([200, 110, 70]), front: C([176, 90, 56]), side: C([130, 64, 40]) }, plant: C([70, 160, 80]), plantD: C([50, 120, 60]),
+    curtain: C([200, 80, 90]), win: C([170, 210, 240]),
+    room: { fl: C([74, 56, 50]), fl2: C([68, 51, 46]), rug: C([96, 70, 84]), rugE: C([120, 90, 104]), wallC: C([60, 50, 70]), wall2: C([66, 55, 76]), skirt: C([86, 72, 92]) },
+  };
+  dressCache.set(C, c); return c;
+}
+function dressing(env, d) {
+  const { st, stw, Sw, gT, C, poly, prism, floorH, Lv } = env, out = [], add = a => { for (const x of a) out.push(x); };
+  const Lu = st.tb.Lu, lane = d.lane || 26, every = d.every || 46; let seed = d.seed || 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed & 0xffff) / 0x10000; };
+  const pts = []; for (let t = st.path[0][0]; t <= st.path[st.path.length - 1][0]; t += 0.05) pts.push(st.at(t));
+  const clear = (u, v, r) => pts.every(([a, b]) => Math.hypot(a - u, b - v) > lane + r);
+  const pathV = u => { let best = null; for (const [a, b] of pts) if (!best || Math.abs(a - u) < Math.abs(best[0] - u)) best = [a, b]; return best ? best[1] : Lv / 2; };
+  const P = (cols) => cols, oct = (u, v, r, n = 8, ru = r) => Array.from({ length: n }, (_, k) => [u + ru * Math.cos((k + 0.5) * 2 * Math.PI / n), v + r * Math.sin((k + 0.5) * 2 * Math.PI / n)]);
+  const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const g = [gT], z = "T2";
+  const col = dressCols(C);
+  const flat = (base, ch, h, zo) => poly(base.map(([a, b]) => Sw(a, b, h)), ch, z, zo, g);
+  // one thing on the table, (u, v) its centre; near = in front of the lane (kept low)
+  const thing = (k, u, v, near) => {
+    const zo = near ? -9 : -12;
+    if (k === 0) { add(prism(stw, oct(u, v, 9), 1.5, 0, col.plate, z, zo, g)); add(flat(oct(u, v, 6.5), col.rim, 1.6, zo + 1));
+      add(prism(stw, rect(u - 5, u + 4, v - 3, v + 3), near ? 3 : 4, 1.6, col.bread, z, zo + 1, g)); }                       // toast on a plate
+    else if (k === 1) { add(prism(stw, oct(u, v, 4, 8), near ? 6 : 7, 0, col.apple, z, zo, g)); const t = Sw(u, v, near ? 6 : 7);
+      add(poly([[t[0], t[1]], [t[0] + 3, t[1] + 2.5], [t[0] + 1, t[1] + 3.5]], col.leaf, z, zo + 1, g)); }                    // an apple
+    else if (k === 2) { add(prism(stw, oct(u, v, 9), 1.5, 0, col.plate, z, zo, g));
+      add(prism(stw, [[u - 5, v - 4], [u + 5, v - 4], [u - 5, v + 4]], 4, 1.6, col.cheese, z, zo + 1, g)); }                   // a cheese wedge on a plate
+    else if (k === 3) { const L = near ? 0 : 1; add(flat(rect(u - 9, u + 7, v - 0.8, v + 0.8), col.steel, 0.3, zo));             // fork, knife, spoon side by side
+      add(flat(rect(u + 7, u + 11, v - 1.6, v + 1.6), col.steelD, 0.3, zo));
+      add(flat(rect(u - 9, u + 11, v + 3.2, v + 4.4), col.steel, 0.3, zo));
+      add(flat(rect(u - 9, u + 5, v - 4.4, v - 3.6), col.steel, 0.3, zo)); add(flat(oct(u + 8, v - 4, 2.4, 8, 3.2), col.steelD, 0.3, zo)); void L; }
+    else if (k === 4) { const H = near ? 8 : 13; add(prism(stw, oct(u, v, 3.6), H, 0, col.glass, z, zo, g)); add(flat(oct(u, v, 2.9), col.juice, H * 0.6, zo + 1)); }  // a glass of juice
+    else if (k === 5) { add(flat(rect(u - 8, u + 8, v - 7, v + 7), col.napkin[(u | 0) % 3], 0.2, zo - 1));                  // a napkin, a salt shaker on it
+      if (!near) { add(prism(stw, oct(u + 2, v, 2.2), 7, 0.2, col.salt, z, zo, g)); add(prism(stw, oct(u + 2, v, 2.2), 1.5, 7.2, { top: col.cap, front: col.cap, side: col.cap }, z, zo + 1, g)); } }
+    else { add(prism(stw, oct(u, v, 9), 1.5, 0, col.plate, z, zo, g));                                                           // a sandwich
+      add(prism(stw, rect(u - 6, u + 6, v - 4, v + 4), 1.5, 1.6, col.bread, z, zo + 1, g)); add(flat(rect(u - 6.5, u + 6.5, v - 4.5, v + 4.5), col.lettuce, 3.2, zo + 2));
+      add(flat(rect(u - 5, u + 5, v - 3, v + 3), col.tomato, 3.4, zo + 2)); add(prism(stw, rect(u - 6, u + 6, v - 4, v + 4), 1.5, 3.6, col.bread, z, zo + 3, g)); }
+  };
+  // the room around the table (the void was "too much empty space"): a floor of boards with a rug under the table, and the
+  // back wall with a skirting board, all low contrast, just over the station's camera-locked cover (zo -30 / -29) and under the table (-22)
+  if (d.room !== false) {
+    const { fl, fl2, rug, rugE, wallC, wall2, skirt } = col.room;
+    const vw = -60, A = -200, B = Lu + 300;
+    for (let u = A, k = 0; u < B; u += 60, k++) add(poly([Sw(u, vw, floorH), Sw(u + 60, vw, floorH), Sw(u + 60, Lv + 160, floorH), Sw(u, Lv + 160, floorH)], k % 2 ? fl : fl2, z, -28, g));
+    for (let u = A; u < B; u += 200) add(poly([Sw(u + 8, -20, floorH + 0.1), Sw(u + 192, -20, floorH + 0.1), Sw(u + 192, Lv + 70, floorH + 0.1), Sw(u + 8, Lv + 70, floorH + 0.1)], rug, z, -27, g)),
+      add(poly([Sw(u + 8, Lv + 62, floorH + 0.2), Sw(u + 192, Lv + 62, floorH + 0.2), Sw(u + 192, Lv + 70, floorH + 0.2), Sw(u + 8, Lv + 70, floorH + 0.2)], rugE, z, -27, g));
+    for (let u = A, k = 0; u < B; u += 50, k++) add(poly([Sw(u, vw, floorH), Sw(u + 50, vw, floorH), Sw(u + 50, vw, floorH + 420), Sw(u, vw, floorH + 420)], k % 3 ? wallC : wall2, z, -28, g));
+    add(poly([Sw(A, vw + 0.5, floorH), Sw(B, vw + 0.5, floorH), Sw(B, vw + 0.5, floorH + 14), Sw(A, vw + 0.5, floorH + 14)], skirt, z, -27, g));
+  }
+  let placed = 0;
+  for (let u = 24; u < Lu - 24; u += every * (0.7 + rnd() * 0.6)) {
+    const pv = pathV(u);
+    for (const side of [-1, 1]) {                                          // one behind the lane, one in front, when there is room
+      const room = side < 0 ? pv - lane - 14 : Lv - 12 - (pv + lane);
+      if (room < 6 || rnd() < 0.25) continue;
+      const v = side < 0 ? 12 + rnd() * room : pv + lane + 2 + rnd() * room, uu = u + (rnd() - 0.5) * 16;
+      if (!clear(uu, v, 10)) continue;
+      thing(Math.floor(rnd() * 7), uu, v, side > 0); placed++;
+    }
+  }
+  // under the table: the room part's things on the floor just in front of the table (a hint of what is coming)
+  if (d.under !== false) for (let u = 60, k = 0; u < Lu - 40; u += 150 + rnd() * 120, k++) {
+    const v = Lv + 18 + rnd() * 18, h = floorH, kind = k % 4;
+    if (kind === 0) { add(prism(stw, rect(u - 12, u + 12, v - 5, v + 5), 3, h, col.sole, z, -26, g)); add(prism(stw, [[u - 11, v - 4.5], [u + 4, v - 4.5], [u + 11, v - 2], [u + 11, v + 2], [u + 4, v + 4.5], [u - 11, v + 4.5]], 7, h + 3, col.shoe, z, -25, g));
+      add(prism(stw, rect(u - 11, u - 3, v - 4.5, v + 4.5), 5, h + 10, col.shoe, z, -24, g)); }                                     // a sneaker
+    else if (kind === 1) { const c = col.sock[k % 3]; add(flat(rect(u - 12, u + 2, v - 3, v + 3), c, h + 0.3, -26)); add(flat(rect(u - 2, u + 4, v - 3, v + 8), c, h + 0.3, -26)); }   // a sock, lying flat
+    else if (kind === 2) { add(prism(stw, [[u - 11, v - 5], [u + 9, v - 5], [u + 12, v], [u + 9, v + 5], [u - 11, v + 5]], 3, h, col.slipper, z, -26, g)); add(prism(stw, rect(u + 1, u + 9, v - 5, v + 5), 3, h + 3, col.slipper, z, -25, g)); }   // a slipper
+    else { const c = Sw(u, v, h + 8); add([require("./scenekit.js").obj(497, c[0], c[1], { ch: col.yarn, z, zo: -25, s: 0.55, groups: g })]);
+      for (let i = 0; i < 3; i++) add(poly([[c[0] - 7, c[1] - 4 + i * 4], [c[0] + 7, c[1] - 2 + i * 4], [c[0] + 7, c[1] - 1 + i * 4], [c[0] - 7, c[1] - 3 + i * 4]], col.yarnL, z, -24, g)); }   // a ball of yarn
+  }
+  // the wall behind the table: soft things on their own patch of wall, far apart
+  if (d.wall !== false) for (let u = 80, k = 0; u < Lu - 60; u += 260 + rnd() * 140, k++) {
+    if (d.skipWall && d.skipWall.some(([a, b]) => u > a - 60 && u < b + 60)) continue;
+    const v = -60, h0 = 150, kind = k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
+    add(W(u - 40, u + 40, h0 - 30, h0 + 110));
+    if (kind === 0) { add(prism(stw, rect(u - 26, u + 26, v, v + 3), 60, h0, col.frame, z, -26, g));                                  // a picture: sky over hills
+      add(poly([Sw(u - 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 56), Sw(u - 22, v + 3.1, h0 + 56)], col.sky, z, -25, g));
+      add(poly([Sw(u - 22, v + 3.2, h0 + 4), Sw(u + 22, v + 3.2, h0 + 4), Sw(u + 22, v + 3.2, h0 + 22), Sw(u + 6, v + 3.2, h0 + 30), Sw(u - 22, v + 3.2, h0 + 20)], col.hill, z, -24, g)); }
+    else if (kind === 1) { const c = Sw(u, v + 2, h0 + 40), K = require("./scenekit.js");                                              // a wall clock
+      add([K.obj(497, c[0], c[1], { ch: col.frame.front, z, zo: -26, s: 0.95, groups: g }), K.obj(497, c[0], c[1], { ch: col.clockF, z, zo: -25, s: 0.8, groups: g })]);
+      add(poly([[c[0] - 1, c[1]], [c[0] + 1, c[1]], [c[0] + 1, c[1] + 10], [c[0] - 1, c[1] + 10]], col.hand, z, -24, g)); add(poly([[c[0], c[1] - 1], [c[0] + 7, c[1] - 1], [c[0] + 7, c[1] + 1], [c[0], c[1] + 1]], col.hand, z, -24, g)); }
+    else if (kind === 2) { add(prism(stw, oct(u, v + 10, 7), 10, h0 + 30, col.pot, z, -26, g));                                         // a hanging plant
+      const t = Sw(u, v + 10, h0 + 40); add(poly([[t[0], t[1] + 92], [t[0] + 0.6, t[1] + 92], [t[0] + 0.6, t[1] + 2], [t[0], t[1] + 2]], col.hand, z, -27, g));
+      for (let i = 0; i < 5; i++) { const a = (i - 2) * 6; add(poly([[t[0] + a, t[1]], [t[0] + a * 1.6 + 3, t[1] - 14 - (i % 2) * 8], [t[0] + a * 1.6 - 3, t[1] - 16 - (i % 2) * 8]], i % 2 ? col.plantD : col.plant, z, -25, g)); } }
+    else { add(prism(stw, rect(u - 30, u + 30, v, v + 3), 80, h0 - 10, col.frame, z, -26, g));                                          // a window with curtains
+      add(poly([Sw(u - 26, v + 3.1, h0 - 6), Sw(u + 26, v + 3.1, h0 - 6), Sw(u + 26, v + 3.1, h0 + 66), Sw(u - 26, v + 3.1, h0 + 66)], col.win, z, -25, g));
+      for (const s of [-1, 1]) add(poly([Sw(u + s * 34, v + 4, h0 - 14), Sw(u + s * 20, v + 4, h0 - 14), Sw(u + s * 24, v + 4, h0 + 74), Sw(u + s * 36, v + 4, h0 + 74)], col.curtain, z, -24, g)); }
+  }
+  return { objects: out, placed };
+}
+
 // every prop of a station
 function build(env, props) {
   const out = []; let scene = null;
   if (props.closet) out.push(...closet(env, props.closet));
+  if (props.shelf) out.push(...shelf(env, props.shelf));
+  if (props.tv) out.push(...tv(env, props.tv));
+  if (props.dress) out.push(...dressing(env, props.dress).objects);
   if (props.cat) { scene = catScene(env, props); out.push(...scene.objects); }
   return { objects: out, scene };
 }
@@ -170,4 +323,4 @@ function propCheck(st, props, scene) {
   const seen = new Set(); return notes.filter(n => { const k = n.level + n.what.split(" at ")[0]; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
-module.exports = { build, propCheck, catParts, AHEAD };
+module.exports = { dressing, build, propCheck, catParts, AHEAD };

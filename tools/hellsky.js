@@ -8,7 +8,12 @@
 //     (calm smoulder 0 .. inferno, fast 4), so the heat rises and falls with the song and never jumps;
 //     per section its rung's extras: lava glow on the ground (2+), flame tongues behind the far range (3+), embers that
 //     drift (1+, faster higher up: bob triggers), ember streaks (4). Nothing flashes.
+//   Channels 1150-1159 (were 860-869, which tools/themeprops.js also uses: until the first colour fade the ranges took the
+//   props' colours, peach mountains on Hellgate's first section; tests/hellsky.js checks the two never overlap).
 //   The background colour 1000 is the rung's sky top (near black red), the ground 1001 its near range.
+//   o.continuous: ONE background over all the spans (one horizon, fog and three ranges running through, at most one moon:
+//   o.moon false = none), only the colours change per section -- Evgeni on the deco chunk (2026-11-30): "if its mountains it
+//   has to be coherent" (a new range and moon per section read as five different places)
 //   spans: [{x0, x1, rung}] in world units. Used by tools/structdeco.js for a theme with `ladder: "hell"` (hellgate),
 //   the rung per section from typebuild (section kind: break 0, entry 1, groove 2, build / drop 3, the main drop 4).
 "use strict";
@@ -38,20 +43,26 @@ function fromHsv([h, s, v]) { const c = v * s, x = c * (1 - Math.abs((h / 60) % 
 function rungColours(L, hue) { const C = RUNGS[L]; if (hue == null) return C;
   const out = {}; for (const [k, v] of Object.entries(C)) out[k] = Array.isArray(v) ? (() => { const h = toHsv(v); return fromHsv([(h[0] + hue - HUE0 + 360) % 360, h[1], h[2]]); })() : v; return out; }
 function draw(spans, o = {}) {
-  const ch0 = o.ch0 || 860, CH = {}; KEYS.forEach((k, i) => CH[k] = ch0 + i);
+  const ch0 = o.ch0 || 1150, CH = {}; KEYS.forEach((k, i) => CH[k] = ch0 + i);
   const g0 = o.group || 7900, R = K.rng(o.seed || 44), out = [];
+  // continuous (the deco chunk round 2): the sky top lifted halfway to the far range and the ground to the mid range, so a
+  // camera high up (ball / ufo stretches) or the floor band never reads as a black hole ("in the middle there is a black bulb")
+  const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
+  const skyOf = C => o.continuous ? mix(C.top, C.far, 0.5) : C.top, gndOf = C => o.continuous ? mix(C.near, C.mid, 0.8) : C.near;
   const r0 = rungColours(Math.max(0, Math.min(4, spans[0].rung | 0)), spans[0].hue);
   const defs = {}; for (const k of KEYS) defs[CH[k]] = Object.assign({ rgb: r0[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : {});
-  defs[1000] = { rgb: r0.top }; defs[1001] = { rgb: r0.near }; defs[1009] = { rgb: r0.near }; defs[1013] = { rgb: r0.mid }; defs[1014] = { rgb: r0.near };
+  defs[1000] = { rgb: skyOf(r0) }; defs[1001] = { rgb: gndOf(r0) }; defs[1009] = { rgb: r0.near }; defs[1013] = { rgb: r0.mid }; defs[1014] = { rgb: r0.near };
   spans.forEach((s, i) => {
     const L = Math.max(0, Math.min(4, s.rung | 0)), C = rungColours(L, s.hue), x0 = s.x0, x1 = s.x1, xt = Math.max(0, x0 - 30);
     // the rung's colours, faded in over 1 s
-    if (i) { for (const k of KEYS) out.push(K.colour(xt, CH[k], C[k], 1)); out.push(K.colour(xt, 1000, C.top, 1), K.colour(xt, 1001, C.near, 1), K.colour(xt, 1009, C.near, 1), K.colour(xt, 1013, C.mid, 1), K.colour(xt, 1014, C.near, 1)); }
-    // the depth background (seams hidden: each piece runs a little past its span)
-    out.push(...K.splitLong([grad(x0, 0, x1 + 30, 330, CH.hor, "B5", -19), grad(x0, 60, x1 + 30, 150, CH.fog, "B4", -9)]));
-    out.push(...range(x0, x1, 120, 90, CH.far, "B5", -10, R, 140), ...range(x0, x1, 70, 60, CH.mid, "B4", -8, R, 110), ...range(x0, x1, 25, 40, CH.near, "B3", -6, R, 80));
-    const mx = x0 + (x1 - x0) * (0.3 + 0.4 * R()), my = 330 + 80 * R();
-    out.push(K.obj(1764, mx, my, { ch: CH.light, z: "B5", zo: -15, s: 18 }), K.obj(1764, mx, my, { ch: CH.moon, z: "B5", zo: -14, s: 6 }));
+    if (i) { for (const k of KEYS) out.push(K.colour(xt, CH[k], C[k], 1)); out.push(K.colour(xt, 1000, skyOf(C), 1), K.colour(xt, 1001, gndOf(C), 1), K.colour(xt, 1009, C.near, 1), K.colour(xt, 1013, C.mid, 1), K.colour(xt, 1014, C.near, 1)); }
+    // the depth background (seams hidden: each piece runs a little past its span); continuous: drawn once, over all spans
+    const bx0 = o.continuous ? spans[0].x0 : x0, bx1 = o.continuous ? spans[spans.length - 1].x1 : x1;
+    if (!o.continuous || i === 0) {
+      out.push(...K.splitLong([grad(bx0, 0, bx1 + 30, 330, CH.hor, "B5", -19), grad(bx0, 60, bx1 + 30, 150, CH.fog, "B4", -9)]));
+      out.push(...range(bx0, bx1, 120, 90, CH.far, "B5", -10, R, 140), ...range(bx0, bx1, 70, 60, CH.mid, "B4", -8, R, 110), ...range(bx0, bx1, 25, 40, CH.near, "B3", -6, R, 80));
+      if (o.moon !== false) { const mx = bx0 + (bx1 - bx0) * (o.continuous ? 0.15 : 0.3 + 0.4 * R()), my = 330 + 80 * R();
+        out.push(K.obj(1764, mx, my, { ch: CH.light, z: "B5", zo: -15, s: 18 }), K.obj(1764, mx, my, { ch: CH.moon, z: "B5", zo: -14, s: 6 })); } }
     // the rung's extras (backdroplab hellExtras)
     if (L >= 3) for (let x = x0 + 20; x < x1; x += 70 + R() * 90) out.push(grad(x, 60, x + 30 + R() * 40, 160 + R() * 60 * (L - 2), CH.line, "B5", -11));
     if (L >= 2) out.push(...K.splitLong([grad(x0, 0, x1 + 30, 40 + 25 * L, CH.light, "B3", -5)]));

@@ -14,164 +14,144 @@
   },
   {
    "n": 2,
-   "label": "lands on floor 1",
-   "at": 1565,
+   "label": "lands on floor 2",
+   "at": 3324,
    "sim": {
     "X": 346.3,
-    "Y": 225,
+    "Y": 675,
     "hd": 0
    }
   },
   {
    "n": 3,
-   "label": "lands on floor 2",
-   "at": 2863,
-   "sim": {
-    "X": 346.3,
-    "Y": 435,
-    "hd": 0
-   }
-  },
-  {
-   "n": 4,
-   "label": "lands on floor 3",
-   "at": 4161,
-   "sim": {
-    "X": 346.3,
-    "Y": 645,
-    "hd": 0
-   }
-  },
-  {
-   "n": 5,
    "label": "lands on floor 4",
-   "at": 5459,
+   "at": 6382,
    "sim": {
     "X": 346.3,
-    "Y": 855,
+    "Y": 1335,
     "hd": 0
    }
   }
  ],
  "events": [
   {
-   "tick": 312,
+   "tick": 455,
    "type": "press"
   },
   {
-   "tick": 330,
+   "tick": 473,
    "type": "release"
   },
   {
-   "tick": 490,
+   "tick": 624,
    "type": "press"
   },
   {
-   "tick": 508,
+   "tick": 642,
    "type": "release"
   },
   {
-   "tick": 1689,
+   "tick": 793,
    "type": "press"
   },
   {
-   "tick": 1707,
+   "tick": 811,
    "type": "release"
   },
   {
-   "tick": 1836,
+   "tick": 1991,
    "type": "press"
   },
   {
-   "tick": 1854,
+   "tick": 2009,
    "type": "release"
   },
   {
-   "tick": 1985,
+   "tick": 2161,
    "type": "press"
   },
   {
-   "tick": 2003,
+   "tick": 2179,
    "type": "release"
   },
   {
-   "tick": 2995,
+   "tick": 2330,
    "type": "press"
   },
   {
-   "tick": 3013,
+   "tick": 2348,
    "type": "release"
   },
   {
-   "tick": 3142,
+   "tick": 3661,
    "type": "press"
   },
   {
-   "tick": 3160,
+   "tick": 3679,
    "type": "release"
   },
   {
-   "tick": 3289,
+   "tick": 3831,
    "type": "press"
   },
   {
-   "tick": 3307,
+   "tick": 3849,
    "type": "release"
   },
   {
-   "tick": 4302,
+   "tick": 4000,
    "type": "press"
   },
   {
-   "tick": 4320,
+   "tick": 4018,
    "type": "release"
   },
   {
-   "tick": 4436,
+   "tick": 5077,
    "type": "press"
   },
   {
-   "tick": 4454,
+   "tick": 5095,
    "type": "release"
   },
   {
-   "tick": 4569,
+   "tick": 5247,
    "type": "press"
   },
   {
-   "tick": 4587,
+   "tick": 5265,
    "type": "release"
   },
   {
-   "tick": 5575,
+   "tick": 5416,
    "type": "press"
   },
   {
-   "tick": 5593,
+   "tick": 5434,
    "type": "release"
   },
   {
-   "tick": 5703,
+   "tick": 6719,
    "type": "press"
   },
   {
-   "tick": 5721,
+   "tick": 6737,
    "type": "release"
   },
   {
-   "tick": 5845,
+   "tick": 6889,
    "type": "press"
   },
   {
-   "tick": 5863,
+   "tick": 6907,
    "type": "release"
   },
   {
-   "tick": 5973,
+   "tick": 7058,
    "type": "press"
   },
   {
-   "tick": 5991,
+   "tick": 7076,
    "type": "release"
   }
  ],
@@ -200,14 +180,12 @@
   "every": 4,
   "shots": [
    60,
-   1625,
-   2923,
-   4221,
-   5519,
-   1095,
-   2393,
-   3691,
-   4989
+   3384,
+   6442,
+   1325,
+   2854,
+   4383,
+   5912
   ],
   "half": true
  }

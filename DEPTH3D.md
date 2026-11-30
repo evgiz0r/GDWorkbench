@@ -59,6 +59,13 @@ jumping a pyramid on it): "where the view is from a constant direction, but the 
    camera-locked room, and to the level's end when the last station ends within 3 s of it.
 9. A settle: no hazard, orb or pad in the first 1.0 s after a scene starts (Evgeni: "that small delay gives the adjusting
    for the new gameplay").
+10. A thing that falls onto the path lands at least 1 s before the cube gets there, and lands in view.
+11. Big things stand behind the path, never in front (Evgeni 2026-11-30, his sofa sketch: "we play infront of it and not
+   behind. if the path would be behind it might have been a bit annoying"). Every prop box nearer the camera than the path
+   (larger v) is projected; where its screen shape covers the cube, its jump arc (75 units up) or the next 2 s of path, the
+   check notes it: a FAIL over a hazard, orb or pad or for 0.3 s+ in a row, else a WARN (a bit of edge overlap is fine).
+   Boxes come from the station's closet, shelf and tv, plus `occluders: [{name, u0, u1, v0, v1, h0, h1}]` for anything else
+   (the room's sofa, desk, door frame).
 
 ## Holding the view (v4)
 
@@ -177,3 +184,45 @@ better ... once in a while we will check gd" -- so each round is a viewer video 
 - Framing (Evgeni: "the gameplay is a bit too much on the left, can we center it a bit"): station 1 table x -35, the cube at ~40% across.
 - Station 1: cup pushed 1.9-3.9 s, falls 3.95-4.35, cat notices 4.45, runs 5.15-7.45 (behind the cube), pounces 7.45-8.2.
 - Open: GD check of the scene; a viewer video once the viewer runs the hide-ground / hide-player / camera-lock triggers.
+
+## The story level: GDLM 90 cat and tv (2026-11-29)
+
+Evgeni's three-part design, built as one level (`node tools/story3d.js --make`; spec `specs/90_story3d.json`, scene
+`tools/scenes/story3d.js`):
+
+1. **Two kitchen tables** (depth3d, as the lab): the cat pushes a cup off, notices, chases, pounces at the hand-over; the second
+   table shakes and two cups standing by the path hop onto it (rule 10, fallers: each lands `FALL_LEAD` = 1 s before the cube
+   gets there, in view). Every hazard, block, pad and orb is drawn by the **kitchen theme** (`tools/depththeme.js`: mugs and
+   glasses with a spoon for spikes, a loaf for a block, a sponge for a pad, a soap bubble for an orb; footprint and height
+   rules in its header). The cube jumps at a TV standing at the end of table 2 (`depthprops.js` `tv`).
+2. **In the TV** (`tools/tvscene.js`): the real 2D ship run seen through a bezel locked to the camera, zoom 0.7 -- Evgeni's
+   "stick it into a screen", which sidesteps the 3D problems (the play is plain 2D on the screen, nothing hidden by depth).
+   Clouds over the hidden blocks, a channel switch (static bars, the sky changes), the desert with planes (three hidden saws
+   per plane, a move trigger; the FAIL rule: each plane seen `PLANE_LEAD` 0.9 s before it reaches the player), the push in
+   (zoom to 1.15), a plane that homes on the player (locked to its y) and the hit. The bezel's hole is centred on the zoomed
+   view: GD zooms round the screen's centre, 0.14 of a 1x view right of the player.
+3. **The room** (`tools/roomscene.js`): side-on, the ball between the floor and the wall shelf (the band 0-240: whatever height
+   the hit came at, a column of 2902 teleports puts the hidden ship on the floor before the ball portal). Sneakers are floor
+   spikes, socks hang from the shelf as ceiling spikes, the sleeping cat, the sofa (arms rows 0-3, seat rows 0-2, the remote on
+   it), a door into the study, the desk under a hanging lamp, the mouse is the pad that throws the ball into the monitor, then
+   the screen shuts down (storyfx `sceneCut`) and opens on THE END with the signature. The room waits hidden until the white
+   cut out of the TV (it is world-placed ahead and would show through the screen view).
+
+**The song** is Swirl! by Waterflame (CC BY-NC-SA, his pick), from 169.633 s: `tools/songfit.js` matched its instrument layer
+changes (Demucs stems) to the part changes -- song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1.
+
+**The self-iteration loop** (`tools/storyloop.js <builder | spec> [--from --to]`): build, gates (the saved route clears with
+taps, not one long hold; rule notes; every depth station themed; story beats inside the level), a video, one frame per story
+beat captioned with what it must show -> `local/storyloop/<slug>/sheet.jpg`, judged by eye against his priorities (coherent
+views, no out-of-screen play, nothing hiding the gameplay, solid transitions), fixed, run again. Rounds in
+`local/storyloop/<slug>/rounds.jsonl`. The table taps are seeded (`seedPresses`, `tools/taproute.js`): the solver's
+fewest-press route held the button over a whole table and the cube bounced all the way.
+
+**How far real 3D goes with what GD gives us** (his question): the depth tables work while the play stays low and close to
+the lane; height is where a projected 3D view starts hiding things (a high jump covers what is behind it, the camera has to
+hold more). So the level uses depth where it reads (the tables), puts fast or tall play on a screen (the TV) or side-on (the
+room), and moves between them with a cut. A full shutdown between scenes (`sceneCut`, his fallback) is there for any change
+that would otherwise look awkward.
+
+Open: his play in GD (never installed), the song only in the viewer on the PC (the cloud video is silent), the hit plane is
+drawn at the saved route's height (a player at another height sees it come in at theirs: it is locked to the player's y).

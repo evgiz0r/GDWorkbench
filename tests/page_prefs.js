@@ -11,7 +11,7 @@
 // A page that breaks one on purpose lists it in ALLOW with the reason.
 "use strict";
 const fs = require("fs"), path = require("path"), R = path.join(__dirname, "..");
-const dirs = ["viewer", "board", "board2", "workboard", "features"].filter(d => fs.existsSync(path.join(R, d)));
+const dirs = ["viewer", "board", "board2", "workboard", "features", "release"].filter(d => fs.existsSync(path.join(R, d)));
 const files = dirs.flatMap(d => fs.readdirSync(path.join(R, d)).filter(f => f.endsWith(".html")).map(f => path.join(d, f)))
   .concat(fs.readdirSync(path.join(R, "tools")).filter(f => /_page\.(js|html)$|_tab\.js$/.test(f)).map(f => path.join("tools", f)));
 const ALLOW = {
