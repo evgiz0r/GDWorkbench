@@ -8,12 +8,12 @@ Colour     0 of 4 sections break a colour rule; hues 22 > 22 > 14 > 22
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 22):
-  1. 38.99 s, block 405.5: no grace: the ufo -> ship change at 38.99 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
-  2. 0.77 s, block 8: uneven piece: a piece 129 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
-  3. 26.67 s, block 277.3: uneven piece: a piece 142 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
-  4. 12.06 s, block 125.54131673177083: late portal: the portal comes 1.3 s after the strong beat (0.64) it belongs to: put it on the beat, a hair early
-  5. 39.7 s, block 414.59892578125: hidden creature: group 2018 (10 objects, 39.7-43.4 s): 83% covered by objects in front
+Top notes (5 of 21):
+  1. 0.77 s, block 8: uneven piece: a piece 129 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
+  2. 26.67 s, block 277.3: uneven piece: a piece 142 ms tight, the level's typical piece 300 ms (unbalanced: one far harder than the rest)
+  3. 12.06 s, block 125.54131673177083: late portal: the portal comes 1.3 s after the strong beat (0.64) it belongs to: put it on the beat, a hair early
+  4. 39.7 s, block 414.59892578125: hidden creature: group 2018 (10 objects, 39.7-43.4 s): 90% covered by objects in front
+  5. 2.45 s, block 25.5: rushed arrival: a press 0.20 s after the change (want none in the first 0.2 s)
 Deco geometry: clean
 3D joint sheets: local/visual_judge/gdlm_44_hellgate_short_joints/sheet_1.jpg, local/visual_judge/gdlm_44_hellgate_short_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_44_hellgate_short.gdlvl <answer> --focus joints
 Secret ways: ThroughHell-GDWB: takes all 11 portals, 0 of 0 orbs/pads untouched; ThroughHell-GDWB: the route stays inside the structures

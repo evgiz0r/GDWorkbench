@@ -24,22 +24,28 @@ const DISC = 8.1, disc = (x, y, d, opt) => K.obj(1764, x, y, Object.assign({}, o
 function cracks(cells, o = {}) {
   const R = K.rng(o.seed || 11), out = [], has = new Set(cells.map(b => Math.floor(b.x / 30) + "," + Math.floor(b.y / 30)));
   const H = (c, r) => has.has(c + "," + r), z = o.z || "T1", g0 = o.group;
-  let n = 0;
+  let n = 0; const taken = new Set();   // cells a crack already runs through: two cracks never cross (glowjoints FOLD)
   for (const k of has) { const [c0, r0] = k.split(",").map(Number);
-    if (H(c0, r0 + 1) || !H(c0, r0 - 1) || R() > (o.share ?? 0.28)) continue;
-    let c = c0, r = r0, px = c * 30 + 15 + (R() - 0.5) * 14, py = r * 30 + 22, last = null, w0 = 2.6; n++;
-    const seen = new Set([c + "," + r]);
+    if (H(c0, r0 + 1) || !H(c0, r0 - 1) || taken.has(k) || taken.has((c0 - 1) + "," + r0) || taken.has((c0 + 1) + "," + r0) || R() > (o.share ?? 0.28)) continue;
+    let c = c0, r = r0, px = c * 30 + 15 + (R() - 0.5) * 14, py = r * 30 + 22, last = null, dir = null, w0 = 2.6; n++;
+    const seen = new Set([c + "," + r]); taken.add(c + "," + r);
     // Evgeni 2026-11-30 on v5.3 in GD: "the connetions are unsmooth": a walk never turns back on itself (a sideways step
     // undone by the next one drew a bar over a bar) nor into a cell it crossed, and every joint gets a round disc as wide as
     // the line, so the bars read as one bent line
     const piece = (x, y, d, ch, zo, k) => disc(x, y, d, { ch, z, zo, groups: g0 ? [g0 + (k % FLOW)] : [] });
     piece(px, py, w0 + 5, o.ch.glow, 12, 0); piece(px, py, w0, o.ch.core, 13, 0);
     for (let step = 0; step < 5; step++) {
-      const moves = [[0, -1], [0, -1], [-1, -1], [1, -1], [1, 0], [-1, 0]].filter(([dc, dr]) => H(c + dc, r + dr) && !seen.has((c + dc) + "," + (r + dr))
+      const moves = [[0, -1], [0, -1], [-1, -1], [1, -1], [1, 0], [-1, 0]].filter(([dc, dr]) => H(c + dc, r + dr) && !seen.has((c + dc) + "," + (r + dr)) && !taken.has((c + dc) + "," + (r + dr))
         && !(last && dc !== 0 && dc === -last[0]) && !(last && last[1] === 0 && dr === 0));   // never back the way it came sideways, no two sideways steps in a row
       if (!moves.length) break;
-      const [dc, dr] = moves[Math.floor(R() * moves.length)]; c += dc; r += dr; last = [dc, dr]; seen.add(c + "," + r);
-      const nx = c * 30 + 15 + (R() - 0.5) * 16, ny = r * 30 + 15 + (R() - 0.5) * 12, len = Math.hypot(nx - px, ny - py), ang = -Math.atan2(ny - py, nx - px) * 180 / Math.PI;
+      const [dc, dr] = moves[Math.floor(R() * moves.length)]; c += dc; r += dr; last = [dc, dr]; seen.add(c + "," + r); taken.add(c + "," + r);
+      let nx = c * 30 + 15 + (R() - 0.5) * 16, ny = r * 30 + 15 + (R() - 0.5) * 12;
+      // the jitter alone could still fold a line back on itself (glowjoints FOLD, 8 of 1220 joints on v5.4): a sharp turn
+      // (over 110 degrees) drops the jitter, and a turn still sharp ends the crack there
+      const turn = (ax, ay) => { if (!dir) return 0; const d = Math.hypot(ax, ay) || 1; return Math.acos(Math.max(-1, Math.min(1, (ax * dir[0] + ay * dir[1]) / d))) * 180 / Math.PI; };
+      if (turn(nx - px, ny - py) > 110) { nx = c * 30 + 15; ny = r * 30 + 15; if (turn(nx - px, ny - py) > 110) break; }
+      const len = Math.hypot(nx - px, ny - py), ang = -Math.atan2(ny - py, nx - px) * 180 / Math.PI;
+      dir = [(nx - px) / (len || 1), (ny - py) / (len || 1)];
       const w = Math.max(0.6, 2.6 - step * 0.3);   // tapering as it goes down
       const gs = g0 ? [g0 + (step % FLOW)] : [];
       out.push(K.obj(211, (px + nx) / 2, (py + ny) / 2, { ch: o.ch.glow, z, zo: 12, sx: len / 30, sy: (w + 5) / 30, rot: ang, groups: gs }));
