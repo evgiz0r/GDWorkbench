@@ -124,6 +124,9 @@ More (2026-11-30 01:15):
 - **The transition to the last part (TV -> ball) is too quick**: give it more time (the 0.5-1 s re-arrange asked before is
   too short as built; aim ~1-1.5 s, on a beat).
 - **The last part is not 3D yet**: the ball room still needs its 3D view (sketches 02 / 03).
+- **A hand presses the remote when the TV switches channel** (02:52): at the channel switch (clouds -> desert), a 3D hand in
+  the room clicks a remote's button (or the TV's own button), timed so the click lands on the switch; in the room, outside the
+  screen, never over the play.
 
 ## Defaults until he says otherwise
 
