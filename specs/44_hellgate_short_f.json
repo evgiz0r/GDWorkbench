@@ -11083,19 +11083,19 @@
   "breathe": {
    "per": 4,
    "lo": 0.15,
-   "hi": 0.45
+   "hi": 0.6
   },
   "spikeGlow": true,
   "skyPulse": {
    "per": 4,
-   "lo": 0.05,
-   "hi": 0.2
+   "lo": 0.08,
+   "hi": 0.5
   },
   "wave": {
    "per": 4,
    "rise": 0.12,
    "fall": 0.35,
-   "opacity": 0.3
+   "opacity": 0.6
   },
   "fill": true,
   "cracks": true,

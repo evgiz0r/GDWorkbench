@@ -105,11 +105,12 @@ function falls(o) {
     if (f.fromRock) out.push(K.obj(1764, x, f.yTop - 2, { ch: o.ch.splash, z: "B2", zo: 23, sx: (w * 2) / DISC, sy: (w * 0.8) / DISC })); }
   // the flow: FLOW groups at a dim rest, a bright band running down every `step` seconds (group k lights at k * step / FLOW)
   if ((list.length || streams.length) && o.times && o.xOfT) { const step = o.step || 0.6;
-    for (let k = 0; k < FLOW; k++) out.push(K.alpha(-30, g0 + k, 0.55, 0));
+    const rest = o.rest ?? 0.35;   // GDLM 97 motion lab: at 0.55 the bands did not read in GD ("the lava columns stay still")
+    for (let k = 0; k < FLOW; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
     for (let t = 0; t < o.times[1]; t += step) for (let k = 0; k < FLOW; k++) {
       const tk = t + k * step / FLOW;   // k = 0 is the top segment: it lights first, so the bright band runs down
       if (o.xOfT(tk + step / FLOW) > xEnd + 240) continue;   // triggers count as objects too: past the rock they would push the level's end out
-      out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, 0.55, step / FLOW * 1.4)); } }
+      out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.6), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, rest, step / FLOW * 1.4)); } }
   notes.push(`lava: ${list.length} falls in empty sky (${list.filter(f => f.fromRock).length} from rock), ${streams.length} streams down the rock, flowing in ${FLOW} groups`);
   return { objects: out, notes, falls: list, streams };
 }
@@ -155,7 +156,7 @@ function fountains(o) {
     out.push(K.obj(1764, f.x, f.yt + 6, { ch: o.ch.hot, z: "B3", zo: -2, sx: 46 / DISC, sy: 30 / DISC }));
     out.push(K.obj(1764, f.x, f.yb + 4, { ch: o.ch.hot, z: "B3", zo: -2, sx: 70 / DISC, sy: 22 / DISC })); }
   if (list.length && o.times && o.xOfT) { const step = o.step || 0.6;
-    const rest = o.rest ?? 0.85; for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
+    const rest = o.rest ?? 0.6; for (let k = 0; k < FLOW + 2; k++) out.push(K.alpha(-30, g0 + k, rest, 0));
     for (let t = 0; t < o.times[1]; t += step) {
       for (let k = 0; k < FLOW; k++) { const tk = t + k * step / FLOW;   // k = 0 is the base: the bright band runs up
         if (o.xOfT(tk + step / FLOW) > xEnd + 240) continue;
