@@ -141,6 +141,19 @@ tv, but still 3d ) and a level complete inside the computer".
 - It ends with a "LEVEL COMPLETE" inside the monitor (our own drawn text and burst on the monitor's screen, not GD's), the room
   still lit around it (the cat can react), then the signature.
 
+## His notes after round 4 (a86132cd, 2026-11-30 03:32, "ok a lot improved")
+
+- **The cat at the TV is hard to see.** He wants the cat's paw to come into the TV and cover part of the gameplay for a
+  while -- a slow reach in, a hold, a slow pull back (never a jump in one frame) -- while the route under it stays readable
+  (it hides deco and the far part of the screen, never the ship or the next obstacle: checklist "big things stand behind the
+  path").
+- **The last 3D part (the ball room) looks a bit janky again.**
+- **The play sits too low on the left** of the view there (the diagonal floor puts the ball near the bottom-left).
+- **A click doesn't move us forward enough, so it feels almost like a spider from that view**: in the 3D floor plan a gravity
+  flip rolls the ball across the room (wall to wall) and the view shows it as a sideways hop, with little forward travel.
+  Each flip should read as going forward: lay the floor plan so the run's direction is the screen's main axis and a flip is
+  a short crossing of a narrower floor, or stretch x / squeeze the cross-room distance in the view.
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
