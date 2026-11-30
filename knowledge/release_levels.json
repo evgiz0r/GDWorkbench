@@ -160,7 +160,9 @@
       "open": [
         "The UFO room's saw too hard (both deaths there): smaller saw or a taller room (in progress)",
         "Lives HUD gone after the first death, lives still worked (in progress)",
-        "Otherwise slightly too easy: raise the difficulty (in progress)"
+        "Otherwise slightly too easy: raise the difficulty (in progress)",
+        "Camera jump at the very start of the first attempt: hide the first moments and fade in (in progress)",
+        "Death resets almost at once: bring back a short countdown (in progress)"
       ],
       "shots": [
         {
