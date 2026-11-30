@@ -980,6 +980,32 @@ true, song: {id, parts, bpm, t0}})`, rooms only:
 - notation: beside each room a strip of 5 squares in the faces' colours, lit up to this floor (where you are on the way to
   demon); the view glides up to the next room over 1.2 s (was 0.5).
 
+**GDLM 89 v4, TowerOfSkill-GDWB: long floors on one unbroken song** (Evgeni 2026-11-30, after the v3 run cleared in GD:
+"lets make somethjing not only 1 screen length. the camera is stuck on our level, but lets make it longer. and it gets harder
+each level ... now the song is cut off on each level its not smooth. if i just 1 attempt it i should not hear any jumps").
+`towergen.gen({..., song: {id, starts, bpm, t0}, long: {bars, cd, zoom}})`:
+- every floor lasts exactly `bars` bars of the song (8 at Sheol's 170 bpm = 11.3 s): a one-bar run-in from the door with a
+  3 / 2 / 1 on its beats (touch toggles, room-tall), the generated piece (~4 screens, 117 columns), a short run-out, a
+  teleport straight to the next room's door. No holding lane, no Song trigger: the song is never touched, a death restarts
+  it with the level. Each teleport's x is tuned on the sim until the next floor's piece starts on its bar to the tick
+  (z.sync: 56.697 / 67.993 / 79.289 ... against 56.6975 / 67.9916 / 79.2857). Sheol's bar lines from its stems: 56.70
+  drums + melody, 67.99 the bass drop, 79.29, 90.58, 101.88 the loudest stretch (demon), out at 113.17 as the drums drop;
+- a STAIRCASE of rooms: room k sits k room-widths to the right of room 0 (towergen floorShift, applied in assemble), so
+  level x only goes forward. Every x trigger fires on its own floor -- the whole standard deco kit works (structdeco by
+  sections, block lights, effects.js) -- and each teleport is a lift straight up. No static camera: GD's own camera
+  follows the cube along the floor (zoom 0.8);
+- a transition you can't die in or skip (Evgeni 2026-11-30, for every level: "in transitions where no gameplay is done i
+  shouldnt be able to die or skip anything"): the teleport is stacked to the ceiling (a jump in the run-out still takes it;
+  a single one let a jump fly over it into the far wall), and towerlab checks an extra press every 0.1 s in each run-in and
+  run-out (v4: never dies);
+- seed 2: closecube, opencube, staircase, hanging, entrance; 0.95 -> 1.27 presses a second, median windows 238, 196, 163,
+  113, 96 ms; 56 presses in 60 s;
+- the deco pass, tools/towerdeco.js (Evgeni 2026-11-30: "nice block and structures designs and effects. this song is very
+  hype so decently big effects would be nice"): a design theme per floor (toxic, temple, hellgate fire, void, hellgate
+  charred) through structdeco, hazards dressed, block lights; rings on every take-off and landing, glow dots on the path;
+  from the drop the sky swells on every beat, the room's lines flare and the camera punches in on every bar, a shake and a
+  camera breath on each floor's first downbeat; the signature over the last 5 s. Not checked in GD yet.
+
 ## The timing knob: every click's window to a target (2026-11-29)
 
 Evgeni: "for every obstacle ... and every click there is a timing, and the timing comes from something, and there should be

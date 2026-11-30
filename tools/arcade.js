@@ -23,7 +23,7 @@ const PLAN = {
   rampAt: 111, seam1: 113.6,    // the ramp up to the lane (beat 111-113), part B from beat 114
   bFrom: 114, bTo: 170,         // part B on the top half (pong 62.6-96 s)
   land: 176, seam2: 176.6,      // the fall onto the ground lands on the 96.4 s drop
-  cFrom: 177, cTo: 252,         // part C on the bottom half (tetris 96.4-124.8 s), the ending to 142.2 s
+  cFrom: 177, cTo: 259,         // part C on the bottom half (tetris 96.4-124.8 s), the auto plays on to the end (142.2 s)
   pongIn: 114, pongPlay: 128, pongOut: 160, pongGone: 166,
   tetIn: 176, tetPlay: 196, tetDone: 228, tetGone: 234,
   zoomBack: 240, end: 260,
@@ -53,10 +53,10 @@ function ramp(x0, rows) {
 
 function build(o = {}) {
   const seeds = o.seeds || [1, 2, 1];
-  const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true });
+  const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true, tailBeats: 2, runout: 30 });   // A and B run on past their seam (splice cuts there)
   const offB = tb(PLAN.bFrom - 1), offC = tb(PLAN.cFrom - 1);
-  const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"] });
-  const C = piece({ tag: "c", seed: seeds[2], offset: offC, from: PLAN.cFrom, beats: PLAN.cTo - PLAN.cFrom, rate: 2.0, ending: "quiet", maxY: 225, modes: ["cube", "robot"], mirror: true });
+  const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"], tailBeats: 2, runout: 30 });
+  const C = piece({ tag: "c", seed: seeds[2], offset: offC, from: PLAN.cFrom, beats: PLAN.cTo - PLAN.cFrom, rate: 2.0, ending: false, tailBeats: 0.5, runout: 2, maxY: 225, modes: ["cube", "robot"], mirror: true });
   // C's own quiet signature (signature.js overlay, group 965) comes off: a new one is placed for the held view (stageFx)
   if (!o.keepSign) { const SG = "965", inG = q => q.props && q.props[57] && String(q.props[57]).split(".").includes(SG);
     C.level.objects = C.level.objects.filter(q => !inG(q) && !(GD.objInfo(q.id).kind === "trigger" && q.props && String(q.props[51]) === SG)); }
@@ -113,10 +113,13 @@ function build(o = {}) {
 }
 
 // ---- the show: zoom, the held view, the two games, the signature ----
-const CH = { glass: 700, frame: 701, glow: 702, ink: 703, word: 704, dim: 705, glass2: 706, frame2: 707, glow2: 708, word2: 709, dim2: 710 };
+const CH = { glass: 700, frame: 701, glow: 702, ink: 703, word: 704, dim: 705, glass2: 706, frame2: 707, glow2: 708, word2: 709, dim2: 710,
+  inkL: 728, inkR: 729, ball: 730 };
+const PONG_L = [255, 70, 190], PONG_R = [90, 255, 120];   // the paddles' own colours (the ball takes the hitter's)
 const PIECE = { I: 711, O: 712, T: 713, L: 714, J: 715, S: 716, Z: 717 }, PIECE_HI = { I: 721, O: 722, T: 723, L: 724, J: 725, S: 726, Z: 727 };
 const COLS = {
   [CH.glass]: [8, 10, 22], [CH.frame]: [80, 230, 255], [CH.glow]: [40, 160, 255, true, 0.35], [CH.ink]: [235, 250, 255], [CH.word]: [255, 220, 90], [CH.dim]: [40, 70, 110],
+  [CH.inkL]: PONG_L, [CH.inkR]: PONG_R, [CH.ball]: [255, 230, 80],
   [CH.glass2]: [14, 8, 22], [CH.frame2]: [255, 90, 200], [CH.glow2]: [255, 60, 170, true, 0.35], [CH.word2]: [255, 235, 120], [CH.dim2]: [40, 26, 54],
   [PIECE.I]: [40, 210, 240], [PIECE.O]: [245, 210, 40], [PIECE.T]: [170, 80, 230], [PIECE.L]: [245, 140, 30], [PIECE.J]: [50, 100, 240], [PIECE.S]: [70, 210, 90], [PIECE.Z]: [235, 60, 70],
 };
@@ -155,13 +158,57 @@ function stageFx(level, path, report) {
   // 3. pong under the lane, tetris over the ground lane
   const beat = b => lt(b);
   const pg = FX.pong({ xAt, beat, cx: AHEAD, cy: (LANE - 30) / 2 - 10, w: 30 * 26, h: LANE - 70, from: PLAN.pongIn, play: PLAN.pongPlay, out: PLAN.pongOut, gone: PLAN.pongGone,
-    word: "BORING", G0: take(30), seed: 5, ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim } });
+    word: "BORING", G0: take(30), seed: 5, rgb: { L: PONG_L, R: PONG_R },
+    ch: { glass: CH.glass, frame: CH.frame, glow: CH.glow, ink: CH.ink, word: CH.word, dim: CH.dim, inkL: CH.inkL, inkR: CH.inkR, ball: CH.ball } });
   out.push(...pg.objects);
+  // the pong glass drifts through dark arcade tints, one every 8 beats (navy, violet, teal, wine)
+  const TINTS = [[8, 10, 22], [22, 8, 34], [4, 24, 30], [30, 6, 20]];
+  for (let b = PLAN.pongIn + 8, i = 1; b < PLAN.pongOut; b += 8, i++) out.push(K.colour(xAt(lt(b)), CH.glass, TINTS[i % TINTS.length], G.P * 4));
   const tt = FX.tetris({ xAt, beat, cx: AHEAD + 160, cy: CAM_Y + 165, from: PLAN.tetIn, play: PLAN.tetIn + 6, done: PLAN.tetDone, gone: PLAN.tetGone, G0: take(400), seed: 3,
     cols: 10, rows: 8, text: ["THIS AUTO IS", "STILL GOING?"], textAt: PLAN.tetPlay, textX: -30 * 5 - 190, textScale: 0.9,
     ch: { glass: CH.glass2, frame: CH.frame2, glow: CH.glow2, word: CH.word2, dim: CH.dim2, piece: PIECE, pieceHi: PIECE_HI } });
   out.push(...tt.objects);
   report.tetris = { pieces: tt.placed, lines: tt.plan.moves.filter(m => m.clear.length).length };
+  // 3b. the words at the start (Evgeni 2026-11-30: "there is still no auto sign in the start", then 'A text in the start after
+  //     the auto sign when the gameplay starts a bit "Another auto? This has to be good..."'): two designed signs
+  //     (tools/levelsigns.js), hung over the lane in the arcade's neon -- AUTO as the auto begins, the doubt a bar later
+  const SGN = require("./levelsigns.js"), FXE = require("./effects.js");
+  const sk = SGN.kit({ g0: take(12), ch0: 740, palette: { plate: [10, 6, 26], frame: [90, 230, 255], text: [255, 225, 90], glow: [60, 160, 255], chain: [60, 50, 90] } });
+  const sctx = FXE.context({ path });
+  // where a sign of w x h fits in the view (zoom 1 here: the view's top ~ 290 over the ground): the earliest beat from `b`
+  // with open air at a y between 150 and 250 over the sign's whole stay (from 1.5 s before to `hold` after)
+  const solid = objects.filter(q => ["solid", "hazard", "slope"].includes((GD.objInfo(q.id) || {}).kind));
+  const fits = (b, w, h, hold) => {
+    const xa = xAt(lt(b) - 1.5) - w / 2 - 30, xb = xAt(lt(b) + hold) + w / 2 + 30, x = xAt(lt(b));
+    for (let y = 150 + h / 2; y <= 250; y += 10) {
+      if (solid.some(q => Math.abs(q.x - x) < w / 2 + 40 && Math.abs(q.y - y) < h / 2 + 35)) continue;
+      // the player stays well under it while it shows
+      let ok = true; for (let t = lt(b) - 1.5; t < lt(b) + hold && ok; t += 0.05) { const i = Math.max(0, Math.round(t * TPS)); if (i < path.length && Math.abs(path[i].x - x) < w / 2 + 60 && path[i].y > y - h / 2 - 50) ok = false; }
+      if (ok) return y;
+    }
+    return null; };
+  const place = (b0, b1, w, h, hold) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold); if (y != null) return { b, y }; } return { b: b0, y: null }; };
+  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, 140, 40, 1.4);
+  const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, 300, 52, 2.6);
+  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects, hold: 1.4 }));
+  out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", size: 0.6, style: "hang", objects, hold: 2.6 }));
+  report.signs = { auto: sA, another: sB };
+  // 3c. the blocks with the song (Evgeni 2026-11-30: "i want some effects on the blocks with the song, something more
+  //     dynamic"): a pulse on the play blocks' light roles on the beats -- rims on every beat, the glow on each bar's first
+  //     beat, the whole light set flashing white on the song's cuts; each part its own accent colour
+  const ROLE = r => ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow", "detail", "core"].indexOf(r);
+  const PAL0 = [912, 922];   // structdeco's palette channels: look 0 + 2 (void, shared), look 1 (ice)
+  const parts = [{ b0: PLAN.aFrom, b1: PLAN.rampAt, ch0: PAL0[0], acc: [255, 150, 255] }, { b0: PLAN.bFrom, b1: PLAN.land, ch0: PAL0[1], acc: [150, 255, 255] },
+    { b0: PLAN.land, b1: PLAN.end, ch0: PAL0[0], acc: [255, 210, 120] }];
+  const CUTS = [114, 128, 160, 176, 196, 228, 244];   // the song's cuts in beats (tools/sections.js 657019) and the story's
+  let pulses = 0;
+  for (const pt of parts) for (let b = pt.b0; b < pt.b1; b++) {
+    const x = xAt(lt(b)), bar = (b - PLAN.aFrom) % 4 === 0, cut = CUTS.includes(b);
+    if (cut) { for (const r of ["line", "glow", "inner", "core", "hi"]) out.push(K.pulse(x, pt.ch0 + ROLE(r), [255, 255, 255], 0, 0.08, 0.9)); pulses++; continue; }
+    out.push(K.pulse(x, pt.ch0 + ROLE("line"), pt.acc, 0, 0.04, G.P * 0.6)); pulses++;
+    if (bar) { out.push(K.pulse(x, pt.ch0 + ROLE("glow"), pt.acc, 0, 0.06, G.P * 1.6)); pulses++; }
+  }
+  report.blockPulses = pulses;
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
   const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
@@ -185,7 +232,7 @@ function stageFx(level, path, report) {
   const SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
   // colours
   const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
-  const header = K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs);
+  const header = sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs));
   return { header, objects: objects.concat(out) };
 }
 
