@@ -157,7 +157,8 @@ tv, but still 3d ) and a level complete inside the computer".
   to play in that computer we jumped in. in that scene. and it goes sllooooooooooowly bigger until its full screen". The
   monitor the ball jumps into is the one on the desk in the room; the small GD level starts on THAT screen, in the room as it
   is (no flash, no swap to a separate big monitor), and the camera slowly zooms in on it over the whole ending until the
-  screen fills the view. The play inside stays inside the hole all the way (checklist "Gameplay inside a drawn screen").
+  screen fills the view -- "with the whole scene around" (03:33): the desk, the room and the cat stay drawn and zoom with it
+  (they slide out of the frame as it grows; nothing is hidden or cut away). The play inside stays inside the hole all the way (checklist "Gameplay inside a drawn screen").
 
 ## Defaults until he says otherwise
 
