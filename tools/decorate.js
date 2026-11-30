@@ -124,7 +124,7 @@ function setHeaderArt(header, bg, ground) {
 // to point at the ground, scale 0.7, on white (1011: its own channel 1006 is the player's colour) in
 // its own group, faded to `alpha` by an alpha trigger at the start. Any id works per spec:
 // "indicators": {"id": N, "rot": n, "ch": n}; id 914 = a text object showing `text` (e.g. "v").
-const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.45, lift: 30, clear: 40 }; // lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
+const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.85, lift: 30, clear: 40 }; // alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
 function jumpIndicators(w, r, id, GD, opts = {}) {
   const path = GD.run(w, r.events).path, out = [], marks = [];
   const boxes = w.items || [];
@@ -135,8 +135,14 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
   for (let t = 1; t < path.length; t++) {
     const a = path[t - 1], s = path[t];
     if (s.mode !== prevMode || (s.grav || 1) !== prevGrav) { lastChange = s.x; prevMode = s.mode; prevGrav = s.grav || 1; }
-    if (!a.grounded || s.grounded || !(a.mode === "cube" || a.mode === "robot")) continue;
-    if (s.act !== "jump" || s.vy * (s.grav || 1) <= 0) continue;
+    // a BALL flip off a surface is a click too (Evgeni 2026-11-30, ThroughHell: "why in hellgate we now dont see half of the
+    // places to jump with indicators" -- 36 of its 65 presses are ball flips, which never had a mark): it gets the same mark,
+    // over (or under) the block it rolls off
+    const ballFlip = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    if (!ballFlip) {
+      if (!a.grounded || s.grounded || !(a.mode === "cube" || a.mode === "robot")) continue;
+      if (s.act !== "jump" || s.vy * (s.grav || 1) <= 0) continue;
+    }
     const g = a.grav || 1, up = g > 0;
     const surface = up ? a.y - 15 : a.y + 15;
     // what the jump is for: the first hazard, or a solid face, ahead on the player's level
@@ -169,7 +175,14 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
     let x = tgt.cx, yTop = tgt.face;
     const markY = () => up ? yTop + INDICATOR.lift : yTop - INDICATOR.lift;
     const hazNear = xx => boxes.find(b => b.kind === "hazard" && b.x0 - (INDICATOR.clear - 10) < xx && b.x1 + (INDICATOR.clear - 10) > xx && b.y0 - (INDICATOR.clear - 10) < markY() && b.y1 + (INDICATOR.clear - 10) > markY());
-    for (let k = 0; k < 4 && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; }
+    // back along the run until clear of hazards; if every step back is next to one too, keep the step that is farthest from
+    // any (Evgeni 2026-11-30, ThroughHell 18%: "there is an indicator directly into a spike" -- four steps back ran onto the
+    // spike before a jump's own spikes, and the mark stayed there)
+    const hazGap = xx => boxes.filter(b => b.kind === "hazard").reduce((m, b) => Math.min(m, Math.max(b.x0 - xx, xx - b.x1, b.y0 - markY(), markY() - b.y1, 0)), 1e9);
+    let bestX = x, bestGap = hazGap(x);
+    for (let k = 0; k < 8 && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; const g2 = hazGap(x); if (g2 > bestGap) { bestGap = g2; bestX = x; } }
+    if (hazNear(x)) x = bestX;
+    if (hazGap(x) < 12) continue;   // a mark inside or touching a spike reads as a trap: no mark there
     out.push({ id, x, y: markY(),
       rot: ((opts.rot ?? INDICATOR.rot) + (up ? 0 : 180)) % 360, flipX: false, flipY: false, props: markProps(id, opts), why: why.join(",") });
   }
