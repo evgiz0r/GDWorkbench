@@ -191,7 +191,9 @@ module.exports = function (args) {
     for (const c of cs) out.push(K.alpha(-30, gOf(c), w.rest, 0));
     // where the player is at time t, and the view's edges (the player sits ~30% in from the left of a ~570 wide view)
     let n = 0;
-    for (const t0 of beats(w.per)) { const xl = xOfT(t0) - 170;
+    // no sweep at the very start (Evgeni 2026-11-30, W10 forge ruins at 0 s: half the floor lit, half dark): a sweep that
+    // begins with the level fires every trigger the player is already past at once, so the columns ahead flash on together
+    for (const t0 of beats(w.per).filter(t => t >= (w.from ?? 1))) { const xl = xOfT(t0) - 170;
       for (const c of cs) { const xc = c * 30 + 15; if (xc < xl - 30) continue;
         const tc = t0 + (xc - xl) / w.speed; if (xc > xOfT(tc) + 900) break;   // run well past the view: a wave that stopped in view left a hard edge
         out.push(K.alpha(xOfT(tc), gOf(c), w.peak, w.rise), K.alpha(xOfT(tc + w.rise), gOf(c), w.rest, w.fall)); n += 2; } }
@@ -203,7 +205,8 @@ module.exports = function (args) {
   // then "can do many variances of those and probably all ok"). One blending square per block cell (squares, slope
   // triangles, the floor rows) in a group of EVERY pattern family by its cell (column, row, chess, big chess, row pairs,
   // diagonal, anti-diagonal). An object's opacity is the product of its groups', so a family not in use rests at 1 and
-  // only the playing one shapes the light. Styles (PATTERNS below): chess, bigchess, rowswap, colswap, strips, stripsleft,
+  // only the playing one shapes the light. Straight stripes (strips, stripsleft) are kept but out of the defaults: Evgeni
+  // 2026-11-30 "stright stripes are a bit weak for me". Styles (PATTERNS below): chess, bigchess, rowswap, colswap, strips, stripsleft,
   // rise, fall, updown, diagonal, antidiag, breathe. texfx: "<style>" | {style: [styles...], every: bars} = the styles
   // take turns, one per `every` bars (default 4), so a section's motion changes with the music's phrases.
   if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
@@ -211,7 +214,9 @@ module.exports = function (args) {
       rows: [(c, r) => P2(r >> 1), 2], cols: [(c, r) => P2(c >> 1), 2], diag: [(c, r) => M8(c + r), 8], anti: [(c, r) => M8(c - r), 8] };
     const FB = {}; let g0 = 6230; for (const f of Object.keys(FAM)) { FB[f] = g0; g0 += FAM[f][1]; }
     if (g0 > 9999) throw new Error("texfx groups past 9999");
-    const peak = st.peak || 1, dur = st.dur || 0.12, bar = beat * 4;
+    // glide, never blink (Evgeni 2026-11-30: "as long as the movement is cohesive and not jumpy"): each step fades in over
+    // ~40% of its own length and out over ~70%, so the light flows from cell to cell instead of snapping
+    const peak = st.peak || 1, bar = beat * 4, dur = st.dur || Math.max(0.15, 0.4 * (st.step || 1) * beat), durOff = st.dur ? st.dur * 2 : Math.max(0.25, 0.7 * (st.step || 1) * beat);
     defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: st.opacity || 0.2 };
     const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cells = new Map();
     for (const b of blocks) cells.set(Math.floor(b.x / 30) + "," + Math.floor(b.y / 30), b);
@@ -222,11 +227,11 @@ module.exports = function (args) {
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
     let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1];
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
-    const stp = st.step || 1, swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, dur * 2); });
-    const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) A(t, f, i, (((i - dir * k) % 4) + 4) % 4 < 2 ? peak : 0, dur); });
+    const stp = st.step || 1, swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, durOff); });
+    const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : 0, on ? dur : durOff); } });
     const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { for (let s8 = 0; s8 < 8; s8++) {
       const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
-      A(tt, "row", i, peak, 0.06); A(tt + bar / 8, "row", i, 0, bar / 4); } });
+      A(tt, "row", i, peak, bar / 8); A(tt + bar / 8, "row", i, 0, bar / 3); } });
     const PATTERNS = { chess: ["chess", swap("chess")], bigchess: ["big", swap("big")], rowswap: ["rows", swap("rows")], colswap: ["cols", swap("cols")],
       strips: ["col", march("col", 1)], stripsleft: ["col", march("col", -1)], diagonal: ["diag", march("diag", 1)], antidiag: ["anti", march("anti", 1)],
       rise: ["row", band("rise")], fall: ["row", band("fall")], updown: ["row", band("updown")],
@@ -235,8 +240,10 @@ module.exports = function (args) {
     // every family rests at 1 (neutral) except the one playing
     for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
     let prev = null; for (let t0 = T[0] || 0, k = 0; t0 < tEnd; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
+      // handover between patterns: the new family fades the whole layer down over half a beat, then the old one is let go
+      // under it (invisible: the new one is at 0), so a pattern never snaps into the next
+      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, 0, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
       if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, 0);
-      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0, f, i, 0, 0); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
       play(t0, Math.min(tEnd, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); }
     notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells, ${n} alpha triggers`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's

@@ -171,6 +171,11 @@ without a burst in a numbered level (the depth lab has one).
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
+| Moving light glides, never blinks; no straight stripes by default; no sweep at the level's first moment | `tools/fxsnap.js` (report) ⚠ no gate |
+| An off-grid block (timing-knob nudge) is dressed whole, on its own grid | `tools/decogeom.js` HALF |
+| A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
+| A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
+| The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 

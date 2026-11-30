@@ -9,7 +9,7 @@
 //     glow    how much light the structures give off (the light layer's opacity and the spike glow)
 //     pace    how fast the pattern of light on the blocks moves: slow = one step per 2 beats, a new pattern every 4 bars,
 //             calm patterns (breathe, big chess, rows swapping, rise); fast = a step per beat, a new pattern every bar,
-//             sharp ones (chess, strips, diagonals, up-down)
+//             sharp ones (chess, diagonals, up-down; straight stripes left out: "a bit weak")
 //     dark    a darker world (obsidian / ash first, a dim sky)
 //   It returns a bundle for tools/decochunk.js (world = background scene, material, spikes, saws, holders, props, extras,
 //   sky turn / value, rung, motion = the texfx request). The rest -- world, material, hazards, holders, props -- is drawn
@@ -23,7 +23,7 @@ const SAWS = ["sawforge", "cog", "sawnest", "sawcore", "sawglow"];
 const HOLDERS = ["brick", "gdchain", "rod", "chain", "rope"];
 const PROPS = ["fire", "flame", "skull", "chain", "smoke", "thorns", "lava"];
 const CALM_FX = ["cracks", "spikeGlow", "breathe"], HOT_FX = ["fountains", "lava", "skyPulse", "wave"];
-const SLOW_PAT = ["breathe", "bigchess", "rowswap", "colswap", "rise", "fall"], FAST_PAT = ["chess", "strips", "stripsleft", "diagonal", "antidiag", "updown"];
+const SLOW_PAT = ["breathe", "bigchess", "rowswap", "colswap", "rise", "fall"], FAST_PAT = ["chess", "diagonal", "antidiag", "updown", "colswap"];
 function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 const pick = (R, a) => a[Math.floor(R() * a.length)];
 const picks = (R, a, n) => { const b = a.slice(), o = []; while (o.length < n && b.length) o.push(b.splice(Math.floor(R() * b.length), 1)[0]); return o; };
