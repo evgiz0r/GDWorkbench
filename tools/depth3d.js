@@ -374,8 +374,8 @@ function build(st, ctx, o = {}) {
     else if (r.kind === "coin") {                                       // a big shiny coin standing on the lane (Evgeni 2026-11-30: "the
       // coins look like big 3d coins there"), bobbing and sparkling from the scene's start to its end; caught -> it rises and fades
       const CK = require("./coinkit.js"), R = 16, p = Sw(u, v, h + R + 4), gA = ctx.group();
-      add(CK.art({ ctx, x: p[0], y: p[1], r: R, C: (rgb, op) => ctx.channel(rgb, op || {}), groups: [...gs, gA], z: "T2", zo: 30, xOfT, t0: t0, t1: Math.min(t1, ts + 0.6) }).objects);
-      add(CK.collect({ ctx, x: r.o.x, y: r.o.y, id: 70 + (st.coinN = (st.coinN || 0) + 1), at: xOfT(t0) - 30, gArt: gA }).objects);
+      const A = CK.art({ ctx, x: p[0], y: p[1], r: R, C: (rgb, op) => ctx.channel(rgb, op || {}), groups: [...gs, gA], z: "T2", zo: 30, xOfT, t0: t0, t1: Math.min(t1, ts + 0.6) }); add(A.objects);
+      add(CK.collect({ ctx, x: r.o.x, y: r.o.y, id: 70 + (st.coinN = (st.coinN || 0) + 1), at: xOfT(t0) - 30, gArt: gA, fx: A.fx }).objects);
     }
     if (r.kind === "hazard" && !(r.o.y > 20)) {                        // v6: the kill zone on the lane, red -- where the cube's
       // centre may not be on the ground (half the player 15 + half the spike's box 3 either side of the spike), along the path
