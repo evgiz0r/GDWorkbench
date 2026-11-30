@@ -116,6 +116,13 @@ function lengthCode(file) {
     return { code: t < 10 ? 0 : t < 30 ? 1 : t < 60 ? 2 : t < 120 ? 3 : 4, secs: t };
   } catch (e) { return null; }
 }
+// k64 = user coins (1329) in the level: GD shows coins on the level complete screen only when it is set (tools/io.js setCoins)
+function setCoinCount(inner) {
+  const k4 = (inner.match(/<k>k4<\/k><s>([^<]*)<\/s>/) || [])[1]; if (!k4) return inner;
+  let n = 0; try { n = Math.min(3, (unpack(k4).match(/(^|;)1,1329,/g) || []).length); } catch (e) { return inner; }
+  inner = inner.replace(/<k>k64<\/k><i>[^<]*<\/i>/, "");
+  return n ? inner.replace(/^(<k>kCEK<\/k><i>4<\/i>)?/, m => m + `<k>k64</k><i>${n}</i>`) : inner;
+}
 function setLength(inner, code) {
   return /<k>k23<\/k><i>/.test(inner) ? inner.replace(/<k>k23<\/k><i>[^<]*<\/i>/, `<k>k23</k><i>${code}</i>`)
     : inner.replace(/^(<k>kCEK<\/k><i>4<\/i>)?/, m => m + `<k>k23</k><i>${code}</i>`);
@@ -179,6 +186,7 @@ function prepare(f) {
   // and the GDWorkbench line (signature.js release)
   const k3 = inner.match(/<k>k3<\/k><s>([^<]*)<\/s>/);
   inner = setDesc(inner, sd || (k3 ? Buffer.from(k3[1].replace(/-/g, "+").replace(/_/g, "/"), "base64").toString() : ""));
+  inner = setCoinCount(inner);
   const len = lengthCode(f);
   if (len) { inner = setLength(inner, len.code); console.log(`length: ${["Tiny", "Short", "Medium", "Long", "XL"][len.code]} (${len.secs.toFixed(0)} s)`); }
   return { name, inner };
