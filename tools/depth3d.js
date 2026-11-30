@@ -186,9 +186,12 @@ function poly(pts, ch, z, zo, groups) {
   return r;
 }
 // tiles of 211 (no piece bigger than MAX_EDGE, for the same reason) over [x0, x1] x [y0, y1]
+// (exact: the pieces fit [x0, x1] x [y0, y1]; until 2026-11-30 the last row and column overshot by up to 84 units, which
+// put GDLM 90's TV bezel 50 units into the screen hole and hid the ship on the floor -- Evgeni: "the screen not showing
+// properly the whole gameplay")
 function tiles(x0, x1, y0, y1, ch, z, zo, groups) {
-  const r = [], s = 84, n = s / 30 + 0.1;
-  for (let x = x0 + s / 2; x < x1 + s / 2; x += s) for (let y = y0 + s / 2; y < y1 + s / 2; y += s) r.push(O(211, x, y, { ch, z, zo, sx: n, sy: n, groups }));
+  const r = [], s = 84, nx = Math.max(1, Math.ceil((x1 - x0) / s - 1e-9)), ny = Math.max(1, Math.ceil((y1 - y0) / s - 1e-9)), w = (x1 - x0) / nx, h = (y1 - y0) / ny;
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) r.push(O(211, x0 + w * (i + 0.5), y0 + h * (j + 0.5), { ch, z, zo, sx: (w + 0.3) / 30, sy: (h + 0.3) / 30, groups }));
   return r;
 }
 
