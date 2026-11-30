@@ -8,7 +8,7 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 72 rules; 59 fully checked, **13 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 73 rules; 60 fully checked, **13 with no check yet or only a partial one** (marked ⚠ below).
 
 First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
 ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
@@ -39,6 +39,7 @@ without a burst in a numbered level (the depth lab has one).
 | A section entered at a portal is played as built: an early / late / dropped / extra input round the portal never leaves the player alive off the route or lets it coast to the section's end | tools/portalskip.js (rules.js "portal skip") |
 | Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
+| The last click of a section is as timed as the rest: the merge after a ball / spider is no free window (hazards on the far side of the join) | `tools/lastclick.js` (rules.js "last click"); typebuild joinBlock |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
 | Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
@@ -214,5 +215,5 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 
 - No dead time in a climb: gaps over 2.2 s in a floor, 2.8 s through a door, 1.6 s before a door regenerate the floor (tools/towergen.js); rules.js "transition length".
 - Counters (floor N/M) live in the HUD panel, not as signs: lib/lives.js hudLabels / hudIcon; check: rules.js "text" (BAREPLATE, ON PATH).
-- Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); no check yet for sections that look alike.
+- Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); Materials (2026-11-30, "complete different texture on the blocks"): in "new" each section its own block material (forge, bone, obsidian, ash, magma: palette, design, 3D, light style, block effect), the floor and Obj (spikes, saws) colour change with it; one playful section may leave the theme ("away" material, hell -> teal jade). no check yet for sections that look alike.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).

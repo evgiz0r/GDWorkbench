@@ -33,7 +33,7 @@ const fs = require("fs");
 const K = require("./scenekit.js"), SD = require("./structdesign.js"), CN = require("./connect.js"), B = require("./blockdesigns.js");
 const SOLID = id => (id >= 1 && id <= 7) || id === 1338;
 const PORTAL = new Set([12, 13, 47, 111, 660, 745, 1331, 1933, 10, 11, 200, 201, 202, 203, 1334, 99, 101, 286, 287]);
-const CH0 = [912, 922, 933], HAZ0 = [943, 950, 957], MAX_LOOKS = 3;   // blocks 10 channels each, hazards 7
+const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOOKS = 3;   // 4th / 5th palette (sectionlook materials, 2026-11-30) on 600-633   // blocks 10 channels each, hazards 7
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields
@@ -80,7 +80,12 @@ function pass(level, events, opts, spec) {
     for (let c = xa; c <= xb; c++) for (let r = 1; r <= nFloor; r++) floorB.push({ id: 1, x: c * 30 + 15, y: 15 - r * 30, floor: true }); }
   const secOf = x => { let k = 0; o.secs.forEach((s, i) => { if (x >= s.from * 30 - 1) k = i; }); return k; };
   const groups = o.secs.map(() => []);
-  const dressB = blocks.concat(floorB);
+  // THE FLOOR CHANGES WITH THE SECTION (Evgeni 2026-11-30: "complete different texture on the blocks" per section): with
+  // more than one look, the floor rows go by each block's own x (a seam at the section change), not with the structure
+  // they touch (the whole floor was one structure, so section 0's look covered the level)
+  const splitFloor = nFloor && new Set(o.secs.map(s => s.design + "|" + palKey(s.pal))).size > 1;
+  if (splitFloor) for (const b of floorB) groups[secOf(b.x - 15)].push(b);
+  const dressB = splitFloor ? blocks : blocks.concat(floorB);
   for (const st of SD.structures(dressB)) {
     let cmin = Infinity; for (const k of st.S) cmin = Math.min(cmin, +k.split(",")[0]);
     const x0 = cmin * 30 + st.ox;
@@ -181,6 +186,13 @@ function pass(level, events, opts, spec) {
       const x0 = s.from * 30, x1 = i + 1 < o.secs.length ? o.secs[i + 1].from * 30 : Infinity, xe = Math.min(x1, Math.max(...level.objects.map(b => b.x)));
       const objs = TP.place(s.props, level, clear, x0, xe, { seed: i + 3, isHazard: h => !!SPK.kindOf(h.id) }); out.push(...objs); np += objs.length; });
     notes.push(`props: ${np} objects (${[...new Set(o.secs.flatMap(s => s.props || []))].join(", ")})${events ? "" : " -- WARN no route: nothing kept clear"}`); }
+  // THE HAZARDS' OWN COLOUR GOES WITH THE SECTION (Evgeni 2026-11-30, the teal section: its spikes kept the hell rims): GD
+  // draws spikes, saws and plain blocks in Obj (1004), one colour for the whole level; with "objColour": "auto" and more than
+  // one palette, a colour trigger on 1004 at each section change turns it to that palette's edge colour
+  if (spec && spec.objColour === "auto" && pals.size > 1) { const SK = require("./scenekit.js"); let last = "";
+    o.secs.forEach((s, i) => { const P = typeof s.pal === "string" ? B.PAL[s.pal] : s.pal, rgb = P && (P.line || P.glow); if (!rgb || rgb.join() === last) return; last = rgb.join();
+      out.push(SK.colour(Math.max(15, s.from * 30 - 45), 1004, rgb, i ? 0.4 : 0)); });
+    notes.push("Obj colour: one per section palette (colour triggers on 1004)"); }
   if (nh) notes.push(`hazards: ${nh} dressed (${[...new Set(o.secs.map(s => [s.spikes, s.saws].filter(Boolean).join("/")))].join(", ")})`);
   if (o.holders) o.secs.forEach((s, i) => { const mine = conns.filter(q => secOf(Math.min(q.x0, q.x1)) === i);
     // 3D HOLDERS (Evgeni 2026-11-27: "the holders are not 3d but the platform is, a bit annoying"): a section whose

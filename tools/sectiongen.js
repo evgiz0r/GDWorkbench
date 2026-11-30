@@ -694,7 +694,10 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
         if (k < left) { left = k; for (const back of [0, 15, 30, 45, 60]) { const b = Math.round(onBeat(c + (k - back) / TPC, c + 8 / TPC) * TPC) - t;
           if (b <= k + 14) { left = Math.max(8, b); break; } } } }
       ev.push([+c.toFixed(4), held ? "press" : "release"]);   // 4 places: planCheck turns it back into the exact tick
-      if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row)); }
+      if (Math.abs(tgt - row) < 1) tgt = next(Math.round(row));
+      // o.exit (typebuild's MATCHED SEAMS, 2026-11-30: the ship left at rows 2-3 whatever came next): the last third heads for
+      // the row the next section wants to come in at, inside the band
+      if (o.exit != null && c > W * 0.66) tgt = clamp(Math.round(o.exit), 1, H - 2); }
     // steepness: the corridor's slopes are at most a row a column, so cap the climb and the dive (a forced turn)
     // (with beats: a forced turn waits for a beat if one comes within 6 ticks)
     if (left > 15 && ((held && st.vy > cap) || (!held && st.vy < -cap))) left = Math.min(left, Math.max(0, Math.round(onBeat(c, c) * TPC) - t > 6 ? 0 : Math.round(onBeat(c, c) * TPC) - t));
@@ -1188,6 +1191,10 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     nw.portalNext = portalNext; nw.bigNext = bigNext;
     S.push(nw);
   }
+  // THE LAST CLICK IS TIMED TOO (Evgeni 2026-11-30: "in some sections, the last click is very free and not blocked (spider
+  // ball), it just uses the merge as a huge free timing"; tools/lastclick.js): the surface the section's last planned press
+  // leaves ends in a spike right after that press, so a late flip rolls into it instead of carrying on into the merge
+  if (travel === ballTravel && S.length >= 2) { const q = S[S.length - 2]; if (q.press != null && !q.portal && !q.hop) { q.end = true; q.c1 = Math.min(q.c1, Math.ceil(q.press + late) + 1); } }
   // draw: ground spikes and a row of hanging spikes along the top (the ball band's ceiling holds the ball otherwise, so
   // an early flip must die there, not ride the band edge), then each surface
   // no walls of spikes and no floating spikes (Evgeni 2026-11-27 on 🎲 ball: "just blocking like that with a wall of spike
@@ -1685,7 +1692,9 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
     const y1 = t.mover ? t.mover.rel + t.mover.O : t.y + t.O, y0 = t.y + t.O;
     // and the column before one: a saw there reaches the spider teleported onto the surface's first column
     if (t.a > 0 && (t.side > 0 ? y0 - Oc[t.a] <= 1 : Oc[t.a] + BT - 1 - y0 <= 1)) { const c = t.a - 1; for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] === "o") G.put(c, Oc[c] + d, d ? "v" : "^"); }   // a spike, not a hole: a bare cell of the band's edge was a pad a skipped tap landed on and teleported from (2026-11-28)
-    if (t.side > 0 ? y1 - Oc[b] <= 1 : Oc[b] + BT - 1 - y1 <= 1) for (let c = b + 1; c <= Math.min(W - 1, b + 2); c++) for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] !== "#") G.put(c, Oc[c] + d, ".");
+    // (not past the surface the last tap leaves: there the band's hazard closes the tap's late side, Evgeni 2026-11-30 "the last
+    // click is very free"; tools/lastclick.js)
+    if (t !== S[S.length - 2] && (t.side > 0 ? y1 - Oc[b] <= 1 : Oc[b] + BT - 1 - y1 <= 1)) for (let c = b + 1; c <= Math.min(W - 1, b + 2); c++) for (const d of [0, BT - 1]) if (G.rows()[H - 1 - (Oc[c] + d)][c] !== "#") G.put(c, Oc[c] + d, ".");
     if (t.mover) { const c = t.mover.c, r = t.mover.pr; for (let rr = r - 1; rr <= r + 1; rr++) if (rr >= 0 && rr < H && G.rows()[H - 1 - rr][c] !== "#") G.put(c, rr, "."); G.put(c, r, "P"); } }
   // ... and where that raise could not be made, a saw in the fall's way a column before the next surface on that side (the
   // walk-off dies there; the plan has teleported away, and the saw stays out of reach of the earliest teleport onto it)
@@ -2486,6 +2495,12 @@ function releaseWins(key, r, LC, speed = 1) { if (!REL_MODES.has(r.mode || "cube
     let lo = lo0, hi = hi0; while (hi - lo > 0.25) { const m = (lo + hi) / 2; if (held(m)) lo = m; else hi = m; }
     out.push({ col: t0(P[i]), ms: Math.round((lo - t0(P[i])) / cps * 1000), open: false }); }
   return out; }
+// the plan's points within d columns of x, in order (as plan.filter(|p[0] - x| < d) gives them): a binary search when the
+// columns only grow (every piece but a reversed one), else the filter (2026-11-30: the filter was half of a ship piece's make)
+const nearIn = plan => { let mono = true; for (let i = 1; i < plan.length; i++) if (plan[i][0] < plan[i - 1][0]) { mono = false; break; }
+  if (!mono) return (x, d) => plan.filter(p => Math.abs(p[0] - x) < d);
+  const lb = v => { let lo = 0, hi = plan.length; while (lo < hi) { const m = (lo + hi) >> 1; if (plan[m][0] <= v) lo = m + 1; else hi = m; } return lo; };
+  return (x, d) => { const out = []; for (let i = lb(x - d); i < plan.length && plan[i][0] < x + d; i++) if (Math.abs(plan[i][0] - x) < d) out.push(plan[i]); return out; }; };
 function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   // drop {from: a, hold}: the plan up to column a, then the button held (or let go) to the end: a slide from there
   const SL = 8, slideOf = z => { const a = drop.from, ps = [];
@@ -2497,7 +2512,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   // most of the way), so the hazard has to come before that
   const far = c => typeof drop === "object" ? c.dieCol != null && c.dieCol > drop.from + SL : drop < 0 && c.dieCol != null && c.dieCol > r.map[0].length * 0.45, gets = c => c.ok || far(c);
   const [az, ao] = alt(r), held = q(az, Object.assign({ every: 1 }, ao)); if (!gets(held)) return "needed";
-  const plan = q(r, { every: 1 }).path, H = r.map.length, W = r.map[0].length, at = (c, row) => row < 0 ? "#" : (r.map[H - 1 - row] || "")[c] || ".";
+  const plan = q(r, { every: 1 }).path, near = nearIn(plan), H = r.map.length, W = r.map[0].length, at = (c, row) => row < 0 ? "#" : (r.map[H - 1 - row] || "")[c] || ".";
   const hp = held.path, cand = [];
   // flying modes: a hazard in the other run's way where it is over a row and a half off the plan's path (on a floor a spike,
   // under a roof a hanging one, in the open a saw)
@@ -2513,7 +2528,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
       if (cell < 3 || cell > W - 5) continue;   // not in the last columns: an ending next to a hazard (gencheck "end")
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
       for (const row of [r0, r0 - 1, r0 + 1]) { if (row < 0 || row >= H || at(cell, row) !== "." || Math.abs(row - y) > 1.05) continue;
-        const near = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 0.7); if (!near.length || near.some(p => Math.abs(p[1] - row) < clr)) continue;
+        const nr = near(cell + 0.5, 0.7); if (!nr.length || nr.some(p => Math.abs(p[1] - row) < clr)) continue;
         const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o";
         if (clr < 1.1 && ch === "o") continue;
         if (ch === "o" && (at(cell - 1, row) === "#" || at(cell + 1, row) === "#")) continue;   // a saw beside a block cuts into it (GDLM 78 flappy, 2026-11-28)
@@ -2523,14 +2538,14 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   else for (let i = 1; i + 1 < hp.length; i++) { const [c, y] = hp[i]; if (!(y <= hp[i - 1][1] + 1e-6 && y <= hp[i + 1][1] + 1e-6)) continue;   // on a surface (a landing, or walking)
     const row = Math.round(y), cell = Math.round(c - 0.5); if (Math.abs(y - row) > 0.15 || cell < 3 || cell > W - 3) continue;
     if (at(cell, row) !== "." || !"#/\\".includes(at(cell, row - 1)) && row > 0) continue;
-    const above = plan.filter(p => Math.abs(p[0] - (cell + 0.5)) < 0.9); if (!above.length || Math.min(...above.map(p => p[1])) < row + 0.6) continue;
+    const above = near(cell + 0.5, 0.9); if (!above.length || Math.min(...above.map(p => p[1])) < row + 0.6) continue;
     if (!cand.includes(cell + "," + row)) cand.push(cell + "," + row); }
   if (r.mode === "cube")
   // else a low block where the held cube is at the top of a hop while the plan walks the floor under it (two rows up: the
   // walking cube passes, the held one hits it with its head)
   for (let i = 1; i + 1 < hp.length; i++) { const [c, y] = hp[i]; if (!(y >= hp[i - 1][1] && y > hp[i + 1][1])) continue;
-    const near = plan.filter(p => Math.abs(p[0] - c) < 1.3); if (!near.length) continue; const surf = near[0][1];
-    if (near.some(p => Math.abs(p[1] - surf) > 0.08) || Math.abs(surf - Math.round(surf)) > 0.1 || y - surf < 1.9) continue;
+    const nr = near(c, 1.3); if (!nr.length) continue; const surf = nr[0][1];
+    if (nr.some(p => Math.abs(p[1] - surf) > 0.08) || Math.abs(surf - Math.round(surf)) > 0.1 || y - surf < 1.9) continue;
     const row = Math.round(surf) + 2, cell = Math.round(c - 0.5); if (cell < 3 || cell > W - 3 || at(cell, row) !== "." || at(cell, row - 1) !== ".") continue;
     cand.push(cell + "," + row + ",#"); }
   const nudged = (z, cell) => { const D = 0.22;   // the plan's inputs in the 8 columns before cell, each moved D either way

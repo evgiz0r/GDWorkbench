@@ -154,6 +154,39 @@ judge 28 s. Next: fewer align passes when only one section moved; the pool gener
 Open: the wave planner always leaves on the ground; the ship planner fails at 14 rows with an entry of 3+ (falls back to the
 shape-first fly, which dies); a planned path that dies in planreplay (the flying types, often) reads its way out from z.path.
 
+## Under 10 min cold (2026-11-30, Evgeni: "wtf are we doing 30 minutes", "bring ship and wave generations down")
+
+typebuild prints a **TIME TABLE** at the end of every run: per section (summed over the run's builds) its generation, solver
+checks, timing knob and the rest; per build kind and per --run step. Short Hellgate, cold (no check / generation / fairness
+cache, no saved leads), 4 jobs:
+
+| run | whole | builds | ship section | make (x2) | judge |
+|---|---|---|---|---|---|
+| before (PR 279) | 30.2 min | 5 | ~360 s | 3.2 min | 0.8 min |
+| plan as the route + ship generation | 15.5 min | 5 | 361 s | 2.4 + 0.8 min | 0.8 min |
+| + the chosen ship seed checked in full once | 10.5 min | 5 | 221 s | 0.5 + 0.5 min | 0.8 min |
+| + local align, lead 13, one generation a seed | **8.4 min** | 2 | 97 s | 2.3 + 1.0 min | 0.5 min |
+
+- **The plan is the route** (layoutcheck): a generated piece's planned presses, when they clear it, are its route -- no
+  solve, no natural plan. Candidates (`z.noNatural`, now every mode) measure windows with the route's own later inputs
+  (difficulty `planOnly`: one replay a shift instead of a search, ~1 s an input in a ship): a ship / wave candidate
+  35 / 18 s -> ~0.5 s, same label (`node tools/planroute.js fly wave`); windows read tighter (40-80 vs 120-270 ms). The chosen
+  seed is checked in full, and only in the build that keeps it (not in align passes).
+- **Ship generation 2-4x** with identical pieces (hash on 18 pieces, 6 types): planCheck keeps the world and each result per
+  spec + inputs (sectiongen's unhold asked the same ~200 times a piece), and the plan's nearby points by binary search.
+- **Local align** (typebuild `localPre`): a join that puts its portal 0.5+ columns late (or more than FLEX early) re-makes only
+  the section before it with the lead moved, up to 2 times a join; an early one gets up to FLEX (5) flat lead columns. The
+  default lead is 13 (joins measured 12.5-13.9). The align passes stay as a fallback and found nothing to do. The knob build
+  starts from the first build's leads.
+- **One generation a seed**: the piece is generated at the width the last seed's join left, again only when its own join
+  comes out another length (every seed was generated twice).
+- Ship exits aimed at the next section (sectiongen fly `o.exit`, typebuild EXIT_AIM; `tools/exitaim.js`).
+- Tried and left: trimming a plain end off the section before a late join -- section ends are hardly ever plain (hazards in
+  the last columns), it never fired.
+
+Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
+generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
+
 ## Fixed (same results, checked)
 
 - **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js

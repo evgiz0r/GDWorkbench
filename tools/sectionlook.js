@@ -62,6 +62,33 @@ const VARY = {
     spikes: ["crown", "nested", "glow"], saws: ["cog", "sawforge"], holders: ["chain", "brick"],
     extras: ["spikeGlow", "breathe", "wave", "skyPulse", "cracks"] },
 };
+// MATERIALS (Evgeni 2026-11-30 on the first "new world": "what is different? a bit different pulses but thats nothing. i want
+// complete different texture on the blocks, slightly different spike design, slightly different glow/block design, different
+// deco ... different effects on the blocks"): a material is the whole surface of a section's blocks -- palette, design, 3D,
+// a light style on the blocks, a block effect -- so two sections read as two places, not one brick in two shades. Each
+// stays in its theme's family (hot accents for hell). Used by change "new" (one per section, in turn) and by name in
+// `sections[i].material`.
+const MATERIALS = {
+  hellgate: {
+    forge:    { note: "fire brick: warm red-orange body, hot rim, layered", pal: null, design: "layered", effects: ["depth"], glow: null, fx: ["light"] },
+    obsidian: { note: "black-violet glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
+      pal: { base: [36, 16, 44], deep: [20, 9, 28], inner: [255, 96, 40], line: [255, 84, 60], inline: [70, 24, 60], glow: [255, 90, 40], hi: [255, 170, 130], shadow: [30, 10, 30], detail: [255, 200, 170], core: [255, 120, 60] } },
+    ash:      { note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
+      pal: { base: [62, 58, 62], deep: [38, 35, 39], inner: [255, 140, 60], line: [176, 170, 172], inline: [90, 50, 40], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
+    bone:     { note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
+      pal: { base: [176, 150, 118], deep: [122, 98, 72], inner: [255, 120, 40], line: [250, 236, 204], inline: [100, 62, 42], glow: [255, 140, 60], hi: [255, 240, 200], shadow: [70, 50, 36], detail: [255, 245, 220], core: [255, 150, 70] } },
+    magma:    { note: "molten gold-orange, glowing diamonds, a breathing light", design: "inner diamond", effects: ["depth"], glow: "neon", fx: ["breathe"],
+      pal: { base: [196, 86, 22], deep: [136, 48, 12], inner: [255, 232, 130], line: [255, 242, 184], inline: [112, 32, 12], glow: [255, 210, 90], hi: [255, 250, 210], shadow: [80, 20, 8], detail: [255, 250, 220], core: [255, 225, 120] } },
+    // AWAY materials leave the theme for one playful section (Evgeni 2026-11-30: "maybe on someplayful section you can put non
+    // hellish theme like the teal or green", keeping the shades of red elsewhere): never in the normal turn; plan() gives one to
+    // the most playful section (groove > ride > entry > any calmer one, energy nearest 0.55; never a drop or the opening) and turns that section's sky to `skyHue`.
+    jade:     { away: true, skyHue: 165, note: "teal-green jade with mint light: the level's one breath outside hell", design: "inner base", effects: ["depth", "bevel"], glow: "top light", fx: ["breathe"],
+      spikes: "crystals", saws: "sawglow", holders: "rope",
+      pal: { base: [18, 92, 86], deep: [8, 52, 50], inner: [120, 255, 200], line: [150, 255, 215], inline: [6, 36, 34], glow: [90, 255, 190], hi: [200, 255, 235], shadow: [6, 30, 30], detail: [225, 255, 240], core: [140, 255, 210] } },
+  },
+};
+const MAT_AWAY = (theme, name) => { const M = materialsOf(theme); return !!(M && M[name] && M[name].away); };
+function materialsOf(theme) { return MATERIALS[typeof theme === "string" ? theme : (theme && theme.name) || "hellgate"] || null; }
 // how far sections move apart (his steering knob)
 const CHANGE = {
   subtle: { hue: 6, value: 0.06, flip: 1, sig: 1, looks: 2 },
@@ -122,7 +149,15 @@ function plan(o = {}) {
   for (let i = 0; i < n; i++) {
     const e = energy[i], slot = slotOf(i), L = looks[Math.min(slot, looks.length - 1)], s = Object.assign({ i, kind: kinds[i], energy: +e.toFixed(2), look: slot }, L);
     // the same look as the section before (one energy band): from medium up its hazards still change
-    if (C.wide && V.pal && V.pal.length > 1 && !lock.has("pal")) s.pal = V.pal[i % V.pal.length];   // the theme's block palettes in turn
+    const MAT = C.wide && !lock.has("material") ? materialsOf(o.theme) : null;
+    if (MAT) {   // a whole material per section, in a shuffled order that starts from the theme's own (forge) and never repeats until all are used
+      plan.matOrder = plan.matOrder && plan.matSeed === o.seed ? plan.matOrder : (plan.matSeed = o.seed, [Object.keys(MAT)[0], ...shuffle(R, Object.keys(MAT).slice(1).filter(k => !MAT[k].away))]);
+      if (plan.awayAt == null || plan.awaySeed !== o.seed) { plan.awaySeed = o.seed; const away = Object.keys(MAT).filter(k => MAT[k].away);
+        const rank = { groove: 4, ride: 3, entry: 2, calm: 1, build: 1, break: 1 }, cand = kinds.map((k, j) => [rank[k] || 0, -Math.abs(energy[j] - 0.55), j]).filter(c => c[0] > 0 && c[2] > 0 && energy[c[2]] < 0.9).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+        plan.awayAt = o.away !== false && away.length && cand.length && n >= 3 ? cand[0][2] : -1; plan.awayMat = away[0]; }
+      const name = (o.sections && o.sections[i] && o.sections[i].material) || (i === plan.awayAt ? plan.awayMat : plan.matOrder[(i - (plan.awayAt >= 0 && i > plan.awayAt ? 1 : 0)) % plan.matOrder.length]), M = MAT[name];
+      Object.assign(s, { material: name, design: M.design, effects: M.effects, pal: M.pal || null, glowStyle: M.glow, matFx: M.fx });
+    } else if (C.wide && V.pal && V.pal.length > 1 && !lock.has("pal")) s.pal = V.pal[i % V.pal.length];   // the theme's block palettes in turn
     if (C.wide && i && !lock.has("spikes")) { const fresh = (V.spikes || []).filter(v => !sections.some(q => q.spikes === v)); if (fresh.length && sections.some(q => q.spikes === s.spikes)) s.spikes = pick(R, fresh); }
     if (i && sections[i - 1].look === slot && C.flip >= 2 && !lock.has("spikes")) { const alt = (V.spikes || []).filter(v => v !== sections[i - 1].spikes); if (alt.length) s.spikes = pick(R, alt); }
     for (const k of SECTION_KNOBS) { const opts = V[k] || []; if (!opts.length) continue;
@@ -131,11 +166,22 @@ function plan(o = {}) {
     // the sky: a hue shift and a value step inside the theme's family, alternating so neighbours differ, hotter = brighter
     const dir = i % 2 ? -1 : 1;
     s.sky = { hue: lock.has("sky") ? 0 : Math.round(dir * C.hue * (0.5 + R() * 0.5)), value: lock.has("sky") ? 0 : +((e - 0.5) * 2 * C.value).toFixed(3) };
+    if (s.material && MAT_AWAY(o.theme, s.material)) { const M = materialsOf(o.theme)[s.material]; s.sky.hue = M.skyHue || s.sky.hue;
+      for (const k of ["spikes", "saws", "holders"]) if (M[k] && !lock.has(k) && !sections.some(q => q[k] === M[k])) s[k] = M[k];
+      s.away = true; }
     s.props = sig[i].filter(x => x.startsWith("prop:")).map(x => x.slice(5));
+    if (s.away) s.props = s.props.filter(p => !["fire", "lava", "skull", "smoke", "flame"].includes(p));   // no hell props in the one section outside hell
     s.extras = [...new Set([...shared, ...sig[i].filter(x => x.startsWith("fx:")).map(x => x.slice(3))])];
+    if (s.away) s.extras = s.extras.filter(x => !["cracks", "lava", "fountains"].includes(x));   // hell's lava extras stay in hell
+    if (s.matFx) for (const x of s.matFx) if (!s.extras.includes(x)) s.extras.push(x);   // the material's own block effect
+    if (s.glowStyle) s.extras.push("glow:" + s.glowStyle);
     if (s.extras.includes("breathe") && !s.extras.includes("light")) s.extras.push("light");
     Object.assign(s, (o.sections || {})[i] || {});
     sections.push(s); }
+  // wide: the away section's own hazards may have been taken by a later look; give the later one an unused option
+  if (C.wide) for (const k of ["spikes", "saws", "holders"]) { if (lock.has(k)) continue; const opts = [...new Set([...(V[k] || []), ...(BASE_VARY[k] || [])])];
+    sections.forEach((s, i) => { if (s.away || !sections.some((q, j) => j !== i && q[k] === s[k] && (q.away || j < i))) return;
+      const free = opts.filter(v => !sections.some(q => q[k] === v)); if (free.length) s[k] = pick(R, free); }); }
   // neighbours must differ in at least C.flip knobs (sky and items always differ; count the rest)
   for (let i = 1; i < n; i++) { const a = sections[i - 1], b = sections[i];
     const diff = [...LOOK_KNOBS, ...SECTION_KNOBS].filter(k => !same(a[k], b[k])).length;
@@ -165,7 +211,7 @@ function apply(spec, P, opts = {}) {
   S.forEach((sec, i) => { const p = P.sections[Math.min(i, P.sections.length - 1)];
     for (const k of ["design", "effects", "spikes", "saws", "holders", "backdrop", "fire"]) if (p[k] !== undefined) sec[k] = p[k];
     if (p.props) sec.props = p.props;
-    if (p.pal) { const P2 = B.PAL[p.pal]; if (P2) sec.pal = P2; }
+    if (p.pal) { const P2 = typeof p.pal === "object" ? p.pal : B.PAL[p.pal]; if (P2) sec.pal = P2; }
     if (sec.rung != null && p.energy != null) sec.rung = Math.max(0, Math.min(4, Math.round(p.energy * 4)));
     const pal = typeof sec.pal === "object" ? sec.pal : B.PAL[sec.pal] || B.PAL.fire;   // (a "new" plan's own palette is set above)
     if (sec.skies && sec.skies[sec.sky || 0]) { const sk = shiftSky(sec.skies[sec.sky || 0], p.sky.hue, p.sky.value), c = contrast(sk, pal);
@@ -174,7 +220,7 @@ function apply(spec, P, opts = {}) {
     const x0 = sec.from * 30, x1 = (i + 1 < S.length ? S[i + 1].from : end) * 30;
     dc.push({ x0, x1, extras: p.extras }); });
   spec.decochunk = Object.assign({}, spec.decochunk || {}, { sections: dc });
-  spec.sectionLook = { theme: P.theme, change: P.change, seed: P.seed, sections: P.sections.map(p => ({ kind: p.kind, energy: p.energy, design: p.design, effects: p.effects, spikes: p.spikes, saws: p.saws, holders: p.holders, props: p.props, extras: p.extras, sky: p.sky, pal: p.pal || null })) };
+  spec.sectionLook = { theme: P.theme, change: P.change, seed: P.seed, sections: P.sections.map(p => ({ kind: p.kind, energy: p.energy, design: p.design, effects: p.effects, spikes: p.spikes, saws: p.saws, holders: p.holders, props: p.props, extras: p.extras, sky: p.sky, material: p.material || null })) };
   return { spec, notes };
 }
 
@@ -194,11 +240,11 @@ function rangesOf(spec) {
 
 // one line per section, for reports and the showcase page
 function describe(P) {
-  return P.sections.map(s => `s${s.i} ${s.kind} (energy ${s.energy}): ${s.pal ? s.pal + " blocks, " : ""}${s.design}, ${[].concat(s.effects).join(" + ")}; spikes ${s.spikes}, saws ${s.saws}, holders ${s.holders}` +
+  return P.sections.map(s => `s${s.i} ${s.kind} (energy ${s.energy}): ${s.material ? s.material + " blocks (" + s.design + (s.glowStyle ? ", " + s.glowStyle : "") + ")" : (s.pal ? s.pal + " blocks, " : "") + s.design}, ${[].concat(s.effects).join(" + ")}; spikes ${s.spikes}, saws ${s.saws}, holders ${s.holders}` +
     `; items ${[...s.props.map(p => p), ...s.extras.filter(x => x !== "fill" && x !== "light")].join(", ") || "none"}; sky ${s.sky.hue >= 0 ? "+" : ""}${s.sky.hue} deg`);
 }
 
-module.exports = { plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
+module.exports = { MATERIALS, materialsOf, plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const P = plan({ theme: a[0] || "hellgate", kinds: (a[1] || "break,groove,build,drop").split(","), seed: +(arg("--seed") || 1), change: arg("--change") || "medium" });

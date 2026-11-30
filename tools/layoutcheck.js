@@ -54,6 +54,12 @@ function check(z) {
   const w = GD.makeWorld(level.objects, level.header), out = { key: z.key, name: z.name, mode: z.mode, cols: z.map[0].length, ms: Date.now() - t0 };
   let r = null, kept = false;
   if (Array.isArray(z.baseEvents) && z.baseEvents.length) try { const q = GD.run(w, z.baseEvents).path; if (q.length && q[q.length - 1].done) { r = { ok: true, events: z.baseEvents }; kept = true; out.incremental = true; } } catch (e) {}
+  // THE PLAN IS THE ROUTE (Evgeni 2026-11-30 on 35 s a ship candidate, 18 s a wave: "they are not made from clicks and holds
+  // but from patterns and solving?"): a generated piece carries its planned presses (presses first, human-like by
+  // construction); when they clear the section as they are, they are its route -- no solve, no natural plan, only the measures
+  // below on them. A plan that dies is solved as before. z.planRoute === false / GDLM_LC_PLAN=0: always solve.
+  if (!r && (z.presses || z.ticks) && z.planRoute !== false && process.env.GDLM_LC_PLAN !== "0") try { const pe = planEvents(z, w, S);
+    const q = GD.run(w, pe).path; if (q.length && q[q.length - 1].done && !q[q.length - 1].dead) { r = { ok: true, events: pe }; kept = true; out.planned = true; } } catch (e) {}
   if (!r) r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" });
   if (!r.ok) { const bx = r.dieAt.x / 30 - S.x0; return Object.assign(out, { ok: false, dieCol: +bx.toFixed(1), dieRow: +(r.dieAt.y / 30).toFixed(1), why: r.why + (r.killer ? " (" + (r.killer.name || r.killer.id || JSON.stringify(r.killer)) + ")" : "") }); }
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
@@ -70,9 +76,9 @@ function check(z) {
     // each slide's cells in section columns / rows where it runs 1.3+ rows off the route: where a blocker can go (typebuild blockSlides)
     for (const q of out.slides) { q.cells = q.pts.filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y]) => [Math.floor(x / 30 - S.x0), Math.floor(y / 30)])
       .filter(([c]) => c >= 2 && c < z.map[0].length - 2); delete q.pts; } } catch (e) { out.slides = []; }
-  let d = null; try { d = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false }); } catch (e) { d = null; }
+  let d = null; try { d = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false, planOnly: !!z.noNatural }); } catch (e) { d = null; }
   let tight = [];
-  try { tight = require("../lib/windows.js").inputWindows(w, ev, p, {}).filter(x => inSec(x.tick)).map(x => ({ col: +colOf(x.tick).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000), type: x.type }))
+  try { tight = require("../lib/windows.js").inputWindows(w, ev, p, z.noNatural ? { planOnly: true } : {}).filter(x => inSec(x.tick)).map(x => ({ col: +colOf(x.tick).toFixed(1), ms: Math.round((x.hi - x.lo + 1) / GD.PHYS.TPS * 1000), type: x.type }))
     .sort((a, b) => a.ms - b.ms).slice(0, 3); } catch (e) {}
   // the route over the section as text (--show): * where the player's centre passes, P where it presses
   const H = z.map.length, g = z.map.map(l => [...l]);
@@ -148,11 +154,26 @@ if (require.main === module) {
 // PRESSES FIRST (Evgeni 2026-11-27: "our generating solves by design and we just patch the timings and search secret ways
 // with the solver"): a generated section that carries its planned presses (z.presses, columns of the player's centre in
 // the section) is played with exactly those taps; ok = the plan alone clears it, else where it dies. No search.
+// a piece's planned presses as events on the check's world (as planCheck plays them; taps as press + release a tick later)
+function planEvents(z, w, S) {
+  const p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x, T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
+  const tap = t => ev.push({ tick: t, type: "press" }, { tick: t + 1, type: "release" });
+  if (z.ticks) for (const t of z.ticks) tap(T0 + t);
+  else for (const q of z.presses) if (Array.isArray(q)) { const a = tk(q[0]); ev.push({ tick: a, type: "press" }, { tick: Math.max(a + 1, tk(q[1])), type: "release" }); } else tap(tk(q));
+  return ev.sort((a, b) => a.tick - b.tick || (a.type === "release" ? -1 : 1));
+}
 function planCheck(z, opts = {}) {
   if (!z.presses && !z.ticks) return { key: z.key, plan: false };
-  const S = specOf(z); let level;
-  try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
-  const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path, dx = p0[1].x - p0[0].x;
+  const S = specOf(z);
+  // KEPT PER MAP (2026-11-30, "bring ship and wave generations down": a 140-column ship piece made ~200 plan checks, the same
+  // map's world built and its plan replayed again and again by sectiongen's unhold): the world and the no-press run per spec,
+  // and each result per spec + inputs + opts -- the same answers, read back
+  const sk = JSON.stringify(S.spec); let W0 = process.env.GDLM_PC_MEMO !== "0" && PC_WORLDS.get(sk);
+  if (!W0) { let level; try { level = build(S.spec, "layoutcheck:" + z.key, {}).level; } catch (e) { return { key: z.key, plan: true, ok: false, why: "build failed: " + e.message }; }
+    const w = GD.makeWorld(level.objects, level.header), p0 = GD.run(w, []).path; W0 = { w, p0 }; memoPut(PC_WORLDS, sk, W0, 64); }
+  const w = W0.w, p0 = W0.p0, dx = p0[1].x - p0[0].x;
+  const rk = sk + "|" + JSON.stringify([z.presses || null, z.ticks || null, opts.hold ? 1 : 0, opts.every || 8, z.key]);
+  if (PC_RES.has(rk) && process.env.GDLM_PC_MEMO !== "0") return PC_RES.get(rk);
   // a number is a tap (press, release the next tick); a [press, release] pair is a hold (ship, wave, swing)
   // a plan's tick 0 is the first tick at or past the section's start; a column c is c * 30 / dx ticks on from there
   const T0 = Math.ceil((S.x0 * 30 - p0[0].x) / dx - 1e-9), tk = c => T0 + Math.round(c * 30 / dx), ev = [];
@@ -164,8 +185,10 @@ function planCheck(z, opts = {}) {
   // the REAL path of the plan (the catalogue's 〰 line, Evgeni 2026-11-28: "we dont replay once with real physics?"): the
   // replay's centre in section cells (c across, r up from the ground), every 8 ticks, inside the section
   const path = []; for (let t = 0, ev8 = opts.every || 8; t < r.path.length; t += ev8) { const XY = GD.worldXY(r.path[t]), c = XY[0] / 30 - S.x0; if (c >= -0.5 && c <= z.map[0].length + 0.5) { path.push([+c.toFixed(2), +(XY[1] / 30 - 0.5).toFixed(2)]); if (r.path[t].p2) (path.p2 = path.p2 || []).push([+c.toFixed(2), +(r.path[t].p2.y / 30 - 0.5).toFixed(2)]); } }
-  return { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
-    dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined }; }
+  const res = { key: z.key, plan: true, ok: !!r.done && !r.dead, presses: (z.presses || z.ticks).length, path, path2: path.p2,
+    dieCol: r.dead ? +(end.x / 30 - S.x0).toFixed(1) : undefined, dieRow: r.dead ? +(end.y / 30).toFixed(1) : undefined, why: r.dead ? r.why : undefined };
+  memoPut(PC_RES, rk, res, 400); return res; }
+const PC_WORLDS = new Map(), PC_RES = new Map(), memoPut = (m, k, v, cap) => { if (m.size >= cap) m.delete(m.keys().next().value); m.set(k, v); };
 // LAZY WAYS (Evgeni on GDLM 78 v9: "the ship has a lot of places it could slide, as these are slopes, need to block full sliding
 // from being possible ( like holding or releaseing completely skipping a lot of gameplay )"): the section run with the button
 // held the whole way, and with no press at all; { hold, release } = how far into the section each gets (0-1, 1 = through it)
