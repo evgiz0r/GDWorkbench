@@ -155,7 +155,28 @@ function joinPad(a, b, settle = 0, climb = null) {
   // the portal wall 2 columns into the flat tail, not on the join's last column: a join that steps the floor down right
   // before the wall left the cube no room to drop into the wall's opening, so it had to jump 4 blocks early (GDLM 78
   // block 61: a prejump and an "abrupt switch")
-  return { n: LEAD + j.n + TAIL, tiles: out, floor: j.floor, portalAt: LEAD + j.n - 1 + Math.min(2, TAIL - 2) };
+  const n = LEAD + j.n + TAIL, portalAt = LEAD + j.n - 1 + Math.min(2, TAIL - 2);
+  return { n, tiles: out, floor: j.floor, portalAt, pressAt: joinJump(a, out, n, portalAt) };
+}
+// A PRESS IN EVERY LONG JOIN (Evgeni 2026-11-29 on the short Hellgate: "strong transitions between sections", "energetic a bit
+// more"; its judge found 2.0-3.4 s with no click across every join, the join's ramps and tapers alone ~1-1.8 s): out of a jumping
+// mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
+// in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
+function joinJump(a, out, n, portalAt) {
+  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 10) return null;
+  const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
+  // left of the join is the section before, whose last column the LEAD columns copy: same floor
+  const floor = c => { const m = at.get(Math.max(0, c)); if (!m) return 0; let r = 0; while (m.get(r) === "#") r++; return r; };
+  const clear = (c, r) => { const m = at.get(Math.max(0, c)); for (let k = r; k < r + 4; k++) if (m && m.has(k)) return false; return true; };
+  const ok = [];
+  // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
+  const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
+  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f) continue;
+    if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
+  if (!ok.length) return null;
+  // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
+  // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
+  const c = ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
 }
 // INTO A FLYING MODE AT ANOTHER HEIGHT (Hellgate 2026-11-29: two dead joins in one build, ball -> ship at block 1652 and
 // ball -> ufo at 1926: the ball left under its corridor's roof at row 1-7, the ship's way in was 10 rows up behind a block
@@ -358,7 +379,9 @@ function build(brief, o = {}) {
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
       const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
-      const across = zc ? (prev.tail || 0) + joinPad(prev.cur, zc, settleOf(zc)).n / BPS[s.speed] + edges.head : 0;
+      const jp = zc ? joinPad(prev.cur, zc, settleOf(zc)) : null, B = BPS[s.speed];
+      // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
+      const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
       const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       const score = c.ok ? 100 + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
@@ -385,7 +408,7 @@ function build(brief, o = {}) {
     let jn = 0, j = null;
     const climb = prev ? (() => { const rt = best.c && best.c.route, ep = rt && rt.find(q => q[0] >= 1); return climbOf(mode0, prev.exitRow, ep ? Math.round(ep[1]) : null); })() : null;
     if (climb) console.log(`   s${s.i}: way in ${climb.hi - 2 - (climb.lo + 1)} rows from where ${prev.raw} leaves: a ${climb.cols}-column climb after the wall (rows ${climb.lo}-${climb.hi} open)`);
-    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
+    if (prev) { j = joinPad(prev.cur, cur, settleOf(cur), climb); jn = j.n; if (j.pressAt != null) console.log(`   join before s${s.i}: a spike to jump at col ${Math.round(col + j.pressAt)} (a press in the change)`); for (const q of j.tiles) tiles.push({ t: q.t, c: q.c + col, r: q.r }); }
     // the portal wall: the last column of the join, across the gap the player can be in there
     // after a section the player can leave upside down (ball, spider, wave, an upside-down cube) a gravity portal back to
     // normal stands in the wall (Evgeni on GDLM 78: "after things that can be in both gravities ( ball spider wave ), we need
@@ -460,7 +483,8 @@ function build(brief, o = {}) {
     const top = Math.max(H, run0.b + 4) + 2;
     // arriving on the ground in a jumping mode (cube, robot; a ball cannot climb it): a one-block step under the portals, so it is taken in the air on
     // a jump, not walked into (the judge's "walked portal": official portals 93% taken on the move; Hellgate thread's run)
-    const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 4, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
+    // (3 rows open over the step are enough for a cube: the short Hellgate's cube -> ball wall had a ceiling 4 rows up and was walked into)
+    const ground = (p.from === "cube" || p.from === "robot") && run0.b - run0.a >= 3, run = ground ? { a: run0.a + 1, b: run0.b } : run0;
     if (ground) wallCells.push([c, run0.a]);
     // ONE portal of each kind, in a 3-row gate the player comes through at its exit row (Evgeni on GDLM 78 v10: "the corridor is
     // not in vision of the game, its not centered. and i hit a structure off screen"; tools/portalwalls.js: official levels change
