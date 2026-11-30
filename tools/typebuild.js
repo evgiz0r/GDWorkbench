@@ -79,8 +79,15 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
-const EDGE_S = 0.5, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
+const EDGE_S = 0.5, JOIN_GAP_S = 1.2, START_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
 const GS = require("./genscore.js"), GC = require("./gencache.js");
+// the start ramp's rows: the top of the floor under the section's own route where it enters (its first route point),
+// else the tallest block at its first columns (the old rule)
+function rampRows(T, route) {
+  const sol = T.filter(q => q.c <= 1 && "#/\\".includes(q.t)), e = route && route.find(q => q[0] >= 0);
+  const under = e ? sol.filter(q => q.r + 1 <= e[1] + 0.5) : sol;
+  return Math.max(0, ...(under.length ? under : sol).map(q => q.r + 1));
+}
 function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
   const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
@@ -266,6 +273,22 @@ function gapOf(map, c, row) {
 }
 const dist = (x, r) => r < x.a ? x.a - r : r > x.b ? r - x.b : 0;
 
+// MODE VARIETY: neighbours in different mode families, cube at most half the sections (see plan()); returns what it changed
+const FAM = m => (m === "cube-ud" ? "cube" : m);
+function varietyFix(secs, noModes) {
+  const NO = new Set(noModes || []), POOL = ["ball", "ship", "ufo", "robot", "wave", "spider"].filter(m => !NO.has(m)), out = [];
+  const pick = (i, avoidCube) => { const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => FAM(x.mode));
+    const used = secs.map(x => FAM(x.mode)); return POOL.filter(m => !nb.includes(m)).sort((a, b) => used.filter(u => u === a).length - used.filter(u => u === b).length)[0] || (avoidCube ? null : "cube"); };
+  const swap = (s, i, why) => { const m = pick(i, FAM(s.mode) === "cube"); if (!m || m === FAM(s.mode)) return;
+    out.push(`s${i} ${s.mode} -> ${m} (${why})`); s.mode = m; s.type = undefined; s.ud = false; s.swapped = true; };
+  for (let i = 1; i < secs.length; i++) if (FAM(secs[i].mode) === FAM(secs[i - 1].mode)) swap(secs[i], i, "same mode as the section before");
+  const cubeMax = Math.max(1, Math.floor(secs.length / 2));
+  // the opening stays cube; later cube sections go first, the longest-run ones
+  for (let i = secs.length - 1; i > 0 && secs.filter(x => FAM(x.mode) === "cube").length > cubeMax; i--)
+    if (FAM(secs[i].mode) === "cube") swap(secs[i], i, `cube over half the sections (max ${cubeMax})`);
+  return out;
+}
+
 function plan(brief, o = {}) {
   const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
@@ -284,6 +307,11 @@ function plan(brief, o = {}) {
   if (brief.noModes) { const NO = new Set(brief.noModes), ALT = ["ship", "ufo", "ball", "cube"];
     secs.forEach((s, i) => { if (!NO.has(s.mode)) return; const nb = [secs[i - 1], secs[i + 1]].filter(Boolean).map(x => x.mode);
       s.mode = ALT.find(m => !NO.has(m) && !nb.includes(m)) || "cube"; s.swapped = true; }); }
+  // MODE VARIETY (Evgeni 2026-11-30 on GDLM 99, four cube sections: "we need veriaty when picking, cant have all cube need
+  // different modes between sections"): neighbouring sections never share a mode family (cube and cube-ud are one family) and
+  // cube takes at most half the sections -- also when the brief names the modes; a changed section is printed. brief.sameModes:
+  // true = off (say why in the brief). varietyFix() is exported for tests.
+  if (!brief.sameModes) varietyFix(secs, brief.noModes).forEach(l => console.log("   variety: " + l));
   // BIG BOOMS: GAMEPLAY ALREADY GOING (Evgeni 2026-11-30: "when we have a big boom, we want to time just slightly after gameplay
   // starts, not before. ideally with some deco effect"): a section that starts on one of the song's big hits (tools/moments.js
   // boomAt: an impact or drop of strength BOOM_S+ within 0.6 s) gets its portal earlier by boomLead seconds -- the join's settle
@@ -563,7 +591,13 @@ let build = function build(brief, o = {}) {
       const jp = zc ? joinPad(prev.cur, zc, settleOf(zc)) : null, B = BPS[s.speed];
       // with a press in the join (joinJump) the no-click stretch is the longer of its two sides
       const across = !jp ? 0 : jp.pressAt == null ? (prev.tail || 0) + jp.n / B + edges.head : Math.max((prev.tail || 0) + jp.pressAt / B, (jp.n - jp.pressAt) / B + edges.head);
-      const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S);
+      // THE LEVEL'S OPENING (Evgeni 2026-11-30 on GDLM 99 v1, first press at 2.5 s: "the start is a bit too long too imo. lets
+      // cut it by like half" ... "without gameplay"): the first section's start ramp (one column a row up to its floor) and its
+      // empty head count against it past START_S, three times as hard, so a seed with play right after the ramp wins
+      const fl0 = !prev && c.ok ? rampRows(tilesOf(z.map), c.route) : 0;
+      const opening = !prev && c.ok ? (fl0 ? fl0 + 1 : 0) / B + edges.head : 0;
+      const empty = Math.max(0, edges.tail - EDGE_S) * (si < secs.length - 1 ? 1 : 0) + Math.max(0, edges.head - EDGE_S) * (prev ? 1 : 0) + 2 * Math.max(0, across - JOIN_GAP_S) + 3 * Math.max(0, opening - START_S);
+      if (!prev && c.ok && opening > START_S) console.log(`   s${s.i} seed ${seed}: opening ${opening.toFixed(2)} s before the first press (ramp ${fl0} rows + ${edges.head.toFixed(2)} s; want ${START_S} s)`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
       // generation"): a flying seed whose route rides its roof (top quarter over 35% of the way) or keeps to a few heights is
@@ -678,7 +712,9 @@ let build = function build(brief, o = {}) {
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
     if (!prev && s.type !== "entrance" && mode === "cube") {
-      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t)).map(q => q.r + 1));
+      // up to the floor the section's own route stands on at its start, not the top of the tallest column there (GDLM 99
+      // v1-v2: a 9-row ramp onto the roof of the staircase's first tower, walked with no press for 2.5 s, over the route)
+      const fl = rampRows(cur.T, best.c && best.c.route);
       if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
         jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
     const c0 = col + jn;
@@ -1031,7 +1067,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { varietyFix, rampRows, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
 if (require.main === module) {
   require("./heavy.js").claim();

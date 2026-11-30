@@ -117,6 +117,8 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Modes vary between sections: never the same mode twice in a row, cube in at most half the sections (Evgeni 2026-11-30 on GDLM 99: "cant have all cube need different modes between sections"); `"sameModes": true` in a brief = off, with a reason | typebuild `varietyFix` (prints "variety:" lines), `node tests/modevariety.js` |
+| The opening is short: first press within ~1.2 s, the start ramp climbs to the floor the route enters on (Evgeni 2026-11-30: "the start is a bit too long ... cut it by like half") | typebuild START_S + `rampRows`, rules.js "start" (late start past 1.5 s) |
 | Presses first, blocks around them; the planned presses alone clear the layout | `tools/gencheck.js`, lib/planreplay.js |
 | Generate a bunch, keep the best gameplay: every generator builds several candidates and keeps the highest gameplay score (typebuild 6-9 seeds a section + 3 align passes, towergen up to 8 pieces a floor, autobeat 3-8 seeds by `playScore`) | built in; the seed table prints per run |
 | No skips: no press you can leave out, no lazy slide, no secret way around a structure, no holdable "fake cps" staircase | `tools/skippress.js`, `tools/slides.js`, `tools/outside.js`, `tools/holds.js`, `tools/secretways.js` |
