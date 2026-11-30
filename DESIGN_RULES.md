@@ -80,6 +80,7 @@ without a burst in a numbered level (the depth lab has one).
 | A wave sliding the floor or roof into its exit lives | rules.js "wave slide" (tools/wavearm.js slides) |
 | Every door / teleport entry animates as the player goes in | rules.js "door entry" (tools/doorfx.js) |
 | The end of a climb / level is a reward to reach (a trophy, a treasure), with a closing line | no check yet (towerdeco trophyFinale) |
+| A tower frames every floor the same (each door lands on its room's floor) | rules.js "tower framing" (tools/towercam.js) |
 | A difficulty change shows its face (normal .. demon) beside its sign | no check yet (tools/diffface.js, levelsigns p.icon) |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
 

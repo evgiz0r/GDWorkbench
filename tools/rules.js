@@ -104,6 +104,7 @@ function rulesOf(file, opts = {}) {
   // every door the player goes into shines up (Evgeni 2026-11-30: "when we go inside a door, there should be ideally some animation
   // by that door"): tools/doorfx.js
   try { add("door entry", require("./doorfx.js").check(out.file).issues); } catch (e) { add("door entry", ["error: " + e.message]); }
+  try { add("tower framing", require("./towercam.js").check(out.file).issues); } catch (e) { add("tower framing", ["error: " + e.message]); }
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));

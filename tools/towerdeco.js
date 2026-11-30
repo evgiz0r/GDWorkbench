@@ -34,8 +34,13 @@ const CH0 = [700, 710, 720, 730, 740], HAZ0 = [750, 757, 764, 771, 778];
 function summit(o) {
   const out = [], ch = 600 + o.F - 1, L1 = 620 + o.F - 1, GL = 640 + o.F - 1, g = o.g || 9930;
   const busy = new Set((o.objects || []).filter(q => q.id === 1 && q.y < o.y - 30 && q.y > o.y - 300).map(q => Math.floor(q.x / 30)));
-  for (let x = o.x0 + 15; x < o.x1; x += 30) if (!busy.has(Math.floor(x / 30))) for (let r = 1; r <= 8; r++)
-    out.push({ id: 1, x, y: o.y - 15 - 30 * r, rot: 0, flipX: false, flipY: false, props: { "21": String(ch), "96": "1" } });
+  // v8: the mass is deco (no GD grid blocks: tools/bareblocks.js), from 25 columns back under the top room to the end, over the
+  // run's own lane blocks too; dark courses of stone with light seams, riding with the summit when it holds still
+  const m0 = o.x0 - 750, mw = (o.x1 - m0) / 30, mx = (m0 + o.x1) / 2;
+  out.push(K.obj(211, mx, o.y - 135, { ch, z: "T1", zo: 6, sx: mw, sy: 9 }));
+  for (let r = 1; r <= 4; r++) out.push(K.obj(211, mx, o.y - 60 * r, { ch: L1, z: "T1", zo: 7, sx: mw, sy: 0.05 }));
+  for (let x = m0 + 45, i = 0; x < o.x1; x += 90, i++) for (let r = 0; r < 4; r++) out.push(K.obj(211, x + (r % 2 ? 45 : 0), o.y - 30 - 60 * r, { ch: L1, z: "T1", zo: 7, sx: 0.05, sy: 2 }));
+  void busy;
   const w = (o.x1 - o.x0) / 30;
   out.push(K.obj(211, (o.x0 + o.x1) / 2, o.y + 1, { ch: L1, sx: w, sy: 0.07, zo: -2 }), K.obj(211, (o.x0 + o.x1) / 2, o.y + 4, { ch: GL, sx: w, sy: 0.3, zo: -4 }));
   const lit = o.sky.map((v, i) => Math.min(255, Math.round(v * 0.4 + o.light[i] * 0.32)));
@@ -46,6 +51,14 @@ function summit(o) {
     out.push(K.obj(211, x, o.y + 150, { ch: GL, z: "B3", zo: -6, sx: 0.6, sy: 10, groups: [g] }), K.obj(211, x, o.y + 150, { ch: L1, z: "B3", zo: -5, sx: 0.08, sy: 10, groups: [g] }));
   out.push(FX.T.alpha(o.x0 - 300, g, 0.35, 0));
   for (const b of o.beats) if (b.x < o.x1 - 20) out.push(FX.T.alpha(b.x, g, 1, 0.05), FX.T.alpha(b.x + 12, g, 0.35, 0.4));
+  // v8: far spires of the towers around, dark against the lit sky (B4), so the top is a place, not a bare roof (endscene EMPTY)
+  const sp = [-0.35, -0.1, 0.2, 0.5, 0.8, 1.1, 1.4, 1.75]; sp.forEach((f, i) => { const x = o.x0 + 200 + f * 600, h = 200 + ((i * 97) % 5) * 45, w = 50 + ((i * 53) % 3) * 20;
+    out.push(K.obj(211, x, o.y - 40 + h / 2, { ch: o.spireCh || ch, z: "B4", zo: -9, sx: w / 30, sy: h / 30 }), K.obj(211, x, o.y - 40 + h + 18, { ch: o.spireCh || ch, z: "B4", zo: -9, sx: w * 0.55 / 30, sy: 1.2, rot: 45 }),
+      K.obj(1764, x, o.y - 40 + h - 30, { ch: L1, z: "B4", zo: -8, s: 0.6, groups: [g] })); });
+  // v8 (endscene WALK: "the gameplay is over but the world still scrolls by"): from o.lockX the summit rides with the player, so
+  // the top of the tower holds still around it to the end (only the lane under its feet runs)
+  if (o.lockX != null) { const G2 = o.lockG || 9939; for (const q of out) if (q.id !== 899 && q.id !== 1007 && q.id !== 901) { q.props = q.props || {}; q.props[57] = q.props[57] ? q.props[57] + "." + G2 : String(G2); }
+    out.push(FX.T.lockPlayer(o.lockX, G2, o.lockSecs || 20)); }
   return out;
 }
 
@@ -97,20 +110,26 @@ function deco(L, z, r, o = {}) {
     const CAMm = require("../lib/camera.js"), camE = new Float64Array(path.length); { let c = null; for (let i = 0; i < path.length; i++) { const w = CAMm.want(r.path[i], { look: true }); c = c == null ? w : CAMm.ease(c, w, 1 / 240, r.path[i], true); camE[i] = c; } }
     ix = t => Math.max(0, Math.min(path.length - 1, Math.round(t * 240))); camAt = t => Math.round(camE[ix(t)]); xAtS = t => path[ix(t)].x;
     // its moment: after the landing, once the camera has settled there (the lock keeps the offset it had)
-    const ts = (k, tl) => { let i = ix(Math.max(k === 0 ? 2.6 : 0, tl + 1.6)); while (i < path.length - 1 && (Math.abs(camE[i] - CAMm.want(r.path[i], { look: true })) > 6 || Math.abs(camE[i] - camE[Math.max(0, i - 24)]) > 3)) i++; return i / 240; };
+    const ts = (k, tl) => { let i = ix(Math.max(k === 0 ? 2.6 : 0, tl + 1.6, (tauntEnd[k] || 0) + 1.3)); while (i < path.length - 1 && (Math.abs(camE[i] - CAMm.want(r.path[i], { look: true })) > 6 || Math.abs(camE[i] - camE[Math.max(0, i - 24)]) > 3)) i++; return i / 240; };
     const landY = t => { const i = Math.min(path.length - 1, Math.round((t + 0.3) * 240)); return path[i].y; };
+    const tauntEnd = {};
     for (let k = 0; k < F; k++) { const t0 = song.starts[k] - off, rgb = light(k), dk = sky(k).map(v => Math.round(v * 0.45)), tl = lands[k] ?? Math.max(0, t0 - bar);
       const kit = SG.kit({ g0: 9600 + k * 20, ch0: 1180 + k * 6, palette: { plate: dk, frame: rgb, text: rgb.map(v => Math.min(255, Math.round(v * 0.35 + 255 * 0.65))), glow: rgb, chain: sky(k).map(v => Math.round(v * 0.7)) } });
       // v8 (Evgeni on v7: "lets add the relevant difficulty face on each level on the start"): the floor's face (tools/diffface.js)
       // left of the plate, in the sign's group; its three colours on channels of its own
       const fch = { body: 1240 + k * 3, dark: 1241 + k * 3, white: 1242 + k * 3 };
+      // (v7: in the hearts' row, ahead of the player and camera-locked -- v6.1 sat on his icon: loosetext ON PATH; +180 keeps clear
+      // of the progress bar as the view jitters)
       out.push(...kit.sign(ctx, { t: ts(k, tl), text: "FLOOR " + (k + 1), sub: room.theme.name(k), style: "hang", zoom: zoom0, hold: 2.6, size: 0.55, x: xAtS(ts(k, tl)) + 300, y: camAt(ts(k, tl)) + 180, objects: L.objects,
         icon: (cx, cy, R) => DF.face(faces[k], cx, cy, R, fch, { z: "T4", zo: 6 }) }));
       header = K.channels(header, DF.faceChannels(faces[k], fch));
-      // v8 (Evgeni on v7: "lets do something like you have sign near each exit"): the tower talks at each door, mounted over
-      // the run-out ahead of the door so it is read on the way in (static: the teleport leaves it behind)
-      if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, xd = xAtS(tDoor - 0.02), tq = Math.max(tl + 3, tDoor - 0.9), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
-        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "hang", zoom: zoom0, ride: false, hold: 1.4, size: 0.5, x: Math.min(xd - 140, xAtS(tq) + 200), y: path[ix(tq)].y + 215, objects: L.objects })); }   // v7: in the hearts' row, 260 ahead of the player and camera-locked (v6.1 sat on his icon: loosetext ON PATH); +180 keeps clear of the progress bar as the view jitters
+      // v8 (Evgeni on v7: "lets do something like you have sign near each exit"): the tower talks at each door. The run-out to a
+      // door is ~1 s, under the 1.5 s + 0.55 s a word a sign needs (loosetext SHORT), so it comes in 2 s before the door in the
+      // top band of the view (over the progress bar's 18%, off the lane), rides the camera through the teleport and leaves on
+      // the next floor before its FLOOR sign comes in (that one waits for it: tauntEnd)
+      if (k < F - 1 && lands[k + 1] != null) { const tDoor = lands[k + 1] - 1 / 240, tq = Math.max(tl + 3, tDoor - 2), [ta, tb] = TAUNTS[k] || TAUNTS[TAUNTS.length - 1];
+        out.push(...kit.sign(ctx, { t: tq, text: ta, sub: tb, style: "plain", zoom: zoom0, size: 0.5, x: xAtS(tq) + 140, y: camAt(tq) + 245, objects: L.objects }));
+        tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 0.6; }
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
   out.push(...ctx.prelude()); header = ctx.header(header);
@@ -124,13 +143,14 @@ function deco(L, z, r, o = {}) {
   out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1) }));
   for (let x = runEnd + 15; x < lastX + 120; x += 30) L.objects.push({ id: 1, x, y: exitY - 15, rot: 0, flipX: false, flipY: false, props: { "21": String(600 + F - 1), "96": "1" } });
   { const tEndF = song.starts[F - 1] - off + (BARS - 1) * bar, x0 = runEnd - (L.after ?? 10) * 30, xs = Math.min(x0 + 300, xAt(tEndF)), tEnd = (path.length - 1) / 240;
-    out.push(...summit({ objects: L.objects, x0, xs, x1: lastX + 120, y: exitY, F, light: light(F - 1), sky: sky(F - 1), beats: ctx.beats(tEndF, tEnd + 2, 1).map(t => ({ x: xAt(t) })) }));
     // THE TROPHY (Evgeni on v7: "the end of level is just regular blocks ... Lets do something that happens on top of towers.
     // like getting the treasure where there is a demon trophy", "you defeated the tower in the end")
-    if (o.trophy !== false) { const TR = trophyFinale({ path, xAt, tOfX, beats: t0 => ctx.beats(t0, tEnd + 2, 1), x0, y: exitY, tEnd, light: light(F - 1), sky: sky(F - 1) });
-      out.push(...TR.objects); header = K.channels(header, TR.chans); notes.push(TR.note);
+    const TR = o.trophy !== false ? trophyFinale({ path, xAt, tOfX, beats: t0 => ctx.beats(t0, tEnd + 2, 1), x0, y: exitY, tEnd, light: light(F - 1), sky: sky(F - 1) }) : null;
+    out.push(...summit({ objects: L.objects, x0, xs, x1: lastX + 120, y: exitY, F, light: light(F - 1), sky: sky(F - 1), beats: ctx.beats(tEndF, tEnd + 2, 1).map(t => ({ x: xAt(t) })),
+      lockX: TR && TR.lockX, lockSecs: TR && TR.lockSecs }));
+    if (TR) { out.push(...TR.objects); header = K.channels(header, TR.chans); notes.push(TR.note);
       if (TR.tSign != null) { const SG = require("./levelsigns.js"), kit = SG.kit({ g0: 9720, ch0: 1260, palette: { plate: [40, 6, 8], frame: [255, 200, 60], text: [255, 240, 200], glow: [255, 200, 60], chain: [120, 30, 20] } });
-        out.push(...kit.sign(ctx, { t: TR.tSign, text: "YOU DEFEATED THE TOWER", style: "hang", zoom: zoom0, hold: TR.hold, size: 0.55, x: xAtS(TR.tSign) + 330, y: camAt(TR.tSign) + 300, objects: L.objects }));
+        out.push(...kit.sign(ctx, { t: TR.tSign, text: "YOU DEFEATED THE TOWER", style: "plain", zoom: zoom0, hold: TR.hold, size: 0.55, x: xAtS(TR.tSign) - 150, y: camAt(TR.tSign) + 300, objects: L.objects }));
         header = kit.header(header); } } }
   // no GD glow sprite round dressed blocks (structdeco.apply's rule: the design covers the block, the glow would blur it)
   const GLOWS = new Set([1, 2, 3, 4, 6, 7, 40, 1903]);
@@ -142,32 +162,34 @@ function deco(L, z, r, o = {}) {
 // under it, a flash and a burst of coins -- it rises and rides along over the player to the end, breathing on every beat.
 // -> {objects, chans, tSign, hold, note}
 function trophyFinale(o) {
-  const out = [], g = { all: 9740, rays: 9741, ctr: 9742, glow: 9743, coin: 9744 }, ch = { gold: 1270, shade: 1271, dark: 1272, white: 1273, body: 1274, light: 1275 };
+  const out = [], g = { all: 9740, rays: 9741, ctr: 9742, glow: 9743, coin: 9744, drop: 9755 }, ch = { gold: 1270, shade: 1271, dark: 1272, white: 1273, body: 1274, light: 1275 };
   const tRun = o.tOfX(o.x0), room = o.tEnd - tRun;
   if (room < 4) return { objects: [], chans: {}, tSign: null, note: `trophy: no room (${room.toFixed(1)} s of run-out)` };
-  const tGet = tRun + Math.min(1.6, room * 0.25), xT = o.xAt(tGet) + 20, yT = o.y + 150, S = 110;
-  const all = [g.all], mk = (id, x, y, op) => K.obj(id, x, y, Object.assign({ z: "T3" }, op, { groups: all.concat(op.groups || []) }));
+  // v8.1 (endscene WALK): the summit holds still around the player from the room's exit (summit lockX), so the trophy comes TO
+  // the player: it drops out of the sky in front of it in its crown of rays, lands, bursts, and stays there with it
+  const tLock = tRun + 0.1, tGet = tRun + 1.3, xL = o.xAt(tLock), xT = xL + 190, yT = o.y + 135, S = 110, DROP = 420;
+  const all = [g.all], mk = (id, x, y, op) => K.obj(id, x, y + DROP, Object.assign({ z: "T3" }, op, { groups: all.concat(op.groups || []) }));
   out.push(mk(1764, xT, yT, { ch: ch.light, s: 6, zo: -4, groups: [g.glow] }));                      // the glow behind it
   out.push(mk(1764, xT, yT, { ch: ch.light, s: 0.3, zo: -3, groups: [g.ctr] }));                     // the rays' centre
   for (let i = 0; i < 12; i++) out.push(mk(211, xT, yT, { ch: ch.light, sx: 0.12, sy: 5.2, rot: i * 15, zo: -5, groups: [g.rays] }));
-  out.push(...require("./diffface.js").trophy(xT, yT, S, ch, { z: "T3", groups: all }));
-  // coins hidden in the cup, thrown out on the grab
+  for (const q of require("./diffface.js").trophy(xT, yT + DROP, S, ch, { z: "T3", groups: all })) out.push(q);
+  // coins hidden in the cup, thrown out as it lands
   const coins = []; for (let i = 0; i < 10; i++) { const gc = g.coin + i; coins.push(gc); out.push(mk(497, xT, yT + 10, { ch: ch.gold, s: 0.32, zo: 8, groups: [gc] }), mk(497, xT, yT + 10, { ch: ch.white, s: 0.14, zo: 9, groups: [gc] })); }
   const T = FX.T, xa = o.xAt(Math.max(0, tRun - 2));
   out.push(T.alpha(xa - 5, g.glow, 0.45, 0), T.alpha(xa - 5, g.rays, 0.35, 0));
   for (const gc of coins) out.push(T.alpha(xa - 5, gc, 0, 0));
   out.push(K.rotate(xa, g.rays, 360 * Math.ceil((o.tEnd + 2 - tRun) / 6), o.tEnd + 2 - (tRun - 2), { centre: g.ctr }));
-  // the grab
-  const xg = o.xAt(tGet - 0.05);
-  out.push(T.alpha(xg, g.glow, 1, 0.05), T.alpha(o.xAt(tGet + 0.1), g.glow, 0.6, 0.8), T.alpha(xg, g.rays, 0.9, 0.1), T.alpha(o.xAt(tGet + 0.3), g.rays, 0.5, 1));
-  out.push(T.move(xg, g.all, 0, 30, 0.6, 3), T.lockPlayer(xg, g.all, o.tEnd - tGet + 2));
+  out.push(T.lockPlayer(xL, g.all, o.tEnd - tLock + 2), T.move(xL + 1, g.all, 0, -DROP, tGet - tLock, 3));   // rides with the player, falls in
+  const xg = o.xAt(tGet);
+  out.push(T.shake(xg, 2, 0.3), T.alpha(xg, g.glow, 1, 0.05), T.alpha(o.xAt(tGet + 0.1), g.glow, 0.6, 0.8), T.alpha(xg, g.rays, 0.9, 0.1), T.alpha(o.xAt(tGet + 0.3), g.rays, 0.5, 1));
   coins.forEach((gc, i) => { const a = (20 + i * 14) * Math.PI / 180, d = 140 + (i % 3) * 40;
     out.push(T.alpha(xg, gc, 1, 0.05), T.move(xg + 1, gc, Math.round(d * Math.cos(a)) - 40, Math.round(d * Math.sin(a)), 0.7, 3), T.alpha(o.xAt(tGet + 0.45), gc, 0, 0.4)); });
+  // then it bobs and breathes on the beats to the end (the scene keeps going: endscene STILL)
   for (const tb of o.beats(tGet + 0.6)) { const x = o.xAt(tb); out.push(T.alpha(x, g.glow, 0.95, 0.05), T.alpha(x + 10, g.glow, 0.6, 0.35)); }
   const chans = { [ch.gold]: { rgb: [255, 200, 60] }, [ch.shade]: { rgb: [205, 135, 35] }, [ch.dark]: { rgb: [40, 14, 10] }, [ch.white]: { rgb: [255, 250, 225] },
     [ch.body]: { rgb: require("./diffface.js").COLOURS.demon }, [ch.light]: { rgb: [255, 190, 80], blend: true } };
   const tSign = tGet + 0.35, hold = Math.max(1.6, Math.min(3.2, o.tEnd - 5.6 - tSign));
-  return { objects: out, chans, tSign, hold, note: `trophy: grabbed at ${tGet.toFixed(1)} s, rides ${(o.tEnd - tGet).toFixed(1)} s to the end` };
+  return { objects: out, chans, tSign, hold, lockX: o.xAt(tLock), lockSecs: o.tEnd - tLock + 2, note: `trophy: lands at ${tGet.toFixed(1)} s, ${(o.tEnd - tGet).toFixed(1)} s to the end` };
 }
 module.exports = { deco, summit, trophyFinale, THEMES };
 if (require.main === module) console.log("used by tools/towerlab.js --side faces; THEMES:", JSON.stringify(THEMES));

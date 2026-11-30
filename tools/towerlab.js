@@ -14,7 +14,7 @@
 const fs = require("fs"), path = require("path");
 const { GD, writeGdlvl } = require("./io.js");
 const T = require("./towergen.js");
-const OB = require("../lib/objects.js");
+const OB = require("../lib/objects.js"), K = require("./scenekit.js");
 const HOLD = 18;
 // --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
 // exit 2064's spot, keep its speed, and fire nothing twice?)
@@ -45,23 +45,23 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
 // v8 (Evgeni 2026-11-30 on v7: "im missing some more reverse play ... we have decent generators on stairpath, spider, ball, ship
 // corridor, (wave is soso), swing is ok but hard, robot i dont think ive seen"): his well-rated types, upside-down play on every
-// floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider, the top floor's ship upside down -- "ship-ud",
-// sectiongen opts.ud, from the generators thread), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
+// floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider; "ship-ud" is supported, but on the top floor
+// its seeds slid through with 3 presses in 11 s, so not used yet), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
 // sliding into its exit died: rules.js "wave slide")
-const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "spider", "robot"], ["staircase", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["closecube", "robot", "ship-ud"]]
+const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "spider", "robot"], ["staircase", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["closecube", "robot", "ship"]]
   .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
-    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 16, zoom: 0.8 } : undefined, genCands: faces ? 5 : undefined,
+    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 16, zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
     floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
   // after the top room for the trophy finale, its words and the signature (~9 s)
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 95 : undefined });
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -79,7 +79,7 @@ function make(o = {}) {
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     if (!r.done || r.dead) { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); console.log(`  !! the deco kills the route: ${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`);
       const near = L.objects.filter(q => Math.abs(q.x - X) < 40 && Math.abs(q.y - Y) < 40 && (OB.objInfo(q.id) || {}).kind === "hazard"); console.log("     hazards there: " + near.map(q => q.id + "@" + Math.round(q.x) + "," + Math.round(q.y) + " " + JSON.stringify(q.props)).join(" | ")); } }
-  if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
+  if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z, { xEnd: L.end - (L.after || 10) * 30 }); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const X = require("./escape.js").escapes(GD, L.objects, L.header, events, { unscaled: true });
     console.log(`  escape: ${X.length ? X.length + " WAY(S) OUT: " + X.slice(0, 3).map(e => `${e.pattern} from ${e.t} s -> x ${e.x} y ${e.y}${e.unscaled ? " (unscaled)" : ""}`).join("; ") : "none (any presses stay in the rooms)"}`); }
@@ -112,12 +112,18 @@ function make(o = {}) {
 //    in case GD does not grow a portal's box with its scale (unchecked; the ball that flew out had missed one);
 //  - each teleport column reaches up to the ceiling (a ball rolling on the ceiling passed over it).
 // tools/escape.js --unscaled checks the result: any pattern of presses from any moment stays inside.
-function seal(objects, z) {
+function seal(objects, z, o = {}) {
   const P = z.pitch, inner = (P - 1 - 2) * 30, MACH = "9940", out = []; let nCeil = 0, nGate = 0, nTp = 0;
   for (let k = 0; k < z.floors; k++) { const top = k * P * 30, cy = top + inner + 15;
     const room = objects.filter(o => o.id === 1 && o.y >= top - 15 && o.y <= cy), have = new Set(room.filter(o => o.y === cy).map(o => Math.round(o.x)));
-    if (!room.length) continue; const x0 = Math.min(...room.map(o => o.x)), x1 = Math.max(...room.map(o => o.x)), ch = (room.find(o => o.y === cy) || room[0]).props["21"];
-    for (let x = x0; x <= x1 + 0.1; x += 30) if (!have.has(Math.round(x))) { out.push({ id: 1, x, y: cy, rot: 0, flipX: false, flipY: false, props: ch ? { "21": ch } : {} }); nCeil++; }
+    if (!room.length) continue; const x0 = Math.min(...room.map(o => o.x)), x1 = Math.min(Math.max(...room.map(o => o.x)), k === z.floors - 1 && o.xEnd ? o.xEnd : Infinity), ch = (room.find(o => o.y === cy) || room[0]).props["21"];
+    // v8: only over the rooms (the top floor's run onto the summit stays open to the sky), and the new ceiling blocks dressed:
+    // a cover in the floor's block colour with a light seam under it (tools/bareblocks.js: no GD grid blocks in a designed level)
+    let run = null; const flush = () => { if (!run) return; const w = run[1] - run[0] + 30, mx = (run[0] + run[1]) / 2;
+      out.push(K.obj(211, mx, cy, { ch: ch ? +ch : 1, z: "T1", zo: 6, sx: w / 30, sy: 1 }), K.obj(211, mx, cy - 14, { ch: 620 + k, z: "T1", zo: 7, sx: w / 30, sy: 0.08 })); run = null; };
+    for (let x = x0; x <= x1 + 0.1; x += 30) if (!have.has(Math.round(x))) { out.push({ id: 1, x, y: cy, rot: 0, flipX: false, flipY: false, props: ch ? { "21": ch } : {} }); nCeil++;
+      if (run && x - run[1] < 31) run[1] = x; else { flush(); run = [x, x]; } } else flush();
+    flush();
     // teleport columns of this floor up to the ceiling
     const cols = new Map(); for (const o of objects) if (o.id === 2902 && o.y > top && o.y < top + inner && +((o.props || {})["51"] || 0) >= 9950) { const key = Math.round(o.x); if (!cols.has(key) || cols.get(key).y < o.y) cols.set(key, o); }
     for (const t of cols.values()) { const ys = []; for (let y = t.y + 90; y <= top + inner - 45; y += 90) ys.push(y); if ((ys[ys.length - 1] ?? t.y) < top + inner - 45) ys.push(top + inner - 45);
@@ -129,10 +135,13 @@ function seal(objects, z) {
   return { nCeil, nGate, nTp };
 }
 
+// v8 (Evgeni 2026-11-30: "and checkpoints in the middle"): a checkpoint half way through each floor too (lives.js --mid: the calm
+// spot nearest the floor's middle with 0.5 s+ before the next press), giving no life -- the door's checkpoint gives the +1
+const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 3660; return [Math.max(300, doors[0] - span)].concat(doors, [doors[doors.length - 1] + span]); };
 function addLives(OUT, events, objects) {
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;

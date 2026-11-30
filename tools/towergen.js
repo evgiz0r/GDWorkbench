@@ -239,7 +239,7 @@ function gen(o = {}) {
       while (map.length < GEN_ROWS) map.unshift([...map[0]].map(ch => ch === "#" ? "#" : ".").join(""));
       map = map.map(l => l + l[l.length - 1].replace(/[^#]/, ".").repeat(L - Wm));
       const heights = m => { const h = m.length, col = c => { let n = 0; while (n < h && "#:".includes(m[h - 1 - n][c])) n++; return n; }; return [col(0), col(m[0].length - 1)]; };
-      const [hIn, hOut] = heights(map); if (k === 0 && hIn > 5) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "starts", hIn, "rows up"); continue; }
+      const [hIn, hOut] = heights(map); if (hIn > 5) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "starts", hIn, "rows up"); continue; }
       const np = parts.length, nt = ticks.length, nl = lane.length, G0 = 7600 + 120 * (k + 1);
       const push = (part, go) => { delete go.props["155"]; for (const key of ["51", "57"]) if (go.props[key]) go.props[key] = String(go.props[key]).split(".").map(g => +g >= 7600 && +g < 7720 ? String(+g - 7600 + G0) : g).join(".");
         parts.push({ k, part, o: obj(go.id, go.x, go.y, { rot: go.rot, flipX: go.flipX, flipY: go.flipY, props: go.props }) }); };
@@ -247,7 +247,10 @@ function gen(o = {}) {
       // the padded cells (walls up to the ceiling, the floor carried on)
       for (let rr = 0; rr < GEN_ROWS; rr++) for (let c = 0; c < L; c++) { const ch = map[GEN_ROWS - 1 - rr][c];
         if (ch === "#" && (rr >= H0 || c >= Wm)) parts.push({ k, part: "genpad", o: obj(1, (c + dc) * 30 + 15, top + rr * 30 + 15) }); }
-      for (let c = 1; c < dc; c++) for (let rr = 0; rr < hIn; rr++) { const ramp = k === 0 && c - (dc - hIn) === rr; if (k === 0 && c - (dc - hIn) < rr) continue;
+      // every floor's door lands on the room's floor (row 0) and a slope climbs to the piece's start (v8, Evgeni 2026-11-30: "in
+      // the towers, at all levels the screen should be consistent. we shouldnt be higher or lower per floor": a door at the piece's
+      // own start height put the player 0-5 rows up, so GD's camera framed each floor differently; towercam.js checks it)
+      for (let c = 1; c < dc; c++) for (let rr = 0; rr < hIn; rr++) { const ramp = c - (dc - hIn) === rr; if (c - (dc - hIn) < rr) continue;
         parts.push({ k, part: "genfill", o: ramp ? obj(MK.TYPES.slope, c * 30 + 15, top + rr * 30 + 15) : obj(1, c * 30 + 15, top + rr * 30 + 15) }); }
       for (let c = dc + L; c < W - 1; c++) for (let rr = 0; rr < hOut; rr++) parts.push({ k, part: "genfill", o: obj(1, c * 30 + 15, top + rr * 30 + 15) });
       // back to a cube the right way up before the door (one portal of each, stretched over the run-out's air)
@@ -257,7 +260,7 @@ function gen(o = {}) {
         // not a change the player plays, so it is machinery (MACH_G, faded at the start)
         if (lastMode !== "cube") parts.push({ k, part: "exitgate", o: obj(12, gx, cy, { props: { "129": sc, "135": "1" } }) });
         if (flips) parts.push({ k, part: "exitgate", o: obj(10, gx - 10, cy, { props: { "129": sc, "135": "1" } }) }); }
-      if (k > 0) { const pe = parts.find(p => p.part === "tpexit" && p.k === k - 1); if (pe) pe.o.y = top + hIn * 30 + 15; floors[k - 1].nextEntry = hIn; }
+      if (k > 0) { const pe = parts.find(p => p.part === "tpexit" && p.k === k - 1); if (pe) pe.o.y = top + 15; floors[k - 1].nextEntry = 0; }
       const rec = { k, right: true, start, type: plan.modes.map(m => m.mode).join("+"), seed: brief.seed, tier: dk, hIn, hOut, modes: (r.spec.sectionsInfo || []).map(x => x.mode + ":" + x.type) };
       if (!last) { rec.padX = 45 + LONG.bars * BAR * V1 - 20; rec.kind = "tp"; const Gt = TP_G + k;
         parts.push({ k, part: "tp", o: obj(2902, rec.padX, top + hOut * 30 + 45, { props: { "51": String(Gt), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
@@ -282,6 +285,9 @@ function gen(o = {}) {
       if (!ok) { if (process.env.TG_DEBUG) { const e = q.wp[q.wp.length - 1]; console.error("floor", k, "att", att, "dies", e && Math.round(e.X / 30), e && ((e.Y - top) / 30).toFixed(1), q.r.why); }
         lastQ = q; parts.length = np; restore(); continue; }
       const tks = ticks.filter(t => t >= tA - q.T0);
+      // v8: a floor whose repaired route needs far fewer presses than its checked pieces planned was flown lazily (the top floor's
+      // upside-down ship slid through 11 s on 3 presses): try again
+      if (mine.length >= 6 && tks.length < 0.6 * mine.length) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "lazy:", tks.length, "of", mine.length, "presses"); parts.length = np; restore(); continue; }
       rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
       rec.windows = []; rec.wMed = null; rec.skips = null;
       return { rec };

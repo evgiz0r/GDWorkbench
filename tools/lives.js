@@ -1,4 +1,4 @@
-// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1] [--respawn off | --respawn-pause 1.5] [--hud-relock] [--groups g0]
+// node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1 [--gain-at x1,x2]] [--mid a,b,c (a checkpoint mid each span too)] [--respawn off | --respawn-pause 1.5] [--hud-relock] [--groups g0]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
@@ -74,7 +74,12 @@ function spots(R, events) {
   return { list: out, endT: P.length / TPS, w };
 }
 function pick(S, o) {
-  if (o.at) return o.at.split(",").map(Number).map(x => S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).filter(Boolean);
+  // --mid a,b,c,...: also one checkpoint inside each span (a, b), (b, c), ...: the calm spot nearest its middle, 600+ units from
+  // both ends and with 0.5 s+ before the next press (the tower's mid-floor checkpoints; a span with none gets none)
+  const mids = [];
+  if (o.mid) { const B = o.mid.split(",").map(Number); for (let i = 0; i + 1 < B.length; i++) { const lo = B[i] + 600, hi = B[i + 1] - 600, m = (B[i] + B[i + 1]) / 2;
+    const c = S.list.filter(s => s.x > lo && s.x < hi && s.grace >= 0.5).sort((a, b) => Math.abs(a.x - m) - Math.abs(b.x - m))[0]; if (c) mids.push(c); } }
+  if (o.at) return o.at.split(",").map(Number).map(x => S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)).filter(Boolean).concat(mids).sort((a, b) => a.x - b.x);
   const every = +(o.every || 8), got = [];
   for (let T = every; T < S.endT - 3; T += every) {
     const c = S.list.filter(s => Math.abs(s.t - T) < every / 2 && !got.includes(s));
@@ -88,7 +93,7 @@ if (/(^|,)kA2,[1-7]/.test(R.level.header)) { console.log("!! the level starts in
 if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
-  const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every") });
+  const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every"), mid: opt("mid") });
   console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s)`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
@@ -143,8 +148,10 @@ if (cmd === "spots" || cmd === "add") {
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
   // its machinery at 9800-9953, free 9000-9799)
+  // --gain-at x1,x2: only the checkpoints near these xs give the --gain lives (the tower: its doors, not its mid-floor ones)
+  const gainAt = opt("gain-at") ? opt("gain-at").split(",").map(Number) : null;
   const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
-  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
+  const sys = LV.build({ ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: args.includes("--hud-relock") ? relocks(chosen) : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
