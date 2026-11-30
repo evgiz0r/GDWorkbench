@@ -110,6 +110,22 @@ where the ghost is coming from, so we can aim properly"; the ending "takes a bit
   the trees on B3, and the family (it walked past the B2 lanterns) on B1. New check `tools/depthflip.js` (rules.js "depth
   flip").
 
+## v5 (2026-11-30): two bosses
+
+Evgeni: "i think in both sections it would be nice to add a boss / for the 1st, bigger skeleton with 3 hits / in the flying in the
+very end we have 2 at once from both sides (both marked), and after it a bit, one that you need 5 hits and its the boss".
+- Sword part: the last skeleton is a boss (`{tHit: 27.6, hp: 3, h: 170, boss: true}`): horns, glowing red eyes, knocked back
+  ahead after each of the first two hits, then it falls apart with a white burst (`api.burst`). A framed line "A big one! Hit
+  it 3 times!" above the play (y 205).
+- Laser part: the last two wraiths are a pair, low (y 80) and high (y 205), woken at the same moment (the high one's `dWake`
+  is 0.6 s of closing speed longer), so both marks show at the right edge together; the player shoots the low one, then climbs.
+  Then the boss wraith (`{tMid: 50.8, y: 150, hp: 5, size: 150, kb: 90, boss: true}`): red, horns, a glow, the same burst (no
+  1.35 swell: it covered the view). It can only be hit once 250 ahead (well in view), and the small knockback keeps it in view
+  for all 5 hits (the first build shot it at the screen's edge and knocked it off screen: the fight was unseen). Framed line "The big one! 5 hits!" at the top (y 268).
+- storyplan.js holds the hover at a wraith's height 0.5 s longer per extra hp, so the plan keeps shooting the boss.
+- Checked: `node tests/storyfight.js` (a boss skeleton needs 3 jumps, a boss wraith dies to the laser), make clears (138
+  presses), storysafe ok, entrymark (both pair marks).
+
 ## Open (unchecked in GD: a lab before the release, LABS.md)
 
 - Does a collision trigger fire when a block is TOGGLED ON already overlapping (the hp stages rely on the player having
