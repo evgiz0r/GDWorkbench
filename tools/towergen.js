@@ -218,7 +218,7 @@ function gen(o = {}) {
   // stretched cube + gravity portal in the run-out, so every door is a cube on its feet.
   function tbFloor(k, top, start, dk) {
     const TB = require("./typebuild.js"), SS = require("./seedsolve.js"), dc = LCD, L = LL, r0 = top / 30, last = k === F - 1;
-    const plan = o.floorBuild[k] || o.floorBuild[o.floorBuild.length - 1], tierName = Object.entries(SG.TIERS).reduce((a, b) => Math.abs(b[1] - dk) < Math.abs(a[1] - dk) ? b : a)[0];
+    const plan = o.floorBuild[k] || o.floorBuild[o.floorBuild.length - 1], tierName = o.genTiers ? o.genTiers[Math.min(k, o.genTiers.length - 1)] : Object.entries(SG.TIERS).reduce((a, b) => Math.abs(b[1] - dk) < Math.abs(a[1] - dk) ? b : a)[0];   // o.genTiers: the generator's tier per floor apart from the face (v6)
     const s0 = SONG.starts[k], nS = plan.modes.length; let secs = (L - 8) / 10.386;   // the joins add columns: shorter on each retry that came out too wide
     let tMin = 0; const inner = (P - 1 - GR) * 30, through = res => { if (last) return !!res.done && !res.dead;
       for (let i = tMin; i < res.path.length; i++) if (GD.worldXY(res.path[i])[1] > top + inner) return true; return false; };
@@ -253,8 +253,10 @@ function gen(o = {}) {
       // back to a cube the right way up before the door (one portal of each, stretched over the run-out's air)
       const lastMode = plan.modes[nS - 1].mode, flips = map.some(l => /G/.test(l)) || ["ball", "spider", "swing", "wave"].includes(lastMode);
       if (lastMode !== "cube" || flips) { const gx = (dc + L) * 30 + 15, h = inner - hOut * 30, cy = top + hOut * 30 + h / 2, sc = String(+(h / 90).toFixed(3));
-        if (lastMode !== "cube") parts.push({ k, part: "exitgate", o: obj(12, gx, cy, { props: { "129": sc } }) });
-        if (flips) parts.push({ k, part: "exitgate", o: obj(10, gx - 10, cy, { props: { "129": sc } }) }); }
+        // hidden (Evgeni on v5.1's top floor, 2026-11-30: "the portal near the end is realyl ugly, lets just hide it"): a reset,
+        // not a change the player plays, so it is machinery (MACH_G, faded at the start)
+        if (lastMode !== "cube") parts.push({ k, part: "exitgate", o: obj(12, gx, cy, { props: { "129": sc, "135": "1" } }) });
+        if (flips) parts.push({ k, part: "exitgate", o: obj(10, gx - 10, cy, { props: { "129": sc, "135": "1" } }) }); }
       if (k > 0) { const pe = parts.find(p => p.part === "tpexit" && p.k === k - 1); if (pe) pe.o.y = top + hIn * 30 + 15; floors[k - 1].nextEntry = hIn; }
       const rec = { k, right: true, start, type: plan.modes.map(m => m.mode).join("+"), seed: brief.seed, tier: dk, hIn, hOut, modes: (r.spec.sectionsInfo || []).map(x => x.mode + ":" + x.type) };
       if (!last) { rec.padX = 45 + LONG.bars * BAR * V1 - 20; rec.kind = "tp"; const Gt = TP_G + k;
@@ -304,7 +306,7 @@ function gen(o = {}) {
             if (process.env.TG_DEBUG) console.error("long tp", k, "it", it, "x", tp.o.x, "tN", tN, "want", want);
             if (tN === want) break; const nx = +(tp.o.x + (want - tN) / 240 * V1).toFixed(3); for (const p of parts) if (p.k === k && (p.part === "tp" || p.part === "tpstack")) p.o.x = nx; }
           floors[k].padX = padX = tp.o.x; }
-        lane.push(...longRunIn(k, fy(k), LCD, 60 / SONG.bpm, (P - 1 - GR) * 30, room.theme, F)); } }
+        lane.push(...longRunIn(k, fy(k), LCD, 60 / SONG.bpm, (P - 1 - GR) * 30, room.theme, F, !!o.doorSigns)); } }
     else if (k < F - 1 && SAME) {   // the teleport at the right end, its exit at the left wall one floor up
       padX = (W - 3) * 30 + 15; const G = TP_G + k;
       parts.push({ k, part: "tp", o: obj(2902, padX, top + 45, { props: { "51": String(PAUSE ? LANE_G + k : G), "11": "1", "36": "1", "350": "1", "135": "1" } }) });
@@ -544,7 +546,7 @@ function laneOf(k, padX, top, towerTop, nextTop, W, PAUSE, inner, theme, song) {
 // ahead of the cube (shown and hidden by touch toggles as tall as the room: the x range repeats on every floor, so x
 // triggers would all fire on floor 0), gone as the piece starts on the next downbeat; the room's colours fade in over that
 // bar (from the door); the floor's number and tier name by the door. The cube is never stopped: the song never waits.
-function longRunIn(k, top, cd, beat, inner, theme, F) {
+function longRunIn(k, top, cd, beat, inner, theme, F, doorSigns) {
   const V = 1.2982501983642578 * 240, out = [], b64 = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
   const touch = (id, x, props) => obj(id, x, top + inner / 2, { props: Object.assign({ "11": "1", "129": String(inner / 30) }, props || {}) });
   const xb = i => cd * 30 - (4 - i) * beat * V, g = i => CD_G + k * 3 + i;
@@ -555,8 +557,8 @@ function longRunIn(k, top, cd, beat, inner, theme, F) {
   // hidden from the start (touch at the run-up's height, before the room)
   for (let i = 0; i < 3; i++) out.push(obj(1049, -RUNUP * 30 + 75 + i * 8 + k * 24, 15, { props: { "11": "1", "51": String(g(i)), "56": "0" } }));
   if (theme) { if (k > 0) for (const [ch, rgb] of theme.fade(k)) out.push(touch(899, 60, { "23": String(ch), "7": String(rgb[0]), "8": String(rgb[1]), "9": String(rgb[2]), "10": String(+(4 * beat).toFixed(3)) }));
-    out.push(...plateLabel(105, top + inner - 36, "FLOOR " + (k + 1) + " / " + F, 0.6, k));
-    out.push(...plateLabel(105, top + inner - 68, theme.name(k), 0.7, k)); }
+    if (!doorSigns) { out.push(...plateLabel(105, top + inner - 36, "FLOOR " + (k + 1) + " / " + F, 0.6, k));
+      out.push(...plateLabel(105, top + inner - 68, theme.name(k), 0.7, k)); } }   // doorSigns: towerdeco hangs a levelsigns sign there instead
   return out;
 }
 
@@ -629,7 +631,7 @@ function assemble(room, o = {}) {
   // hide the machinery in GD too: key 135 alone did not hide the teleports there (GDLM 86 v3, 2026-11-29),
   // so every teleport and camera aim also joins MACH_G and an alpha trigger at the run start sets it to 0
   for (const m of objs) {
-    if (!m.props || m.props["135"] !== "1" || ![2902, 2064, 211].includes(m.id)) continue;
+    if (!m.props || m.props["135"] !== "1" || ![2902, 2064, 211, 12, 10, 11].includes(m.id)) continue;
     const g = m.props["57"]; if (g && String(g).split(".").includes(String(MACH_G))) continue;   // assemble runs on every sim: once only
     m.props = Object.assign({}, m.props, { "57": g ? g + "." + MACH_G : String(MACH_G) });
   }

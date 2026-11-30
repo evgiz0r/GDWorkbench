@@ -247,6 +247,24 @@ the accent channel. `tools/lives.js check` now prints "markers: N objects, 0 gam
 group's objects against the route's player box and their kinds). Hellgate lives with banners: 66 marker objects, 0 / 0;
 GDLM 73 sunny streets: 42, 0 / 0. Not seen in GD yet.
 
+## v12: the hearts after a teleport up (2026-11-30)
+
+Evgeni on TowerOfSkill v5.1: "after i died once my life stopped showing ( but worked )", then "the lives dissapeared at some
+point". His recording (GD claude-rec 2026-11-30_05-30-59.mkv): copy A shows through floor 1 and is gone from floor 2's door on,
+BEFORE any death. So GD's camera lock (901, 141-144) does not carry a HUD through a teleport (2902 -> 2064) to another height,
+though the sim's lock follows the camera. (GDLM 87 and Hellgate respawn on the same height: B showed there.)
+- `o.hudRelock = [{x, camY}]` (lib/lives.js; `tools/lives.js add --hud-relock`: one per checkpoint, 2 blocks past it, where a
+  respawn lands too): one more HUD copy per spot, placed where the camera is there and locked at x; the copies before fade out.
+- tools/hudcheck.js TELEPORT: a teleport 200+ up or down with no HUD lock within 20 blocks after its exit (static: the sim cannot
+  see it). A first guess (a zoom after B's lock) was ruled out by the same run: copy A kept through floor 1's zoom punches;
+  tools/lives.js still puts the start setup at x 15 or less, which costs nothing.
+- The copy locks where the camera has SETTLED after the door (eased camera within 6 units of its aim), not at the aim:
+  placed by the aim while the camera still climbed, it sat 160 too high in the sim.
+- The countdown back (Evgeni: "no slowdown when you die, you almost instantly reset, we wanted some small countdown"): the tower
+  uses the slow-motion respawn again, shorter (`tools/lives.js add --respawn-pause 1.5`); rules.js "respawn" flags a lives level
+  without one.
+- Unconfirmed in GD: v6 of the tower is the test (LABS.md).
+
 ## v11: lives gained on the way, the tower (2026-11-30)
 
 Evgeni on TowerOfSkill v4: "we wanted the lives implemented ( lets start with 3 , gain 1 as you go level 1 up, each level

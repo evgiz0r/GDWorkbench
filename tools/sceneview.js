@@ -51,6 +51,7 @@ function ghostExtend(level, world, path, route) {
 
 function prepare(file, o = {}) {
   const R = readGdlvl(file), level = R.level, world = GD.makeWorld(level.objects, level.header);
+  if (o.items) world.itemStart = Object.assign({}, o.items);   // a later attempt: persistent items carried in (lib/lives.js session)
   const route = o.events ? { events: o.events, from: "given" } : routeOf(file, R);
   const run = GD.run(world, route.events), path = (run.path || run).slice();
   ghostExtend(level, world, path, route);   // a run that dies early goes on as a ghost to the level's end, as the viewer does
