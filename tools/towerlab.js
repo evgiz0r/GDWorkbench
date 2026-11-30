@@ -142,10 +142,10 @@ function seal(objects, z, o = {}) {
 // v8 (Evgeni 2026-11-30: "and checkpoints in the middle"): a checkpoint half way through each floor too (lives.js --mid: the calm
 // spot nearest the floor's middle with 0.5 s+ before the next press), giving no life -- the door's checkpoint gives the +1
 const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 3660; return [Math.max(300, doors[0] - span)].concat(doors, [doors[doors.length - 1] + span]); };
-function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 255: the top band of the view at the tower's zoom 0.7 (205 sat mid-view)
+function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", "255", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "1.5", "--hud-relock", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-stack", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;
@@ -202,6 +202,9 @@ function main(argv = process.argv.slice(2)) {
     io.writeGdlvl(OUT, R.rec, R.level);
     // v8: the lives step shifts the route by its start lane, which can move a tight flying press off (x is a 32-bit float)
     { const rf = require("./routefix.js").fix(OUT); if (rf.repairs) console.log(`  route repaired after the lives shift (${rf.repairs}; it died: ${rf.why})`); else if (!rf.ok) console.log("  !! the route dies on the written level and could not be repaired"); }
+    // v9: every zoom centred on the play (the camera thread, PR 285: GD zooms with the view's bottom fixed, so 0.7 put each band
+    // ~2 blocks under the middle -- Evgeni's 3 deaths of 3 on floor 1); towerlab writes without make.js, so it runs here, last
+    { const R2 = io.readGdlvl(OUT), n = require("./zoomcentre.js").fix(R2.level); if (n) { io.writeGdlvl(OUT, R2.rec, R2.level); console.log(`  zoom centring: ${n} camera offset(s)`); } }
     console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles; ${Object.keys(cf.map || {}).length} colour channel(s) moved under 1000`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)
