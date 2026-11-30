@@ -232,4 +232,4 @@ if (require.main === module) {
     console.log(boardText(p)); }
   else console.log("usage: node tools/arcadefx.js tetris [--seed N] [--pieces 12]");
 }
-module.exports = { GLYPH_W, pong, tetris, plan, boardText, SHAPES };
+module.exports = { GLYPH_W, pong, tetris, plan, boardText, SHAPES, kit, screen };

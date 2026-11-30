@@ -280,3 +280,9 @@ planned.json dies at x 418). v6 (lives v6: slow-motion respawn, -1 LIFE / 3 2 1,
 - The arrival rule (tools/arrival.js): mark where the respawn lands and give a short calm moment.
 - Platformer levels: 2063 checkpoints + on death (1812) instead of the lane.
 - A generator / brief option (`"lives": {count, every}`) in typebuild / make.js: the keys it needs are confirmed (run 1).
+
+### v12: the start lane shows the level's look (2026-11-30)
+Evgeni on tower v5: "at first it flickered on the first 0.2 seconds from some layout". The level was shifted right by the lane, so its
+instant start setup (colour, alpha, zoom, options triggers at its first 2 blocks) fired only after the lane: GD drew the default
+colours, ground and the hidden machinery for ~0.2 s. `lives.js add` now moves those triggers into the lane (x <= 45, before the
+lane's teleports at 63) and writes their colours into the header (kS38), so frame 0 already has them.
