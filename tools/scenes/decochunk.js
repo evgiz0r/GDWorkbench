@@ -199,35 +199,46 @@ module.exports = function (args) {
   }
   cut('wave', n0_wave); }
   // texfx: a light layer over the structures moves as a fixed shape (Evgeni 2026-11-30: a dip sliding along columns felt
-  // "stuck sometimes and moves on very big structures"; "strips, or chess style, or up down ... with clear visibility").
-  // One blending square per block cell (squares, slope triangles, the floor rows), resting at 0, in pattern groups by its
-  // cell: column mod 8, row mod 8, chess parity. chess = the two colours of a chess board light in turn on each beat;
-  // strips = two of every four columns lit, stepping one column a beat (they march right); rise = a lit band climbs the
-  // rows, one row an eighth of a bar; updown = climbs one bar, falls the next; breathe = the whole face lifts and settles
-  // over two beats. Lighting, not dimming: a dim on a dark pattern (obsidian) never read. Whole-level groups (26), so
-  // nothing stalls on a big structure.
-  if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8;
-    const LC = 6230, LR = 6240, LX = 6250, peak = st.peak || 1, dur = st.dur || 0.12;
+  // "stuck sometimes and moves on very big structures"; "strips, or chess style, or up down ... with clear visibility";
+  // then "can do many variances of those and probably all ok"). One blending square per block cell (squares, slope
+  // triangles, the floor rows) in a group of EVERY pattern family by its cell (column, row, chess, big chess, row pairs,
+  // diagonal, anti-diagonal). An object's opacity is the product of its groups', so a family not in use rests at 1 and
+  // only the playing one shapes the light. Styles (PATTERNS below): chess, bigchess, rowswap, colswap, strips, stripsleft,
+  // rise, fall, updown, diagonal, antidiag, breathe. texfx: "<style>" | {style: [styles...], every: bars} = the styles
+  // take turns, one per `every` bars (default 4), so a section's motion changes with the music's phrases.
+  if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
+    const FAM = { col: [(c, r) => M8(c), 8], row: [(c, r) => M8(r), 8], chess: [(c, r) => P2(c + r), 2], big: [(c, r) => P2((c >> 1) + (r >> 1)), 2],
+      rows: [(c, r) => P2(r >> 1), 2], cols: [(c, r) => P2(c >> 1), 2], diag: [(c, r) => M8(c + r), 8], anti: [(c, r) => M8(c - r), 8] };
+    const FB = {}; let g0 = 6230; for (const f of Object.keys(FAM)) { FB[f] = g0; g0 += FAM[f][1]; }
+    if (g0 > 9999) throw new Error("texfx groups past 9999");
+    const peak = st.peak || 1, dur = st.dur || 0.12, bar = beat * 4;
     defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: st.opacity || 0.2 };
     const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cells = new Map();
     for (const b of blocks) cells.set(Math.floor(b.x / 30) + "," + Math.floor(b.y / 30), b);
     const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);
     if (nFloor) for (let c = -20; c <= cMax; c++) for (let r = 1; r <= nFloor; r++) { const k = c + "," + (-r); if (!cells.has(k)) cells.set(k, { id: 1, x: c * 30 + 15, y: 15 - r * 30 }); }
-    // ONE family per cell: an object's opacity is the product of its groups', so the families left resting at 0 hid it
-    const fam = st.style === "strips" ? "c" : st.style === "rise" || st.style === "updown" ? "r" : "x";
-    for (const [k, b] of cells) { const [c, r] = k.split(",").map(Number), groups = [fam === "c" ? LC + M8(c) : fam === "r" ? LR + M8(r) : LX + (((c + r) % 2) + 2) % 2];
+    for (const [k, b] of cells) { const [c, r] = k.split(",").map(Number), groups = Object.keys(FAM).map(f => FB[f] + FAM[f][0](c, r));
       out.push(b.id === 1338 ? K.obj(693, b.x, b.y, { ch: CH_TEXL, z: "T1", zo: 10, flipX: !!+(b.props && b.props[4]), flipY: !!+(b.props && b.props[5]), groups })
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
-    const all = fam === "c" ? [...Array(8).keys()].map(i => LC + i) : fam === "r" ? [...Array(8).keys()].map(i => LR + i) : [LX, LX + 1];
-    for (const g of all) out.push(K.alpha(-30, g, 0, 0));
-    let n = 0; const A = (t, g, a, d) => { out.push(K.alpha(xOfT(t), g, a, d)); n++; }, ts = beats(1), bar = beat * 4;
-    if (st.style === "chess") ts.forEach((t, k) => { A(t, LX + k % 2, peak, dur); A(t, LX + 1 - k % 2, 0, dur * 2); });
-    if (st.style === "strips") ts.forEach((t, k) => { for (let i = 0; i < 8; i++) A(t, LC + i, ((i - k) % 4 + 4) % 4 < 2 ? peak : 0, dur); });
-    if (st.style === "rise" || st.style === "updown") for (const t of beats(4)) for (let s8 = 0; s8 < 8; s8++) {
-      const up = st.style === "rise" || Math.round(t / bar) % 2 === 0, i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
-      A(tt, LR + i, peak, 0.06); A(tt + bar / 8, LR + i, 0, bar / 4); }
-    if (st.style === "breathe") for (const t of beats(2)) for (const g of [LX, LX + 1]) { A(t, g, peak * 0.7, beat * 0.8); A(t + beat, g, 0, beat * 0.9); }
-    notes.push(`texfx ${st.style}: ${cells.size} light cells, ${n} alpha triggers`); }
+    let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1];
+    // each style: its family, and play(t0, t1) = its triggers between t0 and t1
+    const swap = f => (t0, t1) => beats(1).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, dur * 2); });
+    const march = (f, dir) => (t0, t1) => beats(1).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) A(t, f, i, (((i - dir * k) % 4) + 4) % 4 < 2 ? peak : 0, dur); });
+    const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { for (let s8 = 0; s8 < 8; s8++) {
+      const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
+      A(tt, "row", i, peak, 0.06); A(tt + bar / 8, "row", i, 0, bar / 4); } });
+    const PATTERNS = { chess: ["chess", swap("chess")], bigchess: ["big", swap("big")], rowswap: ["rows", swap("rows")], colswap: ["cols", swap("cols")],
+      strips: ["col", march("col", 1)], stripsleft: ["col", march("col", -1)], diagonal: ["diag", march("diag", 1)], antidiag: ["anti", march("anti", 1)],
+      rise: ["row", band("rise")], fall: ["row", band("fall")], updown: ["row", band("updown")],
+      breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak * 0.7, beat * 0.8); A(t + beat, "chess", i, 0, beat * 0.9); } })] };
+    const list = [].concat(st.style).filter(x => PATTERNS[x]), every = (st.every || 4) * bar, T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
+    // every family rests at 1 (neutral) except the one playing
+    for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
+    let prev = null; for (let t0 = T[0] || 0, k = 0; t0 < tEnd; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
+      if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, 0);
+      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0, f, i, 0, 0); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
+      play(t0, Math.min(tEnd, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); }
+    notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells, ${n} alpha triggers`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
 { const n0_skyPulse = out.length;
