@@ -125,6 +125,9 @@ function rulesOf(file, opts = {}) {
   // 3+ camera moves in 2 s (tools/camjank.js)
   try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
   try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
+  // "there is still a music glitch in the trasition to the ball. there are no lives ... not sure why we change the music"
+  // (HouseAdventure, 2026-11-30): a Song trigger mid-level with no lives to need it (tools/songjump.js)
+  try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
@@ -204,6 +207,8 @@ function rulesOf(file, opts = {}) {
     add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
+  { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
