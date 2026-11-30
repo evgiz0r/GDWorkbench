@@ -23,10 +23,13 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // --side faces: GDLM 89, the designed tower (Evgeni 2026-11-29): the rooms tower, 5 floors normal -> hard -> harder -> insane
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1
-const FACE_TIERS = ["normal", "hard", "harder", "insane", "extreme"];
+// v15 (Evgeni 2026-11-30: "Tower on Glorious Morning 2 - just 2 floors"): two floors, hard then insane, on the song's strongest
+// stretch; the five-floor ladder is FACE_TIERS5 (--floors5)
+const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = process.argv.includes("--floors5");
+const FACE_TIERS = FIVE ? FACE_TIERS5 : ["hard", "insane"];
 // v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
 // their face (normal -> hard ... insane -> extreme; the top floor stays extreme, the generators' top), faces and names unchanged
-const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
+const FACE_GEN_TIERS = FIVE ? ["hard", "harder", "insane", "extreme", "extreme"] : ["harder", "extreme"];
 // v2 (Evgeni 2026-11-29: "using our generators"; the song "Sheol is cool"; "make sure the song times correctly with all the
 // porting waiting"): each floor a tools/sectiongen.js cube piece at its tier (towergen floorGen), on Sheol's beats, the song
 // seeking to each floor's part over its 3-2-1 (towergen o.song). The parts: where its stems build (tools/songsteps.py):
@@ -48,12 +51,12 @@ const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
 // floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider; "ship-ud" is supported, but on the top floor
 // its seeds slid through with 3 presses in 11 s, so not used yet), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
 // sliding into its exit died: rules.js "wave slide")
-const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]]   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
+const FACE_FLOORS = !FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "wave"]] : [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]]   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
   .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 // v15 (Evgeni 2026-11-30: a new song for the tower, Sheol stays with FamilyGuard; he picked Glorious Morning 2): Waterflame's
-// Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor from bar 8: drums + bass 13.1 s, the vocal lead 25.9, the
-// big hit 38.7, the full drop 51.5, full to 77.1 (the demon floor); the intro (bars 0-7) plays in the run-in.
-const FACE_SONG = { id: 554504, starts: [8, 16, 24, 32, 40].map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
+// Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
+// (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
+const FACE_SONG = { id: 554504, starts: (FIVE ? [8, 16, 24, 32, 40] : [24, 32]).map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
@@ -179,7 +182,7 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
+  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb the tower from hard to insane, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
   // v14 (the coordinator, from tools/portalflat.js and tools/dropread.js): 2 flat blocks before a portal entered on the ground,
