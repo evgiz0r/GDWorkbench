@@ -47,8 +47,9 @@ function check(file, o = {}) {
     else {
       // BAREPLATE (Evgeni 2026-11-30: "a nicer frame ... it seems like a rectangle. we need frames around texts"): the plate under
       // the words needs a frame -- 4+ thin pieces (bars / corners, half-size 6 or less one way) along its edges (lib/plateframe.js)
-      const plate = cands.filter(p => { const [w, h] = SV.sizeOf(p); return Math.abs(p.x - q.x) <= w && Math.abs(p.y - q.y) <= h; })
-        .sort((u, v) => { const a1 = SV.sizeOf(u), a2 = SV.sizeOf(v); return a2[0] * a2[1] - a1[0] * a1[1]; })[0];
+      // the plate is the SMALLEST piece behind that spans the words (GDLM 95 v4: the biggest one was a sky block far behind)
+      const plate = cands.filter(p => { const [w, h] = SV.sizeOf(p); return Math.abs(p.x - q.x) <= w && Math.abs(p.y - q.y) <= h && w >= b.hw * 0.8; })
+        .sort((u, v) => { const a1 = SV.sizeOf(u), a2 = SV.sizeOf(v); return a1[0] * a1[1] - a2[0] * a2[1]; })[0];
       if (plate) { const [pw, ph] = SV.sizeOf(plate);
         const all = [].concat(...[-1, 0, 1].map(d => near.get(Math.floor(q.x / 300) + d) || [])).map(j => objs[j]);
         const edge = all.filter(f => { if (f === plate) return false; const [fw, fh] = SV.sizeOf(f); if (Math.min(fw, fh) > 6) return false;

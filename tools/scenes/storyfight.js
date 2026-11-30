@@ -16,7 +16,9 @@ module.exports = function ({ spec, xOfT, header }) {
   for (let i = 0; i <= (S.end + 5) * TPS; i += 1) path.push({ x: xOfT(i / TPS), y: 15 });
   const ctx = FX.context({ path, group0: 6001, ch0: 860 }), k = SF.kit({ xOfT, ctx }), at = xOfT;
   k.base({ end: S.end + 10, sky: S.sky, ground: S.ground, groundLine: S.groundLine });
-  k.family({ arrive: S.arrive || [0.6, 3.4], z: S.terrain ? "B2" : "T1", zo: S.terrain ? 50 : 0 });
+  // B1, not B2 (v4, tools/depthflip.js): the family walks past the B2 lanterns, graves and mist -- one layer with them let
+  // GD flip their order; on B1 it is always in front of the back deco and still behind the play blocks (T1)
+  k.family({ arrive: S.arrive || [0.6, 3.4], z: S.terrain ? "B1" : "T1", zo: S.terrain ? 50 : 0 });
   k.hops(S.arrive ? S.arrive[0] : 0.6, S.arrive ? S.arrive[1] : 3.4, 0.4, 9);
   for (const st of S.stops) k.hops(st[0] + 0.3, st[1] - 0.3, 1.6, 7);
   for (const [t0, t1, text, o] of S.lines) k.say(t0, t1, text, o || {});
@@ -32,7 +34,7 @@ module.exports = function ({ spec, xOfT, header }) {
     k.add(K.obj(13, at(S.ship[0]), 45, { groups: [portal] }), K.obj(13, at(S.ship[0]), 135, { groups: [portal] }));   // two high: a jump in the stop cannot pass over it
     // the family's ships: under each cube, from the hand-over to the corridor's end; the family rides at 0.85 of the player's height
     const fg = ctx.hideAtStart(ctx.group());
-    const fz = S.terrain ? "B2" : "T1", fzo = S.terrain ? 49 : 0;
+    const fz = S.terrain ? "B1" : "T1", fzo = S.terrain ? 49 : 0;
     for (const c of k.groups.cubes) k.add(k.rect(c.dx, -2, c.s + 14, 7, shipDk, fz, fzo, [k.G.P, k.groups.famY, c.g, fg]), k.rect(c.dx + 2, 1, c.s + 6, 3, shipCh, fz, fzo, [k.G.P, k.groups.famY, c.g, fg]));
     k.add(T.alpha(at(S.shipGive[1] - 0.6), fg, 1, 0.4), T.alpha(at(S.corridor[1] + 0.4), fg, 0, 0.4));
     // v3 (Evgeni 2026-11-30: "the family is on air when we jump"): the family's ships fly their own slow line through the
@@ -118,6 +120,10 @@ module.exports = function ({ spec, xOfT, header }) {
   // bats flapping across the sky. All behind the play (B2-B4), never in view in a stop.
   if (S.spooky) {
     const moon = ctx.channel([250, 240, 205]), moonG = ctx.channel([255, 240, 190], { blend: true, opacity: 0.25 }), crater = ctx.channel([214, 204, 176]);
+    // the moon on B4, a layer of its own (v4, Evgeni: "the moon is a bit glitchy with the deco, sometimes its hidden sometimes
+    // it hides"): v3 had it on B4 with the dead trees, riding with the view over them, and two objects on one layer keep their
+    // order in GD only inside one sprite-sheet / blending batch (tools/depthflip.js). Now the sky bands are on B5, the moon
+    // alone on B4 and the trees on B3, so it sits steadily between the sky and the trees.
     k.add(...k.disc(230, 178, 30, moon, "B4", -3, [k.G.P], 14), ...k.disc(230, 178, 50, moonG, "B4", -4, [k.G.P], 14),
       ...k.disc(220, 185, 6, crater, "B4", -2, [k.G.P], 8), ...k.disc(240, 170, 4, crater, "B4", -2, [k.G.P], 8));
     const mist = ctx.channel([200, 190, 240], { blend: true, opacity: 0.18 }), lamp = ctx.channel([255, 196, 90]), lampG = ctx.channel([255, 170, 60], { blend: true, opacity: 0.35 });
@@ -132,9 +138,9 @@ module.exports = function ({ spec, xOfT, header }) {
         out.push(K.obj(211, x, 30, { ch: pch, z: "B2", sx: 0.12, sy: 2 }), K.obj(211, x, 63, { ch: lamp, z: "B2", zo: 1, sx: 0.3, sy: 0.36 }),
           ...k.disc(x, 63, 26, lampG, "B2", 0, [], 10));
       } else {   // a tall dead tree in the far back
-        const h = 80 + R2() * 70; out.push(K.obj(211, x, h / 2, { ch: pch, z: "B4", zo: 1, sx: 0.28, sy: h / 30 }));
+        const h = 80 + R2() * 70; out.push(K.obj(211, x, h / 2, { ch: pch, z: "B3", zo: -2, sx: 0.28, sy: h / 30 }));
         for (let j = 0; j < 4; j++) { const yy = h * (0.45 + j * 0.15), sd = j % 2 ? 1 : -1;
-          out.push(K.obj(211, x + sd * 14, yy + 6, { ch: pch, z: "B4", zo: 1, sx: 1.0 - j * 0.15, sy: 0.12, rot: sd * -30 })); } }
+          out.push(K.obj(211, x + sd * 14, yy + 6, { ch: pch, z: "B3", zo: -2, sx: 1.0 - j * 0.15, sy: 0.12, rot: sd * -30 })); } }
     }
     for (let x = 0; x < x1s; x += 260) if (ok(x) && ok(x + 200)) out.push(K.obj(211, x + 130, 10 + R2() * 10, { ch: mist, z: "B2", zo: 5, sx: 9 + R2() * 4, sy: 0.7 }));
     // bats: a small V flapping, flying left across the sky between the fights

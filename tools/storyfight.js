@@ -57,7 +57,7 @@ function kit({ xOfT, ctx }) {
     if (o.zoom) add(T.zoomE(-5, o.zoom, 0));
     // the sky and the ground: bands even in x, locked to the player, so a stop looks still and GD's background never shows
     const sky = o.sky || [[10, 12, 26], [16, 18, 38], [24, 24, 52], [34, 30, 62]];
-    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B4", -10 + i, [G.P])); });
+    sky.forEach((rgb, i) => { const ch = ctx.channel(rgb); add(rect(60, -200 + 1100 - i * 260, 2200, 1100 - i * 260 > 0 ? 1100 : 1100, ch, "B5", -10 + i, [G.P])); });   // B5: the farthest layer, nothing static on it (tools/depthflip.js)
     const gch = ctx.channel(o.ground || [18, 16, 24]), lch = ctx.channel(o.groundLine || [70, 60, 90]);
     add(rect(60, -160, 2200, 320, gch, "T3", 20, [G.P]), rect(60, -1.5, 2200, 3, lch, "T3", 21, [G.P]));
   };
@@ -94,8 +94,13 @@ function kit({ xOfT, ctx }) {
     const g = ctx.hideAtStart(ctx.group()), ch = o.ch || (api._txt || (api._txt = ctx.channel([255, 248, 230])));
     const bch = api._bub || (api._bub = ctx.channel([8, 8, 16], { opacity: 0.7 }));
     const dx = o.dx ?? -40, y = o.y ?? 120, w = Math.max(80, text.length * 7.6 + 20), gs = [o.y != null && o.py ? G.PY : G.P, g];
-    // the plate one layer behind the words: GD draws text under a plain block on its own layer (tools/textcover.js)
-    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T3", zo: 40, groups: gs }), rect(dx, y, w, 26, bch, "T2", 39, gs));
+    // the plate one layer behind the words: GD draws text under a plain block on its own layer (tools/textcover.js); plate and
+    // frame on T3, words on T4, as tools/levelsigns.js. v4 (Evgeni 2026-11-30: "lets make the text surrounded in frame there
+    // as well (as always)"): every line's plate gets the one frame style (lib/plateframe.js: bevel, inner line, notched corners)
+    const fdk = api._frd || (api._frd = ctx.channel([70, 52, 96])), fl = api._frl || (api._frl = ctx.channel([214, 186, 255]));
+    const frm = require("../lib/plateframe.js").frame({ x: dx, y, w, h: 32, light: fl, dark: fdk, line: fl, zo: 41,
+      make: (id, fx, fy, q) => D(id, fx, fy, { ch: q.ch, z: "T3", zo: q.zo, sx: q.sx, sy: q.sy, rot: q.rot, groups: gs.slice() }) });
+    add(K.text(dx, y, text, o.s || 0.45, { ch, z: "T4", zo: 50, groups: gs }), rect(dx, y, w, 32, bch, "T3", 40, gs), ...frm);
     add(fade(at(t0), g, 1, 0.25), fade(at(t1 - 0.3), g, 0, 0.3));
   };
 
