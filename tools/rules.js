@@ -102,6 +102,8 @@ function rulesOf(file, opts = {}) {
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
   try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
+  // a drop off a ledge over a short gap that reads like a jump (Evgeni 2026-11-30, tower floor 2): tools/dropread.js
+  try { add("confusing drop", require("./dropread.js").check(file).issues); } catch (e) { add("confusing drop", ["error: " + e.message]); }
   // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
   if (!opts.fast) try { add("section balance", require("./secbalance.js").check(file).issues); } catch (e) { add("section balance", ["error: " + e.message]); }
   try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }

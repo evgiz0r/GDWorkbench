@@ -12390,7 +12390,15 @@
   "cracks": true,
   "lava": true,
   "fountains": true,
-  "texfx": "twinkle",
+  "texfx": {
+   "style": [
+    "strips",
+    "bigchess",
+    "diagonal",
+    "rise"
+   ],
+   "every": 2
+  },
   "sections": [
    {
     "x0": 0,

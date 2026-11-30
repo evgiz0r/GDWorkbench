@@ -222,8 +222,8 @@ module.exports = function (args) {
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
     let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1];
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
-    const swap = f => (t0, t1) => beats(1).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, dur * 2); });
-    const march = (f, dir) => (t0, t1) => beats(1).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) A(t, f, i, (((i - dir * k) % 4) + 4) % 4 < 2 ? peak : 0, dur); });
+    const stp = st.step || 1, swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, dur * 2); });
+    const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) A(t, f, i, (((i - dir * k) % 4) + 4) % 4 < 2 ? peak : 0, dur); });
     const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { for (let s8 = 0; s8 < 8; s8++) {
       const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
       A(tt, "row", i, peak, 0.06); A(tt + bar / 8, "row", i, 0, bar / 4); } });
