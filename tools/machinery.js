@@ -14,7 +14,7 @@ function check(level) {
   const aims = new Set(level.objects.filter(o => (o.id === 1914 || o.id === 901) && o.props && o.props["71"]).map(o => o.props["71"]));
   // hidden = in a group an alpha trigger (1007) sets to 0 in no time near the start. Key 135 alone did NOT hide teleports in
   // GD (GDLM 86 v3, Evgeni 2026-11-29: he saw all 12 portals), so 135 counts only together with that fade.
-  const xs = level.objects.map(o => o.x).filter(Number.isFinite), x0 = xs.length ? Math.min(...xs) : 0;
+  const xs = level.objects.map(o => o.x).filter(Number.isFinite), x0 = Math.max(0, xs.length ? Math.min(...xs) : 0);   // the player starts at x 0 (a HUD drawn left of it is not the start)
   const faded = new Set(level.objects.filter(o => o.id === 1007 && o.props && o.props["35"] === "0" && !(+o.props["10"] > 0) && o.x < x0 + 300).map(o => String(o.props["51"])));
   for (const o of level.objects) {
     const hidden = String((o.props && o.props["57"]) || "").split(".").some(g => faded.has(g));

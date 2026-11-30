@@ -247,6 +247,18 @@ the accent channel. `tools/lives.js check` now prints "markers: N objects, 0 gam
 group's objects against the route's player box and their kinds). Hellgate lives with banners: 66 marker objects, 0 / 0;
 GDLM 73 sunny streets: 42, 0 / 0. Not seen in GD yet.
 
+## v11: lives gained on the way, the tower (2026-11-30)
+
+Evgeni on TowerOfSkill v4: "we wanted the lives implemented ( lets start with 3 , gain 1 as you go level 1 up, each level
+restarts )", "1 checkpoint ... 1 per each floor in the tower", "on places we dont instantly need to hit".
+- `lib/lives.js` `gain`: N lives more at each checkpoint reached on foot (in cp_k: C == k - 1 there, so a respawn at k never adds
+  one); the hearts are counted again right after, so the new heart appears as the player passes. The HUD has room for
+  lives + gain x checkpoints hearts (at most 10). Game over still gives the start's N.
+- `tools/lives.js add ... --gain 1 --respawn off`: `--respawn off` drops the slow-motion "-1 LIFE 3 2 1" (the tower's doors have
+  their own 3-2-1 on the bar before each floor's gameplay, so the respawn is shown there).
+- The tower (tools/towerlab.js --side faces): 3 lives, +1 per floor, a checkpoint at each floor's door (floors 2-5), the song
+  seeking to the door's moment on a respawn. Unchecked in GD: the gain pickup on foot, the hearts recount mid-run.
+
 ## GDLM 44 Hellgate lives (2026-11-29, for Evgeni to play)
 
 v4 (lives v3 + torches): `node tools/lives.js add levels/gdlm_44_hellgate_full.gdlvl --lives 5 --at 2685,8295,12405,15705,17805,22545,24705,27705,30075,32355,34005,34425,41085,42435,46515,55605,56685 --route <the old solve's events> --out levels/gdlm_44_hellgate_lives.gdlvl --name "GDLM 44 Hellgate lives"`:
