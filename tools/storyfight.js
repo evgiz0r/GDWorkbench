@@ -256,6 +256,17 @@ function kit({ xOfT, ctx }) {
     add(...poly([[x0 + sz * 0.15, y - sz * 0.55], [x0 + sz * 0.55, y - sz * 0.25], [x0 + sz * 0.75, y - sz * 0.62]], ch2, "B1", 3, [g, wisp]));
     add(...disc(x0 - sz * 0.12, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6), ...disc(x0 + sz * 0.06, y + sz * 0.25, sz * 0.06, eye, "B1", 8, [g, core], 6));
     add(rect(x0 - sz * 0.48, y + sz * 0.02, sz * 0.22, sz * 0.07, ch2, "B1", 6, [g, core], { rot: -15 }));
+    // v7 (Evgeni 2026-11-30: "can we slightly improve the ghosts visually?"): a soft aura round the body, a dark void
+    // under the hood the eyes glow out of, and a torn hem of three tatters that sway with the tail
+    if (o.look !== "v6") {
+      const aura = ctx.channel(rgb, { blend: true, opacity: 0.2 }), voidC = api._wvoid || (api._wvoid = ctx.channel([18, 10, 34])),
+        eyeG = api._weyeg || (api._weyeg = ctx.channel([255, 230, 110], { blend: true, opacity: 0.4 }));
+      add(...disc(x0 + sz * 0.05, y, sz * 0.62, aura, "B1", 1, [g, core], 14));
+      add(...disc(x0 - sz * 0.03, y + sz * 0.22, sz * 0.21, voidC, "B1", 6, [g, core], 10));
+      add(...disc(x0 - sz * 0.12, y + sz * 0.25, sz * 0.12, eyeG, "B1", 7, [g, core], 8), ...disc(x0 + sz * 0.06, y + sz * 0.25, sz * 0.12, eyeG, "B1", 7, [g, core], 8));
+      for (let i = 0; i < 3; i++) { const f = 0.15 + i * 0.3, ax = -0.3 + 0.45 * f, ay = -0.3 - 0.25 * f, bx = ax + 0.14, by = ay - 0.08;
+        add(...poly([[x0 + sz * ax, y + sz * ay], [x0 + sz * bx, y + sz * by], [x0 + sz * (ax + 0.02 * i), y + sz * (ay - 0.2 - 0.05 * (i % 2))]], ch2, "B1", 3, [g, wisp])); }
+    }
     // v5 boss (Evgeni 2026-11-30: "one that you need 5 hits and its the boss"): o.boss = horns and a crown of glow
     if (o.boss) { const hn = api._whn || (api._whn = ctx.channel([60, 16, 30])), gl = api._wgl || (api._wgl = ctx.channel([255, 90, 110], { blend: true, opacity: 0.35 }));
       add(...disc(x0, y + sz * 0.1, sz * 0.42, gl, "B1", 1, [g, core], 12));
