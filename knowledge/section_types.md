@@ -1189,7 +1189,7 @@ timings almost at all".
   600 ms. lib/difficulty.js already cut a window closing under SETTLE (300 ms) after a switch, so the stair path's flips cost
   nothing extra; v2 now has a REACT term (REACT_MS 600, REACT_PEN 0.1, a prior) and `portalreact.js mains` fits it on the PC
   (v2 per setting vs his ranking, Spearman -> knowledge/mains/react.json). The stair path keeps its flips: he likes them.
-- **A timed ball** (sectiongen `rollers`, `tight` 0 at normal -> 1 at harder, `o.ballTight`): the ball's windows were 300-500
+- **A timed ball** (sectiongen `rollers`, `tight` 0 at easy, 0.35 at normal, 1 at harder (was 0 up to normal: at normal the median window was 392 ms against 250, now 313), `o.ballTight`): the ball's windows were 300-500
   ms at hard because a surface ran on past its press with no end (a late flip rolled off the edge and still landed) and the
   band edge before a landing was bare (an early flip landed there). Now every surface ends in a spike, the band edge right
   before a landing carries spikes, the flip window narrows a quarter. Median window (tools/balltime.js, the player's window,
