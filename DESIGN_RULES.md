@@ -8,7 +8,14 @@ The long form of each rule, with his words and the sweeps, is in `knowledge/chec
 **Read this before building, judging or showing a level.** A new rule goes in here as one row AND in the checklist, in
 the same commit; a row's "no check yet" is replaced as soon as a tool catches it (CLAUDE.md "why didn't the AI catch it?").
 
-Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only a partial one** (marked ⚠ below).
+Counts (2026-11-30, after the "what the player sees" checks: tools/endscene.js, loosetext.js, beatearly.js, hudcheck.js, deathvis.js): 67 rules; 55 fully checked, **12 with no check yet or only a partial one** (marked ⚠ below).
+
+First sweep of the new checks (2026-11-30, `node tools/rules.js all --fast`, 35 numbered levels): BLACK endings on Hellgate's gate
+ending, Hellgate full / lives and TowerOfSkill (tower on a ghost run); STILL on FamilyGuard (GDLM 95) and the Hellgate chase;
+EMPTY on BoringAuto (GDLM 93) and the autos; text with no plate on the tower's floor labels and Hellgate lives' "-1 LIFE" /
+"CHECKPOINT"; FamilyGuard's six dialogue lines too short to read (2.1-2.8 s for 3-5 words); effects early on 12 levels (most
+in Night Shift, 7); the tower's HUD off screen ~2.5 s at 34 s (ghost run: check on a solved route); no hidden-player death
+without a burst in a numbered level (the depth lab has one).
 
 ## 1. Transitions and joins
 
@@ -24,7 +31,7 @@ Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only 
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |
 | Mode changes sit where the play is (no dip to a ground portal and back, next way in inside the portal's band) | `tools/joincheck.js` |
 | A new place is shown before the player gets there: camera early, entrance and exit marked, a small delay | `tools/joinarrival.js` (section changes), `tools/arrival.js` (teleports) |
-| Strong beats at a section change get a moment; events land on the hit or just after, never before | `tools/moments.js check` ("flat transition"); ⚠ no check yet that an event is not early |
+| Strong beats at a section change get a moment; events land on the hit or just after, never before | `tools/moments.js check` ("flat transition"), `tools/beatearly.js` (EARLY: an effect lands 40-350 ms before a strong hit, nothing on it; rules.js "beat early") |
 | Cuts follow the song: 4-bar phrases, in-mode changes and big instrument changes count as transitions | `tools/songplan.js`, `tools/cutcompare.js` (F1 vs the mains) |
 | A camera trigger covers the full height (the player can't jump over it) | ⚠ no check yet |
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
@@ -44,8 +51,8 @@ Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only 
 
 | rule | check |
 |---|---|
-| The last scene keeps going to the end: never a still or empty floor ending | `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
-| Never a full black-screen ending: the last place stays lit and moving under the signature | ⚠ no check yet (brightness of the last 5 s vs the level) |
+| The last scene keeps going to the end: never a still or empty floor ending | `tools/endscene.js` STILL / EMPTY (rules.js "ending"), `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
+| Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
 | The signature: quiet overlay over the last 5 s, top right, behind the player, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench"; a human with a Claude wand | `tools/signature.js` overlay (default in make.js, autobeat); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
 
@@ -53,12 +60,12 @@ Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only 
 
 | rule | check |
 |---|---|
-| Every word in a level is a designed sign (mounted, plate + frame, one type scale, eases in, out of the play) | `tools/levelsigns.js` (builds them) ⚠ no check that flags loose text |
-| A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold` ⚠ no check for text made elsewhere |
+| Every word in a level is a designed sign (mounted, plate + frame, one type scale, eases in, out of the play) | `tools/levelsigns.js` (builds them), `tools/loosetext.js` LOOSE (no plate behind the words; rules.js "text") |
+| A sign stays readable for 1.5 s + 0.55 s a word and rides with the camera | levelsigns.js `readHold`, `tools/loosetext.js` SHORT |
 | Words sit above their plate's layer (GD sorts z only inside one sprite sheet: plate on B2, words on B1) | `tools/textcover.js` |
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group) | `tools/machinery.js` |
-| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | ⚠ no check yet in GD after a respawn |
+| The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; rules.js "hud") ⚠ partial: GD after a respawn teleport is not simulated |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | A forward teleport (2902) fires every x trigger it jumps over | ⚠ no check yet |
@@ -108,7 +115,7 @@ Counts (2026-11-30): 67 rules; 51 fully checked, **16 with no check yet or only 
 | Coherent views: path goes right on screen, under the angle limit, view follows the climb, stays on the table | `tools/depth3d.js check` rules 2, 3, 6 |
 | Never hide gameplay: big props stand behind the path, never over the cube, its arc or the next 2 s | depth3d rule 11 |
 | A drawn screen / hole shows the whole playable band plus a margin | ⚠ no check yet |
-| Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | ⚠ no check yet |
+| Clear death visibility: a death burst at the drawn avatar's spot, the killer flashing | `tools/deathvis.js` NODEATH (hidden player with play and no on-death 1812 burst; rules.js "death") ⚠ partial: the burst's spot and the killer's flash are not checked |
 | A later scene placed in the world stays hidden until its cut | ⚠ no check yet (storyloop frames only) |
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
 
@@ -128,7 +135,9 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    <level>` (the judge card). Fix by the generator, never a spot fix.
 5. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
    effects on the music, the signature. Then `tools/bgseam.js`, `tools/actorview.js`, `tools/popin.js`,
-   `tools/decogeom.js`, `tools/textcover.js`, `tools/machinery.js`, `tools/visualjudge.js shots --sections`.
+   `tools/decogeom.js`, `tools/textcover.js`, `tools/machinery.js`, `tools/visualjudge.js shots --sections`; what the player
+   sees: `tools/endscene.js`, `tools/loosetext.js`, `tools/beatearly.js`, `tools/hudcheck.js`, `tools/deathvis.js` (all in
+   `node tools/rules.js <level>`).
 6. **Self-iterate off GD.** Render, judge, fix, repeat (viewer video / `tools/storyloop.js` sheets) until it holds up.
 7. **Viewer first.** `node tools/wip.js put <level> --session <name> --note "..."` + the ArtifactData call; the level
    page; send him the link (`node tools/link.js <level> --zoom 0.5 --beats --md`) and name what to look at.
