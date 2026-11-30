@@ -59,7 +59,10 @@ function build(ctx, o) {
 
   // 1  the room: a cover over the 2D level locked to the camera; the floor, the far wall with its paper, the near skirting
   const room = o.pal || {}, wallC = room.wall || [226, 200, 166], floorC = room.floor || [160, 106, 62];
-  add(D3.tiles(xS - 700, xS + 900, -400, 700, C(room.dark || [44, 32, 30]), "T2", -30, [gCv]));
+  add(D3.tiles(xS - 900, xS + 1300, -500, 1100, C(room.dark || [44, 32, 30]), "T2", -30, [gCv]));
+  // the level's background goes the room's dark too (2026-11-30: the TV's orange sky stayed behind the room and showed round it
+  // once the ending zoomed out)
+  add([T.colour(X(o.cut) - 20, 1000, room.dark || [44, 32, 30], 0)]);
   const x0 = X(o.cut) - 300, x1 = X(o.end) + 900, xd = X(o.door);
   // the floor: boards along the walls, alternating shades, thin seams; a rug under the sofa
   const b1 = C(floorC), b2 = C(floorC.map(v => Math.round(v * 0.9))), seam = C(floorC.map(v => Math.round(v * 0.62)));
@@ -207,7 +210,7 @@ function build(ctx, o) {
     { const e = S(cxm - 17 * sc / KX, ca - 5 * sc, 16 * sc), e2 = S(cxm - 17 * sc / KX, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
       for (const p of [e, e2]) out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, s: 0.13, groups: [gT, gCat] })); }
     const z = C([60, 60, 80]), gZ = ctx.group(), zp = S(cxm, ca, 60);
-    add([K.text(zp[0] - 6, zp[1], "z", 0.45, { ch: z, z: "T2", zo: 70, groups: [gT, gZ] }), K.text(zp[0] + 8, zp[1] + 16, "z", 0.6, { ch: z, z: "T2", zo: 70, groups: [gT, gZ] })]);
+    add([K.text(zp[0] - 6, zp[1], "z", 0.45, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] }), K.text(zp[0] + 8, zp[1] + 16, "z", 0.6, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] })]);
     const tc = o.cat, mark = C([255, 120, 70]), gB = ctx.hideAtStart(ctx.group()), bp = S(cxm, ca, 70);
     add(D3.poly([[bp[0] - 2, bp[1]], [bp[0] + 2, bp[1]], [bp[0] + 3, bp[1] + 18], [bp[0] - 3, bp[1] + 18]], mark, "T2", 71, [gT, gCat, gB]));
     add(D3.poly([[bp[0] - 2.5, bp[1] - 8], [bp[0] + 2.5, bp[1] - 8], [bp[0] + 2.5, bp[1] - 3], [bp[0] - 2.5, bp[1] - 3]], mark, "T2", 71, [gT, gCat, gB]));
@@ -288,14 +291,17 @@ function build(ctx, o) {
     // original goes, in the same frame as the zoom drops from E.zS to E.zS / E.s, so nothing moves on screen; the screen still
     // shows its glow then, so the level behind it never jumps either. (A scale trigger on the room did the same smoothly, but the
     // copy needs nothing GD's scale-about-a-moving-centre might do differently.)
-    const tS = E.a1 - 0.5, gCopy = ctx.group(), gOrig = ctx.group();
+    const endSh = E.endShift || [0, 0], tS = E.a1 - 0.5, gCopy = ctx.group(), gOrig = ctx.group();
     add([T.lockCamera(X(tA), gT, o.endAll - tA, {}), T.lockCamera(X(tA), gCv, o.endAll - tA, {}),
       T.move(X(tA), gT, mv[0], mv[1], tS - tA - 0.1, 2), T.move(X(tA), gCv, mv[0], mv[1], tS - tA - 0.1, 2),
       T.zoomE(X(tA), E.zS, tS - tA, 2), T.camOffset(X(tA), 0, camDy, tS - tA, 2),
       T.toggle(5, gCopy, false), T.toggle(X(tS), gCopy, true), T.toggle(X(tS), gOrig, false), T.zoomE(X(tS), E.zS / E.s, 0, 0),
       T.camOffset(X(tS), E.offX[0], camDy, 0, 0),
       T.alpha(X(tS + 0.1), gScr, 0, 0.4),
-      T.zoomE(X(E.a1), E.zEnd, E.tFull - E.a1, 0), T.camOffset(X(E.a1), E.offX[1], camDy, E.tFull - E.a1, 0)]);
+      T.zoomE(X(E.a1), E.zEnd, E.tFull - E.a1, 0), T.camOffset(X(E.a1), E.offX[1] + endSh[0], camDy - endSh[1], E.tFull - E.a1, 0)]);
+    // the slow zoom also centres the screen in the view: the room (locked) and the world (camera offset) move together, so the
+    // little level stays in the hole while the hole comes to the middle (E.endShift, copy units, measured on the viewer)
+    if (endSh[0] || endSh[1]) add([T.move(X(E.a1), gT, -endSh[0], endSh[1], E.tFull - E.a1, 0), T.move(X(E.a1), gCv, -endSh[0], endSh[1], E.tFull - E.a1, 0)]);
     // the ball into the screen
     add([T.scale(X(o.into), gBall, 0.2, 0.2, 0.3, { centre: gC }), T.alpha(X(o.into), gBall, 0, 0.3)]);
     // cut the hole: every room piece behind the screen is split round it (tiles), or dropped (other shapes inside it)
@@ -310,7 +316,7 @@ function build(ctx, o) {
       const mk = (x0, x1, y0, y1) => { if (x1 - x0 > 0.3 && y1 - y0 > 0.3) { const n = Object.assign({}, q, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, props: Object.assign({}, q.props) }); delete n.props[32]; n.props[128] = String(+((x1 - x0 + 0.3) / 30).toFixed(4)); n.props[129] = String(+((y1 - y0 + 0.3) / 30).toFixed(4)); keep.push(n); } };
       mk(a0x, a1x, Math.max(a0y, hy1), a1y); mk(a0x, a1x, a0y, Math.min(a1y, hy0)); mk(a0x, Math.max(a0x, hx0), Math.max(a0y, hy0), Math.min(a1y, hy1)); mk(Math.min(a1x, hx1), a1x, Math.max(a0y, hy0), Math.min(a1y, hy1)); }
     out.length = 0; out.push(...keep);
-    { const Hx = (hole.x0 + hole.x1) / 2, Hy = (hole.y0 + hole.y1) / 2, vw = 570 / (E.zS / E.s) / E.s / 2 + 40, vh = 320 / (E.zS / E.s) / E.s / 2 + 40, copies = [];
+    { const Hx = (hole.x0 + hole.x1) / 2, Hy = (hole.y0 + hole.y1) / 2, vw = 570 / (E.zS / E.s) / E.s / 2 + 140, vh = 320 / (E.zS / E.s) / E.s / 2 + 140, copies = [];
       for (const q of out) { const g = String((q.props || {})[57] || "").split("."); if (!(g.includes(String(gT)) || g.includes(String(gCv)))) continue;
         if ([901, 1913, 1916, 1049, 1007, 1346].includes(q.id)) continue;
         q.props[57] = g.concat(String(gOrig)).filter(Boolean).join(".");
@@ -320,6 +326,11 @@ function build(ctx, o) {
         const n = Object.assign({}, q, { x: Hx + (q.x - Hx) * E.s, y: Hy + (q.y - Hy) * E.s, props: Object.assign({}, q.props) });
         delete n.props[32]; n.props[128] = String(+(sx * E.s).toFixed(4)); n.props[129] = String(+(sy * E.s).toFixed(4));
         n.props[57] = g.concat(String(gCopy)).filter(Boolean).join("."); copies.push(n); }
+      // the dark canvas is locked to the camera apart from the room (gCv), so it is not near the hole in level space: the copy
+      // gets its own, behind it, as wide as the zoomed-out view (round 19: the inner sky showed round the room on the swap)
+      { const X0 = Hx - (vw + 200) * E.s, X1 = Hx + (vw + 200) * E.s, Y0 = Hy - (vh + 200) * E.s, Y1 = Hy + (vh + 200) * E.s;
+        const h0 = Hx + (hole.x0 - Hx) * E.s, h1 = Hx + (hole.x1 - Hx) * E.s, v0 = Hy + (hole.y0 - Hy) * E.s, v1 = Hy + (hole.y1 - Hy) * E.s, dk = C(room.dark || [44, 32, 30]);
+        for (const [a0, a1, b0, b1] of [[X0, X1, v1, Y1], [X0, X1, Y0, v0], [X0, h0, v0, v1], [h1, X1, v0, v1]]) copies.push(...D3.tiles(a0, a1, b0, b1, dk, "T2", -31, [gT, gCopy])); }
       out.push(...copies); notes.push({ level: "INFO", what: `the ending's room copy: ${copies.length} objects` }); }
     const hwS = (hole.x1 - hole.x0) / 2 * E.s, hhS = (hole.y1 - hole.y0) / 2 * E.s;
     model = { hw: hwS, hh: hhS, anchor: X(tA) + scr[0] };

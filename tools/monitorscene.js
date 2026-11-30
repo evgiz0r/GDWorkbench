@@ -40,9 +40,9 @@ function buildWindow(ctx, o) {
   const scan = C([0, 0, 0], 0.08); for (let y = iy0 + 6; y < iy1; y += 12) R(ix0, ix1, y, y + 1.4, scan, "T1", 39);
   add([T.lockCamera(X(tA), gIn, dur, { y: false }), T.alpha(X(tA), gIn, 1, 0), T.showPlayer(X(o.a1 - 0.2))]);
   if (o.complete) { const xc = X(o.complete), gL = ctx.hideAtStart(ctx.group()), gStar = ctx.hideAtStart(ctx.group()), gold = C([255, 214, 70]), wht = C([255, 255, 255]);
-    const tx = A - 70, ty = Yh + 30;
+    const tx = A - 70, ty = Yh + 5;
     add([K.text(tx, ty, "LEVEL COMPLETE!", 0.9, { ch: gold, z: "T3", zo: 70, groups: [gL] })]);
-    add([K.text(tx, ty - 40, "GD inside GD inside GD", 0.4, { ch: wht, z: "T3", zo: 70, groups: [gL] })]);
+    add([K.text(tx, ty - 35, "GD inside GD inside GD", 0.4, { ch: wht, z: "T3", zo: 70, groups: [gL] })]);
     for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, r = 120 + (k % 2) * 24; out.push(O(497, A + Math.cos(a) * r, ty - 10 + Math.sin(a) * r * 0.45, { ch: k % 2 ? gold : wht, z: "T3", zo: 69, s: (4 + (k % 3)) / 15, groups: [gStar] })); }
     add([T.lockCamera(X(tA), gL, dur, { y: false }), T.lockCamera(X(tA), gStar, dur, { y: false }), T.move(X(tA), gL, 0, 120, 0, 0),
       T.alpha(xc, gL, 1, 0.1), T.move(xc, gL, 0, -120, 0.45, 8), T.hidePlayer(xc), T.alpha(xc + 40, gStar, 1, 0.2)]);

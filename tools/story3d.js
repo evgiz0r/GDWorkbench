@@ -78,7 +78,7 @@ for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity
 // that scene. and it goes sllooooooooooowly bigger until its full screen ... with the whole scene around"): one shot -- the
 // room's own monitor (tools/ballroom.js ROOM.ending) opens into a window on this small level and grows to the full view
 const MON = { a0: 60.45, a1: 62.35, complete: 68.3, end: 72.6, Yh: 80, band: [0, 160] };
-ROOM.ending = { a0: MON.a0, a1: MON.a1, s: 3.3, zS: 1.5, zEnd: 1.6, tFull: 70.5, Yh: MON.Yh, camY: 195, offX: [-100, -10] };
+ROOM.ending = { a0: MON.a0, a1: MON.a1, s: 3.3, zS: 1.5, zEnd: 1.75, tFull: 70.5, Yh: MON.Yh, camY: 195, offX: [-100, -10], endShift: [10, -81] };
 ROOM.endAll = MON.end + 1;
 put("spike", 62.9, 0); put("spike", 63.7, 0); o.push(["spike", col(63.7) + 1, 0]);
 for (let k = 0; k < 4; k++) o.push(["block", col(64.6) + k, 0]); for (let k = 0; k < 2; k++) o.push(["block", col(65.0) + k, 1]);
