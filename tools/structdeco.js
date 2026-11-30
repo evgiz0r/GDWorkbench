@@ -37,9 +37,10 @@ const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOO
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields
-// the structures' patterns by stretch of the level: group TEX_G0 + one per 4 blocks, so a scene can move the pattern
-// (scenes/decochunk.js `texfx`); past the last group they all share it
-const TEX_G0 = 6200, TEX_N = 600, TEXG = x => TEX_G0 + Math.max(0, Math.min(TEX_N - 1, Math.floor(x / 120)));
+// the structures' patterns by block column: group TEX_G0 + one per column (Evgeni 2026-11-30: 4-block stretches "jumping
+// between the structures" -- the motion must move in small chunks), so a scene can move the pattern (scenes/decochunk.js
+// `texfx`); columns TEX_N apart (18000 units, never on screen together) share a group
+const TEX_W = 30, TEX_G0 = 6200, TEX_N = 600, TEXC = x => Math.floor(x / TEX_W), TEXG = x => TEX_G0 + (((TEXC(x) % TEX_N) + TEX_N) % TEX_N);
 function normalise(opts, spec = {}) {
   if (opts === true || opts == null) opts = {};
   const DT = require("./designthemes.js");
@@ -252,7 +253,7 @@ function indicators(spec) {
   return Object.assign({}, ind, ind.style ? {} : { style: o.secs.map(s => [s.from, s.indicator || "chevron"]) },
     ind.colour ? {} : { colour: o.secs.map(s => [s.from, s.indicatorColour || "auto"]) });
 }
-module.exports = { TEX_G0, TEX_N, TEXG, pass, apply, normalise, indicators };
+module.exports = { TEX_W, TEX_G0, TEX_N, TEXC, TEXG, pass, apply, normalise, indicators };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }
