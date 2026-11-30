@@ -172,7 +172,10 @@ function painter(st, C, o = {}) {
   // problematic" -- each cell's strip stopped short, so every joint along the slope showed a dark notch)
   const HY = hyps(st.S), onAt = (h, sg) => { const tx = -h.ny * sg, ty = h.nx * sg;
     return HY.some(g => g !== h && Math.abs(g.rot - h.rot) < 1 && Math.abs(g.mx - (h.mx + tx * 30 * Math.SQRT2)) < 2 && Math.abs(g.my - (h.my + ty * 30 * Math.SQRT2)) < 2); };
-  const slant = (h, a, b, role, zo, extra = {}) => { const m = (a + b) / 2, cut = b + LW, c0 = onAt(h, -1) ? 0 : cut, c1 = onAt(h, 1) ? 0 : cut;
+  // a slant's end meets a flat edge when the cell past its corner (along the slant, a little in) is body: then the line runs
+// to the corner and meets the flat line ("a gap in the white and brown lines" at both ends of a ramp, Evgeni 2026-11-30)
+const flatAt = (h, sg) => { const tx = -h.ny * sg, ty = h.nx * sg, d = 15 * Math.SQRT2 + 4; return st.S.has(key(Math.floor((h.mx + tx * d - h.nx * 6) / 30), Math.floor((h.my + ty * d - h.ny * 6) / 30))); };
+const slant = (h, a, b, role, zo, extra = {}) => { const m = (a + b) / 2, cut = b + LW, end = sg => onAt(h, sg) ? 0 : flatAt(h, sg) ? -(b - a) * 0.4 : cut, c0 = end(-1), c1 = end(1);
     const len = Math.max(0.1, 30 * Math.SQRT2 - c0 - c1), sh = (c0 - c1) / 2, tx = -h.ny, ty = h.nx;
     out.push(K.obj(211, X0 + h.mx + h.nx * m + tx * sh, Y0 + h.my + h.ny * m + ty * sh, Object.assign({ ch: C[role], z: "T1", zo, sx: len / 30, sy: (b - a) / 30, rot: h.rot, groups: o.groups }, extra))); };
   return { out, rect, tri, fill, slant, X0, Y0, groups: o.groups };
@@ -353,7 +356,11 @@ function shade(st, p, C, o = {}) {
   // slopes have some different themeing than the blocks near them" -- they were the full base colour, lighter than the
   // shaded squares next to them): the mean of its cell's top and bottom value
   const kOf = (c, r) => { let k = 0; while (S.has(key(c, r + k + 1))) k++; return k; };
-  tris(S, I).forEach(t => { const k = kOf(Math.floor(t.x / 30), Math.floor(t.y / 30)); p.tri(t, "base", 9, { hsv: v((SV(k) + SV(k + 1)) / 2) }); });
+  // a slope cell's fill reaches its legs (inset only on the slant): with the legs inset too, the rings under it showed as a
+  // dark triangle in every slope cell ("still some black places")
+  for (const [c, r] of cellsOf(S)) { const kd = kindOf(S, c, r); if (kd === "#") continue; const L = 30 - 1.5 * Math.SQRT2;
+    let cx = 30 - L / 2, cy = L / 2; if (kd[1] === "l") cx = 30 - cx; if (kd[0] === "t") cy = 30 - cy;
+    const k = kOf(c, r); p.tri({ x: c * 30 + cx, y: r * 30 + cy, L, flipX: kd[1] === "l", flipY: kd[0] === "t", kind: kd }, "base", 9, { hsv: v((SV(k) + SV(k + 1)) / 2) }); }
   for (const q of region(S, I)) {
     // split the piece into cell rows; each row's k from the column at its middle (pieces are merged along rows first)
     for (let r = Math.floor(q[1] / 30); r * 30 < q[3]; r++) {
@@ -383,24 +390,38 @@ function shade(st, p, C, o = {}) {
 //   inlay     every other cell an outlined shape (diamond, ring, triangle) inlaid in the body, placed symmetrically
 // (a floor's bottom row counts as inside: nothing is below it in view)
 const inCells = (S, st) => cellsOf(S).filter(([c, r]) => isSq(S, c, r) && isSq(S, c + 1, r) && isSq(S, c - 1, r) && isSq(S, c, r + 1) && (isSq(S, c, r - 1) || (st && st.oy + r * 30 < -30)));
+// the texture covers EVERY body cell (Evgeni 2026-11-30: "the pattern doesnt fully extend everywhere"): a stripe stays inside
+// its own square cell (corner to corner), and in a slope cell only the half on the body side of the slant is drawn
 function stripes(st, p, C, rot, zo) {
-  for (const [c, r] of inCells(st.S, st)) { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15;
+  const up = rot === 315;   // rising to the right
+  for (const [c, r] of cellsOf(st.S)) { const k = kindOf(st.S, c, r); if (k === "#") continue;
+    const rising = k === "br" || k === "tl"; if (rising === up) continue;   // parallel to the slant: it would lie on it
+    const fx = k[1] === "r" ? 1 : -1, fy = k[0] === "b" ? -1 : 1, L = 15 * Math.SQRT2;   // towards the filled corner
+    const cx = p.X0 + c * 30 + 15 + fx * 7.5, cy = p.Y0 + r * 30 + 15 + fy * 7.5;
+    p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (L + 0.3) / 30, sy: 3.2 / 30, rot, groups: p.groups })); }
+  for (const [c, r] of cellsOf(st.S).filter(([c, r]) => isSq(st.S, c, r))) { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15;
     p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 3.2 / 30, rot, groups: p.groups }));
     p.out.push(K.obj(211, cx + (rot === 315 ? -1 : 1), cy + 1, { ch: C.hi, z: "T1", zo: zo + 1, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 0.9 / 30, rot, hsv: "0a1a0.35a0a0", groups: p.groups })); }
 }
 const TEXTURES = {
   tiles(st, p, C) {
-    const cs = inCells(st.S, st), H = [], V = [];
+    const cs = cellsOf(st.S).filter(([c, r]) => isSq(st.S, c, r)), H = [], V = [];
     for (const [c, r] of cs) { const x = c * 30, y = r * 30;
       for (const [i, j] of [[0, 0], [1, 1]]) p.rect([x + i * 15, y + j * 15, x + i * 15 + 15, y + j * 15 + 15], "base", 11, { hsv: "0a1a0.78a0a0" });
       for (const k of [0, 15]) { H.push([x, y + k - 0.9, x + 30, y + k + 0.9]); V.push([x + k - 0.9, y, x + k + 0.9, y + 30]); } }
+    // slope cells: the checker square in the filled corner, and the grid lines from the cell's legs to its centre
+    for (const [c, r] of cellsOf(st.S)) { const kd = kindOf(st.S, c, r); if (kd === "#") continue; const x = c * 30, y = r * 30;
+      const i = kd[1] === "r" ? 1 : 0, j = kd[0] === "b" ? 0 : 1;
+      if (i === j) p.rect([x + i * 15, y + j * 15, x + i * 15 + 15, y + j * 15 + 15], "base", 11, { hsv: "0a1a0.78a0a0" });
+      H.push([x + i * 15, y + j * 30 - 0.9, x + i * 15 + 15, y + j * 30 + 0.9], [x + i * 15, y + 15 - 0.9, x + i * 15 + 15, y + 15 + 0.9]);
+      V.push([x + i * 30 - 0.9, y + j * 15, x + i * 30 + 0.9, y + j * 15 + 15], [x + 15 - 0.9, y + j * 15, x + 15 + 0.9, y + j * 15 + 15]); }
     merge(H).forEach(q => p.rect(q, "inline", 12)); merge(V).forEach(q => p.rect(q, "inline", 12));
     for (const [c, r] of cs) p.rect([c * 30 + 15 - 1.4, r * 30 + 15 - 1.4, c * 30 + 15 + 1.4, r * 30 + 15 + 1.4], "hi", 13, { hsv: "0a1a0.6a0a0" });
   },
   diagonal(st, p, C) { stripes(st, p, C, 315, 11); },
   hatch(st, p, C) { stripes(st, p, C, 315, 11); stripes(st, p, C, 45, 11); },
   inlay(st, p, C, o) {
-    const shapes = o.shapes || ["diamond", "ring", "tri"], cs = inCells(st.S, st).filter(([c, r]) => ((c + r) % 2 + 2) % 2 === 0);
+    const shapes = o.shapes || ["diamond", "ring", "tri"], cs = cellsOf(st.S).filter(([c, r]) => isSq(st.S, c, r) && ((c + r) % 2 + 2) % 2 === 0);
     cs.forEach(([c, r]) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, sh = shapes[((Math.abs(c) >> 1) + Math.abs(r)) % shapes.length], g = p.groups;
       if (sh === "diamond") { p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo: 11, sx: 0.52, sy: 0.52, rot: 45, groups: g }), K.obj(211, cx, cy, { ch: C.hi, z: "T1", zo: 12, sx: 0.36, sy: 0.36, rot: 45, hsv: "0a1a0.55a0a0", groups: g }), K.obj(211, cx, cy, { ch: C.base, z: "T1", zo: 13, sx: 0.22, sy: 0.22, rot: 45, groups: g })); }
       else if (sh === "ring") { p.out.push(K.obj(1764, cx, cy, { ch: C.inline, z: "T1", zo: 11, sx: 2.6, sy: 2.6, groups: g }), K.obj(1764, cx, cy, { ch: C.hi, z: "T1", zo: 12, sx: 2.0, sy: 2.0, hsv: "0a1a0.55a0a0", groups: g }), K.obj(1764, cx, cy, { ch: C.base, z: "T1", zo: 13, sx: 1.3, sy: 1.3, groups: g })); }

@@ -92,10 +92,28 @@ const SCENES = {
     for (let x = x0 + 300; x < x1; x += 900 + R() * 700) { let y = 400, cx = x;
       while (y > 130) { const len = 40 + R() * 40, ang = (R() - 0.5) * 50; rest.push(K.obj(1293, cx, y - len / 2, { ch: CH.light, z: "B5", zo: -11, sx: 0.9, sy: len / 30, rot: ang }));
         cx += Math.sin(ang * Math.PI / 180) * len; y -= len * 0.9; } }
-    for (let x = x0 + 80; x < x1; x += 220 + R() * 260) { const w = 30 + R() * 50, y = 180 + R() * 240, h = 30 + R() * 60;
-      mid.push(sq(x - w, y, x + w, y + 12 + R() * 14, CH.mid, "B4", -8), ...spire(x, y, w, h, CH.mid, "B4", -8, true)); }
+    // floating rocks: on the far colour, small, a lit rim on top (Evgeni 2026-11-30: a big one on the mid colour "feels like a
+    // black bulb in the middle"; the one that blended was the far-coloured kind)
+    for (let x = x0 + 80; x < x1; x += 220 + R() * 260) { const w = 18 + R() * 26, y = 200 + R() * 220, h = 22 + R() * 34, t = 8 + R() * 8;
+      far.push(sq(x - w, y, x + w, y + t, CH.far, "B5", -9), ...spire(x, y, w, h, CH.far, "B5", -9, true));
+      rest.push(K.obj(211, x, y + t, { ch: CH.lit, z: "B5", zo: -8, sx: (2 * w) / 30, sy: 0.08 })); }
     return { far, mid, rest }; },
 };
+// the sky over a scene (Evgeni 2026-11-30: "the background is very empty, what did we want to fill these with?"): a big
+// glowing body far back every ~1500 units -- a sun ring, an eye, a moon -- and a band of the scene's own floating things in
+// the open middle of the view, all on the far colour or a blending light, so nothing reads as gameplay
+function skyFill(scene, x0, x1, CH, R) { const out = [];
+  for (let x = x0 + 500 + R() * 400; x < x1; x += 1300 + R() * 600) { const y = 300 + R() * 120, s = 4 + R() * 2;
+    out.push(K.obj(1764, x, y, { ch: CH.light, z: "B5", zo: -15, s: s * 1.6 }), K.obj(1764, x, y, { ch: CH.far, z: "B5", zo: -14, s }));
+    if (scene === "rift" || scene === "cave") out.push(K.obj(1764, x, y, { ch: CH.lit, z: "B5", zo: -13, s: s * 0.28 }));   // the eye's pupil
+    else out.push(K.obj(1764, x, y, { ch: CH.light, z: "B5", zo: -13, s: s * 0.8 })); }   // a sun ring
+  const bits = { cave: "drip", ruins: "slab", lavasea: "ember", city: "window", rift: "shard" }[scene] || "ember";
+  for (let x = x0; x < x1; x += 40 + R() * 70) { const y = 140 + R() * 300;
+    if (bits === "ember") out.push(K.obj(1764, x, y, { ch: CH.lit, z: "B5", zo: -11, s: 0.05 + R() * 0.08 }));
+    else if (bits === "slab" || bits === "shard") out.push(K.obj(211, x, y, { ch: CH.far, z: "B5", zo: -11, sx: 0.2 + R() * 0.5, sy: 0.12 + R() * 0.25, rot: (R() - 0.5) * 70 }));
+    else if (bits === "drip") out.push(K.obj(211, x, y + 120, { ch: CH.far, z: "B5", zo: -11, sx: 0.06, sy: 0.6 + R() * 1.6 }));
+    else out.push(K.obj(211, x, y, { ch: CH.lit, z: "B5", zo: -11, sx: 0.15, sy: 0.2 })); }
+  return out; }
 // a rung's colours turned to a level palette's hue (tools/palettecheck.js levelPalette, the orchestrator's colour; the deco
 // thread 2026-11-29): HELL is drawn around hue HUE0, each colour keeps its saturation and value
 const HUE0 = 8;
@@ -129,7 +147,7 @@ function draw(spans, o = {}) {
       out.push(...K.splitLong([grad(bx0, o.continuous ? -60 : 0, xe, hh, CH.hor, "B5", -19), grad(bx0, fy0, xe, fy1, CH.fog, "B4", -9)]));
       const TL = o.continuous ? 1600 : 0, RG = o.continuous ? peaks : range;
       let far, mid;
-      if (o.continuous && o.scene && SCENES[o.scene]) { const S = SCENES[o.scene](bx0, bx1 - 300, CH, R); far = S.far; mid = S.mid; out.push(...far, ...mid, ...S.rest); }
+      if (o.continuous && o.scene && SCENES[o.scene]) { const S = SCENES[o.scene](bx0, bx1 - 300, CH, R); far = S.far; mid = S.mid; out.push(...far, ...mid, ...S.rest, ...skyFill(o.scene, bx0, bx1 - 300, CH, R)); }
       else { far = RG(bx0, bx1, 120, 90, CH.far, "B5", -10, R, 140, TL); mid = RG(bx0, bx1, 70, 60, CH.mid, "B4", -8, R, 110, TL);
         out.push(...far, ...mid, ...RG(bx0, bx1, 25, 40, CH.near, "B3", -6, R, 80, TL)); }
       // o.pulse: the far and mid ranges again on one blending channel just in front of each, so a scene can make the

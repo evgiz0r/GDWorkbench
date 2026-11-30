@@ -47,6 +47,14 @@ const RINGS = [1, 0.8, 0.6, 0.4, 0.2];
 // stretch up / right along the depth so the outline is one closed glow
 function capsules(st, out, k, ch, d = 0) {
   const G = require("../glowlab.js"), R = k.width, z = k.where === "inside" ? "T1" : "B1", zo = k.where === "inside" ? 9 : 2;
+  // a small piece (a slab, a floating block, 3 x 3 cells or less) gets one round glow, smaller than the edge halo (Evgeni
+  // 2026-11-30: the square halo round a block above the ground "feels too strong and too squary ... much more small, or radial")
+  { const cs = [...st.S].map(q => q.split(",").map(Number)); if (cs.length && k.where !== "inside") {
+    const xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1;
+    if (w <= 3 && h <= 3) { const ox = st.ox != null ? st.ox : (st.x0 || 0), oy = st.oy != null ? st.oy : 0;
+      const cx = ox + (Math.min(...xs) + w / 2) * 30 + d / 2, cy = oy + (Math.min(...ys) + h / 2) * 30 + d / 2, rad = Math.max(w, h) * 15 + R * 0.5;
+      for (const f of RINGS) out.push(K.obj(1764, cx, cy, { ch, z, zo, s: (rad * (0.55 + 0.45 * f)) / 4 * 0.6 }));
+      return; } } }
   const off = k.where === "outside" ? R * 0.15 : k.where === "inside" ? -R * 0.9 - 2.4 : 0, back = k.where !== "inside" && d > 0;
   for (const side of G.SIDES) for (const e of G.edgeLines(st, side)) {
     const n = { N: [0, 1], S: [0, -1], E: [1, 0], W: [-1, 0] }[side], far = back && (side === "N" || side === "E");
