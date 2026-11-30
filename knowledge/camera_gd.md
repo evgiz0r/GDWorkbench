@@ -24,6 +24,16 @@ the gameplay we generated top to bottom (or what's needed)".
   player's screen y passes ~250, down under ~70, settles grounded players at 120, mirrored upside down. lib/camera.js is off by
   up to ~4 blocks in ThroughHell's upside-down cube; **open** (fit it on the logs before trusting cube framing numbers).
 
+## GDLM 98 camera lab (2026-11-30, played in GD from file, cleared, 5032 ticks)
+
+- A zoom keeps the view's bottom fixed: confirmed (zoom 0.7 / 0.5 with no offset sit low, 1.4 high, as the sim said).
+- The centring offset moves the camera by exactly its value going up (1.4 + 45.7) and a little down (0.7 - 68.6: centred to
+  ~0.5 block).
+- **GD never takes the camera under its ground floor (cam y 0).** At zoom 0.5 the -160 offset moved it down only ~70, then it
+  stopped: a band that sits on the ground stays ~2 blocks low at zoom 0.5, and no offset can fix that. The sim (tools/sceneview.js
+  `view`) now clamps the view's bottom at -CAM.BELOW the same way, so gdframe flags it. A big zoom-out of a ground-level band
+  needs the band raised (or a smaller zoom-out), not an offset.
+
 ## The check
 
 `node tools/gdframe.js [level ...]` (no args: the release levels; rules.js "framing"): along the route with the camera above, the
@@ -35,5 +45,4 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 
 ## Open
 
-- **GDLM 98 camera lab, run 1 (2026-11-30, LABS.md): GD's camera y never goes below 0.** A downward offset (1916) moves the camera only as far as its height above 0: at zoom 0.7 the -68.6 offset applied in full (band ~0.5 block above the middle), at zoom 0.5 the -160 offset stopped after 70 (camera y 0) and the band stayed ~2 blocks low; +45.7 at zoom 1.4 applied in full. So a big zoom-out near the ground cannot be centred by an offset; the sim camera (lib/camera.js / sceneview) and tools/zoomcentre.js need the floor at 0 (open: the camera thread). Raise the band instead (play higher), or zoom out less near the ground.
 - The cube dead-zone camera in lib/camera.js (viewer and checks).
