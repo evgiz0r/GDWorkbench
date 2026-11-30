@@ -635,3 +635,11 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   Signs and the signature on T3 / T4 over the play ("the blocks sometimes hide them"; textcover COVERED). The pong keeps score
   ("add a score in the pong - 67 - 0"): one side counts 0 -> 67, faster and faster, on a small plate over the play
   (arcadefx pong `score`: a text object per digit value swapped by alpha).
+- **v6 (Evgeni 2026-11-30):** the pong score is earned: "we gain point without winning a point ... starts from 66-0 and we score
+  one more" -- 66 - 0 from the start of play, the last rally ends on a shot the right paddle misses (it reaches the wrong way, the
+  ball fades at the glass), then 67 - 0 with a flash. The tetris ends empty: "it feels triggering that we leave without emptying
+  ... ends on a bit where all 4 rows do a bang" -- arcadefx `perfectScript` (a seeded search: the bottom 4 rows filled but one
+  well column, each piece dropped straight onto what is there, no early line), the last 6 pieces at double speed, an I into the
+  well on the song's entry (beat 228, 81.8 s): the board flashes white, the rows go bottom to top, the well is empty. The "OK OK"
+  sign moved after it (beat 231.5). The ending (rules.js "ending", PR 214: the last 2 s at 14% drawn vs the level's 30%): the
+  snake stays to the end and a second, larger Game of Life fills the sky from beat 246 past the end.

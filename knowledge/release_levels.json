@@ -207,7 +207,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v5",
+      "version": "GDLM 93 v6",
       "stage": "viewer",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -222,16 +222,19 @@
         "v4: signs bigger for the zoom, BORING spaced for GD's font (checks: textcover LETTERS / SMALL)",
         "v4: a pumping circle round the icon from the tetris on; the floor flashes on every beat; a bright finale (endbright.py: end light 16 -> 44)",
         "v5: Game of Life as the opening's sky, a self-playing snake and the song's equalizer in the finale, the waveform along the floor (tools/gridfx.js, lab levels/lab/gdlm_grid_lab)",
-        "v5: every sign and the signature drawn over the gameplay (T3 / T4); textcover COVERED checks"
+        "v5: every sign and the signature drawn over the gameplay (T3 / T4); textcover COVERED checks",
+        "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
+        "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
+        "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)"
       ],
       "open": [
-        "v5 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
+        "v6 in GD: the computed panels (thousands of alpha triggers), the pumping circle, the bright finale"
       ],
       "shots": [
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
-          "t": 75.27,
-          "cap": "pumping circle at the tetris"
+          "t": 81.9,
+          "cap": "tetris ends on a 4-line bang"
         },
         {
           "file": "levels/gdlm_93_highscore_auto.gdlvl",
