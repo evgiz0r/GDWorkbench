@@ -81,6 +81,9 @@ without a burst in a numbered level (the depth lab has one).
 | No text under GD's "Attempt N" at the start | rules.js "attempt counter" |
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
+| The HUD is small and in the corner at the level's own zoom; its word and icon never overlap (Evgeni 2026-11-30, tower v8: "too centered ... the face covers the text") | `tools/hudcheck.js` WIDE + CORNER at a steady zoom; lib/lives.js `hudStack` / `hudZoom` |
+| No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
+| A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
@@ -130,6 +133,7 @@ without a burst in a numbered level (the depth lab has one).
 | A caught coin reads as collected, never just gone: hop + flash + rays + sparks, a spin, a glint, dissolves upward (`tools/coinkit.js` collect `fx`; Evgeni 2026-11-30: "it just dissapears") | no check yet (coinshine counts drawn coins, not their catch) |
 | A press at a portal (tap, hold, nothing, within 0.6 s) may move you, but one tap or release always brings the play back; a clickable-gravity mode (ball / spider / swing) leaving through a gravity column gets a second column past the mode portal (Evgeni 2026-11-30: "depends what i clicked in the portal") | `tools/portalpress.js` (rules.js "portal press") |
 | A coin is a choice off the main route (skip a pad, catch things, a flip nobody needs); the main route takes none, one route takes them all | `tools/coinroute.js` |
+| A coin is a choice you can see: the coin is in GD's view where its way leaves the main route, and the normal way misses it (Evgeni 2026-11-30: "its not sightreadable coin", "if you just go normal way you miss the coin") | `tools/coinview.js` (rules.js "coin view") |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |

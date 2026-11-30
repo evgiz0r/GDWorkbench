@@ -20,12 +20,14 @@
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
 //   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
 //   coins           a coin a scene hides with no shiny drawn coin for it (tools/coinshine.js)
+//   coin view       a coin out of GD's view where its way leaves the main route, or one the main route takes (tools/coinview.js)
 //   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
 //   grounded        a creature / set piece (12+ objects) locked to the player's height for 2 s+ (tools/grounded.js check)
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
-//   hud             a camera-locked HUD off screen, drifting, not in a corner or covered (tools/hudcheck.js)
+//   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide or covered (tools/hudcheck.js)
+//   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   bare blocks     a run of 3+ play blocks with no design over them in a designed level (tools/bareblocks.js)
@@ -100,12 +102,17 @@ function rulesOf(file, opts = {}) {
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
   // Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" (tools/holdstart.js)
+  // "in the first floor already the camera went janky" (TowerOfSkill v8 in GD, 2026-11-30): zoom punches that slide the HUD,
+  // 3+ camera moves in 2 s (tools/camjank.js)
+  try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
   try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
   try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
+  // a coin is a choice you can see: in GD's view where its way leaves the main route, and not on the main route (tools/coinview.js)
+  try { add("coin view", require("./coinview.js").check(file).issues); } catch (e) { add("coin view", ["error: " + e.message]); }
   add("clusters", require("./clusters.js").check(L.level.objects).map(s => `block ${(s.x / 30 - 0.5).toFixed(1)} ${s.kind}: ${s.note}`));
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who

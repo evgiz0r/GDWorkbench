@@ -7,7 +7,8 @@
 // 10 times a second, its members' place on screen (0..1 of GD's view, tools/sceneview.js):
 //   OFFSCREEN  a fifth of its members or more outside the view for 0.3 s+
 //   DRIFT      its centre moves more than 8% of the view across the run (it should be fixed)
-//   CORNER     its centre is not in a corner (within 30% of an edge on both axes) -- warn
+//   CORNER     its centre is not in a corner (within 30% of an edge on both axes), judged while the zoom holds -- warn
+//   WIDE       it spans over 40% of the view across (a corner piece reaching the middle)
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
@@ -30,8 +31,8 @@ function check(file, o = {}) {
   const taken = new Set(), huds = [];
   for (const [g, ms] of [...memb].sort((a, b) => b[1].length - a[1].length)) { const m = ms.filter(i => !taken.has(i) && !isSig(objs[i])); if (m.length < 2) continue; m.forEach(i => taken.add(i));
     // a backdrop or screen layer locked to the camera is not a HUD: a HUD is small (under 40% of the view across)
-    const xs = m.map(i => objs[i].x), ys = m.map(i => objs[i].y); if (m.length > 150 || Math.max(...xs) - Math.min(...xs) > 0.4 * (SV.BACK + SV.AHEAD) || Math.max(...ys) - Math.min(...ys) > 130 || m.some(i => SV.sizeOf(objs[i])[0] > 150)) continue;
-    huds.push({ g, ms: m, t0: lockT.get(g) + 0.9 }); }
+    const xs = m.map(i => objs[i].x), ys = m.map(i => objs[i].y); if (m.length > 400 || Math.max(...xs) - Math.min(...xs) > 0.85 * (SV.BACK + SV.AHEAD) || Math.max(...ys) - Math.min(...ys) > 130 || m.some(i => SV.sizeOf(objs[i])[0] > 0.8 * (SV.BACK + SV.AHEAD))) continue;   // TowerOfSkill v8's hearts panel (154 objects, a 200-wide plate, 397 across) fell through the old 150 / 150 / 40% limits and was never checked
+    huds.push({ g, ms: m, t0: lockT.get(g) + 0.9, span: Math.max(...xs) - Math.min(...xs) }); }
   const all = new Set(huds.flatMap(h => h.ms));
   // TELEPORT: GD's camera lock does not carry a HUD through a teleport to another height (TowerOfSkill v5.1 in GD, 2026-11-30:
   // the hearts gone from floor 2's door on). Every teleport (2902 -> its 2064) of 200+ units up or down needs a HUD lock within
@@ -46,13 +47,15 @@ function check(file, o = {}) {
     let shown = 0, offRun = 0, offBest = 0, offAt = null, cx = [], cy = [], under = null;
     const z = Math.max(...H.ms.map(i => SV.zOf(objs[i])));
     for (let t = H.t0; t <= P.endT; t += 0.1) {
-      const st = P.state(t), vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3); if (!vis.length) { offRun = 0; continue; }   // a HUD shows a few of its parts at a time (one digit of ten)
+      const st = P.state(t), vis = H.ms.filter(i => P.alphaOf(i, st) > 0.3 && VFX.pose(V, st, objs[i], i) !== null);   // toggled off (a heart not held): not shown
+      if (!vis.length) { offRun = 0; continue; }   // a HUD shows a few of its parts at a time (one digit of ten)
       shown += 0.1; const v = P.view(t, st), W = v.x1 - v.x0, Hh = v.y1 - v.y0;
       const pos = vis.map(i => VFX.pose(V, st, objs[i], i) || objs[i]), sx = pos.map(q => (q.x - v.x0) / W), sy = pos.map(q => (q.y - v.y0) / Hh);
       const out1 = sx.filter((x, j) => x < 0 || x > 1 || sy[j] < 0 || sy[j] > 1).length;
       offRun = out1 >= vis.length / 5 ? offRun + 0.1 : 0; if (offRun > offBest) { offBest = offRun; offAt = t; }
-      // drift / corner at the normal zoom only: a zoom moves a camera-locked HUD on screen in GD too, by design of the zoom
-      if (Math.abs((st.zoom || 1) - 1) < 0.05) { cx.push(sx.reduce((a, b) => a + b, 0) / sx.length); cy.push(sy.reduce((a, b) => a + b, 0) / sy.length); }
+      // drift / corner while the zoom holds still (0.4 s): a zoom moves a camera-locked HUD on screen in GD too, about the view's
+      // centre (tools/camzoom.js); a level that stays zoomed (TowerOfSkill at 0.7) is judged at its own zoom
+      if (Math.abs((st.zoom || 1) - (P.state(Math.max(0, t - 0.4)).zoom || 1)) < 0.01) { cx.push(sx.reduce((a, b) => a + b, 0) / sx.length); cy.push(sy.reduce((a, b) => a + b, 0) / sy.length); }
       if (!under && Math.round(t * 10) % 10 === 0) for (const e of P.inView(t, st, v)) { if (all.has(e.i) || e.z <= z || objs[e.i].id === 914) continue;
         if (pos.some(q => Math.abs(q.x - e.q.x) < e.w && Math.abs(q.y - e.q.y) < e.h)) { under = { t, id: objs[e.i].id, z: e.z }; break; } }
     }
@@ -62,6 +65,9 @@ function check(file, o = {}) {
     const r = { g: H.g, n: H.ms.length, shown: +shown.toFixed(1), x: +med(cx).toFixed(2), y: +med(cy).toFixed(2), drift: +Math.max(rng(cx), rng(cy)).toFixed(2) };
     out.huds.push(r);
     const lab = `HUD group ${H.g} (${H.ms.length} objects)`;
+    // WIDE: a HUD is a corner piece (TowerOfSkill v8 in GD, Evgeni 2026-11-30: "the lives menu too centered": a 330-unit panel of
+    // 7 heart slots + a word reached the middle of the view); over 40% of the zoom-1 view across it is too wide
+    if (H.span > 0.4 * (SV.BACK + SV.AHEAD)) out.issues.push(`WIDE: ${lab} is ${Math.round(H.span)} units across (over ${Math.round(0.4 * (SV.BACK + SV.AHEAD))}): it reaches toward the middle`);
     if (offBest >= 0.3) out.issues.push(`OFFSCREEN: ${lab} is off screen for ${offBest.toFixed(1)} s (up to ${offAt.toFixed(1)} s)`);
     const z1 = !isNaN(r.x);
     if (z1 && r.drift > 0.08) out.issues.push(`DRIFT: ${lab} moves ${Math.round(r.drift * 100)}% of the view across the run (should stay fixed)`);
