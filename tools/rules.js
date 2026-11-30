@@ -16,6 +16,7 @@
 //   attempt counter text under GD's "Attempt N" at the start
 //   height          floor changes, range, flat stretches, bare floor (tools/flow.js)
 //   repetition      4-move patterns repeated within 10 s
+//   orbs used       every orb / pad the route takes, and an orb press the level cannot clear without (skips.js, skippress.js)
 //   background      GD's ground beside designed structures, a sky layer's edge mid-view, the sky ending in view (tools/bgseam.js)
 //   ending          a black, empty or still last scene, or the world still scrolling 1 s+ after the last press (tools/endscene.js)
 //   entry marks     a threat in the air coming in from off screen with no mark at the edge 0.8 s+ ahead (tools/entrymark.js)
@@ -77,6 +78,16 @@ function rulesOf(file, opts = {}) {
   if (!sol || !sol.events) { out.note = "no saved solution: route rules not run (node tools/solutions.js " + out.file + ")"; return out; }
   const w = GD.makeWorld(L.level.objects, L.level.header), r = { ok: true, events: sol.events };
   const presses = sol.events.filter(e => e.type === "press").map(e => ({ tick: e.tick }));
+  // every orb and pad is used, and needed (Evgeni 2026-11-30 on GDLM 90: "we have an orb still in the level i dont need to take.
+  // i want some orb used"): ORB = one the saved route never takes (tools/skips.js); SKIP = a press on an orb the route still
+  // clears without (tools/skippress.js), so the orb asks for nothing
+  try { const SK = require("./skips.js").skipsOf(L.level.objects, L.level.header, sol.events), runO = GD.run(w, sol.events).path;
+    const orbIdx = new Set(w.items.filter(b => b.kind === "orb").map(b => b.i));
+    const spots = SK.missedOrbs.filter(b => !b.far && !b.moves).map(b => `ORB block ${b.block}: a ${b.name || "orb / pad"} the route never takes`);
+    for (const q of require("./skippress.js").skips(L.levelStr, sol.events).list) if (q.kind === "SKIP") {
+      const k = q.tick, was = new Set((runO[k - 1] || {}).used || []), onOrb = [k, k + 1, k + 2].some(j => runO[j] && (runO[j].used || []).some(i => orbIdx.has(i) && !was.has(i)));   // newly taken (used is kept along the run)
+      if (onOrb) spots.push(`SKIP ${q.t} s (x ${q.x}): the orb press can be left out and the level still clears`); }
+    add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);

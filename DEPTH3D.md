@@ -306,3 +306,18 @@ the band's rows + 15 or the hole does not hold the band.
   screen (lift 45, 0.6 s up, 0.5 s down) and shrinks, so the flash lands on the strong beat at 61.70 s (rules.js beat early 0).
 - **Portals while the player is hidden** (Evgeni: "when i enter the last computer, i see the portal spam behind me"):
   tools/machinery.js now flags a real portal on screen between hide-player and show-player, in rules.js; GDLM 90: 0.
+
+## Round 8 (2026-11-30): cat over the screen, the arm, the sphere, a game in the computer
+
+Evgeni's notes: "the cat to be really above the ship obscuring part of the view"; "when the cat rises the leg it kinda just
+dissapears"; the ball "looks somewhat wrapped"; "some gameplay in that computer in the end ... few more jumps"; "an orb ... i dont
+need to take. i want some orb used".
+- tvscene.js: the cat sits lower and bigger over the screen (`catK` 7, `catSink` 140, `pawDrop` 230). The arm is a stack of short
+  segments behind the body that slide out and back like a telescope (each its own distance), so no part fades on or off.
+- ballroom.js: the ball is a shaded sphere (rim, body, highlight, spark) with a flat shadow ellipse on the floor, and no spin
+  (a spinning flat disc read as "wrapped").
+- The ending: the camera holds the room on y (`FIN.yLock`), pans the monitor to the view centre (`pan` [177, -162], measured) and
+  zooms in (1.8). A small cube on the screen (lockPlayer, modY 0.27) jumps four drawn spikes, each crossing it when the hidden real
+  cube jumps a real spike; then confetti. The signature is placed for that zoom (spec `signature` dx / top / scale).
+- The orb is needed now: orb on row 1 at 14.0 s and four spikes after it; with no orb press the level dies. tools/rules.js "orbs used"
+  flags orbs the route never takes and presses on an orb that can be left out.
