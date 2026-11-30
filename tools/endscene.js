@@ -9,13 +9,17 @@
 //          was made dark: the sky turned darker than 60% of its median, or something dark covers the view
 //   EMPTY  the final 2 s show under 15% of the cells drawn (just the sky and the signature) while the level's median is 2x that
 //   STILL  the last 3 s: the player's height and mode never change, no press, and no trigger moves, fades or turns anything in view
+//   WALK   the gameplay is over (the last press) but the world still scrolls by for more than 1.5 s before the level stops or
+//          ends: Evgeni on GDLM 95 v2 (2026-11-30), "the ending takes a bit too long and we are still moving". Scrolling =
+//          a third or more of the objects in view move on the screen between two samples 0.1 s apart (a scene locked to the
+//          player or the camera does not).
 // The signature overlay (channels 976-989, groups 960-969) does not count as scene. A level with no route runs as a ghost.
-// check(file) -> {name, light, median, black, empty, still, issues: [..]}; rules.js "ending".
+// check(file) -> {name, light, median, black, empty, still, walk (s), issues: [..]}; rules.js "ending".
 "use strict";
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js");
-const LAST = 5, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3;
+const LAST = 5, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.5;
 
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
@@ -44,6 +48,14 @@ function check(file, o = {}) {
     const pressed = P.route.events.some(e => e.type === "press" && e.tick >= k0);
     const ev = GD_events(P, T - STILL_S, T, tail.filter(s => s.t >= T - STILL_S));
     if (!ghost && !moved && !pressed && !ev) { out.still = true; out.issues.push(`STILL: the last ${STILL_S} s nothing moves but the scroll (no height or mode change, no press, no trigger on anything in view)`); } }
+  { const presses = P.route.events.filter(e => e.type === "press"), last = presses.length ? presses[presses.length - 1].tick / P.TPS : null;
+    if (last != null && T - last > WALK_S) { let prev = null, walk = 0;
+      for (let t = last + 0.2; t <= T + 1e-6; t += 0.1) { const s = sample(Math.min(t, T)), m = new Map(s.list.map(e => [e.i, e.q.x - s.v.cx]));
+        if (prev) { let n = 0, mv = 0; for (const [i, sx] of m) { if (!prev.has(i)) continue; n++; if (Math.abs(sx - prev.get(i)) > 3) mv++; }
+          if (n >= 5 && mv >= n / 3) walk += 0.1; }
+        prev = m; }
+      out.walk = +walk.toFixed(1);
+      if (walk > WALK_S) out.issues.push(`WALK: the last press is at ${last.toFixed(1)} s, but the world still scrolls by for ${walk.toFixed(1)} s after it: stop the scene (lock it to the player) right after the play, or end the level`); } }
   return out;
 }
 // is any move / alpha / rotate / pulse / colour event running on something in view between t0 and t1?
