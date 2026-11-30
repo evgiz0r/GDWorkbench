@@ -410,3 +410,6 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
   the frame then fills about 70% of the view's height). The genie's pan centres the monitor BEFORE the zoom, and GD zooms
   camera-locked deco about the view's centre, so it stays centred.
 - Music: the Song trigger that resyncs the song after the slow motion fades in over 1.2 s (it jumped from the 0.15 dip to full).
+- Round 13b (Evgeni: "there is no gdworkboard sign"): at zoom 3 the camera-locked sign (view's top right) is pushed off screen,
+  because GD zooms locked deco about the view's centre. After YOU WIN the camera pulls back to 1 (`FIN.zoomOut`), and the sign
+  shows its last 3.4 s over the dark room. The dark plates moved under it (T3 zo -5).
