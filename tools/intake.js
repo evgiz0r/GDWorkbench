@@ -63,9 +63,13 @@ function paletteCard(p, kinds) {
 }
 
 function looks() {
+  // each decochunk variant's built level, whichever base it was dressed on (the 30 s chunk, or the short Hellgate for the
+  // per-section looks g-j: tools/sectionlook.js); a section look carries its {change, seed} into the brief
   const DC = require("./decochunk.js"), slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  return DC.VARIANTS.map(v => ({ id: v.id, name: v.name, idea: v.idea, level: path.join("levels", slug(`GDLM 44 deco chunk ${v.id} ${v.name}`) + ".gdlvl") }))
-    .filter(l => fs.existsSync(path.join(ROOT, l.level)));
+  const files = fs.readdirSync(path.join(ROOT, "levels")).filter(f => f.endsWith(".gdlvl"));
+  return DC.VARIANTS.map(v => { const tail = `_${v.id}_${slug(v.name)}.gdlvl`, f = files.filter(x => x.endsWith(tail)).sort()[0];
+    return f && Object.assign({ id: v.id, name: v.name, idea: v.idea, level: path.join("levels", f) }, v.look ? { sectionLook: v.look, spread: true } : {}); })
+    .filter(Boolean);
 }
 
 function create(key, o) {
@@ -107,10 +111,10 @@ function recolourLevel(L, hue) {
 }
 
 function run(args) { return cp.execFileSync(process.execPath, args, { cwd: ROOT, encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY_NOSYNC: "1" }) }); }
-function shots(level, at, outDir, tag) {
+function shots(level, at, outDir, tag, pct) {
   fs.mkdirSync(outDir, { recursive: true });
   const tmp = path.join(LOCAL, "tmp_shots", tag); fs.rmSync(tmp, { recursive: true, force: true });
-  run([path.join(__dirname, "shoot.js"), level, "--at", at.join(","), "--out", tmp]);
+  run([path.join(__dirname, "shoot.js"), level].concat(pct ? ["--pct", pct.join(",")] : ["--at", at.join(",")], ["--out", tmp]));
   const pngs = []; const walk = d => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith(".png")) pngs.push(p); } }; walk(tmp);
   pngs.sort();
   return pngs.map((p, i) => { const name = `${tag}_${i}.jpg`;
@@ -118,8 +122,10 @@ function shots(level, at, outDir, tag) {
     return name; });
 }
 
+const SPREAD = [8, 30, 52, 76];   // % along a per-section look: one picture in each part, short of the end sign
 function preview(key, o) {
-  const r = load(key), io = require("./io.js"), img = path.join(LOCAL, key, "img"), lvDir = path.join(LOCAL, key, "lv");
+  const r = load(key), io = require("./io.js"); r.looks = looks();   // new looks show up as they are built
+  const img = path.join(LOCAL, key, "img"), lvDir = path.join(LOCAL, key, "lv");
   fs.mkdirSync(lvDir, { recursive: true });
   const at = o.at ? o.at.split(",").map(Number) : [3, 10, 15, 24];
   const pick = (r.answers && r.answers.pick) || {}, base = o.look || pick.look || "f";
@@ -128,12 +134,12 @@ function preview(key, o) {
   if (pick.palette && typeof pick.palette === "object" && !P0.some(p => p.id === "custom")) P0.push(paletteCard({ id: "custom", name: "yours", hue: pick.palette.hue, accent: pick.palette.accent }, r.kinds));
   const pv = r.preview || { at, looks: {}, palettes: {}, clips: {} }; pv.at = at; pv.base = base;
   const t0 = Date.now();
-  for (const l of L0) { pv.looks[l.id] = shots(path.join(ROOT, l.level), at, img, "look_" + l.id); console.log(`look ${l.id}: ${pv.looks[l.id].length} shots`); }
+  for (const l of L0) { pv.looks[l.id] = shots(path.join(ROOT, l.level), at, img, "look_" + l.id, l.spread ? SPREAD : null); console.log(`look ${l.id}: ${pv.looks[l.id].length} shots`); }
   const baseLook = r.looks.find(l => l.id === base) || r.looks[0];
   pv.palettes = pv.palettes || {}; pv.paletteLook = baseLook.id;
   for (const p of P0) { const L = io.readGdlvl(path.join(ROOT, baseLook.level)), info = recolourLevel(L, p.hue);
     const f = path.join(lvDir, `${baseLook.id}_${p.id}.gdlvl`); io.writeGdlvl(f, L.rec, L.level);
-    pv.palettes[p.id] = shots(f, at, img, `pal_${baseLook.id}_${p.id}`);
+    pv.palettes[p.id] = shots(f, at, img, `pal_${baseLook.id}_${p.id}`, baseLook.spread ? SPREAD : null);
     console.log(`palette ${p.id} on ${baseLook.id}: turned ${info.turned.toFixed(0)} deg (${info.channels} channels, ${info.triggers} triggers)`); }
   if (o.clips) { const pid = typeof pick.palette === "string" ? pick.palette : pick.palette ? "custom" : null;
     const f = pid ? path.join(lvDir, `${baseLook.id}_${pid}.gdlvl`) : path.join(ROOT, baseLook.level), vid = path.join(LOCAL, key, "clips");
@@ -195,7 +201,10 @@ function toBrief(r, base = {}) {
   if (ev.length) b.moments = Object.assign({}, typeof b.moments === "object" ? b.moments : {}, { events: ev });
   const P = A.pick && A.pick.palette;
   if (P) { const card = typeof P === "string" ? r.palettes.find(p => p.id === P) : P; if (card) b.palette = { hue: Math.round(card.hue), accent: Math.round(card.accent ?? (card.hue + 150) % 360) }; }
-  if (A.pick && A.pick.look) b.intake = { key: r.key, look: A.pick.look, dress: `node tools/decochunk.js build --spec ${b.out || "specs/<built spec>.json"} --only ${A.pick.look}` };
+  const lk = A.pick && A.pick.look && (r.looks || []).find(l => l.id === A.pick.look);
+  if (lk && lk.sectionLook) b.sectionLook = Object.assign({}, lk.sectionLook);
+  if (A.pick && A.pick.look) b.intake = { key: r.key, look: A.pick.look, dress: lk && lk.sectionLook ? null   // typebuild dresses it per section itself
+    : `node tools/decochunk.js build --spec ${b.out || "specs/<built spec>.json"} --only ${A.pick.look}` };
   return b;
 }
 function brief(key, out) {
@@ -204,7 +213,7 @@ function brief(key, out) {
   const b = toBrief(r, base);
   if (f) { fs.writeFileSync(f, JSON.stringify(b, null, 1) + "\n"); console.log("brief -> " + path.relative(ROOT, f)); } else console.log(JSON.stringify(b, null, 1));
   console.log(`  ${(b.marks || []).length} cuts from his marks, ${((b.moments || {}).events || []).length} events, palette ${JSON.stringify(b.palette || null)}, look ${b.intake ? b.intake.look : "-"}`);
-  if (b.intake) console.log("  after typebuild --run, dress it: " + b.intake.dress);
+  if (b.intake) console.log(b.intake.dress ? "  after typebuild --run, dress it: " + b.intake.dress : `  section look ${JSON.stringify(b.sectionLook)}: typebuild dresses each section itself`);
 }
 
 module.exports = { KINDS, CUT, PALETTES, loudness, paletteCard, recolourLevel, newest, toBrief, create, page };
