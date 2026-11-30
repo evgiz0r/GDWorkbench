@@ -35,6 +35,9 @@
 // builds it with GJGameLevel::createWithCoder (as the install inbox does) and opens it with PlayLayer::scene WITHOUT
 // adding it to My Levels; the record's name must be the entry's "level" and start with "GDLM". With quit nothing is saved,
 // so a lab run leaves nothing behind.
+// "runs" (v0.9.0): [[presses of attempt 1], [presses of attempt 2], ...] on an entry, in place of "presses": each attempt
+//   plays its own presses, ticks counted from that attempt's start (a lives level's respawn at a checkpoint is a new attempt
+//   in GD: tools/deathroute.js dies once on every floor and plays on from each respawn); attempts = at least runs' count.
 // "watch" (v0.8.0, playback only; tools/fxvs.js, LABS.md): {"groups": [g, ...], "every": k, "ticks": [n, ...],
 //   "shots": [n, ...], "half": true} on an entry. At every k-th tick and at each listed n the log gets
 //   {"t":"objs", n, lt, cam:[x,y,zoom,angle,offx,offy], tw, o:[[group, objId, uid, startX, startY, x, y, nx, ny, rot,
@@ -117,6 +120,7 @@ struct Play {
     int attempts = 1, offset = 0, started = 0;
     size_t idx = 0;
     std::vector<std::array<int, 3>> presses;
+    std::vector<std::vector<std::array<int, 3>>> runs;   // v0.9.0: attempt i plays runs[i] (the last one after that)
     Watch watch;
     size_t shotIdx = 0, tickIdx = 0;
     bool shotPending = false;
@@ -127,6 +131,7 @@ struct Entry {
     std::string record;
     int attempts = 1, offset = 0;
     std::vector<std::array<int, 3>> presses;
+    std::vector<std::vector<std::array<int, 3>>> runs;
     Watch watch;
 };
 Play g_play;
@@ -223,7 +228,7 @@ void finishPlayback(std::string const& result) {
         // the next level: leave this one (to its edit page), open the next from there
         auto const& e = g_entries[++g_entry];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.record = e.record; g_play.presses = e.presses; g_play.started = 0; g_play.idx = 0; g_play.done = false;
+        g_play.record = e.record; g_play.presses = e.presses; g_play.runs = e.runs; g_play.started = 0; g_play.idx = 0; g_play.done = false;
         g_play.watch = e.watch;
         g_openNext = true;
         Loader::get()->queueInMainThread([] { if (auto* pl = PlayLayer::get()) pl->onQuit(); });
@@ -288,6 +293,15 @@ void loadPlay() {
                     static_cast<int>(p[1].asInt().unwrapOr(0)), static_cast<int>(p[2].asInt().unwrapOr(0))});
             }
         }
+        if (v["runs"].isArray()) {
+            for (auto& r : v["runs"]) {
+                std::vector<std::array<int, 3>> one;
+                if (r.isArray()) for (auto& p : r) one.push_back({static_cast<int>(p[0].asInt().unwrapOr(0)),
+                    static_cast<int>(p[1].asInt().unwrapOr(0)), static_cast<int>(p[2].asInt().unwrapOr(0))});
+                e.runs.push_back(std::move(one));
+            }
+            if (!e.runs.empty() && static_cast<int>(e.runs.size()) > e.attempts) e.attempts = static_cast<int>(e.runs.size());
+        }
         auto& w = v["watch"];
         if (w.isObject()) {
             auto ints = [](matjson::Value& a, std::vector<int>& out) {
@@ -315,7 +329,7 @@ void loadPlay() {
     if (g_play.loaded) {
         auto const& e = g_entries[0];
         g_play.level = e.level; g_play.official = e.official; g_play.attempts = e.attempts; g_play.offset = e.offset;
-        g_play.presses = e.presses; g_play.record = e.record; g_play.watch = e.watch;
+        g_play.presses = e.presses; g_play.runs = e.runs; g_play.record = e.record; g_play.watch = e.watch;
     }
     std::error_code ec2;
     std::filesystem::remove(saveDir() / "play.results.jsonl", ec2);
@@ -423,6 +437,7 @@ void begin(PlayLayer* pl) {
         applyMute();
         g_play.active = true;
         g_play.idx = 0;
+        if (!g_play.runs.empty()) g_play.presses = g_play.runs[std::min(static_cast<size_t>(g_play.started), g_play.runs.size() - 1)];
         g_play.shotIdx = 0; g_play.tickIdx = 0; g_play.shotPending = false;
         g_play.started++;
     }
