@@ -183,6 +183,12 @@ tv, but still 3d ) and a level complete inside the computer".
   view the next part wants; then the next part's objects fade / move in around it. Use that (or any smoother way) at every
   hand-over: one object carries the eye across (the TV, the monitor), the rest clears and re-forms, nothing pops.
 
+- **The cat at the TV, redone** (05:17): "the cat looks bad, his arm extends too bad without his body moving". The cat (the
+  same model as the kitchen table's) jumps up onto the TOP of the TV (like the kitchen cat's jumps), sits there, then reaches
+  down over the screen: when its arm goes down, its body leans / shifts down with it (shoulders follow the paw, the tail
+  balances) -- never a paw stretching on its own from a still body. After a while it jumps off again. All moves eased and
+  slow (the round 5 note).
+
 ## Defaults until he says otherwise
 
 - Song: one with clear sections for 4 scenes (pick from knowledge/free_songs.md if it may go public; else an official one).
