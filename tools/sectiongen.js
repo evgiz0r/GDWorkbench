@@ -116,7 +116,11 @@ const tour = (R, lo, hi) => h => { const m = (lo + hi) / 2, span = hi - lo;
 // stream, and only in tall maps, so default-height layouts stay as they were. climber(...).drift(O) = -1, 0 or +1;
 // .step(side, base, drift, minAway) = the row step of a flip to `side` (-1 = up to a ceiling, 1 = down to a floor).
 // a flip's row step in a band of BT rows: 3-6, 4-5 most often, never more than the band leaves (BT - 3)
-function flipStep(R, BT) { return Math.min(Math.max(2, BT - 3), R.pick([3, 4, 4, 5, 5, 5, 6])); }
+// a flip's size in rows. A MIX OF SHORT AND LONG (Evgeni 2026-11-30: "is length of motion rewarded too much now in spider
+// ball so we dont almost get small movements?"): the old pick [3, 4, 4, 5, 5, 5, 6] + big flips gave a median move of 5 rows
+// with 10% short ones (ball) against the official levels' 2.3 (p10 1.2, p90 5; knowledge/move_study.json ampMed; spider 4.1).
+// Now mostly 2-3 rows with a long one now and then; tools/flipsizes.js measures it, gencheck flag "flipmix".
+function flipStep(R, BT, mode) { return Math.min(Math.max(2, BT - 3), R.pick(mode === "spider" ? [2, 3, 4, 4, 5, 5, 6] : [2, 3, 3, 3, 4, 4, 5])); }
 function climber(seed, H, BT, tall) { if (!tall) return { drift: () => 0, step: (side, base) => base };
   const Rt = rng(((seed ?? 1) * 104729 + 71) >>> 0), lo = Math.floor(BT / 2), hi = H - 1 - BT + Math.floor(BT / 2), next = tour(Rt, lo, hi);
   let T = next(lo);
@@ -1115,7 +1119,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     // the y axis, in both directions"): pieces in the middle, a floor or ceiling mass only at the band's edges
     // LONGER FLIPS (Evgeni 2026-11-28: "some of the jumps are short distances ... while we could extend them in theory
     // more ... not some, like all"): 3-6 rows, 4-5 most often (a distribution, not a cap; the band's edges still clamp it)
-    const p = S[S.length - 1], side = -p.side, step = CL.step(side, o.maxStep ? R.int(2, o.maxStep) : flipStep(R, BT), dr, 3);
+    const p = S[S.length - 1], side = -p.side, step = CL.step(side, o.maxStep ? R.int(2, o.maxStep) : flipStep(R, BT, mode), dr, 3);
     // a floor-side surface sits low enough to flip up from (row <= BT - 4), a ceiling-side one high enough to drop from
     // and now and then the very edges (Evgeni 2026-11-27: "all our sections should involve the ground/floor at some of the
     // play. even those fully blocked (ball / spider...)"): a stretch rolled on the ground itself (row 0, its spikes taken
@@ -1126,7 +1130,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     // BIG FLIPS (Evgeni 2026-11-28: "we can allow bigger spider patterns along the y ... the spider patterns still dont do
     // big jumps, max half screen im seeing. same for ball"): now and then (more on a tall map) a flip goes to the band's very
     // edge and the next one crosses the whole band, floor to ceiling (BT - 1 rows: 7 for the ball, 8 for the spider)
-    const bigNow = !!p.bigNext && !p.portalNext, bigNext = !bigNow && !p.portalNext && !p.bigNext && R.chance(o.bigFlip ?? (H > BT ? 0.3 : 0.18));
+    const bigNow = !!p.bigNext && !p.portalNext, bigNext = !bigNow && !p.portalNext && !p.bigNext && R.chance(o.bigFlip ?? (H > BT ? 0.15 : 0.08));
     let y = side < 0 ? clamp(p.y + pst, Math.max(3, p.y + 2), edge ? BT - 1 : BT - 2) : clamp(p.y - pst, edge ? 0 : 1, Math.min(BT - 4, p.y - 2));
     if (bigNow || bigNext) y = side < 0 ? BT - 1 : 0;
     const kind = side < 0 ? (y >= BT - 2 ? "mass" : "mid") : (y <= 1 ? "mass" : "mid");
@@ -1617,11 +1621,11 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
       const pr = rel > Math.floor(BT / 2) ? O2 + Math.floor(BT / 2) : abs;
       if (O2 !== O && (!dr || Math.sign(O2 - O) === dr) && (q.side > 0 ? rel <= Math.floor(BT / 2) : rel >= 3 && abs - pr <= 1)) { q.mover = { c: q.a + Math.ceil(e) + 1, O: O2, rel, pr }; O = O2; } }
     dr = CL.drift(O);
-    const qy = q.mover ? q.mover.rel : q.y, side = -q.side, step = CL.step(side, flipStep(R, BT), dr, 3), edge = R.chance(0.3) || (dr && (side < 0) === (dr > 0));
+    const qy = q.mover ? q.mover.rel : q.y, side = -q.side, step = CL.step(side, flipStep(R, BT, "spider"), dr, 3), edge = R.chance(0.3) || (dr && (side < 0) === (dr > 0));
     let y = side < 0 ? clamp(qy + step, Math.max(3, qy + 1), edge ? BT - 1 : BT - 2) : clamp(qy - step, edge ? 0 : 1, Math.min(BT - 4, qy - 1));
     // BIG FLIPS (Evgeni 2026-11-28, "the spider patterns still dont do big jumps, max half screen"): as rollers() -- now
     // and then a flip to the band's edge, then one across the whole band (8 rows)
-    const bigNow = !!q.bigNext && !q.mover, bigNext = !bigNow && !q.bigNext && R.chance(o.bigFlip ?? (tall ? 0.3 : 0.18));
+    const bigNow = !!q.bigNext && !q.mover, bigNext = !bigNow && !q.bigNext && R.chance(o.bigFlip ?? (tall ? 0.15 : 0.08));
     if (bigNow || bigNext) y = side < 0 ? BT - 1 : 0;
     // ... but never across nearly all of it (Evgeni 2026-11-29: "spider shouldnt go way too long as thats big difficulty
     // spike"; gencheck "longflip": over 80% of the height): a teleport is at most 3/4 of the band
