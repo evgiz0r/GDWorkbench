@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
-      "version": "short v5 (47.4 s, 68 presses, Harder, judge Layout 7.7, no unfair spot, no lazy slide), dressed in look F",
+      "version": "short v5.1 (47.4 s, 68 presses, Harder, judge Layout 7.7), look F; v5.2 building",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -50,10 +50,12 @@
         "AUTO sign held 2.4 s; ending rebuilt with the signature plate",
         "Lives v11 (full Hellgate): D tiles at all 6 wave entries, the hard saw at block 841 out; 0 deadly transitions",
         "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains",
-        "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot"
+        "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot",
+        "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell-GDWB, new rules.js check for a late start / dull cube (PR 255)"
       ],
       "open": [
-        "Short v5: your look and play in the viewer; then \"install\"",
+        "v5.2 building: an upside-down stair-path cube opening, real gameplay from the first second (the flat opening looked empty)",
+        "Your look and play in the viewer, then \"install\"",
         "Your run of lives v11 in GD",
         "Song for the upload: Hellgate's song is not CC"
       ],
@@ -95,8 +97,8 @@
       "song": "Swirl! (Waterflame, CC) from 2:49",
       "level": "levels/gdlm_90_cat_and_tv.gdlvl",
       "base": "gdlm_90_cat_and_tv",
-      "version": "GDLM 90 round 6",
-      "stage": "viewer",
+      "version": "GDLM 90 round 8 + GD fixes (HouseAdventure-GDWB)",
+      "stage": "gd",
       "thread": {
         "title": "Build the 3D story level",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonQApwLsmWYdMQUmh3vcEtTK"
@@ -107,30 +109,38 @@
         "Round 6: one cat drawing everywhere (table, sideboard, the framed picture behind the TV)",
         "Round 6: the room drawn in the table's projection, down to the floor",
         "Round 6: no jump cuts: everything but the TV fades while the camera zooms in, slow eased views; slower hands and cat",
-        "Checks: props never hide the path; ambient loops never end just before a hit"
+        "Checks: props never hide the path; ambient loops never end just before a hit",
+        "Round 7: the cat on top of the TV, the ball easy to see in the room, the ball ends inside the computer, GD's own level complete",
+        "Round 8: the cat over the TV with a telescoping paw, a sphere ball, a game inside the computer, an orb you need",
+        "From your GD runs: the computer stays on screen through GD's zoom (lab GDLM 96 measured it), the last ceiling sock earlier so an early flip lives, holding from the first frame no longer puts the cube under the table (PRs 250-259)"
       ],
       "open": [
-        "The cat (in progress)",
-        "The ball easier to see in the room (in progress)",
-        "A plain level-complete ending (in progress)",
-        "Your look at round 6, then GD"
+        "Ending: the computer centred to the end and \"YOU WIN!\" filling its screen (done in the viewer, rebuild next)",
+        "The cat moves oddly in the ball room (in progress)",
+        "Room props that the ball scratches through: keep them off its path + a check",
+        "A wall clock flash in GD",
+        "Rebuild, then your next GD run"
       ],
       "shots": [
         {
-          "img": "/mnt/project-files/release/gdlm90_r6_5.jpg",
-          "cap": "round 6: the kitchen table"
+          "file": "levels/gdlm_90_cat_and_tv.gdlvl",
+          "t": 5,
+          "cap": "the kitchen table, the cat beside the cube"
         },
         {
-          "img": "/mnt/project-files/release/gdlm90_r6_35.jpg",
-          "cap": "inside the TV, the cat's picture beside it"
+          "file": "levels/gdlm_90_cat_and_tv.gdlvl",
+          "t": 35,
+          "cap": "inside the TV, the ship among planes"
         },
         {
-          "img": "/mnt/project-files/release/gdlm90_r6_50.jpg",
-          "cap": "the room, in the table's view"
+          "file": "levels/gdlm_90_cat_and_tv.gdlvl",
+          "t": 50,
+          "cap": "the room as the ball, the cat on its cushion"
         },
         {
-          "img": "/mnt/project-files/release/gdlm90_r6_65.jpg",
-          "cap": "into the computer"
+          "file": "levels/gdlm_90_cat_and_tv.gdlvl",
+          "t": 65,
+          "cap": "the ending: a game inside the computer"
         }
       ],
       "links": [
@@ -149,7 +159,7 @@
       "song": "Sheol (Xtrullor, CC BY-SA), one unbroken run 52-118 s, each floor 8 bars",
       "level": "levels/gdlm_89_tower_of_faces.gdlvl",
       "base": "gdlm_89_tower_of_faces",
-      "version": "GDLM 89 v5.1",
+      "version": "GDLM 89 v7 played; v8 building",
       "stage": "gd",
       "thread": {
         "title": "Build a tower climb section",
@@ -164,44 +174,31 @@
         "Deco pass: a design per floor, beat effects from the drop, the signature",
         "v3 checked in GD: landings, teleports, camera",
         "v5.1: lit summit ending (the tower's roof, red sky, light pillars on the beat), FLOOR k / 5 and tier names on plates (PR 221)",
-        "v5.1 played in GD: \"its not bad\", cleared on the third life"
+        "v5.1 played in GD: \"its not bad\", cleared on the third life",
+        "v6: a roomier UFO saw room, hearts re-locked after teleports, hidden reset portals, a fade over the first-attempt camera jump, a death countdown, harder floors, door signs (PR 247)",
+        "v6.1-v7: signs inside GD's safe area and off the path, D tiles at wave exits, GD colour channels, harder upper floors (PRs 252, 258)",
+        "v8 so far: no death sliding a wave into the swing (new \"wave slide\" check), door glow and burst, \"+1 LIFE\" pop at each door, floors from your best-rated types (stair path, spider, ball, ship, robot), upside-down play on floors 2-5"
       ],
       "open": [
-        "The UFO room's saw too hard (both deaths there): smaller saw or a taller room (in progress)",
-        "Lives HUD gone after the first death, lives still worked (in progress)",
-        "Otherwise slightly too easy: raise the difficulty (in progress)",
-        "Camera jump at the very start of the first attempt: hide the first moments and fade in (in progress)",
-        "Death resets almost at once: bring back a short countdown (in progress)"
+        "v8 building: the difficulty face on each floor sign, taunt signs at each exit door, a summit finale with a demon trophy and \"You defeated the tower\"",
+        "Re-check each floor sign against the player at the floor start",
+        "Which floor had the bare spikes in GD (asked you in the tower thread)",
+        "Your GD run of v8"
       ],
       "shots": [
         {
-          "img": "/mnt/project-files/tower/v5_floors.jpg",
-          "crop": [
-            0,
-            0,
-            853,
-            480
-          ],
-          "cap": "floor 1, normal"
+          "file": "levels/gdlm_89_tower_of_faces.gdlvl",
+          "t": 4,
+          "cap": "v7 floor 1, normal"
         },
         {
-          "img": "/mnt/project-files/tower/v5_floors.jpg",
-          "crop": [
-            0,
-            960,
-            853,
-            480
-          ],
-          "cap": "floor 3"
+          "file": "levels/gdlm_89_tower_of_faces.gdlvl",
+          "t": 27,
+          "cap": "floor 3, harder"
         },
         {
-          "img": "/mnt/project-files/tower/v5_floors.jpg",
-          "crop": [
-            0,
-            1920,
-            853,
-            480
-          ],
+          "file": "levels/gdlm_89_tower_of_faces.gdlvl",
+          "t": 51,
           "cap": "floor 5, demon"
         }
       ],

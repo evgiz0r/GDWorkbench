@@ -354,3 +354,24 @@ Evgeni: "in the last section i always click early in the ball thinking it would 
 the sim re-based on the game's state at 45.5 s: it matches his deaths to the tick): before each flip 0-300 ms of room, after it
 450-600+; both ball deaths on the last ceiling sock (57.7 s) after a flip at 57.2 s (the clear flipped at 57.7). The sock moved
 to 57.4 s; the level still clears (incremental re-solve, 0.3 s; make 2 min).
+
+## Round 9 (Evgeni on round 8.3, 2026-11-30)
+
+His notes: "the ending moves a bit from the screen and the end screen our screen is half split ant see if there is a win
+there"; "the cat moves somewhat wierd in the ball section"; "some items \"merge\" with the ball path looks like it scratches them".
+- **The computer, centred.** With the measured zoom model (camera-locked deco keeps its world offset from the view's centre)
+  the screen's centre sat at 0.60 of the view's width after the zoom to 1.918 (shoot.js frames, the screen's run of pixels);
+  the pan moved 216 -> 186.6 units, so it sits at 0.506 from the zoom to the end. A zoom keeps a centred thing centred, an
+  off-centre one is pushed out by the zoom's factor: centre the focal thing BEFORE the zoom.
+- **The win, in the screen.** After the little level (FIN.mini) the screen turns to ink and "YOU WIN!" in gold pixel letters
+  (ballroom `GLYPH`, 211 cells, `FIN.winText`) fills it from the confetti to the end, 1.6 s; the end moved 68.2 -> 69.21 s (a
+  beat) so it reads before GD's own level complete covers the view. Open: what "half split" was in GD -- the auto run's
+  frames of the end will show it (the screen had a lighter top band; it is now covered by the ink).
+- **The cat ran backwards.** It was drawn facing the ball as it comes and kept that facing for the chase; now two cats in the
+  same spot (gL facing the ball, gR facing the run), swapped on the chase's first take-off, and the leap onto the sofa's back
+  is timed from the sofa's arm (a body and a third before it, on a hop's landing) instead of 0.4 s before the run's end,
+  which had the cat inside the arm.
+- **Things vs the ball's path.** The ball is drawn over everything (rule 1), so rolling BEHIND a thing on the near floor it
+  was drawn across it. Things on the near floor now go over the ball (T3 zo 7-29, under the hand-over ship); the build
+  checks every thing's drawn box against the drawn ball at each tick it passes and FAILs where the nearer one is drawn under
+  (`merge:` notes; GDLM 90: 1 of 14 things crossed -- the remote -- 0 wrong after the sort, 1 wrong before).

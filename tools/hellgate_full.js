@@ -23,6 +23,8 @@ const ROOT = path.join(__dirname, ".."), TPS = GD.PHYS.TPS;
 const SEAM1 = 178.47, SEAM2 = 214.8;
 
 function build(o) {
+  // step timings (2026-11-30: a stitch ran 2 h with no word after the first splice): each step says how long it took
+  const T0 = Date.now(), step = m => console.log(`   [${((Date.now() - T0) / 1000).toFixed(1)} s] ${m}`);
   const G = readGdlvl(o.gameplay), A = readGdlvl(o.auto), E = readGdlvl(o.ending);
   const S = require("./solutions.js"), sol = S.get(G.levelStr, true);
   const sketch = !sol || !sol.ok;   // no beaten route yet: a SKETCH -- joined where the speed portals put the player, no presses
@@ -34,19 +36,26 @@ function build(o) {
   if (down) ev.push({ type: "release", tick: cutTick - 1 });
   const wG = GD.makeWorld(G.level.objects, G.level.header);
   const g1 = sketch ? { xA: SYNC.xOfT(SYNC.timeline(wG), SEAM1 - g0) } : { pathA: GD.run(wG, sol.events).path };
+  step("read parts, gameplay route run");
   const r1 = splice(G, A, Object.assign({ at: SEAM1, wall: { mode: "cube", speed: 1, grav: 1, mini: false }, fade: 1.0 }, g1));
   const mid = { level: r1.level, levelStr: null };
   const pAuto = GD.run(GD.makeWorld(A.level.objects, A.level.header), []).path, aS = require("./splice.js").songStart(A.level.header);
+  step("splice 1 (gameplay + auto) done");
   const g2 = sketch ? { xA: pAuto[Math.round((SEAM2 - aS) * TPS)].x + r1.dx } : { pathA: GD.run(GD.makeWorld(r1.level.objects, r1.level.header), ev).path };
+  step("run to the second seam done");
   const r2 = splice(mid, E, Object.assign({ at: SEAM2, leadB: Infinity, fade: 0.6 }, g2));
   const level = r2.level;
+  step("splice 2 (+ ending) done");
   // the chase's creatures and the gate's pieces move over the fire deco of their own layer and flicker in GD (tools/depthflip.js
   // SHARED, 2026-11-30): from the first seam on, moving deco goes in front (B3 and up), still deco behind (B4): tools/depthsplit.js
   { const d = require("./depthsplit.js").depthsplit(level, { from: r1.report.xA }); console.log(`   depth: ${d.lifted} moving deco lifted, ${d.dropped} still deco dropped behind them`); }
   // the whole run: the gameplay's presses, then nothing
   // too-fast chains (3 presses inside 0.4 s) left by the gameplay's local searches or cut by the seam: dropped where the run still clears
+  step("depth split done");
   { const d = require("./seedsolve.js").despam(GD.makeWorld(level.objects, level.header), ev); if (d.dropped) { ev.length = 0; ev.push(...d.events); } }
+  step("despam done");
   const w = GD.makeWorld(level.objects, level.header), run = GD.run(w, ev), p = run.path, end = p[p.length - 1];
+  step("the whole run done");
   // the auto part must play exactly as alone after its first note (180.5 s): same height and mode as its own run
   const pA = GD.run(GD.makeWorld(A.level.objects, A.level.header), []).path, a0 = require("./splice.js").songStart(A.level.header);
   const drift = [];

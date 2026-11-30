@@ -22,6 +22,11 @@
 //   3  the ball stays in the view frame the whole part, and what comes in the next AHEAD s is in view too;
 //   4  a settle: nothing to dodge in the first SETTLE s after the ball shows.
 "use strict";
+
+// 5x5 pixel letters for words drawn in a screen (the finale's win)
+const GLYPH = { " ": ["", "", "", "", ""], "!": ["#", "#", "#", "", "#"],
+  Y: ["#...#", ".#.#.", "..#..", "..#..", "..#.."], O: [".###.", "#...#", "#...#", "#...#", ".###."], U: ["#...#", "#...#", "#...#", "#...#", ".###."],
+  W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"], I: ["###", ".#.", ".#.", ".#.", "###"], N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"] };
 const FX = require("./effects.js"), K = require("./scenekit.js"), D3 = require("./depth3d.js");
 const T = FX.T, O = (id, x, y, o) => K.obj(id, x, y, o);
 // round 6 (Evgeni 2026-11-30: "the last part is scewed ... it looks bit wrapped. the view we had on the table, but somehow
@@ -150,7 +155,9 @@ function build(ctx, o) {
   const groupsBy = new Map();                                        // spikes that sit side by side make one thing
   for (const q of spikes.slice().sort((p, r) => p.x - r.x)) { const k = kindAt(q.x) || (q.y < 120 ? "shoe" : "sock"), key = k + ":" + (q.y < 120 ? "f" : "c");
     const last = groupsBy.get(key); if (last && q.x - last.x1 <= 31 && Math.abs(last.y - q.y) < 1) { last.x1 = q.x; last.list.push(q); } else { const g = { k, x0: q.x, x1: q.x, y: q.y, list: [q] }; groupsBy.set(key, g); (build.groups = build.groups || []).push(g); runsSp.push(g); } }
-  for (const g of runsSp) { const a = g.y * KS, xm = (g.x0 + g.x1) / 2; (thing[g.k] || thing.shoe)(xm, a); for (const q of g.list) drawn.add(q);
+  const things = [];                                                 // each thing's own objects, for the depth sort and the merge check below
+  for (const g of runsSp) { const a = g.y * KS, xm = (g.x0 + g.x1) / 2, i0 = out.length; (thing[g.k] || thing.shoe)(xm, a); for (const q of g.list) drawn.add(q);
+    things.push({ k: g.k, xm, a, floor: g.y < 120, objs: out.slice(i0) });
     // the danger read (as on the tables: a red mark round each hazard's base on the floor)
     flat([[g.x0 - 18, a - 9], [g.x1 + 18, a - 9], [g.x1 + 18, a + 9], [g.x0 - 18, a + 9]], C([235, 40, 40], 0.28), -15); }
   runsSp.length = 0;
@@ -209,16 +216,19 @@ function build(ctx, o) {
   const catRun = runs.find(r => r.name === "catbed");
   if (catRun) {
     const P = require("./depthprops.js"), cxm = (catRun.x0 + catRun.x1) / 2, ca = (catRun.lo * KS + W) / 2 + 4, sc = 2.0;
-    const fur = col([82, 82, 94]), dk = col([46, 46, 54]), gCat = ctx.group(), gPaw = ctx.group();
-    const parts = P.catParts(0, 0, [-1, 0], { paw: true });
-    // the parts in (u along, v across) of the cat's own frame; v up the screen = farther; draw far first
-    parts.sort((p, q) => q.base.reduce((s, b) => s + b[1], 0) - p.base.reduce((s, b) => s + b[1], 0));
-    let zo = zoOf(ca) + 4;
-    for (const p of parts) { const us = p.base.map(b => b[0] * sc / KX), vs = p.base.map(b => b[1] * sc);
-      const xa = cxm + Math.min(...us), xb = cxm + Math.max(...us), a0 = ca + Math.min(...vs), a1 = ca + Math.max(...vs);
-      out.push(...[]); box3(xa, xb, a0, a1, p.h0 * sc, (p.h0 + p.h) * sc, p.k === "dark" ? dk : fur, zo, p.tag === "paw" ? [gT, gCat, gPaw] : [gT, gCat]); zo += 2; }
-    { const e = S(cxm - 17 * sc / KX, ca - 5 * sc, 16 * sc), e2 = S(cxm - 17 * sc / KX, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
-      for (const p of [e, e2]) out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, s: 0.13, groups: [gT, gCat] })); }
+    // two cats in the same spot: facing the ball as it comes (asleep, the swipe) and facing the way it runs (the chase) -- it
+    // ran backwards after the ball before (Evgeni 2026-11-30: "the cat moves somewhat wierd in the ball section"); gCat moves both
+    const fur = col([82, 82, 94]), dk = col([46, 46, 54]), gCat = ctx.group(), gPaw = ctx.group(), gL = ctx.group(), gR = ctx.hideAtStart(ctx.group());
+    const drawCatAt = (dir, gFace, paw) => { const parts = P.catParts(0, 0, [dir, 0], { paw });
+      // the parts in (u along, v across) of the cat's own frame; v up the screen = farther; draw far first
+      parts.sort((p, q) => q.base.reduce((s, b) => s + b[1], 0) - p.base.reduce((s, b) => s + b[1], 0));
+      let zo = zoOf(ca) + 4;
+      for (const p of parts) { const us = p.base.map(b => b[0] * sc / KX), vs = p.base.map(b => b[1] * sc);
+        const xa = cxm + Math.min(...us), xb = cxm + Math.max(...us), a0 = ca + Math.min(...vs), a1 = ca + Math.max(...vs);
+        box3(xa, xb, a0, a1, p.h0 * sc, (p.h0 + p.h) * sc, p.k === "dark" ? dk : fur, zo, p.tag === "paw" ? [gT, gCat, gFace, gPaw] : [gT, gCat, gFace]); zo += 2; }
+      const e = S(cxm + dir * 17 * sc / KX, ca - 5 * sc, 16 * sc), e2 = S(cxm + dir * 17 * sc / KX, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
+      for (const p of [e, e2]) out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, s: 0.13, groups: [gT, gCat, gFace] })); };
+    drawCatAt(-1, gL, true); drawCatAt(1, gR, false);
     const z = C([60, 60, 80]), gZ = ctx.group(), zp = S(cxm, ca, 60);
     add([K.text(zp[0] - 6, zp[1], "z", 0.45, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] }), K.text(zp[0] + 8, zp[1] + 16, "z", 0.6, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] })]);
     const tc = o.cat, mark = C([255, 120, 70]), gB = ctx.hideAtStart(ctx.group()), bp = S(cxm, ca, 70);
@@ -230,10 +240,16 @@ function build(ctx, o) {
     const pv = (o.pawReach || 18) * 1;
     for (const tt of [tc - 0.3, tc + 0.15]) add([T.move(X(tt), gPaw, 0, -pv, 0.1, 3), T.move(X(tt + 0.12), gPaw, 0, pv, 0.2, 2)]);
     // the chase: along the far wall after the ball, a little faster than the room slides by, hopping; then up onto the sofa's back
-    if (o.catChase) { const [c0, c1, xTo] = o.catChase, du = (X(xTo != null ? xTo : c1) - cxm) * KX, dx = du * CO, dy = du * SI, hop = 0.25;
-      add([T.move(X(c0), gCat, dx, dy, c1 - c0, 0)]);
-      for (let t = c0; t + hop <= c1 - 0.4; t += hop) add([T.move(X(t), gCat, 0, 7, hop / 2, 3), T.move(X(t + hop / 2), gCat, 0, -7, hop / 2, 2)]);
-      add([T.move(X(c1 - 0.4), gCat, 0, 58, 0.2, 3), T.move(X(c1 - 0.2), gCat, 0, -2, 0.2, 2)]); }
+    // it turns round first (the facing swaps on the first hop's take-off), bounds in hops, and leaps onto the sofa's back from a
+    // body length before its arm -- it used to leap 0.4 s before the end of its run, inside the arm already
+    if (o.catChase) { const [c0, c1, xTo] = o.catChase, xEnd = X(xTo != null ? xTo : c1), du = (xEnd - cxm) * KX, dx = du * CO, dy = du * SI, hop = 0.25;
+      const sofaR = runs.find(r => r.name === "sofa"), vx = (xEnd - cxm) / (c1 - c0);
+      const tLeap = sofaR ? Math.min(c1 - 0.35, c0 + Math.max(0.3, (sofaR.x0 - 15 - 40 * sc / KX - cxm) / vx)) : c1 - 0.4;
+      add([T.alpha(X(c0), gL, 0, 0), T.alpha(X(c0), gR, 1, 0), T.move(X(c0), gCat, dx, dy, c1 - c0, 0)]);
+      for (let t = c0; t + hop <= tLeap + 1e-6; t += hop) add([T.move(X(t), gCat, 0, 7, hop / 2, 3), T.move(X(t + hop / 2), gCat, 0, -7, hop / 2, 2)]);
+      const tL2 = c0 + Math.floor((tLeap - c0) / hop + 1e-6) * hop;      // the leap on a hop's landing, so the gait never breaks mid-air
+      add([T.move(X(tL2), gCat, 0, 70, 0.22, 3), T.move(X(tL2 + 0.22), gCat, 0, -14, 0.16, 2)]);
+      if (!sofaR) notes.push({ level: "WARN", what: "the cat's chase: no sofa to leap onto" }); }
   }
 
   // 5  the ball (drawn over everything: rule 1), its shadow, its roll; locked to the camera and to the player's y (x KS)
@@ -264,6 +280,26 @@ function build(ctx, o) {
     for (let k = 0; k < 10; k++) { const an = k * Math.PI / 5 + 0.3, r = 14 + (k % 3) * 6;
       out.push(O(211, bx + Math.cos(an) * r, by0 + Math.sin(an) * r, { ch: k % 2 ? red : wht, z: "T3", zo: 61, s: 0.2 + (k % 3) * 0.05, rot: (k * 37) % 90, groups: [gBall, gDie] })); }
     add([T.toggle(5, gDie, false), T.onDeath(X(tL), gDie)]); }
+
+  // 5b the things against the ball's path (Evgeni 2026-11-30: 'some items "merge" with the ball path looks like it scratches
+  //    them'): the ball is drawn over everything (rule 1), so when it rolls BEHIND a thing on the near floor (on the far side,
+  //    or mid-flip) it was drawn across it, as if through it. Each thing's drawn box against the drawn ball at every tick it
+  //    passes: where they overlap, the nearer one must be drawn on top. Things on the near floor go over the ball (T3, between
+  //    the ball and the hand-over ship), so a ball behind them is hidden a moment by a small thing, the right 3D read; a
+  //    mismatch left is a FAIL.
+  { const ext = q => { const p = q.props || {}, r = 15 * Math.max(+p[32] || 1, +p[128] || 0, +p[129] || 0); return [q.x - r, q.x + r, q.y - r, q.y + r]; };
+    const box = objs => objs.reduce((b, q) => { const e = ext(q); return [Math.min(b[0], e[0]), Math.max(b[1], e[1]), Math.min(b[2], e[2]), Math.max(b[3], e[3])]; }, [1e9, -1e9, 1e9, -1e9]);
+    const zOf = q => +((q.props || {})[24] || 0) * 1000 + +((q.props || {})[25] || 0), rB = 0.78 * 15;
+    if (o.depthSort !== false) for (const th of things) if (th.floor) for (const q of th.objs) { const zo = +(q.props[25] || 0); q.props[24] = "9"; q.props[25] = String(Math.max(7, Math.min(29, 7 + Math.round((zo - 10) * 0.75)))); }
+    const ballZ = 9 * 1000 + 2; let merges = 0, wrong = 0;
+    if (o.yAt) for (const th of things) { const b = box(th.objs), over = th.objs.some(q => zOf(q) > ballZ); let hit = null;
+      for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const aB = o.yAt(t) * KS, [px, py] = S(X(t), aB, 0);
+        if (px + rB < b[0] || px - rB > b[1] || py + rB < b[2] || py - rB > b[3]) continue;
+        const ballNearer = aB < th.a - 2; if (ballNearer === over) { hit = { t, aB }; break; } }
+      if (hit) { wrong++; notes.push({ level: "FAIL", what: `merge: the ball at ${hit.t.toFixed(2)} s is drawn ${over ? "under" : "over"} the ${th.k} at x ${Math.round(th.xm)} though it is ${over ? "nearer" : "behind it"}` }); }
+      for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const [px, py] = S(X(t), o.yAt(t) * KS, 0); if (px + rB >= b[0] && px - rB <= b[1] && py + rB >= b[2] && py - rB <= b[3]) { merges++; break; } } }
+    build.merge = { things: things.length, crossed: merges, wrong };
+    notes.push({ level: "INFO", what: `merge: the ball's drawn path crosses ${merges} of ${things.length} things, ${wrong} drawn in the wrong order` }); }
 
   // 6  the room moves: locked to the camera, slid back along the walls as the player runs (the ball's spot stays on the screen)
   const E = o.ending, tA = E ? E.a0 : null, FIN = !E && o.finale;
@@ -344,6 +380,21 @@ function build(ctx, o) {
         add([T.alpha(X(MI.to), gMC, 0, 0.3), T.alpha(X(MI.to), gFl, 0, 0.3)]);
         if (MI.spikes.some(t => t < MI.from + 0.6)) notes.push({ level: "WARN", what: "a spike inside the computer comes before the little level has shown" }); }
       const tConf = MI ? MI.to : ti;
+      // the win, IN the screen (Evgeni 2026-11-30: "see if there is a win there"): the screen turns to ink and "YOU WIN!" in
+      // gold pixel letters fills it from the confetti to the level's end, so it reads before GD's own level complete covers it
+      if (FIN.win !== false) { const gW = ctx.hideAtStart(ctx.group()), ink = C([18, 22, 48]), gold = C([255, 214, 60]), edge = C([120, 70, 10]);
+        const lines = FIN.winText || ["YOU", "WIN!"], hw = hole.x1 - hole.x0, hh = hole.y1 - hole.y0;
+        const gw = c => Math.max(1, ...(GLYPH[c] || GLYPH[" "]).map(r => r.length)), lw = l => [...l].reduce((a, c) => a + gw(c) + 1, -1);
+        const cols = Math.max(...lines.map(lw)), rows = lines.length * 6 - 1, pz = Math.min(0.86 * hw / cols, 0.8 * hh / rows);
+        const cxw = (hole.x0 + hole.x1) / 2, cyw = (hole.y0 + hole.y1) / 2;
+        out.push(O(211, cxw, cyw, { ch: ink, z: "T2", zo: hole.zo + 9, sx: hw / 30, sy: hh / 30, groups: [gT, gW] }));
+        lines.forEach((ln, li) => { const x0 = cxw - lw(ln) * pz / 2, y0 = cyw + rows * pz / 2 - li * 6 * pz; let cx0 = 0;
+          [...ln].forEach(ch => { const at = cx0; cx0 += gw(ch) + 1; (GLYPH[ch] || GLYPH[" "]).forEach((row, ry) => [...row].forEach((b, rx) => { if (b !== "#") return;
+            const x = x0 + (at + rx + 0.5) * pz, y = y0 - (ry + 0.5) * pz;
+            out.push(O(211, x + pz * 0.18, y - pz * 0.18, { ch: edge, z: "T2", zo: hole.zo + 10, s: pz * 1.02 / 30, groups: [gT, gW] }),
+              O(211, x, y, { ch: gold, z: "T2", zo: hole.zo + 11, s: pz * 1.02 / 30, groups: [gT, gW] })); })); }); });
+        add([T.alpha(X(tConf), gW, 1, 0.15)]);
+        if (FIN.end - tConf < 1.2) notes.push({ level: "WARN", what: `the win in the screen shows only ${(FIN.end - tConf).toFixed(2)} s before the end` }); }
       // confetti out of the screen: small chips in the level's colours, thrown up and out, falling and fading
       const cols = [[255, 214, 60], [120, 236, 60], [80, 230, 255], [255, 120, 160], [255, 255, 255]], hx = (hole.x0 + hole.x1) / 2, hy = (hole.y0 + hole.y1) / 2;
       for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
