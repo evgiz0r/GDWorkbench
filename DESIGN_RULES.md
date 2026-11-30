@@ -87,6 +87,8 @@ without a burst in a numbered level (the depth lab has one).
 | No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
 | A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
 | No camera lock before ~0.8 s (GD parks the camera ~0.65 s on the first attempt) | `tools/earlylock.js`; effects.js lockCamera clamps it |
+| Under a start zoom z the park lasts until x 224.5 / z: a HUD locks at x 224.5 / z + 55 or later | `tools/earlylock.js` (zoom-aware), `tools/hudcheck.js` FIRSTCAM |
+| After the play the scene settles: short run-out, no beat pulses once the finale lands, a slow breathe stays | no check yet (endscene.js WALK counts the scroll only) |
 | Group ids stay at 9999 or under (GD ignores higher ones) | `tools/machinery.js` |
 | The first attempt opens without a jump of the view: a black cover over the first 0.9 s when the camera changes or the player teleports then | `tools/startfade.js` (rules.js "start fade") |
 | A death with lives gets a small countdown (slow motion, "-1 LIFE 3 2 1"), never an instant reset | rules.js "respawn" (tools/lives.js `--respawn-pause`) |
