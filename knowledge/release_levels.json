@@ -212,8 +212,8 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v6",
-      "stage": "gd",
+      "version": "GDLM 93 v7 (ready)",
+      "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonPp7fFNJbpCzznw4sLrrssG"
@@ -231,11 +231,13 @@
         "v6: the pong score is earned: 66 - 0, the right paddle misses the last ball, 67 - 0",
         "v6: the tetris ends on a 4-line clear on the song's entry and leaves the well empty",
         "v6: the ending stays alive to the last frame (snake + a second Game of Life sky; rules.js ending passes)",
-        "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change"
+        "v6: the new rule checks pass: AUTO readable 2 s+, one floor (no GD ground), a held button survives every mode change",
+        "v7: the R of BORING whole again: the pong net stays under the score plate, behind the word (textcover COVERED now checks a panel's own pieces)",
+        "v7: the tetris comes in on the drop and its pieces fall at once, slower first, faster to the bang (new check tools/idleprop.js: no prop sits idle)",
+        "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\""
       ],
       "open": [
-        "Last fixes (PRs 217, 224, 225): AUTO readable 2 s+, one floor, held grace at every mode change, the ending panels stay",
-        "v6 in GD: the computed panels, the pumping circle, the bright finale"
+        "Optional: small geometric fun bits he may add himself"
       ],
       "shots": [
         {
