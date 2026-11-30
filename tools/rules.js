@@ -44,6 +44,10 @@
 //   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
 //                   off the route or a player-y lock's group off its place (tools/holdstart.js)
 //   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
+//   portal skip     a section entered at a portal but not played as built: an early / late / dropped / extra input round the
+//                   portal leaves the player 0.75 s+ off the route's height alive, or lets it reach the section's end with no
+//                   input (tools/portalskip.js)
+//   portal frame    a section's way in at the view's edge, or its first 2 s cut by the view or far off its middle (tools/portalframe.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 //   portal press    a tap / hold / nothing within 0.6 s of a mode change that leaves the player out of the play with no single
@@ -72,6 +76,15 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
+  // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
+  // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe
+  // gameplay jumps out" -- "can we identify such sections where we enter portal but we dont play the full gameplay"): the inputs
+  // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
+  // sceneview finds (saved, the viewer's, the planned presses)
+  let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
+  try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
+  try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
   // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
   // no creature / set piece locked to the player's height (tools/grounded.js check)
@@ -193,6 +206,7 @@ function rulesOf(file, opts = {}) {
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
   { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
+  { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white Obj (1004) in a dressed level: GD shows their white rim wherever the design leaves an edge`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
   { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }
   { const b = require("./blendlayer.js").check(L.level); add("blend layer", b.covered ? [`${b.covered} blending object(s) under plain pieces of their own layer (GD hides them): channels ${Object.keys(b.byChannel).join(", ")}; blocks ${b.spots.join(", ")}`] : []); }
   const re = S.reactiveSpots(L.level, w, r, presses, { natural: true, noWindows: !!opts.fast });
