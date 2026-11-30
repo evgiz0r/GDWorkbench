@@ -27,6 +27,7 @@ without a burst in a numbered level (the depth lab has one).
 | A transition with no gameplay (dialogue stop, hand-over, closing corridor) is safe pressed or not: no death, no skip, portals over the whole reachable height | `tools/storysafe.js` (story levels only) ⚠ no check on other levels |
 | Joins: 0.25 s calm, room around each portal (0.2 s before, 0.4 s after) | typebuild joins; `tools/portalroom.js` (exit with no room, portal stacks) |
 | One portal gate per change, its portals overlapping (12 units apart), normal size; no extra portals at a transition | `tools/portalwalls.js` (TALL / STACK / SPREAD, score.js gate) |
+| Reverse play: 8%+ of the play upside down outside ball / spider / swing (mains ~17%); every 2nd flying section upside down | `tools/reverseplay.js` (rules.js "reverse play"); songplan `ud`, sectiongen `opts.ud` |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
 | Wave entries never kill a player who lets go (D blocks or room to fall) | `tools/waveentry.js` (report.js "unfair wave entry") |

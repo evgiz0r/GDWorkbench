@@ -2566,6 +2566,37 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // taking it. tools/portalpass.js finds the ones left in a finished level. make() does it for every type (opts.gates false = off).
 // (ball and spider keep one portal: Evgeni 2026-11-28, "in these dual gravity modes 'skipping' or trying to skip is common. we
 // should block it, but forcing on the whole corridor is bit ugly" -- their skips are blocked by hazards instead, portalGuard)
+// UPSIDE DOWN, A SHIP OR WAVE PIECE (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains fly ~17% of their
+// time upside down, knowledge/levels/variety.md "Mode share"): opts.ud = as the reversed flappy does it -- the piece made
+// UD_LEAD columns shorter coming in on the ground, turned upside down (rows mirrored; spikes, slopes, small spikes and gravity
+// portals swapped for their mirror), and in front of it a lead-in with a gravity portal over its whole 2nd column: the ship
+// takes it, rises to the roof and flies the mirrored plan hanging from it (held = DOWN). A normal portal over the piece's last
+// but one column turns it back. make()'s replay keeps only seeds whose plan clears that way. Pieces with pads (J K T) are not
+// mirrored (a pad does not turn over). The wave also keeps its own gravity pair (GEN.wave; typebuild turns it off, o.grav); the ufo has
+// GEN.flappy's reverse, the robot its own (o.reverse); the cube its "cube-ud" types.
+const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G" };
+const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
+function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD = wave ? (ok.rows ?? 13) + 4 : UD_LEAD;   // the wave climbs at 45 degrees: a column a row
+  if (W0 < LEAD + 16) return null;
+  const q = g(Object.assign({}, ok, { cols: W0 - LEAD, entry: 0 }));
+  if (!q || !q.map || !UD_MODES.has(q.mode) || q.dual || q.map.some(l => /[JKT]/.test(l))) return null;
+  const H = q.map.length, W = q.map[0].length, body = q.map.slice().reverse().map(l => [...l].map(ch => UD_SW[ch] || ch));
+  for (let i = 0; i < H; i++) if (body[i][W - 2] === ".") body[i][W - 2] = "N";   // back to normal before the way out
+  // (the wave comes in on GD's own ground: it dies sliding on a block; the gate covers the lowest 6 rows only: a portal
+  // stretched over 12 rows did not fire for a player at its foot in the sim -- objects are found by their centre's place)
+  const lead = i => i === 0 || (i === H - 1 && q.mode !== "wave") ? "#".repeat(LEAD) : "." + (H - 1 - i <= 5 ? "G" : ".") + ".".repeat(LEAD - 2);
+  // the wave rises to the roof and slides along it (the mirror of its rest on the ground): a wave dies sliding on a block face
+  // without a D block (CLAUDE.md Calibration), so D cells line the roof over the lead-in and the open cells under the body's
+  // roof up to its first press
+  const rows = body.map((l, i) => lead(i) + l.join(""));
+  // a tall wave map is flown in a 10-row band set by its portal: the climb takes a wave portal (A, a band mover) on its 45-degree
+  // line (row H - 5), so the band is set around the mirrored entry and reaches the roof, not the ground's
+  if (q.mode === "wave" && H > 10) { const c = Math.min(LEAD - 4, H - 4), i = H - 1 - (c - 1); if (i > 0 && rows[i][c] === ".") rows[i] = rows[i].slice(0, c) + "A" + rows[i].slice(c + 1); }
+  if (q.mode === "wave") { const p0 = Math.ceil([].concat((q.presses || [])[0] ?? 4)[0]) + LEAD, put = (i, c) => { if (rows[i][c] === ".") rows[i] = rows[i].slice(0, c) + "D" + rows[i].slice(c + 1); };
+    for (let c = 2; c < Math.min(p0, rows[0].length - 2); c++) { let i = 0; while (i < H - 1 && rows[i][c] !== ".") i++; if (i < H - 1) put(i, c); } }
+  return Object.assign({}, q, { map: rows, ud: true,
+    presses: (q.presses || []).map(p => Array.isArray(p) ? p.map(x => +(x + LEAD).toFixed(4)) : +(p + LEAD).toFixed(4)),
+    path: (q.path || []).map(([c, r]) => [+(c + LEAD).toFixed(2), +(H - 1 - r).toFixed(2)]) }); }
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
@@ -2611,7 +2642,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
-    const q = g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
+    let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made

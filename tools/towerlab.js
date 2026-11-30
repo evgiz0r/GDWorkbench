@@ -42,8 +42,10 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
 // plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
 const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
-const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "wave", "swing"], ["closecube", "ship", "wave"]]
-  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : { mode: m }) }));
+// (Evgeni 2026-11-30: "im missing some more reverse play though ... robot i dont think ive seen": floor 4 has the robot in
+// place of a 3rd wave, floor 5 its ship upside down -- "ship-ud", sectiongen opts.ud)
+const FACE_FLOORS = [["opencube", "ship", "ball"], ["staircase", "ufo", "wave"], ["closecube", "spider", "ship"], ["opencube", "robot", "swing"], ["closecube", "ship-ud", "wave"]]
+  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube|stair/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
 
 function make(o = {}) {

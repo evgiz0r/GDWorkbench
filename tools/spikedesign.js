@@ -110,7 +110,10 @@ const D = {
 };
 const DESIGNS = D;
 
+// "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes
+// ive seen )": the toxic / temple / void floors' spikes wore one or two small parts, a glow ball or one rim, and read bare)
 function dress(h, name, ch = CH) {
+  if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
   return d.parts(ch).map(l => place(h, l, sizeOf(h)));
 }
@@ -218,7 +221,11 @@ function main() {
       const z = +((d.props || {})[24] || 0), hz = +((h.props || {})[24] || 5), zo = +((d.props || {})[25] || 0), hzo = +((h.props || {})[25] || 0);
       const front = z > hz || (z === hz && zo > hzo);
       out.push(Object.assign({}, d, { _part: { front, rel: +((d.props || {})[32] || 1) / ((h.props || {})[32] || 1) * (catSize(d.id) / (SPIKE[h.id] || SAW[h.id] || 1)), of: h } })); }
-    const bad = check(out); console.log(`${haz.length} hazards, ${out.length} parts on them, ${bad.length} readability notes`); for (const b of bad.slice(0, 30)) console.log(`  x ${Math.round(b.x)} y ${Math.round(b.y)}: ${b.why}`);
+    const bad = check(out); console.log(`${haz.length} hazards, ${out.length} parts on them, ${bad.length} readability notes`);
+    // PLAIN: a hazard dressed with fewer than 3 parts reads bare next to the dressed ones (the tower's floors 1, 2, 4 on v7)
+    const per = new Map(haz.map(h => [h, 0])); for (const q of out) per.set(q._part.of, per.get(q._part.of) + 1);
+    const plain = haz.filter(h => per.get(h) < 3), bins = {}; for (const h of plain) { const b = Math.floor(h.x / 1200) * 40; bins[b] = (bins[b] || 0) + 1; }
+    console.log(`plain (under 3 parts): ${plain.length} of ${haz.length}${plain.length ? " -- by 40-block stretch from block " + Object.entries(bins).map(([b, n]) => b + ": " + n).join(", ") : ""}`); for (const b of bad.slice(0, 30)) console.log(`  x ${Math.round(b.x)} y ${Math.round(b.y)}: ${b.why}`);
     return;
   }
   if (a[0] === "gallery") {
