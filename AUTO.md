@@ -605,6 +605,6 @@ Song: Highscore (657019, CC BY-NC), from 43 s; the joins sit on the song's cuts 
   - Pong in colour: pink and green paddles, the ball takes the hitter's colour, the frame flashes it on each hit, the glass
     drifts through four dark tints (one every 8 beats).
   - The ending: the auto plays to the last second (C runs to beat 259, a 2-block run-out), the signature over it. autobeat's
-    default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every auto level;
+    default run-out went from 30 blocks + 2 beats (3-4 s of empty floor) to 2 blocks + half a beat for every finished auto level (a piece made for splicing, `ending: false`, keeps the long run past its seam);
     `tools/autocheck.js` reports STILL ENDING (over 1.5 s with no height or mode change at the end) -- judge.js's "flat
     ending" needs a saved route, so it never looked at an auto level.

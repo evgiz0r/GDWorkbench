@@ -53,9 +53,9 @@ function ramp(x0, rows) {
 
 function build(o = {}) {
   const seeds = o.seeds || [1, 2, 1];
-  const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true });
+  const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true, tailBeats: 2, runout: 30 });   // A and B run on past their seam (splice cuts there)
   const offB = tb(PLAN.bFrom - 1), offC = tb(PLAN.cFrom - 1);
-  const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"] });
+  const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"], tailBeats: 2, runout: 30 });
   const C = piece({ tag: "c", seed: seeds[2], offset: offC, from: PLAN.cFrom, beats: PLAN.cTo - PLAN.cFrom, rate: 2.0, ending: false, tailBeats: 0.5, runout: 2, maxY: 225, modes: ["cube", "robot"], mirror: true });
   // C's own quiet signature (signature.js overlay, group 965) comes off: a new one is placed for the held view (stageFx)
   if (!o.keepSign) { const SG = "965", inG = q => q.props && q.props[57] && String(q.props[57]).split(".").includes(SG);
