@@ -64,7 +64,8 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
-const EDGE_S = 0.5, JOIN_GAP_S = 1.4;   // seconds of no input allowed at a section's start / end before the seed is scored down
+const EDGE_S = 0.5, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
+const GS = require("./genscore.js");
 function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
   const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
@@ -109,6 +110,9 @@ function closeBelow(map) {
 // a join with room around its portal (the judge's "abrupt switch": the mains keep ~0.37 s quiet before a mode change and
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
 const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
+// TYPES THAT PLAY HARDER THAN THEIR TIER (Evgeni 2026-11-30: "stairpath is a bit underated in difficulty"): its hops land on
+// 1-wide blocks, which the difficulty model does not count yet, so it is built a tier under the section's
+const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "extreme", demon: "insane" }, TYPE_EASE = { "my-mwz1637w": 1 };
 // brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
 const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
 const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
@@ -382,7 +386,7 @@ function build(brief, o = {}) {
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : tier;
+      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => { const z = SG.make(s.type, Object.assign({ cols: Math.max(16, Math.round(W)), seed, tier: gt, ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
@@ -438,7 +442,12 @@ function build(brief, o = {}) {
       // scored down (tools/tophug.js hugOfMap), so one of the other seeds that uses the section's height wins
       const hug = c.ok ? require("./tophug.js").hugOfMap(z.map, c.route, s.mode) : { penalty: 0 };
       if (hug.penalty) console.log(`   s${s.i} seed ${seed}: flies the top quarter ${Math.round(hug.top * 100)}% of the way, ${Math.round(hug.used * 8)}/8 heights (-${hug.penalty})`);
-      const score = c.ok ? 100 - hug.penalty + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      // A GOOD GENERATION (Evgeni 2026-11-30: balanced spider / ball moves, not much on the ground, all heights, reverse
+      // portals / orbs / dashes for interest, no low-cps parts, no long stretch without gameplay): tools/genscore.js, the one
+      // score every best-of-N adds; its terms are logged so a pick can be read
+      const gs = c.ok ? GS.score(GS.fromSection(z.map, c, s.mode, B)) : null;
+      if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
+      const score = c.ok ? 100 + Math.round(gs.score) - hug.penalty + c.presses - Math.round(30 * empty) - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       if (!best || score > best.score) best = { z, c, seed, score, tier };

@@ -36,8 +36,11 @@
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
+//   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
+//   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
 //   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
 //                   off the route or a player-y lock's group off its place (tools/holdstart.js)
+//   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
@@ -77,6 +80,7 @@ function rulesOf(file, opts = {}) {
   // a prop that comes in and then sits idle (Evgeni 2026-11-30 on GDLM 93: "the tetris pops up too early and pieces fall only
   // after a while"): a panel slid into view with nothing happening in it for 2.5 s+ (tools/idleprop.js)
   // Evgeni 2026-11-30 on HouseAdventure: "if i hold before the level starts im somewhere else" (tools/holdstart.js)
+  try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
@@ -119,6 +123,19 @@ function rulesOf(file, opts = {}) {
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
   { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
     add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
+  // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
+  // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
+  if (!opts.fast) { const FT = require("./falltime.js");
+    add("fall time", FT.fallsOf(GD, w, sol.events).filter(q => q.long).map(q => `${q.secs} s to die after a missed press at ${q.t} s (${q.mode}${q.up ? ", upside down" : ""}; want ${FT.LIM} s or less)`)); }
+  // transition length (Evgeni 2026-11-30: "many transitions still feel long"): the stretch with no input around each mode /
+  // size / dual change on the route, over 1.4 s (the mains' human routes: 97% of their input gaps are under 1.37 s,
+  // knowledge/genscore_ref.json); report.js "dead transition" uses the same number
+  { const pth = GD.run(w, sol.events).path, ins = sol.events.map(e => e.tick).sort((a, b) => a - b), out = [];
+    for (let k = 1; k < pth.length; k++) { const a = pth[k - 1], b = pth[k]; if (!a || !b || (a.mode === b.mode && !!a.mini === !!b.mini && !!a.dual === !!b.dual)) continue;
+      const before = ins.filter(t => t <= k).pop(), after = ins.find(t => t > k); if (before == null || after == null) continue;
+      const gap = (after - before) / 240; if (gap > 1.4) out.push(`${gap.toFixed(2)} s with no input around the ${a.mode} -> ${b.mode} change at ${(k / 240).toFixed(1)} s`); }
+    add("transition length", out); }
   // the start and the cube's density (Evgeni 2026-11-30 on ThroughHell v5: "the initial cube is way too dull in general ...
   // that entrance is too long too bad, straight decent gameplay from the start"): LATE START = the first press after 1.5 s or
   // fewer than 3 presses in the first 4 s; DULL CUBE = a cube stretch of 4 s+ under 1 press a second (official Normal ~1.5)

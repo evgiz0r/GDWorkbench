@@ -1240,17 +1240,20 @@ CONCEPT["my-mwz1637w"] = "a lattice of single blocks 3 apart; the way climbs, a 
 // The turn (Evgeni: "still no reverse portals on generation" -- the pair is part of the stair path): the top step is a
 // 2-wide block, the gravity portal stands right after it at the player's height, and the next step hangs 3 rows up so the
 // flipped cube meets its underside a block later; the way back down mirrors it with the normal portal.
-function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } = ctx(o, 13), ways = [{ c: 0, e: 3, h: 1, up: false }], DU = o.du ?? 5, top = H - 2 - DU, low = DU + 1;
+function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } = ctx(o, 13), SP0 = o.sp0 ?? 5, ways = [{ c: 0, e: SP0, h: 1, up: false }], DU = o.du ?? 5, top = H - 2 - DU, low = DU + 1;
   // THE FIRST JUMP IS FROM THE PLATFORM (Evgeni 2026-11-28, GDLM 78: "in the stairpath first jump, there is an akward
   // whole, the first jump should be from the platform"): the entry platform is 4 wide (cols 0-3, no 1-column hole after
   // it that the cube rolled over onto a first block at its own height), and the first way column is a real hop from its end
-  G.box(0, 3, 0, 1); for (let c = 5; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
+  // AN EASY START (Evgeni 2026-11-30: "the stairpath is pretty hard to start instantly, and the first click there is hard"):
+  // the entry platform is SP0 + 1 columns (6, ~0.55 s at 1x, was 4) so the section starts calm, and the first hop is +1
+  // (SP0 = o.sp0 ?? 5, above)
+  G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c += 2) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
-  const lastC = 4 + 3 * Math.floor((W - 7 - 4) / 3);
+  const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
   turnHi = Math.max(2, Math.min(turnHi, 1 + Math.round((lastC - 4) / 3 * 0.5)));
   // it comes in at a random height, below the first turn so a climb still comes first
-  { const h0 = entry(1, Math.max(1, turnHi - 2)); h = h0; ways[0].h = h0; G.box(0, 3, 0, h0); }
+  { const h0 = entry(1, Math.max(1, turnHi - 2)); h = h0; ways[0].h = h0; G.box(0, SP0, 0, h0); }
   // runs of jumps: about 3 at most, softly (Evgeni 2026-11-27: "stairpath has still like 9 jumps in a row sometimes. max 3
   // jumps in a row", "when i say max, i mean distribute so that anything more much lower chances ... dont want to set hard
   // limits"): after n hops a REST comes with chance 0 / 0 / 0.25 / 0.6 / 0.85 (n = 0..4+): the way block is 3 wide and
@@ -1260,17 +1263,17 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // spacing that hop needs: a 1-wide block 3 on is in reach only if the press can come early enough (Evgeni chose to keep
   // the lattice 3 apart: a column goes 1-2 further only where the cube can't land on it otherwise, e.g. after a +2 or on a
   // -1). Air time of a hop by its height change (columns, GD's arc at 1x, +0.2 for the landing tick):
-  const AIR = { "-2": 5.32, "-1": 4.93, "0": 4.46, "1": 3.85, "2": 2.81 }; let prevC = 3, prevW = 2;
+  const AIR = { "-2": 5.32, "-1": 4.93, "0": 4.46, "1": 3.85, "2": 2.81 }; let prevC = SP0, prevW = 2;
   // PD: the press comes at least this long after the landing (columns; 0.25 = 6 ticks; by tier, 0.4 easy to 0.2 harder), so every hop has a window to press
   // in and the plan has room for the real game's landing tick (the page lands within ~2 ticks of the sim)
   const PD = o.pd ?? mix(0.4, 0.2);   // easy waits longer: a wider window
   let ell = -PD;   // on the platform the cube can press anywhere: the plan presses at its last column
-  for (let c = 6; c <= lastC + 2; c += step, k++) { step = 3;
+  for (let c = SP0 + 3; c <= lastC + 2; c += step, k++) { step = 3;
     {
       if (turn) { turn = false; h = up ? Math.min(H - 2, h + DU) : Math.max(1, h - DU); ell = (ways[ways.length - 1].e - prevC) + (o.gOff ?? 1) - 0.41 + 2.9 - (c - prevC); }
       else { // a hop toward the turn: +1 at most 3 times running (measured: a 4th +1 from a 1-wide block lands past the
         // next one), +2 or a step back -1 between, never a flat run
-        let hop = run >= 3 || chance(0.15, 0.4) ? (R.chance(0.6) ? 2 : -1) : 1;
+        let hop = k === 0 ? 1 : run >= 3 || chance(0.15, 0.4) ? (R.chance(0.6) ? 2 : -1) : 1;   // the first hop always +1
         if (hop === -1 && (up ? h + 1 > H - 2 : h - 1 < 1)) hop = 2;
         run = hop === 1 ? run + 1 : 0;
         const h0 = h; h = up ? Math.max(turnLo, h - hop) : Math.min(turnHi, h + hop);
@@ -2576,6 +2579,17 @@ function hazardFaults(map) { const H = map.length, W = map[0].length, at = (c, q
 // GEN.flappy's reverse, the robot its own (o.reverse); the cube its "cube-ud" types.
 const UD_SW = { "^": "v", "v": "^", "/": "7", "7": "/", "\\": "r", "r": "\\", "i": "j", "j": "i", "m": "n", "n": "m", "G": "N", "N": "G" };
 const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
+// A REVERSE CUBE DIES AS SOON AS ONE ON ITS FEET (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the
+// cube for example i just die to the top flying a lot of time and its annoying, we need to die sooner if we fall. same as we
+// would on the bottom"): where a cube / robot piece plays upside down (from a G portal to the next N), its top row gets a row
+// of hanging spikes under a ceiling, the mirror of the pit at its floor, so a missed jump up dies a row past the play.
+// tools/falltime.js measures it on a finished level (rules.js "fall time").
+function udCeiling(map) { const H = map.length, W = map[0].length, up = new Array(W).fill(false); let u = false;
+  for (let c = 0; c < W; c++) { for (let r = 0; r < H; r++) { const ch = map[r][c]; if (ch === "G") u = true; else if (ch === "N") u = false; } up[c] = u; }
+  if (!up.some(Boolean)) return map;
+  const top = [...map[0]], roof = new Array(W).fill(".");
+  for (let c = 0; c < W; c++) if (up[c] || up[Math.max(0, c - 1)]) { if (top[c] === ".") top[c] = "v"; roof[c] = "#"; }
+  return [roof.join(""), top.join("")].concat(map.slice(1)); }
 function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD = wave ? (ok.rows ?? 13) + 4 : UD_LEAD;   // the wave climbs at 45 degrees: a column a row
   if (W0 < LEAD + 16) return null;
   const q = g(Object.assign({}, ok, { cols: W0 - LEAD, entry: 0 }));
@@ -2643,6 +2657,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   for (let k = 0; k < (LC || RP ? 8 : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
+    if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
