@@ -107,6 +107,8 @@ Asked next: study the community auto levels Evgeni played (sync, long varied mot
 
 ## Beat-first (2026-11-26, round 5): `tools/autobeat.js`
 
+**Best of N seeds by default (2026-11-30, Evgeni: "generate a bunch and take something with best gameplay"):** with no `--seed`, the CLI builds N seeds (`bestCount`: as many as fit ~40 s at the measured ~0.06 s a beat, 3-8; `--best N` sets it) and keeps the highest `playScore`: must clear; + triggers on the beat (40) and as the motif wanted (20), kinds (4 each, up to 8) and modes (3 each); - 10 a second of a flat stretch over 3 s or a still ending over 1.5 s, - 8 per small hop a second (autojank). `--seed S` = that seed alone; library callers (arcade, hellgate_auto) keep their hand-picked seeds. First run, Electrodynamix 60 beats: 8 seeds in 18 s, seed 2 dropped for a 9.8 s flat stretch, seed 8 kept (84).
+
 Evgeni, after round 4: "its terrible ... we dont treat this as an artistic level ... we should plan our change of movement
 ( pad/portal ) , according to the beat ... if we place trigger by trigger, and follow the path and place the next one ...
 you need to fill the gap, and play to the next. stacking some motifs ... few of these in a row, and then few of these, and
