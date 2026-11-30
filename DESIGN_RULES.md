@@ -113,6 +113,8 @@ without a burst in a numbered level (the depth lab has one).
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
 | Make clear whether the player plays on top of a structure or inside it; no unseen roof | `tools/judge.js` "unseen roof" |
 | Gameplay never off GD's view | `tools/inview.js` (judge "off-screen gameplay") |
+| The gameplay we generated is in GD's view top to bottom in every mode: the band's floor and roof, the path's own blocks and hazards, the band in the view's middle (Evgeni 2026-11-30: "as a rule we need to see the gameplay we generated top to bottom") | `tools/gdframe.js` HIDDEN / OFFCENTRE (rules.js "framing"), with GD's zoom about the view's bottom and our camera offsets |
+| A zoom keeps the play centred: every zoom carries the camera offset -160 (1/z - 1) (GD zooms about the view's bottom); no camera offset held into a banded mode (GD centres the band itself) | `tools/zoomcentre.js` (make.js applies it on every write); typebuild's arrival slide skips banded modes |
 | No route through a tight timing where an easier way exists; tier windows held | `tools/windows.js`, `tools/difficulty_route.js`, score.js "timing" |
 | Sight-readable: no prejumps; no blind phrases | `tools/sightread.js` |
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |

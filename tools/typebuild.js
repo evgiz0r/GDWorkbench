@@ -525,7 +525,9 @@ function build(brief, o = {}) {
     { const rt0 = best.c && best.c.route, ep = rt0 && rt0.find(q => q[0] >= 1), entry = ep ? Math.round(ep[1]) : null;
       if (prev && entry != null && brief.settle !== false && (isNew(cur) || (prev.exitRow != null && Math.abs(entry - prev.exitRow) >= 3))) {
         const d = prev.exitRow != null ? entry - prev.exitRow : 0, pc = col + (j ? j.portalAt : 0), ahead = Math.ceil(1.0 * BPS[prevSpeed]);
-        if (Math.abs(d) >= 3) { const dy = Math.max(-150, Math.min(150, Math.round(d * 30 * 0.7)));
+        // no slide into a banded mode: GD centres the camera on the new band by itself, and an offset held into it pushes the
+        // band's floor or roof out of the view (TowerOfSkill floor 1, 2026-11-30: +84 into a ship, 3 deaths of 3; tools/gdframe.js)
+        if (Math.abs(d) >= 3 && !(BANDED.has(mode) || mode === "ball" || mode === "spider")) { const dy = Math.max(-150, Math.min(150, Math.round(d * 30 * 0.7)));
           extra.push([1916, pc - ahead, (z.map.length + 4), { props: { 28: "0", 29: String(dy), 10: "0.8", 30: "2", 85: "2" } }]);
           extra.push([1916, c0 + 1, (z.map.length + 4), { props: { 28: "0", 29: "0", 10: "0.6", 30: "2", 85: "2" } }]); }
         // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in
