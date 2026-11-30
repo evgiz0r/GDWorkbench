@@ -400,6 +400,10 @@ const KIND = {
   // ledge (or the ground) ends on the note in a 45-degree slope, 1 or 2 rows up or down, and goes on from its other end
   slope(s, st) {
     if (s.grav < 0 || !PADMODES.has(s.mode)) return null;
+    // no slope under a robot (st.robotSlopes to allow): GDLM 93 v2 in the game (probe log 2026-11-30, Evgeni's run) -- a
+    // robot running onto a rising 45-degree slope stayed flat ~7 ticks before it climbed, the sim climbed at once; it arrived
+    // 16-20 units off and died at 97% on a spike the sim clears. tools/autocheck.js flags any robot on a slope.
+    if (s.mode === "robot" && !st.robotSlopes) return null;
     if (!s.g) {
       // OFF until the sim is checked (opts.airSlopes): GDLM auto beat v6 in the game (probe log 2026-11-26) matched the sim
       // tick for tick for 10 s, then a cube falling onto a rising slope LANDED in the game (vy -> 0, then 3.09) while the sim
@@ -573,7 +577,7 @@ function build(opts = {}) {
   const plan = opts.music ? notePlan(g, opts.music, opts.from || 4, lastBeat, opts) : triggerBeats(g, opts.from || 4, lastBeat);
   // opts.modes: the only icons the piece may use (tools/arcade.js keeps half-screen parts to the modes with no camera band)
   // opts.maxY: the player's centre never above this (units), for a piece that must stay inside a strip of the screen
-  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes, allowModes: opts.modes || null };
+  const st = { objs: [], segs: [], r, lastMode: null, airSlopes: !!opts.airSlopes, robotSlopes: !!opts.robotSlopes, allowModes: opts.modes || null };
   const farX = () => 20000 + (plan.length ? 0 : 0);   // far enough for any song at 3x: replaced by the real end at the end
   const FAR = 400 * B * 4;
   const placed = [];            // per trigger: {beat, tick, kind, label, fired, off}

@@ -27,6 +27,7 @@ const PLAN = {
   pongIn: 114, pongPlay: 128, pongOut: 160, pongGone: 166,
   tetIn: 176, tetPlay: 196, tetDone: 228, tetGone: 234,
   zoomBack: 240, end: 260,
+  doneSign: 229.5, finale: 240, troll: 254.5,   // v3: the "ok ok i am done soon" sign in the break, the last drop at full tilt, the fake death ~97%
 };
 const LANE = 10 * B;            // the raised lane's top (part B), 10 rows over the ground
 
@@ -52,7 +53,7 @@ function ramp(x0, rows) {
 }
 
 function build(o = {}) {
-  const seeds = o.seeds || [1, 2, 1];
+  const seeds = o.seeds || [1, 2, 3];   // C seed 3 since v3 (seed 1 rode a ceiling 6 s in the last drop: autocheck FLAT)
   const A = piece({ tag: "a", seed: seeds[0], offset: OFFSET, from: PLAN.aFrom, beats: PLAN.aTo - PLAN.aFrom, rate: 2.2, ending: false, maxY: 330, mirror: true, tailBeats: 2, runout: 30 });   // A and B run on past their seam (splice cuts there)
   const offB = tb(PLAN.bFrom - 1), offC = tb(PLAN.cFrom - 1);
   const Bp = piece({ tag: "b", seed: seeds[1], offset: offB, from: PLAN.bFrom, beats: PLAN.bTo - PLAN.bFrom, rate: 2.4, ending: false, maxY: 255, modes: ["cube", "robot"], tailBeats: 2, runout: 30 });
@@ -108,7 +109,7 @@ function build(o = {}) {
   const pf = zeroRun(level).path, last = pf[pf.length - 1];
   report.final = { dead: !!last.dead, why: last.why || null, secs: +(pf.length / TPS).toFixed(1), maxRows: +(Math.max(...pf.map(s => s.y)) / B).toFixed(1) };
   if (o.stage === "gameplay") return { level, report, rec: C.rec, path: pf };
-  const staged = stageFx(level, pf, report);
+  const staged = stageFx(level, pf, report, o);
   return { level: staged, report, rec: C.rec, path: pf };
 }
 
@@ -125,10 +126,10 @@ const COLS = {
 };
 for (const k of Object.keys(PIECE)) COLS[PIECE_HI[k]] = COLS[PIECE[k]].map(v => Math.round(v + (255 - v) * 0.35));
 const ZOOM = 0.5, VIEW_W = 30 * 19 / ZOOM, CAM_Y = 300, AHEAD = Math.round(VIEW_W * 0.14);   // the view centre 14% of its width ahead of the player
-function stageFx(level, path, report) {
+function stageFx(level, path, report, opt = {}) {
   const K = require("./scenekit.js"), FX = require("./arcadefx.js");
   const xAt = t => { const i = Math.max(0, Math.min(path.length - 1, Math.round(t * TPS))); return path[i].x; };
-  const out = [];
+  const out = []; let extraHeader = h => h, SKY = { 1000: { rgb: [12, 8, 30] } };
   let g = Math.max(100, ...SP.usage(level.objects).G) + 1;
   const take = n => { const a = g; g += n; return a; };
   // the parts' own sky colours (splice turned B's and C's headers into colour triggers at the seams): off, one arcade sky
@@ -178,42 +179,127 @@ function stageFx(level, path, report) {
   // where a sign of w x h fits in the view (zoom 1 here: the view's top ~ 290 over the ground): the earliest beat from `b`
   // with open air at a y between 150 and 250 over the sign's whole stay (from 1.5 s before to `hold` after)
   const solid = objects.filter(q => ["solid", "hazard", "slope"].includes((GD.objInfo(q.id) || {}).kind));
-  const fits = (b, w, h, hold) => {
+  const fits = (b, w, h, hold, yLo = 150, yHi = 250) => {
     const xa = xAt(lt(b) - 1.5) - w / 2 - 30, xb = xAt(lt(b) + hold) + w / 2 + 30, x = xAt(lt(b));
-    for (let y = 150 + h / 2; y <= 250; y += 10) {
+    for (let y = yLo + h / 2; y <= yHi; y += 10) {
       if (solid.some(q => Math.abs(q.x - x) < w / 2 + 40 && Math.abs(q.y - y) < h / 2 + 35)) continue;
       // the player stays well under it while it shows
       let ok = true; for (let t = lt(b) - 1.5; t < lt(b) + hold && ok; t += 0.05) { const i = Math.max(0, Math.round(t * TPS)); if (i < path.length && Math.abs(path[i].x - x) < w / 2 + 60 && path[i].y > y - h / 2 - 50) ok = false; }
       if (ok) return y;
     }
     return null; };
-  const place = (b0, b1, w, h, hold) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold); if (y != null) return { b, y }; } return { b: b0, y: null }; };
-  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, 140, 40, 1.4);
-  const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, 300, 52, 2.6);
-  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects, hold: 1.4 }));
-  out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", size: 0.6, style: "hang", objects, hold: 2.6 }));
-  report.signs = { auto: sA, another: sB };
-  // 3c. the blocks with the song (Evgeni 2026-11-30: "i want some effects on the blocks with the song, something more
-  //     dynamic"): a pulse on the play blocks' light roles on the beats -- rims on every beat, the glow on each bar's first
-  //     beat, the whole light set flashing white on the song's cuts; each part its own accent colour
+  const place = (b0, b1, w, h, hold, yLo, yHi) => { for (let b = b0; b <= b1; b += 0.5) { const y = fits(b, w, h, hold, yLo, yHi); if (y != null) return { b, y }; } return { b: b0, y: null }; };
+  const RH = (t, u) => sk.readHold(t, u);   // a sign stays long enough to read (levelsigns.js readHold), riding with the camera
+  const BX = (t, u, z) => { const q = sk.signBox(t, u, { zoom: z }); return [q.w, q.h]; };
+  const sA = place(PLAN.aFrom + 1, PLAN.aFrom + 8, ...BX("AUTO"), RH("AUTO"));
+  const sB = place(Math.max(PLAN.aFrom + 10, sA.b + 6), PLAN.aFrom + 22, ...BX("ANOTHER AUTO?", "this has to be good..."), RH("ANOTHER AUTO?", "this has to be good..."), 140, 270);
+  out.push(...sk.sign(sctx, { t: lt(sA.b), y: sA.y ?? undefined, text: "AUTO", style: "hang", objects }));
+  out.push(...sk.sign(sctx, { t: lt(sB.b), y: sB.y ?? undefined, text: "ANOTHER AUTO?", sub: "this has to be good...", style: "hang", objects }));
+  // (Evgeni 2026-11-30, v2 in GD: 'before the last part, lets do another sign "ok ok i am done soon"'): in the break before
+  // the last drop, down on the ground lane under the tetris well (zoom 0.5: the view's top ~ 600 over the ground)
+  const sC = place(PLAN.doneSign, PLAN.doneSign + 4, ...BX("OK OK", "i am done soon", ZOOM), RH("OK OK", "i am done soon"), 150, 460);
+  out.push(...sk.sign(sctx, { t: lt(sC.b), y: sC.y ?? undefined, text: "OK OK", sub: "i am done soon", zoom: ZOOM, style: "hang", objects }));
+  report.signs = { auto: sA, another: sB, done: sC };
+  // 3c. the blocks with the song, getting wilder (Evgeni 2026-11-30: v1 "i want some effects on the blocks with the song,
+  //     something more dynamic"; v2 "some more color changes through the level, on the blocks. i want effects to go more and
+  //     more extreme into the level (as if we are trying not to make this boring)" -- "do max intense on that stretch with
+  //     the effects we have (no flashes)"). One intensity I per stretch of the song (0.2 at the start .. 1 on the last drop)
+  //     sets everything: the rims pulse on every beat (I >= 0.5 on the half beats too), the glow on every bar .. every beat,
+  //     the block body changes colour every 16 beats .. every beat, small shakes, zoom punches and camera sways from I 0.7.
+  //     White flashes only on the song's cuts before the last stretch; the last stretch has no flash at all (colours only).
   const ROLE = r => ["base", "deep", "inner", "line", "inline", "glow", "hi", "shadow", "detail", "core"].indexOf(r);
   const PAL0 = [912, 922];   // structdeco's palette channels: look 0 + 2 (void, shared), look 1 (ice)
   const parts = [{ b0: PLAN.aFrom, b1: PLAN.rampAt, ch0: PAL0[0], acc: [255, 150, 255] }, { b0: PLAN.bFrom, b1: PLAN.land, ch0: PAL0[1], acc: [150, 255, 255] },
     { b0: PLAN.land, b1: PLAN.end, ch0: PAL0[0], acc: [255, 210, 120] }];
-  const CUTS = [114, 128, 160, 176, 196, 228, 244];   // the song's cuts in beats (tools/sections.js 657019) and the story's
-  let pulses = 0;
+  const CUTS = [114, 128, 160, 176, 196, 228];   // the song's cuts in beats (tools/sections.js 657019) and the story's
+  const STEPS = [[PLAN.aFrom, 0.2], [PLAN.bFrom, 0.35], [128, 0.5], [160, 0.6], [PLAN.land, 0.65], [196, 0.75], [228, 0.6], [PLAN.finale, 1]];
+  const I = b => { let v = 0; for (const [b0, i] of STEPS) if (b >= b0) v = i; return v; };
+  // block body colours: dark tints in the arcade's neon hues, darker while calm, deeper and more saturated as I grows
+  const HUES = [275, 200, 320, 165, 250, 20, 300, 185];
+  const body = (k, i) => FXE.palette ? hsvC(HUES[k % HUES.length], 0.55 + 0.4 * i, 0.16 + 0.22 * i) : null;
+  function hsvC(h, s0, v) { const c = v * s0, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c; const [r, g2, b2] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [r, g2, b2].map(q => Math.round((q + m) * 255)); }
+  const accOf = (k, i) => hsvC(HUES[(k + 3) % HUES.length], 0.35 + 0.4 * i, 1);
+  let pulses = 0, recolours = 0, camFx = 0, k = 0, sway = 1;
   for (const pt of parts) for (let b = pt.b0; b < pt.b1; b++) {
-    const x = xAt(lt(b)), bar = (b - PLAN.aFrom) % 4 === 0, cut = CUTS.includes(b);
-    if (cut) { for (const r of ["line", "glow", "inner", "core", "hi"]) out.push(K.pulse(x, pt.ch0 + ROLE(r), [255, 255, 255], 0, 0.08, 0.9)); pulses++; continue; }
-    out.push(K.pulse(x, pt.ch0 + ROLE("line"), pt.acc, 0, 0.04, G.P * 0.6)); pulses++;
-    if (bar) { out.push(K.pulse(x, pt.ch0 + ROLE("glow"), pt.acc, 0, 0.06, G.P * 1.6)); pulses++; }
+    const x = xAt(lt(b)), i = I(b), bar = (b - PLAN.aFrom) % 4 === 0, cut = CUTS.includes(b), fin = b >= PLAN.finale;
+    const every = i >= 1 ? 1 : i >= 0.75 ? 2 : i >= 0.6 ? 4 : i >= 0.35 ? 8 : 16;
+    if ((b - pt.b0) % every === 0) { k++; const tc = G.P * Math.min(every, 4) * 0.5;
+      out.push(K.colour(x, pt.ch0 + ROLE("base"), body(k, i), tc), K.colour(x, pt.ch0 + ROLE("deep"), body(k, i).map(v => Math.round(v * 0.6)), tc)); recolours++; }
+    const acc = i >= 0.5 ? accOf(k, i) : pt.acc;
+    if (cut && !fin) { for (const r of ["line", "glow", "inner", "core", "hi"]) out.push(K.pulse(x, pt.ch0 + ROLE(r), [255, 255, 255], 0, 0.08, 0.9)); pulses++; continue; }
+    out.push(K.pulse(x, pt.ch0 + ROLE("line"), acc, 0, 0.04, G.P * 0.6)); pulses++;
+    if (i >= 0.5) { out.push(K.pulse(xAt(lt(b + 0.5)), pt.ch0 + ROLE("inline"), acc, 0, 0.03, G.P * 0.4)); pulses++; }
+    const gEvery = i >= 0.9 ? 1 : i >= 0.6 ? 2 : 4;
+    if ((b - PLAN.aFrom) % gEvery === 0) { out.push(K.pulse(x, pt.ch0 + ROLE("glow"), acc, fin ? 0.06 : 0, 0.06, G.P * Math.min(gEvery, 3) * 0.6)); pulses++; }
+    if (fin) { out.push(K.pulse(x, pt.ch0 + ROLE("inner"), accOf(k + 2, i), 0.05, 0.05, G.P * 0.7)); pulses++; }
+    // the camera joins in (after the zoom-out; GD only: the viewer draws no shake / rotate)
+    if (lt(b) > tLift + 2.5 && i >= 0.7) {
+      if (bar || (fin && b % 2 === 0)) { out.push(FXE.T.shake(x, fin ? 1.5 : 1, 0.15)); camFx++; }
+      if (bar && i >= 0.75) { out.push(FXE.T.zoomE(x, ZOOM * (fin ? 1.08 : 1.05), 0.06, 0), FXE.T.zoomE(xAt(lt(b) + 0.08), ZOOM, G.P * 1.6, 13)); camFx += 2; }
+      if (fin && bar) { sway = -sway; out.push(FXE.T.camRotate(x, 3 * sway, G.P * 4, { ease: 13 })); camFx++; }
+    }
   }
+  if (camFx) out.push(FXE.T.camRotate(xAt(lt(PLAN.end)), 0, 0.6, { ease: 13 }));
+  report.recolours = recolours; report.camFx = camFx;
+  // 3d. the troll (Evgeni 2026-11-30, after dying at 97% of v2 in GD: "can we do something like actually? looks like we die
+  //     into a spike? but we dont? with the death effet"): near 97% the player runs into a spike, the death burst, gone ...
+  //     and it is back 0.8 s later and plays on (effects.js fakeDeath; the spike is deco). On a tick where it runs on the ground.
+  const fctx = FXE.context({ path, group0: take(40), ch0: 760 });
+  let tf = null; for (let d = 0; d < 3 * TPS && tf == null; d += 1) for (const sgn of [1, -1]) { const t = lt(PLAN.troll) + sgn * d / TPS, i0 = Math.round(t * TPS);
+    const pq = path[i0]; if (!pq || !pq.grounded) continue;
+    // running on a surface (floor, or a ceiling upside down) for 0.1 s before and after, and nothing solid where the spike stands
+    let ok = true; for (let j = i0 - 24; j <= i0 + 24 && ok; j++) if (!path[j] || !path[j].grounded || path[j].grav !== pq.grav) ok = false;
+    if (ok && !solid.some(q => Math.abs(q.x - (pq.x + 14)) < 30 && Math.abs(q.y - pq.y) < 25)) { tf = t; break; } }
+  if (tf != null) { out.push(...FXE.fakeDeath(fctx, { t: tf, back: 0.8, flip: path[Math.round(tf * TPS)].grav < 0 }), ...fctx.prelude()); report.troll = { t: +tf.toFixed(2), pct: +(100 * tf / (path.length / TPS)).toFixed(1) }; }
+  else report.troll = null;
   report.blockPulses = pulses;
+  extraHeader = fctx.header;
+  // 3e. the last drop lit up (Evgeni 2026-11-30, v3 in GD: "its still a bit dim in the end i wonder what could do to lively it
+  //     up in our tools"; tools/endbright.py measured the last 15% at 76% of the level's light and half its bright pixels).
+  //     Options, each tried in render (opt.finale = a list; default the pick, see AUTO.md "v4"):
+  //       sky    the background and ground climb to vivid hues, a new one every bar, swelling on every beat (colour, no flash)
+  //       blocks the block bodies and their light roles held bright for the drop
+  //       ring   a light ring round the player, swelling on the beats
+  //       trail  glow dots along the path, lit as the player passes
+  //       lines  light streaks on the beats around the player
+  const FIN = opt.finale || ["sky", "blocks", "pump", "ground", "trail"];
+  if (FIN.length) {
+    const t0 = lt(PLAN.finale), t1 = lt(PLAN.end) - 0.2, zf = 1 / ZOOM;
+    const ectx = FXE.context({ path, group0: take(400), ch0: 780, grid: { t0: lt(0), period: G.P }, hue: 285 });
+    const BH = [285, 200, 330, 170, 255, 15];
+    if (FIN.includes("sky")) {
+      let k = 0;
+      for (let b = PLAN.finale; b < PLAN.end; b += 4, k++) { const h = BH[k % BH.length], x = xAt(lt(b));
+        out.push(K.colour(x, 1000, hsvC(h, 0.75, 0.42), G.P * 0.5), K.colour(x, 1001, hsvC((h + 30) % 360, 0.8, 0.3), G.P * 0.5),
+          K.colour(x, 1013, hsvC(h, 0.7, 0.5), G.P * 0.5), K.colour(x, 1014, hsvC(h, 0.7, 0.3), G.P * 0.5));
+        for (let j = 1; j < 4; j++) { const xb = xAt(lt(b + j)); out.push(K.colour(xb, 1000, hsvC(h, 0.6, 0.6), G.P * 0.12), K.colour(xAt(lt(b + j) + G.P * 0.15), 1000, hsvC(h, 0.75, 0.42), G.P * 0.7)); } }
+    }
+    if (FIN.includes("blocks")) { const x = xAt(t0);
+      for (const [r, v] of [["line", 1], ["glow", 1], ["hi", 1], ["inner", 0.85], ["core", 0.85]]) out.push(K.colour(x, PAL0[0] + ROLE(r), hsvC(BH[1], 0.35, v), G.P)); }
+    // the pumping circle from the tetris on (Evgeni 2026-11-30: 'some "pumping circle" on our icon like in those electronic
+    // videos. when the tetris starts maybe'); sized for zoom 0.5, punching harder in the last drop
+    if (FIN.includes("pump")) { const tp = lt(PLAN.tetIn);
+      out.push(...FXE.pump(ectx, { t0: tp, t1: t0, r: 26 * zf, k: 1.2, kBar: 1.35 }), ...FXE.pump(ectx, { t0, t1, r: 26 * zf, k: 1.3, kBar: 1.55, rgb: [255, 150, 60] })); }
+    if (FIN.includes("ring")) out.push(...FXE.ring(ectx, { t0, t1, r: 45 * zf, swell: 1.2, spin: 60, rgb: [255, 140, 255] }));
+    // the ground on the beat (v3: "the ground effects are also very minor, cant tell if its because color or actually nothing
+    // happens there"): the ground, its second colour and the line pulse toward the drop's hue on every beat from the tetris on,
+    // harder as the intensity grows, and the floor's block bodies thump with them
+    if (FIN.includes("ground")) for (let b = PLAN.tetIn; b < PLAN.end; b++) { const x = xAt(lt(b)), i = I(b), hue = BH[Math.floor((b - PLAN.tetIn) / 4) % BH.length];
+      // v4 measured: 0.35-0.7 value moved the floor's light only ~60 -> 100 ("cant tell if ... anything happens there"), so the
+      // floor now flashes to a bright tint of the hue on every beat and nearly white on each bar
+      const bar = (b - PLAN.tetIn) % 4 === 0, a = 0.35 + 0.5 * i, ln = hsvC(hue, bar ? 0.15 : 0.4, 1), gr = hsvC(hue, bar ? 0.35 : 0.7, bar ? 1 : 0.65 + 0.3 * i);
+      out.push(K.pulse(x, 1001, gr, 0, 0.05, G.P * 0.75), K.pulse(x, 1009, gr, 0, 0.05, G.P * 0.75), K.pulse(x, 1002, ln, 0, 0.06, G.P * 0.8));
+      out.push(K.pulse(x, PAL0[0] + ROLE("base"), hsvC(hue, 0.7, a), 0, 0.04, G.P * 0.6)); }
+    if (FIN.includes("trail")) out.push(...FXE.pathGlow(ectx, { t0, t1, every: 16, rgb: [120, 230, 255], linger: 1.2 }));
+    if (FIN.includes("lines")) out.push(...FXE.hitLines(ectx, { t0, t1, minS: 0, len: 9 }));
+    out.push(...ectx.prelude()); const eh = extraHeader; extraHeader = h => ectx.header(eh(h));
+    report.finale = FIN;
+  }
   // 4. the quiet signature, in the held view's top right, riding with the camera's x
   const sg = require("./signature.js");
   const endX = Math.max(...objects.filter(q => GD.objInfo(q.id).kind !== "trigger").map(q => q.x));
   const tOfX = x => { let i = path.findIndex(s => s.x >= x); if (i < 0) i = path.length - 1; return i / TPS; };
-  const so = sg.overlay({ endX, xOfT: xAt, tOfX, secs: 5, cam: CAM_Y + 320 - 227, dx: AHEAD + VIEW_W / 2 - 230, scale: 1.2, group0: take(10) });
+  const so = sg.overlay({ endX, xOfT: xAt, tOfX, secs: 5, cam: CAM_Y + 320 - 227, dx: AHEAD + VIEW_W / 2 - 300, scale: 1.8, group0: take(10) });
   for (const q of so) if (q.id === 901) { delete q.props[142]; delete q.props[144]; }
   out.push(...so);
   // 5. the deco: the structure pass (tools/structdeco.js) with one look per part -- violet neon for the normal auto, the pong
@@ -229,19 +315,19 @@ function stageFx(level, path, report) {
   const clear = dressed.objects.filter(q => GD.objInfo(q.id).kind === "trigger" || !((q.x > xB0 && q.x < xB1 && q.y < LANE - 35) || (q.x > xC0 && q.y > CAM_Y - 10)));
   report.decoClipped = dressed.objects.length - clear.length;
   out.push(...clear);
-  const SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
+  SKY = { 1000: { rgb: [12, 8, 30] }, 1001: { rgb: [8, 6, 20] }, 1002: { rgb: [170, 120, 255] }, 1009: { rgb: [4, 2, 12] }, 1013: { rgb: [18, 12, 40] }, 1014: { rgb: [10, 6, 24] } };
   // colours
   const defs = {}; for (const [ch, c] of Object.entries(COLS)) defs[ch] = { rgb: c.slice(0, 3), blend: !!c[3], opacity: c[4] ?? 1 };
-  const header = sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs));
+  const header = extraHeader(sk.header(K.channels(K.channels(sg.header(dressed.header, {}), SKY), defs)));
   return { header, objects: objects.concat(out) };
 }
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const t0 = Date.now();
-  const r = build({ stage: opt("--stage") || "all", seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
+  const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
-  const rec = r.rec; GD.setField(rec, "k2", "s", "GDLM 93 highscore auto");
+  const rec = r.rec; GD.setField(rec, "k2", "s", "BoringAuto-GDWB");   // the upload name (release catalogue, 2026-11-29)
   writeGdlvl(out, rec, r.level);
   console.log(JSON.stringify(r.report, null, 1));
   console.log(`${r.report.final.dead ? "DIES: " + r.report.final.why : "CLEARS with no press"} -> ${path.relative(ROOT, out)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

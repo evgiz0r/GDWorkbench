@@ -71,8 +71,26 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"; a general rule): the gameplay (or the
   auto) runs to the level's last second, the quiet signature over it; never a black or empty ending. Checked: `tools/autocheck.js`
   STILL ENDING (auto levels, > 1.5 s), judge.js "flat ending" (levels with a route); autobeat's run-out is 2 blocks by default.
+- [ ] **A sign stays long enough to read** (Evgeni 2026-11-30 on GDLM 93 v2: 'the note "this has to be good..." doesnt stay
+  for enough time to read in vision'): readable for 1.5 s + 0.55 s a word, riding with the camera so it never scrolls away.
+  Done by `tools/levelsigns.js` (readHold) for every sign; not caught by a tool yet for loose text made elsewhere.
+- [ ] **An auto never sits flat for long** (GDLM 93 v3's last drop rode a ceiling 6 s): no stretch over 3 s with no height,
+  mode or gravity change. Checked: `tools/autocheck.js` FLAT STRETCH.
+- [ ] **No robot on a slope in an auto** (GDLM 93 v2 died at 97% in GD: the robot climbs a slope later than the sim): an auto
+  leans on the sim being exact, so unchecked physics stays out of it. Checked: `tools/autocheck.js` ROBOT SLOPE; autobeat
+  places no slope under a robot.
+- [ ] **Effects build up through a level** (Evgeni 2026-11-30: "i want effects to go more and more extreme into the level"):
+  one intensity per section, rising to the last drop (tools/arcade.js 3c is the example). Not caught by a tool yet.
 - [ ] **Words in front of their plate** (GDLM 93 v1's pong "BORING" never showed in GD): a text object (914) on the same layer
   as a block under it is drawn below it in GD. Plate on B2, words on B1. Checked: `tools/textcover.js`.
+- [ ] **Text reads in GD: big enough for the zoom, letters not overlapping** (GDLM 93 v3: "the fotnt bit too small / and the
+  boring letters mangled up"): nothing under 0.45 on screen (scale x zoom), single letters spaced by GD's font (25 units a
+  capital). Checked: `tools/textcover.js` SMALL / LETTERS.
+- [ ] **The end is as lively as the level** (GDLM 93 v3: "its still a bit dim in the end"): the last 15% not darker than the
+  level's median light, nor fewer bright pixels. Checked: `python3 tools/endbright.py <level>` (DIM END).
+- [ ] **A beat effect on the ground must be seen** (GDLM 93 v3: "the ground effects are also very minor, cant tell if its
+  because color or actually nothing happens"): measure the floor strip's light across a beat (v4: 59 -> 120); a pulse
+  between two dark shades does not read. Not caught by a tool yet: a per-effect "does it show" measure.
 - [ ] **The ending is designed, not a flat walk to the signature** (same review: "design the last sign/gameplay a bit more.
   maybe some auto gameplay which is not just on the ground"): the last seconds get a set piece -- e.g. an auto (no-click)
   ride on pads / portals that climbs or flies -- leading into the signature. Checked: `tools/judge.js` "flat ending"; make.js `"outro": <seed>` builds one (AUTO.md).
@@ -700,6 +718,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - Group ids stay at 9999 or under (GD ignores higher ones, 2026-11-30): `node tools/machinery.js <level>` flags them.
 - Deco reads as one place: one background range and hue through a level, sections shift only its colours a rung at a time; blocks clearly lighter than the ground; no blackout / dark ball mid-level unless asked (Evgeni 2026-11-30, deco chunk round 1). Caught by: tests/hellsky.js (channel clash) only; not caught by a tool yet: a section-to-section jump in background value or a block body as dark as the ground.
 - Big things stand behind the path, never in front (Evgeni 2026-11-30, his sofa sketch: "we play infront of it and not behind ... items in or outsie dont block the intended path view (too much)"): in a 3D scene a prop nearer the camera than the path never covers the cube, its jump arc or the next 2 s of path on screen; edge overlap OK. Caught by depth3d rule 11 (`hidden(st)`: FAIL over a thing to jump or take, or 0.3 s+; WARN else); props other than closet / shelf / tv go in a station's `occluders`. Not caught by a tool yet: the side-on room part (tools/roomscene.js) until it becomes a depth station.
+- One world from top to bottom: never GD's default ground under designed structures, never a background strip that ends mid-screen ("a cut in the middle ... half old half new", Evgeni 2026-11-30): `structures.floor` + a sky taller than the view. Checked by `tools/bgseam.js` (rules.js "background"): GROUND, SEAM (a sky layer's hard edge mid-view), END (the sky stopping in view).
 - A transition with no gameplay (a dialogue stop, a mode hand-over, a closing corridor) is safe pressed or not: no death, no skip, portals over the whole reachable height, play resumes 0.5 s+ after (Evgeni 2026-11-30). Caught by `tools/storysafe.js` on story fight levels; not caught by a tool yet on other levels.
 - Grace at every transition, every level (Evgeni 2026-11-30, GDLM 90's ship entry, died twice 0.2 s in: "cant die in like 0.5 seconds of transition ... ideally should jump into the next transition"; "in transitions where no gameplay is done i shouldnt be able to die or skip anything. people put corridors or some other effects"; "in any transition that should be an idea"): at each mode change the player lives 0.5 s pressing or not, and enters with a jump into open space. Check: `node tools/transitions.js <level>` (every mode / size / dual change: no input AND held; gravity / speed portals on the ground: no input; with no saved route each portal from its way in; tools/rules.js "transitions", score.js gate "transitions", Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"), `tools/waveentry.js --all` (report.js note "no grace"), storyloop gate "grace". Not caught by a tool yet: skips inside a no-gameplay transition (a press that changes the route there).
 - A respawn gives time to react (Evgeni 2026-11-30, Hellgate lives: "after checkpoint i dont have much time to click"): after the countdown at least 0.5 s with no press and nothing in the way; `node tools/lives.js spots|add` prints each checkpoint's grace (`--grace s`, default 0.5). Dense 2x stretches have no such spot (Hellgate 40-80 s: 0.29-0.35 s used there).
@@ -713,3 +732,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - A checkpoint is marked by deco in the level's own look, softer (alpha ~0.5), plain shapes only, above / behind the route (Evgeni 2026-11-30): `node tools/lives.js check <level>` -> "markers: ... 0 gameplay-like, 0 on the route".
 - [ ] **No way out of the rooms, with any presses** (Evgeni 2026-11-30 on tower v5: "in the end of the floor1 i just flew out with the ball", "in these towers need to block flying off really hard"): a room is closed all round (ceiling over every column), a gate the player must take is backed by normal-size portals over its height (a stretched portal's box in GD is unchecked), a teleport column reaches the ceiling. Caught by `tools/escape.js <level> --unscaled` (hold / let go / fast / slow taps from every 0.5 s; out = 6+ rows off the route's band and not boxed in); towerlab seals and checks it.
 - [ ] **The first frame is the level's look** (Evgeni 2026-11-30 on tower v5: "it flickered on the first 0.2 seconds from some layout"): instant colour / alpha / zoom setup triggers at the level's start fire before anything is seen (tools/lives.js moves them into its start lane and puts the colours in the header). Not caught by a tool yet: a check that frame 0 shows the same colours as frame 0.5 s.
+- A no-gameplay story moment is slowed down so it reads (slow motion or a held camera), never rushed past (Evgeni 2026-11-30, a general rule beside the lives respawn's slow motion). Not caught by a tool yet.
+- Energy (glow, pulses, big effects) only where he asked for it (Hellgate, the tower); elsewhere one calm effect per section, no flashes (Evgeni 2026-11-30). Not caught by a tool yet.
+- A camera trigger spans the full reachable height, so the player cannot jump over it (2026-11-30). Not caught by a tool yet.
+
+Every rule above in one short index, each with its check: DESIGN_RULES.md (with the release-level playbook).
