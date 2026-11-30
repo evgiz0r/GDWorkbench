@@ -1233,3 +1233,5 @@ plays on to 5 columns from its end. After: opencube 1.30 / 1.60 / 1.73 (normal /
 heldride 42% -> 47% (within the seed noise of a reshuffle, watched). Open: staircase (its gravity settles; the early lead
 made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its portal pairs), and going past ~2/s needs
 mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).
+
+- Stair path (my-mwz1637w) at 2x, tier harder (GDLM 99, 2026-11-30): 8 of 9 seeds die on their planned replay and the 9th found no way in the join check (solver stuck at block 343 for 10+ min); opencube at 2x built in 2 min. Use opencube / closecube for 2x cube drops until the stair path is fixed at 2x.

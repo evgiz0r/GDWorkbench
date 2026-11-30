@@ -1,0 +1,52 @@
+{
+ "name": "GDLM 99 thumper jumper",
+ "desc": "A 40 s cube jumper on Thumper: a staircase opening, upside-down corridors, a robot build-up, then the drop at 28 s as a fast 2x cube run.",
+ "out": "specs/99_thumper_jumper.json",
+ "song": 575768,
+ "to": 40,
+ "marks": [
+  10.5,
+  22.6,
+  27.9
+ ],
+ "marksOnly": true,
+ "split": 14,
+ "tier": "Hard",
+ "seed": 99,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "session": "thumper-jumper",
+ "sections": [
+  {
+   "mode": "cube",
+   "type": "staircase",
+   "tier": "normal",
+   "why": "opening: up on blocks, steady jumps"
+  },
+  {
+   "mode": "cube-ud",
+   "type": "closecube",
+   "tier": "hard",
+   "why": "Evgeni wants more reverse play; the groove at 14 s"
+  },
+  {
+   "mode": "robot",
+   "tier": "hard",
+   "why": "a short build-up before the drop, still a jumper"
+  },
+  {
+   "mode": "cube",
+   "type": "opencube",
+   "tier": "hard",
+   "speed": "2x",
+   "why": "the drop at 27.9 s: a fast 2x open cube run (the stair path at 2x harder found no way through, 2026-11-30)"
+  }
+ ],
+ "title": "ThumperJumper-GDWB",
+ "notes": "Evgeni 2026-11-30: a new 40 s jumper layout with the latest deco (the new-world section looks). Cube-focused, Normal to Hard.",
+ "exactEnd": true
+}
