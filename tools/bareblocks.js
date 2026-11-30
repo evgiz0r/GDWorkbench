@@ -31,11 +31,17 @@ function bare(level, o = {}) {
   for (const d of O) {
     const k = kind(d); if (k === "solid" || k === "trigger" || k === "hazard") continue;
     const hw = 15 * sc(d, "128"), hh = 15 * sc(d, "129");
+    if (d.id === 211 && (hw > 600 || hh > 600)) continue;   // a backdrop (sky shapes, B4 / B5) behind a block does not dress it (TowerOfSkill v15's ending floor)
     for (let b = Math.floor((d.x - hw) / 90); b <= Math.floor((d.x + hw) / 90); b++) { if (!cells.has(b)) cells.set(b, []); cells.get(b).push([d.x - hw, d.x + hw, d.y - hh, d.y + hh]); }
   }
   const isBare = s => !(cells.get(Math.floor(s.x / 90)) || []).some(([a, b, c, e]) => s.x > a && s.x < b && s.y > c && s.y < e);
   const left = solids.filter(isBare), covered = solids.length - left.length;
-  const res = { solids: solids.length, covered, runs: [] };
+  // PLAIN (Evgeni 2026-11-30 on TowerOfSkill v15: "this block helps not to die, but its just like a plaster with no deco"): a
+  // solid with no colour channel at all in a level whose solids are mostly coloured -- a block a fixer added after the deco
+  // pass (portal flat, holders, band edges); flagged even alone (a backdrop behind it does not make it dressed)
+  const chd = solids.filter(q => q.props && q.props[21]).length;
+  const plain = solids.length && chd / solids.length >= 0.8 ? solids.filter(q => !(q.props && q.props[21])).map(q => [Math.round(q.x / 30 - 0.5), Math.round(q.y / 30 - 0.5)]) : [];
+  const res = { solids: solids.length, covered, runs: [], plain };
   if (!solids.length || covered / solids.length <= 0.5) return res;
   const xs = left.map(b => [Math.round(b.x / 30 - 0.5), Math.round(b.y / 30 - 0.5)]).sort((a, b) => a[0] - b[0]);
   const runs = [];

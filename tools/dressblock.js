@@ -44,7 +44,17 @@ function bareSolids(level) {
   return level.objects.filter(q => kind(q) === "solid" && !deco.some(d => covers(q, d)));
 }
 
-module.exports = { dressLike, bareSolids };
+// dressPlain(level): every solid with no colour channel in a level whose solids are mostly coloured (bareblocks PLAIN: a block a
+// fixer added after the deco pass) takes its nearest coloured same-id neighbour's colours and layer, then its deco (dressLike)
+function dressPlain(level) {
+  const { GD } = require("./io.js"), sol = level.objects.filter(q => (GD.objInfo(q.id) || {}).kind === "solid");
+  const col = sol.filter(q => q.props && q.props[21]); if (!sol.length || col.length / sol.length < 0.8) return { plain: 0, added: 0 };
+  const plain = sol.filter(q => !(q.props && q.props[21]));
+  for (const q of plain) { let b = null, bd = Infinity; for (const c of col) { if (c.id !== q.id) continue; const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < bd) { bd = d; b = c; } }
+    if (!b) continue; q.props = q.props || {}; for (const k of ["21", "22", "24", "25", "96"]) if (b.props[k] != null) q.props[k] = b.props[k]; }
+  return { plain: plain.length, added: plain.length ? dressLike(level, plain) : 0 };
+}
+module.exports = { dressLike, bareSolids, dressPlain };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
