@@ -36,6 +36,8 @@ without a burst in a numbered level (the depth lab has one).
 | Blockers on purpose: a spammed tap or a held press through a gap dies there, more of them at higher tiers | `tools/blockers.js` (rules.js "blockers"); sectiongen `opts.blockers`, typebuild BLOCK_SHARE |
 | Short release windows (let go fast or jump again, a blue orb near a surface) on purpose at hard+, never on easy / normal | `tools/releasewin.js` (rules.js "release window"); sectiongen `quickFlip`, typebuild QUICK_FLIP |
 | Presses right after a portal (a reaction, the stair path's flips) count in the difficulty | `tools/portalreact.js` (level / gen / mains fit); lib/difficulty.js v2 REACT term |
+| A section entered at a portal is played as built: an early / late / dropped / extra input round the portal never leaves the player alive off the route or lets it coast to the section's end | tools/portalskip.js (rules.js "portal skip") |
+| Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing at hard+ (median window near WINDOW_MS, not 300-500 ms) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past | `tools/portalpass.js` (gencheck `pass`) |
@@ -111,6 +113,8 @@ without a burst in a numbered level (the depth lab has one).
 | Use the whole y range in every mode; balanced CPS | `tools/heightspread.js` (judge "height"), `tools/gencps.js`, `tools/tempo.js` |
 | Make clear whether the player plays on top of a structure or inside it; no unseen roof | `tools/judge.js` "unseen roof" |
 | Gameplay never off GD's view | `tools/inview.js` (judge "off-screen gameplay") |
+| The gameplay we generated is in GD's view top to bottom in every mode: the band's floor and roof, the path's own blocks and hazards, the band in the view's middle (Evgeni 2026-11-30: "as a rule we need to see the gameplay we generated top to bottom") | `tools/gdframe.js` HIDDEN / OFFCENTRE (rules.js "framing"), with GD's zoom about the view's bottom and our camera offsets |
+| A zoom keeps the play centred: every zoom carries the camera offset -160 (1/z - 1) (GD zooms about the view's bottom); no camera offset held into a banded mode (GD centres the band itself) | `tools/zoomcentre.js` (make.js applies it on every write); typebuild's arrival slide skips banded modes |
 | No route through a tight timing where an easier way exists; tier windows held | `tools/windows.js`, `tools/difficulty_route.js`, score.js "timing" |
 | Sight-readable: no prejumps; no blind phrases | `tools/sightread.js` |
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
@@ -123,6 +127,8 @@ without a burst in a numbered level (the depth lab has one).
 | rule | check |
 |---|---|
 | Every coin reads as a coin: shiny -- glow, sparkles, a highlight, a bob; a coin a scene hides is drawn by `tools/coinkit.js` (Evgeni 2026-11-30: "all coins should be shiny somehow so its clear") | `tools/coinshine.js` (rules.js "coins") |
+| A caught coin reads as collected, never just gone: hop + flash + rays + sparks, a spin, a glint, dissolves upward (`tools/coinkit.js` collect `fx`; Evgeni 2026-11-30: "it just dissapears") | no check yet (coinshine counts drawn coins, not their catch) |
+| A press at a portal (tap, hold, nothing, within 0.6 s) may move you, but one tap or release always brings the play back; a clickable-gravity mode (ball / spider / swing) leaving through a gravity column gets a second column past the mode portal (Evgeni 2026-11-30: "depends what i clicked in the portal") | `tools/portalpress.js` (rules.js "portal press") |
 | A coin is a choice off the main route (skip a pad, catch things, a flip nobody needs); the main route takes none, one route takes them all | `tools/coinroute.js` |
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |

@@ -45,8 +45,14 @@
 //   hold start      a button held from the first frame (or a stray tap before a lock to player y) that kills, leaves the player
 //                   off the route or a player-y lock's group off its place (tools/holdstart.js)
 //   band roof       the route rides a band roof (or raised floor) with no block on it, hazards hung on it (tools/bandroof.js)
+//   portal skip     a section entered at a portal but not played as built: an early / late / dropped / extra input round the
+//                   portal leaves the player 0.75 s+ off the route's height alive, or lets it reach the section's end with no
+//                   input (tools/portalskip.js)
+//   portal frame    a section's way in at the view's edge, or its first 2 s cut by the view or far off its middle (tools/portalframe.js)
 //   transitions     a portal (mode / size / dual change, or gravity / speed on the ground) that kills a player who lets go or holds
 //                   within 0.5 s (tools/transitions.js; with no saved route each portal from its way in)
+//   portal press    a tap / hold / nothing within 0.6 s of a mode change that leaves the player out of the play with no single
+//                   tap or release bringing the route back (STUCK; tools/portalpress.js)
 if (require.main === module) require("./heavy.js").claim();   // one heavy job at a time (tools/heavy.js)
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
@@ -71,6 +77,17 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
+  // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
+  // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe
+  // gameplay jumps out" -- "can we identify such sections where we enter portal but we dont play the full gameplay"): the inputs
+  // round each portal moved / dropped / an extra tap, then the route, nothing or a hold (tools/portalskip.js). Both on the route
+  // sceneview finds (saved, the viewer's, the planned presses)
+  let SVP = null; try { SVP = require("./sceneview.js").prepare(file); } catch (e) {}
+  try { const ev = SVP && SVP.route && SVP.route.events; add("portal skip", ev && ev.length && !GD.run(GD.makeWorld(L.level.objects, L.level.header), ev.filter(e => typeof e === "object")).dead ? require("./portalskip.js").skipsOf(GD, GD.makeWorld(L.level.objects, L.level.header), ev).map(q => `${q.kind} ${q.mode} from ${q.t} s (block ${q.block}): ${q.how}${q.kind === "OFFPATH" ? `, ${q.off} s off the route` : ", reaches the section's end"}`) : []); } catch (e) { add("portal skip", ["error: " + e.message]); }
+  // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
+  try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
+  try { add("portal frame", SVP && SVP.route && SVP.route.events && SVP.route.events.length ? require("./portalframe.js").framesOf(SVP).map(q => `${q.kind} ${q.mode} at ${q.t} s (block ${q.block}): ${q.what}${q.teleport ? " (after a teleport)" : ""}`) : []); } catch (e) { add("portal frame", ["error: " + e.message]); }
   // GDLM 95 v3 (Evgeni 2026-11-30): "lets mark where the ghost is coming from, so we can aim properly" -- a threat in the air
   // that comes in from off screen shows a mark at the edge first (tools/entrymark.js); "the family is on air when we jump" --
   // no creature / set piece locked to the player's height (tools/grounded.js check)
@@ -97,6 +114,10 @@ function rulesOf(file, opts = {}) {
   // every transition safe (Evgeni 2026-11-30: "doesnt die instantly after some portal if on the ground normally"): after each
   // mode / size / dual change a player who lets go and one who holds live 0.5 s; a gravity / speed portal on the ground, one who
   // lets go. Along the saved route, or each portal from its way in when there is none (tools/transitions.js)
+  // Evgeni 2026-11-30 on HouseAdventure's ball: "stuck in the middle ... depends what i clicked in the portal": a press at a
+  // portal may put the player somewhere else; that's fine only if one tap or release brings the route back (tools/portalpress.js)
+  try { const R = require("./shiproom.js").routeOf(L, file); if (R) add("portal press", require("./portalpress.js").check(GD, L.level, R.events).filter(q => q.kind === "STUCK")
+    .map(q => `${q.from}->${q.mode} at ${q.portal} s: ${q.input} from ${q.at} s leaves the play with no way back`)); } catch (e) { add("portal press", ["error: " + e.message]); }
   try { add("transitions", require("./transitions.js").checkLevel(file).checks.filter(q => q.fail).map(q => `${q.t != null ? q.t + " s, " : ""}block ${q.x} ${q.change}: ${q.noinput.dies ? "no input" : "held"} dies`)); } catch (e) { add("transitions", ["error: " + e.message]); }
   // the first attempt opens without a jump of the view (startfade.js), and a lives level gives a death a countdown (Evgeni on the
   // tower, 2026-11-30: "no slowdown when you die, you almost instantly reset, we wanted some small countdown")

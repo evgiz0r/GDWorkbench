@@ -77,6 +77,10 @@ put("spike", ROOM.remote, 3, { rot: 180 });
 put("yellow pad", ROOM.mouse, 0);
 // into the computer: normal gravity and the cube, over the whole band (the ball is up under the desk after the mouse)
 for (let r = 0; r <= 7; r++) { put("cube portal", 60.62, r); put("normal gravity", 60.58, r); }
+// a flip pressed AT those portals lands after the gravity portal (the ball's press is read after the portal on the same tick),
+// so the cube went in upside down and fell into the sky (tools/portalpress.js STUCK, Evgeni 2026-11-30: "depends what i clicked
+// in the portal"): a second normal gravity column just past the cube portal, where only a cube (that can't flip) arrives
+for (let r = 0; r <= 9; r++) put("normal gravity", 60.72, r);
 // PART 4, the ending. Round 7 (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a
 // level"; "there is still a \"jump\", when the computer screen transitions after the zoom"): no small GD level inside the
 // monitor any more (tools/monitorscene.js stays for other levels). The ball goes into the computer, the room's slide eases to
