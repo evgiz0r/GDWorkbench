@@ -247,3 +247,19 @@ once we hit them, they do some death animation". Scene `tools/scenes/swordfight.
 - Death: the blade swings (rotate the sword group about its grip group, -75 then back), a slash arc and 7 sparks (hidden at
   start), the foe's top half flies up and spins about its own centre object, the bottom slumps, both fade. All of it plays in
   the viewer too (move / rotate / alpha triggers).
+
+## Computed panels: Game of Life, equalizer, snake, waveform (tools/gridfx.js, 2026-11-30)
+Evgeni on GDLM 93 BoringAuto: "game of life is crazy i like it", a live equalizer, the song's waveform, "snake that plays itself
+and eats dots on the beat". Things worked out in code that nobody would place by hand.
+- **One trick for the grids** (life, snake, equalizer): one object per cell that is ever lit, its own group, and an alpha
+  trigger only where a cell changes between frames (`cells()`). Life 26x12: ~170 cells, ~45 triggers a generation with embers
+  (a dying cell keeps 0.25 for one generation); the equalizer 8 bars x 10 LEDs: 160 cells, ~21 triggers a half beat; the snake
+  ~2 a step plus its gliding head and dot.
+- Panels: arcadefx's screen, locked to the player's x, slid in from out of the view and out again (no pop-in: popin.js 0 / 0).
+- Life: a soup in the middle, a generation per beat, a glider / R-pentomino poked in on the song's impacts and every 8 beats
+  (never dies out, never settles). Snake: a move per half beat, each dot placed an even number of moves away within 10, so
+  every eat lands on a beat; the frame flashes on it. Equalizer: knowledge/song_notes env bands + Demucs stems, each bar
+  scaled to its own loud end (range 24 dB), green / yellow / red rows, falling peak caps. Waveform: bars laid in the world
+  where the player is when that bit of the song plays (scrolls with no trigger), between the stretch's p5 and p98 loudness.
+- Lab: `node tools/gridlab.js` -> levels/lab/gdlm_grid_lab.gdlvl (all four on one flat run). Test: `node tests/gridfx.js`.
+- Open: all four in GD (thousands of alpha triggers on separate groups: smooth in GD? the lab's GD run says).
