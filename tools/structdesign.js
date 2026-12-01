@@ -560,14 +560,29 @@ function foreignFace(q, cellOf, ox, oy) {
 // OFF-GRID BLOCKS (Thumper jumper, Evgeni 2026-11-30: "some black squares in the deco"): the timing knob (sectiongen
 // tuneWindows) moves a block half a cell off the grid; rounded into its structure's grid it shared a cell with a dressed
 // block and its other half stayed GD's bare block -- a black slot at the foot of step faces. So blocks are dressed per grid
-// offset: the main grid as one pass, every other offset as its own pass drawn UNDER it (zo lowered), so only the part
-// sticking out shows, with its own edge on the true silhouette. tools/decogeom.js HALF flags a block under 85% covered.
+// offset: the main grid as one pass; a minor block touching it is a lip of that body (zo 1-2: above GD's own block, which
+// draws at T1 order 0 -- the old zo - 40 put it UNDER GD's black block, Thumper v3.3's black slots), one apart is dressed alone. tools/decogeom.js HALF flags a block under 85% covered.
 function dress(blocks, design, C, o = {}) {
   if (!o._grid && blocks.length) {
     const off = b => (((b.x - 15) % 30 + 30) % 30) + "," + (((b.y - 15) % 30 + 30) % 30), by = new Map();
     for (const b of blocks) { const k = off(b); if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
     if (by.size > 1) { const cls = [...by.values()].sort((a, b) => b.length - a.length), out = dress(cls[0], design, C, { ...o, _grid: true });
-      for (const minor of cls.slice(1)) for (const q of dress(minor, design, C, { ...o, _grid: true })) { if (q.props) q.props[25] = String((+q.props[25] || 0) - 40); out.unshift(q); }
+      // a minor block that half-overlaps the main grid shows only a strip; dressed as its own 1-block structure that strip was its
+      // frame round a dark inline -- still a black slot (Thumper v3.3 at 3%, Evgeni 2026-12-01: "those black wierd bricks"). So
+      // a block touching the main body is drawn as a LIP of that body: its body colour, the inline grain and the lit rim on the
+      // sides that face the open air; only a block standing apart is dressed as its own structure
+      const main = cls[0], mk = new Set(main.map(b => Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30)));
+      const solidAt = (x, y) => blocks.some(b => Math.abs(b.x - x) < 15 && Math.abs(b.y - y) < 15);
+      const touches = b => main.some(m => Math.abs(m.x - b.x) <= 31 && Math.abs(m.y - b.y) <= 31 && (Math.abs(m.x - b.x) < 30 || Math.abs(m.y - b.y) < 30));
+      for (const minor of cls.slice(1)) {
+        const apart = minor.filter(b => !touches(b)), lips = minor.filter(b => touches(b));
+        if (apart.length) out.unshift(...dress(apart, design, C, { ...o, _grid: true }));   // apart: nothing to sit under, its own order
+        for (const b of lips) { const r = (x, y, w, h, ch, zo) => out.unshift(K.obj(211, x, y, { ch, z: "T1", zo, sx: w / 30, sy: h / 30, groups: o.groups }));
+          r(b.x, b.y, 30, 30, C.base, 1); r(b.x, b.y, 30, 1.6, C.inline || C.deep || C.base, 2);
+          if (!solidAt(b.x, b.y + 30)) r(b.x, b.y + 14, 30, 2.4, C.line || C.hi, 2);
+          if (!solidAt(b.x, b.y - 30)) r(b.x, b.y - 14, 30, 2.4, C.line || C.hi, 2);
+          if (!solidAt(b.x - 30, b.y) && !mk.has(Math.round((b.x - 45) / 30) + "," + Math.round((b.y - 15) / 30))) r(b.x - 14, b.y, 2.4, 30, C.line || C.hi, 2);
+          if (!solidAt(b.x + 30, b.y)) r(b.x + 14, b.y, 2.4, 30, C.line || C.hi, 2); } }
       return out; }
   }
   const out = [], sts = structures(blocks), cellOf = edgeGroups(sts);
@@ -580,7 +595,10 @@ function dress(blocks, design, C, o = {}) {
     const p = painter(st, C, o);
     DESIGNS[design].draw(st, p, C);
     if (o.interior !== false && !interior(st, p, C, o)) { const cs = cellsOf(st.S), w = new Set(cs.map(q => q[0])).size, h = new Set(cs.map(q => q[1])).size;
-      if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
+      // a THIN body of 5+ cells (a 1-2 row bar, a ledge) takes the section's texture too: with only bars it read as a flat glow
+      // body (ThroughHell v5.13's forge bars at 2-6 s, tools/blockpattern.js "block pattern")
+      if (o.texture && o.texture !== "panels" && TEXTURES[o.texture] && cs.length >= 5) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o); texTag(p.out.slice(n1), o); }
+      else if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
     for (const e of [].concat(o.effects || [])) { if (DESIGNS[design].free && /bevel/.test(e)) { if (/depth/.test(e)) EFFECTS.depth.draw(st, p, C); continue; }
       EFFECTS[e].draw(st, p, C); }
     out.push(...K.splitLong(p.out.filter(q => !foreignFace(q, cellOf, st.ox, st.oy))));

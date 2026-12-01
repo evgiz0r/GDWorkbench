@@ -187,3 +187,9 @@ ghosts visually?". The cube portals at the ship corridor's end are opacity 0 fro
 portal); `tools/machinery.js` finds no visible machinery. Each wraith now has a soft aura (its colour, blend 0.2), a dark
 void under the hood the eyes glow out of (eye glow discs), and three tatters on the hem that sway with the tail
 (`o.look: "v6"` = the old look). Deco only: `make.js --look` kept the route.
+
+### Bare spikes check (2026-12-01)
+tools/barehaz.js reported 62 bare spikes in FamilyGuard v7. All 62 were the kill columns: hidden spikes on channel 626,
+which the header sets to opacity 0. None of them is ever drawn. barehaz now leaves out hazards nobody sees: a group an alpha
+trigger hides for good, or a channel at opacity 0 that no colour trigger changes. FamilyGuard: 235/235 visible hazards
+dressed, 0 bare. No rebuild needed; v7 stays the release copy. Test: `node tests/barehaz.js`.
