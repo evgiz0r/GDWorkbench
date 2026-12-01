@@ -182,6 +182,16 @@ written; seed2, the level string checksum, and the rest kept), `http` (every HTT
 `ls_<ms>.txt` (the exact levelString sent, to diff offline). Read it: `node tools/uploadlog.js [--last N]` (one block per
 Share with the reply's meaning; "no request sent" = GD stopped before the server). Test `node tests/uploadlog.js`.
 
+**First logged Share (2026-12-01 13:50 local, HouseAdventure GDWB, listed, verified by GD):** the request reached
+boomlings.com and the server answered a bare `-1` (HTTP ok). Nothing odd in the fields: objects 66765 = the objects in
+the levelString, coins 3, requestedStars 3, ts 17900, lrs = the verify replay (133 inputs, half-steps, boomlings.dev
+"Replay String"), seed2 from GD itself, levelDesc empty. The verify replays in the save and its backups
+(`gdlm_backups/`): BoringAuto GDWB (uploaded) has a 1-input replay (auto, `auto=1`); every failing level since the dash fix
+was either clicked-verified (`auto=0`, a real replay) or unverified. The replay's random seed is sometimes written as a
+uint64 of a negative int (House 18446744072398174987) -- but FamilyGuard's fresh verified entry had a positive seed
+(1360683578) and failed too, so the seed is not the cause. Every upload that worked since Nov 23 is an auto level; the
+one clicked level that worked (GDLM 44, Nov 23) went up unverified. Open: why the server says -1 to clicked levels.
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
