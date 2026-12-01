@@ -1,4 +1,4 @@
-# The layout lab -- two generated sections, joined, in a workbook page
+# The layout lab -- generated sections, joined, in a workbook page
 
 Evgeni (2026-12-01): "i want to have a workbook specific about the layout generation. each of generations that i can play with
 (like in the current workbook). 2 sections combined, i would be able to select two sides and generate a 2 section. then we will
@@ -8,7 +8,29 @@ properly today".
 Page: `link:genlab` (private artifact; URL in local/genlab/url.txt and local/private_links.json). Build: `node tools/genlab.js
 [--out dir] [--url <artifact url>]`, then publish with the `publish.json` it writes (db + comments capabilities, as the phone page).
 
-## What it does
+## v2 (2026-12-01): any number of sections, the static layout, performance per section and join, feedback
+
+Evgeni: "i want the layout just static with the path. Where i can view the path. No snapping to grid. I want to be able and do
+also more sections. I want performance per section, joining. It should be easy to generate, view the result, feedback the
+specific generation, or feedback on specific generator. All collapsible and organized data i want to iterate with it on the phone".
+
+- **Sections**: 1-8 cards (add / copy / move / remove), each type, tier, seed, length, blockers. `Combo.buildN(zs)` joins any
+  number: run-up | j0 | A | j1 | B | ... | jEnd. A plan that dies in join k gets `fixJoin(c, GD, {join: k})`; else the section
+  after it (or the one it dies in) is remade from the next seed, up to 3 rounds per section.
+- **Layout** (the lab's main view, a canvas): every gameplay object drawn at its exact float position (no grid lines, no snap),
+  section bands with their names, join bands, the path the planned presses fly (real physics), press dots, holds as thick
+  lines, skippable presses ringed, join-fix presses purple, a death ✕. Drag to pan, wheel / pinch to zoom, ⤢ fit height,
+  ↔ all. Tap a section to pick it for feedback. The viewer is folded away (body.glHide) until ▶ play.
+- **Performance**: a card per section (generation all / first try, seeds thrown, length, presses a second, longest wait,
+  skippable presses, spam / hold blocked, blockers asked / placed, difficulty bar), a card per join (plans meet or fixed, fix
+  search time, rerolls, presses in the join, no-click gap across it, difficulty step to the next), and the whole combo.
+- **Feedback**: this generation (the whole combo or one section: 👍 / 👎 + a note) -> db `genfb` (doc `<run>-<part>` with type,
+  tier, seed, cols, blockers); this generator (0-10 + a note) -> db `gennotes` and `genrating` (`{key, score, at}`, which
+  `node tools/genrating.js set` reads, so typebuild picks by it); past notes on that type shown under it. One 📨 send sends every
+  vote / note not sent yet. Read them with ArtifactData `list` genfb / gennotes.
+- `labruns` docs now hold `secs[]` and `joins[]` (one row each).
+
+## What it does (v1, still true for the checks)
 
 - **Pick side A and side B**: section type (every sectiongen type but dual / dash), tier, seed, length, blockers (auto = typebuild's
   `BLOCK_SHARE` by tier, off, max 0.7). ⚡ generate makes both pieces **in the page** (tools/sectiongen.js through
