@@ -368,3 +368,14 @@ that attempt's start (attempts = at least the runs' count). For lives levels, wh
 attempt in GD: `tools/deathroute.js` writes them, `probe.js play ... --events <file with runs>` passes them. probe.js also
 plays a release level from file under a "GDLM " name for the run only (the mod plays only GDLM names; nothing is saved).
 Needs a build (tools\geode_build.cmd, then `node tools/geode_pack.js --install`, GD closed). Test `node tests/deathroute.js`.
+
+## Upload log (mod v0.10.0, 2026-12-01)
+
+GD's server answers a refused level upload with a bare "Upload Failed. Please try again later." and GD logs nothing. Since
+v0.10.0 the probe mod hooks `GameLevelManager::ProcessHttpRequest` (only `uploadGJLevel*` endpoints) and
+`GameLevelManager::onUploadLevelCompleted`, and appends to `<mod save dir>/uploads.jsonl`
+(`%LOCALAPPDATA%\GeometryDash\geode\mods\gdlm.probe\uploads.jsonl`): one `request` line (every field name; short values
+as they are; long ones, the level string, as their length + first 40 chars; gjp / gjp2 / password / udid / uuid / chk /
+seed / wt values never written, only their length) and one `reply` line with the server's raw answer (`-1` = refused,
+a number = the new level ID). Written on a background thread; uploads run from menus, so it is off the input path.
+The hunt (Evgeni 2026-12-01): see PUBLISH.md "Names" and the upload thread's notes.
