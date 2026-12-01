@@ -97,7 +97,7 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = re
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
