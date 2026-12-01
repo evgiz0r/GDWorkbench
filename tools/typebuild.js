@@ -140,6 +140,10 @@ const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
+// SHIP_TIER (Evgeni 2026-12-01 on TowerOfSkill v20: "the last ship in the tower is too hard"; tools/secbalance.js had it at 5x the
+// level's median cost a second, the hardest section of the level): a ship asked at extreme is generated at insane, like the fast
+// flying modes one tier down
+const SHIP_TIER = { extreme: "insane" };
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
 // MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
@@ -539,7 +543,7 @@ let build = function build(brief, o = {}) {
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier;
+      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
@@ -630,7 +634,9 @@ let build = function build(brief, o = {}) {
       // its edges wins (tools/clickdensity.js reports the gaps across joins on a finished level)
       const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
       const overAcross = brief.maxAcross && prev ? Math.max(0, across - brief.maxAcross) : 0;
-      const dead = overGap + overTail + overEdge + overAcross > 0 ? 150 + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
+      // brief.hardDead (the jumper thread's rule, 2026-12-01: "more than 1.4 s with no click across a join, or more than 0.7 s empty at
+      // a section's end"): over a limit ranks a seed below EVERY seed inside them (1000+), not just a step down
+      const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
       if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${brief.maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross}` : ""}) (-${dead})`);
       const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
       if (sparse) console.log(`   s${s.i} seed ${seed}: sparse, ${cpsOf(c).toFixed(2)} presses/s under ${minP} for ${gt || tier} (-${sparse})`);
