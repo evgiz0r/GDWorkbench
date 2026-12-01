@@ -64,8 +64,21 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 31. [thrown] flat flight -- 0.1: 1% of 3232 seeds; fly 100%, my-mwz1s7po 1%
 32. [thrown] spam -- 0: 0% of 3232 seeds; wave 0%
 ```
-(2026-12-01 03:00 UTC, `node tools/genissues.js write`)
+(2026-12-01 03:01 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
+
+## Evgeni's rating per section type (snapshot, re-rate after each round)
+
+Not a gameplay rule: where each generator stands on the date. Re-ask him after each fix round and add a row.
+
+| date | stair path | ball | spider | ship | ufo | robot | wave | swing |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-01 | strong | strong | strong | ok, too hard | random: sometimes hard, sometimes easy | too easy, sometimes two ways | ok | a bit hard (maybe fixed), playable |
+
+Plan from it (2026-12-01, in order): (1) click plan to the exit (empty section ends); (2) robot: one forced route (second
+ways blocked) and harder; (3) ufo: a tighter difficulty spread between seeds at one tier; (4) ship re-measured after the
+wider corridors and the no-edge-spike rule; (5) swing checked against the tier windows; (6) re-rate. Stair path, ball and
+spider are the reference: their numbers (gencps, gencheck, genscore) are what the others are moved toward.
 
 ## Notes on the data
 
