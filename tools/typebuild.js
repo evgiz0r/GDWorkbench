@@ -1,5 +1,7 @@
 // node tools/typebuild.js <briefs/NN_name.types.json> [--run] [--dry] [--seeds 9] [--min-seeds 6] [--jobs N: check a section's seeds N at a time] [--map]  -- a level built from SECTION TYPES, not the lego
 //   --run = the whole flow, one command: plan -> sections -> layout -> make (solve + deco) -> judge report
+//   --section 3[,5] [--seed N] = rebuild ONLY those sections (the report's sN), every other one pinned to the last build's seed;
+//     the default way to change a built level (short Hellgate, one section: 3.8 min against 16.7 for the whole; PERF.md)
 //
 // Evgeni (2026-11-27): "lets generate a new level, 1 minute, using all our generation knowlege. lets use the generation of
 // sections for now, not the lego itself we strip levels. using the latest deco, which changes across levels. no pulses or
@@ -516,12 +518,17 @@ let build = function build(brief, o = {}) {
       const from = SP.t0 + (s.b0 - 1) * P, d = col - tPrev, k = BPS[s.speed] / BPS["1x"];
       const bs = require("./sectionbeats.js").songBeats(key, from, from + s.secs + 1, { min: H.min ?? 0.5 });
       return { beats: bs.map(b => ({ t: +((b.t * BPS[s.speed] - d) / (311.58 / 30) ).toFixed(4), s: b.s })).filter(b => b.t >= 0) }; })() : {};
-    let best = null, tier = s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
+    // ONE SECTION AT A TIME (--section, 2026-12-01: "any section swapped between fixed entry and exit points, rebuilding only
+    // that piece"): a pinned section (o.pins[si] = {seed, kk, tier}, the last build's pick) is made from that one seed, as it
+    // was picked, so it comes out as before and every check of it is a cache hit; a pin whose seed the join check or a reroll
+    // has since left out is dropped (the section searches as usual)
+    const pin = o.pins && o.pins[si] && !(o.avoid && o.avoid.has(o.pins[si].seed)) ? o.pins[si] : null;
+    let best = null, tier = pin && pin.tier ? pin.tier : s.tier; const secT0 = Date.now(), secP0 = Object.assign({}, PROF.t);
     PGs("section", si, { state: "doing" }); PGs("now", `section ${si + 1} of ${secs.length}: ${s.type} (${s.mode})`);
     const floor = CPS_FLOOR[s.type === "wave" ? (WAVE_TIER[s.tier] || s.tier) : s.tier] || 1.2, cpsOf = c => c.ok ? c.presses / Math.max(1, s.secs) : 0;
     const preZ = new Map(), polished = new Map(), gz = new Map(); let rank = null, jnGuess = null;
     const rankSeeds = genBoth => { const pool = Math.max(nSeeds, brief.seedPool ?? 16), ids = [...Array(pool).keys()];
-      if (s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
+      if (pin || s.seed != null || o.dry || brief.match === false || (!prev && !secs[si + 1])) return ids;
       const nx = secs[si + 1], held = SEAMS && SEAMS.out.length === secs.length && nx && SEAMS.out[si] != null ? SEAMS.out[si] : null, nr = nx && nx.type !== "entrance" ? (held != null ? { lo: held + 1, hi: held - 1 } : entryRange(nx.type, nx.speed)) : null, miss = {};
       const g0 = PROF.t.generation || 0; PROF.time("seed pool (incl. its generation)", () => { for (const kk of ids) { const z = genBoth(rank0(kk), kk), e = plannedEnds(z);
         miss[kk] = !e ? 99 : CORR && prev && prev.lane ? (e.in == null ? 99 : Math.abs(e.in - prev.lane.row) > LANE_STEP_MAX ? 20 : Math.abs(e.in - prev.lane.row)) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0) : (prev && prev.exitRow != null && e.in != null ? Math.max(0, Math.abs(e.in - prev.exitRow) - 1) : 0) + (nr && e.out != null ? Math.max(0, nr.lo - e.out - 1, e.out - nr.hi - 1) : 0); } }); PROF.add("seed pool: its generation", (PROF.t.generation || 0) - g0, 0);
@@ -542,10 +549,10 @@ let build = function build(brief, o = {}) {
     const isNew = cur => !!prev && ((s.mode === "cube-ud" ? "cube" : s.mode) !== prev.mode || s.speed !== prevSpeed || FLIPS.has(prev.raw) ||
       Math.abs(SJ.floorEdge(cur.T, 0, "L") - SJ.floorEdge(prev.cur.T, prev.cur.w - 1, "R")) >= 3);
     const settleOf = cur => brief.settle === false || !isNew(cur) ? 0 : Math.max(0, Math.ceil((typeof brief.settle === "number" ? brief.settle : SETTLE_S) * BPS[s.speed]) - (TAIL0 - 2));
-    for (let k = 0; k < nSeeds; k++) {
+    for (let k = pin ? pin.kk : 0; k < (pin ? pin.kk + 1 : nSeeds); k++) {
       // dead time (Evgeni, GDLM 78: "way too much dead time"): after 3 seeds under the tier's clicks a second, a tier harder
-      if (k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
-      const baseSeed = kk => s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk), seedOf = kk => baseSeed(rank ? rank[kk] : kk);
+      if (!pin && k === 3 && best && best.c.ok && cpsOf(best.c) < floor * 0.7 && capT(STEP[tier]) !== tier) { console.log(`   s${s.i}: ${cpsOf(best.c).toFixed(1)} presses/s, under ${floor}: trying ${STEP[tier]}`); tier = STEP[tier]; }
+      const baseSeed = kk => pin ? pin.seed : s.seed != null ? s.seed + kk : seed0 * 100 + s.i * 10 + (kk < 10 ? kk : 50000 + kk), seedOf = kk => baseSeed(rank ? rank[kk] : kk);
       let seed = seedOf(k);
       // and the way OUT aimed at the next section's way in (the generators that take o.exit: the ship), two seeds of three
       const exitAim = kk => { if (!EXIT_AIM.has(s.type) || brief.match === false || kk % 3 === 2) return null; const nx = secs[si + 1];
@@ -604,8 +611,8 @@ let build = function build(brief, o = {}) {
       if (o.avoid && o.avoid.has(seed)) { console.log(`   s${s.i} seed ${seed}: left out (rerolled: the join check found no way through it, or the fixers patched it)`); continue; }
       // --jobs N: the seeds of a batch (0-2, then 3-5 after the tier step) generated in order, as one at a time would, and
       // checked in parallel (tools/lc_batch.js); the choice below reads them in order, so the result is the same
-      if (o.jobs > 1 && !o.dry && k % 3 === 0) {
-        const ks = []; for (let kk = k; kk < Math.min(nSeeds, k + 3); kk++) ks.push(kk);
+      if (o.jobs > 1 && !o.dry && (pin || k % 3 === 0)) {
+        const ks = []; for (let kk = k; kk < (pin ? k + 1 : Math.min(nSeeds, k + 3)); kk++) ks.push(kk);
         const zs = ks.map(kk => genBoth(seedOf(kk), kk)); ks.forEach((kk, i) => preZ.set(kk, zs[i]));
         const live = ks.filter((kk, i) => zs[i] && !MEMO.has(memoKey(zs[i]))), res = checkMany(live.map(kk => preZ.get(kk)), o.jobs);
         live.forEach((kk, i) => MEMO.set(memoKey(preZ.get(kk)), res[i]));
@@ -697,7 +704,7 @@ let build = function build(brief, o = {}) {
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
         require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
-      if (!best || score > best.score) best = { z, c, seed, score, tier };
+      if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
       // minSeeds seeds (6, was 3) before a good one stops the search, up to nSeeds (9, was 6); --seeds / --min-seeds
       if (c.ok && (s.seed != null || k + 1 >= minSeeds) && best.score >= 100 && cpsOf(best.c) >= floor * 0.7) break;
@@ -819,7 +826,7 @@ let build = function build(brief, o = {}) {
         extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]);
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
-    parts.push({ i: s.i, sub: s.sub, seed: best.seed, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
+    parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
     const rt = best.c && best.c.route; col = c0 + cur.w; prev = { cur, map: z.map, bps: BPS[s.speed], si, mode, raw: s.mode, flips: z.map.some(l => /[GN]/.test(l)), endsFlipped: lastGrav(z.map) === "G", tail: best.c && best.c.ok ? edgeGaps(best.c.inputs, z.map[0].length, BPS[s.speed]).tail : 0, exitRow: rt && rt.length ? Math.round(rt[rt.length - 1][1]) : null, lane: CORR && z.corridors ? z.corridors.end : null }; prevSpeed = s.speed; seamOut[si] = CORR && z.corridors && z.corridors.end ? z.corridors.end.row : null;
@@ -1028,7 +1035,7 @@ let build = function build(brief, o = {}) {
     structures: { sections: lsecs }, indicators: { style: brief.indicator || "spark", colour: "auto" },
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
-    sectionsInfo: parts.map(p => ({ seed: p.seed, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
+    sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),
     seedPresses: seedPresses.length ? seedPresses : undefined,
     objects,
   };
@@ -1198,7 +1205,24 @@ if (require.main === module) {
   // THE RUN'S TIME TABLE (Evgeni 2026-11-30: "did we explain what we do there 30 min, per section"): every build of the run
   // (first, align passes, knob, join-check rebuilds) and every --run step, printed as one table at the end (secTable)
   const tRun = Date.now(), runs = [], steps = [], build0 = build; let patchRow = null;
-  build = (b, o) => { const t0 = Date.now(), r = build0(b, o); runs.push({ t0, label: o.first ? "first build" : o.window === false ? "align pass" : o.label || "knob build", r }); return r; };
+  // --section 3,5 [--seed N]: REBUILD ONLY THOSE SECTIONS (the coordinator, 2026-12-01, Evgeni's rule "any section swapped
+  // between fixed entry and exit points, rebuilding only that piece"). Every other section is pinned to the seed (and its place
+  // in the seed loop, and its tier) the last build picked, read from the spec's sectionsInfo, so it comes out the same and all
+  // its checks are cache hits; the named ones leave their old seed out (or take --seed N) and search as usual. Ids are the
+  // report's sN (sections after the split). make.js then re-solves incrementally from the first change, the fix passes and
+  // rerolls touch only the named sections. Without kk in an older spec, kk is worked out from the seed formula.
+  const ONLY = opt("--section") != null ? new Set(String(opt("--section")).split(",").map(Number)) : null; let PINS = null;
+  if (ONLY) { let old = null; try { old = JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")).sectionsInfo; } catch (e) {}
+    if (!old || !old.length) { console.log("!! --section needs a last build: no sectionsInfo in " + brief.out); process.exit(1); }
+    PINS = {}; const seed0 = brief.seed || 7, avoidOld = new Set();
+    old.forEach((q, si) => { if (ONLY.has(si)) { avoidOld.add(q.seed); return; }
+      let kk = q.kk; if (kk == null && q.i != null) { const d = q.seed - seed0 * 100 - q.i * 10; kk = d >= 50000 ? d - 50000 : d; }
+      PINS[si] = { seed: q.seed, kk: kk != null && kk >= 0 ? kk : 0, tier: q.tier || null }; });
+    module.exports._onlyAvoid = avoidOld;
+    if (opt("--seed") != null) for (const si of ONLY) PINS[si] = { seed: +opt("--seed"), kk: 0, tier: null };   // --seed N: the named section(s) from that seed
+    console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
+  build = (b, o) => { o = Object.assign({ pins: PINS }, o); if (ONLY) { const av = new Set(o.avoid || []); for (const x of module.exports._onlyAvoid) av.add(x); o.avoid = av; }
+    const t0 = Date.now(), r = build0(b, o); runs.push({ t0, label: o.first ? "first build" : o.window === false ? "align pass" : o.label || "knob build", r }); return r; };
   const leadsFile = path.join(ROOT, brief.out.replace(/\.json$/, ".leads.json"));
   let saved = null, savedLate = {};
   if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
@@ -1312,7 +1336,7 @@ if (require.main === module) {
     for (let rr = 0; rr < rerolls && patch.blocks > 0; rr++) {
       // one section a round, the one with the most patched blocks: rerolling every patched section at once changed too much
       // and its join check found no way (short Hellgate copy, 2026-12-01, two runs)
-      const secs = patch.bySection.filter(q => q.blocks > 0).sort((x, y) => y.blocks - x.blocks).slice(0, 1); secs.forEach(q => avoidAll.add(q.seed));
+      const secs = patch.bySection.filter(q => q.blocks > 0 && (!ONLY || ONLY.has(q.i))).sort((x, y) => y.blocks - x.blocks).slice(0, 1); if (!secs.length) break; secs.forEach(q => avoidAll.add(q.seed));
       try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: secs[0].i, type: secs[0].type, seed: secs[0].seed, terms: [{ name: "patched blocks", v: secs[0].blocks }] }); } catch (e) {}
       console.log(`\n== reroll ${rr + 1}: ${secs.map(q => "s" + q.i + " " + q.type + " seed " + q.seed).join(", ")} needed patched blocks: built again with other seeds`);
       const keepTxt = fs.readFileSync(out, "utf8"), keepMap = r.map, tR = Date.now();
@@ -1357,7 +1381,7 @@ if (require.main === module) {
       stages: { layout: +(runs.reduce((x, q) => x + (q.r.ms || 0), 0) / 1000 + sumOf(/^join check/)).toFixed(1), make: +sumOf(/^layout \+ solve \+ deco$/).toFixed(1),
         fixes: +sumOf(/lazy slides|last clicks|dead ends|spikes on nothing|flat ground|confusing drops|^make (again|back)|^reroll/).toFixed(1),
         checks: +sumOf(/^(judge|skipped portals|flown around|in GD's view|deco sheet|3D joints|deco geometry)$/).toFixed(1) },
-      secs: +((Date.now() - tRun) / 1000).toFixed(1), patched: patchRow, secTimes: [...per.values()].map(q => ({ mode: q.mode, ms: q.ms })) };
+      secs: +((Date.now() - tRun) / 1000).toFixed(1), only: ONLY ? [...ONLY] : undefined, patched: patchRow, secTimes: [...per.values()].map(q => ({ mode: q.mode, ms: q.ms })) };
     fs.appendFileSync(path.join(ROOT, "knowledge", "timings", "builds.jsonl"), JSON.stringify(row) + "\n");
     console.log(`build time -> knowledge/timings/builds.jsonl (${(row.secs / 60).toFixed(1)} min; tools/eta.js estimates from it)`);
   } catch (e) { console.log("build time row not written: " + e.message); }
