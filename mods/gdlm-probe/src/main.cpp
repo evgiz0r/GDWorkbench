@@ -905,3 +905,79 @@ class $modify(ProbeBrowser, LevelBrowserLayer) {
     }
     void gdlmInbox(float) { inboxTick("LevelBrowserLayer"); }
 };
+
+// Upload logger (v0.10.0; PUBLISH.md "Upload logger"): when the user presses Share, the level's upload request and the
+// server's reply go to <mod save dir>/uploads/: one line per event in uploads.jsonl
+//   {"t":"upload", name, id, objects, ls_len, unlisted, song, wall_ms}        GameLevelManager::uploadLevel was called
+//   {"t":"req", endpoint, params:{k: v, ...}, ls_len, ls_file, wall_ms}      the HTTP request GD built for it
+//   {"t":"http", ok, type, tag, len, head, wall_ms}                          every HTTP answer within 2 min after it
+//   {"t":"reply", response, tag, wall_ms}                                    onUploadLevelCompleted (the server's text)
+// gjp2 (the account password hash) and anything named like a password of the account is NEVER written; levelString
+// goes to its own file (ls_file), levelInfo is cut to its length. Shares happen on menus, so the file I/O here never
+// touches play.
+#include <Geode/modify/GameLevelManager.hpp>
+
+static long long g_upUntil = 0;
+
+static void upLog(std::string const& line) {
+    std::error_code ec;
+    std::filesystem::create_directories(saveDir() / "uploads", ec);
+    std::ofstream f(saveDir() / "uploads" / "uploads.jsonl", std::ios::binary | std::ios::app);
+    f << line << "\n";
+}
+
+class $modify(ProbeUpload, GameLevelManager) {
+    void uploadLevel(GJGameLevel* level) {
+        if (level) {
+            upLog(fmt::format("{{\"t\":\"upload\",\"name\":\"{}\",\"id\":{},\"objects\":{},\"ls_len\":{},\"unlisted\":{},\"song\":{},\"desc_len\":{},\"wall_ms\":{}}}",
+                esc(level->m_levelName), level->m_levelID.value(), level->m_objectCount.value(), level->m_levelString.size(),
+                level->m_unlisted ? 1 : 0, level->m_songID, level->m_levelDesc.size(), wallMs()));
+        }
+        g_upUntil = wallMs() + 120000;
+        GameLevelManager::uploadLevel(level);
+    }
+
+    void ProcessHttpRequest(std::string endpoint, std::string params, std::string tag, GJHttpType httpType) {
+        if (endpoint.find("uploadGJLevel") != std::string::npos) {
+            g_upUntil = wallMs() + 120000;
+            std::string out = "{";
+            std::string ls;
+            bool first = true;
+            size_t i = 0;
+            while (i <= params.size()) {
+                size_t amp = params.find('&', i);
+                if (amp == std::string::npos) amp = params.size();
+                std::string kv = params.substr(i, amp - i);
+                i = amp + 1;
+                if (kv.empty()) continue;
+                size_t eq = kv.find('=');
+                std::string k = kv.substr(0, eq), v = eq == std::string::npos ? "" : kv.substr(eq + 1);
+                if (k == "gjp" || k == "gjp2" || k == "udid" || k == "uuid") continue;  // account password hash, device ids: never written
+                if (k == "levelString") { ls = v; v = fmt::format("<{} chars>", v.size()); }
+                else if (k == "levelInfo" || k == "extraString") { if (v.size() > 200) v = fmt::format("<{} chars> {}", v.size(), v.substr(0, 200)); }
+                out += fmt::format("{}\"{}\":\"{}\"", first ? "" : ",", esc(k), esc(v));
+                first = false;
+            }
+            out += "}";
+            std::string lsFile = fmt::format("ls_{}.txt", wallMs());
+            writeFile(ls, (saveDir() / "uploads" / lsFile).string());
+            upLog(fmt::format("{{\"t\":\"req\",\"endpoint\":\"{}\",\"tag\":\"{}\",\"type\":{},\"params_len\":{},\"ls_len\":{},\"ls_file\":\"{}\",\"params\":{},\"wall_ms\":{}}}",
+                esc(endpoint), esc(tag), (int)httpType, params.size(), ls.size(), lsFile, out, wallMs()));
+        }
+        GameLevelManager::ProcessHttpRequest(endpoint, params, tag, httpType);
+    }
+
+    void handleIt(bool success, std::string response, std::string tag, GJHttpType type) {
+        if (wallMs() < g_upUntil) {
+            upLog(fmt::format("{{\"t\":\"http\",\"ok\":{},\"type\":{},\"tag\":\"{}\",\"len\":{},\"head\":\"{}\",\"wall_ms\":{}}}",
+                success ? 1 : 0, (int)type, esc(tag), response.size(), esc(response.substr(0, 300)), wallMs()));
+        }
+        GameLevelManager::handleIt(success, response, tag, type);
+    }
+
+    void onUploadLevelCompleted(std::string response, std::string tag) {
+        upLog(fmt::format("{{\"t\":\"reply\",\"response\":\"{}\",\"tag\":\"{}\",\"wall_ms\":{}}}",
+            esc(response.substr(0, 500)), esc(tag), wallMs()));
+        GameLevelManager::onUploadLevelCompleted(response, tag);
+    }
+};

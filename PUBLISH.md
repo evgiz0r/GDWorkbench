@@ -173,11 +173,14 @@ count and the raw server reply to a log. One Share of a failing, really verified
 by GD itself) then gives the server's own answer instead of a guess. Then a "verify" mode for the probe mod (play in
 normal mode and let GD save the clear) so tests stop costing Evgeni a replay.
 
-**Logger status (13:37 local):** probe mod v0.10.0 is BUILT on the PC (C:\Users\evgbo\geode-build\gdlm-probe-wt\gdlm.probe.geode)
-but NOT installed (GD still has v0.9.0); its commit 165b71fb (merge 45420874) is on branch claude/project-thread-z8gegu, not
-main (GEODE.md "Upload log" there). Install: `node tools/geode_pack.js <mod> <dll> --install`, GD closed. Log:
-%LOCALAPPDATA%\GeometryDash\geode\mods\gdlm.probe\uploads.jsonl (ProcessHttpRequest on uploadGJLevel*: request fields, long
-values as length + 40 chars, gjp / gjp2 / password / udid / uuid / chk / seed / wt hidden; onUploadLevelCompleted: the raw reply).
+**Logger: INSTALLED (14:05 local, probe mod v0.10.0, on main; the earlier build on branch claude/project-thread-z8gegu is
+superseded).** On Share the mod writes to `%LOCALAPPDATA%/GeometryDash/geode/mods/gdlm.probe/uploads/`: `uploads.jsonl` --
+`upload` (the level as GameLevelManager::uploadLevel got it: name, id, objects, levelString length, unlisted, song), `req`
+(every uploadGJLevel21 field but gjp / gjp2, the account password hash, and udid / uuid, device ids, which are never
+written; seed2, the level string checksum, and the rest kept), `http` (every HTTP answer for 2 min, success flag + first
+300 chars: catches a failure that never reaches onUploadLevelCompleted), `reply` (the server's raw text) -- and
+`ls_<ms>.txt` (the exact levelString sent, to diff offline). Read it: `node tools/uploadlog.js [--last N]` (one block per
+Share with the reply's meaning; "no request sent" = GD stopped before the server). Test `node tests/uploadlog.js`.
 
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
