@@ -61241,7 +61241,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-12-01T03:47:40.026Z"
+  "made": "2026-12-01T03:48:49.000Z"
  },
  {
   "name": "ThroughHell-GDWB",
@@ -115979,7 +115979,7 @@ window.GD_LEVELS = [
     ]
    ]
   },
-  "made": "2026-12-01T03:48:02.826Z"
+  "made": "2026-12-01T03:48:49.000Z"
  },
  {
   "name": "GDLM 73 sunny streets",
