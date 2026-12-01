@@ -170,8 +170,12 @@ Before that, install.js refused while GD runs (GD rewrites the save on exit), so
   `--slot`: `--desc` > the slot's `desc` > the spec's.
 - **Every level goes out with the GDWorkbench line** (Evgeni, 2026-11-29: "the workbench details and made outside the
   edit[or]"): install.js (so every upload from the game) writes `tools/signature.js` `release(desc)` as the description:
-  `<player text> -- Made by evgiz0r, with Claude. Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)`.
-  The two lines take 105 characters; the player text is cut at a word ("...") to keep the whole within GD's ~180.
+  `<player text> -- Made by evgiz0r, with Claude. GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)`
+  -- the link from `knowledge/public_links.json` "description" (Evgeni 2026-12-01: "link to the git", never the claude artifact). With "description" null it is the old
+  repo line (`... Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)`).
+  The release levels' player lines are fixed in `knowledge/descriptions.json` by GD name (over the spec's desc, so rebuilds
+  never change them; the song's CC tag in the line, as GD's level page shows the title and artist). The tail takes 99 characters; the player text is cut at a word ("...") to keep the whole within GD's ~180, and a song
+  credit in it (`Song: X by Y (CC ...)` or `... on X by Y (CC ...)`) is kept whole and the rest shortened (CC licenses ask for it).
   Applied once (re-installs don't repeat it). Test: `node tests/release_desc.js`.
 - Test: `node tests/install_queue.js` (a save copy, a fake "GD running" marker).
 - Note: installing a level whose name is a slot's record (e.g. "GDLM 44 hellgate", the phone slot)

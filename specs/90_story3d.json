@@ -2,10 +2,7 @@
  "name": "GDLM 90 cat and tv",
  "title": "HouseAdventure-GDWB",
  "signature": {
-  "secs": 4.2,
-  "scale": 0.3,
-  "dx": -50,
-  "top": 62
+  "secs": 3.4
  },
  "desc": "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
  "colours": {
@@ -43,7 +40,7 @@
   "settle": 1.4,
   "dipOut": [
    0.2,
-   0.8
+   0.4
   ],
   "off": 45.45,
   "zoom": 0.7,
@@ -85,10 +82,12 @@
   ],
   "hit": {
    "t": 45.2,
+   "approach": 2.4,
+   "ahead": 600,
    "slow": [
     45.19,
-    45.44,
-    0.3
+    46.65,
+    0.4617
    ]
   },
   "planes": [
@@ -137,6 +136,7 @@
   ]
  },
  "room": {
+  "handBall": true,
   "cut": 45.45,
   "zoomFrom": 1.1,
   "zoom": 0.75,
@@ -148,7 +148,7 @@
   "tv": [
    46
   ],
-  "innerFrom": 70.21,
+  "innerFrom": 73.191,
   "end": 61,
   "shoes": [
    47.95,
@@ -210,35 +210,44 @@
    "into": 60.35,
    "stop": 60.550000000000004,
    "ease": 0.8,
-   "hop": 0.6,
-   "drop": 0.5,
-   "pan": [
-    186.6,
-    -30,
-    1.8
-   ],
-   "end": 69.21,
+   "pan": "auto",
+   "panSecs": 0.9,
+   "end": 72.191,
    "bpm": 141.012,
    "t0": 0.2826,
-   "yLock": 61.85,
-   "zoomIn": [
-    62,
-    1.8,
-    1.918
-   ],
+   "yLock": 60.550000000000004,
+   "genie": {
+    "t0": 60.95,
+    "entry": 61.7,
+    "in": 62.55099140498681
+   },
    "mini": {
-    "from": 62.4,
-    "to": 67.6,
+    "from": 62.701,
+    "to": 67.45,
     "spikes": [
-     64.4,
-     65.25,
-     66.1,
-     66.95
+     63.75,
+     64.8,
+     65.85,
+     66.9
     ],
     "sc": 0.27
-   }
+   },
+   "fadeRest": [
+    62.551,
+    1.2
+   ],
+   "zoomIn": [
+    62.551,
+    "full",
+    4.6
+   ],
+   "zoomOut": [
+    68.35,
+    1,
+    1.1
+   ]
   },
-  "endAll": 70.21,
+  "endAll": 73.191,
   "tvCoin": {
    "g": 9052
   }
@@ -435,24 +444,24 @@
     "say": "the ball jumps into the monitor"
    },
    {
-    "t": 61.8,
-    "say": "the ball is in: the screen flashes on the beat"
+    "t": 61.3,
+    "say": "the computer in the view's middle; the ball on the ramp's top crackles into a lightning bolt"
    },
    {
-    "t": 63.9,
-    "say": "the camera has zoomed in on the computer, the room round it; a little cube level in the screen"
+    "t": 62,
+    "say": "the bolt streams into the screen on a spiral, wide end first (a genie into its lamp)"
    },
    {
-    "t": 65.25,
-    "say": "a jump inside the computer"
+    "t": 63.3,
+    "say": "the little level plays on the computer's own screen, the room fading round it"
    },
    {
-    "t": 66.1,
-    "say": "another jump inside the computer"
+    "t": 67.05,
+    "say": "the screen zoomed to fill the view, centred"
    },
    {
-    "t": 67.9,
-    "say": "confetti out of the screen, then GD's own level complete"
+    "t": 70.69,
+    "say": "out of the wave: confetti, then GD's own level complete"
    }
   ]
  },
@@ -662,19 +671,19 @@
    "hold": 0.08
   },
   {
-   "t": 64.2,
+   "t": 63.55,
    "hold": 0.08
   },
   {
-   "t": 65.05,
+   "t": 64.6,
    "hold": 0.08
   },
   {
-   "t": 65.9,
+   "t": 65.65,
    "hold": 0.08
   },
   {
-   "t": 66.75,
+   "t": 66.7,
    "hold": 0.08
   }
  ],
@@ -3634,17 +3643,17 @@
   ],
   [
    "spike",
-   669,
+   662,
    0
   ],
   [
    "spike",
-   678,
+   673,
    0
   ],
   [
    "spike",
-   687,
+   684,
    0
   ],
   [
@@ -3654,7 +3663,7 @@
   ],
   [
    "block",
-   719,
+   750,
    6
   ],
   [

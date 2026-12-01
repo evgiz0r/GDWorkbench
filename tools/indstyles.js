@@ -58,7 +58,8 @@ function expand(marks, opts = {}) {
     const down = ((m.rot - (opts.rot ?? IND.rot)) % 360 + 360) % 360 < 90;   // jumpIndicators adds 180 upside down
     const k = (opts.scale ?? IND.scale) / IND.scale, ch = opts.chAt ? opts.chAt(m.x) : (opts.ch ?? IND.ch), g = opts.group ?? IND.group;
     st.draw((id, dx, dy, o = {}) => {
-      const p = K.obj(id, m.x + dx * k, m.y + (down ? dy : -dy) * k, { ch, z: "T2", zo: 20, groups: [g],
+      const p = K.obj(id, m.x + dx * k, m.y + (down ? dy : -dy) * k, { ch, z: "T4", zo: 60, groups: [g],   // T4: over every deco piece (a bone or fountain once hid a low mark)
+       
         s: o.s != null ? o.s * k : undefined, sx: o.sx != null ? o.sx * k : undefined, sy: o.sy != null ? o.sy * k : undefined,
         // upside down: mirrored, not turned (a two-stroke 'v' turned 180 is still a 'v'; Evgeni, GDLM 78: roof marks must point up)
         rot: down ? (o.rot || 0) : (360 - (o.rot || 0)) % 360, hsv: o.dim ? `0a1a${o.dim}a0a0` : null });
@@ -94,7 +95,29 @@ function rgbHsv([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r
   let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [((h * 60) + 360) % 360, mx ? d / mx : 0, mx]; }
 function hsvRgb(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; }
+// THE LEVEL'S OWN LIGHT, SOFT (Evgeni 2026-11-30: "lets make the indicator a bit more of the theme of the level. they can use
+// some of the coloring , and by highlter softly"): the mark takes the hue of the stretch's brightest accent -- the deco
+// channel (header colour, else its first colour trigger) with the most s x v^2 among channels on 20+ deco objects -- as a soft
+// tint of it (saturation 0.3, full value: a highlight that stays off the neon edges it sits by), the light that stands off the sky most: a highlight in the theme's light, never a foreign colour. No accent -> the
+// hazard-opposite hue below (hazardColour).
 function colourFor(objects, header) {
+  const GD = require("../lib/objects.js"), LOOK = require("../lib/look.js").LOOK || require("../lib/look.js");
+  const col = LOOK.headerColours(header), kind = id => (GD.objInfo ? (GD.objInfo(id) || {}).kind : "");
+  const trig = {}; for (const o of objects.filter(o => o.id === 899 && o.props).sort((a, b) => a.x - b.x)) { const c = +o.props[23]; if (!trig[c]) trig[c] = [+o.props[7], +o.props[8], +o.props[9]]; }
+  const n = {}; for (const o of objects) if (kind(o.id) === "decoration" && o.props && o.props[21]) n[+o.props[21]] = (n[+o.props[21]] || 0) + 1;
+  const skyT = objects.filter(o => o.id === 899 && o.props && +o.props[23] === 1000).sort((a, b) => a.x - b.x)[0];
+  const skyC = skyT ? [+skyT.props[7], +skyT.props[8], +skyT.props[9]] : col[1000], skyHsv = skyC ? rgbHsv(skyC) : null;
+  let best = null;
+  for (const [ch, k] of Object.entries(n)) { if (k < 20 || +ch >= 1000) continue; const c = col[ch] || trig[ch]; if (!c) continue;
+    const [h, sat, v] = rgbHsv(c); if (!(sat > 0.25 && v > 0.6)) continue;
+    // of the theme's lights, the one that stands off the sky most (hue gap, then brightness): on ThroughHell's orange sky the
+    // yellow neon, not the orange (a first try took the orange: a pale peach mark lost on the sky)
+    const d = skyHsv ? Math.min(Math.abs(h - skyHsv[0]) % 360, 360 - Math.abs(h - skyHsv[0]) % 360) : 0, sc = Math.min(d, 60) / 60 + v * 0.5 + sat * 0.2;
+    if (!best || sc > best.sc) best = { h, sc, ch }; }
+  if (best) { const hz = hazardColour(objects, header); return { rgb: hsvRgb(best.h, 0.3, 1), hazardHue: hz.hazardHue, why: `the theme's light (channel ${best.ch}, hue ${Math.round(best.h)}), a pale tint` }; }
+  return hazardColour(objects, header);
+}
+function hazardColour(objects, header) {
   const GD = Object.assign({}, require("../lib/objects.js")), LOOK = require("../lib/look.js").LOOK || require("../lib/look.js");
   const col = LOOK.headerColours(header), kind = id => (GD.objInfo ? GD.objInfo(id).kind : "");
   const haz = objects.filter(o => kind(o.id) === "hazard");
@@ -118,7 +141,8 @@ function colourFor(objects, header) {
     if (ss > 0.15 && sv > 0.08 && gap(h, sh) < 60) { let best = h, bg = -1;
       for (let d = -90; d <= 90; d += 15) { const c = (hh + 180 + d + 360) % 360; if (gap(c, hh) >= 90 && gap(c, sh) > bg) { bg = gap(c, sh); best = c; } }
       h = best; why += `, turned to ${Math.round(h)} (the sky is at ${Math.round(sh)})`; } }
-  return { rgb: hsvRgb(h, 0.5, 1), hazardHue: Math.round(hh), why };
+  // vivid, not pastel (Evgeni 2026-11-30, ThroughHell: marks at saturation 0.5 were lost on the bright orange sky)
+  return { rgb: hsvRgb(h, 0.85, 1), hazardHue: Math.round(hh), why };
 }
 // put the colour channel in the header and the marks on it (the pieces carry opts.ch, so call before expand, or pass ch)
 // opts.colour: "auto", [r, g, b], or per section [[column, "auto" | [r, g, b]], ...] (design themes: each section's marks

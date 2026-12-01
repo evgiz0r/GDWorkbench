@@ -24,7 +24,7 @@ Hellgate is the model: his marks (knowledge/song_notes/hellgate_marks.json) are 
 
 ## The page
 
-Private artifact: **https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt** (tools/intake_page.html, built by
+Private artifact: **`link:intake`** (tools/intake_page.html, built by
 `node tools/intake.js page --out <dir>`, published with the files `publish.json` lists and capabilities `db` + `comments`).
 
 - The song lane: loudness every 0.25 s (from knowledge/song_notes, no audio in git), phrase lines every 16 beats, his marks
@@ -36,13 +36,25 @@ Private artifact: **https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt** (tools/i
   id wins, `deleted: true` removes; WORKBOOKS.md row 4). 📨 sends what is new; 🔨 "build with these" asks Claude to build
   (db `intakesend` keeps the last send / ask per level). "＋ Start a new level" asks Claude to set one up.
 
+## How long it takes (④ on the page)
+
+Evgeni (2026-12-01): "whenever the user asks for a task or a level ... lets also say how long the process will take". The
+page's ④ shows the build's time per stage from his choices -- the gameplay length (editable), the sections his cuts make,
+the modes of our plan, the look (per section = inside make; one look = a decochunk dressing after), first build or rebuild --
+recomputed on every change. The estimator is `tools/eta.js` (inlined into the page, the same code as node's
+`node tools/eta.js intake <key>`); its data is `knowledge/timings/builds.jsonl`: rows taken from PERF.md (the short and the
+full Hellgate, cold and warm) and one row per `typebuild --run`, written by typebuild itself (stages, length, sections with
+their modes). Each stage takes the nearest measured builds by length, scaled by length; "not measured" otherwise. Modes count
+once at least two measured sections of each mode exist (the per-section rows typebuild now writes). 📨 / 🔨 send the
+estimate with the answers.
+
 ## The tool: `tools/intake.js`
 
 | command | what |
 |---|---|
 | `new <key> --song <id> [--from s] [--to s] [--name] [--tier] [--marks f]` | knowledge/intake/<key>.json: loudness, our cuts and hits, palette cards, looks; `--marks` seeds his marks |
 | `preview <key> [--looks a,f] [--palettes ice,..] [--look f] [--at 3,10,15,24] [--clips]` | the pictures (local/intake/<key>/img); 71 s for 6 looks + 8 palettes x 4 shots in the cloud (2026-11-30) |
-| `page [--out dir]` | the page + `publish.json` |
+| `page [--out dir]` | the page + `publish.json` (with tools/eta.js and the build rows inlined) |
 | `pull <key> <dump.json>` | his answers (ArtifactData `list` of collection `intake`, saved to a file) -> the record's `answers` |
 | `brief <key> [--out briefs/NN_x.types.json]` | the typebuild brief: `marks` + `marksOnly`, `moments.events`, `palette` {hue, accent}, `intake.look` and the decochunk command that dresses the built level in that look |
 

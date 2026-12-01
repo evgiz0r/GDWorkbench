@@ -86,7 +86,11 @@ function dropEmptyTargets(level) {
 }
 // and every colour channel past GD's range (1-999 + the named 1000-1014) moved under 1000: GD draws the rest WHITE (tools/chanfix.js;
 // ThroughHell v5's sky, cracks and lava on 1150-1199, 2026-11-30)
-const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`);
+// the level's end x once the quiet sign is placed: every write clips what later passes (structure deco, sky, props) put past it,
+// since GD ends a level at its furthest object (ThroughHell v5.16: deco to 1.2 s past the run-on made a 2% tail 4.5%)
+let CLIP_END = null;
+const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
+  if (CLIP_END != null) level.objects = level.objects.filter(o => o.x <= CLIP_END); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`);
   // blending deco under plain pieces of its own layer: GD draws a layer's blending objects under all its plain ones (GDLM 84
   // render lab): lifted one layer so it shows as the viewer draws it (tools/blendlayer.js)
   // GD's own white through a dressed level (Evgeni 2026-11-30, ThroughHell v5.5: bare blocks, white spike rims, white fires):
@@ -96,7 +100,8 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = re
   // zooms about the view's middle: GD keeps the view's bottom on a zoom, so each zoom gets the camera offset that centres it
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -379,9 +384,12 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-let OBJ_COLOUR = null, ZOOM_CENTRE = true;
+let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null;
 function build(spec, specFile = "spec", opts = {}) {
-  OBJ_COLOUR = spec.objColour || null; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
+  // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
+  if (spec.objColour == null) spec.objColour = "auto";
+  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;
@@ -534,19 +542,51 @@ function build(spec, specFile = "spec", opts = {}) {
     // "signature": {"style": "stage"} = the old sign on its stage after the end (with beat bobs when the song has a grid).
     const style = (spec.signature && spec.signature.style) || "overlay";
     if (style === "overlay") {
-      const endX = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
+      // the play ends at the last hazard, orb, pad or portal (as tools/signplay.js counts it): blocks the last piece runs on with
+      // after it are no gameplay, so they count toward the short tail (ThroughHell v5.16: 1.2 s of plain floor after the last
+      // spike made a 2% tail 4.5%); blocks past the run-on are clipped below with everything else past the sign
+      const PLAYK = new Set(["hazard", "orb", "pad", "portal"]), haz = objects.filter(o => PLAYK.has(GD.objInfo(o.id).kind));
+      const playEnd = haz.length ? Math.max(...haz.map(o => o.x)) : Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
-      const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];   // a level that ends zoomed in places its sign for that zoom
+      // NEVER DURING THE PLAY (Evgeni 2026-12-01, ThroughHell v5.13: "the sign comes too early, it cant come during gameplay"):
+      // the sign fades in 0.3 s after the last gameplay object (hazard, orb, pad, portal, block) and holds spec.signature.hold
+      // (default: the tail is 2% of the play, see below); the level runs on past the play for it -- on a run-on surface where the player is (the
+      // last build's saved route: a floor, or a roof upside down) -- and ends there. Before, it showed over the last 5 s
+      // OF the play. Check: rules.js "sign during play" (tools/signplay.js). spec.signature.during: true = the old way.
+      const during = spec.signature && spec.signature.during;
+      // the tail is SHORT (Evgeni 2026-12-01, ThroughHell: "the ending in hell gate is too long, lets make the sign appear in like
+      // 98% in the corner? but like 1-2% of no gameplay , not 10%"): by default the run-on after the play is 2% of the play's
+      // length (0.3 s lead + the sign's hold, the hold at least 0.6 s); spec.signature.hold sets it. Check: tools/signplay.js
+      // (rules.js "sign during play": the tail over 3% too)
+      const hold = (spec.signature && spec.signature.hold) || Math.max(0.6, +(0.02 * tOfX(playEnd) - 0.3).toFixed(2));
+      let endX = playEnd, secsRun = null;
+      if (!during) {
+        const tRun = tOfX(playEnd) + 0.3 + hold, runX = xOfT(tRun), c0 = Math.ceil(playEnd / 30) + 1, c1 = Math.ceil(runX / 30) + 1;
+        const arr = outroArrival(spec, c0), grounded = arr && /^(cube|ball|robot|spider)$/.test(arr.mode);
+        let added = 0;
+        if (grounded && arr.row > 0.5) {   // the player runs on a block row (on the ground row GD's ground holds it)
+          const r = arr.grav < 0 ? Math.round(arr.row) + 1 : Math.round(arr.row) - 1;
+          for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, r], specFile)); added++; }
+        } else if (grounded && arr.grav < 0) {   // upside down on the ground row: a roof one row over it
+          for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, Math.round(arr.row) + 1], specFile)); added++; }
+        }
+        endX = runX; secsRun = hold;
+        console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr.grav < 0 ? "roof" : "floor"}, ${arr.mode})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
+      }
+      const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];
+      // the sign in the view's top-LEFT corner (behind the player) by default: GD ends a level at its furthest object, and a
+      // sign drawn ahead of the player (dx 220) stretched ThroughHell's tail by ~0.6 s past the run-on (v5.16, 2026-12-01)
+      if (!during && sx.dx == null) sx.dx = -90;   // a level that ends zoomed in places its sign for that zoom
       // WHERE IN THE VIEW (2026-11-30, short Hellgate v5: the sign sat over the last ship corridor -- it was placed for a camera
       // at 0, a cube on the ground, while the ship's camera rode higher): the camera at the moment it appears, from the
       // level's own route (its pieces' presses, else the last build's saved route), and the spot in the view -- top, bottom --
       // that covers the least of the route still ahead (no sign over the play lane: the tower signs' rule)
-      const secsS = (spec.signature && spec.signature.secs) || 5;
+      const secsS = secsRun || (spec.signature && spec.signature.secs) || 5;
       if (!sx.top) { const pl = signPlace(spec, objects, header, tOfX(endX) - secsS, tOfX(endX), sx.scale || 0.7, sx.dx);
         if (pl) { sopts.cam = pl.cam; sx.top = pl.top; console.log(`   signature: ${pl.where} of the view (covers the route ahead ${Math.round(pl.cover * 100)}% of its time; ${pl.why})`); } }
       objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: secsS })));
-      console.log(`   signature: quiet, the last ${(spec.signature && spec.signature.secs) || 5} s (fades in at x ${Math.round(xOfT(tOfX(endX) - ((spec.signature && spec.signature.secs) || 5)))})`);
-      signEndX = endX;
+      console.log(`   signature: quiet, the last ${secsS} s (fades in at x ${Math.round(xOfT(tOfX(endX) - secsS))})`);
+      signEndX = endX; if (!spec.endRun) CLIP_END = endX + 30;
     } else {
     // bob / flash on the song's beats the player hears while running up to it
     if (ctx.grid) {
@@ -718,7 +758,7 @@ function make(specFile, specObj) {
       console.log(`   ${ind.length} jump indicators (object ${iid}): ` + ind.map(o => `${(o.x / 30).toFixed(0)} ${o.why}`).join("; "));
     } else console.log(`   ${ind.length} jump indicators planned (arrow object id not known yet): ` + ind.map(o => `${(o.x / 30).toFixed(0)} ${o.why}`).join("; "));
   }
-  if (r.ok) { lanePass(level, r.events, spec); writeGdlvl(out, rec, level); }
+  if (r.ok) { lanePass(level, r.events, spec); recolourMarks(level, spec); writeGdlvl(out, rec, level); }
   if (ctx.grid && r.ok) beatReport(objects, header, r, ctx);
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)
@@ -744,6 +784,14 @@ function make(specFile, specObj) {
 // front deco and frame it -- the densest art at its edges, fading out; lit trims on flying corridors' walls. OFF unless the
 // spec asks ("lane": true, or {"frame": false} = only clear; other keys go to lane.pass: density, ids, ch, seed): the user,
 // 2026-11-25, "just evenly putting things is not good enough" -- the composition model (ART.md "Deco composition") comes first.
+// the jump marks' colour again once the whole look is on (the lane pass adds the lights that are the theme's colour): an
+// "auto" colour is picked from what is dressed by then (tools/indstyles.js colourFor), only the mark channels change
+function recolourMarks(level, spec, quiet) {
+  // every mark the same seen gap from its block, floor and roof (decorate.js placeMarksOnVisible; rules.js "mark gap")
+  try { if (level.objects.some(o => o.props && o.props[57] === "990")) { const D = require("./decorate.js"), n = D.placeMarksOnVisible(level.objects, GD.makeWorld(level.objects, level.header)); if (n && !quiet) console.log(`   ${n} jump mark(s) moved to sit ${D.INDICATOR.lift} units from the face as drawn (3D lips)`); } } catch (e) { if (!quiet) console.log("   mark gap: skipped (" + e.message + ")"); }
+  const I = spec.indicators; if (!I || !I.colour || !level.objects.some(o => o.props && o.props[57] === "990")) return;
+  try { const c = require("./indstyles.js").applyColour(level.objects, level.header, I); if (c.ch) { level.header = c.header; if (!quiet) console.log(`   indicator colour rgb(${c.rgb}) once the look is on: ${c.why}`); } } catch (e) {}
+}
 function lanePass(level, events, spec) {
   if (!spec.lane || !events) return;
   try {
@@ -775,7 +823,9 @@ function lookOnly(out, rec, level, spec) {
   if (spec && spec.indicators) try {
     const wI = GD.makeWorld(level.objects, level.header);
     let plan = { ok: true, events: sol.events };
-    const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events };
+    // a saved route stamped with today's planner IS its natural plan (solutions.js fromRun sets the stamp): planning it again
+    // took 81 of a 91 s --look on the short Hellgate (2026-12-01, Evgeni: "14 minutes" for a re-deco)
+    if (!(sol.plan && sol.plan === sols.planCommit())) { const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; }
     const ind = deco.jumpIndicators(wI, plan, spec.indicators.id || deco.INDICATOR.id, GD, spec.indicators);
     { const IS = require("./indstyles.js"); spec.indicators = require("./structdeco.js").indicators(spec); const c = IS.applyColour(level.objects, level.header, spec.indicators);
       if (c.ch) { level.header = c.header; console.log(`   indicator colour rgb(${c.rgb}) on channel ${c.ch}: ${c.why}`); }
@@ -785,7 +835,7 @@ function lookOnly(out, rec, level, spec) {
     placed = true;
   } catch (e) { console.log("   --look: could not place the jump indicators again (" + e.message + "), keeping the old ones"); }
   if (!placed) level.objects.push(...old.level.objects.filter(o => o.props && (o.props[57] === IG || (o.id === 1007 && o.props[51] === IG))));
-  lanePass(level, sol.events, spec || {});
+  lanePass(level, sol.events, spec || {}); recolourMarks(level, spec || {});
   const q = GD.run(GD.makeWorld(level.objects, level.header), sol.events);
   if (!(q.done || (q.end && !q.dead))) { console.log("   --look: the saved plan no longer clears it, solving"); return false; }
   writeGdlvl(out, rec, level);

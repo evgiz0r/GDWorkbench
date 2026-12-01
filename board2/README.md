@@ -1,7 +1,7 @@
 # The new work board (artifact, 2026-11-28)
 
 Evgeni: "make a new workboard" (after asking for main-level solve stats, per-section-type generation quality and join
-success). A private claude.ai artifact: https://claude.ai/artifact/VLKSoUZ7dGc9mfLyzD7a15 . It does not replace the
+success). A private claude.ai artifact: `link:board2` . It does not replace the
 local GD Work Board (board/README.md) or the Claude workboard (workboard/README.md); both stay as they are.
 
 What it shows, top to bottom: four figures (mains with a clearing route, section types that solve, generated-section

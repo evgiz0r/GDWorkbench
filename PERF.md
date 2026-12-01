@@ -1,6 +1,6 @@
 # Where the time goes: solver and generator (profiled 2026-11-29)
 
-The page: https://claude.ai/artifact/PeFbPiPRsYiW2AkMWfUAG4 (source `tools/perf_page.html`, republish after a new profile run).
+The page: `link:perf` (source `tools/perf_page.html`, republish after a new profile run).
 
 How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node tools/<tool>.js ...` writes one
 `.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
@@ -187,6 +187,64 @@ cache, no saved leads), 4 jobs:
 Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
 generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
 
+## A fresh tower floor, cold (2026-12-01, Evgeni: "why 9 minutes", "its so short")
+
+A new 2-floor tower (`towerlab.js --side faces --seed N`, ~12 s of play a floor), cold, cloud, profiled:
+- **Before: 4.0 min** (seed 77). Floor 1 was built in full **5 times**: tries 1, 2, 4 and 5 came out over the dead-time limit
+  (press gaps 2.24-2.85 s against 2.2 s, an end 2.88 s against 1.6 s), try 3 too wide; then try 1 (2.24 s) was kept anyway.
+  ~100 s of the 4 min were those thrown-away builds. Then `lastfix`'s last-click measure took 37 s: it measured every input's
+  window of the whole level (`difficulty()` raw), ship and wave too. The rest: typebuild's seed pools ~45 s a floor try
+  (generation ~25 s, solver checks ~15 s), the winner's full check, portalpass 9 s.
+- **Fixes:** towergen passes its limits into the floor's typebuild brief (`maxGap` 0.9 x 2.2 s, `maxTail` 0.6 x 1.6 s) and
+  typebuild scores a seed over them under every seed within them (`dead`, logged), so the floor is picked within the limits
+  before it is built; a best try within the 15% slack is kept after 2 tries, not 6; `lastclick.lastOf` measures only the
+  inputs inside the stretches it checks (same numbers, 38 -> 6 s on the test tower).
+- **After: 1.8 min (seed 91, every floor on its first try) and 2.3 min (seed 123, two tries each)** -- about 50-65 s a floor,
+  ~4-6 s of build per second of play, from ~20 s (the 18 min tower: ~45 s per second of play).
+- Next: the seed pools' generation (sectiongen ~0.15 s a call, ~180 calls a floor try), and the winner's full check.
+
+## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
+
+The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
+took 99 s, 81 s of it lib/natural.js re-planning the saved route to place the jump marks. A saved route stamped with
+today's planner already IS that plan, so --look now uses it as it is: 99 -> 14 s (the rest: structure deco, the viewer index
+7 s, the replay check). The 14 min he saw was a whole `typebuild --run` (sections, make, fix passes, judge, sheets) for a
+look change: a look change needs only `decochunk.js build --only <letter>` (or `make.js <spec> --look`), never a layout run.
+
+## The tower and the after-make fixes (2026-11-30, Evgeni: "whats taking stuff so long i thought we got fast on genertors")
+
+`towerlab.js --side faces` (TowerOfSkill, 5 floors, each floor a small typebuild of 3 sections), cloud, profiled: **23.8 min
+cold**. tbFloor (the floors) 1015 s of the main process's 1280: 37 floor builds for 5 floors -- floors 3 and 4 built all 12 tries,
+none met the dead-time limits, and the forced pass kept their best (built a second time). Inside the builds: the seed pools
+(16 generations a section) 394 s, the timing knob on every try's chosen seeds 187 s, checks 133 s; the generator's own
+skip-blocking replays (sectiongen unhold) 157 s. After the floors, lastfix 187 s: a whole-level difficulty score each round.
+Cut:
+- **no tries in vain** (towergen `floorPatience`, 4): once the slack is on and the best try is within it, or 4 tries in a row
+  have not beaten the best, the best is kept now; the forced pass reuses the best try's typebuild result (no second build).
+- **lastfix**: spots tried first where the moved press really runs (its kill box on the moved player's path); after the first
+  round only the last presses' windows are measured (the stretch medians kept).
+Same floors, same level, warm caches on both: **7.7 -> 3.4 min** (20 floor builds, was 33).
+typebuild --run's after-make fixes (slides, last clicks, dead ends, spikes on nothing, flat ground) each made the level again
+when they added anything (~25-140 s each, the short Hellgate: 3 remakes, 3.5 min): now slides + last clicks + dead ends run on
+one level and make once, then spikes on nothing + flat ground and make once (`brief.fixBatch: false` = one at a time; a batch
+whose make fails goes back to one at a time).
+
+## The full Hellgate, cold (2026-11-30, Evgeni: "50 minutes? we aimed for 5")
+
+The full 195 s gameplay (`briefs/44_hellgate_seeded.types.json`, 29 sections), cold (no check / generation / fairness cache),
+4 jobs, on the code of "Under 10 min cold": **126 min**. The layout 33 min (first build + 2 align passes + knob build, ~8-10 min
+each; ~5.5 min of every build is generating pieces again with the generation cache off), make ~52 min, make again ~38 min.
+
+**make on the full level: ~50 -> 8 min.** Its solve is 1-2 s (the pieces' presses + 0-1 local searches); a profile showed the
+rest was the whole-level natural plan (solutions.js humanPlan) re-planning a route that is already the pieces' own planned
+presses. Now a seeded route with at most 3 join repairs is taken as the human route when it clears, skips nothing and has no
+jump over nothing (`GDLM_SEEDED_HUMAN=0` = the old way). Left in the 8 min (profile, 510 s sampled): 388 s measuring the
+saved route's 247 timing windows (solutions.js put -> difficulty `survives`), the rest sightread, deco, writing.
+
+Next, in order of size: the saved route's windows from the sections' own checks (each section's winner is checked in full
+already) instead of measuring them again; one make instead of two (the slide spikes placed in the sections); generation once
+per run (an in-memory layer under the gencache, so align / knob builds never regenerate a seed); then the align passes.
+
 ## Fixed (same results, checked)
 
 - **No end sign in a layout check** (tools/layoutcheck.js specOf: `signature: false`). Its name starts "GDLM", so make.js
@@ -332,7 +390,7 @@ Next: a corridor planner (which gap per column) and a controller that follows it
 
 ### The solving performance workboard (2026-11-29)
 
-https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; private: main-level numbers go on it).
+`link:solveperf` (`tools/solveperf_page.html`; private: main-level numbers go on it).
 Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
 toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
 `node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`
@@ -531,3 +589,20 @@ A dead join ends fast (2026-11-29, Hellgate make10: a generated join at block 19
 1-tick repairs and still failed). Once a 1-tick repair finds nothing past the death spot, the further-back windows try only
 the coarse ladder, and the repair ends with "nothing gets past it: likely a dead join" (the join is the generator's to
 fix, typebuild's BANDED gate there). Test: `node tests/seedsolve.js`.
+
+## One section rebuilt, the rest pinned (2026-12-01, `typebuild --section`)
+
+Short Hellgate (46 s, 6 sections), cloud, 4 jobs. Whole build: 16.7 min (layout 7.1 min of it, the robot section alone
+266 s of generation; fix passes with 2 rerolls 7.5 min). `--section 3` (the wave): **3.8 min** -- sections 11 s (the five
+pinned ones from their seed, the robot after it regenerated in 6 s for its new way in), make 50 s, fix passes 88 s, checks
+77 s. The map differs only in columns 245-258, inside s3. What is left is whole-level: make's solve + deco (50 s) and the
+checks (77 s); next win = checks and fix passes limited to the changed columns.
+
+## Tower: one section of one floor (2026-12-01, `towerlab --section F:mode` / `--keep`)
+
+The v23 layout (3 floors: opencube+ball+ship, cube+robot+wave, cube+ship+ball+spider), cloud, 4 cores. Fresh, cold caches:
+1492 s (floor 1 alone used its 10 min budget: 5 tries, 4 dying at a join). `--section 2:wave` from the floor record (floor 2
+built once, its wave on new seeds; floors 1 and 3 from the record): **170 s**. `--keep 1,2,3`: 140 s -- the floor of what a
+tower build costs today (route, lives, sealing, deco after the floors). So a one-section redo costs ~30 s of its own. Before
+the record, pinned pieces were not bit-for-bit (the join-length guess and learned entry offset differ by build; the forced try
+reused an earlier try's typebuild result with a later brief): fixed by `sectionsInfo[].gen` and the per-try brief.

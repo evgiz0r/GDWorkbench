@@ -8,7 +8,8 @@ const fs = require("fs"), path = require("path"), cp = require("child_process"),
 const git = a => { try { return cp.execFileSync("git", a, { cwd: ROOT, encoding: "utf8", windowsHide: true }).trim(); } catch (e) { return ""; } };
 
 function build(outDir, shots) {
-  const R = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "release_levels.json"), "utf8"));
+  try { cp.spawnSync(process.execPath, [path.join(__dirname, "examples_sync.js")], { stdio: "inherit", windowsHide: true }); } catch (e) {}   // examples/release/ follows the release files
+  const R = require("./privlinks.js").resolve(JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "release_levels.json"), "utf8")));   // "link:<key>" -> the private URLs (local/private_links.json, never in git)
   for (const L of R.levels) {
     const f = L.level && /\.(gdlvl|json)$/.test(L.level.split(" ")[0]) ? L.level.split(" ")[0] : null;
     if (f && fs.existsSync(path.join(ROOT, f))) {
@@ -50,7 +51,7 @@ function mainsOf() {
 }
 module.exports = { build };
 if (require.main === module) {
-  const a = process.argv.slice(2), i = a.indexOf("--out"), out = i >= 0 ? a[i + 1] : path.join(ROOT, "release");
+  const a = process.argv.slice(2), i = a.indexOf("--out"), out = i >= 0 ? a[i + 1] : path.join(ROOT, "release");   // release/data.json carries the private links: gitignored
   fs.mkdirSync(out, { recursive: true });
   const D = build(out, a.includes("--shots"));
   fs.writeFileSync(path.join(out, "data.json"), JSON.stringify(D, null, 1));

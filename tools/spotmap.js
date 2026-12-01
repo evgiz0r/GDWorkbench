@@ -17,7 +17,7 @@ function render(lv, o = {}) {
     L = GD.parseLevel(o.levelText || require("./difficulty_solve.js").levelText(+lv));   // o.levelText: from difficulty_solve itself (a circular require)
     const rf = o.route || path.join(__dirname, "..", "local", "difficulty", String(lv).padStart(2, "0") + ".json");
     if (fs.existsSync(rf)) events = JSON.parse(fs.readFileSync(rf, "utf8")).events || [];
-  } else { const r = readGdlvl(lv); L = r.level; const sol = require("./solutions.js").get(r.levelStr, true); events = sol ? sol.events : []; }
+  } else { const r = readGdlvl(lv); L = r.level; const sol = o.route ? null : require("./solutions.js").get(r.levelStr, true); events = o.route ? JSON.parse(fs.readFileSync(o.route, "utf8")).events : sol ? sol.events : []; }
   const w = GD.makeWorld(L.objects, L.header);
   const q = GD.run(w, events), pts = q.path.map(s => GD.worldXY(s)), last = q.path[q.path.length - 1];
   let x0 = o.x0, x1 = o.x1;

@@ -34,7 +34,7 @@ function landings(path) {
 }
 function camOf(path) {
   const cam = new Float64Array(path.length); let c = null;
-  for (let k = 0; k < path.length; k++) { const w = CAM.want(path[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / TPS, path[k], true); cam[k] = c; }
+  for (let k = 0; k < path.length; k++) { const w = CAM.want(path[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / TPS, path[k], true); if (k && CAM.tpJump(path[k - 1], path[k], GD)) c += CAM.TP_FOLLOW * (w - c); cam[k] = c; }
   return cam;
 }
 // the pulse for one landing: [set, ease back] 1916 objects at x, x + 2
@@ -47,7 +47,7 @@ function add(level, events, o = {}) {
   const w = GD.makeWorld(level.objects, level.header), path = GD.run(w, events).path, cam = camOf(path), { xy, out } = landings(path);
   const added = [], doors = [];
   for (const i of out) {
-    const s = path[i], L = CAM.want(s, { look: true }) - cam[i - 1];
+    const s = path[i], L = (CAM.want(s, { look: true }) - cam[i]) * (o.scale != null ? o.scale : 1);   // o.scale: GD's lag vs the sim's (towerlab)
     if (Math.abs(L) < 30) continue;
     const rate = isFinite(s.ceilY) && s.mode !== "cube" && s.mode !== "robot" ? CAM.BAND_RATE : L > 0 ? CAM.UP : CAM.DOWN;
     const x = Math.round(xy[i][0] + (o.dx != null ? o.dx : 2));

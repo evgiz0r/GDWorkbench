@@ -24,6 +24,16 @@ the gameplay we generated top to bottom (or what's needed)".
   player's screen y passes ~250, down under ~70, settles grounded players at 120, mirrored upside down. lib/camera.js is off by
   up to ~4 blocks in ThroughHell's upside-down cube; **open** (fit it on the logs before trusting cube framing numbers).
 
+## Ground modes keep GD's own framing (TowerOfSkill v13, 2026-12-01)
+
+Evgeni on v12: "the player is too high after the first level". His v11 probe log on floor 2: the climbing cube at 82% of the
+view's height right after the door, then 66-73% for good. That is the dead zone above plus the centring: a cube that keeps
+climbing rides the dead zone's top edge (~250 of the camera's 320), at zoom 0.7 with the bottom fixed that is 55% of the view,
+and the -68.6 centring offset lifted it to 70%. **Rule: the zoom's centring is for banded modes only; cube / robot stretches
+get it taken off again** (`tools/zoomcentre.js` `groundModes(level, events, GD)`, a 0.4 s eased offset at each mode change on
+the route; towerlab runs it after `fix`). Not caught by a tool yet: lib/camera.js has no dead zone, so tools/gdframe.js and
+doorcam.js can't see a climbing cube ride the top edge (fit the dead zone on the probe logs first).
+
 ## GDLM 98 camera lab (2026-11-30, played in GD from file, cleared, 5032 ticks)
 
 - A zoom keeps the view's bottom fixed: confirmed (zoom 0.7 / 0.5 with no offset sit low, 1.4 high, as the sim said).
@@ -46,3 +56,12 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 ## Open
 
 - The cube dead-zone camera in lib/camera.js (viewer and checks).
+
+## High bands (TowerOfSkill v15, 2026-11-30)
+
+Evgeni's v15 run, floor 2's wave (portal at y 719, the room's floor at 615, zoom 0.7 with the -68.6 centring offset): in GD the
+play sat in the view's top quarter and the room's floor mid-screen -- the view's centre ~637, about 80 under what the sim's
+bottom-pivot model gives (719). It fits a zoom about the band's centre plus the offset. Floor 1's ship (a band on the ground,
+clamped) looked right with the offset. Rule for now: the centring offset only for bands GD clamps at the ground; towerlab passes
+zoomcentre.groundModes `highBand: 450`, so floors 2+ fly uncentred. The sim's model is not changed (unchecked): a probe run of
+v16's floor 2 decides it.

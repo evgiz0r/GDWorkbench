@@ -179,3 +179,27 @@ family), so one can run on into the play ("Keep them away from us!" 3.85-8.4 s, 
 skeletons rising show it. endscene.js: the ending passes (hops and the town in view). Soft-rule warnings left: the hidden
 monster columns read as "hazard walked over" / "spike then step" (false positives, they move), and the cube part sits on
 the floor 94% of the time (height rule: want 45%) -- a next round could put the fights on raised floors.
+
+## v7 (2026-11-30)
+
+Evgeni: "hide the last green portals, i want the scene to be pure from gd objects there" / "can we slightly improve the
+ghosts visually?". The cube portals at the ship corridor's end are opacity 0 from the start (hideAtStart, like the ship
+portal); `tools/machinery.js` finds no visible machinery. Each wraith now has a soft aura (its colour, blend 0.2), a dark
+void under the hood the eyes glow out of (eye glow discs), and three tatters on the hem that sway with the tail
+(`o.look: "v6"` = the old look). Deco only: `make.js --look` kept the route.
+
+### Bare spikes check (2026-12-01)
+tools/barehaz.js reported 62 bare spikes in FamilyGuard v7. All 62 were the kill columns: hidden spikes on channel 626,
+which the header sets to opacity 0. None of them is ever drawn. barehaz now leaves out hazards nobody sees: a group an alpha
+trigger hides for good, or a channel at opacity 0 that no colour trigger changes. FamilyGuard: 235/235 visible hazards
+dressed, 0 bare. No rebuild needed; v7 stays the release copy. Test: `node tests/barehaz.js`.
+
+## v8 (2026-12-01): spike front parts, deco only
+
+- `make.js --look` on main: 12 dressed spikes with no front part (GD draws their body black; tools/spikedesign.js check)
+  now have one, and 1 object on the white Obj (block 629) is coloured. 0 bare, 0 white, 0 dark slots; prejump check 12
+  (v7: 13, the known story jumps cued by deco).
+- Ending taps (presses after the run is done) broke three things, all fixed: the beat report crashed (lib/sync.js
+  pressWindows), the window measure threw so the route was saved with no windows (lib/difficulty.js measureWindows),
+  and then the prejump check took the route as unmeasured and solved the whole level from scratch -- 90+ min, a heavy
+  runaway (tools/solutions.js routeOf now leaves them out). Test: `node tests/ending_taps.js`.

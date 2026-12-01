@@ -12,6 +12,7 @@
 //   UNDER      a drawn object on a higher layer overlaps one of its members (the HUD must be the top layer)
 //   FIRSTCAM   a HUD lock before GD's first-attempt camera park ends (x 224.5 / start zoom): off on attempt 1 only
 //   GAP        from the first HUD shown to the last, 0.3 s+ with no HUD copy on screen (a relock late after a door)
+//   UIBLOT     a near-black disk in a UI group 1.5x+ wider than the icon on it (a face's ring read as a black blot)
 //   TELEPORT   a teleport 200+ up or down with no HUD lock within 50 blocks after its exit (GD lost the tower's hearts there)
 // What the sim cannot see: GD after a respawn teleport (LIVES.md v7/v8). check(file) -> {name, huds, issues}; rules.js "hud".
 "use strict";
@@ -21,12 +22,46 @@ const SV = require("./sceneview.js");
 const VFX = require("../lib/vfx.js").VFX;
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
+// UI-TRIGGER HUDs (LIVES.md v16; GDLM 99 UI lab, both rounds in GD 2026-11-30): a group made UI by a 3613 (51 = group, 71 =
+// target, ref 385 2 / 386 6) is drawn at its offset from the target's centre, from the centre of an UNZOOMED 569 x 320 screen,
+// fixed through zooms, camera offsets, teleports and restarts (r2: four panels at +-224 / +-115 sat at 2.5-18.5% / 4.5-23% from
+// the corners, exactly). So it is checked from the level data alone: UIOFF (a member off that screen), UICORNER (centre not in a
+// corner), UIWIDE (over 40% across). Only refs 2 / 6 are modelled (the others: unchecked).
+// UIBLOT (Evgeni 2026-11-30 on TowerOfSkill's floor face: "these black pulses cover the ui its ugly"): a near-black disk in a
+// UI group reaching 1.5x+ past the disk drawn over it at the same centre (an outline that swallows its icon).
+function blots(mem, dark) {
+  const R = q => +((q.props || {})[32] || 1) * 15, ch = q => +((q.props || {})[21] || 0), zo = q => +((q.props || {})[25] || 0), n = [];
+  for (const d of mem.filter(q => (q.id === 497 || q.id === 1764) && dark.has(ch(q)))) {
+    const top = mem.filter(q => q !== d && (q.id === 497 || q.id === 1764) && zo(q) > zo(d) && Math.hypot(q.x - d.x, q.y - d.y) < 2 && !dark.has(ch(q)));
+    const big = top.length ? Math.max(...top.map(R)) : 0; if (big && R(d) > 1.5 * big) n.push(`${Math.round(R(d))} over ${Math.round(big)}`); }
+  return n;
+}
+function uiCheck(objs, out, dark = new Set()) {
+  const byG = new Map(); for (const q of objs) for (const g of String((q.props || {})[57] || "").split(".").filter(Boolean).map(Number)) { if (!byG.has(g)) byG.set(g, []); byG.get(g).push(q); }
+  for (const t of objs.filter(q => q.id === 3613)) {
+    const p = t.props || {}, g = +p[51], tg = +p[71], mem = (byG.get(g) || []).filter(q => q.id !== 3613), tgt = (byG.get(tg) || [])[0];
+    if (!mem.length || !tgt) continue;
+    if ((+p[385] || 2) !== 2 || (+p[386] || 6) !== 6) { out.huds.push({ g, ui: true, note: "refs other than 2 / 6: not modelled" }); continue; }
+    const sx = q => (q.x - tgt.x + 284.5) / 569, sy = q => 1 - (q.y - tgt.y + 160) / 320;
+    const xs = mem.map(sx), ys = mem.map(sy), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    out.huds.push({ g, ui: true, cx: +cx.toFixed(2), cy: +cy.toFixed(2) });
+    if (mem.some(q => +((q.props || {})[128] || 1) >= 15)) { out.huds[out.huds.length - 1].cover = true; continue; }   // a full-screen cover (the respawn blackout)
+    const off = mem.filter(q => sx(q) < 0 || sx(q) > 1 || sy(q) < 0 || sy(q) > 1).length;
+    if (off) out.issues.push(`UIOFF: UI group ${g}: ${off} of ${mem.length} members off the screen`);
+    if (mem.length >= 2 && !((cx < 0.3 || cx > 0.7) && (cy < 0.3 || cy > 0.7)) && mem.length < 400) out.issues.push(`UICORNER: UI group ${g} centred at ${Math.round(cx * 100)}% / ${Math.round(cy * 100)}% of the screen, not in a corner`);
+    const bl = blots(mem, dark); if (bl.length) out.issues.push(`UIBLOT: UI group ${g}: ${bl.length} dark outline(s) swallowing their icon (radius ${bl[0]})`);
+    if (Math.max(...xs) - Math.min(...xs) > 0.4 && mem.length < 400) out.issues.push(`UIWIDE: UI group ${g} spans ${Math.round((Math.max(...xs) - Math.min(...xs)) * 100)}% of the screen across`);
+  }
+}
+
 function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, V = P.V, out = { name: P.R.name, file, huds: [], issues: [] };
   // groups locked to the camera's x, with the time of their first lock
   // a HUD stays: the lock lasts 20 s+ (or half the level); short camera locks are effects (screen blocks, blackouts, signs)
   const long = Math.min(20, 0.5 * P.endT), lockT = new Map();
   for (const e of V.events || []) if (e.kind === "move" && e.e && e.e.lockX && objs[e.src] && (objs[e.src].props || {})[141] === "1" && (e.dur < 0 || e.dur >= long)) { if (!lockT.has(e.g) || e.t < lockT.get(e.g)) lockT.set(e.g, e.t); }
+  const dark = new Set(); for (const m of (((P.R.level.header || "").match(/kS38,([^,]*)/) || [])[1] || "").split("|")) { const kv = m.split("_"), f = {}; for (let i = 0; i + 1 < kv.length; i += 2) f[kv[i]] = +kv[i + 1]; if (f[6] && Math.max(f[1], f[2], f[3]) < 60) dark.add(f[6]); }
+  uiCheck(objs, out, dark);
   if (!lockT.size) return out;
   const memb = new Map(); for (const i of P.drawn) for (const g of V.groups[i] || []) if (lockT.has(+g)) { if (!memb.has(+g)) memb.set(+g, []); memb.get(+g).push(i); }
   // nested groups: keep the largest group per object (a heart inside the HUD counts once, by the HUD)
@@ -111,7 +146,7 @@ if (require.main === module) {
     if (json) { console.log(JSON.stringify(r)); continue; }
     if (!r.huds.length && !r.issues.length) continue;
     if (r.issues.length) bad++;
-    console.log(`${r.issues.length ? "!!" : "ok"} ${r.name}: ${r.huds.length} HUD(s)` + r.huds.map(h => ` [g${h.g} ${h.n} obj at ${h.x}/${h.y}]`).join(""));
+    console.log(`${r.issues.length ? "!!" : "ok"} ${r.name}: ${r.huds.length} HUD(s)` + r.huds.map(h => h.ui ? ` [g${h.g} UI at ${Math.round(h.cx * 100)}%/${Math.round(h.cy * 100)}%]` : ` [g${h.g} ${h.n} obj at ${h.x}/${h.y}]`).join(""));
     for (const s of r.issues) console.log("   " + s); }
   if (!json) console.log(`${bad} of ${files.length} with a HUD issue`);
 }

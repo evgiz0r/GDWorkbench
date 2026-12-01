@@ -5,9 +5,15 @@ The 5 levels of the first release (project memory "Release catalogue"): short He
 faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names (Evgeni 2026-11-29): ThroughHell-GDWB, HouseAdventure-GDWB, TowerOfSkill-GDWB, BoringAuto-GDWB,
 FamilyGuard-GDWB (field `upload` in the json; the end sign carries a small "GDWorkbench" line to match).
 
-**Page:** https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw (private). Per level: the goal in one line, the song, the
+**Page:** `link:release` (private). Per level: the goal in one line, the song, the
 version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
 viewer at that level, the level's thread), and a note box for him.
+
+## Release builds
+
+- **ThroughHell-GDWB: v5.19 is the current candidate** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`),
+  not signed off yet. Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider 2x), 2% ending, no jump
+  indicators; landskip / cliffspikes / gateseal / spiketop all 0. It becomes the release build when Evgeni says so.
 
 ## Files
 
@@ -16,6 +22,9 @@ viewer at that level, the level's thread), and a note box for him.
 - `tools/release_data.js [--shots]` -- -> `release/data.json` (+ each level file's last commit); `--shots` renders the
   pictures into `release/shots/` (`{file, t}` via `tools/thumb.js --at`, all times of one file in one render; or
   `{img, crop}` = a crop of a picture the thread already made, e.g. in /mnt/project-files/). ~30 s for all.
+- `examples/release/` -- the release levels themselves as `<UploadName>.gdlvl` + README, copied from each entry's `level` by
+  `node tools/examples_sync.js` (release_data.js runs it). **When a release file moves, point `level` at it and run the sync
+  in the same commit**; `node tests/examples_release.js` fails while the copies are stale.
 - `release/page.html` -- the page (db `notes`, `send`; comments for 📨). Test: `node tests/release_page.js`.
 
 ## The main levels' solver data

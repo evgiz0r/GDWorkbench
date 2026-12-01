@@ -37,6 +37,13 @@ const CH0 = [912, 922, 933, 600, 610], HAZ0 = [943, 950, 957, 620, 627], MAX_LOO
 
 // a section's look: the level's defaults, then its design theme (tools/designthemes.js resolve: a name, a theme with fields
 // changed, or a whole new combination), then the section's own fields
+// the structures' patterns join PATTERN groups by their block cell, so a scene can move the pattern (scenes/decochunk.js
+// `texfx`): column mod 8 (TEX_COL + 0..7: strips running sideways), row mod 8 (TEX_ROW + 0..7: rows rising / falling) and
+// chess parity (TEX_CHESS + 0..1). Fixed shapes the eye reads at once (Evgeni 2026-11-30: a dip sliding along columns
+// felt "stuck sometimes and moves on very big structures"; "strips, or chess style, or up down ... with clear visibility").
+// 18 groups for any level length; a piece joins all three, a scene drives one family.
+const TEX_W = 30, TEX_G0 = 6200, TEX_COL = 6200, TEX_ROW = 6210, TEX_CHESS = 6220, M8 = v => ((v % 8) + 8) % 8;
+const TEXG = q => { const c = Math.floor(q.x / TEX_W), r = Math.floor(q.y / TEX_W); return [TEX_COL + M8(c), TEX_ROW + M8(r), TEX_CHESS + (((c + r) % 2) + 2) % 2]; };
 function normalise(opts, spec = {}) {
   if (opts === true || opts == null) opts = {};
   const DT = require("./designthemes.js");
@@ -132,22 +139,55 @@ function pass(level, events, opts, spec) {
     out.push(K.obj(211, sc, -nFloor * 15, { ch: fC.deep || fC.base, z: "T1", zo: 3, sx: SW / 30, sy: nFloor }));
     for (let r = 1; r < nFloor; r++) out.push(K.obj(211, sc, -r * 30, { ch: fC.inline || fC.line, z: "T1", zo: 4, sx: SW / 30, sy: 2.6 / 30 }));
     out.push(K.obj(211, sc, -1.5, { ch: fC.line || fC.hi, z: "T1", zo: 4, sx: SW / 30, sy: 3 / 30 })); notes.push(`floor: ${nFloor} rows of designed blocks under the ground, GD's ground and middleground hidden`); }
+  // NO LOOK SPILLS INTO THE NEXT (Thumper jumper, Evgeni 2026-11-30: "some kind of color mering in the connecting point"):
+  // a structure dressed in parts gives each part its own outer rim, halo and light strips, and the part's edge at the cut is
+  // not an outer edge -- its glow and light ran over the other section's blocks. A part's pieces that reach over 4 units
+  // into a block of another part are left out (the forged joint covers the cut). the joint sheet (tools/joints.js) crops every seam to check it by eye.
+  const ownerOf = new Map(); groups.forEach((g, i) => { for (const b of g) ownerOf.set(Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30), i); });
+  const drawnBox = require("./decogeom.js").drawn, spills = (q, i) => { const b = drawnBox(q); if (!b) return false;
+    for (let c = Math.floor((b.x0 + 4) / 30); c <= Math.floor((b.x1 - 4) / 30); c++) for (let r = Math.floor((b.y0 + 4) / 30); r <= Math.floor((b.y1 - 4) / 30); r++) { const g = ownerOf.get(c + "," + r); if (g != null && g !== i && o.secs[g] && (o.secs[g].design !== o.secs[i].design || palKey(o.secs[g].pal) !== palKey(o.secs[i].pal))) return true; } return false; };
+  let nSpill = 0;
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    out.push(...SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes })); });
+    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG });
+    const keep = splitFloor ? d.filter(q => !spills(q, i)) : d; nSpill += d.length - keep.length; out.push(...keep); });
+  if (nSpill) notes.push(`${nSpill} deco piece(s) that reached into another section's blocks left out`);
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch
-  // two decos on blocks together"): where a block of one section touches a block of the next across the section change, a
-  // forged joint over the cut -- a dark band in the old look's deep colour with the new look's hot line down its middle and a
-  // rivet per row -- so the handover reads as built, not as a texture cut in half
-  if (splitFloor) { const cells = new Set(dressB.concat(floorB).map(b => Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30)));
-    for (let k = 1; k < o.secs.length; k++) { const xb = o.secs[k].from * 30, A = pals.get(palKey(o.secs[k - 1].pal)).C, Bc = pals.get(palKey(o.secs[k].pal)).C;
-      if (palKey(o.secs[k - 1].pal) === palKey(o.secs[k].pal) && o.secs[k - 1].design === o.secs[k].design) continue;
-      const cb = Math.round(xb / 30); let nj = 0;
-      for (const key of cells) { const [c, r] = key.split(",").map(Number); if (c !== cb - 1 || !cells.has(cb + "," + r)) continue;
-        const y = r * 30 + 15; nj++;
-        out.push(K.obj(211, xb, y, { ch: A.deep || A.base, z: "T1", zo: 6, sx: 10 / 30, sy: 1 }),
-          K.obj(211, xb, y, { ch: Bc.line || Bc.hi, z: "T1", zo: 7, sx: 2.4 / 30, sy: 1 }),
-          K.obj(1764, xb, y, { ch: Bc.hi || Bc.line, z: "T1", zo: 8, s: 0.16 })); }
-      if (nj) notes.push(`seam s${k - 1}/s${k}: ${nj} joint pieces at x ${xb}`); } }
+  // two decos on blocks together"; 2026-12-01 on grey lattice glued to red panels: "what can we do with such connections" ->
+  // "Pillar or trim", "something fittin the deco not just blank"): where a structure runs on across a section change, a PILLAR
+  // stands over the cut, built from the two looks' own parts -- a shaft in the old look's deep colour, the new look's rim
+  // (line) down both edges, the old look's glow as a thin core, a small diamond stud per row in the new look's hot colour, and a
+  // capital on top and a base below that stand 4 units proud in the rim colours -- drawn above the textures (zo 20+), so the
+  // handover reads as architecture, not as a texture cut in half. tools/blockpattern.js seams() is the check.
+  // Where it stands: every edge between two touching blocks of different looks -- a long structure cut at a section change,
+  // and two structures of different sections that touch (tools/blockpattern.js seams() is the check)
+  if (splitFloor) { const lookOf = i => palKey(o.secs[i].pal) + "|" + o.secs[i].design, cols = new Map();
+    for (const [key, i] of ownerOf) { const [c, r] = key.split(",").map(Number), j = ownerOf.get((c + 1) + "," + r);
+      if (j == null || j === i || lookOf(j) === lookOf(i)) continue;
+      const xb = (c + 1) * 30; if (!cols.has(xb)) cols.set(xb, []); cols.get(xb).push({ r, A: i, B: j }); }
+    const has = (c, r) => ownerOf.has(c + "," + r);
+    const pillar = (xb, r0, r1, A, Bc) => { const cb = xb / 30, yb = r0 * 30, yt = (r1 + 1) * 30, ym = (yb + yt) / 2, H = yt - yb;
+      const W = 12, piece = (x, y, w, h, ch, zo, extra) => out.push(K.obj(211, x, y, Object.assign({ ch, z: "T1", zo, sx: w / 30, sy: h / 30 }, extra || {})));
+      piece(xb, ym, W, H, A.deep || A.base, 20);                                   // the shaft
+      piece(xb - W / 2 + 1, ym, 2, H, Bc.line || Bc.hi, 21); piece(xb + W / 2 - 1, ym, 2, H, Bc.line || Bc.hi, 21);   // rims
+      piece(xb, ym, 1.6, H - 8, A.glow || A.core || A.line, 21);                    // the glowing core
+      for (let r = r0; r <= r1; r++) out.push(K.obj(211, xb, r * 30 + 15, { ch: Bc.core || Bc.glow || Bc.hi, z: "T1", zo: 22, sx: 0.2, sy: 0.2, rot: 45 }));   // studs
+      const top = has(cb - 1, r1 + 1) || has(cb, r1 + 1), bot = has(cb - 1, r0 - 1) || has(cb, r0 - 1);
+      if (!top) { piece(xb, yt - 2.5, W + 8, 5, Bc.line || Bc.hi, 22); piece(xb, yt - 0.8, W + 8, 1.6, Bc.hi || Bc.line, 23, { hsv: "0a1a1.15a0a0" }); }   // capital
+      if (!bot) { piece(xb, yb + 2.5, W + 8, 5, A.line || A.hi, 22); } };                                                                               // base
+    const runs = rows => { rows.sort((p, q) => p.r - q.r); const out2 = []; for (let i = 0; i < rows.length;) { let j = i; while (j + 1 < rows.length && rows[j + 1].r === rows[j].r + 1) j++; out2.push([rows[i], rows[j]]); i = j + 1; } return out2; };
+    for (const [xb, list] of [...cols].sort((p, q) => p[0] - q[0])) { let nj = 0;
+      for (const [f, l] of runs(list)) { pillar(xb, f.r, l.r, pals.get(palKey(o.secs[f.A].pal)).C, pals.get(palKey(o.secs[f.B].pal)).C); nj++; }
+      notes.push(`seam at x ${xb}: ${nj} pillar(s)`); }
+    // a brick HOLDER drawn in its own (hanger's) look beside a structure's body: the same pillar on each side where they touch,
+    // in the structure's look (ThroughHell v5.13 at 12.8 s: a pale brick holder glued to the dark ceiling; Evgeni 2026-12-01 on the
+    // grey lattice against red panels: "Pillar or trim")
+    let nh = 0;
+    for (const bq of brick) { const g = bq.brick; if (!g || !g.bw) continue;
+      for (const [xs, side] of [[g.cx - g.bw / 2, -1], [g.cx + g.bw / 2, 0]]) { if (Math.abs(xs / 30 - Math.round(xs / 30)) > 0.01) continue;
+        const cb = Math.round(xs / 30), rows = [];
+        for (let y = Math.min(bq.y0, bq.y1) + 15; y < Math.max(bq.y0, bq.y1); y += 30) { const r = Math.floor(y / 30), i = ownerOf.get((cb + side) + "," + r); if (i != null) rows.push({ r, A: i }); }
+        for (const [f, l] of runs(rows)) { const C0 = pals.get(palKey(o.secs[f.A].pal)).C; pillar(xs, f.r, l.r, C0, C0); nh++; } } }
+    if (nh) notes.push(`holder joints: ${nh} pillar(s) where a brick holder meets a structure`); }
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;
@@ -191,6 +231,13 @@ function pass(level, events, opts, spec) {
   } catch (e) { notes.push("block lights skipped: " + e.message); }
   // spikes and saws: each in its section's design and palette (deco only, the hazard untouched)
   let nh = 0, fireN = 0;
+  // A SPIKE SITS BEHIND THE STRUCTURE IT STANDS ON (Evgeni 2026-11-30, Thumper jumper's wave: "the spike block is seen inside
+  // and is squaish, just keep the spikes on the lower layers so we see ony the outside"; "we usually dont want to layer things
+  // into the structure as a side effect of something else"): a spike whose base is on a block or slope goes to B1, over the
+  // 3D faces but under the structure's T1 body, with its design's front parts on the same layer -- whatever of it reaches
+  // into the structure is hidden, only the part out in the open shows. tools/hazlayer.js flags any left above a body.
+  const SB = require("./hazlayer.js");
+  for (const h of SB.onStructure(level.objects)) { h.props = h.props || {}; h.props[24] = "3"; h.props[25] = "9"; }
   o.secs.forEach((s, i) => { if (!s.spikes && !s.saws) return; const C = hpals.get(palKey(s.pal)).C;
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
       let name = k === "spike" ? s.spikes : s.saws; if (!name) continue;
@@ -249,7 +296,7 @@ function indicators(spec) {
   return Object.assign({}, ind, ind.style ? {} : { style: o.secs.map(s => [s.from, s.indicator || "chevron"]) },
     ind.colour ? {} : { colour: o.secs.map(s => [s.from, s.indicatorColour || "auto"]) });
 }
-module.exports = { pass, apply, normalise, indicators };
+module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }

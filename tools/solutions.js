@@ -154,6 +154,16 @@ function humanPlan(level, r, opts) {
   // a windowed or reused plan that fails either is replaced by a whole-level plan
   const N = GD.pointlessJumps || (() => []);
   const clean = n => n && n.path[n.path.length - 1].done && !GD.skipCheck(w, n.path, n.events);
+  // a seeded route with at most 3 small repairs at joins (tools/check.js r.seeded): its presses are the generated pieces' own plans, the human
+  // route ("the plan is the route", PERF.md) -- taken as it is when it clears, skips nothing and has no jump over nothing.
+  // The full Hellgate's whole-level natural plan took ~45 min of a 50 min make (Evgeni 2026-11-30: "50 minutes? we aimed for 5").
+  if (r.seeded && r.seeded.repairs <= 3 && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
+    const q = { events: r.events, path: GD.run(w, r.events).path };
+    if (clean(q) && !N(w, q.events).length) {
+      if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) {}
+      if (opts.log !== false) console.log(`   human route: the pieces' own presses (seeded, ${r.seeded.repairs} repair(s))`);
+      return { events: r.events, kind: "human", w, seeded: true }; }
+  } catch (e) { /* the natural plan below */ }
   try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });
     if ((r.inc || win) && (!clean(n) || N(w, n.events).length)) { const f = GD.naturalPlan(w, r, level.objects, { cost: true, planned });
       if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }
@@ -169,12 +179,16 @@ function routeOf(sol, w) {
   if (!sol || !sol.ok || !sol.events || !Array.isArray(sol.windows)) return null;
   const win = new Map(sol.windows.map(([k, tick, lo, hi]) => [(k ? "r" : "p") + tick, { lo, hi }]));
   const path = w ? GD.run(w, sol.events).path : null;
-  const clicks = sol.events.map(e => Object.assign({ type: e.type, tick: e.tick, x: path ? (path[e.tick] || {}).x : undefined }, win.get((e.type === "release" ? "r" : "p") + e.tick) || {}));
+  // inputs after the run is done (a story level's ending taps) have no window (lib/difficulty.js measureWindows skips
+  // them): they are not part of the route to judge (GDLM 95: one of them made the prejump check solve the whole level)
+  const lastWin = sol.windows.reduce((m, x) => Math.max(m, x[1]), -1);
+  const clicks = sol.events.filter(e => e.tick <= lastWin || win.has((e.type === "release" ? "r" : "p") + e.tick))
+    .map(e => Object.assign({ type: e.type, tick: e.tick, x: path ? (path[e.tick] || {}).x : undefined }, win.get((e.type === "release" ? "r" : "p") + e.tick) || {}));
   if (clicks.some(c => c.type === "press" && c.lo == null)) return null;
   const out = { ok: true, events: sol.events, clicks, saved: true };
   if (w) {
     const ms = (lo, hi) => (hi - lo + 1) / GD.PHYS.TPS * 1000;
-    out.actions = GD.actionsOf(sol.events).map(a => { const v = win.get((a.type === "release" ? "r" : "p") + a.tick);
+    out.actions = GD.actionsOf(sol.events).filter(a => a.tick <= lastWin).map(a => { const v = win.get((a.type === "release" ? "r" : "p") + a.tick);
       const s0 = path[Math.min(a.tick, path.length - 1)] || {};
       return v ? Object.assign(a, { lo: v.lo, hi: v.hi, ms: ms(v.lo, v.hi), x: s0.x, mode: s0.mode, sp: s0.sp }) : null; });
     if (out.actions.some(a => !a)) return null;

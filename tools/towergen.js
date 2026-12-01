@@ -31,7 +31,7 @@
 // level(z, {runup, after, camera}) -> {objects (GD objects), header, x0, ticks (absolute)}: the section alone as a level.
 "use strict";
 const GS = require("./genscore.js");
-const path = require("path");
+const path = require("path"), fs = require("fs");
 const { GD } = require("./io.js");
 const SG = require("./sectiongen.js");
 const MK = require("./make.js");
@@ -105,7 +105,7 @@ function gen(o = {}) {
   const BAR = SONG ? 240 / SONG.bpm : 0, LCD = LONG ? (LONG.cd ?? 16) : 0;
   // the room: wide enough that the teleport (one floor's time after the door, ~45 + bars * bar * V) stands a few columns
   // before the far wall; the piece fills it but a short run-out
-  const LW = LONG ? Math.ceil((45 + LONG.bars * BAR * V1 + 90) / 30) : 0, LL = LONG ? LW - LCD - 6 : 0;   // v8: run-out 6 (was 8), Evgeni: "no too much dead time in the tower"
+  const LW = LONG ? Math.ceil((45 + LONG.bars * BAR * V1 + 90) / 30) : 0, LL = LONG ? LW - LCD - (LONG.out ?? 6) : 0;   // v8: run-out 6 (was 8), Evgeni: "no too much dead time in the tower"
   let F = o.floors ?? (o.tiers ? o.tiers.length : 5); if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
   // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
   // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
@@ -129,7 +129,7 @@ function gen(o = {}) {
   const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane, long: LONG }, { runup: RUNUP, after: AFTER });
     const w = GD.makeWorld(L.objects, L.header), T0 = L.T0;
     const r = GD.run(w, evOf(tk || ticks, T0));
-    return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0 - (LONG ? floorShift({ W, F, P }, Y) : 0), Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
+    return { r, T0, w, L, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0 - (LONG ? floorShift({ W, F, P }, Y) : 0), Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
   // one generated floor: tries up to 8 pieces (types never the floor below's, seeds on), each placed, its presses timed on the
   // sim's own arrival, kept when the run gets from the arrival to the teleport (or the room's exit) alive
   const GEN_TYPES = o.genTypes || ["opencube", "closecube", "staircase", "hanging", "entrance"];
@@ -224,26 +224,78 @@ function gen(o = {}) {
   function tbFloor(k, top, start, dk) {
     const TB = require("./typebuild.js"), SS = require("./seedsolve.js"), dc = LCD, L = LL, r0 = top / 30, last = k === F - 1;
     const plan = o.floorBuild[k] || o.floorBuild[o.floorBuild.length - 1], tierName = o.genTiers ? o.genTiers[Math.min(k, o.genTiers.length - 1)] : Object.entries(SG.TIERS).reduce((a, b) => Math.abs(b[1] - dk) < Math.abs(a[1] - dk) ? b : a)[0];   // o.genTiers: the generator's tier per floor apart from the face (v6)
-    const s0 = SONG.starts[k], nS = plan.modes.length; let secs = (L - 4) / 10.386;   // the joins add columns: shorter on each retry that came out too wide
+    // THE DOOR CONTRACT (Evgeni 2026-11-30: "the whole point of the tower is to easily iterate and swap", "its just entrace and
+    // exit", "swapping the layout"): a floor's layout depends only on its own plan (modes, tier, pace, plan.seed) and its slot's
+    // song part -- it enters on the room's floor (nextEntry 0) and leaves by the door at the far end, so a new layout in one
+    // slot (towerlab --layouts / --reroll) regenerates that floor alone; the rest come from the cache (typebuild, gencache)
+    const s0 = plan.from ?? SONG.starts[k], nS = plan.modes.length; let secs = (L - 4) / 10.386;   // the joins add columns: shorter on each retry that came out too wide
     let tMin = 0; const inner = (P - 1 - GR) * 30, through = res => { if (last) return !!res.done && !res.dead;
       for (let i = tMin; i < res.path.length; i++) if (GD.worldXY(res.path[i])[1] > top + inner) return true; return false; };
     const tk0 = ticks.slice(), h0 = new Map(holds), restore = () => { ticks.length = 0; ticks.push(...tk0); holds.clear(); for (const [a, b] of h0) holds.set(a, b); };
     let lastQ = null;
     // v11: a floor that clears but runs over the dead-time limits is remembered (the least over), and if no try meets them it is
     // built again and kept (v10 accepted whatever the LAST try was; when that one died the tower had no floor at all)
-    const NT = o.floorTries ?? 12; let bestAtt = null, bestOver = Infinity;
-    for (let ai = 0; ai <= NT; ai++) { const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
-      const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+    // the floor record (o.floorStore): this floor's saved brief and typebuild result, used only for --keep / --section on a plan
+    // that has not changed since (sig: the plan, the room and its song part)
+    const sig = JSON.stringify({ plan, L, GEN_ROWS, s0, tierName, top }), saved = STORE && STORE.floors[k], KEEPk = o.keep ? o.keep.has(k) : !!(o.redo && !o.redo[k]),   /* --section alone keeps every other floor from the record */ redoAvoid = new Set();
+    const useSv = saved && saved.sig === sig && (KEEPk || (o.redo && o.redo[k])) ? saved : null;
+    if ((KEEPk || (o.redo && o.redo[k])) && !useSv) console.log(`  floor ${k + 1}: ${saved ? "its plan changed since the floor record" : "no floor record"}: built fresh`);
+    const NT = o.floorTries ?? 12, tbMemo = new Map(), briefMemo = new Map(); let bestAtt = null, bestOver = Infinity;   // briefMemo: the brief each try was built from (the forced pass's own brief has a later pace)
+    // NO TRIES IN VAIN (2026-11-30, speed: v12's floors 3 and 4 built all 12 tries, none under the dead-time limits, then kept their
+    // best: ~22 of the tower's 37 floor builds, ~10 min, changed nothing): once the slack is on and the best try is within it, or
+    // 4 tries in a row have not beaten the best, the best is kept now (o.floorPatience)
+    // ... and (2026-12-01, cold generation "why 9 minutes, its so short"): typebuild now gets the limits (brief.maxGap / maxTail) and
+    // picks seeds within them, and a best try within the 15% slack is kept after 2 tries, not 6 (a 2.24 s gap against 2.2 had
+    // cost 4 more full floor builds, then the first was kept anyway)
+    const PAT = o.floorPatience ?? 4;
+    let sparseBump = 0;   // tries thrown for too few clicks raise the next try's pace (o.minPps below)
+    // FAIL FAST (Evgeni 2026-12-01, v22's floor 2 ran 12 full tries in 24 min, then failed: "why we dont stop when its expected to
+    // take 5"): a floor has o.floorBudgetMin minutes (10: 2x the ~5 min a floor takes); past it the best try is kept, or with none
+    // the floor fails at once, naming why its tries were thrown (fails{}) -- never 12 more full builds
+    const fT0 = Date.now(), BUDGET = (o.floorBudgetMin ?? 10) * 60e3, fails = {};
+    const why = r => { fails[r] = (fails[r] || 0) + 1; };
+    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= 2 && bestOver <= 1.15)) ai = NT;
+      if (ai < NT && Date.now() - fT0 > BUDGET) { console.log(`  floor ${k + 1}: over its ${BUDGET / 60e3} min budget after ${ai} tries (${JSON.stringify(fails)})`); if (bestAtt == null) break; ai = NT; }
+      if (useSv && KEEPk && ai > 0) break;   // a kept floor has one try
+      const forced = ai === NT || !!(useSv && KEEPk), att = ai === NT ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
+      // SECTION WEIGHTS (Evgeni 2026-12-01 on TowerOfSkill v19: "we want ship to be at least twice as long as this"): the floor's
+      // time is cut by weight, a ship (o.shipWeight, 2) twice any other section; plan.modes[i].weight overrides
+      const wts = plan.modes.map(m => m.weight ?? (m.mode === "ship" ? (o.shipWeight ?? 2) : 1)), wSum = wts.reduce((a, b) => a + b, 0);
+      const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : wts.slice(0, -1).map((_, i) => s0 + wts.slice(0, i + 1).reduce((a, b) => a + b, 0) / wSum * secs * 0.95);   // typebuild drops a cut under 3 s before the end
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, flyRoom: o.flyRoom, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
-        seed: (seed * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
+        seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: +((plan.pace ?? o.floorPace ?? 1) * (1 + 0.2 * sparseBump)).toFixed(2), sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
+      if (useSv) Object.assign(brief, useSv.brief);   // the floor as it was built (its secs, pace and seed came from its try)
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
-      let r; try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; }
+      // the forced last pass rebuilds the best try: its typebuild result kept from the first time (2026-11-30, speed: floors 3 and 4
+      // of v12 each built their best try twice, ~30-60 s)
+      let r = tbMemo.get(att); if (r === undefined) try { const bo = { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true, parts: false };
+        // ONE SECTION OF ONE FLOOR (towerlab --section 2:wave, 2026-12-01: Evgeni, "regenerate only floor 2's wave", everything else
+        // kept) and WHOLE FLOORS KEPT (--keep 1,3): from the floor record the last build saved (o.floorStore, <level>.floors.json:
+        // each kept floor's brief and its typebuild result). --keep takes the result as it is (no generation, one forced try);
+        // --section builds the floor ONCE from the saved brief with every other section pinned to its saved pick (typebuild
+        // o.pins, bit-for-bit even after the generator changed) and the named sections on new seeds (each try avoids the seeds
+        // tried before). No record for the floor (or its plan changed): the floor is built as before, twice for --section.
+        const redo = o.redo && o.redo[k];
+        if (useSv && KEEPk) { r = useSv.r; lines.push(`floor ${k + 1}: kept from the floor record`); }
+        else { const base = useSv ? useSv.r : (redo && redo.length ? TB.build(brief, bo) : null);
+          if (!redo || !redo.length || !base) r = base || TB.build(brief, bo);
+          else { const info = base.spec.sectionsInfo || [], pins = {}, hit = [];
+            info.forEach((q, si) => { if (redo.some(w => w === String(si + 1) || w === q.mode || w === q.type)) { redoAvoid.add(q.seed); hit.push("s" + (si + 1) + " " + q.mode + " (seed " + q.seed + ")"); }
+              else pins[si] = { seed: q.seed, kk: q.kk ?? 0, tier: q.tier || null, ...(q.gen ? { gen: q.gen } : {}) }; });
+            lines.push(`floor ${k + 1}: rebuilding ${hit.join(", ") || "nothing (no section matches " + redo.join(",") + ")"}, ${Object.keys(pins).length} section(s) kept${useSv ? " (from the floor record)" : ""}`);
+            if (!hit.length) r = base;
+            else { const any = process.env.GDLM_GENCACHE_ANY; delete process.env.GDLM_GENCACHE_ANY;
+              try { r = TB.build(brief, Object.assign({}, bo, { pins, avoid: new Set(redoAvoid) }));
+                for (const q of (r && r.spec && r.spec.sectionsInfo) || []) if (!pins[(r.spec.sectionsInfo || []).indexOf(q)]) redoAvoid.add(q.seed); }
+              finally { if (any != null) process.env.GDLM_GENCACHE_ANY = any; } } } }
+      } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; tbMemo.set(att, r); briefMemo.set(att, JSON.parse(JSON.stringify(brief))); }
+      console.log = log;
       if (o.floorLog) o.floorLog(k, att, lines);
       if (!r || !r.map) continue;
       let map = r.map.slice(); const H0 = map.length, Wm = map[0].length;
       if (Wm > L) secs -= (Wm - L + 3) / 10.386;
-      if (H0 > GEN_ROWS || Wm > L) { if (process.env.TG_DEBUG) console.error("floor", k, "map", H0, "x", Wm, "too big for", GEN_ROWS, "x", L); continue; }
+      if (H0 > GEN_ROWS || Wm > L) { why("too big for the room"); if (process.env.TG_DEBUG) console.error("floor", k, "map", H0, "x", Wm, "too big for", GEN_ROWS, "x", L); continue; }
       // pad: walls (a solid top row) up to the room's ceiling; the last column on to the run-out
       while (map.length < GEN_ROWS) map.unshift([...map[0]].map(ch => ch === "#" ? "#" : ".").join(""));
       map = map.map(l => l + l[l.length - 1].replace(/[^#]/, ".").repeat(L - Wm));
@@ -262,6 +314,11 @@ function gen(o = {}) {
       for (let c = 1; c < dc; c++) for (let rr = 0; rr < hIn; rr++) { const ramp = c - (dc - hIn) === rr; if (c - (dc - hIn) < rr) continue;
         parts.push({ k, part: "genfill", o: ramp ? obj(MK.TYPES.slope, c * 30 + 15, top + rr * 30 + 15) : obj(1, c * 30 + 15, top + rr * 30 + 15) }); }
       for (let c = dc + L; c < W - 1; c++) for (let rr = 0; rr < hOut; rr++) parts.push({ k, part: "genfill", o: obj(1, c * 30 + 15, top + rr * 30 + 15) });
+      // THE DOOR JUMP (2026-12-01, Evgeni on v20's door walks: no more than 1.4 s with no click across a join, doors included):
+      // a floor after the first gets one spike on its run-in, 0.4 s+ after the door's landing (the transition's grace) and clear of
+      // the ramp, so the walk from the last floor's last press to this floor's first is cut in two. OFF since v22 (o.doorJump: true =
+      // on): the door's checkpoint respawned the player straight into it (Evgeni: "i respawn into a spike"; "between levels need that
+      // grace of few moments. that would be OK"): a door keeps 1.5 s of run-in, exempt from the dead-time limits (tools/respawnrun.js)
       // back to a cube the right way up before the door (one portal of each, stretched over the run-out's air)
       const lastMode = plan.modes[nS - 1].mode, flips = map.some(l => /G/.test(l)) || plan.modes.some(m => ["ball", "spider", "swing", "wave"].includes(m.mode));   // v8: any of them (a spider whose ship was cut left the top floor upside down past the room: escape.js)
       if (lastMode !== "cube" || flips) { const gx = (dc + L) * 30 + 15, h = inner - hOut * 30, cy = top + hOut * 30 + h / 2, sc = String(+(h / 90).toFixed(3));
@@ -280,6 +337,9 @@ function gen(o = {}) {
       tMin = tA;
       const p0 = q.wp.find(p => p.t >= tA && p.Y >= top - 30 && p.Y < top + inner && p.X >= pc);
       if (!p0) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "never reaches the room"); parts.length = np; restore(); continue; }
+      // (added once the arrival is known: the sim reaches the room without it; the stitched route dies on it and seedsolve below
+      // puts the jump in)
+      if (k > 0 && o.doorJump === true) { const sc = Math.min(5, dc - hIn - 2); if (sc >= 4) parts.push({ k, part: "doorjump", o: obj(8, sc * 30 + 15, top + 15) }); }
       const tickOf = x => p0.t - q.T0 + Math.round((x - (p0.X - pc)) / V1 * 240), mine = [];
       for (const sp of r.spec.seedPresses || []) { const t = tickOf(sp.x), h = Math.max(2, Math.round((sp.x1 - sp.x) / V1 * 240)); if (ticks.includes(t)) continue; mine.push(t); ticks.push(t); holds.set(t, h); }
       ticks.sort((a, b) => a - b); q = sim();
@@ -291,11 +351,15 @@ function gen(o = {}) {
           for (let i = 0; i < ev.length; i++) if (ev[i].type === "press") { const rl = ev.slice(i + 1).find(e => e.type === "release"), t = ev[i].tick - q.T0;
             ticks.push(t); if (rl && rl.tick - ev[i].tick > 1) holds.set(t, rl.tick - ev[i].tick); }
           q = sim(); ok = through(q.r); } }
-      if (!ok) { if (process.env.TG_DEBUG) { const e = q.wp[q.wp.length - 1]; console.error("floor", k, "att", att, "dies", e && Math.round(e.X / 30), e && ((e.Y - top) / 30).toFixed(1), q.r.why, e && parts.filter(p => p.k === k && Math.abs(p.o.x - e.X) < 45 && Math.abs(p.o.y - e.Y) < 45).map(p => p.part + ":" + p.o.id + "@" + Math.round(p.o.x / 30) + "," + ((p.o.y - top) / 30).toFixed(1)).join(" "), "modes", (r.spec.sectionsInfo || []).map(x => x.mode + "/" + x.type + "@" + x.x0).join(" ")); }
+      if (!ok) why("dies at a join"); if (!ok) { if (process.env.TG_DEBUG) { const e = q.wp[q.wp.length - 1]; console.error("floor", k, "att", att, "dies", e && Math.round(e.X / 30), e && ((e.Y - top) / 30).toFixed(1), q.r.why, e && parts.filter(p => p.k === k && Math.abs(p.o.x - e.X) < 45 && Math.abs(p.o.y - e.Y) < 45).map(p => p.part + ":" + p.o.id + "@" + Math.round(p.o.x / 30) + "," + ((p.o.y - top) / 30).toFixed(1)).join(" "), "modes", (r.spec.sectionsInfo || []).map(x => x.mode + "/" + x.type + "@" + x.x0).join(" ")); }
         lastQ = q; parts.length = np; restore(); continue; }
       const tks = ticks.filter(t => t >= tA - q.T0);
       // v8: a floor whose repaired route needs far fewer presses than its checked pieces planned was flown lazily (the top floor's
       // upside-down ship slid through 11 s on 3 presses): try again
+      // v22 (Evgeni 2026-12-01: floor 2's robot "intended way is unreachable"): the floor's route takes every mode / gravity portal of
+      // the floor (tools/portaltaken.js); one it rides past means the piece's idea is skipped: try again, never shrink the portal
+      { const PT = require("./portaltaken.js"), miss = PT.onPath(q.L.objects, q.r.path, GD);
+        if (miss.length && !forced) { why("rides past a portal"); if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "rides past", miss.map(m => m.name + "@" + Math.round(m.x / 30)).join(" ")); parts.length = np; restore(); continue; } }
       if (mine.length >= 6 && tks.length < 0.6 * mine.length) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "lazy:", tks.length, "of", mine.length, "presses"); parts.length = np; restore(); continue; }
       // v8 (Evgeni 2026-11-30: "no too much dead time in the tower, besides maybe few moments after the respawns (and start of
       // level)"): no gap over o.maxGap s (2.2) between this floor's presses, nor from its door landing to its first press
@@ -311,12 +375,30 @@ function gen(o = {}) {
         rec.endGap = +tail.toFixed(2);
         if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && !forced) { const over = Math.max(gap / (o.maxGap ?? 2.2), door / (o.maxDoorGap ?? 2.8), tail / (o.maxEndGap ?? 1.6)); if (over < bestOver) { bestOver = over; bestAtt = att; } if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
         rec.maxGap = +gap.toFixed(2); }
+      // CLICK DENSITY PER SECTION (Evgeni 2026-12-01 on v19: "some sections have almost no clicks"): each section's presses a second
+      // (its checked presses by place over its columns) against typebuild's MIN_PPS for its tier; a floor with a sparse section is
+      // tried again at a 20% busier pace (sparseBump), the least sparse kept if no try meets it (tools/clickdensity.js checks levels)
+      { const TBm = require("./typebuild.js"), info = r.spec.sectionsInfo || [], sp = r.spec.seedPresses || [], dens = [];
+        for (const si of info) { const n = sp.filter(p => p.x >= si.from * 30 && p.x < si.to * 30).length, secsI = (si.to - si.from) / 10.386, mt = (plan.modes.find(m => m.mode === si.mode) || {}).tier || tierName;
+          if (secsI > 1) dens.push({ mode: si.mode, pps: n / secsI, min: TBm.MIN_PPS[mt] ?? 0.8 }); }
+        rec.pps_sections = dens.map(d => d.mode + " " + d.pps.toFixed(2));
+        const worst = dens.reduce((a, d) => Math.max(a, d.min / Math.max(0.05, d.pps)), 0);
+        if (worst > 1 && !forced && o.minPps !== false) { if (worst < bestOver) { bestOver = worst; bestAtt = att; } sparseBump = Math.min(3, sparseBump + 1);
+          console.log(`  floor ${k + 1} try ${att + 1}: too few clicks (${rec.pps_sections.join(", ")} presses/s), next try at a busier pace`); parts.length = np; restore(); continue; } }
       rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
       rec.windows = []; rec.wMed = null; rec.skips = null;
+      // the parts library (tools/parts.js, PARTS.md): this floor, the moment it is kept, playable alone in GD's one preview slot of
+      // the tower and in the viewer, while the floors above still build (its checked presses by place, as a route)
+      if (o.partsLevel) try { require("./parts.js").put(o.partsLevel, "floor" + (k + 1), { spec: r.spec, presses: tks.map(t => { const xs = u => +((u - (p0.t - q.T0)) * V1 / 240 + (p0.X - pc)).toFixed(1); return { x: xs(t), x1: xs(t + (holds.get(t) || 2)) }; }), label: `floor ${k + 1}: ${rec.type}`, songFrom: s0, quiet: true }); } catch (e) {}
+      if (STORE) try { STORE.floors[k] = { sig, brief: briefMemo.get(att) || brief, at: new Date().toISOString(), r: { spec: r.spec, map: r.map } };
+        const tmp = o.floorStore + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(STORE)); fs.renameSync(tmp, o.floorStore); } catch (e) { console.log("  floor record not saved: " + e.message); }
       return { rec };
     }
-    return { fail: "no mixed-mode floor " + k + " clears", q: lastQ };
+    return { fail: "no mixed-mode floor " + k + " clears (" + Math.round((Date.now() - fT0) / 1000) + " s; thrown: " + JSON.stringify(fails) + ")", q: lastQ };
   }
+  // the floor records (towerlab: <level>.floors.json beside the level): read once, each kept floor written back as it lands
+  const STORE = o.floorStore && o.floorBuild ? (() => { try { const v = JSON.parse(fs.readFileSync(o.floorStore, "utf8")); if (v && v.floors) return v; } catch (e) {} return { v: 1, floors: {} }; })() : null;
+  if (o.partsLevel && GENF && o.floorBuild) try { require("./parts.js").begin(o.partsLevel, { name: o.partsName || o.partsLevel, ids: Array.from({ length: F }, (_, k) => "floor" + (k + 1)), song: SONG ? { id: SONG.id } : undefined }); } catch (e) {}
   for (let k = 0; k < F; k++) {
     const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k), d = dOf(k);   // this floor's tier
     // where floor k's run starts: the entrance (floor 0) or where the climb from below landed

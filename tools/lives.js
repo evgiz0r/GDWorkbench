@@ -54,6 +54,11 @@ function spots(R, events) {
   const APPEAR = 2.4 * 0.1, GRACE = +opt("grace", 0.5), AHEAD = Math.round((APPEAR + GRACE) * TPS), BEHIND = Math.round(0.2 * TPS);
   const presses = events.filter(e => e.type === "press").map(e => e.tick);
   const hit = (x0, x1, y0, y1, slopes = true) => w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || (slopes && b.kind === "slope")) && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
+  // RESPAWN RUN-IN (Evgeni 2026-12-01 on TowerOfSkill v21: "i respawn into a spike"): GD's camera settles ~1.5 s after a respawn, so
+  // a checkpoint wants --runin s (1.5) of the route with no hazard within 45 units of the player; tools/respawnrun.js checks it
+  const RUNIN = +opt("runin", 1.5), HZ = w.items.filter(b => b.kind === "hazard");
+  const hzIn = t => { for (let u = t; u < Math.min(P.length, t + RUNIN * TPS); u++) { const q = P[u];
+    if (HZ.some(b => b.x1 > q.x - 15 && b.x0 < q.x + 45 && b.y1 > q.y - 45 && b.y0 < q.y + 45)) return (u - t) / TPS; } return 9; };
   const out = [], raw = [];
   for (let t = Math.round(2 * TPS); t < P.length - 3 * TPS; t += 6) {
     const s = P[t];
@@ -74,6 +79,7 @@ function spots(R, events) {
     const np = presses.find(p => p > t), grace = np == null ? 9 : +((np - t) / TPS - APPEAR).toFixed(2);
     out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), grace, cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
   }
+  for (const c of [...out, ...raw]) Object.defineProperty(c, "hz", { get() { return this._hz ?? (this._hz = hzIn(Math.round(this.t * TPS))); }, enumerable: false, configurable: true });
   return { list: out, raw, endT: P.length / TPS, w };
 }
 function pick(S, o) {
@@ -84,8 +90,10 @@ function pick(S, o) {
     const c = S.list.filter(s => s.x > lo && s.x < hi && s.grace >= 0.5).sort((a, b) => Math.abs(a.x - m) - Math.abs(b.x - m))[0]; if (c) mids.push(c); } }
   // --at: the calm spot nearest each x; when none is within 300 units (the tower's v8 doors land on a ramp, 0.8 s before the
   // floor's first press), the first grounded tick at or after x with grace 0.25 s+ (the respawn's own pause comes before it)
-  const near = x => { const c = S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, S.list[0]);
-    if (c && Math.abs(c.x - x) <= 300) return c; return S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25) || c; };
+  // (and a spot with its 1.5 s hazard-free run-in first: the nearest calm one, else the first grounded one after x)
+  const RI = +opt("runin", 1.5), near = x => { const L0 = S.list.filter(s => s.hz >= RI), L1 = L0.length ? L0 : S.list;
+    const c = L1.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, L1[0]);
+    if (c && Math.abs(c.x - x) <= 300) return c; return S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25 && s.hz >= RI) || S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25) || c; };
   if (o.at) return o.at.split(",").map(Number).map(near).filter(Boolean).concat(mids).filter((c, i, a) => a.findIndex(d => d.x === c.x) === i).sort((a, b) => a.x - b.x);
   const every = +(o.every || 8), got = [];
   for (let T = every; T < S.endT - 3; T += every) {
@@ -101,7 +109,7 @@ if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
   const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every"), mid: opt("mid") });
-  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s)`).join(", ") || "none"}`);
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s, run-in ${c.hz >= 9 ? "3+" : c.hz} s)`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
@@ -158,6 +166,15 @@ if (cmd === "spots" || cmd === "add") {
     c.body = b ? b[0] : undefined; c.accent = h ? h[0] : c.body;
     const ys = Pr.filter(q => Math.abs(q.x - c.x) < 150).map(q => q.y);
     if (ys.length) c.markY = c.grav === -1 ? Math.min(...ys) - 45 : Math.max(...ys) + 45;
+    // OUT OF THE STRUCTURES (Evgeni 2026-11-30 on TowerOfSkill v15: "there is nothing where the checkpoint is in the middle"):
+    // 45 over the route's top hung the banner INTO the room's roof, and the blocks drew over half of it (tools/markvis.js
+    // COVERED). Step it up (down upside down) 15 at a time to the first spot where its box (lib/lives.js banner at S 2: 60 x
+    // 160 behind the spot) meets no block, slope or hazard; keep the old height when none within 45 is free (higher left the view: markvis OFFVIEW on the first try) (lib/lives.js
+    // draws it on T2 then, over the blocks)
+    if (c.markY != null) { const s = c.grav === -1 ? -1 : 1, X = c.x + dx, solid = L.objects.filter(o => Math.abs(o.x - X) < 140 && ["solid", "slope", "hazard"].includes(kind(o)));
+      const free = y0 => !solid.some(o => { const w = 15 * (+(o.props[128] || 1)) * (+(o.props[32] || 1)), h = 15 * (+(o.props[129] || 1)) * (+(o.props[32] || 1)), lo = s > 0 ? y0 : y0 - 160, hi = s > 0 ? y0 + 160 : y0;
+        return o.x + w > X - 55 && o.x - w < X + 15 && o.y + h > lo && o.y - h < hi; });
+      for (let d = 0; d <= 45; d += 15) if (free(c.markY + s * d)) { c.markY += s * d; break; } }
   }
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:
@@ -172,13 +189,16 @@ if (cmd === "spots" || cmd === "add") {
   // Hellgate v12, 2026-11-30)
   const usedCh = new Set(); for (const q of L.objects) { const p = q.props || {}; for (const k of ["21", "22"]) if (p[k] != null) usedCh.add(+p[k]); if (q.id === 899) for (const k of ["23", "50"]) if (p[k] != null) usedCh.add(+p[k]); }
   for (const m of String(L.header).matchAll(/(?:^|\|)6_(\d+)/g)) usedCh.add(+m[1]);
-  const freeCh = []; for (let ch = 989; ch >= 1 && freeCh.length < 10; ch--) if (!usedCh.has(ch)) freeCh.push(ch);
-  if (freeCh.length < 10) throw new Error("lives: not 10 free colour channels under 990");
-  const chOpts = { markCh: [freeCh[0], freeCh[1]], lostCh: freeCh[2], hudCh: [freeCh[3], freeCh[4], freeCh[5]], plateCh: freeCh[6], frameDarkCh: freeCh[7] };
+  const freeCh = []; for (let ch = 989; ch >= 1 && freeCh.length < 11; ch--) if (!usedCh.has(ch)) freeCh.push(ch);
+  if (freeCh.length < 11) throw new Error("lives: not 11 free colour channels under 990");
+  const chOpts = { markCh: [freeCh[0], freeCh[1], freeCh[10]], lostCh: freeCh[2], hudCh: [freeCh[3], freeCh[4], freeCh[5]], plateCh: freeCh[6], frameDarkCh: freeCh[7] };
   const usedSet = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
+  // --hud-ui [--hud-ui-keys refX,refY[,relX,relY]] (LIVES.md v16): the HUD copies handed to GD's UI trigger (3613) at the
+  // start of every attempt, no camera locks and no respawn camera pulses (camSnap); the copies only swap by x (needs --hud-relock
+  // for the per-checkpoint copies)
   const RLK = args.includes("--hud-relock") ? relocks(chosen) : undefined;
-  const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, camL: RLK ? RLK[chosen.indexOf(c) + 1].camY : undefined, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: RLK, camSnap: !!RLK, hudFade: RLK ? 0 : undefined, hudIcon: hudFloors && opt("hud-faces") ? (i, cx, cy, r) => { const tiers = opt("hud-faces").split(","), f = i < 0 ? 0 : hudFloors.filter(d => d <= chosen[i].x + 200).length, c0 = +opt("hud-face-ch", 1240) + f * 3;
-    return require("./diffface.js").face(tiers[Math.min(f, tiers.length - 1)], cx, cy, r || 10, { body: c0, dark: c0 + 1, white: c0 + 2 }, { z: "T4", zo: 63 }); } : undefined, hudY: opt("hud-y") ? +opt("hud-y") : undefined, hudZoom: opt("hud-zoom") ? +opt("hud-zoom") : undefined, hudCamOff: opt("hud-cam-off") ? +opt("hud-cam-off") : undefined, hudStack: args.includes("--hud-stack"), hudOffX: opt("hud-off") ? +opt("hud-off") + dx : undefined, hudLabels: hudFloors ? { start: `FLOOR 1/${hudFloors.length + 1}`, at: chosen.map(c => `FLOOR ${1 + hudFloors.filter(d => d <= c.x + 200).length}/${hudFloors.length + 1}`) } : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
+  const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, camL: RLK ? RLK[chosen.indexOf(c) + 1].camY : undefined, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: RLK, camSnap: !!RLK && !args.includes("--hud-ui"), hudUI: args.includes("--hud-ui") ? (([a, b, rx, ry]) => ({ refX: +a || 2, refY: +b || 6, relX: rx === "1", relY: ry === "1" }))(String(opt("hud-ui-keys") || "2,6").split(",")) : undefined, hudFade: RLK ? 0 : undefined, hudIcon: hudFloors && opt("hud-faces") ? (i, cx, cy, r) => { const tiers = opt("hud-faces").split(","), f = i < 0 ? 0 : hudFloors.filter(d => d <= chosen[i].x + 200).length, c0 = +opt("hud-face-ch", 1240) + f * 3;
+    return require("./diffface.js").face(tiers[Math.min(f, tiers.length - 1)], cx, cy, r || 10, { body: c0, dark: c0 + 1, white: c0 + 2 }, { z: "T4", zo: 63, ring: 1.2 }); } : undefined, hudY: opt("hud-y") ? +opt("hud-y") : undefined, hudZoom: opt("hud-zoom") ? +opt("hud-zoom") : undefined, hudCamOff: opt("hud-cam-off") ? +opt("hud-cam-off") : undefined, hudStack: args.includes("--hud-stack"), hudScale: opt("hud-scale") ? +opt("hud-scale") : undefined, hudOffX: opt("hud-off") ? +opt("hud-off") + dx : undefined, hudLabels: hudFloors ? { start: `FLOOR 1/${hudFloors.length + 1}`, at: chosen.map(c => `FLOOR ${1 + hudFloors.filter(d => d <= c.x + 200).length}/${hudFloors.length + 1}`) } : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels

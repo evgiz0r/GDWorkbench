@@ -1,0 +1,49 @@
+// node tools/playtop.js <level.gdlvl> [...] [--fix]  -- portals, orbs and pads drawn under blocks or deco
+//
+// Evgeni 2026-12-01, ThroughHell v5.11 in GD: "the portal is behind the blocks or the deco" (a structure's corner over a
+// ufo portal). GD draws by layer (key 24: B5 -5 .. B1 3, T1 5, T2 7, T3 9, T4 11), then z order (key 25) inside a layer;
+// a portal sits on T1 order 10 by default, orbs and pads lower -- and our structure deco is on T1 / T2 with orders past it.
+//   COVERED  a play object (portal of any kind, orb, pad, teleport) with a plain block / deco piece over it: that piece on a
+//            higher layer, or on its layer with a higher order (blending deco on its layer draws under it, tools/blendlayer.js)
+//   check(level) -> [{id, x, y, block, by}]
+//   fix(level)   -> n: each covered play object moved to the top covering layer (T1 at least), its order past every piece
+//                   over it; make.js runs it on every write, rules.js "play on top" gates on check()
+"use strict";
+const A = require("../lib/objects_art.js"), O = require("../lib/objects.js"), BL = require("./blendlayer.js");
+const PLAY = new Set(["mode", "gravity", "speed", "size", "dual", "orb", "pad", "teleport", "special"]);
+const art = id => (A.ART || {})[id];
+const layerOf = o => { const z = +((o.props || {})[24] || 0); return z || ((art(o.id) || [])[0]) || 5; };
+const orderOf = o => { const z = (o.props || {})[25]; return z != null && z !== "" ? +z : ((art(o.id) || [])[1] || 0); };
+const chOf = o => +((o.props || {})[21] || 0) || ((art(o.id) || [])[2] || 0);
+const isPlay = o => { const d = O.objInfo(o.id); return !!(d && PLAY.has(d.kind)); };
+const box = (o, w0, h0) => { const p = o.props || {}, s = +(p[32] || 1), w = w0 * s * +(p[128] || 1), h = h0 * s * +(p[129] || 1), r = Math.max(w, h);
+  return +(o.rot || (o.props || {})[6] || 0) % 90 ? [o.x - r, o.x + r, o.y - r, o.y + r] : [o.x - w, o.x + w, o.y - h, o.y + h]; };
+function covers(level) {
+  const bl = BL.blendChannels(level.header), play = level.objects.filter(o => o.x != null && isPlay(o));
+  if (!play.length) return [];
+  const pb = play.map(o => ({ o, b: box(o, 12, o.id === 35 || o.id === 67 || o.id === 140 || o.id === 1332 ? 6 : 36), L: layerOf(o), z: orderOf(o) }));
+  const xs = pb.map(q => q.o.x), lo = Math.min(...xs) - 120, hi = Math.max(...xs) + 120, out = [];
+  for (const d of level.objects) { if (d.x == null || d.x < lo || d.x > hi || isPlay(d) || d.id === 914) continue;
+    const p = d.props || {}; if (p[174] === "1" || bl.has(chOf(d))) continue;   // blending: drawn under the plain pieces of its layer
+    const k = (O.objInfo(d.id) || {}).kind; if (k === "trigger" || k === "hazard") continue;
+    const dl = layerOf(d), dz = orderOf(d); let db = null;
+    for (const q of pb) { if (dl < q.L || (dl === q.L && dz <= q.z)) continue; db = db || box(d, 15, 15);
+      if (db[0] < q.b[1] - 2 && db[1] > q.b[0] + 2 && db[2] < q.b[3] - 2 && db[3] > q.b[2] + 2) out.push({ q, d, dl, dz }); } }
+  return out;
+}
+function check(level) { const seen = new Map(); for (const c of covers(level)) if (!seen.has(c.q.o)) seen.set(c.q.o, { id: c.q.o.id, x: Math.round(c.q.o.x), y: Math.round(c.q.o.y), block: +(c.q.o.x / 30).toFixed(1), by: c.d.id }); return [...seen.values()]; }
+function fix(level) {
+  let n = 0;
+  for (let round = 0; round < 3; round++) { const cs = covers(level); if (!cs.length) break; const top = new Map();
+    for (const c of cs) { const t = top.get(c.q.o) || { L: Math.max(5, c.q.L), z: c.q.z }; if (c.dl > t.L) { t.L = c.dl; t.z = c.dz; } else if (c.dl === t.L) t.z = Math.max(t.z, c.dz); top.set(c.q.o, t); }
+    for (const [o, t] of top) { o.props = o.props || {}; o.props[24] = String(t.L); o.props[25] = String(t.z + 1); n++; } }
+  return n;
+}
+module.exports = { check, fix, isPlay };
+if (require.main === module) {
+  const io = require("./io.js"), path = require("path"), args = process.argv.slice(2), doFix = args.includes("--fix"); let bad = 0;
+  for (const f of args.filter(a => !a.startsWith("--"))) { const r = io.readGdlvl(f), c = check(r.level); bad += c.length;
+    console.log(`${path.basename(f)}: ${c.length ? c.length + " COVERED" : "ok"}`); for (const q of c.slice(0, 12)) console.log(`  COVERED id ${q.id} at block ${q.block} (y ${q.y}) under id ${q.by}`);
+    if (doFix && c.length) { const n = fix(r.level); io.writeGdlvl(f, r.rec, r.level); console.log(`  fixed: ${n} play object(s) lifted`); } }
+  process.exit(bad ? 1 : 0);
+}

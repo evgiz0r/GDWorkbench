@@ -27,20 +27,38 @@
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
+//   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
+//   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
+//   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
+//   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
+//   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
+//   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
 //   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
 //   spike bed       a hazard floor / ceiling half bare, cells to land on and hop along (tools/spikebed.js)
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
-//   bare blocks     a run of 3+ play blocks with no design over them in a designed level (tools/bareblocks.js)
+//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added, or a GRID row dressed block by block (tools/bareblocks.js)
+//   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
+//   block pattern   play blocks whose dressing is too faint to read as dressed (tools/blockpattern.js)
+//   off palette     grey ash / pale bone in a loud section of a section-look plan (tools/sectionlook.js offPalette)
+//   dark slot       GD's own black block on top of a dressed cell, by GD's draw order (tools/blockpattern.js slots)
+//   off grid        a play block moved off the 30-unit grid (it loses its design): only spikes / saws may move off it (tools/offgrid.js)
+//   raw seam        two block looks meeting inside one structure with no pillar / trim over the cut (tools/blockpattern.js seams)
+//   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
+//   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
+//   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
+//   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
+//   reverse wave    the wave flown upside down (Extreme levels only)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
@@ -64,6 +82,11 @@ const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const S = require("./score.js"), F = require("./flow.js"), deco = require("./decorate.js");
 const ROOT = path.join(__dirname, "..");
+// the spec a level was made from (make.js names the level after the slug of spec.name), or null
+function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.basename(file, ".gdlvl");
+  const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; try { const S = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (slug(S.name) === base) return S; } catch (e) {} }
+  return null; }
 
 function rulesOf(file, opts = {}) {
   const L = readGdlvl(file), out = { name: L.name, file: path.relative(ROOT, file).replace(/\\/g, "/"), rules: {} };
@@ -81,7 +104,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
@@ -95,11 +118,20 @@ function rulesOf(file, opts = {}) {
   // the gameplay we generated in GD's view top to bottom, centred, in every mode (Evgeni 2026-11-30; tools/gdframe.js)
   // every jump mark points into a block from the same distance (Evgeni 2026-11-30, Hellgate: "they should always point to a block")
   try { const D = require("./decorate.js"); add("indicator target", D.targetIssues(L.level.objects, GD.makeWorld(L.level.objects, L.level.header)).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: ${q.why} (make.js --look places them again)`)); } catch (e) { add("indicator target", ["error: " + e.message]); }
+  try { const D = require("./decorate.js"), W = GD.makeWorld(L.level.objects, L.level.header); add("indicator spike", D.indicatorIssues(L.level.objects, W).map(q => `mark at block ${(q.x / 30 - 0.5).toFixed(1)} on or next to a hazard (Evgeni 2026-11-30: "an indicator directly into a spike")`)); } catch (e) { add("indicator spike", ["error: " + e.message]); }
+  try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
+  try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
+  try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
+  try { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); } catch (e) { add("portal taken", ["error: " + e.message]); }
+  try { add("respawn run-in", require("./respawnrun.js").check(file).issues); } catch (e) { add("respawn run-in", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
   try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
+  // a drop off a ledge over a short gap that reads like a jump (Evgeni 2026-11-30, tower floor 2): tools/dropread.js
+  try { add("confusing drop", require("./dropread.js").check(file).issues); } catch (e) { add("confusing drop", ["error: " + e.message]); }
   // sections balanced in difficulty (Evgeni 2026-11-30: "cant be like stereo madness and deadlocked diff"): tools/secbalance.js
   if (!opts.fast) try { add("section balance", require("./secbalance.js").check(file).issues); } catch (e) { add("section balance", ["error: " + e.message]); }
   try { add("framing", require("./gdframe.js").check(file).issues.map(q => q.what)); } catch (e) { add("framing", ["error: " + e.message]); }
@@ -121,8 +153,29 @@ function rulesOf(file, opts = {}) {
   // 3+ camera moves in 2 s (tools/camjank.js)
   try { add("camera", require("./camjank.js").check(file).issues); } catch (e) { add("camera", ["error: " + e.message]); }
   try { add("band roof", require("./bandroof.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("band roof", ["error: " + e.message]); }
+  // "there is still a music glitch in the trasition to the ball. there are no lives ... not sure why we change the music"
+  // (HouseAdventure, 2026-11-30): a Song trigger mid-level with no lives to need it (tools/songjump.js)
+  try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
-  try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  try { add("bare hazards", require("./barehaz.js").check(L.level.objects, L.level.header).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
+  try { add("off grid", require("./offgrid.js").offgrid(L.level).slice(0, 12).map(e => `block ${e.id} at ${e.x},${e.y}: off the grid by ${e.dx},${e.dy} -- its design is drawn on the grid; move the spike / saw instead (sectiongen tuneWindows)`)); } catch (e) { add("off grid", ["error: " + e.message]); }
+  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
+  try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
+  // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)
+  // block dressing that reads as none (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco"): tools/blockpattern.js
+  try { const BP = require("./blockpattern.js"), r = BP.weak(file);
+    add("block pattern", r.weak.map(w => `blocks ${w.b0}-${w.b1} (${w.t} s): the blocks' pattern spreads only ${w.median} L* -- reads undressed: a stronger texture (tiles / inlay) or more contrast`));
+    // two looks glued together inside one structure with no pillar / trim over the cut (Evgeni 2026-12-01: "Pillar or trim")
+    // GD's own black block left on top of a dressed cell (deco ordered under it, or none): "those black wierd bricks" (Thumper v3.3)
+    add("dark slot", BP.slots(file, { pre: r }).map(e => `x ${e.x} y ${e.y} (${e.t} s): GD's black block shows over ${e.bare}% of the cell -- deco ordered under the block (T1 order 0) or missing`));
+    const z = BP.seams(file, { pre: r }); add("raw seam", z.cols.length >= 3 ? z.raw.slice(0, 12).map(e => `x ${e.x} y ${e.y} (${e.t} s): two materials meet (dE ${e.dE}) with no joint -- a pillar / trim (structdeco seam pillar) or change at a gap`) : []);
+  } catch (e) { add("block pattern", ["error: " + e.message]); }
+  // grey ash / pale bone only in calm parts (the level's spec.sectionLook; tools/sectionlook.js offPalette)
+  try { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); } catch (e) { add("off palette", ["error: " + e.message]); }
+  try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
+  // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
+  try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
   try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
@@ -165,6 +218,8 @@ function rulesOf(file, opts = {}) {
     const openAt = o => !solids.some(q => Math.abs(q.x - o.x) < 45 && Math.abs(q.y - o.y) < 105);
     add("moving portal", L.level.objects.filter(o => PK.has((GD.objInfo(o.id) || {}).kind) && [].concat(o.groups || [], o.props && o.props[57] ? String(o.props[57]).split(".") : []).some(g => moved.has(String(g))) && !openAt(o))
       .map(o => `block ${(o.x / 30).toFixed(1)}: ${(GD.objInfo(o.id) || {}).name} moves (a follower): use a static portal on the route's row`)); }
+  // 2 blocks of flat ground before a portal entered on the ground (Evgeni 2026-11-30)
+  try { add("portal flat", require("./portalflat.js").check(file).issues); } catch (e) { add("portal flat", ["error: " + e.message]); }
   const sol = require("./solutions.js").get(L.levelStr);
   // the wave sliding into its exit, run in the sim (Evgeni on TowerOfSkill v7: "i die when i try to slide with my wave into the
   // swing"; the D tiles were there by the count above but on the wrong rows): on the saved route, else the planned one beside it
@@ -198,6 +253,12 @@ function rulesOf(file, opts = {}) {
     add("orbs used", spots); } catch (e) { add("orbs used", ["error: " + e.message]); }
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
+  // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
+  try { const D = require("./decorate.js"); add("mark gap", D.markGaps(L.level.objects, w).map(q => `${q.up ? "floor" : "roof"} mark at block ${(q.x / 30 - 0.5).toFixed(1)} sits ${q.gap} from the face as drawn (want ${D.INDICATOR.lift}; Evgeni 2026-12-01: "distances are not fully consistent ... ground/roof"; make.js --look places them again)`)); } catch (e) { add("mark gap", ["error: " + e.message]); }
+  { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
+  // ship / wave room by tier (Evgeni 2026-12-01: "the ship wave corridors still too hard ... if i just slide on the wall i die"):
+  // the open rows over the player and the wall hazards near his flight, per stretch (tools/corridorroom.js; opts.tier, else harder)
+  try { const CR = require("./corridorroom.js"); const cp = GD.run(w, sol.events).path; add("corridor room", CR.ofPath(cp, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(CR.edgeSpikes(L.level.objects, cp, GD).map(e => `EDGE: ship corridor spike on a cliff edge / by a slope at block ${e.block} (Evgeni 2026-12-01: "if you slide the slope you done instantly die")`))); } catch (e) { add("corridor room", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
@@ -205,6 +266,8 @@ function rulesOf(file, opts = {}) {
   // does not flip by a click (cube, ship, ufo, wave, robot), under 8% in a level of 30 s+ of play (tools/reverseplay.js)
   { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
     add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
+  // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
+  { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
@@ -246,11 +309,12 @@ function rulesOf(file, opts = {}) {
     add("start", out); }
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
+  add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
   { const d = require("./decorepeat.js").check(L.level); add("deco repeat", d.repeats.map(r => `${r.n}x the same ${r.size}-object piece (${r.w} x ${r.h} blocks): blocks ${r.blocks.slice(0, 8).join(", ")}`)); }
-  { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white Obj (1004) in a dressed level: GD shows their white rim wherever the design leaves an edge`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
+  { const b = require("./basecolour.js").check(L.level); add("base colour", [...(b.objWhite ? [`${b.objWhite} plain blocks / spikes on a white default channel (${Object.entries(b.byCh).map(([c, n]) => c + ": " + n).join(", ")}; blocks ${b.wspots.join(", ")}) in a dressed level: GD shows their white rim wherever the design leaves an edge -- set Obj per section look ("objColour": "auto")`] : []), ...(b.detail ? [`${b.detail} fires / smoke / lava tops coloured on the base only: the detail draws white (ids ${b.ids.join(", ")}; blocks ${b.spots.join(", ")})`] : [])]); }
   { const b = require("./behindplay.js").check(L.level); add("deco behind play", b.spots.length ? [`${b.spots.length} spot(s) where bright glow / fountains crowd the blocks and hazards (worst ${b.worst} block^2 per 3 blocks): blocks ${b.spots.slice(0, 10).map(s => s.block).join(", ")}`] : []); }
   { const h = require("./holes.js").check(L.level); add("holes", h.holes.length ? [`${h.holes.length} hole(s) 1-2 blocks wide cut into a floor / ceiling (a merge bug look, an edge a flyer dies on): ${h.holes.slice(0, 8).map(q => "block " + q.block + " row " + q.row).join(", ")}`] : []); }
   { const g = require("./glowjoints.js").check(L.level); add("glow joints", g.rough + g.fold ? [`${g.rough} rough and ${g.fold} folded joints in drawn lines (channels ${Object.keys(g.byCh).join(", ")}): blocks ${g.spots.join(", ")}`] : []); }

@@ -21,6 +21,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every section has clicks for its tier (no stretch of almost nothing to press) and its layout ends soon after its last landing: short connectors, no long no-click joins (Evgeni 2026-12-01) | `tools/clickdensity.js` (rules.js "click density"); typebuild MIN_PPS, brief maxEdge / maxAcross |
 | No band edge does the work of a block: where the route rides a roof (or raised floor) of a ship / ufo / wave / swing / ball / spider band and hazards hang on it, solid blocks make that edge (GD put HouseAdventure's ball roof at 320, the sim at 240) | `tools/bandroof.js` (rules.js "band roof") |
 | No top or bottom cheese: a ball / spider that stops flipping, or a flyer that holds / lets go for good, never lives through 3+ of the route's presses | `tools/slides.js` (input "edge" for ball / spider) |
 | A button held from the first frame (0.2-1.5 s) or a stray tap before a lock to player y changes nothing: no death, the player back on the route, no locked deco left off its place | `tools/holdstart.js` (rules.js "hold start") |
@@ -41,7 +42,22 @@ without a burst in a numbered level (the depth lab has one).
 | The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | The last click of a section is as timed as the rest: the merge after a ball / spider is no free window (hazards on the far side of the join) | `tools/lastclick.js` (rules.js "last click"); typebuild joinBlock |
 | Falls off the map are blocked where they start: a player who leaves the route dies there, not on a side way seconds later | `tools/deadend.js` (rules.js "dead end"); `--fix` in typebuild --run |
-| Robot take-offs and holds are timed: no jumping from anywhere back on the platform, no holding as long as you like (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
+| One tier feels alike in every mode: spider, stair path, swing, ship, ufo eased toward the cube staircases | sectiongen `TYPE_EASE` (his ratings); `tools/secbalance.js --gen` |
+| 2 blocks of flat ground before every portal entered on the ground | `tools/portalflat.js` (rules.js "portal flat"); `--fix` in typebuild --run |
+| Robot take-offs are timed (no jumping from anywhere back on the platform); a FULL hold is a jump, only its take-off timed; a hold cut short by blocks is timed in where and how long (Evgeni 2026-11-30) | tools/robotfree.js (rules.js "robot free"); sectiongen robotPlan roofs + caps |
+| A drop off a ledge never reads like a jump: no short open gap with a near lower structure where jumping kills; extend the structure so it is a step down (Evgeni 2026-11-30) | tools/dropread.js (rules.js "confusing drop"); typebuild --run fixes |
+| Generators pass on the first try: a rule that throws many seeds away moves into the generator (Evgeni 2026-12-01) | tools/genreject.js (per type, from typebuild's local/genreject/results.jsonl); sectiongen `facing`, `edgeFill` |
+| Height changes at joins and transitions are slopes, not steps: they keep the run alive and block skips (Evgeni 2026-12-01) | lib/scenejoin.js builds them; tools/transitions.js catches deadly steps; a plain step: no check yet |
+| No spike stands upright on a slope: turn it to the slope or use a flying hazard (Evgeni 2026-12-01) | tools/slopespike.js (rules.js "spike on slope"); sectiongen turns them into saws; fixers mount on blocks only |
+| Regenerate, don't patch: a section the post-build fixers would patch with blocks gets another seed; fixers are the last resort, "patched blocks" per build aims at ~0 (Evgeni 2026-12-01) | typebuild --run reroll + `tools/patches.js` (count in the build output and knowledge/timings/builds.jsonl `patched`) |
+| Ship / wave corridors by tier: extreme = the old rows, +1 below it (was +2 up to harder: "a bit too easy"; the wave +1 up to harder, none from insane: Evgeni "the wave is a bit too easy"); wall hazards and slide blockers 1.5 rows (insane 0.75) off the flight below extreme, so brushing a wall near the flight lives (Evgeni 2026-12-01) | `tools/corridorroom.js` (rules.js "corridor room"), sectiongen `WIDEN` / `WALL_M`, typebuild `SLIDE_OFF`, slidefix `--tier` |
+| No spike on a cliff edge or by a slope in a ship corridor, floor or roof (Evgeni 2026-12-01: "if you slide the slope you done instantly die") | `tools/corridorroom.js` EDGE (rules.js "corridor room"); sectiongen `shipEdgeCells` strips them, blockers skip edges |
+| Every ship / wave type takes the corridor rule, and a seed under its tier's room is never picked (2026-12-01, Hellgate v5.17's ship type had missed it) | typebuild `narrow corridor` hard reject (corridorroom `ofMap`) |
+| A ship corridor is never empty: the route passes hazards near its flight (within 3.5 rows), at least 0.6 of the tier's fill (normal 1.5, hard 2, harder 2.2, insane / extreme 2.5 per 10 columns); the generator puts them back on safe spots -- flat walls, open air, the tier's wall margin from the flight, never a cliff edge (Evgeni 2026-12-01, tower v23: "the ship on the last floor is too empty again") | `tools/corridorroom.js` EMPTY (rules.js "corridor room"), typebuild "empty corridor" reject, sectiongen `hazFill` |
+| The wave from hard up is as narrow as insane (hard 3, harder 2.5 rows open), with side saws where the corridor opens (Evgeni 2026-12-01: "the wave on floor is too easy, if we can close the gap a bit closer or make some hazard on the sides") | sectiongen WIDEN_WAVE, corridorroom ROOM.wave, `hazFill` |
+| Fast flight is planned at its speed and gets more room: +1 row at 2x, +2 at 3x, wall margin x speed (ThumperJumper's 2x ship solved 2-3 tiers over its ask) | sectiongen `SPEED_W`, flyPlan / groundsPlan / flappy TPC at `o.speed` |
+| Portals never move in cube corridors, staircases or stair paths: the path is the only way through (Evgeni 2026-11-30) | typebuild STATIC_PORTAL_TYPES; rules.js "moving portal" |
+| Reverse (upside-down) wave only on Extreme (Evgeni 2026-11-30) | sectiongen make("wave") tier gate; rules.js "reverse wave" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
@@ -90,6 +106,7 @@ without a burst in a numbered level (the depth lab has one).
 | Hide the machinery: teleports, helper portals, flags never seen (key 135 alone does NOT hide in GD: an alpha-0 fade on their group); reset portals stretched over a room or in the last 6% too (the tower's end gate: "realyl ugly") | `tools/machinery.js` |
 | The HUD (lives) sits on the top layer, fixed in a screen corner, always on screen | `tools/hudcheck.js` (OFFSCREEN / DRIFT / CORNER / UNDER on the sim's run; TELEPORT: locked again after every teleport to another height, GD drops it there -- static, the sim's lock follows; rules.js "hud") |
 | The HUD never leaves the screen, through doors, teleports and respawns (Evgeni 2026-11-30, tower v10: "never disspaear in this level on a constant place on the screen"; GD drops a camera lock at a teleport of 200+ units, so the HUD relocks at every landing with no fade, and once more just past the start on every attempt) | `tools/hudcheck.js` GAP (rules.js "hud"); lib/lives.js `hudRelock` (tools/lives.js `--hud-relock`) |
+| The HUD is static by design: GD's UI trigger (3613) pins it to the screen; no camera locks, no camera pulses (Evgeni 2026-11-30: "yes i want solid static ui", "that we control properly"; GDLM 99 UI lab) | `tools/hudcheck.js` UIOFF / UICORNER / UIWIDE; `tools/deathroute.js` (a GD run that dies after every checkpoint) |
 | The HUD is small and in the corner at the level's own zoom; its word and icon never overlap (Evgeni 2026-11-30, tower v8: "too centered ... the face covers the text") | `tools/hudcheck.js` WIDE + CORNER at a steady zoom; lib/lives.js `hudStack` / `hudZoom` |
 | No zoom punches or busy camera under a camera-locked HUD (tower v8: "the camera went janky") | `tools/camjank.js` (rules.js "camera") |
 | A death that returns to the start costs no life; only a checkpoint respawn does (tower v8: "otherwise the user can just restart") | `tests/lives.js` "start deaths keep every life" (lib/lives.js decL) |
@@ -151,6 +168,7 @@ without a burst in a numbered level (the depth lab has one).
 | One world top to bottom: never GD's default ground beside designed structures, no sky seam or sky ending mid-view | `tools/bgseam.js` (rules.js "background") |
 | Deco reads as one place: one background range and hue, sections shift colours a rung at a time; blocks lighter than the ground | tests/hellsky.js (channel clash) ⚠ no check for value jumps between sections |
 | One palette per level (one hue family + one accent), sections take subsets | `tools/palettecheck.js built` (report.js "Colour") |
+| No green / teal beside olive, mustard or brown ("mud"; dark ones are fine; soft, partly taste; Evgeni 2026-11-30) | `tools/palettecheck.js` rule `mud` (report.js "Colour"); levelPalette steps the accent off it |
 | Clear contrast by role: blocks vs sky, hazards vs path, nothing drawn white by accident | `tools/roles.js`, `tools/contrast.js`, `tools/channels.js` (score.js gates) |
 | Hazards stand out (own hot hue), dressed as designed pieces; glow capped to the block | `tools/spikedesign.js check`, `tools/decotaste.js score` |
 | Structure deco geometry: no merges, wedges, bare blocks | `tools/decogeom.js`, `tools/joints.js` |
@@ -164,8 +182,24 @@ without a burst in a numbered level (the depth lab has one).
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
+| Moving light glides, never blinks; no straight stripes by default; no sweep at the level's first moment | `tools/fxsnap.js` (report) ⚠ no gate |
+| An off-grid block (timing-knob nudge) is dressed whole, on its own grid | `tools/decogeom.js` HALF |
+| A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
+| A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
+| The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
+| Portals, orbs and pads draw over every block and deco piece | `tools/playtop.js` (rules.js "play on top"; make.js lifts them) |
+| Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
+| A real level has the showcase's effects: every section of a section-look plan gets its world's bundle (light, world extras, block motion, a world sky) like the looks page, not one item and a fill (Evgeni 2026-12-01: "why the deco is so dim, no effects like i saw in the deco") | tools/sectionlook.js plan `worlds` (tests/sectionlook.js) ⚠ no check that compares a built frame with its look's showcase |
+| Block dressing reads as dressed: a texture whose lightness spreads 6+ L* over a block; each material's texture colour 20+ L* off its body (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco") | `tools/blockpattern.js` (rules.js "block pattern"); tests/sectionlook.js materials |
+| Grey ash / pale bone only in calm (dim) sections, warm materials elsewhere | sectionlook `offPalette` (rules.js "off palette") |
+| A structure keeps one look end to end, or changes it under a designed pillar / trim built from both looks (shaft, rims, glowing core, studs, capital, base) (Evgeni 2026-12-01: "Pillar or trim", "something fittin the deco") | structdeco seam pillar; `tools/blockpattern.js --seams` (rules.js "raw seam": a seam = different channels on the two sides, there a second before and after; gradient strips 1293 read as fades) |
+| Nothing is added after the deco pass: every fix-up step (lastfix, deadend, slide blockers, slope saws, roof patches, the timing knob's nudged blocks) runs before the dresser, or calls it on what it adds (Evgeni 2026-12-01: "its always related to groups and layers?") | rules.js "dark slot", "bare blocks", "bare hazards" ⚠ no check of the pass order itself |
+| Every dressed spike / saw has a part IN FRONT of its body: GD draws a spike's body black and a saw's opaque, so a design all behind (glow, halo) shows a plain rim (Evgeni 2026-12-01 on ThroughHell v5.17: "still many naked spikes") | spikedesign.js `dress()` adds the inner spike / lit wheel when a design has none; `node tools/spikedesign.js check <level>` ("no front part"), tools/spiketop.js |
+| Every level sets Obj (1004) and every other default colour channel its objects draw on, per section look -- never GD's default white (TowerOfSkill 2026-12-01: designed spikes drew white rims, Obj never set) | make.js `objColour` defaults to "auto" (structdeco turns it per section; "white" = keep GD's); `tools/basecolour.js` checks each object's default channel where it stands, colour triggers included (rules.js "base colour") |
+| Play blocks stay on the 30-unit grid; a tool that tunes timing moves only spikes and saws (Hellgate 2026-12-01: the timing knob nudged 11 single blocks, which lost their design) | sectiongen `tuneWindows` (hazards only); `tools/offgrid.js` (rules.js "off grid") |
+| Checks judge by GD's draw order (z layer, then z order, blending under plain, GD's own black block body at T1 order 0), not the viewer's; GD-verified lab facts win | `tools/blockpattern.js` (block pattern, dark slot, raw seam), playtop, hazlayer, blendlayer |
 
 ## 7. 3D / drawn scenes
 
@@ -194,15 +228,27 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 2. **Intake: the user steers first** (INTAKE.md; Evgeni 2026-11-30: "lets suggest the user to say where he thinks the
    transitions and events should happen ... asking what color palette, suggesting the design"). `node tools/intake.js new
    <key> --song <id> [--from s --to s]` + `preview <key>` + `page`, republish the intake page
-   (https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt) and ask him for: his song marks (transitions, releases, breaks,
+   (`link:intake`) and ask him for: his song marks (transitions, releases, breaks,
    events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
    his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
    cutter and palette are the fallback; say so.
+   **2b. Say how long it takes** (Evgeni 2026-12-01: "whenever the user asks for a task or a level ... lets also say how long
+   the process will take, after suggesting the music breakdowns, the gamemodes, difficulty, style"): with the proposal
+   (cuts, modes, tier, look), give the time per stage -- layout, solve + deco, fix passes, checks + pictures, a picked look's
+   dressing -- and the whole, from `node tools/eta.js intake <key>` (or `--secs S --sections N --modes a,b [--warm] [--look
+   section|chunk]`), each with its basis; "not measured" where no build measured it, never a guess. Say it again when he
+   changes a choice; the intake page's ④ shows it live. Every `typebuild --run` adds its own row to
+   `knowledge/timings/builds.jsonl`, so the estimate sharpens with each build; when a build lands 2x off, say so and why.
 3. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
    4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
 4. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
    alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
+   **4b. Change one section, rebuild only it** (Evgeni: "any section swapped between fixed entry and exit points, rebuilding
+   only that piece"): `node tools/typebuild.js briefs/NN.types.json --run --jobs 4 --section 3[,5] [--seed N]` -- the other
+   sections keep the last build's seeds (byte-identical outside the named one), make re-solves from the change, the fixers
+   and rerolls touch only the named sections. This is the default for any later change to a built level; a whole rebuild only
+   when the brief's cuts or the list of sections change. ETA: `node tools/eta.js --secs S --section` (short Hellgate: 3.8 min).
 5. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
    <level>` (the judge card). Fix by the generator, never a spot fix.
 6. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
@@ -226,3 +272,6 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - Deco changes between sections, inside the song's theme, with contrast kept (2026-11-30): tools/sectionlook.js (subtle / medium / bold / new); Materials (2026-11-30, "complete different texture on the blocks"): in "new" each section its own block material (forge, bone, obsidian, ash, magma: palette, design, 3D, light style, block effect), the floor and Obj (spikes, saws) colour change with it; the level stays mostly in its theme colours (hell: orange / red / yellow); calm sections dim (darker sky, a dark material: obsidian / ash; at most a third); only a SHORT playful section (groove / ride / entry, no longer than the median section) may leave the theme ("away" material, hell -> teal jade; Evgeni 2026-11-30: "in the small playful sections, we can do some nonhellish colors. but all the level is mostly orange/red/yellow, and dark at times"). no check yet for sections that look alike.
 - A look is a whole world: blocks, spikes, saws, holders, props, effects, sky and the background scene together (tools/hellsky.js SCENES); two looks meeting on one structure get a forged joint (structdeco). No block floats: holders run behind hazards (tools/connect.js). Outlines go round the whole piece. Blending glow is scaled down over a bright sky. Checks: tests/connect.js; the rest no check yet.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).
+
+- **Every level is built from swappable sections between fixed seams** (Evgeni 2026-11-30: "we always want to construct a level in a way so its easy to swap a section from fixed places. so we dont waste too much time on iterating everything"; joins "should be just free by design"): typebuild `brief.corridors: true` -- each piece starts and ends in a short closed lane, the next piece starts in a lane at the row the last one ends (a 45-degree step of up to 4 rows when they differ), the portal at the seam, no join columns, no align passes; each build writes `<spec>.seams.json` and the next build holds every section's way out to it, so a swapped section ends where the old one did and every piece after it comes from the cache. Deco and renders follow the same rule (only the changed piece is redone). Check: no check yet (typebuild logs "no lane join, the old join" where a seam falls back).
+- **A tower floor is a layout between a fixed entrance and a fixed exit** (Evgeni 2026-11-30: "the whole point of the tower is to easily iterate and swap", "its just entrace and exit", "as a rule"): each floor enters on its room's floor and leaves by the door at the far end; its layout depends only on its own plan (modes, tier, pace, seed) and its slot's song part. `towerlab.js --side faces --reroll 2:7` (a new layout in floor 2) or `--layouts a+b+c,d+e+f` rebuilds that floor alone, the rest from the cache: measured 3.4 min for a whole 2-floor tower with one floor new (towergen tbFloor "THE DOOR CONTRACT"). No check: a test would rebuild a tower.

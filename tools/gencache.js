@@ -35,10 +35,19 @@ const on = () => process.env.GDLM_GENCACHE !== "off";
 const fileOf = (type, opts) => path.join(dirOf(), crypto.createHash("sha1").update(type + "\0" + JSON.stringify(opts)).digest("hex") + ".json");
 const stats = { hit: 0, miss: 0 };
 
-function make(SG, type, opts) {
+// anyCode (a pinned section, typebuild --section / towerlab --section, 2026-12-01): a piece kept by OLDER generator code is taken
+// too (the newest), so a section kept from the last build comes out bit-for-bit even after sectiongen changed since --
+// GDLM_GENCACHE_ANY=1 does it for every piece (to rebuild an older level as it was, then change one section of it)
+function anyOld(type, opts) {
+  const base = path.join(ROOT, "local", "gencache"), name = path.basename(fileOf(type, opts)); let best = null, bt = -1;
+  try { for (const d of fs.readdirSync(base)) { const f = path.join(base, d, name); try { const t = fs.statSync(f).mtimeMs; if (t > bt) { bt = t; best = f; } } catch (e) {} } } catch (e) {}
+  return best;
+}
+function make(SG, type, opts, how) {
   if (!on()) return SG.make(type, opts);
   const f = fileOf(type, opts);
   try { if (fs.existsSync(f)) { const v = JSON.parse(fs.readFileSync(f, "utf8")); stats.hit++; return v.z; } } catch (e) {}
+  if ((how && how.anyCode) || process.env.GDLM_GENCACHE_ANY === "1") try { const g = anyOld(type, opts); if (g) { const v = JSON.parse(fs.readFileSync(g, "utf8")); stats.hit++; stats.old = (stats.old || 0) + 1; return v.z; } } catch (e) {}
   const z = SG.make(type, opts); stats.miss++;
   // kept only when JSON gives back the same piece (no Map, NaN, -0, undefined in an array ...), so a hit is the value a
   // generation would have returned. A function in it (z.opts._check: the generator's own hook into the sim, read by nobody

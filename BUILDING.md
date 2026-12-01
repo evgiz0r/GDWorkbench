@@ -9,6 +9,24 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
+[--seed N]` pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
+so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)
+and search as usual. The section after a changed one is made from its same seed with its new way in. Fix-pass rerolls
+only take the named sections. Short Hellgate, s3 (wave): 3.8 min, every column outside s3 identical (whole build 16.7 min).
+A spec from before 2026-12-01 has no `kk`: build once whole first. Since the same day each pick also records the width,
+entry and seed slot its piece was generated at (`gen` in `sectionsInfo`): a pin is generated from exactly those, so it comes
+out bit-for-bit (before, a pinned piece could come out a column wider, or another piece, when the join guess or the learned
+entry offset differed from the build that picked it).
+**The tower, floor by floor** (towerlab, the same day): every kept floor is saved as it lands in `<level>.floors.json`
+(its brief and its typebuild result, ~25 KB a floor; commit it with the level). `towerlab ... --keep 1,3` takes those floors
+from the record as they are (no generation); `--section 2:wave` (a section number or a mode) builds floor 2 ONCE from its
+saved brief with every other section pinned and the wave on new seeds, and keeps every other floor from the record. Check with
+`node tools/floordiff.js <old.gdlvl> <new.gdlvl> --floors <old>.floors.json` (kept floors SAME). A floor whose plan changed
+since (its sig: plan, room, song part) is built fresh and says so. Measured (cloud, 2026-12-01): the v23 3-floor layout built fresh 24.9 min
+(cold caches); floor 2's wave redone, floors 1 and 3 kept: 2.8 min, all three kept: 2.3 min (that 2.3 min is the tower's own
+steps after the floors: route, lives, sealing, deco); floordiff: floors 1 and 3 SAME. One-floor tower: wave redone 23 s, kept 11 s.
+
 **The join check (2026-11-29).** Right after the portal-on-the-beat passes, `typebuild` builds the joined layout (make.js
 `build`, no solve) and runs the seeded solve on it (tools/seedsolve.js, the same one make.js runs). A dead join (seen first at
 Hellgate's 159 s, found by make 1.5 h into a build) makes that section take another seed; the layout is rebuilt from the check
@@ -276,6 +294,9 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
   and the user can play it themselves. If the plan dies, that is a bug in the plan, shown at the death spot.
 - The check solve comes after, only to catch secret ways (a skipped portal is wrong) and judge fairness. It
   never gates seeing or playing a level.
+- **Parts are playable as they land, in GD too** (PARTS.md, Evgeni 2026-12-01): a builder calls `parts.js` `begin` with
+  its planned parts and `put` the moment each is checked; the parts join into one preview per level under one fixed GD name
+  ("GDLM P <level>"), so "install preview <level>" in the PC thread replaces that one entry instead of adding levels.
 
 ## 4. Stages are shown as they happen
 

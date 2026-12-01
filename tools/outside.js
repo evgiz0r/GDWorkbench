@@ -68,7 +68,7 @@ function outsideMap(map, route, R = 5) {
   let off = 0, n = 0;
   for (const [c, r] of route || []) { const ci = Math.round(c); let top = -1, bot = H, cors = 0;
     for (let k = ci - R; k <= ci + R; k++) { const e = colInfo[k]; if (!e) continue; if (e.top >= 0) top = Math.max(top, e.top); if (e.bot < H) bot = Math.min(bot, e.bot); if (e.cor) cors++; }
-    n++; if (cors >= 3 && ((top >= 0 && r > top + 1) || (bot < H && r < bot - 0.15))) off++; }
+    n++; if (cors >= 3 && ((top >= 0 && r > top + 1) || (bot < H && bot > 0 && r < bot - 0.15))) off++; }   // (a structure standing on the ground can't be flown under: a ground slide at row -0.17 under a row-0 structure is not "outside", 2026-12-01)
   return n ? off / n : 0;
 }
 module.exports = { outside, outsideMap, file };

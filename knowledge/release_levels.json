@@ -1,8 +1,8 @@
 {
   "_about": "The 5 release levels (Evgeni 2026-11-29). Source of the release progress page: node tools/release_data.js --shots, then republish release/page.html (RELEASE.md). Each level's thread updates its own entry when its state moves. stage: plan | building | viewer | gd | checked. A shot is {file, t} (rendered by tools/thumb.js) or {img, crop:[x,y,w,h]} (a picture a level's thread already made, e.g. in /mnt/project-files; skipped where missing).",
-  "page": "https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw",
-  "phone": "https://claude.ai/artifact/7H1RG2YT5Qmn4jZUPdpM27",
-  "project": "https://claude.ai/code/project/chan_01UhHXBhA2632pZNgQvi9gon",
+  "page": "link:release",
+  "phone": "link:phone",
+  "project": "link:project",
   "stages": [
     {
       "key": "plan",
@@ -33,14 +33,15 @@
       "kind": "Normal level",
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
-      "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
-      "version": "v5.7",
+      "level": "levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl",
+      "version": "v5.19 (current candidate, not signed off)",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
       },
       "done": [
+        "v5.11: section looks (deco variant h): the sky turns at every cut in warm hues, calm sections dimmer, each section its own spikes / saws / holders / items, one block material all through so structures never change colour mid-structure; jump marks in the theme's own light (pale gold), at v5.10's height",
         "Plan for the short version: 4 sections on your marks (cube intro, ball, hard ufo, the 40.4 s drop as a 2x ship), PR 177",
         "Look options A-F on 30 s of Hellgate; deco chunk rounds 3-6: one floor and sky, smooth hell sky, visible seams",
         "Full Hellgate with lives v10: re-stitched with the chase demons back, banner checkpoints, lives words on plates (installed in GD)",
@@ -53,7 +54,15 @@
         "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot",
         "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell-GDWB, new rules.js check for a late start / dull cube (PR 255)",
         "v5.2: straight gameplay from the start with reverse (upside-down) cube play; floating spikes held (tools/spikebase.js); look F with colours GD draws",
-        "v5.3: back to Harder (UFO normal, ship hard, easier stairpath start), upside-down falls die at a ceiling, the 40 s ship slide gone; the GD render lab (GDLM 84) found GD draws glowing deco under its layer's plain pieces: fixed in every build (tools/blendlayer.js, PR 268)"
+        "v5.3: back to Harder (UFO normal, ship hard, easier stairpath start), upside-down falls die at a ceiling, the 40 s ship slide gone; the GD render lab (GDLM 84) found GD draws glowing deco under its layer's plain pieces: fixed in every build (tools/blendlayer.js, PR 268)",
+        "v5.12 (2026-12-01): a new look every 2 bars (deco thread PR 351); every jump mark 18 units from the block face as drawn, floor and roof alike (3D lips had put floor marks ~7 closer; rules.js \"mark gap\")",
+        "v5.13 (2026-12-01): the 41 s release is a fast cube, not the 2x ship (Evgeni: \"the last ship its a bit too hard\"; judged Hard, tightest 113 ms); each section carries its full world bundle (light, extras, block motion, sky: was dim), ash and bone only in calm parts, seam pillars where two looks meet (deco thread PR 363)",
+        "v5.14 (2026-12-01): the end sign after the play, never during it (Evgeni: \"the sign comes too early, it cant come during gameplay\"): fades in 0.3 s after the last gameplay object, holds 3 s on a run-on floor (make.js; check rules.js \"sign during play\"); dressed spikes everywhere, textured thin bars, more seam pillars (PRs 365/366)",
+        "v5.15 (2026-12-01): no black slots (Evgeni: \"black weird bricks\"; deco PR 368, rules.js \"dark slot\" 0)",
+        "v5.16: one mode per section (cube upside down, ship, ball, wave, robot 2x, spider 2x: Evgeni \"we have too much cube, i want 1 mode per level on this one\"); the ending is 2% of the level, sign in the top-left corner after the last obstacle (\"1-2% of no gameplay , not 10%\"); the 2x robot generator's flat-floor fallback is a failed generation now.",
+        "v5.17: wider ship corridor (4 rows, was 3.3; the new corridor check) with its wall spikes out, and no spikes on a cliff edge or slope end in ship / wave (Evgeni: \"if you slide the slope you done instantly die\"; tools/cliffspikes.js).",
+        "v5.18: ship section regenerated (6.3-row corridor with its own saws and spikes, only that section rebuilt), no cliff-edge spikes (0), mode portals sealed so the wave cannot fly past the robot portal (tools/gateseal.js), no plain spikes in GD (tools/spiketop.js 0), no jump indicators for this level (Evgeni: \"lets remove the indicators for hte next build\").",
+        "v5.19: no unplanned landings (tools/landskip.js: a jump timed otherwise that lands on a block top the route never uses; v5.17 had his 11% pillar, v5.18 one spot at the start, now 0); landskip, cliffspikes and gateseal run in typebuild's fixers."
       ],
       "open": [
         "v5.3: your look and play in the viewer; then \"install\"",
@@ -86,7 +95,7 @@
         },
         {
           "t": "Hellgate level page",
-          "u": "https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd"
+          "u": "link:page44"
         }
       ],
       "upload": "ThroughHell-GDWB"
@@ -218,7 +227,7 @@
       "song": "Highscore (Panda Eyes x Teminite, CC BY-NC)",
       "level": "levels/gdlm_93_highscore_auto.gdlvl",
       "base": "gdlm_93_highscore_auto",
-      "version": "GDLM 93 v8 (ready)",
+      "version": "GDLM 93 v9 (ready)",
       "stage": "checked",
       "thread": {
         "title": "Build the auto level with pong and tetris",
@@ -243,7 +252,8 @@
         "v7 approved by Evgeni (2026-11-30): \"i like it, ready for now\"",
         "v7.1: the cliff up to the pong lane has its block designs again (the deco clip had taken them); new check tools/bareblocks.js",
         "v7.2: the AUTO sign says \"stick till the end ;)\"",
-        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves"
+        "v8: the pong says MESSI vs RONALDO (67 - 0); the tetris has a score that runs up to 10,000,000 as the board explodes and leaves",
+        "v9: once the tetris score shows, every move the auto makes (jump, flip, mode change) adds +200, with a \"+200\" popping over the plate"
       ],
       "open": [
         "Optional: small geometric fun bits he may add himself"
@@ -276,7 +286,7 @@
       "goal": "Family gives a sword, skeletons wake and are cut down by a jump; then a ship laser vs flying demons; back to cube, into the city.",
       "song": "Sheol (Xtrullor, CC BY-SA)",
       "level": "levels/gdlm_95_the_family.gdlvl",
-      "version": "GDLM 95 v6 (ready), 61 s, 143 presses: boss HP bars, darker crypt part",
+      "version": "GDLM 95 v8 (ready), 61 s: every dressed spike has its front part (12 drew black), Obj colour set; deco only",
       "stage": "checked",
       "thread": {
         "title": "Build the sword and laser story level",

@@ -33,13 +33,22 @@ function moved(events, tick, d) {
 }
 const lives = (w, ev, until) => { const r = GD.run(w, ev); return r.done || r.path.length - 1 >= until ? r : null; };
 
+// the stretches again after spikes went in: only their last presses' windows are measured (the spikes go near those presses;
+// the stretch's median stays as it was). A whole-level difficulty score every round was 187 s of the tower's 24 min (2026-11-30).
+function relast(w, events, prev) {
+  const ms = GD.measureWindows(w, events, { ticks: prev.map(s => s.tick) });
+  return prev.map(s => { const m = ms.find(z => z.tick === s.tick); if (!m) return Object.assign({}, s, { loose: false });
+    const w2 = (m.hi - m.lo) / 0.24, open = !!m.open;
+    return Object.assign({}, s, { lo: m.lo, hi: m.hi, ms: Math.round(w2), open, loose: open || (w2 > s.median * LCK.LOOSE_X && w2 > s.median + LCK.LOOSE_MS) }); });
+}
 function fix(level, events, o = {}) {
-  let objs = level.objects.slice(); const added = [], log = [];
+  let objs = level.objects.slice(); const added = [], log = []; let all = null;
   const kindAt = (x, y, kinds, h = 16) => objs.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return kinds.includes(k) && Math.abs(q.x - x) < h && Math.abs(q.y - y) < h; });
   for (let round = 0; round < (o.rounds || 4); round++) {
     const w = GD.makeWorld(objs, level.header), run = GD.run(w, events);
     if (!run.done) { log.push("the saved route no longer clears: stop"); break; }
-    const st = LCK.lastOf(GD, w, events, o).filter(s => s.loose);
+    all = all ? relast(w, events, all) : LCK.lastOf(GD, w, events, o);
+    const st = all.filter(s => s.loose);
     if (!st.length) break;
     let any = false;
     for (const s of st) {
@@ -53,20 +62,40 @@ function fix(level, events, o = {}) {
         const x = c * 30 + 15, y = r * 30 + 15;
         if (kindAt(x, y, ["solid", "slope", "hazard"], 28)) continue;
         if (seg.some(q => Math.hypot(q.x - x, q.y - y) < 32)) continue;
-        const rot = r === 0 || kindAt(x, y - 30, ["solid", "slope"]) ? 0 : kindAt(x, y + 30, ["solid", "slope"]) ? 180 : null;
+        const rot = r === 0 || kindAt(x, y - 30, ["solid"]) ? 0 : kindAt(x, y + 30, ["solid"]) ? 180 : null;
         if (rot == null) continue;
         cand.push({ c, r, rot, d: Math.hypot(x - px, (y - py) * 1.5) });
       }
       cand.sort((p, q) => p.d - q.d);
+      // THE MOVED PLAYER'S OWN PATH FIRST (2026-11-30, speed: the pass took 5 min on a 40 s level, most of it full-level runs of
+      // spikes no moved press ever reaches): the press moved to the far parts of its window, in the level as it is (one world,
+      // so lib/runcache reuses the route up to the press); only cells one of those runs passes through (a spike's kill box,
+      // 18 x 21 from its centre) are tried first. None hit -> the old nearest-first list.
+      const hits = new Set(), D = [s.lo - s.tick, Math.round((s.lo - s.tick) / 2), Math.round((s.hi - s.tick) / 2), s.hi - s.tick].filter(d => d);
+      for (const d of D) for (const ev of [moved(events, s.tick, d), movedTail(events, s.tick, d, s.b)]) { if (!ev) continue;
+        const mp = GD.run(w, ev).path;
+        for (let i = Math.max(0, s.tick + Math.min(0, d)); i < Math.min(mp.length, s.b + 120); i++) { const p = mp[i];
+          for (const q of cand) if (Math.abs(p.x - (q.c * 30 + 15)) < 18 && Math.abs(p.y - (q.r * 30 + 15)) < 21) hits.add(q); } }
+      if (hits.size) { const h = cand.filter(q => hits.has(q)); cand.length = 0; cand.push(...h); }
       let done = false;
       // a spot that closes it outright, else the one that narrows it most (a quarter or more): its other side next round
       const win = ww => { const m = GD.measureWindows(ww, events, { ticks: [s.tick] }).find(z => z.tick === s.tick); return m ? { ms: (m.hi - m.lo) / 0.24, open: !!m.open } : null; };
       const before = (s.hi - s.lo) / 0.24;
+      // v14 (Evgeni on TowerOfSkill v13: "in floor 5 there is a free spider click in the end of the section"): the press may be
+      // one the level does not need at all (left out, the route still clears: tools/skippress.js) -- then a spot only counts
+      // when it makes the press needed
+      const pi = events.findIndex(e => e.type === "press" && e.tick === s.tick), ri = events.findIndex((e, i) => i > pi && e.type === "release");
+      const dropped = pi < 0 ? null : events.filter((e, i) => i !== pi && i !== ri);
+      const skip = dropped && GD.run(GD.makeWorld(objs, level.header), dropped).done;
+      if (skip) log.push(`${s.mode} ending ${s.t} s (block ${s.block}): the last press can be left out and the route still clears`);
       let best = null;
       for (const q of cand.slice(0, o.tries || 36)) {
         const o2 = objs.concat([spikeObj(q.c, q.r, q.rot)]), w2 = GD.makeWorld(o2, level.header);
         if (!GD.run(w2, events).done) continue;
+        const needed = skip && !GD.run(w2, dropped).done;
+        if (skip && !needed) continue;
         const m = win(w2); if (!m) continue;
+        if (needed && (!m.open || m.ms < before * 0.75)) { best = { q, o2, m, full: !m.open }; if (!m.open) break; }
         if (!m.open && !(m.ms > s.median * LCK.LOOSE_X && m.ms > s.median + LCK.LOOSE_MS)) { best = { q, o2, m, full: true }; break; }
         if (m.ms < before * 0.75 && (!best || m.ms < best.m.ms)) best = { q, o2, m };
       }
@@ -77,7 +106,7 @@ function fix(level, events, o = {}) {
     if (!any) break;
   }
   const w = GD.makeWorld(objs, level.header), run = GD.run(w, events);
-  const left = run.done ? LCK.lastOf(GD, w, events, o).filter(s => s.loose) : null;
+  const left = run.done ? (all ? relast(w, events, all) : LCK.lastOf(GD, w, events, o)).filter(s => s.loose) : null;
   return { added, log, left, objects: objs };
 }
 module.exports = { fix };

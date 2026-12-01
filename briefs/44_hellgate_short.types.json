@@ -25,20 +25,34 @@
   {
    "tier": "normal",
    "mode": "cube-ud",
-   "why": "Evgeni 2026-11-30 on v5: \"the initial cube is way too dull ... i want some more reverse play ... straight decent gameplay from the start\""
+   "why": "Evgeni 2026-11-30 on v5: \"the initial cube is way too dull ... i want some more reverse play ... straight decent gameplay from the start\"",
+   "modeB": "ship",
+   "why1": "Evgeni 2026-12-01: \"we have too much cube, i want 1 mode per level on this one\": each mode once -- cube-ud, ship, ball, wave, robot, spider"
   },
   {
    "tier": "hard",
-   "why": "Evgeni 2026-11-30 on v5.6 in GD at ~42% (the ball): \"some gameplay is completely free\"; at normal the ball generator's timed ball (tight) is 0, at hard it ends surfaces in spikes and rolls faster"
+   "why": "Evgeni 2026-11-30 on v5.6 in GD at ~42% (the ball): \"some gameplay is completely free\"; at normal the ball generator's timed ball (tight) is 0, at hard it ends surfaces in spikes and rolls faster",
+   "mode": "ball"
   },
   {
    "tier": "normal",
-   "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md)"
+   "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md)",
+   "mode": "wave",
+   "why1": "Evgeni 2026-12-01: \"we have too much cube, i want 1 mode per level on this one\": each mode once -- cube-ud, ship, ball, wave, robot, spider"
   },
   {
-   "tier": "hard",
+   "tier": "normal",
    "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md); Evgeni 2026-11-30: \"41s is VERY big release of energy, some energetic change of speed is a need\"",
-   "speed": "2x"
+   "speed": "2x",
+   "mode": "robot",
+   "why1": "Evgeni 2026-12-01: \"we have too much cube, i want 1 mode per level on this one\": each mode once -- cube-ud, ship, ball, wave, robot, spider (2x, a tier down: fast modes)"
+  },
+  {
+   "tier": "normal",
+   "mode": "spider",
+   "speed": "2x",
+   "why": "Evgeni 2026-12-01 on v5.12 in GD: \"lets replace the last ship its a bit too hard\": the 41 s release as a fast cube at normal (keeps the 2x speed-up; the ball before it is another mode). Was the default 2x ship (drop).",
+   "why1": "Evgeni 2026-12-01: \"we have too much cube, i want 1 mode per level on this one\": each mode once -- cube-ud, ship, ball, wave, robot, spider"
   }
  ],
  "title": "ThroughHell-GDWB",
@@ -50,5 +64,7 @@
    41
   ]
  },
- "notes": "Cuts on Evgeni's marks 16 / 28 / 41 s (2026-11-30). Normal to harder."
+ "notes": "Cuts on Evgeni's marks 16 / 28 / 41 s (2026-11-30). Normal to harder.",
+ "indicators": false,
+ "whyIndicators": "Evgeni 2026-12-01: \"lets remove the indicators for hte next build\" (v5.18)"
 }

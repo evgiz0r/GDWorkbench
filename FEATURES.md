@@ -12,7 +12,7 @@ stage.
 
 ## The board
 
-**The feature board**: a private claude.ai artifact (https://claude.ai/artifact/PWPmkAdpoc6Y8RZNjQx9Nb), one card per feature:
+**The feature board**: a private claude.ai artifact (`link:features`), one card per feature:
 the stage it is in, what waits on him, the vibe, every stage's note and links, the intent check, a 📍 note per card,
 🔨 move it on (asks Claude), 📨 send. Page `features/page.html`, data `tools/features_data.js` from
 `knowledge/features.json`. Follows PREFERENCES.md (folds, one card open, refresh, autosave notes, this page's work).

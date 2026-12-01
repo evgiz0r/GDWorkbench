@@ -1,7 +1,7 @@
 # Deco taste judge
 
 A small judge of how deco LOOKS, fit on Evgeni's own verdicts, used inside generation (Evgeni 2026-11-29: "close the cycle":
-not only "yes it's good" but what is wrong, where, and which knob fixes it). Page: https://claude.ai/artifact/EKQSQYvd2UdXP3BcSiK3vy
+not only "yes it's good" but what is wrong, where, and which knob fixes it). Page: `link:decotaste`
 
 ## How it works
 - `tools/decotaste_feat.py <png...>`: 11 picture features, each one a thing he said (crisp, soft, reach, squareglow, banding,

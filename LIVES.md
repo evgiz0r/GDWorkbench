@@ -408,3 +408,42 @@ every checkpoint and plays on from each respawn (attempt 1 dies before checkpoin
 the start to the first checkpoint not yet tested; the last attempt clears) -> `<level>.deaths.json` with one press list per
 attempt (probe mod v0.9.0 `runs`) and shots 0.25 s and 1.5 s after each respawn. Tower v11: 12 attempts, respawns at all 9
 checkpoints, one game over (sim). Play: `node tools/probe.js play file:<level> --events <level>.deaths.json --launch`.
+
+### v16 results (GD, 2026-11-30)
+
+- **UI trigger, GDLM 99 r1 + r2: CONFIRMED.** A group made UI (3613: 51 group, 71 target, 385 = 2, 386 = 6, 36 = 1, fired by x at
+  the start of every attempt) sits at its offset from the target's centre, measured from the centre of an UNZOOMED 569 x 320
+  screen, and stays there through a zoom 0.7 (no shrink), camera offsets, a 600-unit teleport and a restart. r2's panels at
+  (+-224, +-115) landed at 2.5-18.5% / 4.5-23% from each corner, exactly as that model says. With its target at its own centre
+  (r1) every group sat at the screen's middle. `tools/hudcheck.js` checks UI HUDs from the level data by this model.
+- **Death run (v11, 12 attempts):** every respawn landed on its checkpoint. GD's camera already starts ABOVE the player after a
+  respawn teleport; v15's camSnap pulse pushed it up to +600 more, then it slid down ~1.5 s ("the respawn comes from the skies").
+  A door: cam 338 -> 683 with the full +449 pulse, settling at 477, so GD's own lag is ~0.31 of the sim's. The hearts (camera
+  locks) were mid-screen, low, or gone after respawns. One sim / game mismatch: the game kills at x 5858 y 641 on floor 2
+  (attempts 4 and 7), the sim does not (open).
+- **v12 (tower, `--hud-ui`):** hearts and floor label on the UI trigger, solid panel, no camera locks; no respawn camera pulse:
+  a black UI cover with "-1 LIFE" over the 2 s respawn pause, fading out as play resumes; door pulses x 0.31; checkpoint banner
+  1.5x at full alpha ("the checkpoint is completely invislbe").
+- Open (v12): lib/vfx.js's camera (camY, what the viewer and tools/sceneview.js use) does not follow a teleport like GD (lib/camera.js TP_FOLLOW 0.69); tools/doorcam.js check flags HIGH on the tower's doors until it does.
+
+## v17 (TowerOfSkill v13, 2026-12-01)
+
+Evgeni on v12: "the sign of floor and levels bit too big" -> `--hud-scale 0.7` (lib/lives.js `o.hudScale`: hearts, spacing,
+panel and face at 0.7, the words at 0.47, just over textcover's SMALL line). "the player is too high after the first level" ->
+the floors' cube / robot stretches lose the zoom's centring offset (knowledge/camera_gd.md "Ground modes keep GD's own framing").
+
+## v18: a checkpoint you can see (TowerOfSkill v16, 2026-11-30)
+
+Evgeni on v15 in GD: "there is nothing where the checkpoint is in the middle. there should be some VERY visible. that highlights
+up or something". `tools/markvis.js` on v15: both mid-floor banners COVERED 48% / 52% -- hung 45 above the route's top they sat
+inside the room's roof, on B1, under the T1 blocks; the door banner was fine. Fixes: the banner is 2x and on T2 (over blocks and
+their dressing); tools/lives.js steps it up (down upside down) out of any block / slope / hazard within 150; the burst flares from
+the banner's cloth (rays 190 out over 0.6 s, a scale-9 glow fading over 1.2 s, "CHECKPOINT" beside it). Check: rules.js
+"checkpoint visible". Not yet seen in GD.
+
+TowerOfSkill v17 (2026-12-01): Evgeni dropped the mid-floor checkpoints ("lets remove the checkpoints in the middle", "make it
+single sections"): a floor is one run between its door checkpoints, several modes still ("i want more gameplay obviously than
+just 1 game mode per floor"); towerlab `--mid` brings them back.
+TowerOfSkill v18 (2026-12-01): the ending is ~4 s after the last floor (Evgeni: "the ending is too long, just finish 3-4 seconds
+after last floor"): 42 columns, the trophy in by 0.8 s, its words and the signature side by side. The band roofs are dressed as
+whole rows (dressblock.dressRun); bareblocks GRID flags rows dressed block by block, and only pieces drawn IN FRONT count.

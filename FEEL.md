@@ -73,7 +73,7 @@ Evgeni (2026-11-28): "lets take the main levels, just cutting. how would the orc
 and where exactly". `node tools/cutcompare.js [n ...] [--rows] [--page out.html]` runs songplan (sections.js cuts +
 character) on each main's song and puts it beside where the real level changes: the game mode, speed, size, dual and
 gravity (through a gravity portal only) the saved human route takes, and background colour changes that hold 2 s+. Streams
-one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy.
+one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: `link:cuts`.
 19 mains (Hexagon Force, Geometrical Dominator, Dash have no clean saved route), cuts within 1 s:
 
 | cutter | F1 | note |
@@ -262,7 +262,7 @@ build-ups, drum fills (events, not cuts) and Demucs instrument layers; a 20+ dB 
 in-mode gameplay changes (orange on the page: intensity steps -- presses + 0.5 hazards a second, 2x over 4 s windows --
 and first appearances of an orb / pad / saw kind; `GDLM_PLAYCHG=0` off). Numbers: 21 mains F1 0.45 (recall 0.37,
 precision 0.63; a real change every 3.6 s, ours every 6.1 s; baselines even 0.41, every 4 bars 0.47). Page
-https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy (each song folds), rebuilt with
+`link:cuts` (each song folds), rebuilt with
 `node tools/cutcompare.js --page <out.html>` (~25 s in the cloud with GD_LEVELS set) then republished.
 His rule throughout: the music decides; RobTop's levels and his marks are a loose check, never fitted to.
 
@@ -290,4 +290,12 @@ Open:
   into 6 -- open: split long sections as sub-sections of one part, not as new parts. Events (his 2 s boom) are moments, not cuts:
   `cutcompare.js marksAsChanges`. **Big hits**: moments.js `boomAt` / "big booms anywhere" + typebuild `boomLead`
   (DESIGN_RULES.md); the page draws them as ✸.
+- **RobTop's colour changes as the tell** (Evgeni 2026-11-30: "a good tell in robtop, where he thinks are transition is the color
+  changes"). The lasting background colour changes were already in the real changes (cutcompare realChanges, "bg colour"); now
+  each row also scores them alone (`score.colour`, summary `colourF1`). Over the 19 mains' 155 colour changes: our cuts hit
+  0.43 of them, 0.26 of our cuts sit on one (F1 0.33); a plain 4-bar phrase grid does as well (0.36), and none of the knobs
+  move it (snap 4-16 beats, early 0-4, no grid, no landings, no layers: 0.315-0.333). Why: he changes colour about once a
+  phrase (median gap 0.9 phrases, ~6 s), a third of them on a phrase start, half on a bar, 42% within 0.5 s of a strong hit
+  (25% by chance) -- colour marks his sub-sections, more often than he changes mode (only 51 of 142 mode changes come with
+  one). So for OUR levels: a colour change at every cut, sub-sections included, is what RobTop does.
 

@@ -152,8 +152,11 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // median room over the tier's (RobTop's mains: 3 rows at 10 stars, 5 at 7-9; knowledge/wave_study.json), or hardly any
   // spike or slope lining (under 0.4 of columns)
   if (z.mode === "wave") { const m = require("./wavestudy.js").measure(w, ev)[0], td = typeof tier === "number" ? tier : ({ easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 })[tier] ?? 0.35;
-    const maxRoom = td <= 0.2 ? 7 : td <= 0.5 ? 6 : td <= 0.8 ? 5 : 4;
-    if (m && (m.open > 0.35 || m.room[1] > maxRoom || m.slope + m.spike < 0.4)) f.openwave = { n: +m.open.toFixed(2), room: m.room[1], lining: +(m.slope + m.spike).toFixed(2), col: 0 }; }
+    // (+2 rows up to harder, +1 insane since Evgeni 2026-12-01: "the ship wave corridors still too hard ... the current is like
+    // extreme": the mains' rooms are the extreme rows now; sectiongen WIDEN)
+    const maxRoom = (td <= 0.2 ? 7 : td <= 0.5 ? 6 : td <= 0.8 ? 5 : 4) + (td < 1.2 - 1e-9 ? 2 : td < 1.4 - 1e-9 ? 1 : 0);
+    const wid = td < 1.2 - 1e-9 ? 2 : td < 1.4 - 1e-9 ? 1 : 0;   // (open = 7+ rows: wider tiers get more of it)
+    if (m && (m.open > 0.35 + 0.1 * wid || m.room[1] > maxRoom || m.slope + m.spike < 0.4)) f.openwave = { n: +m.open.toFixed(2), room: m.room[1], lining: +(m.slope + m.spike).toFixed(2), col: 0 }; }
   // smallspike: a small spike (i, hanging j) not on a surface, or not next to a full spike (Evgeni 2026-11-29: "3rd spike has
   // to be smaller, on the floor, tight to the other spike"); the converters push it against its neighbour, but only when
   // it HAS one on the same surface (built levels: tools/floatspikes.js)

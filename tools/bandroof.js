@@ -48,8 +48,20 @@ function check(file, o = {}) {
 // solidify(level, events) -> {added, spans}: the fix for each EDGE / HUNG stretch -- solid blocks on the band edge's row from the
 // ride's start to the end of the band (hazards hung there now hang on a real block, wherever GD puts the band), each run covered
 // by one 211 in the blocks' own colour (tools/bareblocks.js) on T1. The caller re-runs the route.
+// o.all (Evgeni 2026-11-30 on TowerOfSkill v15 floor 1: "there is room for fly about us in the structures ... need to either make
+// sure its the roof with vision or thats its blocked"): every flying stretch (ship / ufo / wave / swing) gets its band's roof as a
+// solid row (and its floor when the band floor is off the ground), whether the route rides it or not -- the space a flyer can
+// reach looks closed
+function stretches(level, events) {
+  const p = GD.run(GD.makeWorld(level.objects, level.header), events).path, out = []; let cur = null;
+  for (const s of p) { const fly = ["ship", "ufo", "wave", "swing"].includes(s.mode) && !s.freeMode && isFinite(s.ceilY);
+    const key = fly && `${s.mode}:${s.ceilY}:${s.floorY}`;
+    if (key && cur && cur.key === key) cur.xe = s.x; else { cur = key ? { key, x0: s.x, xe: s.x, ceil: s.ceilY, floor: s.floorY } : null; if (cur) out.push(cur); } }
+  const iss = []; for (const c of out) { if (c.xe - c.x0 < 60) continue; iss.push({ edge: "roof", lineY: c.ceil, x0: c.x0, xe: c.xe }); if (c.floor > 0) iss.push({ edge: "floor", lineY: c.floor, x0: c.x0, xe: c.xe }); }
+  return iss;
+}
 function solidify(level, events, o = {}) {
-  const r = check(null, { level, events }), added = [], spans = [];
+  const r = o.all ? { issues: stretches(level, events) } : check(null, { level, events }), added = [], spans = [];
   const solids = level.objects.filter(q => GD.objInfo(q.id).kind === "solid"), have = new Set(solids.map(q => Math.round(q.x / 30) + ":" + Math.round((q.y - 15) / 30)));
   for (const q of r.issues) { const row = q.edge === "roof" ? Math.round(q.lineY / 30) : Math.round(q.lineY / 30) - 1, cy = row * 30 + 15;
     const near = solids.filter(b => Math.abs(b.y - cy) < 200 && b.x > q.x0 - 300 && b.x < q.xe + 300 && (b.props || {})["21"]), ch = near.length ? near[0].props["21"] : null;
@@ -62,7 +74,7 @@ function solidify(level, events, o = {}) {
     flush(); spans.push(`${q.edge} y ${q.lineY}, blocks ${Math.round(q.x0 / 30)}-${Math.round(q.xe / 30)}`); }
   return { added, spans };
 }
-module.exports = { check, solidify };
+module.exports = { check, solidify, stretches };
 
 if (require.main === module) {
   const a = process.argv.slice(2), R = path.join(__dirname, "..");

@@ -124,7 +124,7 @@ function setHeaderArt(header, bg, ground) {
 // to point at the ground, scale 0.7, on white (1011: its own channel 1006 is the player's colour) in
 // its own group, faded to `alpha` by an alpha trigger at the start. Any id works per spec:
 // "indicators": {"id": N, "rot": n, "ch": n}; id 914 = a text object showing `text` (e.g. "v").
-const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 0.45, lift: 30, clear: 40 }; // lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
+const INDICATOR = { id: 460, rot: 90, ch: 1011, scale: 0.7, text: "v", group: 990, alpha: 1, lift: 18, clear: 40, adj: 45 }; // lift 18 (was 30; "good height" Evgeni 2026-11-30 after a try at 10-12; Evgeni 2026-11-30: "very close to the ground they are prtty high right now"; Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes ... lets just make the indicator much lower": low marks sit on their block, clear of hanging deco and away from spike tips); alpha 0.85 (was 0.45; Evgeni 2026-11-30 on ThroughHell: "we now dont see half of the places to jump with indicators": light blue at 45% vanished on the orange sky); lift: surface -> mark centre (45 read 'a bit too high', GDLM 44 v8; rated median 30)
 function jumpIndicators(w, r, id, GD, opts = {}) {
   const path = GD.run(w, r.events).path, out = [], marks = [];
   const boxes = w.items || [];
@@ -135,8 +135,14 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
   for (let t = 1; t < path.length; t++) {
     const a = path[t - 1], s = path[t];
     if (s.mode !== prevMode || (s.grav || 1) !== prevGrav) { lastChange = s.x; prevMode = s.mode; prevGrav = s.grav || 1; }
-    if (!a.grounded || s.grounded || !(a.mode === "cube" || a.mode === "robot")) continue;
-    if (s.act !== "jump" || s.vy * (s.grav || 1) <= 0) continue;
+    // a BALL flip off a surface is a click too (Evgeni 2026-11-30, ThroughHell: "why in hellgate we now dont see half of the
+    // places to jump with indicators" -- 36 of its 65 presses are ball flips, which never had a mark): it gets the same mark,
+    // over (or under) the block it rolls off
+    const ballFlip = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    if (!ballFlip) {
+      if (!a.grounded || s.grounded || !(a.mode === "cube" || a.mode === "robot")) continue;
+      if (s.act !== "jump" || s.vy * (s.grav || 1) <= 0) continue;
+    }
     const g = a.grav || 1, up = g > 0;
     const surface = up ? a.y - 15 : a.y + 15;
     // what the jump is for: the first hazard, or a solid face, ahead on the player's level
@@ -169,7 +175,19 @@ function jumpIndicators(w, r, id, GD, opts = {}) {
     let x = tgt.cx, yTop = tgt.face;
     const markY = () => up ? yTop + INDICATOR.lift : yTop - INDICATOR.lift;
     const hazNear = xx => boxes.find(b => b.kind === "hazard" && b.x0 - (INDICATOR.clear - 10) < xx && b.x1 + (INDICATOR.clear - 10) > xx && b.y0 - (INDICATOR.clear - 10) < markY() && b.y1 + (INDICATOR.clear - 10) > markY());
-    for (let k = 0; k < 4 && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; }
+    // back along the run until clear of hazards; if every step back is next to one too, keep the step that is farthest from
+    // any (Evgeni 2026-11-30, ThroughHell 18%: "there is an indicator directly into a spike" -- four steps back ran onto the
+    // spike before a jump's own spikes, and the mark stayed there)
+    const hazGap = xx => boxes.filter(b => b.kind === "hazard").reduce((m, b) => Math.min(m, Math.max(b.x0 - xx, xx - b.x1, b.y0 - markY(), markY() - b.y1, 0)), 1e9);
+    let bestX = x, bestGap = hazGap(x);
+    // a ball flip's mark stays on its flip block: moved back it reads as a flip too early (fairness "mark")
+    for (let k = 0; k < (ballFlip ? 0 : 8) && hazNear(x); k++) { const prev = takeoffBlock(boxes, x - 30, surface, up, true); if (!prev) break; x = prev.cx; const g2 = hazGap(x); if (g2 > bestGap) { bestGap = g2; bestX = x; } }
+    if (hazNear(x)) x = bestX;
+    if (hazGap(x) < 12) continue;   // a mark inside or touching a spike reads as a trap: no mark there
+    // never two marks side by side (Evgeni 2026-11-30: "there are two adjustent indicators ... not specifically in hellgate in
+    // general"): the dedupe above is on the jump's x, but a mark moved back onto its block can land next to the last one --
+    // within ADJ units on the same face it is one cue, so the second is left out. Check: adjacentIssues (rules.js "indicator pair").
+    if (out.some(m => Math.abs(m.x - x) < INDICATOR.adj && Math.abs(m.y - markY()) < 25)) continue;
     out.push({ id, x, y: markY(),
       rot: ((opts.rot ?? INDICATOR.rot) + (up ? 0 : 180)) % 360, flipX: false, flipY: false, props: markProps(id, opts), why: why.join(",") });
   }
@@ -202,10 +220,112 @@ function targetIssues(objects, w) {
       if (up) faces.push({ b: { x0: Math.floor(c.x / 30) * 30, x1: Math.floor(c.x / 30) * 30 + 30, ground: true }, d: c.y });
       for (const q of faces) if (q.d < 75 && (!best || Math.abs(q.d - INDICATOR.lift) < Math.abs(best.d - INDICATOR.lift))) best = q;
     }
-    if (!best || Math.abs(best.d - INDICATOR.lift) > 8) { out.push({ x: Math.round(c.x), y: Math.round(c.y), why: best ? `${Math.round(best.d)} units from the block it points at (want ${INDICATOR.lift})` : "points at no block" }); continue; }
+    if (!best || best.d < INDICATOR.lift - 8 || best.d > INDICATOR.lift + 16 + 3) { out.push({ x: Math.round(c.x), y: Math.round(c.y), why: best ? `${Math.round(best.d)} units from the block it points at (want ${INDICATOR.lift})` : "points at no block" }); continue; }
     const b = best.b, n = Math.max(1, Math.round((b.x1 - b.x0) / 30)), cw = (b.x1 - b.x0) / n, off = Math.abs(((c.x - b.x0) % cw) - cw / 2);
     if (off > 6) out.push({ x: Math.round(c.x), y: Math.round(c.y), why: `${Math.round(off)} units off its block's centre` });
   }
+  return out;
+}
+// THE SAME GAP ON FLOOR AND ROOF, MEASURED TO WHAT IS SEEN (Evgeni 2026-12-01, ThroughHell v5.11: "the indicators on the
+// top seem a bit further away than others. maybe the distances are not fully consistent between all to their ground/roof"):
+// the marks sat INDICATOR.lift from the block's HITBOX face on both sides, but the structure deco's 3D effects (depth 7,
+// long depth 14: structdeco.js) draw a lip ABOVE a block's top and nothing under its bottom, so floor marks read ~7 units
+// closer than roof marks. visibleFace = the face moved out to the furthest flat deco piece (211) glued to it (touching
+// the face, reaching at most 16 out, covering the mark's x); placeMarksOnVisible puts every mark INDICATOR.lift from it
+// (make.js, on every write; idempotent); markGaps measures it (rules.js "mark gap").
+function markClusters(objects) {
+  const g = String(INDICATOR.group), pcs = objects.filter(o => o.props && o.props[57] === g && o.id !== 1007 && o.id !== 1006 && !GDtrig(o.id));
+  const cl = [];
+  for (const o of pcs.slice().sort((a, b) => a.x - b.x)) { const c = cl.find(c => Math.abs(c.x - o.x) < 20 && Math.abs(c.y - o.y) < 25); if (c) { c.n++; c.sx += o.x; c.sy += o.y; c.x = c.sx / c.n; c.y = c.sy / c.n; c.pcs.push(o); } else cl.push({ x: o.x, y: o.y, sx: o.x, sy: o.y, n: 1, pcs: [o] }); }
+  return cl;
+}
+function visibleFace(objects, x, face, up) {
+  let vis = face;
+  for (const o of objects) {
+    if (o.id !== 211 || (o.props && o.props[57] === String(INDICATOR.group))) continue;
+    const p = o.props || {}, s = +(p[32] || 1), w = 30 * s * +(p[128] || 1), h = 30 * s * +(p[129] || 1);
+    if (o.rot && o.rot % 180) continue;
+    if (Math.abs(o.x - x) > w / 2) continue;
+    const y0 = o.y - h / 2, y1 = o.y + h / 2;
+    if (up) { if (y0 <= face + 2 && y1 > vis && y1 <= face + 16) vis = y1; }
+    else if (y1 >= face - 2 && y0 < vis && y0 >= face - 16) vis = y0;
+  }
+  return vis;
+}
+// each mark: the face it points at (the nearest block face about INDICATOR.lift + 0..16 away), floor or roof
+function markFaces(objects, w) {
+  const solids = (w.items || []).filter(b => b.kind === "solid" || b.kind === "slope"), out = [];
+  for (const c of markClusters(objects)) {
+    let best = null;
+    for (const up of [true, false]) {
+      const faces = solids.filter(b => b.x0 - 1 <= c.x && b.x1 + 1 >= c.x).map(b => ({ b, up, face: up ? b.y1 : b.y0, d: up ? c.y - b.y1 : b.y0 - c.y })).filter(q => q.d > 0 && q.d < 75);
+      if (up) faces.push({ b: { x0: Math.floor(c.x / 30) * 30, x1: Math.floor(c.x / 30) * 30 + 30, ground: true }, up, face: 0, d: c.y });
+      for (const q of faces) if (!best || Math.abs(q.d - INDICATOR.lift - 4) < Math.abs(best.d - INDICATOR.lift - 4)) best = q;
+    }
+    if (!best) { out.push({ c }); continue; }
+    const vis = visibleFace(objects, c.x, best.face, best.up);
+    out.push({ c, b: best.b, up: best.up, face: best.face, vis, gap: best.up ? c.y - vis : vis - c.y });
+  }
+  return out;
+}
+function placeMarksOnVisible(objects, w) {
+  let moved = 0;
+  const solids = (w.items || []).filter(b => b.kind === "solid" || b.kind === "slope");
+  const near = pcs => indicatorIssues(pcs, w).length ? Math.min(...indicatorIssues(pcs, w).map(q => q.gap)) : Infinity;
+  for (const m of markFaces(objects, w)) {
+    if (m.gap === undefined || m.gap > 75) continue;
+    // raised (or lowered) to the drawn face it may come near a spike: then the same face a block back, up to 3 blocks,
+    // the way jumpIndicators steps back (rules.js "indicator spike")
+    let pick = null;
+    for (const dx of [0, -30, -60, -90]) {
+      const x = m.c.x + dx;
+      if (dx && !(m.face === 0 && m.up) && !solids.some(b => b.x0 <= x && b.x1 >= x && Math.abs((m.up ? b.y1 : b.y0) - m.face) <= 3)) break;
+      const vis = visibleFace(objects, x, m.face, m.up), want = m.up ? vis + INDICATOR.lift : vis - INDICATOR.lift;
+      const pcs = m.c.pcs.map(o => Object.assign({}, o, { x: o.x + dx, y: o.y + want - m.c.y }));
+      const gap = near(pcs);
+      if (!pick || gap > pick.gap) pick = { dx, dy: want - m.c.y, gap };
+      if (gap === Infinity) break;
+    }
+    if (pick && pick.gap !== Infinity && near(m.c.pcs) === Infinity) {
+      // no clean spot at the full gap: as far out as stays clean of the spike, in place
+      const full = pick.dx ? (m.up ? visibleFace(objects, m.c.x, m.face, true) + INDICATOR.lift : visibleFace(objects, m.c.x, m.face, false) - INDICATOR.lift) - m.c.y : pick.dy;
+      let best = 0;
+      for (let f = 0.9; f > 0; f -= 0.1) { const dy = full * f; if (near(m.c.pcs.map(o => Object.assign({}, o, { y: o.y + dy }))) === Infinity) { best = dy; break; } }
+      if (Math.abs(best) >= 0.5) { for (const o of m.c.pcs) o.y = Math.round((o.y + best) * 100) / 100; moved++; }
+      continue;
+    }   // every spot near a spike: leave it where it was clean (rules.js "mark gap" shows it)
+    if (!pick || (Math.abs(pick.dy) < 0.5 && !pick.dx)) continue;
+    for (const o of m.c.pcs) { o.x = Math.round((o.x + pick.dx) * 100) / 100; o.y = Math.round((o.y + pick.dy) * 100) / 100; }
+    moved++;
+  }
+  return moved;
+}
+// -> [{x, y, up, gap}] for every mark whose gap to the face it is seen pointing at is off INDICATOR.lift by more than 3
+function markGaps(objects, w) {
+  return markFaces(objects, w).filter(m => m.gap !== undefined && Math.abs(m.gap - INDICATOR.lift) > 3)
+    .map(m => ({ x: Math.round(m.c.x), y: Math.round(m.c.y), up: m.up, gap: Math.round(m.gap * 10) / 10 }));
+}
+// The pair check (rules.js "indicator pair", tools/indicators.js): two jump marks (clusters of group INDICATOR.group pieces)
+// closer than INDICATOR.adj in x on about the same height read as one doubled cue. -> [{x, y, dx}]
+function adjacentIssues(objects) {
+  const g = String(INDICATOR.group), pcs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id));
+  const cl = [];
+  for (const o of pcs.slice().sort((a, b) => a.x - b.x)) { const c = cl.find(c => Math.abs(c.x - o.x) < 20 && Math.abs(c.y - o.y) < 25); if (c) { c.n++; c.sx += o.x; c.sy += o.y; c.x = c.sx / c.n; c.y = c.sy / c.n; } else cl.push({ x: o.x, y: o.y, sx: o.x, sy: o.y, n: 1 }); }
+  cl.sort((a, b) => a.x - b.x); const out = [];
+  for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length && cl[j].x - cl[i].x < INDICATOR.adj; j++)
+    if (Math.abs(cl[j].y - cl[i].y) < 25) out.push({ x: Math.round(cl[j].x), y: Math.round(cl[j].y), dx: Math.round(cl[j].x - cl[i].x) });
+  return out;
+}
+// The missing-mark check (rules.js "missing marks"): every ground jump of a cube / robot and every ball flip in the route
+// (path = GD.run(...).path) has a jump mark (a cluster of group INDICATOR.group) within 4 blocks before its take-off to 1 after.
+// Evgeni 2026-11-30: "missing indicator before 2 spikes". -> [{x}]
+function missingMarks(objects, path) {
+  const g = String(INDICATOR.group), xs = objects.filter(o => o.props && o.props[57] === g && !GDtrig(o.id)).map(o => o.x), out = [];
+  for (let t = 1; t < (path || []).length; t++) { const a = path[t - 1], s = path[t];
+    const ball = a.mode === "ball" && a.grounded && (s.grav || 1) !== (a.grav || 1);
+    const jump = a.grounded && !s.grounded && (a.mode === "cube" || a.mode === "robot") && s.act === "jump" && s.vy * (s.grav || 1) > 0;
+    if (!ball && !jump) continue;
+    if (!xs.some(x => x > a.x - 120 && x < a.x + 30) && !out.some(q => Math.abs(q.x - a.x) < 60)) out.push({ x: Math.round(a.x) }); }
   return out;
 }
 const GDtrig = id => [899, 901, 1007, 1006, 1268, 1049, 1616, 1913, 1914, 1916].includes(id);
@@ -325,4 +445,4 @@ function modernPass(objects, sections, opts = {}) {
   return out;
 }
 
-module.exports = { takeoffBlock, targetIssues, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };
+module.exports = { visibleFace, markFaces, placeMarksOnVisible, markGaps, takeoffBlock, targetIssues, adjacentIssues, missingMarks, ATTEMPT_ZONE, textHalfWidth, indicatorIssues, INDICATOR, jumpIndicators, markProps, indicatorFade, modernPass, LAYER, KITS, CH, SKIN, skinBlocks, groundDeco, colourTrigger, fadeTrigger, zoomTrigger, setHeaderColours, setHeaderArt };

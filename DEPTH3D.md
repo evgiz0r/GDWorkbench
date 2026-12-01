@@ -388,3 +388,44 @@ there"; "the cat moves somewhat wierd in the ball section"; "some items \"merge\
 Round 10 (2026-11-30, Evgeni: "the lines from top to bottom cannot be orthogonal in 3d", "i want the 3d not full 2d plane front view"; he picked "gentler diagonal room"): the room's angle THETA 14, the across axis placed straight (LEAN 0) so the drawn ball sits exactly where the real one is on any route, and each thing's depth geometry leaned locally (ballroom.js DLEAN 0.5) around its own front anchor, so its depth edges are diagonal again while its hitbox stays where it is drawn. Sofa parts share one anchor; the ball's shadow is the depth cue. Videos: /mnt/project-files/house/room_v10*.mp4.
 
 Round 11 (2026-11-30, Evgeni: "we need to be on the ramp to get on the pc / a hazard where my arrow is, and a real ramp to the pc ... now it looks like telekinesis"): the mouse pad by the near wall is a hazard (a spike drawn as the mouse with its cable), so the ball must flip up to the desk's front; a wooden ramp leans on the desk's front under the monitor (ballroom.js `o.ramp`, RAMP_H 44 = the desk's top) and the drawn ball is lifted along it, then hops into the screen from its top. coinroute 3/3, main route 0.
+
+Round 12 (2026-11-30, Evgeni on 51d7a892: "the pc is again not centred after play"; "when the ball jumps into the pc, it slowly turns into a lightning, and like the reverse of a geenee goes inside the compuer. and we are the wave. and something easy"; and on the TV: "the plan crash sometimes doesnt hit us, and its a bit too fast ... slower motion in those transitions ... we can see the ball jumping out into the next scene"):
+- **No zoom on the camera-locked room.** The old ending zoomed 0.75 -> 1.8 into the computer; GD moves camera-locked deco through a zoom differently from our viewer (tools/camzoom.js), and the monitor ended cut off at the view's right edge in GD (91%). Now the room pans the computer to the view's middle at the room's own zoom (`finale.pan: "auto"`: the screen's middle to the view's middle as drawn at the lock; ballroom.js `build.genie` has the numbers) and everything drawn rides the camera's height from the stop (`yLock`).
+- **The genie** (ballroom.js `genie()`): the ball on the ramp's top glows, sparks flicker, a bolt grows out of it as the ball fades (60.95 -> 61.70); on the song's entry 16 bolt pieces stream into the screen along a spiral that closes on its middle, wide end first, each shrinking (61.70 -> 62.5); the screen lights; a white plate over the view, and at the cut (62.55) the room is gone, the zoom back to 1, the player shown.
+- **Inside the computer** (tools/insidepc.js, spec `inside`): an easy wave (sectiongen "wave", easy, 10 rows, seed 3) joined from the cube by lib/scenejoin.js; GD's blocks black with cyan edges (key 21 on their outline), hazards pink, a faint grid, circuit traces whose nodes blink on the beat, confetti on the way out; everything hidden until the cut.
+- **The plane** (tvscene.js `hit.approach`, `hit.follow`): shows 2.4 s before the hit at the view's edge and drifts in; a move to target (the player's y, centre object key 395) then a lock to the player's y, so it meets the ship at any height (it used the saved route's height before, so it missed other routes).
+- **Slow motion over the crash and the hand-over**: time warp 0.4 from the hit until the ball has hopped out (the BALL now hops out of the room's TV: `room.handBall`); the music dips at the hit and a Song trigger seeks the main song back to the right second at the warp's end (GD keeps the song at full speed through a warp).
+- **A bug the checks had** (found here): the scene replayed the saved route on the gameplay objects alone, without the TV's triggers (the planes' moves, the warp), so every room check (the ball-vs-things merge, the finale's ball spot) read another path after 45 s. tools/scenes/story3d.js now replays it with the TV part's triggers in.
+
+## Round 13 (Evgeni on round 12, 2026-11-30)
+
+"no. i liked to play on the computer. not on a new screen. i want the scene to continue from that compter exactly. with that gray
+blocks. something very easy ... and that exact screen zooms slowly towards full screen ( you can keep just the pc and fade the rest
+after i jump in )"; and "there is a music spike in the transition to the ball".
+- The inside wave and tools/insidepc.js are out of the level (the tool stays). After the genie's bolt is in, the little level
+  plays ON the monitor's screen again (ballroom.js FIN.mini: the real cube on 4 hidden spikes 1 s apart, drawn small in grey).
+- `FIN.fadeRest [t, secs]`: four dark plates in the room's own group (they ride its pan and locks) cover everything but the
+  monitor's frame.
+- `FIN.zoomIn [t, "full", secs]`: the zoom that fills the view with the monitor's frame, capped at 3 (GD's zoom trigger limit;
+  the frame then fills about 70% of the view's height). The genie's pan centres the monitor BEFORE the zoom, and GD zooms
+  camera-locked deco about the view's centre, so it stays centred.
+- Music: the Song trigger that resyncs the song after the slow motion fades in over 1.2 s (it jumped from the 0.15 dip to full).
+- Round 13b (Evgeni: "there is no gdworkboard sign"): at zoom 3 the camera-locked sign (view's top right) is pushed off screen,
+  because GD zooms locked deco about the view's centre. After YOU WIN the camera pulls back to 1 (`FIN.zoomOut`), and the sign
+  shows its last 3.4 s over the dark room. The dark plates moved under it (T3 zo -5).
+
+## Round 14 (Evgeni on round 13b, 2026-11-30)
+
+- "there is still a music glitch in the trasition to the ball ... not sure why we change the music": no Song triggers at all
+  now. GD plays the song at full speed through the hit's time warp, so the song comes out ahead; the slow motion's scale is
+  set (story3d `SLOW`, 0.462) so that lead is exactly one bar and the beats after it stay on the level's grid. The bolt now
+  streams in one bar after the song's entry. New check: `tools/songjump.js` (rules.js "song jump").
+- "a blue line on the pc on the bottom in the end ( and a bit on the sides )": the screen's fill and the little level were
+  drawn over the bezel; the bezel is now on top (zo + 12).
+- "the explosion seems to happen in the wrong place": the burst was drawn at the saved route's height, the plane rides the
+  player's; the burst's group is moved to the player's y (move to target) at the hit.
+- "make the ball completely invisible if it goes behind the sofa": a collision block on the lane behind the sofa; the player
+  entering it fades the drawn ball out, leaving fades it back (1815 enter / exit).
+- "the pc is bit ugly and idk what that black thing under it": the dark plates round the monitor were single 3000-unit
+  objects; GD culls by an object's centre, so only the bottom one showed, as a black block. Now 84-unit tiles that go round
+  the whole PC (chin, neck, foot); the monitor got a chin with a power light, a lit lip round the glass and a top highlight.

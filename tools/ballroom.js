@@ -227,7 +227,7 @@ function build(ctx, o) {
     // onto T3 over the ball (zo 7..19, its own order kept), all but the back's top: the cat sits on that (T2) and stays on top
     const mine = out.slice(n0).filter(q => q.props && !backTop.has(q)), zs = mine.map(q => +q.props[25] || 0), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (const q of mine) { q.props[24] = "9"; q.props[25] = String(7 + Math.round((+q.props[25] - z0) * 12 / Math.max(1, z1 - z0))); }
-    build.sofa = { push: PUSH, lifted: mine.length, backH: 40 }; }
+    build.sofa = { push: PUSH, lifted: mine.length, backH: 40, lane: r.hi < 240 ? { x0: xa, x1: xb, y0: r.hi, y1: 240 } : null }; }
   function desk(xa, xb, a0) {
     const wood = col([156, 104, 60]), dark = col([118, 76, 40]);
     box3(xa, xb, a0, W - 2, 38, 44, wood, zoOf(a0) - 2);
@@ -240,12 +240,23 @@ function build(ctx, o) {
     const xm = X(o.monitor), [bxm, bym] = S(xm, W - 26, 44), zm = zoOf(a0);
     const pl = C([36, 36, 44]), plT = C([62, 62, 74]), plS = C([20, 20, 26]), MW = 60, MH = 76, MB = 6, MZ = 14, dep = [-8 * (LEAN || 0.7), 8];
     const T2 = (x0, x1, y0, y1, ch, zo, gs = G) => add(D3.tiles(x0, x1, y0, y1, ch, "T2", zo, gs));
-    T2(bxm - 4, bxm + 4, bym, bym + MZ, pl, zm - 1); T2(bxm - 18, bxm + 18, bym - 2, bym + 2, pl, zm - 1);
+    // the stand (round 14, Evgeni: "the pc is bit ugly"): a foot with a lit top, a neck with a light stripe, under a chin
+    const CH = 7, ledC = C([90, 230, 140]);
+    T2(bxm - 22, bxm + 22, bym - 3, bym + 1, plS, zm - 1); T2(bxm - 20, bxm + 20, bym + 1, bym + 3, plT, zm - 1);
+    T2(bxm - 5, bxm + 5, bym + 3, bym + MZ - CH, pl, zm - 1); T2(bxm - 1.5, bxm + 1.5, bym + 3, bym + MZ - CH, plT, zm);
     const fx0 = bxm - MW, fx1 = bxm + MW, fy0 = bym + MZ, fy1 = bym + MZ + MH;
     add(poly([[fx0, fy1], [fx1, fy1], [fx1 + dep[0], fy1 + dep[1]], [fx0 + dep[0], fy1 + dep[1]]], plT, zm, G));
-    add(poly([[fx1, fy0], [fx1 + dep[0], fy0 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
-    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm };
-    T2(fx0, hole.x0, fy0, fy1, pl, zm + 1); T2(hole.x1, fx1, fy0, fy1, pl, zm + 1); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 1); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 1);
+    add(poly([[fx1, fy0 - 7], [fx1 + dep[0], fy0 - 7 + dep[1]], [fx1 + dep[0], fy1 + dep[1]], [fx1, fy1]], plS, zm, G));
+    hole = { x0: fx0 + MB, x1: fx1 - MB, y0: fy0 + MB, y1: fy1 - MB, zo: zm, dep, mb: MB, stand: { x: bxm, y: bym, chin: CH } };
+    // the bezel in FRONT of everything in the screen (Evgeni 2026-11-30 on round 13: "there is a blue line on the pc on the bottom
+    // in the end ( and a bit on the sides )"): the screen's fill and the little level sat above it, and their tiles reach a hair
+    // past the hole, so the zoom showed a blue rim over the frame; the frame now covers them (zo + 12 > the little level's + 11)
+    T2(fx0, hole.x0, fy0, fy1, pl, zm + 12); T2(hole.x1, fx1, fy0, fy1, pl, zm + 12); T2(hole.x0, hole.x1, hole.y1, fy1, pl, zm + 12); T2(hole.x0, hole.x1, fy0, hole.y0, pl, zm + 12);
+    // the chin under the screen with a power light, a lit lip round the glass and a highlight along the top edge
+    T2(fx0, fx1, fy0 - CH, fy0, pl, zm + 12); T2(fx1 - 13, fx1 - 9, fy0 - 5, fy0 - 2, ledC, zm + 13);
+    T2(hole.x0 - 1.5, hole.x1 + 1.5, hole.y0 - 1.5, hole.y0, plT, zm + 13); T2(hole.x0 - 1.5, hole.x1 + 1.5, hole.y1, hole.y1 + 1.5, plT, zm + 13);
+    T2(hole.x0 - 1.5, hole.x0, hole.y0, hole.y1, plT, zm + 13); T2(hole.x1, hole.x1 + 1.5, hole.y0, hole.y1, plT, zm + 13);
+    T2(fx0, fx1, fy1 - 1.5, fy1, plT, zm + 13);
     disk(xm + 0, W - 30, 0, 0, C([0, 0, 0], 0), zm, [gT, gCen]).x = (hole.x0 + hole.x1) / 2; out[out.length - 1].y = (hole.y0 + hole.y1) / 2;
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
     T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
@@ -331,6 +342,16 @@ function build(ctx, o) {
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL, { y: false }), T.lockPlayer(X(tL), gBall, finB ? tEnd - tL : tEnd - tL + 1, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
+  // round 14 (Evgeni 2026-11-30: "lets make the ball completely invisible if it goes behind the sofa ... and it appears only when
+  // it comes out"): the lane behind the sofa is a collision block (1816); the real player entering it fades the drawn ball out,
+  // leaving it fades it back (collision trigger 1815 on enter, and with 93 on exit, each spawning a group of one alpha trigger).
+  // Only the lane: a ball in front of the sofa never reaches its rows, so it stays drawn.
+  if (build.sofa && build.sofa.lane) { const L = build.sofa.lane, id = 64, gIn = ctx.group(), gOut = ctx.group();
+    const spn = (q, g) => { q.props["62"] = "1"; q.props["57"] = String(g); delete q.props["36"]; return q; };
+    add([K.obj(1816, (L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2 + 4, { sx: (L.x1 - L.x0 - 10) / 30, sy: (L.y1 - L.y0 - 8) / 30, props: { 80: String(id) } }),
+      K.trig(1815, L.x0 - 300, { 138: "1", 95: String(id), 51: String(gIn), 56: "1" }), K.trig(1815, L.x0 - 300, { 138: "1", 95: String(id), 51: String(gOut), 56: "1", 93: "1" }),
+      spn(T.alpha(0, gBall, 0, 0.12), gIn), spn(T.alpha(0, gBall, 1, 0.12), gOut)]);
+    build.sofa.hide = { id, x0: L.x0, x1: L.x1, y0: L.y0 }; }
   if (LEAN) notes.push({ level: "FAIL", what: "LEAN is not 0: the drawn ball's across move would need an x part GD can only replay from the saved route" });
   // its death, readable (Evgeni: "i want some animation of whative i dead"): a red ring and shards round the drawn ball
   { const gDie = ctx.group(), red = C([255, 60, 50]), wht = C([255, 240, 230]), ring = C([255, 40, 40], 0.55);
@@ -354,7 +375,7 @@ function build(ctx, o) {
       for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const aB = o.yAt(t) * KS, [px, py] = S(X(t), aB, 0);
         if (px + rB < b[0] || px - rB > b[1] || py + rB < b[2] || py - rB > b[3]) continue;
         const ballNearer = aB < th.a - 2; if (ballNearer === over) { hit = { t, aB }; break; } }
-      if (hit) { wrong++; notes.push({ level: "FAIL", what: `merge: the ball at ${hit.t.toFixed(2)} s is drawn ${over ? "under" : "over"} the ${th.k} at x ${Math.round(th.xm)} though it is ${over ? "nearer" : "behind it"}` }); }
+      if (hit) { wrong++; notes.push({ level: "FAIL", what: `merge: the ball at ${hit.t.toFixed(2)} s is drawn ${over ? "under" : "over"} the ${th.k} at x ${Math.round(th.xm)} though it is ${over ? "nearer" : "behind it"} (ball across ${hit.aB.toFixed(1)}, the ${th.k} at ${th.a.toFixed(1)})` }); }
       for (let t = tOf(th.xm - 120); t <= tOf(th.xm + 120); t += 1 / 60) { const [px, py] = S(X(t), o.yAt(t) * KS, 0); if (px + rB >= b[0] && px - rB <= b[1] && py + rB >= b[2] && py - rB <= b[3]) { merges++; break; } } }
     build.merge = { things: things.length, crossed: merges, wrong };
     notes.push({ level: "INFO", what: `merge: the ball's drawn path crosses ${merges} of ${things.length} things, ${wrong} drawn in the wrong order` }); }
@@ -372,11 +393,14 @@ function build(ctx, o) {
     // once the cube has landed in the computer, the room rides the camera's height too, so the zoom into the screen stays on it
     if (FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gT, FIN.end + HOLD_END - FIN.yLock, { x: false }), T.lockCamera(X(FIN.yLock), gCv, FIN.end + HOLD_END - FIN.yLock, { x: false })]);
     // and the camera zooms in slowly on the computer (its middle brought to the view's middle by FIN.pan), ending on a beat
-    if (FIN.zoomIn) { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
+    if (FIN.zoomIn && FIN.zoomIn[1] !== "full") { add([T.zoomE(X(FIN.zoomIn[0]), FIN.zoomIn[1], FIN.zoomIn[2], 2)]);
       // no hold: GD zooms camera-locked deco about the view's centre (GDLM 96 lab), so a computer brought to the middle stays there
     }
     // then the room pans slowly so the computer comes to the view's middle (it stopped at the left edge, round 27)
-    if (FIN.pan) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]); }
+    if (Array.isArray(FIN.pan)) add([T.move(X(FIN.stop + 0.05 + (FIN.hop || 0.4) + (FIN.drop || 0.32) + 0.3), gT, FIN.pan[0], FIN.pan[1] || 0, FIN.pan[2] || 1.8, 1)]);
+    // the ball (and, with the genie, everything drawn round it) rides the camera's height from the same moment, so nothing
+    // drifts on the screen as the cube under it falls to the floor and the camera follows
+    if (FIN.genie && FIN.yLock != null) add([T.lockCamera(X(FIN.yLock), gBall, FIN.end + HOLD_END - FIN.yLock, { x: false })]); }
 
   // 7  in: out of the TV (o.cut, the TV part's white cut): the room is there behind the white, zoomed out a little; the ship
   //    (drawn) flies out of the room TV's screen on an arc, spinning, and turns into the ball on its spot (o.show) -- a slow,
@@ -394,7 +418,10 @@ function build(ctx, o) {
     const h = d / 2, up = 70;
     add([T.lockCamera(X(t0), gM, d + 0.3, { y: false }), T.alpha(X(t0), gM, 1, 0),
       T.move(X(t0), gM, (ep[0] - sx) * 0.5 - (X(t0 + h) - X(t0)) * 0, up, h, 2), T.move(X(t0 + h), gM, (ep[0] - sx) * 0.5, ep[1] - sy - up, h, 1),
-      T.rotate(X(t0), gM, 720, d, { centre: gC2 }), T.alpha(X(t0 + h * 0.9), gShip, 0, h * 0.7), T.alpha(X(t0 + h * 0.9), gB2, 1, h * 0.7),
+      T.rotate(X(t0), gM, 720, d, { centre: gC2 }),
+      // o.handBall (round 12, Evgeni: "in the crash ... we can see the ball jumping out into the next scene"): the BALL hops out
+      // of the TV from the start (the ship is gone in the crash); else the ship flies out and turns into the ball half way
+      ...(o.handBall ? [T.alpha(X(t0), gShip, 0, 0), T.alpha(X(t0), gB2, 1, 0)] : [T.alpha(X(t0 + h * 0.9), gShip, 0, h * 0.7), T.alpha(X(t0 + h * 0.9), gB2, 1, h * 0.7)]),
       T.alpha(X(o.show), gM, 0, 0)]);
     // the ship's screen x drifts by the room's slide while it flies (the TV moves on): the fly-out ends on the ball's spot,
     // which is screen-fixed, so nothing to correct; its start is the TV's screen as drawn at tL
@@ -409,8 +436,89 @@ function build(ctx, o) {
     // room has stopped, it hops up from where the pad left it and drops into the middle of the screen, shrinking, and is gone;
     // then the screen flashes. Positions in the view's frame: both the ball and the room ride the camera from tL.
     const BP = 60 / (FIN.bpm || 141.012), g0 = FIN.t0 || 0, onBeat = t => g0 + Math.ceil((t - g0) / BP - 1e-6) * BP;
-    const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = tin + up + dn;
-    if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
+    // THE GENIE (Evgeni 2026-11-30: "when the ball jumps into the pc, it slowly turns into a lightning, and like the reverse of a
+    // geenee goes inside the compuer. and we are the wave"). Round 12:
+    //  1 the room pans the computer to the view's MIDDLE at the room's own zoom (no zoom on camera-locked deco: GD and our viewer
+    //    zoom it about different points, and the old 0.75 -> 1.8 push left the monitor cut off at the right edge in GD);
+    //  2 the ball on the ramp's top crackles: a glow, sparks flickering round it, a bolt growing out of it as the ball shrinks;
+    //  3 on the song's entry the bolt streams into the screen along a spiral that closes on the screen's middle -- the wide end
+    //    first, the thin tail last, each piece shrinking as it goes in -- and the screen lights up;
+    //  4 the screen fills the view with white (FIN.cut): the room is gone, the zoom back to 1, the player shown again INSIDE the
+    //    computer (tools/insidepc.js draws that world; tools/story3d.js puts an easy wave there).
+    const genie = (hole, dX, tin) => { const G2 = FIN.genie, aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
+      const B = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], H = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI];
+      // 1 the pan: the screen's middle to the view's middle (the view as drawn at tL: the player 36% across, the ball band's middle)
+      const z = o.zoom || 0.85, w = 570 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
+      const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
+      add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
+      const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];
+      build.genie = { ball: Bp.map(Math.round), screen: Hp.map(Math.round), mid: mid.map(Math.round), pan: P.map(Math.round) };
+      if (Math.abs(P[0]) > 500 || Math.abs(P[1]) > 300) notes.push({ level: "WARN", what: `the genie's pan is ${P.map(Math.round)}: check the screen's spot` });
+      const lock = g => add([T.lockCamera(X(tL), g, FIN.end + HOLD_END - tL, { y: false }), T.lockCamera(X(FIN.yLock), g, FIN.end + HOLD_END - FIN.yLock, { x: false })]);
+      const yel = C([255, 236, 120]), core = C([255, 255, 240]), cyn = C([110, 220, 255]), halo = C([255, 220, 90], 0.35);
+      // a zigzag bolt as thin bars: pts in the bolt's own frame, s its size
+      const bolt = (cx, cy, s, groups, zo, thin = 1) => { const pts = [[0, 1], [-0.35, 0.3], [0.15, 0.2], [-0.25, -0.45], [0.3, 0.1], [-0.05, 0.05], [0.1, -1]].map(([u, v]) => [cx + u * 30 * s, cy + v * 30 * s]);
+        for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), r = -Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+          out.push(O(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch: cyn, z: "T3", zo, sx: (d + 4 * s) / 30, sy: 7 * s * thin / 30, rot: r, groups }),
+            O(211, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { ch: core, z: "T3", zo: zo + 1, sx: (d + 2 * s) / 30, sy: 2.6 * s * thin / 30, rot: r, groups })); } };
+      // 2 the bolt forms (G2.t0 -> G2.entry): a glow swells, sparks flicker, the bolt grows out of the ball, the ball fades into it
+      const gGl = ctx.hideAtStart(ctx.group()), gBo = ctx.hideAtStart(ctx.group()), gBc = ctx.group(), gSp = [];
+      out.push(O(497, Bp[0], Bp[1], { ch: halo, z: "T3", zo: 70, s: 1.6, groups: [gGl] }), O(497, Bp[0], Bp[1], { ch: yel, z: "T3", zo: 71, s: 0.55, groups: [gGl] }));
+      bolt(Bp[0], Bp[1] + 6, 0.9, [gBo], 74); out.push(O(211, Bp[0], Bp[1], { ch: core, z: "T3", zo: 73, s: 0.05, groups: [gBo, gBc] }));
+      for (const g of [gGl, gBo]) lock(g);
+      const dF = G2.entry - G2.t0;
+      add([T.alpha(X(G2.t0), gGl, 1, dF * 0.6), T.scale(X(G2.t0), gGl, 1.5, 1.5, dF, { ease: 2 }),
+        T.scale(X(G2.t0), gBo, 0.25, 0.25, 0), T.alpha(X(G2.t0 + dF * 0.3), gBo, 1, dF * 0.4), T.scale(X(G2.t0 + 0.02), gBo, 4, 4, dF - 0.02, { ease: 2, centre: gBc }),
+        T.alpha(X(G2.t0 + dF * 0.35), gBall, 0, dF * 0.6), T.scale(X(G2.t0), gBall, 0.6, 0.6, dF, { ease: 2 })]);
+      for (let k = 0; k < 8; k++) { const g = ctx.hideAtStart(ctx.group()), an = k * Math.PI / 4 + 0.4, r = 22 + (k % 3) * 7; gSp.push(g);
+        bolt(Bp[0] + Math.cos(an) * r, Bp[1] + Math.sin(an) * r, 0.22, [g], 72, 1.3); lock(g);
+        for (let t = G2.t0 + (k % 4) * 0.05; t < G2.entry; t += 0.2) add([T.alpha(X(t), g, 1, 0), T.alpha(X(t + 0.07), g, 0, 0.05)]); }
+      // 3 the stream (G2.entry -> G2.in): N pieces leave the bolt's spot one after another and spiral into the screen's middle --
+      //   the path turns 1.4 times round the screen as it closes on it (a genie going back into its lamp, played backward)
+      const N = 16, M = 7, D = Math.max(0.35, (G2.in - 0.06 - G2.entry) * 0.62), step = (G2.in - 0.06 - G2.entry - D) / (N - 1);
+      const R0 = [Bp[0] - Hp[0], Bp[1] - Hp[1]], turn = 1.4 * 2 * Math.PI * (R0[0] > 0 ? 1 : -1);
+      const at = s2 => { const f = Math.pow(1 - s2, 0.85), a = turn * s2, c = Math.cos(a), sn = Math.sin(a); return [Hp[0] + f * (R0[0] * c - R0[1] * sn), Hp[1] + f * (R0[0] * sn + R0[1] * c)]; };
+      add([T.alpha(X(G2.entry), gBo, 0, 0.08), T.alpha(X(G2.entry + 0.1), gGl, 0, D)]);
+      for (let k = 0; k < N; k++) { const g = ctx.hideAtStart(ctx.group()), gc = ctx.group(), sz = 1.1 - 0.85 * k / (N - 1), t0 = G2.entry + k * step;
+        bolt(Bp[0], Bp[1], sz, [g], 76 + (N - k) * 2, 1); out.push(O(211, Bp[0], Bp[1], { ch: core, z: "T3", zo: 75, s: 0.04, groups: [g, gc] })); lock(g);
+        add([T.alpha(X(t0), g, 1, 0.04), T.scale(X(t0), g, 0.12, 0.12, D, { ease: 2, centre: gc }), T.alpha(X(t0 + D - 0.08), g, 0, 0.08)]);
+        for (let m = 0; m < M; m++) { const a = at(m / M), b = at((m + 1) / M); add([T.move(X(t0 + D * m / M), g, b[0] - a[0], b[1] - a[1], D / M, 0)]); } }
+      // 4 round 13 (Evgeni: "i liked to play on the computer. not on a new screen ... that exact screen zooms slowly towards full
+      //   screen ( you can keep just the pc and fade the rest after i jump in )"): no cut. The bolt's bits go as it lands, the
+      //   room round the monitor fades to dark (four plates in the room's own group, so they ride its pan and locks and leave the
+      //   monitor's frame clear), and the camera zooms in slowly: the monitor is at the view's middle already, and GD zooms
+      //   camera-locked deco about the view's centre, so it stays there. GD's zoom trigger stops at 3: "full" = the zoom that
+      //   fills the view with the frame, capped at 3 (the frame then fills ~70% of the view's height).
+      if (FIN.cut == null) {
+        add([...[gGl, gBo, ...gSp].map(g => T.alpha(X(G2.in), g, 0, 0.1))]);
+        if (FIN.fadeRest) { const gF = ctx.hideAtStart(ctx.group()), dark = C([10, 10, 16]), [tf, df] = FIN.fadeRest, m = 3, BX = 520, BY = 360;
+          const R = { x0: hole.x0 - hole.mb - m + Math.min(0, hole.dep[0]), x1: hole.x1 + hole.mb + m + Math.max(0, hole.dep[0]), y0: hole.y0 - hole.mb - m, y1: hole.y1 + hole.mb + m + Math.max(0, hole.dep[1]) };
+          // round 14 (Evgeni 2026-11-30, a screenshot of the end: "idk what that black thing under it"): the plates were single
+          // 3000-unit objects; GD culls an object by its centre, so the two side plates (centres 1500 off) were never drawn and
+          // the bottom one stood alone as a black block under the PC. Now tiles (D3.tiles, 84-unit pieces) round the monitor.
+          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF]));
+          // the whole PC stays (chin, neck, foot): the plates go round it
+          const st = hole.stand, cy0 = R.y0 + m - st.chin, f0 = st.y - 3, f1 = st.y + 3;
+          plate(R.x0 - BX, R.x0, f0 - BY, R.y1 + BY); plate(R.x1, R.x1 + BX, f0 - BY, R.y1 + BY); plate(R.x0, R.x1, R.y1, R.y1 + BY); plate(R.x0, R.x1, f0 - BY, f0);
+          plate(R.x0, st.x - 22, f0, f1); plate(st.x + 22, R.x1, f0, f1); plate(R.x0, st.x - 5, f1, cy0); plate(st.x + 5, R.x1, f1, cy0);
+          add([T.alpha(X(tf), gF, 1, df)]); }
+        if (FIN.zoomIn && FIN.zoomIn[1] === "full") { const fw = hole.x1 - hole.x0 + 2 * hole.mb, fh = hole.y1 - hole.y0 + 2 * hole.mb;
+          const zf = Math.min(3, 0.94 * 570 / fw, 0.94 * 320 / fh); build.genie.zoom = +zf.toFixed(2);
+          add([T.zoomE(X(FIN.zoomIn[0]), zf, FIN.zoomIn[2], 2)]); }
+        // and the pull back before the end (round 13b): the sign is camera-locked in the view's top right, out of view at zoom 3
+        if (FIN.zoomOut) add([T.zoomE(X(FIN.zoomOut[0]), FIN.zoomOut[1], FIN.zoomOut[2], 1)]);
+        return; }
+      // 4 the white: a plate over the whole view, locked to the camera, up just before the cut and fading after it
+      const gWh = ctx.hideAtStart(ctx.group()), white = C([255, 255, 255]);
+      out.push(O(211, mid[0], mid[1], { ch: white, z: "T3", zo: 120, sx: 2400 / 30, sy: 1600 / 30, groups: [gWh] })); lock(gWh);
+      const tc = FIN.cut;
+      add([T.alpha(X(tc - 0.16), gWh, 1, 0.16), T.alpha(X(tc), gT, 0, 0), T.alpha(X(tc), gCv, 0, 0), T.alpha(X(tc), gBall, 0, 0),
+        ...[gGl, gBo, ...gSp].map(g => T.alpha(X(tc), g, 0, 0)), T.zoomE(X(tc), FIN.zoomIn1 || 1, 0), T.showPlayer(X(tc)), T.alpha(X(tc + 0.05), gWh, 0, 0.55)]);
+      if (tc - (G2.entry + (N - 1) * step + D) < 0) notes.push({ level: "WARN", what: "the genie's stream ends after the white cut" });
+    };
+    const tin = FIN.stop + 0.05, up = FIN.hop || 0.4, dn = FIN.drop || 0.32, ti = FIN.genie ? FIN.genie.entry + 0.25 : tin + up + dn;
+    if (hole && FIN.genie) genie(hole, dX, tin);
+    else if (hole) { const aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
       const bN = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], hc = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI], d = [hc[0] - bN[0], hc[1] - bN[1]], lift = FIN.arc || 45;
       add([T.move(X(tin), gBall, d[0] * 0.55, d[1] * 0.55 + lift, up, 3), T.move(X(tin + up), gBall, d[0] * 0.45, d[1] * 0.45 - lift, dn, 2),
         T.scale(X(tin), gBall, 0.3, 0.3, up + dn, { ease: 2 }), T.alpha(X(ti - 0.08), gBall, 0, 0.1)]);
@@ -459,7 +567,7 @@ function build(ctx, o) {
         if (FIN.end - tConf < 1.2) notes.push({ level: "WARN", what: `the win in the screen shows only ${(FIN.end - tConf).toFixed(2)} s before the end` }); }
       // confetti out of the screen: small chips in the level's colours, thrown up and out, falling and fading
       const cols = [[255, 214, 60], [120, 236, 60], [80, 230, 255], [255, 120, 160], [255, 255, 255]], hx = (hole.x0 + hole.x1) / 2, hy = (hole.y0 + hole.y1) / 2;
-      for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
+      if (!FIN.genie) for (let k = 0; k < 18; k++) { const g = ctx.hideAtStart(ctx.group()), a = (k / 18) * Math.PI * 2 + 0.3, r = 70 + (k * 37) % 60, dx = Math.cos(a) * r, up = 40 + (k * 53) % 70;
         out.push(O(211, hx, hy, { ch: C(cols[k % 5]), z: "T3", zo: 40 + k, sx: 0.16, sy: 0.08, rot: (k * 41) % 180, groups: [gT, g] }));
         const tk = tConf + 0.08 + (k % 3) * 0.05;
         add([T.alpha(X(tk), g, 1, 0.05), T.move(X(tk), g, dx, up + Math.sin(a) * 30, 0.5, 3), T.move(X(tk + 0.5), g, dx * 0.3, -(up + 160), 1.4, 2),

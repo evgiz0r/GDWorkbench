@@ -7,6 +7,14 @@ phone over the home wifi, and on the phone page from anywhere.
 **Rule (CLAUDE.md): every session that names a level in a report gives its link.** `node tools/link.js <level> [--t 40]
 [--run <id>]` prints the links (`--md` prints one markdown line for a chat).
 
+## Private page links: never in git
+
+Evgeni (2026-12-01): "no claude links in the repo, only github". The docs name a private claude.ai page as
+`link:<key>` (e.g. `link:phone`, `link:release`); the URLs live in `local/private_links.json` (copy:
+the project files' `links/private_links.json`), printed by `node tools/privlinks.js [key]`. Data files hold
+"link:<key>" strings and their builders resolve them (`release_data.js`, `features_data.js`, `board_local.js`).
+`node tests/no_claude_links.js` fails on any claude.ai link in git.
+
 ## The three links
 
 | where | link | what it opens |
