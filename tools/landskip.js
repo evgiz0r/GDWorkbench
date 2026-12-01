@@ -25,7 +25,8 @@ function landings(levelStr, events, o = {}) {
   // the same platform: a top at the same height within 3 blocks of one the route stood on (landing a block further along
   // the platform the plan uses is no skip)
   const planned = { has: c => { const [x, y] = c.split(",").map(Number); return planned0.some(([px, py]) => py === y && Math.abs(px - x) <= 90); } };
-  const presses = ev.map((e, i) => i).filter(i => ev[i].type === "press");
+  // o.x0 / x1 (units): only presses made inside that span (a --section rebuild checks the swapped part, tools/needs.js)
+  const presses = ev.map((e, i) => i).filter(i => ev[i].type === "press" && (o.x0 == null || ((P[Math.min(ev[i].tick, P.length - 1)] || {}).x ?? 0) >= o.x0 - 300) && (o.x1 == null || ((P[Math.min(ev[i].tick, P.length - 1)] || {}).x ?? 0) < o.x1));
   for (const i of presses) {
     const s0 = P[Math.min(ev[i].tick, P.length - 1)] || {}; if (!GROUND.has(s0.mode)) continue;
     const rel = ev.findIndex((r, j) => j > i && r.type === "release");

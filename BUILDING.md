@@ -15,6 +15,11 @@ built into the joins before make, and what is left is reported per section ("wou
 `--rerolls N` = reroll sections that still have findings (off by default: each is a layout pass + a make, and on short
 Hellgate it traded 12 findings for 12, then 12 for 9).
 
+**A section swap is ready after its make (2026-12-01).** `--section` checks the would-be patches only in the swapped
+sections and their joins (`tools/needs.js --sections`), and starts the judge, secret-way, view and sheet checks in the
+background (`typebuild <brief> --checks-only`, log local/logs/typebuild_checks/<level>.log, report ~20-60 s later); `--checks`
+waits for them. Short Hellgate, s3 swapped: 2.3 min -> 42 s (layout 4 s, make 34 s, finders 3 s).
+
 **One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
 [--seed N]` pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
 so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)
