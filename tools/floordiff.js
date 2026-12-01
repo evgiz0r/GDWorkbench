@@ -7,6 +7,8 @@
 const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 
+// the sealing blocks under a room belong to the floor above (towerlab seal(): the ceiling follows the next floor's layout)
+const SEAL = 90;
 const PLAY = new Set(["solid", "hazard", "portal", "orb", "pad", "slope", "speed", "coin"]);
 function gameplay(file) {
   const R = readGdlvl(file);
@@ -16,7 +18,7 @@ function gameplay(file) {
 function bands(argv, a) {
   const i = argv.indexOf("--floors"), f = i >= 0 ? argv[i + 1] : a.replace(/\.gdlvl$/, ".floors.json");
   try { const S = JSON.parse(fs.readFileSync(f, "utf8")), tops = Object.entries(S.floors).map(([k, v]) => [+k, JSON.parse(v.sig).top]).sort((p, q) => p[1] - q[1]);
-    if (tops.length) return tops.map(([k, t], j) => ({ name: "floor " + (k + 1), y0: j ? t : -Infinity, y1: j < tops.length - 1 ? tops[j + 1][1] : Infinity })); } catch (e) {}
+    if (tops.length) return tops.map(([k, t], j) => ({ name: "floor " + (k + 1), y0: j ? t - SEAL : -Infinity, y1: j < tops.length - 1 ? tops[j + 1][1] - SEAL : Infinity })); } catch (e) {}
   const pi = argv.indexOf("--pitch"), P = pi >= 0 ? +argv[pi + 1] : 600;
   return Array.from({ length: 40 }, (_, j) => ({ name: "band " + (j + 1), y0: j ? j * P : -Infinity, y1: (j + 1) * P }));
 }

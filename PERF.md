@@ -597,3 +597,12 @@ Short Hellgate (46 s, 6 sections), cloud, 4 jobs. Whole build: 16.7 min (layout 
 pinned ones from their seed, the robot after it regenerated in 6 s for its new way in), make 50 s, fix passes 88 s, checks
 77 s. The map differs only in columns 245-258, inside s3. What is left is whole-level: make's solve + deco (50 s) and the
 checks (77 s); next win = checks and fix passes limited to the changed columns.
+
+## Tower: one section of one floor (2026-12-01, `towerlab --section F:mode` / `--keep`)
+
+The v23 layout (3 floors: opencube+ball+ship, cube+robot+wave, cube+ship+ball+spider), cloud, 4 cores. Fresh, cold caches:
+1492 s (floor 1 alone used its 10 min budget: 5 tries, 4 dying at a join). `--section 2:wave` from the floor record (floor 2
+built once, its wave on new seeds; floors 1 and 3 from the record): **170 s**. `--keep 1,2,3`: 140 s -- the floor of what a
+tower build costs today (route, lives, sealing, deco after the floors). So a one-section redo costs ~30 s of its own. Before
+the record, pinned pieces were not bit-for-bit (the join-length guess and learned entry offset differ by build; the forced try
+reused an earlier try's typebuild result with a later brief): fixed by `sectionsInfo[].gen` and the per-try brief.

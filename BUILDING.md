@@ -23,8 +23,9 @@ entry offset differed from the build that picked it).
 from the record as they are (no generation); `--section 2:wave` (a section number or a mode) builds floor 2 ONCE from its
 saved brief with every other section pinned and the wave on new seeds, and keeps every other floor from the record. Check with
 `node tools/floordiff.js <old.gdlvl> <new.gdlvl> --floors <old>.floors.json` (kept floors SAME). A floor whose plan changed
-since (its sig: plan, room, song part) is built fresh and says so. One floor, its wave redone: 23 s for the whole tower
-build (fresh 125 s); one floor kept: 11 s.
+since (its sig: plan, room, song part) is built fresh and says so. Measured (cloud, 2026-12-01): the v23 3-floor layout built fresh 24.9 min
+(cold caches); floor 2's wave redone, floors 1 and 3 kept: 2.8 min, all three kept: 2.3 min (that 2.3 min is the tower's own
+steps after the floors: route, lives, sealing, deco); floordiff: floors 1 and 3 SAME. One-floor tower: wave redone 23 s, kept 11 s.
 
 **The join check (2026-11-29).** Right after the portal-on-the-beat passes, `typebuild` builds the joined layout (make.js
 `build`, no solve) and runs the seeded solve on it (tools/seedsolve.js, the same one make.js runs). A dead join (seen first at
