@@ -1,4 +1,4 @@
-// node tests/release_desc.js -- the description a level goes out with (tools/signature.js release, used by install.js):
+// node tests/release_desc.js -- (no link GD would censor as ***: tools/signature.js linkish) the description a level goes out with (tools/signature.js release, used by install.js):
 // player text + signature + the welcome page link (knowledge/public_links.json; the repo line when it is null) + the credit
 // line, at most GD's ~180 characters, applied once; a song credit "(CC ...)" in the player's text survives the cut.
 "use strict";
@@ -13,7 +13,9 @@ for (const link of [URL, null]) for (const d of cases) {
   const r = S.release(d, link), tail = S.releaseTail(link);
   assert(r.length <= S.DESC_MAX, `too long (${r.length}): ${r}`);
   assert(r.endsWith(tail), `missing tail: ${r}`);
-  if (link) assert(r.includes("github.com/evgiz0r/GDWorkbench") && !r.includes("https://"), `link: ${r}`);
+  // GD shows a link in a description as *** (Evgeni 2026-12-01): the repo goes out as plain words, never a link
+  if (link) assert(r.includes("GitHub: evgiz0r GDWorkbench"), `repo words: ${r}`);
+  assert(!S.linkish(r), `censorable link in: ${r}`);
   assert.strictEqual(r.split(S.SIGN).length, 2, `signature twice: ${r}`);
   assert.strictEqual(r.split(S.CREDIT).length, 2, `credit missing or twice: ${r}`);
   assert.strictEqual(S.release(r, link), r, `not idempotent: ${r}`);
@@ -32,3 +34,11 @@ for (const [name, line] of Object.entries(lines)) if (!name.startsWith("_")) {
   console.log(`${r.length} ${name}: ${r}`);
 }
 for (const [n] of Object.entries(lines)) if (!n.startsWith("_")) assert(!S.release("", undefined, n).includes("claude.ai"), "no artifact link in descriptions");
+// the censor check itself: what GD turned into *** must be caught, the words we send must not
+for (const bad of ["github.com/evgiz0r/GDWorkbench", "https://x", "see evgiz0r.github.io", "www.site", "youtube.com", "a/b"]) assert(S.linkish(bad), bad);
+for (const ok of ["GitHub: evgiz0r GDWorkbench", "(song CC BY-NC-SA)", "Made by evgiz0r, with Claude. Dont forget to credit :)"]) assert(!S.linkish(ok), ok);
+assert.strictEqual(S.plainLink("https://evgiz0r.github.io/GDWorkbench/"), "GitHub: evgiz0r GDWorkbench");
+// an old description with the link tail is rewritten, not doubled
+const old = "Sit back -- Made by evgiz0r, with Claude. GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)";
+assert(!S.linkish(S.release(old)), S.release(old));
+console.log("ok no censorable links");

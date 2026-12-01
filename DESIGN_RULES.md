@@ -93,6 +93,7 @@ without a burst in a numbered level (the depth lab has one).
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
 | The signature: quiet overlay over the last 5 s, top right, no effects; "MADE BY EVGIZ0R" / "with Claude" / "GDWorkbench" on a dark framed plate (T3, words T4, over the play, every line 0.45+ on screen); a human with a Claude wand | `tools/signature.js` overlay + `plate()` (default in make.js, autobeat); `node tests/signature_text.js` (textcover same-layer / COVERED / SMALL, loosetext LOOSE, with blocks at the sign's height); tests/autobeat.js "quiet sign" |
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
+| No link in a description: GD shows it as *** (Evgeni 2026-12-01); the repo as words "GitHub: evgiz0r GDWorkbench" | signature.js `linkish()`, tests/release_desc.js |
 | The end scene holds still behind GD's level complete: every lock to the camera / player that carries it (the room, the win, the signature) lasts 20 s+ past the end, since GD keeps moving there (Evgeni 2026-11-30: "the youwin moves in the end screen") | `tools/endscene.js` DRIFT (rules.js "ending"); signature.js and ballroom.js hold 30 s |
 
 ## 4. Text, HUD and hidden machinery

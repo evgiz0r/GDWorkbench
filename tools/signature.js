@@ -272,19 +272,33 @@ function describe(desc) {
 // the description a level goes OUT with (install into the game, so every upload carries it; Evgeni 2026-11-29:
 // "the workbench details and made outside the edit[or]"): the player's text, the signature, then one soft line
 // about the repo. GD keeps about 180 characters, so the player's text is cut at a word to fit; the two lines stay.
-const WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench";
+// GD shows any link in a description as *** (Evgeni 2026-12-01: "the description shows no links, they are ***"), so the
+// repo is named in plain words a player can search: "GitHub: evgiz0r GDWorkbench" -- no dot-domain, no slash, no http.
+const WORKBENCH = "Built outside the GD editor with GDWorkbench (GitHub: evgiz0r GDWorkbench)";
+// what GD censors as a link (seen: "github.com/evgiz0r/GDWorkbench" -> ***); kept broad on purpose
+const LINKISH = /https?:|www\.|\b[a-z0-9-]+\.(?:com|io|net|org|gg|me|ly|be|co|app|dev|xyz|tv)\b|\b[a-z0-9-]+\.[a-z]{2,}\/|\//i;
+function linkish(s) { return LINKISH.test(String(s || "")); }
 // Evgeni 2026-11-30: "Dont forget to credit :)" after the repo line, on every level
 const CREDIT = "Dont forget to credit :)";
+const OLD_WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgiz0r/GDWorkbench";
 const DESC_MAX = 180;
-// The link every level's description carries: knowledge/public_links.json "description" (Evgeni 2026-12-01: "link to the
-// git", never the claude artifact). null = the old repo line.
+// Where every level's description points: knowledge/public_links.json "description" (Evgeni 2026-12-01: "link to the
+// git", never the claude artifact) -- as plain words, since GD turns a real link into ***. null = the old repo line.
 function welcomeLink() {
   try { const u = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "public_links.json"), "utf8")).description;
     return u ? String(u).replace(/^https?:\/\//, "").replace(/\/$/, "") : null; } catch (e) { return null; }
 }
+// "github.com/evgiz0r/GDWorkbench" -> "GitHub: evgiz0r GDWorkbench" (words GD leaves alone); text with no link stays as it is
+function plainLink(link) {
+  const m = String(link).match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)/i);
+  if (m) return "GitHub: " + m[1] + " " + m[2];
+  const g = String(link).match(/^(?:https?:\/\/)?([^./\s]+)\.github\.io\/([^/\s]+)/i);
+  if (g) return "GitHub: " + g[1] + " " + g[2];
+  return String(link).replace(/^https?:\/\//, "").replace(/\.(?=[a-z]{2,}\b)/gi, " ").replace(/\//g, " ").replace(/\s+/g, " ").trim();
+}
 function releaseTail(link) {
   link = link === undefined ? welcomeLink() : link && String(link).replace(/^https?:\/\//, "").replace(/\/$/, "");
-  return link ? SIGN + ". GDWorkbench: " + link + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
+  return link ? SIGN + ". " + plainLink(link) + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
 }
 // a song credit in the player's text ("Song: X by Y (CC BY-NC-SA)", "on X by Y (CC BY)"): a CC license asks for it, so a cut
 // keeps it whole and shortens the rest
@@ -315,13 +329,13 @@ function lineFor(name) {
 function release(desc, link, name) {
   let d = String((name && lineFor(name)) || desc || "");
   for (const old of OLD_SIGNS) d = d.split(old).join(SIGN);
-  d = d.split(SIGN)[0].split(CREDIT).join("").split(WORKBENCH).join("");
+  d = d.split(SIGN)[0].split(CREDIT).join("").split(WORKBENCH).join("").split(OLD_WORKBENCH).join("");
   d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").replace(/[\s\-]+$/, "").replace(/([^.])\.$/, "$1").trim();
   const tail = releaseTail(link), room = DESC_MAX - tail.length - 4;
   d = fitText(d, room);
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, plainLink, linkish, LINKISH, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,
