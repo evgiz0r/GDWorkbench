@@ -9,6 +9,13 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
+[--seed N]` pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
+so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)
+and search as usual. The section after a changed one is made from its same seed with its new way in. Fix-pass rerolls
+only take the named sections. Short Hellgate, s3 (wave): 3.8 min, every column outside s3 identical (whole build 16.7 min).
+A spec from before 2026-12-01 has no `kk`: build once whole first.
+
 **The join check (2026-11-29).** Right after the portal-on-the-beat passes, `typebuild` builds the joined layout (make.js
 `build`, no solve) and runs the seeded solve on it (tools/seedsolve.js, the same one make.js runs). A dead join (seen first at
 Hellgate's 159 s, found by make 1.5 h into a build) makes that section take another seed; the layout is rebuilt from the check

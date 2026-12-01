@@ -52,6 +52,8 @@ without a burst in a numbered level (the depth lab has one).
 | Regenerate, don't patch: a section the post-build fixers would patch with blocks gets another seed; fixers are the last resort, "patched blocks" per build aims at ~0 (Evgeni 2026-12-01) | typebuild --run reroll + `tools/patches.js` (count in the build output and knowledge/timings/builds.jsonl `patched`) |
 | Ship / wave corridors by tier: extreme = the old rows, insane +1, easy to harder +2; wall hazards and slide blockers 1.5 rows (insane 0.75) off the flight below extreme, so brushing a wall near the flight lives (Evgeni 2026-12-01) | `tools/corridorroom.js` (rules.js "corridor room"), sectiongen `WIDEN` / `WALL_M`, typebuild `SLIDE_OFF`, slidefix `--tier` |
 | No spike on a cliff edge or by a slope in a ship corridor, floor or roof (Evgeni 2026-12-01: "if you slide the slope you done instantly die") | `tools/corridorroom.js` EDGE (rules.js "corridor room"); sectiongen `shipEdgeCells` strips them, blockers skip edges |
+| Every ship / wave type takes the corridor rule, and a seed under its tier's room is never picked (2026-12-01, Hellgate v5.17's ship type had missed it) | typebuild `narrow corridor` hard reject (corridorroom `ofMap`) |
+| Fast flight is planned at its speed and gets more room: +1 row at 2x, +2 at 3x, wall margin x speed (ThumperJumper's 2x ship solved 2-3 tiers over its ask) | sectiongen `SPEED_W`, flyPlan / groundsPlan / flappy TPC at `o.speed` |
 | Portals never move in cube corridors, staircases or stair paths: the path is the only way through (Evgeni 2026-11-30) | typebuild STATIC_PORTAL_TYPES; rules.js "moving portal" |
 | Reverse (upside-down) wave only on Extreme (Evgeni 2026-11-30) | sectiongen make("wave") tier gate; rules.js "reverse wave" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
@@ -242,6 +244,11 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
 4. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
    alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
+   **4b. Change one section, rebuild only it** (Evgeni: "any section swapped between fixed entry and exit points, rebuilding
+   only that piece"): `node tools/typebuild.js briefs/NN.types.json --run --jobs 4 --section 3[,5] [--seed N]` -- the other
+   sections keep the last build's seeds (byte-identical outside the named one), make re-solves from the change, the fixers
+   and rerolls touch only the named sections. This is the default for any later change to a built level; a whole rebuild only
+   when the brief's cuts or the list of sections change. ETA: `node tools/eta.js --secs S --section` (short Hellgate: 3.8 min).
 5. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
    <level>` (the judge card). Fix by the generator, never a spot fix.
 6. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
