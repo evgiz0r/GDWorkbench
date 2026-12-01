@@ -685,6 +685,11 @@ test: `node tests/rotated.js`.
   `GDLM_HSLOPE=1` (experiment: an armed H block makes slopes head-safe as it does blocks) takes his clear 10 blocks further, to
   a spike at world 11740 (block 426.7): not settled. Next: frame-check his clear around 11300-11800 (`tools/framecheck.js`,
   the video's take-offs) to see what the spider really does there, then go on to block 1249.4 with his inputs as the guide.
+- **Dash's "block 1249.4" was not real (2026-12-01):** the 2902 at (15555, 615) fired while the player was in a turned frame
+  (hd 1), and the sim put the TARGET's world point straight into frame coordinates: world x -15555. The route then "travelled"
+  16,000 units through empty space and back into the level's start, so the 856 -> 1249 progress was fake. Fixed (lib/physics.js:
+  the target goes through toF into the frame). The honest stop is back at the maze, about block 650. Lesson: a big jump in
+  progress after a teleport needs a look at the world x (tools/spotmap.js shows it at once).
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
