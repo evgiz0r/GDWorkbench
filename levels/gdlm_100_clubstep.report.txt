@@ -1,6 +1,6 @@
-Clubstep GDWB: 92 s, 139 presses, 8 modes
-Layout     1.4/10  balance 0 · modes 10 · transitions 0 · rests 6.6 · flow 8.8 · variety 7.5 · pacing 2 · clarity 1 · height 10 · ending 10
-Difficulty Insane (~260 attempts, tightest 58 ms)
+Clubstep GDWB: 92 s, 140 presses, 8 modes
+Layout     2/10  balance 0 · modes 10 · transitions 0 · rests 6.6 · flow 8.8 · variety 7.5 · pacing 2 · clarity 3 · height 10 · ending 10
+Difficulty Insane (~270 attempts, tightest 58 ms)
 Fairness   5 unfair spots: switch at block 48, switch at block 241, floor at block 411
 Taste      73/100
 Deco       not judged yet; geometry: MERGE3D 5, LONG 13, HALF 12
@@ -8,11 +8,11 @@ Colour     2 of 13 sections break a colour rule; hues 255 > 236 > 228 > 206 > 23
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 59):
-  1. 21.5 s, block 242.2: lazy slide: wave: release the whole way from here skips 3 presses (to 22.56 s)
-  2. 25.17 s, block 280.3: lazy slide: wave: release the whole way from here skips 4 presses (to 27.77 s)
-  3. 28.5 s, block 314.9: lazy slide: wave: release the whole way from here skips 4 presses (to 30.84 s)
-  4. 4.83 s, block 50.7: uneven piece: a piece 75 ms tight, the level's typical piece 213 ms (unbalanced: one far harder than the rest)
+Top notes (5 of 56):
+  1. 21.43 s, block 241.5: unfair wave entry: the wave entry at 21.43 s kills a player who does not click (after 0.34 s): D blocks on its floor, or room to fall (tools/waveentry.js)
+  2. 25.17 s, block 280.3: lazy slide: wave: release the whole way from here skips 7 presses (to 28.55 s)
+  3. 28.83 s, block 318.4: lazy slide: wave: release the whole way from here skips 5 presses (to 30.84 s)
+  4. 4.83 s, block 50.7: uneven piece: a piece 75 ms tight, the level's typical piece 225 ms (unbalanced: one far harder than the rest)
   5. 8.42 s, block 97: busy section: swing 2: 2.4 clicks/s (weighs 2.8), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
 Deco geometry: MERGE3D 5, LONG 13, HALF 12
 3D joint sheets: none
