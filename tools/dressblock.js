@@ -14,12 +14,13 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 function coverers(level) {
   const kind = q => (GD.objInfo(q.id) || {}).kind, sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const deco = level.objects.filter(d => { const k = kind(d); return k !== "solid" && k !== "trigger" && k !== "hazard" && k !== "slope"; });
-  const covers = (s, d) => { const hw = 15 * sc(d, "128"), hh = 15 * sc(d, "129"); return s.x > d.x - hw && s.x < d.x + hw && s.y > d.y - hh && s.y < d.y + hh; };
+  const covers = (s, d) => { const hw = 15 * sc(d, "128"), hh = 15 * sc(d, "129"); if (d.id === 211 && (hw > 600 || hh > 600)) return false;   // a sky / backdrop strip is not a block's dressing (as tools/bareblocks.js)
+    return s.x > d.x - hw && s.x < d.x + hw && s.y > d.y - hh && s.y < d.y + hh; };
   return { deco, covers, kind };
 }
 
 function dressLike(level, targets) {
-  const { deco, covers, kind } = coverers(level);
+  const { deco, covers, kind } = coverers(level), sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const solids = level.objects.filter(q => kind(q) === "solid");
   const dressed = solids.filter(s => deco.some(d => covers(s, d)));
   const moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
@@ -28,13 +29,18 @@ function dressLike(level, targets) {
     // within 300 first; a run-out past the level's last structure (TowerOfSkill v16's ending floor: none within 300) takes the
     // nearest one of its colour channel up to 1500 away
     const near = r => dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < r && s !== t && (r <= 300 || String((s.props || {})["21"]) === String((t.props || {})["21"])));
-    const src = (near(300).length ? near(300) : near(1500))
-      .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+    // the richest nearby one (a block at a structure's edge is covered by one strip only: v17's ending copied that strip):
+    // the count of deco over or in its cell, less a piece per 100 units away
+    const nParts = s0 => deco.filter(d => covers(s0, d) || (Math.abs(d.x - s0.x) <= 15 && Math.abs(d.y - s0.y) <= 15)).length;
+    const src = (near(300).length ? near(300) : near(1500)).map(s0 => [s0, nParts(s0) - Math.hypot(s0.x - t.x, s0.y - t.y) / 100]).sort((a, b) => b[1] - a[1]).map(p => p[0])[0];
     if (!src) continue;
     // its groups come along (block lights pulse by group), unless a move / rotate / follow trigger moves that group
     // what dresses it: the deco covering the neighbour's centre (structure designs are row strips many blocks wide), each piece
     // cut to one block wide (128 at most 1) and put on the plain block -- the same layered look, one cell of it
-    const parts = deco.filter(d => covers(src, d) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
+    // and the small pieces drawn inside its cell (block designs are bevels, rims and corner bits, none over the centre: v17's
+    // ending floor got 1 piece for 6 blocks with covers alone)
+    const inCell = d => Math.abs(d.x - src.x) <= 15 && Math.abs(d.y - src.y) <= 15 && d.id !== 211 || (d.id === 211 && Math.abs(d.x - src.x) <= 15 && Math.abs(d.y - src.y) <= 15 && 15 * sc(d, "128") <= 30 && 15 * sc(d, "129") <= 30);
+    const parts = deco.filter(d => (covers(src, d) || inCell(d)) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
     for (const d of parts) { const p = { ...(d.props || {}) }, sx = +(p["128"] || p["32"] || 1);
       if (sx > 1) { p["128"] = "1"; if (p["32"] && !p["129"]) { p["129"] = p["32"]; delete p["32"]; } }
       level.objects.push({ ...d, props: p, x: sx > 1 ? t.x : d.x - src.x + t.x, y: d.y - src.y + t.y }); added++; }
