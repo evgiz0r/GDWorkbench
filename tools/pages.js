@@ -1,5 +1,5 @@
-// node tools/pages.js [--out _site]  -- the viewer as a PUBLIC site (GitHub Pages; .github/workflows/pages.yml
-// builds it on every push to main). PAGES.md: what is on it and what never is.
+// node tools/pages.js [--out _site]  -- the PUBLIC site (GitHub Pages; .github/workflows/pages.yml builds it on every push to
+// main): the welcome page (showcase/) at the front, the viewer at viewer/. PAGES.md: what is on it and what never is.
 //
 // On it: the viewer and its libraries (lib/), ONLY the levels the user chose for it (knowledge/public_levels.json,
 // opt-in per level; empty = none, the page then says "first levels coming soon"; from levels/ and examples/),
@@ -27,10 +27,13 @@ function checkDir(dir) {
   function one(p) {
     const rel = path.relative(dir, p).split(path.sep).join("/");
     if (/(^|\/)local\//.test(rel)) bad.push(rel + ": from local/");
-    const fm = /^songs\/(\d+)\.mp3$/.exec(rel), free = fm && freeSongs().find(x => String(x.id) === fm[1]);
+    // the welcome page's own files (showcase/), byte-equal to the committed ones: our renders, allowed as they are
+    const sc = path.join(ROOT, "showcase", rel);
+    if (!rel.startsWith("viewer/") && fs.existsSync(sc) && fs.statSync(sc).isFile() && fs.readFileSync(p).equals(fs.readFileSync(sc))) return;
+    const fm = /^(?:viewer\/)?songs\/(\d+)\.mp3$/.exec(rel), free = fm && freeSongs().find(x => String(x.id) === fm[1]);
     if (free && fs.existsSync(path.join(ROOT, "songs", "free", fm[1] + ".mp3")) && fs.readFileSync(p).equals(fs.readFileSync(path.join(ROOT, "songs", "free", fm[1] + ".mp3")))) return;
     if (/\.(png|jpe?g|gif|webp|plist|mp3|ogg|wav|m4a|flac|mkv|mp4)$/i.test(rel)) bad.push(rel + ": images, sprites, songs and videos are never published");
-    if (rel === "levels.js") { const w = {}; new Function("window", fs.readFileSync(p, "utf8"))(w);
+    if (rel === "levels.js" || rel === "viewer/levels.js") { const w = {}; new Function("window", fs.readFileSync(p, "utf8"))(w);
       const ok = publicLevels();
       for (const l of w.GD_LEVELS || []) if (!/^(levels|examples)\//.test(String(l.file))) bad.push(`levels.js: ${l.file} is not ours`);
         else if (!ok.includes(String(l.file))) bad.push(`levels.js: ${l.file} is not in knowledge/public_levels.json`); }
@@ -40,7 +43,9 @@ function checkDir(dir) {
 }
 module.exports = { checkDir, publicLevels, freeSongs };
 if (require.main === module) {
-fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, "lib"), { recursive: true });
+fs.rmSync(OUT, { recursive: true, force: true });
+// the viewer lives under viewer/; the site's front page is the welcome page (showcase/, below)
+const VIEW = path.join(OUT, "viewer"); fs.mkdirSync(path.join(VIEW, "lib"), { recursive: true });
 let html = fs.readFileSync(path.join(ROOT, "viewer", "index.html"), "utf8");
 const swap = (a, b) => { if (!html.includes(a)) throw new Error("viewer changed, update tools/pages.js: " + a.slice(0, 80)); html = html.split(a).join(b); };
 let sha = ""; try { sha = cp.execSync("git rev-parse --short HEAD", { windowsHide: true, cwd: ROOT, encoding: "utf8" }).trim(); } catch (e) {}
@@ -48,7 +53,7 @@ let sha = ""; try { sha = cp.execSync("git rev-parse --short HEAD", { windowsHid
 // libraries: every ../lib/*.js the viewer loads, copied as they are (facts and code; the art tables name GD's
 // sprite frames but hold no art)
 const libs = [...html.matchAll(/<script src="\.\.\/lib\/([\w.]+)"><\/script>/g)].map(m => m[1]);
-for (const f of libs) fs.copyFileSync(path.join(ROOT, "lib", f), path.join(OUT, "lib", f));
+for (const f of libs) fs.copyFileSync(path.join(ROOT, "lib", f), path.join(VIEW, "lib", f));
 swap('src="../lib/', 'src="lib/');
 // the public-site flag (before the viewer's own script) and the build commit
 swap('<script src="levels.local.js" onerror="window.GD_LEVELS_LOCAL = []"></script>',
@@ -60,27 +65,31 @@ swap('<button id="refresh" ', '<button id="refresh" hidden ');
 swap('<button id="markBtn" ', '<button id="markBtn" hidden ');
 swap('<button id="mapBtn" ', '<button id="mapBtn" hidden ');
 swap("<title>", '<meta name="description" content="Geometry Dash levels made by Claude, replayed in the browser">\n<title>');
-fs.writeFileSync(path.join(OUT, "index.html"), html);
-fs.copyFileSync(path.join(ROOT, "viewer", "windows_worker.js"), path.join(OUT, "windows_worker.js"));
-fs.copyFileSync(path.join(ROOT, "viewer", "song_grids.js"), path.join(OUT, "song_grids.js")); // beat grids: numbers only, no audio
+fs.writeFileSync(path.join(VIEW, "index.html"), html);
+fs.copyFileSync(path.join(ROOT, "viewer", "windows_worker.js"), path.join(VIEW, "windows_worker.js"));
+fs.copyFileSync(path.join(ROOT, "viewer", "song_grids.js"), path.join(VIEW, "song_grids.js")); // beat grids: numbers only, no audio
 
 // the user's allowlist only (knowledge/public_levels.json); viewer/levels.js lists levels/ and examples/
 global.window = {}; require(path.join(ROOT, "viewer", "levels.js"));
 const allowed = publicLevels();
 const ours = (global.window.GD_LEVELS || []).filter(l => /^(levels|examples)\//.test(String(l.file)) && allowed.includes(String(l.file)));
-fs.writeFileSync(path.join(OUT, "levels.js"), "// built by tools/pages.js: our levels (levels/, examples/) only\nwindow.GD_LEVELS = " + JSON.stringify(ours) + ";\n");
+fs.writeFileSync(path.join(VIEW, "levels.js"), "// built by tools/pages.js: our levels (levels/, examples/) only\nwindow.GD_LEVELS = " + JSON.stringify(ours) + ";\n");
 // the free songs these levels use: the file next to the page, and its credit (the license asks for it)
 const FREE = {}, used = new Set(ours.map(l => l.song && l.song.id ? String(l.song.id) : null).filter(Boolean));
 for (const x of freeSongs()) { const src = path.join(ROOT, "songs", "free", x.id + ".mp3");
   if (!fs.existsSync(src)) continue;
   if (!used.has(String(x.id))) continue; // only songs a public level uses
-  fs.mkdirSync(path.join(OUT, "songs"), { recursive: true }); fs.copyFileSync(src, path.join(OUT, "songs", x.id + ".mp3"));
+  fs.mkdirSync(path.join(VIEW, "songs"), { recursive: true }); fs.copyFileSync(src, path.join(VIEW, "songs", x.id + ".mp3"));
   FREE[x.id] = { url: "songs/" + x.id + ".mp3", credit: x.credit, link: "https://www.newgrounds.com/audio/listen/" + x.id }; }
-fs.writeFileSync(path.join(OUT, "free_songs.js"), "// built by tools/pages.js: Creative Commons songs hosted here, with their credit\nwindow.GD_FREE_SONGS = " + JSON.stringify(FREE) + ";\n");
+fs.writeFileSync(path.join(VIEW, "free_songs.js"), "// built by tools/pages.js: Creative Commons songs hosted here, with their credit\nwindow.GD_FREE_SONGS = " + JSON.stringify(FREE) + ";\n");
+// the front page: the welcome page (showcase/, Evgeni 2026-12-01: "i dont want the site to lead to the viewer, i want the
+// welcome page"). Its pictures and clips are our own renders (showcase/README.md "Public rules"); checkDir lets through
+// exactly the files byte-equal to showcase/, nothing else.
+fs.cpSync(path.join(ROOT, "showcase"), OUT, { recursive: true, filter: f => !/\.md$/i.test(f) });
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 
 const bad = checkDir(OUT);
 if (bad.length) { console.error("REFUSED -- the public build would publish:\n  " + bad.join("\n  ")); fs.rmSync(OUT, { recursive: true, force: true }); process.exit(1); }
 const size = d => fs.readdirSync(d).reduce((n, f) => { const p = path.join(d, f); return n + (fs.statSync(p).isDirectory() ? size(p) : fs.statSync(p).size); }, 0);
-console.log(`public site in ${path.relative(process.cwd(), OUT) || OUT}: ${ours.length} levels, ${libs.length} libs, ${(size(OUT) / 1e6).toFixed(1)} MB, build ${sha || "?"}; checked: nothing from local/, no images, songs or other people's levels`);
+console.log(`public site in ${path.relative(process.cwd(), OUT) || OUT}: ${ours.length} levels, ${libs.length} libs, ${(size(OUT) / 1e6).toFixed(1)} MB, build ${sha || "?"}; front page = welcome page, viewer at viewer/; checked: nothing from local/, no images but the welcome page's own, no songs or other people's levels`);
 }

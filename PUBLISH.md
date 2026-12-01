@@ -208,6 +208,11 @@ GDWB = 5 new uploads in ~24 h; every new upload after BoringAuto failed). Test: 
 (a scratch loop retries at +1, +2, +4, +6 h and shares the other three if it goes through). If House still fails a day
 later, the cap is out and clicked levels are the cause.
 
+**More shares (2026-12-01 UTC):** House at 13:13 and 14:13 -> `-1`. 16:28: "Clicktest GDWB", a brand-new 4-object level
+(3 spikes, unverified, desc "test", no GDLM name, no workbench line; put in through the install inbox's raw record) ->
+`-1`. So a tiny new level fails too: not our levels' content. Left: a cap on new uploads per account, or the server
+refusing every new non-auto level (unverified or not). A retry of House every 2 h runs from the PC session.
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
