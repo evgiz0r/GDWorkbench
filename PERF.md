@@ -644,3 +644,15 @@ Next wins, in order:
    joins need replaying.
 2. Run the fixer checks (slides first) per section, in parallel with `--jobs`.
 3. Fewer reroll rounds: generate it right first (GENERATOR_ISSUES.md).
+
+## No fixing after the build (2026-12-01, short Hellgate copy, 46 s, 6 sections, cold, --jobs 4)
+
+Evgeni: "the fixing ... adds a lot of quirks and inconsistent. i want the joining at least to be almost instant, with the solving
+being the hard part". The fix passes (slidefix, lastfix, deadend, landskip, spikebase, portalflat, dropread) each bolted spikes or
+blocks on and re-made the whole level: 7.5 of the 16.7 min cold build here, 15-23 of the Clubstep build's 43 min. Now
+`tools/needs.js` runs their finders read-only: on each seed's own check (0.1-0.25 s a section, cached with the check) and once
+on the built level (25 s). typebuild --run patches nothing and re-makes nothing for a fix (`--patch` = the old way).
+Measured run (with 2 rerolls still on, since off by default): whole 16.9 min = layout 11.8 (of it the 2 reroll builds 5.6) +
+make 0.6 + the reroll makes and finders 3.3 + checks 1.2. With no rerolls that run's stages add to about 8.5 min (not yet timed
+as one run). Rerolls were dropped as the default: 12 findings -> 12 (not kept, make back), then 12 -> 9, for ~5.5 min.
+What is left is generation and checks: s4 (robot, my-mwzejbmf) 172 s generating, s1 (ship) 154 s of checks.

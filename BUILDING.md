@@ -9,6 +9,12 @@ times and the retro log: BUILDS.md.
 
 ## 0. The pipeline Evgeni set (2026-11-25)
 
+**No fixing after the build (2026-12-01).** typebuild --run bolts nothing onto a built level and re-makes nothing for a fix: the
+fixers' finders (`tools/needs.js`) score every seed (a seed that would need a patch loses), gate seals and cliff spikes are
+built into the joins before make, and what is left is reported per section ("would-be patches"). `--patch` = the old fixers,
+`--rerolls N` = reroll sections that still have findings (off by default: each is a layout pass + a make, and on short
+Hellgate it traded 12 findings for 12, then 12 for 9).
+
 **One section at a time (2026-12-01).** A built level changes one section at a time: `typebuild <brief> --run --section 3[,5]
 [--seed N]` pins every other section to the seed, seed slot and tier its spec's `sectionsInfo` recorded (`seed`, `kk`, `tier`),
 so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)

@@ -16,9 +16,12 @@ function drops(GD, objects, header, events) {
   const p = run.path, ev = events.slice().sort((a, b) => a.tick - b.tick), out = [];
   const solidAt = (x, y) => objects.some(q => { const k = (GD.objInfo(q.id) || {}).kind; return (k === "solid" || k === "slope") && Math.abs(q.x - x) < 15 && Math.abs(q.y - y) < 15; });
   for (let t = 1; t < p.length - 1; t++) {
-    const a = p[t - 1], b = p[t]; if (!(a.grounded && !b.grounded) || !/cube|robot/.test(b.mode) || (b.grav || 1) < 0) continue;
+    const a = p[t - 1], b = p[t]; if (!(a.grounded && !b.grounded) || !/cube|robot/.test(b.mode) || (b.grav || 1) < 0 || (a.grav || 1) < 0) continue;
+    // (a.grav < 0: a gravity portal flipped an upside-down cube off its block's underside -- the stair path's turn back down;
+    // the portal says what happens, it is not a walk-off. tools/needstudy.js 2026-12-01: every stair path "drop" was one)
     if (ev.some(e => e.type === "press" && e.tick > t - PRE && e.tick <= t + 1)) continue;   // a jump, not a walk-off
     let t2 = t + 1; while (t2 < p.length && !p[t2].grounded) t2++; if (t2 >= p.length) continue;
+    if (p.slice(t, t2 + 1).some(q => (q.grav || 1) < 0)) continue;   // gravity flipped in the fall: a portal ride, not a walk-off
     const l = p[t2], gap = (l.x - b.x) / 30, dy = (b.y - l.y) / 30;
     if (gap > GAP || dy < 0.5) continue;
     // an open gap: the column past the edge has no top at the landing's height
