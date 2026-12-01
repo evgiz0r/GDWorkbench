@@ -4,12 +4,10 @@
 // and tops, so node-only code on any page path fails before a republish. ~1-3 min.
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), { GD } = require("../tools/io.js");
-const src = fs.readFileSync(path.join(__dirname, "../tools/sectiongen.js"), "utf8");
-const mod = { exports: {} }, LS = require("../tools/layoutsections.js");
-const req = p => { if (/layoutsections/.test(p)) return LS; throw new Error("not in the page: " + p); };
-const ctx = vm.createContext({ module: mod, exports: mod.exports, require: Object.assign(req, { main: null }), console, Math, JSON, Date, Array, Object, Number, String, Set, Map, Error, isNaN, parseInt, parseFloat, Infinity, NaN });
-vm.runInContext(src, ctx, { filename: "sectiongen.js" });
-const SG = mod.exports, rp = (z, o) => PR.replay(z, Object.assign({ GD, SJ }, o || {}));
+// the page's own text (tools/pagebundle.js, what tools/designs.js and tools/genlab.js put in the pages), run with no node globals
+const win = {}, ctx = vm.createContext({ window: win, console, Math, JSON, Date, Array, Object, Number, String, Set, Map, Error, isNaN, parseInt, parseFloat, Infinity, NaN });
+vm.runInContext(require("../tools/pagebundle.js").sectionGen(), ctx, { filename: "sectiongen (page bundle)" });
+const SG = win.SectionGen, rp = (z, o) => PR.replay(z, Object.assign({ GD, SJ }, o || {}));
 let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
 const run = (key, o, tag) => { try { const z = SG.make(key, Object.assign({ cols: 40, seed: 1, tier: "normal", verify: false, replayer: rp, pageSim: true }, o)); ok(z && z.map, tag); }
   catch (e) { ok(false, `${tag}: ${e.message}`); } };
