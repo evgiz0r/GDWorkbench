@@ -227,7 +227,7 @@ function main(argv = process.argv.slice(2)) {
     console.log(`  dead ends: ${DE.added.length} spike(s) block side ways` + DE.log.map(l => "\n    " + l).join("")); }
   // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
   // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
-  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects); console.log(`  bare hazards dressed: ${n}`); }
+  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects, M.L.header); console.log(`  bare hazards dressed: ${n}`); }
   // v16 (Evgeni on v15: "this block helps not to die, but its just like a plaster with no deco"): blocks the fixers added
   // (portal flat, drops) wear their nearest neighbour's colours and design (tools/dressblock.js dressPlain; bareblocks PLAIN)
   if (side === "faces") { const D = require("./dressblock.js").dressPlain({ header: M.L.header, objects: M.L.objects }); console.log(`  plain blocks dressed: ${D.plain} (${D.added} deco)`); }
