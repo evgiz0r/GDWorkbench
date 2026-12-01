@@ -2896,6 +2896,18 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
   // catalogue's 🎲 pieces get the same hazards that force each click as node's
   const LC2 = LC || (RP ? { planCheck: (z, oo) => { try { const c = RP(z, oo || {}); return c && !c.err ? c : { ok: false, path: [] }; } catch (e) { return { ok: false, path: [] }; } } } : null);
+  // DEAD TIME IS PLANNED, NOT LEFT OVER (Evgeni 2026-12-01: "i dont get it we are not generating to clicks plan?"; tower v23's floors
+  // 2-3 failed the 1.6 s end gap on 21 of 22 tries): the passes below that take out a click nothing forces never open a gap past
+  // the limits -- inside the piece opts.maxGapS (1.2 s) between presses, opts.maxTailS (0.5 s) from the last press to the exit --
+  // first a closer blocker is tried for that click (the extreme pass, a row off the plan), then the click stays and is counted
+  // (r.keptForTime); typebuild's dead-time limits pass it on (brief maxGap / maxTail)
+  const SPD = +opts.speed || 1, GAPC = (opts.maxGapS ?? 1.2) * COLS_PER_SEC * SPD, TAILC = (opts.maxTailS ?? 0.5) * COLS_PER_SEC * SPD;
+  const deadOK = (P, i) => { const st = q => [].concat(q)[0], en = q => [].concat(q).slice(-1)[0], W0 = r && r.map ? r.map[0].length : 0;
+    const before = i > 0 ? en(P[i - 1]) : 0, after = i + 1 < P.length ? st(P[i + 1]) : W0;
+    return i + 1 < P.length ? after - before <= GAPC : W0 - before <= TAILC; };
+  // a click the drop would leave a gap for: one more try to force it with a closer blocker (no wall margin for that one spot)
+  const forceHard = (rr, i) => { const wm = Object.getOwnPropertyDescriptor(rr, "_wallM"); if (!wm) return false; delete rr._wallM;
+    try { return unhold(key, rr, LC2, i) !== false; } finally { Object.defineProperty(rr, "_wallM", wm); } };
   // ONE-COLUMN PITS ARE NO HAZARD (Evgeni 2026-11-28, a spike down a 1-wide gap in the floor with the plan jumping it: "this
   // is a death in the simu? i dont think it is in the game"): a cube or robot walks over a 30-unit gap (sim and game agree),
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
@@ -2921,6 +2933,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         const W = r.map[0].length, H = r.map.length, z2 = Object.assign({}, r, { presses: r.presses.slice(0, -1) });
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         const nearHaz = (c.path || []).some(([pc2, pr]) => pc2 >= W - 3 && pc2 <= W && [-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[\^vosq]/.test((r.map[H - 1 - Math.round(pr + dr)] || "")[Math.round(pc2 - 0.5 + dc)] || ""))));
+        if (c.ok && !nearHaz && !deadOK(r.presses, i) && forceHard(r, i)) { r.forcedForTime = (r.forcedForTime || 0) + 1; continue; }
+        if (c.ok && !nearHaz && !deadOK(r.presses, i)) { r.keptForTime = (r.keptForTime || 0) + 1; continue; }
         if (c.ok && !nearHaz) { r.presses = z2.presses; r.path = c.path; r.dropped = (r.dropped || 0) + 1; if (r.plainClicks != null) r.plainClicks--; } } }   // (the plain twin's exit tap would go the same way)
     // NO FREE CLICK LEFT (Evgeni 2026-11-28, a ship dual whose late click the catalogue rang red, "whats the circle surrounded
     // with red": a no-click skip): an input nothing above could force is left out when the piece still clears without it and
@@ -2929,6 +2943,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
       for (let i = r.presses.length - 1; i >= 0 && r.presses.length > 2; i--) {
         const P = r.presses, st = q => [].concat(q)[0], en = q => [].concat(q).slice(-1)[0];
         const gap = (i + 1 < P.length ? st(P[i + 1]) : r.map[0].length) - (i > 0 ? en(P[i - 1]) : 0); if (gap > 12) continue;
+        if (!deadOK(P, i)) { if (forceHard(r, i)) r.forcedForTime = (r.forcedForTime || 0) + 1; else r.keptForTime = (r.keptForTime || 0) + 1; continue; }   // the dead-time limits: see deadOK
         const z2 = Object.assign({}, r, { presses: P.filter((_, k) => k !== i) });
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         if (c && c.ok) { r.presses = z2.presses; if (c.path && c.path.length) r.path = c.path; r.dropped = (r.dropped || 0) + 1; any = true; } }
@@ -2967,6 +2982,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // that stretch is a fall now (Evgeni 2026-11-28 wants falls in cube gameplay anyway), and the path is replayed again
     let dropped = 0;
     if (r.presses.every(p => !Array.isArray(p))) for (let i = 0; i < r.presses.length; i++) { const u = unhold(key, r, LC2, i);
+      if (u === false && r.presses.length > 1 && !deadOK(r.presses, i)) { r.keptForTime = (r.keptForTime || 0) + 1; continue; }
       if (u === false && r.presses.length > 1) { r.presses = r.presses.filter((_, k) => k !== i); i--; dropped++; } }
     if (dropped) { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r)); if (c.ok && c.path) r.path = c.path; else r.planOk = !!c.ok; } finally { console.log = log; } r.dropped = dropped; } }
   // NO FREE CLICKS FROM INSANE UP (Evgeni 2026-11-28: "if we are in extreme, the clicks cannot be too free (the first 2 and
