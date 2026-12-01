@@ -86,7 +86,11 @@ function dropEmptyTargets(level) {
 }
 // and every colour channel past GD's range (1-999 + the named 1000-1014) moved under 1000: GD draws the rest WHITE (tools/chanfix.js;
 // ThroughHell v5's sky, cracks and lava on 1150-1199, 2026-11-30)
-const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`);
+// the level's end x once the quiet sign is placed: every write clips what later passes (structure deco, sky, props) put past it,
+// since GD ends a level at its furthest object (ThroughHell v5.16: deco to 1.2 s past the run-on made a 2% tail 4.5%)
+let CLIP_END = null;
+const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
+  if (CLIP_END != null) level.objects = level.objects.filter(o => o.x <= CLIP_END); const cf = require("./chanfix.js").remap(level); if (cf.n) console.log(`   ${Object.keys(cf.map).length} colour channel(s) past GD's range moved under 1000 (tools/chanfix.js)`);
   // blending deco under plain pieces of its own layer: GD draws a layer's blending objects under all its plain ones (GDLM 84
   // render lab): lifted one layer so it shows as the viewer draws it (tools/blendlayer.js)
   // GD's own white through a dressed level (Evgeni 2026-11-30, ThroughHell v5.5: bare blocks, white spike rims, white fires):
@@ -538,15 +542,23 @@ function build(spec, specFile = "spec", opts = {}) {
     // "signature": {"style": "stage"} = the old sign on its stage after the end (with beat bobs when the song has a grid).
     const style = (spec.signature && spec.signature.style) || "overlay";
     if (style === "overlay") {
-      const playEnd = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
+      // the play ends at the last hazard, orb, pad or portal (as tools/signplay.js counts it): blocks the last piece runs on with
+      // after it are no gameplay, so they count toward the short tail (ThroughHell v5.16: 1.2 s of plain floor after the last
+      // spike made a 2% tail 4.5%); blocks past the run-on are clipped below with everything else past the sign
+      const PLAYK = new Set(["hazard", "orb", "pad", "portal"]), haz = objects.filter(o => PLAYK.has(GD.objInfo(o.id).kind));
+      const playEnd = haz.length ? Math.max(...haz.map(o => o.x)) : Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
       // NEVER DURING THE PLAY (Evgeni 2026-12-01, ThroughHell v5.13: "the sign comes too early, it cant come during gameplay"):
       // the sign fades in 0.3 s after the last gameplay object (hazard, orb, pad, portal, block) and holds spec.signature.hold
-      // (default 3 s, at least 2.5); the level runs on past the play for it -- on a run-on surface where the player is (the
+      // (default: the tail is 2% of the play, see below); the level runs on past the play for it -- on a run-on surface where the player is (the
       // last build's saved route: a floor, or a roof upside down) -- and ends there. Before, it showed over the last 5 s
       // OF the play. Check: rules.js "sign during play" (tools/signplay.js). spec.signature.during: true = the old way.
       const during = spec.signature && spec.signature.during;
-      const hold = Math.max(2.5, (spec.signature && spec.signature.hold) || 3);
+      // the tail is SHORT (Evgeni 2026-12-01, ThroughHell: "the ending in hell gate is too long, lets make the sign appear in like
+      // 98% in the corner? but like 1-2% of no gameplay , not 10%"): by default the run-on after the play is 2% of the play's
+      // length (0.3 s lead + the sign's hold, the hold at least 0.6 s); spec.signature.hold sets it. Check: tools/signplay.js
+      // (rules.js "sign during play": the tail over 3% too)
+      const hold = (spec.signature && spec.signature.hold) || Math.max(0.6, +(0.02 * tOfX(playEnd) - 0.3).toFixed(2));
       let endX = playEnd, secsRun = null;
       if (!during) {
         const tRun = tOfX(playEnd) + 0.3 + hold, runX = xOfT(tRun), c0 = Math.ceil(playEnd / 30) + 1, c1 = Math.ceil(runX / 30) + 1;
@@ -561,7 +573,10 @@ function build(spec, specFile = "spec", opts = {}) {
         endX = runX; secsRun = hold;
         console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr.grav < 0 ? "roof" : "floor"}, ${arr.mode})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
       }
-      const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];   // a level that ends zoomed in places its sign for that zoom
+      const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];
+      // the sign in the view's top-LEFT corner (behind the player) by default: GD ends a level at its furthest object, and a
+      // sign drawn ahead of the player (dx 220) stretched ThroughHell's tail by ~0.6 s past the run-on (v5.16, 2026-12-01)
+      if (!during && sx.dx == null) sx.dx = -90;   // a level that ends zoomed in places its sign for that zoom
       // WHERE IN THE VIEW (2026-11-30, short Hellgate v5: the sign sat over the last ship corridor -- it was placed for a camera
       // at 0, a cube on the ground, while the ship's camera rode higher): the camera at the moment it appears, from the
       // level's own route (its pieces' presses, else the last build's saved route), and the spot in the view -- top, bottom --
@@ -571,7 +586,7 @@ function build(spec, specFile = "spec", opts = {}) {
         if (pl) { sopts.cam = pl.cam; sx.top = pl.top; console.log(`   signature: ${pl.where} of the view (covers the route ahead ${Math.round(pl.cover * 100)}% of its time; ${pl.why})`); } }
       objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: secsS })));
       console.log(`   signature: quiet, the last ${secsS} s (fades in at x ${Math.round(xOfT(tOfX(endX) - secsS))})`);
-      signEndX = endX;
+      signEndX = endX; if (!spec.endRun) CLIP_END = endX + 30;
     } else {
     // bob / flash on the song's beats the player hears while running up to it
     if (ctx.grid) {
