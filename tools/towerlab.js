@@ -82,7 +82,7 @@ function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 8, zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
@@ -201,7 +201,7 @@ function main(argv = process.argv.slice(2)) {
   // --seal-only: the sealing step on the written level (it has lives already: its route from .planned.json)
   if (argv.includes("--seal-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), z = { pitch: 20, floors: 5 };
     const S = seal(R.level.objects, z); writeGdlvl(OUT, R.rec, R.level); console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`); return; }
-  const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side });
+  const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side, partsLevel: path.basename(OUT, ".gdlvl"), partsName: NAME });   // parts: each floor playable as it lands (tools/parts.js)
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
   for (const f of (M.z.info || [])) if (f.type) console.log(`  floor ${f.k}: ${f.type}, ${f.pps} presses/s, longest gap ${f.maxGap} s (door ${f.doorGap} s), of ${f.cands} candidates`);
