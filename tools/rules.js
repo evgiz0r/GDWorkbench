@@ -35,7 +35,7 @@
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
-//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added (tools/bareblocks.js)
+//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added, or a GRID row dressed block by block (tools/bareblocks.js)
 //   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
@@ -137,7 +137,7 @@ function rulesOf(file, opts = {}) {
   try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
-  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)

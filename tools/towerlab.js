@@ -78,7 +78,9 @@ function make(o = {}) {
   // top, for like another 10 seconds after i finish. it should just stop"): 90 columns (~8.7 s, was 110 ~10.6 s), the least
   // that holds the trophy's landing, its sign and the 5 s signature apart; v14 (Evgeni on v13: "the whole few seconds of end are meh
   // with texts overlapping on that trophy"): 110 again, so "YOU DEFEATED THE TOWER" fades out before the signature comes in
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
+  // v18 (Evgeni 2026-12-01 on v17: "the ending is too long, just finish 3-4 seconds after last floor"): 42 columns (~4 s at
+  // ~10.4 columns a second); the trophy, its words and the signature share those seconds side by side
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 42 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -102,7 +104,8 @@ function make(o = {}) {
     const B = require("./bandroof.js").solidify(L, events, { all: faces }); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
     // v16 (Evgeni on v15 floor 1: "there is room for fly about us in the structures"): every flying stretch's band roof is a
     // solid row (bandroof all), dressed like the blocks round it (a "plaster" row otherwise)
-    if (faces && B.added.length) { const n = require("./dressblock.js").dressLike({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 1)); console.log(`  band roof rows dressed: ${n} deco`); }
+    // v18: dressed as whole runs (dressblock.dressRun: the structure's strips stretched over each row), not block by block
+    if (faces && B.added.length) { const n = require("./dressblock.js").dressRun({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 211).map(q => { const w = 30 * +q.props[128]; return { x0: q.x - w / 2 + 15, x1: q.x + w / 2 - 15, y: q.y }; })); console.log(`  band roof rows dressed: ${n} deco`); }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
     // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
