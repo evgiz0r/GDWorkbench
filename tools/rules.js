@@ -222,6 +222,7 @@ function rulesOf(file, opts = {}) {
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
+  try { const D = require("./decorate.js"); add("mark gap", D.markGaps(L.level.objects, w).map(q => `${q.up ? "floor" : "roof"} mark at block ${(q.x / 30 - 0.5).toFixed(1)} sits ${q.gap} from the face as drawn (want ${D.INDICATOR.lift}; Evgeni 2026-12-01: "distances are not fully consistent ... ground/roof"; make.js --look places them again)`)); } catch (e) { add("mark gap", ["error: " + e.message]); }
   { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
