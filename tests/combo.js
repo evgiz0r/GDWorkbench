@@ -22,6 +22,14 @@ try {
     assert.ok(bal && bal.ratio >= 1 && (bal.ok === bal.ratio <= C.RATIO), "balance");
     assert.ok(Array.isArray(sk), "skips");
     res.push(`${a}+${b}: ${r.seconds.toFixed(1)} s, ${p.A.presses}+${p.B.presses} presses, ${sk.length} skips, ${bal.ratio}x`); }
+  // three pieces (buildN): in order, clear with the join fix per join, stats per section and per join
+  { const c = C.buildN([mk("opencube", "normal", 3), mk("fly", "normal", 4), mk("staircase", "normal", 5)], { GD, SJ, PR }); let r = C.play(c, GD);
+    for (let g = 0; g < 3 && !r.ok && r.where === "join"; g++) { const f = C.fixJoin(c, GD, { join: r.join }); if (!f.events) break; c.events = c.events.concat(f.events).sort((p, q) => p.tick - q.tick); r = C.play(c, GD); }
+    assert.strictEqual(c.secs.length, 3); assert.ok(c.secs.every((q, k) => !k || q.x0 >= c.secs[k - 1].x1), "sections in order");
+    assert.ok(r.ok, `3 pieces clear (${r.where} col ${r.dieCol})`);
+    const p = C.pace(c), bal = C.balance(c, GD);
+    assert.strictEqual(p.secs.length, 3); assert.strictEqual(p.joins.length, 2); assert.strictEqual(bal.secs.length, 3); assert.strictEqual(bal.steps.length, 2);
+    res.push(`3 pieces: ${r.seconds.toFixed(1)} s, presses ${p.secs.map(q => q.presses).join("+")}, across joins ${p.joins.map(q => q.across).join(" / ")} s, ${bal.ratio}x`); }
   // the page build
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "genlab-")), g = require("../tools/genlab.js").build({ out });
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");

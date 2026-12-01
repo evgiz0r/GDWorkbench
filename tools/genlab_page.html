@@ -2,6 +2,13 @@
      Evgeni 2026-12-01: "a workbook specific about the layout generation ... 2 sections combined, i would be able to select two
      sides and generate a 2 section. then we will see some stats - how long, how long without skips, how to add blockers, how
      to make them balanced, which layouts are not working properly today".
+     v2, Evgeni 2026-12-01: "i want the layout just static with the path. Where i can view the path. No snapping to grid. I want
+     to be able and do also more sections. I want performance per section, joining. It should be easy to generate, view the
+     result, feedback the specific generation, or feedback on specific generator. All collapsible and organized data i want to
+     iterate with it on the phone as well".
+     So: any number of sections; the layout drawn STATIC (a canvas of the whole combo, the real path the planned presses fly, free
+     pan / pinch zoom, no grid); performance cards per section and per join; feedback on one generation (a section of a run, or
+     the run) and on a generator (a note + his 0-10). The viewer (replay / 🎮 play) stays, folded away until ▶ play.
      Everything runs in the page: window.SectionGen (tools/sectiongen.js), PlanReplay, SceneJoin, Combo (lib/combo.js), the
      viewer's GD (physics + difficulty). Viewer globals used: ALL, pick, L, t, P, playing, setPlay, syncSong, draw, lastTick,
      BOARDHOST, phoneDb. -->
@@ -10,31 +17,46 @@
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
-#gl,#gl2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff)}
+/* the viewer is folded away until ▶ play (the lab's own view is the static layout) */
+body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > #mlane, body.glHide > #scrub, body.glHide > #clock, body.glHide > main, body.glHide > #songCredit, body.glHide > #stagebar, body.glHide > #secbar, body.glHide > #varbar, body.glHide > #labbar { display:none !important }
+#gl,#gl2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff);box-sizing:border-box}
 .glw .glTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-right:150px}
 .glw h1.title{font-size:18px;margin:0;color:var(--cube,#3dffb0)}
 .glw .band{margin:8px 0;background:var(--panel,#160d33);border-radius:10px;padding:2px 12px}
-.glw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.glw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none;flex-wrap:wrap}
 .glw .fold-h::before{content:"▾";color:var(--dim,#8b84b8);width:10px}
 .glw .band.folded .fold-h::before{content:"▸"}
 .glw .band.folded > .bd{display:none}
 .glw .ds{color:var(--dim,#8b84b8);font-size:12px}
-.glw button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff)}
+.glw button{font:13px system-ui;padding:5px 10px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff);min-height:32px}
 .glw button.main{background:#2b5cff;border-color:#2b5cff;font-weight:600}
+.glw button.on{background:#3b2f73;border-color:#6aa7ff}
+.glw button.sm{min-height:26px;padding:2px 7px;font-size:12px}
 .glw button:disabled{opacity:.5}
-.glw select,.glw input{font:13px system-ui;padding:3px 5px;border-radius:6px;border:1px solid #3b2f73;background:#120b2c;color:var(--ink,#e8e4ff)}
+.glw select,.glw input{font:13px system-ui;padding:4px 5px;border-radius:6px;border:1px solid #3b2f73;background:#120b2c;color:var(--ink,#e8e4ff);max-width:100%}
 .glw input[type=number]{width:74px}
-.glw .sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:6px}
-.glw .side{background:#1d1342;border-radius:8px;padding:8px 10px;border-left:4px solid #6aa7ff}
-.glw .side.b{border-left-color:#ff9a3d}
-.glw .side .h{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
-.glw .side label{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;color:var(--dim,#8b84b8)}
-.glw .side .cn{font-size:12px;color:var(--dim,#8b84b8);margin-top:4px;min-height:16px}
+.glw .secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;padding-bottom:6px}
+.glw .sec{background:#1d1342;border-radius:8px;padding:6px 10px 8px;border-left:4px solid var(--c,#6aa7ff)}
+.glw .sec .h{font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.glw .sec .h .sp{flex:1}
+.glw .sec label{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;color:var(--dim,#8b84b8)}
+.glw .sec .cn{font-size:12px;color:var(--dim,#8b84b8);margin-top:3px}
+.glw .addsec{border:1px dashed #3b2f73;border-radius:8px;display:flex;align-items:center;justify-content:center;min-height:60px}
 .glw .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:8px}
 .glw details.more{display:inline-block}
-.glw details.more summary{list-style:none;font-size:13px;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;display:inline-block}
+.glw details.more summary{list-style:none;font-size:13px;padding:5px 10px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;display:inline-block}
 .glw details.more[open] .mr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .glw #glSt{font-size:13px}
+.glw .cvw{position:relative;border-radius:8px;overflow:hidden;background:#0b0620;touch-action:none}
+.glw #glCv{display:block;width:100%;height:300px;cursor:grab}
+.glw .cvbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0 8px}
+.glw .perf{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding-bottom:8px}
+.glw .pc{background:#1d1342;border-radius:8px;padding:6px 10px;font-size:13px;border-left:4px solid var(--c,#6aa7ff)}
+.glw .pc.j{border-left-color:#8b84b8;background:#171033}
+.glw .pc.sel{box-shadow:0 0 0 2px #ffd24d}
+.glw .pc .t{font-weight:700;margin-bottom:2px}
+.glw .pc .r{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #241a52;padding:1px 0}
+.glw .pc .r span:last-child{font-variant-numeric:tabular-nums;text-align:right}
 .glw table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:8px}
 .glw th,.glw td{padding:3px 6px;border-bottom:1px solid #241a52;text-align:left;vertical-align:top}
 .glw th{color:var(--dim,#8b84b8);font-weight:500;font-size:12px}
@@ -42,83 +64,126 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .glw .ok{color:#3dffb0}.glw .bad{color:#ff5b82}.glw .warn{color:#ffd24d}
 .glw .chip{display:inline-block;padding:1px 7px;border-radius:9px;background:#231848;font-size:12px;margin:1px 3px 1px 0}
 .glw .chip.bad{background:#4a1530;color:#ffd0dc}.glw .chip.ok{background:#14402f;color:#c9ffe9}.glw .chip.warn{background:#463a12;color:#fff0b8}
-.glw .bar{display:inline-block;height:9px;border-radius:4px;background:#6aa7ff;vertical-align:middle}
-.glw .bar.b{background:#ff9a3d}
+.glw .bar{display:inline-block;height:8px;border-radius:4px;background:#6aa7ff;vertical-align:middle;margin-right:4px}
 .glw .how{background:#120b2c;border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:13px}
-.glw textarea{width:100%;min-height:40px;background:#120b2c;color:var(--ink,#e8e4ff);border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px;resize:vertical;box-sizing:border-box}
+.glw details.sub{margin:4px 0 8px}
+.glw details.sub > summary{font-size:13px;color:var(--dim,#8b84b8);list-style:none}
+.glw details.sub > summary::before{content:"▸ "}
+.glw details.sub[open] > summary::before{content:"▾ "}
+.glw textarea{width:100%;min-height:44px;background:#120b2c;color:var(--ink,#e8e4ff);border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px;resize:vertical;box-sizing:border-box}
+.glw .fb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:6px}
+.glw .fbc{background:#1d1342;border-radius:8px;padding:6px 10px 8px}
+.glw .fbc .h{font-weight:700;margin-bottom:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.glw .votes{display:flex;gap:6px;margin:4px 0}
+.glw .past{font-size:12px;margin-top:6px}
+.glw .past div{border-top:1px solid #241a52;padding:2px 0}
+.glw input[type=range]{width:140px;vertical-align:middle}
 .glw .pw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;padding-bottom:8px}
 .glw .pwc{background:#1d1342;border-radius:8px;padding:6px 9px;font-size:13px}
 .glw .pwc .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#8b84b8)}
 #glFoldAll{margin-left:auto}
-@media (max-width:700px){.glw .glTop{padding-right:0}.glw .sides{grid-template-columns:1fr}}
+@media (max-width:700px){.glw .glTop{padding-right:0}.glw .fb{grid-template-columns:1fr}.glw #glCv{height:240px}#gl,#gl2{padding:6px 10px 4px}}
 </style>
 <div id="gl" class="glw">
-  <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds">two generated sections, joined, made right here in the page</span><button id="glFoldAll" title="fold or open every section">fold all</button></div>
-  <div class="band" data-fold="gl-gen"><h2 class="fold-h" role="button" tabindex="0">Generate <span class="ds" id="glGenSum"></span></h2><div class="bd">
-    <div class="sides">
-      <div class="side a" data-side="A"><div class="h"><span>A · first</span><span class="ds" data-sst="A"></span></div><div data-form="A"></div><div class="cn" data-cn="A"></div></div>
-      <div class="side b" data-side="B"><div class="h"><span>B · second</span><span class="ds" data-sst="B"></span></div><div data-form="B"></div><div class="cn" data-cn="B"></div></div>
-    </div>
-    <div class="acts"><button class="main" id="glGo" title="make A and B, join them, open the combo in the viewer below">⚡ generate</button><button id="glNew" title="new random seeds on both sides, then generate">🎲 new seeds</button>
-      <details class="more" data-keep="gl-more"><summary>▸ more</summary><div class="mr"><button id="glBal" title="lower the harder side a tier (or raise the easier one) until the two are within 2.5x">⚖ balance it</button><button id="glBlk" title="the same seeds with sectiongen's blockers pass off and on, side by side">🧱 blockers off vs on</button><button id="glSwap" title="swap A and B">⇄ swap A / B</button><button id="glRandom" title="random types on both sides">🎰 random types</button></div></details>
+  <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds">generated sections, joined, made right here in the page</span><button id="glFoldAll" title="fold or open every section">fold all</button></div>
+  <div class="band" data-fold="gl-gen"><h2 class="fold-h" role="button" tabindex="0">Sections <span class="ds" id="glGenSum"></span></h2><div class="bd">
+    <div class="secs" id="glSecs"></div>
+    <div class="acts"><button class="main" id="glGo" title="make every section, join them, draw the layout">⚡ generate</button><button id="glNew" title="new random seeds on every section, then generate">🎲 new seeds</button>
+      <details class="more" data-keep="gl-more"><summary>▸ more</summary><div class="mr"><button id="glBal" title="lower the hardest section a tier (or raise the easiest) until all are within 2.5x">⚖ balance it</button><button id="glBlk" title="the same seeds with sectiongen's blockers pass off and on">🧱 blockers off vs on</button><button id="glRandom" title="random types on every section">🎰 random types</button></div></details>
       <span id="glSt" class="ds"></span></div>
   </div></div>
-</div>
-<!--LAB-SPLIT: the rest goes under the level's canvas (tools/genlab.js), so the combo is on screen without scrolling -->
-<div id="gl2" class="glw">
-<!--LAB-LIBS-->
-  <div class="band" data-fold="gl-stats"><h2 class="fold-h" role="button" tabindex="0">This combo <span class="ds" id="glStSum">nothing made yet</span></h2><div class="bd" id="glStats"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
+  <div class="band" data-fold="gl-lay"><h2 class="fold-h" role="button" tabindex="0">Layout <span class="ds" id="glLaySum">nothing made yet</span></h2><div class="bd">
+    <div class="cvw"><canvas id="glCv"></canvas></div>
+    <div class="cvbar"><button id="glFitH" title="fit the height (drag to pan, pinch or wheel to zoom)">⤢ fit</button><button id="glFitAll" title="the whole combo across the width">↔ all</button><button id="glZo" class="sm">−</button><button id="glZi" class="sm">+</button>
+      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
+      <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix</span></div>
+  </div></div>
+  <div class="band" data-fold="gl-perf"><h2 class="fold-h" role="button" tabindex="0">Performance <span class="ds" id="glPerfSum"></span></h2><div class="bd" id="glPerf"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
+  <div class="band" data-fold="gl-fb"><h2 class="fold-h" role="button" tabindex="0">Feedback <span class="ds" id="glFbSum"></span></h2><div class="bd">
+    <div class="fb">
+      <div class="fbc"><div class="h">This generation <select id="glFbPart"></select></div><div class="ds" id="glFbWhat">make one first</div>
+        <div class="votes"><button id="glUp" title="good generation">👍</button><button id="glDown" title="bad generation">👎</button></div>
+        <textarea id="glFbNote" placeholder="what is good or wrong in this one (saves as you type)"></textarea><div class="ds" id="glFbSt"></div></div>
+      <div class="fbc"><div class="h">This generator <select id="glGnType"></select></div><div class="ds" id="glGnWhat"></div>
+        <div style="margin:4px 0"><span class="ds">your rating</span> <input type="range" id="glGnScore" min="0" max="10" step="1"> <b id="glGnScoreV">–</b></div>
+        <textarea id="glGnNote" placeholder="a note on this generator in general (saves as you type)"></textarea><div class="ds" id="glGnSt"></div>
+        <div class="past" id="glGnPast"></div></div>
+    </div>
+    <details class="sub" data-keep="gl-labnote"><summary>a note about the lab itself</summary><textarea id="glNote" placeholder="a note on the lab (saves as you type)"></textarea></details>
+    <div class="acts"><button class="main" id="glSend" title="sends every note and vote not sent yet, with what each is about">📨 send to Claude</button><span class="ds" id="glSendSt"></span></div>
+  </div></div>
   <div class="band" data-fold="gl-hist"><h2 class="fold-h" role="button" tabindex="0">History <span class="ds" id="glHSum"></span></h2><div class="bd" id="glHist"></div></div>
   <div class="band" data-fold="gl-broken"><h2 class="fold-h" role="button" tabindex="0">Which generators misbehave today <span class="ds" id="glBSum"></span></h2><div class="bd">
     <div class="acts"><button class="main" id="glCheck" title="every type at normal and hard, 2 seeds each, made and checked in this page; rows stream in as they finish">🔬 live check, all types</button><span class="ds" id="glCkSt"></span></div>
     <div id="glBroken"></div></div></div>
   <div class="band" data-fold="gl-issues"><h2 class="fold-h" role="button" tabindex="0">Open play-test issues <span class="ds" id="glISum"></span></h2><div class="bd" id="glIssues"></div></div>
   <div class="band pw-band" id="pagework" data-fold="gl-work"><h2 class="fold-h" role="button" tabindex="0">🛠 This page's work <span class="ds" id="pwsum"></span></h2><div class="bd"><div class="pw" id="pwbody"></div></div></div>
-  <div class="band" data-fold="gl-send"><h2 class="fold-h" role="button" tabindex="0">Notes to Claude <span class="ds" id="glSendSum"></span></h2><div class="bd" style="padding-bottom:8px"><textarea id="glNote" placeholder="a note on the lab or the combo on screen (saves as you type)"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="main" id="glSend" title="sends your note (with the combo on screen) to Claude">📨 send to Claude</button><span class="ds" id="glSendSt"></span></div></div></div>
+  <div class="band" id="glViewBand" data-fold="gl-view"><h2 class="fold-h" role="button" tabindex="0" id="glViewH">▶ The viewer <span class="ds">replay or 🎮 play the combo (opens below)</span></h2><div class="bd"></div></div>
+</div>
+<!--LAB-SPLIT: the rest goes under the viewer (tools/genlab.js) -->
+<div id="gl2" class="glw">
+<!--LAB-LIBS-->
 </div>
 <script>
 (function () {
   "use strict";
   const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const KEY = "genlab:v1", TPS = 240;
-  let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const KEY = "genlab:v2", TPS = 240, MAXS = 8, LET = "ABCDEFGH";
+  const COL = ["#6aa7ff", "#ff9a3d", "#3dffb0", "#ff5ad2", "#ffe14d", "#b48cff", "#4de1ff", "#ff6b6b"];
+  let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem("genlab:v1") || "{}"); } catch (e) {}
   const saveView = () => { try { localStorage.setItem(KEY, JSON.stringify(VIEW)); } catch (e) {} };
-  VIEW.folds = VIEW.folds || { "gl-issues": true, "gl-work": true };
-  VIEW.sides = VIEW.sides || { A: { type: "opencube", tier: "normal", seed: 3, cols: 40, blk: "auto" }, B: { type: "flappy", tier: "normal", seed: 5, cols: 40, blk: "auto" } };
-  let DATA = null, DB = null, RUNS = [], CHECK = [], CUR = null, BUSY = false, PW = [], NOTE = null;
+  VIEW.folds = VIEW.folds || { "gl-issues": true, "gl-work": true, "gl-broken": true, "gl-hist": true, "gl-view": true };
+  // v1 kept two sides {A, B}: carry them over as the first two sections
+  if (!Array.isArray(VIEW.secs)) VIEW.secs = VIEW.sides ? [VIEW.sides.A, VIEW.sides.B].filter(Boolean) : [{ type: "opencube", tier: "normal", seed: 3, cols: 40, blk: "auto" }, { type: "flappy", tier: "normal", seed: 5, cols: 40, blk: "auto" }];
+  delete VIEW.sides; VIEW.lay = VIEW.lay || { path: true, press: true };
+  let DATA = null, DB = null, RUNS = [], CHECK = [], CUR = null, BUSY = false, PW = [], NOTE = null, SEL = -1, FB = {}, GN = {};
   const yieldUI = () => new Promise(r => setTimeout(r, 0));
-  const ms = x => x < 1000 ? Math.round(x) + " ms" : (x / 1000).toFixed(1) + " s";
+  const ms = x => x == null ? "–" : x < 1000 ? Math.round(x) + " ms" : (x / 1000).toFixed(1) + " s";
   const hm = s => { try { return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
   const nameOf = k => ((DATA && DATA.types.find(t => t.key === k)) || {}).name || k;
   const deps = () => ({ GD: window.GD, SJ: window.SceneJoin, PR: window.PlanReplay });
   const rp = (z, o) => window.PlanReplay.replay(z, Object.assign(deps(), o || {}));
+  const who = () => VIEW.who || (VIEW.who = Math.random().toString(36).slice(2, 7), saveView(), VIEW.who);
+  const clone = o => JSON.parse(JSON.stringify(o));
 
   // ---- folds (PREFERENCES.md: every section folds, remembered, "fold all") ----
-  function applyFolds() { for (const b of document.querySelectorAll(".glw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]); }
+  function applyFolds() { for (const b of document.querySelectorAll(".glw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]);
+    document.body.classList.toggle("glHide", !!VIEW.folds["gl-view"]); }
   document.addEventListener("click", e => { const h = e.target.closest && e.target.closest(".glw .fold-h"); if (!h) return;
-    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds(); });
+    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds();
+    if (b.dataset.fold === "gl-lay" && !VIEW.folds["gl-lay"]) drawLayout();
+    if (b.dataset.fold === "gl-view" && !VIEW.folds["gl-view"]) showViewer(); });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("fold-h") && e.target.closest(".glw")) { e.preventDefault(); e.target.click(); } });
   $("glFoldAll").onclick = () => { const bs = [...document.querySelectorAll(".glw [data-fold]")], all = bs.every(b => VIEW.folds[b.dataset.fold]);
-    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); };
+    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); drawLayout(); };
 
-  // ---- the two side forms ----
-  function form(sd) { const s = VIEW.sides[sd], T = DATA.types;
-    return `<label>type <select data-k="type">${T.map(t => `<option value="${esc(t.key)}"${t.key === s.type ? " selected" : ""}>${esc(t.name)}${t.rating != null ? " ★" + t.rating : ""}</option>`).join("")}</select></label>`
+  // ---- the section cards ----
+  function card(k) { const s = VIEW.secs[k], T = DATA.types;
+    return `<div class="sec" style="--c:${COL[k % COL.length]}"><div class="h"><span>${LET[k]}</span><span class="ds" data-sst="${k}"></span><span class="sp"></span>`
+      + `${k ? `<button class="sm" data-mv="${k}" title="move left">◀</button>` : ""}<button class="sm" data-dup="${k}" title="add a copy after it (new seed)">⧉</button>${VIEW.secs.length > 1 ? `<button class="sm" data-rm="${k}" title="remove this section">✕</button>` : ""}</div>`
+      + `<div data-form="${k}"><label>type <select data-k="type">${T.map(t => `<option value="${esc(t.key)}"${t.key === s.type ? " selected" : ""}>${esc(t.name)}${t.rating != null ? " ★" + t.rating : ""}</option>`).join("")}</select></label>`
       + `<label>tier <select data-k="tier">${DATA.tiers.map(t => `<option${t === s.tier ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>seed <input type="number" data-k="seed" value="${+s.seed}"></label>`
       + `<label>length <select data-k="cols">${[24, 32, 40, 60, 80, 120].map(c => `<option value="${c}"${c === +s.cols ? " selected" : ""}>${c} cols · ${(c / 10.4).toFixed(1)} s</option>`).join("")}</select></label>`
-      + `<label title="sectiongen's blockers pass: auto = the share typebuild uses at this tier">blockers <select data-k="blk">${[["auto", "auto (by tier)"], ["off", "off"], ["max", "max (0.7)"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label>`; }
-  function renderForms() { for (const sd of ["A", "B"]) { document.querySelector(`[data-form="${sd}"]`).innerHTML = form(sd);
-    const t = DATA.types.find(q => q.key === VIEW.sides[sd].type); document.querySelector(`[data-cn="${sd}"]`).textContent = t ? t.concept : ""; } }
+      + `<label title="sectiongen's blockers pass: auto = the share typebuild uses at this tier">blockers <select data-k="blk">${[["auto", "auto"], ["off", "off"], ["max", "max"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
+      + `<div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
+  function renderSecs() { $("glSecs").innerHTML = VIEW.secs.map((s, k) => card(k)).join("") + (VIEW.secs.length < MAXS ? `<button class="addsec" id="glAdd" title="add a section at the end">➕ add a section</button>` : "");
+    $("glGenSum").textContent = `${VIEW.secs.length} section${VIEW.secs.length > 1 ? "s" : ""} · ${VIEW.secs.map(s => nameOf(s.type)).join(" → ")}`; }
   document.addEventListener("change", e => { const el = e.target, f = el.closest && el.closest("[data-form]"); if (!f) return;
-    const s = VIEW.sides[f.dataset.form]; s[el.dataset.k] = el.dataset.k === "seed" || el.dataset.k === "cols" ? +el.value : el.value; saveView();
-    if (el.dataset.k === "type") renderForms(); });
+    const s = VIEW.secs[+f.dataset.form]; s[el.dataset.k] = el.dataset.k === "seed" || el.dataset.k === "cols" ? +el.value : el.value; saveView(); if (el.dataset.k === "type") renderSecs(); else renderSecs(); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#glSecs button"); if (!b) return; const S = VIEW.secs;
+    if (b.id === "glAdd") { const l = S[S.length - 1] || { tier: "normal", cols: 40, blk: "auto" }, T = DATA.types, used = new Set(S.map(q => q.type));
+      const t = (T.find(q => !used.has(q.key)) || T[0]).key; S.push({ type: t, tier: l.tier, seed: 1 + Math.floor(Math.random() * 999), cols: l.cols, blk: l.blk }); }
+    else if (b.dataset.rm) S.splice(+b.dataset.rm, 1);
+    else if (b.dataset.dup) { const k = +b.dataset.dup; if (S.length < MAXS) S.splice(k + 1, 0, Object.assign(clone(S[k]), { seed: 1 + Math.floor(Math.random() * 99999) })); }
+    else if (b.dataset.mv) { const k = +b.dataset.mv; [S[k - 1], S[k]] = [S[k], S[k - 1]]; }
+    saveView(); renderSecs(); });
 
-  // ---- making one side: sectiongen in the page, as typebuild calls it (blockers / quick flips by tier, release windows) ----
-  function optsOf(s, over) { const blk = s.blk === "off" ? 0 : s.blk === "max" ? 0.7 : DATA.blockShare[s.tier] || 0;
-    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rp, pageSim: true, window: false, blockers: blk, quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true }, over || {}); }
-  // -> {z, ms: all seeds, keptMs: the kept seed alone, tries: seeds sectiongen made inside, thrown: [{seed, why}]}
-  async function makeSide(sd, s, over) {
+  // ---- making one section: sectiongen in the page, as typebuild calls it (blockers / quick flips by tier, release windows) ----
+  const shareOf = s => s.blk === "off" ? 0 : s.blk === "max" ? 0.7 : DATA.blockShare[s.tier] || 0;
+  function optsOf(s, over) { return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rp, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true }, over || {}); }
+  // -> {z, ms: all seeds, keptMs: the kept seed alone, tries, thrown: [{seed, why}]}
+  async function makeSide(s, over) {
     const SG = window.SectionGen, thrown = []; let total = 0, seed = +s.seed, z = null, inner = 1;
     for (let k = 0; k < 4; k++) { const o = optsOf(s, Object.assign({ seed }, over)), t0 = performance.now(); let err = null;
       try { z = SG.make(s.type, o); } catch (e) { err = e; z = null; }
@@ -128,57 +193,67 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
         break; }
       thrown.push({ seed, why: err ? "error: " + err.message : z && z.planDies ? `plan dies at col ${z.planDies.col} (${z.planDies.why || "?"})` : "no plan" }); seed += 1; z = null; }
     if (!z) return { z: null, ms: total, keptMs: null, tries: thrown.length, thrown };
-    // the kept seed alone: made again from it (the time a first-try generation would have taken)
     let keptMs = total; if (thrown.length) { const t0 = performance.now(); try { SG.make(s.type, optsOf(s, Object.assign({ seed: z.seedUsed || seed }, over))); } catch (e) {} keptMs = performance.now() - t0; await yieldUI(); }
     return { z, ms: total, keptMs, seed: z.seedUsed || seed, tries: thrown.reduce((a, q) => a + (q.inner ? inner - 1 : 1), 0) + 1, thrown };
   }
 
-  // ---- generate: A, B, join, open, then the stats as each one is measured ----
+  // ---- generate: every section, the joins (a fix per join, else the section after it again), then the stats as measured ----
   function status(m) { $("glSt").textContent = m; }
-  function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glBal", "glBlk", "glCheck"]) { const e = $(id); if (e) e.disabled = b; } }
+  function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glBal", "glBlk", "glCheck", "glRandom"]) { const e = $(id); if (e) e.disabled = b; } }
+  const sst = (k, m) => { const e = document.querySelector(`[data-sst="${k}"]`); if (e) e.textContent = m; };
   async function generate(o = {}) {
-    if (BUSY) return; lock(true); const T0 = performance.now(), sides = JSON.parse(JSON.stringify(o.sides || VIEW.sides)), log = [];
+    if (BUSY) return; lock(true); const T0 = performance.now(), secs = clone(o.secs || VIEW.secs), log = [];
     try {
-      const C = window.Combo, GD = window.GD; let mA = null, mB = null, c = null, r = null, fix = null, joinRerolls = 0;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        if (!mA) { status("making A…"); document.querySelector('[data-sst="A"]').textContent = "making…"; mA = await makeSide("A", sides.A, o.overA); document.querySelector('[data-sst="A"]').textContent = mA.z ? ms(mA.ms) : "failed"; }
-        if (!mA.z) { status("A failed: " + (mA.thrown.slice(-1)[0] || {}).why); break; }
-        status("making B…"); document.querySelector('[data-sst="B"]').textContent = "making…"; mB = await makeSide("B", sides.B, o.overB); document.querySelector('[data-sst="B"]').textContent = mB.z ? ms(mB.ms) : "failed";
-        if (!mB.z) { status("B failed: " + (mB.thrown.slice(-1)[0] || {}).why); break; }
-        status("joining…"); await yieldUI();
-        const tj = performance.now(); c = C.build(mA.z, mB.z, deps()); r = C.play(c, GD);
-        if (!r.ok && r.where === "join") { status("the plans don't meet in the join: searching one input there…"); await yieldUI();
-          const f = C.fixJoin(c, GD); fix = { tries: f.tries, ok: !!f.events, ms: performance.now() - tj };
-          if (f.events) { c.evJ = f.events; c.events = c.events.concat(f.events).sort((p, q) => p.tick - q.tick); r = C.play(c, GD); } }
+      const C = window.Combo, GD = window.GD, M = [], J = secs.slice(1).map(() => ({ ms: 0, tries: 0, fixed: false, rerolls: 0 }));
+      let c = null, r = null, joinMs = 0;
+      for (let k = 0; k < secs.length; k++) { status(`making ${LET[k]} (${k + 1} of ${secs.length})…`); sst(k, "making…");
+        M[k] = await makeSide(secs[k]); sst(k, M[k].z ? ms(M[k].ms) : "failed");
+        if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); return; } }
+      for (let round = 0; round < 3 * secs.length; round++) {
+        status("joining…"); await yieldUI(); const tj = performance.now();
+        c = C.buildN(M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
+        // a plan that dies in a join: one input searched there (each join in turn), the fixes kept
+        for (let g = 0; g < secs.length && !r.ok && r.where === "join" && r.join; g++) { const k = r.join, t0 = performance.now();
+          status(`join ${LET[k - 1]}→${LET[k]}: the plans don't meet, searching one input…`); await yieldUI();
+          const f = C.fixJoin(c, GD, { join: k }); J[k - 1].ms += performance.now() - t0; J[k - 1].tries += f.tries;
+          if (!f.events) break; J[k - 1].fixed = true; c.evJ = c.evJ.concat(f.events); c.events = c.events.concat(f.events).sort((p, q) => p.tick - q.tick); r = C.play(c, GD); }
         if (r.ok) break;
-        // not fixable: B again from the next seed (A stays), as typebuild rerolls the later section
-        log.push({ seedA: mA.seed, seedB: mB.seed, where: r.where, col: r.dieCol, why: r.why }); joinRerolls++; sides.B.seed = (mB.seed || +sides.B.seed) + 1; fix = null; }
+        // dies in a section or an unfixable join: the section where it dies (or the one after the join) again from the next seed
+        const k = r.where === "join" && r.join ? r.join : Math.max(0, LET.indexOf(r.where));
+        log.push({ where: r.where, join: r.join, col: r.dieCol, why: r.why, seeds: M.map(m => m.seed) });
+        if (r.where === "join" && r.join) J[r.join - 1].rerolls++;
+        secs[k].seed = (M[k].seed || +secs[k].seed) + 1; status(`dies in ${r.where} at col ${r.dieCol}: ${LET[k]} again from seed ${secs[k].seed}…`); sst(k, "again…");
+        const m2 = await makeSide(secs[k]); m2.ms += M[k].ms; m2.thrown = M[k].thrown.concat([{ seed: M[k].seed, why: `combo died in ${r.where} col ${r.dieCol}` }], m2.thrown); m2.tries += M[k].tries;
+        M[k] = m2; sst(k, m2.z ? ms(m2.ms) : "failed"); if (!m2.z) break; }
       const total = performance.now() - T0;
-      if (!c || !r || !r.ok) { status(`no combo that clears after ${joinRerolls} reroll(s) (${ms(total)})`); CUR = { failed: true, sides, mA, mB, log, total, joinRerolls }; render(); return; }
-      const n = RUNS.length + 1, nm = `lab ${n} · ${nameOf(sides.A.type)} + ${nameOf(sides.B.type)} (${sides.A.tier}/${sides.B.tier})${o.tag ? " · " + o.tag : ""}`;
+      if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); return; }
+      const n = RUNS.length + 1, nm = `lab ${n} · ${secs.map(s => nameOf(s.type)).join(" + ")}${o.tag ? " · " + o.tag : ""}`;
       const file = `lab/run${n}.gdlvl`, levelStr = GD.serializeLevel({ header: c.header, objects: c.objects });
-      CUR = { n, name: nm, file, at: new Date().toISOString(), sides, mA, mB, c, r, fix, log, joinRerolls, total, keptTotal: (mA.keptMs || 0) + (mB.keptMs || 0) + (fix ? fix.ms : 0), tag: o.tag || "" };
-      addEntry(nm, file, levelStr, c.events, r.ok);
-      if (!o.noOpen) openIn(file, 0, "play");
-      status(`made in ${ms(total)} · measuring…`); render();
-      // the stats, streamed: pace now, then skips, blockers, lazy, balance (the slow one, ~1-4 s)
+      CUR = { n, key: who() + "-" + Date.now(), name: nm, file, at: new Date().toISOString(), secs, M, J, c, r, log, joinMs, total,
+        keptTotal: M.reduce((a, m) => a + (m.keptMs || 0), 0) + J.reduce((a, j) => a + j.ms, 0), tag: o.tag || "" };
+      SEL = -1; addEntry(nm, file, levelStr, c.events, r.ok);
+      if (!VIEW.folds["gl-view"] && !o.noOpen) openIn(file, 0, "play");
+      status(`made in ${ms(total)} · measuring…`); render(); drawLayout(true);
       CUR.pace = C.pace(c); render(); await yieldUI();
-      const t1 = performance.now(); CUR.skips = C.skips(c, GD); CUR.skipsMs = performance.now() - t1; render(); await yieldUI();
+      const t1 = performance.now(); CUR.skips = C.skips(c, GD); CUR.skipsMs = performance.now() - t1; render(); drawLayout(); await yieldUI();
       try { const B = window.SectionGenRequire("./blockers.js"), br = B.blockersOf(GD, c.world, c.events);
-        CUR.blk = { all: br, A: sideRows(br.rows, c, "A"), B: sideRows(br.rows, c, "B"), placedA: mA.z.blockers || [], placedB: mB.z.blockers || [] }; } catch (e) { CUR.blk = { err: e.message }; }
+        CUR.blk = { all: br, secs: c.secs.map((q, k) => Object.assign(sideRows(br.rows, c, q), { placed: (M[k].z.blockers || []).length, asked: wantOf(M[k].z, shareOf(secs[k])) })) }; } catch (e) { CUR.blk = { err: e.message }; }
       render(); await yieldUI();
       CUR.lazy = C.lazy(c, GD); render(); await yieldUI();
-      status("difficulty of each side…"); await yieldUI();
+      status("difficulty of each section…"); await yieldUI();
       try { CUR.bal = C.balance(c, GD); } catch (e) { CUR.bal = { err: e.message }; }
       status(`done · ${ms(performance.now() - T0)} with the checks`); render(); saveRun(CUR);
       return CUR;
     } finally { lock(false); }
   }
-  // blockers rows (tools/blockers.js) of one side: their gap starts inside its columns
-  function sideRows(rows, c, sd) { const a = c.tickAt(sd === "A" ? c.x0A : c.x0B) / TPS, b = c.tickAt(sd === "A" ? c.xJ1 : c.xJ2) / TPS, R = rows.filter(q => q.t >= a && q.t < b), n = R.length;
-    const f = k => n ? Math.round(100 * R.filter(k).length / n) : null; return { gaps: n, spam: f(q => q.spam), hold: f(q => q.hold), any: f(q => q.spam || q.hold), open: R.filter(q => !q.spam && !q.hold).map(q => q.t) }; }
+  // blockers rows (tools/blockers.js) of one section: their gap starts inside its columns
+  function sideRows(rows, c, q) { const a = c.tickAt(q.x0) / TPS, b = c.tickAt(q.x1) / TPS, R = rows.filter(x => x.t >= a && x.t < b), n = R.length;
+    const f = k => n ? Math.round(100 * R.filter(k).length / n) : null; return { gaps: n, spam: f(x => x.spam), hold: f(x => x.hold), any: f(x => x.spam || x.hold), open: R.filter(x => !x.spam && !x.hold).map(x => x.t) }; }
+  // blockers the pass is asked for: sectiongen blockers() takes round(share x gaps of 2.5+ columns between presses)
+  function wantOf(z, share) { const P = (z && z.presses) || [], a = p => [].concat(p)[0], b = p => Array.isArray(p) ? p[1] : a(p); let n = 0;
+    for (let i = 0; i + 1 < P.length; i++) if (a(P[i + 1]) - b(P[i]) >= 2.5) n++; return Math.round(share * n); }
 
-  // ---- the viewer: a combo is one more level in its list ----
+  // ---- the viewer: a combo is one more level in its list; folded away until ▶ play ----
   function entryIndex(file) { return typeof ALL === "undefined" ? -1 : ALL.findIndex(l => l.file === file); }
   function addEntry(name, file, level, events, ok) { if (typeof ALL === "undefined") return;
     const e = { name, file, level, solution: { ok: !!ok, kind: "plan", events } }, k = entryIndex(file);
@@ -193,78 +268,226 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
       if (how === "you") { try { BOARDHOST.play("you"); } catch (e) {} return; }
       playing = how === "play"; setPlay(); syncSong(playing); draw(); };
     go(); }
+  function showViewer(at) { VIEW.folds["gl-view"] = false; saveView(); applyFolds(); window.dispatchEvent(new Event("resize"));
+    if (CUR && CUR.file) openIn(CUR.file, at == null ? 0 : at, at == null ? "play" : null);
+    setTimeout(() => { const h = document.querySelector("body > header"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
+  $("glPlay").onclick = () => showViewer();
 
-  // ---- rendering the combo's stats ----
+  // ---- THE STATIC LAYOUT: every object where it is (no grid, no snapping), the path the plan flies, the presses ----
+  const cv = $("glCv"), cx = cv.getContext("2d"); let LV = null;   // view: {s px per unit, x0, y0 world at the canvas's left / bottom}
+  function bounds() { const c = CUR.c; let y0 = 1e9, y1 = -1e9;
+    for (const o of c.objects) { y0 = Math.min(y0, o.y - 15); y1 = Math.max(y1, o.y + 15); }
+    for (let i = 0; i < CUR.r.path.length; i += 8) { const p = CUR.r.path[i]; y0 = Math.min(y0, p.y - 15); y1 = Math.max(y1, p.y + 15); }
+    return { x0: (c.secs[0].x0 - 6) * 30, x1: c.xEnd * 30 + 30, y0: Math.min(0, y0) - 20, y1: y1 + 30 }; }
+  function fit(all) { if (!CUR || !CUR.c) return; const b = bounds(), W = cv.clientWidth, H = cv.clientHeight;
+    const s = all ? Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) : H / (b.y1 - b.y0);
+    LV = { s, x0: all ? b.x0 - (W / s - (b.x1 - b.x0)) / 2 : b.x0, y0: b.y0 - (H / s - (b.y1 - b.y0)) / 2 }; VIEW.lay.fit = all ? "all" : "h"; saveView(); drawLayout(); }
+  function drawLayout(refit) {
+    if (VIEW.folds["gl-lay"]) return;
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#0b0620"; cx.fillRect(0, 0, W, H);
+    if (!CUR || !CUR.c) { cx.fillStyle = "#8b84b8"; cx.font = "13px system-ui"; cx.fillText(CUR && CUR.failed ? "no combo that clears: see Performance" : "press ⚡ generate", 14, 24); return; }
+    if (refit || !LV) { const b = bounds(); const s = VIEW.lay.fit === "all" ? Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) : H / (b.y1 - b.y0);
+      LV = { s, x0: b.x0, y0: b.y0 - (H / s - (b.y1 - b.y0)) / 2 }; if (VIEW.lay.fit === "all") LV.x0 = b.x0 - (W / s - (b.x1 - b.x0)) / 2; }
+    const c = CUR.c, s = LV.s, X = x => (x - LV.x0) * s, Y = y => H - (y - LV.y0) * s, GD = window.GD;
+    // section and join bands, with their names
+    c.secs.forEach((q, k) => { const a = X(q.x0 * 30), b = X(q.x1 * 30);
+      cx.fillStyle = COL[k % COL.length] + (k === SEL ? "30" : "14"); cx.fillRect(a, 0, b - a, H);
+      if (k === SEL) { cx.strokeStyle = "#ffd24d"; cx.lineWidth = 2; cx.strokeRect(a + 1, 1, b - a - 2, H - 2); }
+      cx.fillStyle = COL[k % COL.length]; cx.font = "bold 13px system-ui"; const lb = `${q.id} · ${nameOf(CUR.secs[k].type)} · ${CUR.secs[k].tier}`;
+      cx.save(); cx.beginPath(); cx.rect(a, 0, b - a, H); cx.clip(); cx.fillText(lb, Math.max(a, 0) + 6, 16); cx.restore(); });
+    for (let k = 1; k < c.secs.length; k++) { const a = X(c.secs[k - 1].x1 * 30), b = X(c.secs[k].x0 * 30);
+      cx.fillStyle = "rgba(139,132,184,.10)"; cx.fillRect(a, 0, b - a, H); cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui";
+      if (b - a > 24) cx.fillText("join", a + 3, H - 6); }
+    // the ground line
+    cx.strokeStyle = "#3b2f73"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Y(0)); cx.lineTo(W, Y(0)); cx.stroke();
+    // objects, culled to the view
+    const xa = LV.x0 - 60, xb = LV.x0 + W / s + 60;
+    for (const o of c.objects) { if (o.x < xa || o.x > xb) continue; const d = GD.objInfo(o.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue;
+      const sc = +(o.props && o.props["32"]) || 1;
+      cx.save(); cx.translate(X(o.x), Y(o.y)); cx.rotate((o.rot || 0) * Math.PI / 180); cx.scale(s * sc * (o.flipX ? -1 : 1), -s * sc * (o.flipY ? -1 : 1)); cx.lineWidth = 1.5 / (s * sc);
+      if (d.kind === "solid") { const hb = d.hit || { w: 30, h: 30 }; cx.fillStyle = "#1e2a63"; cx.strokeStyle = "#5b8fff"; cx.fillRect(-hb.w / 2, -hb.h / 2, hb.w, hb.h); cx.strokeRect(-hb.w / 2, -hb.h / 2, hb.w, hb.h); }
+      else if (d.kind === "slope") { cx.beginPath(); cx.moveTo(-15, -15); cx.lineTo(15, -15); cx.lineTo(15, 15); cx.closePath(); cx.fillStyle = "#1e2a63"; cx.fill(); cx.strokeStyle = "#5b8fff"; cx.stroke(); }
+      else if (d.kind === "hazard" && d.shape === "saw") { cx.beginPath(); cx.arc(0, 0, d.r || (d.hit ? d.hit.w / 2 : 15), 0, 7); cx.fillStyle = "rgba(255,59,107,.25)"; cx.fill(); cx.strokeStyle = "#ff3b6b"; cx.stroke(); }
+      else if (d.kind === "hazard" && d.shape === "box") { const hb = d.hit; cx.fillStyle = "rgba(255,59,107,.5)"; cx.fillRect((hb.ox || 0) - hb.w / 2, (hb.oy || 0) - hb.h / 2, hb.w, hb.h); }
+      else if (d.kind === "hazard") { const top = d.shape === "smallspike" ? 0 : d.shape === "midspike" ? 4 : 15;
+        cx.beginPath(); cx.moveTo(-14, -15); cx.lineTo(14, -15); cx.lineTo(0, top); cx.closePath(); cx.fillStyle = "rgba(255,59,107,.35)"; cx.fill(); cx.strokeStyle = "#ff3b6b"; cx.stroke(); }
+      else if (d.kind === "orb") { cx.beginPath(); cx.arc(0, 0, 12, 0, 7); cx.strokeStyle = d.color || "#ffe14d"; cx.lineWidth = 3 / (s * sc); cx.stroke(); }
+      else if (d.kind === "pad") { cx.beginPath(); cx.ellipse(0, -12, 13, 4, 0, 0, 7); cx.fillStyle = d.color || "#ffe14d"; cx.fill(); }
+      else if (d.kind === "mode" || d.kind === "gravity" || d.kind === "size" || d.kind === "speed" || d.kind === "dual") { cx.beginPath(); cx.ellipse(0, 0, 10, 40, 0, 0, 7); cx.strokeStyle = d.color || "#fff"; cx.lineWidth = 3 / (s * sc); cx.stroke(); }
+      else if (d.kind === "special" || d.kind === "modifier") { cx.fillStyle = "rgba(255,255,255,.15)"; cx.fillRect(-12, -12, 24, 24); }
+      cx.restore(); }
+    // the path: where the planned presses take the player (the real physics, every 2 ticks)
+    const pth = CUR.r.path, pos = st => GD.worldXY ? GD.worldXY(st) : [st.x, st.y];
+    if (VIEW.lay.path) { cx.strokeStyle = "#3dffb0"; cx.lineWidth = 2; cx.beginPath(); let on = false;
+      for (let i = 0; i < pth.length; i += 2) { const [px, py] = pos(pth[i]); if (px < xa - 200 || px > xb + 200) { on = false; continue; } const u = X(px), v = Y(py); if (!on) { cx.moveTo(u, v); on = true; } else cx.lineTo(u, v); }
+      cx.stroke(); }
+    if (VIEW.lay.press) { const ev = c.events.slice().sort((p, q) => p.tick - q.tick), skipT = new Set((CUR.skips || []).map(q => q.tick)), fixT = new Set((c.evJ || []).filter(e => e.type === "press").map(e => e.tick));
+      for (let i = 0; i < ev.length; i++) { const e = ev[i]; if (e.type !== "press") continue; const rel = ev.find((q, k) => k > i && q.type === "release"), t1 = rel ? rel.tick : e.tick + 1;
+        const at = k => pos(pth[Math.max(0, Math.min(pth.length - 1, k))]);
+        if (t1 - e.tick > 12) { cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 4; cx.beginPath(); for (let k = e.tick; k <= t1; k += 2) { const [px, py] = at(k); k === e.tick ? cx.moveTo(X(px), Y(py)) : cx.lineTo(X(px), Y(py)); } cx.stroke(); }
+        const [px, py] = at(e.tick); cx.beginPath(); cx.arc(X(px), Y(py), 4, 0, 7); cx.fillStyle = fixT.has(e.tick) ? "#b48cff" : "#fff"; cx.fill();
+        if (skipT.has(e.tick)) { cx.beginPath(); cx.arc(X(px), Y(py), 8, 0, 7); cx.strokeStyle = "#ff9a3d"; cx.lineWidth = 2; cx.stroke(); } } }
+    if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); cx.strokeStyle = "#ff5b82"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X(px) - 7, Y(py) - 7); cx.lineTo(X(px) + 7, Y(py) + 7); cx.moveTo(X(px) + 7, Y(py) - 7); cx.lineTo(X(px) - 7, Y(py) + 7); cx.stroke(); }
+    if (W > 520) { cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui"; cx.fillText("● press  ━ hold  ◯ skippable  ● join fix", W - 230, H - 6); }
+  }
+  // pan (drag), zoom (wheel / pinch), tap a section
+  const PT = new Map(); let drag = null, pinch = null, moved = 0;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = 0;
+    if (PT.size === 1) drag = { x: e.offsetX, y: e.offsetY, lv: Object.assign({}, LV) };
+    if (PT.size === 2) { const [a, b] = [...PT.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, lv: Object.assign({}, LV) }; drag = null; } });
+  cv.addEventListener("pointermove", e => { if (!LV || !PT.has(e.pointerId)) return; PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); const H = cv.clientHeight;
+    if (pinch && PT.size === 2) { const [a, b] = [...PT.values()], f = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.d), l = pinch.lv, wx = l.x0 + pinch.m.x / l.s, wy = l.y0 + (H - pinch.m.y) / l.s;
+      LV.s = l.s * f; LV.x0 = wx - pinch.m.x / LV.s; LV.y0 = wy - (H - pinch.m.y) / LV.s; moved = 99; drawLayout(); return; }
+    if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); LV.x0 = drag.lv.x0 - dx / LV.s; LV.y0 = drag.lv.y0 + dy / LV.s; drawLayout(); } });
+  const up = e => { PT.delete(e.pointerId); if (PT.size < 2) pinch = null;
+    if (drag && moved < 6 && CUR && CUR.c && LV) { const x = LV.x0 + e.offsetX / LV.s, k = CUR.c.secs.findIndex(q => x >= q.x0 * 30 && x < q.x1 * 30); pickPart(k); }
+    if (!PT.size) drag = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { if (!LV) return; e.preventDefault(); const H = cv.clientHeight, f = Math.exp(-e.deltaY * 0.0015), wx = LV.x0 + e.offsetX / LV.s, wy = LV.y0 + (H - e.offsetY) / LV.s;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { LV.x0 += e.deltaX / LV.s; drawLayout(); return; }
+    LV.s *= f; LV.x0 = wx - e.offsetX / LV.s; LV.y0 = wy - (H - e.offsetY) / LV.s; drawLayout(); }, { passive: false });
+  const zoomBy = f => { if (!LV) return; const W = cv.clientWidth, H = cv.clientHeight, wx = LV.x0 + W / 2 / LV.s, wy = LV.y0 + H / 2 / LV.s; LV.s *= f; LV.x0 = wx - W / 2 / LV.s; LV.y0 = wy - H / 2 / LV.s; drawLayout(); };
+  $("glZi").onclick = () => zoomBy(1.4); $("glZo").onclick = () => zoomBy(1 / 1.4); $("glFitH").onclick = () => fit(false); $("glFitAll").onclick = () => fit(true);
+  const tg = (id, k) => { const b = $(id); b.classList.toggle("on", !!VIEW.lay[k]); b.onclick = () => { VIEW.lay[k] = !VIEW.lay[k]; b.classList.toggle("on", VIEW.lay[k]); saveView(); drawLayout(); }; };
+  tg("glTgPath", "path"); tg("glTgPress", "press");
+  window.addEventListener("resize", () => drawLayout());
+
+  // ---- performance: a card per section and per join ----
+  const row = (k, v, c) => `<div class="r"><span>${k}</span><span class="${c || ""}">${v}</span></div>`;
   const pct = v => v == null ? "–" : v + "%";
   const cls = (v, good, bad) => v == null ? "" : v >= good ? "ok" : v <= bad ? "bad" : "warn";
   function render() {
     const R = CUR; if (!R) return;
-    if (R.failed) { $("glStSum").textContent = "no combo"; $("glStats").innerHTML = `<div class="how bad">No combo that clears. ${esc((R.log.slice(-1)[0] || {}).where || "")}</div>` + thrownTable(R); return; }
-    const c = R.c, secA = (c.xJ1 - c.x0A) * 30 / c.dx / TPS, secB = (c.xJ2 - c.x0B) * 30 / c.dx / TPS, lvl = R.r.seconds;
-    $("glStSum").textContent = `${R.name.replace(/^lab \d+ · /, "")} · ${lvl.toFixed(1)} s · made in ${ms(R.total)}`;
-    const thrownN = (R.mA.thrown.length + R.mB.thrown.length + R.joinRerolls);
-    let h = `<table><tr><th></th><th>A · ${esc(nameOf(R.sides.A.type))} <span class="ds">${R.c.modeA} · ${R.sides.A.tier} · seed ${R.mA.seed}</span></th><th>join</th><th>B · ${esc(nameOf(R.sides.B.type))} <span class="ds">${R.c.modeB} · ${R.sides.B.tier} · seed ${R.mB.seed}</span></th><th>combo</th></tr>`;
-    h += `<tr><td>generation, all seeds</td><td class="n">${ms(R.mA.ms)}</td><td class="n">${R.fix ? ms(R.fix.ms) : "–"}</td><td class="n">${ms(R.mB.ms)}</td><td class="n"><b>${ms(R.total)}</b> <span class="ds">(with rerolls)</span></td></tr>`;
-    h += `<tr><td>generation, kept seeds only</td><td class="n">${ms(R.mA.keptMs)}</td><td class="n">${R.fix ? ms(R.fix.ms) : "–"}</td><td class="n">${ms(R.mB.keptMs)}</td><td class="n"><b>${ms(R.keptTotal)}</b> <span class="ds">(no thrown seeds)</span></td></tr>`;
-    h += `<tr><td>seeds thrown</td><td class="n ${R.mA.thrown.length ? "warn" : "ok"}">${R.mA.tries - 1}</td><td class="n ${R.joinRerolls ? "warn" : ""}">${R.fix ? (R.fix.ok ? `fixed (${R.fix.tries} tries)` : "no fix") : "clean"}${R.joinRerolls ? ` · ${R.joinRerolls} B reroll(s)` : ""}</td><td class="n ${R.mB.thrown.length ? "warn" : "ok"}">${R.mB.tries - 1}</td><td class="n">${thrownN}</td></tr>`;
-    if (R.pace) h += `<tr><td>length · presses</td><td class="n">${secA.toFixed(1)} s · ${R.pace.A.presses} (${R.pace.A.pps}/s)</td><td class="n">${R.pace.joinPresses}</td><td class="n">${secB.toFixed(1)} s · ${R.pace.B.presses} (${R.pace.B.pps}/s)</td><td class="n">${lvl.toFixed(1)} s</td></tr>`
-      + `<tr><td>longest wait for a press</td><td class="n ${R.pace.A.maxGap > 1.2 ? "warn" : ""}">${R.pace.A.maxGap} s</td><td></td><td class="n ${R.pace.B.maxGap > 1.2 ? "warn" : ""}">${R.pace.B.maxGap} s</td><td class="ds">limit 1.2 s inside a piece</td></tr>`;
-    const skA = (R.skips || []).filter(q => q.side === "A"), skB = (R.skips || []).filter(q => q.side === "B"), skJ = (R.skips || []).filter(q => q.side !== "A" && q.side !== "B");
-    if (R.skips) h += `<tr><td>skippable presses</td><td class="n ${skA.length ? "bad" : "ok"}">${skA.length}${jumps(skA)}</td><td class="n">${skJ.length}${jumps(skJ)}</td><td class="n ${skB.length ? "bad" : "ok"}">${skB.length}${jumps(skB)}</td><td class="n">${R.skips.length} <span class="ds">(${ms(R.skipsMs)})</span></td></tr>`;
-    if (R.lazy) h += `<tr><td>lazy (clears with no press / held)</td><td colspan="3" class="${R.lazy.noPress || R.lazy.held ? "bad" : "ok"}">${R.lazy.noPress ? "clears with NO press" : "no press dies ✓"} · ${R.lazy.held ? "clears HELD all the way" : "held dies ✓"}</td><td></td></tr>`;
-    if (R.blk && !R.blk.err) h += `<tr><td>blocked gaps (spam / hold)</td><td class="n">${R.blk.A.gaps} gaps: <span class="${cls(R.blk.A.spam, 60, 25)}">${pct(R.blk.A.spam)}</span> / <span class="${cls(R.blk.A.hold, 60, 25)}">${pct(R.blk.A.hold)}</span></td><td></td><td class="n">${R.blk.B.gaps} gaps: <span class="${cls(R.blk.B.spam, 60, 25)}">${pct(R.blk.B.spam)}</span> / <span class="${cls(R.blk.B.hold, 60, 25)}">${pct(R.blk.B.hold)}</span></td><td class="n">blockers placed: ${R.blk.placedA.length} + ${R.blk.placedB.length}</td></tr>`;
-    if (R.bal && !R.bal.err) { const mx = Math.max(R.bal.A.rate, R.bal.B.rate, 0.005);
-      h += `<tr><td>difficulty (v2 cost a second)</td><td class="n"><span class="bar" style="width:${Math.round(80 * R.bal.A.rate / mx)}px"></span> ${R.bal.A.rate}</td><td></td><td class="n"><span class="bar b" style="width:${Math.round(80 * R.bal.B.rate / mx)}px"></span> ${R.bal.B.rate}</td><td class="n ${R.bal.ok ? "ok" : "bad"}">${R.bal.ratio}x apart ${R.bal.ok ? "✓" : "· unbalanced"} <span class="ds">${R.bal.label || ""} ${R.bal.stars != null ? "· " + R.bal.stars + "★" : ""}</span></td></tr>`; }
-    else if (R.bal && R.bal.err) h += `<tr><td>difficulty</td><td colspan="4" class="bad">${esc(R.bal.err)}</td></tr>`;
-    else h += `<tr><td>difficulty</td><td colspan="4" class="ds">measuring…</td></tr>`;
-    h += `</table>`;
-    h += hows(R) + thrownTable(R);
-    $("glStats").innerHTML = h;
+    if (R.failed) { $("glPerfSum").textContent = "no combo"; $("glLaySum").textContent = "no combo that clears";
+      $("glPerf").innerHTML = `<div class="how bad">No combo that clears. ${esc((R.log.slice(-1)[0] || {}).where || "")}</div>` + thrownTable(R); drawLayout(); return; }
+    const c = R.c, n = c.secs.length, mx = Math.max(...R.M.map(m => m.ms), ...R.J.map(j => j.ms), 1);
+    $("glLaySum").textContent = `${R.r.seconds.toFixed(1)} s · ${n} sections · ${c.events.filter(e => e.type === "press").length} presses${R.skips ? ` · ${R.skips.length} skippable` : ""}`;
+    $("glPerfSum").textContent = `made in ${ms(R.total)} · first-try time ${ms(R.keptTotal)} · ${R.M.reduce((a, m) => a + m.tries - 1, 0)} seeds thrown`;
+    const cards = [];
+    c.secs.forEach((q, k) => { const m = R.M[k], s = R.secs[k], pc = R.pace && R.pace.secs[k], sk = (R.skips || []).filter(x => x.side === q.id), bk = R.blk && R.blk.secs ? R.blk.secs[k] : null, bl = R.bal && R.bal.secs ? R.bal.secs[k] : null;
+      let h = `<div class="pc${k === SEL ? " sel" : ""}" style="--c:${COL[k % COL.length]}" data-part="${k}"><div class="t">${q.id} · ${esc(nameOf(s.type))} <span class="ds">${q.mode} · ${s.tier} · seed ${m.seed}</span></div>`;
+      h += row("generation", `<span class="bar" style="width:${Math.max(2, Math.round(60 * m.ms / mx))}px"></span>${ms(m.ms)}`) + row("first try alone", ms(m.keptMs)) + row("seeds thrown", m.tries - 1, m.tries > 1 ? "warn" : "ok");
+      if (pc) h += row("length · presses", `${pc.seconds} s · ${pc.presses} (${pc.pps}/s)`) + row("longest wait", pc.maxGap + " s", pc.maxGap > 1.2 ? "warn" : "");
+      if (R.skips) h += row("skippable presses", sk.length + (sk.length ? " " + sk.slice(0, 3).map(x => `<button class="sm" data-at="${x.t}">${x.t}s</button>`).join("") : ""), sk.length ? "bad" : "ok");
+      if (bk) h += row("blocked spam / hold", `<span class="${cls(bk.spam, 60, 25)}">${pct(bk.spam)}</span> / <span class="${cls(bk.hold, 60, 25)}">${pct(bk.hold)}</span> <span class="ds">of ${bk.gaps}</span>`) + row("blockers asked · placed", `${bk.asked} · ${bk.placed}`, bk.placed < bk.asked ? "warn" : "");
+      if (bl) h += row("difficulty (v2 a second)", `<span class="bar" style="width:${Math.max(2, Math.round(60 * bl.rate / Math.max(...R.bal.secs.map(x => x.rate), 0.005)))}px;background:${COL[k % COL.length]}"></span>${bl.rate}`);
+      cards.push(h + `</div>`);
+      if (k + 1 < n) { const j = R.J[k], pj = R.pace && R.pace.joins[k], st = R.bal && R.bal.steps ? R.bal.steps[k] : null;
+        let g = `<div class="pc j"><div class="t">join ${q.id} → ${c.secs[k + 1].id} <span class="ds">${q.mode} → ${c.secs[k + 1].mode}${pj ? " · " + pj.cols + " cols" : ""}</span></div>`;
+        g += row("plans meet", j.fixed ? `fixed: one input found (${j.tries} tries)` : "yes, no fix", j.fixed ? "warn" : "ok") + row("fix search", ms(j.ms)) + row("next section rerolled", j.rerolls, j.rerolls ? "warn" : "ok");
+        if (pj) g += row("presses in the join", pj.presses) + row("no click across it", pj.across == null ? "–" : pj.across + " s", pj.across > 1.4 ? "bad" : "ok");
+        if (st != null) g += row("difficulty step", st + "x", st > 2.5 ? "bad" : "ok");
+        cards.push(g + `</div>`); } });
+    let t = `<div class="pc j"><div class="t">whole combo</div>` + row("made in (all seeds, fixes)", `<b>${ms(R.total)}</b>`) + row("first-try time", ms(R.keptTotal)) + row("joining (build + replay)", ms(R.joinMs))
+      + row("length", R.r.seconds.toFixed(1) + " s");
+    if (R.skips) t += row("skippable presses", `${R.skips.length} <span class="ds">(${ms(R.skipsMs)})</span>`, R.skips.length ? "bad" : "ok");
+    if (R.lazy) t += row("no press / held all the way", `${R.lazy.noPress ? "CLEARS" : "dies ✓"} / ${R.lazy.held ? "CLEARS" : "dies ✓"}`, R.lazy.noPress || R.lazy.held ? "bad" : "ok");
+    if (R.bal && !R.bal.err) t += row("balance", `${R.bal.ratio}x apart${R.bal.ok ? " ✓" : ""}`, R.bal.ok ? "ok" : "bad") + row("rated", `${R.bal.label || ""}${R.bal.stars != null ? " " + R.bal.stars + "★" : ""}`);
+    else if (R.bal && R.bal.err) t += row("balance", esc(R.bal.err), "bad"); else t += row("balance", "measuring…");
+    cards.push(t + `</div>`);
+    $("glPerf").innerHTML = `<div class="perf">${cards.join("")}</div>` + hows(R) + thrownTable(R);
+    renderFb(); drawLayout();
   }
-  const jumps = list => list.length ? " " + list.slice(0, 4).map(q => `<button data-at="${Math.max(0, q.t - 0.8)}" title="open the combo just before this press">⏱ ${q.t}s</button>`).join("") : "";
-  // "how to add blockers" / "how to make them balanced": what the numbers above mean and the knob that moves them
+  // "how to add blockers" / "how to make them balanced": what the numbers mean and the knob that moves them
   function hows(R) { let h = "";
-    if (R.blk && !R.blk.err) { const s = R.sides, sh = sd => s[sd].blk === "off" ? 0 : s[sd].blk === "max" ? 0.7 : DATA.blockShare[s[sd].tier] || 0;
-      const open = ["A", "B"].flatMap(sd => R.blk[sd].open.slice(0, 3).map(t => `<button data-at="${Math.max(0, t - 0.5)}">⏱ ${sd} ${t}s</button>`)).join(" ");
-      h += `<div class="how"><b>Blockers.</b> A blocker is a spike or block put where a spammed tap (or a press held too long) dies, so the gap between two presses can't be cheesed (tools/blockers.js). sectiongen's blockers pass puts them in a share of the gaps: A ${sh("A")}, B ${sh("B")} at these tiers (typebuild's table: ${Object.entries(DATA.blockShare).map(([k, v]) => k + " " + v).join(", ")}). Asked for (that share of the gaps of 2.5+ columns): A ${wantOf(R.mA.z, sh("A"))}, B ${wantOf(R.mB.z, sh("B"))}; placed: A ${R.blk.placedA.length}, B ${R.blk.placedB.length}${wantOf(R.mA.z, sh("A")) + wantOf(R.mB.z, sh("B")) > R.blk.placedA.length + R.blk.placedB.length ? " (fewer: the pass skips a gap a wrong press already dies in, or one where a wrong press changes nothing, or where it finds no free cell off the route)" : ""}. ${open ? "Gaps still open to spam and hold: " + open : "No gap is open to both."} To add more, set <i>blockers</i> to max on a side, or press 🧱 to see off vs on with the same seeds.</div>`; }
-    if (R.bal && !R.bal.err) { const hd = R.bal.harder, ez = hd === "A" ? "B" : "A", ti = DATA.tiers;
-      const down = ti.indexOf(R.sides[hd].tier) > 0 ? ti[ti.indexOf(R.sides[hd].tier) - 1] : null, up = ti.indexOf(R.sides[ez].tier) < ti.length - 1 ? ti[ti.indexOf(R.sides[ez].tier) + 1] : null;
-      h += `<div class="how"><b>Balance.</b> ${R.bal.ok ? `The two sides are ${R.bal.ratio}x apart: within 2.5x, fine (tools/secbalance.js's rule).` : `${hd} is ${R.bal.ratio}x harder than ${ez} (over 2.5x). ${down ? `Lower ${hd} to ${down}` : ""}${down && up ? " or " : ""}${up ? `raise ${ez} to ${up}` : ""}, or press ⚖ balance it (it steps the tiers and remakes only the side it changes).`} The same type at one tier is not always the same difficulty: the generators are calibrated per type (sectiongen TYPE_EASE).</div>`; }
+    if (R.blk && R.blk.secs) h += `<details class="sub" data-keep="gl-how-blk"><summary>how to add blockers</summary><div class="how">A blocker is a spike or block put where a spammed tap (or a press held too long) dies, so the gap between two presses can't be cheesed (tools/blockers.js). sectiongen's blockers pass is asked for a share of the gaps of 2.5+ columns (typebuild's table: ${Object.entries(DATA.blockShare).map(([k, v]) => k + " " + v).join(", ")}; set "blockers" on a section to off / max to compare, or 🧱 in ▸ more). It places only what it can keep with the plan still clearing, so "placed" is often under "asked": the rest of the gaps stay open.</div></details>`;
+    if (R.bal && R.bal.secs) h += `<details class="sub" data-keep="gl-how-bal"><summary>how to make them balanced</summary><div class="how">Each section's difficulty is lib/difficulty.js v2's cost a second (tools/secbalance.js's measure). Over 2.5x apart is unbalanced: ${R.bal.ok ? `these are ${R.bal.ratio}x apart, fine.` : `${R.bal.harder} is the hardest, ${R.bal.easier} the easiest (${R.bal.ratio}x). Lower ${R.bal.harder} a tier or raise ${R.bal.easier} one, or ⚖ balance it in ▸ more (it steps the tiers and remakes).`} The same tier is not the same difficulty in every type: the generators are calibrated per type.</div></details>`;
     return h; }
-  // blockers the pass is asked for: sectiongen blockers() takes round(share x gaps of 2.5+ columns between presses)
-  function wantOf(z, share) { const P = (z && z.presses) || [], a = p => [].concat(p)[0], b = p => Array.isArray(p) ? p[1] : a(p); let n = 0;
-    for (let i = 0; i + 1 < P.length; i++) if (a(P[i + 1]) - b(P[i]) >= 2.5) n++; return Math.round(share * n); }
-  function thrownTable(R) { const rows = [].concat((R.mA ? R.mA.thrown : []).map(q => ["A", q.seed, q.why]), (R.mB ? R.mB.thrown : []).map(q => ["B", q.seed, q.why]), (R.log || []).map(q => ["join", `A ${q.seedA} / B ${q.seedB}`, `dies in ${q.where} at col ${q.col} (${q.why || "?"})`]));
-    return rows.length ? `<div class="ds">thrown on the way:</div><table>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">seed ${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table>` : ""; }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-at]"); if (!b || !CUR || !CUR.file) return; openIn(CUR.file, +b.dataset.at, null); });
+  function thrownTable(R) { const rows = [].concat(...(R.M || []).map((m, k) => m ? m.thrown.map(q => [LET[k], q.seed, q.why]) : []), (R.log || []).map(q => ["combo", "seeds " + q.seeds.join(" / "), `dies in ${q.where} at col ${q.col} (${q.why || "?"})`]));
+    return rows.length ? `<details class="sub" data-keep="gl-thrown"><summary>thrown on the way (${rows.length})</summary><table>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table></details>` : ""; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-at]"); if (!b || !CUR || !CUR.file) return; showViewer(Math.max(0, +b.dataset.at - 0.8)); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw .pc[data-part]"); if (!b || e.target.closest("button")) return; pickPart(+b.dataset.part); });
+  // keep the open / closed state of the small explanations across re-renders
+  document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.keep) { VIEW.keep = VIEW.keep || {}; VIEW.keep[d.dataset.keep] = d.open; saveView(); } }, true);
+  new MutationObserver(() => { for (const d of document.querySelectorAll(".glw details[data-keep]")) { const v = (VIEW.keep || {})[d.dataset.keep]; if (v != null && d.open !== v) d.open = v; } }).observe($("gl"), { childList: true, subtree: true });
+
+  // ---- FEEDBACK: one generation (a section of a run, or the run) and a generator (db genfb, gennotes, genrating) ----
+  function pickPart(k) { SEL = k == null ? -1 : k; const sel = $("glFbPart"); if (sel) sel.value = String(SEL);
+    if (SEL >= 0 && CUR && CUR.secs[SEL]) { $("glGnType").value = CUR.secs[SEL].type; renderGn(); }
+    render(); if (!VIEW.folds["gl-fb"]) {} }
+  const partKey = () => CUR && CUR.key ? `${CUR.key}-${SEL >= 0 ? LET[SEL] : "all"}` : null;
+  function partInfo() { if (!CUR || CUR.failed) return null; if (SEL < 0) return { part: "all", what: CUR.name.replace(/^lab \d+ · /, ""), secs: CUR.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: CUR.M[k].seed, cols: s.cols, blk: s.blk })) };
+    const s = CUR.secs[SEL]; return { part: LET[SEL], what: `${LET[SEL]} · ${nameOf(s.type)} · ${s.tier} · seed ${CUR.M[SEL].seed} · ${s.cols} cols`, type: s.type, tier: s.tier, seed: CUR.M[SEL].seed, cols: s.cols, blk: s.blk }; }
+  function renderFb() { const sel = $("glFbPart"), I = partInfo();
+    sel.innerHTML = `<option value="-1">the whole combo</option>` + (CUR && CUR.c ? CUR.c.secs.map((q, k) => `<option value="${k}">${q.id} · ${esc(nameOf(CUR.secs[k].type))}</option>`).join("") : ""); sel.value = String(SEL);
+    $("glFbWhat").textContent = I ? I.what : "make one first"; const f = FB[partKey()] || {};
+    $("glUp").classList.toggle("on", f.vote === 1); $("glDown").classList.toggle("on", f.vote === -1);
+    if (document.activeElement !== $("glFbNote")) $("glFbNote").value = f.note || "";
+    $("glFbSt").textContent = f.at ? (f.sentAt && f.sentAt >= f.at ? "sent ✓ " + hm(f.sentAt) : "saved " + hm(f.at)) : "";
+    const open = Object.values(FB).filter(x => !x.sentAt || x.sentAt < x.at).length + Object.values(GN).filter(x => !x.sentAt || x.sentAt < x.at).length;
+    $("glFbSum").textContent = open ? `${open} not sent yet` : Object.keys(FB).length + Object.keys(GN).length ? "all sent" : ""; }
+  $("glFbPart").onchange = e => pickPart(+e.target.value);
+  async function putDb(col, id, doc, st) { if (!DB) { st && (st.textContent = "not saved: no database on this page"); return; }
+    try { await DB.collection(col).doc(id).set(clone(doc)); st && (st.textContent = "saved " + hm(doc.at)); } catch (x) { st && (st.textContent = "not saved: " + (x && (x.code || x.message) || x)); } }
+  function saveFb(patch) { const k = partKey(), I = partInfo(); if (!k || !I) { $("glFbSt").textContent = "make a combo first"; return; }
+    const f = FB[k] = Object.assign(FB[k] || {}, I, { run: CUR.key, runName: CUR.name, id: k }, patch, { at: new Date().toISOString() }); renderFb(); return putDb("genfb", k, f, $("glFbSt")); }
+  let fbT = null; $("glFbNote").addEventListener("input", () => { $("glFbSt").textContent = "…"; clearTimeout(fbT); fbT = setTimeout(() => saveFb({ note: $("glFbNote").value }), 700); });
+  $("glUp").onclick = () => saveFb({ vote: (FB[partKey()] || {}).vote === 1 ? 0 : 1, note: $("glFbNote").value });
+  $("glDown").onclick = () => saveFb({ vote: (FB[partKey()] || {}).vote === -1 ? 0 : -1, note: $("glFbNote").value });
+  function renderGn() { const T = DATA.types, sel = $("glGnType"); if (!sel.options.length) sel.innerHTML = T.map(t => `<option value="${esc(t.key)}">${esc(t.name)}</option>`).join("");
+    const k = sel.value || T[0].key, t = T.find(q => q.key === k) || {}, g = GN[k] || {};
+    $("glGnWhat").textContent = t.concept || ""; const sc = g.score != null ? g.score : t.rating; $("glGnScore").value = sc != null ? sc : 5; $("glGnScoreV").textContent = sc != null ? sc : "–";
+    if (document.activeElement !== $("glGnNote")) $("glGnNote").value = g.note || "";
+    $("glGnSt").textContent = g.at ? (g.sentAt && g.sentAt >= g.at ? "sent ✓ " + hm(g.sentAt) : "saved " + hm(g.at)) : t.rating != null ? `rating ${t.rating} from the catalogue` : "";
+    const past = Object.values(FB).filter(f => f.type === k || (f.secs || []).some(s => s.type === k)).sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6);
+    $("glGnPast").innerHTML = past.length ? `<div class="ds">your notes on its generations:</div>` + past.map(f => `<div>${f.vote === 1 ? "👍" : f.vote === -1 ? "👎" : "·"} <span class="ds">${esc(f.part === "all" ? "combo" : "seed " + f.seed + " " + f.tier)}</span> ${esc(f.note || "")}</div>`).join("") : ""; }
+  $("glGnType").onchange = renderGn;
+  function saveGn(patch) { const k = $("glGnType").value, g = GN[k] = Object.assign(GN[k] || {}, { key: k, name: nameOf(k) }, patch, { at: new Date().toISOString() }); renderFb();
+    putDb("gennotes", k, g, $("glGnSt")); if (patch.score != null) putDb("genrating", k, { key: k, score: g.score, at: g.at }, null); }
+  let gnT = null; $("glGnNote").addEventListener("input", () => { $("glGnSt").textContent = "…"; clearTimeout(gnT); gnT = setTimeout(() => saveGn({ note: $("glGnNote").value }), 700); });
+  $("glGnScore").addEventListener("input", e => { $("glGnScoreV").textContent = e.target.value; });
+  $("glGnScore").addEventListener("change", e => saveGn({ score: +e.target.value }));
+  // the lab note (db notes/lab)
+  let nt = null; $("glNote").addEventListener("input", () => { clearTimeout(nt); nt = setTimeout(() => { NOTE = Object.assign(NOTE || {}, { id: "lab", note: $("glNote").value, at: new Date().toISOString() }); putDb("notes", "lab", NOTE, $("glSendSt")); }, 700); });
+  // 📨 everything not sent yet, in one message
+  let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  const say = m => { $("glSendSt").textContent = m; };
+  $("glSend").onclick = async () => {
+    const fb = Object.values(FB).filter(f => (f.note || f.vote) && (!f.sentAt || f.sentAt < f.at)), gn = Object.values(GN).filter(g => !g.sentAt || g.sentAt < g.at), lab = NOTE && NOTE.note && (!NOTE.sentAt || NOTE.sentAt < NOTE.at) ? NOTE : null;
+    if (!fb.length && !gn.length && !lab) { say("nothing new to send"); return; }
+    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say(`sending in ${Math.ceil(wait / 1000)} s (the app needs a pause after typing)`); setTimeout(() => $("glSend").click(), wait); return; }
+    const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
+    if (!CM || !CM.sendToClaude) { say("no link to Claude here: open this page in the Claude app"); return; }
+    const L = ["📝 layout lab feedback:"];
+    for (const f of fb) L.push(`- generation ${f.part === "all" ? `(whole combo: ${(f.secs || []).map(s => `${s.id} ${s.type} ${s.tier} seed ${s.seed} ${s.cols}c`).join(", ")})` : `${f.type} ${f.tier} seed ${f.seed} ${f.cols} cols blockers ${f.blk}`}${f.vote === 1 ? " 👍" : f.vote === -1 ? " 👎" : ""}: ${f.note || ""}`);
+    for (const g of gn) L.push(`- generator ${g.key}${g.score != null ? ` (rating ${g.score}/10)` : ""}: ${g.note || ""}`);
+    if (lab) L.push(`- the lab: ${lab.note}`);
+    L.push(`(db genfb / gennotes / genrating on this page)`);
+    try { const can = CM.canSendToClaude ? await CM.canSendToClaude() : "available"; if (can !== "available") { say("not sent (" + can + ")"); return; }
+      await CM.sendToClaude({ anchor: await CM.anchorFor($("glSend")), text: L.join("\n").slice(0, 4000) }); }
+    catch (x) { say("not sent (" + (x && (x.code || x.message) || x) + "): try again in a few seconds"); return; }
+    const now = new Date().toISOString();
+    for (const f of fb) { f.sentAt = now; putDb("genfb", f.id, f, null); } for (const g of gn) { g.sentAt = now; putDb("gennotes", g.key, g, null); }
+    if (lab) { lab.sentAt = now; putDb("notes", "lab", lab, null); }
+    say(`sent to Claude ✓ ${hm(now)} (${fb.length + gn.length + (lab ? 1 : 0)} notes)`); renderFb(); renderGn(); };
 
   // ---- history (db "labruns": Claude reads it) ----
-  function runDoc(R) { const sd = (s, m) => ({ type: s.type, tier: s.tier, seed: m.seed, cols: s.cols, blk: s.blk, ms: Math.round(m.ms), keptMs: Math.round(m.keptMs), tries: m.tries, thrown: m.thrown });
-    return { n: R.n, at: R.at, name: R.name, tag: R.tag, A: sd(R.sides.A, R.mA), B: sd(R.sides.B, R.mB), ms: Math.round(R.total), keptMs: Math.round(R.keptTotal), joinFix: R.fix, joinRerolls: R.joinRerolls,
-      seconds: +R.r.seconds.toFixed(2), pace: R.pace, skips: (R.skips || []).length, lazy: R.lazy, blk: R.blk && !R.blk.err ? { A: R.blk.A, B: R.blk.B, placed: [R.blk.placedA.length, R.blk.placedB.length] } : null, bal: R.bal }; }
-  async function saveRun(R) { const d = runDoc(R); RUNS.push(R); renderHist();
-    if (DB) try { await DB.collection("labruns").doc((VIEW.who || (VIEW.who = Math.random().toString(36).slice(2, 7))) + "-" + Date.now()).set(JSON.parse(JSON.stringify(d))); saveView(); } catch (e) {} }
+  function runDoc(R) { return { key: R.key, n: R.n, at: R.at, name: R.name, tag: R.tag, ms: Math.round(R.total), keptMs: Math.round(R.keptTotal), joinMs: Math.round(R.joinMs), seconds: +R.r.seconds.toFixed(2),
+    secs: R.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: R.M[k].seed, cols: s.cols, blk: s.blk, ms: Math.round(R.M[k].ms), keptMs: Math.round(R.M[k].keptMs), tries: R.M[k].tries, thrown: R.M[k].thrown,
+      pace: R.pace && R.pace.secs[k], skips: (R.skips || []).filter(x => x.side === LET[k]).length, blk: R.blk && R.blk.secs ? R.blk.secs[k] : null, rate: R.bal && R.bal.secs ? R.bal.secs[k].rate : null })),
+    joins: R.J.map((j, k) => Object.assign({ between: LET[k] + "-" + LET[k + 1] }, j, R.pace ? R.pace.joins[k] : {})), skips: (R.skips || []).length, lazy: R.lazy, bal: R.bal && !R.bal.err ? { ratio: R.bal.ratio, steps: R.bal.steps, stars: R.bal.stars } : null }; }
+  async function saveRun(R) { RUNS.push(R); renderHist(); if (DB) try { await DB.collection("labruns").doc(R.key).set(clone(runDoc(R))); } catch (e) {} }
   function renderHist() { $("glHSum").textContent = RUNS.length ? RUNS.length + " this visit" : "";
-    $("glHist").innerHTML = RUNS.length ? `<table><tr><th>#</th><th>combo</th><th>made in</th><th>kept only</th><th>thrown</th><th>skips</th><th>balance</th><th></th></tr>${RUNS.slice().reverse().map(R => `<tr><td>${R.n}</td><td>${esc(R.name.replace(/^lab \d+ · /, ""))}</td><td class="n">${ms(R.total)}</td><td class="n">${ms(R.keptTotal)}</td><td class="n">${R.mA.tries - 1 + R.mB.tries - 1 + R.joinRerolls}</td><td class="n">${R.skips ? R.skips.length : "…"}</td><td class="n ${R.bal && R.bal.ok ? "ok" : R.bal ? "bad" : ""}">${R.bal && !R.bal.err ? R.bal.ratio + "x" : "…"}</td><td><button data-run="${R.n}">▶</button></td></tr>`).join("")}</table>` : `<div class="ds" style="padding-bottom:8px">Combos you make show here.</div>`; }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; render(); openIn(R.file, 0, "play"); });
+    $("glHist").innerHTML = RUNS.length ? `<table><tr><th>#</th><th>combo</th><th>made in</th><th>thrown</th><th>skips</th><th>balance</th></tr>${RUNS.slice().reverse().map(R => `<tr data-run="${R.n}" style="cursor:pointer"><td>${R.n}</td><td>${esc(R.name.replace(/^lab \d+ · /, ""))}</td><td class="n">${ms(R.total)}</td><td class="n">${R.M.reduce((a, m) => a + m.tries - 1, 0)}</td><td class="n">${R.skips ? R.skips.length : "…"}</td><td class="n ${R.bal && R.bal.ok ? "ok" : "bad"}">${R.bal && !R.bal.err ? R.bal.ratio + "x" : "…"}</td></tr>`).join("")}</table><div class="ds" style="padding-bottom:8px">tap a row to bring it back</div>` : `<div class="ds" style="padding-bottom:8px">nothing yet</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; SEL = -1; LV = null; render(); drawLayout(true); });
 
   // ---- buttons ----
   $("glGo").onclick = () => generate();
-  $("glNew").onclick = () => { for (const sd of ["A", "B"]) VIEW.sides[sd].seed = 1 + Math.floor(Math.random() * 99999); saveView(); renderForms(); generate(); };
-  $("glSwap").onclick = () => { const a = VIEW.sides.A; VIEW.sides.A = VIEW.sides.B; VIEW.sides.B = a; saveView(); renderForms(); };
-  $("glRandom").onclick = () => { const T = DATA.types; for (const sd of ["A", "B"]) { VIEW.sides[sd].type = T[Math.floor(Math.random() * T.length)].key; VIEW.sides[sd].seed = 1 + Math.floor(Math.random() * 99999); } saveView(); renderForms(); generate(); };
-  // ⚖ balance: step the harder side down a tier (or the easier one up) and remake, up to 4 steps, each step shown
+  $("glNew").onclick = () => { for (const s of VIEW.secs) s.seed = 1 + Math.floor(Math.random() * 99999); saveView(); renderSecs(); generate(); };
+  $("glRandom").onclick = () => { const T = DATA.types; for (const s of VIEW.secs) { s.type = T[Math.floor(Math.random() * T.length)].key; s.seed = 1 + Math.floor(Math.random() * 99999); } saveView(); renderSecs(); generate(); };
+  // ⚖ balance: step the hardest section down a tier (or the easiest up) and remake, up to 4 steps
   $("glBal").onclick = async () => { if (!CUR || CUR.failed) await generate(); const ti = DATA.tiers;
-    for (let k = 0; k < 4 && CUR && CUR.bal && !CUR.bal.err && !CUR.bal.ok; k++) { const hd = CUR.bal.harder, ez = hd === "A" ? "B" : "A", s = VIEW.sides;
-      const i = ti.indexOf(s[hd].tier), j = ti.indexOf(s[ez].tier);
-      if (i > 0) s[hd].tier = ti[i - 1]; else if (j < ti.length - 1) s[ez].tier = ti[j + 1]; else break;
-      saveView(); renderForms(); status(`balance step ${k + 1}: ${hd} ${s[hd].tier}, ${ez} ${s[ez].tier}`); await generate({ tag: "balance step " + (k + 1) }); }
+    for (let k = 0; k < 4 && CUR && CUR.bal && !CUR.bal.err && !CUR.bal.ok; k++) { const S = VIEW.secs, hd = LET.indexOf(CUR.bal.harder), ez = LET.indexOf(CUR.bal.easier);
+      const i = ti.indexOf(S[hd].tier), j = ti.indexOf(S[ez].tier);
+      if (i > 0) S[hd].tier = ti[i - 1]; else if (j < ti.length - 1) S[ez].tier = ti[j + 1]; else break;
+      saveView(); renderSecs(); status(`balance step ${k + 1}: ${LET[hd]} ${S[hd].tier}, ${LET[ez]} ${S[ez].tier}`); await generate({ tag: "balance step " + (k + 1) }); }
     status(CUR && CUR.bal && CUR.bal.ok ? `balanced: ${CUR.bal.ratio}x apart` : "could not balance in 4 steps: the types differ more than a tier can fix"); };
-  // 🧱 the same seeds with the blockers pass off, then on (max): two combos in the viewer, the blocked shares side by side
-  $("glBlk").onclick = async () => { const base = JSON.parse(JSON.stringify(VIEW.sides));
-    const off = JSON.parse(JSON.stringify(base)); off.A.blk = off.B.blk = "off"; const on = JSON.parse(JSON.stringify(base)); for (const sd of ["A", "B"]) if (on[sd].blk === "off") on[sd].blk = "auto";
-    const R0 = await generate({ sides: off, tag: "blockers off", noOpen: true }), R1 = await generate({ sides: on, tag: "blockers " + on.A.blk });
-    if (R0 && R1 && R0.blk && R1.blk && !R0.blk.err && !R1.blk.err) status(`blockers off -> on: spam blocked A ${pct(R0.blk.A.spam)} -> ${pct(R1.blk.A.spam)}, B ${pct(R0.blk.B.spam)} -> ${pct(R1.blk.B.spam)}; hold A ${pct(R0.blk.A.hold)} -> ${pct(R1.blk.A.hold)}, B ${pct(R0.blk.B.hold)} -> ${pct(R1.blk.B.hold)}`); };
+  // 🧱 the same seeds with the blockers pass off, then on
+  $("glBlk").onclick = async () => { const base = clone(VIEW.secs), off = clone(base).map(s => Object.assign(s, { blk: "off" })), on = clone(base).map(s => Object.assign(s, { blk: s.blk === "off" ? "auto" : s.blk }));
+    const R0 = await generate({ secs: off, tag: "blockers off" }), R1 = await generate({ secs: on, tag: "blockers on" });
+    if (R0 && R1 && R0.blk && R1.blk && R0.blk.secs && R1.blk.secs) status("blockers off → on, spam / hold blocked: " + R0.blk.secs.map((q, k) => `${LET[k]} ${pct(q.spam)}/${pct(q.hold)} → ${pct(R1.blk.secs[k].spam)}/${pct(R1.blk.secs[k].hold)}`).join(", ")); };
 
   // ---- which generators misbehave: the logs (data.json) + the live check ----
   function renderBroken() {
@@ -273,10 +496,10 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     const score = t => { const p = per[t.key] || {}, l = live[t.key]; let s = 0; if (l) s += 10 * l.bad / l.n; if (p.gencheck) s += p.gencheck.noplan + p.gencheck.flags.length * 0.5; s += (p.fixes || []).reduce((a, f) => a + f[1], 0) / 40; return s; };
     const T = DATA.types.slice().sort((a, b) => score(b) - score(a));
     $("glBSum").textContent = CHECK.length ? `live: ${Object.values(live).filter(l => l.bad).length} of ${Object.keys(live).length} types with a problem` : `from the logs · ${H.seeds} seeds in the reject log`;
-    $("glBroken").innerHTML = `<table><tr><th>type</th><th>★</th><th>live check here</th><th>thrown by typebuild (share of seeds)</th><th>patched / rerolled after the build</th><th>gencheck</th></tr>`
+    $("glBroken").innerHTML = `<table><tr><th>type</th><th>★</th><th>live check here</th><th>thrown by typebuild</th><th>patched / rerolled</th><th>gencheck</th></tr>`
       + T.map(t => { const p = per[t.key] || {}, l = live[t.key];
         const lv = l ? `<span class="chip ${l.bad ? "bad" : "ok"}">${l.n - l.bad}/${l.n} ok</span> <span class="ds">${ms(l.ms.reduce((a, b) => a + b, 0) / l.ms.length)} each</span><br>${[...l.notes].map(x => `<span class="chip bad">${esc(x)}</span>`).join("")}` : `<span class="ds">not run</span>`;
-        return `<tr><td><b>${esc(t.name)}</b><div class="ds">${esc(t.key)}</div></td><td class="n">${t.rating != null ? t.rating : "–"}</td><td>${lv}</td><td>${(p.thrown || []).map(([k, v]) => `<span class="chip ${v >= 80 ? "bad" : v >= 40 ? "warn" : ""}">${esc(k)} ${v}%</span>`).join("") || "<span class='ds'>–</span>"}${p.seeds ? `<div class="ds">${p.seeds} seeds, ${p.clean} clean</div>` : ""}</td><td>${(p.fixes || []).map(([k, v]) => `<span class="chip warn">${esc(k)} ${v}</span>`).join("") || "<span class='ds'>–</span>"}</td><td>${p.gencheck ? p.gencheck.flags.map(([k, v]) => `<span class="chip">${esc(k)} ${v}%</span>`).join("") + `<div class="ds">${esc(p.gencheck.at || "")}</div>` : "<span class='ds'>–</span>"}</td></tr>`; }).join("") + `</table>`
+        return `<tr><td><b>${esc(t.name)}</b><div class="ds">${esc(t.key)}</div></td><td class="n">${t.rating != null ? t.rating : "–"}</td><td>${lv}</td><td>${(p.thrown || []).map(([k, v]) => `<span class="chip ${v >= 80 ? "bad" : v >= 40 ? "warn" : ""}">${esc(k)} ${v}%</span>`).join("") || "<span class='ds'>–</span>"}${p.seeds ? `<div class="ds">${p.seeds} seeds, ${p.clean} clean</div>` : ""}</td><td>${(p.fixes || []).map(([k, v]) => `<span class="chip warn">${esc(k)} ${v}</span>`).join("") || "<span class='ds'>–</span>"}</td><td>${p.gencheck ? `${p.gencheck.noplan ? `<span class="chip bad">no plan ${p.gencheck.noplan}</span>` : ""}${p.gencheck.flags.map(([k, v]) => `<span class="chip ${v >= 50 ? "bad" : "warn"}">${esc(k)} ${v}%</span>`).join("")}<div class="ds">${esc(p.gencheck.at || "")}</div>` : "<span class='ds'>–</span>"}</td></tr>`; }).join("") + `</table>`
       + `<div class="ds" style="padding-bottom:8px">Live check: each type at normal and hard, seeds 1-2, made in this page and checked: its plan clears, it can't be cleared with no press or held, no press can be left out, the blocked share of its gaps. "Thrown" and "patched" come from typebuild's log of real builds (knowledge/genissues/rejects.jsonl); gencheck from knowledge/gencheck.json (its date shows how old).</div>`;
     const R = H.rank || []; $("glISum").textContent = `${H.issues.length} not fixed at the source`;
     $("glIssues").innerHTML = `<table>${H.issues.map(q => `<tr><td class="n">${esc(q.id)}</td><td>${esc(q.family || "")}<div class="ds">${esc(q.level || "")} · ${esc(q.at || "")} · ${esc(q.fixedAt)}</div></td><td>${esc(q.seen || "")}<div class="ds">${esc(q.cause || "")}</div></td></tr>`).join("")}</table>`
@@ -285,7 +508,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   $("glCheck").onclick = async () => { if (BUSY) return; lock(true); CHECK = []; const C = window.Combo, GD = window.GD, T = DATA.types, tiers = ["normal", "hard"], seeds = [1, 2], N = T.length * tiers.length * seeds.length; let k = 0;
     try { for (const s of seeds) for (const tier of tiers) for (const t of T) { k++; $("glCkSt").textContent = `${k} / ${N}: ${t.name} ${tier} seed ${s}…`; await yieldUI();
         const row = { type: t.key, tier, seed: s, problems: [], at: new Date().toISOString() }, t0 = performance.now();
-        let m = null; try { m = await makeSide("C", { type: t.key, tier, seed: s, cols: 40, blk: "auto" }); } catch (e) { row.problems.push("error: " + e.message); }
+        let m = null; try { m = await makeSide({ type: t.key, tier, seed: s, cols: 40, blk: "auto" }); } catch (e) { row.problems.push("error: " + e.message); }
         row.ms = Math.round(performance.now() - t0);
         if (m && m.z) { row.tries = m.tries; if (m.tries > 1) row.problems.push(`${m.tries - 1} seed(s) died`);
           try { const c = C.build(m.z, null, deps()), r = C.play(c, GD); row.planOk = r.ok;
@@ -297,7 +520,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
           catch (e) { row.problems.push("check error: " + e.message); } }
         else if (m) row.problems.push("no piece: " + ((m.thrown.slice(-1)[0] || {}).why || "?"));
         row.verdict = row.problems.length ? "bad" : "ok"; CHECK.push(row); renderBroken();
-        if (DB) try { await DB.collection("labcheck").doc(`${t.key}-${tier}-${s}`).set(JSON.parse(JSON.stringify(row))); } catch (e) {} }
+        if (DB) try { await DB.collection("labcheck").doc(`${t.key}-${tier}-${s}`).set(clone(row)); } catch (e) {} }
       const bad = CHECK.filter(q => q.verdict !== "ok").length; $("glCkSt").textContent = `done: ${bad} of ${CHECK.length} pieces with a problem (${hm(new Date().toISOString())})`; }
     finally { lock(false); } };
 
@@ -307,35 +530,23 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     $("pwsum").textContent = `${items.filter(i => i.state === "doing").length} in progress · ${items.filter(i => i.state === "todo" || i.state === "waiting").length} to do · ${items.filter(i => i.state === "done").length} done`;
     $("pwbody").innerHTML = items.length ? items.map(w => `<div class="pwc"><div class="k">${esc({ doing: "in progress", waiting: "waiting", todo: "to do", done: "done" }[w.state] || w.state)}</div><b>${esc(w.title)}</b>${w.about ? `<div class="ds">${esc(w.about)}</div>` : ""}${w.est_min ? `<div class="ds">~${w.est_min} min${w.basis ? " (" + esc(w.basis) + ")" : ""}</div>` : ""}</div>`).join("") : `<div class="ds">nothing open</div>`; }
 
-  // ---- notes: autosave, 📨 send (with the combo on screen) ----
-  let nt = null, lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
-  const say = m => { $("glSendSt").textContent = m; };
-  $("glNote").addEventListener("input", () => { say("…"); clearTimeout(nt); nt = setTimeout(async () => { NOTE = { id: "lab", note: $("glNote").value, at: new Date().toISOString(), sentAt: NOTE && NOTE.sentAt };
-    if (!DB) { say("not saved: no database on this page"); return; } try { await DB.collection("notes").doc("lab").set(JSON.parse(JSON.stringify(NOTE))); say("saved"); } catch (x) { say("not saved: " + (x && (x.code || x.message) || x)); } }, 700); });
-  $("glSend").onclick = async () => { const text = $("glNote").value.trim(); if (!text) { say("nothing to send"); return; }
-    if (NOTE && NOTE.sentAt && NOTE.sentAt >= NOTE.at) { say("already sent"); return; }
-    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say(`sending in ${Math.ceil(wait / 1000)} s (the app needs a pause after typing)`); setTimeout(() => $("glSend").click(), wait); return; }
-    const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
-    if (!CM || !CM.sendToClaude) { say("no link to Claude here: open this page in the Claude app"); return; }
-    const ctx = CUR && !CUR.failed ? `\n(on screen: ${CUR.name}; A ${CUR.sides.A.type} ${CUR.sides.A.tier} seed ${CUR.mA.seed} ${CUR.sides.A.cols} cols, B ${CUR.sides.B.type} ${CUR.sides.B.tier} seed ${CUR.mB.seed} ${CUR.sides.B.cols} cols; viewer time ${typeof t === "number" ? t.toFixed(1) : "?"} s)` : "";
-    try { const can = CM.canSendToClaude ? await CM.canSendToClaude() : "available"; if (can !== "available") { say("not sent (" + can + ")"); return; }
-      await CM.sendToClaude({ anchor: await CM.anchorFor($("glSend")), text: ("📝 layout lab note:\n" + text + ctx).slice(0, 4000) }); }
-    catch (x) { say("not sent (" + (x && (x.code || x.message) || x) + "): try again in a few seconds"); return; }
-    NOTE = Object.assign({ id: "lab", note: text, at: new Date().toISOString() }, NOTE || {}, { sentAt: new Date().toISOString() });
-    if (DB) try { await DB.collection("notes").doc("lab").set(JSON.parse(JSON.stringify(NOTE))); } catch (x) {} say("sent to Claude ✓ " + hm(NOTE.sentAt)); };
-
   // ---- load ----
+  const docs = async col => (await DB.collection(col).get()).docs.map(d => clone(d.data()));
   window.addEventListener("load", async () => {
+    applyFolds();
     try { DATA = await (await fetch("data.json", { cache: "no-store" })).json(); } catch (e) { DATA = null; }
-    if (!DATA || !window.SectionGen || !window.Combo) { $("glSt").textContent = "the lab's code did not load: " + (!DATA ? "data.json" : !window.SectionGen ? "sectiongen.js" : "lib/combo.js"); return; }
-    for (const sd of ["A", "B"]) if (!DATA.types.some(t => t.key === VIEW.sides[sd].type)) VIEW.sides[sd].type = DATA.types[0].key;
-    renderForms(); renderHist(); renderBroken(); applyFolds();
-    $("glGenSum").textContent = `${DATA.types.length} generators · data from ${hm(DATA.at)} ${new Date(DATA.at).toLocaleDateString()}`;
+    if (!DATA || !window.SectionGen || !window.Combo || !window.Combo.buildN) { $("glSt").textContent = "the lab's code did not load: " + (!DATA ? "data.json" : !window.SectionGen ? "sectiongen.js" : "lib/combo.js"); return; }
+    for (const s of VIEW.secs) if (!DATA.types.some(t => t.key === s.type)) s.type = DATA.types[0].key;
+    renderSecs(); renderHist(); renderBroken(); renderGn(); renderFb(); drawLayout();
     DB = typeof phoneDb === "function" ? await phoneDb().catch(() => null) : null;
-    if (DB) { try { PW = (await DB.collection("pagework").get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))); } catch (e) {}
-      try { const d = (await DB.collection("notes").doc("lab").get()); const v = d && (d.exists === undefined || d.exists) && d.data ? d.data() : null; if (v) { NOTE = JSON.parse(JSON.stringify(v)); if (!$("glNote").value) $("glNote").value = NOTE.note || ""; } } catch (e) {}
-      try { CHECK = (await DB.collection("labcheck").get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))); if (CHECK.length) { renderBroken(); const at = CHECK.map(q => q.at).sort().pop(); $("glCkSt").textContent = `last live check ${hm(at)} ${new Date(at).toLocaleDateString()}`; } } catch (e) {} }
-    renderWork();
+    if (DB) { try { PW = await docs("pagework"); } catch (e) {}
+      try { for (const f of await docs("genfb")) FB[f.id] = f; } catch (e) {}
+      try { for (const g of await docs("gennotes")) GN[g.key] = g; } catch (e) {}
+      try { const d = await DB.collection("notes").doc("lab").get(); const v = d && (d.exists === undefined || d.exists) && d.data ? d.data() : null; if (v) { NOTE = clone(v); $("glNote").value = NOTE.note || ""; } } catch (e) {}
+      try { CHECK = await docs("labcheck"); if (CHECK.length) { renderBroken(); const at = CHECK.map(q => q.at).sort().pop(); $("glCkSt").textContent = `last live check ${hm(at)} ${new Date(at).toLocaleDateString()}`; } } catch (e) {} }
+    renderWork(); renderGn(); renderFb();
+    // the first visit makes a combo by itself, so the layout is never empty
+    if (!RUNS.length) generate();
   });
 })();
 </script>
