@@ -35,7 +35,7 @@
    "waiting": "vote on the portal ideas page",
    "at": "2026-11-28T22:49Z",
    "stages": {
-    "study": {"state": "done", "note": "12 portal ideas on a page with votes", "links": [["portal ideas", "https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn"]]},
+    "study": {"state": "done", "note": "12 portal ideas on a page with votes", "links": [["portal ideas", "link:portalideas"]]},
     "sim": {"state": "done", "note": "all portals simulated; portalpass / portalwalls checks", "links": [["tools/portalpass.js", "tools/portalpass.js"]]},
     "understand": {"state": "doing", "note": "ball / spider: one portal + guard spikes; other modes: one stretched portal over the corridor (no chains); picking which ideas to build from your votes", "links": [["knowledge/section_types.md", "knowledge/section_types.md"]]},
     "lab": {"state": "todo", "note": "", "links": []},

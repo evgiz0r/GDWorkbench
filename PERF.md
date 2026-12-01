@@ -1,6 +1,6 @@
 # Where the time goes: solver and generator (profiled 2026-11-29)
 
-The page: https://claude.ai/artifact/PeFbPiPRsYiW2AkMWfUAG4 (source `tools/perf_page.html`, republish after a new profile run).
+The page: `link:perf` (source `tools/perf_page.html`, republish after a new profile run).
 
 How to profile any tool: `NODE_OPTIONS="--cpu-prof --cpu-prof-dir=<dir>" node tools/<tool>.js ...` writes one
 `.cpuprofile` per node process (children too). Read them with `node tools/profsum.js <dir or files> [--by fn|file|incl]
@@ -390,7 +390,7 @@ Next: a corridor planner (which gap per column) and a controller that follows it
 
 ### The solving performance workboard (2026-11-29)
 
-https://claude.ai/artifact/AD7RNz5rjVfqJDwJGDDSdJ (`tools/solveperf_page.html`; private: main-level numbers go on it).
+`link:solveperf` (`tools/solveperf_page.html`; private: main-level numbers go on it).
 Evgeni: "a solving performance workboard ... stereo, jumper, cluterfunk, deadlocked ... the initial breakdown of the
 toplevel, per section, and then we will see the next level of details". Data lives in its db: `levels/<id>` = the JSON of
 `node tools/sweepgrain.js <level | official:N> --every coarse --json <out> --name "<name>"` plus `kind: "main" | "ours"`

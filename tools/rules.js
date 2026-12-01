@@ -53,7 +53,7 @@
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
-//   corridor room   a ship / wave stretch tighter than its tier's rows, brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
+//   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)

@@ -4,7 +4,7 @@ Evgeni, 2026-11-28: a page he can point anyone to (players, creators with an aud
 what the project can do -- layouts, section generators, solver paths, videos, themes, animations, use cases, the main
 levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`).
 
-- Draft as a private artifact: https://claude.ai/artifact/9oh2CEYyqSvwezNcKNptob (publish `showcase/index.html` with its
+- Draft as a private artifact: `link:welcome` (publish `showcase/index.html` with its
   `gens.js` and `img/` as files).
 - **Public rules:** every picture is our own renderer (`shoot.js --shapes`, `levelmap.js --shapes`), never GD art; no song
   audio (Hellgate's 343707 is CC BY-NC but "not hosted": third-party samples, knowledge/free_songs.md); no main-level

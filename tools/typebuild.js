@@ -681,6 +681,12 @@ let build = function build(brief, o = {}) {
       const cr = c.ok && /^(ship|wave)$/.test(s.mode) && !z.dual ? (() => { try { return require("./corridorroom.js").ofMap(z.map, c.route, s.mode, gt || tier); } catch (e) { return null; } })() : null;
       const narrow = cr && /TIGHT/.test(cr.why) ? 1000 + Math.round(100 * Math.max(0, require("./corridorroom.js").ROOM[s.mode][require("./corridorroom.js").tierOf(gt || tier)] - cr.room)) : 0;
       if (narrow) console.log(`   s${s.i} seed ${seed}: corridor too narrow, ${cr.why} (-${narrow})`);
+      // AN EMPTY CORRIDOR IS NEVER PICKED EITHER (Evgeni 2026-12-01 on tower v23: "the ship on the last floor is too empty again,
+      // need to add spikes"): a ship seed whose route passes fewer hazards than 0.6 of its tier's fill target
+      // (corridorroom.js THREAT_MIN; sectiongen hazFill fills to THREAT_FILL on safe spots) ranks below every seed that has them
+      const thr = cr && s.mode === "ship" ? require("./corridorroom.js").threatOfMap(z.map, c.route, s.mode) : null, thrMin = thr == null ? 0 : (require("./corridorroom.js").THREAT_MIN.ship[require("./corridorroom.js").tierOf(gt || tier)] || 0);
+      const emptyC = thr != null && thr < thrMin ? 1000 + Math.round(100 * (thrMin - thr)) : 0;
+      if (emptyC) console.log(`   s${s.i} seed ${seed}: corridor too empty, ${thr.toFixed(2)} hazards near the flight per 10 columns (${tier} wants ${thrMin}+) (-${emptyC})`);
       const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
       if (sparse) console.log(`   s${s.i} seed ${seed}: sparse, ${cpsOf(c).toFixed(2)} presses/s under ${minP} for ${gt || tier} (-${sparse})`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
@@ -709,14 +715,14 @@ let build = function build(brief, o = {}) {
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - dead - narrow - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
       // improve the generator"): each seed's terms, one line as it goes, to local/genreject/results.jsonl; tools/genreject.js
       // ranks them per type so the worst moves into sectiongen
       try { const terms = [], add = (name, v) => { if (v) terms.push({ name, v: typeof v === "number" ? +v.toFixed(2) : v }); };
-        if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("lazy slide", lazy);
+        if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
@@ -729,7 +735,7 @@ let build = function build(brief, o = {}) {
       // always running the full pool"): a good seed solves, breaks no hard limit (dead time, a narrow corridor: 1000+) and scores
       // GOOD_SCORE or more; after STOP_GOOD of them (brief.stopGood / --stop-good, 0 = off) the best so far is taken.
       // tools/genstats.js and the TIME TABLE show what it saves; quality vs time measured in GENERATOR_ISSUES.md "Early stop"
-      if (c.ok && !(dead >= 1000 || narrow) && score >= GOOD_SCORE) goodN++;
+      if (c.ok && !(dead >= 1000 || narrow || emptyC) && score >= GOOD_SCORE) goodN++;
       if (stopGood > 0 && goodN >= stopGood && !pin && s.seed == null) { console.log(`   s${s.i}: ${goodN} good seeds of ${k + 1}: stop (best ${best.seed}, ${best.score})`); break; }
     }
     if (!best) { PGs("section", si, { state: "failed", note: "no seed generated" }); throw new Error(`s${s.i}: no ${s.type} for ${s.mode}`); }
@@ -1342,7 +1348,10 @@ if (require.main === module) {
     const specTxt0 = fs.readFileSync(path.join(ROOT, brief.out), "utf8"), batch = brief.fixBatch !== false;
     const passA = [["tools/slidefix.js", brief.out, "--level", lv, ...(brief.tier ? ["--tier", String(brief.tier).toLowerCase()] : []), "lazy slides of the whole level", true],
       ["tools/lastfix.js", brief.out, "--level", lv, "loose last clicks", brief.lastfix !== false],
-      ["tools/deadend.js", "--fix", brief.out, "--level", lv, "dead ends off the route", brief.deadend !== false]].filter(q => q[q.length - 1]);
+      ["tools/deadend.js", "--fix", brief.out, "--level", lv, "dead ends off the route", brief.deadend !== false],
+      // a jump timed otherwise lands on a block top the route never uses and runs on (Evgeni 2026-12-01, ThroughHell v5.17 at
+      // 11%: "need a spike on the right one otherwise we can skip"): tools/landskip.js puts a spike there
+      ["tools/landskip.js", "--fix", brief.out, "--level", lv, "unplanned landings", brief.landskip !== false]].filter(q => q[q.length - 1]);
     const RE_ADD = /[1-9]\d* spike\(s\) added/, RE_FIX = /fixed [1-9]/;
     if (batch) { let any = false; for (const q of passA) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD) || any;
       if (any) { const m2 = run(["tools/make.js", brief.out], "make again with the slide / last-click / dead-end spikes");
@@ -1354,7 +1363,11 @@ if (require.main === module) {
       ["tools/portalflat.js", "--fix", brief.out, "--level", lv, "flat ground before portals", brief.portalflat !== false],
       // drops that read like jumps (Evgeni 2026-11-30: "if we have a gap that we fall ( and its pretty close ), then its not
       // obvious we cant jump ... extend the structure a bit"): tools/dropread.js extends the landing back
-      ["tools/dropread.js", "--fix", brief.out, "--level", lv, "confusing drops", brief.dropread !== false]].filter(q => q[q.length - 1]);
+      ["tools/dropread.js", "--fix", brief.out, "--level", lv, "confusing drops", brief.dropread !== false],
+      // no spike on a cliff edge / slope end in ship or wave (Evgeni 2026-12-01: "if you slide the slope you done instantly die"),
+      // and mode portals sealed so the last mode cannot fly past them (2026-12-01: "you can skip the robot with the wave")
+      ["tools/cliffspikes.js", brief.out, "--fix", "cliff-edge spikes", true],
+      ["tools/gateseal.js", brief.out, "--fix", "mode portals flown past", true]].filter(q => q[q.length - 1]);
     if (batch) { let any = false; for (const q of passB) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX) || any;
       if (any) remake("make again with the held spikes / flat ground / extended drops"); }
     else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");

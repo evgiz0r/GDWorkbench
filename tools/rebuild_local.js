@@ -68,6 +68,8 @@ const ITEMS = [
   { id: "community", what: "rated community levels (taste corpus, demon list); the learned numbers are in git", source: "network",
     check: () => ({ ok: count("community", /\.gdlvl$/) > 0, detail: count("community", /\.gdlvl$/) + " levels" }),
     run: node("tools/taste.js", "fetch"), time: "10+ min of rate-limit waits for ~330 levels (taste.js)" },
+  { id: "private_links", what: "the owner's private claude.ai page links (`link:<key>` in the docs, tools/privlinks.js) -- never in git", source: "personal",
+    check: () => ({ ok: has("private_links.json"), detail: "the owner keeps it; copy from the project files links/private_links.json" }), run: null },
   { id: "personal", what: "the owner's recordings, attempts, marks, save stats, work in progress", source: "personal",
     check: () => ({ ok: has("attempts") || has("marks.jsonl"), detail: "made by playing and marking on this computer" }), run: null },
 ];

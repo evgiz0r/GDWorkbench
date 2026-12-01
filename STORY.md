@@ -25,7 +25,7 @@ depending on the level. its pretty common story telling or "hype" moment".
   on bar starts: 5.4 ship dark plane, 12.1 ball kick, 18.9 ufo curtain + saucer, 25.6 wave dart + camera breath). `--make`
   builds twice: once to get the route, then the drawings are aimed at the tick and height where the ROUTE takes each portal
   (the route may jump into a portal; y is read, not assumed) and `make --look` adds the deco (gameplay kept).
-- **Clips page**: https://claude.ai/artifact/D3XAqcWjcaqg8av8Y9ZjsL (`tools/storyfx_page.html`; clips by
+- **Clips page**: `link:storyclips` (`tools/storyfx_page.html`; clips by
   `node tools/video.js levels/lab/gdlm_story_lab.gdlvl --from a --to b` -> local/storyfx/clips/, published beside the page;
   his 👍/👎 + notes in db `storyfx`).
 

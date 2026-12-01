@@ -1,7 +1,7 @@
 # The feature board (artifact)
 
 The page for FEATURES.md: one card per GD feature moving through study -> sim -> understand -> GD lab -> generator ->
-viewer. Private claude.ai artifact: https://claude.ai/artifact/PWPmkAdpoc6Y8RZNjQx9Nb
+viewer. Private claude.ai artifact: `link:features`
 
 - `features/page.html`: the page (hover + refresh snippets in). Loads `data.json` from beside itself.
 - `node tools/features_data.js --out <file>`: builds data.json from `knowledge/features.json` + intent results.

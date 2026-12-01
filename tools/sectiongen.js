@@ -46,8 +46,9 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // same rows give less time; +1 row at 2x, +2 at 3x and up, and the wall margin scaled by the speed
 const SPEED_W = sp => (+sp || 1) >= 1.4 ? 2 : (+sp || 1) >= 1.15 ? 1 : 0;
 const WIDEN = d => d < TIERS.extreme - 1e-9 ? 1 : 0;   // +1 row below extreme (was +2 up to harder; Evgeni 2026-12-01 after it: the ship "a bit too easy" too)
-// the wave half of it (Evgeni 2026-12-01 after +2 / +1: "the wave is a bit too easy"; the ship stays): +1 row up to harder, none from insane
-const WIDEN_WAVE = d => d < TIERS.insane - 1e-9 ? 1 : 0;
+// the wave half of it (Evgeni 2026-12-01 after +2 / +1: "the wave is a bit too easy"; the ship stays): +1 row up to harder, none from insane;
+// then (tower v23, 03:46: "the wave on floor is too easy, if we can close the gap a bit"): +1 on easy / normal only
+const WIDEN_WAVE = d => d < TIERS.hard - 1e-9 ? 1 : 0;
 const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;
 function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
@@ -2951,6 +2952,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // ball / spider (Evgeni 2026-11-28, played in GD: "if you can just not click and it passes you to the next clicks then
     // thats a skip"): a flip and its flip back left out together must die too
     if (["ball", "spider"].includes(r.mode)) for (let i = 0; i + 1 < r.presses.length; i++) unhold(key, r, LC2, i, i + 1); }
+  if (LC2 && r.presses && r.planOk && !r.dual && (r.mode === "ship" || r.mode === "wave") && opts.hazFill !== false) hazFill(key, r, LC2, o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2));
   if (LC2 && r.presses && r.planOk && !r.dual && opts.blockers > 0) r.blockers = blockers(key, r, LC2, Math.min(1, +opts.blockers), o.seed);
   // release windows (opts.releaseWin; Evgeni 2026-11-30: "you click and have to release not to jump again ... from a blue orb
   // close to the ground its sometimes really really hard"): how long each press may stay down, for typebuild's seed score
@@ -3173,6 +3175,41 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 // spikes at a ship corridor's edges: [c, r] of floor spikes (^ i m) and roof spikes (v j n) with a slope beside them (same row
 // or the row of what holds them) or a column with nothing holding them, within `m` columns either side; tools/corridorroom.js
 // counts them on built levels (EDGE)
+// HAZARDS BACK ON SAFE SPOTS (Evgeni 2026-12-01: "the ship on the last floor is too empty again, need to add spikes";
+// "the wave on floor is too easy ... make some hazard on the sides here and there"): the cliff-edge ban and the wider
+// corridors left ship / wave pieces with few hazards near the flight. Until the piece reaches the tier's THREAT_MIN
+// (tools/corridorroom.js: hazards the route passes within NEAR rows, per 10 columns), spikes go on flat walls (no cliff
+// edge: shipEdgeCells) and saws in open air, each at least the tier's WALL_M from the planned flight, spread out, kept
+// only while the plan still clears. r.hazFill = how many went in.
+function hazFill(key, r, LC2, d0) {
+  const CR = require("./corridorroom.js"), tier = CR.tierOf(d0), min = ((CR.THREAT_FILL[r.mode] || {})[tier]) || 0; if (!min) return 0;
+  const H = r.map.length, W = r.map[0].length, half = r.mode === "wave" ? 5 : 15, wm = CR.WALL_M(tier, r.mode) + 6, near = CR.NEAR[r.mode] || 3;
+  const at = (m, c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c];
+  const put = (m, c, q, ch) => { const n = m.slice(); n[H - 1 - q] = n[H - 1 - q].slice(0, c) + ch + n[H - 1 - q].slice(c + 1); return n; };
+  const check = z => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, z)); } catch (e) { return null; } finally { console.log = log; } };
+  let base = check(r); if (!base || !base.ok || !base.path || !base.path.length) return 0;
+  let th = CR.threatOfMap(r.map, base.path, r.mode), added = 0; if (th >= min) return 0;
+  const HZ = "^vijmnoqs";
+  for (let round = 0; round < 14 && th < min; round++) {
+    const P = base.path, cands = [];
+    for (let c = 3; c < W - 3; c++) { const pr = P.filter(q => Math.abs(q[0] - c) <= 1.5).map(q => q[1]); if (!pr.length) continue;
+      const lo = Math.min(...pr), hi = Math.max(...pr), crowd = q => { for (let dc = -2; dc <= 2; dc++) for (let dq = -2; dq <= 2; dq++) if (HZ.includes(at(r.map, c + dc, q + dq))) return true; return false; };
+      for (let q = 0; q < H; q++) { if (at(r.map, c, q) !== ".") continue;
+        let ch = null, gap = 0, dist = 0;
+        if (at(r.map, c, q - 1) === "#" && q + 0.7 <= lo) { ch = "^"; gap = (lo + 0.5) * 30 - half - (q * 30 + 21); dist = lo - q; }
+        else if (at(r.map, c, q + 1) === "#" && q - 0.7 >= hi) { ch = "v"; gap = q * 30 + 9 - ((hi + 0.5) * 30 + half); dist = q - hi; }
+        else if ((q > hi || q < lo) && [-1, 1].every(dc => "./\\7r".includes(at(r.map, c + dc, q))) && at(r.map, c, q > hi ? q - 1 : q + 1) === "." && [-1, 1].every(dc => at(r.map, c + dc, q > hi ? q - 1 : q + 1) !== "#")) { ch = "o";   // a saw on the wall's side of the flight: open toward the route, the wall behind it may hold it
+          gap = q > hi ? q * 30 - 7 - ((hi + 0.5) * 30 + half) : q < lo ? (lo + 0.5) * 30 - half - (q * 30 + 23) : -1; dist = q > hi ? q - hi : lo - q; }
+        if (!ch || gap < wm || dist > near || crowd(q)) continue;
+        const m = put(r.map, c, q, ch); if (ch !== "o" && shipEdgeCells(m).some(([a, b]) => a === c && b === q)) continue;
+        cands.push({ c, q, ch, m, score: (ch === "o" ? 0.5 : 0) + Math.min(...r.map.flatMap((l, i) => [...l].map((x, cc) => HZ.includes(x) ? Math.abs(cc - c) : 99))) / 10 - Math.abs(gap - wm) / 200 }); } }
+    if (!cands.length) break; cands.sort((a, b) => b.score - a.score);
+    let ok = false;
+    for (const k of cands.slice(0, 4)) { const z = check(Object.assign({}, r, { map: k.m })); if (!z || !z.ok) continue;
+      r.map = k.m; if (z.path && z.path.length) { base = z; r.path = z.path; } added++; ok = true; break; }
+    if (!ok) break; th = CR.threatOfMap(r.map, base.path, r.mode); }
+  if (added) r.hazFill = added; r.threat = +th.toFixed(2); return added;
+}
 function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at = (c, r) => c < 0 || c >= W ? "#" : r < 0 ? "#" : r >= H ? "#" : map[H - 1 - r][c], out = [];
   const SL = "/\\7r", HOLD = "#";
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = at(c, r), up = "^im".includes(ch), dn = "vjn".includes(ch); if (!up && !dn) continue;
@@ -3182,7 +3219,7 @@ function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at
     if (edge) out.push([c, r]); }
   return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
