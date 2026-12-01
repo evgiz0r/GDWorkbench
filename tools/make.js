@@ -759,7 +759,9 @@ function make(specFile, specObj) {
     } else console.log(`   ${ind.length} jump indicators planned (arrow object id not known yet): ` + ind.map(o => `${(o.x / 30).toFixed(0)} ${o.why}`).join("; "));
   }
   if (r.ok) { lanePass(level, r.events, spec); recolourMarks(level, spec); writeGdlvl(out, rec, level); }
-  if (ctx.grid && r.ok) beatReport(objects, header, r, ctx);
+  // the beat report (each press window against the beats: printed only) costs ~40% of a make on a long level (GDLM 100: 30 of
+  // 71 s, PERF.md); typebuild's makes skip it (GDLM_MAKE_BEATS=0), a make run by hand prints it
+  if (ctx.grid && r.ok && process.env.GDLM_MAKE_BEATS !== "0") beatReport(objects, header, r, ctx);
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)
   let saved = null;

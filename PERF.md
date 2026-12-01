@@ -598,6 +598,20 @@ pinned ones from their seed, the robot after it regenerated in 6 s for its new w
 77 s. The map differs only in columns 245-258, inside s3. What is left is whole-level: make's solve + deco (50 s) and the
 checks (77 s); next win = checks and fix passes limited to the changed columns.
 
+## Section rebuilds keep the fixers' work (2026-12-01, GDLM 100 Clubstep, 90 s, 15 sections)
+
+A `--section` rebuild of 5 sections took 51 min while the sections themselves took 129 s. Two causes:
+- **The fixers redid the pinned sections.** typebuild writes the spec fresh, so every spike slidefix / lastfix / deadend /
+  landskip had placed in the pinned sections was gone and found again, each round followed by a whole-level make.
+  `carryFixes` now puts the old spec's fixer objects back in each pinned section whose generated objects came out the same
+  (moved by how far the section moved); a pinned section that changed gets its fixes found again. 20-31 kept on GDLM 100.
+- **The beat report was 42% of every make** (profile of a 71 s make: `beatReport` -> `SYNC.pressWindows` 29.9 s, printed
+  only). typebuild's makes set `GDLM_MAKE_BEATS=0`; a make run by hand still prints it.
+
+Measured: a make inside typebuild 191-243 -> 88-114 s; the full cold build (8 modes) 54 -> 43 min; `--section` of 2
+sections 19 min. What is left in a section rebuild: a reroll round (~6 min: make, slidefix 64 s, lastfix 43 s, two makes),
+the judge 169 s, slidefix still measuring the whole level. Next: run the fixers only over the rebuilt sections' columns.
+
 ## Tower: one section of one floor (2026-12-01, `towerlab --section F:mode` / `--keep`)
 
 The v23 layout (3 floors: opencube+ball+ship, cube+robot+wave, cube+ship+ball+spider), cloud, 4 cores. Fresh, cold caches:

@@ -1,4 +1,4 @@
-// node tools/transitions.js <level.gdlvl> [...] | all [--secs 0.5] [--static] [--json]
+// node tools/transitions.js <level.gdlvl> [...] | all [--secs 0.5] [--static] [--json] [--fix]
 //   -> EVERY transition is safe (Evgeni 2026-11-30: "we have a check on a level has ok transitions? doesnt die instantly after
 //      some portal if on the ground normally"; before: 2026-11-30 on GDLM 90's ship entry, "cant die in like 0.5 seconds of
 //      transition"). A transition = any portal that changes the player: mode, gravity, speed, size, dual. After it, a player who
@@ -133,6 +133,15 @@ if (require.main === module) {
   if (a.includes("all")) files = fs.readdirSync(path.join(__dirname, "..", "levels")).filter(f => /^gdlm_.*\.gdlvl$/.test(f)).map(f => path.join("levels", f));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   require("./heavy.js").claim();
+  if (a.includes("--fix")) {   // --fix: grace() on a built level with its saved route, plus the removed hazard's own design pieces (GDLM 100 v3)
+    const { GD, readGdlvl, writeGdlvl } = require("./io.js");
+    for (const f of files) { const L = readGdlvl(f), S = require("./solutions.js").get(L.levelStr, true);
+      if (!S || !S.events) { console.log(`${f}: no saved route, nothing fixed`); continue; }
+      const r = grace(GD, L.level, S.events);
+      for (const h of r.removed) L.level.objects = L.level.objects.filter(o => !(Math.abs(o.x - h.x) < 16 && Math.abs(o.y - h.y) < 16 && (GD.objInfo(o.id) || {}).kind === "decoration"));
+      writeGdlvl(f, L.rec, L.level);
+      console.log(`${f}: took out ${r.removed.length} hazard(s) ${JSON.stringify(r.removed)}; ${r.left.length} left -- save the route again (tools/routesave.js)`); }
+    return; }
   let fails = 0;
   for (const f of files) {
     let c; try { c = checkLevel(f, { secs, static: a.includes("--static") }); } catch (e) { console.log(`${f}: error ${e.message}`); continue; }
