@@ -240,6 +240,11 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
 4. **Layout.** `node tools/typebuild.js briefs/NN.types.json --run --jobs 4` (sections generated presses first, checked
    alone, joined, seeded solve). It is playable the moment it exists: `wip.js put` + the stages show it in the viewer.
+   **4b. Change one section, rebuild only it** (Evgeni: "any section swapped between fixed entry and exit points, rebuilding
+   only that piece"): `node tools/typebuild.js briefs/NN.types.json --run --jobs 4 --section 3[,5] [--seed N]` -- the other
+   sections keep the last build's seeds (byte-identical outside the named one), make re-solves from the change, the fixers
+   and rerolls touch only the named sections. This is the default for any later change to a built level; a whole rebuild only
+   when the brief's cuts or the list of sections change. ETA: `node tools/eta.js --secs S --section` (short Hellgate: 3.8 min).
 5. **Gameplay checks.** `node tools/rules.js <level>`, `node tools/score.js <level>` (every gate), `node tools/report.js
    <level>` (the judge card). Fix by the generator, never a spot fix.
 6. **Deco.** make.js's structure deco pass (palette, design per section, holders, block lights), the theme / scene,
