@@ -15036,10 +15036,12 @@
   ],
   "// tools/slidefix.js: spikes that block lazy slides of the built level",
   [
-   "spike",
+   1706,
    100,
    1,
-   {}
+   {
+    "why": "Evgeni 2026-12-01: a spike cannot stand on a slope; a flying hazard instead"
+   }
   ],
   [
    "spike",

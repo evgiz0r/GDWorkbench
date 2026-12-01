@@ -551,7 +551,7 @@ function build(spec, specFile = "spec", opts = {}) {
         const px = objects.filter(o => PLAY.has(GD.objInfo(o.id).kind)).map(o => o.x);
         if (px.length && spec.signNoPlay !== false) { const tPlay = tOfX(Math.max(...px)) + 0.3, tEnd0 = tOfX(endX);
           if (tEnd0 - tPlay < secsS) { const left = Math.max(SIGN_MIN_S, tEnd0 - tPlay);
-            if (tEnd0 - tPlay < SIGN_MIN_S) { endX = xOfT(tPlay + SIGN_MIN_S); objects.push({ id: 1764, x: +endX.toFixed(2), y: 15, rot: 0, flipX: false, flipY: false, props: { 155: "1", 21: "1010", 35: "0" } }); }
+            if (tEnd0 - tPlay < SIGN_MIN_S) { endX = xOfT(tPlay + SIGN_MIN_S); objects.push({ id: 1764, x: +endX.toFixed(2), y: -150, rot: 0, flipX: false, flipY: false, props: { 155: "1", 21: "1010", 35: "0" } }); }
             console.log(`   signature: ${left.toFixed(1)} s after the last obstacle (was ${secsS} s over the play)${endX > Math.round(xOfT(tEnd0)) ? `, the level runs on to x ${Math.round(endX)}` : ""}`);
             secsS = left; } } }
       if (!sx.top) { const pl = signPlace(spec, objects, header, tOfX(endX) - secsS, tOfX(endX), sx.scale || 0.7, sx.dx);
