@@ -783,6 +783,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
 - `tools/mapbeats.py` (beat and bar lines over a levelmap.js picture). `tools/hellgate_build.js` -- GDLM 44 v3's builder: song part + local grid -> sections -> brickpick / fly-path -> specs/44_hellgate.json (+ .plan.json). **`tools/planbuild.js <briefs/NN.plan.json>`** -- the same builder with the section plan as data, for any level (GDLM 73 sunny streets; LEGO.md "The same builder for any level").
 - **Outside sources** (knowledge/external_sources.md): level databases and dumps, creation tools, record and tier lists (Pointercrate, AREDL, GDDL), other AI level makers, with APIs, terms and how each helps.
 - `examples/` -- levels the user made in the game, for reference and as format ground truth.
+- **`examples/release/` -- the 5 release levels as ready-to-import `.gdlvl` files** (Evgeni 2026-12-01: "only the released"), named by their GD upload names, with a README (version, song, install, rebuild); copies written by **`tools/examples_sync.js`** from `knowledge/release_levels.json` `level` (release_data.js runs it); a level thread that moves its release file runs it in the same commit; test `node tests/examples_release.js`.
 
 All the library code runs in both node and the browser (no build step, no dependencies).
 Keep it that way: one copy of the physics, used by the checker and the viewer alike.
