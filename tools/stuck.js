@@ -93,7 +93,7 @@ if (require.main === module) {
     let last = "";
     GD.solveFrom(w, q.path[t], { held, trace: (tk, front) => {
       const inb = front.filter(n => n.s.y >= lo && n.s.y <= hi), line = `${inb.length} in band (sp ${[...new Set(inb.map(n => n.sp))].join("/")}), front ${front.length}`;
-      if (line !== last && front[0].s.x > X - back + 30) { console.log(`  block ${(front[0].s.x / 30).toFixed(1)}: ${line}`); last = line; } } });
+      if (front.length && line !== last && front[0].s.x > X - back + 30) { console.log(`  block ${(front[0].s.x / 30).toFixed(1)}: ${line}`); last = line; } } });
     process.exit(0);
   }
   if (args.includes("--sweeps")) { sweeps(w, events, +opt("--x"), { back: +opt("--back", 450), past: +opt("--past", 150), bounded: args.includes("--bounded"), mins: +opt("--mins", 10) }); process.exit(0); }

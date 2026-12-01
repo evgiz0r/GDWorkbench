@@ -703,6 +703,22 @@ test: `node tests/rotated.js`.
   ~90 units of the player at its editor place (u = 1 there), so they move only blocks out ahead and behind -- a look, not the
   ship's death. The 3x ship's stop at 780 is a separate question (solver or ship physics). Area Moves stay out of the sim
   until a spot needs them (an Area Move that is NOT inbound, or with a centre ahead of the player, would).
+- **Dash's 3x ship at block 780: the band follows a Static Camera (2026-12-01, IN the sim):** the resume stopped at block
+  780.3 (world 18176, 675), every input dead. Not the solver: a free search from world x 17400 (every tick, y merged to 2
+  units) never got above y 675 past x 18030 -- the ship portal's band ceiling (portal at 15765, 555: band 390-690). Evgeni's
+  clear (Videos/Captures 2026-11-30_22-51-06.mkv, ~117 s) climbs the corridor to ~y 760 over the dome at x 18200. GD: a Static
+  Camera (1914) on the Y axis opens "branch A" of getMin / MaxPortalY, where the band is read off the ground sprites and
+  rides with the camera (gdsolver dp/src/dp/bands.hpp "STATIC CAMERA"; level_loader.hpp). Dash's 1914 at x 17775 (axis Y,
+  1.3 s, ease in-out) moves the camera to its guide at y 765, the next (18345) to 615. lib/physics.js `staticBand`: in a
+  clamped band (not Free Mode, unturned) past the last x-crossing 1914 (no channel, not an exit, axis not X only), the band
+  is centred on the camera's y, eased from the previous trigger's target by x; height = the portal's H. With the ceiling
+  lifted the search flies through. Only Dash has 1914s among the mains: the other 21 saved routes replay the same.
+  UNMEASURED: the zoom (GD divides the band by it), the band's own 119-tick animation, exit (110) and channel triggers.
+  GDLM_STATICCAM=off = the old band. The Area Moves there (above) only shift blocks out of reach: still not in the sim.
+- **Debugging a stuck spot: start far enough back.** `stuck.js --back 200` began at world 17976, already too low to climb
+  the corridor, and read as "no way". From 30 blocks back its exact merge runs out of memory; a coarse search (y to 2 units,
+  vy to 1/3, input every 4 ticks) answers in about a minute. The envelope (lowest / highest y alive per x column) shows a flat
+  cap at once: here 675 = a band ceiling.
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
