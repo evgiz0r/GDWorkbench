@@ -48,6 +48,7 @@ without a burst in a numbered level (the depth lab has one).
 | Generators pass on the first try: a rule that throws many seeds away moves into the generator (Evgeni 2026-12-01) | tools/genreject.js (per type, from typebuild's local/genreject/results.jsonl); sectiongen `facing`, `edgeFill` |
 | Height changes at joins and transitions are slopes, not steps: they keep the run alive and block skips (Evgeni 2026-12-01) | lib/scenejoin.js builds them; tools/transitions.js catches deadly steps; a plain step: no check yet |
 | No spike stands upright on a slope: turn it to the slope or use a flying hazard (Evgeni 2026-12-01) | tools/slopespike.js (rules.js "spike on slope"); sectiongen turns them into saws; fixers mount on blocks only |
+| Regenerate, don't patch: a section the post-build fixers would patch with blocks gets another seed; fixers are the last resort, "patched blocks" per build aims at ~0 (Evgeni 2026-12-01) | typebuild --run reroll + `tools/patches.js` (count in the build output and knowledge/timings/builds.jsonl `patched`) |
 | Portals never move in cube corridors, staircases or stair paths: the path is the only way through (Evgeni 2026-11-30) | typebuild STATIC_PORTAL_TYPES; rules.js "moving portal" |
 | Reverse (upside-down) wave only on Extreme (Evgeni 2026-11-30) | sectiongen make("wave") tier gate; rules.js "reverse wave" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
