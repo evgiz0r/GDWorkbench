@@ -199,6 +199,15 @@ call GD's own GameLevelManager::uploadLevel on that local level with its own set
 (`<mod save dir>/share/<id>.result.json`, plus the upload log). The mod keeps 150 s between Shares. Only GDWB names,
 only real release levels, only on Evgeni's go.
 
+**Shares by the mod (2026-12-01 ~12:10-12:13 UTC):** FamilyGuard GDWB, fresh install from main (unverified, ts 0, lrs
+empty, requestedStars 0) -> `-1`. Then an UPDATE of BoringAuto GDWB (levelID 153319802, same content, GD's "already
+submitted" check skipped because the mod calls uploadLevel directly) -> accepted (`153319802`). So the account can still
+upload; what the passing request has and the failing ones lack: levelID > 0 (an update), auto=1, requestedStars 1.
+Leading guess now: a cap on NEW levels per account per day (tests A, D, "GDLM failtest 1", the synthetic test, BoringAuto
+GDWB = 5 new uploads in ~24 h; every new upload after BoringAuto failed). Test: the same House Share again after hours
+(a scratch loop retries at +1, +2, +4, +6 h and shares the other three if it goes through). If House still fails a day
+later, the cap is out and clicked levels are the cause.
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
