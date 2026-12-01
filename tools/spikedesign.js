@@ -114,8 +114,19 @@ const DESIGNS = D;
 
 // "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes
 // ive seen )": the toxic / temple / void floors' spikes wore one or two small parts, a glow ball or one rim, and read bare)
+// EVERY DRESSED HAZARD HAS A FRONT PART (2026-12-01, Evgeni on ThroughHell v5.17: "still many naked spikes"): GD draws a spike's
+// body black (and a saw's body opaque), so a design whose pieces all sit behind it -- glow, halo -- shows only the plain rim.
+// dress() adds the inner spike (the saw's lit wheel) in front whenever the chosen design(s) put nothing there.
+// tools/spiketop.js checks built levels
 function dress(h, name, ch = CH) {
-  if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress(h, n, ch));
+  const out = dress1(h, name, ch), k = kindOf(h.id);
+  if (out.length && !out.some(o => o._part && o._part.front)) {
+    const fb = k === "spike" ? D.inner : D.sawnest || null;
+    if (fb) out.push(...fb.parts(ch).filter(l => l.front).map(l => place(h, l, sizeOf(h)))); }
+  return out;
+}
+function dress1(h, name, ch) {
+  if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress1(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
   return d.parts(ch).map(l => place(h, l, sizeOf(h)));
 }
@@ -227,6 +238,10 @@ function main() {
     // PLAIN: a hazard dressed with fewer than 3 parts reads bare next to the dressed ones (the tower's floors 1, 2, 4 on v7)
     const per = new Map(haz.map(h => [h, 0])); for (const q of out) per.set(q._part.of, per.get(q._part.of) + 1);
     const plain = haz.filter(h => per.get(h) < 3), bins = {}; for (const h of plain) { const b = Math.floor(h.x / 1200) * 40; bins[b] = (bins[b] || 0) + 1; }
+    // NO FRONT: dressed, but nothing drawn over the hazard's body -- GD shows a black spike with a plain rim (ThroughHell v5.17)
+    const fr = new Map(haz.map(h => [h, 0])); for (const q of out) if (q._part.front) fr.set(q._part.of, fr.get(q._part.of) + 1);
+    const naked = haz.filter(h => per.get(h) > 0 && !fr.get(h));
+    console.log(`no front part (a black body in GD): ${naked.length} of ${haz.length}${naked.length ? " -- blocks " + [...new Set(naked.map(h => Math.round(h.x / 30)))].slice(0, 15).join(", ") : ""}`);
     console.log(`plain (under 3 parts): ${plain.length} of ${haz.length}${plain.length ? " -- by 40-block stretch from block " + Object.entries(bins).map(([b, n]) => b + ": " + n).join(", ") : ""}`); for (const b of bad.slice(0, 30)) console.log(`  x ${Math.round(b.x)} y ${Math.round(b.y)}: ${b.why}`);
     return;
   }
