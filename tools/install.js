@@ -82,7 +82,7 @@ function specDesc(levelName) {
   return null;
 }
 function setDesc(inner, text) {
-  const d = Buffer.from(require("./signature.js").release(text)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
+  const d = Buffer.from(require("./signature.js").release(text, undefined, nameOf(inner))).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
   return /<k>k3<\/k><s>/.test(inner) ? inner.replace(/<k>k3<\/k><s>[^<]*<\/s>/, `<k>k3</k><s>${d}</s>`)
     : inner.replace(/(<k>k2<\/k><s>[^<]*<\/s>)/, `$1<k>k3</k><s>${d}</s>`);
 }
@@ -320,7 +320,7 @@ function main() {
     // --desc "what is being tested": the description for this upload, with the signature line
     // (default: the slot's own "desc" in phone_ids.json, e.g. the lab's; else the level spec's "desc")
     const di = args.indexOf("--desc"), descText = di >= 0 ? args[di + 1] : (slot.desc || specDesc(own));
-    if (descText) { inner = setDesc(inner, descText); console.log(`description: ${require("./signature.js").release(descText)}`); }
+    if (descText) { inner = setDesc(inner, descText); console.log(`description: ${require("./signature.js").release(descText, undefined, name)}`); }
     const kept = keepOnline(old, inner);
     // a shared slot is unlisted by definition (even if an earlier install dropped the flag); a fresh
     // one gets Unlisted ticked in GD's share form at its first upload. The new level is a new

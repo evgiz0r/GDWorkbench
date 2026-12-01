@@ -1,7 +1,7 @@
 // How long a new level takes to build, stage by stage, from measured builds only (Evgeni 2026-12-01: "whenever the user asks
 // for a task or a level ... lets also say how long the process will take, after suggesting the music breakdowns, the
 // gamemodes, difficulty, style"). DESIGN_RULES.md playbook step 2b; INTAKE.md "How long it takes".
-//   node tools/eta.js --secs 46 [--sections 4] [--modes cube,ship,ball,wave] [--warm] [--look section|chunk] [--json]
+//   node tools/eta.js --secs 46 [--sections 4] [--modes cube,ship,ball,wave] [--warm] [--section: one section rebuilt, typebuild --section] [--look section|chunk] [--json]
 //   node tools/eta.js intake <key>        the estimate for an intake record (its length, his cuts, the look he picked)
 //   require("./eta.js").estimate({ secs, sections, modes, cold, look }, rows) -> { stages: [{ id, name, secs, lo, hi, basis }], secs, lo, hi }
 // Measurements: knowledge/timings/builds.jsonl (committed, merge=union): one row per typebuild --run (typebuild writes it at the
@@ -43,6 +43,8 @@
   }
   function estimate(c, rows) {
     c = Object.assign({ cold: true }, c || {}); rows = rows || [];
+    // a one-section rebuild (typebuild --section, row.only) is its own kind of build: never mixed into a whole level's estimate
+    if (c.section) c.cold = false; rows = rows.filter(r => !!(r.only && r.only.length) === !!c.section);
     const out = [];
     for (const st of STAGES) { if (st.only && !st.only(c)) continue; if (st.id === "preview" && c.preview === false) continue;
       const e = Object.assign({ id: st.id, name: st.name }, stage(st, c, rows));
@@ -68,8 +70,8 @@ if (typeof require === "function" && typeof module === "object" && require.main 
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   let c;
   if (a[0] === "intake") c = require("./intake.js").choices(require("./intake.js").load(a[1]));
-  else c = { secs: +opt("--secs") || null, sections: +opt("--sections") || null, modes: opt("--modes") ? opt("--modes").split(",") : null, cold: !a.includes("--warm"), look: opt("--look") || null, preview: !a.includes("--no-preview") };
+  else c = { secs: +opt("--secs") || null, sections: +opt("--sections") || null, modes: opt("--modes") ? opt("--modes").split(",") : null, cold: !a.includes("--warm"), section: a.includes("--section"), look: opt("--look") || null, preview: !a.includes("--no-preview") };
   const r = E.estimate(c, rows);
   if (a.includes("--json")) console.log(JSON.stringify(r, null, 1));
-  else console.log(`${c.secs || "?"} s level, ${c.sections || "?"} sections${c.modes ? " (" + c.modes.join(", ") + ")" : ""}, ${c.cold ? "cold" : "warm"}${c.look ? ", look " + c.look : ""} (${rows.length} measured builds):\n` + E.text(r));
+  else console.log(`${c.secs || "?"} s level, ${c.sections || "?"} sections${c.modes ? " (" + c.modes.join(", ") + ")" : ""}, ${c.section ? "one section rebuilt" : c.cold ? "cold" : "warm"}${c.look ? ", look " + c.look : ""} (${rows.length} measured builds):\n` + E.text(r));
 }
