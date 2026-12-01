@@ -2404,7 +2404,7 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   const bounders = (i, sg, n) => { const c = q(Object.assign({}, r, { presses: shifted(i, sg * (n + 1)), offsets: offs }));
     if (c.ok || c.dieCol == null) return []; const out = [];
     for (let x = Math.floor(c.dieCol) - 1; x <= Math.ceil(c.dieCol) + 1; x++) for (let y = Math.floor(c.dieRow) - 1; y <= Math.ceil(c.dieRow) + 1; y++)
-      if (/[\^vijmnoq#\/\\7r]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
+      if (/[\^vijmnoq]/.test(at(x, y)) && x > 1 && x < W - 2) out.push([x, y, Math.hypot(x + 0.5 - c.dieCol, y + 0.5 - c.dieRow)]);
     return out.sort((a, b) => a[2] - b[2]).slice(0, 3); };
   // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
   const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vijmn".includes(ch)) return true; const dy = "^im".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;

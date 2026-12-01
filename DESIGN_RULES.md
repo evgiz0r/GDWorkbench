@@ -194,6 +194,7 @@ without a burst in a numbered level (the depth lab has one).
 | Grey ash / pale bone only in calm (dim) sections, warm materials elsewhere | sectionlook `offPalette` (rules.js "off palette") |
 | A structure keeps one look end to end, or changes it under a designed pillar / trim built from both looks (shaft, rims, glowing core, studs, capital, base) (Evgeni 2026-12-01: "Pillar or trim", "something fittin the deco") | structdeco seam pillar; `tools/blockpattern.js --seams` (rules.js "raw seam": a seam = different channels on the two sides, there a second before and after; gradient strips 1293 read as fades) |
 | Nothing is added after the deco pass: every fix-up step (lastfix, deadend, slide blockers, slope saws, roof patches, the timing knob's nudged blocks) runs before the dresser, or calls it on what it adds (Evgeni 2026-12-01: "its always related to groups and layers?") | rules.js "dark slot", "bare blocks", "bare hazards" ⚠ no check of the pass order itself |
+| Play blocks stay on the 30-unit grid; a tool that tunes timing moves only spikes and saws (Hellgate 2026-12-01: the timing knob nudged 11 single blocks, which lost their design) | sectiongen `tuneWindows` (hazards only); `tools/offgrid.js` (rules.js "off grid") |
 | Checks judge by GD's draw order (z layer, then z order, blending under plain, GD's own black block body at T1 order 0), not the viewer's; GD-verified lab facts win | `tools/blockpattern.js` (block pattern, dark slot, raw seam), playtop, hazlayer, blendlayer |
 
 ## 7. 3D / drawn scenes
