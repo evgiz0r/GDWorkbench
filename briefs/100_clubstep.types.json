@@ -1,0 +1,19 @@
+{
+ "name": "GDLM 100 clubstep",
+ "title": "Clubstep-GDWB",
+ "desc": "A new 90 s level in Clubstep's mood: dark, heavy, insane. Original layout, nothing copied from RobTop's level.",
+ "out": "specs/100_clubstep.json",
+ "song": "Clubstep",
+ "to": 90,
+ "exactEnd": true,
+ "marks": [4.7, 12.2, 16, 21.6, 31, 38.5, 45.9, 51.6, 55.3, 60.9, 68.4, 75.9],
+ "marksOnly": true,
+ "marksWhy": "Claude's cuts (tools/intake.js new clubstep) until Evgeni marks the song on the intake page; his marks replace them",
+ "tier": "insane",
+ "seed": 100,
+ "palette": { "hue": 232, "accent": 22 },
+ "looks": { "calm": "void", "drop": "void", "break": "void" },
+ "sectionLook": { "change": "medium", "seed": 100 },
+ "session": "clubstep",
+ "notes": "Evgeni 2026-12-01: \"lets go with clubstep. Like 1:30 level\". Song = RobTop's Clubstep (private play); a CC song if it gets uploaded."
+}
