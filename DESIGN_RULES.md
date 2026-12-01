@@ -176,6 +176,7 @@ without a burst in a numbered level (the depth lab has one).
 | A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
 | A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
 | The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
+| Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
