@@ -22,9 +22,10 @@ function find(spec) {
     if (!Array.isArray(e) || e[0] !== "spike") return;
     const [, c, r, p] = e, sec = fly.find(([a, b]) => c >= a && c < b); if (!sec) return;
     const down = p && (+p.rot === 180 || p.flipY), sr = down ? r + 1 : r - 1;   // the row it stands on / hangs from
-    if (!solid.has(key(c, sr))) return;   // not on a surface (a lone spike in the air is another rule)
-    const sl = [-1, 0, 1].some(dc => [sr, r].some(rr => slope.has(key(c + dc, rr))));
-    const edge = [-1, 1].some(dc => !solid.has(key(c + dc, sr)) || solid.has(key(c + dc, r)));   // the surface ends or steps
+    const on = (cc, rr) => solid.has(key(cc, rr)) || rr < 0;   // row -1 = the ground
+    if (!on(c, sr)) return;   // not on a surface (a lone spike in the air is another rule)
+    const sl = [-2, -1, 0, 1, 2].some(dc => [sr, r].some(rr => slope.has(key(c + dc, rr))));
+    const edge = [-1, 1].some(dc => !on(c + dc, sr) || solid.has(key(c + dc, r)));   // the surface ends or steps
     if (sl || edge) out.push({ i, c, r, mode: sec[2], roof: !!down, why: sl ? "slope end" : "cliff edge" });
   });
   return out;

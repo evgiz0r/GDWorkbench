@@ -1,4 +1,4 @@
-// node tools/clickdensity.js <level.gdlvl ...> [--min 0.75] [--join 1.6]   -- sections with almost no clicks, and long no-click joins
+// node tools/clickdensity.js <level.gdlvl ...> [--min 0.75] [--join 1.6] [--doors]   -- sections with almost no clicks, and long no-click joins
 //
 // Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks", "too much dead space", "connectors still bit too
 // big. maybe we finish the layout way after the last jump lands" (2 presses in 2.8-3.6 s stretches, 1.5-2.2 s with no click
@@ -25,15 +25,15 @@ function check(file, o = {}) {
     const pps = d > 0 ? p.length / d : 0, x = Math.round(GD.worldXY(P[s.a])[0] / 30);
     out.stretches.push({ mode: s.mode, t: +(s.a / 240).toFixed(2), secs: +d.toFixed(2), presses: p.length, pps: +pps.toFixed(2), block: x });
     if (d >= 2 && pps < min) out.issues.push(`SPARSE: ${s.mode} at ${(s.a / 240).toFixed(1)} s (block ${x}): ${p.length} presses in ${d.toFixed(1)} s (${pps.toFixed(2)}/s, want ${min}+)`);
-    if (k > 0 && !s.tp) { const before = pr.filter(t => t < s.a).pop(), after = pr.find(t => t >= s.a);
-      if (before != null && after != null && (after - before) / 240 > join) out.issues.push(`JOIN: into ${s.mode} at ${(s.a / 240).toFixed(1)} s (block ${x}): ${((after - before) / 240).toFixed(2)} s with no click across it (want ${join} or less)`); } });
+    if (k > 0 && (!s.tp || o.doors)) { const before = pr.filter(t => t < s.a).pop(), after = pr.find(t => t >= s.a);
+      if (before != null && after != null && (after - before) / 240 > join) out.issues.push(`JOIN: into ${s.mode}${s.tp ? " (door)" : ""} at ${(s.a / 240).toFixed(1)} s (block ${x}): ${((after - before) / 240).toFixed(2)} s with no click across it (want ${join} or less)`); } });
   return out;
 }
 module.exports = { check, MIN, JOIN };
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(f => f.endsWith(".gdlvl")), opt = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
   let bad = 0;
-  for (const f of files) { const r = check(f, { min: opt("--min"), join: opt("--join") });
+  for (const f of files) { const r = check(f, { min: opt("--min"), join: opt("--join"), doors: a.includes("--doors") });
     console.log(`${r.issues.length ? "!!" : "ok"} ${path.basename(f)}: ${r.stretches.length} stretch(es)`);
     for (const s of r.stretches) console.log(`   ${s.mode.padEnd(7)} ${String(s.t).padStart(6)} s  ${String(s.presses).padStart(2)} presses in ${s.secs} s = ${s.pps}/s`);
     for (const i of r.issues) console.log("   " + i); bad += r.issues.length; }

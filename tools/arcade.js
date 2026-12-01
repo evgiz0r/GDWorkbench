@@ -362,6 +362,9 @@ if (require.main === module) {
   const r = build({ stage: opt("--stage") || "all", finale: opt("--finale") != null ? opt("--finale").split(",").filter(Boolean) : undefined, grid: opt("--grid") != null ? opt("--grid").split(",").filter(Boolean) : undefined, seeds: opt("--seeds") ? opt("--seeds").split(",").map(Number) : undefined });
   const out = path.resolve(opt("--out") || path.join(ROOT, "levels", "gdlm_93_highscore_auto.gdlvl"));
   const rec = r.rec; GD.setField(rec, "k2", "s", "BoringAuto-GDWB");   // the upload name (release catalogue, 2026-11-29)
+  // GD's Obj (1004) is white unless set: plain blocks / spike rims showed white through the neon look (basecolour.js, 2026-12-01);
+  // arcade.js writes without make.js, so it sets Obj itself
+  const bc = require("./basecolour.js").fix(r.level, { obj: "auto" }); if (bc.obj) console.log("Obj ->", bc.obj.join(","));
   writeGdlvl(out, rec, r.level);
   console.log(JSON.stringify(r.report, null, 1));
   console.log(`${r.report.final.dead ? "DIES: " + r.report.final.why : "CLEARS with no press"} -> ${path.relative(ROOT, out)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
