@@ -247,9 +247,9 @@
       60
      ],
      "inline": [
-      72,
-      22,
-      16
+      168,
+      46,
+      18
      ],
      "glow": [
       255,
@@ -314,54 +314,54 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      112,
-      100,
-      98
+      176,
+      150,
+      118
      ],
      "deep": [
-      74,
-      66,
-      66
+      122,
+      98,
+      72
      ],
      "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
       255,
       140,
       60
      ],
-     "line": [
-      176,
-      170,
-      172
-     ],
-     "inline": [
-      90,
-      50,
-      40
-     ],
-     "glow": [
-      255,
-      150,
-      80
-     ],
      "hi": [
       255,
-      220,
-      190
+      240,
+      200
      ],
      "shadow": [
-      40,
-      30,
-      28
+      70,
+      50,
+      36
      ],
      "detail": [
       255,
-      230,
-      210
+      245,
+      220
      ],
      "core": [
       255,
-      160,
-      90
+      150,
+      70
      ]
     },
     "skies": [
@@ -383,9 +383,10 @@
     "rung": 1,
     "hue": 24,
     "sub": true,
-    "design": "nested frames",
-    "texture": "hatch",
+    "design": "drawn",
+    "texture": "inlay",
     "effects": [
+     "depth",
      "bevel"
     ],
     "spikes": "crown",
@@ -398,93 +399,6 @@
    },
    {
     "from": 89,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      42,
-      14,
-      12
-     ],
-     "deep": [
-      24,
-      8,
-      6
-     ],
-     "inner": [
-      255,
-      96,
-      40
-     ],
-     "line": [
-      255,
-      84,
-      60
-     ],
-     "inline": [
-      72,
-      22,
-      16
-     ],
-     "glow": [
-      255,
-      90,
-      40
-     ],
-     "hi": [
-      255,
-      170,
-      130
-     ],
-     "shadow": [
-      30,
-      8,
-      6
-     ],
-     "detail": [
-      255,
-      200,
-      170
-     ],
-     "core": [
-      255,
-      120,
-      60
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
-       43,
-       20,
-       31
-      ],
-      "ground": [
-       16,
-       7,
-       10
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "b",
-    "rung": 1,
-    "hue": 355,
-    "sub": true,
-    "design": "outline",
-    "texture": "diagonal",
-    "effects": [
-     "long depth"
-    ],
-    "spikes": "fire",
-    "saws": "sawforge",
-    "holders": "chain",
-    "fire": 3,
-    "props": [
-     "flame"
-    ]
-   },
-   {
-    "from": 131,
     "theme": "hellgate",
     "pal": {
      "base": [
@@ -508,9 +422,9 @@
       172
      ],
      "inline": [
-      90,
-      50,
-      40
+      44,
+      34,
+      32
      ],
      "glow": [
       255,
@@ -543,35 +457,35 @@
       "bg": [
        43,
        20,
-       21
+       31
       ],
       "ground": [
        16,
        7,
-       7
+       10
       ]
      }
     ],
     "sky": 0,
-    "backdrop": "c",
+    "backdrop": "b",
     "rung": 1,
-    "hue": 20,
+    "hue": 355,
     "sub": true,
     "design": "nested frames",
     "texture": "hatch",
     "effects": [
      "bevel"
     ],
-    "spikes": "layers",
-    "saws": "sawnest",
-    "holders": "rod",
-    "fire": 0,
+    "spikes": "fire",
+    "saws": "sawforge",
+    "holders": "chain",
+    "fire": 3,
     "props": [
      "flame"
     ]
    },
    {
-    "from": 146,
+    "from": 131,
     "theme": "hellgate",
     "pal": {
      "base": [
@@ -595,9 +509,9 @@
       60
      ],
      "inline": [
-      72,
-      22,
-      16
+      168,
+      46,
+      18
      ],
      "glow": [
       255,
@@ -630,121 +544,35 @@
       "bg": [
        43,
        20,
-       31
+       21
       ],
       "ground": [
        16,
        7,
-       10
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "b",
-    "rung": 1,
-    "hue": 356,
-    "design": "outline",
-    "texture": "diagonal",
-    "effects": [
-     "long depth"
-    ],
-    "spikes": "halo",
-    "saws": "sawnest",
-    "holders": "brick",
-    "fire": 3,
-    "props": [
-     "flame"
-    ]
-   },
-   {
-    "from": 166,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      196,
-      86,
-      22
-     ],
-     "deep": [
-      136,
-      48,
-      12
-     ],
-     "inner": [
-      255,
-      232,
-      130
-     ],
-     "line": [
-      255,
-      242,
-      184
-     ],
-     "inline": [
-      112,
-      32,
-      12
-     ],
-     "glow": [
-      255,
-      210,
-      90
-     ],
-     "hi": [
-      255,
-      250,
-      210
-     ],
-     "shadow": [
-      80,
-      20,
-      8
-     ],
-     "detail": [
-      255,
-      250,
-      220
-     ],
-     "core": [
-      255,
-      225,
-      120
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
-       60,
-       27,
-       31
-      ],
-      "ground": [
-       22,
-       9,
-       10
+       7
       ]
      }
     ],
     "sky": 0,
     "backdrop": "c",
     "rung": 1,
-    "hue": 18,
+    "hue": 20,
     "sub": true,
-    "design": "inner diamond",
-    "texture": "inlay",
+    "design": "outline",
+    "texture": "diagonal",
     "effects": [
-     "depth"
+     "long depth"
     ],
-    "spikes": "core",
-    "saws": "sawcore",
-    "holders": "rope",
+    "spikes": "layers",
+    "saws": "sawnest",
+    "holders": "rod",
     "fire": 0,
     "props": [
      "flame"
     ]
    },
    {
-    "from": 199,
+    "from": 146,
     "theme": "hellgate",
     "pal": {
      "base": [
@@ -801,6 +629,180 @@
     "skies": [
      {
       "bg": [
+       43,
+       20,
+       31
+      ],
+      "ground": [
+       16,
+       7,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 1,
+    "hue": 356,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "halo",
+    "saws": "sawnest",
+    "holders": "brick",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 166,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       60,
+       27,
+       31
+      ],
+      "ground": [
+       22,
+       9,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 1,
+    "hue": 18,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "core",
+    "saws": "sawcore",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 199,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
        69,
        31,
        52
@@ -817,11 +819,10 @@
     "rung": 2,
     "hue": 352,
     "sub": true,
-    "design": "drawn",
+    "design": "inner diamond",
     "texture": "inlay",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "double",
     "saws": "sawnest",
@@ -922,6 +923,92 @@
     "theme": "hellgate",
     "pal": {
      "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       70,
+       32,
+       50
+      ],
+      "ground": [
+       25,
+       11,
+       17
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 2,
+    "hue": 355,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "ember",
+    "saws": "sawcore",
+    "holders": "rope",
+    "fire": 2,
+    "props": [
+     "thorns"
+    ]
+   },
+   {
+    "from": 310,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
       196,
       86,
       22
@@ -975,92 +1062,6 @@
     "skies": [
      {
       "bg": [
-       70,
-       32,
-       50
-      ],
-      "ground": [
-       25,
-       11,
-       17
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "c",
-    "rung": 2,
-    "hue": 355,
-    "design": "inner diamond",
-    "texture": "inlay",
-    "effects": [
-     "depth"
-    ],
-    "spikes": "ember",
-    "saws": "sawcore",
-    "holders": "rope",
-    "fire": 2,
-    "props": [
-     "thorns"
-    ]
-   },
-   {
-    "from": 310,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      176,
-      150,
-      118
-     ],
-     "deep": [
-      122,
-      98,
-      72
-     ],
-     "inner": [
-      255,
-      120,
-      40
-     ],
-     "line": [
-      250,
-      236,
-      204
-     ],
-     "inline": [
-      100,
-      62,
-      42
-     ],
-     "glow": [
-      255,
-      140,
-      60
-     ],
-     "hi": [
-      255,
-      240,
-      200
-     ],
-     "shadow": [
-      70,
-      50,
-      36
-     ],
-     "detail": [
-      255,
-      245,
-      220
-     ],
-     "core": [
-      255,
-      150,
-      70
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
        61,
        28,
        29
@@ -1077,11 +1078,10 @@
     "rung": 1,
     "hue": 22,
     "sub": true,
-    "design": "drawn",
+    "design": "inner diamond",
     "texture": "inlay",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "double",
     "saws": "sawglow",
@@ -1183,6 +1183,94 @@
     "theme": "hellgate",
     "pal": {
      "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      168,
+      46,
+      18
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       74,
+       34,
+       34
+      ],
+      "ground": [
+       27,
+       12,
+       11
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 3,
+    "hue": 24,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "core",
+    "saws": "cog",
+    "holders": "brick",
+    "fire": 0,
+    "props": [
+     "lava",
+     "skull"
+    ]
+   },
+   {
+    "from": 431,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
       196,
       86,
       22
@@ -1236,94 +1324,6 @@
     "skies": [
      {
       "bg": [
-       74,
-       34,
-       34
-      ],
-      "ground": [
-       27,
-       12,
-       11
-      ]
-     }
-    ],
-    "sky": 0,
-    "backdrop": "a",
-    "rung": 3,
-    "hue": 24,
-    "sub": true,
-    "design": "inner diamond",
-    "texture": "inlay",
-    "effects": [
-     "depth"
-    ],
-    "spikes": "core",
-    "saws": "cog",
-    "holders": "brick",
-    "fire": 0,
-    "props": [
-     "lava",
-     "skull"
-    ]
-   },
-   {
-    "from": 431,
-    "theme": "hellgate",
-    "pal": {
-     "base": [
-      176,
-      150,
-      118
-     ],
-     "deep": [
-      122,
-      98,
-      72
-     ],
-     "inner": [
-      255,
-      120,
-      40
-     ],
-     "line": [
-      250,
-      236,
-      204
-     ],
-     "inline": [
-      100,
-      62,
-      42
-     ],
-     "glow": [
-      255,
-      140,
-      60
-     ],
-     "hi": [
-      255,
-      240,
-      200
-     ],
-     "shadow": [
-      70,
-      50,
-      36
-     ],
-     "detail": [
-      255,
-      245,
-      220
-     ],
-     "core": [
-      255,
-      150,
-      70
-     ]
-    },
-    "skies": [
-     {
-      "bg": [
        108,
        52,
        49
@@ -1339,17 +1339,19 @@
     "backdrop": "c",
     "rung": 2,
     "hue": 357,
-    "design": "drawn",
+    "design": "inner diamond",
     "texture": "inlay",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "inner",
     "saws": "sawnest",
     "holders": "gdchain",
     "fire": 0,
-    "props": []
+    "props": [
+     "thorns",
+     "fire"
+    ]
    },
    {
     "from": 445,
@@ -1444,67 +1446,67 @@
     "theme": "hellgate",
     "pal": {
      "base": [
-      196,
-      86,
-      22
+      42,
+      14,
+      12
      ],
      "deep": [
-      136,
-      48,
-      12
+      24,
+      8,
+      6
      ],
      "inner": [
       255,
-      232,
-      130
+      96,
+      40
      ],
      "line": [
       255,
-      242,
-      184
+      84,
+      60
      ],
      "inline": [
-      112,
-      32,
-      12
+      168,
+      46,
+      18
      ],
      "glow": [
       255,
-      210,
-      90
+      90,
+      40
      ],
      "hi": [
       255,
-      250,
-      210
+      170,
+      130
      ],
      "shadow": [
-      80,
-      20,
-      8
+      30,
+      8,
+      6
      ],
      "detail": [
       255,
-      250,
-      220
+      200,
+      170
      ],
      "core": [
       255,
-      225,
-      120
+      120,
+      60
      ]
     },
     "skies": [
      {
       "bg": [
-       137,
-       64,
-       61
+       90,
+       42,
+       41
       ],
       "ground": [
-       50,
-       21,
-       19
+       33,
+       14,
+       13
       ]
      }
     ],
@@ -1513,10 +1515,10 @@
     "rung": 4,
     "hue": 356,
     "sub": true,
-    "design": "inner diamond",
-    "texture": "inlay",
+    "design": "outline",
+    "texture": "diagonal",
     "effects": [
-     "depth"
+     "long depth"
     ],
     "spikes": "fire",
     "saws": "cog",
@@ -1537,7 +1539,8 @@
      120,
      50
     ]
-   }
+   },
+   "scene": "city"
   },
   "lights": false,
   "floor": 4
@@ -12623,147 +12626,347 @@
     "x0": 0,
     "x1": 630,
     "extras": [
-     "fill",
-     "light"
-    ]
+     "light",
+     "lava",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 630,
     "x1": 1830,
     "extras": [
-     "fill",
+     "light",
      "cracks",
-     "glow:inner rim"
-    ]
+     "glow:inner rim",
+     "wave"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 1830,
     "x1": 2670,
     "extras": [
-     "fill",
-     "glow:top light"
-    ]
+     "light",
+     "glow:lamps",
+     "cracks",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 2670,
     "x1": 3930,
     "extras": [
-     "fill",
-     "cracks",
-     "glow:inner rim"
-    ]
+     "light",
+     "glow:top light",
+     "lava",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "bigchess",
+      "rise",
+      "colswap"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 3930,
     "x1": 4380,
     "extras": [
-     "fill",
-     "glow:top light"
-    ]
+     "light",
+     "cracks",
+     "glow:inner rim",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 4380,
     "x1": 4980,
     "extras": [
-     "fill",
-     "cracks",
-     "glow:inner rim"
-    ]
+     "light",
+     "glow:lamps",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 4980,
     "x1": 5970,
     "extras": [
-     "fill",
-     "breathe",
-     "glow:neon",
-     "light"
-    ]
+     "light",
+     "cracks",
+     "glow:inner rim",
+     "lava"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 5970,
     "x1": 7080,
     "extras": [
-     "fill",
-     "glow:lamps"
-    ]
+     "light",
+     "breathe",
+     "glow:neon",
+     "wave",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "x0": 7080,
     "x1": 8010,
     "extras": [
-     "fill",
-     "light"
-    ]
+     "light",
+     "fountains",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "x0": 8010,
     "x1": 9300,
     "extras": [
-     "fill",
+     "light",
      "cracks",
      "fountains",
-     "breathe",
-     "glow:neon",
-     "light"
-    ]
+     "glow:inner rim",
+     "lava",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "x0": 9300,
     "x1": 10440,
     "extras": [
-     "fill",
-     "glow:lamps"
-    ]
+     "light",
+     "breathe",
+     "glow:neon",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 10440,
     "x1": 11730,
     "extras": [
-     "fill",
-     "light"
-    ]
+     "light",
+     "wave",
+     "breathe"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.2
+    }
    },
    {
     "x0": 11730,
     "x1": 12930,
     "extras": [
-     "fill",
+     "light",
      "skyPulse",
-     "breathe",
-     "glow:neon",
-     "light"
-    ]
+     "cracks",
+     "glow:inner rim",
+     "fountains",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.26
+    }
    },
    {
     "x0": 12930,
     "x1": 13350,
     "extras": [
-     "fill",
+     "light",
      "cracks",
-     "glow:lamps"
-    ]
+     "breathe",
+     "glow:neon",
+     "skyPulse"
+    ],
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.21
+    }
    },
    {
     "x0": 13350,
     "x1": 14070,
     "extras": [
-     "fill",
+     "light",
      "spikeGlow",
      "wave",
-     "light"
-    ]
+     "lava",
+     "fountains"
+    ],
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
    },
    {
     "x0": 14070,
     "x1": 15870,
     "extras": [
-     "fill",
+     "light",
      "lava",
      "breathe",
-     "glow:neon",
-     "light"
-    ]
+     "cracks",
+     "glow:inner rim",
+     "fountains",
+     "wave",
+     "skyPulse",
+     "spikeGlow"
+    ],
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.32
+    }
    }
   ]
  },
@@ -12786,8 +12989,10 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "light"
+     "lava",
+     "spikeGlow"
     ],
     "sky": {
      "hue": 15,
@@ -12795,7 +13000,19 @@
     },
     "material": "forge",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
@@ -12811,9 +13028,11 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
      "cracks",
-     "glow:inner rim"
+     "glow:inner rim",
+     "wave"
     ],
     "sky": {
      "hue": -20,
@@ -12821,13 +13040,26 @@
     },
     "material": "obsidian",
     "dim": true,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.23,
-    "design": "nested frames",
+    "design": "drawn",
     "effects": [
+     "depth",
      "bevel"
     ],
     "spikes": "crown",
@@ -12837,23 +13069,38 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "glow:top light"
+     "glow:lamps",
+     "cracks",
+     "breathe"
     ],
     "sky": {
      "hue": 16,
      "value": -0.35
     },
-    "material": "ash",
+    "material": "bone",
     "dim": true,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.26,
-    "design": "outline",
+    "design": "nested frames",
     "effects": [
-     "long depth"
+     "bevel"
     ],
     "spikes": "fire",
     "saws": "sawforge",
@@ -12862,24 +13109,38 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "cracks",
-     "glow:inner rim"
+     "glow:top light",
+     "lava",
+     "breathe"
     ],
     "sky": {
      "hue": -13,
      "value": -0.35
     },
-    "material": "obsidian",
+    "material": "ash",
     "dim": true,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "breathe",
+      "bigchess",
+      "rise",
+      "colswap"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.15,
-    "design": "nested frames",
+    "design": "outline",
     "effects": [
-     "bevel"
+     "long depth"
     ],
     "spikes": "layers",
     "saws": "sawnest",
@@ -12888,23 +13149,39 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "glow:top light"
+     "cracks",
+     "glow:inner rim",
+     "spikeGlow"
     ],
     "sky": {
      "hue": 12,
      "value": -0.35
     },
-    "material": "ash",
+    "material": "obsidian",
     "dim": true,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.32,
-    "design": "outline",
+    "design": "drawn",
     "effects": [
-     "long depth"
+     "depth",
+     "bevel"
     ],
     "spikes": "halo",
     "saws": "sawnest",
@@ -12913,24 +13190,38 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "cracks",
-     "glow:inner rim"
+     "glow:lamps",
+     "skyPulse",
+     "spikeGlow"
     ],
     "sky": {
      "hue": -12,
      "value": -0.35
     },
-    "material": "obsidian",
+    "material": "bone",
     "dim": true,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "breathe",
+      "colswap",
+      "updown",
+      "chess"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.33,
-    "design": "inner diamond",
+    "design": "outline",
     "effects": [
-     "depth"
+     "long depth"
     ],
     "spikes": "core",
     "saws": "sawcore",
@@ -12939,26 +13230,38 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "breathe",
-     "glow:neon",
-     "light"
+     "cracks",
+     "glow:inner rim",
+     "lava"
     ],
     "sky": {
      "hue": 10,
      "value": -0.095
     },
-    "material": "magma",
+    "material": "obsidian",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 4,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.58,
-    "design": "drawn",
+    "design": "inner diamond",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "double",
     "saws": "sawnest",
@@ -12967,16 +13270,32 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "glow:lamps"
+     "breathe",
+     "glow:neon",
+     "wave",
+     "spikeGlow"
     ],
     "sky": {
      "hue": -16,
      "value": 0.045
     },
-    "material": "bone",
+    "material": "magma",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "kind": "build",
@@ -12992,8 +13311,10 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "light"
+     "fountains",
+     "breathe"
     ],
     "sky": {
      "hue": 10,
@@ -13001,14 +13322,26 @@
     },
     "material": "forge",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "lavasea",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "kind": "break",
     "energy": 0.6,
-    "design": "inner diamond",
+    "design": "outline",
     "effects": [
-     "depth"
+     "long depth"
     ],
     "spikes": "ember",
     "saws": "sawcore",
@@ -13017,28 +13350,40 @@
      "thorns"
     ],
     "extras": [
+     "light",
      "fill",
      "cracks",
      "fountains",
-     "breathe",
-     "glow:neon",
-     "light"
+     "glow:inner rim",
+     "lava",
+     "breathe"
     ],
     "sky": {
      "hue": -13,
      "value": 0.056
     },
-    "material": "magma",
+    "material": "obsidian",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.23
+    }
    },
    {
     "kind": "break",
     "energy": 0.37,
-    "design": "drawn",
+    "design": "inner diamond",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "double",
     "saws": "sawglow",
@@ -13047,16 +13392,32 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "glow:lamps"
+     "breathe",
+     "glow:neon",
+     "skyPulse",
+     "spikeGlow"
     ],
     "sky": {
      "hue": 14,
      "value": -0.073
     },
-    "material": "bone",
+    "material": "magma",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 2,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
@@ -13072,8 +13433,10 @@
      "flame"
     ],
     "extras": [
+     "light",
      "fill",
-     "light"
+     "wave",
+     "breathe"
     ],
     "sky": {
      "hue": -13,
@@ -13081,14 +13444,26 @@
     },
     "material": "forge",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "cave",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.2
+    }
    },
    {
     "kind": "break",
     "energy": 0.72,
-    "design": "inner diamond",
+    "design": "outline",
     "effects": [
-     "depth"
+     "long depth"
     ],
     "spikes": "core",
     "saws": "cog",
@@ -13098,44 +13473,75 @@
      "skull"
     ],
     "extras": [
+     "light",
      "fill",
      "skyPulse",
-     "breathe",
-     "glow:neon",
-     "light"
+     "cracks",
+     "glow:inner rim",
+     "fountains",
+     "spikeGlow"
     ],
     "sky": {
      "hue": 16,
      "value": 0.123
     },
-    "material": "magma",
+    "material": "obsidian",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.26
+    }
    },
    {
     "kind": "drop",
     "energy": 0.52,
-    "design": "drawn",
+    "design": "inner diamond",
     "effects": [
-     "depth",
-     "bevel"
+     "depth"
     ],
     "spikes": "inner",
     "saws": "sawnest",
     "holders": "gdchain",
-    "props": [],
+    "props": [
+     "thorns",
+     "fire"
+    ],
     "extras": [
+     "light",
      "fill",
      "cracks",
-     "glow:lamps"
+     "breathe",
+     "glow:neon",
+     "skyPulse"
     ],
     "sky": {
      "hue": -11,
      "value": 0.011
     },
-    "material": "bone",
+    "material": "magma",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "rise",
+      "diagonal",
+      "bigchess",
+      "antidiag"
+     ],
+     "every": 2,
+     "step": 1,
+     "opacity": 0.21
+    }
    },
    {
     "kind": "drop",
@@ -13152,10 +13558,12 @@
      "chain"
     ],
     "extras": [
+     "light",
      "fill",
      "spikeGlow",
      "wave",
-     "light"
+     "lava",
+     "fountains"
     ],
     "sky": {
      "hue": 10,
@@ -13163,14 +13571,26 @@
     },
     "material": "forge",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "rift",
+    "motion": {
+     "style": [
+      "updown",
+      "bigchess",
+      "diagonal",
+      "rise"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.31
+    }
    },
    {
     "kind": "drop",
     "energy": 1,
-    "design": "inner diamond",
+    "design": "outline",
     "effects": [
-     "depth"
+     "long depth"
     ],
     "spikes": "fire",
     "saws": "cog",
@@ -13180,19 +13600,36 @@
      "fire"
     ],
     "extras": [
+     "light",
      "fill",
      "lava",
      "breathe",
-     "glow:neon",
-     "light"
+     "cracks",
+     "glow:inner rim",
+     "fountains",
+     "wave",
+     "skyPulse",
+     "spikeGlow"
     ],
     "sky": {
      "hue": -12,
      "value": 0.28
     },
-    "material": "magma",
+    "material": "obsidian",
     "dim": false,
-    "away": false
+    "away": false,
+    "world": "city",
+    "motion": {
+     "style": [
+      "chess",
+      "antidiag",
+      "rowswap",
+      "fall"
+     ],
+     "every": 1,
+     "step": 1,
+     "opacity": 0.32
+    }
    }
   ]
  },
