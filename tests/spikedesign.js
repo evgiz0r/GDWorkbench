@@ -33,9 +33,21 @@ const big = SD.dress(spike(), "inner")[0]; big._part = Object.assign({}, big._pa
 assert(SD.check([big]).length > 0, "check: a front part at 1x must be flagged");
 // dressAll weights its pick by the design votes (a liked design comes up more often, a disliked one still can)
 { const many = Array.from({ length: 400 }, (_, i) => spike({ x: 300 + 30 * i }));
-  const count = w => { const n = {}; for (const p of SD.dressAll(many, { seed: 3, designs: ["inner", "glow"], weight: w })) if (p.id === 1889) n.inner = (n.inner || 0) + 1; return n.inner || 0; };
+  // (glow now gets an inner spike in front too, so count the hazards WITHOUT glow's gradient 503)
+  const count = w => { const g = SD.dressAll(many, { seed: 3, designs: ["inner", "glow"], weight: w }).filter(p => p.id === 503).length; return many.length - g; };
   const liked = count((k, n) => n === "inner" ? 3 : 1), disliked = count((k, n) => n === "inner" ? 0.25 : 1);
   assert(liked > 250 && disliked > 0 && disliked < 120, `dressAll weights: liked ${liked}, disliked ${disliked} of 400`); }
+// every dressed hazard has a front part (GD draws a spike's body black: glow / halo alone read naked, ThroughHell v5.17)
+for (const n of Object.keys(SD.DESIGNS)) { const h = SD.DESIGNS[n].kind === "saw" ? { id: 1706, x: 300, y: 45, props: {} } : spike();
+  const p = SD.dress(h, n); assert(!p.length || p.some(o => o._part.front), `${n}: no part in front of the hazard`); }
+// a saved level's parts are only decoration centred on the hazard on a layer near it: BoringAuto's tetris cells at B3 and a
+// square 14 units off a plain spike are not its parts
+{ const { GD } = require("../tools/io.js"), h = spike({ x: 600, y: 15 });
+  const sq = (x, y, z) => ({ id: 211, x, y, props: { 24: String(z) } });
+  const line = Object.assign(sq(606, 12, 3), {}); line.props[128] = "0.07"; line.props[129] = "1.2";
+  assert.strictEqual(SD.partsOf([h, sq(600, 15, -1), sq(614, 15, 3), line], GD).length, 0, "partsOf: unrelated squares / a stretched line counted as parts");
+  const dressed = SD.partsOf([h, ...SD.strip(SD.dress(h, "glow"))], GD);
+  assert(dressed.length >= 2 && dressed.some(q => q._part.front), "partsOf: a glow spike's own parts (behind + the inner spike in front)"); }
 // the gallery
 const b = SD.gallery({});
 assert(b.measures.clears, "gallery dies: " + b.measures.why);

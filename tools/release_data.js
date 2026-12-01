@@ -8,6 +8,7 @@ const fs = require("fs"), path = require("path"), cp = require("child_process"),
 const git = a => { try { return cp.execFileSync("git", a, { cwd: ROOT, encoding: "utf8", windowsHide: true }).trim(); } catch (e) { return ""; } };
 
 function build(outDir, shots) {
+  try { cp.spawnSync(process.execPath, [path.join(__dirname, "examples_sync.js")], { stdio: "inherit", windowsHide: true }); } catch (e) {}   // examples/release/ follows the release files
   const R = JSON.parse(fs.readFileSync(path.join(ROOT, "knowledge", "release_levels.json"), "utf8"));
   for (const L of R.levels) {
     const f = L.level && /\.(gdlvl|json)$/.test(L.level.split(" ")[0]) ? L.level.split(" ")[0] : null;
