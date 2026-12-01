@@ -37,6 +37,9 @@
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
 //   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added, or a GRID row dressed block by block (tools/bareblocks.js)
 //   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
+//   block pattern   play blocks whose dressing is too faint to read as dressed (tools/blockpattern.js)
+//   off palette     grey ash / pale bone in a loud section of a section-look plan (tools/sectionlook.js offPalette)
+//   raw seam        two block looks meeting inside one structure with no pillar / trim over the cut (tools/blockpattern.js seams)
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
@@ -71,6 +74,11 @@ const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const S = require("./score.js"), F = require("./flow.js"), deco = require("./decorate.js");
 const ROOT = path.join(__dirname, "..");
+// the spec a level was made from (make.js names the level after the slug of spec.name), or null
+function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.basename(file, ".gdlvl");
+  const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; try { const S = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (slug(S.name) === base) return S; } catch (e) {} }
+  return null; }
 
 function rulesOf(file, opts = {}) {
   const L = readGdlvl(file), out = { name: L.name, file: path.relative(ROOT, file).replace(/\\/g, "/"), rules: {} };
@@ -141,6 +149,14 @@ function rulesOf(file, opts = {}) {
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)
+  // block dressing that reads as none (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco"): tools/blockpattern.js
+  try { const BP = require("./blockpattern.js"), r = BP.weak(file);
+    add("block pattern", r.weak.map(w => `blocks ${w.b0}-${w.b1} (${w.t} s): the blocks' pattern spreads only ${w.median} L* -- reads undressed: a stronger texture (tiles / inlay) or more contrast`));
+    // two looks glued together inside one structure with no pillar / trim over the cut (Evgeni 2026-12-01: "Pillar or trim")
+    const z = BP.seams(file, { pre: r }); add("raw seam", z.cols.length >= 3 ? z.raw.slice(0, 12).map(e => `x ${e.x} y ${e.y} (${e.t} s): two materials meet (dE ${e.dE}) with no joint -- a pillar / trim (structdeco seam pillar) or change at a gap`) : []);
+  } catch (e) { add("block pattern", ["error: " + e.message]); }
+  // grey ash / pale bone only in calm parts (the level's spec.sectionLook; tools/sectionlook.js offPalette)
+  try { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); } catch (e) { add("off palette", ["error: " + e.message]); }
   try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
   try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }

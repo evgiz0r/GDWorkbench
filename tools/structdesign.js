@@ -395,7 +395,8 @@ function shade(st, p, C, o = {}) {
 // filled with shapes"). Each covers the cells whose 4 neighbours are body (so the design's own rim stays a frame round it),
 // on the level grid so structures side by side line up:
 //   tiles     a grid of 15-unit squares, every other one a shade darker (a checker), a lit dot at each crossing
-//   diagonal  stripes rising to the right across the whole body, one per cell row, with a lit lip
+//   diagonal  stripes rising to the right across the whole body, one per cell row, with a lit lip (5.5 wide, 1.5 lip: at 3.2
+//             and 0.9 they read as a plain block, tools/blockpattern.js)
 //   hatch     diagonal stripes both ways (a diamond lattice)
 //   inlay     every other cell an outlined shape (diamond, ring, triangle) inlaid in the body, placed symmetrically
 // (a floor's bottom row counts as inside: nothing is below it in view)
@@ -408,10 +409,10 @@ function stripes(st, p, C, rot, zo) {
     const rising = k === "br" || k === "tl"; if (rising === up) continue;   // parallel to the slant: it would lie on it
     const fx = k[1] === "r" ? 1 : -1, fy = k[0] === "b" ? -1 : 1, L = 15 * Math.SQRT2;   // towards the filled corner
     const cx = p.X0 + c * 30 + 15 + fx * 7.5, cy = p.Y0 + r * 30 + 15 + fy * 7.5;
-    p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (L + 0.3) / 30, sy: 3.2 / 30, rot, groups: p.groups })); }
+    p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (L + 0.3) / 30, sy: 5.5 / 30, rot, groups: p.groups })); }
   for (const [c, r] of cellsOf(st.S).filter(([c, r]) => isSq(st.S, c, r))) { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15;
-    p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 3.2 / 30, rot, groups: p.groups }));
-    p.out.push(K.obj(211, cx + (rot === 315 ? -1 : 1), cy + 1, { ch: C.hi, z: "T1", zo: zo + 1, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 0.9 / 30, rot, hsv: "0a1a0.35a0a0", groups: p.groups })); }
+    p.out.push(K.obj(211, cx, cy, { ch: C.inline, z: "T1", zo, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 5.5 / 30, rot, groups: p.groups }));
+    p.out.push(K.obj(211, cx + (rot === 315 ? -2 : 2), cy + 2, { ch: C.hi, z: "T1", zo: zo + 1, sx: (30 * Math.SQRT2 + 0.6) / 30, sy: 1.5 / 30, rot, hsv: "0a1a0.35a0a0", groups: p.groups })); }
 }
 const TEXTURES = {
   tiles(st, p, C) {
