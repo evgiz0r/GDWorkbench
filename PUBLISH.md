@@ -127,12 +127,62 @@ with one record that has the ID back. Tested in `tests/install_keeps_id.js`; use
 
 ## Names: letters, digits and spaces only (2026-12-01)
 
-GD's server refuses an upload whose NAME has anything else ("Upload Failed. Please try again later.", no other sign). All
-five release levels were named "...-GDWB" and failed every Share all morning -- with the song, the description, the record
-keys, verification, editor time and the level content each ruled out by tests -- until "BoringAuto GDWB" (a space for the
-dash) uploaded at once (ID 153319802). GD's own name box lets nothing else be typed, so a GD user never meets this.
-`tools/gdname.js` (`clean`) is applied by tools/io.js writeGdlvl and tools/install.js, so no level is written or installed
-with a bad name; `node tools/gdname.js levels/*.gdlvl` lists any. A name is final once uploaded: settle it before.
+Keep level names to letters, digits and spaces (GD's own name box allows nothing else). The five release levels were named
+"...-GDWB"; "BoringAuto GDWB" (a space for the dash) uploaded at once (ID 153319802) after "BoringAuto-GDWB" had failed.
+`tools/gdname.js` (`clean`) is applied by tools/io.js writeGdlvl and tools/install.js; `node tools/gdname.js levels/*.gdlvl`
+lists any bad name. A name is final once uploaded: settle it before. **The dash was NOT the whole cause**: the other four
+still fail with space names (next section).
+
+## "Upload Failed" on the release levels: open (2026-12-01)
+
+GD shows only "Upload Failed. Please try again later." and logs nothing (Geode's logs hold only mod loading). The hunt
+moves to its own thread; this is where it stands at 13:35 local.
+
+**Uploaded:** tests A / D (Nov 30 - Dec 1, tiny, full description tail with the GitHub link), "GDLM failtest 1" (since
+deleted by Evgeni), the synthetic test, **BoringAuto GDWB** (ID 153319802, fresh install, verified by him, 21.6k objects,
+154 KB k4, full description with the link). Every upload that worked since Nov 23 is a no-click (auto) level; GDLM 44
+(Nov 23-24, needed clicks) went up unverified with 0 editor time.
+
+**Fails (each Share, 2026-12-01):** ThroughHell GDWB (39.9k objects, 346 KB k4), HouseAdventure GDWB (66.8k, 735 KB),
+TowerOfSkill GDWB (27.2k, 207 KB), FamilyGuard GDWB (11.2k, 112 KB), ThumperJumper GDWB (46.5k, 378 KB), and the old
+BoringAuto-GDWB.
+
+**Ruled out, and by what:**
+- song (test A with Highscore uploaded); record keys k16 / k5 / k80 (test D); editor time (GDLM 44 uploaded with 0)
+- description and link (BoringAuto GDWB and tests A / D carry the full tail; ThroughHell has no link and fails)
+- the dash alone (renamed in place with spaces: still fail)
+- GD's play-progress keys k83 / k134 / k140 / k117 / k104 / k121 / k36 / k85 / k146 (stripped from Hell / House / Tower,
+  verify kept: ThroughHell still failed)
+- size (FamilyGuard 112 KB < BoringAuto 154 KB, verified, fails)
+- an old entry with failed uploads behind it (FamilyGuard reinstalled as a brand-new entry, verified: fails)
+- key 138 (move-to-player 901, P1 collision 1815; in all four failing release levels, none in BoringAuto): ThroughHell
+  with its 2 removed (`tools/no138.js`, route still clears) was Shared and failed -- BUT its verify was a save edit (k14),
+  and GD showed it unverified, so this test may have been refused for the verify, not the content. Not fully ruled out.
+- not tried as single tests: the Options trigger 2899, scales, z, groups 9000-9951, lock movers 59/141/142/144 and the
+  signature were cleared earlier by small tests that uploaded.
+
+**Still in every failing level and not in BoringAuto GDWB:** a ship portal (id 13). In 4 of 5: 503, 1889, 50, 86, 87,
+1916, 47. And: they need clicks (BoringAuto is an auto level).
+
+**Verify:** setting k14 in the save does NOT make GD treat a level as verified (it still shows unverified). Our probe
+mod's playback quits GD without saving, so it cannot leave a verify either. A replace by install.js drops k14.
+
+**Next: the upload logger** (probe mod, being built 2026-12-01): a hook on GameLevelManager::uploadLevel / the
+uploadGJLevel21 HTTP reply writes the request fields (never the password / gjp2), the level string length, the object
+count and the raw server reply to a log. One Share of a failing, really verified level (HouseAdventure GDWB is verified
+by GD itself) then gives the server's own answer instead of a guess. Then a "verify" mode for the probe mod (play in
+normal mode and let GD save the clear) so tests stop costing Evgeni a replay.
+
+**Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
+within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
+before the cause is known; don't make him re-verify each cycle.
+
+**Save backups (CCLocalLevels.*.dat on the PC):** 10-57-19-681Z (renames), 11-02-18-602Z (key strip), 11-14-42-043Z
+(FamilyGuard no-138), 11-16-27-835Z (Tower no-138), 11-20-22-874Z (Hell no-138), 11-27-15-843Z (Hell k14).
+**Save now:** ThroughHell GDWB = the no-138 copy, k14 set by save edit; TowerOfSkill GDWB = no-138 copy, unverified;
+FamilyGuard GDWB = no-138 copy with the monsters harmless (12 x 1815 and 80 kill spikes removed), test only -- put the
+real v8 back before release; HouseAdventure GDWB verified (renamed, keys stripped); ThumperJumper GDWB unverified;
+BoringAuto GDWB online 153319802; old "BoringAuto-GDWB" still in the list.
 
 ## Song and length on install (2026-11-25)
 
