@@ -1,4 +1,4 @@
-# The first-contact showcase page (draft, NOT public)
+# The first-contact showcase page (public: the site's front page)
 
 Evgeni, 2026-11-28: a page he can point anyone to (players, creators with an audience) next to Hellgate in the game:
 what the project can do -- layouts, section generators, solver paths, videos, themes, animations, use cases, the main
@@ -9,9 +9,10 @@ levels' difficulty, a review of Hellgate. Plus a short first message (`intro.md`
 - **Public rules:** every picture is our own renderer (`shoot.js --shapes`, `levelmap.js --shapes`), never GD art; no song
   audio (Hellgate's 343707 is CC BY-NC but "not hosted": third-party samples, knowledge/free_songs.md); no main-level
   video, level data or bricks -- the main levels appear only as names and our numbers.
-- **Not on GitHub Pages yet.** It goes up only on Evgeni's OK. Then: tools/pages.js copies `showcase/` to the site
-  (its image refusal needs an allow-list for exactly these files, as it has for songs/free/), and its URL goes in
-  `knowledge/public_links.json` "welcome": README, SETUP.md step 6 and `node tools/setup.js` then point newcomers to it.
+- **On GitHub Pages as the site's front page since 2026-12-01** (Evgeni: "i want the welcome page"): tools/pages.js copies
+  `showcase/` to the site root (its image refusal lets through exactly these committed files) and the viewer moves to
+  `viewer/`; the URL is in `knowledge/public_links.json` "welcome" (README, SETUP.md step 6, `node tools/setup.js`).
+  Every change here goes live on the next push to main; republish the artifact from the same files.
 - Rebuild the pictures: `node tools/shoot.js levels/<level>.gdlvl --shapes --at ...` (cloud: ~5-15 s per level);
   the two animations are 80 frames at 0.05 s (`--at 40.00,40.05,...`) made into webp (Python PIL, 640x360, ~1 MB each).
   `gens.js` = `tools/sectiongen.js` GEN[key]({cols: 60, seed, tier}) for 10 types x easy/normal/hard.
@@ -27,7 +28,8 @@ Rebuild (in the cloud, `node tools/mainslocal.js <out.js>` makes the levels.loca
 The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html`, the five release levels of
 knowledge/release_levels.json by their upload names (ThroughHell, HouseAdventure, TowerOfSkill, BoringAuto, FamilyGuard
 -GDWB; Evgeni 2026-11-30 "update all the cards with the names"), pictures `img/rel/` from release/shots/. Set a card's `id`
-when that level goes on the server: it then shows the ID and a copy button instead of "coming soon".
+when that level goes on the server: it then shows the ID and a copy button instead of "waiting for upload" (2026-12-01:
+BoringAuto GDWB is up as 153319802, the other four wait).
 
 The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 22 s of GDLM 90 cat and tv's v2 video
 (/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an

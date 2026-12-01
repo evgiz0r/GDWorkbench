@@ -6,8 +6,9 @@ the real game to play.
 
 **New here? Start with the released levels** -- ready to import in [`examples/release/`](examples/release/), then see what the tools do.
 
-**Watch the levels in your browser: https://evgiz0r.github.io/GDWorkbench/** (our levels, replayed with their
-clicks; songs and the game's art are not hosted -- pick a level's song file from your own device to hear it).
+**The welcome page: https://evgiz0r.github.io/GDWorkbench/** (the released levels, what the tools do, how to use it).
+The level viewer is at https://evgiz0r.github.io/GDWorkbench/viewer/ (our levels, replayed with their clicks; songs and the
+game's art are not hosted -- pick a level's song file from your own device to hear it).
 
 Repo: https://github.com/evgiz0r/GDWorkbench (renamed from GDLevelMaker on 2026-11-27; the old URL redirects). The level
 prefix stays "GDLM", and the owner's PC checkout keeps its folder name `GDLevelMaker` (tools and install commands use it).

@@ -9,31 +9,37 @@ let dir = process.argv[2];
 const own = !dir;
 if (own) { dir = fs.mkdtempSync(path.join(os.tmpdir(), "gdlm-pages-")); cp.execFileSync(process.execPath, [path.join(ROOT, "tools", "pages.js"), "--out", dir], { windowsHide: true, stdio: "inherit" }); }
 check(checkDir(dir).length === 0, "the build passes its own check: " + (checkDir(dir).join("; ") || "nothing forbidden"));
-const w = {}; new Function("window", fs.readFileSync(path.join(dir, "levels.js"), "utf8"))(w);
+const w = {}; new Function("window", fs.readFileSync(path.join(dir, "viewer", "levels.js"), "utf8"))(w);
 // opt-in: only the levels in knowledge/public_levels.json (the user chooses each one; empty = none published)
 const allow = publicLevels();
 check((w.GD_LEVELS || []).every(l => allow.includes(String(l.file))) && (w.GD_LEVELS || []).length === allow.filter(f => fs.existsSync(path.join(ROOT, f))).length,
   `only the allowlisted levels: ${(w.GD_LEVELS || []).length} published, ${allow.length} allowed`);
-const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+const html = fs.readFileSync(path.join(dir, "viewer", "index.html"), "utf8");
+// the front page is the welcome page (Evgeni 2026-12-01), the viewer sits at viewer/
+check(fs.readFileSync(path.join(dir, "index.html"), "utf8") === fs.readFileSync(path.join(ROOT, "showcase", "index.html"), "utf8"), "the front page is the welcome page (showcase/index.html)");
 check(/window\.GD_PAGES = true/.test(html) && !/src="\.\.\//.test(html), "public mode, no paths out of the site");
 // the guard: plant forbidden things in a copy and expect each to be refused
 const copy = fs.mkdtempSync(path.join(os.tmpdir(), "gdlm-pages-bad-"));
 fs.cpSync(dir, copy, { recursive: true });
-fs.writeFileSync(path.join(copy, "lib", "GJ_GameSheet-uhd.png"), "x");
+fs.writeFileSync(path.join(copy, "viewer", "lib", "GJ_GameSheet-uhd.png"), "x");
+// a welcome-page picture changed from the committed one, and a new picture beside them, are refused
+const pic = fs.readdirSync(path.join(dir, "img")).find(f => /\.jpg$/.test(f));
+fs.writeFileSync(path.join(copy, "img", pic), "x"); fs.writeFileSync(path.join(copy, "img", "planted.png"), "x");
 fs.writeFileSync(path.join(copy, "343707.mp3"), "x");
 fs.mkdirSync(path.join(copy, "local"), { recursive: true }); fs.writeFileSync(path.join(copy, "local", "marks.jsonl"), "x");
-fs.writeFileSync(path.join(copy, "levels.js"), "window.GD_LEVELS = " + JSON.stringify([{ name: "official 1", file: "local/official_01.json" }, { name: "GDLM 99 not chosen", file: "levels/gdlm_99_not_chosen.gdlvl" }]) + ";");
+fs.writeFileSync(path.join(copy, "viewer", "levels.js"), "window.GD_LEVELS = " + JSON.stringify([{ name: "official 1", file: "local/official_01.json" }, { name: "GDLM 99 not chosen", file: "levels/gdlm_99_not_chosen.gdlvl" }]) + ";");
 // a free song (knowledge/free_songs.json, file in songs/free/) may sit at songs/<id>.mp3; a changed copy of it may not
 const { freeSongs } = require("../tools/pages.js"), fs1 = freeSongs().find(x => fs.existsSync(path.join(ROOT, "songs", "free", x.id + ".mp3")));
-if (fs1) { fs.mkdirSync(path.join(copy, "songs"), { recursive: true }); fs.copyFileSync(path.join(ROOT, "songs", "free", fs1.id + ".mp3"), path.join(copy, "songs", fs1.id + ".mp3"));
+if (fs1) { fs.mkdirSync(path.join(copy, "viewer", "songs"), { recursive: true }); fs.copyFileSync(path.join(ROOT, "songs", "free", fs1.id + ".mp3"), path.join(copy, "viewer", "songs", fs1.id + ".mp3"));
   check(!checkDir(copy).some(b => b.includes("songs/" + fs1.id)), "a free song (" + fs1.id + ") at songs/<id>.mp3 is allowed");
-  fs.writeFileSync(path.join(copy, "songs", "1290936.mp3"), "x"); }
+  fs.writeFileSync(path.join(copy, "viewer", "songs", "1290936.mp3"), "x"); }
 const got = checkDir(copy);
 if (fs1) check(got.some(b => /songs\/1290936/.test(b)), "a song not on the free list is refused even under songs/");
 for (const x of freeSongs()) check(x.credit && x.license && /^cc-/.test(x.license), `free song ${x.id} has a credit and a CC license`);
 for (const f of fs.existsSync(path.join(ROOT, "songs", "free")) ? fs.readdirSync(path.join(ROOT, "songs", "free")).filter(f => f.endsWith(".mp3")) : [])
   check(freeSongs().some(x => f === x.id + ".mp3"), `songs/free/${f} is on the free list`);
 check(got.some(b => /GameSheet/.test(b)) && got.some(b => /\.mp3/.test(b)) && got.some(b => /^local\//.test(b)) && got.some(b => /official_01/.test(b)), `planted sprite, song, local/ file and official level all refused (${got.length})`);
+check(got.some(b => b.startsWith("img/" + pic)) && got.some(b => b.startsWith("img/planted.png")), "a changed or new picture next to the welcome page is refused");
 check(got.some(b => /gdlm_99_not_chosen/.test(b) && /public_levels/.test(b)), "a level of ours that the user did not choose is refused");
 fs.rmSync(copy, { recursive: true, force: true });
 if (own) fs.rmSync(dir, { recursive: true, force: true });

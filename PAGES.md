@@ -1,6 +1,11 @@
-# The public viewer (GitHub Pages)
+# The public site (GitHub Pages)
 
-The viewer as a public site, built by `tools/pages.js` on every push to main (`.github/workflows/pages.yml`).
+Built by `tools/pages.js` on every push to main (`.github/workflows/pages.yml`). **Since 2026-12-01 the front page is the
+welcome page** (`showcase/index.html` and its own files; Evgeni: "i dont want the site to lead to the viewer, i want the
+welcome page") and **the viewer is at `viewer/`** (https://evgiz0r.github.io/GDWorkbench/viewer/). The welcome page's
+pictures and clips are our own renders (showcase/README.md "Public rules"); the build's refusal lets through exactly the
+files byte-equal to `showcase/`, so a changed or new image there is still refused (`node tests/pages_build.js`). The same
+page is also the private claude.ai artifact (`link:welcome`): publish both from `showcase/` so they stay one page.
 Status: **live at https://evgiz0r.github.io/GDWorkbench/** (switched on 2026-11-23 with the user's OK; every push to
 main rebuilds it). Checked live: our 16 levels load and replay, build commit in the footer, no art button, no
 official levels.
