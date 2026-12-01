@@ -80,5 +80,9 @@
    "mode": "robot"
   }
  ],
- "sectionsWhy": "v1: 6 of 15 cube, 4 modes -> a new mode each section (v2). v3: the ship sections at 8-10 s and 76-90 s stayed slidable through 3 slidefix rounds (spikes added, new slides each round): regenerate, don't patch -> swing at 4.7 s, robot for the last drop"
+ "sectionsWhy": "v1: 6 of 15 cube, 4 modes -> a new mode each section (v2). v3: the ship sections at 8-10 s and 76-90 s stayed slidable through 3 slidefix rounds (spikes added, new slides each round): regenerate, don't patch -> swing at 4.7 s, robot for the last drop",
+ "maxAcross": 1.4,
+ "maxEdge": 0.6,
+ "hardDead": true,
+ "notesV6": "v6 (Evgeni on v5): transitions long -> maxAcross 1.4 / maxEdge 0.6 hard; click density 2 vs 7 -> typebuild sparse is a hard reject; wave too straight / open -> scored down"
 }

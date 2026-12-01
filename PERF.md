@@ -620,3 +620,27 @@ built once, its wave on new seeds; floors 1 and 3 from the record): **170 s**. `
 tower build costs today (route, lives, sealing, deco after the floors). So a one-section redo costs ~30 s of its own. Before
 the record, pinned pieces were not bit-for-bit (the join-length guess and learned entry offset differ by build; the forced try
 reused an earlier try's typebuild result with a later brief): fixed by `sectionsInfo[].gen` and the per-try brief.
+
+### Where a cold 90 s build's time goes (GDLM 100 Clubstep, 2026-12-01)
+
+From the TIME TABLE that typebuild prints at the end of a run (logs v2 and v4; the parser is ad hoc, the numbers come straight from those lines):
+
+| stage | v2, 54.1 min | v4, 42.5 min |
+|---|---|---|
+| re-makes after fixes / rerolls (9 makes of the whole level) | 23.4 min, 43% | 14.9 min, 35% |
+| generating sections (first build, align, knob, join-check rebuilds) | 10.4 min, 19% | 10.8 min, 25% |
+| fixer checks (lazy slides alone: 2.8 / 6.8 min; last clicks, landings, dead ends ...) | 6.0 min, 11% | 10.4 min, 24% |
+| reroll rounds: new sections | 9.6 min, 18% (one round 557 s) | 1.8 min, 4% |
+| judge | 2.7 min, 5% | 2.7 min, 6% |
+| first make (solve + deco) | 1.7 min, 3% | 1.7 min, 4% |
+| final checks (view, joints, deco) | 0.3 min | 0.2 min |
+
+The solve plus deco itself is about 100 s. Three quarters of the time goes to the fix and reroll loop: each of 3 rounds
+re-makes the level twice and re-runs every fixer on the whole level. In v2 a make took up to ~4 min, before beatReport
+was switched off inside typebuild.
+
+Next wins, in order:
+1. Re-make only the sections a fixer touched. seedsolve already has every section's route, so only that section and its
+   joins need replaying.
+2. Run the fixer checks (slides first) per section, in parallel with `--jobs`.
+3. Fewer reroll rounds: generate it right first (GENERATOR_ISSUES.md).
