@@ -108,7 +108,7 @@ function facingSpikes(map) {
 // minOff: how far off the route (units, cell centre) the blocker sits -- by tier (Evgeni 2026-12-01: "if i just slide on the
 // wall i die"): a player brushing the wall near his flight lives (sectiongen WALL_M + 30); cells carry their distance (layoutcheck)
 const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extreme: 40 };
-function blockSlide(map, q, minOff = 40) {
+function blockSlide(map, q, minOff = 40, noEdge = false) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
   if (!cells.length) return null;
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
@@ -118,6 +118,10 @@ function blockSlide(map, q, minOff = 40) {
   const mount = ([c, r]) => at(c, r + 1) === "#" ? "v" : at(c, r - 1) === "#" ? "^" : null;   // a block, never a slope (Evgeni 2026-12-01: "a spike cannot be on a slope like this")
   const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
   const g = map.map(l => [...l]);
+  // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01: "in ship corridors, we dont have spikdes on the edge of a
+  // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
+  if (noEdge) { const SGm = require("./sectiongen.js"), ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !SGm.shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
+    const h2 = held.filter(ok); if (!h2.length) return null; held.splice(0, held.length, ...h2); }
   if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
   else { const [c, r] = mid, ch = q.input === "hold" ? "v" : "^", rb = ch === "v" ? r + 1 : r - 1;
     g[H - 1 - r][c] = ch; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
@@ -448,7 +452,7 @@ function* polishSteps(z, sI, seed) {
   let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
   let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
   for (let round = 0; lazy && round < 4; round++) {
-    const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q, SLIDE_OFF[z.tier] ?? 40); if (!m2) break;
+    const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q, SLIDE_OFF[z.tier] ?? 40, z.mode === "ship"); if (!m2) break;
     const z2 = Object.assign({}, z, { map: m2, baseEvents: c.events }), c2 = yield z2, l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
     console.log(`   s${sI} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
     if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
@@ -613,7 +617,12 @@ let build = function build(brief, o = {}) {
       genRaw = (W, seed, kk = k, ent = null) => { if (CORR) { let z = genRaw0(W - 4, seed, kk, ent); const d = z && z.map ? Math.round(W) - z.map[0].length : 0;
           if (z && d) { const z2 = genRaw0(W - 4 + d, seed, kk, ent); if (z2 && z2.map && Math.abs(Math.round(W) - z2.map[0].length) < Math.abs(d)) z = z2; } return z; }
         return genRaw0(W, seed, kk, ent); },
-      genRaw0 = (W, seed, kk = k, ent = null) => { const z = GC.make(SG, s.type, Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP, grav: false } : {}));
+      // FLY ROOM (Evgeni 2026-12-01 on TowerOfSkill v21: "the ship wave corridors still too hard ... 2 gaps wider, then somewhere 1 gap
+      // wider. and the current is like extreme. a lot of time if i just slide on the wall i die"): brief.flyRoom = {tier: rows} more
+      // room in ship / wave corridors (sectiongen o.roomAdd, the wave's gap). TowerOfSkill v22 was built with it; since then sectiongen
+      // widens every ship / wave by tier itself (WIDEN), so towerlab no longer sets it (it would double)
+      flyRoom = brief.flyRoom && (s.mode === "ship" || s.mode === "wave") ? (brief.flyRoom[s.tier] ?? brief.flyRoom[tier] ?? 0) : 0,
+      genRaw0 = (W, seed, kk = k, ent = null) => { const z = GC.make(SG, s.type, Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}));
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;

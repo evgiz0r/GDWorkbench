@@ -10,7 +10,8 @@
 //           near where he flies dies there)
 // TIGHT when a stretch's median room is under the tier's minimum (ROOM below), BRUSH when more than a fifth of a stretch
 // passes a brush hazard. The minimums are today's rows for extreme (the rows Evgeni called "like extreme"), +1 insane,
-// +2 up to harder (tools/sectiongen.js WIDEN / WALL_M build to them). rules.js "corridor room".
+// +2 up to harder (tools/sectiongen.js WIDEN / WALL_M build to them). EDGE: a spike in a ship corridor on a cliff edge or by a
+// slope (edgeSpikes; sectiongen shipEdgeCells strips them from every generated ship). rules.js "corridor room".
 "use strict";
 if (require.main === module && process.argv[2] !== "gen") require("./heavy.js").claim();
 const fs = require("fs");
@@ -67,7 +68,32 @@ function ofMap(map, path, mode, tier) {
   const B = boxesOfMap(map), pts = (path || []).map(([c, r]) => probe(B, c * 30, (r + 0.5) * 30, mode === "wave" ? 5 : 15));
   return stretchStats(pts, mode, tierOf(tier));
 }
-module.exports = { ofPath, ofMap, probe, ROOM, WALL_M, tierOf };
+// EDGE SPIKES (Evgeni 2026-12-01: "there is like a mega impossible ship corridor. lets do so that in ship corridors , we dont
+// have spikdes on the edge of a cliff ( if you slide the slope you done instantly die )"): on a built level, a spike (floor
+// or roof) whose holder is not a plain block, or with a slope or the end of its holder within 2 columns either side.
+// edgeOf(objs) -> (x, y, up) => true at an edge; the ship's own stretches: edgeSpikes(objs, path).
+const SPIKES = new Set([8, 39, 103, 392, 9, 61, 243, 244, 363, 364, 365, 366, 367, 368, 446, 447, 667]);
+function edgeOf(objs, GD) {
+  const cell = new Map(); for (const q of objs) { const k = (GD.objInfo(q.id) || {}).kind; if (k !== "solid" && k !== "slope") continue;
+    cell.set(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30), k); }
+  const at = (c, r) => r < 0 ? "solid" : cell.get(c + "," + r) || null;
+  return (x, y, up) => { const c = Math.floor(x / 30), r = Math.floor(y / 30), b = up ? r - 1 : r + 1;
+    if (at(c, b) !== "solid") return true;
+    for (let k = 1; k <= 2; k++) for (const xx of [c - k, c + k]) if (at(xx, r) === "slope" || at(xx, b) !== "solid") return true;
+    return false; };
+}
+function edgeSpikes(objs, path, GD) {
+  const edge = edgeOf(objs, GD), shipX = []; let a = null;
+  for (let k = 0; k < path.length; k += 4) { const s = path[k]; if (!s || s.dead) break; if (s.mode === "ship") { if (a == null) a = s.x; } else if (a != null) { shipX.push([a, path[k - 4].x]); a = null; } }
+  if (a != null) shipX.push([a, path[path.length - 1].x]);
+  const out = [];
+  for (const q of objs) { if (!SPIKES.has(q.id) && (GD.objInfo(q.id) || {}).kind !== "hazard") continue; if (!shipX.some(([x0, x1]) => q.x >= x0 - 30 && q.x <= x1 + 30)) continue;
+    const rot = ((+q.rot || 0) % 360 + 360) % 360, up = !(q.flipY ? rot < 90 || rot > 270 : rot > 90 && rot < 270);
+    if (((GD.objInfo(q.id) || {}).name || "").match(/saw|blade/i)) continue;
+    if (edge(q.x, q.y, up)) out.push({ x: q.x, y: q.y, block: +(q.x / 30).toFixed(1), up }); }
+  return out;
+}
+module.exports = { ofPath, ofMap, probe, ROOM, WALL_M, tierOf, edgeOf, edgeSpikes };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
@@ -89,8 +115,8 @@ if (require.main === module) {
     let events = null; const S = require("./solutions.js").get(R.levelStr, true); if (S && S.events) events = S.events;
     else try { events = require("./planned.js").plannedEvents(R.name, f); } catch (e) {}
     if (!events) { console.log(`${R.name}: no route`); continue; }
-    const st = ofPath(GD.run(w, events).path, w, tierOf(opt("--tier") || "harder"));
-    if (a.includes("--json")) { console.log(JSON.stringify({ level: R.name, stretches: st })); continue; }
-    console.log(`${R.name}: ${st.length} ship / wave stretch(es), ${st.filter(s => s.why).length} flagged`);
+    const path = GD.run(w, events).path, st = ofPath(path, w, tierOf(opt("--tier") || "harder")), eg = edgeSpikes(R.level.objects, path, GD);
+    if (a.includes("--json")) { console.log(JSON.stringify({ level: R.name, stretches: st, edges: eg })); continue; }
+    console.log(`${R.name}: ${st.length} ship / wave stretch(es), ${st.filter(s => s.why).length} flagged, ${eg.length} EDGE spike(s) in ship corridors${eg.length ? " at blocks " + eg.slice(0, 12).map(e => e.block).join(", ") : ""}`);
     for (const s of st) console.log(`  ${s.mode.padEnd(4)} ${s.t0}-${s.t1} s  room ${s.room} (p10 ${s.p10})  brush ${Math.round(s.brush * 100)}%${s.why ? "  " + s.why : ""}`); }
 }
