@@ -29,6 +29,8 @@
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
+//   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
@@ -120,6 +122,9 @@ function rulesOf(file, opts = {}) {
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
+  try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
+  try { add("respawn run-in", require("./respawnrun.js").check(file).issues); } catch (e) { add("respawn run-in", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
   try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
