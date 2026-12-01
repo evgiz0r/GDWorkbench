@@ -228,7 +228,7 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 2. **Intake: the user steers first** (INTAKE.md; Evgeni 2026-11-30: "lets suggest the user to say where he thinks the
    transitions and events should happen ... asking what color palette, suggesting the design"). `node tools/intake.js new
    <key> --song <id> [--from s --to s]` + `preview <key>` + `page`, republish the intake page
-   (https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt) and ask him for: his song marks (transitions, releases, breaks,
+   (`link:intake`) and ask him for: his song marks (transitions, releases, breaks,
    events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
    his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
    cutter and palette are the fallback; say so.

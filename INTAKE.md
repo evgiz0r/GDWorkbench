@@ -24,7 +24,7 @@ Hellgate is the model: his marks (knowledge/song_notes/hellgate_marks.json) are 
 
 ## The page
 
-Private artifact: **https://claude.ai/artifact/2U4eouzmw2kgVenU6hfdSt** (tools/intake_page.html, built by
+Private artifact: **`link:intake`** (tools/intake_page.html, built by
 `node tools/intake.js page --out <dir>`, published with the files `publish.json` lists and capabilities `db` + `comments`).
 
 - The song lane: loudness every 0.25 s (from knowledge/song_notes, no audio in git), phrase lines every 16 beats, his marks

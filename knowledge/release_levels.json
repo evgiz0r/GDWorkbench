@@ -1,8 +1,8 @@
 {
   "_about": "The 5 release levels (Evgeni 2026-11-29). Source of the release progress page: node tools/release_data.js --shots, then republish release/page.html (RELEASE.md). Each level's thread updates its own entry when its state moves. stage: plan | building | viewer | gd | checked. A shot is {file, t} (rendered by tools/thumb.js) or {img, crop:[x,y,w,h]} (a picture a level's thread already made, e.g. in /mnt/project-files; skipped where missing).",
-  "page": "https://claude.ai/artifact/E5VD42hrWzT8u9ZfN5R3Xw",
-  "phone": "https://claude.ai/artifact/7H1RG2YT5Qmn4jZUPdpM27",
-  "project": "https://claude.ai/code/project/chan_01UhHXBhA2632pZNgQvi9gon",
+  "page": "link:release",
+  "phone": "link:phone",
+  "project": "link:project",
   "stages": [
     {
       "key": "plan",
@@ -95,7 +95,7 @@
         },
         {
           "t": "Hellgate level page",
-          "u": "https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd"
+          "u": "link:page44"
         }
       ],
       "upload": "ThroughHell-GDWB"

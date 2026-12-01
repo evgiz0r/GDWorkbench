@@ -115,6 +115,7 @@ means nobody has timed it yet. Heavy jobs run one or two at a time (`tools/heavy
 | videos of the main levels | not in git (GD's art + song) | `rebuild_local.js --run videos` (needs ffmpeg + Chrome/Edge) | 2.2-4.7x each level's length | CLAUDE.md |
 | object catalogue sheets (GD's art) | not in git | `rebuild_local.js --run catalogue` | ~1 min | tools/catalogue.js |
 | the owner's recordings, attempts, marks, save stats | personal | cannot be rebuilt | | |
+| the owner's private page links (`local/private_links.json`, `link:<key>` in the docs) | personal | cannot be rebuilt (the owner copies it) | | |
 
 For the main levels the short answer: with the routes in git, a new computer plays all of them after a few seconds of
 setup (Dash excepted, until the sim beats it). Without them, solving everything again would be hours of heavy jobs.

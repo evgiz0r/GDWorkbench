@@ -39,7 +39,7 @@ background in another hue than the blocks; indicators never in block / spike col
 
 ## 3. The deco pass extras (tools/scenes/decochunk.js, tried on the 30 s Hellgate chunk)
 
-These exist and are judged on https://claude.ai/artifact/PzzjrT3TpJY62wM9DWzqTG, but a normal typebuild does NOT
+These exist and are judged on `link:decochunk`, but a normal typebuild does NOT
 use them yet:
 
 | extra | what it is | tool |

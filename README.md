@@ -4,8 +4,7 @@ Geometry Dash levels written by Claude from a description, checked for being bea
 small physics simulation, replayed in a browser viewer with their clicks, and imported into
 the real game to play.
 
-**New here? Start with the welcome page** -- play the released levels first, then see what the tools do (its link goes
-here when it is public: `knowledge/public_links.json` "welcome").
+**New here? Start with the released levels** -- ready to import in [`examples/release/`](examples/release/), then see what the tools do.
 
 **Watch the levels in your browser: https://evgiz0r.github.io/GDWorkbench/** (our levels, replayed with their
 clicks; songs and the game's art are not hosted -- pick a level's song file from your own device to hear it).

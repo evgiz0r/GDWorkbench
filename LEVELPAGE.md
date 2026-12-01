@@ -91,8 +91,8 @@ So the rules are:
 
 | level | page | made |
 |---|---|---|
-| GDLM 78 two moons rising | https://claude.ai/artifact/9rJ5q2crxPLBLc55dkbKbZ (private) | 2026-11-28 |
-| GDLM 44 hellgate (gameplay, auto, ending, stitch) | https://claude.ai/artifact/Y9RBHMCaL6oheA1izWjdFd (private) | 2026-11-28 |
+| GDLM 78 two moons rising | `link:page78` (private) | 2026-11-28 |
+| GDLM 44 hellgate (gameplay, auto, ending, stitch) | `link:page44` (private) | 2026-11-28 |
 
 ## Checked
 

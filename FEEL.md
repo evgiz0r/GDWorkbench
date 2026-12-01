@@ -73,7 +73,7 @@ Evgeni (2026-11-28): "lets take the main levels, just cutting. how would the orc
 and where exactly". `node tools/cutcompare.js [n ...] [--rows] [--page out.html]` runs songplan (sections.js cuts +
 character) on each main's song and puts it beside where the real level changes: the game mode, speed, size, dual and
 gravity (through a gravity portal only) the saved human route takes, and background colour changes that hold 2 s+. Streams
-one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy.
+one line per level to local/cutcompare/results.jsonl (+ summary.txt); private page: `link:cuts`.
 19 mains (Hexagon Force, Geometrical Dominator, Dash have no clean saved route), cuts within 1 s:
 
 | cutter | F1 | note |
@@ -262,7 +262,7 @@ build-ups, drum fills (events, not cuts) and Demucs instrument layers; a 20+ dB 
 in-mode gameplay changes (orange on the page: intensity steps -- presses + 0.5 hazards a second, 2x over 4 s windows --
 and first appearances of an orb / pad / saw kind; `GDLM_PLAYCHG=0` off). Numbers: 21 mains F1 0.45 (recall 0.37,
 precision 0.63; a real change every 3.6 s, ours every 6.1 s; baselines even 0.41, every 4 bars 0.47). Page
-https://claude.ai/artifact/QB6au2QuUhhywuTq8NfTCy (each song folds), rebuilt with
+`link:cuts` (each song folds), rebuilt with
 `node tools/cutcompare.js --page <out.html>` (~25 s in the cloud with GD_LEVELS set) then republished.
 His rule throughout: the music decides; RobTop's levels and his marks are a loose check, never fitted to.
 
