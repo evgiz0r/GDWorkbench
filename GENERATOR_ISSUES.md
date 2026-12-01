@@ -55,16 +55,18 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 22. [play-test] ending -- 1: 1 report(s) (g013), 0 not fixed at the source; ThroughHell v5.13
 23. [play-test] g015 -- 1: 1 report(s) (g015), 0 not fixed at the source; ThroughHell v5.15
 24. [play-test] g016 -- 1: 1 report(s) (g016), 0 not fixed at the source; ThroughHell v5.16 build
-25. [thrown] flies around -- 0.9: 9% of 3232 seeds; wave 53%, opencube 45%, my-mwzejbmf 24%
-26. [thrown] tight -- 0.7: 7% of 3232 seeds; my-mwz1637w 27%, closecube 6%, wave 13%
-27. [thrown] seam in -- 0.6: 6% of 3232 seeds; my-mwzejbmf 48%, my-mwz7nxue 19%, wave 6%
-28. [thrown] top hug -- 0.4: 4% of 3232 seeds; wave 35%, my-mwz1s7po 11%, fly 100%
-29. [thrown] lazy slide -- 0.2: 2% of 3232 seeds; my-mwz1s7po 18%, fly 100%, my-mwz7nxue 1%
-30. [thrown] slide blocked -- 0.1: 1% of 3232 seeds; fly 67%, my-mwz1s7po 4%
-31. [thrown] flat flight -- 0.1: 1% of 3232 seeds; fly 100%, my-mwz1s7po 1%
-32. [thrown] spam -- 0: 0% of 3232 seeds; wave 0%
+25. [play-test] corridor room -- 1: 1 report(s) (g021-3ck), 0 not fixed at the source; Hellgate v5.17
+26. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
+27. [thrown] flies around -- 0.9: 9% of 3232 seeds; wave 53%, opencube 45%, my-mwzejbmf 24%
+28. [thrown] tight -- 0.7: 7% of 3232 seeds; my-mwz1637w 27%, closecube 6%, wave 13%
+29. [thrown] seam in -- 0.6: 6% of 3232 seeds; my-mwzejbmf 48%, my-mwz7nxue 19%, wave 6%
+30. [thrown] top hug -- 0.4: 4% of 3232 seeds; wave 35%, my-mwz1s7po 11%, fly 100%
+31. [thrown] lazy slide -- 0.2: 2% of 3232 seeds; my-mwz1s7po 18%, fly 100%, my-mwz7nxue 1%
+32. [thrown] slide blocked -- 0.1: 1% of 3232 seeds; fly 67%, my-mwz1s7po 4%
+33. [thrown] flat flight -- 0.1: 1% of 3232 seeds; fly 100%, my-mwz1s7po 1%
+34. [thrown] spam -- 0: 0% of 3232 seeds; wave 0%
 ```
-(2026-12-01 03:11 UTC, `node tools/genissues.js write`)
+(2026-12-01 03:19 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after

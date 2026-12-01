@@ -589,3 +589,11 @@ A dead join ends fast (2026-11-29, Hellgate make10: a generated join at block 19
 1-tick repairs and still failed). Once a 1-tick repair finds nothing past the death spot, the further-back windows try only
 the coarse ladder, and the repair ends with "nothing gets past it: likely a dead join" (the join is the generator's to
 fix, typebuild's BANDED gate there). Test: `node tests/seedsolve.js`.
+
+## One section rebuilt, the rest pinned (2026-12-01, `typebuild --section`)
+
+Short Hellgate (46 s, 6 sections), cloud, 4 jobs. Whole build: 16.7 min (layout 7.1 min of it, the robot section alone
+266 s of generation; fix passes with 2 rerolls 7.5 min). `--section 3` (the wave): **3.8 min** -- sections 11 s (the five
+pinned ones from their seed, the robot after it regenerated in 6 s for its new way in), make 50 s, fix passes 88 s, checks
+77 s. The map differs only in columns 245-258, inside s3. What is left is whole-level: make's solve + deco (50 s) and the
+checks (77 s); next win = checks and fix passes limited to the changed columns.
