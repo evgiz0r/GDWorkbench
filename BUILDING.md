@@ -276,6 +276,9 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
   and the user can play it themselves. If the plan dies, that is a bug in the plan, shown at the death spot.
 - The check solve comes after, only to catch secret ways (a skipped portal is wrong) and judge fairness. It
   never gates seeing or playing a level.
+- **Parts are playable as they land, in GD too** (PARTS.md, Evgeni 2026-12-01): a builder calls `parts.js` `begin` with
+  its planned parts and `put` the moment each is checked; the parts join into one preview per level under one fixed GD name
+  ("GDLM P <level>"), so "install preview <level>" in the PC thread replaces that one entry instead of adding levels.
 
 ## 4. Stages are shown as they happen
 
