@@ -939,3 +939,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Deco runs last: every fix-up that adds blocks or hazards runs before the dresser or calls it (DESIGN_RULES "Nothing is added after the deco pass"). Not caught by a tool yet: the pass order itself.
 - Play blocks stay on the grid; only spikes and saws may be nudged off it for timing (Hellgate 2026-12-01: 11 nudged blocks lost their design). sectiongen tuneWindows; tools/offgrid.js, rules.js "off grid".
 - Every level sets Obj (1004) and the other default channels per section look, never GD's white (TowerOfSkill 2026-12-01: white spike rims). make.js objColour "auto" by default; tools/basecolour.js, rules.js "base colour".
+- Every dressed spike / saw has a part in front of its body (GD draws the body black / opaque; glow and halo alone read naked). spikedesign.js dress() adds one; spikedesign.js check "no front part".
