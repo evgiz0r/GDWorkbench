@@ -1094,6 +1094,28 @@ let build = function build(brief, o = {}) {
 // the run's time table: per section (summed over every build of the run) its wall time and where it went, then each build
 // and each --run step. Buckets: generation (+ the seed pool), checks of new maps (the solver), slide/spike polish (its own
 // checks inside), the timing knob, seed scores; "other" = cache loads, joins, the rest of the section's loop
+// --section KEEPS THE FIXERS' WORK IN THE PINNED SECTIONS (GDLM 100, 2026-12-01: a 5-section rebuild took 51 min, the sections
+// 129 s of it; the spec is written fresh, so slidefix / lastfix / deadend / ... found and re-placed every spike of the pinned
+// sections again, each round followed by a whole-level make). The old spec's fixer objects (after a "// tools/<fixer>" line)
+// that lie in a pinned section go back in, moved by how far that section moved, when the section's own generated objects are
+// the same there (same shape, same rows); the fix passes after make then only find what is new in the rebuilt sections.
+function carryFixes(oldSpec, spec, only) {
+  const oi = oldSpec.sectionsInfo || [], ni = spec.sectionsInfo || [];
+  const gen = sp => { const g = []; let fix = false; for (const x of sp.objects || []) { if (typeof x === "string") { fix = /^\/\/ tools\/(?!typebuild)/.test(x); continue; } if (!fix && Array.isArray(x)) g.push(x); } return g; };
+  const key = (x, dx) => JSON.stringify([x[0], +(x[1] + dx).toFixed(3), x[2], ...x.slice(3)]);
+  const og = gen(oldSpec), ng = new Set(gen(spec).map(x => key(x, 0))), same = new Map();
+  oi.forEach((q, si) => { const n = ni[si]; if (only.has(si) || !n || n.seed !== q.seed || n.type !== q.type) return;
+    const dx = n.from - q.from, mine = og.filter(x => x[1] >= q.from && x[1] < q.to);
+    if (mine.length && mine.every(x => ng.has(key(x, dx)))) same.set(si, { from: q.from, to: q.to, dx }); });
+  let tag = null, kept = 0; const add = [];
+  for (const x of oldSpec.objects || []) { if (typeof x === "string") { tag = /^\/\/ tools\/(?!typebuild)/.test(x) ? x : null; continue; }
+    if (!tag || !Array.isArray(x)) continue;
+    const sec = [...same.values()].find(q => x[1] >= q.from && x[1] < q.to); if (!sec) continue;
+    if (!add.includes(tag)) add.push(tag); add.push([x[0], +(x[1] + sec.dx).toFixed(3), ...x.slice(2)]); kept++; }
+  if (kept) { spec.objects.push("// tools/carried by typebuild --section: the fixers' spikes / blocks of the pinned sections, kept from the last build"); spec.objects.push(...add.filter(x => typeof x !== "string")); }
+  console.log(`--section: ${kept} fixer object(s) kept in ${same.size} pinned section(s) that came out the same` + (oi.length - only.size - same.size > 0 ? ` (${oi.length - only.size - same.size} pinned section(s) moved or changed: theirs found again)` : ""));
+}
+
 function secTable(runs, steps, total) {
   const S = new Map(), f = ms => (ms / 1000).toFixed(0).padStart(5), out = [`TIME TABLE (whole run ${(total / 60000).toFixed(1)} min)`];
   const col = { gen: /^generation/, pool: /^seed pool/, check: /^checks/, polish: /^slide\/spike polish/, knob: /^timing knob/, score: /^seed scores/ };
@@ -1250,8 +1272,8 @@ if (require.main === module) {
   // its checks are cache hits; the named ones leave their old seed out (or take --seed N) and search as usual. Ids are the
   // report's sN (sections after the split). make.js then re-solves incrementally from the first change, the fix passes and
   // rerolls touch only the named sections. Without kk in an older spec, kk is worked out from the seed formula.
-  const ONLY = opt("--section") != null ? new Set(String(opt("--section")).split(",").map(Number)) : null; let PINS = null;
-  if (ONLY) { let old = null; try { old = JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")).sectionsInfo; } catch (e) {}
+  const ONLY = opt("--section") != null ? new Set(String(opt("--section")).split(",").map(Number)) : null; let PINS = null; let OLDSPEC = null;
+  if (ONLY) { let old = null; try { OLDSPEC = JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")); old = OLDSPEC.sectionsInfo; } catch (e) {}
     if (!old || !old.length) { console.log("!! --section needs a last build: no sectionsInfo in " + brief.out); process.exit(1); }
     PINS = {}; const seed0 = brief.seed || 7, avoidOld = new Set();
     old.forEach((q, si) => { if (ONLY.has(si)) { avoidOld.add(q.seed); return; }
@@ -1313,6 +1335,7 @@ if (require.main === module) {
   r.report.forEach(l => console.log(l));
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
+  if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
   fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
@@ -1321,7 +1344,7 @@ if (require.main === module) {
   // then the judge report (tools/report.js), written beside the level as <level>.report.txt
   if (a.includes("--run")) {
     const { spawnSync } = require("child_process"), run = (args, label) => { console.log(`\n== ${label}: node ${args.join(" ")}`);
-      const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });
+      const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_MAKE_BEATS: "0" }), maxBuffer: 1 << 28 });
       process.stdout.write(r.stdout || ""); console.log(`   (${label}: ${((Date.now() - t) / 1000).toFixed(0)} s, exit ${r.status})`); steps.push({ label, ms: Date.now() - t }); return r; };
     const PB = require("./make.js").slug(brief.name), PG = require("./progress.js"), pg = (...x) => { try { PG.step(PB, ...x); } catch (e) {} };
     let est = null; try { est = require("./jobtime.js").estimate("node tools/make.js " + brief.out); } catch (e) {}

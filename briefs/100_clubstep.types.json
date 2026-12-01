@@ -1,6 +1,6 @@
 {
  "name": "GDLM 100 clubstep",
- "title": "Clubstep-GDWB",
+ "title": "Clubstep GDWB",
  "desc": "A new 90 s level in Clubstep's mood: dark, heavy, insane. Original layout, nothing copied from RobTop's level.",
  "out": "specs/100_clubstep.json",
  "song": "Clubstep",
@@ -44,7 +44,7 @@
    "mode": "cube"
   },
   {
-   "mode": "ship"
+   "mode": "swing"
   },
   {
    "mode": "ball"
@@ -77,8 +77,8 @@
    "mode": "ufo"
   },
   {
-   "mode": "ship"
+   "mode": "robot"
   }
  ],
- "sectionsWhy": "v1 came out 6 of 15 sections cube and 4 modes (judge); mode variety rule: every mode, neighbours differ"
+ "sectionsWhy": "v1: 6 of 15 cube, 4 modes -> a new mode each section (v2). v3: the ship sections at 8-10 s and 76-90 s stayed slidable through 3 slidefix rounds (spikes added, new slides each round): regenerate, don't patch -> swing at 4.7 s, robot for the last drop"
 }
