@@ -11,9 +11,9 @@ viewer at that level, the level's thread), and a note box for him.
 
 ## Release builds
 
-- **ThroughHell-GDWB: v5.19** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`), installed and
-  played: Evgeni 2026-12-01 "ok good enough". Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider
-  2x), 2% ending, no jump indicators; landskip / cliffspikes / gateseal / spiketop all 0. No more Hellgate rebuilds unless he asks.
+- **ThroughHell-GDWB: v5.19 is the current candidate** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`),
+  not signed off yet. Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider 2x), 2% ending, no jump
+  indicators; landskip / cliffspikes / gateseal / spiketop all 0. It becomes the release build when Evgeni says so.
 
 ## Files
 
