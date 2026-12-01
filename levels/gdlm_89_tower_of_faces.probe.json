@@ -177,43 +177,43 @@
    "type": "release"
   },
   {
+   "tick": 3876,
+   "type": "press"
+  },
+  {
    "tick": 3878,
-   "type": "press"
-  },
-  {
-   "tick": 3880,
    "type": "release"
   },
   {
-   "tick": 3971,
+   "tick": 4009,
    "type": "press"
   },
   {
-   "tick": 3973,
+   "tick": 4011,
    "type": "release"
   },
   {
-   "tick": 4316,
+   "tick": 4276,
    "type": "press"
   },
   {
-   "tick": 4356,
+   "tick": 4396,
    "type": "release"
   },
   {
-   "tick": 4676,
+   "tick": 4647,
    "type": "press"
   },
   {
-   "tick": 4716,
+   "tick": 4695,
    "type": "release"
   },
   {
-   "tick": 4836,
+   "tick": 4860,
    "type": "press"
   },
   {
-   "tick": 4876,
+   "tick": 4880,
    "type": "release"
   },
   {
@@ -225,7 +225,7 @@
    "type": "release"
   },
   {
-   "tick": 5436,
+   "tick": 5408,
    "type": "press"
   },
   {
@@ -233,15 +233,31 @@
    "type": "release"
   },
   {
-   "tick": 5516,
+   "tick": 5532,
    "type": "press"
   },
   {
-   "tick": 5556,
+   "tick": 5552,
    "type": "release"
   },
   {
-   "tick": 5596,
+   "tick": 5572,
+   "type": "press"
+  },
+  {
+   "tick": 5584,
+   "type": "release"
+  },
+  {
+   "tick": 5600,
+   "type": "press"
+  },
+  {
+   "tick": 5636,
+   "type": "release"
+  },
+  {
+   "tick": 5668,
    "type": "press"
   },
   {
@@ -249,15 +265,39 @@
    "type": "release"
   },
   {
-   "tick": 5796,
+   "tick": 5692,
    "type": "press"
   },
   {
-   "tick": 5836,
+   "tick": 5740,
+   "type": "release"
+  },
+  {
+   "tick": 5784,
+   "type": "press"
+  },
+  {
+   "tick": 5828,
+   "type": "release"
+  },
+  {
+   "tick": 5884,
+   "type": "press"
+  },
+  {
+   "tick": 5908,
    "type": "release"
   },
   {
    "tick": 5916,
+   "type": "press"
+  },
+  {
+   "tick": 5956,
+   "type": "release"
+  },
+  {
+   "tick": 5996,
    "type": "press"
   },
   {
@@ -277,15 +317,15 @@
    "type": "press"
   },
   {
-   "tick": 6236,
+   "tick": 6196,
    "type": "release"
   },
   {
-   "tick": 6276,
+   "tick": 6236,
    "type": "press"
   },
   {
-   "tick": 6316,
+   "tick": 6276,
    "type": "release"
   },
   {
@@ -293,7 +333,7 @@
    "type": "press"
   },
   {
-   "tick": 6396,
+   "tick": 6436,
    "type": "release"
   }
  ],

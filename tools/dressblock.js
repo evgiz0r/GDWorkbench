@@ -25,7 +25,10 @@ function dressLike(level, targets) {
   const moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
   let added = 0;
   for (const t of targets) {
-    const src = dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < 300 && s !== t)
+    // within 300 first; a run-out past the level's last structure (TowerOfSkill v16's ending floor: none within 300) takes the
+    // nearest one of its colour channel up to 1500 away
+    const near = r => dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < r && s !== t && (r <= 300 || String((s.props || {})["21"]) === String((t.props || {})["21"])));
+    const src = (near(300).length ? near(300) : near(1500))
       .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
     if (!src) continue;
     // its groups come along (block lights pulse by group), unless a move / rotate / follow trigger moves that group
