@@ -5,7 +5,7 @@ context grew too long. Read CLAUDE.md, PREFERENCES.md and WORKBOOKS.md first, th
 
 ## What this thread owns
 
-- **The lego catalogue**: https://claude.ai/artifact/HNZF2JRKi7XkQ8SawvF4Kr (private; version 143; capabilities assets,
+- **The lego catalogue**: `link:catalogue` (private; version 143; capabilities assets,
   comments, db). Tabs: Themes (theme cards, the theme layout board, 🎲 section generators), Effects, Designs, ...
   - Build: `node tools/designs.js page --out <scratch>/lp2`, copy `designs.js designs.json fx.json fxtab.js layout_check.json`
     into the publish folder next to `index.html`, publish with Artifact (url above, `root` = that folder, `files` = those 5).

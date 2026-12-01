@@ -833,7 +833,7 @@ Evgeni: "will need to worry about visuals of such portal chain. we didnt talk ab
 thats what 'modern' levels do". Done: a gate that must span a corridor is ONE portal stretched over the run (key 129 = span/85,
 sectiongen `gateFill` letters -> designthemes / planreplay `portalRun`, portalpass `--fix`), never a stack of copies; ball / spider
 keep one portal and get guard spikes instead. Open, as generator work: portal play as gameplay -- the ideas with his votes are on the
-portal ideas page (https://claude.ai/artifact/LedPDRNesM8JBBV75Afmkn, db `portalideas`, page `tools/portalideas_page.html`):
+portal ideas page (`link:portalideas`, db `portalideas`, page `tools/portalideas_page.html`):
 portal off an orb, two ways two portals, mode rush on a drop, gravity zipper, mini squeeze, speed on the music, moving portal,
 teleport hop, dual split, mirror (not simulated), pad into a portal. Unchecked in the game: whether a scaled portal's touch box
 grows with key 129 as our sim assumes.

@@ -11,7 +11,7 @@ function build() {
     try { const r = JSON.parse(fs.readFileSync(p, "utf8")); f.intentResults = { at: r.at, vibe: r.vibe, results: r.results.map(x => ({ id: x.id, say: x.say, check: x.check, pass: x.pending ? null : !!x.pass, got: x.got || x.why || "" })) }; } catch (e) {}
   }
   let commit = ""; try { commit = cp.execFileSync("git", ["log", "-1", "--format=%h %s"], { cwd: ROOT, encoding: "utf8", windowsHide: true }).trim(); } catch (e) {}
-  return Object.assign(F, { at: new Date().toISOString(), commit });
+  return require("./privlinks.js").resolve(Object.assign(F, { at: new Date().toISOString(), commit }));   // "link:<key>" -> local/private_links.json
 }
 module.exports = { build };
 if (require.main === module) {

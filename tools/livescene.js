@@ -4,7 +4,7 @@
 // node tools/livescene.js check <level.gdlvl> [--route-of <level it was built on>]
 //   LIVING SCENERY in normal gameplay (Evgeni 2026-11-28: "dragons flying shooting something behind us, war of zombies appearing
 //   here and there walking. initially can be just the surrounding, but as it gets better it can also become part of the
-//   hazards"). Plan: https://claude.ai/artifact/N5GSsYnUvgbb1SLjKUJkvt (Claude Doc "Living scenery in gameplay").
+//   hazards"). Plan: `link:livescene` (Claude Doc "Living scenery in gameplay").
 //   Events on a section's strong beats, deco only (phase 1): nothing here has a hitbox, groups are only on our objects.
 //     flyby   dragons cross the sky behind the player (they start behind and end ahead), flapping
 //     strafe  a fly-by that spits fireballs into the background (layer B2), never across the route
