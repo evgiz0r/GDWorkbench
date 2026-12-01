@@ -17,6 +17,7 @@ const Lab = c => { const f = v => { v /= 255; return v > 0.04045 ? Math.pow((v +
 const SV = require("./sceneview.js"), { GD } = require("./io.js");
 const WEAK_L = +(process.env.GDLM_PATTERN_WEAK || 6), N = 10;
 const VFX = GD.VFX || require("../lib/vfx.js").VFX;
+const SOLID = q => (GD.objInfo(q.id) || {}).kind === "solid" && q.id !== 1338;
 const Lstar = c => { const y = SV.lum(c); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
 
 function weak(file, o = {}) {
@@ -35,12 +36,15 @@ function weak(file, o = {}) {
     const u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(u) <= e.w && Math.abs(v) <= e.h; };
   const cells = [];
   for (const b of solid) {
-    const S = st(b.x), L = [], G = [], rgb = [];
+    const S = st(b.x), L = [], G = [], rgb = []; let bareN = 0;
     for (let a = 0; a < N; a++) for (let c = 0; c < N; c++) { const x = b.x - 15 + (a + 0.37) * 30 / N, y = b.y - 15 + (c + 0.37) * 30 / N;
-      let col = null, alpha = 0, acc = [0, 0, 0];
+      let col = null, alpha = 0, acc = [0, 0, 0], first = true;
       for (const e of cols.get(key(x)) || []) { if (!inside(e, x, y)) continue; const pp = e.q.props || {}, ch = +(pp[21] || 0) || 1004; if (S.blend && S.blend[ch]) continue;   // a blending channel: light, added below
         const al = P.alphaOf(e.i, S) * (S.opacity && S.opacity[ch] != null ? S.opacity[ch] : 1); if (al < 0.05) continue;
-        let cc = P.colourOf(e.q, S); if (pp[41] === "1" && pp[43]) cc = VFX.hsvApply(cc, VFX.hsvParse(pp[43]));
+        // GD's own block draws its body BLACK at its layer (T1, order 0): deco ordered under it is hidden (the GD-verified draw
+        // order: layer, then order; Thumper v3.3's black slots were deco at order -37 under the block)
+        let cc = SOLID(e.q) ? [10, 10, 10] : P.colourOf(e.q, S); if (pp[41] === "1" && pp[43]) cc = VFX.hsvApply(cc, VFX.hsvParse(pp[43]));
+        if (first) { first = false; if (SOLID(e.q)) bareN++; }
         const wgt = (1 - alpha) * al; acc = acc.map((v, k) => v + cc[k] * wgt); alpha += wgt; if (alpha > 0.95) break; }
       const sky = S.col[1000] || P.start[1000] || [0, 0, 0]; col = acc.map((v, k) => v + sky[k] * (1 - alpha));
       // a local glow (a lit inlay, a glowing core: smaller than 10 x 10 blocks) is dressing too: its own light pattern, apart from the
@@ -52,7 +56,7 @@ function weak(file, o = {}) {
       L.push(Lstar(col)); G.push(Lstar(g)); rgb.push(col); }
     const sdOf = A => { const m = A.reduce((s, v) => s + v, 0) / A.length; return [m, Math.sqrt(A.reduce((s, v) => s + (v - m) * (v - m), 0) / A.length)]; };
     const [m, sdp] = sdOf(L), sd = Math.max(sdp, sdOf(G)[1] * 0.5);
-    cells.push({ x: b.x, y: b.y, sd: +sd.toFixed(1), L: +m.toFixed(0), lab: Lab([0, 1, 2].map(k => rgb.reduce((s, c) => s + c[k], 0) / rgb.length)) });
+    cells.push({ x: b.x, y: b.y, bare: bareN / (N * N), sd: +sd.toFixed(1), L: +m.toFixed(0), lab: Lab([0, 1, 2].map(k => rgb.reduce((s, c) => s + c[k], 0) / rgb.length)) });
   }
   // a small island (4 cells or fewer: a floating block, a 2 x 2) is read by its outline and glow, not a texture inside it
   // (ThroughHell v5.13's lit forge blocks at 2-6 s scored 0 and read dressed); only bigger bodies count
@@ -92,12 +96,22 @@ function seams(file, o = {}) {
   const cols = [...new Set(raw.map(e => Math.round(e.x)))].sort((a, b) => a - b);
   return { raw, edges, cols };
 }
-module.exports = { weak, seams, WEAK_L, SEAM_DE };
+// DARK SLOTS (Thumper v3.3 at 3%, Evgeni 2026-12-01: "those black wierd bricks ... on the structure"): in a dressed level, a block
+// cell where GD's OWN black block is the topmost piece over 15% of it -- deco ordered under the block (layer, then order,
+// as GD draws), or none there. slots(file) -> [{x, y, t, bare (%)}]
+function slots(file, o = {}) {
+  const r = o.pre || weak(file, o), P = r._P, cs = r._cells;
+  // a dressed level (most cells covered); then a cell where GD's own black block is on top over 15% of it is a slot
+  const dressed = cs.filter(c => c.bare < 0.05).length / Math.max(1, cs.length); if (dressed < 0.6) return [];
+  return cs.filter(c => c.bare >= 0.15).map(c => ({ x: c.x, y: c.y, t: +(Math.max(0, P.tOfX(c.x)) || 0).toFixed(1), bare: Math.round(c.bare * 100) }));
+}
+module.exports = { weak, seams, slots, WEAK_L, SEAM_DE };
 
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(x => !x.startsWith("--") && !/^\d+$/.test(x)), wi = a.indexOf("--win");
   let bad = 0;
   for (const f of files) { const r = weak(f, { win: wi >= 0 ? +a[wi + 1] : 10 }); if (r.weak.length) bad++;
+    if (a.includes("--slots")) { const z = slots(f, { pre: r }); console.log(`${z.length ? "SLOT" : "ok  "} ${f}: ${z.length} dark slot(s)`); for (const e of z.slice(0, 10)) console.log(`   x ${e.x} y ${e.y} (${e.t} s): GD's black block shows over ${e.bare}% of it`); continue; }
     if (a.includes("--seams")) { const z = seams(f, { pre: r }); console.log(`${z.cols.length ? "RAW " : "ok  "} ${f}: ${z.cols.length} raw material seam(s) (${z.raw.length} of ${z.edges} edges)`); for (const e of z.raw.slice(0, 8)) console.log(`   x ${e.x} y ${e.y} (${e.t} s): dE ${e.dE}, no joint`); continue; }
     if (a.includes("--json")) { console.log(JSON.stringify({ file: f, ...r })); continue; }
     console.log(`${r.weak.length ? "WEAK" : "ok  "} ${f}: ${r.cells} block cells, ${r.weak.length} of ${r.windows.length} windows read undressed (pattern < ${WEAK_L} L*)`);
