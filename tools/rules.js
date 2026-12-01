@@ -27,6 +27,7 @@
 //   empty views     1 s+ with a 6x6 block hole of bare sky in view and under 60% of it filled (tools/emptyview.js)
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
+//   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
@@ -97,7 +98,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["checkpoint visible", "markvis"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["checkpoint visible", "markvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
