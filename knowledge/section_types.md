@@ -1039,6 +1039,14 @@ pace?}], genRows, floorPace})`:
 - **After the first death the lives HUD stopped showing, though the lives still worked** (LIVES.md: the HUD's groups or
   its show trigger are not re-fired after a respawn teleport).
 - **Apart from the UFO saw it is maybe slightly too easy.**
+- **Replay with recording (05:31, 2026-11-30_05-30-59.mkv): the hearts HUD is lost at the floor 1 -> 2 door, not at a death**
+  -- the hearts show through floor 1 (to ~19%) and are gone from floor 2's start (23%), before any death. The floor change
+  (its camera offset / lock or the teleport) drops the HUD's lock.
+- **"the portal near the end is really ugly, lets just hide it"**: the summit's reset wall at x 18515 / 18525 (block ~617):
+  9 gravity-normal (10) + 9 cube (12) portals stacked from y 2445 to 2865, and more walls at blocks 251, 373, 495.
+  `tools/portalwalls.js` DOES flag all of them (TALL), so the check caught it and nobody acted on it. Fix: hide them (key
+  135 = 1, they still work) or one portal of each kind (typebuild's 3-row gate). A WARN on a portal wall should block the
+  build until the wall is hidden or cut.
 
 
 ### GDLM 89 v10 (2026-11-30)
