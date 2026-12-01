@@ -213,6 +213,12 @@ later, the cap is out and clicked levels are the cause.
 `-1`. So a tiny new level fails too: not our levels' content. Left: a cap on new uploads per account, or the server
 refusing every new non-auto level (unverified or not). A retry of House every 2 h runs from the PC session.
 
+**Next (Evgeni 2026-12-01 21:11 UTC: "i assume its the 24h limit too as we uploaded a lot of shit to test"):** no more test
+uploads. After the limit resets (the last new upload that went through was BoringAuto GDWB ~10:55 UTC on 2026-12-01; try
+after ~11:30 UTC on 2026-12-02): install the 5 release levels from main (new description, PR 407 took out the link GD
+showed as ***), then `tools/share.js` HouseAdventure GDWB first; if it is refused, stop; else ThroughHell, TowerOfSkill,
+FamilyGuard, then BoringAuto GDWB (an update of 153319802). IDs into knowledge/release_levels.json.
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
