@@ -3023,6 +3023,48 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (n) { const old = r.map; r.map = m.map(l => l.join(""));
       if (LC && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC.planCheck(Object.assign({ key }, r)).ok) r.map = old; else r.intoFixed = n; } finally { console.log = log; } }
       else r.intoFixed = n; } }
+  // NO SPIKE POINTING INTO A PLATFORM ACROSS A GAP (2026-12-01, tools/genreject.js on 322 typebuild seeds: typebuild's
+  // polishSeed took these out of 17% of seeds -- 100% of the stair path's, 74% of my-mwz7nxue's -- with one more full solve
+  // a seed): a floor spike under a block or slope one empty row up (or touching a slope), a hanging one over the same,
+  // points at nothing a player can reach. They go here, the plan replayed once; typebuild's own pass then finds none.
+  if (r.map && opts.facing !== false) { const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), cell = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c], sol = ch => "#/\\7".includes(ch); let n = 0;
+    for (let c = 0; c < W; c++) for (let q = 0; q < H; q++) { const ch = cell(c, q), d = ch === "^" && q > 0 ? 1 : ch === "v" ? -1 : 0; if (!d) continue;
+      if (sol(cell(c, q + d)) || (cell(c, q + d) === "." && sol(cell(c, q + 2 * d)))) { m[H - 1 - q][c] = "."; n++; } }
+    if (n) { const old = r.map; r.map = m.map(l => l.join(""));
+      if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { const c2 = LC2.planCheck(Object.assign({ key }, r)); if (!c2.ok) r.map = old; else { r.facingFixed = n; if (c2.path && c2.path.length) r.path = c2.path; } } finally { console.log = log; } }
+      else r.facingFixed = n; } }
+  // NO SPIKE STANDING ON A SLOPE (Evgeni 2026-12-01, on the jumper: "a spike cannot be on a slope like this. either rotated to
+  // the ground, or a flying hazard"): a floor spike over a slope cell (/ or \\), a hanging one under a ceiling slope (r or 7),
+  // becomes a small saw (q, a flying hazard in its cell), kept when the plan still clears, else it goes. tools/slopespike.js
+  // checks built levels (rules.js "spike on slope")
+  if (r.map && opts.slopeSpike !== false) { const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), cell = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c], hits = [];
+    for (let c = 0; c < W; c++) for (let q = 0; q < H; q++) { const ch = cell(c, q); if ((ch === "^" && "/\\".includes(cell(c, q - 1)) && q > 0) || (ch === "v" && "r7".includes(cell(c, q + 1)) && q < H - 1)) hits.push([c, q]); }
+    if (hits.length) { const old = r.map; for (const [c, q] of hits) m[H - 1 - q][c] = "q"; r.map = m.map(l => l.join(""));
+      let ok = true; if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { ok = !!LC2.planCheck(Object.assign({ key }, r)).ok; } finally { console.log = log; } }
+      if (!ok) { for (const [c, q] of hits) m[H - 1 - q][c] = "."; r.map = m.map(l => l.join(""));
+        if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC2.planCheck(Object.assign({ key }, r)).ok) r.map = old; } finally { console.log = log; } } }
+      if (r.map !== old) r.slopeSpikes = hits.length; } }
+  // GAMEPLAY TO THE EDGE (2026-12-01, tools/genreject.js: 68% of typebuild's seeds were scored down for empty ends; the cube
+  // types -- closecube, staircase, the stair path, robot, entrance -- end ~1 s before their edge, typebuild's EDGE_S is 0.5 s):
+  // a cube / robot piece whose last press leaves more than 0.55 s gets one more jump near its end: a spike on the flat floor
+  // the replayed path walks (the jump may land in the join after: the player jumps into the next part), the press before it, kept when the plan still clears. r.tailFill = the press added
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.path && ["cube", "robot"].includes(r.mode) && !r.dual && opts.edgeFill !== false) {
+    const H = r.map.length, W = r.map[0].length, sp = o.speed || 1, last = Math.max(...r.presses.map(q => [].concat(q)).flat());
+    if (W - last > 0.55 * COLS_PER_SEC * sp) { const at = (c, q) => q < 0 ? "#" : q >= H ? "#" : r.map[H - 1 - q][c] || ".", sol = ch => "#/\\7".includes(ch);
+      const rowAt = c => { let b = null; for (const q of r.path) if (q[0] <= c) b = q; return b; };
+      for (let p = +(W - 3.4 * sp).toFixed(1); p >= Math.max(last + 2.4 * sp, W - 7.5 * sp); p = +(p - 0.3).toFixed(1)) {
+        const q = rowAt(p); if (!q || Math.abs(q[1] - Math.round(q[1])) > 0.05) continue; const row = Math.round(q[1]);
+        const up = sol(at(Math.floor(p), row - 1)) ? 1 : sol(at(Math.floor(p), row + 1)) ? -1 : 0; if (!up) continue;
+        const sc = Math.round(p + 1.6 * sp), c0 = Math.floor(p), c1 = Math.min(W - 1, sc + 1); if (sc + 3 > W) continue;   // two flat columns after it (a portal wall may follow: tools/portalflat.js); its landing may be in the join after (planCheck plays the piece in one)
+        let flat = true; for (let c = c0; c <= c1 && flat; c++) flat = at(c, row) === "." && sol(at(c, row - up)) && at(c, row + up) === "." && at(c, row + 2 * up) === "." && Math.abs((rowAt(c + 0.5) || [0, -9])[1] - row) < 0.05;
+        if (!flat) continue;
+        let room = true; for (let c = c0; c <= Math.min(W - 1, Math.floor(p + 4.6 * sp)) && room; c++) for (let k = 1; k <= 3; k++) if (at(c, row + k * up) !== ".") room = false;   // the jump's headroom
+        if (!room) continue;
+        const old = { map: r.map, presses: r.presses }, m = r.map.map(l => [...l]); m[H - 1 - row][sc] = up > 0 ? "^" : "v";
+        r.map = m.map(l => l.join("")); r.presses = r.presses.concat([+p.toFixed(2)]);
+        const log = console.log; console.log = () => {}; let c2; try { c2 = LC2.planCheck(Object.assign({ key }, r)); } finally { console.log = log; }
+        if (c2 && c2.ok) { if (c2.path && c2.path.length) r.path = c2.path; r.tailFill = +p.toFixed(2); break; }
+        r.map = old.map; r.presses = old.presses; } } }
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
   // under it a hanging one. Same 6 x 12 box either way, so the plan is untouched (orientHazards, typebuild uses it too)

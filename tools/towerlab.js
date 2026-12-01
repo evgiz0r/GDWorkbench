@@ -25,6 +25,9 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // the next floor's over each 3-2-1
 // v15 (Evgeni 2026-11-30: "Tower on Glorious Morning 2 - just 2 floors"): two floors, hard then insane, on the song's strongest
 // stretch; the five-floor ladder is FACE_TIERS5 (--floors5)
+// v17 (Evgeni 2026-12-01: "lets remove the checkpoints in the middle", "and make it single sections"): a floor is one stretch
+// between its door checkpoints, no mid-floor checkpoint; --mid brings them back
+const MID = process.argv.includes("--mid");
 const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = process.argv.includes("--floors5");
 // --reroll 2:7[,1:3]: floor 2 (1-based) gets layout seed 7 -- a new layout in that slot only, the others from the cache
 const argOf = f => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
@@ -75,7 +78,9 @@ function make(o = {}) {
   // top, for like another 10 seconds after i finish. it should just stop"): 90 columns (~8.7 s, was 110 ~10.6 s), the least
   // that holds the trophy's landing, its sign and the 5 s signature apart; v14 (Evgeni on v13: "the whole few seconds of end are meh
   // with texts overlapping on that trophy"): 110 again, so "YOU DEFEATED THE TOWER" fades out before the signature comes in
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
+  // v18 (Evgeni 2026-12-01 on v17: "the ending is too long, just finish 3-4 seconds after last floor"): 42 columns (~4 s at
+  // ~10.4 columns a second); the trophy, its words and the signature share those seconds side by side
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 42 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -99,7 +104,8 @@ function make(o = {}) {
     const B = require("./bandroof.js").solidify(L, events, { all: faces }); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
     // v16 (Evgeni on v15 floor 1: "there is room for fly about us in the structures"): every flying stretch's band roof is a
     // solid row (bandroof all), dressed like the blocks round it (a "plaster" row otherwise)
-    if (faces && B.added.length) { const n = require("./dressblock.js").dressLike({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 1)); console.log(`  band roof rows dressed: ${n} deco`); }
+    // v18: dressed as whole runs (dressblock.dressRun: the structure's strips stretched over each row), not block by block
+    if (faces && B.added.length) { const n = require("./dressblock.js").dressRun({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 211).map(q => { const w = 30 * +q.props[128]; return { x0: q.x - w / 2 + 15, x1: q.x + w / 2 - 15, y: q.y }; })); console.log(`  band roof rows dressed: ${n} deco`); }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
     // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
@@ -166,7 +172,7 @@ const mids = doors => { const span = doors.length > 1 ? doors[1] - doors[0] : 36
 function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the HUD fades (the summit); --hud-y 268 + zoomcentre's offset (the view sits 69 lower since v9, so the HUD comes down with it) + --hud-zoom 0.7 + --hud-stack: the top-left corner at the tower's zoom 0.7 (v8 in GD sat 88 inward and its face covered the word)
   const PL = OUT.replace(/\.gdlvl$/, ".planned.json"); fs.writeFileSync(PL, JSON.stringify({ events: events, from: "tools/towerlab.js" }));
   const doors = objects.filter(q => q.id === 2064 && +((q.props || {})["57"] || "").split(".")[0] >= T.TP_G).map(q => Math.round(q.x + 45)).sort((a, b) => a - b);
-  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), "--mid", mids(doors).join(","), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", "--hud-scale", "0.7", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
+  const cp = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "lives.js"), "add", OUT, "--lives", "3", "--gain", "1", "--respawn-pause", "2", "--hud-relock", "--hud-ui", "--groups", "9000", "--at", doors.join(","), ...(MID ? ["--mid", mids(doors).join(",")] : []), "--gain-at", doors.join(","), "--hud-floors", doors.join(","), "--hud-y", String(Math.round(268 + require("./zoomcentre.js").comp(0.7))), "--hud-zoom", "0.7", "--hud-cam-off", String(require("./zoomcentre.js").comp(0.7)), "--hud-stack", "--hud-scale", "0.7", ...(hudOff != null ? ["--hud-off", String(hudOff)] : []), "--hud-faces", FACE_TIERS.join(","), "--route", PL, "--out", OUT],
     { encoding: "utf8", windowsHide: true, env: Object.assign({}, process.env, { GDLM_HEAVY: "off" }) });
   console.log((cp.stdout || "").trim().split("\n").map(l => "  lives: " + l).join("\n")); if (cp.status) { console.log(cp.stderr); process.exit(1); }
   const pj = OUT.replace(/\.gdlvl$/, ".probe.json"), probe = JSON.parse(fs.readFileSync(pj, "utf8")), ev = JSON.parse(fs.readFileSync(PL, "utf8")).events;

@@ -1,0 +1,14021 @@
+{
+ "name": "GDLM 44 hellgate short s a new world every 2 bars",
+ "title": "ThroughHell-GDWB",
+ "desc": "Deco variant S (a new world every 2 bars) of a 30 s Hellgate stretch.",
+ "notes": "the new-world plan every 2 bars: about twice as many changes as Q. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
+ "song": {
+  "custom": 343707
+ },
+ "offset": 1.101,
+ "grid": {
+  "bpm": 145.01195140166135,
+  "t0": 1.101
+ },
+ "colours": {
+  "bg": [
+   66,
+   30,
+   40
+  ],
+  "ground": [
+   24,
+   10,
+   13
+  ]
+ },
+ "palette": {
+  "hue": 0,
+  "accent": 150,
+  "sections": [
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "build",
+    "hue": 350,
+    "sky": {
+     "bg": [
+      92,
+      41,
+      50
+     ],
+     "ground": [
+      33,
+      13,
+      17
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "break",
+    "hue": 344,
+    "sky": {
+     "bg": [
+      66,
+      30,
+      40
+     ],
+     "ground": [
+      24,
+      10,
+      13
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   },
+   {
+    "kind": "drop",
+    "hue": 14,
+    "sky": {
+     "bg": [
+      107,
+      62,
+      48
+     ],
+     "ground": [
+      39,
+      21,
+      15
+     ]
+    },
+    "accent": [
+     64,
+     255,
+     159
+    ]
+   }
+  ]
+ },
+ "structures": {
+  "sections": [
+   {
+    "from": 0,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      186,
+      64,
+      30
+     ],
+     "deep": [
+      134,
+      46,
+      22
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      24,
+      5,
+      4
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       57,
+       26,
+       27
+      ],
+      "ground": [
+       21,
+       9,
+       9
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 1,
+    "hue": 23,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "inner",
+    "saws": "sawcore",
+    "holders": "rope",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 21,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      72,
+      22,
+      16
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       34
+      ],
+      "ground": [
+       16,
+       7,
+       11
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 1,
+    "hue": 348,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "ember",
+    "saws": "cog",
+    "holders": "gdchain",
+    "fire": 2,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 61,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      112,
+      100,
+      98
+     ],
+     "deep": [
+      74,
+      66,
+      66
+     ],
+     "inner": [
+      255,
+      140,
+      60
+     ],
+     "line": [
+      176,
+      170,
+      172
+     ],
+     "inline": [
+      90,
+      50,
+      40
+     ],
+     "glow": [
+      255,
+      150,
+      80
+     ],
+     "hi": [
+      255,
+      220,
+      190
+     ],
+     "shadow": [
+      40,
+      30,
+      28
+     ],
+     "detail": [
+      255,
+      230,
+      210
+     ],
+     "core": [
+      255,
+      160,
+      90
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       20
+      ],
+      "ground": [
+       16,
+       7,
+       7
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 1,
+    "hue": 24,
+    "sub": true,
+    "design": "nested frames",
+    "texture": "hatch",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "crown",
+    "saws": "sawglow",
+    "holders": "brick",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 89,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      72,
+      22,
+      16
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       31
+      ],
+      "ground": [
+       16,
+       7,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 1,
+    "hue": 355,
+    "sub": true,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "fire",
+    "saws": "sawforge",
+    "holders": "chain",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 131,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      112,
+      100,
+      98
+     ],
+     "deep": [
+      74,
+      66,
+      66
+     ],
+     "inner": [
+      255,
+      140,
+      60
+     ],
+     "line": [
+      176,
+      170,
+      172
+     ],
+     "inline": [
+      90,
+      50,
+      40
+     ],
+     "glow": [
+      255,
+      150,
+      80
+     ],
+     "hi": [
+      255,
+      220,
+      190
+     ],
+     "shadow": [
+      40,
+      30,
+      28
+     ],
+     "detail": [
+      255,
+      230,
+      210
+     ],
+     "core": [
+      255,
+      160,
+      90
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       21
+      ],
+      "ground": [
+       16,
+       7,
+       7
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 1,
+    "hue": 20,
+    "sub": true,
+    "design": "nested frames",
+    "texture": "hatch",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "layers",
+    "saws": "sawnest",
+    "holders": "rod",
+    "fire": 0,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 146,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      42,
+      14,
+      12
+     ],
+     "deep": [
+      24,
+      8,
+      6
+     ],
+     "inner": [
+      255,
+      96,
+      40
+     ],
+     "line": [
+      255,
+      84,
+      60
+     ],
+     "inline": [
+      72,
+      22,
+      16
+     ],
+     "glow": [
+      255,
+      90,
+      40
+     ],
+     "hi": [
+      255,
+      170,
+      130
+     ],
+     "shadow": [
+      30,
+      8,
+      6
+     ],
+     "detail": [
+      255,
+      200,
+      170
+     ],
+     "core": [
+      255,
+      120,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       43,
+       20,
+       31
+      ],
+      "ground": [
+       16,
+       7,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 1,
+    "hue": 356,
+    "design": "outline",
+    "texture": "diagonal",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "halo",
+    "saws": "sawnest",
+    "holders": "brick",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 173,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       60,
+       27,
+       31
+      ],
+      "ground": [
+       22,
+       9,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 1,
+    "hue": 18,
+    "sub": true,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "sawcore",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 199,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       69,
+       31,
+       52
+      ],
+      "ground": [
+       25,
+       10,
+       17
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 2,
+    "hue": 352,
+    "sub": true,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "double",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "fire": 0,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 236,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      186,
+      64,
+      30
+     ],
+     "deep": [
+      134,
+      46,
+      22
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      24,
+      5,
+      4
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       96,
+       43,
+       43
+      ],
+      "ground": [
+       34,
+       14,
+       14
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 2,
+    "hue": 18,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "chain",
+    "fire": 0,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 267,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       75,
+       34,
+       54
+      ],
+      "ground": [
+       27,
+       11,
+       18
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 3,
+    "hue": 355,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "cog",
+    "holders": "rope",
+    "fire": 0,
+    "props": [
+     "lava",
+     "skull"
+    ]
+   },
+   {
+    "from": 304,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       63,
+       29,
+       30
+      ],
+      "ground": [
+       23,
+       10,
+       10
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 2,
+    "hue": 22,
+    "sub": true,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "double",
+    "saws": "sawglow",
+    "holders": "gdchain",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 355,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      186,
+      64,
+      30
+     ],
+     "deep": [
+      134,
+      46,
+      22
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      24,
+      5,
+      4
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       66,
+       30,
+       48
+      ],
+      "ground": [
+       24,
+       10,
+       16
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 2,
+    "hue": 355,
+    "sub": true,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "chain",
+    "fire": 3,
+    "props": [
+     "flame"
+    ]
+   },
+   {
+    "from": 391,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       74,
+       34,
+       34
+      ],
+      "ground": [
+       27,
+       12,
+       11
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 3,
+    "hue": 24,
+    "sub": true,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "ember",
+    "saws": "sawcore",
+    "holders": "brick",
+    "fire": 2,
+    "props": [
+     "thorns"
+    ]
+   },
+   {
+    "from": 431,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      176,
+      150,
+      118
+     ],
+     "deep": [
+      122,
+      98,
+      72
+     ],
+     "inner": [
+      255,
+      120,
+      40
+     ],
+     "line": [
+      250,
+      236,
+      204
+     ],
+     "inline": [
+      100,
+      62,
+      42
+     ],
+     "glow": [
+      255,
+      140,
+      60
+     ],
+     "hi": [
+      255,
+      240,
+      200
+     ],
+     "shadow": [
+      70,
+      50,
+      36
+     ],
+     "detail": [
+      255,
+      245,
+      220
+     ],
+     "core": [
+      255,
+      150,
+      70
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       108,
+       52,
+       49
+      ],
+      "ground": [
+       39,
+       17,
+       15
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "c",
+    "rung": 2,
+    "hue": 357,
+    "design": "drawn",
+    "texture": "inlay",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "inner",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "fire": 0,
+    "props": []
+   },
+   {
+    "from": 445,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      186,
+      64,
+      30
+     ],
+     "deep": [
+      134,
+      46,
+      22
+     ],
+     "inner": [
+      200,
+      70,
+      30
+     ],
+     "line": [
+      255,
+      119,
+      40
+     ],
+     "inline": [
+      24,
+      5,
+      4
+     ],
+     "glow": [
+      255,
+      110,
+      30
+     ],
+     "hi": [
+      255,
+      170,
+      120
+     ],
+     "shadow": [
+      6,
+      1,
+      2
+     ],
+     "detail": [
+      255,
+      201,
+      170
+     ],
+     "core": [
+      255,
+      132,
+      60
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       99,
+       67,
+       45
+      ],
+      "ground": [
+       36,
+       23,
+       14
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "b",
+    "rung": 4,
+    "hue": 18,
+    "sub": true,
+    "design": "layered",
+    "texture": "tiles",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "crown",
+    "saws": "cog",
+    "holders": "brick",
+    "fire": 3,
+    "props": [
+     "smoke",
+     "chain"
+    ]
+   },
+   {
+    "from": 472,
+    "theme": "hellgate",
+    "pal": {
+     "base": [
+      196,
+      86,
+      22
+     ],
+     "deep": [
+      136,
+      48,
+      12
+     ],
+     "inner": [
+      255,
+      232,
+      130
+     ],
+     "line": [
+      255,
+      242,
+      184
+     ],
+     "inline": [
+      112,
+      32,
+      12
+     ],
+     "glow": [
+      255,
+      210,
+      90
+     ],
+     "hi": [
+      255,
+      250,
+      210
+     ],
+     "shadow": [
+      80,
+      20,
+      8
+     ],
+     "detail": [
+      255,
+      250,
+      220
+     ],
+     "core": [
+      255,
+      225,
+      120
+     ]
+    },
+    "skies": [
+     {
+      "bg": [
+       137,
+       64,
+       61
+      ],
+      "ground": [
+       50,
+       21,
+       19
+      ]
+     }
+    ],
+    "sky": 0,
+    "backdrop": "a",
+    "rung": 4,
+    "hue": 356,
+    "sub": true,
+    "design": "inner diamond",
+    "texture": "inlay",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "fire",
+    "saws": "cog",
+    "holders": "chain",
+    "fire": 2,
+    "props": [
+     "flame",
+     "fire"
+    ]
+   }
+  ],
+  "sky": {
+   "continuous": true,
+   "moon": false,
+   "pulse": {
+    "rgb": [
+     255,
+     120,
+     50
+    ]
+   }
+  },
+  "lights": false,
+  "floor": 4
+ },
+ "indicators": {
+  "style": "spark",
+  "colour": "auto"
+ },
+ "modern": false,
+ "scene": "tools/scenes/decochunk.js",
+ "fx": [],
+ "moments": [
+  {
+   "t": 0.949,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 1.2,
+   "y": 195,
+   "hue": 344,
+   "why": "his boom at 2 s",
+   "section": 0,
+   "boom": true
+  },
+  {
+   "t": 17.189,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 0.7,
+   "y": 105,
+   "hue": 344,
+   "why": "drum fill at 18.29 s (3 hits in a beat)",
+   "section": 2,
+   "fill": true
+  },
+  {
+   "t": 19.799,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 0.85,
+   "y": 105,
+   "hue": 344,
+   "why": "vocals in at 21.1 s (12 dB)",
+   "section": 2,
+   "layer": true
+  },
+  {
+   "t": 31.999,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 0.85,
+   "y": 105,
+   "hue": 344,
+   "why": "bass out at 32.1 s (-17 dB)",
+   "section": 4,
+   "layer": true
+  },
+  {
+   "t": 33.699,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 1.15,
+   "y": 105,
+   "hue": 344,
+   "why": "big drop 1.25 at 34.80 s inside s4",
+   "section": 4,
+   "boom": true
+  },
+  {
+   "t": 40.299,
+   "effects": [
+    "cameraBreath"
+   ],
+   "size": 1.3,
+   "y": 75,
+   "hue": 14,
+   "why": "drop 1.23 at the s5 change (main drop); his boom at 41 s, story hand-off -> ship",
+   "section": 5,
+   "to": "ship"
+  }
+ ],
+ "outro": false,
+ "signature": true,
+ "session": "deco-chunk",
+ "sectionsInfo": [
+  {
+   "seed": 4403,
+   "type": "my-mwz1637w",
+   "mode": "cube",
+   "speed": "1x",
+   "kind": "break",
+   "look": "break",
+   "from": 0,
+   "to": 78,
+   "beat": 1
+  },
+  {
+   "seed": 4413,
+   "type": "closecube",
+   "mode": "cube",
+   "speed": "1x",
+   "kind": "break",
+   "look": "break",
+   "from": 78,
+   "to": 148,
+   "beat": 21
+  },
+  {
+   "seed": 4420,
+   "type": "ball",
+   "mode": "ball",
+   "speed": "1x",
+   "kind": "break",
+   "look": "break",
+   "from": 148,
+   "to": 238,
+   "beat": 37
+  },
+  {
+   "seed": 4430,
+   "type": "staircase",
+   "mode": "cube",
+   "speed": "1x",
+   "kind": "build",
+   "look": "drop",
+   "from": 238,
+   "to": 269,
+   "beat": 58
+  },
+  {
+   "seed": 4441,
+   "type": "my-mwz8kaem",
+   "mode": "ball",
+   "speed": "2x",
+   "kind": "break",
+   "look": "break",
+   "from": 269,
+   "to": 433,
+   "beat": 66
+  },
+  {
+   "seed": 4459,
+   "type": "fly",
+   "mode": "ship",
+   "speed": "2x",
+   "kind": "drop",
+   "drop": "main",
+   "look": "drop",
+   "from": 433,
+   "to": 514,
+   "beat": 97
+  }
+ ],
+ "seedPresses": [
+  {
+   "t": 0.991667,
+   "hold": 0.008333
+  },
+  {
+   "t": 1.433333,
+   "hold": 0.008333
+  },
+  {
+   "t": 2.275,
+   "hold": 0.008333
+  },
+  {
+   "t": 2.6875,
+   "hold": 0.008333
+  },
+  {
+   "t": 3.070833,
+   "hold": 0.008333
+  },
+  {
+   "t": 3.458333,
+   "hold": 0.008333
+  },
+  {
+   "t": 4.25,
+   "hold": 0.008333
+  },
+  {
+   "t": 4.654167,
+   "hold": 0.008333
+  },
+  {
+   "t": 4.958333,
+   "hold": 0.008333
+  },
+  {
+   "t": 5.358333,
+   "hold": 0.008333
+  },
+  {
+   "t": 6.1625,
+   "hold": 0.008333
+  },
+  {
+   "t": 6.779167,
+   "hold": 0.008333
+  },
+  {
+   "t": 8.983333,
+   "hold": 0.008333
+  },
+  {
+   "t": 9.604167,
+   "hold": 0.008333
+  },
+  {
+   "t": 10.845833,
+   "hold": 0.008333
+  },
+  {
+   "t": 11.466667,
+   "hold": 0.008333
+  },
+  {
+   "t": 13.120833,
+   "hold": 0.008333
+  },
+  {
+   "t": 15.725,
+   "hold": 0.008333
+  },
+  {
+   "t": 16.345833,
+   "hold": 0.008333
+  },
+  {
+   "t": 16.966667,
+   "hold": 0.008333
+  },
+  {
+   "t": 17.5875,
+   "hold": 0.008333
+  },
+  {
+   "t": 18.208333,
+   "hold": 0.008333
+  },
+  {
+   "t": 18.829167,
+   "hold": 0.008333
+  },
+  {
+   "t": 19.658333,
+   "hold": 0.008333
+  },
+  {
+   "t": 20.279167,
+   "hold": 0.008333
+  },
+  {
+   "t": 20.691667,
+   "hold": 0.008333
+  },
+  {
+   "t": 21.3125,
+   "hold": 0.008333
+  },
+  {
+   "t": 21.933333,
+   "hold": 0.008333
+  },
+  {
+   "t": 22.554167,
+   "hold": 0.008333
+  },
+  {
+   "t": 24.391667,
+   "hold": 0.008333
+  },
+  {
+   "t": 24.808333,
+   "hold": 0.008333
+  },
+  {
+   "t": 25.5,
+   "hold": 1
+  },
+  {
+   "t": 27.845833,
+   "hold": 0.075
+  },
+  {
+   "t": 28.145833,
+   "hold": 0.075
+  },
+  {
+   "t": 28.529167,
+   "hold": 0.075
+  },
+  {
+   "t": 29.129167,
+   "hold": 0.075
+  },
+  {
+   "t": 29.741667,
+   "hold": 0.075
+  },
+  {
+   "t": 30.3625,
+   "hold": 0.075
+  },
+  {
+   "t": 31.0125,
+   "hold": 0.075
+  },
+  {
+   "t": 31.395833,
+   "hold": 0.075
+  },
+  {
+   "t": 31.808333,
+   "hold": 0.075
+  },
+  {
+   "t": 32.4625,
+   "hold": 0.075
+  },
+  {
+   "t": 33.091667,
+   "hold": 0.075
+  },
+  {
+   "t": 33.529167,
+   "hold": 0.075
+  },
+  {
+   "t": 34.129167,
+   "hold": 0.075
+  },
+  {
+   "t": 34.525,
+   "hold": 0.075
+  },
+  {
+   "t": 35.191667,
+   "hold": 0.075
+  },
+  {
+   "t": 35.779167,
+   "hold": 0.075
+  },
+  {
+   "t": 36.1625,
+   "hold": 0.075
+  },
+  {
+   "t": 36.625,
+   "hold": 0.075
+  },
+  {
+   "t": 37.179167,
+   "hold": 0.075
+  },
+  {
+   "t": 37.825,
+   "hold": 0.075
+  },
+  {
+   "t": 38.208333,
+   "hold": 0.075
+  },
+  {
+   "t": 39.5,
+   "hold": 0.166667
+  },
+  {
+   "t": 40,
+   "hold": 0.333333
+  },
+  {
+   "t": 40.833333,
+   "hold": 0.333333
+  },
+  {
+   "t": 41.666667,
+   "hold": 0.166667
+  },
+  {
+   "t": 42,
+   "hold": 0.166667
+  },
+  {
+   "t": 42.333333,
+   "hold": 0.333333
+  },
+  {
+   "t": 42.833333,
+   "hold": 0.333333
+  },
+  {
+   "t": 43.333333,
+   "hold": 0.166667
+  },
+  {
+   "t": 44,
+   "hold": 0.166667
+  },
+  {
+   "t": 44.333333,
+   "hold": 0.166667
+  },
+  {
+   "t": 44.666667,
+   "hold": 0.166667
+  }
+ ],
+ "objects": [
+  "// built by tools/typebuild.js from section types (tools/sectiongen.js)",
+  [
+   "block",
+   155,
+   16
+  ],
+  [
+   "block",
+   244,
+   16
+  ],
+  [
+   "block",
+   245,
+   16
+  ],
+  [
+   "block",
+   279,
+   16
+  ],
+  [
+   "block",
+   280,
+   16
+  ],
+  [
+   "block",
+   443,
+   16
+  ],
+  [
+   "block",
+   444,
+   16
+  ],
+  [
+   "block",
+   155,
+   15
+  ],
+  [
+   "block",
+   244,
+   15
+  ],
+  [
+   "block",
+   245,
+   15
+  ],
+  [
+   "block",
+   279,
+   15
+  ],
+  [
+   "block",
+   280,
+   15
+  ],
+  [
+   "block",
+   443,
+   15
+  ],
+  [
+   "block",
+   444,
+   15
+  ],
+  [
+   "block",
+   155,
+   14
+  ],
+  [
+   "block",
+   244,
+   14
+  ],
+  [
+   "block",
+   245,
+   14
+  ],
+  [
+   "block",
+   279,
+   14
+  ],
+  [
+   "block",
+   280,
+   14
+  ],
+  [
+   "block",
+   443,
+   14
+  ],
+  [
+   "block",
+   444,
+   14
+  ],
+  [
+   "block",
+   21,
+   13
+  ],
+  [
+   "block",
+   22,
+   13
+  ],
+  [
+   "block",
+   23,
+   13
+  ],
+  [
+   "block",
+   24,
+   13
+  ],
+  [
+   "block",
+   25,
+   13
+  ],
+  [
+   "block",
+   26,
+   13
+  ],
+  [
+   "block",
+   27,
+   13
+  ],
+  [
+   "block",
+   28,
+   13
+  ],
+  [
+   "block",
+   29,
+   13
+  ],
+  [
+   "block",
+   30,
+   13
+  ],
+  [
+   "block",
+   31,
+   13
+  ],
+  [
+   "block",
+   32,
+   13
+  ],
+  [
+   "block",
+   33,
+   13
+  ],
+  [
+   "block",
+   34,
+   13
+  ],
+  [
+   "block",
+   35,
+   13
+  ],
+  [
+   "block",
+   36,
+   13
+  ],
+  [
+   "block",
+   37,
+   13
+  ],
+  [
+   "block",
+   38,
+   13
+  ],
+  [
+   "block",
+   39,
+   13
+  ],
+  [
+   "block",
+   40,
+   13
+  ],
+  [
+   "block",
+   41,
+   13
+  ],
+  [
+   "block",
+   61,
+   13
+  ],
+  [
+   "block",
+   62,
+   13
+  ],
+  [
+   "block",
+   63,
+   13
+  ],
+  [
+   "block",
+   64,
+   13
+  ],
+  [
+   "block",
+   65,
+   13
+  ],
+  [
+   "block",
+   66,
+   13
+  ],
+  [
+   "block",
+   67,
+   13
+  ],
+  [
+   "block",
+   68,
+   13
+  ],
+  [
+   "block",
+   155,
+   13
+  ],
+  [
+   "block",
+   244,
+   13
+  ],
+  [
+   "block",
+   245,
+   13
+  ],
+  [
+   "block",
+   279,
+   13
+  ],
+  [
+   "block",
+   280,
+   13
+  ],
+  [
+   "block",
+   443,
+   13
+  ],
+  [
+   "block",
+   444,
+   13
+  ],
+  [
+   "spike",
+   21,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   22,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   23,
+   12
+  ],
+  [
+   "spike",
+   24,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   25,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   26,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   28,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   29,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   30,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   31,
+   12
+  ],
+  [
+   "spike",
+   32,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   33,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   34,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   35,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   37,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   38,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   39,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   40,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   41,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   61,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   62,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   63,
+   12
+  ],
+  [
+   "spike",
+   64,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   65,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   66,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   67,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   68,
+   12,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   155,
+   12
+  ],
+  [
+   "block",
+   244,
+   12
+  ],
+  [
+   "block",
+   245,
+   12
+  ],
+  [
+   "block",
+   279,
+   12
+  ],
+  [
+   "block",
+   280,
+   12
+  ],
+  [
+   "block",
+   443,
+   12
+  ],
+  [
+   "block",
+   444,
+   12
+  ],
+  [
+   "block",
+   14,
+   11
+  ],
+  [
+   "block",
+   23,
+   11
+  ],
+  [
+   "block",
+   31,
+   11
+  ],
+  [
+   1707,
+   43,
+   11,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   47,
+   11
+  ],
+  [
+   1707,
+   51,
+   11,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   55,
+   11
+  ],
+  [
+   "block",
+   63,
+   11
+  ],
+  [
+   "spike",
+   70,
+   11
+  ],
+  [
+   "block",
+   155,
+   11
+  ],
+  [
+   "block",
+   244,
+   11
+  ],
+  [
+   "block",
+   245,
+   11
+  ],
+  [
+   "block",
+   279,
+   11
+  ],
+  [
+   "block",
+   280,
+   11
+  ],
+  [
+   "block",
+   443,
+   11
+  ],
+  [
+   "block",
+   444,
+   11
+  ],
+  [
+   "block",
+   27,
+   10
+  ],
+  [
+   1707,
+   31,
+   10,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "block",
+   36,
+   10
+  ],
+  [
+   "block",
+   43,
+   10
+  ],
+  [
+   "block",
+   51,
+   10
+  ],
+  [
+   "block",
+   70,
+   10
+  ],
+  [
+   "block",
+   155,
+   10
+  ],
+  [
+   "block",
+   244,
+   10
+  ],
+  [
+   "block",
+   245,
+   10
+  ],
+  [
+   "block",
+   279,
+   10
+  ],
+  [
+   "block",
+   280,
+   10
+  ],
+  [
+   "block",
+   443,
+   10
+  ],
+  [
+   "block",
+   444,
+   10
+  ],
+  [
+   1707,
+   36,
+   9,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "block",
+   39,
+   9
+  ],
+  [
+   1707,
+   47,
+   9,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   66,
+   9,
+   {
+    "dx": 3,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   67,
+   9
+  ],
+  [
+   "block",
+   152,
+   9
+  ],
+  [
+   "block",
+   153,
+   9
+  ],
+  [
+   "block",
+   154,
+   9
+  ],
+  [
+   "block",
+   155,
+   9
+  ],
+  [
+   "block",
+   156,
+   9
+  ],
+  [
+   "block",
+   157,
+   9
+  ],
+  [
+   "block",
+   158,
+   9
+  ],
+  [
+   "block",
+   165,
+   9
+  ],
+  [
+   "block",
+   166,
+   9
+  ],
+  [
+   "block",
+   167,
+   9
+  ],
+  [
+   "block",
+   168,
+   9
+  ],
+  [
+   "block",
+   169,
+   9
+  ],
+  [
+   "block",
+   170,
+   9
+  ],
+  [
+   "block",
+   171,
+   9
+  ],
+  [
+   "block",
+   172,
+   9
+  ],
+  [
+   "block",
+   179,
+   9
+  ],
+  [
+   "block",
+   180,
+   9
+  ],
+  [
+   "block",
+   181,
+   9
+  ],
+  [
+   "block",
+   182,
+   9
+  ],
+  [
+   "block",
+   183,
+   9
+  ],
+  [
+   "block",
+   184,
+   9
+  ],
+  [
+   "block",
+   185,
+   9
+  ],
+  [
+   "block",
+   192,
+   9
+  ],
+  [
+   "block",
+   193,
+   9
+  ],
+  [
+   "block",
+   194,
+   9
+  ],
+  [
+   "block",
+   195,
+   9
+  ],
+  [
+   "block",
+   196,
+   9
+  ],
+  [
+   "block",
+   197,
+   9
+  ],
+  [
+   "block",
+   198,
+   9
+  ],
+  [
+   "block",
+   217,
+   9
+  ],
+  [
+   "block",
+   218,
+   9
+  ],
+  [
+   "block",
+   219,
+   9
+  ],
+  [
+   "block",
+   220,
+   9
+  ],
+  [
+   "block",
+   221,
+   9
+  ],
+  [
+   "block",
+   222,
+   9
+  ],
+  [
+   "block",
+   223,
+   9
+  ],
+  [
+   "block",
+   224,
+   9
+  ],
+  [
+   "block",
+   242,
+   9
+  ],
+  [
+   "block",
+   243,
+   9
+  ],
+  [
+   "block",
+   244,
+   9
+  ],
+  [
+   "block",
+   245,
+   9
+  ],
+  [
+   "block",
+   246,
+   9
+  ],
+  [
+   "block",
+   247,
+   9
+  ],
+  [
+   "block",
+   248,
+   9
+  ],
+  [
+   "block",
+   277,
+   9
+  ],
+  [
+   "block",
+   278,
+   9
+  ],
+  [
+   "block",
+   279,
+   9
+  ],
+  [
+   "block",
+   280,
+   9
+  ],
+  [
+   "block",
+   281,
+   9
+  ],
+  [
+   "block",
+   282,
+   9
+  ],
+  [
+   "block",
+   283,
+   9
+  ],
+  [
+   "block",
+   284,
+   9
+  ],
+  [
+   "block",
+   304,
+   9
+  ],
+  [
+   "block",
+   305,
+   9
+  ],
+  [
+   "block",
+   306,
+   9
+  ],
+  [
+   "block",
+   307,
+   9
+  ],
+  [
+   "block",
+   308,
+   9
+  ],
+  [
+   "block",
+   309,
+   9
+  ],
+  [
+   "block",
+   310,
+   9
+  ],
+  [
+   "block",
+   311,
+   9
+  ],
+  [
+   "block",
+   320,
+   9
+  ],
+  [
+   "block",
+   321,
+   9
+  ],
+  [
+   "block",
+   322,
+   9
+  ],
+  [
+   "block",
+   323,
+   9
+  ],
+  [
+   "block",
+   324,
+   9
+  ],
+  [
+   "block",
+   325,
+   9
+  ],
+  [
+   "block",
+   326,
+   9
+  ],
+  [
+   "block",
+   327,
+   9
+  ],
+  [
+   "block",
+   346,
+   9
+  ],
+  [
+   "block",
+   347,
+   9
+  ],
+  [
+   "block",
+   348,
+   9
+  ],
+  [
+   "block",
+   349,
+   9
+  ],
+  [
+   "block",
+   350,
+   9
+  ],
+  [
+   "block",
+   351,
+   9
+  ],
+  [
+   "block",
+   352,
+   9
+  ],
+  [
+   "block",
+   353,
+   9
+  ],
+  [
+   "block",
+   354,
+   9
+  ],
+  [
+   "block",
+   381,
+   9
+  ],
+  [
+   "block",
+   382,
+   9
+  ],
+  [
+   "block",
+   383,
+   9
+  ],
+  [
+   "block",
+   384,
+   9
+  ],
+  [
+   "block",
+   385,
+   9
+  ],
+  [
+   "block",
+   386,
+   9
+  ],
+  [
+   "block",
+   387,
+   9
+  ],
+  [
+   "block",
+   388,
+   9
+  ],
+  [
+   "block",
+   408,
+   9
+  ],
+  [
+   "block",
+   409,
+   9
+  ],
+  [
+   "block",
+   410,
+   9
+  ],
+  [
+   "block",
+   411,
+   9
+  ],
+  [
+   "block",
+   412,
+   9
+  ],
+  [
+   "block",
+   413,
+   9
+  ],
+  [
+   "block",
+   414,
+   9
+  ],
+  [
+   "block",
+   415,
+   9
+  ],
+  [
+   "slope",
+   437,
+   9,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   438,
+   9
+  ],
+  [
+   "block",
+   439,
+   9
+  ],
+  [
+   "block",
+   440,
+   9
+  ],
+  [
+   "block",
+   441,
+   9
+  ],
+  [
+   "block",
+   442,
+   9
+  ],
+  [
+   "block",
+   443,
+   9
+  ],
+  [
+   "block",
+   444,
+   9
+  ],
+  [
+   "block",
+   445,
+   9
+  ],
+  [
+   "block",
+   446,
+   9
+  ],
+  [
+   "block",
+   447,
+   9
+  ],
+  [
+   "block",
+   448,
+   9
+  ],
+  [
+   "block",
+   449,
+   9
+  ],
+  [
+   "block",
+   450,
+   9
+  ],
+  [
+   "block",
+   451,
+   9
+  ],
+  [
+   "block",
+   452,
+   9
+  ],
+  [
+   "block",
+   453,
+   9
+  ],
+  [
+   "block",
+   454,
+   9
+  ],
+  [
+   "block",
+   455,
+   9
+  ],
+  [
+   "block",
+   456,
+   9
+  ],
+  [
+   "block",
+   457,
+   9
+  ],
+  [
+   "block",
+   458,
+   9
+  ],
+  [
+   "block",
+   459,
+   9
+  ],
+  [
+   "block",
+   460,
+   9
+  ],
+  [
+   "block",
+   461,
+   9
+  ],
+  [
+   "block",
+   462,
+   9
+  ],
+  [
+   "block",
+   463,
+   9
+  ],
+  [
+   "block",
+   464,
+   9
+  ],
+  [
+   "block",
+   465,
+   9
+  ],
+  [
+   "block",
+   466,
+   9
+  ],
+  [
+   "block",
+   467,
+   9
+  ],
+  [
+   "block",
+   468,
+   9
+  ],
+  [
+   "block",
+   469,
+   9
+  ],
+  [
+   "block",
+   470,
+   9
+  ],
+  [
+   "block",
+   471,
+   9
+  ],
+  [
+   "block",
+   472,
+   9
+  ],
+  [
+   "block",
+   473,
+   9
+  ],
+  [
+   "block",
+   474,
+   9
+  ],
+  [
+   "block",
+   475,
+   9
+  ],
+  [
+   "block",
+   476,
+   9
+  ],
+  [
+   "block",
+   477,
+   9
+  ],
+  [
+   "block",
+   478,
+   9
+  ],
+  [
+   "block",
+   479,
+   9
+  ],
+  [
+   "block",
+   480,
+   9
+  ],
+  [
+   "block",
+   481,
+   9
+  ],
+  [
+   "block",
+   482,
+   9
+  ],
+  [
+   "block",
+   483,
+   9
+  ],
+  [
+   "block",
+   484,
+   9
+  ],
+  [
+   "block",
+   485,
+   9
+  ],
+  [
+   "block",
+   486,
+   9
+  ],
+  [
+   "block",
+   487,
+   9
+  ],
+  [
+   "block",
+   488,
+   9
+  ],
+  [
+   "block",
+   489,
+   9
+  ],
+  [
+   "block",
+   490,
+   9
+  ],
+  [
+   "block",
+   491,
+   9
+  ],
+  [
+   "block",
+   492,
+   9
+  ],
+  [
+   "slope",
+   493,
+   9,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   31,
+   8
+  ],
+  [
+   "block",
+   32,
+   8
+  ],
+  [
+   "block",
+   33,
+   8
+  ],
+  [
+   1707,
+   39,
+   8,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   43,
+   8,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   47,
+   8
+  ],
+  [
+   "block",
+   107,
+   8
+  ],
+  [
+   "block",
+   108,
+   8
+  ],
+  [
+   "block",
+   109,
+   8
+  ],
+  [
+   "block",
+   110,
+   8
+  ],
+  [
+   "block",
+   111,
+   8
+  ],
+  [
+   "block",
+   112,
+   8
+  ],
+  [
+   "block",
+   113,
+   8
+  ],
+  [
+   "block",
+   114,
+   8
+  ],
+  [
+   "block",
+   115,
+   8
+  ],
+  [
+   "block",
+   116,
+   8
+  ],
+  [
+   "block",
+   117,
+   8
+  ],
+  [
+   "block",
+   118,
+   8
+  ],
+  [
+   "block",
+   119,
+   8
+  ],
+  [
+   "block",
+   120,
+   8
+  ],
+  [
+   "block",
+   121,
+   8
+  ],
+  [
+   "block",
+   122,
+   8
+  ],
+  [
+   "block",
+   123,
+   8
+  ],
+  [
+   "block",
+   124,
+   8
+  ],
+  [
+   "block",
+   125,
+   8
+  ],
+  [
+   "block",
+   126,
+   8
+  ],
+  [
+   "block",
+   127,
+   8
+  ],
+  [
+   "block",
+   128,
+   8
+  ],
+  [
+   "block",
+   129,
+   8
+  ],
+  [
+   "block",
+   130,
+   8
+  ],
+  [
+   "block",
+   152,
+   8
+  ],
+  [
+   "block",
+   153,
+   8
+  ],
+  [
+   "block",
+   154,
+   8
+  ],
+  [
+   "block",
+   155,
+   8
+  ],
+  [
+   "block",
+   156,
+   8
+  ],
+  [
+   "block",
+   157,
+   8
+  ],
+  [
+   "block",
+   158,
+   8
+  ],
+  [
+   "block",
+   159,
+   8
+  ],
+  [
+   "block",
+   160,
+   8
+  ],
+  [
+   "block",
+   161,
+   8
+  ],
+  [
+   "block",
+   162,
+   8
+  ],
+  [
+   "block",
+   163,
+   8
+  ],
+  [
+   "block",
+   164,
+   8
+  ],
+  [
+   "block",
+   165,
+   8
+  ],
+  [
+   "block",
+   166,
+   8
+  ],
+  [
+   "block",
+   167,
+   8
+  ],
+  [
+   "block",
+   168,
+   8
+  ],
+  [
+   "block",
+   169,
+   8
+  ],
+  [
+   "block",
+   170,
+   8
+  ],
+  [
+   "block",
+   171,
+   8
+  ],
+  [
+   "block",
+   172,
+   8
+  ],
+  [
+   "block",
+   173,
+   8
+  ],
+  [
+   "block",
+   174,
+   8
+  ],
+  [
+   "block",
+   175,
+   8
+  ],
+  [
+   "block",
+   176,
+   8
+  ],
+  [
+   "block",
+   177,
+   8
+  ],
+  [
+   "block",
+   178,
+   8
+  ],
+  [
+   "block",
+   179,
+   8
+  ],
+  [
+   "block",
+   180,
+   8
+  ],
+  [
+   "block",
+   181,
+   8
+  ],
+  [
+   "block",
+   182,
+   8
+  ],
+  [
+   "block",
+   183,
+   8
+  ],
+  [
+   "block",
+   184,
+   8
+  ],
+  [
+   "block",
+   185,
+   8
+  ],
+  [
+   "block",
+   186,
+   8
+  ],
+  [
+   "block",
+   187,
+   8
+  ],
+  [
+   "block",
+   188,
+   8
+  ],
+  [
+   "block",
+   189,
+   8
+  ],
+  [
+   "block",
+   190,
+   8
+  ],
+  [
+   "block",
+   191,
+   8
+  ],
+  [
+   "block",
+   192,
+   8
+  ],
+  [
+   "block",
+   193,
+   8
+  ],
+  [
+   "block",
+   194,
+   8
+  ],
+  [
+   "block",
+   195,
+   8
+  ],
+  [
+   "block",
+   196,
+   8
+  ],
+  [
+   "block",
+   197,
+   8
+  ],
+  [
+   "block",
+   198,
+   8
+  ],
+  [
+   "block",
+   199,
+   8
+  ],
+  [
+   "block",
+   200,
+   8
+  ],
+  [
+   "block",
+   201,
+   8
+  ],
+  [
+   "block",
+   202,
+   8
+  ],
+  [
+   "block",
+   203,
+   8
+  ],
+  [
+   "block",
+   204,
+   8
+  ],
+  [
+   "block",
+   205,
+   8
+  ],
+  [
+   "block",
+   206,
+   8
+  ],
+  [
+   "block",
+   207,
+   8
+  ],
+  [
+   "block",
+   208,
+   8
+  ],
+  [
+   "block",
+   209,
+   8
+  ],
+  [
+   "block",
+   210,
+   8
+  ],
+  [
+   "block",
+   211,
+   8
+  ],
+  [
+   "block",
+   212,
+   8
+  ],
+  [
+   "block",
+   213,
+   8
+  ],
+  [
+   "block",
+   214,
+   8
+  ],
+  [
+   "block",
+   215,
+   8
+  ],
+  [
+   "block",
+   216,
+   8
+  ],
+  [
+   "block",
+   217,
+   8
+  ],
+  [
+   "block",
+   218,
+   8
+  ],
+  [
+   "block",
+   219,
+   8
+  ],
+  [
+   "block",
+   220,
+   8
+  ],
+  [
+   "block",
+   221,
+   8
+  ],
+  [
+   "block",
+   222,
+   8
+  ],
+  [
+   "block",
+   223,
+   8
+  ],
+  [
+   "block",
+   224,
+   8
+  ],
+  [
+   "block",
+   225,
+   8
+  ],
+  [
+   "block",
+   226,
+   8
+  ],
+  [
+   "block",
+   227,
+   8
+  ],
+  [
+   "block",
+   228,
+   8
+  ],
+  [
+   "block",
+   229,
+   8
+  ],
+  [
+   "block",
+   230,
+   8
+  ],
+  [
+   "block",
+   231,
+   8
+  ],
+  [
+   "block",
+   232,
+   8
+  ],
+  [
+   "block",
+   233,
+   8
+  ],
+  [
+   "block",
+   234,
+   8
+  ],
+  [
+   "block",
+   235,
+   8
+  ],
+  [
+   "block",
+   236,
+   8
+  ],
+  [
+   "block",
+   237,
+   8
+  ],
+  [
+   "block",
+   242,
+   8
+  ],
+  [
+   "block",
+   243,
+   8
+  ],
+  [
+   "block",
+   244,
+   8
+  ],
+  [
+   "block",
+   245,
+   8
+  ],
+  [
+   "block",
+   246,
+   8
+  ],
+  [
+   "block",
+   247,
+   8
+  ],
+  [
+   "block",
+   248,
+   8
+  ],
+  [
+   "block",
+   249,
+   8
+  ],
+  [
+   "block",
+   250,
+   8
+  ],
+  [
+   "block",
+   251,
+   8
+  ],
+  [
+   "block",
+   252,
+   8
+  ],
+  [
+   "block",
+   253,
+   8
+  ],
+  [
+   "block",
+   254,
+   8
+  ],
+  [
+   "block",
+   255,
+   8
+  ],
+  [
+   "block",
+   256,
+   8
+  ],
+  [
+   "block",
+   257,
+   8
+  ],
+  [
+   "block",
+   258,
+   8
+  ],
+  [
+   "block",
+   259,
+   8
+  ],
+  [
+   "block",
+   260,
+   8
+  ],
+  [
+   "block",
+   261,
+   8
+  ],
+  [
+   "block",
+   262,
+   8
+  ],
+  [
+   "block",
+   263,
+   8
+  ],
+  [
+   "block",
+   264,
+   8
+  ],
+  [
+   "block",
+   265,
+   8
+  ],
+  [
+   "block",
+   266,
+   8
+  ],
+  [
+   "block",
+   267,
+   8
+  ],
+  [
+   "block",
+   268,
+   8
+  ],
+  [
+   "block",
+   269,
+   8
+  ],
+  [
+   "block",
+   270,
+   8
+  ],
+  [
+   "block",
+   271,
+   8
+  ],
+  [
+   "block",
+   272,
+   8
+  ],
+  [
+   "block",
+   273,
+   8
+  ],
+  [
+   "block",
+   274,
+   8
+  ],
+  [
+   "block",
+   275,
+   8
+  ],
+  [
+   "block",
+   276,
+   8
+  ],
+  [
+   "block",
+   277,
+   8
+  ],
+  [
+   "block",
+   278,
+   8
+  ],
+  [
+   "block",
+   279,
+   8
+  ],
+  [
+   "block",
+   280,
+   8
+  ],
+  [
+   "block",
+   281,
+   8
+  ],
+  [
+   "block",
+   282,
+   8
+  ],
+  [
+   "block",
+   283,
+   8
+  ],
+  [
+   "block",
+   284,
+   8
+  ],
+  [
+   "block",
+   285,
+   8
+  ],
+  [
+   "block",
+   286,
+   8
+  ],
+  [
+   "block",
+   287,
+   8
+  ],
+  [
+   "block",
+   288,
+   8
+  ],
+  [
+   "block",
+   289,
+   8
+  ],
+  [
+   "block",
+   290,
+   8
+  ],
+  [
+   "block",
+   291,
+   8
+  ],
+  [
+   "block",
+   292,
+   8
+  ],
+  [
+   "block",
+   293,
+   8
+  ],
+  [
+   "block",
+   294,
+   8
+  ],
+  [
+   "block",
+   295,
+   8
+  ],
+  [
+   "block",
+   296,
+   8
+  ],
+  [
+   "block",
+   297,
+   8
+  ],
+  [
+   "block",
+   298,
+   8
+  ],
+  [
+   "block",
+   299,
+   8
+  ],
+  [
+   "block",
+   300,
+   8
+  ],
+  [
+   "block",
+   301,
+   8
+  ],
+  [
+   "block",
+   302,
+   8
+  ],
+  [
+   "block",
+   303,
+   8
+  ],
+  [
+   "block",
+   304,
+   8
+  ],
+  [
+   "block",
+   305,
+   8
+  ],
+  [
+   "block",
+   306,
+   8
+  ],
+  [
+   "block",
+   307,
+   8
+  ],
+  [
+   "block",
+   308,
+   8
+  ],
+  [
+   "block",
+   309,
+   8
+  ],
+  [
+   "block",
+   310,
+   8
+  ],
+  [
+   "block",
+   311,
+   8
+  ],
+  [
+   "block",
+   312,
+   8
+  ],
+  [
+   "block",
+   313,
+   8
+  ],
+  [
+   "block",
+   314,
+   8
+  ],
+  [
+   "block",
+   315,
+   8
+  ],
+  [
+   "block",
+   316,
+   8
+  ],
+  [
+   "block",
+   317,
+   8
+  ],
+  [
+   "block",
+   318,
+   8
+  ],
+  [
+   "block",
+   319,
+   8
+  ],
+  [
+   "block",
+   320,
+   8
+  ],
+  [
+   "block",
+   321,
+   8
+  ],
+  [
+   "block",
+   322,
+   8
+  ],
+  [
+   "block",
+   323,
+   8
+  ],
+  [
+   "block",
+   324,
+   8
+  ],
+  [
+   "block",
+   325,
+   8
+  ],
+  [
+   "block",
+   326,
+   8
+  ],
+  [
+   "block",
+   327,
+   8
+  ],
+  [
+   "block",
+   328,
+   8
+  ],
+  [
+   "block",
+   329,
+   8
+  ],
+  [
+   "block",
+   330,
+   8
+  ],
+  [
+   "block",
+   331,
+   8
+  ],
+  [
+   "block",
+   332,
+   8
+  ],
+  [
+   "block",
+   333,
+   8
+  ],
+  [
+   "block",
+   334,
+   8
+  ],
+  [
+   "block",
+   335,
+   8
+  ],
+  [
+   "block",
+   336,
+   8
+  ],
+  [
+   "block",
+   337,
+   8
+  ],
+  [
+   "block",
+   338,
+   8
+  ],
+  [
+   "block",
+   339,
+   8
+  ],
+  [
+   "block",
+   340,
+   8
+  ],
+  [
+   "block",
+   341,
+   8
+  ],
+  [
+   "block",
+   342,
+   8
+  ],
+  [
+   "block",
+   343,
+   8
+  ],
+  [
+   "block",
+   344,
+   8
+  ],
+  [
+   "block",
+   345,
+   8
+  ],
+  [
+   "block",
+   346,
+   8
+  ],
+  [
+   "block",
+   347,
+   8
+  ],
+  [
+   "block",
+   348,
+   8
+  ],
+  [
+   "block",
+   349,
+   8
+  ],
+  [
+   "block",
+   350,
+   8
+  ],
+  [
+   "block",
+   351,
+   8
+  ],
+  [
+   "block",
+   352,
+   8
+  ],
+  [
+   "block",
+   353,
+   8
+  ],
+  [
+   "block",
+   354,
+   8
+  ],
+  [
+   "block",
+   355,
+   8
+  ],
+  [
+   "block",
+   356,
+   8
+  ],
+  [
+   "block",
+   357,
+   8
+  ],
+  [
+   "block",
+   358,
+   8
+  ],
+  [
+   "block",
+   359,
+   8
+  ],
+  [
+   "block",
+   360,
+   8
+  ],
+  [
+   "block",
+   361,
+   8
+  ],
+  [
+   "block",
+   362,
+   8
+  ],
+  [
+   "block",
+   363,
+   8
+  ],
+  [
+   "block",
+   364,
+   8
+  ],
+  [
+   "block",
+   365,
+   8
+  ],
+  [
+   "block",
+   366,
+   8
+  ],
+  [
+   "block",
+   367,
+   8
+  ],
+  [
+   "block",
+   368,
+   8
+  ],
+  [
+   "block",
+   369,
+   8
+  ],
+  [
+   "block",
+   370,
+   8
+  ],
+  [
+   "block",
+   371,
+   8
+  ],
+  [
+   "block",
+   372,
+   8
+  ],
+  [
+   "block",
+   373,
+   8
+  ],
+  [
+   "block",
+   374,
+   8
+  ],
+  [
+   "block",
+   375,
+   8
+  ],
+  [
+   "block",
+   376,
+   8
+  ],
+  [
+   "block",
+   377,
+   8
+  ],
+  [
+   "block",
+   378,
+   8
+  ],
+  [
+   "block",
+   379,
+   8
+  ],
+  [
+   "block",
+   380,
+   8
+  ],
+  [
+   "block",
+   381,
+   8
+  ],
+  [
+   "block",
+   382,
+   8
+  ],
+  [
+   "block",
+   383,
+   8
+  ],
+  [
+   "block",
+   384,
+   8
+  ],
+  [
+   "block",
+   385,
+   8
+  ],
+  [
+   "block",
+   386,
+   8
+  ],
+  [
+   "block",
+   387,
+   8
+  ],
+  [
+   "block",
+   388,
+   8
+  ],
+  [
+   "block",
+   389,
+   8
+  ],
+  [
+   "block",
+   390,
+   8
+  ],
+  [
+   "block",
+   391,
+   8
+  ],
+  [
+   "block",
+   392,
+   8
+  ],
+  [
+   "block",
+   393,
+   8
+  ],
+  [
+   "block",
+   394,
+   8
+  ],
+  [
+   "block",
+   395,
+   8
+  ],
+  [
+   "block",
+   396,
+   8
+  ],
+  [
+   "block",
+   397,
+   8
+  ],
+  [
+   "block",
+   398,
+   8
+  ],
+  [
+   "block",
+   399,
+   8
+  ],
+  [
+   "block",
+   400,
+   8
+  ],
+  [
+   "block",
+   401,
+   8
+  ],
+  [
+   "block",
+   402,
+   8
+  ],
+  [
+   "block",
+   403,
+   8
+  ],
+  [
+   "block",
+   404,
+   8
+  ],
+  [
+   "block",
+   405,
+   8
+  ],
+  [
+   "block",
+   406,
+   8
+  ],
+  [
+   "block",
+   407,
+   8
+  ],
+  [
+   "block",
+   408,
+   8
+  ],
+  [
+   "block",
+   409,
+   8
+  ],
+  [
+   "block",
+   410,
+   8
+  ],
+  [
+   "block",
+   411,
+   8
+  ],
+  [
+   "block",
+   412,
+   8
+  ],
+  [
+   "block",
+   413,
+   8
+  ],
+  [
+   "block",
+   414,
+   8
+  ],
+  [
+   "block",
+   415,
+   8
+  ],
+  [
+   "block",
+   416,
+   8
+  ],
+  [
+   "block",
+   417,
+   8
+  ],
+  [
+   "block",
+   418,
+   8
+  ],
+  [
+   "block",
+   419,
+   8
+  ],
+  [
+   "block",
+   420,
+   8
+  ],
+  [
+   "block",
+   421,
+   8
+  ],
+  [
+   "block",
+   422,
+   8
+  ],
+  [
+   "block",
+   423,
+   8
+  ],
+  [
+   "block",
+   424,
+   8
+  ],
+  [
+   "block",
+   425,
+   8
+  ],
+  [
+   "block",
+   426,
+   8
+  ],
+  [
+   "block",
+   427,
+   8
+  ],
+  [
+   "block",
+   428,
+   8
+  ],
+  [
+   "block",
+   429,
+   8
+  ],
+  [
+   "block",
+   430,
+   8
+  ],
+  [
+   "block",
+   431,
+   8
+  ],
+  [
+   "block",
+   432,
+   8
+  ],
+  [
+   "slope",
+   438,
+   8,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   439,
+   8
+  ],
+  [
+   "block",
+   440,
+   8
+  ],
+  [
+   "block",
+   441,
+   8
+  ],
+  [
+   "block",
+   442,
+   8
+  ],
+  [
+   "block",
+   443,
+   8
+  ],
+  [
+   "block",
+   444,
+   8
+  ],
+  [
+   "block",
+   445,
+   8
+  ],
+  [
+   "block",
+   446,
+   8
+  ],
+  [
+   "block",
+   447,
+   8
+  ],
+  [
+   "block",
+   448,
+   8
+  ],
+  [
+   "block",
+   449,
+   8
+  ],
+  [
+   "block",
+   450,
+   8
+  ],
+  [
+   "block",
+   451,
+   8
+  ],
+  [
+   "block",
+   452,
+   8
+  ],
+  [
+   "block",
+   453,
+   8
+  ],
+  [
+   "block",
+   454,
+   8
+  ],
+  [
+   "block",
+   455,
+   8
+  ],
+  [
+   "block",
+   456,
+   8
+  ],
+  [
+   "block",
+   457,
+   8
+  ],
+  [
+   "block",
+   458,
+   8
+  ],
+  [
+   "block",
+   459,
+   8
+  ],
+  [
+   "block",
+   460,
+   8
+  ],
+  [
+   "block",
+   461,
+   8
+  ],
+  [
+   "block",
+   462,
+   8
+  ],
+  [
+   "block",
+   463,
+   8
+  ],
+  [
+   "block",
+   464,
+   8
+  ],
+  [
+   "block",
+   465,
+   8
+  ],
+  [
+   "block",
+   466,
+   8
+  ],
+  [
+   "block",
+   467,
+   8
+  ],
+  [
+   "block",
+   468,
+   8
+  ],
+  [
+   "block",
+   469,
+   8
+  ],
+  [
+   "block",
+   470,
+   8
+  ],
+  [
+   "block",
+   471,
+   8
+  ],
+  [
+   "block",
+   472,
+   8
+  ],
+  [
+   "block",
+   473,
+   8
+  ],
+  [
+   "block",
+   474,
+   8
+  ],
+  [
+   "block",
+   475,
+   8
+  ],
+  [
+   "block",
+   476,
+   8
+  ],
+  [
+   "block",
+   477,
+   8
+  ],
+  [
+   "block",
+   478,
+   8
+  ],
+  [
+   "block",
+   479,
+   8
+  ],
+  [
+   "block",
+   480,
+   8
+  ],
+  [
+   "block",
+   481,
+   8
+  ],
+  [
+   "block",
+   482,
+   8
+  ],
+  [
+   "block",
+   483,
+   8
+  ],
+  [
+   "block",
+   484,
+   8
+  ],
+  [
+   "block",
+   485,
+   8
+  ],
+  [
+   "block",
+   486,
+   8
+  ],
+  [
+   "block",
+   487,
+   8
+  ],
+  [
+   "block",
+   488,
+   8
+  ],
+  [
+   "block",
+   489,
+   8
+  ],
+  [
+   "block",
+   490,
+   8
+  ],
+  [
+   "slope",
+   491,
+   8,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   492,
+   8,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   36,
+   7,
+   {
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   43,
+   7
+  ],
+  [
+   10,
+   68,
+   7,
+   {
+    "dy": 30,
+    "props": {
+     "129": "1.059"
+    }
+   }
+  ],
+  [
+   "block",
+   89,
+   7
+  ],
+  [
+   "block",
+   90,
+   7
+  ],
+  [
+   "block",
+   91,
+   7
+  ],
+  [
+   "block",
+   92,
+   7
+  ],
+  [
+   "block",
+   93,
+   7
+  ],
+  [
+   "block",
+   94,
+   7
+  ],
+  [
+   "block",
+   95,
+   7
+  ],
+  [
+   "block",
+   96,
+   7
+  ],
+  [
+   "block",
+   97,
+   7
+  ],
+  [
+   "block",
+   98,
+   7
+  ],
+  [
+   "block",
+   99,
+   7
+  ],
+  [
+   "block",
+   100,
+   7
+  ],
+  [
+   "block",
+   101,
+   7
+  ],
+  [
+   "block",
+   102,
+   7
+  ],
+  [
+   "block",
+   103,
+   7
+  ],
+  [
+   "block",
+   104,
+   7
+  ],
+  [
+   "block",
+   105,
+   7
+  ],
+  [
+   "block",
+   106,
+   7
+  ],
+  [
+   "block",
+   107,
+   7
+  ],
+  [
+   "block",
+   108,
+   7
+  ],
+  [
+   "block",
+   109,
+   7
+  ],
+  [
+   "block",
+   110,
+   7
+  ],
+  [
+   "block",
+   111,
+   7
+  ],
+  [
+   "block",
+   112,
+   7
+  ],
+  [
+   "block",
+   113,
+   7
+  ],
+  [
+   "block",
+   114,
+   7
+  ],
+  [
+   "block",
+   115,
+   7
+  ],
+  [
+   "block",
+   116,
+   7
+  ],
+  [
+   "block",
+   117,
+   7
+  ],
+  [
+   "block",
+   118,
+   7
+  ],
+  [
+   "block",
+   119,
+   7
+  ],
+  [
+   "block",
+   120,
+   7
+  ],
+  [
+   "block",
+   121,
+   7
+  ],
+  [
+   "block",
+   122,
+   7
+  ],
+  [
+   "block",
+   123,
+   7
+  ],
+  [
+   "block",
+   124,
+   7
+  ],
+  [
+   "block",
+   125,
+   7
+  ],
+  [
+   "block",
+   126,
+   7
+  ],
+  [
+   "block",
+   127,
+   7
+  ],
+  [
+   "block",
+   128,
+   7
+  ],
+  [
+   "block",
+   129,
+   7
+  ],
+  [
+   "block",
+   130,
+   7
+  ],
+  [
+   "block",
+   131,
+   7
+  ],
+  [
+   "block",
+   132,
+   7
+  ],
+  [
+   "block",
+   133,
+   7
+  ],
+  [
+   "block",
+   134,
+   7
+  ],
+  [
+   "block",
+   135,
+   7
+  ],
+  [
+   "block",
+   136,
+   7
+  ],
+  [
+   "block",
+   137,
+   7
+  ],
+  [
+   "block",
+   138,
+   7
+  ],
+  [
+   "block",
+   139,
+   7
+  ],
+  [
+   "block",
+   140,
+   7
+  ],
+  [
+   "block",
+   141,
+   7
+  ],
+  [
+   "block",
+   142,
+   7
+  ],
+  [
+   "block",
+   143,
+   7
+  ],
+  [
+   "block",
+   144,
+   7
+  ],
+  [
+   "block",
+   145,
+   7
+  ],
+  [
+   "block",
+   146,
+   7
+  ],
+  [
+   "block",
+   147,
+   7
+  ],
+  [
+   "block",
+   152,
+   7
+  ],
+  [
+   "block",
+   153,
+   7
+  ],
+  [
+   "block",
+   154,
+   7
+  ],
+  [
+   "block",
+   155,
+   7
+  ],
+  [
+   "block",
+   156,
+   7
+  ],
+  [
+   "block",
+   157,
+   7
+  ],
+  [
+   "block",
+   158,
+   7
+  ],
+  [
+   1707,
+   162,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   163,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   164,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   165,
+   7
+  ],
+  [
+   "block",
+   166,
+   7
+  ],
+  [
+   "block",
+   167,
+   7
+  ],
+  [
+   "block",
+   168,
+   7
+  ],
+  [
+   "block",
+   169,
+   7
+  ],
+  [
+   "block",
+   170,
+   7
+  ],
+  [
+   "block",
+   171,
+   7
+  ],
+  [
+   "block",
+   172,
+   7
+  ],
+  [
+   1707,
+   175,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   177,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   178,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   185,
+   7,
+   {
+    "rot": 180,
+    "dx": -9,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   188,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   189,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   190,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   191,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   198,
+   7,
+   {
+    "rot": 180,
+    "dx": -12,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   202,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   203,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   204,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   205,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "block",
+   206,
+   7
+  ],
+  [
+   "block",
+   207,
+   7
+  ],
+  [
+   "block",
+   208,
+   7
+  ],
+  [
+   "block",
+   209,
+   7
+  ],
+  [
+   "block",
+   210,
+   7
+  ],
+  [
+   "block",
+   211,
+   7
+  ],
+  [
+   "block",
+   212,
+   7
+  ],
+  [
+   "block",
+   213,
+   7
+  ],
+  [
+   1707,
+   214,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   215,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   216,
+   7,
+   {
+    "rot": 180,
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   224,
+   7,
+   {
+    "rot": 180,
+    "dx": -15,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   227,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   228,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   229,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   230,
+   7
+  ],
+  [
+   "block",
+   231,
+   7
+  ],
+  [
+   "block",
+   233,
+   7
+  ],
+  [
+   "block",
+   234,
+   7
+  ],
+  [
+   1707,
+   235,
+   7,
+   {
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   236,
+   7
+  ],
+  [
+   "spike",
+   237,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   242,
+   7
+  ],
+  [
+   "block",
+   243,
+   7
+  ],
+  [
+   "block",
+   244,
+   7
+  ],
+  [
+   "block",
+   245,
+   7
+  ],
+  [
+   "block",
+   246,
+   7
+  ],
+  [
+   "block",
+   247,
+   7
+  ],
+  [
+   "block",
+   248,
+   7
+  ],
+  [
+   "spike",
+   258,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   259,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   261,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   267,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   277,
+   7
+  ],
+  [
+   "block",
+   278,
+   7
+  ],
+  [
+   "block",
+   279,
+   7
+  ],
+  [
+   "block",
+   280,
+   7
+  ],
+  [
+   "block",
+   281,
+   7
+  ],
+  [
+   "block",
+   282,
+   7
+  ],
+  [
+   "block",
+   283,
+   7
+  ],
+  [
+   "block",
+   284,
+   7
+  ],
+  [
+   1707,
+   288,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   290,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   291,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   292,
+   7
+  ],
+  [
+   1707,
+   293,
+   7,
+   {
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   294,
+   7
+  ],
+  [
+   "block",
+   295,
+   7
+  ],
+  [
+   "block",
+   297,
+   7
+  ],
+  [
+   "block",
+   298,
+   7
+  ],
+  [
+   1707,
+   299,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   300,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   301,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   302,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   303,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   311,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   315,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   316,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   317,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   318,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   319,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   327,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   330,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   331,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   332,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   333,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   334,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   340,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   341,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   343,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   344,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   345,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   354,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   357,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   358,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   359,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   367,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   368,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   369,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   371,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   375,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   376,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   378,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   379,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   380,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   391,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   392,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   393,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   394,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   395,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   396,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   399,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   401,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   402,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   403,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   404,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   405,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   406,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   407,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   415,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   418,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   419,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   420,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   421,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   422,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   423,
+   7,
+   {
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   424,
+   7
+  ],
+  [
+   "block",
+   426,
+   7
+  ],
+  [
+   "block",
+   427,
+   7
+  ],
+  [
+   1707,
+   428,
+   7,
+   {
+    "dy": 0
+   }
+  ],
+  [
+   1707,
+   429,
+   7,
+   {
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   431,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   432,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   439,
+   7,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   440,
+   7
+  ],
+  [
+   "block",
+   441,
+   7
+  ],
+  [
+   "block",
+   442,
+   7
+  ],
+  [
+   "block",
+   443,
+   7
+  ],
+  [
+   "block",
+   444,
+   7
+  ],
+  [
+   "block",
+   445,
+   7
+  ],
+  [
+   "block",
+   446,
+   7
+  ],
+  [
+   "block",
+   447,
+   7
+  ],
+  [
+   "block",
+   448,
+   7
+  ],
+  [
+   "block",
+   449,
+   7
+  ],
+  [
+   "block",
+   450,
+   7
+  ],
+  [
+   "block",
+   451,
+   7
+  ],
+  [
+   "block",
+   452,
+   7
+  ],
+  [
+   "block",
+   453,
+   7
+  ],
+  [
+   "block",
+   454,
+   7
+  ],
+  [
+   "block",
+   455,
+   7
+  ],
+  [
+   "block",
+   456,
+   7
+  ],
+  [
+   "block",
+   457,
+   7
+  ],
+  [
+   "block",
+   458,
+   7
+  ],
+  [
+   "block",
+   459,
+   7
+  ],
+  [
+   "block",
+   460,
+   7
+  ],
+  [
+   "block",
+   461,
+   7
+  ],
+  [
+   "block",
+   462,
+   7
+  ],
+  [
+   "block",
+   463,
+   7
+  ],
+  [
+   "block",
+   464,
+   7
+  ],
+  [
+   "block",
+   465,
+   7
+  ],
+  [
+   "block",
+   466,
+   7
+  ],
+  [
+   "block",
+   467,
+   7
+  ],
+  [
+   "block",
+   468,
+   7
+  ],
+  [
+   "block",
+   469,
+   7
+  ],
+  [
+   "block",
+   470,
+   7
+  ],
+  [
+   "block",
+   471,
+   7
+  ],
+  [
+   "block",
+   472,
+   7
+  ],
+  [
+   "block",
+   473,
+   7
+  ],
+  [
+   "block",
+   474,
+   7
+  ],
+  [
+   "block",
+   475,
+   7
+  ],
+  [
+   "block",
+   476,
+   7
+  ],
+  [
+   "block",
+   477,
+   7
+  ],
+  [
+   "block",
+   478,
+   7
+  ],
+  [
+   "block",
+   479,
+   7
+  ],
+  [
+   "block",
+   480,
+   7
+  ],
+  [
+   "block",
+   481,
+   7
+  ],
+  [
+   "block",
+   482,
+   7
+  ],
+  [
+   "block",
+   483,
+   7
+  ],
+  [
+   "block",
+   484,
+   7
+  ],
+  [
+   "block",
+   485,
+   7
+  ],
+  [
+   "block",
+   486,
+   7
+  ],
+  [
+   "block",
+   487,
+   7
+  ],
+  [
+   "block",
+   488,
+   7
+  ],
+  [
+   "slope",
+   489,
+   7,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   490,
+   7,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1707,
+   496,
+   7,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "block",
+   19,
+   6,
+   {
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   20,
+   6
+  ],
+  [
+   11,
+   21,
+   6,
+   {
+    "dy": 30,
+    "props": {
+     "129": "1.059"
+    }
+   }
+  ],
+  [
+   "block",
+   39,
+   6
+  ],
+  [
+   "block",
+   40,
+   6
+  ],
+  [
+   "block",
+   60,
+   6
+  ],
+  [
+   11,
+   61,
+   6,
+   {
+    "dy": 30,
+    "props": {
+     "129": "1.059"
+    }
+   }
+  ],
+  [
+   "block",
+   89,
+   6
+  ],
+  [
+   "block",
+   90,
+   6
+  ],
+  [
+   "block",
+   91,
+   6
+  ],
+  [
+   "block",
+   92,
+   6
+  ],
+  [
+   "block",
+   93,
+   6
+  ],
+  [
+   "block",
+   94,
+   6
+  ],
+  [
+   "block",
+   95,
+   6
+  ],
+  [
+   "block",
+   96,
+   6
+  ],
+  [
+   "block",
+   97,
+   6
+  ],
+  [
+   "block",
+   98,
+   6
+  ],
+  [
+   "block",
+   99,
+   6
+  ],
+  [
+   "block",
+   100,
+   6
+  ],
+  [
+   "block",
+   101,
+   6
+  ],
+  [
+   "block",
+   102,
+   6
+  ],
+  [
+   "block",
+   103,
+   6
+  ],
+  [
+   "block",
+   104,
+   6
+  ],
+  [
+   "block",
+   105,
+   6
+  ],
+  [
+   "block",
+   106,
+   6
+  ],
+  [
+   "block",
+   107,
+   6
+  ],
+  [
+   "block",
+   108,
+   6
+  ],
+  [
+   "block",
+   109,
+   6
+  ],
+  [
+   "block",
+   110,
+   6
+  ],
+  [
+   "block",
+   111,
+   6
+  ],
+  [
+   "block",
+   112,
+   6
+  ],
+  [
+   "block",
+   113,
+   6
+  ],
+  [
+   "block",
+   114,
+   6
+  ],
+  [
+   "block",
+   115,
+   6
+  ],
+  [
+   "block",
+   116,
+   6
+  ],
+  [
+   "block",
+   117,
+   6
+  ],
+  [
+   "block",
+   118,
+   6
+  ],
+  [
+   "block",
+   119,
+   6
+  ],
+  [
+   "spike",
+   120,
+   6,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   121,
+   6,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   122,
+   6,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   123,
+   6
+  ],
+  [
+   "block",
+   124,
+   6
+  ],
+  [
+   "block",
+   125,
+   6
+  ],
+  [
+   "block",
+   126,
+   6
+  ],
+  [
+   "block",
+   127,
+   6
+  ],
+  [
+   "block",
+   128,
+   6
+  ],
+  [
+   "block",
+   129,
+   6
+  ],
+  [
+   "block",
+   130,
+   6
+  ],
+  [
+   "block",
+   131,
+   6
+  ],
+  [
+   "block",
+   132,
+   6
+  ],
+  [
+   "block",
+   133,
+   6
+  ],
+  [
+   "block",
+   134,
+   6
+  ],
+  [
+   "block",
+   135,
+   6
+  ],
+  [
+   "block",
+   136,
+   6
+  ],
+  [
+   "block",
+   137,
+   6
+  ],
+  [
+   "block",
+   138,
+   6
+  ],
+  [
+   "block",
+   139,
+   6
+  ],
+  [
+   "block",
+   140,
+   6
+  ],
+  [
+   "block",
+   141,
+   6
+  ],
+  [
+   "block",
+   142,
+   6
+  ],
+  [
+   "block",
+   143,
+   6
+  ],
+  [
+   "block",
+   144,
+   6
+  ],
+  [
+   "block",
+   145,
+   6
+  ],
+  [
+   "block",
+   146,
+   6
+  ],
+  [
+   "block",
+   147,
+   6
+  ],
+  [
+   "spike",
+   172,
+   6,
+   {
+    "rot": 180,
+    "dx": -6,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   206,
+   6
+  ],
+  [
+   "block",
+   207,
+   6
+  ],
+  [
+   "block",
+   208,
+   6
+  ],
+  [
+   "block",
+   209,
+   6
+  ],
+  [
+   "block",
+   210,
+   6
+  ],
+  [
+   "block",
+   211,
+   6
+  ],
+  [
+   "block",
+   212,
+   6
+  ],
+  [
+   "block",
+   213,
+   6
+  ],
+  [
+   "block",
+   230,
+   6
+  ],
+  [
+   "block",
+   231,
+   6
+  ],
+  [
+   "block",
+   232,
+   6
+  ],
+  [
+   "block",
+   233,
+   6
+  ],
+  [
+   "block",
+   234,
+   6
+  ],
+  [
+   "block",
+   235,
+   6
+  ],
+  [
+   "block",
+   236,
+   6
+  ],
+  [
+   "block",
+   242,
+   6
+  ],
+  [
+   "block",
+   243,
+   6
+  ],
+  [
+   "block",
+   244,
+   6
+  ],
+  [
+   "block",
+   245,
+   6
+  ],
+  [
+   "block",
+   246,
+   6
+  ],
+  [
+   "block",
+   247,
+   6
+  ],
+  [
+   "block",
+   248,
+   6
+  ],
+  [
+   "block",
+   292,
+   6
+  ],
+  [
+   "block",
+   293,
+   6
+  ],
+  [
+   "block",
+   294,
+   6
+  ],
+  [
+   "block",
+   295,
+   6
+  ],
+  [
+   "block",
+   296,
+   6
+  ],
+  [
+   "block",
+   297,
+   6
+  ],
+  [
+   "block",
+   298,
+   6
+  ],
+  [
+   "spike",
+   340,
+   6
+  ],
+  [
+   "block",
+   423,
+   6
+  ],
+  [
+   "block",
+   424,
+   6
+  ],
+  [
+   "block",
+   425,
+   6
+  ],
+  [
+   "block",
+   426,
+   6
+  ],
+  [
+   "block",
+   427,
+   6
+  ],
+  [
+   "block",
+   428,
+   6
+  ],
+  [
+   "block",
+   429,
+   6
+  ],
+  [
+   "slope",
+   440,
+   6,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   441,
+   6
+  ],
+  [
+   "block",
+   442,
+   6
+  ],
+  [
+   "block",
+   443,
+   6
+  ],
+  [
+   "block",
+   444,
+   6
+  ],
+  [
+   "block",
+   445,
+   6
+  ],
+  [
+   "block",
+   446,
+   6
+  ],
+  [
+   "block",
+   447,
+   6
+  ],
+  [
+   "block",
+   448,
+   6
+  ],
+  [
+   "block",
+   449,
+   6
+  ],
+  [
+   "block",
+   450,
+   6
+  ],
+  [
+   "block",
+   451,
+   6
+  ],
+  [
+   "block",
+   452,
+   6
+  ],
+  [
+   "block",
+   453,
+   6
+  ],
+  [
+   "block",
+   454,
+   6
+  ],
+  [
+   "block",
+   455,
+   6
+  ],
+  [
+   "block",
+   456,
+   6
+  ],
+  [
+   "block",
+   457,
+   6
+  ],
+  [
+   "block",
+   458,
+   6
+  ],
+  [
+   "block",
+   459,
+   6
+  ],
+  [
+   "block",
+   460,
+   6
+  ],
+  [
+   "block",
+   461,
+   6
+  ],
+  [
+   "block",
+   462,
+   6
+  ],
+  [
+   "block",
+   463,
+   6
+  ],
+  [
+   "block",
+   464,
+   6
+  ],
+  [
+   "block",
+   465,
+   6
+  ],
+  [
+   "block",
+   466,
+   6
+  ],
+  [
+   "block",
+   467,
+   6
+  ],
+  [
+   "block",
+   468,
+   6
+  ],
+  [
+   "block",
+   469,
+   6
+  ],
+  [
+   "block",
+   470,
+   6
+  ],
+  [
+   "block",
+   471,
+   6
+  ],
+  [
+   "block",
+   472,
+   6
+  ],
+  [
+   "block",
+   473,
+   6
+  ],
+  [
+   "block",
+   474,
+   6
+  ],
+  [
+   "block",
+   475,
+   6
+  ],
+  [
+   "block",
+   476,
+   6
+  ],
+  [
+   "block",
+   477,
+   6
+  ],
+  [
+   "block",
+   478,
+   6
+  ],
+  [
+   "block",
+   479,
+   6
+  ],
+  [
+   "block",
+   480,
+   6
+  ],
+  [
+   "block",
+   481,
+   6
+  ],
+  [
+   "block",
+   482,
+   6
+  ],
+  [
+   "block",
+   483,
+   6
+  ],
+  [
+   "block",
+   484,
+   6
+  ],
+  [
+   "block",
+   485,
+   6
+  ],
+  [
+   "block",
+   486,
+   6
+  ],
+  [
+   "slope",
+   487,
+   6,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   495,
+   6
+  ],
+  [
+   "spike",
+   496,
+   6
+  ],
+  [
+   "spike",
+   497,
+   6
+  ],
+  [
+   "spike",
+   498,
+   6
+  ],
+  [
+   "spike",
+   499,
+   6
+  ],
+  [
+   "spike",
+   500,
+   6
+  ],
+  [
+   "spike",
+   501,
+   6
+  ],
+  [
+   "spike",
+   502,
+   6
+  ],
+  [
+   "spike",
+   503,
+   6
+  ],
+  [
+   "spike",
+   504,
+   6
+  ],
+  [
+   "spike",
+   505,
+   6
+  ],
+  [
+   "spike",
+   506,
+   6
+  ],
+  [
+   "spike",
+   507,
+   6
+  ],
+  [
+   "spike",
+   508,
+   6
+  ],
+  [
+   "spike",
+   509,
+   6
+  ],
+  [
+   "spike",
+   510,
+   6
+  ],
+  [
+   "block",
+   14,
+   5
+  ],
+  [
+   "block",
+   23,
+   5
+  ],
+  [
+   "block",
+   55,
+   5
+  ],
+  [
+   "block",
+   56,
+   5
+  ],
+  [
+   "block",
+   57,
+   5
+  ],
+  [
+   "block",
+   63,
+   5
+  ],
+  [
+   "spike",
+   114,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   115,
+   5,
+   {
+    "rot": 180,
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   213,
+   5,
+   {
+    "rot": 180,
+    "dx": -12,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   230,
+   5,
+   {
+    "dx": 9,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   231,
+   5
+  ],
+  [
+   "block",
+   232,
+   5
+  ],
+  [
+   "block",
+   233,
+   5
+  ],
+  [
+   "block",
+   234,
+   5
+  ],
+  [
+   "block",
+   235,
+   5
+  ],
+  [
+   "block",
+   236,
+   5
+  ],
+  [
+   "spike",
+   298,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   335,
+   5
+  ],
+  [
+   "block",
+   336,
+   5
+  ],
+  [
+   "block",
+   337,
+   5
+  ],
+  [
+   "block",
+   338,
+   5
+  ],
+  [
+   "block",
+   339,
+   5
+  ],
+  [
+   "block",
+   340,
+   5
+  ],
+  [
+   "block",
+   341,
+   5
+  ],
+  [
+   1707,
+   351,
+   5,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "block",
+   361,
+   5
+  ],
+  [
+   "block",
+   362,
+   5
+  ],
+  [
+   "block",
+   363,
+   5
+  ],
+  [
+   "block",
+   364,
+   5
+  ],
+  [
+   "block",
+   365,
+   5
+  ],
+  [
+   "block",
+   366,
+   5
+  ],
+  [
+   "block",
+   367,
+   5
+  ],
+  [
+   "block",
+   370,
+   5
+  ],
+  [
+   "block",
+   371,
+   5
+  ],
+  [
+   "block",
+   372,
+   5
+  ],
+  [
+   "block",
+   373,
+   5
+  ],
+  [
+   "block",
+   374,
+   5
+  ],
+  [
+   "spike",
+   397,
+   5
+  ],
+  [
+   "spike",
+   401,
+   5
+  ],
+  [
+   "block",
+   423,
+   5
+  ],
+  [
+   "block",
+   424,
+   5
+  ],
+  [
+   "block",
+   425,
+   5
+  ],
+  [
+   "block",
+   426,
+   5
+  ],
+  [
+   "block",
+   427,
+   5
+  ],
+  [
+   "block",
+   428,
+   5
+  ],
+  [
+   "block",
+   429,
+   5
+  ],
+  [
+   "block",
+   441,
+   5
+  ],
+  [
+   "block",
+   442,
+   5
+  ],
+  [
+   "block",
+   443,
+   5
+  ],
+  [
+   "block",
+   444,
+   5
+  ],
+  [
+   "block",
+   445,
+   5
+  ],
+  [
+   "block",
+   446,
+   5
+  ],
+  [
+   "block",
+   447,
+   5
+  ],
+  [
+   "block",
+   448,
+   5
+  ],
+  [
+   "block",
+   449,
+   5
+  ],
+  [
+   "block",
+   450,
+   5
+  ],
+  [
+   "block",
+   451,
+   5
+  ],
+  [
+   "block",
+   452,
+   5
+  ],
+  [
+   "slope",
+   453,
+   5,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   454,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   456,
+   5,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   457,
+   5
+  ],
+  [
+   "block",
+   458,
+   5
+  ],
+  [
+   "block",
+   459,
+   5
+  ],
+  [
+   "block",
+   460,
+   5
+  ],
+  [
+   "block",
+   461,
+   5
+  ],
+  [
+   "block",
+   462,
+   5
+  ],
+  [
+   "block",
+   463,
+   5
+  ],
+  [
+   "slope",
+   464,
+   5,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   466,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   467,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   469,
+   5,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   470,
+   5
+  ],
+  [
+   "block",
+   471,
+   5
+  ],
+  [
+   "block",
+   472,
+   5
+  ],
+  [
+   "block",
+   473,
+   5
+  ],
+  [
+   "block",
+   474,
+   5
+  ],
+  [
+   "block",
+   475,
+   5
+  ],
+  [
+   "block",
+   476,
+   5
+  ],
+  [
+   "block",
+   477,
+   5
+  ],
+  [
+   "block",
+   478,
+   5
+  ],
+  [
+   "block",
+   479,
+   5
+  ],
+  [
+   "block",
+   480,
+   5
+  ],
+  [
+   "block",
+   481,
+   5
+  ],
+  [
+   "block",
+   482,
+   5
+  ],
+  [
+   "block",
+   483,
+   5
+  ],
+  [
+   "slope",
+   484,
+   5,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   485,
+   5,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   493,
+   5,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   494,
+   5
+  ],
+  [
+   "block",
+   495,
+   5
+  ],
+  [
+   "block",
+   496,
+   5
+  ],
+  [
+   "block",
+   497,
+   5
+  ],
+  [
+   "block",
+   498,
+   5
+  ],
+  [
+   "block",
+   499,
+   5
+  ],
+  [
+   "block",
+   500,
+   5
+  ],
+  [
+   "block",
+   501,
+   5
+  ],
+  [
+   "block",
+   502,
+   5
+  ],
+  [
+   "block",
+   503,
+   5
+  ],
+  [
+   "block",
+   504,
+   5
+  ],
+  [
+   "block",
+   505,
+   5
+  ],
+  [
+   "block",
+   506,
+   5
+  ],
+  [
+   "block",
+   507,
+   5
+  ],
+  [
+   "block",
+   508,
+   5
+  ],
+  [
+   "block",
+   509,
+   5
+  ],
+  [
+   "block",
+   510,
+   5
+  ],
+  [
+   "block",
+   511,
+   5
+  ],
+  [
+   "block",
+   512,
+   5
+  ],
+  [
+   "block",
+   513,
+   5
+  ],
+  [
+   "slope",
+   5,
+   4,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   6,
+   4
+  ],
+  [
+   "block",
+   7,
+   4
+  ],
+  [
+   "block",
+   8,
+   4
+  ],
+  [
+   "block",
+   9,
+   4
+  ],
+  [
+   "block",
+   10,
+   4
+  ],
+  [
+   "block",
+   11,
+   4
+  ],
+  [
+   "block",
+   27,
+   4
+  ],
+  [
+   10,
+   41,
+   4,
+   {
+    "dy": 30,
+    "props": {
+     "129": "1.059"
+    }
+   }
+  ],
+  [
+   "block",
+   51,
+   4
+  ],
+  [
+   "block",
+   70,
+   4
+  ],
+  [
+   1707,
+   98,
+   4,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   1707,
+   169,
+   4,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   1707,
+   221,
+   4,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "spike",
+   236,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   238,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   239,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1706,
+   240,
+   4,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   241,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   341,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   361,
+   4
+  ],
+  [
+   "block",
+   362,
+   4
+  ],
+  [
+   "block",
+   363,
+   4
+  ],
+  [
+   "block",
+   364,
+   4
+  ],
+  [
+   "block",
+   365,
+   4
+  ],
+  [
+   "block",
+   366,
+   4
+  ],
+  [
+   "block",
+   367,
+   4
+  ],
+  [
+   "block",
+   370,
+   4
+  ],
+  [
+   "block",
+   371,
+   4
+  ],
+  [
+   "block",
+   372,
+   4
+  ],
+  [
+   "block",
+   373,
+   4
+  ],
+  [
+   "block",
+   374,
+   4
+  ],
+  [
+   1707,
+   386,
+   4,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "block",
+   396,
+   4
+  ],
+  [
+   "block",
+   397,
+   4
+  ],
+  [
+   "block",
+   398,
+   4
+  ],
+  [
+   "block",
+   399,
+   4
+  ],
+  [
+   "block",
+   400,
+   4
+  ],
+  [
+   "block",
+   401,
+   4
+  ],
+  [
+   "block",
+   402,
+   4
+  ],
+  [
+   "spike",
+   429,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   433,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   434,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   1706,
+   435,
+   4,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   436,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   437,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   441,
+   4,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   442,
+   4
+  ],
+  [
+   "block",
+   443,
+   4
+  ],
+  [
+   "block",
+   444,
+   4
+  ],
+  [
+   "block",
+   445,
+   4
+  ],
+  [
+   "block",
+   446,
+   4
+  ],
+  [
+   "block",
+   447,
+   4
+  ],
+  [
+   "block",
+   448,
+   4
+  ],
+  [
+   "slope",
+   450,
+   4,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "slope",
+   451,
+   4,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   458,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   459,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   460,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   461,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   462,
+   4,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   471,
+   4,
+   {
+    "flipX": false,
+    "flipY": true
+   }
+  ],
+  [
+   "block",
+   472,
+   4
+  ],
+  [
+   "block",
+   473,
+   4
+  ],
+  [
+   "block",
+   474,
+   4
+  ],
+  [
+   "block",
+   475,
+   4
+  ],
+  [
+   "block",
+   476,
+   4
+  ],
+  [
+   "block",
+   477,
+   4
+  ],
+  [
+   "block",
+   478,
+   4
+  ],
+  [
+   "block",
+   479,
+   4
+  ],
+  [
+   "block",
+   480,
+   4
+  ],
+  [
+   "block",
+   481,
+   4
+  ],
+  [
+   "slope",
+   482,
+   4,
+   {
+    "flipX": true,
+    "flipY": true
+   }
+  ],
+  [
+   "spike",
+   490,
+   4
+  ],
+  [
+   "slope",
+   491,
+   4,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   492,
+   4
+  ],
+  [
+   "block",
+   493,
+   4
+  ],
+  [
+   "block",
+   494,
+   4
+  ],
+  [
+   "block",
+   495,
+   4
+  ],
+  [
+   "block",
+   496,
+   4
+  ],
+  [
+   "block",
+   497,
+   4
+  ],
+  [
+   "block",
+   498,
+   4
+  ],
+  [
+   "block",
+   499,
+   4
+  ],
+  [
+   "block",
+   500,
+   4
+  ],
+  [
+   "block",
+   501,
+   4
+  ],
+  [
+   "block",
+   502,
+   4
+  ],
+  [
+   "block",
+   503,
+   4
+  ],
+  [
+   "block",
+   504,
+   4
+  ],
+  [
+   "block",
+   505,
+   4
+  ],
+  [
+   "block",
+   506,
+   4
+  ],
+  [
+   "block",
+   507,
+   4
+  ],
+  [
+   "block",
+   508,
+   4
+  ],
+  [
+   "block",
+   509,
+   4
+  ],
+  [
+   "block",
+   510,
+   4
+  ],
+  [
+   "block",
+   511,
+   4
+  ],
+  [
+   "block",
+   512,
+   4
+  ],
+  [
+   "block",
+   513,
+   4
+  ],
+  [
+   "slope",
+   4,
+   3,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   5,
+   3
+  ],
+  [
+   "block",
+   6,
+   3
+  ],
+  [
+   "block",
+   7,
+   3
+  ],
+  [
+   "block",
+   8,
+   3
+  ],
+  [
+   "block",
+   9,
+   3
+  ],
+  [
+   "block",
+   10,
+   3
+  ],
+  [
+   "block",
+   11,
+   3
+  ],
+  [
+   1707,
+   14,
+   3,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   19,
+   3
+  ],
+  [
+   1707,
+   27,
+   3,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   55,
+   3,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   60,
+   3
+  ],
+  [
+   "block",
+   66,
+   3
+  ],
+  [
+   "spike",
+   275,
+   3
+  ],
+  [
+   1707,
+   295,
+   3,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "spike",
+   367,
+   3,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   402,
+   3,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   472,
+   3,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   474,
+   3,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   477,
+   3,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "slope",
+   489,
+   3,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   490,
+   3
+  ],
+  [
+   "block",
+   491,
+   3
+  ],
+  [
+   "block",
+   492,
+   3
+  ],
+  [
+   "block",
+   493,
+   3
+  ],
+  [
+   "block",
+   494,
+   3
+  ],
+  [
+   "block",
+   495,
+   3
+  ],
+  [
+   "block",
+   496,
+   3
+  ],
+  [
+   "block",
+   497,
+   3
+  ],
+  [
+   "block",
+   498,
+   3
+  ],
+  [
+   "block",
+   499,
+   3
+  ],
+  [
+   "block",
+   500,
+   3
+  ],
+  [
+   "block",
+   501,
+   3
+  ],
+  [
+   "block",
+   502,
+   3
+  ],
+  [
+   "block",
+   503,
+   3
+  ],
+  [
+   "block",
+   504,
+   3
+  ],
+  [
+   "block",
+   505,
+   3
+  ],
+  [
+   "block",
+   506,
+   3
+  ],
+  [
+   "block",
+   507,
+   3
+  ],
+  [
+   "block",
+   508,
+   3
+  ],
+  [
+   "block",
+   509,
+   3
+  ],
+  [
+   "block",
+   510,
+   3
+  ],
+  [
+   "block",
+   511,
+   3
+  ],
+  [
+   "block",
+   512,
+   3
+  ],
+  [
+   "block",
+   513,
+   3
+  ],
+  [
+   "slope",
+   3,
+   2,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   4,
+   2
+  ],
+  [
+   "block",
+   5,
+   2
+  ],
+  [
+   "block",
+   6,
+   2
+  ],
+  [
+   "block",
+   7,
+   2
+  ],
+  [
+   "block",
+   8,
+   2
+  ],
+  [
+   "block",
+   9,
+   2
+  ],
+  [
+   "block",
+   10,
+   2
+  ],
+  [
+   "block",
+   11,
+   2
+  ],
+  [
+   "block",
+   14,
+   2
+  ],
+  [
+   "block",
+   23,
+   2
+  ],
+  [
+   "block",
+   31,
+   2
+  ],
+  [
+   "block",
+   47,
+   2
+  ],
+  [
+   1707,
+   51,
+   2,
+   {
+    "dy": 1.5
+   }
+  ],
+  [
+   "block",
+   55,
+   2
+  ],
+  [
+   "block",
+   63,
+   2
+  ],
+  [
+   "spike",
+   66,
+   2,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   95,
+   2
+  ],
+  [
+   "spike",
+   101,
+   2,
+   {
+    "dx": 3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   102,
+   2,
+   {
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   11,
+   107,
+   2,
+   {
+    "dy": 45,
+    "props": {},
+    "group": 7680
+   }
+  ],
+  [
+   10,
+   130,
+   2,
+   {
+    "dy": 45,
+    "props": {},
+    "group": 7681
+   }
+  ],
+  [
+   "spike",
+   138,
+   2
+  ],
+  [
+   "slope",
+   154,
+   2,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   155,
+   2
+  ],
+  [
+   1707,
+   203,
+   2,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   "block",
+   211,
+   2,
+   {
+    "dx": 15,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   212,
+   2
+  ],
+  [
+   "block",
+   213,
+   2
+  ],
+  [
+   "block",
+   214,
+   2
+  ],
+  [
+   "block",
+   215,
+   2
+  ],
+  [
+   "block",
+   216,
+   2
+  ],
+  [
+   "block",
+   261,
+   2,
+   {
+    "dx": -15,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   262,
+   2
+  ],
+  [
+   "block",
+   263,
+   2
+  ],
+  [
+   "block",
+   264,
+   2
+  ],
+  [
+   "block",
+   265,
+   2
+  ],
+  [
+   "block",
+   266,
+   2
+  ],
+  [
+   "block",
+   267,
+   2
+  ],
+  [
+   "block",
+   268,
+   2
+  ],
+  [
+   "block",
+   269,
+   2
+  ],
+  [
+   "block",
+   270,
+   2
+  ],
+  [
+   "block",
+   271,
+   2
+  ],
+  [
+   "block",
+   272,
+   2
+  ],
+  [
+   "block",
+   273,
+   2
+  ],
+  [
+   "block",
+   274,
+   2
+  ],
+  [
+   "block",
+   275,
+   2
+  ],
+  [
+   "block",
+   276,
+   2
+  ],
+  [
+   "slope",
+   277,
+   2,
+   {
+    "flipX": true,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   279,
+   2
+  ],
+  [
+   "block",
+   280,
+   2
+  ],
+  [
+   1707,
+   332,
+   2,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   1707,
+   359,
+   2,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   1707,
+   420,
+   2,
+   {
+    "dy": -8
+   }
+  ],
+  [
+   1707,
+   453,
+   2,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   466,
+   2
+  ],
+  [
+   "slope",
+   487,
+   2,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   488,
+   2
+  ],
+  [
+   "block",
+   489,
+   2
+  ],
+  [
+   "block",
+   490,
+   2
+  ],
+  [
+   "block",
+   491,
+   2
+  ],
+  [
+   "block",
+   492,
+   2
+  ],
+  [
+   "block",
+   493,
+   2
+  ],
+  [
+   "block",
+   494,
+   2
+  ],
+  [
+   "block",
+   495,
+   2
+  ],
+  [
+   "block",
+   496,
+   2
+  ],
+  [
+   "block",
+   497,
+   2
+  ],
+  [
+   "block",
+   498,
+   2
+  ],
+  [
+   "block",
+   499,
+   2
+  ],
+  [
+   "block",
+   500,
+   2
+  ],
+  [
+   "block",
+   501,
+   2
+  ],
+  [
+   "block",
+   502,
+   2
+  ],
+  [
+   "block",
+   503,
+   2
+  ],
+  [
+   "block",
+   504,
+   2
+  ],
+  [
+   "block",
+   505,
+   2
+  ],
+  [
+   "block",
+   506,
+   2
+  ],
+  [
+   "block",
+   507,
+   2
+  ],
+  [
+   "block",
+   508,
+   2
+  ],
+  [
+   "block",
+   509,
+   2
+  ],
+  [
+   "block",
+   510,
+   2
+  ],
+  [
+   "block",
+   511,
+   2
+  ],
+  [
+   "block",
+   512,
+   2
+  ],
+  [
+   "block",
+   513,
+   2
+  ],
+  [
+   "slope",
+   2,
+   1,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   3,
+   1
+  ],
+  [
+   "block",
+   4,
+   1
+  ],
+  [
+   "block",
+   5,
+   1
+  ],
+  [
+   "block",
+   6,
+   1
+  ],
+  [
+   "block",
+   7,
+   1
+  ],
+  [
+   "block",
+   8,
+   1
+  ],
+  [
+   "block",
+   9,
+   1
+  ],
+  [
+   "block",
+   10,
+   1
+  ],
+  [
+   "block",
+   11,
+   1
+  ],
+  [
+   "spike",
+   23,
+   1,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   27,
+   1
+  ],
+  [
+   1707,
+   31,
+   1,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "block",
+   36,
+   1
+  ],
+  [
+   "block",
+   43,
+   1
+  ],
+  [
+   "block",
+   51,
+   1
+  ],
+  [
+   "spike",
+   63,
+   1,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "block",
+   70,
+   1,
+   {
+    "dx": -15,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   75,
+   1,
+   {
+    "dx": -9,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   76,
+   1
+  ],
+  [
+   "block",
+   77,
+   1
+  ],
+  [
+   "block",
+   78,
+   1
+  ],
+  [
+   "block",
+   79,
+   1
+  ],
+  [
+   "block",
+   80,
+   1
+  ],
+  [
+   "block",
+   81,
+   1
+  ],
+  [
+   "block",
+   82,
+   1
+  ],
+  [
+   "block",
+   83,
+   1
+  ],
+  [
+   "block",
+   84,
+   1
+  ],
+  [
+   "block",
+   85,
+   1
+  ],
+  [
+   "block",
+   86,
+   1
+  ],
+  [
+   "block",
+   87,
+   1
+  ],
+  [
+   "block",
+   88,
+   1
+  ],
+  [
+   "block",
+   89,
+   1
+  ],
+  [
+   "block",
+   90,
+   1
+  ],
+  [
+   "block",
+   91,
+   1
+  ],
+  [
+   "block",
+   92,
+   1
+  ],
+  [
+   "block",
+   93,
+   1
+  ],
+  [
+   "block",
+   94,
+   1
+  ],
+  [
+   "block",
+   95,
+   1
+  ],
+  [
+   "block",
+   96,
+   1
+  ],
+  [
+   "block",
+   97,
+   1
+  ],
+  [
+   "block",
+   98,
+   1
+  ],
+  [
+   "block",
+   99,
+   1
+  ],
+  [
+   "block",
+   100,
+   1
+  ],
+  [
+   "block",
+   101,
+   1
+  ],
+  [
+   "block",
+   102,
+   1
+  ],
+  [
+   "block",
+   103,
+   1
+  ],
+  [
+   "block",
+   104,
+   1
+  ],
+  [
+   "block",
+   105,
+   1
+  ],
+  [
+   "block",
+   106,
+   1
+  ],
+  [
+   "block",
+   107,
+   1
+  ],
+  [
+   "block",
+   108,
+   1
+  ],
+  [
+   "block",
+   109,
+   1
+  ],
+  [
+   "block",
+   110,
+   1
+  ],
+  [
+   "block",
+   111,
+   1
+  ],
+  [
+   "block",
+   112,
+   1
+  ],
+  [
+   "block",
+   113,
+   1
+  ],
+  [
+   "block",
+   114,
+   1
+  ],
+  [
+   "block",
+   115,
+   1
+  ],
+  [
+   "block",
+   116,
+   1
+  ],
+  [
+   "block",
+   117,
+   1
+  ],
+  [
+   "block",
+   118,
+   1
+  ],
+  [
+   "block",
+   119,
+   1
+  ],
+  [
+   "block",
+   120,
+   1
+  ],
+  [
+   "block",
+   121,
+   1
+  ],
+  [
+   "block",
+   122,
+   1
+  ],
+  [
+   "block",
+   123,
+   1
+  ],
+  [
+   "block",
+   124,
+   1
+  ],
+  [
+   "block",
+   125,
+   1
+  ],
+  [
+   "block",
+   126,
+   1
+  ],
+  [
+   "block",
+   127,
+   1
+  ],
+  [
+   "block",
+   128,
+   1
+  ],
+  [
+   "block",
+   129,
+   1
+  ],
+  [
+   "block",
+   130,
+   1
+  ],
+  [
+   "block",
+   131,
+   1
+  ],
+  [
+   "block",
+   132,
+   1
+  ],
+  [
+   "block",
+   133,
+   1
+  ],
+  [
+   "block",
+   134,
+   1
+  ],
+  [
+   "block",
+   135,
+   1
+  ],
+  [
+   "block",
+   136,
+   1
+  ],
+  [
+   "block",
+   137,
+   1
+  ],
+  [
+   "block",
+   138,
+   1
+  ],
+  [
+   "block",
+   139,
+   1
+  ],
+  [
+   "block",
+   140,
+   1
+  ],
+  [
+   "block",
+   141,
+   1
+  ],
+  [
+   "block",
+   142,
+   1
+  ],
+  [
+   "block",
+   143,
+   1
+  ],
+  [
+   "block",
+   144,
+   1
+  ],
+  [
+   "block",
+   145,
+   1
+  ],
+  [
+   "block",
+   146,
+   1
+  ],
+  [
+   "block",
+   147,
+   1
+  ],
+  [
+   "block",
+   148,
+   1
+  ],
+  [
+   "block",
+   149,
+   1
+  ],
+  [
+   "block",
+   150,
+   1
+  ],
+  [
+   "block",
+   151,
+   1
+  ],
+  [
+   "block",
+   152,
+   1
+  ],
+  [
+   "block",
+   153,
+   1
+  ],
+  [
+   "block",
+   154,
+   1
+  ],
+  [
+   "block",
+   155,
+   1
+  ],
+  [
+   "block",
+   156,
+   1
+  ],
+  [
+   "block",
+   157,
+   1
+  ],
+  [
+   "block",
+   158,
+   1
+  ],
+  [
+   "block",
+   159,
+   1
+  ],
+  [
+   "block",
+   160,
+   1
+  ],
+  [
+   "block",
+   161,
+   1
+  ],
+  [
+   "block",
+   162,
+   1
+  ],
+  [
+   "block",
+   163,
+   1
+  ],
+  [
+   "block",
+   164,
+   1
+  ],
+  [
+   "block",
+   165,
+   1
+  ],
+  [
+   "spike",
+   178,
+   1
+  ],
+  [
+   "spike",
+   213,
+   1,
+   {
+    "rot": 180
+   }
+  ],
+  [
+   "spike",
+   255,
+   1
+  ],
+  [
+   "block",
+   256,
+   1,
+   {
+    "dx": 15,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   257,
+   1
+  ],
+  [
+   "block",
+   258,
+   1
+  ],
+  [
+   "block",
+   259,
+   1
+  ],
+  [
+   "block",
+   260,
+   1
+  ],
+  [
+   "block",
+   261,
+   1
+  ],
+  [
+   "block",
+   262,
+   1
+  ],
+  [
+   "block",
+   263,
+   1
+  ],
+  [
+   "block",
+   264,
+   1
+  ],
+  [
+   "block",
+   265,
+   1
+  ],
+  [
+   "block",
+   266,
+   1
+  ],
+  [
+   "block",
+   267,
+   1
+  ],
+  [
+   "block",
+   268,
+   1
+  ],
+  [
+   "block",
+   269,
+   1
+  ],
+  [
+   "block",
+   270,
+   1
+  ],
+  [
+   "block",
+   271,
+   1
+  ],
+  [
+   "block",
+   272,
+   1
+  ],
+  [
+   "block",
+   273,
+   1
+  ],
+  [
+   "block",
+   274,
+   1
+  ],
+  [
+   "block",
+   275,
+   1
+  ],
+  [
+   "block",
+   276,
+   1
+  ],
+  [
+   "block",
+   277,
+   1
+  ],
+  [
+   "block",
+   278,
+   1
+  ],
+  [
+   "block",
+   279,
+   1
+  ],
+  [
+   "block",
+   280,
+   1
+  ],
+  [
+   "block",
+   281,
+   1
+  ],
+  [
+   "block",
+   282,
+   1
+  ],
+  [
+   "block",
+   283,
+   1
+  ],
+  [
+   "block",
+   284,
+   1
+  ],
+  [
+   "block",
+   285,
+   1
+  ],
+  [
+   "block",
+   286,
+   1
+  ],
+  [
+   "block",
+   287,
+   1
+  ],
+  [
+   "block",
+   288,
+   1
+  ],
+  [
+   "block",
+   289,
+   1
+  ],
+  [
+   "block",
+   290,
+   1
+  ],
+  [
+   "block",
+   291,
+   1
+  ],
+  [
+   "block",
+   292,
+   1
+  ],
+  [
+   "spike",
+   303,
+   1
+  ],
+  [
+   "spike",
+   346,
+   1
+  ],
+  [
+   11,
+   367,
+   1
+  ],
+  [
+   "spike",
+   381,
+   1
+  ],
+  [
+   "slope",
+   453,
+   1,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   454,
+   1
+  ],
+  [
+   "block",
+   455,
+   1
+  ],
+  [
+   "slope",
+   456,
+   1,
+   {
+    "flipX": true,
+    "flipY": false
+   }
+  ],
+  [
+   "spike",
+   458,
+   1
+  ],
+  [
+   "spike",
+   463,
+   1
+  ],
+  [
+   "slope",
+   464,
+   1,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   465,
+   1
+  ],
+  [
+   "block",
+   466,
+   1
+  ],
+  [
+   "block",
+   467,
+   1
+  ],
+  [
+   "block",
+   468,
+   1
+  ],
+  [
+   "slope",
+   469,
+   1,
+   {
+    "flipX": true,
+    "flipY": false
+   }
+  ],
+  [
+   "spike",
+   483,
+   1
+  ],
+  [
+   "slope",
+   484,
+   1,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   485,
+   1
+  ],
+  [
+   "block",
+   486,
+   1
+  ],
+  [
+   "block",
+   487,
+   1
+  ],
+  [
+   "block",
+   488,
+   1
+  ],
+  [
+   "block",
+   489,
+   1
+  ],
+  [
+   "block",
+   490,
+   1
+  ],
+  [
+   "block",
+   491,
+   1
+  ],
+  [
+   "block",
+   492,
+   1
+  ],
+  [
+   "block",
+   493,
+   1
+  ],
+  [
+   "block",
+   494,
+   1
+  ],
+  [
+   "block",
+   495,
+   1
+  ],
+  [
+   "block",
+   496,
+   1
+  ],
+  [
+   "block",
+   497,
+   1
+  ],
+  [
+   "block",
+   498,
+   1
+  ],
+  [
+   "block",
+   499,
+   1
+  ],
+  [
+   "block",
+   500,
+   1
+  ],
+  [
+   "block",
+   501,
+   1
+  ],
+  [
+   "block",
+   502,
+   1
+  ],
+  [
+   "block",
+   503,
+   1
+  ],
+  [
+   "block",
+   504,
+   1
+  ],
+  [
+   "block",
+   505,
+   1
+  ],
+  [
+   "block",
+   506,
+   1
+  ],
+  [
+   "block",
+   507,
+   1
+  ],
+  [
+   "block",
+   508,
+   1
+  ],
+  [
+   "block",
+   509,
+   1
+  ],
+  [
+   "block",
+   510,
+   1
+  ],
+  [
+   "block",
+   511,
+   1
+  ],
+  [
+   "block",
+   512,
+   1
+  ],
+  [
+   "block",
+   513,
+   1
+  ],
+  [
+   "slope",
+   1,
+   0,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   2,
+   0
+  ],
+  [
+   "block",
+   3,
+   0
+  ],
+  [
+   "block",
+   4,
+   0
+  ],
+  [
+   "block",
+   5,
+   0
+  ],
+  [
+   "block",
+   6,
+   0
+  ],
+  [
+   "block",
+   7,
+   0
+  ],
+  [
+   "block",
+   8,
+   0
+  ],
+  [
+   "block",
+   9,
+   0
+  ],
+  [
+   "block",
+   10,
+   0
+  ],
+  [
+   "block",
+   11,
+   0
+  ],
+  [
+   1707,
+   13,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   14,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   15,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   16,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   17,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   18,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   19,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   20,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   21,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   22,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   23,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   24,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   25,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   26,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   27,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   28,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   29,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   30,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   31,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   32,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   33,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   34,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   35,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   36,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   37,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   38,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   39,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   40,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   41,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   42,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   43,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   44,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   45,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   46,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   47,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   48,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   49,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   50,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   51,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   52,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   53,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   54,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   55,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   56,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   57,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   58,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   59,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   60,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   61,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   62,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   63,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   64,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   65,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   66,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   67,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   68,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   69,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   70,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   71,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   72,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   73,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   74,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "block",
+   75,
+   0
+  ],
+  [
+   "block",
+   76,
+   0
+  ],
+  [
+   "block",
+   77,
+   0
+  ],
+  [
+   "block",
+   78,
+   0
+  ],
+  [
+   "block",
+   79,
+   0
+  ],
+  [
+   "block",
+   80,
+   0
+  ],
+  [
+   "block",
+   81,
+   0
+  ],
+  [
+   "block",
+   82,
+   0
+  ],
+  [
+   "block",
+   83,
+   0
+  ],
+  [
+   "block",
+   84,
+   0
+  ],
+  [
+   "block",
+   85,
+   0
+  ],
+  [
+   "block",
+   86,
+   0
+  ],
+  [
+   "block",
+   87,
+   0
+  ],
+  [
+   "block",
+   88,
+   0
+  ],
+  [
+   "block",
+   89,
+   0
+  ],
+  [
+   "block",
+   90,
+   0
+  ],
+  [
+   "block",
+   91,
+   0
+  ],
+  [
+   "block",
+   92,
+   0
+  ],
+  [
+   "block",
+   93,
+   0
+  ],
+  [
+   "block",
+   94,
+   0
+  ],
+  [
+   "block",
+   95,
+   0
+  ],
+  [
+   "block",
+   96,
+   0
+  ],
+  [
+   "block",
+   97,
+   0
+  ],
+  [
+   "block",
+   98,
+   0
+  ],
+  [
+   "block",
+   99,
+   0
+  ],
+  [
+   "block",
+   100,
+   0
+  ],
+  [
+   "block",
+   101,
+   0
+  ],
+  [
+   "block",
+   102,
+   0
+  ],
+  [
+   "block",
+   103,
+   0
+  ],
+  [
+   "block",
+   104,
+   0
+  ],
+  [
+   "block",
+   105,
+   0
+  ],
+  [
+   "block",
+   106,
+   0
+  ],
+  [
+   "block",
+   107,
+   0
+  ],
+  [
+   "block",
+   108,
+   0
+  ],
+  [
+   "block",
+   109,
+   0
+  ],
+  [
+   "block",
+   110,
+   0
+  ],
+  [
+   "block",
+   111,
+   0
+  ],
+  [
+   "block",
+   112,
+   0
+  ],
+  [
+   "block",
+   113,
+   0
+  ],
+  [
+   "block",
+   114,
+   0
+  ],
+  [
+   "block",
+   115,
+   0
+  ],
+  [
+   "block",
+   116,
+   0
+  ],
+  [
+   "block",
+   117,
+   0
+  ],
+  [
+   "block",
+   118,
+   0
+  ],
+  [
+   "block",
+   119,
+   0
+  ],
+  [
+   "block",
+   120,
+   0
+  ],
+  [
+   "block",
+   121,
+   0
+  ],
+  [
+   "block",
+   122,
+   0
+  ],
+  [
+   "block",
+   123,
+   0
+  ],
+  [
+   "block",
+   124,
+   0
+  ],
+  [
+   "block",
+   125,
+   0
+  ],
+  [
+   "block",
+   126,
+   0
+  ],
+  [
+   "block",
+   127,
+   0
+  ],
+  [
+   "block",
+   128,
+   0
+  ],
+  [
+   "block",
+   129,
+   0
+  ],
+  [
+   "block",
+   130,
+   0
+  ],
+  [
+   "block",
+   131,
+   0
+  ],
+  [
+   "block",
+   132,
+   0
+  ],
+  [
+   "block",
+   133,
+   0
+  ],
+  [
+   "block",
+   134,
+   0
+  ],
+  [
+   "block",
+   135,
+   0
+  ],
+  [
+   "block",
+   136,
+   0
+  ],
+  [
+   "block",
+   137,
+   0
+  ],
+  [
+   "block",
+   138,
+   0
+  ],
+  [
+   "block",
+   139,
+   0
+  ],
+  [
+   "block",
+   140,
+   0
+  ],
+  [
+   "block",
+   141,
+   0
+  ],
+  [
+   "block",
+   142,
+   0
+  ],
+  [
+   "block",
+   143,
+   0
+  ],
+  [
+   "block",
+   144,
+   0
+  ],
+  [
+   "block",
+   145,
+   0
+  ],
+  [
+   "block",
+   146,
+   0
+  ],
+  [
+   "block",
+   147,
+   0
+  ],
+  [
+   "block",
+   148,
+   0
+  ],
+  [
+   "block",
+   149,
+   0
+  ],
+  [
+   "block",
+   150,
+   0
+  ],
+  [
+   "block",
+   151,
+   0
+  ],
+  [
+   "block",
+   152,
+   0
+  ],
+  [
+   "block",
+   153,
+   0
+  ],
+  [
+   "block",
+   154,
+   0
+  ],
+  [
+   "block",
+   155,
+   0
+  ],
+  [
+   "block",
+   156,
+   0
+  ],
+  [
+   "block",
+   157,
+   0
+  ],
+  [
+   "block",
+   158,
+   0
+  ],
+  [
+   "block",
+   159,
+   0
+  ],
+  [
+   "block",
+   160,
+   0
+  ],
+  [
+   "block",
+   161,
+   0
+  ],
+  [
+   "block",
+   162,
+   0
+  ],
+  [
+   "block",
+   163,
+   0
+  ],
+  [
+   "block",
+   164,
+   0
+  ],
+  [
+   "block",
+   165,
+   0
+  ],
+  [
+   "spike",
+   166,
+   0
+  ],
+  [
+   "spike",
+   167,
+   0
+  ],
+  [
+   "spike",
+   168,
+   0
+  ],
+  [
+   1707,
+   169,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   170,
+   0
+  ],
+  [
+   "spike",
+   171,
+   0
+  ],
+  [
+   "block",
+   172,
+   0
+  ],
+  [
+   "block",
+   173,
+   0
+  ],
+  [
+   "block",
+   174,
+   0
+  ],
+  [
+   "block",
+   175,
+   0
+  ],
+  [
+   "block",
+   176,
+   0
+  ],
+  [
+   "block",
+   177,
+   0
+  ],
+  [
+   "block",
+   178,
+   0
+  ],
+  [
+   1707,
+   181,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   182,
+   0
+  ],
+  [
+   "spike",
+   183,
+   0
+  ],
+  [
+   "spike",
+   184,
+   0
+  ],
+  [
+   "spike",
+   185,
+   0,
+   {
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   191,
+   0
+  ],
+  [
+   "spike",
+   195,
+   0
+  ],
+  [
+   "spike",
+   196,
+   0
+  ],
+  [
+   "spike",
+   197,
+   0
+  ],
+  [
+   "spike",
+   198,
+   0,
+   {
+    "dx": -3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   206,
+   0
+  ],
+  [
+   "spike",
+   209,
+   0
+  ],
+  [
+   1707,
+   210,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   211,
+   0
+  ],
+  [
+   "spike",
+   212,
+   0
+  ],
+  [
+   1707,
+   213,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   214,
+   0
+  ],
+  [
+   "spike",
+   215,
+   0
+  ],
+  [
+   1707,
+   217,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   219,
+   0
+  ],
+  [
+   "spike",
+   220,
+   0
+  ],
+  [
+   1707,
+   221,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   222,
+   0
+  ],
+  [
+   "spike",
+   223,
+   0,
+   {
+    "dx": 3,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   230,
+   0,
+   {
+    "dx": -6,
+    "dy": 0
+   }
+  ],
+  [
+   "spike",
+   233,
+   0
+  ],
+  [
+   "spike",
+   234,
+   0
+  ],
+  [
+   "block",
+   235,
+   0,
+   {
+    "dx": 15,
+    "dy": 0
+   }
+  ],
+  [
+   "block",
+   236,
+   0
+  ],
+  [
+   "block",
+   237,
+   0
+  ],
+  [
+   "block",
+   238,
+   0
+  ],
+  [
+   "block",
+   239,
+   0
+  ],
+  [
+   "block",
+   240,
+   0
+  ],
+  [
+   "block",
+   241,
+   0
+  ],
+  [
+   "block",
+   242,
+   0
+  ],
+  [
+   "block",
+   243,
+   0
+  ],
+  [
+   "block",
+   244,
+   0
+  ],
+  [
+   "block",
+   245,
+   0
+  ],
+  [
+   "block",
+   246,
+   0
+  ],
+  [
+   "block",
+   247,
+   0
+  ],
+  [
+   "block",
+   248,
+   0
+  ],
+  [
+   "block",
+   249,
+   0
+  ],
+  [
+   "block",
+   250,
+   0
+  ],
+  [
+   "block",
+   251,
+   0
+  ],
+  [
+   "block",
+   252,
+   0
+  ],
+  [
+   "block",
+   253,
+   0
+  ],
+  [
+   "block",
+   254,
+   0
+  ],
+  [
+   "block",
+   255,
+   0
+  ],
+  [
+   "block",
+   256,
+   0
+  ],
+  [
+   "block",
+   257,
+   0
+  ],
+  [
+   "block",
+   258,
+   0
+  ],
+  [
+   "block",
+   259,
+   0
+  ],
+  [
+   "block",
+   260,
+   0
+  ],
+  [
+   "block",
+   261,
+   0
+  ],
+  [
+   "block",
+   262,
+   0
+  ],
+  [
+   "block",
+   263,
+   0
+  ],
+  [
+   "block",
+   264,
+   0
+  ],
+  [
+   "block",
+   265,
+   0
+  ],
+  [
+   "block",
+   266,
+   0
+  ],
+  [
+   "block",
+   267,
+   0
+  ],
+  [
+   "block",
+   268,
+   0
+  ],
+  [
+   "block",
+   269,
+   0
+  ],
+  [
+   "block",
+   270,
+   0
+  ],
+  [
+   "block",
+   271,
+   0
+  ],
+  [
+   "block",
+   272,
+   0
+  ],
+  [
+   "block",
+   273,
+   0
+  ],
+  [
+   "block",
+   274,
+   0
+  ],
+  [
+   "block",
+   275,
+   0
+  ],
+  [
+   "block",
+   276,
+   0
+  ],
+  [
+   "block",
+   277,
+   0
+  ],
+  [
+   "block",
+   278,
+   0
+  ],
+  [
+   "block",
+   279,
+   0
+  ],
+  [
+   "block",
+   280,
+   0
+  ],
+  [
+   "block",
+   281,
+   0
+  ],
+  [
+   "block",
+   282,
+   0
+  ],
+  [
+   "block",
+   283,
+   0
+  ],
+  [
+   "block",
+   284,
+   0
+  ],
+  [
+   "block",
+   285,
+   0
+  ],
+  [
+   "block",
+   286,
+   0
+  ],
+  [
+   "block",
+   287,
+   0
+  ],
+  [
+   "block",
+   288,
+   0
+  ],
+  [
+   "block",
+   289,
+   0
+  ],
+  [
+   "block",
+   290,
+   0
+  ],
+  [
+   "block",
+   291,
+   0
+  ],
+  [
+   "block",
+   292,
+   0
+  ],
+  [
+   "spike",
+   293,
+   0
+  ],
+  [
+   "spike",
+   294,
+   0
+  ],
+  [
+   "spike",
+   295,
+   0
+  ],
+  [
+   "spike",
+   296,
+   0
+  ],
+  [
+   "block",
+   297,
+   0
+  ],
+  [
+   "block",
+   298,
+   0
+  ],
+  [
+   "block",
+   299,
+   0
+  ],
+  [
+   "block",
+   300,
+   0
+  ],
+  [
+   "block",
+   301,
+   0
+  ],
+  [
+   "block",
+   302,
+   0
+  ],
+  [
+   "block",
+   303,
+   0
+  ],
+  [
+   "spike",
+   306,
+   0
+  ],
+  [
+   1707,
+   307,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   308,
+   0
+  ],
+  [
+   "spike",
+   309,
+   0
+  ],
+  [
+   "spike",
+   310,
+   0
+  ],
+  [
+   "spike",
+   311,
+   0
+  ],
+  [
+   "spike",
+   319,
+   0
+  ],
+  [
+   1707,
+   322,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   323,
+   0
+  ],
+  [
+   "spike",
+   324,
+   0
+  ],
+  [
+   1707,
+   325,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   326,
+   0
+  ],
+  [
+   "spike",
+   327,
+   0
+  ],
+  [
+   "spike",
+   335,
+   0
+  ],
+  [
+   "spike",
+   338,
+   0
+  ],
+  [
+   "spike",
+   339,
+   0
+  ],
+  [
+   "block",
+   340,
+   0
+  ],
+  [
+   "block",
+   341,
+   0
+  ],
+  [
+   "block",
+   342,
+   0
+  ],
+  [
+   "block",
+   343,
+   0
+  ],
+  [
+   "block",
+   344,
+   0
+  ],
+  [
+   "block",
+   345,
+   0
+  ],
+  [
+   "block",
+   346,
+   0
+  ],
+  [
+   "spike",
+   349,
+   0
+  ],
+  [
+   1707,
+   350,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   351,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   353,
+   0
+  ],
+  [
+   "spike",
+   354,
+   0
+  ],
+  [
+   "spike",
+   362,
+   0
+  ],
+  [
+   "spike",
+   367,
+   0
+  ],
+  [
+   "spike",
+   368,
+   0
+  ],
+  [
+   "spike",
+   369,
+   0
+  ],
+  [
+   1707,
+   370,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   371,
+   0
+  ],
+  [
+   "spike",
+   372,
+   0
+  ],
+  [
+   "spike",
+   373,
+   0
+  ],
+  [
+   "block",
+   374,
+   0
+  ],
+  [
+   "block",
+   375,
+   0
+  ],
+  [
+   "block",
+   376,
+   0
+  ],
+  [
+   "block",
+   377,
+   0
+  ],
+  [
+   "block",
+   378,
+   0
+  ],
+  [
+   "block",
+   379,
+   0
+  ],
+  [
+   "block",
+   380,
+   0
+  ],
+  [
+   "block",
+   381,
+   0
+  ],
+  [
+   "spike",
+   385,
+   0
+  ],
+  [
+   "spike",
+   386,
+   0
+  ],
+  [
+   "spike",
+   387,
+   0
+  ],
+  [
+   "spike",
+   388,
+   0
+  ],
+  [
+   "spike",
+   399,
+   0
+  ],
+  [
+   "spike",
+   400,
+   0
+  ],
+  [
+   "block",
+   401,
+   0
+  ],
+  [
+   "block",
+   402,
+   0
+  ],
+  [
+   "block",
+   403,
+   0
+  ],
+  [
+   "block",
+   404,
+   0
+  ],
+  [
+   "block",
+   405,
+   0
+  ],
+  [
+   "block",
+   406,
+   0
+  ],
+  [
+   "spike",
+   409,
+   0
+  ],
+  [
+   "spike",
+   410,
+   0
+  ],
+  [
+   1707,
+   411,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   412,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   "spike",
+   414,
+   0
+  ],
+  [
+   "spike",
+   415,
+   0
+  ],
+  [
+   "spike",
+   423,
+   0
+  ],
+  [
+   "spike",
+   426,
+   0
+  ],
+  [
+   "spike",
+   427,
+   0
+  ],
+  [
+   "block",
+   428,
+   0
+  ],
+  [
+   "block",
+   429,
+   0
+  ],
+  [
+   "block",
+   430,
+   0
+  ],
+  [
+   "block",
+   431,
+   0
+  ],
+  [
+   "block",
+   432,
+   0
+  ],
+  [
+   "block",
+   433,
+   0
+  ],
+  [
+   "block",
+   434,
+   0
+  ],
+  [
+   "block",
+   435,
+   0
+  ],
+  [
+   "block",
+   436,
+   0
+  ],
+  [
+   "block",
+   437,
+   0
+  ],
+  [
+   "block",
+   438,
+   0
+  ],
+  [
+   "block",
+   439,
+   0
+  ],
+  [
+   "block",
+   440,
+   0
+  ],
+  [
+   "block",
+   441,
+   0
+  ],
+  [
+   "block",
+   442,
+   0
+  ],
+  [
+   "block",
+   443,
+   0
+  ],
+  [
+   "block",
+   444,
+   0
+  ],
+  [
+   "block",
+   445,
+   0
+  ],
+  [
+   "block",
+   446,
+   0
+  ],
+  [
+   "block",
+   447,
+   0
+  ],
+  [
+   "block",
+   448,
+   0
+  ],
+  [
+   "block",
+   449,
+   0
+  ],
+  [
+   "slope",
+   450,
+   0,
+   {
+    "flipX": true,
+    "flipY": false
+   }
+  ],
+  [
+   "slope",
+   451,
+   0,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   452,
+   0
+  ],
+  [
+   "block",
+   453,
+   0
+  ],
+  [
+   "block",
+   454,
+   0
+  ],
+  [
+   "block",
+   455,
+   0
+  ],
+  [
+   "block",
+   456,
+   0
+  ],
+  [
+   "block",
+   457,
+   0
+  ],
+  [
+   "block",
+   458,
+   0
+  ],
+  [
+   "block",
+   459,
+   0
+  ],
+  [
+   "block",
+   460,
+   0
+  ],
+  [
+   "block",
+   461,
+   0
+  ],
+  [
+   "block",
+   462,
+   0
+  ],
+  [
+   "block",
+   463,
+   0
+  ],
+  [
+   "block",
+   464,
+   0
+  ],
+  [
+   "block",
+   465,
+   0
+  ],
+  [
+   "block",
+   466,
+   0
+  ],
+  [
+   "block",
+   467,
+   0
+  ],
+  [
+   "block",
+   468,
+   0
+  ],
+  [
+   "block",
+   469,
+   0
+  ],
+  [
+   "block",
+   470,
+   0
+  ],
+  [
+   "slope",
+   471,
+   0,
+   {
+    "flipX": true,
+    "flipY": false
+   }
+  ],
+  [
+   "spike",
+   473,
+   0
+  ],
+  [
+   "spike",
+   474,
+   0
+  ],
+  [
+   "spike",
+   479,
+   0
+  ],
+  [
+   "spike",
+   480,
+   0
+  ],
+  [
+   "slope",
+   482,
+   0,
+   {
+    "flipX": false,
+    "flipY": false
+   }
+  ],
+  [
+   "block",
+   483,
+   0
+  ],
+  [
+   "block",
+   484,
+   0
+  ],
+  [
+   "block",
+   485,
+   0
+  ],
+  [
+   "block",
+   486,
+   0
+  ],
+  [
+   "block",
+   487,
+   0
+  ],
+  [
+   "block",
+   488,
+   0
+  ],
+  [
+   "block",
+   489,
+   0
+  ],
+  [
+   "block",
+   490,
+   0
+  ],
+  [
+   "block",
+   491,
+   0
+  ],
+  [
+   "block",
+   492,
+   0
+  ],
+  [
+   "block",
+   493,
+   0
+  ],
+  [
+   "block",
+   494,
+   0
+  ],
+  [
+   "block",
+   495,
+   0
+  ],
+  [
+   "block",
+   496,
+   0
+  ],
+  [
+   "block",
+   497,
+   0
+  ],
+  [
+   "block",
+   498,
+   0
+  ],
+  [
+   "block",
+   499,
+   0
+  ],
+  [
+   "block",
+   500,
+   0
+  ],
+  [
+   "block",
+   501,
+   0
+  ],
+  [
+   "block",
+   502,
+   0
+  ],
+  [
+   "block",
+   503,
+   0
+  ],
+  [
+   "block",
+   504,
+   0
+  ],
+  [
+   "block",
+   505,
+   0
+  ],
+  [
+   "block",
+   506,
+   0
+  ],
+  [
+   "block",
+   507,
+   0
+  ],
+  [
+   "block",
+   508,
+   0
+  ],
+  [
+   "block",
+   509,
+   0
+  ],
+  [
+   "block",
+   510,
+   0
+  ],
+  [
+   "block",
+   511,
+   0
+  ],
+  [
+   "block",
+   512,
+   0
+  ],
+  [
+   "block",
+   513,
+   0
+  ],
+  [
+   1764,
+   89,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "dy": 8,
+    "props": {
+     "32": "0.8"
+    }
+   }
+  ],
+  [
+   460,
+   89,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "rot": 90,
+    "dy": -6,
+    "props": {
+     "32": "0.5"
+    }
+   }
+  ],
+  [
+   1764,
+   159,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "dy": 8,
+    "props": {
+     "32": "0.8"
+    }
+   }
+  ],
+  [
+   460,
+   159,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "rot": 90,
+    "dy": -6,
+    "props": {
+     "32": "0.5"
+    }
+   }
+  ],
+  [
+   1764,
+   249,
+   3,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "dy": 8,
+    "props": {
+     "32": "0.8"
+    }
+   }
+  ],
+  [
+   460,
+   249,
+   3,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "rot": 90,
+    "dy": -6,
+    "props": {
+     "32": "0.5"
+    }
+   }
+  ],
+  [
+   1764,
+   285,
+   5,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "dy": 8,
+    "props": {
+     "32": "0.8"
+    }
+   }
+  ],
+  [
+   460,
+   285,
+   5,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "rot": 90,
+    "dy": -6,
+    "props": {
+     "32": "0.5"
+    }
+   }
+  ],
+  [
+   1764,
+   449,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "dy": 8,
+    "props": {
+     "32": "0.8"
+    }
+   }
+  ],
+  [
+   460,
+   449,
+   4,
+   {
+    "group": 7590,
+    "ch": 1011,
+    "rot": 90,
+    "dy": -6,
+    "props": {
+     "32": "0.5"
+    }
+   }
+  ],
+  [
+   "ball portal",
+   155,
+   3,
+   {
+    "dy": 43.5,
+    "props": {
+     "129": "1.3"
+    },
+    "dx": 0
+   }
+  ],
+  [
+   "cube portal",
+   245,
+   2,
+   {
+    "props": {
+     "129": "1.3"
+    },
+    "dx": 0
+   }
+  ],
+  [
+   10,
+   245,
+   2,
+   {
+    "props": {
+     "129": "1.3"
+    },
+    "dx": -12
+   }
+  ],
+  [
+   "ball portal",
+   280,
+   3,
+   {
+    "dy": 43.5,
+    "props": {
+     "129": "1.3"
+    },
+    "dx": 0
+   }
+  ],
+  [
+   "2x speed",
+   280,
+   3,
+   {
+    "dy": 43.5,
+    "props": {
+     "129": "1.3"
+    },
+    "dx": -12
+   }
+  ],
+  [
+   "ship portal",
+   444,
+   2,
+   {
+    "dx": 0
+   }
+  ],
+  [
+   10,
+   444,
+   2,
+   {
+    "dx": -12
+   }
+  ],
+  [
+   901,
+   100,
+   19,
+   {
+    "props": {
+     "10": "0.25",
+     "30": "2",
+     "51": "7680",
+     "85": "2",
+     "100": "1",
+     "101": "2",
+     "138": "1"
+    }
+   }
+  ],
+  [
+   901,
+   100,
+   20,
+   {
+    "props": {
+     "10": "1.17",
+     "51": "7680",
+     "59": "1"
+    }
+   }
+  ],
+  [
+   901,
+   123,
+   19,
+   {
+    "props": {
+     "10": "0.25",
+     "30": "2",
+     "51": "7681",
+     "85": "2",
+     "100": "1",
+     "101": "2",
+     "138": "1"
+    }
+   }
+  ],
+  [
+   901,
+   123,
+   20,
+   {
+    "props": {
+     "10": "1.17",
+     "51": "7681",
+     "59": "1"
+    }
+   }
+  ],
+  [
+   "spike",
+   216,
+   0
+  ],
+  [
+   1707,
+   218,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   352,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  [
+   1707,
+   413,
+   0,
+   {
+    "dy": -15
+   }
+  ],
+  "// tools/deadend.js: spikes where a side way leaves the route (it died later)",
+  [
+   "spike",
+   63,
+   3,
+   {}
+  ],
+  [
+   "spike",
+   165,
+   2,
+   {}
+  ],
+  [
+   "spike",
+   292,
+   2,
+   {}
+  ],
+  [
+   "block",
+   238,
+   5
+  ],
+  [
+   "block",
+   239,
+   5
+  ],
+  [
+   "block",
+   241,
+   5
+  ],
+  [
+   "block",
+   433,
+   5
+  ],
+  [
+   "block",
+   434,
+   5
+  ],
+  [
+   "block",
+   436,
+   5
+  ],
+  [
+   "block",
+   437,
+   5
+  ],
+  [
+   "block",
+   278,
+   2
+  ]
+ ],
+ "decochunk": {
+  "route": "local/decochunk/gdlm_44_hellgate_short.route.json",
+  "light": {
+   "where": "outside",
+   "width": 3,
+   "shape": "round",
+   "opacity": 0.3,
+   "pattern": "all"
+  },
+  "breathe": {
+   "per": 4,
+   "lo": 0.1,
+   "hi": 0.35
+  },
+  "spikeGlow": true,
+  "skyPulse": {
+   "per": 4,
+   "lo": 0.08,
+   "hi": 0.5
+  },
+  "wave": {
+   "per": 4,
+   "rise": 0.12,
+   "fall": 0.35,
+   "opacity": 0.6
+  },
+  "fill": true,
+  "cracks": true,
+  "lava": true,
+  "fountains": true,
+  "sections": [
+   {
+    "x0": 0,
+    "x1": 630,
+    "extras": [
+     "fill",
+     "light"
+    ]
+   },
+   {
+    "x0": 630,
+    "x1": 1830,
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ]
+   },
+   {
+    "x0": 1830,
+    "x1": 2670,
+    "extras": [
+     "fill",
+     "glow:top light"
+    ]
+   },
+   {
+    "x0": 2670,
+    "x1": 3930,
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ]
+   },
+   {
+    "x0": 3930,
+    "x1": 4380,
+    "extras": [
+     "fill",
+     "glow:top light"
+    ]
+   },
+   {
+    "x0": 4380,
+    "x1": 5190,
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ]
+   },
+   {
+    "x0": 5190,
+    "x1": 5970,
+    "extras": [
+     "fill",
+     "breathe",
+     "glow:neon",
+     "light"
+    ]
+   },
+   {
+    "x0": 5970,
+    "x1": 7080,
+    "extras": [
+     "fill",
+     "glow:lamps"
+    ]
+   },
+   {
+    "x0": 7080,
+    "x1": 8010,
+    "extras": [
+     "fill",
+     "light"
+    ]
+   },
+   {
+    "x0": 8010,
+    "x1": 9120,
+    "extras": [
+     "fill",
+     "skyPulse",
+     "breathe",
+     "glow:neon",
+     "light"
+    ]
+   },
+   {
+    "x0": 9120,
+    "x1": 10650,
+    "extras": [
+     "fill",
+     "glow:lamps"
+    ]
+   },
+   {
+    "x0": 10650,
+    "x1": 11730,
+    "extras": [
+     "fill",
+     "light"
+    ]
+   },
+   {
+    "x0": 11730,
+    "x1": 12930,
+    "extras": [
+     "fill",
+     "cracks",
+     "fountains",
+     "breathe",
+     "glow:neon",
+     "light"
+    ]
+   },
+   {
+    "x0": 12930,
+    "x1": 13350,
+    "extras": [
+     "fill",
+     "skyPulse",
+     "glow:lamps"
+    ]
+   },
+   {
+    "x0": 13350,
+    "x1": 14160,
+    "extras": [
+     "fill",
+     "spikeGlow",
+     "wave",
+     "light"
+    ]
+   },
+   {
+    "x0": 14160,
+    "x1": 15960,
+    "extras": [
+     "fill",
+     "lava",
+     "breathe",
+     "glow:neon",
+     "light"
+    ]
+   }
+  ]
+ },
+ "sectionLook": {
+  "theme": "hellgate",
+  "change": "new",
+  "seed": 3,
+  "sections": [
+   {
+    "kind": "break",
+    "energy": 0.27,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "inner",
+    "saws": "sawcore",
+    "holders": "rope",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "light"
+    ],
+    "sky": {
+     "hue": 15,
+     "value": -0.129
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.26,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "ember",
+    "saws": "cog",
+    "holders": "gdchain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ],
+    "sky": {
+     "hue": -20,
+     "value": -0.35
+    },
+    "material": "obsidian",
+    "dim": true,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.23,
+    "design": "nested frames",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "crown",
+    "saws": "sawglow",
+    "holders": "brick",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "glow:top light"
+    ],
+    "sky": {
+     "hue": 16,
+     "value": -0.35
+    },
+    "material": "ash",
+    "dim": true,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.26,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "fire",
+    "saws": "sawforge",
+    "holders": "chain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ],
+    "sky": {
+     "hue": -13,
+     "value": -0.35
+    },
+    "material": "obsidian",
+    "dim": true,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.15,
+    "design": "nested frames",
+    "effects": [
+     "bevel"
+    ],
+    "spikes": "layers",
+    "saws": "sawnest",
+    "holders": "rod",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "glow:top light"
+    ],
+    "sky": {
+     "hue": 12,
+     "value": -0.35
+    },
+    "material": "ash",
+    "dim": true,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.32,
+    "design": "outline",
+    "effects": [
+     "long depth"
+    ],
+    "spikes": "halo",
+    "saws": "sawnest",
+    "holders": "brick",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "cracks",
+     "glow:inner rim"
+    ],
+    "sky": {
+     "hue": -12,
+     "value": -0.35
+    },
+    "material": "obsidian",
+    "dim": true,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.33,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "sawcore",
+    "holders": "rope",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "breathe",
+     "glow:neon",
+     "light"
+    ],
+    "sky": {
+     "hue": 10,
+     "value": -0.095
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.58,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "double",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "glow:lamps"
+    ],
+    "sky": {
+     "hue": -16,
+     "value": 0.045
+    },
+    "material": "bone",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "build",
+    "energy": 0.57,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "chain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "light"
+    ],
+    "sky": {
+     "hue": 10,
+     "value": 0.039
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.74,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "core",
+    "saws": "cog",
+    "holders": "rope",
+    "props": [
+     "lava",
+     "skull"
+    ],
+    "extras": [
+     "fill",
+     "skyPulse",
+     "breathe",
+     "glow:neon",
+     "light"
+    ],
+    "sky": {
+     "hue": -13,
+     "value": 0.134
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.43,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "double",
+    "saws": "sawglow",
+    "holders": "gdchain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "glow:lamps"
+    ],
+    "sky": {
+     "hue": 14,
+     "value": -0.039
+    },
+    "material": "bone",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.49,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "glow",
+    "saws": "cog",
+    "holders": "chain",
+    "props": [
+     "flame"
+    ],
+    "extras": [
+     "fill",
+     "light"
+    ],
+    "sky": {
+     "hue": -13,
+     "value": -0.006
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "break",
+    "energy": 0.72,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "ember",
+    "saws": "sawcore",
+    "holders": "brick",
+    "props": [
+     "thorns"
+    ],
+    "extras": [
+     "fill",
+     "cracks",
+     "fountains",
+     "breathe",
+     "glow:neon",
+     "light"
+    ],
+    "sky": {
+     "hue": 16,
+     "value": 0.123
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "drop",
+    "energy": 0.52,
+    "design": "drawn",
+    "effects": [
+     "depth",
+     "bevel"
+    ],
+    "spikes": "inner",
+    "saws": "sawnest",
+    "holders": "gdchain",
+    "props": [],
+    "extras": [
+     "fill",
+     "skyPulse",
+     "glow:lamps"
+    ],
+    "sky": {
+     "hue": -11,
+     "value": 0.011
+    },
+    "material": "bone",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "drop",
+    "energy": 0.97,
+    "design": "layered",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "crown",
+    "saws": "cog",
+    "holders": "brick",
+    "props": [
+     "smoke",
+     "chain"
+    ],
+    "extras": [
+     "fill",
+     "spikeGlow",
+     "wave",
+     "light"
+    ],
+    "sky": {
+     "hue": 10,
+     "value": 0.263
+    },
+    "material": "forge",
+    "dim": false,
+    "away": false
+   },
+   {
+    "kind": "drop",
+    "energy": 1,
+    "design": "inner diamond",
+    "effects": [
+     "depth"
+    ],
+    "spikes": "fire",
+    "saws": "cog",
+    "holders": "chain",
+    "props": [
+     "flame",
+     "fire"
+    ],
+    "extras": [
+     "fill",
+     "lava",
+     "breathe",
+     "glow:neon",
+     "light"
+    ],
+    "sky": {
+     "hue": -12,
+     "value": 0.28
+    },
+    "material": "magma",
+    "dim": false,
+    "away": false
+   }
+  ]
+ },
+ "objColour": "auto"
+}
