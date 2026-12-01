@@ -1061,7 +1061,8 @@ let build = function build(brief, o = {}) {
   const spec = {
     name: brief.name, ...(brief.title ? { title: brief.title } : {}), desc: brief.desc || "Made by Claude.",
     notes: `built by tools/typebuild.js from ${o.briefFile || "a brief"}: ${parts.length} sections from section types (${parts.map(p => p.type).join(", ")}), cut at the song's transitions, feel per section; no lego bricks`,
-    song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
+    song: /^\d+$/.test(String(brief.song)) ? { custom: +brief.song } : { official: String(brief.song) }, offset: SP.from,   // an official (RobTop) song by name, e.g. "Clubstep" (GDLM 100)
+    grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
     palette: LP || undefined,
     structures: { sections: lsecs }, indicators: brief.indicators === false ? false : { style: brief.indicator || "spark", colour: "auto" },   // brief "indicators": false = none (Evgeni 2026-12-01, ThroughHell v5.18: "lets remove the indicators for hte next build")
