@@ -81,11 +81,21 @@ function fix(level, events, o = {}) {
       // a spot that closes it outright, else the one that narrows it most (a quarter or more): its other side next round
       const win = ww => { const m = GD.measureWindows(ww, events, { ticks: [s.tick] }).find(z => z.tick === s.tick); return m ? { ms: (m.hi - m.lo) / 0.24, open: !!m.open } : null; };
       const before = (s.hi - s.lo) / 0.24;
+      // v14 (Evgeni on TowerOfSkill v13: "in floor 5 there is a free spider click in the end of the section"): the press may be
+      // one the level does not need at all (left out, the route still clears: tools/skippress.js) -- then a spot only counts
+      // when it makes the press needed
+      const pi = events.findIndex(e => e.type === "press" && e.tick === s.tick), ri = events.findIndex((e, i) => i > pi && e.type === "release");
+      const dropped = pi < 0 ? null : events.filter((e, i) => i !== pi && i !== ri);
+      const skip = dropped && GD.run(GD.makeWorld(objs, level.header), dropped).done;
+      if (skip) log.push(`${s.mode} ending ${s.t} s (block ${s.block}): the last press can be left out and the route still clears`);
       let best = null;
       for (const q of cand.slice(0, o.tries || 36)) {
         const o2 = objs.concat([spikeObj(q.c, q.r, q.rot)]), w2 = GD.makeWorld(o2, level.header);
         if (!GD.run(w2, events).done) continue;
+        const needed = skip && !GD.run(w2, dropped).done;
+        if (skip && !needed) continue;
         const m = win(w2); if (!m) continue;
+        if (needed && (!m.open || m.ms < before * 0.75)) { best = { q, o2, m, full: !m.open }; if (!m.open) break; }
         if (!m.open && !(m.ms > s.median * LCK.LOOSE_X && m.ms > s.median + LCK.LOOSE_MS)) { best = { q, o2, m, full: true }; break; }
         if (m.ms < before * 0.75 && (!best || m.ms < best.m.ms)) best = { q, o2, m };
       }

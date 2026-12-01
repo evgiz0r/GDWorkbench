@@ -334,9 +334,14 @@ function build(ctx, o) {
     add([T.alpha(xOfT(tA), g, 1, 0.3), T.move(xOfT(tA), g, xh - (cx - L), 0, AP, 0), T.lockPlayer(xOfT(tA), g, AP + 0.05, { x: false, y: true })]);   // its nose meets the player at the hit (was 280 past it, 2026-11-30)
     if (o.hit.follow !== false) add([K.trig(901, xOfT(tA), { 51: String(g), 395: String(gN), 100: "1", 138: "1", 101: "2", 10: String(Math.min(0.8, AP / 2)), 30: "2", 85: "2" })]);
     // the burst: orange and white shards out from the player
-    const fire = C([255, 150, 40]);
+    // round 14 (Evgeni 2026-11-30: "when the ship hits us ... the explosion seems to happen in the wrong place"): the shards
+    // were drawn at the saved route's height while the plane rides the PLAYER's height, so the burst went off away from the
+    // crash; now they all sit in one group that is moved to the player's y (move to target, as the plane's nose) right at the hit
+    const fire = C([255, 150, 40]), gS = ctx.group(), gSN = ctx.hideAtStart(ctx.group());
+    add([K.obj(211, xh, yh, { ch: hull, z: "T3", zo: 28, s: 0.05, groups: [gS, gSN] })]);
+    add([K.trig(901, xOfT(o.hit.t - 0.03), { 51: String(gS), 395: String(gSN), 100: "1", 138: "1", 101: "2", 10: "0" })]);
     for (let k = 0; k < 10; k++) { const gk = ctx.hideAtStart(ctx.group()), a = k * 0.63, s = 6 + (k % 3) * 3;
-      add(D3.poly([[xh, yh + s], [xh + s, yh - s * 0.6], [xh - s, yh - s * 0.6]], k % 2 ? fire : white, "T3", 33, [gk]));
+      add(D3.poly([[xh, yh + s], [xh + s, yh - s * 0.6], [xh - s, yh - s * 0.6]], k % 2 ? fire : white, "T3", 33, [gk, gS]));
       add([T.alpha(xOfT(o.hit.t), gk, 1, 0), T.move(xOfT(o.hit.t), gk, Math.cos(a) * 70, Math.sin(a) * 70, 0.35, 3), T.alpha(xOfT(o.hit.t + 0.2), gk, 0, 0.2)]); }
     add([T.hidePlayer(xOfT(o.hit.t)), T.alpha(xOfT(o.hit.t + 0.05), g, 0, 0.1)]);
     // slow motion over the hit (Evgeni 2026-11-30: "when our ship gets hit, we can slow down to turn up the effect ... now it

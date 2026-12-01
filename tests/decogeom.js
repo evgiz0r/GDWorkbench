@@ -20,4 +20,11 @@ const r2 = G.check({ objects: row.concat(K.splitLong([long]), own) }).counts; as
 const sp = (c, r, rot) => ({ id: 8, x: 15 + 30 * c, y: 15 + 30 * r, rot, props: {} });
 assert.ok(G.check({ objects: [B(0, 0), sp(0, 1, 180), B(0, 2)] }).counts.INTO >= 1);
 assert.ok(G.check({ objects: [sp(0, 5, 180), sp(1, 5, 0), sp(2, 5, 180)] }).counts.WEDGED >= 1);
+// an off-grid block (the timing knob moves one half a cell) at the foot of a tower: dressed on its own grid under the
+// tower, so no HALF (a black slot); dressed on the tower's grid it is HALF
+const tower = [B(5, 0), B(6, 0), B(5, 1), B(6, 1), B(5, 2), B(6, 2)], lip = { id: 1, x: 15 + 30 * 5 - 15, y: 15 + 30 * 2, rot: 0, props: {} };
+const dd = SD.dress(tower.concat([lip]), Object.keys(SD.DESIGNS)[0], C, {});
+assert.ok(!G.check({ objects: tower.concat([lip], dd) }).counts.HALF, "off-grid block dressed whole: " + JSON.stringify(G.check({ objects: tower.concat([lip], dd) }).counts));
+const bad = SD.dress(tower, Object.keys(SD.DESIGNS)[0], C, {});
+assert.ok(G.check({ objects: tower.concat([lip], bad) }).counts.HALF >= 1, "a half-covered block is HALF");
 console.log("decogeom: ok");

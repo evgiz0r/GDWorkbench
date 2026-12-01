@@ -1,4 +1,4 @@
-// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same]   (also: node tools/towergen.js lab)
+// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same] [--side faces --layouts a+b+c,d+e+f --reroll 2:7]   (also: node tools/towergen.js lab)
 // -> levels/lab/gdlm_84_tower_lab.gdlvl + .probe.json: GDLM 84 tower lab, for the probe mod to play hands-off from its file
 // (LABS.md). One generated tower climb (tools/towergen.js: back and forth, one floor higher each turn, red-pad and pad+orb
 // climbs, low ceilings) with the static camera rising a floor per climb. Questions for the game:
@@ -23,10 +23,16 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // --side faces: GDLM 89, the designed tower (Evgeni 2026-11-29): the rooms tower, 5 floors normal -> hard -> harder -> insane
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1
-const FACE_TIERS = ["normal", "hard", "harder", "insane", "extreme"];
+// v15 (Evgeni 2026-11-30: "Tower on Glorious Morning 2 - just 2 floors"): two floors, hard then insane, on the song's strongest
+// stretch; the five-floor ladder is FACE_TIERS5 (--floors5)
+const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = process.argv.includes("--floors5");
+// --reroll 2:7[,1:3]: floor 2 (1-based) gets layout seed 7 -- a new layout in that slot only, the others from the cache
+const argOf = f => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
+const REROLL = {}; for (const kv of (argOf("--reroll") || "").split(",").filter(Boolean)) { const [f, n] = kv.split(":").map(Number); REROLL[f - 1] = n; }
+const FACE_TIERS = FIVE ? FACE_TIERS5 : ["hard", "insane"];
 // v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
 // their face (normal -> hard ... insane -> extreme; the top floor stays extreme, the generators' top), faces and names unchanged
-const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
+const FACE_GEN_TIERS = FIVE ? ["hard", "harder", "insane", "extreme", "extreme"] : ["harder", "extreme"];
 // v2 (Evgeni 2026-11-29: "using our generators"; the song "Sheol is cool"; "make sure the song times correctly with all the
 // porting waiting"): each floor a tools/sectiongen.js cube piece at its tier (towergen floorGen), on Sheol's beats, the song
 // seeking to each floor's part over its 3-2-1 (towergen o.song). The parts: where its stems build (tools/songsteps.py):
@@ -42,19 +48,24 @@ const FACE_GEN_TIERS = ["hard", "harder", "insane", "extreme", "extreme"];
 // v7 (Evgeni on v6, 2026-11-30: "can we do bit more difficult, i feel the cps on the higher ones is not big"; v6's floor 5 was
 // 0.64 presses/s): the press density climbs floor by floor (FACE_PACE, typebuild's pace = sectiongen paceMul), and the top floor
 // plays busy modes (a closed cube, ship, wave) instead of the staircase and the ball
-const FACE_PACE = [1.3, 1.55, 1.8, 2.1, 2.4];
+const FACE_PACE = process.argv.includes("--floors5") ? [1.3, 1.55, 1.8, 2.1, 2.4] : [1.55, 2.1];   // v15 two floors: the hard and insane paces
 // v8 (Evgeni 2026-11-30 on v7: "im missing some more reverse play ... we have decent generators on stairpath, spider, ball, ship
 // corridor, (wave is soso), swing is ok but hard, robot i dont think ive seen"): his well-rated types, upside-down play on every
 // floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider; "ship-ud" is supported, but on the top floor
 // its seeds slid through with 3 presses in 11 s, so not used yet), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
 // sliding into its exit died: rules.js "wave slide")
-const FACE_FLOORS = [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]]   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
-  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
-const FACE_SONG = { id: 592012, starts: [40, 48, 56, 64, 72].map(i => +(0.2269 + i * 240 / 170).toFixed(4)), bpm: 170, t0: 0.2269 };
+const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "wave"]] : [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]])   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
+  // --layouts "opencube+ball+ship,my-mwz1637w+robot+wave": a floor's modes per slot (the door contract: only changed slots rebuild)
+  .map((ms, k) => { const L = (argOf("--layouts") || "").split(",")[k]; return L ? L.split("+") : ms; })
+  .map((ms, k) => ({ pace: FACE_PACE[k], seed: REROLL[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
+// v15 (Evgeni 2026-11-30: a new song for the tower, Sheol stays with FamilyGuard; he picked Glorious Morning 2): Waterflame's
+// Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
+// (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
+const FACE_SONG = { id: 554504, starts: (FIVE ? [8, 16, 24, 32, 40] : [24, 32]).map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
 
 function make(o = {}) {
   const faces = o.side === "faces";
-  const z = T.gen({ floors: o.floors ?? (faces ? 5 : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
+  const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 8, zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
     floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
@@ -62,8 +73,9 @@ function make(o = {}) {
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
   // after the top room for the trophy finale, its words and the signature; v10 (Evgeni on v9: "it keeps moving too much on the
   // top, for like another 10 seconds after i finish. it should just stop"): 90 columns (~8.7 s, was 110 ~10.6 s), the least
-  // that holds the trophy's landing, its sign and the 5 s signature apart
-  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 90 : undefined });
+  // that holds the trophy's landing, its sign and the 5 s signature apart; v14 (Evgeni on v13: "the whole few seconds of end are meh
+  // with texts overlapping on that trophy"): 110 again, so "YOU DEFEATED THE TOWER" fades out before the signature comes in
+  const L = T.level(z, { camera: z.room && z.room.long ? "none" : "static", after: faces ? 110 : undefined });
   if (!faces) {   // the lab's own question (the faces tower is a level, no lab markers)
   // question 2: a marker past the exit moved up by a channel-0 trigger 3 columns after the room
   L.objects.push({ id: 211, x: L.end - 60, y: (z.floors - 1) * z.pitch * 30 + 90, rot: 0, flipX: false, flipY: false, props: { "57": "9991", "135": "1" } });
@@ -161,7 +173,7 @@ function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the H
 
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
-  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);
+  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = argv.includes("--out") ? path.resolve(arg("out")) : path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);   // --out: a trial build beside the real one
   // --lives-only: the lives step again on the written level (its .planned.json = the route without lives)
   if (argv.includes("--lives-only")) { const R = require("./io.js").readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
     if (R.level.objects.some(q => q.id === 3641)) { console.log("already has lives: rebuild without --lives-only"); process.exit(1); } addLives(OUT, ev, R.level.objects); return; }
@@ -175,9 +187,14 @@ function main(argv = process.argv.slice(2)) {
   for (const s of M.stations) console.log(`  station ${s.n}: ${s.label} at tick ${s.at}, world ${s.sim.X}, ${s.sim.Y}${s.sim.hd ? " (reversed)" : ""}`);
   if (argv.includes("--check")) return;
   if (!M.r.done || M.r.dead) process.exit(1);
-  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb five floors from normal to demon, each in its difficulty colours, on one unbroken Sheol by Xtrullor (CC BY-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
+  const rec = GD.newRecord(NAME, (side === "faces" ? "Tower of Skill: climb the tower from hard to insane, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA)." : side === "rooms" ? "Tower lab: sealed rooms, a teleport up to the next room, the camera a room at a time, a 3-2-1 pause before each room." : side === "same" ? "Tower lab: same side, a teleport up each floor." : "Tower climb lab: back and forth, one floor up a turn.") + " Made by evgiz0r, with Claude");
   if (M.z.song) { GD.setField(rec, "k45", "i", String(M.z.song.id)); GD.setField(rec, "k104", "s", String(M.z.song.id)); }
   // v11: loose last clicks closed (Evgeni 2026-11-30: "the last click in the tower in almost every section is free"):
+  // v14 (the coordinator, from tools/portalflat.js and tools/dropread.js): 2 flat blocks before a portal entered on the ground,
+  // and drops that read like jumps get their landing extended back; each kept only while the route still clears
+  if (side === "faces") for (const [tool, name] of [["./portalflat.js", "portal flat"], ["./dropread.js", "confusing drops"]]) {
+    const r = require(tool).fixSpec(null, { header: M.L.header, objects: M.L.objects }, M.events);
+    if (r.n) M.L.objects = r.objects; console.log(`  ${name}: ${r.n} fixed` + r.log.map(l => "\n    " + l).join("")); }
   // tools/lastfix.js on the finished objects and the route (the generators thread, PR on main 518200d)
   if (side === "faces") { const LF = require("./lastfix.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
     if (LF.added.length) M.L.objects = LF.objects;
@@ -187,6 +204,9 @@ function main(argv = process.argv.slice(2)) {
   if (side === "faces") { const DE = require("./deadend.js").fix({ header: M.L.header, objects: M.L.objects }, M.events);
     if (DE.added.length) M.L.objects = DE.objects;
     console.log(`  dead ends: ${DE.added.length} spike(s) block side ways` + DE.log.map(l => "\n    " + l).join("")); }
+  // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
+  // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
+  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects); console.log(`  bare hazards dressed: ${n}`); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched

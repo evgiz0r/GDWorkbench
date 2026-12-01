@@ -142,6 +142,8 @@ const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
+// section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
+const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
 const FGROUP0 = 7600, FLEAD = 5, SPIX = { "0.5x": 0, "1x": 1, "2x": 2, "3x": 3, "4x": 4 };   // follow portals: groups from 7600, triggers FLEAD columns before the wall
 const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3, FLEX = 5, TRIM = 8, TAIL0 = 3, PRE = 13, SPLIT_S = 9, BANDED = new Set(["ship", "ufo", "wave", "swing"]);
 // A NEW PLACE IS SHOWN BEFORE THE PLAYER GETS THERE (Evgeni 2026-11-29: "when there is a new place where we come out and its
@@ -673,7 +675,7 @@ let build = function build(brief, o = {}) {
     // UFO flies mirrored from the roof to its end: the cube after it came in upside down, and its own G then did nothing)
     const fixGrav = prev && (CLICKFLIP.has(prev.raw) || prev.endsFlipped);
     if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) aligned.push({ si: si - 1, late: +(col + (j ? j.portalAt : 0) - (s.speed !== prevSpeed ? 0.8 : 0) - tPrev + (s.boomLead || 0) * BPS[prevSpeed]).toFixed(2), pre: preOf(si - 1), ...(s.boom ? { boom: s.boom } : {}) });   // a speed change: its portal (2 columns before the wall's mode portal) on the beat -- Evgeni on Hellgate v13 at 40 s: "the beat happens before the speed portal, feels delayed"
-    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
+    if (prev && (mode !== prev.mode || s.speed !== prevSpeed || fixGrav)) portals.push({ to: s.type, c: col + (j ? j.portalAt : 0), row: prev.exitRow, speedIn: prevSpeed, mode: mode !== prev.mode ? mode : null, grav: fixGrav, speed: s.speed !== prevSpeed ? s.speed : null, from: prev.mode, next: col + (j ? j.n : 0) + 1 });
     // the level's OPENING without the entrance type (Evgeni 2026-11-30: "straight decent gameplay from the start"): GD spawns the
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
@@ -789,7 +791,9 @@ let build = function build(brief, o = {}) {
     // through the same place exactly"): brief.followPortals: true brings the followers back
     // but out of a flying mode (ship, wave, ufo, swing, robot) into a big open space (a run of 6+ rows) a portal that follows is
     // fine (Evgeni 2026-11-30: "its fine to do something in big open space")
-    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && /^(ship|wave|ufo|swing|robot)$/.test(p.from || "") && runsHere.some(x => x.b - x.a + 1 >= 6);
+    // never into a cube corridor, staircase or stair path (Evgeni 2026-11-30: "in the cube corridos/staircase/stairpath also lets
+    // not move the portals. no real skips there besides the path"): STATIC_PORTAL_TYPES
+    const FOLLOW = brief.followPortals === true || brief.followPortals !== false && !STATIC_PORTAL_TYPES.has(p.to) && /^(ship|wave|ufo|swing|robot)$/.test(p.from || "") && runsHere.some(x => x.b - x.a + 1 >= 6);
     const gates = (FOLLOW ? runsHere.slice().sort((x, y) => (x.a <= run.b && x.b >= run.a ? -1 : 0) - (y.a <= run.b && y.b >= run.a ? -1 : 0)) : runsHere).map((rn, gi) => {
       const tall = FLIPS.has(p.from) && rn.b - rn.a + 1 > 3;
       const rp = rn.b - rn.a < 2 ? Math.round((rn.a + rn.b) / 2) : Math.max(rn.a + 1, Math.min(rn.b - 1, p.row != null ? p.row : Math.round((rn.a + rn.b) / 2)));
@@ -849,18 +853,23 @@ let build = function build(brief, o = {}) {
   // NO STRETCHED PORTALS (Evgeni 2026-11-30 on ThroughHell v5.3 in GD: "the big stretched portals are ugly"): a section's gravity
   // portal over a whole column (a run of G / N cells, which sampleOf stretched with key 129 so no route could miss it) becomes
   // one plain portal that follows the player, as the joins' portals do (tools/followportal.js; rules.js "stretched portal")
-  if (brief.followPortals !== false) { let fk = 0;   // only flying modes' open runs stay stretched now (sectiongen gateFill)
+  if (brief.followPortals !== false) { let fk = 0, fs2 = 0;   // only flying modes' open runs stay stretched now (sectiongen gateFill)
     // numbered left to right (was: in the map's row order, so a new portal high up in a later section renumbered every one
     // before it, and a one-section rebuild changed groups -- and the incremental solve's reach -- all over the level)
     const order = []; for (let i = 1; i < objects.length; i++) { const e = objects[i];
       if (Array.isArray(e) && [10, 11].includes(e[0]) && e[3] && e[3].props && +e[3].props["129"] > 1.3) order.push(i); }
     order.sort((a, b) => objects[a][1] - objects[b][1] || objects[a][2] - objects[b][2] || a - b);
     for (const i of order) { const e = objects[i];
+      const sec = parts.find(q => e[1] >= q.c0 && e[1] < q.c1);
+      if (sec && STATIC_PORTAL_TYPES.has(sec.type)) {   // static: scale 1.3 at most, its foot where the run's foot was
+        const s2 = Math.min(1.3, +e[3].props["129"]), props = Object.assign({}, e[3].props); if (s2 > 1) props["129"] = String(s2); else delete props["129"];
+        objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, dy: +(85 * s2 / 2 - 15).toFixed(1) })]; fs2++; continue; }
       const G = String(FGROUP0 + 80 + fk++), tc = e[1] - 2 - FLEAD, ups = 60 * require("./io.js").GD.SPEEDS[1].x, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2);
       const props = Object.assign({}, e[3].props); delete props["129"];
       objects[i] = [e[0], e[1], e[2], Object.assign({}, e[3], { props, group: +G })];
       objects.push([901, tc, Hw + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }], [901, tc, Hw + 3, { props: { 51: G, 59: "1", 10: String(hold) } }]); }
-    if (fk) console.log(`   ${fk} stretched gravity portal(s) -> plain portals that follow the player`); }
+    if (fk) console.log(`   ${fk} stretched gravity portal(s) -> plain portals that follow the player`);
+    if (fs2) console.log(`   ${fs2} stretched gravity portal(s) in corridors / staircases / stair paths -> static portals on the run's foot`); }
   // looks: one design theme per look, a look per section, changed only where the look changes
   const looks = brief.looks || { calm: "void", drop: "hellgate", break: "frost" };
   // and inside one look every section gets its own sky and backdrop option (variety between sections, the look's vibe kept)
@@ -965,6 +974,26 @@ function joinCheck(brief, r, bo, rounds = 4) {
         if (!n) break;
         const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
         w = GD.makeWorld(level.objects, level.header);
+      }
+      // NO FLOOR SKIP (Evgeni 2026-11-30, ThroughHell's first 5 s: "the "intended" way is a skip on the floor", "need those
+      // floors unskillpable"): a floor of hazards with one free cell between them (h . h . h) is a floor a cube hops along
+      // under the planned route; where the route stays 2+ rows above it, each free cell gets the same hazard. tools/floorskip.js
+      // checks finished levels. brief.floorFill === false = off.
+      if (brief.floorFill !== false) {
+        const path = GD.run(w, sd.events).path, low = new Map();
+        for (const st of path) { const c = Math.floor(GD.progressX(st) / 30), y = GD.worldXY(st)[1]; low.set(c, Math.min(low.has(c) ? low.get(c) : 1e9, y)); }
+        const isFH = o => Array.isArray(o) && (o[0] === 1707 || o[0] === 1706 || o[0] === "spike") && o[2] === 0;
+        const at = new Map(); for (const o of spec.objects) if (isFH(o)) at.set(o[1], o);
+        const solid0 = new Set(spec.objects.filter(o => Array.isArray(o) && (o[0] === "block" || o[0] === "slope") && o[2] === 0).map(o => o[1]));
+        let n = 0;
+        for (const [c, o] of [...at]) { const g = c + 1;
+          if (at.has(g) || !at.has(c + 2) || solid0.has(g)) continue;
+          if ([g - 1, g, g + 1].some(cc => (low.has(cc) ? low.get(cc) : 1e9) < 75)) continue;   // the route comes near the floor here
+          const f = JSON.parse(JSON.stringify(o)); f[1] = g; spec.objects.push(f); n++; }
+        if (n) { console.log(`   join check: ${n} free cell(s) in hazard floors under the route filled (no floor skip)`);
+          const log = console.log; console.log = () => {}; try { level = MK.build(spec, bo.briefFile || "spec").level; } finally { console.log = log; }
+          w = GD.makeWorld(level.objects, level.header);
+          if (GD.run(w, sd.events).path.some(st => st.dead)) console.log("   join check: !! the route dies after the floor fill (make.js solves again)"); }
       }
       // GRACE AT EVERY MODE CHANGE (Evgeni 2026-11-30 on ThroughHell v5.3 at 78%: "there is a block very near or inside the
       // portals ... they should be easy to transition"; the rule: no death within ~0.5 s of a transition, held or let go --
@@ -1137,9 +1166,12 @@ if (require.main === module) {
           for (const q of passA) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD)) remake("make again (" + q[q.length - 2] + ")"); } } }
     else for (const q of passA) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD)) remake("make again (" + q[q.length - 2] + ")");
     const passB = [["tools/spikebase.js", "--fix", brief.out, "--level", lv, "spikes on nothing", true],
-      ["tools/portalflat.js", "--fix", brief.out, "--level", lv, "flat ground before portals", brief.portalflat !== false]].filter(q => q[q.length - 1]);
+      ["tools/portalflat.js", "--fix", brief.out, "--level", lv, "flat ground before portals", brief.portalflat !== false],
+      // drops that read like jumps (Evgeni 2026-11-30: "if we have a gap that we fall ( and its pretty close ), then its not
+      // obvious we cant jump ... extend the structure a bit"): tools/dropread.js extends the landing back
+      ["tools/dropread.js", "--fix", brief.out, "--level", lv, "confusing drops", brief.dropread !== false]].filter(q => q[q.length - 1]);
     if (batch) { let any = false; for (const q of passB) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX) || any;
-      if (any) remake("make again with the held spikes / flat ground"); }
+      if (any) remake("make again with the held spikes / flat ground / extended drops"); }
     else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):

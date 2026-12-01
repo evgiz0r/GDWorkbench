@@ -1233,3 +1233,5 @@ plays on to 5 columns from its end. After: opencube 1.30 / 1.60 / 1.73 (normal /
 heldride 42% -> 47% (within the seed noise of a reshuffle, watched). Open: staircase (its gravity settles; the early lead
 made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its portal pairs), and going past ~2/s needs
 mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).
+
+**The door contract (TowerOfSkill v15, 2026-11-30).** A floor = a layout between a fixed entrance (the room's floor) and the door at its far end; its brief depends only on its plan, its slot's song part and `plan.seed`, so `towerlab.js --reroll k:n` / `--layouts` regenerate one slot and the others come from the cache. A one-floor swap on the 2-floor Glorious Morning 2 tower: 3.4 min for the whole build (lives, deco, checks included). Reordering floors regenerates both (each layout is synced to its slot's song part). `--out <file>` writes a trial beside the real level.
