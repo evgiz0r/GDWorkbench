@@ -440,3 +440,7 @@ inside the room's roof, on B1, under the T1 blocks; the door banner was fine. Fi
 their dressing); tools/lives.js steps it up (down upside down) out of any block / slope / hazard within 150; the burst flares from
 the banner's cloth (rays 190 out over 0.6 s, a scale-9 glow fading over 1.2 s, "CHECKPOINT" beside it). Check: rules.js
 "checkpoint visible". Not yet seen in GD.
+
+TowerOfSkill v17 (2026-12-01): Evgeni dropped the mid-floor checkpoints ("lets remove the checkpoints in the middle", "make it
+single sections"): a floor is one run between its door checkpoints, several modes still ("i want more gameplay obviously than
+just 1 game mode per floor"); towerlab `--mid` brings them back.
