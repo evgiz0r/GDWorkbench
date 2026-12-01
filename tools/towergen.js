@@ -105,7 +105,7 @@ function gen(o = {}) {
   const BAR = SONG ? 240 / SONG.bpm : 0, LCD = LONG ? (LONG.cd ?? 16) : 0;
   // the room: wide enough that the teleport (one floor's time after the door, ~45 + bars * bar * V) stands a few columns
   // before the far wall; the piece fills it but a short run-out
-  const LW = LONG ? Math.ceil((45 + LONG.bars * BAR * V1 + 90) / 30) : 0, LL = LONG ? LW - LCD - 6 : 0;   // v8: run-out 6 (was 8), Evgeni: "no too much dead time in the tower"
+  const LW = LONG ? Math.ceil((45 + LONG.bars * BAR * V1 + 90) / 30) : 0, LL = LONG ? LW - LCD - (LONG.out ?? 6) : 0;   // v8: run-out 6 (was 8), Evgeni: "no too much dead time in the tower"
   let F = o.floors ?? (o.tiers ? o.tiers.length : 5); if (F % 2 === 0 && !SAME) F++;   // odd: the top floor runs right, out of the room's right side
   // PITCH: 5 rows (a 1-row slab + 4 of air) by default; on hard+ tiers half the towers get 6 (5 of air), which leaves room
   // for a mid-floor orb's hop under the slab above. A pitch-6 tower climbs by red pads only: the yellow pad + orb climb
@@ -250,7 +250,7 @@ function gen(o = {}) {
       // time is cut by weight, a ship (o.shipWeight, 2) twice any other section; plan.modes[i].weight overrides
       const wts = plan.modes.map(m => m.weight ?? (m.mode === "ship" ? (o.shipWeight ?? 2) : 1)), wSum = wts.reduce((a, b) => a + b, 0);
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : wts.slice(0, -1).map((_, i) => s0 + wts.slice(0, i + 1).reduce((a, b) => a + b, 0) / wSum * secs * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : 0.6 * (o.maxEndGap ?? 1.6), maxEdge: o.maxEdge ?? 0.6, maxAcross: o.maxAcross ?? 1.3, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
         seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: +((plan.pace ?? o.floorPace ?? 1) * (1 + 0.2 * sparseBump)).toFixed(2), sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
@@ -281,6 +281,9 @@ function gen(o = {}) {
       for (let c = 1; c < dc; c++) for (let rr = 0; rr < hIn; rr++) { const ramp = c - (dc - hIn) === rr; if (c - (dc - hIn) < rr) continue;
         parts.push({ k, part: "genfill", o: ramp ? obj(MK.TYPES.slope, c * 30 + 15, top + rr * 30 + 15) : obj(1, c * 30 + 15, top + rr * 30 + 15) }); }
       for (let c = dc + L; c < W - 1; c++) for (let rr = 0; rr < hOut; rr++) parts.push({ k, part: "genfill", o: obj(1, c * 30 + 15, top + rr * 30 + 15) });
+      // THE DOOR JUMP (2026-12-01, Evgeni on v20's door walks: no more than 1.4 s with no click across a join, doors included):
+      // a floor after the first gets one spike on its run-in, 0.4 s+ after the door's landing (the transition's grace) and clear of
+      // the ramp, so the walk from the last floor's last press to this floor's first is cut in two (o.doorJump: false = off)
       // back to a cube the right way up before the door (one portal of each, stretched over the run-out's air)
       const lastMode = plan.modes[nS - 1].mode, flips = map.some(l => /G/.test(l)) || plan.modes.some(m => ["ball", "spider", "swing", "wave"].includes(m.mode));   // v8: any of them (a spider whose ship was cut left the top floor upside down past the room: escape.js)
       if (lastMode !== "cube" || flips) { const gx = (dc + L) * 30 + 15, h = inner - hOut * 30, cy = top + hOut * 30 + h / 2, sc = String(+(h / 90).toFixed(3));
@@ -299,6 +302,9 @@ function gen(o = {}) {
       tMin = tA;
       const p0 = q.wp.find(p => p.t >= tA && p.Y >= top - 30 && p.Y < top + inner && p.X >= pc);
       if (!p0) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "never reaches the room"); parts.length = np; restore(); continue; }
+      // (added once the arrival is known: the sim reaches the room without it; the stitched route dies on it and seedsolve below
+      // puts the jump in)
+      if (k > 0 && o.doorJump !== false) { const sc = Math.min(5, dc - hIn - 2); if (sc >= 4) parts.push({ k, part: "doorjump", o: obj(8, sc * 30 + 15, top + 15) }); }
       const tickOf = x => p0.t - q.T0 + Math.round((x - (p0.X - pc)) / V1 * 240), mine = [];
       for (const sp of r.spec.seedPresses || []) { const t = tickOf(sp.x), h = Math.max(2, Math.round((sp.x1 - sp.x) / V1 * 240)); if (ticks.includes(t)) continue; mine.push(t); ticks.push(t); holds.set(t, h); }
       ticks.sort((a, b) => a - b); q = sim();

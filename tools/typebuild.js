@@ -147,6 +147,10 @@ const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
+// SHIP_TIER (Evgeni 2026-12-01 on TowerOfSkill v20: "the last ship in the tower is too hard"; tools/secbalance.js had it at 5x the
+// level's median cost a second, the hardest section of the level): a ship asked at extreme is generated at insane, like the fast
+// flying modes one tier down
+const SHIP_TIER = { extreme: "insane" };
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
 // MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
@@ -584,7 +588,7 @@ let build = function build(brief, o = {}) {
       // FAST FLYING PLAYS A TIER HARDER (Evgeni 2026-11-30 on GDLM 99 v2's 2x ship, built at harder: "this is like extreme"): a
       // ship / ufo / wave section at 2x or faster is generated a tier down (the speed is not in the tier's window targets)
       const fastFly = brief.speedEase !== false && ["2x", "3x", "4x"].includes(s.speed) && ["ship", "ufo", "wave", "swing"].includes(s.mode);
-      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : tier, gt = fastFly ? (DOWN[gt0] || gt0) : gt0;
+      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier, gt = fastFly ? (DOWN[gt0] || gt0) : gt0;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
@@ -684,7 +688,7 @@ let build = function build(brief, o = {}) {
       const maxAcross = brief.maxAcross || JOIN_MAX_S;
       const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
       const overAcross = prev ? Math.max(0, across - maxAcross) : 0, overEnd = si < secs.length - 1 ? Math.max(0, edges.tail - TAIL_MAX_S) : 0;
-      const dead = overGap + overTail + overEdge + overAcross + overEnd > 0 ? 150 + Math.round(100 * (overGap + overTail + overEdge + overAcross + overEnd)) : 0;
+      const dead = overGap + overTail + overEdge + overAcross + overEnd > 0 ? (brief.hardDead ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross + overEnd)) : 0;
       if (dead) console.log(`   s${s.i} seed ${seed}: dead time (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${brief.maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${maxAcross}` : ""}${overEnd ? `, ${edges.tail.toFixed(2)} s empty end / ${TAIL_MAX_S}` : ""}) (-${dead})`);
       const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
       if (sparse) console.log(`   s${s.i} seed ${seed}: sparse, ${cpsOf(c).toFixed(2)} presses/s under ${minP} for ${gt || tier} (-${sparse})`);
@@ -729,8 +733,7 @@ let build = function build(brief, o = {}) {
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
-        const f = require("path").join(__dirname, "..", "local", "genreject", "results.jsonl"); require("fs").mkdirSync(require("path").dirname(f), { recursive: true });
-        require("fs").appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }) + "\n"); } catch (e) {}
+        require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
       // minSeeds seeds (6, was 3) before a good one stops the search, up to nSeeds (9, was 6); --seeds / --min-seeds
@@ -1198,6 +1201,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const sec = info[near];
     if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
     avoid.add(sec.seed);
+    try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: near, type: sec.type, mode: sec.mode, seed: sec.seed, terms: [sd.stuck ? "join stuck" : "no way through"] }); } catch (e) {}
     console.log(`   join check: ${sd.stuck ? "stuck (a repair over its time limit)" : "no way"} at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
     // the route so far, up to a calm stretch before the section before this one, is kept: those columns do not move
     fromX = (info[Math.max(0, near - 1)].from) * 30;
@@ -1337,13 +1341,17 @@ if (require.main === module) {
       if (any) remake("make again with the held spikes / flat ground / extended drops"); }
     else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");
     const pt = PT.summary(JSON.parse(specTxt0), JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")));
-    console.log("\n" + PT.line(pt)); return pt; };
+    console.log("\n" + PT.line(pt));
+    for (const q of pt.bySection) if (q.blocks || q.hazards) try { const info = (JSON.parse(specTxt0).sectionsInfo || [])[q.i] || {};
+      require("./genreject.js").record({ kind: "patch", level: brief.name || null, sec: q.i, type: q.type, mode: info.mode, seed: q.seed, terms: [q.blocks && { name: "patched blocks", v: q.blocks }, q.hazards && { name: "patched hazards", v: q.hazards }].filter(Boolean) }); } catch (e) {}
+    return pt; };
     let patch = fixAndCount();
     const rerolls = a.includes("--no-reroll") ? 0 : brief.rerolls != null ? brief.rerolls : 2;
     for (let rr = 0; rr < rerolls && patch.blocks > 0; rr++) {
       // one section a round, the one with the most patched blocks: rerolling every patched section at once changed too much
       // and its join check found no way (short Hellgate copy, 2026-12-01, two runs)
       const secs = patch.bySection.filter(q => q.blocks > 0).sort((x, y) => y.blocks - x.blocks).slice(0, 1); secs.forEach(q => avoidAll.add(q.seed));
+      try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: secs[0].i, type: secs[0].type, seed: secs[0].seed, terms: [{ name: "patched blocks", v: secs[0].blocks }] }); } catch (e) {}
       console.log(`\n== reroll ${rr + 1}: ${secs.map(q => "s" + q.i + " " + q.type + " seed " + q.seed).join(", ")} needed patched blocks: built again with other seeds`);
       const keepTxt = fs.readFileSync(out, "utf8"), keepMap = r.map, tR = Date.now();
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
