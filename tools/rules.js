@@ -29,6 +29,8 @@
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
+//   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
@@ -50,7 +52,7 @@
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
-//   corridor room   a ship / wave stretch tighter than its tier's rows, or brushing wall hazards near the flight (tools/corridorroom.js)
+//   corridor room   a ship / wave stretch tighter than its tier's rows, brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
@@ -120,6 +122,9 @@ function rulesOf(file, opts = {}) {
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
+  try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
+  try { add("respawn run-in", require("./respawnrun.js").check(file).issues); } catch (e) { add("respawn run-in", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
   try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
@@ -251,7 +256,7 @@ function rulesOf(file, opts = {}) {
   { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
   // ship / wave room by tier (Evgeni 2026-12-01: "the ship wave corridors still too hard ... if i just slide on the wall i die"):
   // the open rows over the player and the wall hazards near his flight, per stretch (tools/corridorroom.js; opts.tier, else harder)
-  try { const CR = require("./corridorroom.js"); add("corridor room", CR.ofPath(GD.run(w, sol.events).path, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`)); } catch (e) { add("corridor room", ["error: " + e.message]); }
+  try { const CR = require("./corridorroom.js"); const cp = GD.run(w, sol.events).path; add("corridor room", CR.ofPath(cp, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(CR.edgeSpikes(L.level.objects, cp, GD).map(e => `EDGE: ship corridor spike on a cliff edge / by a slope at block ${e.block} (Evgeni 2026-12-01: "if you slide the slope you done instantly die")`))); } catch (e) { add("corridor room", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside

@@ -22,7 +22,8 @@ function issues(file = ISSUES) {
   return [...byId.values()];
 }
 function add(q, file = ISSUES) {
-  const all = issues(file), id = q.id || "g" + String(all.length + 1).padStart(3, "0");
+  // ids carry a random tail (2026-12-01: several threads adding at once gave three g011 / two g012 after union merges)
+  const all = issues(file), top = Math.max(0, ...all.map(x => +(String(x.id).match(/^g(\d+)/) || [0, 0])[1])), id = q.id || "g" + String(top + 1).padStart(3, "0") + "-" + Math.random().toString(36).slice(2, 5);
   const row = Object.assign({ id, at: new Date().toISOString().slice(0, 10), fixedAt: "open" }, q, { id });
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.appendFileSync(file, JSON.stringify(row) + "\n"); return row;
 }
