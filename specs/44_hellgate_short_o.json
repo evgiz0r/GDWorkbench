@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short o molten core",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant O (molten core) of a 30 s Hellgate stretch.",
  "notes": "molten gold-orange blocks with neon diamonds, haloed spikes, glowing saws on ropes, lava falls and fountains, an amber sky at the top of the ladder; background: a city of towers with lit windows. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

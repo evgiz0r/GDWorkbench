@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short s a new world every 2 bars",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant S (a new world every 2 bars) of a 30 s Hellgate stretch.",
  "notes": "the new-world plan every 2 bars: about twice as many changes as Q. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, my-mwz1s7po, ball, wave, my-mwzejbmf, my-mwz7nxue), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

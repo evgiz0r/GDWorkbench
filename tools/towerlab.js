@@ -19,7 +19,7 @@ const HOLD = 18;
 // --side same: GDLM 85 same-side tower lab (2902 teleports back to the left wall one floor up; does GD put the cube on the
 // exit 2064's spot, keep its speed, and fire nothing twice?)
 const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["GDLM 85 same side tower lab", "gdlm_85_same_side_tower_lab.gdlvl"], rooms: ["GDLM 86 tower rooms lab", "gdlm_86_tower_rooms_lab.gdlvl"],
-  faces: ["TowerOfSkill-GDWB", "gdlm_89_tower_of_faces.gdlvl"] };
+  faces: ["TowerOfSkill GDWB", "gdlm_89_tower_of_faces.gdlvl"] };
 // --side faces: GDLM 89, the designed tower (Evgeni 2026-11-29): the rooms tower, 5 floors normal -> hard -> harder -> insane
 // -> demon, each floor in its difficulty face's colours (towergen themeOf), the view zoomed out a bit, the colours fading to
 // the next floor's over each 3-2-1

@@ -180,6 +180,10 @@ function addSongs(ids, levelSave, dry, { mp3Only = false } = {}) {
 function prepare(f) {
   const rec = unpack(fs.readFileSync(f, "utf8"));
   let inner = rec.match(/<plist[^>]*><dict>([\s\S]*)<\/dict><\/plist>/)[1];
+  // GD's server refuses a name with anything but letters, digits and spaces (tools/gdname.js, 2026-12-01: every "-GDWB"
+  // release level failed to upload until renamed "... GDWB")
+  { const raw = nameOf(inner), nm = require("./gdname.js").clean(raw);
+    if (nm !== raw) { inner = inner.replace(/<k>k2<\/k><s>[^<]*<\/s>/, `<k>k2</k><s>${nm}</s>`); console.log(`name: "${raw}" -> "${nm}" (GD uploads only letters, digits, spaces)`); } }
   const name = nameOf(inner);
   const sd = specDesc(name);
   // the spec's short description wins over an old one in the file; either way it goes out with the signature
@@ -198,7 +202,7 @@ const levelString = inner => (inner.match(/<k>k4<\/k><s>([^<]*)<\/s>/) || [])[1]
 function hot(files, save, args, H = require("./hotinstall.js")) {
   if (args.includes("--slot")) { console.log("Geometry Dash is running: --slot needs it closed (or: node tools/install_queue.js add ...)."); return 3; }
   const ready = H.modReady();
-  // the mod's inbox installs only levels named "GDLM ..." (mods/gdlm-probe main.cpp); a release name (TowerOfSkill-GDWB,
+  // the mod's inbox installs only levels named "GDLM ..." (mods/gdlm-probe main.cpp); a release name (TowerOfSkill GDWB,
   // 2026-11-30: "failed ... only levels named GDLM") goes to the install queue instead, installed when GD closes
   if (ready.ok) { const other = files.filter(f => !/^GDLM/.test(prepare(f).name));
     if (other.length) { const rq = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "install_queue.js"), "add", ...other, "--by", "install.js"], { windowsHide: true, encoding: "utf8" });

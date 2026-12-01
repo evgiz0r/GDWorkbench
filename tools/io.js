@@ -38,6 +38,8 @@ const coinCount = level => Math.min(3, level.objects.filter(o => o.id === 1329).
 function setCoins(rec, level) { const n = coinCount(level); if (n) GD.setField(rec, "k64", "i", String(n)); else if (GD.dropField && GD.getField(rec, "k64") != null) GD.dropField(rec, "k64"); }
 function writeGdlvl(file, rec, level) {
   strip155(level); detailFix(level);
+  // a name GD's server accepts: letters, digits, spaces (tools/gdname.js; "-GDWB" names failed to upload, 2026-12-01)
+  const nm = GD.getField(rec, "k2"); if (nm != null) GD.setField(rec, "k2", "s", require("./gdname.js").clean(nm));
   GD.setField(rec, "k4", "s", pack(GD.serializeLevel(level)));
   GD.setField(rec, "k48", "i", String(level.objects.length));
   setCoins(rec, level);

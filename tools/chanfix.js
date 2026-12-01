@@ -1,6 +1,6 @@
 // node tools/chanfix.js <level.gdlvl> [...] [--fix]  -- colour channels GD does not have (it draws them WHITE)
 //
-// Evgeni 2026-11-30, ThroughHell-GDWB v5 in GD at 3%: "everything white something bad" -- the sky, the mountains, the glowing
+// Evgeni 2026-11-30, ThroughHell GDWB v5 in GD at 3%: "everything white something bad" -- the sky, the mountains, the glowing
 // cracks, the lava streams and fountains came out plain white. Their channels were 1150-1199 (structdeco / scenes/decochunk.js
 // pick them from 1150 up), and GD 2.2 has colour channels 1-999 plus the named ones 1000-1014 (BG, G1, Line, 3DL, Obj, P1, P2,
 // LBG, G2, Black, White, Lighter, MG, MG2) -- nothing above. The viewer draws any number, so nobody saw it before the game.
