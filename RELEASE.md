@@ -9,6 +9,12 @@ FamilyGuard-GDWB (field `upload` in the json; the end sign carries a small "GDWo
 version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
 viewer at that level, the level's thread), and a note box for him.
 
+## Release builds
+
+- **ThroughHell-GDWB: v5.19** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`), installed and
+  played: Evgeni 2026-12-01 "ok good enough". Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider
+  2x), 2% ending, no jump indicators; landskip / cliffspikes / gateseal / spiketop all 0. No more Hellgate rebuilds unless he asks.
+
 ## Files
 
 - `knowledge/release_levels.json` -- the data, by hand. **Each level's thread updates its own entry** when its state moves

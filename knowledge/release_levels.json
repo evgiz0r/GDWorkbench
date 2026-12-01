@@ -34,8 +34,8 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl",
-      "version": "v5.19",
-      "stage": "viewer",
+      "version": "v5.19 (release build: Evgeni 2026-12-01 \"ok good enough\")",
+      "stage": "checked",
       "thread": {
         "title": "Stitch full Hellgate end to end",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
