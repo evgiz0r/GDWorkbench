@@ -124,23 +124,27 @@ function closeBelow(map) {
   return g.map(l => l.join("")); }
 // a join with room around its portal (the judge's "abrupt switch": the mains keep ~0.37 s quiet before a mode change and
 // ~0.48 s after): lib/scenejoin.js's ramp with its first column held LEAD more columns and its last one TAIL more
-const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "extreme", extreme: "extreme" };
+const STEP = { easy: "normal", normal: "hard", hard: "harder", harder: "insane", insane: "extreme", extreme: "extreme" };   // insane added 2026-12-01 (it stepped to undefined)
 // TYPES THAT PLAY HARDER THAN THEIR TIER (Evgeni 2026-11-30: "stairpath is a bit underated in difficulty"): its hops land on
 // 1-wide blocks, which the difficulty model does not count yet, so it is built a tier under the section's
 // cube types too thin for the upper tiers (Evgeni 2026-11-30 on TowerOfSkill: "we should limit what we generate as we go higher,
 // some cube generators are way too easy"; tools/gencps.js, 6 seeds: closecube 0.9 and staircase 1.1-1.2 inputs/s at hard,
 // insane and extreme alike, against opencube 1.4-1.6 and my-mwz1637w / my-mwz2haf0 1.5-1.7): not picked above this tier
 const TYPE_MAX_TIER = { closecube: "hard", staircase: "hard" };
-const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "extreme", demon: "insane" }, TYPE_EASE = { "my-mwz1637w": 1 };
+const DOWN = { easy: "easy", normal: "easy", hard: "normal", harder: "hard", extreme: "harder", insane: "harder", demon: "insane" }, TYPE_EASE = { "my-mwz1637w": 1 };
 // brief.maxTier ("normal"): no section above it, no step past it (Evgeni 2026-11-29: "an easy/normal layout full hellgate")
-const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, extreme: 4 }; let TIER_CAP = null;
+const TRANK = { easy: 0, normal: 1, hard: 2, harder: 3, insane: 4, extreme: 5 }; let TIER_CAP = null;
 const capT = t => TIER_CAP && TRANK[t] > TRANK[TIER_CAP] ? TIER_CAP : t;
 // the presses a second a section should reach at its tier (rated levels: about 2 a second; the user: "not so sparse")
 // and a ceiling (Evgeni on GDLM 78 v10: the wave "too cps heavy compared to the rest ... the balance is wierd"): a seed over
 // CPS_CEIL x its tier's floor (a wave click weighing 1.3, a swing click 1.15, as the judge's "busy section") is scored down
 const CPS_CEIL = 1.4, CPS_W = { wave: 1.3, swing: 1.15 };
 const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "hard" }, WAVE_GAP = 7;
-const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, extreme: 2 };
+const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
+// MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
+// second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
+// hard ("sparse"), and towergen tries a floor again at a busier pace. tools/clickdensity.js checks finished levels.
+const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
 const STATIC_PORTAL_TYPES = new Set(["closecube", "staircase", "my-mwz1637w"]);
@@ -620,8 +624,16 @@ let build = function build(brief, o = {}) {
       // that keeps them, so the floor comes out within its limits on the first try
       const pr = c.ok ? (c.inputs || []).map(q => q[0]).sort((a, b) => a - b) : [], innerGap = pr.length > 1 ? Math.max(...pr.slice(1).map((x, i) => x - pr[i])) / BPS[s.speed] : 0;
       const overGap = brief.maxGap ? Math.max(0, innerGap - brief.maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
-      const dead = overGap + overTail > 0 ? 150 + Math.round(100 * (overGap + overTail)) : 0;
-      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}) (-${dead})`);
+      // SHORT CONNECTORS (Evgeni 2026-12-01 on TowerOfSkill v19: "connectors still bit too big. maybe we finish the layout way after
+      // the last jump lands"): brief.maxEdge caps every inner section's empty end and empty start after a join, brief.maxAcross the
+      // no-click stretch across a join (end + join + start); past them a seed is scored like dead time, so a seed with play up to
+      // its edges wins (tools/clickdensity.js reports the gaps across joins on a finished level)
+      const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
+      const overAcross = brief.maxAcross && prev ? Math.max(0, across - brief.maxAcross) : 0;
+      const dead = overGap + overTail + overEdge + overAcross > 0 ? 150 + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
+      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${brief.maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross}` : ""}) (-${dead})`);
+      const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
+      if (sparse) console.log(`   s${s.i} seed ${seed}: sparse, ${cpsOf(c).toFixed(2)} presses/s under ${minP} for ${gt || tier} (-${sparse})`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
       // generation"): a flying seed whose route rides its roof (top quarter over 35% of the way) or keeps to a few heights is
@@ -648,7 +660,7 @@ let build = function build(brief, o = {}) {
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - dead - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - dead - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -658,7 +670,7 @@ let build = function build(brief, o = {}) {
         if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
-        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
+        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
         const f = require("path").join(__dirname, "..", "local", "genreject", "results.jsonl"); require("fs").mkdirSync(require("path").dirname(f), { recursive: true });
         require("fs").appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }) + "\n"); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier };
@@ -1144,7 +1156,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
 if (require.main === module) {
   require("./heavy.js").claim();
