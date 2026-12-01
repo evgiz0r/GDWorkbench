@@ -42,7 +42,11 @@ function check(file, o = {}) {
       // cover: a 10-unit grid over the sign's box, cells under non-sign deco
       const nx = Math.max(1, Math.ceil((bx.x1 - bx.x0) / 10)), ny = Math.max(1, Math.ceil((bx.y1 - bx.y0) / 10)), cov = new Uint8Array(nx * ny);
       let who = null;
+      // GD draws by z layer (key 24: B5 -5 .. B1 3, T1 5 .. T4 11): deco on a layer under the sign's lowest is BEHIND it, not
+      // over it (GDLM 99 v3.3: B3 motes drifting behind a T3 / T4 end sign were called a 61% overlap)
+      const zl = q => +((q.props || {})[24] || 0), signZ = Math.min(...[...mem].map(i => zl(objs[i])));
       for (const e of list) { if (inSign.has(e.i) || e.a < 0.3 || play(e.i)) continue;
+        if (zl(e.q) < signZ) continue;
         if (e.a < 0.6) continue;   // faint glow and rays behind a sign are light, not a cover
         const r = (+e.q.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)), hw = e.w * c + e.h * sn, hh = e.w * sn + e.h * c;   // turned: its real box
         const ea = 4 * e.w * e.h; if (ea >= 3 * area) continue;
