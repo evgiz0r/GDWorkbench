@@ -231,11 +231,9 @@ function page(out) {
   try { fs.copyFileSync(path.join(ROOT, "knowledge", "layout_check.json"), path.join(out, "layout_check.json")); } catch (e) {}
   // the tab, with the scene join in front of it (lib/scenejoin.js: the same code node's layoutsections.joined() uses)
   // + the section generators (tools/sectiongen.js) for the board's 🎲, run in the page: its one need from
-  // layoutsections.js is grid(), shimmed here; the node-only parts sit behind require.main
-  const LSsrc = fs.readFileSync(path.join(__dirname, "layoutsections.js"), "utf8").replace(/\r\n/g, "\n"),   // CRLF checkouts (the PC) too
-    gridSrc = LSsrc.slice(LSsrc.indexOf("function grid("), LSsrc.indexOf("\n}\n", LSsrc.indexOf("function grid(")) + 3);
-  const SG = "window.SectionGen = (function () { const module = { exports: {} }; " + gridSrc + "\n const require = n => n === './layoutsections.js' || n === \"./layoutsections.js\" ? { grid, SECTIONS: [] } : {};\n"
-    + fs.readFileSync(path.join(__dirname, "sectiongen.js"), "utf8").replace(/^"use strict";/m, "") + "\n return module.exports; })();\n";
+  // layoutsections.js is grid(), shimmed; the node-only parts sit behind require.main (tools/pagebundle.js, shared with the
+  // layout lab and checked by tests/sectiongen_page.js)
+  const SG = require("./pagebundle.js").sectionGen();
   // + the physics (lib/gd.js .. lib/physics.js, lib/planreplay.js): the 🎲 piece's planned presses are replayed in the real
   // physics in the page and that path is drawn (Evgeni 2026-11-28: deaths on the page the node check never saw -- the page
   // drew each planner's own estimate)

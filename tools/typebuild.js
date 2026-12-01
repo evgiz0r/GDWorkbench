@@ -670,7 +670,8 @@ let build = function build(brief, o = {}) {
       // no-click stretch across a join (end + join + start); past them a seed is scored like dead time, so a seed with play up to
       // its edges wins (tools/clickdensity.js reports the gaps across joins on a finished level)
       const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
-      const overAcross = brief.maxAcross && prev ? Math.max(0, across - brief.maxAcross) : 0;
+      // default 1.6 s (the judge's limit) when the brief gives none (Clubstep v5, 2026-12-01: 7 joins over it, "the transitions are still long")
+      const overAcross = prev ? Math.max(0, across - (brief.maxAcross ?? 1.6)) : 0;
       // brief.hardDead (the jumper thread's rule, 2026-12-01: "more than 1.4 s with no click across a join, or more than 0.7 s empty at
       // a section's end"): over a limit ranks a seed below EVERY seed inside them (1000+), not just a step down
       const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
@@ -686,8 +687,16 @@ let build = function build(brief, o = {}) {
       // (corridorroom.js THREAT_MIN; sectiongen hazFill fills to THREAT_FILL on safe spots) ranks below every seed that has them
       const thr = cr && s.mode === "ship" ? require("./corridorroom.js").threatOfMap(z.map, c.route, s.mode) : null, thrMin = thr == null ? 0 : (require("./corridorroom.js").THREAT_MIN.ship[require("./corridorroom.js").tierOf(gt || tier)] || 0);
       const emptyC = thr != null && thr < thrMin ? 1000 + Math.round(100 * (thrMin - thr)) : 0;
+      // A WAVE TOO OPEN OR TOO STRAIGHT (Evgeni 2026-12-01 on Clubstep v5: "the wave is meh, its either too straightfly, or the
+      // space is too big"): a wave seed whose median room is 2+ rows over its tier's ROOM is scored down 60 a row past that, and
+      // its level flight counts three times the other modes' (below)
+      const openW = cr && s.mode === "wave" ? Math.max(0, cr.room - (require("./corridorroom.js").ROOM.wave[require("./corridorroom.js").tierOf(gt || tier)] + 2)) : 0, open = Math.round(60 * openW);
+      if (open) console.log(`   s${s.i} seed ${seed}: wave too open, ${cr.room} rows (-${open})`);
       if (emptyC) console.log(`   s${s.i} seed ${seed}: corridor too empty, ${thr.toFixed(2)} hazards near the flight per 10 columns (${tier} wants ${thrMin}+) (-${emptyC})`);
-      const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
+      // SPARSE IS A HARD REJECT (Evgeni 2026-12-01, the second time, on Clubstep v5: "some sections have waaaay less clicks than
+      // others (like 2 compared to 7)": its ball at 0.55 presses/s next to a swing at 2.4 was picked though scored down): a seed
+      // under its tier's MIN_PPS ranks below every seed over it (1000+); brief.hardSparse: false = the old soft score
+      const minP = MIN_PPS[gt || tier] ?? 0.8, sparse = c.ok && cpsOf(c) < minP ? (brief.hardSparse === false ? 0 : 1000) + Math.round(120 * (minP - cpsOf(c)) / minP) : 0;
       if (sparse) console.log(`   s${s.i} seed ${seed}: sparse, ${cpsOf(c).toFixed(2)} presses/s under ${minP} for ${gt || tier} (-${sparse})`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
@@ -715,7 +724,7 @@ let build = function build(brief, o = {}) {
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round(60 * ff.share) - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -725,7 +734,7 @@ let build = function build(brief, o = {}) {
         if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
-        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
+        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("wave too open", open); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
         require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k, gen: gArgs };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least

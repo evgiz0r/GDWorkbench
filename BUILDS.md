@@ -251,3 +251,20 @@ The stage times are also in local/timings.jsonl.
   clarity 10, flow 10; weak: transitions 1 (walked portals at the joins: cube -> ball, ball -> ufo, cube -> ship), variety
   0, the upside-down closecube 2 clicks in 6.4 s, and 9 s of no clicks after the drop (ending 4). tools/hellgate_build.js
   (the lego builder, v3-v12b) is retired for Hellgate.
+
+## GDLM 100 Clubstep, one prompt -> level, 2026-12-01 (tools/typebuild.js, briefs/100_clubstep.types.json)
+
+Evgeni's ask: "lets go with clubstep. Like 1:30 level" -- a test of one prompt to a level. Stopped at v5 (on main,
+PR 398): "no need to work on clubstep for now i wanted 1 prompt->level".
+- Times: cold build 27 min (4 modes) and 54 min (7 modes); after "Section rebuilds keep the fixers' work" (PERF.md):
+  cold 8 modes 43 min, `--section` of 2 sections 19 min, a make ~95 s (was ~220).
+- His verdict on v5: "solid", but colours not perfect, transitions still long, click density uneven ("like 2
+  compared to 7"), the wave too straight or too open, the UFO structure meh. v5 measured 0.55-2.4 presses/s per
+  section and 7 joins over 1.6 s with no click.
+- Generator changes landed after v5 (not yet built into a level): a section under the tier's MIN_PPS is a hard
+  reject (`brief.hardSparse: false` = soft), joins capped at `maxAcross` 1.6 s by default, waves scored down for
+  rows open past ROOM.wave + 2 and for flying level (flat flight x3 for waves). The next level built shows if they work.
+- Open, in GENERATOR_ISSUES.md: g029 wave lazy slides slidefix can't block, g030 a wave entry that kills a no-click
+  player with no hazard to remove, g031-g035 sparse sections, long joins, open / straight waves, a weak UFO structure
+  (no check yet), the palette.
+- The song is RobTop's, so this level can't be uploaded as is; a CC song is needed for that.

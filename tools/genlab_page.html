@@ -1,0 +1,341 @@
+<!-- LAYOUT LAB: the panel tools/genlab.js puts around the phone viewer build (tools/web.js). LAYOUTLAB.md.
+     Evgeni 2026-12-01: "a workbook specific about the layout generation ... 2 sections combined, i would be able to select two
+     sides and generate a 2 section. then we will see some stats - how long, how long without skips, how to add blockers, how
+     to make them balanced, which layouts are not working properly today".
+     Everything runs in the page: window.SectionGen (tools/sectiongen.js), PlanReplay, SceneJoin, Combo (lib/combo.js), the
+     viewer's GD (physics + difficulty). Viewer globals used: ALL, pick, L, t, P, playing, setPlay, syncSong, draw, lastTick,
+     BOARDHOST, phoneDb. -->
+<style>
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+#gl,#gl2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff)}
+.glw .glTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-right:150px}
+.glw h1.title{font-size:18px;margin:0;color:var(--cube,#3dffb0)}
+.glw .band{margin:8px 0;background:var(--panel,#160d33);border-radius:10px;padding:2px 12px}
+.glw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.glw .fold-h::before{content:"▾";color:var(--dim,#8b84b8);width:10px}
+.glw .band.folded .fold-h::before{content:"▸"}
+.glw .band.folded > .bd{display:none}
+.glw .ds{color:var(--dim,#8b84b8);font-size:12px}
+.glw button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff)}
+.glw button.main{background:#2b5cff;border-color:#2b5cff;font-weight:600}
+.glw button:disabled{opacity:.5}
+.glw select,.glw input{font:13px system-ui;padding:3px 5px;border-radius:6px;border:1px solid #3b2f73;background:#120b2c;color:var(--ink,#e8e4ff)}
+.glw input[type=number]{width:74px}
+.glw .sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:6px}
+.glw .side{background:#1d1342;border-radius:8px;padding:8px 10px;border-left:4px solid #6aa7ff}
+.glw .side.b{border-left-color:#ff9a3d}
+.glw .side .h{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
+.glw .side label{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:12px;color:var(--dim,#8b84b8)}
+.glw .side .cn{font-size:12px;color:var(--dim,#8b84b8);margin-top:4px;min-height:16px}
+.glw .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:8px}
+.glw details.more{display:inline-block}
+.glw details.more summary{list-style:none;font-size:13px;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;display:inline-block}
+.glw details.more[open] .mr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.glw #glSt{font-size:13px}
+.glw table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:8px}
+.glw th,.glw td{padding:3px 6px;border-bottom:1px solid #241a52;text-align:left;vertical-align:top}
+.glw th{color:var(--dim,#8b84b8);font-weight:500;font-size:12px}
+.glw td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.glw .ok{color:#3dffb0}.glw .bad{color:#ff5b82}.glw .warn{color:#ffd24d}
+.glw .chip{display:inline-block;padding:1px 7px;border-radius:9px;background:#231848;font-size:12px;margin:1px 3px 1px 0}
+.glw .chip.bad{background:#4a1530;color:#ffd0dc}.glw .chip.ok{background:#14402f;color:#c9ffe9}.glw .chip.warn{background:#463a12;color:#fff0b8}
+.glw .bar{display:inline-block;height:9px;border-radius:4px;background:#6aa7ff;vertical-align:middle}
+.glw .bar.b{background:#ff9a3d}
+.glw .how{background:#120b2c;border-radius:8px;padding:6px 10px;margin:4px 0 8px;font-size:13px}
+.glw textarea{width:100%;min-height:40px;background:#120b2c;color:var(--ink,#e8e4ff);border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px;resize:vertical;box-sizing:border-box}
+.glw .pw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;padding-bottom:8px}
+.glw .pwc{background:#1d1342;border-radius:8px;padding:6px 9px;font-size:13px}
+.glw .pwc .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#8b84b8)}
+#glFoldAll{margin-left:auto}
+@media (max-width:700px){.glw .glTop{padding-right:0}.glw .sides{grid-template-columns:1fr}}
+</style>
+<div id="gl" class="glw">
+  <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds">two generated sections, joined, made right here in the page</span><button id="glFoldAll" title="fold or open every section">fold all</button></div>
+  <div class="band" data-fold="gl-gen"><h2 class="fold-h" role="button" tabindex="0">Generate <span class="ds" id="glGenSum"></span></h2><div class="bd">
+    <div class="sides">
+      <div class="side a" data-side="A"><div class="h"><span>A · first</span><span class="ds" data-sst="A"></span></div><div data-form="A"></div><div class="cn" data-cn="A"></div></div>
+      <div class="side b" data-side="B"><div class="h"><span>B · second</span><span class="ds" data-sst="B"></span></div><div data-form="B"></div><div class="cn" data-cn="B"></div></div>
+    </div>
+    <div class="acts"><button class="main" id="glGo" title="make A and B, join them, open the combo in the viewer below">⚡ generate</button><button id="glNew" title="new random seeds on both sides, then generate">🎲 new seeds</button>
+      <details class="more" data-keep="gl-more"><summary>▸ more</summary><div class="mr"><button id="glBal" title="lower the harder side a tier (or raise the easier one) until the two are within 2.5x">⚖ balance it</button><button id="glBlk" title="the same seeds with sectiongen's blockers pass off and on, side by side">🧱 blockers off vs on</button><button id="glSwap" title="swap A and B">⇄ swap A / B</button><button id="glRandom" title="random types on both sides">🎰 random types</button></div></details>
+      <span id="glSt" class="ds"></span></div>
+  </div></div>
+</div>
+<!--LAB-SPLIT: the rest goes under the level's canvas (tools/genlab.js), so the combo is on screen without scrolling -->
+<div id="gl2" class="glw">
+<!--LAB-LIBS-->
+  <div class="band" data-fold="gl-stats"><h2 class="fold-h" role="button" tabindex="0">This combo <span class="ds" id="glStSum">nothing made yet</span></h2><div class="bd" id="glStats"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
+  <div class="band" data-fold="gl-hist"><h2 class="fold-h" role="button" tabindex="0">History <span class="ds" id="glHSum"></span></h2><div class="bd" id="glHist"></div></div>
+  <div class="band" data-fold="gl-broken"><h2 class="fold-h" role="button" tabindex="0">Which generators misbehave today <span class="ds" id="glBSum"></span></h2><div class="bd">
+    <div class="acts"><button class="main" id="glCheck" title="every type at normal and hard, 2 seeds each, made and checked in this page; rows stream in as they finish">🔬 live check, all types</button><span class="ds" id="glCkSt"></span></div>
+    <div id="glBroken"></div></div></div>
+  <div class="band" data-fold="gl-issues"><h2 class="fold-h" role="button" tabindex="0">Open play-test issues <span class="ds" id="glISum"></span></h2><div class="bd" id="glIssues"></div></div>
+  <div class="band pw-band" id="pagework" data-fold="gl-work"><h2 class="fold-h" role="button" tabindex="0">🛠 This page's work <span class="ds" id="pwsum"></span></h2><div class="bd"><div class="pw" id="pwbody"></div></div></div>
+  <div class="band" data-fold="gl-send"><h2 class="fold-h" role="button" tabindex="0">Notes to Claude <span class="ds" id="glSendSum"></span></h2><div class="bd" style="padding-bottom:8px"><textarea id="glNote" placeholder="a note on the lab or the combo on screen (saves as you type)"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="main" id="glSend" title="sends your note (with the combo on screen) to Claude">📨 send to Claude</button><span class="ds" id="glSendSt"></span></div></div></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const KEY = "genlab:v1", TPS = 240;
+  let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const saveView = () => { try { localStorage.setItem(KEY, JSON.stringify(VIEW)); } catch (e) {} };
+  VIEW.folds = VIEW.folds || { "gl-issues": true, "gl-work": true };
+  VIEW.sides = VIEW.sides || { A: { type: "opencube", tier: "normal", seed: 3, cols: 40, blk: "auto" }, B: { type: "flappy", tier: "normal", seed: 5, cols: 40, blk: "auto" } };
+  let DATA = null, DB = null, RUNS = [], CHECK = [], CUR = null, BUSY = false, PW = [], NOTE = null;
+  const yieldUI = () => new Promise(r => setTimeout(r, 0));
+  const ms = x => x < 1000 ? Math.round(x) + " ms" : (x / 1000).toFixed(1) + " s";
+  const hm = s => { try { return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+  const nameOf = k => ((DATA && DATA.types.find(t => t.key === k)) || {}).name || k;
+  const deps = () => ({ GD: window.GD, SJ: window.SceneJoin, PR: window.PlanReplay });
+  const rp = (z, o) => window.PlanReplay.replay(z, Object.assign(deps(), o || {}));
+
+  // ---- folds (PREFERENCES.md: every section folds, remembered, "fold all") ----
+  function applyFolds() { for (const b of document.querySelectorAll(".glw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]); }
+  document.addEventListener("click", e => { const h = e.target.closest && e.target.closest(".glw .fold-h"); if (!h) return;
+    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds(); });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("fold-h") && e.target.closest(".glw")) { e.preventDefault(); e.target.click(); } });
+  $("glFoldAll").onclick = () => { const bs = [...document.querySelectorAll(".glw [data-fold]")], all = bs.every(b => VIEW.folds[b.dataset.fold]);
+    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); };
+
+  // ---- the two side forms ----
+  function form(sd) { const s = VIEW.sides[sd], T = DATA.types;
+    return `<label>type <select data-k="type">${T.map(t => `<option value="${esc(t.key)}"${t.key === s.type ? " selected" : ""}>${esc(t.name)}${t.rating != null ? " ★" + t.rating : ""}</option>`).join("")}</select></label>`
+      + `<label>tier <select data-k="tier">${DATA.tiers.map(t => `<option${t === s.tier ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
+      + `<label>seed <input type="number" data-k="seed" value="${+s.seed}"></label>`
+      + `<label>length <select data-k="cols">${[24, 32, 40, 60, 80, 120].map(c => `<option value="${c}"${c === +s.cols ? " selected" : ""}>${c} cols · ${(c / 10.4).toFixed(1)} s</option>`).join("")}</select></label>`
+      + `<label title="sectiongen's blockers pass: auto = the share typebuild uses at this tier">blockers <select data-k="blk">${[["auto", "auto (by tier)"], ["off", "off"], ["max", "max (0.7)"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label>`; }
+  function renderForms() { for (const sd of ["A", "B"]) { document.querySelector(`[data-form="${sd}"]`).innerHTML = form(sd);
+    const t = DATA.types.find(q => q.key === VIEW.sides[sd].type); document.querySelector(`[data-cn="${sd}"]`).textContent = t ? t.concept : ""; } }
+  document.addEventListener("change", e => { const el = e.target, f = el.closest && el.closest("[data-form]"); if (!f) return;
+    const s = VIEW.sides[f.dataset.form]; s[el.dataset.k] = el.dataset.k === "seed" || el.dataset.k === "cols" ? +el.value : el.value; saveView();
+    if (el.dataset.k === "type") renderForms(); });
+
+  // ---- making one side: sectiongen in the page, as typebuild calls it (blockers / quick flips by tier, release windows) ----
+  function optsOf(s, over) { const blk = s.blk === "off" ? 0 : s.blk === "max" ? 0.7 : DATA.blockShare[s.tier] || 0;
+    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rp, pageSim: true, window: false, blockers: blk, quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true }, over || {}); }
+  // -> {z, ms: all seeds, keptMs: the kept seed alone, tries: seeds sectiongen made inside, thrown: [{seed, why}]}
+  async function makeSide(sd, s, over) {
+    const SG = window.SectionGen, thrown = []; let total = 0, seed = +s.seed, z = null, inner = 1;
+    for (let k = 0; k < 4; k++) { const o = optsOf(s, Object.assign({ seed }, over)), t0 = performance.now(); let err = null;
+      try { z = SG.make(s.type, o); } catch (e) { err = e; z = null; }
+      total += performance.now() - t0; await yieldUI();
+      if (z && z.planOk !== false && z.map) { inner = z.seedUsed ? Math.round((z.seedUsed - seed) / 7919) + 1 : 1;
+        if (inner > 1) thrown.push({ seed, why: `${inner - 1} seed(s) inside sectiongen died on their plan`, inner: true });
+        break; }
+      thrown.push({ seed, why: err ? "error: " + err.message : z && z.planDies ? `plan dies at col ${z.planDies.col} (${z.planDies.why || "?"})` : "no plan" }); seed += 1; z = null; }
+    if (!z) return { z: null, ms: total, keptMs: null, tries: thrown.length, thrown };
+    // the kept seed alone: made again from it (the time a first-try generation would have taken)
+    let keptMs = total; if (thrown.length) { const t0 = performance.now(); try { SG.make(s.type, optsOf(s, Object.assign({ seed: z.seedUsed || seed }, over))); } catch (e) {} keptMs = performance.now() - t0; await yieldUI(); }
+    return { z, ms: total, keptMs, seed: z.seedUsed || seed, tries: thrown.reduce((a, q) => a + (q.inner ? inner - 1 : 1), 0) + 1, thrown };
+  }
+
+  // ---- generate: A, B, join, open, then the stats as each one is measured ----
+  function status(m) { $("glSt").textContent = m; }
+  function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glBal", "glBlk", "glCheck"]) { const e = $(id); if (e) e.disabled = b; } }
+  async function generate(o = {}) {
+    if (BUSY) return; lock(true); const T0 = performance.now(), sides = JSON.parse(JSON.stringify(o.sides || VIEW.sides)), log = [];
+    try {
+      const C = window.Combo, GD = window.GD; let mA = null, mB = null, c = null, r = null, fix = null, joinRerolls = 0;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (!mA) { status("making A…"); document.querySelector('[data-sst="A"]').textContent = "making…"; mA = await makeSide("A", sides.A, o.overA); document.querySelector('[data-sst="A"]').textContent = mA.z ? ms(mA.ms) : "failed"; }
+        if (!mA.z) { status("A failed: " + (mA.thrown.slice(-1)[0] || {}).why); break; }
+        status("making B…"); document.querySelector('[data-sst="B"]').textContent = "making…"; mB = await makeSide("B", sides.B, o.overB); document.querySelector('[data-sst="B"]').textContent = mB.z ? ms(mB.ms) : "failed";
+        if (!mB.z) { status("B failed: " + (mB.thrown.slice(-1)[0] || {}).why); break; }
+        status("joining…"); await yieldUI();
+        const tj = performance.now(); c = C.build(mA.z, mB.z, deps()); r = C.play(c, GD);
+        if (!r.ok && r.where === "join") { status("the plans don't meet in the join: searching one input there…"); await yieldUI();
+          const f = C.fixJoin(c, GD); fix = { tries: f.tries, ok: !!f.events, ms: performance.now() - tj };
+          if (f.events) { c.evJ = f.events; c.events = c.events.concat(f.events).sort((p, q) => p.tick - q.tick); r = C.play(c, GD); } }
+        if (r.ok) break;
+        // not fixable: B again from the next seed (A stays), as typebuild rerolls the later section
+        log.push({ seedA: mA.seed, seedB: mB.seed, where: r.where, col: r.dieCol, why: r.why }); joinRerolls++; sides.B.seed = (mB.seed || +sides.B.seed) + 1; fix = null; }
+      const total = performance.now() - T0;
+      if (!c || !r || !r.ok) { status(`no combo that clears after ${joinRerolls} reroll(s) (${ms(total)})`); CUR = { failed: true, sides, mA, mB, log, total, joinRerolls }; render(); return; }
+      const n = RUNS.length + 1, nm = `lab ${n} · ${nameOf(sides.A.type)} + ${nameOf(sides.B.type)} (${sides.A.tier}/${sides.B.tier})${o.tag ? " · " + o.tag : ""}`;
+      const file = `lab/run${n}.gdlvl`, levelStr = GD.serializeLevel({ header: c.header, objects: c.objects });
+      CUR = { n, name: nm, file, at: new Date().toISOString(), sides, mA, mB, c, r, fix, log, joinRerolls, total, keptTotal: (mA.keptMs || 0) + (mB.keptMs || 0) + (fix ? fix.ms : 0), tag: o.tag || "" };
+      addEntry(nm, file, levelStr, c.events, r.ok);
+      if (!o.noOpen) openIn(file, 0, "play");
+      status(`made in ${ms(total)} · measuring…`); render();
+      // the stats, streamed: pace now, then skips, blockers, lazy, balance (the slow one, ~1-4 s)
+      CUR.pace = C.pace(c); render(); await yieldUI();
+      const t1 = performance.now(); CUR.skips = C.skips(c, GD); CUR.skipsMs = performance.now() - t1; render(); await yieldUI();
+      try { const B = window.SectionGenRequire("./blockers.js"), br = B.blockersOf(GD, c.world, c.events);
+        CUR.blk = { all: br, A: sideRows(br.rows, c, "A"), B: sideRows(br.rows, c, "B"), placedA: mA.z.blockers || [], placedB: mB.z.blockers || [] }; } catch (e) { CUR.blk = { err: e.message }; }
+      render(); await yieldUI();
+      CUR.lazy = C.lazy(c, GD); render(); await yieldUI();
+      status("difficulty of each side…"); await yieldUI();
+      try { CUR.bal = C.balance(c, GD); } catch (e) { CUR.bal = { err: e.message }; }
+      status(`done · ${ms(performance.now() - T0)} with the checks`); render(); saveRun(CUR);
+      return CUR;
+    } finally { lock(false); }
+  }
+  // blockers rows (tools/blockers.js) of one side: their gap starts inside its columns
+  function sideRows(rows, c, sd) { const a = c.tickAt(sd === "A" ? c.x0A : c.x0B) / TPS, b = c.tickAt(sd === "A" ? c.xJ1 : c.xJ2) / TPS, R = rows.filter(q => q.t >= a && q.t < b), n = R.length;
+    const f = k => n ? Math.round(100 * R.filter(k).length / n) : null; return { gaps: n, spam: f(q => q.spam), hold: f(q => q.hold), any: f(q => q.spam || q.hold), open: R.filter(q => !q.spam && !q.hold).map(q => q.t) }; }
+
+  // ---- the viewer: a combo is one more level in its list ----
+  function entryIndex(file) { return typeof ALL === "undefined" ? -1 : ALL.findIndex(l => l.file === file); }
+  function addEntry(name, file, level, events, ok) { if (typeof ALL === "undefined") return;
+    const e = { name, file, level, solution: { ok: !!ok, kind: "plan", events } }, k = entryIndex(file);
+    if (k >= 0) Object.assign(ALL[k], e); else { ALL.push(e); try { pick.add(new Option(name + "  —  " + file, ALL.length - 1)); } catch (x) {} } }
+  function openIn(file, at, how) { const k = entryIndex(file); if (k < 0) return;
+    try { if (typeof drawMode === "function" && DRAWM && DRAWM.on) drawMode(false); } catch (e) {}
+    const l = ALL[k], before = L; if (pick.value != k) { pick.value = k; pick.onchange(); }
+    try { $("pickName").textContent = l.name; } catch (e) {}
+    let tries = 0; const go = () => { if (ALL[pick.value] !== l) return;
+      if (!L || L === before || !L.path || L.path.length < 2) { if (++tries < 300) setTimeout(go, 100); return; }
+      if (at != null) { t = Math.max(0, Math.min(at, (L.path.length - 1) / P.TPS)); lastTick = -1; }
+      if (how === "you") { try { BOARDHOST.play("you"); } catch (e) {} return; }
+      playing = how === "play"; setPlay(); syncSong(playing); draw(); };
+    go(); }
+
+  // ---- rendering the combo's stats ----
+  const pct = v => v == null ? "–" : v + "%";
+  const cls = (v, good, bad) => v == null ? "" : v >= good ? "ok" : v <= bad ? "bad" : "warn";
+  function render() {
+    const R = CUR; if (!R) return;
+    if (R.failed) { $("glStSum").textContent = "no combo"; $("glStats").innerHTML = `<div class="how bad">No combo that clears. ${esc((R.log.slice(-1)[0] || {}).where || "")}</div>` + thrownTable(R); return; }
+    const c = R.c, secA = (c.xJ1 - c.x0A) * 30 / c.dx / TPS, secB = (c.xJ2 - c.x0B) * 30 / c.dx / TPS, lvl = R.r.seconds;
+    $("glStSum").textContent = `${R.name.replace(/^lab \d+ · /, "")} · ${lvl.toFixed(1)} s · made in ${ms(R.total)}`;
+    const thrownN = (R.mA.thrown.length + R.mB.thrown.length + R.joinRerolls);
+    let h = `<table><tr><th></th><th>A · ${esc(nameOf(R.sides.A.type))} <span class="ds">${R.c.modeA} · ${R.sides.A.tier} · seed ${R.mA.seed}</span></th><th>join</th><th>B · ${esc(nameOf(R.sides.B.type))} <span class="ds">${R.c.modeB} · ${R.sides.B.tier} · seed ${R.mB.seed}</span></th><th>combo</th></tr>`;
+    h += `<tr><td>generation, all seeds</td><td class="n">${ms(R.mA.ms)}</td><td class="n">${R.fix ? ms(R.fix.ms) : "–"}</td><td class="n">${ms(R.mB.ms)}</td><td class="n"><b>${ms(R.total)}</b> <span class="ds">(with rerolls)</span></td></tr>`;
+    h += `<tr><td>generation, kept seeds only</td><td class="n">${ms(R.mA.keptMs)}</td><td class="n">${R.fix ? ms(R.fix.ms) : "–"}</td><td class="n">${ms(R.mB.keptMs)}</td><td class="n"><b>${ms(R.keptTotal)}</b> <span class="ds">(no thrown seeds)</span></td></tr>`;
+    h += `<tr><td>seeds thrown</td><td class="n ${R.mA.thrown.length ? "warn" : "ok"}">${R.mA.tries - 1}</td><td class="n ${R.joinRerolls ? "warn" : ""}">${R.fix ? (R.fix.ok ? `fixed (${R.fix.tries} tries)` : "no fix") : "clean"}${R.joinRerolls ? ` · ${R.joinRerolls} B reroll(s)` : ""}</td><td class="n ${R.mB.thrown.length ? "warn" : "ok"}">${R.mB.tries - 1}</td><td class="n">${thrownN}</td></tr>`;
+    if (R.pace) h += `<tr><td>length · presses</td><td class="n">${secA.toFixed(1)} s · ${R.pace.A.presses} (${R.pace.A.pps}/s)</td><td class="n">${R.pace.joinPresses}</td><td class="n">${secB.toFixed(1)} s · ${R.pace.B.presses} (${R.pace.B.pps}/s)</td><td class="n">${lvl.toFixed(1)} s</td></tr>`
+      + `<tr><td>longest wait for a press</td><td class="n ${R.pace.A.maxGap > 1.2 ? "warn" : ""}">${R.pace.A.maxGap} s</td><td></td><td class="n ${R.pace.B.maxGap > 1.2 ? "warn" : ""}">${R.pace.B.maxGap} s</td><td class="ds">limit 1.2 s inside a piece</td></tr>`;
+    const skA = (R.skips || []).filter(q => q.side === "A"), skB = (R.skips || []).filter(q => q.side === "B"), skJ = (R.skips || []).filter(q => q.side !== "A" && q.side !== "B");
+    if (R.skips) h += `<tr><td>skippable presses</td><td class="n ${skA.length ? "bad" : "ok"}">${skA.length}${jumps(skA)}</td><td class="n">${skJ.length}${jumps(skJ)}</td><td class="n ${skB.length ? "bad" : "ok"}">${skB.length}${jumps(skB)}</td><td class="n">${R.skips.length} <span class="ds">(${ms(R.skipsMs)})</span></td></tr>`;
+    if (R.lazy) h += `<tr><td>lazy (clears with no press / held)</td><td colspan="3" class="${R.lazy.noPress || R.lazy.held ? "bad" : "ok"}">${R.lazy.noPress ? "clears with NO press" : "no press dies ✓"} · ${R.lazy.held ? "clears HELD all the way" : "held dies ✓"}</td><td></td></tr>`;
+    if (R.blk && !R.blk.err) h += `<tr><td>blocked gaps (spam / hold)</td><td class="n">${R.blk.A.gaps} gaps: <span class="${cls(R.blk.A.spam, 60, 25)}">${pct(R.blk.A.spam)}</span> / <span class="${cls(R.blk.A.hold, 60, 25)}">${pct(R.blk.A.hold)}</span></td><td></td><td class="n">${R.blk.B.gaps} gaps: <span class="${cls(R.blk.B.spam, 60, 25)}">${pct(R.blk.B.spam)}</span> / <span class="${cls(R.blk.B.hold, 60, 25)}">${pct(R.blk.B.hold)}</span></td><td class="n">blockers placed: ${R.blk.placedA.length} + ${R.blk.placedB.length}</td></tr>`;
+    if (R.bal && !R.bal.err) { const mx = Math.max(R.bal.A.rate, R.bal.B.rate, 0.005);
+      h += `<tr><td>difficulty (v2 cost a second)</td><td class="n"><span class="bar" style="width:${Math.round(80 * R.bal.A.rate / mx)}px"></span> ${R.bal.A.rate}</td><td></td><td class="n"><span class="bar b" style="width:${Math.round(80 * R.bal.B.rate / mx)}px"></span> ${R.bal.B.rate}</td><td class="n ${R.bal.ok ? "ok" : "bad"}">${R.bal.ratio}x apart ${R.bal.ok ? "✓" : "· unbalanced"} <span class="ds">${R.bal.label || ""} ${R.bal.stars != null ? "· " + R.bal.stars + "★" : ""}</span></td></tr>`; }
+    else if (R.bal && R.bal.err) h += `<tr><td>difficulty</td><td colspan="4" class="bad">${esc(R.bal.err)}</td></tr>`;
+    else h += `<tr><td>difficulty</td><td colspan="4" class="ds">measuring…</td></tr>`;
+    h += `</table>`;
+    h += hows(R) + thrownTable(R);
+    $("glStats").innerHTML = h;
+  }
+  const jumps = list => list.length ? " " + list.slice(0, 4).map(q => `<button data-at="${Math.max(0, q.t - 0.8)}" title="open the combo just before this press">⏱ ${q.t}s</button>`).join("") : "";
+  // "how to add blockers" / "how to make them balanced": what the numbers above mean and the knob that moves them
+  function hows(R) { let h = "";
+    if (R.blk && !R.blk.err) { const s = R.sides, sh = sd => s[sd].blk === "off" ? 0 : s[sd].blk === "max" ? 0.7 : DATA.blockShare[s[sd].tier] || 0;
+      const open = ["A", "B"].flatMap(sd => R.blk[sd].open.slice(0, 3).map(t => `<button data-at="${Math.max(0, t - 0.5)}">⏱ ${sd} ${t}s</button>`)).join(" ");
+      h += `<div class="how"><b>Blockers.</b> A blocker is a spike or block put where a spammed tap (or a press held too long) dies, so the gap between two presses can't be cheesed (tools/blockers.js). sectiongen's blockers pass puts them in a share of the gaps: A ${sh("A")}, B ${sh("B")} at these tiers (typebuild's table: ${Object.entries(DATA.blockShare).map(([k, v]) => k + " " + v).join(", ")}). Asked for (that share of the gaps of 2.5+ columns): A ${wantOf(R.mA.z, sh("A"))}, B ${wantOf(R.mB.z, sh("B"))}; placed: A ${R.blk.placedA.length}, B ${R.blk.placedB.length}${wantOf(R.mA.z, sh("A")) + wantOf(R.mB.z, sh("B")) > R.blk.placedA.length + R.blk.placedB.length ? " (fewer: the pass skips a gap a wrong press already dies in, or one where a wrong press changes nothing, or where it finds no free cell off the route)" : ""}. ${open ? "Gaps still open to spam and hold: " + open : "No gap is open to both."} To add more, set <i>blockers</i> to max on a side, or press 🧱 to see off vs on with the same seeds.</div>`; }
+    if (R.bal && !R.bal.err) { const hd = R.bal.harder, ez = hd === "A" ? "B" : "A", ti = DATA.tiers;
+      const down = ti.indexOf(R.sides[hd].tier) > 0 ? ti[ti.indexOf(R.sides[hd].tier) - 1] : null, up = ti.indexOf(R.sides[ez].tier) < ti.length - 1 ? ti[ti.indexOf(R.sides[ez].tier) + 1] : null;
+      h += `<div class="how"><b>Balance.</b> ${R.bal.ok ? `The two sides are ${R.bal.ratio}x apart: within 2.5x, fine (tools/secbalance.js's rule).` : `${hd} is ${R.bal.ratio}x harder than ${ez} (over 2.5x). ${down ? `Lower ${hd} to ${down}` : ""}${down && up ? " or " : ""}${up ? `raise ${ez} to ${up}` : ""}, or press ⚖ balance it (it steps the tiers and remakes only the side it changes).`} The same type at one tier is not always the same difficulty: the generators are calibrated per type (sectiongen TYPE_EASE).</div>`; }
+    return h; }
+  // blockers the pass is asked for: sectiongen blockers() takes round(share x gaps of 2.5+ columns between presses)
+  function wantOf(z, share) { const P = (z && z.presses) || [], a = p => [].concat(p)[0], b = p => Array.isArray(p) ? p[1] : a(p); let n = 0;
+    for (let i = 0; i + 1 < P.length; i++) if (a(P[i + 1]) - b(P[i]) >= 2.5) n++; return Math.round(share * n); }
+  function thrownTable(R) { const rows = [].concat((R.mA ? R.mA.thrown : []).map(q => ["A", q.seed, q.why]), (R.mB ? R.mB.thrown : []).map(q => ["B", q.seed, q.why]), (R.log || []).map(q => ["join", `A ${q.seedA} / B ${q.seedB}`, `dies in ${q.where} at col ${q.col} (${q.why || "?"})`]));
+    return rows.length ? `<div class="ds">thrown on the way:</div><table>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">seed ${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table>` : ""; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-at]"); if (!b || !CUR || !CUR.file) return; openIn(CUR.file, +b.dataset.at, null); });
+
+  // ---- history (db "labruns": Claude reads it) ----
+  function runDoc(R) { const sd = (s, m) => ({ type: s.type, tier: s.tier, seed: m.seed, cols: s.cols, blk: s.blk, ms: Math.round(m.ms), keptMs: Math.round(m.keptMs), tries: m.tries, thrown: m.thrown });
+    return { n: R.n, at: R.at, name: R.name, tag: R.tag, A: sd(R.sides.A, R.mA), B: sd(R.sides.B, R.mB), ms: Math.round(R.total), keptMs: Math.round(R.keptTotal), joinFix: R.fix, joinRerolls: R.joinRerolls,
+      seconds: +R.r.seconds.toFixed(2), pace: R.pace, skips: (R.skips || []).length, lazy: R.lazy, blk: R.blk && !R.blk.err ? { A: R.blk.A, B: R.blk.B, placed: [R.blk.placedA.length, R.blk.placedB.length] } : null, bal: R.bal }; }
+  async function saveRun(R) { const d = runDoc(R); RUNS.push(R); renderHist();
+    if (DB) try { await DB.collection("labruns").doc((VIEW.who || (VIEW.who = Math.random().toString(36).slice(2, 7))) + "-" + Date.now()).set(JSON.parse(JSON.stringify(d))); saveView(); } catch (e) {} }
+  function renderHist() { $("glHSum").textContent = RUNS.length ? RUNS.length + " this visit" : "";
+    $("glHist").innerHTML = RUNS.length ? `<table><tr><th>#</th><th>combo</th><th>made in</th><th>kept only</th><th>thrown</th><th>skips</th><th>balance</th><th></th></tr>${RUNS.slice().reverse().map(R => `<tr><td>${R.n}</td><td>${esc(R.name.replace(/^lab \d+ · /, ""))}</td><td class="n">${ms(R.total)}</td><td class="n">${ms(R.keptTotal)}</td><td class="n">${R.mA.tries - 1 + R.mB.tries - 1 + R.joinRerolls}</td><td class="n">${R.skips ? R.skips.length : "…"}</td><td class="n ${R.bal && R.bal.ok ? "ok" : R.bal ? "bad" : ""}">${R.bal && !R.bal.err ? R.bal.ratio + "x" : "…"}</td><td><button data-run="${R.n}">▶</button></td></tr>`).join("")}</table>` : `<div class="ds" style="padding-bottom:8px">Combos you make show here.</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; render(); openIn(R.file, 0, "play"); });
+
+  // ---- buttons ----
+  $("glGo").onclick = () => generate();
+  $("glNew").onclick = () => { for (const sd of ["A", "B"]) VIEW.sides[sd].seed = 1 + Math.floor(Math.random() * 99999); saveView(); renderForms(); generate(); };
+  $("glSwap").onclick = () => { const a = VIEW.sides.A; VIEW.sides.A = VIEW.sides.B; VIEW.sides.B = a; saveView(); renderForms(); };
+  $("glRandom").onclick = () => { const T = DATA.types; for (const sd of ["A", "B"]) { VIEW.sides[sd].type = T[Math.floor(Math.random() * T.length)].key; VIEW.sides[sd].seed = 1 + Math.floor(Math.random() * 99999); } saveView(); renderForms(); generate(); };
+  // ⚖ balance: step the harder side down a tier (or the easier one up) and remake, up to 4 steps, each step shown
+  $("glBal").onclick = async () => { if (!CUR || CUR.failed) await generate(); const ti = DATA.tiers;
+    for (let k = 0; k < 4 && CUR && CUR.bal && !CUR.bal.err && !CUR.bal.ok; k++) { const hd = CUR.bal.harder, ez = hd === "A" ? "B" : "A", s = VIEW.sides;
+      const i = ti.indexOf(s[hd].tier), j = ti.indexOf(s[ez].tier);
+      if (i > 0) s[hd].tier = ti[i - 1]; else if (j < ti.length - 1) s[ez].tier = ti[j + 1]; else break;
+      saveView(); renderForms(); status(`balance step ${k + 1}: ${hd} ${s[hd].tier}, ${ez} ${s[ez].tier}`); await generate({ tag: "balance step " + (k + 1) }); }
+    status(CUR && CUR.bal && CUR.bal.ok ? `balanced: ${CUR.bal.ratio}x apart` : "could not balance in 4 steps: the types differ more than a tier can fix"); };
+  // 🧱 the same seeds with the blockers pass off, then on (max): two combos in the viewer, the blocked shares side by side
+  $("glBlk").onclick = async () => { const base = JSON.parse(JSON.stringify(VIEW.sides));
+    const off = JSON.parse(JSON.stringify(base)); off.A.blk = off.B.blk = "off"; const on = JSON.parse(JSON.stringify(base)); for (const sd of ["A", "B"]) if (on[sd].blk === "off") on[sd].blk = "auto";
+    const R0 = await generate({ sides: off, tag: "blockers off", noOpen: true }), R1 = await generate({ sides: on, tag: "blockers " + on.A.blk });
+    if (R0 && R1 && R0.blk && R1.blk && !R0.blk.err && !R1.blk.err) status(`blockers off -> on: spam blocked A ${pct(R0.blk.A.spam)} -> ${pct(R1.blk.A.spam)}, B ${pct(R0.blk.B.spam)} -> ${pct(R1.blk.B.spam)}; hold A ${pct(R0.blk.A.hold)} -> ${pct(R1.blk.A.hold)}, B ${pct(R0.blk.B.hold)} -> ${pct(R1.blk.B.hold)}`); };
+
+  // ---- which generators misbehave: the logs (data.json) + the live check ----
+  function renderBroken() {
+    const H = DATA.health, per = H.per, live = {};
+    for (const q of CHECK) { const e = live[q.type] = live[q.type] || { n: 0, bad: 0, notes: new Set(), ms: [] }; e.n++; e.ms.push(q.ms); if (q.verdict !== "ok") e.bad++; for (const x of q.problems) e.notes.add(x); }
+    const score = t => { const p = per[t.key] || {}, l = live[t.key]; let s = 0; if (l) s += 10 * l.bad / l.n; if (p.gencheck) s += p.gencheck.noplan + p.gencheck.flags.length * 0.5; s += (p.fixes || []).reduce((a, f) => a + f[1], 0) / 40; return s; };
+    const T = DATA.types.slice().sort((a, b) => score(b) - score(a));
+    $("glBSum").textContent = CHECK.length ? `live: ${Object.values(live).filter(l => l.bad).length} of ${Object.keys(live).length} types with a problem` : `from the logs · ${H.seeds} seeds in the reject log`;
+    $("glBroken").innerHTML = `<table><tr><th>type</th><th>★</th><th>live check here</th><th>thrown by typebuild (share of seeds)</th><th>patched / rerolled after the build</th><th>gencheck</th></tr>`
+      + T.map(t => { const p = per[t.key] || {}, l = live[t.key];
+        const lv = l ? `<span class="chip ${l.bad ? "bad" : "ok"}">${l.n - l.bad}/${l.n} ok</span> <span class="ds">${ms(l.ms.reduce((a, b) => a + b, 0) / l.ms.length)} each</span><br>${[...l.notes].map(x => `<span class="chip bad">${esc(x)}</span>`).join("")}` : `<span class="ds">not run</span>`;
+        return `<tr><td><b>${esc(t.name)}</b><div class="ds">${esc(t.key)}</div></td><td class="n">${t.rating != null ? t.rating : "–"}</td><td>${lv}</td><td>${(p.thrown || []).map(([k, v]) => `<span class="chip ${v >= 80 ? "bad" : v >= 40 ? "warn" : ""}">${esc(k)} ${v}%</span>`).join("") || "<span class='ds'>–</span>"}${p.seeds ? `<div class="ds">${p.seeds} seeds, ${p.clean} clean</div>` : ""}</td><td>${(p.fixes || []).map(([k, v]) => `<span class="chip warn">${esc(k)} ${v}</span>`).join("") || "<span class='ds'>–</span>"}</td><td>${p.gencheck ? p.gencheck.flags.map(([k, v]) => `<span class="chip">${esc(k)} ${v}%</span>`).join("") + `<div class="ds">${esc(p.gencheck.at || "")}</div>` : "<span class='ds'>–</span>"}</td></tr>`; }).join("") + `</table>`
+      + `<div class="ds" style="padding-bottom:8px">Live check: each type at normal and hard, seeds 1-2, made in this page and checked: its plan clears, it can't be cleared with no press or held, no press can be left out, the blocked share of its gaps. "Thrown" and "patched" come from typebuild's log of real builds (knowledge/genissues/rejects.jsonl); gencheck from knowledge/gencheck.json (its date shows how old).</div>`;
+    const R = H.rank || []; $("glISum").textContent = `${H.issues.length} not fixed at the source`;
+    $("glIssues").innerHTML = `<table>${H.issues.map(q => `<tr><td class="n">${esc(q.id)}</td><td>${esc(q.family || "")}<div class="ds">${esc(q.level || "")} · ${esc(q.at || "")} · ${esc(q.fixedAt)}</div></td><td>${esc(q.seen || "")}<div class="ds">${esc(q.cause || "")}</div></td></tr>`).join("")}</table>`
+      + `<div class="ds">The ranked list (GENERATOR_ISSUES.md, tools/genissues.js):</div><table>${R.map((r, i) => `<tr><td class="n">${i + 1}</td><td><span class="chip">${esc(r.kind)}</span> ${esc(r.what)}</td><td class="ds">${esc(r.detail)}</td></tr>`).join("")}</table>`;
+  }
+  $("glCheck").onclick = async () => { if (BUSY) return; lock(true); CHECK = []; const C = window.Combo, GD = window.GD, T = DATA.types, tiers = ["normal", "hard"], seeds = [1, 2], N = T.length * tiers.length * seeds.length; let k = 0;
+    try { for (const s of seeds) for (const tier of tiers) for (const t of T) { k++; $("glCkSt").textContent = `${k} / ${N}: ${t.name} ${tier} seed ${s}…`; await yieldUI();
+        const row = { type: t.key, tier, seed: s, problems: [], at: new Date().toISOString() }, t0 = performance.now();
+        let m = null; try { m = await makeSide("C", { type: t.key, tier, seed: s, cols: 40, blk: "auto" }); } catch (e) { row.problems.push("error: " + e.message); }
+        row.ms = Math.round(performance.now() - t0);
+        if (m && m.z) { row.tries = m.tries; if (m.tries > 1) row.problems.push(`${m.tries - 1} seed(s) died`);
+          try { const c = C.build(m.z, null, deps()), r = C.play(c, GD); row.planOk = r.ok;
+            if (!r.ok) row.problems.push(`plan dies ${r.where} col ${r.dieCol}`);
+            else { const lz = C.lazy(c, GD); if (lz.noPress) row.problems.push("clears with no press"); if (lz.held) row.problems.push("clears held");
+              const sk = C.skips(c, GD); row.skips = sk.length; if (sk.length) row.problems.push(`${sk.length} skippable press(es)`);
+              try { const br = window.SectionGenRequire("./blockers.js").blockersOf(GD, c.world, c.events); row.blocked = br.any; if (br.gaps >= 3 && tier === "hard" && br.any < 0.25) row.problems.push(`few blockers (${Math.round(100 * br.any)}%)`); } catch (e) {}
+              const pc = C.pace(c); row.pps = pc.A.pps; row.maxGap = pc.A.maxGap; if (pc.A.maxGap > 1.6) row.problems.push(`${pc.A.maxGap} s with no press`); } }
+          catch (e) { row.problems.push("check error: " + e.message); } }
+        else if (m) row.problems.push("no piece: " + ((m.thrown.slice(-1)[0] || {}).why || "?"));
+        row.verdict = row.problems.length ? "bad" : "ok"; CHECK.push(row); renderBroken();
+        if (DB) try { await DB.collection("labcheck").doc(`${t.key}-${tier}-${s}`).set(JSON.parse(JSON.stringify(row))); } catch (e) {} }
+      const bad = CHECK.filter(q => q.verdict !== "ok").length; $("glCkSt").textContent = `done: ${bad} of ${CHECK.length} pieces with a problem (${hm(new Date().toISOString())})`; }
+    finally { lock(false); } };
+
+  // ---- this page's work (db pagework, PREFERENCES.md) ----
+  function renderWork() { const day = Date.now() - 24 * 3600e3, items = PW.filter(w => w.state !== "done" || Date.parse(w.done_at || w.at || 0) > day), ord = { doing: 0, waiting: 1, todo: 2, done: 3 };
+    items.sort((a, b) => (ord[a.state] ?? 4) - (ord[b.state] ?? 4));
+    $("pwsum").textContent = `${items.filter(i => i.state === "doing").length} in progress · ${items.filter(i => i.state === "todo" || i.state === "waiting").length} to do · ${items.filter(i => i.state === "done").length} done`;
+    $("pwbody").innerHTML = items.length ? items.map(w => `<div class="pwc"><div class="k">${esc({ doing: "in progress", waiting: "waiting", todo: "to do", done: "done" }[w.state] || w.state)}</div><b>${esc(w.title)}</b>${w.about ? `<div class="ds">${esc(w.about)}</div>` : ""}${w.est_min ? `<div class="ds">~${w.est_min} min${w.basis ? " (" + esc(w.basis) + ")" : ""}</div>` : ""}</div>`).join("") : `<div class="ds">nothing open</div>`; }
+
+  // ---- notes: autosave, 📨 send (with the combo on screen) ----
+  let nt = null, lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  const say = m => { $("glSendSt").textContent = m; };
+  $("glNote").addEventListener("input", () => { say("…"); clearTimeout(nt); nt = setTimeout(async () => { NOTE = { id: "lab", note: $("glNote").value, at: new Date().toISOString(), sentAt: NOTE && NOTE.sentAt };
+    if (!DB) { say("not saved: no database on this page"); return; } try { await DB.collection("notes").doc("lab").set(JSON.parse(JSON.stringify(NOTE))); say("saved"); } catch (x) { say("not saved: " + (x && (x.code || x.message) || x)); } }, 700); });
+  $("glSend").onclick = async () => { const text = $("glNote").value.trim(); if (!text) { say("nothing to send"); return; }
+    if (NOTE && NOTE.sentAt && NOTE.sentAt >= NOTE.at) { say("already sent"); return; }
+    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say(`sending in ${Math.ceil(wait / 1000)} s (the app needs a pause after typing)`); setTimeout(() => $("glSend").click(), wait); return; }
+    const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
+    if (!CM || !CM.sendToClaude) { say("no link to Claude here: open this page in the Claude app"); return; }
+    const ctx = CUR && !CUR.failed ? `\n(on screen: ${CUR.name}; A ${CUR.sides.A.type} ${CUR.sides.A.tier} seed ${CUR.mA.seed} ${CUR.sides.A.cols} cols, B ${CUR.sides.B.type} ${CUR.sides.B.tier} seed ${CUR.mB.seed} ${CUR.sides.B.cols} cols; viewer time ${typeof t === "number" ? t.toFixed(1) : "?"} s)` : "";
+    try { const can = CM.canSendToClaude ? await CM.canSendToClaude() : "available"; if (can !== "available") { say("not sent (" + can + ")"); return; }
+      await CM.sendToClaude({ anchor: await CM.anchorFor($("glSend")), text: ("📝 layout lab note:\n" + text + ctx).slice(0, 4000) }); }
+    catch (x) { say("not sent (" + (x && (x.code || x.message) || x) + "): try again in a few seconds"); return; }
+    NOTE = Object.assign({ id: "lab", note: text, at: new Date().toISOString() }, NOTE || {}, { sentAt: new Date().toISOString() });
+    if (DB) try { await DB.collection("notes").doc("lab").set(JSON.parse(JSON.stringify(NOTE))); } catch (x) {} say("sent to Claude ✓ " + hm(NOTE.sentAt)); };
+
+  // ---- load ----
+  window.addEventListener("load", async () => {
+    try { DATA = await (await fetch("data.json", { cache: "no-store" })).json(); } catch (e) { DATA = null; }
+    if (!DATA || !window.SectionGen || !window.Combo) { $("glSt").textContent = "the lab's code did not load: " + (!DATA ? "data.json" : !window.SectionGen ? "sectiongen.js" : "lib/combo.js"); return; }
+    for (const sd of ["A", "B"]) if (!DATA.types.some(t => t.key === VIEW.sides[sd].type)) VIEW.sides[sd].type = DATA.types[0].key;
+    renderForms(); renderHist(); renderBroken(); applyFolds();
+    $("glGenSum").textContent = `${DATA.types.length} generators · data from ${hm(DATA.at)} ${new Date(DATA.at).toLocaleDateString()}`;
+    DB = typeof phoneDb === "function" ? await phoneDb().catch(() => null) : null;
+    if (DB) { try { PW = (await DB.collection("pagework").get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))); } catch (e) {}
+      try { const d = (await DB.collection("notes").doc("lab").get()); const v = d && (d.exists === undefined || d.exists) && d.data ? d.data() : null; if (v) { NOTE = JSON.parse(JSON.stringify(v)); if (!$("glNote").value) $("glNote").value = NOTE.note || ""; } } catch (e) {}
+      try { CHECK = (await DB.collection("labcheck").get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))); if (CHECK.length) { renderBroken(); const at = CHECK.map(q => q.at).sort().pop(); $("glCkSt").textContent = `last live check ${hm(at)} ${new Date(at).toLocaleDateString()}`; } } catch (e) {} }
+    renderWork();
+  });
+})();
+</script>
