@@ -53,6 +53,11 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   LEVELPAGE.md. Send the section's link (`<page>#s3`) the moment it lands.
 - **Show a level in the viewer, a bit zoomed out,** so he can ✎ mark it. Don't send links while he is already working in
   the viewer. (2026-11-25)
+- **A layout to look at or edit goes out as one of our layout tools, never a picture** (2026-12-01, after spotmap SVGs of
+  TowerOfSkill's ship / wave: "when i ask to edit a layout i dont want a picture obviously i want one of the tools we have to
+  view generate edit layouts"; "you give me pictures so you get pictures"). Send the viewer link he can ✎ mark in
+  (`node tools/link.js <level> --zoom 0.5 --beats --md`, at the spot with `--t`), the level page section or the catalogue's
+  🎲 generator / board -- not spotmap / levelmap images. A picture only beside the link, when it says more.
 
 ## Messages
 

@@ -18,11 +18,11 @@ function measure(key, o = {}) {
   const log = console.log; console.log = () => {}; let c; try { c = LC.check(Object.assign({ key, noNatural: true }, q)); } finally { console.log = log; }
   const w = q.map[0].length, bps = BPS[q.speed || o.speed || "1x"] || BPS["1x"], g = gaps(c.inputs, w, bps);
   const last = (c.inputs || []).flat().reduce((a, b) => Math.max(a, b), -1);
-  return { key, mode: q.mode, seed: o.seed, tier: o.tier, ok: !!c.ok, w, presses: g.n, head: +g.head.toFixed(2), tail: +g.tail.toFixed(2), lastCol: +last.toFixed(1) };
+  return { key, mode: q.mode, seed: o.seed, tier: o.tier, ok: !!c.ok, kept: q.keptForTime || 0, forced: q.forcedForTime || 0, w, presses: g.n, head: +g.head.toFixed(2), tail: +g.tail.toFixed(2), lastCol: +last.toFixed(1) };
 }
 const pct = (a, p) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 function summary(rows) { const by = {}; for (const r of rows) if (!r.skip && r.ok) (by[r.key] = by[r.key] || []).push(r);
-  return Object.entries(by).map(([k, a]) => ({ key: k, mode: a[0].mode, n: a.length, tailMed: pct(a.map(r => r.tail), 0.5), tailP90: pct(a.map(r => r.tail), 0.9), over: +(a.filter(r => r.tail > EDGE_S).length / a.length).toFixed(2), headMed: pct(a.map(r => r.head), 0.5) })); }
+  return Object.entries(by).map(([k, a]) => ({ key: k, mode: a[0].mode, n: a.length, tailMed: pct(a.map(r => r.tail), 0.5), tailP90: pct(a.map(r => r.tail), 0.9), over: +(a.filter(r => r.tail > EDGE_S).length / a.length).toFixed(2), pass35: +(a.filter(r => r.tail <= 0.35).length / a.length).toFixed(2), headMed: pct(a.map(r => r.head), 0.5) })); }
 module.exports = { gaps, measure, summary, EDGE_S };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
@@ -34,5 +34,5 @@ if (require.main === module) {
   for (const tier of tiers) for (const key of keys) for (let s = 1; s <= seeds; s++) {
     let r; try { r = measure(key, { cols, seed: s * 101, tier }); } catch (e) { r = { key, tier, seed: s * 101, skip: e.message.slice(0, 80) }; }
     rows.push(r); if (out) fs.appendFileSync(out, JSON.stringify(r) + "\n"); }
-  for (const s of summary(rows)) console.log(`${s.key.padEnd(12)} ${String(s.mode).padEnd(7)} n ${s.n}  tail med ${s.tailMed.toFixed(2)} s  p90 ${s.tailP90.toFixed(2)} s  over ${EDGE_S} s: ${Math.round(s.over * 100)}%  head med ${s.headMed.toFixed(2)} s`);
+  for (const s of summary(rows)) console.log(`${s.key.padEnd(12)} ${String(s.mode).padEnd(7)} n ${s.n}  tail med ${s.tailMed.toFixed(2)} s  p90 ${s.tailP90.toFixed(2)} s  over ${EDGE_S} s: ${Math.round(s.over * 100)}%  within 0.35 s (a tower floor's maxTail): ${Math.round(s.pass35 * 100)}%  head med ${s.headMed.toFixed(2)} s`);
 }

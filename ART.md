@@ -169,7 +169,7 @@ v2 signature (figures standing on the ground, key 21 only), not v3. The colour t
 Why (Evgeni, for Hellgate's gate ending): "a dragon flying or a demon looking from within the door ... a demon approaches and
 we shut the gate on him ... i cant tell how good we are at taking other art or creating art and translating it to the game".
 Capability test on ORIGINAL art (`art/src/*.svg`, drawn by Claude: a demon face, a dragon body + its near wing as a separate
-file). Private page with every picture and the video: https://claude.ai/artifact/7uLH1fUKwpVsyLqfpXmua8 (notes box per method).
+file). Private page with every picture and the video: `link:artmethods` (notes box per method).
 
 | method | tool | demon objects | look | moves by part? |
 |---|---|---|---|---|

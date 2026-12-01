@@ -15,7 +15,7 @@ generators on the theme layout board (generator thread "Generate our own structu
 - tightMs grading and `~mirror` / `~ud` structure variants (`tools/structures.js`, `knowledge/structures.json`).
 - Lego files committed in the PC main checkout (c92ad57). Docs: LEGO.md, STRUCTURES.md, knowledge/checklist.md.
 - Private catalogue artifact (main-level + community bricks, never public):
-  https://claude.ai/artifact/HNZF2JRKi7XkQ8SawvF4Kr (page source lego_page.html, last published v19 by this thread).
+  `link:catalogue` (page source lego_page.html, last published v19 by this thread).
 
 ## Open / next
 1. After the 50-level batch: re-run `node tools/brickstats.js --write` on the PC (needs the PC's local/ bricks),

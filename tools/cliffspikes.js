@@ -22,9 +22,10 @@ function find(spec) {
     if (!Array.isArray(e) || e[0] !== "spike") return;
     const [, c, r, p] = e, sec = fly.find(([a, b]) => c >= a && c < b); if (!sec) return;
     const down = p && (+p.rot === 180 || p.flipY), sr = down ? r + 1 : r - 1;   // the row it stands on / hangs from
-    if (!solid.has(key(c, sr))) return;   // not on a surface (a lone spike in the air is another rule)
-    const sl = [-1, 0, 1].some(dc => [sr, r].some(rr => slope.has(key(c + dc, rr))));
-    const edge = [-1, 1].some(dc => !solid.has(key(c + dc, sr)) || solid.has(key(c + dc, r)));   // the surface ends or steps
+    const on = (cc, rr) => solid.has(key(cc, rr)) || rr < 0;   // row -1 = the ground
+    if (!on(c, sr)) return;   // not on a surface (a lone spike in the air is another rule)
+    const sl = [-2, -1, 0, 1, 2].some(dc => [sr, r].some(rr => slope.has(key(c + dc, rr))));
+    const edge = [-1, 1].some(dc => !on(c + dc, sr) || solid.has(key(c + dc, r)));   // the surface ends or steps
     if (sl || edge) out.push({ i, c, r, mode: sec[2], roof: !!down, why: sl ? "slope end" : "cliff edge" });
   });
   return out;
@@ -33,9 +34,9 @@ function find(spec) {
 function fix(spec) { const f = find(spec), drop = new Set(f.map(q => q.i)); spec.objects = spec.objects.filter((_, i) => !drop.has(i)); return f; }
 
 if (require.main === module) {
-  const a = process.argv.slice(2); if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const spec = JSON.parse(fs.readFileSync(a[0], "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
-  console.log(`${spec.name || a[0]}: ${f.length} spike(s) on a cliff edge / slope end in ship or wave` + (f.length ? ": " + f.slice(0, 12).map(q => `${q.mode} col ${q.c} row ${q.r}${q.roof ? " (roof)" : ""} ${q.why}`).join("; ") : ""));
-  if (a.includes("--fix") && f.length) { fs.writeFileSync(a[0], JSON.stringify(spec, null, 1) + "\n"); console.log(`   taken out of ${a[0]}`); }
+  const a = process.argv.slice(2); if (!a.some(x => /\.json$/.test(x))) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  const sf = a.find(x => /\.json$/.test(x)), spec = JSON.parse(fs.readFileSync(sf, "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
+  console.log(`${spec.name || sf}: ${f.length} spike(s) on a cliff edge / slope end in ship or wave` + (f.length ? ": " + f.slice(0, 12).map(q => `${q.mode} col ${q.c} row ${q.r}${q.roof ? " (roof)" : ""} ${q.why}`).join("; ") : ""));
+  if (a.includes("--fix") && f.length) { fs.writeFileSync(sf, JSON.stringify(spec, null, 1) + "\n"); console.log(`   fixed ${f.length}: taken out of ${sf}`); }
 }
 module.exports = { find, fix };

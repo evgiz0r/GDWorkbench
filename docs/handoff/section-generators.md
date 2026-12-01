@@ -10,7 +10,7 @@ for secret ways. Every note from Evgeni also gets a check (`tools/gencheck.js` o
 ## Where the notes come from
 
 - Mostly relayed by the catalogue thread (cmsg_01UhHXBhA2632pZNgQvi9gon9uWj64wGcYYyLhmAL8GPMU), from the 🎲 generator
-  on the catalogue's theme layout tab (https://claude.ai/artifact/HNZF2JRKi7XkQ8SawvF4Kr).
+  on the catalogue's theme layout tab (`link:catalogue`).
 - When a fix lands:
   1. Push to main.
   2. Tell the catalogue thread, so it republishes.

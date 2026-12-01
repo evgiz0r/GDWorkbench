@@ -49,6 +49,7 @@ function handle(req, res, prefix) {
   if (rest === "/" || rest === "/index.html") {
     if (prefix && p === prefix) { res.writeHead(302, { Location: prefix + "/" }); res.end(); return true; }
     let html = fs.readFileSync(path.join(ROOT, "board", "page.html"), "utf8");
+    { const L = require("./privlinks.js").all(); html = html.replace(/href="link:([\w-]+)"/g, (m, k) => L[k] ? `href="${L[k]}"` : m); }   // private links stay out of git
     html = html.replace("<script>", SHIM + "<script>").replace("<title>GD Work Board</title>", "<title>GD Work Board (local)</title>");
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     res.end(html); return true;

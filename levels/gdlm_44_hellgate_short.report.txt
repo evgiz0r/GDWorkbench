@@ -1,20 +1,20 @@
-ThroughHell-GDWB: 46.3 s, 60 presses, 6 modes
-Layout     5.1/10  balance 5.7 · modes 10 · transitions 0 · rests 6.6 · flow 9.7 · variety 10 · pacing 8 · clarity 2 · height 10 · ending 10
-Difficulty Harder (~9 attempts, tightest 104 ms)
-Fairness   2 unfair spots: switch at block 279, floor at block 438
+ThroughHell-GDWB: 46.2 s, 54 presses, 6 modes
+Layout     6.4/10  balance 4.4 · modes 10 · transitions 0 · rests 9.9 · flow 10 · variety 10 · pacing 8 · clarity 7 · height 10 · ending 10
+Difficulty Harder (~5 attempts, tightest 100 ms)
+Fairness   2 unfair spots: switch at block 280, floor at block 439
 Taste      75/100
-Deco       not judged yet; geometry: MERGE3D 18, WEDGED 1, HALF 18
-Colour     1 of 5 sections break a colour rule; hues 353 > 353 > 353 > 22 > 11
+Deco       not judged yet; geometry: MERGE3D 24, HALF 18
+Colour     1 of 5 sections break a colour rule; hues 22 > 353 > 353 > 22 > 11
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 29):
-  1. 42.08 s, block 475.6: lazy slide: spider: edge the whole way from here skips 3 presses (to 44.5 s)
-  2. 0.99 s, block 10.3: uneven piece: a piece 100 ms tight, the level's typical piece 221 ms (unbalanced: one far harder than the rest)
-  3. 14.87 s, block 154.553955078125: late portal: the portal comes 1.21 s after the strong beat (0.69) it belongs to: put it on the beat, a hair early
-  4. 21.7 s, block 225.48658854166666: hidden creature: group 7902 (37 objects, 21.7-25.2 s): mostly in view only 0% of its time, 64% covered by objects in front
-  5. 24 s, block 249.37604166666668: hidden creature: group 2010 (10 objects, 24-26.6 s): 81% covered by objects in front, contrast 1.54 on the sky
-Deco geometry: MERGE3D 18, WEDGED 1, HALF 18
+Top notes (5 of 24):
+  1. 0.99 s, block 10.3: uneven piece: a piece 100 ms tight, the level's typical piece 250 ms (unbalanced: one far harder than the rest)
+  2. 32.74 s, block 355: uneven piece: a piece 96 ms tight, the level's typical piece 250 ms (unbalanced: one far harder than the rest)
+  3. 14.86 s, block 154.49078776041668: late portal: the portal comes 1.2 s after the strong beat (0.69) it belongs to: put it on the beat, a hair early
+  4. 21.4 s, block 222.43723958333334: hidden creature: group 7902 (32 objects, 21.4-25.1 s): mostly in view only 0% of its time, 74% covered by objects in front
+  5. 24 s, block 249.44270833333334: hidden creature: group 2010 (10 objects, 24-26.5 s): 79% covered by objects in front, contrast 1.54 on the sky
+Deco geometry: MERGE3D 24, HALF 18
 3D joint sheets: local/visual_judge/gdlm_44_hellgate_short_joints/sheet_1.jpg, local/visual_judge/gdlm_44_hellgate_short_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_44_hellgate_short.gdlvl <answer> --focus joints
 Secret ways: ThroughHell-GDWB: takes all 11 portals, 0 of 0 orbs/pads untouched; ThroughHell-GDWB: the route stays inside the structures
 View: ThroughHell-GDWB: the gameplay stays in GD's view

@@ -85,10 +85,33 @@ fail = seeds whose plan died. Minutes per section from the log's timestamps (oth
 | *fix landed: b5cadba7 Timing knob moves only spikes and saws; offgrid check (#374)* | | | | | | | |
 | *fix landed: a247bb94 TowerOfSkill v20: harder, longer, denser (3 floors, 12 bars, * | | | | | | | |
 | *fix landed: 358fa0df typebuild: count patched blocks per build, reroll a patched s* | | | | | | | |
-| GDLM 44 hellgate short | 12-01 02:21 | 6 | 94.2 | 99% | 0% | 16 | empty ends 100%, low cps 73%, sparse 37% |
+| GDLM 44 hellgate short | 12-01 02:21 | 6 | 257 | 100% | 0% | 69.6 | empty ends 98%, low cps 71%, sparse 33% |
 | tower floor 1 | 12-01 02:21 | 3 | 92 | 99% | 0% | 24.7 | low cps 100%, sparse 99%, empty ends 91% |
 | tower floor 2 | 12-01 02:27 | 3 | 140 | 99% | 0% | 19.8 | empty ends 90%, too easy 69%, low cps 66% |
 | tower floor 3 | 12-01 02:47 | 4 | 66 | 98% | 0% | 5.4 | too easy 100%, low cps 86%, empty ends 65% |
+| *fix landed: 8f87a358 Merge main; genissues: unique ids (renumber the colliding g01* | | | | | | | |
+| *fix landed: a176f325 Ship corridors: no spike on a cliff edge or by a slope (floor* | | | | | | | |
+| *fix landed: 2d221e1c TowerOfSkill v22: wider ship / wave corridors, safe door resp* | | | | | | | |
+| *fix landed: 4aeedaef Merge branch 'main' of https://github.com/evgiz0r/gdworkbench* | | | | | | | |
+| *fix landed: eece381d Ship / wave corridors by tier: +2 rows up to harder, +1 insan* | | | | | | | |
+| *fix landed: 0b2b4eab ThroughHell v5.16: one mode per section, 2% ending with the s* | | | | | | | |
+| tower floor 1 | 12-01 03:07 | 3 | 198 | 99% | 0% | 17.9 | low cps 100%, sparse 100%, empty ends 90% |
+| *fix landed: c24ec2c8 Empty section ends: the cube / robot tail jump fires (window * | | | | | | | |
+| tower floor 2 | 12-01 03:11 | 4 | 121.5 | 99% | 0% | 14.6 | too easy 99%, empty ends 78%, low cps 72% |
+| *fix landed: 6e56ad6f Empty ends, flying modes: blockers may force inputs up to 2 c* | | | | | | | |
+| *fix landed: f0933294 Merge branch 'main' of https://github.com/evgiz0r/gdworkbench* | | | | | | | |
+| *fix landed: 4cba4055 Ship corridors: the grounds ship type takes the corridor rule* | | | | | | | |
+| *fix landed: 590f08bc typebuild --section: rebuild only the named sections (#381)* | | | | | | | |
+| tower floor 3 | 12-01 03:30 | 4 | 72 | 99% | 0% | 5.1 | low cps 90%, too easy 85%, empty ends 74% |
+| *fix landed: e70773b0 Merge remote-tracking branch 'origin/main' into claude/projec* | | | | | | | |
+| *fix landed: b306b3a4 ThroughHell v5.18: ship regenerated, portals sealed, no plain* | | | | | | | |
+| *fix landed: 9c1fb084 Merge branch 'main' of https://github.com/evgiz0r/gdworkbench* | | | | | | | |
+| *fix landed: cc44fae8 Dead time planned, not left over: the passes that drop unforc* | | | | | | | |
+| *fix landed: 084dd26e TowerOfSkill v23: floor 2 rebuilt, portal-skip check, Obj col* | | | | | | | |
+| *fix landed: 9b82c1d2 Ship corridors +1 row below extreme (was +2 up to harder): Ev* | | | | | | | |
+| *fix landed: 5783b93c Wave corridors widen less than the ship: +1 row up to harder,* | | | | | | | |
+| tower floor 1 | 12-01 03:46 | 3 | 54 | 98% | 1% | 4.2 | low cps 99%, sparse 99%, too easy 85% |
+| tower floor 2 | 12-01 03:50 | 3 | 46 | 98% | 0% | 2.6 | too easy 100%, low cps 80%, sparse 58% |
 <!-- /STATS -->
 
 ## Evgeni's rating per section type (snapshot, re-rate after each round)
