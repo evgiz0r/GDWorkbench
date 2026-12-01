@@ -97,7 +97,7 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = re
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -782,7 +782,9 @@ function lookOnly(out, rec, level, spec) {
   if (spec && spec.indicators) try {
     const wI = GD.makeWorld(level.objects, level.header);
     let plan = { ok: true, events: sol.events };
-    const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events };
+    // a saved route stamped with today's planner IS its natural plan (solutions.js fromRun sets the stamp): planning it again
+    // took 81 of a 91 s --look on the short Hellgate (2026-12-01, Evgeni: "14 minutes" for a re-deco)
+    if (!(sol.plan && sol.plan === sols.planCommit())) { const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; }
     const ind = deco.jumpIndicators(wI, plan, spec.indicators.id || deco.INDICATOR.id, GD, spec.indicators);
     { const IS = require("./indstyles.js"); spec.indicators = require("./structdeco.js").indicators(spec); const c = IS.applyColour(level.objects, level.header, spec.indicators);
       if (c.ch) { level.header = c.header; console.log(`   indicator colour rgb(${c.rgb}) on channel ${c.ch}: ${c.why}`); }

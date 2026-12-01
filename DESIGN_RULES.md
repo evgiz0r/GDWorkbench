@@ -176,6 +176,7 @@ without a burst in a numbered level (the depth lab has one).
 | A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
 | A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
 | The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
+| Portals, orbs and pads draw over every block and deco piece | `tools/playtop.js` (rules.js "play on top"; make.js lifts them) |
 | Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
@@ -211,6 +212,13 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
    his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
    cutter and palette are the fallback; say so.
+   **2b. Say how long it takes** (Evgeni 2026-12-01: "whenever the user asks for a task or a level ... lets also say how long
+   the process will take, after suggesting the music breakdowns, the gamemodes, difficulty, style"): with the proposal
+   (cuts, modes, tier, look), give the time per stage -- layout, solve + deco, fix passes, checks + pictures, a picked look's
+   dressing -- and the whole, from `node tools/eta.js intake <key>` (or `--secs S --sections N --modes a,b [--warm] [--look
+   section|chunk]`), each with its basis; "not measured" where no build measured it, never a guess. Say it again when he
+   changes a choice; the intake page's ④ shows it live. Every `typebuild --run` adds its own row to
+   `knowledge/timings/builds.jsonl`, so the estimate sharpens with each build; when a build lands 2x off, say so and why.
 3. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
    4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.

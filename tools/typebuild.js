@@ -1242,4 +1242,18 @@ if (require.main === module) {
     console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt") + "  (its page: node tools/levelpage.js " + PB + ")");
   }
   if (!a.includes("--dry")) console.log("\n" + secTable(runs, steps, Date.now() - tRun).join("\n"));
+  // THE BUILD'S ROW for tools/eta.js (Evgeni 2026-12-01: say how long a level takes before it is built): every --run's stage
+  // times, length, sections with their modes, cold (no saved leads) or warm -> knowledge/timings/builds.jsonl (committed)
+  if (a.includes("--run") && !a.includes("--dry")) try {
+    const sumOf = re => steps.filter(q => re.test(q.label)).reduce((x, q) => x + q.ms, 0) / 1000, per = new Map();
+    for (const { r: rr } of runs) for (const q of rr.secTimes || []) { const e = per.get(q.i) || per.set(q.i, { mode: q.mode, ms: 0 }).get(q.i); e.ms += q.ms; }
+    const row = { at: new Date().toISOString(), source: "typebuild --run", label: brief.name, brief: path.relative(ROOT, a[0]).replace(/\\/g, "/"),
+      levelSecs: +((brief.to || 0) - (brief.from || 0)).toFixed(1) || null, sections: ((r.spec || {}).sectionsInfo || []).length, cold: !saved, jobs: +(opt("--jobs") || 1),
+      stages: { layout: +(runs.reduce((x, q) => x + (q.r.ms || 0), 0) / 1000 + sumOf(/^join check/)).toFixed(1), make: +sumOf(/^layout \+ solve \+ deco$/).toFixed(1),
+        fixes: +sumOf(/lazy slides|last clicks|dead ends|spikes on nothing|flat ground|confusing drops|^make (again|back)/).toFixed(1),
+        checks: +sumOf(/^(judge|skipped portals|flown around|in GD's view|deco sheet|3D joints|deco geometry)$/).toFixed(1) },
+      secs: +((Date.now() - tRun) / 1000).toFixed(1), secTimes: [...per.values()].map(q => ({ mode: q.mode, ms: q.ms })) };
+    fs.appendFileSync(path.join(ROOT, "knowledge", "timings", "builds.jsonl"), JSON.stringify(row) + "\n");
+    console.log(`build time -> knowledge/timings/builds.jsonl (${(row.secs / 60).toFixed(1)} min; tools/eta.js estimates from it)`);
+  } catch (e) { console.log("build time row not written: " + e.message); }
 }
