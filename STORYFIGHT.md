@@ -193,3 +193,13 @@ tools/barehaz.js reported 62 bare spikes in FamilyGuard v7. All 62 were the kill
 which the header sets to opacity 0. None of them is ever drawn. barehaz now leaves out hazards nobody sees: a group an alpha
 trigger hides for good, or a channel at opacity 0 that no colour trigger changes. FamilyGuard: 235/235 visible hazards
 dressed, 0 bare. No rebuild needed; v7 stays the release copy. Test: `node tests/barehaz.js`.
+
+## v8 (2026-12-01): spike front parts, deco only
+
+- `make.js --look` on main: 12 dressed spikes with no front part (GD draws their body black; tools/spikedesign.js check)
+  now have one, and 1 object on the white Obj (block 629) is coloured. 0 bare, 0 white, 0 dark slots; prejump check 12
+  (v7: 13, the known story jumps cued by deco).
+- Ending taps (presses after the run is done) broke three things, all fixed: the beat report crashed (lib/sync.js
+  pressWindows), the window measure threw so the route was saved with no windows (lib/difficulty.js measureWindows),
+  and then the prejump check took the route as unmeasured and solved the whole level from scratch -- 90+ min, a heavy
+  runaway (tools/solutions.js routeOf now leaves them out). Test: `node tests/ending_taps.js`.
