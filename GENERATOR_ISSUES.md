@@ -46,9 +46,11 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 13. [play-test] hard ships -- 1: 1 report(s) (g008), 0 not fixed at the source; ThumperJumper v2
 14. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
 15. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
-16. [thrown] tight -- 0.6: 6% of 1707 seeds; my-mwz1637w 35%, closecube 6%
+16. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
+17. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
+18. [thrown] tight -- 0.6: 6% of 1707 seeds; my-mwz1637w 35%, closecube 6%
 ```
-(2026-12-01 02:13 UTC, `node tools/genissues.js write`)
+(2026-12-01 02:21 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Notes on the data

@@ -54,6 +54,11 @@ function spots(R, events) {
   const APPEAR = 2.4 * 0.1, GRACE = +opt("grace", 0.5), AHEAD = Math.round((APPEAR + GRACE) * TPS), BEHIND = Math.round(0.2 * TPS);
   const presses = events.filter(e => e.type === "press").map(e => e.tick);
   const hit = (x0, x1, y0, y1, slopes = true) => w.items.some(b => (b.kind === "solid" || b.kind === "hazard" || (slopes && b.kind === "slope")) && b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1);
+  // RESPAWN RUN-IN (Evgeni 2026-12-01 on TowerOfSkill v21: "i respawn into a spike"): GD's camera settles ~1.5 s after a respawn, so
+  // a checkpoint wants --runin s (1.5) of the route with no hazard within 45 units of the player; tools/respawnrun.js checks it
+  const RUNIN = +opt("runin", 1.5), HZ = w.items.filter(b => b.kind === "hazard");
+  const hzIn = t => { for (let u = t; u < Math.min(P.length, t + RUNIN * TPS); u++) { const q = P[u];
+    if (HZ.some(b => b.x1 > q.x - 15 && b.x0 < q.x + 45 && b.y1 > q.y - 45 && b.y0 < q.y + 45)) return (u - t) / TPS; } return 9; };
   const out = [], raw = [];
   for (let t = Math.round(2 * TPS); t < P.length - 3 * TPS; t += 6) {
     const s = P[t];
@@ -74,6 +79,7 @@ function spots(R, events) {
     const np = presses.find(p => p > t), grace = np == null ? 9 : +((np - t) / TPS - APPEAR).toFixed(2);
     out.push({ x, y, floor: Math.round(s.y - 15), mode: s.mode, sp: s.sp, grav: s.grav, t: +(t / TPS).toFixed(2), grace, cam: Math.round(CAM.want(s)), v: GD.PHYS.SPEEDS[s.sp].x * 60 });
   }
+  for (const c of [...out, ...raw]) Object.defineProperty(c, "hz", { get() { return this._hz ?? (this._hz = hzIn(Math.round(this.t * TPS))); }, enumerable: false, configurable: true });
   return { list: out, raw, endT: P.length / TPS, w };
 }
 function pick(S, o) {
@@ -84,8 +90,10 @@ function pick(S, o) {
     const c = S.list.filter(s => s.x > lo && s.x < hi && s.grace >= 0.5).sort((a, b) => Math.abs(a.x - m) - Math.abs(b.x - m))[0]; if (c) mids.push(c); } }
   // --at: the calm spot nearest each x; when none is within 300 units (the tower's v8 doors land on a ramp, 0.8 s before the
   // floor's first press), the first grounded tick at or after x with grace 0.25 s+ (the respawn's own pause comes before it)
-  const near = x => { const c = S.list.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, S.list[0]);
-    if (c && Math.abs(c.x - x) <= 300) return c; return S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25) || c; };
+  // (and a spot with its 1.5 s hazard-free run-in first: the nearest calm one, else the first grounded one after x)
+  const RI = +opt("runin", 1.5), near = x => { const L0 = S.list.filter(s => s.hz >= RI), L1 = L0.length ? L0 : S.list;
+    const c = L1.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, L1[0]);
+    if (c && Math.abs(c.x - x) <= 300) return c; return S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25 && s.hz >= RI) || S.raw.find(s => s.x >= x && s.x < x + 300 && s.grace >= 0.25) || c; };
   if (o.at) return o.at.split(",").map(Number).map(near).filter(Boolean).concat(mids).filter((c, i, a) => a.findIndex(d => d.x === c.x) === i).sort((a, b) => a.x - b.x);
   const every = +(o.every || 8), got = [];
   for (let T = every; T < S.endT - 3; T += every) {
@@ -101,7 +109,7 @@ if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
   const S = spots(R, ev), chosen = pick(S, { at: opt("at"), every: opt("every"), mid: opt("mid") });
-  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s)`).join(", ") || "none"}`);
+  console.log(`${S.list.length} calm spots; checkpoints at: ${chosen.map(c => `x ${c.x} (${c.t} s, ${c.mode}${c.grav < 0 ? " upside down" : ""}, grace ${c.grace} s, run-in ${c.hz >= 9 ? "3+" : c.hz} s)`).join(", ") || "none"}`);
   if (cmd === "spots") process.exit(0);
   const N = +opt("lives", 5), dx = LV.LANE, L = R.level;
   for (const o of L.objects) o.x += dx;
