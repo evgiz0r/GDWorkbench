@@ -41,6 +41,10 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // the corridor is 2 rows wider, insane 1. WALL_M: how far (units, between the player's box and the hazard's) a hazard on a
 // corridor wall keeps from the planned flight, so a player who brushes the wall near where he flies lives; the wall hazards
 // stand where he should not be (a lazy slide still meets them). tools/corridorroom.js checks both on built levels and pieces.
+// FAST FLIGHT GETS MORE ROOM (2026-12-01, ThumperJumper's 2x ship asked at easy-normal solved Harder / Insane on all 16 seeds,
+// tightest window 13-67 ms): the corridor passes 1.24x / 1.5x as fast at 2x / 3x (o.speed = blocks a second over 1x's), so the
+// same rows give less time; +1 row at 2x, +2 at 3x and up, and the wall margin scaled by the speed
+const SPEED_W = sp => (+sp || 1) >= 1.4 ? 2 : (+sp || 1) >= 1.15 ? 1 : 0;
 const WIDEN = d => d < TIERS.insane - 1e-9 ? 2 : d < TIERS.extreme - 1e-9 ? 1 : 0;
 const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;
 function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
@@ -679,7 +683,10 @@ function fitCorridor(ys, bands, W, H, gap, TPC, { m = 6, half = 15, rest = half,
     if (v !== e[k - 1]) last = k; e.push(v); }
   return e; }
 function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 2, b0 = 0) {
-  const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), m = 6, top = H * 30;
+  // at the speed it is played at (o.speed: blocks a second over 1x's; 2026-12-01, a 2x ship planned at 1x flew a steeper path
+  // than the game's, its plan died at 2x and the solver's route through it was Harder / Insane): ticks a column shrink, the
+  // ship's vertical speed per tick does not
+  const TPC = 30 / (SHIP.X * (+o.speed || 1)), T = Math.floor(W * TPC), m = 6, top = H * 30;
   // REAL HOLDS AND RELEASES (Evgeni 2026-11-28 on the 🎲 fly: "the flying has no holds or releases properly, the pattern is
   // too straight"): measured on 36 draws, a state lasted 1.6 columns and moved the ship 0.36 rows (3.2 presses a second,
   // a feathered straight line: the 3.2 climb cap cut every state short). Now longer states (easy 100 / 110 ticks to
@@ -727,7 +734,7 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
   return { e, ys, TPC, presses, movers }; }
 CONCEPT.fly = "a ship corridor fitted around a planned flight of holds and releases: it tours the room, slides the ground and the roof now and then, hazards on the sides";
-GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d);
+GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
   // band stays at the ground); a draw whose corridor doesn't start there is drawn again
   const b0 = entry(0, H > 10 ? H - gap - 2 : Math.min(4, H - gap - 2));
@@ -763,7 +770,7 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d 
   const path = []; for (let t = 0; t < ys.length; t += 8) path.push([+(t / TPC).toFixed(2), +(ys[t] / 30 - 0.5).toFixed(2)]);
   return { map: G.rows(), mode: "ship", presses: P.presses, path }; };
 // the shape-first fly (before 2026-11-27), kept as the fallback when no plan fits the grid
-const flyShape = o => { const { R, imix, room, len, chance, W, H, G, d } = ctx(o, 10), gap = Math.max(room(6, 5), Math.min(H - 2, room(6, 5) + WIDEN(o.tier0 ?? d))), hiMax = H - gap;   // taller than 10: band movers
+const flyShape = o => { const { R, imix, room, len, chance, W, H, G, d } = ctx(o, 10), gap = Math.max(room(6, 5), Math.min(H - 2, room(6, 5) + WIDEN(o.tier0 ?? d) + SPEED_W(o.speed))), hiMax = H - gap;   // taller than 10: band movers
   // the valleys go down to the ground now and then (Evgeni 2026-11-27: "the flying should also be able and hit the
   // ground/floor as part of the path. keeping more distribution over the heights"): the ship slides along it there
   // and the whole band (10 rows, the map's height): the corridor tours from the ground to the band's roof (hiMax = no
@@ -868,7 +875,7 @@ CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs o
 // too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
 // the corridor 7 rows easy to 5 harder (Evgeni 2026-11-28 on the 🎲 wave: "wave too tight"; was 6 to 4; typebuild's levels
 // already used 7 after GDLM 78 v10's wave "a bit too hard")
-GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
+GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
@@ -982,7 +989,7 @@ function flappyUp(o) { const { R, imix, room, len, chance, W, H, G, mix, style, 
   // it comes in at a random height (Evgeni 2026-11-28): on a pillar b0 rows high over the first 3 columns (up to row 4,
   // so the ufo's band stays at the ground)
   const b0 = entry(0, Math.min(4, H - 6)); if (b0 > 0) G.box(0, 2, 0, b0 - 1);
-  const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), top = H * 30, m = 8, next = tour(R, 1, H - 2);
+  const TPC = 30 / (SHIP.X * (+o.speed || 1)), T = Math.floor(W * TPC), top = H * 30, m = 8, next = tour(R, 1, H - 2);   // at its speed, as flyPlan
   // FEWER TAPS (Evgeni 2026-11-28 on the 🎲 flappy: "this is way too much cps and clicks for intended path"): measured 2.0 /
   // 2.2 / 2.6 taps a second (easy / normal / harder, 30 draws at 50 columns); now longer gaps (0.85 s easy to 0.55 s
   // harder; a climb taps at 0.45 of it, as the ufo needs to rise): the ufo falls further between taps, a flappier path
@@ -1527,7 +1534,7 @@ CONCEPT["my-mwz1s7po"] = "a narrow corridor of two thin bars; obstacle runs on t
 // pinned up there ~50 ticks past the release (cmp: plan 120 vs real 124 three columns on, then 20-30 units apart), which
 // this stepper doesn't copy, so spikes it thinks are clear are not (4-6 of 6 plans clear). Needs lib/physics.js's ship
 // slope contact in shipStep; until then GEN["my-mwz1s7po"] is the shape-first version below, checked by the solver.
-const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { R, imix, room, len, W, H, G, mix, style, onBeat, beats, entry } = C, gap = room(5, 3);
+const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { R, imix, room, len, W, H, G, mix, style, onBeat, beats, entry, d } = C, gap = Math.min(H - 2, room(5, 3) + 1 + WIDEN(o.tier0 ?? d) + SPEED_W(o.speed));   // the corridor rule too (2026-12-01: Hellgate v5.17's harder ship was this type at 3.3 rows, it had missed WIDEN)
   // the corridor starts at the entry height (any row its gap fits; the join before it ramps there)
   const next = tour(R, 0, H - gap);
   // in node (real replays) the slopes are short (GDLM 78 v11, 2026-11-28): the real ship slides a slope whichever way it is
@@ -1536,7 +1543,7 @@ const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { 
   const realMode0 = !o.longRides && (() => { try { return typeof require("./layoutcheck.js").planCheck === "function"; } catch (e) { return false; } })();
   const e = line(W, entry(0, H - gap), L => { L.run(len(imix(10, 6), imix(12, 8))); const t = next(L.h()); L.leg(realMode0 ? clamp(t, L.h() - 3, L.h() + 3) : t); });
   const fl = x => { const c = Math.floor(x), f = x - c; return (e(c) + (e(c + 1) - e(c)) * f) * 30; };   // the floor's height at column x
-  const TPC = 30 / SHIP.X, T = Math.floor(W * TPC), st = { y: e(0) * 30 + 15, vy: 0 }, ys = [], ev = [], tr = []; let trusted = true;
+  const TPC = 30 / (SHIP.X * (+o.speed || 1)), T = Math.floor(W * TPC), st = { y: e(0) * 30 + 15, vy: 0 }, ys = [], ev = [], tr = []; let trusted = true;
   // the climbs and drops: riding the floor into a rising slope (or the roof into a falling one) is a crash, so from ~3.5
   // columns before each climb to its end the ship rides the roof (held), and the floor (released) for a drop
   // in node the plan is replayed for real (below) and the real ship slides its slopes, so there the climbs need nothing and
@@ -1612,7 +1619,7 @@ const groundsPlan = o => { const C = ctx(Object.assign({ cols: 56 }, o), 10), { 
 // presses first in node (the plan replayed for real, a few seeds), the shape-first version in the browser or as the fallback
 GEN["my-mwz1s7po"] = o => { if (!o.shape) for (let k = 0; k < 6; k++) { const z = groundsPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z && (!o.verify || o.verify(z))) return z; }
   return groundsShape(o); };
-const groundsShape = o => { const { R, imix, room, len, chance, W, H, G } = ctx(Object.assign({ cols: 56 }, o), 10), gap = room(5, 3);
+const groundsShape = o => { const { R, imix, room, len, chance, W, H, G, d } = ctx(Object.assign({ cols: 56 }, o), 10), gap = Math.min(H - 2, room(5, 3) + 1 + WIDEN(o.tier0 ?? d) + SPEED_W(o.speed));
   // the ship's band is 10 rows: the corridor tours all of it, down to the ground (no lower bar there) and up to the roof
   const next = tour(R, 0, H - gap);
   const e = line(W, Math.round((H - gap) / 2), L => { L.run(len(imix(10, 6), imix(12, 8))); L.leg(next(L.h())); });
