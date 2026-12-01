@@ -187,6 +187,22 @@ cache, no saved leads), 4 jobs:
 Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
 generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
 
+## A fresh tower floor, cold (2026-12-01, Evgeni: "why 9 minutes", "its so short")
+
+A new 2-floor tower (`towerlab.js --side faces --seed N`, ~12 s of play a floor), cold, cloud, profiled:
+- **Before: 4.0 min** (seed 77). Floor 1 was built in full **5 times**: tries 1, 2, 4 and 5 came out over the dead-time limit
+  (press gaps 2.24-2.85 s against 2.2 s, an end 2.88 s against 1.6 s), try 3 too wide; then try 1 (2.24 s) was kept anyway.
+  ~100 s of the 4 min were those thrown-away builds. Then `lastfix`'s last-click measure took 37 s: it measured every input's
+  window of the whole level (`difficulty()` raw), ship and wave too. The rest: typebuild's seed pools ~45 s a floor try
+  (generation ~25 s, solver checks ~15 s), the winner's full check, portalpass 9 s.
+- **Fixes:** towergen passes its limits into the floor's typebuild brief (`maxGap` 0.9 x 2.2 s, `maxTail` 0.6 x 1.6 s) and
+  typebuild scores a seed over them under every seed within them (`dead`, logged), so the floor is picked within the limits
+  before it is built; a best try within the 15% slack is kept after 2 tries, not 6; `lastclick.lastOf` measures only the
+  inputs inside the stretches it checks (same numbers, 38 -> 6 s on the test tower).
+- **After: 1.8 min (seed 91, every floor on its first try) and 2.3 min (seed 123, two tries each)** -- about 50-65 s a floor,
+  ~4-6 s of build per second of play, from ~20 s (the 18 min tower: ~45 s per second of play).
+- Next: the seed pools' generation (sectiongen ~0.15 s a call, ~180 calls a floor try), and the winner's full check.
+
 ## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
 
 The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
