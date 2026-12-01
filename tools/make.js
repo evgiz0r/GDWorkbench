@@ -748,6 +748,8 @@ function make(specFile, specObj) {
 // the jump marks' colour again once the whole look is on (the lane pass adds the lights that are the theme's colour): an
 // "auto" colour is picked from what is dressed by then (tools/indstyles.js colourFor), only the mark channels change
 function recolourMarks(level, spec, quiet) {
+  // every mark the same seen gap from its block, floor and roof (decorate.js placeMarksOnVisible; rules.js "mark gap")
+  try { if (level.objects.some(o => o.props && o.props[57] === "990")) { const D = require("./decorate.js"), n = D.placeMarksOnVisible(level.objects, GD.makeWorld(level.objects, level.header)); if (n && !quiet) console.log(`   ${n} jump mark(s) moved to sit ${D.INDICATOR.lift} units from the face as drawn (3D lips)`); } } catch (e) { if (!quiet) console.log("   mark gap: skipped (" + e.message + ")"); }
   const I = spec.indicators; if (!I || !I.colour || !level.objects.some(o => o.props && o.props[57] === "990")) return;
   try { const c = require("./indstyles.js").applyColour(level.objects, level.header, I); if (c.ch) { level.header = c.header; if (!quiet) console.log(`   indicator colour rgb(${c.rgb}) once the look is on: ${c.why}`); } } catch (e) {}
 }
