@@ -183,6 +183,10 @@ without a burst in a numbered level (the depth lab has one).
 | Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
+| A real level has the showcase's effects: every section of a section-look plan gets its world's bundle (light, world extras, block motion, a world sky) like the looks page, not one item and a fill (Evgeni 2026-12-01: "why the deco is so dim, no effects like i saw in the deco") | tools/sectionlook.js plan `worlds` (tests/sectionlook.js) ⚠ no check that compares a built frame with its look's showcase |
+| Block dressing reads as dressed: a texture whose lightness spreads 6+ L* over a block; each material's texture colour 20+ L* off its body (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco") | `tools/blockpattern.js` (rules.js "block pattern"); tests/sectionlook.js materials |
+| Grey ash / pale bone only in calm (dim) sections, warm materials elsewhere | sectionlook `offPalette` (rules.js "off palette") |
+| A structure keeps one look end to end, or changes it under a designed pillar / trim built from both looks (shaft, rims, glowing core, studs, capital, base) (Evgeni 2026-12-01: "Pillar or trim", "something fittin the deco") | structdeco seam pillar; `tools/blockpattern.js --seams` (rules.js "raw seam") |
 
 ## 7. 3D / drawn scenes
 

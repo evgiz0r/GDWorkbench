@@ -209,6 +209,9 @@ module.exports = function (args) {
   // 2026-11-30 "stright stripes are a bit weak for me". Styles (PATTERNS below): chess, bigchess, rowswap, colswap, strips, stripsleft,
   // rise, fall, updown, diagonal, antidiag, breathe. texfx: "<style>" | {style: [styles...], every: bars} = the styles
   // take turns, one per `every` bars (default 4), so a section's motion changes with the music's phrases.
+  // per section (sectionlook "new" with worlds): each section's own motion {style, every, step, opacity} plays over its span
+  const SECM = SECX ? SECX.filter(q => q.motion && q.motion.style) : [];
+  if (SECM.length && !V.texfx) V.texfx = { style: [...new Set(SECM.flatMap(q => [].concat(q.motion.style)))], opacity: Math.max(...SECM.map(q => +q.motion.opacity || 0.2)) };
   if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
     const FAM = { col: [(c, r) => M8(c), 8], row: [(c, r) => M8(r), 8], chess: [(c, r) => P2(c + r), 2], big: [(c, r) => P2((c >> 1) + (r >> 1)), 2],
       rows: [(c, r) => P2(r >> 1), 2], cols: [(c, r) => P2(c >> 1), 2], diag: [(c, r) => M8(c + r), 8], anti: [(c, r) => M8(c - r), 8] };
@@ -227,7 +230,7 @@ module.exports = function (args) {
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
     let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1];
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
-    const stp = st.step || 1, swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, durOff); });
+    let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, durOff); });
     const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : 0, on ? dur : durOff); } });
     const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { for (let s8 = 0; s8 < 8; s8++) {
       const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
@@ -236,15 +239,20 @@ module.exports = function (args) {
       strips: ["col", march("col", 1)], stripsleft: ["col", march("col", -1)], diagonal: ["diag", march("diag", 1)], antidiag: ["anti", march("anti", 1)],
       rise: ["row", band("rise")], fall: ["row", band("fall")], updown: ["row", band("updown")],
       breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak * 0.7, beat * 0.8); A(t + beat, "chess", i, 0, beat * 0.9); } })] };
-    const list = [].concat(st.style).filter(x => PATTERNS[x]), every = (st.every || 4) * bar, T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
+    const T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
+    const tOfX = x => { let lo = 0, hi = tEnd + 5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (xOfT(m) < x) lo = m; else hi = m; } return hi; };
+    // the spans that play: one per section with its own motion, else the whole level with st
+    const SEG = SECM.length ? SECM.map(q => ({ t0: Math.max(T[0] || 0, tOfX(q.x0)), t1: Math.min(tEnd, tOfX(q.x1)), list: [].concat(q.motion.style).filter(x => PATTERNS[x]), every: (q.motion.every || 4) * bar, step: q.motion.step || 1 }))
+      : [{ t0: T[0] || 0, t1: tEnd, list: [].concat(st.style).filter(x => PATTERNS[x]), every: (st.every || 4) * bar, step: st.step || 1 }];
     // every family rests at 1 (neutral) except the one playing
     for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
-    let prev = null; for (let t0 = T[0] || 0, k = 0; t0 < tEnd; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
+    let prev = null; for (const sg of SEG) { if (!sg.list.length || sg.t1 <= sg.t0) continue; stp = sg.step; const list = sg.list, every = sg.every;
+     for (let t0 = sg.t0, k = 0; t0 < sg.t1; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
       // handover between patterns: the new family fades the whole layer down over half a beat, then the old one is let go
       // under it (invisible: the new one is at 0), so a pattern never snaps into the next
       if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, 0, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
       if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, 0);
-      play(t0, Math.min(tEnd, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); }
+      play(t0, Math.min(sg.t1, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); } }
     notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells, ${n} alpha triggers`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next

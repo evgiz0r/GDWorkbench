@@ -32,7 +32,7 @@ const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = pr
 // --reroll 2:7[,1:3]: floor 2 (1-based) gets layout seed 7 -- a new layout in that slot only, the others from the cache
 const argOf = f => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
 const REROLL = {}; for (const kv of (argOf("--reroll") || "").split(",").filter(Boolean)) { const [f, n] = kv.split(":").map(Number); REROLL[f - 1] = n; }
-const FACE_TIERS = FIVE ? FACE_TIERS5 : ["hard", "insane"];
+const FACE_TIERS = FIVE ? FACE_TIERS5.slice() : ["hard", "insane"];
 // v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
 // their face (normal -> hard ... insane -> extreme; the top floor stays extreme, the generators' top), faces and names unchanged
 const FACE_GEN_TIERS = FIVE ? ["hard", "harder", "insane", "extreme", "extreme"] : ["harder", "extreme"];
@@ -65,6 +65,18 @@ const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "rob
 // Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
 // (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
 const FACE_SONG = { id: 554504, starts: (FIVE ? [8, 16, 24, 32, 40] : [24, 32]).map(i => +(0.3348 + i * 240 / 150).toFixed(4)), bpm: 150, t0: 0.3348 };
+// --slots 2,3,4 (with --floors5; Evgeni 2026-12-01: "tower - 3 floors - 3 - 3 - 4 sections" after a 5-floor build): a tower of
+// some of the five slots -- their tiers, paces, song parts and layouts -- each floor's layout seed set so it comes out the SAME
+// as in the five-floor tower (towergen's brief seed is (seed * 1009 + k * 97 + try * 13) mod 9973: solved for the new index k),
+// so every floor comes from the cache (the door contract)
+const SLOTS = FIVE && argOf("--slots") ? argOf("--slots").split(",").map(n => +n - 1) : null;
+if (SLOTS) {
+  const M = 9973, inv = (a => { for (let x = 1; x < M; x++) if ((a * x) % M === 1) return x; })(1009), base = +(argOf("--seed") || 5);
+  const pick = arr => SLOTS.map(i => arr[i]), F = pick(FACE_FLOORS);
+  F.forEach((f, k) => { if (f.seed == null) { const want = (((base * 1009 + SLOTS[k] * 97 - k * 97) % M) + M) % M; f.seed = (want * inv) % M; } });
+  FACE_FLOORS.splice(0, FACE_FLOORS.length, ...F); FACE_TIERS.splice(0, FACE_TIERS.length, ...pick(FACE_TIERS.slice()));
+  FACE_GEN_TIERS.splice(0, FACE_GEN_TIERS.length, ...pick(FACE_GEN_TIERS.slice())); FACE_SONG.starts = pick(FACE_SONG.starts);
+}
 
 function make(o = {}) {
   const faces = o.side === "faces";

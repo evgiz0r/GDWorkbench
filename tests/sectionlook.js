@@ -4,7 +4,7 @@ const assert = require("assert"), SL = require("../tools/sectionlook.js"), B = r
 const kinds = ["entry", "groove", "build", "drop", "break", "ride"];
 // every change level gives one plan per section, signature items owned by one section each (but the shared ones)
 for (const change of Object.keys(SL.CHANGE)) {
-  const P = SL.plan({ theme: "hellgate", kinds, change, seed: 4 });
+  const P = SL.plan({ theme: "hellgate", kinds, change, seed: 4, worlds: false });
   assert.strictEqual(P.sections.length, kinds.length, change);
   const own = {}; for (const s of P.sections) for (const x of [...s.props.map(p => "p" + p), ...s.extras.filter(e => e !== "fill" && e !== "light" && !e.startsWith("glow:") && !(s.matFx || []).includes(e) && !(e === "breathe" && (s.matFx || []).length)).map(e => "x" + e)]) (own[x] = own[x] || new Set()).add(s.i);
   assert.ok(Object.values(own).filter(v => v.size > 1).length <= 1, change + ": items are each section's own");
@@ -18,6 +18,13 @@ for (const change of Object.keys(SL.CHANGE)) {
   assert.strictEqual(P.sections.filter(s => s.away).length, 0, "no playful section, nothing leaves the theme");
   const dim = P.sections.filter(s => s.dim); assert.ok(dim.length === 1 && dim[0].kind === "break" && dim[0].sky.value <= -0.35, "a break dims the mood (a third of the level at most)");
   assert.ok(SL.MATERIALS.hellgate[dim[0].material].dark, "a dim section takes a dark material"); }
+// worlds (Evgeni 2026-12-01: "no effects like i saw in the deco"): every new-world section carries a showcase world's
+// richness -- the light, a moving pattern, 2+ effects -- and grey materials (ash, bone) only where the plan dims
+{ const P = SL.plan({ theme: "hellgate", kinds: ["entry", "groove", "break", "drop", "groove", "drop", "break", "ride"], change: "new", seed: 5 });
+  for (const s of P.sections) { assert.ok(s.extras.includes("light") && s.motion && s.motion.style.length, "s" + s.i + ": light + motion");
+    assert.ok(s.extras.filter(x => !["light", "fill"].includes(x) && !x.startsWith("glow:")).length >= 2, "s" + s.i + ": 2+ effects (" + s.extras + ")");
+    if (SL.MATERIALS.hellgate[s.material].grey) assert.ok(s.dim, "s" + s.i + ": grey " + s.material + " only in a dim section"); }
+  assert.deepStrictEqual(SL.offPalette(P.sections), []); }
 // the level stays in its theme: only a small playful section goes away (Evgeni 2026-11-30)
 { const kinds = ["entry", "groove", "drop", "groove", "drop"], P = SL.plan({ theme: "hellgate", kinds, change: "new", seed: 2, lens: [60, 200, 80, 40, 80] });
   assert.deepStrictEqual(P.sections.map(s => !!s.away), [false, false, false, true, false], "the short groove, not the long one");
@@ -43,3 +50,7 @@ assert.deepStrictEqual(require("../tools/sheetorder.js").check({ header: "", obj
   assert.strictEqual(JSON.stringify(sp.sectionsInfo), info); assert.strictEqual(JSON.stringify(sp.objects), objs);
   const f = sp.structures.sections.map(q => q.from); assert(f.every((x, i) => !i || x > f[i - 1])); }
 console.log("sectionlook: ok");
+// every material's texture colour stands off its body (tools/blockpattern.js: faint textures read as no dressing)
+{ const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; const y = 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
+  for (const [k, m] of Object.entries(SL.MATERIALS.hellgate)) if (m.pal) assert.ok(Math.abs(lum(m.pal.inline) - lum(m.pal.base)) >= 20, k + ": texture colour 20+ L* off the body (" + Math.abs(lum(m.pal.inline) - lum(m.pal.base)).toFixed(0) + ")");
+  console.log("sectionlook materials: ok"); }
