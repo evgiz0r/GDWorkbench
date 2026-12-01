@@ -8,7 +8,6 @@
 //   opacity 0 that no colour trigger changes (GDLM 95's kill columns: 62 false BAREs before).
 //   check(objects, header?) / dress(objects, header?)
 //   check(objects) -> {bare: [{i, id, x, y}], dressed, total}     rules.js "bare hazards"
-//   PLAIN = a saw whose dressing is all behind its opaque black body (reads as a plain saw in GD)
 //   dress(objects) -> n: each bare hazard gets a copy of the dressing of the nearest dressed hazard of the same id (offsets
 //   turned by the difference in rotation and flipped with it), so it wears its section's design.
 "use strict";
@@ -41,21 +40,21 @@ function parts(objects, header) {
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of cell.get((Math.round(q.x / 30) + dx) + ":" + (Math.round(q.y / 30) + dy)) || [])
       if (Math.hypot(objects[i].x - q.x, objects[i].y - q.y) <= r) out.push(i);
     return out; };
-  return { haz, on };
+  // THIN (Evgeni 2026-12-01 on TowerOfSkill v22 floor 3, a screenshot: a plain spike beside a dressed one, a stray sparkle on its
+  // tip): a hazard with fewer design pieces on it than half the median of its own id's dressed hazards reads as plain in GD
+  const n = new Map(); for (const h of haz) n.set(h, on(h).length);
+  const med = new Map(); for (const id of new Set(haz.map(h => objects[h].id))) { const v = haz.filter(h => objects[h].id === id && n.get(h) > 0).map(h => n.get(h)).sort((a, b) => a - b); med.set(id, v.length ? v[Math.floor(v.length / 2)] : 0); }
+  const thin = h => n.get(h) > 0 && n.get(h) < med.get(objects[h].id) * 0.5;
+  return { haz, on, thin };
 }
-// PLAIN: dressed, but nothing in front of a saw (Evgeni 2026-12-01 on GDLM 99 v3.3 in GD: "saws also plain no deco"): GD's
-// saw body is an opaque black disc, so a dressing all behind it (a cog, a glow) reads as a plain black saw
-const LAYER = q => +((q.props || {})[24] || 5);   // key 24: B5 -5 .. B1 3, T1 5 .. T4 11; a hazard's default is T1
-const isSaw = q => (O.objInfo(q.id) || {}).shape === "saw";
-const looksPlain = (objects, h, p) => isSaw(objects[h]) && !p.some(i => LAYER(objects[i]) > LAYER(objects[h]) || (LAYER(objects[i]) === LAYER(objects[h]) && +((objects[i].props || {})[25] || 0) > +((objects[h].props || {})[25] || 0)));
 function check(objects, header) {
-  const { haz, on } = parts(objects, header), bare = [];
-  let dressed = 0; for (const h of haz) { const p = on(h); if (p.length && !looksPlain(objects, h, p)) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y), plain: p.length > 0 }); }
+  const { haz, on, thin } = parts(objects, header), bare = [];
+  let dressed = 0; for (const h of haz) { if (on(h).length && !thin(h)) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y), thin: thin(h) }); }
   return { bare: dressed >= haz.length * 0.5 ? bare : [], dressed, total: haz.length };
 }
 function dress(objects, header) {
-  const { haz, on } = parts(objects, header), dressedBy = new Map();
-  for (const h of haz) { const p = on(h); if (p.length && !looksPlain(objects, h, p)) dressedBy.set(h, p); }
+  const { haz, on, thin } = parts(objects, header), dressedBy = new Map();
+  for (const h of haz) { const p = on(h); if (p.length && !thin(h)) dressedBy.set(h, p); }
   if (dressedBy.size < haz.length * 0.5) return 0;
   const add = []; let n = 0;
   for (const h of haz) { if (dressedBy.has(h)) continue; const q = objects[h];
@@ -68,13 +67,35 @@ function dress(objects, header) {
     n++; }
   objects.push(...add); return n;
 }
-module.exports = { check, dress };
+// redress(objects): hazards that read plain in GD -- under 3 design parts, or nothing drawn over the body (tools/spikedesign.js
+// check: "no front part", "plain") -- lose their few parts and wear the nearest full design of the same id (3+ parts, one in front).
+// Evgeni 2026-12-01 on TowerOfSkill v22 (screenshots: floor 1's ship spikes, floor 3's roof spike): "some naked spikes"
+function redress(objects) {
+  const SD = require("./spikedesign.js"), { GD } = require("./io.js"), parts = SD.partsOf(objects, GD), by = new Map();
+  for (const q of parts) { const h = q._part.of; if (!by.has(h)) by.set(h, []); by.get(h).push(q); }
+  const haz = objects.filter(o => SD.kindOf(o.id)), good = h => (by.get(h) || []).length >= 3 && (by.get(h) || []).some(q => q._part.front);
+  const full = haz.filter(good); if (!full.length) return 0;
+  const poor = haz.filter(h => (by.get(h) || []).length > 0 && !good(h)), drop = new Set(), add = [];
+  const keyOf = q => q.x + "," + q.y + "," + q.id;
+  for (const h of poor) {
+    let s = null, bd = Infinity; for (const d of full) { if (d.id !== h.id) continue; const dd = Math.abs(d.x - h.x) + Math.abs(d.y - h.y) * 0.5; if (dd < bd) { bd = dd; s = d; } }
+    if (!s) continue; for (const q of by.get(h)) drop.add(keyOf(q));
+    // the hazard's own layer as its source's: a spike a fixer added stays on T1 and its design (on B1, the structures' spikes) draws behind it
+    h.props = h.props || {}; for (const k of ["24", "25"]) { const v = (s.props || {})[k]; if (v != null) h.props[k] = v; else delete h.props[k]; }
+    const da = ((h.rot || 0) - (s.rot || 0)) * Math.PI / 180, flip = (!!h.flipY) !== (!!s.flipY), c = Math.cos(da), sn = Math.sin(da);
+    for (const p of by.get(s)) { let dx = p.x - s.x, dy = p.y - s.y; if (flip) dy = -dy; const nx = dx * c + dy * sn, ny = -dx * sn + dy * c;
+      const o = Object.assign({}, p, { x: +(h.x + nx).toFixed(2), y: +(h.y + ny).toFixed(2), rot: (p.rot || 0) + ((h.rot || 0) - (s.rot || 0)), flipY: flip ? !p.flipY : !!p.flipY, props: Object.assign({}, p.props) }); delete o._part;
+      if (o.props) { o.props[2] = String(o.x); o.props[3] = String(o.y); } add.push(o); } }
+  const n = poor.length; for (let i = objects.length - 1; i >= 0; i--) if (!SD.kindOf(objects[i].id) && drop.has(keyOf(objects[i]))) objects.splice(i, 1);
+  objects.push(...add); return n;
+}
+module.exports = { check, dress, redress };
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(x => x.endsWith(".gdlvl"));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const { readGdlvl, writeGdlvl } = require("./io.js"); let bad = 0;
   for (const f of files) { const R = readGdlvl(f), r = check(R.level.objects, R.level.header); bad += r.bare.length;
-    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   ${b.plain ? "PLAIN" : "BARE"} id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
+    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   ${b.thin ? "THIN" : "BARE"} id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
     if (a.includes("--fix") && r.bare.length) { const n = dress(R.level.objects, R.level.header); writeGdlvl(f, R.rec, R.level); console.log(`   dressed ${n}`); } }
   process.exit(bad ? 1 : 0);
 }

@@ -129,7 +129,7 @@ function gen(o = {}) {
   const sim = (extra, tk) => { const L = assemble({ W, F, P, blocks, parts: parts.concat(extra || []), lane, long: LONG }, { runup: RUNUP, after: AFTER });
     const w = GD.makeWorld(L.objects, L.header), T0 = L.T0;
     const r = GD.run(w, evOf(tk || ticks, T0));
-    return { r, T0, w, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0 - (LONG ? floorShift({ W, F, P }, Y) : 0), Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
+    return { r, T0, w, L, wp: r.path.map(s => { const [X, Y] = GD.worldXY(s); return { X: X - L.x0 - (LONG ? floorShift({ W, F, P }, Y) : 0), Y, t: s.tick, g: s.grounded, hd: s.hd || 0, dead: s.dead, vy: s.vy }; }) }; };
   // one generated floor: tries up to 8 pieces (types never the floor below's, seeds on), each placed, its presses timed on the
   // sim's own arrival, kept when the run gets from the arrival to the teleport (or the room's exit) alive
   const GEN_TYPES = o.genTypes || ["opencube", "closecube", "staircase", "hanging", "entrance"];
@@ -329,6 +329,10 @@ function gen(o = {}) {
       const tks = ticks.filter(t => t >= tA - q.T0);
       // v8: a floor whose repaired route needs far fewer presses than its checked pieces planned was flown lazily (the top floor's
       // upside-down ship slid through 11 s on 3 presses): try again
+      // v22 (Evgeni 2026-12-01: floor 2's robot "intended way is unreachable"): the floor's route takes every mode / gravity portal of
+      // the floor (tools/portaltaken.js); one it rides past means the piece's idea is skipped: try again, never shrink the portal
+      { const PT = require("./portaltaken.js"), miss = PT.onPath(q.L.objects, q.r.path, GD);
+        if (miss.length && !forced) { why("rides past a portal"); if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "rides past", miss.map(m => m.name + "@" + Math.round(m.x / 30)).join(" ")); parts.length = np; restore(); continue; } }
       if (mine.length >= 6 && tks.length < 0.6 * mine.length) { if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "lazy:", tks.length, "of", mine.length, "presses"); parts.length = np; restore(); continue; }
       // v8 (Evgeni 2026-11-30: "no too much dead time in the tower, besides maybe few moments after the respawns (and start of
       // level)"): no gap over o.maxGap s (2.2) between this floor's presses, nor from its door landing to its first press

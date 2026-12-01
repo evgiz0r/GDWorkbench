@@ -118,8 +118,19 @@ const DESIGNS = D;
 
 // "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes
 // ive seen )": the toxic / temple / void floors' spikes wore one or two small parts, a glow ball or one rim, and read bare)
+// EVERY DRESSED HAZARD HAS A FRONT PART (2026-12-01, Evgeni on ThroughHell v5.17: "still many naked spikes"): GD draws a spike's
+// body black (and a saw's body opaque), so a design whose pieces all sit behind it -- glow, halo -- shows only the plain rim.
+// dress() adds the inner spike (the saw's lit wheel) in front whenever the chosen design(s) put nothing there.
+// tools/spiketop.js checks built levels
 function dress(h, name, ch = CH) {
-  if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress(h, n, ch));
+  const out = dress1(h, name, ch), k = kindOf(h.id);
+  if (out.length && !out.some(o => o._part && o._part.front)) {
+    const fb = k === "spike" ? D.inner : D.sawnest || null;
+    if (fb) out.push(...fb.parts(ch).filter(l => l.front).map(l => place(h, l, sizeOf(h)))); }
+  return out;
+}
+function dress1(h, name, ch) {
+  if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress1(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
   // A SAW NEVER READS AS A BLACK DISC (Evgeni 2026-11-27 on Hellgate: "ugly black circles"; 2026-12-01 on GDLM 99 v3.3 in
   // GD: "saws also plain no deco"): GD's saw body is opaque black, so a design whose parts are all behind it (cog, sawglow)
@@ -140,6 +151,22 @@ function dressAll(objects, o = {}) {
   return out;
 }
 
+// a saved level's hazard parts: decoration CENTRED on a hazard (within 0.6x its half size: the designs' parts sit at most 0.45x
+// off) on a layer near it (B2 and up: the B3-B5 scenery is never a part) -- BoringAuto's tetris / pong cells at B3 and a
+// stretched line under a plain spike had counted as its parts (2026-12-01). Each part gets _part {front, rel, of}
+function partsOf(objs, GD) {
+  const A = require("../lib/objects_art.js").ART || {}, layer = o => +((o.props || {})[24] || 0) || ((A[o.id] || [])[0]) || 5;
+  const haz = objs.filter(o => kindOf(o.id)), out = [], grid = new Map(), key = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60);
+  // a stretched piece (scale x != scale y: a structure's line or panel) is never a design part -- the designs scale evenly
+  const stretched = d => { const p = d.props || {}; return (+(p[128] || 1)) !== (+(p[129] || 1)); };
+  for (const d of objs) { if (kindOf(d.id) || (GD.objInfo(d.id) || {}).kind !== "decoration" || layer(d) < 1 || stretched(d)) continue; const k = key(d.x, d.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d); }
+  for (const h of haz) { const lim = 0.6 * 15 * sizeOf(h), hz = layer(h), hzo = +((h.props || {})[25] || 2);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of grid.get((Math.floor(h.x / 60) + i) + "," + (Math.floor(h.y / 60) + j)) || []) {
+      if (Math.hypot(d.x - h.x, d.y - h.y) > lim) continue;
+      const z = layer(d), zo = +((d.props || {})[25] || 0), front = z > hz || (z === hz && zo > hzo);
+      out.push(Object.assign({}, d, { _part: { front, rel: +((d.props || {})[32] || 1) / ((h.props || {})[32] || 1) * (catSize(d.id) / (SPIKE[h.id] || SAW[h.id] || 1)), of: h } })); } }
+  return out;
+}
 // the readability rules: returns [{x, y, why}] -- a front part bigger than 0.8x or off the hazard's centre, a front part on
 // the hazard's own channel, a behind part over 1.4x, any part with a hitbox
 // glows and gradients: see-through (they light the hazard, they do not cover it), so the size rule leaves them be in front
@@ -224,17 +251,16 @@ function main() {
   }
   if (a[0] === "check") {
     const { GD, readGdlvl } = require("./io.js"), r = readGdlvl(a[1]);
-    // a saved level has no _part marks: rebuild them by matching decoration centred on each hazard
-    const objs = r.level.objects, haz = objs.filter(o => kindOf(o.id)), out = [];
-    for (const h of haz) for (const d of objs) { if (d === h || GD.objInfo(d.id).kind !== "decoration") continue;
-      const dist = Math.hypot(d.x - h.x, d.y - h.y); if (dist > 15 * sizeOf(h)) continue;
-      const z = +((d.props || {})[24] || 0), hz = +((h.props || {})[24] || 5), zo = +((d.props || {})[25] || 0), hzo = +((h.props || {})[25] || 0);
-      const front = z > hz || (z === hz && zo > hzo);
-      out.push(Object.assign({}, d, { _part: { front, rel: +((d.props || {})[32] || 1) / ((h.props || {})[32] || 1) * (catSize(d.id) / (SPIKE[h.id] || SAW[h.id] || 1)), of: h } })); }
+    // a saved level has no _part marks: rebuild them by matching decoration centred on each hazard (partsOf)
+    const objs = r.level.objects, haz = objs.filter(o => kindOf(o.id)), out = partsOf(objs, GD);
     const bad = check(out); console.log(`${haz.length} hazards, ${out.length} parts on them, ${bad.length} readability notes`);
     // PLAIN: a hazard dressed with fewer than 3 parts reads bare next to the dressed ones (the tower's floors 1, 2, 4 on v7)
     const per = new Map(haz.map(h => [h, 0])); for (const q of out) per.set(q._part.of, per.get(q._part.of) + 1);
     const plain = haz.filter(h => per.get(h) < 3), bins = {}; for (const h of plain) { const b = Math.floor(h.x / 1200) * 40; bins[b] = (bins[b] || 0) + 1; }
+    // NO FRONT: dressed, but nothing drawn over the hazard's body -- GD shows a black spike with a plain rim (ThroughHell v5.17)
+    const fr = new Map(haz.map(h => [h, 0])); for (const q of out) if (q._part.front) fr.set(q._part.of, fr.get(q._part.of) + 1);
+    const naked = haz.filter(h => per.get(h) > 0 && !fr.get(h));
+    console.log(`no front part (a black body in GD): ${naked.length} of ${haz.length}${naked.length ? " -- blocks " + [...new Set(naked.map(h => Math.round(h.x / 30)))].slice(0, 15).join(", ") : ""}`);
     console.log(`plain (under 3 parts): ${plain.length} of ${haz.length}${plain.length ? " -- by 40-block stretch from block " + Object.entries(bins).map(([b, n]) => b + ": " + n).join(", ") : ""}`); for (const b of bad.slice(0, 30)) console.log(`  x ${Math.round(b.x)} y ${Math.round(b.y)}: ${b.why}`);
     return;
   }
@@ -261,4 +287,4 @@ function catSize(id) {
   return CAT[id] || 1;
 }
 if (require.main === module) main();
-module.exports = { DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };
+module.exports = { partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };

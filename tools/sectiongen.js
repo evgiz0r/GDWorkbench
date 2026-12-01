@@ -45,7 +45,9 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // tightest window 13-67 ms): the corridor passes 1.24x / 1.5x as fast at 2x / 3x (o.speed = blocks a second over 1x's), so the
 // same rows give less time; +1 row at 2x, +2 at 3x and up, and the wall margin scaled by the speed
 const SPEED_W = sp => (+sp || 1) >= 1.4 ? 2 : (+sp || 1) >= 1.15 ? 1 : 0;
-const WIDEN = d => d < TIERS.insane - 1e-9 ? 2 : d < TIERS.extreme - 1e-9 ? 1 : 0;
+const WIDEN = d => d < TIERS.extreme - 1e-9 ? 1 : 0;   // +1 row below extreme (was +2 up to harder; Evgeni 2026-12-01 after it: the ship "a bit too easy" too)
+// the wave half of it (Evgeni 2026-12-01 after +2 / +1: "the wave is a bit too easy"; the ship stays): +1 row up to harder, none from insane
+const WIDEN_WAVE = d => d < TIERS.insane - 1e-9 ? 1 : 0;
 const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;
 function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
@@ -875,7 +877,7 @@ CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs o
 // too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
 // the corridor 7 rows easy to 5 harder (Evgeni 2026-11-28 on the 🎲 wave: "wave too tight"; was 6 to 4; typebuild's levels
 // already used 7 after GDLM 78 v10's wave "a bit too hard")
-GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
+GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN_WAVE(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
@@ -893,7 +895,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
 // over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6)) + WIDEN(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6)) + WIDEN_WAVE(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
@@ -2582,7 +2584,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   const wcl = r._wallM != null ? Math.max(1.1, r._wallM / 30 + 0.7) : 1.1, clrs = r._wallM != null && r._wallM > 8 ? [wcl] : [1.1, 0.8];
   if (r.mode !== "cube" && r.mode !== "robot") { for (const clr of clrs) { const n0 = cand.length;
     for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
-      if (cell < 3 || cell > W - 5) continue;   // not in the last columns: an ending next to a hazard (gencheck "end")
+      if (cell < 3 || cell > W - 3) continue;   // not in the last 2 columns (was 4: the last inputs could never be forced, so the free-click pass dropped them and the piece ended ~1 s early -- tools/edgetail.js, 2026-12-01); the hazard is 1.5+ rows off the path, gencheck "end" wants a block
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
       for (const row of [r0, r0 - 1, r0 + 1]) { if (row < 0 || row >= H || at(cell, row) !== "." || Math.abs(row - y) > 1.05) continue;
         const nr = near(cell + 0.5, 0.7); if (!nr.length || nr.some(p => Math.abs(p[1] - row) < clr)) continue;
@@ -2894,6 +2896,18 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
   // catalogue's 🎲 pieces get the same hazards that force each click as node's
   const LC2 = LC || (RP ? { planCheck: (z, oo) => { try { const c = RP(z, oo || {}); return c && !c.err ? c : { ok: false, path: [] }; } catch (e) { return { ok: false, path: [] }; } } } : null);
+  // DEAD TIME IS PLANNED, NOT LEFT OVER (Evgeni 2026-12-01: "i dont get it we are not generating to clicks plan?"; tower v23's floors
+  // 2-3 failed the 1.6 s end gap on 21 of 22 tries): the passes below that take out a click nothing forces never open a gap past
+  // the limits -- inside the piece opts.maxGapS (1.2 s) between presses, opts.maxTailS (0.5 s) from the last press to the exit --
+  // first a closer blocker is tried for that click (the extreme pass, a row off the plan), then the click stays and is counted
+  // (r.keptForTime); typebuild's dead-time limits pass it on (brief maxGap / maxTail)
+  const SPD = +opts.speed || 1, GAPC = (opts.maxGapS ?? 1.2) * COLS_PER_SEC * SPD, TAILC = (opts.maxTailS ?? 0.5) * COLS_PER_SEC * SPD;
+  const deadOK = (P, i) => { const st = q => [].concat(q)[0], en = q => [].concat(q).slice(-1)[0], W0 = r && r.map ? r.map[0].length : 0;
+    const before = i > 0 ? en(P[i - 1]) : 0, after = i + 1 < P.length ? st(P[i + 1]) : W0;
+    return i + 1 < P.length ? after - before <= GAPC : W0 - before <= TAILC; };
+  // a click the drop would leave a gap for: one more try to force it with a closer blocker (no wall margin for that one spot)
+  const forceHard = (rr, i) => { const wm = Object.getOwnPropertyDescriptor(rr, "_wallM"); if (!wm) return false; delete rr._wallM;
+    try { return unhold(key, rr, LC2, i) !== false; } finally { Object.defineProperty(rr, "_wallM", wm); } };
   // ONE-COLUMN PITS ARE NO HAZARD (Evgeni 2026-11-28, a spike down a 1-wide gap in the floor with the plan jumping it: "this
   // is a death in the simu? i dont think it is in the game"): a cube or robot walks over a 30-unit gap (sim and game agree),
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
@@ -2919,6 +2933,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         const W = r.map[0].length, H = r.map.length, z2 = Object.assign({}, r, { presses: r.presses.slice(0, -1) });
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         const nearHaz = (c.path || []).some(([pc2, pr]) => pc2 >= W - 3 && pc2 <= W && [-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[\^vosq]/.test((r.map[H - 1 - Math.round(pr + dr)] || "")[Math.round(pc2 - 0.5 + dc)] || ""))));
+        if (c.ok && !nearHaz && !deadOK(r.presses, i) && forceHard(r, i)) { r.forcedForTime = (r.forcedForTime || 0) + 1; continue; }
+        if (c.ok && !nearHaz && !deadOK(r.presses, i)) { r.keptForTime = (r.keptForTime || 0) + 1; continue; }
         if (c.ok && !nearHaz) { r.presses = z2.presses; r.path = c.path; r.dropped = (r.dropped || 0) + 1; if (r.plainClicks != null) r.plainClicks--; } } }   // (the plain twin's exit tap would go the same way)
     // NO FREE CLICK LEFT (Evgeni 2026-11-28, a ship dual whose late click the catalogue rang red, "whats the circle surrounded
     // with red": a no-click skip): an input nothing above could force is left out when the piece still clears without it and
@@ -2927,6 +2943,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
       for (let i = r.presses.length - 1; i >= 0 && r.presses.length > 2; i--) {
         const P = r.presses, st = q => [].concat(q)[0], en = q => [].concat(q).slice(-1)[0];
         const gap = (i + 1 < P.length ? st(P[i + 1]) : r.map[0].length) - (i > 0 ? en(P[i - 1]) : 0); if (gap > 12) continue;
+        if (!deadOK(P, i)) { if (forceHard(r, i)) r.forcedForTime = (r.forcedForTime || 0) + 1; else r.keptForTime = (r.keptForTime || 0) + 1; continue; }   // the dead-time limits: see deadOK
         const z2 = Object.assign({}, r, { presses: P.filter((_, k) => k !== i) });
         const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z2)); } finally { console.log = log; }
         if (c && c.ok) { r.presses = z2.presses; if (c.path && c.path.length) r.path = c.path; r.dropped = (r.dropped || 0) + 1; any = true; } }
@@ -2965,6 +2982,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     // that stretch is a fall now (Evgeni 2026-11-28 wants falls in cube gameplay anyway), and the path is replayed again
     let dropped = 0;
     if (r.presses.every(p => !Array.isArray(p))) for (let i = 0; i < r.presses.length; i++) { const u = unhold(key, r, LC2, i);
+      if (u === false && r.presses.length > 1 && !deadOK(r.presses, i)) { r.keptForTime = (r.keptForTime || 0) + 1; continue; }
       if (u === false && r.presses.length > 1) { r.presses = r.presses.filter((_, k) => k !== i); i--; dropped++; } }
     if (dropped) { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r)); if (c.ok && c.path) r.path = c.path; else r.planOk = !!c.ok; } finally { console.log = log; } r.dropped = dropped; } }
   // NO FREE CLICKS FROM INSANE UP (Evgeni 2026-11-28: "if we are in extreme, the clicks cannot be too free (the first 2 and

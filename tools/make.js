@@ -389,7 +389,10 @@ function outroArrival(spec, col) {
 }
 let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null;
 function build(spec, specFile = "spec", opts = {}) {
-  OBJ_COLOUR = spec.objColour || null; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  // every level sets Obj (1004): "auto" unless the spec names a colour or "white" (BoringAuto's pong look); per section look when
+  // it has several (structdeco). TowerOfSkill 2026-12-01: never set, its designed spikes drew GD's white rims
+  if (spec.objColour == null) spec.objColour = "auto";
+  OBJ_COLOUR = spec.objColour === "white" ? null : spec.objColour; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;

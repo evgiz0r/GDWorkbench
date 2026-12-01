@@ -83,6 +83,9 @@ function deco(L, z, r, o = {}) {
   for (let k = 0; k < F; k++) {
     const t0 = song.starts[k] - off, t1 = t0 + (BARS - 1) * bar - 0.05, big = k >= 2;
     ctx.setHue(HUE[faces[k]] ?? 265);
+    // v23 (Evgeni 2026-12-01 on v22, a screenshot: "some naked spikes"): GD draws spike rims and uncovered block edges in Obj
+    // (1004), white by default -- each floor sets it to its own light at its start (tools/basecolour.js checks it)
+    out.push(T.colour(xAt(Math.max(0, t0 - 0.5)), 1004, light(k), 0));
     out.push(...FX.contactFlash(ctx, { t0, t1, rgb: light(k), size: big ? 0.5 : 0.4 }));
     out.push(...FX.pathGlow(ctx, { t0, t1, rgb: light(k), every: big ? 18 : 26 }));
     // the floor's first downbeat: a shake. NO ZOOM (v8 in GD, Evgeni 2026-11-30: "in the first floor already the camera went
