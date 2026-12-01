@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short k furnace",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant K (furnace) of a 30 s Hellgate stretch.",
  "notes": "fire-brick blocks, burning spikes, forge saws, brick holders, flames on the ledges, lava fountains and a breathing light, the hot red sky; background: a lava sea to the horizon with rock spires. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

@@ -77,12 +77,12 @@ the ending too long ("they should stop after they arrived to the town"). What ch
 - Dialogue plate one layer behind its words (`tools/textcover.js`: GD draws text under a block on its own layer).
 - `tools/sightread.js` no longer takes a moved object's build spot as the cue (v2's columns gave 10 false PREJUMPs).
 
-## v3 from Evgeni's second run (2026-11-30): FamilyGuard-GDWB
+## v3 from Evgeni's second run (2026-11-30): FamilyGuard GDWB
 
 His notes: "family works too, its kinda cool"; more deco in the background, "maybe some spooky stuff"; in the flying "mark
 where the ghost is coming from, so we can aim properly"; the ending "takes a bit too long and we are still moving";
 "the family is on air when we jump on a platform. they should follow just jump on platforms (and not jump when we jump)".
-- The record is named by the spec's new `"title"` (make.js: the GD name, here the upload name FamilyGuard-GDWB), the file
+- The record is named by the spec's new `"title"` (make.js: the GD name, here the upload name FamilyGuard GDWB), the file
   and the saved route keep `"name"`.
 - The family walks the block tops: each cube's height is `tools/grounded.js` runner over the terrain the scene places
   (spikes count as narrow tops, so they hop over them), turned into move triggers on the cube's own group. No lock to

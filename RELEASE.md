@@ -2,8 +2,8 @@
 
 Evgeni (2026-11-29): "lets have a page about progress of these 5 levels", "with place to comment and link or something".
 The 5 levels of the first release (project memory "Release catalogue"): short Hellgate, cat and TV (GDLM 90), tower of
-faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names (Evgeni 2026-11-29): ThroughHell-GDWB, HouseAdventure-GDWB, TowerOfSkill-GDWB, BoringAuto-GDWB,
-FamilyGuard-GDWB (field `upload` in the json; the end sign carries a small "GDWorkbench" line to match).
+faces (GDLM 89), Highscore auto (GDLM 93), sword and laser. Upload names (Evgeni 2026-11-29): ThroughHell GDWB, HouseAdventure GDWB, TowerOfSkill GDWB, BoringAuto GDWB,
+FamilyGuard GDWB (field `upload` in the json; the end sign carries a small "GDWorkbench" line to match).
 
 **Page:** `link:release` (private). Per level: the goal in one line, the song, the
 version, a 5-step track (plan, building, in the viewer, in GD, checked in GD), pictures, done / open, links (▶ the phone
@@ -11,7 +11,7 @@ viewer at that level, the level's thread), and a note box for him.
 
 ## Release builds
 
-- **ThroughHell-GDWB: v5.19 is the current candidate** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`),
+- **ThroughHell GDWB: v5.19 is the current candidate** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`),
   not signed off yet. Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider 2x), 2% ending, no jump
   indicators; landskip / cliffspikes / gateseal / spiketop all 0. It becomes the release build when Evgeni says so.
 

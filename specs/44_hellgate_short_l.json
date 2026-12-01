@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short l obsidian night",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant L (obsidian night) of a 30 s Hellgate stretch.",
  "notes": "black-red glass blocks with magma veins, crowned spikes, cog saws on chains, skulls, glowing cracks, a dim crimson night; background: a starry rift torn by glowing cracks, floating rocks. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

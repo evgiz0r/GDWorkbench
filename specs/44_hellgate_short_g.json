@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short g sections, subtle",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant G (sections, subtle) of a 30 s Hellgate stretch.",
  "notes": "each section a little different: the drop gets its own block look, the other sections share one; one signature item each; the sky shifts a few degrees. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 4 sections from section types (my-mwz1637w, ball, flappy, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {
