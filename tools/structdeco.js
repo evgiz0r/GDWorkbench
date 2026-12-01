@@ -158,25 +158,36 @@ function pass(level, events, opts, spec) {
   // (line) down both edges, the old look's glow as a thin core, a small diamond stud per row in the new look's hot colour, and a
   // capital on top and a base below that stand 4 units proud in the rim colours -- drawn above the textures (zo 20+), so the
   // handover reads as architecture, not as a texture cut in half. tools/blockpattern.js seams() is the check.
-  if (splitFloor) { const cells = new Set(dressB.concat(floorB).map(b => Math.round((b.x - 15) / 30) + "," + Math.round((b.y - 15) / 30)));
-    for (let k = 1; k < o.secs.length; k++) { const xb = o.secs[k].from * 30, A = pals.get(palKey(o.secs[k - 1].pal)).C, Bc = pals.get(palKey(o.secs[k].pal)).C;
-      if (palKey(o.secs[k - 1].pal) === palKey(o.secs[k].pal) && o.secs[k - 1].design === o.secs[k].design) continue;
-      const cb = Math.round(xb / 30), rows = [];
-      for (const key of cells) { const [c, r] = key.split(",").map(Number); if (c === cb - 1 && cells.has(cb + "," + r)) rows.push(r); }
-      rows.sort((a, b) => a - b); let nj = 0;
-      // each vertical run of joined rows is one pillar
-      for (let i = 0; i < rows.length;) { let j = i; while (j + 1 < rows.length && rows[j + 1] === rows[j] + 1) j++;
-        const r0 = rows[i], r1 = rows[j], yb = r0 * 30, yt = (r1 + 1) * 30, ym = (yb + yt) / 2, H = yt - yb;
-        const W = 12, piece = (x, y, w, h, ch, zo, extra) => out.push(K.obj(211, x, y, Object.assign({ ch, z: "T1", zo, sx: w / 30, sy: h / 30 }, extra || {})));
-        piece(xb, ym, W, H, A.deep || A.base, 20);                                   // the shaft
-        piece(xb - W / 2 + 1, ym, 2, H, Bc.line || Bc.hi, 21); piece(xb + W / 2 - 1, ym, 2, H, Bc.line || Bc.hi, 21);   // rims
-        piece(xb, ym, 1.6, H - 8, A.glow || A.core || A.line, 21);                    // the glowing core
-        for (let r = r0; r <= r1; r++) out.push(K.obj(211, xb, r * 30 + 15, { ch: Bc.core || Bc.glow || Bc.hi, z: "T1", zo: 22, sx: 0.2, sy: 0.2, rot: 45 }));   // studs
-        const top = cells.has((cb - 1) + "," + (r1 + 1)) || cells.has(cb + "," + (r1 + 1)), bot = cells.has((cb - 1) + "," + (r0 - 1)) || cells.has(cb + "," + (r0 - 1));
-        if (!top) { piece(xb, yt - 2.5, W + 8, 5, Bc.line || Bc.hi, 22); piece(xb, yt - 0.8, W + 8, 1.6, Bc.hi || Bc.line, 23, { hsv: "0a1a1.15a0a0" }); }   // capital
-        if (!bot) { piece(xb, yb + 2.5, W + 8, 5, A.line || A.hi, 22); }                                                                                   // base
-        nj += 1; i = j + 1; }
-      if (nj) notes.push(`seam s${k - 1}/s${k}: ${nj} pillar(s) at x ${xb}`); } }
+  // Where it stands: every edge between two touching blocks of different looks -- a long structure cut at a section change,
+  // and two structures of different sections that touch (tools/blockpattern.js seams() is the check)
+  if (splitFloor) { const lookOf = i => palKey(o.secs[i].pal) + "|" + o.secs[i].design, cols = new Map();
+    for (const [key, i] of ownerOf) { const [c, r] = key.split(",").map(Number), j = ownerOf.get((c + 1) + "," + r);
+      if (j == null || j === i || lookOf(j) === lookOf(i)) continue;
+      const xb = (c + 1) * 30; if (!cols.has(xb)) cols.set(xb, []); cols.get(xb).push({ r, A: i, B: j }); }
+    const has = (c, r) => ownerOf.has(c + "," + r);
+    const pillar = (xb, r0, r1, A, Bc) => { const cb = xb / 30, yb = r0 * 30, yt = (r1 + 1) * 30, ym = (yb + yt) / 2, H = yt - yb;
+      const W = 12, piece = (x, y, w, h, ch, zo, extra) => out.push(K.obj(211, x, y, Object.assign({ ch, z: "T1", zo, sx: w / 30, sy: h / 30 }, extra || {})));
+      piece(xb, ym, W, H, A.deep || A.base, 20);                                   // the shaft
+      piece(xb - W / 2 + 1, ym, 2, H, Bc.line || Bc.hi, 21); piece(xb + W / 2 - 1, ym, 2, H, Bc.line || Bc.hi, 21);   // rims
+      piece(xb, ym, 1.6, H - 8, A.glow || A.core || A.line, 21);                    // the glowing core
+      for (let r = r0; r <= r1; r++) out.push(K.obj(211, xb, r * 30 + 15, { ch: Bc.core || Bc.glow || Bc.hi, z: "T1", zo: 22, sx: 0.2, sy: 0.2, rot: 45 }));   // studs
+      const top = has(cb - 1, r1 + 1) || has(cb, r1 + 1), bot = has(cb - 1, r0 - 1) || has(cb, r0 - 1);
+      if (!top) { piece(xb, yt - 2.5, W + 8, 5, Bc.line || Bc.hi, 22); piece(xb, yt - 0.8, W + 8, 1.6, Bc.hi || Bc.line, 23, { hsv: "0a1a1.15a0a0" }); }   // capital
+      if (!bot) { piece(xb, yb + 2.5, W + 8, 5, A.line || A.hi, 22); } };                                                                               // base
+    const runs = rows => { rows.sort((p, q) => p.r - q.r); const out2 = []; for (let i = 0; i < rows.length;) { let j = i; while (j + 1 < rows.length && rows[j + 1].r === rows[j].r + 1) j++; out2.push([rows[i], rows[j]]); i = j + 1; } return out2; };
+    for (const [xb, list] of [...cols].sort((p, q) => p[0] - q[0])) { let nj = 0;
+      for (const [f, l] of runs(list)) { pillar(xb, f.r, l.r, pals.get(palKey(o.secs[f.A].pal)).C, pals.get(palKey(o.secs[f.B].pal)).C); nj++; }
+      notes.push(`seam at x ${xb}: ${nj} pillar(s)`); }
+    // a brick HOLDER drawn in its own (hanger's) look beside a structure's body: the same pillar on each side where they touch,
+    // in the structure's look (ThroughHell v5.13 at 12.8 s: a pale brick holder glued to the dark ceiling; Evgeni 2026-12-01 on the
+    // grey lattice against red panels: "Pillar or trim")
+    let nh = 0;
+    for (const bq of brick) { const g = bq.brick; if (!g || !g.bw) continue;
+      for (const [xs, side] of [[g.cx - g.bw / 2, -1], [g.cx + g.bw / 2, 0]]) { if (Math.abs(xs / 30 - Math.round(xs / 30)) > 0.01) continue;
+        const cb = Math.round(xs / 30), rows = [];
+        for (let y = Math.min(bq.y0, bq.y1) + 15; y < Math.max(bq.y0, bq.y1); y += 30) { const r = Math.floor(y / 30), i = ownerOf.get((cb + side) + "," + r); if (i != null) rows.push({ r, A: i }); }
+        for (const [f, l] of runs(rows)) { const C0 = pals.get(palKey(o.secs[f.A].pal)).C; pillar(xs, f.r, l.r, C0, C0); nh++; } } }
+    if (nh) notes.push(`holder joints: ${nh} pillar(s) where a brick holder meets a structure`); }
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;

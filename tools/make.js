@@ -538,29 +538,39 @@ function build(spec, specFile = "spec", opts = {}) {
     // "signature": {"style": "stage"} = the old sign on its stage after the end (with beat bobs when the song has a grid).
     const style = (spec.signature && spec.signature.style) || "overlay";
     if (style === "overlay") {
-      let endX = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
+      const playEnd = Math.max(...objects.filter(o => !["decoration", "trigger"].includes(GD.objInfo(o.id).kind)).map(o => o.x));
       const xOfT = t => GD.SYNC.xOfT(tl, t), tOfX = x => GD.SYNC.tOfX(tl, x);
+      // NEVER DURING THE PLAY (Evgeni 2026-12-01, ThroughHell v5.13: "the sign comes too early, it cant come during gameplay"):
+      // the sign fades in 0.3 s after the last gameplay object (hazard, orb, pad, portal, block) and holds spec.signature.hold
+      // (default 3 s, at least 2.5); the level runs on past the play for it -- on a run-on surface where the player is (the
+      // last build's saved route: a floor, or a roof upside down) -- and ends there. Before, it showed over the last 5 s
+      // OF the play. Check: rules.js "sign during play" (tools/signplay.js). spec.signature.during: true = the old way.
+      const during = spec.signature && spec.signature.during;
+      const hold = Math.max(2.5, (spec.signature && spec.signature.hold) || 3);
+      let endX = playEnd, secsRun = null;
+      if (!during) {
+        const tRun = tOfX(playEnd) + 0.3 + hold, runX = xOfT(tRun), c0 = Math.ceil(playEnd / 30) + 1, c1 = Math.ceil(runX / 30) + 1;
+        const arr = outroArrival(spec, c0), grounded = arr && /^(cube|ball|robot|spider)$/.test(arr.mode);
+        let added = 0;
+        if (grounded && arr.row > 0.5) {   // the player runs on a block row (on the ground row GD's ground holds it)
+          const r = arr.grav < 0 ? Math.round(arr.row) + 1 : Math.round(arr.row) - 1;
+          for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, r], specFile)); added++; }
+        } else if (grounded && arr.grav < 0) {   // upside down on the ground row: a roof one row over it
+          for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, Math.round(arr.row) + 1], specFile)); added++; }
+        }
+        endX = runX; secsRun = hold;
+        console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr.grav < 0 ? "roof" : "floor"}, ${arr.mode})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
+      }
       const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];   // a level that ends zoomed in places its sign for that zoom
       // WHERE IN THE VIEW (2026-11-30, short Hellgate v5: the sign sat over the last ship corridor -- it was placed for a camera
       // at 0, a cube on the ground, while the ship's camera rode higher): the camera at the moment it appears, from the
       // level's own route (its pieces' presses, else the last build's saved route), and the spot in the view -- top, bottom --
       // that covers the least of the route still ahead (no sign over the play lane: the tower signs' rule)
-      let secsS = (spec.signature && spec.signature.secs) || 5;
-      // NOT OVER THE LAST OBSTACLES (Evgeni 2026-11-30 on GDLM 99 v2: "the sign comes too early on 86%"): a level whose play runs
-      // to its end had the sign fade in over its last 5 s of hazards. The sign starts 0.3 s after the last hazard / orb / pad /
-      // portal; it keeps at least SIGN_MIN_S on screen, and the level runs on with no play to give it that (a far deco marker:
-      // GD ends a level at its furthest object)
-      { const SIGN_MIN_S = 2.5, PLAY = new Set(["hazard", "orb", "pad", "mode", "speed", "gravity", "size", "dual", "teleport"]);
-        const px = objects.filter(o => PLAY.has(GD.objInfo(o.id).kind)).map(o => o.x);
-        if (px.length && spec.signNoPlay !== false) { const tPlay = tOfX(Math.max(...px)) + 0.3, tEnd0 = tOfX(endX);
-          if (tEnd0 - tPlay < secsS) { const left = Math.max(SIGN_MIN_S, tEnd0 - tPlay);
-            if (tEnd0 - tPlay < SIGN_MIN_S) { endX = xOfT(tPlay + SIGN_MIN_S); objects.push({ id: 1764, x: +endX.toFixed(2), y: -150, rot: 0, flipX: false, flipY: false, props: { 155: "1", 21: "1010", 35: "0" } }); }
-            console.log(`   signature: ${left.toFixed(1)} s after the last obstacle (was ${secsS} s over the play)${endX > Math.round(xOfT(tEnd0)) ? `, the level runs on to x ${Math.round(endX)}` : ""}`);
-            secsS = left; } } }
+      const secsS = secsRun || (spec.signature && spec.signature.secs) || 5;
       if (!sx.top) { const pl = signPlace(spec, objects, header, tOfX(endX) - secsS, tOfX(endX), sx.scale || 0.7, sx.dx);
         if (pl) { sopts.cam = pl.cam; sx.top = pl.top; console.log(`   signature: ${pl.where} of the view (covers the route ahead ${Math.round(pl.cover * 100)}% of its time; ${pl.why})`); } }
       objects.push(...sig.overlay(Object.assign({}, sopts, sx, { endX, xOfT, tOfX, secs: secsS })));
-      console.log(`   signature: quiet, the last ${secsS.toFixed(1)} s (fades in at x ${Math.round(xOfT(tOfX(endX) - secsS))})`);
+      console.log(`   signature: quiet, the last ${secsS} s (fades in at x ${Math.round(xOfT(tOfX(endX) - secsS))})`);
       signEndX = endX;
     } else {
     // bob / flash on the song's beats the player hears while running up to it

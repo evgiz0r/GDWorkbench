@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl",
-      "version": "v5.12",
+      "version": "v5.14",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -55,7 +55,9 @@
         "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell-GDWB, new rules.js check for a late start / dull cube (PR 255)",
         "v5.2: straight gameplay from the start with reverse (upside-down) cube play; floating spikes held (tools/spikebase.js); look F with colours GD draws",
         "v5.3: back to Harder (UFO normal, ship hard, easier stairpath start), upside-down falls die at a ceiling, the 40 s ship slide gone; the GD render lab (GDLM 84) found GD draws glowing deco under its layer's plain pieces: fixed in every build (tools/blendlayer.js, PR 268)",
-        "v5.12 (2026-12-01): a new look every 2 bars (deco thread PR 351); every jump mark 18 units from the block face as drawn, floor and roof alike (3D lips had put floor marks ~7 closer; rules.js \"mark gap\")"
+        "v5.12 (2026-12-01): a new look every 2 bars (deco thread PR 351); every jump mark 18 units from the block face as drawn, floor and roof alike (3D lips had put floor marks ~7 closer; rules.js \"mark gap\")",
+        "v5.13 (2026-12-01): the 41 s release is a fast cube, not the 2x ship (Evgeni: \"the last ship its a bit too hard\"; judged Hard, tightest 113 ms); each section carries its full world bundle (light, extras, block motion, sky: was dim), ash and bone only in calm parts, seam pillars where two looks meet (deco thread PR 363)",
+        "v5.14 (2026-12-01): the end sign after the play, never during it (Evgeni: \"the sign comes too early, it cant come during gameplay\"): fades in 0.3 s after the last gameplay object, holds 3 s on a run-on floor (make.js; check rules.js \"sign during play\"); dressed spikes everywhere, textured thin bars, more seam pillars (PRs 365/366)"
       ],
       "open": [
         "v5.3: your look and play in the viewer; then \"install\"",

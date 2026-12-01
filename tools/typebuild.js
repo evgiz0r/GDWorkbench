@@ -480,6 +480,11 @@ let build = function build(brief, o = {}) {
   // the level's page (tools/progress.js, LEVELPAGE.md): each stage as it lands, each section playable the moment it is checked
   const PB = o.dry ? null : require("./make.js").slug(brief.name), PGs = (fn, ...x) => { if (PB) try { require("./progress.js")[fn](PB, ...x); } catch (e) {} };
   if (PB && (!o.pre || o.first)) PGs("start", { name: brief.name, brief: o.briefFile || null, song: { id: +brief.song, from: SP.from || 0 } });
+  // the parts library (tools/parts.js, PARTS.md): each section, the moment it is checked, playable in GD through ONE preview
+  // slot per level ("GDLM P <name>") and in the viewer, while the rest builds. o.parts === false: none (tower floors: towergen
+  // hands over whole floors)
+  const PTs = PB && o.parts !== false ? (fn, ...x) => { try { require("./parts.js")[fn](PB, ...x); } catch (e) {} } : () => {};
+  if (!o.pre || o.first) PTs("begin", { name: brief.title || brief.name, ids: secs.map((_, i) => "s" + (i + 1)), song: { id: +brief.song } });
   PGs("step", "plan", "done", { note: `${secs.length} sections from the song${o.pre ? " (second pass: portals on the beat)" : ""}`, now: "generating sections", next: "join the layout" });
   PGs("step", "sections", "doing");
   for (const [si, s] of secs.entries()) PGs("section", si, { kind: s.kind, mode: s.mode, speed: s.speed, type: s.type, b0: s.b0, b1: s.b1, t0: +((s.b0 - 1) * P).toFixed(2), t1: +((s.b1 - 1) * P).toFixed(2), state: "todo", level: null, solution: null });
@@ -731,7 +736,9 @@ let build = function build(brief, o = {}) {
       if (cf.ok || !best.c.ok) { best.z = zf; best.c = cf; } else console.log(`   s${s.i}: the full check of seed ${best.seed} failed (${cf.why}): kept its candidate check`); }
     { const c = best.c; PGs("section", si, { state: c.ok ? "done" : c.ok === null ? "done" : "failed", type: s.type, seed: best.seed, tier: best.tier || s.tier, presses: c.presses || 0, label: c.label || "",
       tight_ms: c.tight && c.tight[0] ? c.tight[0].ms : null, why: c.ok === false ? `${c.why} at col ${c.dieCol}` : null, cols: best.z.map[0].length,
-      level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null }); }
+      level: c.levelStr || null, solution: c.events ? { ok: !!c.ok, events: c.events } : null, lead: c.x0 != null ? +(c.x0 / BPS[s.speed]).toFixed(2) : null });
+      if (c.ok && c.levelStr) PTs("put", "s" + (si + 1), { levelStr: c.levelStr, events: c.events, label: `s${si + 1} ${s.type} (${s.mode})`, quiet: true,
+        songFrom: +((SP.from || 0) + (s.b0 - 1) * P - (c.x0 != null ? c.x0 / BPS[s.speed] : 0)).toFixed(3) }); }
     const z = best.z, cur = { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length, mode: s.mode };
     const mode = s.mode === "cube-ud" ? "cube" : s.mode, mode0 = mode;
     let jn = 0, j = null;
