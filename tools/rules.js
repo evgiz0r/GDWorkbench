@@ -42,6 +42,7 @@
 //   block pattern   play blocks whose dressing is too faint to read as dressed (tools/blockpattern.js)
 //   off palette     grey ash / pale bone in a loud section of a section-look plan (tools/sectionlook.js offPalette)
 //   dark slot       GD's own black block on top of a dressed cell, by GD's draw order (tools/blockpattern.js slots)
+//   off grid        a play block moved off the 30-unit grid (it loses its design): only spikes / saws may move off it (tools/offgrid.js)
 //   raw seam        two block looks meeting inside one structure with no pillar / trim over the cut (tools/blockpattern.js seams)
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
@@ -149,6 +150,7 @@ function rulesOf(file, opts = {}) {
   try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare hazards", require("./barehaz.js").check(L.level.objects, L.level.header).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
+  try { add("off grid", require("./offgrid.js").offgrid(L.level).slice(0, 12).map(e => `block ${e.id} at ${e.x},${e.y}: off the grid by ${e.dx},${e.dy} -- its design is drawn on the grid; move the spike / saw instead (sectiongen tuneWindows)`)); } catch (e) { add("off grid", ["error: " + e.message]); }
   try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
