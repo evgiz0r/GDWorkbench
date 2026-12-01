@@ -690,6 +690,15 @@ test: `node tests/rotated.js`.
   16,000 units through empty space and back into the level's start, so the 856 -> 1249 progress was fake. Fixed (lib/physics.js:
   the target goes through toF into the frame). The honest stop is back at the maze, about block 650. Lesson: a big jump in
   progress after a teleport needs a look at the world x (tools/spotmap.js shows it at once).
+- **Area triggers (3006 Area Move, 3007 rotate, 3008 scale; NOT in the sim yet, 2026-12-01):** Dash uses them from about
+  x 16485 (an Area Move on group 387, the ship's 3x corridor after the maze). Keys (flowvix.github.io/gd-info-explorer/props,
+  names only): 51 target group, 222 length, 218 move distance (220 offset, 252 offset y, 231 move angle, 241 xy mode with 237 /
+  239 move x / y), 242 / 243 ease type / rate, 261 ease out on with 248 / 249 its type / rate, 262 direction (0 all, 1
+  horizontal, 2 vertical), 263 / 264 mod front / back, 276 inbound, 282 deadzone, 283 two directions, 538 centre (-1 = P1;
+  -3 .. -11 screen points), 287 relative. GD's formula as gdsolver ported it (dp/src/dp/dynamics.hpp areaValue / areaDisp):
+  s0 = objX - (playerX + offset); s = s0 * (s0 >= 0 ? modBack : modFront), modFront negated when two-direction; x = s / length;
+  r = clamp((x - dz) / (1 - dz), 0, 1); u = inbound ? 1 - r : r; no effect when u >= 1, else k = 1 - ease(u) and the object
+  moves k * distance along (angle - 90) degrees (or k * (moveX, moveY)). Next for Dash after block 780.
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
