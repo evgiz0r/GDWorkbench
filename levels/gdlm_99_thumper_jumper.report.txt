@@ -1,20 +1,20 @@
-ThumperJumper-GDWB: 42.8 s, 71 presses, 5 modes
-Layout     6.5/10  balance 5.5 · modes 10 · transitions 6 · rests 5.4 · flow 10 · variety 10 · pacing 6 · clarity 2 · height 10 · ending 10
-Difficulty Insane (~67 attempts, tightest 63 ms)
+ThumperJumper-GDWB: 41.2 s, 65 presses, 5 modes
+Layout     6.6/10  balance 5.4 · modes 4 · transitions 6 · rests 5.5 · flow 10 · variety 10 · pacing 6 · clarity 7 · height 8.5 · ending 10
+Difficulty Insane (~117 attempts, tightest 63 ms)
 Fairness   1 unfair spot: floor at block 48
 Taste      76/100
-Deco       not judged yet; geometry: MERGE3D 2, LONG 1, HALF 25
+Deco       not judged yet; geometry: MERGE3D 4, LONG 1, HALF 23
 Colour     0 of 4 sections break a colour rule; hues 353 > 353 > 353 > 11
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 25):
-  1. 27.76 s, block 288.5: no grace: the ufo -> ship change at 27.76 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
-  2. 28.5 s, block 298.1: lazy slide: ship: release the whole way from here skips 3 presses (to 29.83 s)
-  3. 25.17 s, block 261.4: uneven piece: a piece 58 ms tight, the level's typical piece 258 ms (unbalanced: one far harder than the rest)
-  4. 6.4 s, block 66.50328776041667: hidden creature: group 2030 (10 objects, 6.4-11.6 s): mostly in view only 28% of its time
-  5. 10.9 s, block 113.243359375: hidden creature: group 2010 (10 objects, 10.9-15.4 s): 86% covered by objects in front, contrast 1.57 on the sky
-Deco geometry: MERGE3D 2, LONG 1, HALF 25
+Top notes (5 of 19):
+  1. 10.83 s, block 112.6: uneven piece: a piece 58 ms tight, the level's typical piece 304 ms (unbalanced: one far harder than the rest)
+  2. 0 s, block 0: no reverse: 5% of the play upside down (the mains ~17%; want 15%+)
+  3. 6.4 s, block 66.50328776041667: hidden creature: group 2030 (10 objects, 6.4-11.6 s): 65% covered by objects in front
+  4. 10.9 s, block 113.243359375: hidden creature: group 2010 (10 objects, 10.9-15.4 s): 57% covered by objects in front, contrast 1.57 on the sky
+  5. 21.2 s, block 220.2265625: hidden creature: group 7902 (15 objects, 21.2-24.7 s): mostly in view only 0% of its time
+Deco geometry: MERGE3D 4, LONG 1, HALF 23
 3D joint sheets: local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_1.jpg, local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_99_thumper_jumper.gdlvl <answer> --focus joints
 Secret ways: ThumperJumper-GDWB: takes all 6 portals, 0 of 0 orbs/pads untouched; ThumperJumper-GDWB: the route stays inside the structures
 View: ThumperJumper-GDWB: the gameplay stays in GD's view
