@@ -52,7 +52,7 @@
         "Lives v11 (full Hellgate): D tiles at all 6 wave entries, the hard saw at block 841 out; 0 deadly transitions",
         "Deco chunk rounds 7-8: glowing cracks, lava streams and falls, soft lava fountains",
         "Short v5: 4 lazy slides blocked (tools/slidefix.js), the dip before the ball portal filled, dressed in your top-rated look F (lava fountains, streams, cracks); judge Layout 7.7, no unfair spot",
-        "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell-GDWB, new rules.js check for a late start / dull cube (PR 255)",
+        "v5.1: no white deco in GD (colour channels under 1000), signature placed off the route, record name ThroughHell GDWB, new rules.js check for a late start / dull cube (PR 255)",
         "v5.2: straight gameplay from the start with reverse (upside-down) cube play; floating spikes held (tools/spikebase.js); look F with colours GD draws",
         "v5.3: back to Harder (UFO normal, ship hard, easier stairpath start), upside-down falls die at a ceiling, the 40 s ship slide gone; the GD render lab (GDLM 84) found GD draws glowing deco under its layer's plain pieces: fixed in every build (tools/blendlayer.js, PR 268)",
         "v5.12 (2026-12-01): a new look every 2 bars (deco thread PR 351); every jump mark 18 units from the block face as drawn, floor and roof alike (3D lips had put floor marks ~7 closer; rules.js \"mark gap\")",
@@ -98,7 +98,7 @@
           "u": "link:page44"
         }
       ],
-      "upload": "ThroughHell-GDWB"
+      "upload": "ThroughHell GDWB"
     },
     {
       "id": "cat_tv",
@@ -109,7 +109,7 @@
       "song": "Swirl! (Waterflame, CC) from 2:49",
       "level": "levels/gdlm_90_cat_and_tv.gdlvl",
       "base": "gdlm_90_cat_and_tv",
-      "version": "GDLM 90 round 9 (HouseAdventure-GDWB, 78537f3f): good for now",
+      "version": "GDLM 90 round 9 (HouseAdventure GDWB, 78537f3f): good for now",
       "stage": "checked",
       "thread": {
         "title": "Build the 3D story level",
@@ -158,7 +158,7 @@
           "t": "video round 6: project files depth3d/gdlm90_r6.mp4"
         }
       ],
-      "upload": "HouseAdventure-GDWB"
+      "upload": "HouseAdventure GDWB"
     },
     {
       "id": "tower",
@@ -216,7 +216,7 @@
           "t": "lab row: LABS.md GDLM 89 v4"
         }
       ],
-      "upload": "TowerOfSkill-GDWB"
+      "upload": "TowerOfSkill GDWB"
     },
     {
       "id": "highscore",
@@ -276,7 +276,8 @@
         }
       ],
       "links": [],
-      "upload": "BoringAuto-GDWB"
+      "upload": "BoringAuto GDWB",
+      "online_id": 153319802
     },
     {
       "id": "sword",
@@ -335,7 +336,7 @@
         }
       ],
       "links": [],
-      "upload": "FamilyGuard-GDWB"
+      "upload": "FamilyGuard GDWB"
     }
   ]
 }

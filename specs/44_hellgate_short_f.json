@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short f coherent, energetic",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant F (coherent, energetic) of a 30 s Hellgate stretch.",
  "notes": "the base under b-e: one smooth mountain range that glows once a bar, one sky colour all through, bright red rock with clear dark panel seams, a narrow heat streak running through it once a bar, dark towers with glowing windows filling the empty views, his best light breathing slowly with the spikes glowing in phase. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

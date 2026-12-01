@@ -67,7 +67,7 @@ function files(dir) {
 function recordEntry(file, { songs = true } = {}) {
   const { prepare, addSongs } = require("./install.js"), { recordOf } = require("./hotinstall.js");
   let { name, inner } = prepare(file);
-  // a release level keeps its upload name (TowerOfSkill-GDWB); the mod plays only "GDLM..." names, so the record it gets is
+  // a release level keeps its upload name (TowerOfSkill GDWB); the mod plays only "GDLM..." names, so the record it gets is
   // renamed for the run (nothing is saved: the file and My Levels keep the real name)
   if (!/^GDLM/.test(name)) { const nn = "GDLM " + name; inner = inner.replace(`<k>k2</k><s>${name}</s>`, `<k>k2</k><s>${nn}</s>`); if (!inner.includes(nn)) throw new Error(`${name}: could not rename the record for playback`); name = nn; }
   const song = (inner.match(/<k>k45<\/k><i>(\d+)<\/i>/) || [])[1];

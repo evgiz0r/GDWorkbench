@@ -7,7 +7,7 @@
 // row 0 is the first square above the ground.
 // {
 //   "name": "01 one jump",            // the name shown in GD's level list
-//   "title": "FamilyGuard-GDWB",     // optional: the name in GD (the upload name), when it differs from the file name
+//   "title": "FamilyGuard GDWB",     // optional: the name in GD (the upload name), when it differs from the file name
 //   "desc": "one spike",              // optional
 //   (a plain string in "objects", e.g. "// S2 the ship", is a comment and is skipped)
 //   "objects": [                      // [type, column, row, {extra}] -- extra: rot, flipX, flipY
@@ -650,7 +650,7 @@ function build(spec, specFile = "spec", opts = {}) {
         console.log(`   WARN text "${t}" at block ${((o.x - 15) / 30).toFixed(0)} sits under GD's "Attempt N" counter: start it after block ${Math.ceil(Z.x1 / 30)}`);
     }
   }
-  const rec = GD.newRecord(spec.title || spec.name, desc);   // spec.title: the upload name (FamilyGuard-GDWB); spec.name keeps the file
+  const rec = GD.newRecord(spec.title || spec.name, desc);   // spec.title: the upload name (FamilyGuard GDWB); spec.name keeps the file
   if (song && song.k45) GD.setField(rec, "k45", "i", song.k45);
   if (song && song.k8) GD.setField(rec, "k8", "i", song.k8);
   // every custom song the level plays, so GD fetches the switched-to ones too (gdlib: k104 = the song list; MUSIC.md)

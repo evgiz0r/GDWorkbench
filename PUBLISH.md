@@ -125,6 +125,15 @@ keys from an older save or backup with `--ids-from <file.dat>`
 with one record that has the ID back. Tested in `tests/install_keeps_id.js`; used 2026-11-24 with
 `CCLocalLevels.before-cleanup.2026-11-24T17-29-33-529Z.dat`.
 
+## Names: letters, digits and spaces only (2026-12-01)
+
+GD's server refuses an upload whose NAME has anything else ("Upload Failed. Please try again later.", no other sign). All
+five release levels were named "...-GDWB" and failed every Share all morning -- with the song, the description, the record
+keys, verification, editor time and the level content each ruled out by tests -- until "BoringAuto GDWB" (a space for the
+dash) uploaded at once (ID 153319802). GD's own name box lets nothing else be typed, so a GD user never meets this.
+`tools/gdname.js` (`clean`) is applied by tools/io.js writeGdlvl and tools/install.js, so no level is written or installed
+with a bad name; `node tools/gdname.js levels/*.gdlvl` lists any. A name is final once uploaded: settle it before.
+
 ## Song and length on install (2026-11-25)
 
 A custom song shows "Unknown" in the level's page until the song's info is in the game's own song list

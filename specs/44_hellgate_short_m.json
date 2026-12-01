@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short m ash wastes",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Deco variant M (ash wastes) of a 30 s Hellgate stretch.",
  "notes": "charcoal ash blocks with bevelled frames, double spikes, nested saws on rods, smoke and thorns, a heat wave through the rock, the sky pulsing; background: broken pillars and arches. Gameplay identical to GDLM 44 hellgate short (tools/decochunk.js). built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, closecube, ball, staircase, my-mwz8kaem, fly), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

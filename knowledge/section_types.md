@@ -980,7 +980,7 @@ true, song: {id, parts, bpm, t0}})`, rooms only:
 - notation: beside each room a strip of 5 squares in the faces' colours, lit up to this floor (where you are on the way to
   demon); the view glides up to the next room over 1.2 s (was 0.5).
 
-**GDLM 89 v4, TowerOfSkill-GDWB: long floors on one unbroken song** (Evgeni 2026-11-30, after the v3 run cleared in GD:
+**GDLM 89 v4, TowerOfSkill GDWB: long floors on one unbroken song** (Evgeni 2026-11-30, after the v3 run cleared in GD:
 "lets make somethjing not only 1 screen length. the camera is stuck on our level, but lets make it longer. and it gets harder
 each level ... now the song is cut off on each level its not smooth. if i just 1 attempt it i should not hear any jumps").
 `towergen.gen({..., song: {id, starts, bpm, t0}, long: {bars, cd, zoom}})`:
@@ -1029,7 +1029,7 @@ pace?}], genRows, floorPace})`:
 - lives: towerlab runs `tools/lives.js add --lives 3 --gain 1 --respawn off --at <each door>` on the written level (LIVES.md
   "v11"): a checkpoint in each door's calm bar, the lives' marker in the floor's colours, the song seeking there on a respawn.
 
-**GDLM 89 v5.1 in GD (Evgeni 2026-11-30 05:11, TowerOfSkill-GDWB 7efd12de, no recording; probe logs 1796008104983 / 126312 /
+**GDLM 89 v5.1 in GD (Evgeni 2026-11-30 05:11, TowerOfSkill GDWB 7efd12de, no recording; probe logs 1796008104983 / 126312 /
 133936):** "its not bad". Three attempts with lives: died twice in the UFO room, then cleared on the next life.
 - **The saw in the UFO is too hard.** Both deaths are at x ~5983-6021: a saw 1706 at (6015, 780), scale 1.3, in a room from
   the floor top at 720 to the roof bottom at 870 (150 units). The gap above the saw is ~2 blocks and the gap below ~1 block,

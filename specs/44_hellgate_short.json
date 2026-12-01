@@ -1,6 +1,6 @@
 {
  "name": "GDLM 44 hellgate short",
- "title": "ThroughHell-GDWB",
+ "title": "ThroughHell GDWB",
  "desc": "Hellgate's opening, cut on the song's big hits: a reverse cube intro, a ball and a ufo build-up, then the 41 s release as a fast ship.",
  "notes": "built by tools/typebuild.js from briefs/44_hellgate_short.types.json: 6 sections from section types (my-mwz1637w, my-mwz1s7po, ball, wave, my-mwzejbmf, my-mwz7nxue), cut at the song's transitions, feel per section; no lego bricks",
  "song": {

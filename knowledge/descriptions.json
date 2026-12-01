@@ -1,8 +1,8 @@
 {
   "_about": "The player line each release level goes out with, by its GD name (k2). install.js -> tools/signature.js release() uses it over the spec's desc, so rebuilds never change it; the signature, the welcome link and 'Dont forget to credit :)' follow. GD keeps ~180 characters: tests/release_desc.js checks each fits uncut. Song credit: GD's level page shows the song's title and artist, so the line carries the CC license tag (Evgeni 2026-12-01: 'go for it' on these lines).",
-  "ThroughHell-GDWB": "Descend through fire. Six modes, one way down.",
-  "HouseAdventure-GDWB": "A tiny cube's big trip through a 3D house. (song CC BY-NC-SA)",
-  "TowerOfSkill-GDWB": "Three floors, each harder. How high can you go? (song CC BY-NC-SA)",
-  "BoringAuto-GDWB": "Sit back. Pong, tetris and beats, no clicks. (song CC BY-NC)",
-  "FamilyGuard-GDWB": "Sword, lasers and monsters. Guard the family. (song CC BY-SA)"
+  "ThroughHell GDWB": "Descend through fire. Six modes, one way down.",
+  "HouseAdventure GDWB": "A tiny cube's big trip through a 3D house. (song CC BY-NC-SA)",
+  "TowerOfSkill GDWB": "Three floors, each harder. How high can you go? (song CC BY-NC-SA)",
+  "BoringAuto GDWB": "Sit back. Pong, tetris and beats, no clicks. (song CC BY-NC)",
+  "FamilyGuard GDWB": "Sword, lasers and monsters. Guard the family. (song CC BY-SA)"
 }

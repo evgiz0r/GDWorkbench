@@ -513,6 +513,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 - [ ] **The name is final from the first upload**: the GD server refuses a renamed shared level, so the
   name is `GDLM NN <words that fit the level>` from the start, never a working label. (PUBLISH.md, STYLE.md 2b)
+- [ ] **Names hold only letters, digits and spaces**: the server refuses anything else ("Upload Failed"; every "-GDWB"
+  release level, 2026-12-01). tools/gdname.js; io.js writeGdlvl and install.js clean every name. (PUBLISH.md "Names")
 - [ ] **The description is for players**: one or two short sentences with some flavour, ending with
   " -- Made by Claude (and some humans)", ~150 characters at most. Notes (beats, dB, song ids,
   versions) go in the spec's `"notes"`. make.js stops over 180 and warns over 150 or on note-like text.
