@@ -2040,8 +2040,10 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined, reversed: plats.some(P => P.s < 0) || undefined }; }
 GEN["my-mwzejbmf"] = o => { for (let k = 0; k < 8; k++) { const z = robotPlan(Object.assign({}, o, { seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
   // a song's hits that leave no room for three platforms: the same piece off the beat (a plain floor is a failed generation)
-  if (o.beats || o.bpm) for (let k = 0; k < 4; k++) { const z = robotPlan(Object.assign({}, o, { beats: undefined, bpm: undefined, seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
-  const { W, H, G } = ctx(Object.assign({ cols: 48 }, o), 14); G.box(0, W - 1, 0, 1); return { map: G.rows(), mode: "robot" }; };
+  // (beatCols too: typebuild passes the beat in columns, and at 2x no seed fitted it -- ThroughHell v5.16's robot section came
+  // out a plain floor with 0 presses for 12 s, 2026-12-01)
+  if (o.beats || o.bpm || o.beatCols) for (let k = 0; k < 4; k++) { const z = robotPlan(Object.assign({}, o, { beats: undefined, bpm: undefined, beatCols: undefined, seed: (o.seed ?? 1) + 1000 * k })); if (z) return z; }
+  const { W, H, G } = ctx(Object.assign({ cols: 48 }, o), 14); G.box(0, W - 1, 0, 1); return { map: G.rows(), mode: "robot", failed: true }; };
 // DUAL CUBE, presses first (Evgeni 2026-11-27: "generate two sections, top and bottom, from the same clicks ... then make
 // it a real asymmetric dual by removing some hazards on one side, so the path is forced by both gameplays together";
 // 2026-11-28: "i wanted to start thinking about duals, that should be 'easy'"). Two cubes, one button (lib/dual.js): a dual
