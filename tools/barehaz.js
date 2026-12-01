@@ -70,22 +70,25 @@ function dress(objects, header) {
 // redress(objects): hazards that read plain in GD -- under 3 design parts, or nothing drawn over the body (tools/spikedesign.js
 // check: "no front part", "plain") -- lose their few parts and wear the nearest full design of the same id (3+ parts, one in front).
 // Evgeni 2026-12-01 on TowerOfSkill v22 (screenshots: floor 1's ship spikes, floor 3's roof spike): "some naked spikes"
-function redress(objects) {
+// redress(objects, only?): only = a Set of hazards to redress whatever they wear now (a small spike a fixer added got a full
+// one's design): the design is copied scaled to the hazard's own scale (key 32), so a small third of a triple wears it small.
+function redress(objects, only) {
   const SD = require("./spikedesign.js"), { GD } = require("./io.js"), parts = SD.partsOf(objects, GD), by = new Map();
   for (const q of parts) { const h = q._part.of; if (!by.has(h)) by.set(h, []); by.get(h).push(q); }
   const haz = objects.filter(o => SD.kindOf(o.id)), good = h => (by.get(h) || []).length >= 3 && (by.get(h) || []).some(q => q._part.front);
   const full = haz.filter(good); if (!full.length) return 0;
-  const poor = haz.filter(h => (by.get(h) || []).length > 0 && !good(h)), drop = new Set(), add = [];
+  const poor = only ? haz.filter(h => only.has(h)) : haz.filter(h => (by.get(h) || []).length > 0 && !good(h)), drop = new Set(), add = [];
   const keyOf = q => q.x + "," + q.y + "," + q.id;
   for (const h of poor) {
-    let s = null, bd = Infinity; for (const d of full) { if (d.id !== h.id) continue; const dd = Math.abs(d.x - h.x) + Math.abs(d.y - h.y) * 0.5; if (dd < bd) { bd = dd; s = d; } }
-    if (!s) continue; for (const q of by.get(h)) drop.add(keyOf(q));
+    let s = null, bd = Infinity; for (const d of full) { if (d.id !== h.id || d === h) continue; const dd = Math.abs(d.x - h.x) + Math.abs(d.y - h.y) * 0.5; if (dd < bd) { bd = dd; s = d; } }
+    if (!s) continue; for (const q of by.get(h) || []) drop.add(keyOf(q));
+    const f = (+(h.props || {})["32"] || 1) / (+(s.props || {})["32"] || 1);
     // the hazard's own layer as its source's: a spike a fixer added stays on T1 and its design (on B1, the structures' spikes) draws behind it
     h.props = h.props || {}; for (const k of ["24", "25"]) { const v = (s.props || {})[k]; if (v != null) h.props[k] = v; else delete h.props[k]; }
     const da = ((h.rot || 0) - (s.rot || 0)) * Math.PI / 180, flip = (!!h.flipY) !== (!!s.flipY), c = Math.cos(da), sn = Math.sin(da);
-    for (const p of by.get(s)) { let dx = p.x - s.x, dy = p.y - s.y; if (flip) dy = -dy; const nx = dx * c + dy * sn, ny = -dx * sn + dy * c;
+    for (const p of by.get(s)) { let dx = (p.x - s.x) * f, dy = (p.y - s.y) * f; if (flip) dy = -dy; const nx = dx * c + dy * sn, ny = -dx * sn + dy * c;
       const o = Object.assign({}, p, { x: +(h.x + nx).toFixed(2), y: +(h.y + ny).toFixed(2), rot: (p.rot || 0) + ((h.rot || 0) - (s.rot || 0)), flipY: flip ? !p.flipY : !!p.flipY, props: Object.assign({}, p.props) }); delete o._part;
-      if (o.props) { o.props[2] = String(o.x); o.props[3] = String(o.y); } add.push(o); } }
+      if (o.props) { o.props[2] = String(o.x); o.props[3] = String(o.y); if (f !== 1) { o.props[32] = String(+((+(p.props || {})["32"] || 1) * f).toFixed(3)); for (const k of ["128", "129"]) if (o.props[k] != null) o.props[k] = String(+(+o.props[k] * f).toFixed(3)); } } add.push(o); } }
   const n = poor.length; for (let i = objects.length - 1; i >= 0; i--) if (!SD.kindOf(objects[i].id) && drop.has(keyOf(objects[i]))) objects.splice(i, 1);
   objects.push(...add); return n;
 }
