@@ -106,6 +106,11 @@ const VARIANTS = [
     idea: "molten gold-orange blocks with neon diamonds, haloed spikes, glowing saws on ropes, lava falls and fountains, an amber sky at the top of the ladder; background: a city of towers with lit windows" },
   // THE SEAM (Evgeni 2026-11-30: "the connecting points need to make not too wierd"): two section looks meeting on the same
   // structures, the 5 s around the first section change, with structdeco's forged joint over the cut
+  // SUB-SECTIONS (Evgeni 2026-12-01 on ThroughHell v5.11: "even more changes every smaller section, and with the full new deco
+  // options"): a new world every 4 bars (a phrase), not only at the song's cuts
+  { id: "q", name: "a new world every 4 bars", look: { change: "new", seed: 3, every: 4 }, idea: "the new-world plan cut every 4 bars inside each section: each phrase its own block material, palette, spikes, saws, holders, items, light motion and sky, by the song's loudness there" },
+  { id: "s", name: "a new world every 2 bars", look: { change: "new", seed: 3, every: 2 }, idea: "the new-world plan every 2 bars: about twice as many changes as Q" },
+  { id: "r", name: "medium, every 4 bars", look: { change: "medium", seed: 3, every: 4 }, idea: "H (medium) cut every 4 bars: the looks change each phrase but stay in three energy bands" },
   { id: "p", name: "seam: two looks meet", look: { change: "new", seed: 3 }, clip: [5, 10],
     idea: "where the first section hands over to the second: each block dressed in its own section's look, a forged joint (dark band, hot line, rivets) over the cut" },
   // TWENTY WORLDS FROM REQUESTS (Evgeni 2026-11-30: "like 20 variations now all around the same hellish theme ... the pace of
@@ -193,8 +198,9 @@ function specOf(v) {
     if (motion || M.motion) v.decochunk = Object.assign({}, v.decochunk, { texfx: motion || { style: M.motion, every: 2 } });   // a world brings its own background: no filler towers on top of it (Evgeni: "that square appearing doesnt really fit", "poles ... connect to the air")
     v.look = { change: "new", seed: 7, away: false, dim: false, sections: Array.from({ length: n }, () => Object.assign({}, b, { extras: [...new Set(ex)] })) }; v.rung = rung; }
   if (v.look) {   // the section look plan on top of the coherent base (tools/sectionlook.js)
-    const SL = require("./sectionlook.js"), kinds = (s.sectionsInfo || []).map(q => q.kind), theme = (s.structures.sections[0] || {}).theme || "hellgate";
-    const P = SL.plan(Object.assign({ theme, kinds, lens: (s.sectionsInfo || []).map(q => (q.to || 0) - (q.from || 0)), energy: SL.energyOf(s.song && s.song.custom, SL.rangesOf(s)) }, v.look));
+    const SL = require("./sectionlook.js"), theme = (s.structures.sections[0] || {}).theme || "hellgate", sub = v.look.every ? SL.subsections(s, +v.look.every) : null;   // every: a look per N-bar sub-section
+    const kinds = sub ? sub.kinds : (s.sectionsInfo || []).map(q => q.kind);
+    const P = SL.plan(Object.assign({ theme, kinds, lens: sub ? sub.lens : (s.sectionsInfo || []).map(q => (q.to || 0) - (q.from || 0)), energy: SL.energyOf(s.song && s.song.custom, sub ? sub.ranges : SL.rangesOf(s)) }, v.look));
     s.structures.sections.forEach(q => { q.rung = null; });   // the plan sets each section's rung by its energy
     const r = SL.apply(s, P); for (const n of [...SL.describe(P), ...r.notes, ...P.notes]) console.log("   look: " + n);
     if (v.bundle) s.structures.sections.forEach(q => { q.rung = v.rung; });

@@ -920,7 +920,9 @@ let build = function build(brief, o = {}) {
   // chunk extras (scenes/decochunk.js, which runs typefx first) are switched on per section. brief "decochunk" = base extras.
   if (brief.sectionLook) {
     const SL = require("./sectionlook.js"), L = brief.sectionLook === true ? {} : brief.sectionLook;
-    const Pl = SL.plan(Object.assign({ theme: (lsecs[0] || {}).theme || "hellgate", kinds: parts.map(p => p.kind), lens: parts.map(p => Math.round(p.c1 - p.c0)), energy: SL.energyOf(+brief.song, SL.rangesOf(spec)) }, L));
+    // "every": N -> a look per N-bar sub-section (sectionlook.subsections; Evgeni 2026-12-01: "even more changes every smaller section")
+    const sub = L.every ? SL.subsections(spec, +L.every) : null;
+    const Pl = SL.plan(Object.assign({ theme: (lsecs[0] || {}).theme || "hellgate", kinds: sub ? sub.kinds : parts.map(p => p.kind), lens: sub ? sub.lens : parts.map(p => Math.round(p.c1 - p.c0)), energy: SL.energyOf(+brief.song, sub ? sub.ranges : SL.rangesOf(spec)) }, L));
     const ap = SL.apply(spec, Pl); for (const n of [...SL.describe(Pl), ...ap.notes, ...Pl.notes]) console.log("   look: " + n);
     if (L.change === "new") lsecs.forEach((q, i) => { if (q.rung != null) q.rung = Math.max(0, Math.min(4, Math.round(Pl.sections[i].energy * 4))); });
     spec.scene = "tools/scenes/decochunk.js";
