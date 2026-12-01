@@ -698,7 +698,11 @@ test: `node tests/rotated.js`.
   -3 .. -11 screen points), 287 relative. GD's formula as gdsolver ported it (dp/src/dp/dynamics.hpp areaValue / areaDisp):
   s0 = objX - (playerX + offset); s = s0 * (s0 >= 0 ? modBack : modFront), modFront negated when two-direction; x = s / length;
   r = clamp((x - dz) / (1 - dz), 0, 1); u = inbound ? 1 - r : r; no effect when u >= 1, else k = 1 - ease(u) and the object
-  moves k * distance along (angle - 90) degrees (or k * (moveX, moveY)). Next for Dash after block 780.
+  moves k * distance along (angle - 90) degrees (or k * (moveX, moveY)). Checked against Dash's stop at block 780: its two
+  Area Moves (x 16485, groups 387 down 150 / 391 up 150, inbound, length 450, deadzone 0.2, centre P1) leave everything within
+  ~90 units of the player at its editor place (u = 1 there), so they move only blocks out ahead and behind -- a look, not the
+  ship's death. The 3x ship's stop at 780 is a separate question (solver or ship physics). Area Moves stay out of the sim
+  until a spot needs them (an Area Move that is NOT inbound, or with a centre ahead of the player, would).
 - **Not modelled yet:** touch-activated 2900s (none in Dash), a 2900 inside a toggled-off group, the dash orb's angle
   clamp in turned frames (gdsolver --dashframe3: our frame-turned rotation stands in for GD's -90 / +180 offsets, unchecked), the 2899 options trigger (disables P1 controls; consumed, no effect),
   moving objects' lock-to-player / move-to-target state across a turn, the camera turning with the gameplay (the viewer
