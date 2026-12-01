@@ -138,7 +138,12 @@ function deco(L, z, r, o = {}) {
         // v16 (Evgeni on v15: "the sign is off too, its too high. lets place it outside the tower on the right. we read when we go
         // into the door"): beside the door, outside the tower's right side, at the door's height
         const pd = path[Math.max(0, Math.min(path.length - 1, Math.round(tDoor * 240)))];
-        out.push(...kit.sign(ctx, { t: tS, text: ta, sub: tb, style: "plain", still: true, zoom: zoom0, size: 0.5, x: pd.x + 190, y: pd.y + 30, objects: L.objects }));
+        { // v17 (signclear OVERLAP on v16: centred at the door + 190 the 600-wide sign reached back over the door, under its entry
+          // rays): smaller, and its LEFT edge 60 right of the door, so the whole sign stands outside the tower and in the view
+          const sg = kit.sign(ctx, { t: tS, text: ta, sub: tb, style: "plain", still: true, zoom: zoom0, size: 0.42, x: pd.x + 250, y: pd.y + 30, objects: L.objects });
+          const vis = sg.filter(q => q.id === 211 || q.id === 914), x0 = vis.length ? Math.min(...vis.map(q => q.x - 15 * (+((q.props || {})[128] || (q.props || {})[32] || 1)))) : pd.x + 60;
+          for (const q of sg) if ((require("./io.js").GD.objInfo(q.id) || {}).kind !== "trigger") q.x += pd.x + 60 - x0;
+          out.push(...sg); }
         tauntEnd[k + 1] = tq + SG.readHold(ta, tb) + 1.2; }   // v8: held 0.6 s past its read time (loosetext SHORT by 0.2 s)
       header = kit.header(header); }
     notes.push(`signs: ${F} door signs (tools/levelsigns.js)`); }
@@ -153,7 +158,9 @@ function deco(L, z, r, o = {}) {
   out.push(...SIG.overlay({ endX: Math.min(lastX, path[path.length - 1].x), xOfT: tx, tOfX, secs: 5, cam: exitY, shirt: light(F - 1), dx: o.trophy !== false ? 330 : undefined }));   // v15: right of the trophy (signclear OVERLAP)
   { const runOut = []; for (let x = runEnd + 15; x < lastX + 120; x += 30) { const b = { id: 1, x, y: exitY - 15, rot: 0, flipX: false, flipY: false, props: { "21": String(600 + F - 1), "96": "1" } }; L.objects.push(b); runOut.push(b); }
     // v16 (Evgeni on v15: "end ending has normal blocks too"): the run-out's floor wears the top floor's block design
-    require("./dressblock.js").dressLike({ header: L.header, objects: L.objects }, runOut); }
+    // the structure deco is in out (not yet in L.objects): dress against both, keep what it adds (v17: against L alone it found
+    // no dressed block and the ending stayed plain)
+    const lv = { header: L.header, objects: L.objects.concat(out) }, n0 = lv.objects.length; require("./dressblock.js").dressLike(lv, runOut); out.push(...lv.objects.slice(n0)); }
   { const tEndF = song.starts[F - 1] - off + (BARS - 1) * bar, x0 = runEnd - (L.after ?? 10) * 30, xs = Math.min(x0 + 300, xAt(tEndF)), tEnd = (path.length - 1) / 240;
     // THE TROPHY (Evgeni on v7: "the end of level is just regular blocks ... Lets do something that happens on top of towers.
     // like getting the treasure where there is a demon trophy", "you defeated the tower in the end")
