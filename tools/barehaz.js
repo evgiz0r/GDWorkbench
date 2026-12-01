@@ -40,16 +40,21 @@ function parts(objects, header) {
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const i of cell.get((Math.round(q.x / 30) + dx) + ":" + (Math.round(q.y / 30) + dy)) || [])
       if (Math.hypot(objects[i].x - q.x, objects[i].y - q.y) <= r) out.push(i);
     return out; };
-  return { haz, on };
+  // THIN (Evgeni 2026-12-01 on TowerOfSkill v22 floor 3, a screenshot: a plain spike beside a dressed one, a stray sparkle on its
+  // tip): a hazard with fewer design pieces on it than half the median of its own id's dressed hazards reads as plain in GD
+  const n = new Map(); for (const h of haz) n.set(h, on(h).length);
+  const med = new Map(); for (const id of new Set(haz.map(h => objects[h].id))) { const v = haz.filter(h => objects[h].id === id && n.get(h) > 0).map(h => n.get(h)).sort((a, b) => a - b); med.set(id, v.length ? v[Math.floor(v.length / 2)] : 0); }
+  const thin = h => n.get(h) > 0 && n.get(h) < med.get(objects[h].id) * 0.5;
+  return { haz, on, thin };
 }
 function check(objects, header) {
-  const { haz, on } = parts(objects, header), bare = [];
-  let dressed = 0; for (const h of haz) { if (on(h).length) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y) }); }
+  const { haz, on, thin } = parts(objects, header), bare = [];
+  let dressed = 0; for (const h of haz) { if (on(h).length && !thin(h)) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y), thin: thin(h) }); }
   return { bare: dressed >= haz.length * 0.5 ? bare : [], dressed, total: haz.length };
 }
 function dress(objects, header) {
-  const { haz, on } = parts(objects, header), dressedBy = new Map();
-  for (const h of haz) { const p = on(h); if (p.length) dressedBy.set(h, p); }
+  const { haz, on, thin } = parts(objects, header), dressedBy = new Map();
+  for (const h of haz) { const p = on(h); if (p.length && !thin(h)) dressedBy.set(h, p); }
   if (dressedBy.size < haz.length * 0.5) return 0;
   const add = []; let n = 0;
   for (const h of haz) { if (dressedBy.has(h)) continue; const q = objects[h];
@@ -68,7 +73,7 @@ if (require.main === module) {
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const { readGdlvl, writeGdlvl } = require("./io.js"); let bad = 0;
   for (const f of files) { const R = readGdlvl(f), r = check(R.level.objects, R.level.header); bad += r.bare.length;
-    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   BARE id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
+    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   ${b.thin ? "THIN" : "BARE"} id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
     if (a.includes("--fix") && r.bare.length) { const n = dress(R.level.objects, R.level.header); writeGdlvl(f, R.rec, R.level); console.log(`   dressed ${n}`); } }
   process.exit(bad ? 1 : 0);
 }
