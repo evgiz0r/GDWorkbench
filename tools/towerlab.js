@@ -235,6 +235,12 @@ function main(argv = process.argv.slice(2)) {
   // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
   // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
   if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects, M.L.header); console.log(`  bare hazards dressed: ${n}`); }
+  // v23: hazards that read plain in GD (under 3 parts, nothing over the body) wear a full design (barehaz redress; spikedesign check)
+  if (side === "faces") { const n = require("./barehaz.js").redress(M.L.objects); console.log(`  plain hazards redressed: ${n}`); }
+  // v23 (Evgeni 2026-12-01 on v22's floor 1 ship, a screenshot: "some naked spikes"): the spikes wore their design, but GD drew their
+  // rims in the Obj channel (1004), white by default -- they read as plain spikes. The tower never went through make.js's write, which
+  // sets it: the same fix here (tools/basecolour.js, rules.js "base colour")
+  if (side === "faces") { const L2 = { header: M.L.header, objects: M.L.objects }, bc = require("./basecolour.js").fix(L2, { obj: "auto" }); M.L.header = L2.header; console.log(`  base colour: Obj ${bc.obj ? "-> rgb " + bc.obj.join(",") : "unchanged"}, ${bc.detail} detail(s)`); }
   // v16 (Evgeni on v15: "this block helps not to die, but its just like a plaster with no deco"): blocks the fixers added
   // (portal flat, drops) wear their nearest neighbour's colours and design (tools/dressblock.js dressPlain; bareblocks PLAIN)
   if (side === "faces") { const D = require("./dressblock.js").dressPlain({ header: M.L.header, objects: M.L.objects }); console.log(`  plain blocks dressed: ${D.plain} (${D.added} deco)`); }
