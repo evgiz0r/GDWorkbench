@@ -1,5 +1,5 @@
 {
   "_about": "Public links the repo points newcomers to (README, SETUP.md step 6, tools/setup.js's last lines). GitHub links only (Evgeni 2026-12-01: 'no claude links in the repo, only github'); null = none. 'description' = the link every level's GD description carries (tools/signature.js release(), used by install.js). Private claude.ai pages: local/private_links.json (tools/privlinks.js).",
-  "welcome": null,
+  "welcome": "https://evgiz0r.github.io/GDWorkbench/",
   "description": "github.com/evgiz0r/GDWorkbench"
 }
