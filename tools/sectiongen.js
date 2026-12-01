@@ -45,7 +45,7 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // tightest window 13-67 ms): the corridor passes 1.24x / 1.5x as fast at 2x / 3x (o.speed = blocks a second over 1x's), so the
 // same rows give less time; +1 row at 2x, +2 at 3x and up, and the wall margin scaled by the speed
 const SPEED_W = sp => (+sp || 1) >= 1.4 ? 2 : (+sp || 1) >= 1.15 ? 1 : 0;
-const WIDEN = d => d < TIERS.insane - 1e-9 ? 2 : d < TIERS.extreme - 1e-9 ? 1 : 0;
+const WIDEN = d => d < TIERS.extreme - 1e-9 ? 1 : 0;   // +1 row below extreme (was +2 up to harder; Evgeni 2026-12-01 after it: the ship "a bit too easy" too)
 // the wave half of it (Evgeni 2026-12-01 after +2 / +1: "the wave is a bit too easy"; the ship stays): +1 row up to harder, none from insane
 const WIDEN_WAVE = d => d < TIERS.insane - 1e-9 ? 1 : 0;
 const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;

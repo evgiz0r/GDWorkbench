@@ -18,7 +18,7 @@ const fs = require("fs");
 const TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 // median open rows over the player's column, per mode and tier (ship: room(6,4) + WIDEN measured on pieces minus ~1 row of
 // slope and spike; wave: the hugged corridor)
-const ROOM = { ship: { easy: 6, normal: 5.5, hard: 5, harder: 4.5, insane: 3.5, extreme: 2.5 },
+const ROOM = { ship: { easy: 5, normal: 5, hard: 4.5, harder: 4.5, insane: 3.5, extreme: 2.5 },   // easy / normal 6 / 5.5 -> 5 (2026-12-01, +1 row not +2: "a bit too easy")
                wave: { easy: 4.5, normal: 4, hard: 3.5, harder: 3.5, insane: 2.5, extreme: 1.5 } };
 const WALL_M = t => TIERS.indexOf(t) < 4 ? 45 : t === "insane" ? 22 : 8, BRUSH_MAX = 0.2;
 const tierOf = t => TIERS.includes(t) ? t : typeof t === "number" ? (t < 0.2 ? "easy" : t < 0.5 ? "normal" : t < 0.85 ? "hard" : t < 1.1 ? "harder" : t < 1.3 ? "insane" : "extreme") : "harder";

@@ -10,7 +10,7 @@ for (const ty of ["fly", "wave"]) { const at = {};
     for (let s = 1; s <= 4; s++) { const z = SG.make(ty, { seed: s, tier: t, cols: 40 }); let p = z.path; try { p = PR.replay(z, { GD, SJ }).path; } catch (e) {}
       at[t].push(CR.ofMap(z.map, p, z.mode, t)); } }
   const rh = med(at.harder.map(r => r.room)), rx = med(at.extreme.map(r => r.room)), bh = med(at.harder.map(r => r.brush));
-  ok(rh >= rx + 1.5, `${ty}: harder ${rh} rows open vs extreme ${rx}`);
+  ok(rh >= rx + 1, `${ty}: harder ${rh} rows open vs extreme ${rx}`);   // +1 row (2026-12-01: +2 was too easy)
   ok(bh <= 0.2, `${ty}: harder wall hazards near the flight ${Math.round(bh * 100)}% (<= 20%)`); }
 const tight = ["##########", "#^^^^^^^^#", "..........", "..........", "vvvvvvvvvv", "##########"];
 const r = CR.ofMap(tight, [[1, 2], [3, 2.2], [5, 2], [7, 2.1]], "ship", "harder");

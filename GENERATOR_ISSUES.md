@@ -41,10 +41,10 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
  8. [play-test] bare hazards -- 3: 1 report(s) (g001), 1 not fixed at the source; TowerOfSkill v13
  9. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
 10. [play-test] hard ships -- 3: 3 report(s) (g008, g018, g017), 0 not fixed at the source; ThumperJumper v2, TowerOfSkill v20 floor 1 (harder), all ship / wave, TowerOfSkill preview ship
-11. [thrown] sparse -- 2.7: 27% of 4040 seeds; my-mwz1s7po 95%, my-mwzejbmf 59%, opencube 100%
-12. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
-13. [play-test] bare blocks -- 2: 2 report(s) (g019, g020), 0 not fixed at the source; ThroughHell v5.15
-14. [play-test] corridor room -- 2: 2 report(s) (g021-3ck, g023-z7a), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
+11. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
+12. [thrown] sparse -- 2.7: 27% of 4040 seeds; my-mwz1s7po 95%, my-mwzejbmf 59%, opencube 100%
+13. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
+14. [play-test] bare blocks -- 2: 2 report(s) (g019, g020), 0 not fixed at the source; ThroughHell v5.15
 15. [thrown] seam out -- 1.7: 17% of 4040 seeds; wave 63%, closecube 25%, my-mwzejbmf 35%
 16. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
 17. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
@@ -66,7 +66,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 33. [thrown] flat flight -- 0.1: 1% of 4040 seeds; fly 100%, my-mwz1s7po 1%
 34. [thrown] spam -- 0: 0% of 4040 seeds; wave 0%
 ```
-(2026-12-01 03:31 UTC, `node tools/genissues.js write`)
+(2026-12-01 03:32 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after
@@ -100,6 +100,7 @@ Not a gameplay rule: where each generator stands on the date. Re-ask him after e
 | 2026-12-01 | strong | strong | strong | ok, too hard | random: sometimes hard, sometimes easy | too easy, sometimes two ways | ok | a bit hard (maybe fixed), playable |
 | 2026-12-01 03:10, after the wider corridors + no cliff-edge spikes (tower v22) | | | | "back to not extreme" | | | | |
 | 2026-12-01 03:31 | | | | | | | "a bit too easy" (wave widened like the ship; now +1 row to harder, +0 from insane: harder 5 -> 4 rows, insane 4 -> 3) | |
+| 2026-12-01 03:31 | | | | "a bit too easy" too: +1 row below extreme (was +2 to harder): harder 6.3 -> 5.3 rows, insane 4 / 4.3 as before; edges and wall margin kept | | | | |
 
 Plan from it (2026-12-01, in order): (1) click plan to the exit (empty section ends); (2) robot: one forced route (second
 ways blocked) and harder; (3) ufo: a tighter difficulty spread between seeds at one tier; (4) ship re-measured after the
