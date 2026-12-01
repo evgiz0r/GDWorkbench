@@ -1,22 +1,22 @@
-Clubstep-GDWB: 90.3 s, 138 presses, 7 modes
-Layout     1.1/10  balance 2.7 · modes 6.4 · transitions 0 · rests 7.5 · flow 10 · variety 7.5 · pacing 0 · clarity 0 · height 10 · ending 10
-Difficulty Demon (~3510 attempts, tightest 71 ms)
-Fairness   2 unfair spots: switch at block 241, floor at block 411
-Taste      74/100
-Deco       not judged yet; geometry: MERGE3D 7, LONG 13, HALF 29
+Clubstep GDWB: 92 s, 139 presses, 8 modes
+Layout     1.4/10  balance 0 · modes 10 · transitions 0 · rests 6.6 · flow 8.8 · variety 7.5 · pacing 2 · clarity 1 · height 10 · ending 10
+Difficulty Insane (~260 attempts, tightest 58 ms)
+Fairness   5 unfair spots: switch at block 48, switch at block 241, floor at block 411
+Taste      73/100
+Deco       not judged yet; geometry: MERGE3D 5, LONG 13, HALF 12
 Colour     2 of 13 sections break a colour rule; hues 255 > 236 > 228 > 206 > 232 > 213 > 251 > 225 > 224 > 212 > 236 > 213 > 254; 1 of 12 section changes jump to an unrelated hue
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 53):
-  1. 21.41 s, block 241.5: unfair wave entry: the wave entry at 21.41 s kills a player who does not click (after 0.2 s): D blocks on its floor, or room to fall (tools/waveentry.js)
-  2. 9.67 s, block 113.3: lazy slide: ship: hold the whole way from here skips 3 presses (to 11.96 s)
-  3. 77.17 s, block 820.8: lazy slide: ship: hold the whole way from here skips 4 presses (to 79.39 s)
-  4. 82.83 s, block 879.7: lazy slide: ship: release the whole way from here skips 7 presses (to 85.87 s)
-  5. 86.83 s, block 921.3: lazy slide: ship: release the whole way from here skips 3 presses (to 88.91 s)
-Deco geometry: MERGE3D 7, LONG 13, HALF 29
+Top notes (5 of 59):
+  1. 21.5 s, block 242.2: lazy slide: wave: release the whole way from here skips 3 presses (to 22.56 s)
+  2. 25.17 s, block 280.3: lazy slide: wave: release the whole way from here skips 4 presses (to 27.77 s)
+  3. 28.5 s, block 314.9: lazy slide: wave: release the whole way from here skips 4 presses (to 30.84 s)
+  4. 4.83 s, block 50.7: uneven piece: a piece 75 ms tight, the level's typical piece 213 ms (unbalanced: one far harder than the rest)
+  5. 8.42 s, block 97: busy section: swing 2: 2.4 clicks/s (weighs 2.8), the level's typical section 1.4/s: ease it (more room, fewer turns) or lift the others
+Deco geometry: MERGE3D 5, LONG 13, HALF 12
 3D joint sheets: none
-Secret ways: Clubstep-GDWB: takes all 21 portals, 0 of 0 orbs/pads untouched; Clubstep-GDWB: 1 stretch(es) flown around the structures
+Secret ways: Clubstep GDWB: takes all 26 portals, 0 of 0 orbs/pads untouched; Clubstep GDWB: 1 stretch(es) flown around the structures
    below everything, ball, blocks 642-651
-View: Clubstep-GDWB: the gameplay stays in GD's view
+View: Clubstep GDWB: the gameplay stays in GD's view
 Deco sheets (2 frames a section): none (failed)
