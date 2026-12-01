@@ -67,6 +67,28 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 (2026-12-01 03:01 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
+## Each fix: seeds thrown and time, before / after
+
+One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed
+between builds in italics: a fix's effect is the rows before vs after it. Thrown = every seed scored but the kept one;
+fail = seeds whose plan died. Minutes per section from the log's timestamps (other jobs on the PC count in it).
+
+<!-- STATS -->
+| build | start (UTC) | sections | seeds / section | thrown | fail (no plan) | min / section | top reasons (share of seeds) |
+|---|---|---|---|---|---|---|---|
+| GDLM 80t patch test | 12-01 00:52 | 6 | 284.5 | 100% | 0% | 16.4 | empty ends 96%, low cps 79%, too easy 45% |
+| *fix landed: 18f13a36 Merge branch 'main' of https://github.com/evgiz0r/gdworkbench* | | | | | | | |
+| *fix landed: 88f95576 Generator issue log: play-test issues + every seed thrown, re* | | | | | | | |
+| *fix landed: c9ec106e TowerOfSkill v21: hard dead-time limits, shorter doors with a* | | | | | | | |
+| *fix landed: b5cadba7 Timing knob moves only spikes and saws; offgrid check (#374)* | | | | | | | |
+| *fix landed: a247bb94 TowerOfSkill v20: harder, longer, denser (3 floors, 12 bars, * | | | | | | | |
+| *fix landed: 358fa0df typebuild: count patched blocks per build, reroll a patched s* | | | | | | | |
+| GDLM 44 hellgate short | 12-01 02:21 | 6 | 94.2 | 99% | 0% | 16 | empty ends 100%, low cps 73%, sparse 37% |
+| tower floor 1 | 12-01 02:21 | 3 | 92 | 99% | 0% | 24.7 | low cps 100%, sparse 99%, empty ends 91% |
+| tower floor 2 | 12-01 02:27 | 3 | 140 | 99% | 0% | 19.8 | empty ends 90%, too easy 69%, low cps 66% |
+| tower floor 3 | 12-01 02:47 | 4 | 66 | 98% | 0% | 5.4 | too easy 100%, low cps 86%, empty ends 65% |
+<!-- /STATS -->
+
 ## Evgeni's rating per section type (snapshot, re-rate after each round)
 
 Not a gameplay rule: where each generator stands on the date. Re-ask him after each fix round and add a row.
