@@ -1,4 +1,4 @@
 {
-  "_about": "Public links the repo points newcomers to (README, SETUP.md step 6, tools/setup.js's last lines). null = not public yet. Fill 'welcome' when Evgeni makes the showcase page public (showcase/README.md).",
-  "welcome": null
+  "_about": "Public links the repo points newcomers to (README, SETUP.md step 6, tools/setup.js's last lines) and every level's GD description (tools/signature.js release(), used by install.js). null = not public yet. 'welcome' = the showcase page (showcase/README.md), set 2026-12-01 for the release.",
+  "welcome": "https://claude.ai/artifact/9oh2CEYyqSvwezNcKNptob"
 }
