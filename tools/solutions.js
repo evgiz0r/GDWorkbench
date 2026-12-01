@@ -179,12 +179,16 @@ function routeOf(sol, w) {
   if (!sol || !sol.ok || !sol.events || !Array.isArray(sol.windows)) return null;
   const win = new Map(sol.windows.map(([k, tick, lo, hi]) => [(k ? "r" : "p") + tick, { lo, hi }]));
   const path = w ? GD.run(w, sol.events).path : null;
-  const clicks = sol.events.map(e => Object.assign({ type: e.type, tick: e.tick, x: path ? (path[e.tick] || {}).x : undefined }, win.get((e.type === "release" ? "r" : "p") + e.tick) || {}));
+  // inputs after the run is done (a story level's ending taps) have no window (lib/difficulty.js measureWindows skips
+  // them): they are not part of the route to judge (GDLM 95: one of them made the prejump check solve the whole level)
+  const lastWin = sol.windows.reduce((m, x) => Math.max(m, x[1]), -1);
+  const clicks = sol.events.filter(e => e.tick <= lastWin || win.has((e.type === "release" ? "r" : "p") + e.tick))
+    .map(e => Object.assign({ type: e.type, tick: e.tick, x: path ? (path[e.tick] || {}).x : undefined }, win.get((e.type === "release" ? "r" : "p") + e.tick) || {}));
   if (clicks.some(c => c.type === "press" && c.lo == null)) return null;
   const out = { ok: true, events: sol.events, clicks, saved: true };
   if (w) {
     const ms = (lo, hi) => (hi - lo + 1) / GD.PHYS.TPS * 1000;
-    out.actions = GD.actionsOf(sol.events).map(a => { const v = win.get((a.type === "release" ? "r" : "p") + a.tick);
+    out.actions = GD.actionsOf(sol.events).filter(a => a.tick <= lastWin).map(a => { const v = win.get((a.type === "release" ? "r" : "p") + a.tick);
       const s0 = path[Math.min(a.tick, path.length - 1)] || {};
       return v ? Object.assign(a, { lo: v.lo, hi: v.hi, ms: ms(v.lo, v.hi), x: s0.x, mode: s0.mode, sp: s0.sp }) : null; });
     if (out.actions.some(a => !a)) return null;
