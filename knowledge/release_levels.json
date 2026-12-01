@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl",
-      "version": "v5.18",
+      "version": "v5.19",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -61,7 +61,8 @@
         "v5.15 (2026-12-01): no black slots (Evgeni: \"black weird bricks\"; deco PR 368, rules.js \"dark slot\" 0)",
         "v5.16: one mode per section (cube upside down, ship, ball, wave, robot 2x, spider 2x: Evgeni \"we have too much cube, i want 1 mode per level on this one\"); the ending is 2% of the level, sign in the top-left corner after the last obstacle (\"1-2% of no gameplay , not 10%\"); the 2x robot generator's flat-floor fallback is a failed generation now.",
         "v5.17: wider ship corridor (4 rows, was 3.3; the new corridor check) with its wall spikes out, and no spikes on a cliff edge or slope end in ship / wave (Evgeni: \"if you slide the slope you done instantly die\"; tools/cliffspikes.js).",
-        "v5.18: ship section regenerated (6.3-row corridor with its own saws and spikes, only that section rebuilt), no cliff-edge spikes (0), mode portals sealed so the wave cannot fly past the robot portal (tools/gateseal.js), no plain spikes in GD (tools/spiketop.js 0), no jump indicators for this level (Evgeni: \"lets remove the indicators for hte next build\")."
+        "v5.18: ship section regenerated (6.3-row corridor with its own saws and spikes, only that section rebuilt), no cliff-edge spikes (0), mode portals sealed so the wave cannot fly past the robot portal (tools/gateseal.js), no plain spikes in GD (tools/spiketop.js 0), no jump indicators for this level (Evgeni: \"lets remove the indicators for hte next build\").",
+        "v5.19: no unplanned landings (tools/landskip.js: a jump timed otherwise that lands on a block top the route never uses; v5.17 had his 11% pillar, v5.18 one spot at the start, now 0); landskip, cliffspikes and gateseal run in typebuild's fixers."
       ],
       "open": [
         "v5.3: your look and play in the viewer; then \"install\"",

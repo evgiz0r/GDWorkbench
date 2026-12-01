@@ -34,9 +34,9 @@ function find(spec) {
 function fix(spec) { const f = find(spec), drop = new Set(f.map(q => q.i)); spec.objects = spec.objects.filter((_, i) => !drop.has(i)); return f; }
 
 if (require.main === module) {
-  const a = process.argv.slice(2); if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const spec = JSON.parse(fs.readFileSync(a[0], "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
-  console.log(`${spec.name || a[0]}: ${f.length} spike(s) on a cliff edge / slope end in ship or wave` + (f.length ? ": " + f.slice(0, 12).map(q => `${q.mode} col ${q.c} row ${q.r}${q.roof ? " (roof)" : ""} ${q.why}`).join("; ") : ""));
-  if (a.includes("--fix") && f.length) { fs.writeFileSync(a[0], JSON.stringify(spec, null, 1) + "\n"); console.log(`   taken out of ${a[0]}`); }
+  const a = process.argv.slice(2); if (!a.some(x => /\.json$/.test(x))) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  const sf = a.find(x => /\.json$/.test(x)), spec = JSON.parse(fs.readFileSync(sf, "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
+  console.log(`${spec.name || sf}: ${f.length} spike(s) on a cliff edge / slope end in ship or wave` + (f.length ? ": " + f.slice(0, 12).map(q => `${q.mode} col ${q.c} row ${q.r}${q.roof ? " (roof)" : ""} ${q.why}`).join("; ") : ""));
+  if (a.includes("--fix") && f.length) { fs.writeFileSync(sf, JSON.stringify(spec, null, 1) + "\n"); console.log(`   fixed ${f.length}: taken out of ${sf}`); }
 }
 module.exports = { find, fix };

@@ -1328,7 +1328,10 @@ if (require.main === module) {
     const specTxt0 = fs.readFileSync(path.join(ROOT, brief.out), "utf8"), batch = brief.fixBatch !== false;
     const passA = [["tools/slidefix.js", brief.out, "--level", lv, ...(brief.tier ? ["--tier", String(brief.tier).toLowerCase()] : []), "lazy slides of the whole level", true],
       ["tools/lastfix.js", brief.out, "--level", lv, "loose last clicks", brief.lastfix !== false],
-      ["tools/deadend.js", "--fix", brief.out, "--level", lv, "dead ends off the route", brief.deadend !== false]].filter(q => q[q.length - 1]);
+      ["tools/deadend.js", "--fix", brief.out, "--level", lv, "dead ends off the route", brief.deadend !== false],
+      // a jump timed otherwise lands on a block top the route never uses and runs on (Evgeni 2026-12-01, ThroughHell v5.17 at
+      // 11%: "need a spike on the right one otherwise we can skip"): tools/landskip.js puts a spike there
+      ["tools/landskip.js", "--fix", brief.out, "--level", lv, "unplanned landings", brief.landskip !== false]].filter(q => q[q.length - 1]);
     const RE_ADD = /[1-9]\d* spike\(s\) added/, RE_FIX = /fixed [1-9]/;
     if (batch) { let any = false; for (const q of passA) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_ADD) || any;
       if (any) { const m2 = run(["tools/make.js", brief.out], "make again with the slide / last-click / dead-end spikes");
@@ -1340,7 +1343,11 @@ if (require.main === module) {
       ["tools/portalflat.js", "--fix", brief.out, "--level", lv, "flat ground before portals", brief.portalflat !== false],
       // drops that read like jumps (Evgeni 2026-11-30: "if we have a gap that we fall ( and its pretty close ), then its not
       // obvious we cant jump ... extend the structure a bit"): tools/dropread.js extends the landing back
-      ["tools/dropread.js", "--fix", brief.out, "--level", lv, "confusing drops", brief.dropread !== false]].filter(q => q[q.length - 1]);
+      ["tools/dropread.js", "--fix", brief.out, "--level", lv, "confusing drops", brief.dropread !== false],
+      // no spike on a cliff edge / slope end in ship or wave (Evgeni 2026-12-01: "if you slide the slope you done instantly die"),
+      // and mode portals sealed so the last mode cannot fly past them (2026-12-01: "you can skip the robot with the wave")
+      ["tools/cliffspikes.js", brief.out, "--fix", "cliff-edge spikes", true],
+      ["tools/gateseal.js", brief.out, "--fix", "mode portals flown past", true]].filter(q => q[q.length - 1]);
     if (batch) { let any = false; for (const q of passB) any = added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX) || any;
       if (any) remake("make again with the held spikes / flat ground / extended drops"); }
     else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");
