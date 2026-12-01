@@ -104,13 +104,38 @@ function triples(level, events, x0, x1, o = {}) {
   const dressed = B.dress(level.objects, level.header); B.redress(level.objects, smalls);
   return { lone: lone.length, made, dressed };
 }
+// marks: his circles on a layout picture (Evgeni 2026-12-01 on v24: "can you add the places i marked in red, additional spike"):
+// [{c, side: "floor" | "roof"}] -> a spike on that wall at column c, or the nearest column within 3 where the route still clears;
+// among those, the one closest to the flight (he marks where he wants it felt). Dressed like its neighbours.
+function marks(level, events, list, o = {}) {
+  const r0 = GD.run(GD.makeWorld(level.objects, level.header), events), cell = (x, y) => Math.floor(x / 30) + "," + Math.floor(y / 30);
+  const solid = new Set(), busy = new Set();
+  for (const q of level.objects) { const kd = kind(q.id); if (kd === "solid" || kd === "slope") solid.add(cell(q.x, q.y)); if (kd && kd !== "decoration" && kd !== "trigger") busy.add(cell(q.x, q.y)); }
+  const pts = r0.path.map(s => GD.worldXY(s)), yAt = c => { const p = pts.find(([X]) => Math.floor(X / 30) === c); return p ? p[1] : null; };
+  const clears = objs => { const r = GD.run(GD.makeWorld(objs, level.header), events); return r.done && !r.dead; };
+  const near = (x, y) => { let d = Infinity; for (const [X, Y] of pts) if (Math.abs(X - x) < 90) d = Math.min(d, Math.hypot(X - x, Y - y)); return d; };
+  const out = [];
+  for (const m of list) { const tries = [];
+    for (let dc = -3; dc <= 3; dc++) { const c = m.c + dc, y = yAt(c); if (y == null) continue; const pr = Math.floor(y / 30), up = m.side === "floor";
+      let w = null; if (up) { for (let k = pr; k > pr - 14; k--) if (solid.has(c + "," + k)) { w = k + 1; break; } } else { for (let k = pr; k < pr + 14; k++) if (solid.has(c + "," + k)) { w = k - 1; break; } }
+      if (w == null || busy.has(c + "," + w) || !solid.has(c + "," + (up ? w - 1 : w + 1))) continue;
+      const x = c * 30 + 15, yy = w * 30 + 15, d = near(x, yy); if (d < (o.min ?? 24)) continue;
+      tries.push({ c, x, y: yy, up, d, dc }); }
+    tries.sort((a, b) => Math.abs(a.dc) - Math.abs(b.dc) || a.d - b.d);
+    let done = null;
+    for (const t of tries) { const sp = { id: 8, x: t.x, y: t.y, rot: t.up ? 0 : 180, flipX: false, flipY: false, props: Object.assign({ 1: "8" }, t.up ? {} : { 6: "180" }) };
+      if (!clears(level.objects.concat([sp]))) continue; level.objects.push(sp); busy.add(cell(t.x, t.y)); done = { c: t.c, side: m.side, d: Math.round(t.d) }; break; }
+    out.push(done || { c: m.c, side: m.side, none: true }); }
+  const B = require("./barehaz.js"), dressed = B.dress(level.objects, level.header), redressed = B.redress(level.objects);
+  return { placed: out, dressed, redressed };
+}
 if (require.main === module) {
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, f = a.find(x => x.endsWith(".gdlvl"));
   if (!f) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(2); }
   const R = io.readGdlvl(f), pf = f.replace(/\.gdlvl$/, ".planned.json"), ev = JSON.parse(fs.readFileSync(pf, "utf8")).events;
   // --ops '[{"op":"lowerRoof","x0":..,"x1":..,"y0":..,"y1":..}, {"op":"harden","mode":"ship","nth":2,"saws":true}, {"op":"triples","x0":..,"x1":..}]'
   if (opt("--ops")) { const out = [];
-    for (const s of JSON.parse(opt("--ops"))) { const r = s.op === "lowerRoof" ? lowerRoof(R.level, s.x0, s.x1, s.y0, s.y1, s.rows) : s.op === "triples" ? triples(R.level, ev, s.x0, s.x1, s)
+    for (const s of JSON.parse(opt("--ops"))) { const r = s.op === "marks" ? marks(R.level, ev, s.list, s) : s.op === "lowerRoof" ? lowerRoof(R.level, s.x0, s.x1, s.y0, s.y1, s.rows) : s.op === "triples" ? triples(R.level, ev, s.x0, s.x1, s)
         : harden(R.level, ev, Object.assign({ why: {} }, s)); out.push(Object.assign({ op: s.op }, r)); if (r.error) { console.log(JSON.stringify(out)); process.exit(1); } }
     const r = GD.run(GD.makeWorld(R.level.objects, R.level.header), ev); out.push({ clears: !!r.done && !r.dead });
     console.log(JSON.stringify(out)); if (!out[out.length - 1].clears) process.exit(1);
@@ -120,4 +145,4 @@ if (require.main === module) {
   if (!res.error && !a.includes("--dry")) io.writeGdlvl(opt("--out", f), R.rec, R.level);
   process.exit(res.error ? 1 : 0);
 }
-module.exports = { harden, lowerRoof, triples };
+module.exports = { harden, lowerRoof, triples, marks };
