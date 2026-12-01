@@ -1285,7 +1285,7 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // hop along under the stairs; tools/spikebed.js HOLE)
   G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c++) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
-  const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
+  const lastC = SP0 + 1 + 3 * Math.floor((W - 4 - SP0 - 1) / 3);   // W - 4 (was W - 7, 2026-12-01 tools/edgetail.js: 1.0 s with no press at every stair path end)
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
   turnHi = Math.max(2, Math.min(turnHi, 1 + Math.round((lastC - 4) / 3 * 0.5)));
   // it comes in at a random height, below the first turn so a climb still comes first
@@ -3076,18 +3076,21 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // the replayed path walks (the jump may land in the join after: the player jumps into the next part), the press before it, kept when the plan still clears. r.tailFill = the press added
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.path && ["cube", "robot"].includes(r.mode) && !r.dual && opts.edgeFill !== false) {
     const H = r.map.length, W = r.map[0].length, sp = o.speed || 1, last = Math.max(...r.presses.map(q => [].concat(q)).flat());
-    if (W - last > 0.55 * COLS_PER_SEC * sp) { const at = (c, q) => q < 0 ? "#" : q >= H ? "#" : r.map[H - 1 - q][c] || ".", sol = ch => "#/\\7".includes(ch);
+    if (W - last > 0.55 * COLS_PER_SEC * sp) { const at = (c, q) => q < 0 ? "#" : q >= H ? (r.mode === "cube" && !/^#+$/.test(r.map[0]) ? "." : "#") : r.map[H - 1 - q][c] || ".", sol = ch => "#/\\7".includes(ch);   // over a piece with an open top the sky (planCheck has the last word)
       const rowAt = c => { let b = null; for (const q of r.path) if (q[0] <= c) b = q; return b; };
-      for (let p = +(W - 3.4 * sp).toFixed(1); p >= Math.max(last + 2.4 * sp, W - 7.5 * sp); p = +(p - 0.3).toFixed(1)) {
+      const ps = []; for (let p = +(W - 1 - 1.6 * sp).toFixed(1); p >= Math.max(last + 2.4 * sp, W - 7.5 * sp); p = +(p - 0.3).toFixed(1)) ps.push(p);
+      ps.sort((x, y) => Math.abs(x - (W - 4.2 * sp)) - Math.abs(y - (W - 4.2 * sp)));   // ~0.4 s before the edge first, the spike off the last column
+      const held = r.presses.some(q => Array.isArray(q));   // robot: [press, release] (a short hold, as its own short jumps)
+      for (const p of ps) {
         const q = rowAt(p); if (!q || Math.abs(q[1] - Math.round(q[1])) > 0.05) continue; const row = Math.round(q[1]);
         const up = sol(at(Math.floor(p), row - 1)) ? 1 : sol(at(Math.floor(p), row + 1)) ? -1 : 0; if (!up) continue;
-        const sc = Math.round(p + 1.6 * sp), c0 = Math.floor(p), c1 = Math.min(W - 1, sc + 1); if (sc + 3 > W) continue;   // two flat columns after it (a portal wall may follow: tools/portalflat.js); its landing may be in the join after (planCheck plays the piece in one)
+        const sc = Math.round(p + 1.6 * sp), c0 = Math.floor(p), c1 = Math.min(W - 1, sc + 1); if (sc > W - 1) continue;   // up to the last column (2026-12-01, tools/edgetail.js: with two flat columns after it the window was empty in 9 of 10 pieces, the last jump landing ~W - 4): typebuild's join copies the last column as flat lead before its portal wall, so portalflat's 2 flat cells are there; its landing may be in the join after (planCheck plays the piece in one)
         let flat = true; for (let c = c0; c <= c1 && flat; c++) flat = at(c, row) === "." && sol(at(c, row - up)) && at(c, row + up) === "." && at(c, row + 2 * up) === "." && Math.abs((rowAt(c + 0.5) || [0, -9])[1] - row) < 0.05;
         if (!flat) continue;
         let room = true; for (let c = c0; c <= Math.min(W - 1, Math.floor(p + 4.6 * sp)) && room; c++) for (let k = 1; k <= 3; k++) if (at(c, row + k * up) !== ".") room = false;   // the jump's headroom
         if (!room) continue;
         const old = { map: r.map, presses: r.presses }, m = r.map.map(l => [...l]); m[H - 1 - row][sc] = up > 0 ? "^" : "v";
-        r.map = m.map(l => l.join("")); r.presses = r.presses.concat([+p.toFixed(2)]);
+        r.map = m.map(l => l.join("")); r.presses = r.presses.concat([held ? [+p.toFixed(2), +(p + 0.9 * sp).toFixed(2)] : +p.toFixed(2)]);
         const log = console.log; console.log = () => {}; let c2; try { c2 = LC2.planCheck(Object.assign({ key }, r)); } finally { console.log = log; }
         if (c2 && c2.ok) { if (c2.path && c2.path.length) r.path = c2.path; r.tailFill = +p.toFixed(2); break; }
         r.map = old.map; r.presses = old.presses; } } }

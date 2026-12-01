@@ -64,7 +64,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 31. [thrown] flat flight -- 0.1: 1% of 3232 seeds; fly 100%, my-mwz1s7po 1%
 32. [thrown] spam -- 0: 0% of 3232 seeds; wave 0%
 ```
-(2026-12-01 03:01 UTC, `node tools/genissues.js write`)
+(2026-12-01 03:11 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after
@@ -96,6 +96,7 @@ Not a gameplay rule: where each generator stands on the date. Re-ask him after e
 | date | stair path | ball | spider | ship | ufo | robot | wave | swing |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | strong | strong | strong | ok, too hard | random: sometimes hard, sometimes easy | too easy, sometimes two ways | ok | a bit hard (maybe fixed), playable |
+| 2026-12-01 03:10, after the wider corridors + no cliff-edge spikes (tower v22) | | | | "back to not extreme" | | | | |
 
 Plan from it (2026-12-01, in order): (1) click plan to the exit (empty section ends); (2) robot: one forced route (second
 ways blocked) and harder; (3) ufo: a tighter difficulty spread between seeds at one tier; (4) ship re-measured after the
