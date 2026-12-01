@@ -27,9 +27,9 @@ function find(spec) {
 function fix(spec) { const f = find(spec); for (const q of f) for (const rr of q.rows) spec.objects.push(["block", q.c, rr]); return f; }
 
 if (require.main === module) {
-  const a = process.argv.slice(2); if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
-  const spec = JSON.parse(fs.readFileSync(a[0], "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
-  console.log(`${spec.name || a[0]}: ${f.length} mode portal(s) you can fly past` + (f.length ? ": " + f.map(q => `${q.portal} col ${q.c} row ${q.r}, open rows ${q.rows.join(",")}`).join("; ") : ""));
-  if (a.includes("--fix") && f.length) { fs.writeFileSync(a[0], JSON.stringify(spec, null, 1) + "\n"); console.log(`   sealed in ${a[0]}`); }
+  const a = process.argv.slice(2); if (!a.some(x => /\.json$/.test(x))) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  const sf = a.find(x => /\.json$/.test(x)), spec = JSON.parse(fs.readFileSync(sf, "utf8")), f = a.includes("--fix") ? fix(spec) : find(spec);
+  console.log(`${spec.name || sf}: ${f.length} mode portal(s) you can fly past` + (f.length ? ": " + f.map(q => `${q.portal} col ${q.c} row ${q.r}, open rows ${q.rows.join(",")}`).join("; ") : ""));
+  if (a.includes("--fix") && f.length) { fs.writeFileSync(sf, JSON.stringify(spec, null, 1) + "\n"); console.log(`   fixed ${f.length}: sealed in ${sf}`); }
 }
 module.exports = { find, fix };
