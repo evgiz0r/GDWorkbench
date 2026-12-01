@@ -180,6 +180,8 @@ without a burst in a numbered level (the depth lab has one).
 | A section's look never spills into the next section's blocks at a cut | structdeco seam filter; `tools/joints.js` sheet ⚠ no check for non-structure pieces |
 | A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
 | The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
+| Portals, orbs and pads draw over every block and deco piece | `tools/playtop.js` (rules.js "play on top"; make.js lifts them) |
+| Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
 
@@ -214,6 +216,13 @@ The loop each release level follows. Steps and tools are the ones that exist tod
    events), the palette, the look. Then `pull` (ArtifactData list `intake`) and `brief <key> --out briefs/NN.types.json`:
    his marks are the cuts (`marksOnly`), his events become moments, his palette and look go in. With no answers, our own
    cutter and palette are the fallback; say so.
+   **2b. Say how long it takes** (Evgeni 2026-12-01: "whenever the user asks for a task or a level ... lets also say how long
+   the process will take, after suggesting the music breakdowns, the gamemodes, difficulty, style"): with the proposal
+   (cuts, modes, tier, look), give the time per stage -- layout, solve + deco, fix passes, checks + pictures, a picked look's
+   dressing -- and the whole, from `node tools/eta.js intake <key>` (or `--secs S --sections N --modes a,b [--warm] [--look
+   section|chunk]`), each with its basis; "not measured" where no build measured it, never a guess. Say it again when he
+   changes a choice; the intake page's ④ shows it live. Every `typebuild --run` adds its own row to
+   `knowledge/timings/builds.jsonl`, so the estimate sharpens with each build; when a build lands 2x off, say so and why.
 3. **Song cuts.** `node tools/impacts.js` / `tools/sections.js <song>` -> `node tools/songplan.js <song>` (sections on
    4-bar phrases, a mode per section) -> `node tools/feel.js <song> --tier T` (speed, density per section).
    Check the cuts on the cuts page (`tools/cutcompare.js`) when unsure.
@@ -243,4 +252,5 @@ The loop each release level follows. Steps and tools are the ones that exist tod
 - A look is a whole world: blocks, spikes, saws, holders, props, effects, sky and the background scene together (tools/hellsky.js SCENES); two looks meeting on one structure get a forged joint (structdeco). No block floats: holders run behind hazards (tools/connect.js). Outlines go round the whole piece. Blending glow is scaled down over a bright sky. Checks: tests/connect.js; the rest no check yet.
 - Each deco family keeps its layer (2026-11-30): knowledge/layers.md; check: tools/sheetorder.js, tools/blendlayer.js (rules.js).
 
-- **A tower floor is a layout between a fixed entrance and a fixed exit** (Evgeni 2026-11-30: "the whole point of the tower is to easily iterate and swap", "its just entrace and exit", "as a rule"): swapping, adding or reordering a floor rebuilds only that floor and the shell (HUD, lives, signs, ending). No check yet: towergen still starts each floor at the one below's exit (the door contract is the next tower step).
+- **Every level is built from swappable sections between fixed seams** (Evgeni 2026-11-30: "we always want to construct a level in a way so its easy to swap a section from fixed places. so we dont waste too much time on iterating everything"; joins "should be just free by design"): typebuild `brief.corridors: true` -- each piece starts and ends in a short closed lane, the next piece starts in a lane at the row the last one ends (a 45-degree step of up to 4 rows when they differ), the portal at the seam, no join columns, no align passes; each build writes `<spec>.seams.json` and the next build holds every section's way out to it, so a swapped section ends where the old one did and every piece after it comes from the cache. Deco and renders follow the same rule (only the changed piece is redone). Check: no check yet (typebuild logs "no lane join, the old join" where a seam falls back).
+- **A tower floor is a layout between a fixed entrance and a fixed exit** (Evgeni 2026-11-30: "the whole point of the tower is to easily iterate and swap", "its just entrace and exit", "as a rule"): each floor enters on its room's floor and leaves by the door at the far end; its layout depends only on its own plan (modes, tier, pace, seed) and its slot's song part. `towerlab.js --side faces --reroll 2:7` (a new layout in floor 2) or `--layouts a+b+c,d+e+f` rebuilds that floor alone, the rest from the cache: measured 3.4 min for a whole 2-floor tower with one floor new (towergen tbFloor "THE DOOR CONTRACT"). No check: a test would rebuild a tower.

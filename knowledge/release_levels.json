@@ -33,14 +33,15 @@
       "kind": "Normal level",
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
-      "level": "levels/gdlm_44_hellgate_short_f_coherent_energetic.gdlvl",
-      "version": "v5.10",
+      "level": "levels/gdlm_44_hellgate_short_h_sections_medium.gdlvl",
+      "version": "v5.11",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
         "id": "cmsg_01UhHXBhA2632pZNgQvi9gonHFbxktwwZUSydKQCiGAmG8"
       },
       "done": [
+        "v5.11: section looks (deco variant h): the sky turns at every cut in warm hues, calm sections dimmer, each section its own spikes / saws / holders / items, one block material all through so structures never change colour mid-structure; jump marks in the theme's own light (pale gold), at v5.10's height",
         "Plan for the short version: 4 sections on your marks (cube intro, ball, hard ufo, the 40.4 s drop as a 2x ship), PR 177",
         "Look options A-F on 30 s of Hellgate; deco chunk rounds 3-6: one floor and sky, smooth hell sky, visible seams",
         "Full Hellgate with lives v10: re-stitched with the chase demons back, banner checkpoints, lives words on plates (installed in GD)",

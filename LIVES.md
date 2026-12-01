@@ -431,3 +431,12 @@ checkpoints, one game over (sim). Play: `node tools/probe.js play file:<level> -
 Evgeni on v12: "the sign of floor and levels bit too big" -> `--hud-scale 0.7` (lib/lives.js `o.hudScale`: hearts, spacing,
 panel and face at 0.7, the words at 0.47, just over textcover's SMALL line). "the player is too high after the first level" ->
 the floors' cube / robot stretches lose the zoom's centring offset (knowledge/camera_gd.md "Ground modes keep GD's own framing").
+
+## v18: a checkpoint you can see (TowerOfSkill v16, 2026-11-30)
+
+Evgeni on v15 in GD: "there is nothing where the checkpoint is in the middle. there should be some VERY visible. that highlights
+up or something". `tools/markvis.js` on v15: both mid-floor banners COVERED 48% / 52% -- hung 45 above the route's top they sat
+inside the room's roof, on B1, under the T1 blocks; the door banner was fine. Fixes: the banner is 2x and on T2 (over blocks and
+their dressing); tools/lives.js steps it up (down upside down) out of any block / slope / hazard within 150; the burst flares from
+the banner's cloth (rays 190 out over 0.6 s, a scale-9 glow fading over 1.2 s, "CHECKPOINT" beside it). Check: rules.js
+"checkpoint visible". Not yet seen in GD.

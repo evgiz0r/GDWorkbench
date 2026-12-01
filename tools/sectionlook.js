@@ -262,7 +262,37 @@ function describe(P) {
     `${s.dim ? "; DIM" : ""}${s.away ? "; AWAY" : ""}; items ${[...s.props.map(p => p), ...s.extras.filter(x => x !== "fill" && x !== "light")].join(", ") || "none"}; sky ${s.sky.hue >= 0 ? "+" : ""}${s.sky.hue} deg`);
 }
 
-module.exports = { MATERIALS, materialsOf, plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
+
+// SUB-SECTIONS (Evgeni 2026-12-01 on ThroughHell v5.11: "even more changes every smaller section, and with the full new deco
+// options"): each structure section cut every `bars` bars (4 = a phrase, where RobTop changes colour; 2 works too), each cut
+// snapped within `snap` columns to where the fewest structures cross it, so the plan sees one
+// look per sub-section. Only the deco plan changes: spec.structures.sections gets the extra entries (copies of the section
+// they cut, with their own from), the gameplay and spec.sectionsInfo stay as they are. Returns {kinds, ranges, lens} for
+// plan() / energyOf(): kinds from the gameplay section each piece sits in, ranges in song seconds. Pieces under `min`
+// columns are merged into the one before.
+function subsections(spec, bars = 4, min = 12, snap = 12) {
+  const S = spec.structures && spec.structures.sections, I = spec.sectionsInfo || []; if (!S || !S.length || !I.length) return null;
+  const P = 60 / ((spec.grid || {}).bpm || 120), off = spec.offset || 0, last = I[I.length - 1];
+  // col <-> beat, piecewise linear through every gameplay section's start (speed portals change the columns per beat)
+  const pts = I.map(q => [q.from, q.beat]); const cpb = (last.to - last.from) / Math.max(1, (I.length > 1 ? (last.beat - I[I.length - 2].beat) * (last.to - last.from) / Math.max(1, I[I.length - 1].from - I[I.length - 2].from) : 64));
+  pts.push([last.to, last.beat + (last.to - last.from) / Math.max(0.01, cpb)]);
+  const colOf = b => { for (let k = 0; k + 1 < pts.length; k++) { const [c0, b0] = pts[k], [c1, b1] = pts[k + 1]; if (b <= b1 || k + 2 === pts.length) return c0 + (c1 - c0) * (b - b0) / Math.max(0.01, b1 - b0); } return pts[0][0]; };
+  const beatOf = c => { for (let k = 0; k + 1 < pts.length; k++) { const [c0, b0] = pts[k], [c1, b1] = pts[k + 1]; if (c <= c1 || k + 2 === pts.length) return b0 + (b1 - b0) * (c - c0) / Math.max(0.01, c1 - c0); } return pts[0][1]; };
+  // snap (the ThroughHell thread, from Evgeni's "merging of sections in color of the structures"): each cut moves within
+  // +-snap columns to where the fewest structures cross it (rows with a block on both sides of the cut), nearest first
+  const cells = new Set(); for (const o of spec.objects || []) if (Array.isArray(o) && o[0] === "block") { const w = (o[3] && o[3].w) || 1, h = (o[3] && o[3].h) || 1; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) cells.add((o[1] + a) + "," + (o[2] + b)); }
+  const rows = [...new Set([...cells].map(k => +k.split(",")[1]))], cross = c => rows.reduce((n, r) => n + (cells.has((c - 1) + "," + r) && cells.has(c + "," + r) ? 1 : 0), 0);
+  const snapTo = (c, lo, hi) => { let best = c, bc = Infinity; for (let d = 0; d <= snap; d++) for (const x of d ? [c - d, c + d] : [c]) { if (x <= lo || x >= hi) continue; const k = cross(x); if (k < bc) { bc = k; best = x; } } return best; };
+  const end = last.to, out = [], step = 4 * bars;
+  S.forEach((sec, i) => { const a = sec.from, b = i + 1 < S.length ? S[i + 1].from : end; out.push(sec);
+    for (let beat = Math.ceil((beatOf(a) - 1) / step) * step + 1; ; beat += step) { const c0 = Math.round(colOf(beat)); if (c0 >= b - min) break; const c = snapTo(c0, out[out.length - 1].from + min, b - min); if (c <= out[out.length - 1].from + min) continue;
+      out.push(Object.assign(JSON.parse(JSON.stringify(sec)), { from: c, sub: true })); } });
+  S.splice(0, S.length, ...out);   // in place: callers hold the array
+  const kindAt = c => { let q = I[0]; for (const x of I) if (x.from <= c + 4) q = x; return q.kind || "groove"; };   // (structure cuts sit a column or two before the gameplay cut)
+  const ranges = out.map((q, i) => [off + (beatOf(q.from) - 1) * P, off + (beatOf(i + 1 < out.length ? out[i + 1].from : end) - 1) * P]);
+  return { kinds: out.map(q => kindAt(q.from)), ranges, lens: out.map((q, i) => (i + 1 < out.length ? out[i + 1].from : end) - q.from), sections: out.length };
+}
+module.exports = { subsections, MATERIALS, materialsOf, plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const P = plan({ theme: a[0] || "hellgate", kinds: (a[1] || "break,groove,build,drop").split(","), seed: +(arg("--seed") || 1), change: arg("--change") || "medium" });

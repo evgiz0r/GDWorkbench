@@ -96,7 +96,8 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = re
   // zooms about the view's middle: GD keeps the view's bottom on a zoom, so each zoom gets the camera offset that centres it
   // (Evgeni 2026-11-30: "we need to see the gameplay we generated top to bottom"; tools/zoomcentre.js, spec "zoomCentre": false = off)
   if (ZOOM_CENTRE) { const zc = require("./zoomcentre.js").fix(level); if (zc) console.log(`   ${zc} camera offset(s) keep the zooms centred (tools/zoomcentre.js)`); }
-  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
+  if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
+  const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
@@ -379,9 +380,9 @@ function outroArrival(spec, col) {
     return { mode: s.mode, grav: s.grav, mini: !!s.mini, speed: sp, row: +((s.y - 15) / 30).toFixed(1) };
   } catch (e) { return null; }
 }
-let OBJ_COLOUR = null, ZOOM_CENTRE = true;
+let OBJ_COLOUR = null, ZOOM_CENTRE = true, MARK_SPEC = null;
 function build(spec, specFile = "spec", opts = {}) {
-  OBJ_COLOUR = spec.objColour || null; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
+  OBJ_COLOUR = spec.objColour || null; MARK_SPEC = spec; ZOOM_CENTRE = spec.zoomCentre !== false;   // opts.placementsOnly: stop after placing (tools/pieces.js: each piece's span, no solve)
   spec = Object.assign({}, spec, { objects: spec.objects.filter(e => Array.isArray(e)) });   // a string entry is a comment
   const song = songOf(spec);
   const kA4 = spec.speed ? SPEED_NAMES[spec.speed] : 0;
@@ -729,7 +730,7 @@ function make(specFile, specObj) {
       console.log(`   ${ind.length} jump indicators (object ${iid}): ` + ind.map(o => `${(o.x / 30).toFixed(0)} ${o.why}`).join("; "));
     } else console.log(`   ${ind.length} jump indicators planned (arrow object id not known yet): ` + ind.map(o => `${(o.x / 30).toFixed(0)} ${o.why}`).join("; "));
   }
-  if (r.ok) { lanePass(level, r.events, spec); writeGdlvl(out, rec, level); }
+  if (r.ok) { lanePass(level, r.events, spec); recolourMarks(level, spec); writeGdlvl(out, rec, level); }
   if (ctx.grid && r.ok) beatReport(objects, header, r, ctx);
   // save the solution (the human route, natural replay) so the viewer and the phone replay it, not solve it again
   // r: the check's solve (indicators have no hitbox, so it still holds)
@@ -755,6 +756,12 @@ function make(specFile, specObj) {
 // front deco and frame it -- the densest art at its edges, fading out; lit trims on flying corridors' walls. OFF unless the
 // spec asks ("lane": true, or {"frame": false} = only clear; other keys go to lane.pass: density, ids, ch, seed): the user,
 // 2026-11-25, "just evenly putting things is not good enough" -- the composition model (ART.md "Deco composition") comes first.
+// the jump marks' colour again once the whole look is on (the lane pass adds the lights that are the theme's colour): an
+// "auto" colour is picked from what is dressed by then (tools/indstyles.js colourFor), only the mark channels change
+function recolourMarks(level, spec, quiet) {
+  const I = spec.indicators; if (!I || !I.colour || !level.objects.some(o => o.props && o.props[57] === "990")) return;
+  try { const c = require("./indstyles.js").applyColour(level.objects, level.header, I); if (c.ch) { level.header = c.header; if (!quiet) console.log(`   indicator colour rgb(${c.rgb}) once the look is on: ${c.why}`); } } catch (e) {}
+}
 function lanePass(level, events, spec) {
   if (!spec.lane || !events) return;
   try {
@@ -786,7 +793,9 @@ function lookOnly(out, rec, level, spec) {
   if (spec && spec.indicators) try {
     const wI = GD.makeWorld(level.objects, level.header);
     let plan = { ok: true, events: sol.events };
-    const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events };
+    // a saved route stamped with today's planner IS its natural plan (solutions.js fromRun sets the stamp): planning it again
+    // took 81 of a 91 s --look on the short Hellgate (2026-12-01, Evgeni: "14 minutes" for a re-deco)
+    if (!(sol.plan && sol.plan === sols.planCommit())) { const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; }
     const ind = deco.jumpIndicators(wI, plan, spec.indicators.id || deco.INDICATOR.id, GD, spec.indicators);
     { const IS = require("./indstyles.js"); spec.indicators = require("./structdeco.js").indicators(spec); const c = IS.applyColour(level.objects, level.header, spec.indicators);
       if (c.ch) { level.header = c.header; console.log(`   indicator colour rgb(${c.rgb}) on channel ${c.ch}: ${c.why}`); }
@@ -796,7 +805,7 @@ function lookOnly(out, rec, level, spec) {
     placed = true;
   } catch (e) { console.log("   --look: could not place the jump indicators again (" + e.message + "), keeping the old ones"); }
   if (!placed) level.objects.push(...old.level.objects.filter(o => o.props && (o.props[57] === IG || (o.id === 1007 && o.props[51] === IG))));
-  lanePass(level, sol.events, spec || {});
+  lanePass(level, sol.events, spec || {}); recolourMarks(level, spec || {});
   const q = GD.run(GD.makeWorld(level.objects, level.header), sol.events);
   if (!(q.done || (q.end && !q.dead))) { console.log("   --look: the saved plan no longer clears it, solving"); return false; }
   writeGdlvl(out, rec, level);

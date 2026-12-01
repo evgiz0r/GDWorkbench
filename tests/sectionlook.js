@@ -35,4 +35,11 @@ for (const change of Object.keys(SL.CHANGE)) {
 { const d = B.colouredDark([10, 0, 0], B.PAL.fire); assert.ok(Math.max(...d) >= 45 && d[0] > d[2], "dark red, not black: " + d); }
 // the sheet-order check runs and finds nothing in an empty level
 assert.deepStrictEqual(require("../tools/sheetorder.js").check({ header: "", objects: [] }), []);
+// sub-sections: a look every 4 / 2 bars, cuts snapped off structures, gameplay untouched
+{ const sp = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../specs/44_hellgate_short.json"), "utf8")), n0 = sp.structures.sections.length, info = JSON.stringify(sp.sectionsInfo), objs = JSON.stringify(sp.objects);
+  const r4 = SL.subsections(JSON.parse(JSON.stringify(sp)), 4), r2 = SL.subsections(sp, 2);
+  assert(r4.sections > n0 && r2.sections > r4.sections, `sub-sections ${n0} -> ${r4.sections} (4 bars) -> ${r2.sections} (2 bars)`);
+  assert.strictEqual(r2.kinds.length, r2.ranges.length); assert(r2.ranges.every(([a, b]) => b > a));
+  assert.strictEqual(JSON.stringify(sp.sectionsInfo), info); assert.strictEqual(JSON.stringify(sp.objects), objs);
+  const f = sp.structures.sections.map(q => q.from); assert(f.every((x, i) => !i || x > f[i - 1])); }
 console.log("sectionlook: ok");

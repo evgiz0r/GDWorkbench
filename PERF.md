@@ -187,6 +187,32 @@ cache, no saved leads), 4 jobs:
 Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
 generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
 
+## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
+
+The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
+took 99 s, 81 s of it lib/natural.js re-planning the saved route to place the jump marks. A saved route stamped with
+today's planner already IS that plan, so --look now uses it as it is: 99 -> 14 s (the rest: structure deco, the viewer index
+7 s, the replay check). The 14 min he saw was a whole `typebuild --run` (sections, make, fix passes, judge, sheets) for a
+look change: a look change needs only `decochunk.js build --only <letter>` (or `make.js <spec> --look`), never a layout run.
+
+## The tower and the after-make fixes (2026-11-30, Evgeni: "whats taking stuff so long i thought we got fast on genertors")
+
+`towerlab.js --side faces` (TowerOfSkill, 5 floors, each floor a small typebuild of 3 sections), cloud, profiled: **23.8 min
+cold**. tbFloor (the floors) 1015 s of the main process's 1280: 37 floor builds for 5 floors -- floors 3 and 4 built all 12 tries,
+none met the dead-time limits, and the forced pass kept their best (built a second time). Inside the builds: the seed pools
+(16 generations a section) 394 s, the timing knob on every try's chosen seeds 187 s, checks 133 s; the generator's own
+skip-blocking replays (sectiongen unhold) 157 s. After the floors, lastfix 187 s: a whole-level difficulty score each round.
+Cut:
+- **no tries in vain** (towergen `floorPatience`, 4): once the slack is on and the best try is within it, or 4 tries in a row
+  have not beaten the best, the best is kept now; the forced pass reuses the best try's typebuild result (no second build).
+- **lastfix**: spots tried first where the moved press really runs (its kill box on the moved player's path); after the first
+  round only the last presses' windows are measured (the stretch medians kept).
+Same floors, same level, warm caches on both: **7.7 -> 3.4 min** (20 floor builds, was 33).
+typebuild --run's after-make fixes (slides, last clicks, dead ends, spikes on nothing, flat ground) each made the level again
+when they added anything (~25-140 s each, the short Hellgate: 3 remakes, 3.5 min): now slides + last clicks + dead ends run on
+one level and make once, then spikes on nothing + flat ground and make once (`brief.fixBatch: false` = one at a time; a batch
+whose make fails goes back to one at a time).
+
 ## The full Hellgate, cold (2026-11-30, Evgeni: "50 minutes? we aimed for 5")
 
 The full 195 s gameplay (`briefs/44_hellgate_seeded.types.json`, 29 sections), cold (no check / generation / fairness cache),
