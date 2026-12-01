@@ -276,11 +276,10 @@ const WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgi
 // Evgeni 2026-11-30: "Dont forget to credit :)" after the repo line, on every level
 const CREDIT = "Dont forget to credit :)";
 const DESC_MAX = 180;
-// The welcome page link (Evgeni 2026-12-01: "yes" to the link in every level's description, so players who find a level reach
-// the page): knowledge/public_links.json "welcome". With it the tail names the page instead of the repo (the page links the
-// repo; both URLs and the player's text do not fit GD's ~180 characters). null = the repo line as before.
+// The link every level's description carries: knowledge/public_links.json "description" (Evgeni 2026-12-01: "link to the
+// git", never the claude artifact). null = the old repo line.
 function welcomeLink() {
-  try { const u = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "public_links.json"), "utf8")).welcome;
+  try { const u = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "public_links.json"), "utf8")).description;
     return u ? String(u).replace(/^https?:\/\//, "").replace(/\/$/, "") : null; } catch (e) { return null; }
 }
 function releaseTail(link) {
