@@ -1,4 +1,10 @@
-﻿// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+// node tools/demonladder.js [--tier medium|hard|all] [--only <id,id>] [--cap <min>] [--priority low|normal|high]
+// node tools/demonladder.js --list top1 [--from <id>] [--wall 3]  -- the historical Top 1 demons, oldest first (demon park
+//   2013 -> today; knowledge/levels/demonlist_top1.json's main table reversed, levels off the servers left out), streamed to
+//   local/demons/top1.jsonl + local/demons/top1_summary.md; stops after --wall levels in a row that do not clear (default 3,
+//   0 = never). Coordinator 2026-12-01: "stress-test the solver on real hard levels in rising difficulty".
+//   Waits while GeometryDash.exe runs (no heavy jobs while he plays). Each result also goes to knowledge/measurements.jsonl
+//   (difficulty_solve records its own end; a capped run is recorded here as "solved" false with how far it got).
 // node tools/demonladder.js --windows   -- cleared rungs' tightest window; under 17 ms on a medium / hard demon = physics?
 //   The demon ladder (Evgeni 2026-11-29: "medium and hard demon tries across many levels"): solves each rung with
 //   tools/difficulty_solve.js c<id> (one at a time, each takes the heavy slot itself), then writes ONE line per level the
@@ -28,12 +34,36 @@ const LADDER = [
   { id: 44062068, name: "Future Funk", tier: "hard" },
 ];
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const tier = arg("--tier", "all"), capMin = +arg("--cap", 40), prio = arg("--priority", "low");
-const only = arg("--only", null);
-let list = LADDER.filter(l => tier === "all" || l.tier === tier);
+const tier = arg("--tier", "all"), capMin = +arg("--cap", 30), prio = arg("--priority", "low");
+const only = arg("--only", null), LIST = arg("--list", "ladder"), WALL = +arg("--wall", LIST === "top1" ? 3 : 0), FROM = arg("--from", null);
+function top1List() {
+  const all = require("../knowledge/levels/demonlist_top1.json").levels.filter(l => l.kind === "top1").reverse();
+  return all.filter(l => l.onServer !== false).map((l, i) => ({ id: l.id, name: l.name, tier: "top1 " + (l.uploaded || "").replace(/^.* (\d{4})$/, "$1") }));
+}
+let list = LIST === "top1" ? top1List() : LADDER.filter(l => tier === "all" || l.tier === tier);
 if (only) { const s = new Set(only.split(",").map(Number)); list = list.filter(l => s.has(l.id)); }
+if (FROM) { const i = list.findIndex(l => String(l.id) === FROM); if (i > 0) list = list.slice(i); }
 fs.mkdirSync(OUT, { recursive: true });
-const JL = path.join(OUT, "ladder.jsonl");
+const JL = path.join(OUT, LIST === "top1" ? "top1.jsonl" : "ladder.jsonl");
+const SUMMARY = path.join(OUT, LIST === "top1" ? "top1_summary.md" : "summary.md");
+// the level's end x (for a % when a capped run left only a checkpoint): an earlier result's, else the rightmost object
+function endXOf(id) {
+  try { const j = JSON.parse(fs.readFileSync(path.join(ROOT, "local", "difficulty", `c${id}.json`), "utf8")); if (j.endX) return j.endX; } catch (e) { }
+  try { const { readGdlvl } = require("./io.js"); const s = readGdlvl(path.join(ROOT, "local", "community", `${id}.gdlvl`)).levelStr;
+    let mx = 0; for (const m of s.matchAll(/(?:^|;)1,\d+,2,(-?[\d.]+)/g)) mx = Math.max(mx, +m[1]); return mx || null; } catch (e) { return null; }
+}
+function gameRunning() {
+  try { return /GeometryDash\.exe/i.test(require("child_process").execFileSync("tasklist", ["/FI", "IMAGENAME eq GeometryDash.exe"], { windowsHide: true, encoding: "utf8" })); } catch (e) { return false; }
+}
+async function waitGame() {
+  if (!gameRunning()) return;
+  console.log(`waiting: Geometry Dash is open (no heavy jobs while he plays) -- ${new Date().toISOString()}`);
+  WAITING = ` -- waiting for GD to close since ${new Date().toISOString().slice(0, 16)}Z`; summary();
+  while (gameRunning()) await new Promise(r => setTimeout(r, 60e3));
+  WAITING = ""; summary();
+}
+let WAITING = "", RUNNING = "";
+const RUN_T0 = new Date().toISOString();
 
 function classify(r) {
   if (r.ok) return "cleared";
@@ -41,22 +71,33 @@ function classify(r) {
   return r.secs != null && r.secs < 120 ? "physics?" : "search?";
 }
 function summary() {
-  const rows = fs.existsSync(JL) ? fs.readFileSync(JL, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
+  const rows = fs.existsSync(JL) ? fs.readFileSync(JL, "utf8").trim().split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l)) : [];
   const last = new Map(); rows.forEach(r => last.set(r.id, r));
-  const done = list.filter(l => last.has(l.id)), cnt = {};
-  done.forEach(l => { const c = last.get(l.id).cls; cnt[c] = (cnt[c] || 0) + 1; });
-  let md = `# Demon ladder -- ${done.length} / ${list.length} done; ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ") + `\n\n`;
-  md += `| level | tier | result | reached | killed by | tightest | class | time |\n|---|---|---|---|---|---|---|---|\n`;
+  // this run's results count as done; an older result shows greyed as "(old <date>)" until the level is run again
+  const cur = l => { const r = last.get(l.id); return r && r.at >= RUN_T0 ? r : null; };
+  const done = list.filter(cur), cnt = {};
+  done.forEach(l => { const c = cur(l).cls; cnt[c] = (cnt[c] || 0) + 1; });
+  let md = `# Demon ladder (${LIST}) -- ${done.length} / ${list.length} done this run (started ${RUN_T0.slice(0, 16)}Z); ` + Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ") + WAITING + `
+
+` + (RUNNING ? `now: ${RUNNING}
+
+` : "");
+  md += `| level | tier | result | reached | block | killed by | tightest | class | time |
+|---|---|---|---|---|---|---|---|---|
+`;
   for (const l of list) {
-    const r = last.get(l.id);
-    md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.why || "-"} | ${r.minMs != null ? r.minMs + " ms" : "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |\n`
-            : `| ${l.name} (${l.id}) | ${l.tier} | pending | | | | | |\n`;
+    const r = last.get(l.id), old = r && !cur(l) ? ` (old ${r.at.slice(0, 10)})` : "";
+    md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"}${old} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.block != null ? r.block : "-"} | ${r.why || "-"} | ${r.minMs != null ? r.minMs + " ms" : "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |
+`
+            : `| ${l.name} (${l.id}) | ${l.tier} | pending | | | | | | |
+`;
   }
-  fs.writeFileSync(path.join(OUT, "summary.md"), md);
+  fs.writeFileSync(SUMMARY, md);
   return md.split("\n")[0];
 }
 
 function runOne(l) {
+  RUNNING = `${l.name} (${l.id}) since ${new Date().toISOString().slice(11, 16)}Z, cap ${capMin} min`; summary();
   return new Promise(res => {
     const t0 = Date.now();
     const p = spawn(process.execPath, [path.join(__dirname, "difficulty_solve.js"), "c" + l.id, "--max-states", "300000"],
@@ -76,8 +117,14 @@ function runOne(l) {
       const r = { id: l.id, name: l.name, tier: l.tier, at: new Date().toISOString(), ok: !!j.ok, capped: capped && !j.ok,
         secs: j.secs != null ? j.secs : (Date.now() - (started || t0)) / 1000, dieX: j.dieX, endX: j.endX, why: j.why,
         pct: j.ok ? 100 : (j.dieX && j.endX ? Math.round(1000 * j.dieX / j.endX) / 10 : null), physics: j.physics };
-      if (!j.ok && capped) { try { const pj = JSON.parse(fs.readFileSync(f.replace(".json", ".part.json"), "utf8")); const x = pj.bestX || pj.x || pj.dieX; if (x && pj.endX) r.pct = Math.round(1000 * x / pj.endX) / 10; } catch (e) {} }
-      r.cls = classify(r);
+      if (!j.ok && !j.events) { r.capped = true;   // killed: by our cap or by the heavy watchdog (30 min) -- the checkpoint says how far
+        try { const pj = JSON.parse(fs.readFileSync(f.replace(".json", ".part.json"), "utf8")); const x = pj.x, ex = endXOf(l.id);
+          if (x) { r.dieX = x; r.block = Math.round(x / 3) / 10; if (ex) { r.endX = ex; r.pct = Math.round(1000 * x / ex) / 10; } } } catch (e) {}
+        try { const { readGdlvl } = require("./io.js"); require("./measures.js").record({ level: "community:" + l.id, name: l.name,
+          levelStr: readGdlvl(path.join(ROOT, "local", "community", `${l.id}.gdlvl`)).levelStr, measure: "solved", value: false,
+          detail: { pct: r.pct, dieBlock: r.block || null, why: "capped (search still going)", how: "ladder cap", secs: Math.round(r.secs) } }); } catch (e) { }
+      } else if (!j.ok && r.dieX != null) r.block = Math.round(r.dieX / 3) / 10;
+      r.cls = classify(r); RUNNING = "";
       fs.appendFileSync(JL, JSON.stringify(r) + "\n");
       console.log(`${l.name}: ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"} ${r.pct != null ? r.pct + "%" : ""} ${r.why || ""} ${r.cls} (${Math.round(r.secs)} s)  -- ${summary()}`);
       res(r);
@@ -109,8 +156,12 @@ async function windows() {
   if (process.argv.includes("--windows")) return windows();
   console.log(`demon ladder: ${list.length} levels, cap ${capMin} min each, priority ${prio}; peek: local/demons/summary.md`);
   summary();
+  let miss = 0;
   for (const l of list) {
     if (!fs.existsSync(path.join(ROOT, "local", "community", `${l.id}.gdlvl`))) { console.log(`${l.name}: not fetched (node tools/fetch_level.js ${l.id})`); continue; }
-    await runOne(l);
+    await waitGame();
+    const r = await runOne(l);
+    miss = r.ok ? 0 : miss + 1;
+    if (WALL && miss >= WALL) { console.log(`wall: ${miss} levels in a row did not clear -- stopping (--wall 0 = go on)`); break; }
   }
 })();
