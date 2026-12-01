@@ -580,7 +580,10 @@ function dress(blocks, design, C, o = {}) {
     const p = painter(st, C, o);
     DESIGNS[design].draw(st, p, C);
     if (o.interior !== false && !interior(st, p, C, o)) { const cs = cellsOf(st.S), w = new Set(cs.map(q => q[0])).size, h = new Set(cs.map(q => q[1])).size;
-      if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
+      // a THIN body of 5+ cells (a 1-2 row bar, a ledge) takes the section's texture too: with only bars it read as a flat glow
+      // body (ThroughHell v5.13's forge bars at 2-6 s, tools/blockpattern.js "block pattern")
+      if (o.texture && o.texture !== "panels" && TEXTURES[o.texture] && cs.length >= 5) { const n1 = p.out.length; TEXTURES[o.texture](st, p, C, o); texTag(p.out.slice(n1), o); }
+      else if (!(h >= 2 * w && pillars(st, p, C, ob))) bars(st, p, C, ob); }
     for (const e of [].concat(o.effects || [])) { if (DESIGNS[design].free && /bevel/.test(e)) { if (/depth/.test(e)) EFFECTS.depth.draw(st, p, C); continue; }
       EFFECTS[e].draw(st, p, C); }
     out.push(...K.splitLong(p.out.filter(q => !foreignFace(q, cellOf, st.ox, st.oy))));
