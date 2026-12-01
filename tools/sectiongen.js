@@ -2582,7 +2582,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   const wcl = r._wallM != null ? Math.max(1.1, r._wallM / 30 + 0.7) : 1.1, clrs = r._wallM != null && r._wallM > 8 ? [wcl] : [1.1, 0.8];
   if (r.mode !== "cube" && r.mode !== "robot") { for (const clr of clrs) { const n0 = cand.length;
     for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
-      if (cell < 3 || cell > W - 5) continue;   // not in the last columns: an ending next to a hazard (gencheck "end")
+      if (cell < 3 || cell > W - 3) continue;   // not in the last 2 columns (was 4: the last inputs could never be forced, so the free-click pass dropped them and the piece ended ~1 s early -- tools/edgetail.js, 2026-12-01); the hazard is 1.5+ rows off the path, gencheck "end" wants a block
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
       for (const row of [r0, r0 - 1, r0 + 1]) { if (row < 0 || row >= H || at(cell, row) !== "." || Math.abs(row - y) > 1.05) continue;
         const nr = near(cell + 0.5, 0.7); if (!nr.length || nr.some(p => Math.abs(p[1] - row) < clr)) continue;
