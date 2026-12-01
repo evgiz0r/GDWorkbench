@@ -5,7 +5,7 @@
 // surface ends or a slope starts / ends: EDGE = a hazard standing on a floor / hanging from a roof whose support cell has a
 // neighbour column with no block at that row (a cliff), or a slope beside it or beside its support. Floor and roof alike.
 // --fix takes them out (a hazard taken out never kills the route; the saved / planned route is replayed to make sure the level
-// still clears). rules.js "ship edge"; the generator fix is the structures thread's (sectiongen). Test: node tests/shipedge.js.
+// still clears). rules.js "ship edge"; the generator fix is the structures thread's (sectiongen). Same EDGE rule as tools/corridorroom.js edgeSpikes.
 const fs = require("fs"), path = require("path");
 const io = require("./io.js"), GD = require("../lib/physics.js"), OBJ = require("../lib/objects.js");
 const kindOf = id => (OBJ.objInfo(id) || {}).kind;
@@ -16,23 +16,12 @@ function flyRanges(L, events) {
     if (fly && !cur) cur = { x0: s.x, x1: s.x, mode: s.mode }; else if (fly) cur.x1 = s.x; else if (cur) { out.push(cur); cur = null; } }
   if (cur) out.push(cur); return { ranges: out, run: r };
 }
-function find(L, ranges) {
-  const cell = (x, y) => Math.floor(x / 30) + "," + Math.floor(y / 30);
-  const solid = new Set(), slope = new Set();
-  for (const o of L.objects) { const k = kindOf(o.id); if (k === "solid" && !(+(o.props || {})["32"] > 1)) solid.add(cell(o.x, o.y)); else if (k === "slope") slope.add(cell(o.x, o.y)); }
-  const hits = [];
-  for (const o of L.objects) {
-    if (kindOf(o.id) !== "hazard" || o.id === 1705 || o.id === 1706 || o.id === 1707) continue;   // saws float: not on an edge
-    const rg = ranges.find(r => o.x >= r.x0 - 30 && o.x <= r.x1 + 30); if (!rg) continue;
-    const cx = Math.floor(o.x / 30), cy = Math.floor(o.y / 30), rot = ((+(o.props || {})["6"] || 0) % 360 + 360) % 360, flipY = !!(o.props || {})["5"];
-    const down = rot === 180 || flipY;   // hanging from a roof
-    const sy = down ? cy + 1 : cy - 1;   // the support cell
-    if (!solid.has(cx + "," + sy) && !slope.has(cx + "," + sy)) continue;   // not on a surface (a floating spike, a side spike)
-    const at = (dx, y) => solid.has((cx + dx) + "," + y) || slope.has((cx + dx) + "," + y);
-    const cliff = !at(-1, sy) || !at(1, sy), nearSlope = [-1, 1].some(dx => slope.has((cx + dx) + "," + cy) || slope.has((cx + dx) + "," + sy));
-    if (cliff || nearSlope) hits.push({ o, x: Math.round(o.x), y: Math.round(o.y), mode: rg.mode, why: cliff ? "cliff edge" : "slope end", side: down ? "roof" : "floor" });
-  }
-  return hits;
+// One definition with tools/corridorroom.js edgeSpikes (no slope or holder end within 2 columns either side, a plain block
+// under it): the two checks once disagreed on TowerOfSkill v22 (0 here, 7 there).
+function find(L, ranges, run) {
+  const CR = require("./corridorroom.js");
+  return CR.edgeSpikes(L.objects, run.path, io.GD).map(e => ({ o: L.objects.find(q => q.x === e.x && q.y === e.y && kindOf(q.id) === "hazard") || L.objects.find(q => q.x === e.x && q.y === e.y),
+    x: Math.round(e.x), y: Math.round(e.y), mode: "ship", why: "cliff edge or slope end", side: e.up ? "floor" : "roof" })).filter(h => h.o);
 }
 function routeOf(file, L) {
   for (const f of [file.replace(/\.gdlvl$/, ".planned.json"), file.replace(/\.gdlvl$/, ".probe.json")]) if (fs.existsSync(f)) { const ev = JSON.parse(fs.readFileSync(f, "utf8")).events; if (ev && ev.length) return ev; }
@@ -40,11 +29,11 @@ function routeOf(file, L) {
 }
 function check(file) {
   const R = io.readGdlvl(file), ev = routeOf(file, R.level); if (!ev) return { issues: ["no route"], hits: [] };
-  const { ranges } = flyRanges(R.level, ev), hits = find(R.level, ranges);
+  const { ranges, run } = flyRanges(R.level, ev), hits = find(R.level, ranges, run);
   return { hits, issues: hits.map(h => `EDGE ${h.mode} ${h.side} spike at x ${h.x}, y ${h.y} (${h.why})`) };
 }
 function fix(file, out) {
-  const R = io.readGdlvl(file), ev = routeOf(file, R.level), { ranges } = flyRanges(R.level, ev), hits = find(R.level, ranges);
+  const R = io.readGdlvl(file), ev = routeOf(file, R.level), { ranges, run } = flyRanges(R.level, ev), hits = find(R.level, ranges, run);
   // and the spike's own design (tools/spikedesign.js: deco on the spike's spot, turned with it), so no fake spike is left behind
   const drop = new Set(hits.map(h => h.o));
   for (const o of R.level.objects) { const k = kindOf(o.id); if (k === "solid" || k === "slope" || k === "hazard" || k === "trigger" || (o.id >= 899 && o.id <= 3700 && /trigger/i.test((OBJ.objInfo(o.id) || {}).name || ""))) continue;

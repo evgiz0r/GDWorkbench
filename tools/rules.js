@@ -30,6 +30,7 @@
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
+//   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
 //   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
@@ -124,6 +125,7 @@ function rulesOf(file, opts = {}) {
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
   // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
   try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
+  try { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); } catch (e) { add("portal taken", ["error: " + e.message]); }
   try { add("respawn run-in", require("./respawnrun.js").check(file).issues); } catch (e) { add("respawn run-in", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)

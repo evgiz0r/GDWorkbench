@@ -30,7 +30,8 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const GR = require("./genrating.js"), OU = require("./outside.js"), SG = require("./sectiongen.js"), LS = require("./layoutsections.js"), SJ = require("../lib/scenejoin.js");
-const APRON = 3, HAZ = new Set(["^", "v", "o", "q", "s"]);   // hazard letters of the section maps (tools/layoutsections.js)
+const APRON = 3, HAZ = new Set(["^", "v", "o", "q", "s", "i", "j", "m", "n"]);   // i j m n: small / mounted spikes (2026-12-01: the apron missed them -- a spike where the robot came in, TowerOfSkill v23 floor 2)
+//   // hazard letters of the section maps (tools/layoutsections.js)
 // RAW_PLAN: the modes whose seed candidates are checked as candidates (z.noNatural: the planned presses as the route when they
 // clear, windows on the route's own later inputs; the chosen seed in full). null = every mode (2026-11-30: ~0.5 s a ship /
 // wave candidate, was 35 / 18 s; tools/planroute.js)
@@ -836,8 +837,11 @@ let build = function build(brief, o = {}) {
           extra.push([1916, pc - ahead, (z.map.length + 4), { props: { 28: "0", 29: String(dy), 10: "0.8", 30: "2", 85: "2" } }]);
           extra.push([1916, c0 + 1, (z.map.length + 4), { props: { 28: "0", 29: "0", 10: "0.6", 30: "2", 85: "2" } }]); }
         // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in
+        // ... only where the player lands on a way in: a flying mode has none, and a caret over open air reads as a jump mark with
+        // nothing to jump (Evgeni 2026-12-01, TowerOfSkill v22 floor 3's ship, a screenshot)
+        if (!BANDED.has(mode)) {
         extra.push([1764, c0, entry + 1, { group: ARRIVE_G, ch: 1011, dy: 8, props: { 32: "0.8" } }]);
-        extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]);
+        extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]); }
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
