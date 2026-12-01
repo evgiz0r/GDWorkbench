@@ -671,8 +671,7 @@ let build = function build(brief, o = {}) {
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
-        const f = require("path").join(__dirname, "..", "local", "genreject", "results.jsonl"); require("fs").mkdirSync(require("path").dirname(f), { recursive: true });
-        require("fs").appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }) + "\n"); } catch (e) {}
+        require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
       // minSeeds seeds (6, was 3) before a good one stops the search, up to nSeeds (9, was 6); --seeds / --min-seeds
@@ -1138,6 +1137,7 @@ function joinCheck(brief, r, bo, rounds = 4) {
     const sec = info[near];
     if (!sec || round === rounds) { console.log(`   join check: no way at block ${col.toFixed(1)} and ${round === rounds ? "no rounds left" : "no section there"}: left to make.js`); return r; }
     avoid.add(sec.seed);
+    try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: near, type: sec.type, mode: sec.mode, seed: sec.seed, terms: [sd.stuck ? "join stuck" : "no way through"] }); } catch (e) {}
     console.log(`   join check: ${sd.stuck ? "stuck (a repair over its time limit)" : "no way"} at block ${col.toFixed(1)} (section ${near}, ${sec.type} seed ${sec.seed}, cols ${sec.from}-${sec.to}): building it again with another seed`);
     // the route so far, up to a calm stretch before the section before this one, is kept: those columns do not move
     fromX = (info[Math.max(0, near - 1)].from) * 30;
@@ -1277,13 +1277,17 @@ if (require.main === module) {
       if (any) remake("make again with the held spikes / flat ground / extended drops"); }
     else for (const q of passB) if (added(run(q.slice(0, -2), q[q.length - 2]), RE_FIX)) remake("make again (" + q[q.length - 2] + ")");
     const pt = PT.summary(JSON.parse(specTxt0), JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")));
-    console.log("\n" + PT.line(pt)); return pt; };
+    console.log("\n" + PT.line(pt));
+    for (const q of pt.bySection) if (q.blocks || q.hazards) try { const info = (JSON.parse(specTxt0).sectionsInfo || [])[q.i] || {};
+      require("./genreject.js").record({ kind: "patch", level: brief.name || null, sec: q.i, type: q.type, mode: info.mode, seed: q.seed, terms: [q.blocks && { name: "patched blocks", v: q.blocks }, q.hazards && { name: "patched hazards", v: q.hazards }].filter(Boolean) }); } catch (e) {}
+    return pt; };
     let patch = fixAndCount();
     const rerolls = a.includes("--no-reroll") ? 0 : brief.rerolls != null ? brief.rerolls : 2;
     for (let rr = 0; rr < rerolls && patch.blocks > 0; rr++) {
       // one section a round, the one with the most patched blocks: rerolling every patched section at once changed too much
       // and its join check found no way (short Hellgate copy, 2026-12-01, two runs)
       const secs = patch.bySection.filter(q => q.blocks > 0).sort((x, y) => y.blocks - x.blocks).slice(0, 1); secs.forEach(q => avoidAll.add(q.seed));
+      try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: secs[0].i, type: secs[0].type, seed: secs[0].seed, terms: [{ name: "patched blocks", v: secs[0].blocks }] }); } catch (e) {}
       console.log(`\n== reroll ${rr + 1}: ${secs.map(q => "s" + q.i + " " + q.type + " seed " + q.seed).join(", ")} needed patched blocks: built again with other seeds`);
       const keepTxt = fs.readFileSync(out, "utf8"), keepMap = r.map, tR = Date.now();
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
