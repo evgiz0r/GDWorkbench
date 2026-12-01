@@ -4,7 +4,7 @@
 // bareblocks.js counts deco OBJECTS on a block; a design can cover every block and still read as bare when its pattern is
 // thin and close to the body's colour. This one looks at what is DRAWN: each solid block cell is sampled on a 10 x 10 grid (off the half-cell lines, so thin seams are hit),
 // every sample takes the topmost plain piece over it (turned pieces by their turned box, colours (with the piece's HSV), alpha and channel opacity as lib/vfx.js has
-// them when the player passes, blending glow left out: it lights, it is not a pattern (added in, it washed every block to white)), and the cell's PATTERN is the spread of
+// them when the player passes, local blending glow added on at half strength (a glowing inlay is a pattern; a wide wash is left out, it lights every block alike)), and the cell's PATTERN is the spread of
 // lightness (CIE L*, 0..100) over its samples. A block left as GD draws it scores 0; a good texture 8+.
 // WEAK = a 10-block window (--win) whose structure cells have a median pattern under WEAK_L (default 4) -- reads undressed.
 // Shares its "what is drawn over a block" idea with dressblock.js's dressLike (the tower's ending blocks): that one COPIES the
@@ -35,21 +35,35 @@ function weak(file, o = {}) {
     const u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(u) <= e.w && Math.abs(v) <= e.h; };
   const cells = [];
   for (const b of solid) {
-    const S = st(b.x), L = [], rgb = [];
+    const S = st(b.x), L = [], G = [], rgb = [];
     for (let a = 0; a < N; a++) for (let c = 0; c < N; c++) { const x = b.x - 15 + (a + 0.37) * 30 / N, y = b.y - 15 + (c + 0.37) * 30 / N;
       let col = null, alpha = 0, acc = [0, 0, 0];
-      for (const e of cols.get(key(x)) || []) { if (!inside(e, x, y)) continue; const pp = e.q.props || {}, ch = +(pp[21] || 0) || 1004; if (S.blend && S.blend[ch]) continue;   // a blending channel: light
+      for (const e of cols.get(key(x)) || []) { if (!inside(e, x, y)) continue; const pp = e.q.props || {}, ch = +(pp[21] || 0) || 1004; if (S.blend && S.blend[ch]) continue;   // a blending channel: light, added below
         const al = P.alphaOf(e.i, S) * (S.opacity && S.opacity[ch] != null ? S.opacity[ch] : 1); if (al < 0.05) continue;
         let cc = P.colourOf(e.q, S); if (pp[41] === "1" && pp[43]) cc = VFX.hsvApply(cc, VFX.hsvParse(pp[43]));
         const wgt = (1 - alpha) * al; acc = acc.map((v, k) => v + cc[k] * wgt); alpha += wgt; if (alpha > 0.95) break; }
       const sky = S.col[1000] || P.start[1000] || [0, 0, 0]; col = acc.map((v, k) => v + sky[k] * (1 - alpha));
-      L.push(Lstar(col)); rgb.push(col); }
-    const m = L.reduce((s, v) => s + v, 0) / L.length, sd = Math.sqrt(L.reduce((s, v) => s + (v - m) * (v - m), 0) / L.length);
+      // a local glow (a lit inlay, a glowing core: smaller than 10 x 10 blocks) is dressing too: its own light pattern, apart from the
+      // plain pieces (added onto them it washed every block to white); the cell's pattern is the larger of the two
+      let gsum = 0, g = [0, 0, 0]; for (const e of gcols.get(key(x)) || []) { if (!inside(e, x, y)) continue; const pp = e.q.props || {}, ch = +(pp[21] || 0) || 1004;
+        const al = P.alphaOf(e.i, S) * (S.opacity && S.opacity[ch] != null ? S.opacity[ch] : 1); if (al < 0.05) continue;
+        let cc = P.colourOf(e.q, S); if (pp[41] === "1" && pp[43]) cc = VFX.hsvApply(cc, VFX.hsvParse(pp[43]));
+        g = g.map((v, k) => Math.min(255, v + cc[k] * al)); if (++gsum > 4) break; }
+      L.push(Lstar(col)); G.push(Lstar(g)); rgb.push(col); }
+    const sdOf = A => { const m = A.reduce((s, v) => s + v, 0) / A.length; return [m, Math.sqrt(A.reduce((s, v) => s + (v - m) * (v - m), 0) / A.length)]; };
+    const [m, sdp] = sdOf(L), sd = Math.max(sdp, sdOf(G)[1] * 0.5);
     cells.push({ x: b.x, y: b.y, sd: +sd.toFixed(1), L: +m.toFixed(0), lab: Lab([0, 1, 2].map(k => rgb.reduce((s, c) => s + c[k], 0) / rgb.length)) });
   }
-  cells.sort((a, b) => a.x - b.x);
+  // a small island (4 cells or fewer: a floating block, a 2 x 2) is read by its outline and glow, not a texture inside it
+  // (ThroughHell v5.13's lit forge blocks at 2-6 s scored 0 and read dressed); only bigger bodies count
+  const idx = new Map(cells.map((c, i) => [Math.round(c.x / 30) + "," + Math.round(c.y / 30), i])), seen = new Set();
+  for (const [k0] of idx) { if (seen.has(k0)) continue; const comp = [k0], q = [k0]; seen.add(k0);
+    while (q.length) { const [c, r] = q.pop().split(",").map(Number); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c + dc) + "," + (r + dr); if (idx.has(k) && !seen.has(k)) { seen.add(k); comp.push(k); q.push(k); } } }
+    if (comp.length <= 4) for (const k of comp) cells[idx.get(k)].small = true; }
+  const big = cells.filter(c => !c.small);
+  big.sort((a, b) => a.x - b.x);
   const windows = [];
-  for (let i = 0; i < cells.length;) { const x0 = Math.floor(cells[i].x / win) * win; const ws = []; while (i < cells.length && cells[i].x < x0 + win) ws.push(cells[i++]);
+  for (let i = 0; i < big.length;) { const x0 = Math.floor(big[i].x / win) * win; const ws = []; while (i < big.length && big[i].x < x0 + win) ws.push(big[i++]);
     if (ws.length < 6) continue; const s = ws.map(c => c.sd).sort((a, b) => a - b), med = s[s.length >> 1];
     windows.push({ b0: x0 / 30, b1: (x0 + win) / 30, median: med, n: ws.length, t: +(Math.max(0, P.tOfX(x0)) || 0).toFixed(1) }); }
   return { cells: cells.length, windows, weak: windows.filter(w => w.median < WEAK_L), _cells: cells, _P: P };
@@ -64,11 +78,11 @@ function seams(file, o = {}) {
   const thin = P.objs.map(q => { const [w, h] = SV.sizeOf(q); return { q, w, h }; }).filter(e => e.w <= 8.5 && e.h >= 10);
   const joint = (x, y) => thin.some(e => Math.abs(e.q.x - x) <= 4 && Math.abs(e.q.y - y) <= e.h + 5);
   const raw = []; let edges = 0;
-  // the look on each side = the mean of up to 3 cells of the row (a chess or striped texture averages out; a material change does not)
-  const run = (c, d) => { const out = []; for (let k = 0; k < 3; k++) { const q = at.get(Math.round(c.x + d * 30 * k) + "," + Math.round(c.y)); if (!q) break; out.push(q); } return out; };
+  // the look on each side = the mean of up to 4 cells of the row (a chess or striped texture averages out; a material change does not)
+  const run = (c, d) => { const out = []; for (let k = 0; k < 4; k++) { const q = at.get(Math.round(c.x + d * 30 * k) + "," + Math.round(c.y)); if (!q) break; out.push(q); } return out; };
   const mean = l => [0, 1, 2].map(k => l.reduce((s, c) => s + c.lab[k], 0) / l.length);
   for (const c of r._cells) { const n = at.get(Math.round(c.x + 30) + "," + Math.round(c.y)); if (!n) continue; edges++;
-    const A = run(c, -1), B = run(n, 1); if (A.length < 2 || B.length < 2) continue;
+    const A = run(c, -1), B = run(n, 1); if (A.length < 3 || B.length < 3) continue;
     const a = mean(A), b = mean(B), dE = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (dE < SEAM_DE) continue;
     // and each side is one look: its own cells closer to their mean than the jump
     const spread = (l, m) => Math.max(...l.map(q => Math.hypot(q.lab[0] - m[0], q.lab[1] - m[1], q.lab[2] - m[2])));
