@@ -655,4 +655,7 @@ on the built level (25 s). typebuild --run patches nothing and re-makes nothing 
 Measured run (with 2 rerolls still on, since off by default): whole 16.9 min = layout 11.8 (of it the 2 reroll builds 5.6) +
 make 0.6 + the reroll makes and finders 3.3 + checks 1.2. With no rerolls that run's stages add to about 8.5 min (not yet timed
 as one run). Rerolls were dropped as the default: 12 findings -> 12 (not kept, make back), then 12 -> 9, for ~5.5 min.
+A section swap (`--section 3`) since: 2.3 min -> 42 s: layout + join check 4 s, make 34 s, finders on the swapped part 3 s
+(was 23 s: lastclick 16 s over the whole level), judge and sheets in the background (22 s). The solve is now the only real
+step.
 What is left is generation and checks: s4 (robot, my-mwzejbmf) 172 s generating, s1 (ship) 154 s of checks.

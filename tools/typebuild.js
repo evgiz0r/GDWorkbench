@@ -1280,11 +1280,40 @@ function toTimed(events) {
 }
 module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
 
+// THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
+// starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is
+// ready after make, the report lands ~1.5 min later (log in local/logs/typebuild_checks/); --checks waits for them;
+// `typebuild <brief> --checks-only` runs them alone on the built level.
+function runChecks(brief, run, PB, PG, pg, lv) {
+  const rep = run(["tools/report.js", lv], "judge");
+  // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
+  // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
+  const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
+  // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
+  // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
+  const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
+  const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
+  const geo = run(["tools/decogeom.js", lv], "deco geometry");
+  fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
+    "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
+    "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
+  try { PG.judge(PB, fs.readFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), "utf8")); PG.fromLevel(lv, { spec: brief.out, base: PB }); } catch (e) {}
+  pg("judge", "done"); pg("sheets", sheets.length ? "done" : "failed", { note: sheets.length + " sheet(s)" }); pg("review", "waiting", { now: "", next: "your look: play it, mark it" });
+  console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt") + "  (its page: node tools/levelpage.js " + PB + ")");
+}
 if (require.main === module) {
   require("./heavy.js").claim();
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const brief = JSON.parse(fs.readFileSync(a[0], "utf8"));
+  if (a.includes("--checks-only")) {   // the checks alone on the built level (a --section run starts this in the background)
+    const { spawnSync } = require("child_process"), steps0 = [], run = (args, label) => { console.log(`\n== ${label}: node ${args.join(" ")}`);
+      const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });
+      process.stdout.write(r.stdout || ""); console.log(`   (${label}: ${((Date.now() - t) / 1000).toFixed(0)} s, exit ${r.status})`); steps0.push({ label, ms: Date.now() - t }); return r; };
+    const PB = require("./make.js").slug(brief.name), PG = require("./progress.js"), pg = (...x) => { try { PG.step(PB, ...x); } catch (e) {} }, lv = "levels/" + PB + ".gdlvl";
+    if (!fs.existsSync(path.join(ROOT, lv))) { console.log("!! no built level " + lv); process.exit(1); }
+    const t0 = Date.now(); runChecks(brief, run, PB, PG, pg, lv); console.log(`checks: ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(0); }
   // THE LAST BUILD'S LEADS (Evgeni 2026-11-30, "yes, all three"): the align passes below cost most of a one-section change
   // (3 passes x every section after it re-checked: ~26 of 31 min). Each build writes the leads it ended on beside its spec
   // (<out>.leads.json) and the next build starts from them, so a rebuild with nothing changed lands on its last result in
@@ -1435,7 +1464,7 @@ if (require.main === module) {
     // Findings left (at the joins, or no better seed) go to the report. brief.fixers: "patch" / --patch = the old fix passes.
     const PATCH = a.includes("--patch") || brief.fixers === "patch";
     const findAndCount = () => { const jf = path.join(require("os").tmpdir(), "needs-" + process.pid + ".json");
-      const nr = run(["tools/needs.js", lv, "--spec", brief.out, "--json", jf], "would-be patches (found, not patched)"); let r0 = null;
+      const nr = run(["tools/needs.js", lv, "--spec", brief.out, "--json", jf].concat(ONLY ? ["--sections", [...ONLY].join(",")] : []), "would-be patches (found, not patched)" + (ONLY ? ", swapped sections only" : "")); let r0 = null;
       try { r0 = JSON.parse(fs.readFileSync(jf, "utf8")); fs.rmSync(jf, { force: true }); } catch (e) {}
       if (!r0 || !r0.ok) { console.log("   (no findings: " + (r0 ? r0.why || "route does not clear" : "needs.js failed, exit " + nr.status) + ")"); return { blocks: 0, hazards: 0, removed: 0, bySection: [], found: 0 }; }
       for (const q of r0.bySection) if (q.total) try { const info = (JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")).sectionsInfo || [])[q.i] || {};
@@ -1468,22 +1497,13 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
-    const rep = run(["tools/report.js", lv], "judge");
-    // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
-    // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
-    const sk = run(["tools/skips.js", lv], "skipped portals"), ou = run(["tools/outside.js", lv], "flown around"), iv = run(["tools/inview.js", lv], "in GD's view");
-    // the deco sheet (Evgeni 2026-11-28: "do we do screenshots of deco on passes" -> "lets do 2 per section"): two frames
-    // per song section after the deco pass, no route drawn, with the deco prompt for the visual judge (tools/visualjudge.js)
-    const ds = run(["tools/visualjudge.js", "shots", lv, "--sections"], "deco sheet"), sheets = (ds.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
-    // the 3D joint sheet beside it (Evgeni: "the issues were with the 3d usually"): zoomed crops of seams, corners, edges
-    const jt = run(["tools/joints.js", lv, "--3d"], "3D joints"), jsheets = (jt.stdout || "").split(/\r?\n/).filter(l => /sheet_\d+\.jpg$/.test(l.trim()));
-    const geo = run(["tools/decogeom.js", lv], "deco geometry");
-    fs.writeFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), (rep.stdout || "") + "Deco geometry: " + ((geo.stdout || "").split(/\r?\n/)[0] || "").replace(/^.*-> /, "") +
-      "\n3D joint sheets: " + (jsheets.length ? jsheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: the prompt beside them, then visualjudge.js put " + lv + " <answer> --focus joints" : "none") + "\nSecret ways: " + (sk.stdout || "").trim() + "; " + (ou.stdout || "").trim() + "\nView: " + (iv.stdout || "").trim() +
-      "\nDeco sheets (2 frames a section): " + (sheets.length ? sheets.map(x => path.relative(ROOT, x.trim()).replace(/\\/g, "/")).join(", ") + "  -- judge: node tools/visualjudge.js review " + lv + " --sections" : "none (" + (ds.status ? "failed" : "no sections") + ")") + "\n");
-    try { PG.judge(PB, fs.readFileSync(path.join(ROOT, lv.replace(/\.gdlvl$/, ".report.txt")), "utf8")); PG.fromLevel(lv, { spec: brief.out, base: PB }); } catch (e) {}
-    pg("judge", "done"); pg("sheets", sheets.length ? "done" : "failed", { note: sheets.length + " sheet(s)" }); pg("review", "waiting", { now: "", next: "your look: play it, mark it" });
-    console.log("\n-> " + lv + " + " + lv.replace(/\.gdlvl$/, ".report.txt") + "  (its page: node tools/levelpage.js " + PB + ")");
+    if (ONLY && !a.includes("--checks")) {   // a section swap: the level is ready now, its report comes after
+      const logDir = path.join(ROOT, "local", "logs", "typebuild_checks"); fs.mkdirSync(logDir, { recursive: true });
+      const lf = path.join(logDir, PB + ".log"), fd = fs.openSync(lf, "w");
+      require("child_process").spawn(process.execPath, [path.join(ROOT, "tools", "typebuild.js"), a[0], "--checks-only"], { cwd: ROOT, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
+      console.log(`\n== checks (judge, secret ways, view, sheets): in the background, ~1.5 min -> ${lv.replace(/\.gdlvl$/, ".report.txt")} (log ${path.relative(ROOT, lf)}; --checks waits)`);
+      console.log("\n-> " + lv + "  (its page: node tools/levelpage.js " + PB + ")"); }
+    else runChecks(brief, run, PB, PG, pg, lv);
   }
   if (!a.includes("--dry")) console.log("\n" + secTable(runs, steps, Date.now() - tRun).join("\n"));
   // THE BUILD'S ROW for tools/eta.js (Evgeni 2026-12-01: say how long a level takes before it is built): every --run's stage

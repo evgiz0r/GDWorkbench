@@ -19,6 +19,9 @@ function lastOf(GD, w, events, opts = {}) {
   for (let k = 1; k <= path.length; k++) if (k === path.length || path[k].mode !== path[k - 1].mode) { cuts.push([k0, k - 1, path[k0].mode]); k0 = k; }
   // only the inputs inside the stretches it looks at are measured (2026-12-01, speed: the whole level's windows -- ship and wave
   // stretches too -- were 31 s of a 4 min cold tower build); the same windows difficulty(raw) gives, one replay for all
+  // opts.x0 / x1 (units): only stretches that reach into that span (a --section rebuild checks the swapped part, tools/needs.js)
+  const inSpan = ([a, b]) => (opts.x0 == null || path[b].x >= opts.x0) && (opts.x1 == null || path[a].x < opts.x1);
+  for (let i = cuts.length - 1; i >= 0; i--) if (!inSpan(cuts[i])) cuts.splice(i, 1);
   const want = cuts.filter(([a, b, m]) => !modes || modes.includes(m)), ticks = events.filter(e => want.some(([a, b]) => e.tick >= a && e.tick <= b)).map(e => e.tick);
   const acts = ticks.length ? GD.measureWindows(w, events, { ticks }) : [];
   for (const [a, b, mode] of cuts) {
