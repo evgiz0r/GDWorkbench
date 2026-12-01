@@ -60,21 +60,25 @@ function analyse(w, sol, opts = {}) {
   for (let t = 1; t < P.length; t++) if (P[t].act === "jump" || (P[t - 1].mode === "ball" && P[t - 1].grounded && (P[t].grav || 1) !== (P[t - 1].grav || 1))) jumps.push(P[t - 1].x);
   const marks = w.objects.filter(o => o.props && String(o.props["57"] || "").split(".").includes(MARK_GROUP))
     .map(o => ({ x: o.x, near: jumps.reduce((m, j) => Math.min(m, Math.abs(j - o.x)), Infinity) }));
+  const held = new Array(P.length).fill(false);
+  { let h = false, j = 0; const ev = d.events.slice().sort((a, b) => a.tick - b.tick);
+    for (let t = 0; t < P.length; t++) { while (j < ev.length && ev[j].tick === t) { h = ev[j].type === "press"; j++; } held[t] = h; } }
   // a player who believes the mark jumps there: does that kill (no way to live after it)?
   for (const m of marks) {
     let t = P.findIndex(st => st.x >= m.x - 15); if (t < 1) { m.jumpKills = false; continue; }
+    // kept from an earlier judge of a level with the same stretch here (MARK_CACHE: the same disk cache as the switches;
+    // a one-section rebuild, typebuild --section, judges only the marks of what changed -- 2026-12-01)
+    const mk = markKey(w, P, held, t, m.x);
+    const hit = mk && SWITCH_CACHE.get(mk); if (hit) { m.jumpKills = hit.kills; continue; }
     let kills = true;
     for (const dt of [-8, 0, 8]) { // around the mark, a frame or two either way
       const k = Math.max(1, t + dt), st = DF.cloneState(P[k]);
       if (DF.survivesFrom(w, st, false, { type: "tap", tick: k, dur: 24 }, k + 24 + 16, k + 360, null)) { kills = false; break; }
     }
-    m.jumpKills = kills;
+    m.jumpKills = kills; if (mk) SWITCH_CACHE.set(mk, { kills });
   }
   // portal switches: how long the player lives after it with NO new input (the button stays as it
   // is). Dying soon means an input is forced before the player has settled into the new mode.
-  const held = new Array(P.length).fill(false);
-  { let h = false, j = 0; const ev = d.events.slice().sort((a, b) => a.tick - b.tick);
-    for (let t = 0; t < P.length; t++) { while (j < ev.length && ev[j].tick === t) { h = ev[j].type === "press"; j++; } held[t] = h; } }
   const clone = st => { const c = { ...st }; c.used = st.used.slice(); if (Array.isArray(st.prev)) c.prev = st.prev.slice(); return c; };
   // strict window of one input: shift it (a tap moves whole), keep every other input, live 1 s on
   const strict = a => {
@@ -164,6 +168,19 @@ function switchKey(w, P, events, held, t) {
     const end = tb === P.length - 1 ? "end" + (P.length - ta) + (P[P.length - 1].dead ? "d" : "") : "";
     const key = [INC.entryKey(w, A, held[ta - 1]), +(A.x - X0).toFixed(4), INC.objectsHash(w, A.x - 90, xb + 450, X0), held[ta - 1] ? 1 : 0, ev, end, t - ta].join("|");
     return { key, ta, X0 };
+  } catch (e) { return null; }
+}
+// a mark's "does jumping there kill" check replays from 8 ticks before the mark's tick to 368 after: its key is the state
+// there (relative to its column), the route's button over that span (the replays start from route states), the objects
+// that can reach the stretch and the mark's offset; the level's end when it falls inside
+function markKey(w, P, held, t, mx) {
+  if (process.env.GDLM_FAIRCACHE === "off") return null;
+  try {
+    const INC = require("../lib/incsolve.js").incsolve, ta = Math.max(1, t - 8), tb = Math.min(P.length - 1, t + 8 + 368), A = P[ta];
+    const X0 = Math.floor(A.x / 30) * 30, xb = Math.max(...P.slice(ta, tb + 1).map(q => q.x));
+    const end = tb === P.length - 1 ? "end" + (P.length - ta) + (P[P.length - 1].dead ? "d" : "") + ":" + +(w.endX - X0).toFixed(2) : "";
+    return ["mark", INC.entryKey(w, A, held[ta - 1]), +(A.x - X0).toFixed(4), +(mx - X0).toFixed(2), held.slice(ta - 1, Math.min(P.length, t + 9)).map(h => h ? 1 : 0).join(""),
+      INC.objectsHash(w, A.x - 90, xb + 900, X0), end, t - ta].join("|");
   } catch (e) { return null; }
 }
 const rel = (s, k) => JSON.parse(JSON.stringify(Object.assign({}, s, { x: s.x - k.X0, tick: s.tick - k.ta, deadlineMs: s.deadlineMs === Infinity ? "inf" : s.deadlineMs,

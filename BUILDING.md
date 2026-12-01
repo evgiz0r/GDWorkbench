@@ -14,7 +14,17 @@ times and the retro log: BUILDS.md.
 so they come out the same and their checks are cache hits; the named sections leave their old seed out (or take `--seed N`)
 and search as usual. The section after a changed one is made from its same seed with its new way in. Fix-pass rerolls
 only take the named sections. Short Hellgate, s3 (wave): 3.8 min, every column outside s3 identical (whole build 16.7 min).
-A spec from before 2026-12-01 has no `kk`: build once whole first.
+A spec from before 2026-12-01 has no `kk`: build once whole first. Since the same day each pick also records the width,
+entry and seed slot its piece was generated at (`gen` in `sectionsInfo`): a pin is generated from exactly those, so it comes
+out bit-for-bit (before, a pinned piece could come out a column wider, or another piece, when the join guess or the learned
+entry offset differed from the build that picked it).
+**The tower, floor by floor** (towerlab, the same day): every kept floor is saved as it lands in `<level>.floors.json`
+(its brief and its typebuild result, ~25 KB a floor; commit it with the level). `towerlab ... --keep 1,3` takes those floors
+from the record as they are (no generation); `--section 2:wave` (a section number or a mode) builds floor 2 ONCE from its
+saved brief with every other section pinned and the wave on new seeds, and keeps every other floor from the record. Check with
+`node tools/floordiff.js <old.gdlvl> <new.gdlvl> --floors <old>.floors.json` (kept floors SAME). A floor whose plan changed
+since (its sig: plan, room, song part) is built fresh and says so. One floor, its wave redone: 23 s for the whole tower
+build (fresh 125 s); one floor kept: 11 s.
 
 **The join check (2026-11-29).** Right after the portal-on-the-beat passes, `typebuild` builds the joined layout (make.js
 `build`, no solve) and runs the seeded solve on it (tools/seedsolve.js, the same one make.js runs). A dead join (seen first at

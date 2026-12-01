@@ -31,6 +31,12 @@ const MID = process.argv.includes("--mid");
 const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = process.argv.includes("--floors5");
 // --reroll 2:7[,1:3]: floor 2 (1-based) gets layout seed 7 -- a new layout in that slot only, the others from the cache
 const argOf = f => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
+// --section 2:wave[,3:ship] (2026-12-01): rebuild only those sections of those floors (1-based floor of this tower; a section by
+// its mode, type or 1-based number), every other section of the floor pinned to its pick; with GDLM_GENCACHE_ANY=1 the floors
+// come out as the last build made them even after the generator changed (towergen o.redo, tools/gencache.js anyCode)
+const REDO = {}; for (const kv of (argOf("--section") || "").split(",").filter(Boolean)) { const [f, w] = kv.split(":"); (REDO[+f - 1] = REDO[+f - 1] || []).push(w); }
+// --keep 1,3: those floors bit-for-bit from the last build's floor record (<out>.floors.json, towergen o.floorStore): no tries, no generation
+const KEEP = new Set((argOf("--keep") || "").split(",").filter(Boolean).map(f => +f - 1));
 const REROLL = {}; for (const kv of (argOf("--reroll") || "").split(",").filter(Boolean)) { const [f, n] = kv.split(":").map(Number); REROLL[f - 1] = n; }
 const FACE_TIERS = FIVE ? FACE_TIERS5.slice() : ["hard", "insane"];
 // v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
@@ -89,7 +95,7 @@ function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: BARS, cd: 8, out: +(argOf("--runout") || 6), zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, maxDoorGap: MAXGAP ? Math.max(3.2, MAXGAP) : undefined,   /* a door's grace (Evgeni 2026-12-01: "between levels need that grace of few moments"): run-out + teleport + a 1.5 s respawn run-in */ maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 18 : undefined /* 17 until v22: a wave one row wider (flyRoom) is 18 rows tall */, jobs: o.jobs || Math.max(2, require("os").cpus().length - 1),   /* all cores but one (Evgeni 2026-12-01: "i want to parallelize if possible") */
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, redo: Object.keys(REDO).length ? REDO : undefined, keep: KEEP.size ? KEEP : undefined, floorStore: o.floorStore, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, maxDoorGap: MAXGAP ? Math.max(3.2, MAXGAP) : undefined,   /* a door's grace (Evgeni 2026-12-01: "between levels need that grace of few moments"): run-out + teleport + a 1.5 s respawn run-in */ maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 18 : undefined /* 17 until v22: a wave one row wider (flyRoom) is 18 rows tall */, jobs: o.jobs || Math.max(2, require("os").cpus().length - 1),   /* all cores but one (Evgeni 2026-12-01: "i want to parallelize if possible") */
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
@@ -208,7 +214,7 @@ function main(argv = process.argv.slice(2)) {
   // --seal-only: the sealing step on the written level (it has lives already: its route from .planned.json)
   if (argv.includes("--seal-only")) { const io = require("./io.js"), R = io.readGdlvl(OUT), z = { pitch: 20, floors: 5 };
     const S = seal(R.level.objects, z); writeGdlvl(OUT, R.rec, R.level); console.log(`sealed ${path.relative(process.cwd(), OUT)}: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`); return; }
-  const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side, partsLevel: path.basename(OUT, ".gdlvl"), partsName: NAME });   // parts: each floor playable as it lands (tools/parts.js)
+  const M = make({ seed: +arg("seed", 5), floors: argv.includes("--floors") ? +arg("floors") : undefined, side, partsLevel: path.basename(OUT, ".gdlvl"), partsName: NAME, floorStore: side === "faces" ? OUT.replace(/\.gdlvl$/, ".floors.json") : undefined });   // parts: each floor playable as it lands (tools/parts.js)
   console.log(M.z.map.join("\n"));
   console.log(M.r.done && !M.r.dead ? `the route clears in the sim (${((M.r.path.length - 1) / 240).toFixed(1)} s, ${M.L.ticks.length} presses held ${HOLD} ticks)` : "the route DIES: " + M.r.why);
   for (const f of (M.z.info || [])) if (f.type) console.log(`  floor ${f.k}: ${f.type}, ${f.pps} presses/s, longest gap ${f.maxGap} s (door ${f.doorGap} s), of ${f.cands} candidates`);
