@@ -68,7 +68,11 @@ function groundModes(level, events, GD, o = {}) {
   const P = plan(level); if (!P.zooms.some(z => Math.abs(comp(num(z.props[371], 1))) > 3)) return { stretches: [], changed: 0 };
   const path = GD.run(GD.makeWorld(level.objects, level.header), events).path, X = s => GD.worldXY(s)[0];
   const runs = []; let cur = null;
-  for (const s of path) { const g = GROUND.has(s.mode), x = X(s);
+  // o.highBand: a flying stretch whose player is above this y (a band GD does not clamp at the ground) is left uncentred too:
+  // TowerOfSkill v15 floor 2's wave in GD sat with the play in the view's top quarter and the room's floor mid-screen, ~80
+  // lower than the sim's bottom-pivot view with the -68.6 offset -- GD's zoom there behaves as if about the band's centre
+  // (knowledge/camera_gd.md "High bands"); without the offset the band sits centred
+  for (const s of path) { const g = GROUND.has(s.mode) || (o.highBand != null && GD.worldXY(s)[1] > o.highBand), x = X(s);
     if (g && !cur) cur = { a: x, b: x }; else if (g) cur.b = Math.max(cur.b, x); else if (cur) { runs.push(cur); cur = null; } }
   if (cur) { cur.b = Infinity; runs.push(cur); }
   const inG = x => runs.some(r => x >= r.a - 0.5 && x < r.b + 0.5);
