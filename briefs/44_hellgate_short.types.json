@@ -39,6 +39,12 @@
    "tier": "hard",
    "why": "v5.2 judged Insane (flight room); target normal-harder (RELEASE.md); Evgeni 2026-11-30: \"41s is VERY big release of energy, some energetic change of speed is a need\"",
    "speed": "2x"
+  },
+  {
+   "tier": "normal",
+   "mode": "cube",
+   "speed": "2x",
+   "why": "Evgeni 2026-12-01 on v5.12 in GD: \"lets replace the last ship its a bit too hard\": the 41 s release as a fast cube at normal (keeps the 2x speed-up; the ball before it is another mode). Was the default 2x ship (drop)."
   }
  ],
  "title": "ThroughHell-GDWB",

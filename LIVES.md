@@ -444,3 +444,6 @@ the banner's cloth (rays 190 out over 0.6 s, a scale-9 glow fading over 1.2 s, "
 TowerOfSkill v17 (2026-12-01): Evgeni dropped the mid-floor checkpoints ("lets remove the checkpoints in the middle", "make it
 single sections"): a floor is one run between its door checkpoints, several modes still ("i want more gameplay obviously than
 just 1 game mode per floor"); towerlab `--mid` brings them back.
+TowerOfSkill v18 (2026-12-01): the ending is ~4 s after the last floor (Evgeni: "the ending is too long, just finish 3-4 seconds
+after last floor"): 42 columns, the trophy in by 0.8 s, its words and the signature side by side. The band roofs are dressed as
+whole rows (dressblock.dressRun); bareblocks GRID flags rows dressed block by block, and only pieces drawn IN FRONT count.

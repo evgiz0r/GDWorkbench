@@ -63,7 +63,25 @@ function dressPlain(level) {
     if (!b) continue; q.props = q.props || {}; for (const k of ["21", "22", "24", "25", "96"]) if (b.props[k] != null) q.props[k] = b.props[k]; }
   return { plain: plain.length, added: plain.length ? dressLike(level, plain) : 0 };
 }
-module.exports = { dressLike, bareSolids, dressPlain };
+// dressRun(level, runs): rows of blocks a fixer added in one go (tools/bandroof.js's roof rows: runs [{x0, x1, y}] = block
+// centres) dressed as ONE piece each: the richest nearby dressed block's covering deco, each piece stretched over the whole run
+// (Evgeni 2026-12-01 on TowerOfSkill v17: "we patched the top but its normal blocks" -- dressLike's one-block copies of the
+// structure strips repeat a seam every block, a grid that reads as GD's plain blocks). Returns the number of pieces added.
+function dressRun(level, runs) {
+  const { deco, covers, kind } = coverers(level), sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
+  const solids = level.objects.filter(q => kind(q) === "solid"), moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
+  const wide = d => 15 * sc(d, "128") >= 30;   // a strip of 2+ blocks: a structure's row design, not a corner bit
+  let added = 0;
+  for (const r of runs) { const cx = (r.x0 + r.x1) / 2, w = r.x1 - r.x0 + 30;
+    const cand = solids.filter(b => Math.abs(b.y - r.y) < 400 && Math.abs(b.x - cx) < 1500 && !(b.y === r.y && b.x >= r.x0 - 1 && b.x <= r.x1 + 1));
+    const partsOf = b => deco.filter(d => covers(b, d) && wide(d) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
+    const src = cand.map(b => [b, partsOf(b)]).filter(p => p[1].length).sort((a, b) => (b[1].length - Math.hypot(b[0].x - cx, b[0].y - r.y) / 100) - (a[1].length - Math.hypot(a[0].x - cx, a[0].y - r.y) / 100))[0];
+    if (!src) continue;
+    for (const d of src[1]) { const p = { ...(d.props || {}) }; delete p["32"]; p["128"] = String(+(w / 30).toFixed(3)); if (!p["129"]) p["129"] = String(sc(d, "129"));
+      level.objects.push({ ...d, props: p, x: cx, y: d.y - src[0].y + r.y }); added++; } }
+  return added;
+}
+module.exports = { dressRun, dressLike, bareSolids, dressPlain };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
