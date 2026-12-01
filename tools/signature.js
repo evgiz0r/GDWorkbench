@@ -285,7 +285,7 @@ function welcomeLink() {
 }
 function releaseTail(link) {
   link = link === undefined ? welcomeLink() : link && String(link).replace(/^https?:\/\//, "").replace(/\/$/, "");
-  return link ? SIGN + ", using GDWorkbench: " + link + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
+  return link ? SIGN + ". GDWorkbench: " + link + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
 }
 // a song credit in the player's text ("Song: X by Y (CC BY-NC-SA)", "on X by Y (CC BY)"): a CC license asks for it, so a cut
 // keeps it whole and shortens the rest
@@ -308,8 +308,13 @@ function fitText(d, room) {
   }
   return cutWords(d, room);
 }
-function release(desc, link) {
-  let d = String(desc || "");
+// knowledge/descriptions.json: a release level's player line by its GD name, over whatever its spec says
+function lineFor(name) {
+  try { const t = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "descriptions.json"), "utf8"))[name];
+    return typeof t === "string" ? t : null; } catch (e) { return null; }
+}
+function release(desc, link, name) {
+  let d = String((name && lineFor(name)) || desc || "");
   for (const old of OLD_SIGNS) d = d.split(old).join(SIGN);
   d = d.split(SIGN)[0].split(CREDIT).join("").split(WORKBENCH).join("");
   d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").replace(/[\s\-]+$/, "").replace(/([^.])\.$/, "$1").trim();
@@ -317,7 +322,7 @@ function release(desc, link) {
   d = fitText(d, room);
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,

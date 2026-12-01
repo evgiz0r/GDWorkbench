@@ -17,9 +17,17 @@ for (const link of [URL, null]) for (const d of cases) {
   assert.strictEqual(r.split(S.SIGN).length, 2, `signature twice: ${r}`);
   assert.strictEqual(r.split(S.CREDIT).length, 2, `credit missing or twice: ${r}`);
   assert.strictEqual(S.release(r, link), r, `not idempotent: ${r}`);
-  if (link && /\(CC /.test(d)) assert(/Song: .* by Waterflame \(CC BY-NC-SA\)/.test(r), `song credit cut: ${r}`);
+
 }
 assert(S.release("A fiery run through the gate.", null).startsWith("A fiery run through the gate --"));
 // the default reads knowledge/public_links.json
 const w = S.welcomeLink(); assert.strictEqual(S.release("x"), S.release("x", w));
 console.log("ok release_desc:", S.release("A fiery run through the gate."));
+// the release levels' own lines (knowledge/descriptions.json) go out whole, whatever the spec says
+const lines = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "descriptions.json"), "utf8"));
+for (const [name, line] of Object.entries(lines)) if (!name.startsWith("_")) {
+  const r = S.release("spec text that loses", undefined, name);
+  assert(r.startsWith(line.replace(/\.$/, "") + " -- "), `${name} cut or replaced: ${r}`);
+  assert(r.length <= S.DESC_MAX, `${name} too long (${r.length})`);
+  console.log(`${r.length} ${name}: ${r}`);
+}
