@@ -12,12 +12,15 @@ const LOOSE_X = 1.6, LOOSE_MS = 100, MIN_PRESSES = 3;
 const MODES = ["ball", "spider", "ufo", "robot", "cube"];
 function lastOf(GD, w, events, opts = {}) {
   if (!GD.difficulty) Object.assign(GD, require("../lib/difficulty.js"));
-  const path = GD.run(w, events).path, d = GD.difficulty(w, { events }, { raw: true, route: false }), acts = d.actions || [];
-  const modes = opts.all ? null : opts.modes || MODES, out = [];
+  const path = GD.run(w, events).path, modes = opts.all ? null : opts.modes || MODES, out = [];
   // the stretches: runs of one mode on the route (a portal of the same mode does not cut it)
   let k0 = 0;
   const cuts = [];
   for (let k = 1; k <= path.length; k++) if (k === path.length || path[k].mode !== path[k - 1].mode) { cuts.push([k0, k - 1, path[k0].mode]); k0 = k; }
+  // only the inputs inside the stretches it looks at are measured (2026-12-01, speed: the whole level's windows -- ship and wave
+  // stretches too -- were 31 s of a 4 min cold tower build); the same windows difficulty(raw) gives, one replay for all
+  const want = cuts.filter(([a, b, m]) => !modes || modes.includes(m)), ticks = events.filter(e => want.some(([a, b]) => e.tick >= a && e.tick <= b)).map(e => e.tick);
+  const acts = ticks.length ? GD.measureWindows(w, events, { ticks }) : [];
   for (const [a, b, mode] of cuts) {
     if (modes && !modes.includes(mode)) continue;
     // a press held through the change is the next mode's way in (its free entry is the transition's grace, tools/transitions.js),
