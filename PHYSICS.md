@@ -715,6 +715,10 @@ test: `node tests/rotated.js`.
   lifted the search flies through. Only Dash has 1914s among the mains: the other 21 saved routes replay the same.
   UNMEASURED: the zoom (GD divides the band by it), the band's own 119-tick animation, exit (110) and channel triggers.
   GDLM_STATICCAM=off = the old band. The Area Moves there (above) only shift blocks out of reach: still not in the sim.
+- **Dash BEATEN in the sim (2026-12-01, 21:28 UTC):** with the static-camera band the resume went 780 -> 854 -> 904 -> 938
+  -> 1049 (the tower) -> the end in about 2.5 h of solver time, restarted from its checkpoint after each 30 min watchdog stop
+  (`difficulty_solve.js 22 --resume --no-traps`); one brief stall at block 877.7 passed on a back-off. Route: 178 inputs,
+  22,433 ticks = 93.5 s (Evgeni's real clear: 93.87 s). All 22 mains now clear in the sim.
 - **Debugging a stuck spot: start far enough back.** `stuck.js --back 200` began at world 17976, already too low to climb
   the corridor, and read as "no way". From 30 blocks back its exact merge runs out of memory; a coarse search (y to 2 units,
   vy to 1/3, input every 4 ticks) answers in about a minute. The envelope (lowest / highest y alive per x column) shows a flat

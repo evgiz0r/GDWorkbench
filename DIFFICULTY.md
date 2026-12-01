@@ -178,7 +178,7 @@ in the sim; Fingerdash stops at 6% at a black orb where gdsolver's real-game pla
 | 19 | Geometrical Dominator | Harder 10 | 100% | 206 | 0 | 67 | 1.43 | 0.89 | 191 |
 | 20 | Deadlocked | Demon 15 | 58% | 141 | 7 | 17 | 3.69 | 3.84 | 3951 |
 | 21 | Fingerdash | Insane 12 | 5% | - | - | - | - | - | 296 |
-| 22 | Dash | Harder 10 | not beaten: 65.7% (block 623.6, the rotation maze; PHYSICS.md "Dash's rotation maze") | | | | | | 477 |
+| 22 | Dash | Harder 10 | 100% (beaten in the sim 2026-12-01: 178 inputs, 93.5 s; PHYSICS.md "Dash's 3x ship at block 780") | | | | | | 477 |
 
 Fingerdash is left out: a sim bug stops it at block 55, being fixed by the physics session.
 
