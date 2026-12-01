@@ -34,7 +34,7 @@
       "goal": "30-45 s, 2-5 solid sections, normal to harder; best deco, strong on-beat transitions, few quirks.",
       "song": "Hellgate song, 0-46 s (a CC song for the upload: open)",
       "level": "levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl",
-      "version": "v5.15",
+      "version": "v5.16",
       "stage": "viewer",
       "thread": {
         "title": "Stitch full Hellgate end to end",
@@ -58,7 +58,8 @@
         "v5.12 (2026-12-01): a new look every 2 bars (deco thread PR 351); every jump mark 18 units from the block face as drawn, floor and roof alike (3D lips had put floor marks ~7 closer; rules.js \"mark gap\")",
         "v5.13 (2026-12-01): the 41 s release is a fast cube, not the 2x ship (Evgeni: \"the last ship its a bit too hard\"; judged Hard, tightest 113 ms); each section carries its full world bundle (light, extras, block motion, sky: was dim), ash and bone only in calm parts, seam pillars where two looks meet (deco thread PR 363)",
         "v5.14 (2026-12-01): the end sign after the play, never during it (Evgeni: \"the sign comes too early, it cant come during gameplay\"): fades in 0.3 s after the last gameplay object, holds 3 s on a run-on floor (make.js; check rules.js \"sign during play\"); dressed spikes everywhere, textured thin bars, more seam pillars (PRs 365/366)",
-        "v5.15 (2026-12-01): no black slots (Evgeni: \"black weird bricks\"; deco PR 368, rules.js \"dark slot\" 0)"
+        "v5.15 (2026-12-01): no black slots (Evgeni: \"black weird bricks\"; deco PR 368, rules.js \"dark slot\" 0)",
+        "v5.16: one mode per section (cube upside down, ship, ball, wave, robot 2x, spider 2x: Evgeni \"we have too much cube, i want 1 mode per level on this one\"); the ending is 2% of the level, sign in the top-left corner after the last obstacle (\"1-2% of no gameplay , not 10%\"); the 2x robot generator's flat-floor fallback is a failed generation now."
       ],
       "open": [
         "v5.3: your look and play in the viewer; then \"install\"",
