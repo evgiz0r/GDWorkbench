@@ -89,7 +89,7 @@ function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
     side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: BARS, cd: 8, out: +(argOf("--runout") || 6), zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, maxDoorGap: MAXGAP, maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, maxDoorGap: MAXGAP ? Math.max(3.2, MAXGAP) : undefined,   /* a door's grace (Evgeni 2026-12-01: "between levels need that grace of few moments"): run-out + teleport + a 1.5 s respawn run-in */ maxEndGap: MAXGAP ? Math.min(1.6, MAXGAP * 0.75) : undefined, genRows: faces && o.v4 !== true ? 18 : undefined /* 17 until v22: a wave one row wider (flyRoom) is 18 rows tall */, jobs: o.jobs || Math.max(2, require("os").cpus().length - 1),   /* all cores but one (Evgeni 2026-12-01: "i want to parallelize if possible") */
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
@@ -289,7 +289,14 @@ function main(argv = process.argv.slice(2)) {
     // stair path: "im missing a portal") stretched over their corridor, or guarded in ball / spider, with the route still clearing
     { const PP = require("./portalpass.js"), R3 = io.readGdlvl(OUT), pf = OUT.replace(/\.gdlvl$/, ".planned.json");
       const evs = fs.existsSync(pf) ? (JSON.parse(fs.readFileSync(pf, "utf8")).events || null) : null;
-      if (evs) { const fx = PP.fixGate(R3.level.objects, R3.level.header, evs); if (fx.added && (fx.added.length || fx.added > 0)) { R3.level.objects = fx.objects; io.writeGdlvl(OUT, R3.rec, R3.level); console.log(`  portal pass: ${fx.added} fix(es) for ${fx.rows.length} portal(s) a nearby route passed`); } } }
+      if (evs) { const fx = PP.fixGate(R3.level.objects, R3.level.header, evs); const GDp = require("../lib/physics.js"), rr = fx.added && (fx.added.length || fx.added > 0) ? GDp.run(GDp.makeWorld(fx.objects, R3.level.header), evs) : null;
+        // v22: a stretched gravity portal caught the upside-down robot after it (the route died at 29 s): keep a fix only when the
+        // whole route still clears with it
+        if (rr && (rr.dead || !rr.done)) console.log("  portal pass: fix dropped (the route dies with it at x " + Math.round(rr.path[rr.path.length - 1].x) + ")");
+        else if (rr) { R3.level.objects = fx.objects; io.writeGdlvl(OUT, R3.rec, R3.level); console.log(`  portal pass: ${fx.added} fix(es) for ${fx.rows.length} portal(s) a nearby route passed`); } } }
+    // v22 (Evgeni 2026-12-01: "in ship corridors, we dont have spikes on the edge of a cliff (if you slide the slope you done
+    // instantly die)"): ship spikes at a cliff edge / slope end taken out with their design (tools/shipedge.js)
+    { const r = require("./shipedge.js").fix(OUT); console.log(`  ship edges: ${r.removed} spike(s) taken out (+ ${r.deco} design piece(s)), route ${r.clears ? "clears" : "DIES"}`); }
     console.log(`start fade: the first 0.9 s under a black cover; wave arm: ${wa.added.length} D tiles; ${Object.keys(cf.map || {}).length} colour channel(s) moved under 1000`); }
   // v6: saws too tight for a flying player at each floor's gameplay tier, a UFO a hop more (tools/shiproom.js; Evgeni on v5.1:
   // "that saw in the ufo its too hard" -- 38 units of room, the ship's rule at the floor's tier had passed it)

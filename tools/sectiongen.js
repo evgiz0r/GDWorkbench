@@ -51,7 +51,7 @@ const COLS_PER_SEC = 311.58 / 30;
 function ctx(o, defRows) {
   const R = rng(o.seed ?? 1), d = typeof o.tier === "number" ? clamp(o.tier, 0, 1.4) : (TIERS[o.tier] ?? 0.2);
   const beatCols = o.beatCols || (o.bpm ? COLS_PER_SEC * 60 / o.bpm : 0);
-  const mix = (a, b) => a + (b - a) * d, imix = (a, b) => Math.round(mix(a, b)), room = (a, b) => Math.round(a + (b - a) * Math.min(1, d));
+  const mix = (a, b) => a + (b - a) * d, imix = (a, b) => Math.round(mix(a, b)), room = (a, b) => Math.round(a + (b - a) * Math.min(1, d)) + (o.roomAdd || 0);   // o.roomAdd: rows more room (TowerOfSkill v22, Evgeni: the ship / wave corridors too tight)
   const len = (lo, hi) => { let n = R.int(Math.min(lo, hi), Math.max(lo, hi)); if (beatCols) { const h = beatCols / 2; n = Math.max(2, Math.round(Math.round(n / h) * h)); } return n; };
   const W = o.cols || 32, H = o.rows || defRows;
   // THE GENERATION'S CLICK STYLE (Evgeni 2026-11-27: "the click pattern/holds/cps differs between generations. not
@@ -1285,7 +1285,7 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // hop along under the stairs; tools/spikebed.js HOLE)
   G.box(0, SP0, 0, 1); for (let c = SP0 + 2; c < W - 3; c++) G.put(c, 0, "o");   // saws in the pit, not a spike wall
   let h = 1, up = false, k = 0, run = 0, turn = false, turnHi = R.int(Math.max(2, top - imix(0, 2)), top), turnLo = R.int(low, low + imix(0, 2));
-  const lastC = SP0 + 1 + 3 * Math.floor((W - 7 - SP0 - 1) / 3);
+  const lastC = SP0 + 1 + 3 * Math.floor((W - 4 - SP0 - 1) / 3);   // W - 4 (was W - 7, 2026-12-01 tools/edgetail.js: 1.0 s with no press at every stair path end)
   // a tall map in a short section: turn lower, so at least one flip and back fits (about half the columns for the climb)
   turnHi = Math.max(2, Math.min(turnHi, 1 + Math.round((lastC - 4) / 3 * 0.5)));
   // it comes in at a random height, below the first turn so a climb still comes first
@@ -2582,6 +2582,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
         const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o";
         if (clr < 1.1 && ch === "o") continue;
         if (ch === "o" && (at(cell - 1, row) === "#" || at(cell + 1, row) === "#")) continue;   // a saw beside a block cuts into it (GDLM 78 flappy, 2026-11-28)
+        if (r._noEdge && ch !== "o") { const t = r.map.map(l => [...l]); t[H - 1 - row][cell] = ch; if (shipEdgeCells(t.map(l => l.join(""))).some(([a, b]) => a === cell && b === row)) continue; }   // ship: no edge spike (Evgeni 2026-12-01)
         const k = cell + "," + row + "," + ch + (clr < 1.1 ? ",c" : "");
         if (!cand.some(x => x.startsWith(cell + "," + row + ","))) cand.push(k); break; } }
     if (cand.length - n0 > 20) cand.splice(n0 + 20); } }
@@ -2891,7 +2892,14 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
   // else the gap is filled
   if (LC2 && r.presses && r.planOk && ["cube", "robot"].includes(r.mode) && !r.dual && opts.force !== false) onePits(key, r, LC2);
-  if (r && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const d0 = o.tier0 ?? 0.2; Object.defineProperty(r, "_wallM", { value: WALL_M(d0), enumerable: false, configurable: true }); }
+  // NO SPIKE ON A CLIFF EDGE IN A SHIP CORRIDOR (Evgeni 2026-12-01: "there is like a mega impossible ship corridor. lets do
+  // so that in ship corridors, we dont have spikdes on the edge of a cliff ( if you slide the slope you done instantly die )
+  // ... when we generate ship just without those on the edge of the cliff spikes ( in both directions )"): every floor or roof
+  // spike within 2 columns of a slope or of the end of what holds it is taken out (taking a hazard out never breaks the plan),
+  // BEFORE the blockers below, which then place theirs off the edges only (unhold: r._noEdge)
+  if (r && r.map && r.mode === "ship" && !r.dual) { const e = shipEdgeCells(r.map); if (e.length) { const g = r.map.map(l => [...l]), H = r.map.length;
+    for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = e.length; } }
+  if (r && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const d0 = o.tier0 ?? 0.2; Object.defineProperty(r, "_wallM", { value: WALL_M(d0), enumerable: false, configurable: true }); if (r.mode === "ship") Object.defineProperty(r, "_noEdge", { value: true, enumerable: false, configurable: true }); }
   if (LC2 && r.presses && r.planOk && r.mode !== "cube" && opts.force !== false) { unhold(key, r, LC2); unhold(key, r, LC2, -2);
     // ship: NO LONG SLIDE (Evgeni 2026-11-28: "the ship has a lot of places it could slide, as these are slopes, need to
     // block full sliding from being possible (like holding or releasing completely skipping a lot of gameplay)"): from every
@@ -3068,18 +3076,21 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // the replayed path walks (the jump may land in the join after: the player jumps into the next part), the press before it, kept when the plan still clears. r.tailFill = the press added
   if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.path && ["cube", "robot"].includes(r.mode) && !r.dual && opts.edgeFill !== false) {
     const H = r.map.length, W = r.map[0].length, sp = o.speed || 1, last = Math.max(...r.presses.map(q => [].concat(q)).flat());
-    if (W - last > 0.55 * COLS_PER_SEC * sp) { const at = (c, q) => q < 0 ? "#" : q >= H ? "#" : r.map[H - 1 - q][c] || ".", sol = ch => "#/\\7".includes(ch);
+    if (W - last > 0.55 * COLS_PER_SEC * sp) { const at = (c, q) => q < 0 ? "#" : q >= H ? (r.mode === "cube" && !/^#+$/.test(r.map[0]) ? "." : "#") : r.map[H - 1 - q][c] || ".", sol = ch => "#/\\7".includes(ch);   // over a piece with an open top the sky (planCheck has the last word)
       const rowAt = c => { let b = null; for (const q of r.path) if (q[0] <= c) b = q; return b; };
-      for (let p = +(W - 3.4 * sp).toFixed(1); p >= Math.max(last + 2.4 * sp, W - 7.5 * sp); p = +(p - 0.3).toFixed(1)) {
+      const ps = []; for (let p = +(W - 1 - 1.6 * sp).toFixed(1); p >= Math.max(last + 2.4 * sp, W - 7.5 * sp); p = +(p - 0.3).toFixed(1)) ps.push(p);
+      ps.sort((x, y) => Math.abs(x - (W - 4.2 * sp)) - Math.abs(y - (W - 4.2 * sp)));   // ~0.4 s before the edge first, the spike off the last column
+      const held = r.presses.some(q => Array.isArray(q));   // robot: [press, release] (a short hold, as its own short jumps)
+      for (const p of ps) {
         const q = rowAt(p); if (!q || Math.abs(q[1] - Math.round(q[1])) > 0.05) continue; const row = Math.round(q[1]);
         const up = sol(at(Math.floor(p), row - 1)) ? 1 : sol(at(Math.floor(p), row + 1)) ? -1 : 0; if (!up) continue;
-        const sc = Math.round(p + 1.6 * sp), c0 = Math.floor(p), c1 = Math.min(W - 1, sc + 1); if (sc + 3 > W) continue;   // two flat columns after it (a portal wall may follow: tools/portalflat.js); its landing may be in the join after (planCheck plays the piece in one)
+        const sc = Math.round(p + 1.6 * sp), c0 = Math.floor(p), c1 = Math.min(W - 1, sc + 1); if (sc > W - 1) continue;   // up to the last column (2026-12-01, tools/edgetail.js: with two flat columns after it the window was empty in 9 of 10 pieces, the last jump landing ~W - 4): typebuild's join copies the last column as flat lead before its portal wall, so portalflat's 2 flat cells are there; its landing may be in the join after (planCheck plays the piece in one)
         let flat = true; for (let c = c0; c <= c1 && flat; c++) flat = at(c, row) === "." && sol(at(c, row - up)) && at(c, row + up) === "." && at(c, row + 2 * up) === "." && Math.abs((rowAt(c + 0.5) || [0, -9])[1] - row) < 0.05;
         if (!flat) continue;
         let room = true; for (let c = c0; c <= Math.min(W - 1, Math.floor(p + 4.6 * sp)) && room; c++) for (let k = 1; k <= 3; k++) if (at(c, row + k * up) !== ".") room = false;   // the jump's headroom
         if (!room) continue;
         const old = { map: r.map, presses: r.presses }, m = r.map.map(l => [...l]); m[H - 1 - row][sc] = up > 0 ? "^" : "v";
-        r.map = m.map(l => l.join("")); r.presses = r.presses.concat([+p.toFixed(2)]);
+        r.map = m.map(l => l.join("")); r.presses = r.presses.concat([held ? [+p.toFixed(2), +(p + 0.9 * sp).toFixed(2)] : +p.toFixed(2)]);
         const log = console.log; console.log = () => {}; let c2; try { c2 = LC2.planCheck(Object.assign({ key }, r)); } finally { console.log = log; }
         if (c2 && c2.ok) { if (c2.path && c2.path.length) r.path = c2.path; r.tailFill = +p.toFixed(2); break; }
         r.map = old.map; r.presses = old.presses; } } }
@@ -3134,8 +3145,19 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
+// spikes at a ship corridor's edges: [c, r] of floor spikes (^ i m) and roof spikes (v j n) with a slope beside them (same row
+// or the row of what holds them) or a column with nothing holding them, within `m` columns either side; tools/corridorroom.js
+// counts them on built levels (EDGE)
+function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at = (c, r) => c < 0 || c >= W ? "#" : r < 0 ? "#" : r >= H ? "#" : map[H - 1 - r][c], out = [];
+  const SL = "/\\7r", HOLD = "#";
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = at(c, r), up = "^im".includes(ch), dn = "vjn".includes(ch); if (!up && !dn) continue;
+    const b = up ? r - 1 : r + 1; let edge = (up ? b >= 0 : b < H) && !HOLD.includes(at(c, b));   // on a slope, or on nothing
+    for (let k = 1; k <= m && !edge; k++) for (const x of [c - k, c + k]) { if (x < 0 || x >= W) continue;
+      if (SL.includes(at(x, r)) || SL.includes(at(x, b)) || (up ? b >= 0 : b < H) && !HOLD.includes(at(x, b))) edge = true; }
+    if (edge) out.push([c, r]); }
+  return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
