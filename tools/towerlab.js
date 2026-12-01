@@ -235,6 +235,8 @@ function main(argv = process.argv.slice(2)) {
   // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
   // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
   if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects, M.L.header); console.log(`  bare hazards dressed: ${n}`); }
+  // v23: hazards that read plain in GD (under 3 parts, nothing over the body) wear a full design (barehaz redress; spikedesign check)
+  if (side === "faces") { const n = require("./barehaz.js").redress(M.L.objects); console.log(`  plain hazards redressed: ${n}`); }
   // v23 (Evgeni 2026-12-01 on v22's floor 1 ship, a screenshot: "some naked spikes"): the spikes wore their design, but GD drew their
   // rims in the Obj channel (1004), white by default -- they read as plain spikes. The tower never went through make.js's write, which
   // sets it: the same fix here (tools/basecolour.js, rules.js "base colour")
