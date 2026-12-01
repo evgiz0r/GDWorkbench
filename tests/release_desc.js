@@ -1,17 +1,25 @@
 // node tests/release_desc.js -- the description a level goes out with (tools/signature.js release, used by install.js):
-// player text + signature + the GDWorkbench line + the credit line, at most GD's ~180 characters, applied once.
+// player text + signature + the welcome page link (knowledge/public_links.json; the repo line when it is null) + the credit
+// line, at most GD's ~180 characters, applied once; a song credit "(CC ...)" in the player's text survives the cut.
 "use strict";
 const assert = require("assert");
 const S = require("../tools/signature.js");
+const URL = "https://claude.ai/artifact/9oh2CEYyqSvwezNcKNptob";
 const cases = ["", "A fiery run through the gate.", "Old -- Made by Claude (and some humans)",
-  "A fiery run. -- " + S.SIGN, "long " + "words ".repeat(60)];
-for (const d of cases) {
-  const r = S.release(d);
+  "A fiery run. -- " + S.SIGN, "long " + "words ".repeat(60),
+  "Tower of Skill: climb the tower from hard to insane, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA). " + S.SIGN,
+  "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). " + S.SIGN];
+for (const link of [URL, null]) for (const d of cases) {
+  const r = S.release(d, link), tail = S.releaseTail(link);
   assert(r.length <= S.DESC_MAX, `too long (${r.length}): ${r}`);
-  assert(r.endsWith(S.SIGN + ". " + S.WORKBENCH + " " + S.CREDIT), `missing tail: ${r}`);
+  assert(r.endsWith(tail), `missing tail: ${r}`);
+  if (link) assert(r.includes("claude.ai/artifact/9oh2CEYyqSvwezNcKNptob") && !r.includes("https://"), `link: ${r}`);
   assert.strictEqual(r.split(S.SIGN).length, 2, `signature twice: ${r}`);
   assert.strictEqual(r.split(S.CREDIT).length, 2, `credit missing or twice: ${r}`);
-  assert.strictEqual(S.release(r), r, `not idempotent: ${r}`);
+  assert.strictEqual(S.release(r, link), r, `not idempotent: ${r}`);
+  if (link && /\(CC /.test(d)) assert(/Song: .* by Waterflame \(CC BY-NC-SA\)/.test(r), `song credit cut: ${r}`);
 }
-assert(S.release("A fiery run through the gate.").startsWith("A fiery run through the gate --"));
+assert(S.release("A fiery run through the gate.", null).startsWith("A fiery run through the gate --"));
+// the default reads knowledge/public_links.json
+const w = S.welcomeLink(); assert.strictEqual(S.release("x"), S.release("x", w));
 console.log("ok release_desc:", S.release("A fiery run through the gate."));
