@@ -276,15 +276,52 @@ const WORKBENCH = "Built outside the GD editor with GDWorkbench: github.com/evgi
 // Evgeni 2026-11-30: "Dont forget to credit :)" after the repo line, on every level
 const CREDIT = "Dont forget to credit :)";
 const DESC_MAX = 180;
-function release(desc) {
-  let d = String(desc || "").split(CREDIT).join("").split(WORKBENCH).join("").replace(/[\s.\-]+$/, "").trim();
-  for (const old of [...OLD_SIGNS, SIGN]) d = d.split(old).join("");
-  d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").trim();
-  const tail = SIGN + ". " + WORKBENCH + " " + CREDIT, room = DESC_MAX - tail.length - 4;
-  if (d.length > room) { d = d.slice(0, room - 3); d = d.slice(0, Math.max(d.lastIndexOf(" "), 0) || d.length).replace(/[\s,;:.-]+$/, "") + "..."; }
+// The link every level's description carries: knowledge/public_links.json "description" (Evgeni 2026-12-01: "link to the
+// git", never the claude artifact). null = the old repo line.
+function welcomeLink() {
+  try { const u = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "public_links.json"), "utf8")).description;
+    return u ? String(u).replace(/^https?:\/\//, "").replace(/\/$/, "") : null; } catch (e) { return null; }
+}
+function releaseTail(link) {
+  link = link === undefined ? welcomeLink() : link && String(link).replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return link ? SIGN + ". GDWorkbench: " + link + " " + CREDIT : SIGN + ". " + WORKBENCH + " " + CREDIT;
+}
+// a song credit in the player's text ("Song: X by Y (CC BY-NC-SA)", "on X by Y (CC BY)"): a CC license asks for it, so a cut
+// keeps it whole and shortens the rest
+const CREDIT_RE = /(?:Song:\s*)?[^,.;:]*?\bby\b[^,.;]*\(CC[^)]*\)/i;
+function cutWords(t, n) {
+  t = t.trim(); if (t.length <= n) return t; if (n < 8) return "";
+  t = t.slice(0, n - 3); t = t.slice(0, Math.max(t.lastIndexOf(" "), 0) || t.length);
+  return t.replace(/[\s,;:.-]+$/, "") + "...";
+}
+function fitText(d, room) {
+  if (d.length <= room) return d;
+  const m = d.match(CREDIT_RE);
+  if (m) {
+    let credit = m[0].trim().replace(/^(?:on|to|with)\s+/i, ""); if (!/^Song:/i.test(credit)) credit = "Song: " + credit;
+    if (credit.length <= room) {
+      const rest = (d.slice(0, m.index) + d.slice(m.index + m[0].length)).replace(/\s*\bSong:\s*$/i, "").replace(/[\s,;:.-]+$/, "").replace(/\s+([,.])/g, "$1").trim();
+      const n = room - credit.length - 1, head = n >= 20 ? cutWords(rest, n) : "";
+      return (head ? head + " " : "") + credit;
+    }
+  }
+  return cutWords(d, room);
+}
+// knowledge/descriptions.json: a release level's player line by its GD name, over whatever its spec says
+function lineFor(name) {
+  try { const t = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "knowledge", "descriptions.json"), "utf8"))[name];
+    return typeof t === "string" ? t : null; } catch (e) { return null; }
+}
+function release(desc, link, name) {
+  let d = String((name && lineFor(name)) || desc || "");
+  for (const old of OLD_SIGNS) d = d.split(old).join(SIGN);
+  d = d.split(SIGN)[0].split(CREDIT).join("").split(WORKBENCH).join("");
+  d = d.replace(/\s*--\s*$/, "").replace(/^\s*--\s*/, "").replace(/[\s\-]+$/, "").replace(/([^.])\.$/, "$1").trim();
+  const tail = releaseTail(link), room = DESC_MAX - tail.length - 4;
+  d = fitText(d, room);
   return (d ? d + " -- " : "") + tail;
 }
-module.exports = { benchGrid, signature, overlay, plate, header, describe, release, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
+module.exports = { benchGrid, signature, overlay, plate, header, describe, release, releaseTail, welcomeLink, lineFor, WORKBENCH, CREDIT, DESC_MAX, extent, clipEnd, TEXT_HALF, channelsOf, colours, SIGN, OLD_SIGNS, PAIR };
 
 // node tools/signature.js <level.gdlvl> [--out file]  -- add the signature to a copy of a level (end of
 // the level, on the ground, beats from local/beats when the song has them) -> local/tmp/<name>_sig.gdlvl,
