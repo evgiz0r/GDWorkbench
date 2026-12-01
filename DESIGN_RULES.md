@@ -21,6 +21,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Every section has clicks for its tier (no stretch of almost nothing to press) and its layout ends soon after its last landing: short connectors, no long no-click joins (Evgeni 2026-12-01) | `tools/clickdensity.js` (rules.js "click density"); typebuild MIN_PPS, brief maxEdge / maxAcross |
 | No band edge does the work of a block: where the route rides a roof (or raised floor) of a ship / ufo / wave / swing / ball / spider band and hazards hang on it, solid blocks make that edge (GD put HouseAdventure's ball roof at 320, the sim at 240) | `tools/bandroof.js` (rules.js "band roof") |
 | No top or bottom cheese: a ball / spider that stops flipping, or a flyer that holds / lets go for good, never lives through 3+ of the route's presses | `tools/slides.js` (input "edge" for ball / spider) |
 | A button held from the first frame (0.2-1.5 s) or a stray tap before a lock to player y changes nothing: no death, the player back on the route, no locked deco left off its place | `tools/holdstart.js` (rules.js "hold start") |
@@ -48,6 +49,7 @@ without a burst in a numbered level (the depth lab has one).
 | Generators pass on the first try: a rule that throws many seeds away moves into the generator (Evgeni 2026-12-01) | tools/genreject.js (per type, from typebuild's local/genreject/results.jsonl); sectiongen `facing`, `edgeFill` |
 | Height changes at joins and transitions are slopes, not steps: they keep the run alive and block skips (Evgeni 2026-12-01) | lib/scenejoin.js builds them; tools/transitions.js catches deadly steps; a plain step: no check yet |
 | No spike stands upright on a slope: turn it to the slope or use a flying hazard (Evgeni 2026-12-01) | tools/slopespike.js (rules.js "spike on slope"); sectiongen turns them into saws; fixers mount on blocks only |
+| Regenerate, don't patch: a section the post-build fixers would patch with blocks gets another seed; fixers are the last resort, "patched blocks" per build aims at ~0 (Evgeni 2026-12-01) | typebuild --run reroll + `tools/patches.js` (count in the build output and knowledge/timings/builds.jsonl `patched`) |
 | Portals never move in cube corridors, staircases or stair paths: the path is the only way through (Evgeni 2026-11-30) | typebuild STATIC_PORTAL_TYPES; rules.js "moving portal" |
 | Reverse (upside-down) wave only on Extreme (Evgeni 2026-11-30) | sectiongen make("wave") tier gate; rules.js "reverse wave" |
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
@@ -190,7 +192,7 @@ without a burst in a numbered level (the depth lab has one).
 | A real level has the showcase's effects: every section of a section-look plan gets its world's bundle (light, world extras, block motion, a world sky) like the looks page, not one item and a fill (Evgeni 2026-12-01: "why the deco is so dim, no effects like i saw in the deco") | tools/sectionlook.js plan `worlds` (tests/sectionlook.js) ⚠ no check that compares a built frame with its look's showcase |
 | Block dressing reads as dressed: a texture whose lightness spreads 6+ L* over a block; each material's texture colour 20+ L* off its body (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco") | `tools/blockpattern.js` (rules.js "block pattern"); tests/sectionlook.js materials |
 | Grey ash / pale bone only in calm (dim) sections, warm materials elsewhere | sectionlook `offPalette` (rules.js "off palette") |
-| A structure keeps one look end to end, or changes it under a designed pillar / trim built from both looks (shaft, rims, glowing core, studs, capital, base) (Evgeni 2026-12-01: "Pillar or trim", "something fittin the deco") | structdeco seam pillar; `tools/blockpattern.js --seams` (rules.js "raw seam") |
+| A structure keeps one look end to end, or changes it under a designed pillar / trim built from both looks (shaft, rims, glowing core, studs, capital, base) (Evgeni 2026-12-01: "Pillar or trim", "something fittin the deco") | structdeco seam pillar; `tools/blockpattern.js --seams` (rules.js "raw seam": a seam = different channels on the two sides, there a second before and after; gradient strips 1293 read as fades) |
 | Nothing is added after the deco pass: every fix-up step (lastfix, deadend, slide blockers, slope saws, roof patches, the timing knob's nudged blocks) runs before the dresser, or calls it on what it adds (Evgeni 2026-12-01: "its always related to groups and layers?") | rules.js "dark slot", "bare blocks", "bare hazards" ⚠ no check of the pass order itself |
 | Checks judge by GD's draw order (z layer, then z order, blending under plain, GD's own black block body at T1 order 0), not the viewer's; GD-verified lab facts win | `tools/blockpattern.js` (block pattern, dark slot, raw seam), playtop, hazlayer, blendlayer |
 

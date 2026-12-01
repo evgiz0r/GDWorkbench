@@ -29,6 +29,7 @@
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   sign during play the end sign fades in 0.3 s+ after the last hazard / orb / pad / portal (tools/signplay.js; Evgeni 2026-12-01)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
 //   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
@@ -116,6 +117,7 @@ function rulesOf(file, opts = {}) {
   try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
+  try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
   try { add("robot free", require("./robotfree.js").check(file).issues); } catch (e) { add("robot free", ["error: " + e.message]); }
   // a side way off the route that kills only later: block falls off the map where they start (Evgeni 2026-11-30)
   try { add("dead end", require("./deadend.js").check(file).issues); } catch (e) { add("dead end", ["error: " + e.message]); }
@@ -146,7 +148,7 @@ function rulesOf(file, opts = {}) {
   // (HouseAdventure, 2026-11-30): a Song trigger mid-level with no lives to need it (tools/songjump.js)
   try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
-  try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
+  try { add("bare hazards", require("./barehaz.js").check(L.level.objects, L.level.header).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
   try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }

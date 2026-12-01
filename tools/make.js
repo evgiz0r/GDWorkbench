@@ -99,7 +99,7 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level); const cf = re
   if (MARK_SPEC) recolourMarks(level, MARK_SPEC, true);   // the marks' colour from the whole finished look
   // spikes / saws added after the deco pass (lastfix closers, deadend blockers) wear their nearest dressed neighbour's design
   // (Evgeni 2026-12-01 on GDLM 99: "spike without deco"; tools/barehaz.js acts only where most hazards are dressed)
-  { const bh = require("./barehaz.js").dress(level.objects); if (bh) console.log(`   ${bh} bare hazard(s) dressed like their nearest dressed neighbour (tools/barehaz.js)`); }
+  { const bh = require("./barehaz.js").dress(level.objects, level.header); if (bh) console.log(`   ${bh} bare hazard(s) dressed like their nearest dressed neighbour (tools/barehaz.js)`); }
   const bl = require("./blendlayer.js").fix(level); if (bl) console.log(`   ${bl} blending object(s) lifted a layer above the plain pieces they cover (tools/blendlayer.js)`); const pt = require("./playtop.js").fix(level); if (pt) console.log(`   ${pt} portal / orb / pad lift(s) above the blocks and deco over them (tools/playtop.js)`); return require("./io.js").writeGdlvl(out, rec, level); };
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");

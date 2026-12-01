@@ -77,12 +77,19 @@ if (SLOTS) {
   FACE_FLOORS.splice(0, FACE_FLOORS.length, ...F); FACE_TIERS.splice(0, FACE_TIERS.length, ...pick(FACE_TIERS.slice()));
   FACE_GEN_TIERS.splice(0, FACE_GEN_TIERS.length, ...pick(FACE_GEN_TIERS.slice())); FACE_SONG.starts = pick(FACE_SONG.starts);
 }
+// --bars N (Evgeni 2026-12-01 on v19: "i want it harder, too much dead space hmm, and longer section"): N bars a floor (8 before);
+// the floors' song parts laid end to end so the last floor keeps its own start (Glorious Morning 2's full drop)
+const BARS = +(argOf("--bars") || 8);
+if (BARS !== 8 && FACE_SONG.starts.length) { const bar = 240 / FACE_SONG.bpm, n = FACE_SONG.starts.length, last = FACE_SONG.starts[n - 1];
+  FACE_SONG.starts = FACE_SONG.starts.map((_, k) => +(last - (n - 1 - k) * BARS * bar).toFixed(4)); }
+// --max-gap S: the longest no-click stretch inside a floor (towergen o.maxGap, 2.2 s before)
+const MAXGAP = argOf("--max-gap") ? +argOf("--max-gap") : undefined;
 
 function make(o = {}) {
   const faces = o.side === "faces";
   const z = T.gen({ floors: o.floors ?? (faces ? FACE_TIERS.length : o.side === "same" || o.side === "rooms" ? 4 : 5), cols: o.cols ?? (faces ? 40 : 22), seed: o.seed ?? (faces ? 2 : 5), tier: o.tier ?? "hard", climb: "mix",
-    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: 8, cd: 8, zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
-    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
+    side: faces ? "rooms" : o.side, tiers: faces ? FACE_TIERS : undefined, theme: faces, floorGen: faces, song: faces ? FACE_SONG : undefined, long: faces ? { bars: BARS, cd: 8, zoom: 0.7 } : undefined, genCands: faces ? 5 : undefined,
+    floorBuild: faces && o.v4 !== true ? FACE_FLOORS : undefined, partsLevel: o.partsLevel, partsName: o.partsName, genTiers: faces && o.v5 !== true ? FACE_GEN_TIERS : undefined, doorSigns: faces, floorPace: 1.45, maxGap: MAXGAP, genRows: faces && o.v4 !== true ? 17 : undefined, jobs: o.jobs || 3,
     floorLog: o.floorLog || ((k, att, lines) => { const f = path.join(__dirname, "..", "local", "towerlab", `floor${k + 1}_try${att + 1}.log`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.join("\n")); console.log(`  floor ${k + 1} try ${att + 1}: ${lines.filter(l => / seed /.test(l)).length} seed lines, log ${path.relative(process.cwd(), f)}`); }) });
   if (!z.ok) throw new Error("tower: " + z.why);
   // v8 (Evgeni on v7: "the end of level is just regular blocks ... something that happens on top of towers"): a longer roof run
@@ -227,7 +234,7 @@ function main(argv = process.argv.slice(2)) {
     console.log(`  dead ends: ${DE.added.length} spike(s) block side ways` + DE.log.map(l => "\n    " + l).join("")); }
   // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
   // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
-  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects); console.log(`  bare hazards dressed: ${n}`); }
+  if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects, M.L.header); console.log(`  bare hazards dressed: ${n}`); }
   // v16 (Evgeni on v15: "this block helps not to die, but its just like a plaster with no deco"): blocks the fixers added
   // (portal flat, drops) wear their nearest neighbour's colours and design (tools/dressblock.js dressPlain; bareblocks PLAIN)
   if (side === "faces") { const D = require("./dressblock.js").dressPlain({ header: M.L.header, objects: M.L.objects }); console.log(`  plain blocks dressed: ${D.plain} (${D.added} deco)`); }
