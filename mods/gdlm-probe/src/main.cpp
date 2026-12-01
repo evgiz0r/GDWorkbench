@@ -507,6 +507,9 @@ std::string menuWhy(std::string const& name) {
     return "";
 }
 
+// a release level's GD name: "<Name> GDWB" (v0.11.0: the install and share inboxes take them)
+bool isRelease(std::string const& n) { return n.size() > 5 && n.compare(n.size() - 5, 5, " GDWB") == 0; }
+
 struct InstallReq { std::string id, name, record; bool save = true; };
 
 std::string installLevel(InstallReq const& r, matjson::Value& out) {
@@ -582,7 +585,7 @@ void checkInbox() {
             r.record = j["record"].asString().unwrapOr("");
             r.save = j["save"].asBool().unwrapOr(true);
             out["name"] = r.name;
-            if (r.name.rfind("GDLM", 0) != 0) why = "only levels named GDLM ... are installed this way";
+            if (r.name.rfind("GDLM", 0) != 0 && !isRelease(r.name)) why = "only levels named GDLM ... or ... GDWB are installed this way";
             else if (auto w = menuWhy(r.name); !w.empty()) {
                 // in a level, the editor or that level's page: try again later
                 auto last = fmt::format("waiting: {} ({})", r.name, w);
@@ -604,6 +607,86 @@ void checkInbox() {
     }
 }
 
+// Share inbox (v0.11.0; PUBLISH.md "Share from the command line"): `node tools/share.js <name>` writes
+//   <mod save dir>/share/<id>.req.json {"name": "<X GDWB>"}
+// On a menu (as the install inbox) the mod finds that local level and calls GameLevelManager::uploadLevel on it, as GD's
+// Share Level button does, with the level's own settings. Only "... GDWB" names; at most one Share every 150 s (the server
+// refuses an account's upload within 60 s of the last). The server's reply goes to <id>.result.json {"id", "name",
+// "status": "sent" | "uploaded" | "refused" | "failed", "response", "online_id", "saved", "wall_ms"} and the upload log.
+struct ShareState { std::string id, name; long long sentMs = 0; bool pending = false; };
+ShareState g_share;
+
+void shareResult(std::string const& status, std::string const& response, int onlineId, bool saved, std::string const& why = "") {
+    matjson::Value out = matjson::Value::object();
+    out["id"] = g_share.id; out["name"] = g_share.name; out["status"] = status; out["response"] = response;
+    out["online_id"] = onlineId; out["saved"] = saved; out["version"] = modVersion(); out["wall_ms"] = wallMs();
+    if (!why.empty()) out["why"] = why;
+    std::error_code ec;
+    std::filesystem::create_directories(saveDir() / "share", ec);
+    writeAtomic(saveDir() / "share" / (g_share.id + ".result.json"), out.dump(matjson::NO_INDENTATION) + "\n");
+    log::info("gdlm probe: share '{}': {} {}", g_share.name, status, response);
+}
+
+GJGameLevel* localLevel(std::string const& name) {
+    auto* llm = LocalLevelManager::get();
+    if (!llm || !llm->m_localLevels) return nullptr;
+    for (auto* o : CCArrayExt<GJGameLevel*>(llm->m_localLevels)) if (o && std::string(o->m_levelName) == name) return o;
+    return nullptr;
+}
+
+void checkShare() {
+    auto dir = saveDir() / "share";
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) return;
+    long long now = wallMs();
+    if (g_share.pending) {
+        if (now - g_share.sentMs > 120000) { g_share.pending = false; shareResult("failed", "", 0, false, "no reply in 2 min"); }
+        return;
+    }
+    std::vector<std::filesystem::path> reqs;
+    for (auto const& e : std::filesystem::directory_iterator(dir, ec)) {
+        auto fn = e.path().filename().string();
+        if (fn.size() > 9 && fn.compare(fn.size() - 9, 9, ".req.json") == 0) reqs.push_back(e.path());
+    }
+    if (reqs.empty()) return;
+    std::sort(reqs.begin(), reqs.end());
+    if (g_share.sentMs && now - g_share.sentMs < 150000) { g_ib.last = "share waits for the 150 s gap"; return; }
+    auto const& p = reqs.front();
+    auto fn = p.filename().string();
+    g_share.id = fn.substr(0, fn.size() - 9);
+    auto res = matjson::parse(readText(p));
+    g_share.name = res ? res.unwrap()["name"].asString().unwrapOr("") : "";
+    auto taken = p; taken.replace_filename(g_share.id + ".taken.json");
+    std::string why;
+    GJGameLevel* lvl = nullptr;
+    if (!res) why = "the request does not parse";
+    else if (!isRelease(g_share.name)) why = "only ... GDWB levels are shared this way";
+    else if (auto w = menuWhy(g_share.name); !w.empty()) { g_ib.last = "share waiting: " + w; return; }
+    else if (!(lvl = localLevel(g_share.name))) why = "no local level with that name";
+    std::filesystem::rename(p, taken, ec);
+    if (!why.empty()) { shareResult("failed", "", 0, false, why); return; }
+    g_share.pending = true;
+    g_share.sentMs = now;
+    log::info("gdlm probe: sharing '{}'", g_share.name);
+    GameLevelManager::get()->uploadLevel(lvl);
+}
+
+// the reply to a Share the inbox sent (called from the upload hooks below)
+void shareReply(std::string const& response, bool httpFailed) {
+    if (!g_share.pending) return;
+    g_share.pending = false;
+    if (httpFailed) { shareResult("failed", response, 0, false, "HTTP request failed"); return; }
+    int id = 0;
+    try { id = std::stoi(response); } catch (...) {}
+    bool saved = false;
+    int onlineId = 0;
+    if (id > 0) {
+        if (auto* lvl = localLevel(g_share.name)) onlineId = lvl->m_levelID.value();
+        if (auto* llm = LocalLevelManager::get()) saved = llm->save(false);
+    }
+    shareResult(id > 0 ? "uploaded" : "refused", response, onlineId ? onlineId : id, saved);
+}
+
 // called once a second by two kinds of timer (v0.6.1): the director's scheduler, and each menu layer's own schedule (main
 // menu, Create, the level list, a level's page); whichever fires first in a second does the check
 void inboxTick(char const* src) {
@@ -615,6 +698,7 @@ void inboxTick(char const* src) {
     g_ib.ticks++; g_ib.tickMs = now; g_ib.src = src;
     if (g_ib.last.rfind("waiting", 0) == 0) g_ib.last = "idle";
     checkInbox();
+    checkShare();
     if (now - g_ib.statusMs >= 5000) writeStatus();
 }
 
@@ -973,11 +1057,13 @@ class $modify(ProbeUpload, GameLevelManager) {
                 success ? 1 : 0, (int)type, esc(tag), response.size(), esc(response.substr(0, 300)), wallMs()));
         }
         GameLevelManager::handleIt(success, response, tag, type);
+        if (!success && wallMs() < g_upUntil) shareReply(response, true);
     }
 
     void onUploadLevelCompleted(std::string response, std::string tag) {
         upLog(fmt::format("{{\"t\":\"reply\",\"response\":\"{}\",\"tag\":\"{}\",\"wall_ms\":{}}}",
             esc(response.substr(0, 500)), esc(tag), wallMs()));
         GameLevelManager::onUploadLevelCompleted(response, tag);
+        shareReply(response, false);
     }
 };

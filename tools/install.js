@@ -204,7 +204,9 @@ function hot(files, save, args, H = require("./hotinstall.js")) {
   const ready = H.modReady();
   // the mod's inbox installs only levels named "GDLM ..." (mods/gdlm-probe main.cpp); a release name (TowerOfSkill GDWB,
   // 2026-11-30: "failed ... only levels named GDLM") goes to the install queue instead, installed when GD closes
-  if (ready.ok) { const other = files.filter(f => !/^GDLM/.test(prepare(f).name));
+  // mod v0.11.0+ takes "... GDWB" release names too
+  const gdwb = ready.ok && (ready.status.version || "").replace(/^v/, "").split(".").map(Number).reduce((a, x, i) => a || (i === 1 ? x >= 11 : i === 0 ? x >= 1 : false), false);
+  if (ready.ok) { const other = files.filter(f => !/^GDLM/.test(prepare(f).name) && !(gdwb && / GDWB$/.test(prepare(f).name)));
     if (other.length) { const rq = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "install_queue.js"), "add", ...other, "--by", "install.js"], { windowsHide: true, encoding: "utf8" });
       process.stdout.write(rq.stdout || ""); process.stderr.write(rq.stderr || "");
       console.log(`queued (the running game's inbox takes only "GDLM ..." names): installed when GD closes, if the watcher runs (node tools/install_queue.js watch --exit-after-install)`);

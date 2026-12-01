@@ -192,6 +192,13 @@ uint64 of a negative int (House 18446744072398174987) -- but FamilyGuard's fresh
 (1360683578) and failed too, so the seed is not the cause. Every upload that worked since Nov 23 is an auto level; the
 one clicked level that worked (GDLM 44, Nov 23) went up unverified. Open: why the server says -1 to clicked levels.
 
+**Share from the command line (probe mod v0.11.0, 2026-12-01; Evgeni: "install and try to share. I dont want click every
+time"):** with GD running on a menu, `node tools/install.js <release .gdlvl>` installs a "... GDWB" level through the
+mod's install inbox (v0.11.0 takes GDWB names), and `node tools/share.js "<Name GDWB>"` asks the mod's share inbox to
+call GD's own GameLevelManager::uploadLevel on that local level with its own settings; it prints the server's reply
+(`<mod save dir>/share/<id>.result.json`, plus the upload log). The mod keeps 150 s between Shares. Only GDWB names,
+only real release levels, only on Evgeni's go.
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
