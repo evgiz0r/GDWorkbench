@@ -158,6 +158,15 @@ if (cmd === "spots" || cmd === "add") {
     c.body = b ? b[0] : undefined; c.accent = h ? h[0] : c.body;
     const ys = Pr.filter(q => Math.abs(q.x - c.x) < 150).map(q => q.y);
     if (ys.length) c.markY = c.grav === -1 ? Math.min(...ys) - 45 : Math.max(...ys) + 45;
+    // OUT OF THE STRUCTURES (Evgeni 2026-11-30 on TowerOfSkill v15: "there is nothing where the checkpoint is in the middle"):
+    // 45 over the route's top hung the banner INTO the room's roof, and the blocks drew over half of it (tools/markvis.js
+    // COVERED). Step it up (down upside down) 15 at a time to the first spot where its box (lib/lives.js banner at S 2: 60 x
+    // 160 behind the spot) meets no block, slope or hazard; keep the old height when none within 45 is free (higher left the view: markvis OFFVIEW on the first try) (lib/lives.js
+    // draws it on T2 then, over the blocks)
+    if (c.markY != null) { const s = c.grav === -1 ? -1 : 1, X = c.x + dx, solid = L.objects.filter(o => Math.abs(o.x - X) < 140 && ["solid", "slope", "hazard"].includes(kind(o)));
+      const free = y0 => !solid.some(o => { const w = 15 * (+(o.props[128] || 1)) * (+(o.props[32] || 1)), h = 15 * (+(o.props[129] || 1)) * (+(o.props[32] || 1)), lo = s > 0 ? y0 : y0 - 160, hi = s > 0 ? y0 + 160 : y0;
+        return o.x + w > X - 55 && o.x - w < X + 15 && o.y + h > lo && o.y - h < hi; });
+      for (let d = 0; d <= 45; d += 15) if (free(c.markY + s * d)) { c.markY += s * d; break; } }
   }
   const usedG = Math.max(0, ...L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
   // --groups g0: the logic's first group, for a level whose own groups reach near 9999 but leave a free block lower (the tower:

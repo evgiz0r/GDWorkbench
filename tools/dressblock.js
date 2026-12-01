@@ -25,7 +25,10 @@ function dressLike(level, targets) {
   const moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
   let added = 0;
   for (const t of targets) {
-    const src = dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < 300 && s !== t)
+    // within 300 first; a run-out past the level's last structure (TowerOfSkill v16's ending floor: none within 300) takes the
+    // nearest one of its colour channel up to 1500 away
+    const near = r => dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < r && s !== t && (r <= 300 || String((s.props || {})["21"]) === String((t.props || {})["21"])));
+    const src = (near(300).length ? near(300) : near(1500))
       .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
     if (!src) continue;
     // its groups come along (block lights pulse by group), unless a move / rotate / follow trigger moves that group
@@ -44,7 +47,17 @@ function bareSolids(level) {
   return level.objects.filter(q => kind(q) === "solid" && !deco.some(d => covers(q, d)));
 }
 
-module.exports = { dressLike, bareSolids };
+// dressPlain(level): every solid with no colour channel in a level whose solids are mostly coloured (bareblocks PLAIN: a block a
+// fixer added after the deco pass) takes its nearest coloured same-id neighbour's colours and layer, then its deco (dressLike)
+function dressPlain(level) {
+  const { GD } = require("./io.js"), sol = level.objects.filter(q => (GD.objInfo(q.id) || {}).kind === "solid");
+  const col = sol.filter(q => q.props && q.props[21]); if (!sol.length || col.length / sol.length < 0.8) return { plain: 0, added: 0 };
+  const plain = sol.filter(q => !(q.props && q.props[21]));
+  for (const q of plain) { let b = null, bd = Infinity; for (const c of col) { if (c.id !== q.id) continue; const d = Math.hypot(c.x - q.x, c.y - q.y); if (d < bd) { bd = d; b = c; } }
+    if (!b) continue; q.props = q.props || {}; for (const k of ["21", "22", "24", "25", "96"]) if (b.props[k] != null) q.props[k] = b.props[k]; }
+  return { plain: plain.length, added: plain.length ? dressLike(level, plain) : 0 };
+}
+module.exports = { dressLike, bareSolids, dressPlain };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

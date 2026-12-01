@@ -28,13 +28,14 @@
 //   text            words with no plate behind them, or on screen too short to read (tools/loosetext.js)
 //   beat early      an effect that lands 40-350 ms before a strong beat with nothing on it (tools/beatearly.js)
 //   sign clear      a sign (text + its plate) partly off the view, or under other deco (tools/signclear.js; Evgeni 2026-11-30)
+//   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
 //   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
 //   spike bed       a hazard floor / ceiling half bare, cells to land on and hop along (tools/spikebed.js)
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
-//   bare blocks     a run of 3+ play blocks with no design over them in a designed level (tools/bareblocks.js)
+//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added (tools/bareblocks.js)
 //   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
@@ -86,7 +87,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["checkpoint visible", "markvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
@@ -135,7 +136,7 @@ function rulesOf(file, opts = {}) {
   try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
-  try { add("bare blocks", require("./bareblocks.js").bare(L.level, { file }).runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`)); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)

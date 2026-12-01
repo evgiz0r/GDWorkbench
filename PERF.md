@@ -187,6 +187,14 @@ cache, no saved leads), 4 jobs:
 Left in the 8.4 min: make 2.3 min + make again after the slide spikes 1.0 min, the knob build 2.5 min (its knob ~55 s and
 generating every section again with the generation cache off), judge 0.5 min. Next: the full Hellgate (30 sections).
 
+## A deco-only change (2026-12-01, Evgeni: "no 14minutes" for a Hellgate re-deco)
+
+The deco pass alone (`decochunk.js build --spec specs/44_hellgate_short.json --only h` = make.js --look on the saved route)
+took 99 s, 81 s of it lib/natural.js re-planning the saved route to place the jump marks. A saved route stamped with
+today's planner already IS that plan, so --look now uses it as it is: 99 -> 14 s (the rest: structure deco, the viewer index
+7 s, the replay check). The 14 min he saw was a whole `typebuild --run` (sections, make, fix passes, judge, sheets) for a
+look change: a look change needs only `decochunk.js build --only <letter>` (or `make.js <spec> --look`), never a layout run.
+
 ## The tower and the after-make fixes (2026-11-30, Evgeni: "whats taking stuff so long i thought we got fast on genertors")
 
 `towerlab.js --side faces` (TowerOfSkill, 5 floors, each floor a small typebuild of 3 sections), cloud, profiled: **23.8 min

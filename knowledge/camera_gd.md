@@ -56,3 +56,12 @@ view or at its edge for 0.25 s+, OFFCENTRE = a band 2+ blocks off the view's mid
 ## Open
 
 - The cube dead-zone camera in lib/camera.js (viewer and checks).
+
+## High bands (TowerOfSkill v15, 2026-11-30)
+
+Evgeni's v15 run, floor 2's wave (portal at y 719, the room's floor at 615, zoom 0.7 with the -68.6 centring offset): in GD the
+play sat in the view's top quarter and the room's floor mid-screen -- the view's centre ~637, about 80 under what the sim's
+bottom-pivot model gives (719). It fits a zoom about the band's centre plus the offset. Floor 1's ship (a band on the ground,
+clamped) looked right with the offset. Rule for now: the centring offset only for bands GD clamps at the ground; towerlab passes
+zoomcentre.groundModes `highBand: 450`, so floors 2+ fly uncentred. The sim's model is not changed (unchecked): a probe run of
+v16's floor 2 decides it.

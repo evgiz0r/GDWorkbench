@@ -54,10 +54,10 @@ const FACE_PACE = process.argv.includes("--floors5") ? [1.3, 1.55, 1.8, 2.1, 2.4
 // floor from 2 up (the stair path flips onto the undersides, cube-ud, ball, spider; "ship-ud" is supported, but on the top floor
 // its seeds slid through with 3 presses in 11 s, so not used yet), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
 // sliding into its exit died: rules.js "wave slide")
-const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "wave"]] : [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]])   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
+const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "wave@insane"]]   /* v16 (Evgeni on v15: "there is a hard reverse there for me"): the wave at insane, so no reverse (sectiongen: reverse wave only at extreme) */ : [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]])   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
   // --layouts "opencube+ball+ship,my-mwz1637w+robot+wave": a floor's modes per slot (the door contract: only changed slots rebuild)
   .map((ms, k) => { const L = (argOf("--layouts") || "").split(",")[k]; return L ? L.split("+") : ms; })
-  .map((ms, k) => ({ pace: FACE_PACE[k], seed: REROLL[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
+  .map((ms, k) => ({ pace: FACE_PACE[k], seed: REROLL[k], modes: ms.map(mt => { const [m, tier] = mt.split("@"), r = /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }; return tier ? Object.assign(r, { tier }) : r; }) }));   // "mode@tier": that section's own tier
 // v15 (Evgeni 2026-11-30: a new song for the tower, Sheol stays with FamilyGuard; he picked Glorious Morning 2): Waterflame's
 // Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
 // (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
@@ -96,7 +96,10 @@ function make(o = {}) {
   if (faces && z.room.long && o.seal !== false) { const S = seal(L.objects, z, { xEnd: L.end - (L.after || 10) * 30 }); console.log(`  sealed: ${S.nCeil} ceiling blocks, ${S.nGate} gate portals stacked, ${S.nTp} teleports up to the ceiling`);
     // v8: band edges the route rides with no block on them get a real one (tools/bandroof.js: GD put HouseAdventure's ball roof
     // 80 units off the sim's band; hazards hung on a band roof are only right if a block holds that roof)
-    const B = require("./bandroof.js").solidify(L, events); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
+    const B = require("./bandroof.js").solidify(L, events, { all: faces }); { L.objects.push(...B.added); if (B.spans.length) console.log(`  band edges made solid: ${B.spans.join("; ")}`); }
+    // v16 (Evgeni on v15 floor 1: "there is room for fly about us in the structures"): every flying stretch's band roof is a
+    // solid row (bandroof all), dressed like the blocks round it (a "plaster" row otherwise)
+    if (faces && B.added.length) { const n = require("./dressblock.js").dressLike({ header: L.header, objects: L.objects }, B.added.filter(q => q.id === 1)); console.log(`  band roof rows dressed: ${n} deco`); }
     w = GD.makeWorld(L.objects, L.header); r = GD.run(w, events);
     const where = r => { const [X, Y] = GD.worldXY(r.path[r.path.length - 1]); return `${r.why} at x ${Math.round(X)} y ${Math.round(Y)} (${((r.path.length - 1) / 240).toFixed(2)} s)`; };
     // v11: a solid band edge that kills the route is taken back out (a spike that sat on the band's edge now meets a block)
@@ -207,6 +210,9 @@ function main(argv = process.argv.slice(2)) {
   // v14 (Evgeni on v13: "spike without deco ( there are some more )"): the spikes lastfix / deadend added after the deco pass
   // wear their nearest dressed neighbour's design (tools/barehaz.js; rules.js "bare hazards")
   if (side === "faces") { const n = require("./barehaz.js").dress(M.L.objects); console.log(`  bare hazards dressed: ${n}`); }
+  // v16 (Evgeni on v15: "this block helps not to die, but its just like a plaster with no deco"): blocks the fixers added
+  // (portal flat, drops) wear their nearest neighbour's colours and design (tools/dressblock.js dressPlain; bareblocks PLAIN)
+  if (side === "faces") { const D = require("./dressblock.js").dressPlain({ header: M.L.header, objects: M.L.objects }); console.log(`  plain blocks dressed: ${D.plain} (${D.added} deco)`); }
   writeGdlvl(OUT, rec, { header: M.L.header, objects: M.L.objects });
   const shots = M.stations.map(s => s.at + 60);
   // rooms with a pause: a shot a second into each holding lane (the next room should show "2"), and the countdown groups watched
@@ -252,7 +258,7 @@ function main(argv = process.argv.slice(2)) {
       console.log(`  door camera: ${dcam.doors.length} pulse(s) ` + dcam.doors.map(d => `${d.t} s +${d.L}`).join(", "));
       const n = require("./zoomcentre.js").fix(R2.level); if (n) { console.log(`  zoom centring: ${n} camera offset(s)`); }
       // v13 (Evgeni on v12: "the player is too high after the first level"): ground modes keep GD's own dead-zone framing
-      const gm = require("./zoomcentre.js").groundModes(R2.level, ev2, GD); console.log(`  ground modes uncentred: ${gm.stretches.length} stretch(es), ${gm.changed} offset(s)`);
+      const gm = require("./zoomcentre.js").groundModes(R2.level, ev2, GD, { highBand: 450 })   /* v16: floors 2+ bands uncentred too (Evgeni on v15: "the gameplay on 2nd floor is too high again") */; console.log(`  ground modes uncentred: ${gm.stretches.length} stretch(es), ${gm.changed} offset(s)`);
       io.writeGdlvl(OUT, R2.rec, R2.level); }
     // v10: portals a nearby route jumps past (tools/portalpass.js, the generators thread 2026-11-30: v9 had 5; Evgeni on floor 4's
     // stair path: "im missing a portal") stretched over their corridor, or guarded in ball / spider, with the route still clearing
