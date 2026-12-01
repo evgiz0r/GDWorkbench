@@ -65,6 +65,7 @@ small{color:var(--dim);font-size:12px;display:block}
 #big img{max-width:96vw;max-height:92vh}
 .how li{margin-bottom:5px;color:var(--dim)}
 code{font-size:13px;overflow-wrap:anywhere}
+#eta th,#eta td{text-align:left;vertical-align:top}#eta td:nth-child(2){white-space:nowrap}
 </style>
 <style>/* HOVER ON EVERY BUTTON: tools/snippets/hover.css pasted here by tools/intake.js page */ /*HOVER*/</style>
 <!--REFRESH-->
@@ -95,6 +96,11 @@ code{font-size:13px;overflow-wrap:anywhere}
 <div class="wide" id="palshots"></div>
 <div id="clips"></div></div></div>
 
+<div class="band fold" data-fold data-f="eta"><h2 class="fold-h">④ How long it takes</h2><div class="fb">
+<p class="hint">From measured builds only (each line says which). It follows your choices: the length, your cuts, the look. A first build is cold; a rebuild of the same level reuses its caches.</p>
+<div class="row"><label>gameplay <input type="number" id="esecs" min="5" step="1" style="width:5em"> s</label><label><input type="checkbox" id="ewarm"> rebuild (warm caches)</label><b id="etot"></b></div>
+<div style="overflow-x:auto"><table id="eta"></table></div></div></div>
+
 <div class="band fold shut" data-fold data-f="new"><h2 class="fold-h">＋ Start a new level</h2><div class="fb">
 <p class="hint">Claude sets up the song lane, its own cuts, the colours and the look pictures for a new song; then it shows up in the level list above.</p>
 <div class="row"><input type="text" id="nsong" placeholder="song (Newgrounds id or name)"><input type="number" id="nfrom" placeholder="from s"><input type="number" id="nto" placeholder="to s"><input type="text" id="nname" placeholder="level name / idea"><select id="ntier"><option>Easy</option><option selected>Normal</option><option>Hard</option><option>Harder</option><option>Insane</option><option>Demon</option></select><button id="nask">ask Claude to set it up</button></div>
@@ -108,6 +114,9 @@ code{font-size:13px;overflow-wrap:anywhere}
 <div id="big"><img alt=""></div>
 <script>
 window.DATA = /*DATA*/;
+</script>
+<script>/*ETA: tools/eta.js inlined by tools/intake.js page*/</script>
+<script>
 window.DATA_AT = window.DATA.at;
 {
 const D = window.DATA, $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -280,7 +289,8 @@ function steps() { const M = marks(), pk = pick(), N = Object.keys(notes()).leng
 function summary() { const pk = pick(), P = pk.palette;
   return `Intake ${R.key} (${R.name}), song ${R.song} ${R.from}-${R.to} s:\n` + marks().map(m => `  ${m.t.toFixed(1)}${m.t1 != null ? "-" + (+m.t1).toFixed(1) : ""} s ${m.kind}${m.what ? ": " + m.what : ""}`).join("\n") +
     `\npalette: ${P ? (typeof P === "string" ? P : "hue " + P.hue + " accent " + P.accent) : "-"}; look: ${pk.look || "-"}\n` +
-    Object.values(notes()).filter(n => n.note || n.rate != null).map(n => `  ${n.card}: ${n.rate != null ? n.rate + "/10 " : ""}${n.note || ""}`).join("\n"); }
+    Object.values(notes()).filter(n => n.note || n.rate != null).map(n => `  ${n.card}: ${n.rate != null ? n.rate + "/10 " : ""}${n.note || ""}`).join("\n") +
+    (window.ETA ? `\ntime: ${choices().secs} s gameplay, about ${ETA.fmt(ETA.estimate(choices(), D.builds || []).secs)} (tools/eta.js intake ${R.key})` : ""); }
 async function ask(text, el) { if (!CM || !CM.sendToClaude) { st("not sent: only on the claude.ai page"); return false; }
   try { await CM.sendToClaude({ anchor: await CM.anchorFor(el || document.body), text: text.slice(0, 4000) }); } catch (e) { st("not sent (" + ((e && e.code) || e.message || e) + "): try again in a few seconds"); return false; }
   st("sent to Claude"); return true; }
@@ -294,7 +304,21 @@ $("nask").onclick = async () => { const s = $("nsong").value.trim(); if (!s) { $
   if (await ask(`New level intake: song ${s}, ${$("nfrom").value || 0}-${$("nto").value || "end"} s, "${$("nname").value}", ${$("ntier").value}. node tools/intake.js new <key> --song ${s}${$("nfrom").value ? " --from " + $("nfrom").value : ""}${$("nto").value ? " --to " + $("nto").value : ""} --tier ${$("ntier").value}, preview, republish.`, $("nask")))
     $("nst").textContent = "asked Claude " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
 
-function render() { if (!R) return; draw(); marksTable(); pals(); looks(); steps(); }
+// ---- ④ the time: tools/eta.js on his choices (the same code as node's tools/eta.js intake <key>)
+function choices() { const pk = pick(), M = marks(), cuts = M.filter(m => CUT.has(m.kind)).length, lk = (R.looks || []).find(l => l.id === pk.look);
+  const secs = +(V.es && V.es[R.key]) || Math.round(R.to - R.from);
+  return { secs, sections: (cuts || (R.proposed || []).length) + 1, modes: [...new Set((R.proposed || []).map(p => p.mode).filter(Boolean))],
+    cold: !(V.ew && V.ew[R.key]), look: lk ? (lk.sectionLook ? "section" : "chunk") : null, preview: !R.preview }; }
+function eta() { if (!window.ETA) { $("eta").innerHTML = "<tr><td>the estimator did not load</td></tr>"; return; }
+  const c = choices(), E = ETA.estimate(c, D.builds || []), F = ETA.fmt;
+  $("esecs").value = c.secs; $("ewarm").checked = !c.cold;
+  $("etot").textContent = `about ${F(E.secs)}${E.hi > E.lo * 1.2 ? " (" + F(E.lo) + "–" + F(E.hi) + ")" : ""}${E.missing.length ? " + " + E.missing.length + " step(s) not measured" : ""}`;
+  $("eta").innerHTML = `<tr><th>step</th><th>time</th><th>measured on</th></tr>` + E.stages.map(e => `<tr><td>${esc(e.name)}</td><td><b>${esc(F(e.secs))}</b></td><td><small>${esc(e.basis)}</small></td></tr>`).join("") +
+    `<tr><td colspan="3"><small>${c.sections} sections${c.modes.length ? " (" + esc(c.modes.join(", ")) + ")" : ""}, ${c.look ? "look " + (c.look === "section" ? "per section" : "one look, dressed after") : "no look picked yet"}; waiting for the PC's job queue comes on top.</small></td></tr>`;
+  return E; }
+$("esecs").onchange = () => { V.es = V.es || {}; V.es[R.key] = +$("esecs").value || null; saveV(); render(); };
+$("ewarm").onchange = () => { V.ew = V.ew || {}; V.ew[R.key] = $("ewarm").checked ? 1 : 0; saveV(); render(); };
+function render() { if (!R) return; draw(); marksTable(); pals(); looks(); steps(); eta(); }
 $("lv").onchange = () => { R = D.levels.find(r => r.key === $("lv").value); V.lv = R.key; saveV(); sel = null; tCur = R.from; songSetup(); render(); };
 // seed: the marks the level came with (e.g. his Hellgate marks), as docs only until he changes them
 function seed() { for (const r of D.levels) for (const m of (r.answers && r.answers.marks) || []) { const id = m.id || ("seed" + m.t);
