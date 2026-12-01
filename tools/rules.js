@@ -274,6 +274,7 @@ function rulesOf(file, opts = {}) {
     add("start", out); }
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
+  add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));

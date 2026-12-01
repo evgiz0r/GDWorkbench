@@ -62,7 +62,7 @@ function fix(level, events, o = {}) {
         const x = c * 30 + 15, y = r * 30 + 15;
         if (kindAt(x, y, ["solid", "slope", "hazard"], 28)) continue;
         if (seg.some(q => Math.hypot(q.x - x, q.y - y) < 32)) continue;
-        const rot = r === 0 || kindAt(x, y - 30, ["solid", "slope"]) ? 0 : kindAt(x, y + 30, ["solid", "slope"]) ? 180 : null;
+        const rot = r === 0 || kindAt(x, y - 30, ["solid"]) ? 0 : kindAt(x, y + 30, ["solid"]) ? 180 : null;
         if (rot == null) continue;
         cand.push({ c, r, rot, d: Math.hypot(x - px, (y - py) * 1.5) });
       }

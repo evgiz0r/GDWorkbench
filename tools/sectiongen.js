@@ -3033,6 +3033,17 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (n) { const old = r.map; r.map = m.map(l => l.join(""));
       if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { const c2 = LC2.planCheck(Object.assign({ key }, r)); if (!c2.ok) r.map = old; else { r.facingFixed = n; if (c2.path && c2.path.length) r.path = c2.path; } } finally { console.log = log; } }
       else r.facingFixed = n; } }
+  // NO SPIKE STANDING ON A SLOPE (Evgeni 2026-12-01, on the jumper: "a spike cannot be on a slope like this. either rotated to
+  // the ground, or a flying hazard"): a floor spike over a slope cell (/ or \\), a hanging one under a ceiling slope (r or 7),
+  // becomes a small saw (q, a flying hazard in its cell), kept when the plan still clears, else it goes. tools/slopespike.js
+  // checks built levels (rules.js "spike on slope")
+  if (r.map && opts.slopeSpike !== false) { const H = r.map.length, W = r.map[0].length, m = r.map.map(l => [...l]), cell = (c, q) => q < 0 || q >= H ? "." : m[H - 1 - q][c], hits = [];
+    for (let c = 0; c < W; c++) for (let q = 0; q < H; q++) { const ch = cell(c, q); if ((ch === "^" && "/\\".includes(cell(c, q - 1)) && q > 0) || (ch === "v" && "r7".includes(cell(c, q + 1)) && q < H - 1)) hits.push([c, q]); }
+    if (hits.length) { const old = r.map; for (const [c, q] of hits) m[H - 1 - q][c] = "q"; r.map = m.map(l => l.join(""));
+      let ok = true; if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { ok = !!LC2.planCheck(Object.assign({ key }, r)).ok; } finally { console.log = log; } }
+      if (!ok) { for (const [c, q] of hits) m[H - 1 - q][c] = "."; r.map = m.map(l => l.join(""));
+        if (LC2 && r.presses && r.planOk) { const log = console.log; console.log = () => {}; try { if (!LC2.planCheck(Object.assign({ key }, r)).ok) r.map = old; } finally { console.log = log; } } }
+      if (r.map !== old) r.slopeSpikes = hits.length; } }
   // GAMEPLAY TO THE EDGE (2026-12-01, tools/genreject.js: 68% of typebuild's seeds were scored down for empty ends; the cube
   // types -- closecube, staircase, the stair path, robot, entrance -- end ~1 s before their edge, typebuild's EDGE_S is 0.5 s):
   // a cube / robot piece whose last press leaves more than 0.55 s gets one more jump near its end: a spike on the flat floor

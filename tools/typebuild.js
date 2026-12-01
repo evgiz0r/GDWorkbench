@@ -103,7 +103,7 @@ function blockSlide(map, q) {
   // air): a cell with a block over it (hanging) or under it / the floor (standing) first, the middle one of those; with none,
   // the middle cell gets a one-block holder on its base side. tools/spikebase.js checks every level for the rest.
   const at = (c, r) => r < 0 ? "#" : r >= H ? "." : map[H - 1 - r][c], sol = ch => "#/\\7".includes(ch);
-  const mount = ([c, r]) => sol(at(c, r + 1)) ? "v" : sol(at(c, r - 1)) ? "^" : null;
+  const mount = ([c, r]) => at(c, r + 1) === "#" ? "v" : at(c, r - 1) === "#" ? "^" : null;   // a block, never a slope (Evgeni 2026-12-01: "a spike cannot be on a slope like this")
   const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
   const g = map.map(l => [...l]);
   if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
