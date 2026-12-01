@@ -1,20 +1,20 @@
-ThumperJumper-GDWB: 44.6 s, 65 presses, 5 modes
-Layout     5.3/10  balance 5.7 · modes 4.4 · transitions 1.5 · rests 7 · flow 10 · variety 10 · pacing 6 · clarity 5 · height 8.5 · ending 10
-Difficulty Harder (~15 attempts, tightest 71 ms)
+ThumperJumper-GDWB: 42.8 s, 68 presses, 5 modes
+Layout     6/10  balance 1.9 · modes 10 · transitions 6 · rests 5.5 · flow 10 · variety 10 · pacing 6 · clarity 4 · height 10 · ending 10
+Difficulty Harder (~27 attempts, tightest 63 ms)
 Fairness   1 unfair spot: floor at block 48
 Taste      76/100
-Deco       not judged yet; geometry: WEDGED 1, INTO 1, LONG 1, HALF 34
+Deco       not judged yet; geometry: MERGE3D 2, LONG 1, HALF 36
 Colour     0 of 4 sections break a colour rule; hues 353 > 353 > 353 > 11
 Visual     not reviewed (node tools/visualjudge.js shots <level>)
 Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
 Joints     no joint review (node tools/joints.js <level>)
-Top notes (5 of 28):
-  1. 28.53 s, block 298.5: lazy slide: ship: release the whole way from here skips 3 presses (to 29.73 s)
-  2. 29.13 s, block 306.2: uneven piece: a piece 79 ms tight, the level's typical piece 279 ms (unbalanced: one far harder than the rest)
-  3. 0 s, block 0: no reverse: 6% of the play upside down (the mains ~17%; want 15%+)
-  4. 6.4 s, block 66.50328776041667: hidden creature: group 2030 (10 objects, 6.4-11.6 s): mostly in view only 28% of its time
-  5. 10.9 s, block 113.243359375: hidden creature: group 2010 (10 objects, 10.9-15.4 s): 86% covered by objects in front, contrast 1.57 on the sky
-Deco geometry: WEDGED 1, INTO 1, LONG 1, HALF 34
+Top notes (5 of 30):
+  1. 27.76 s, block 288.5: no grace: the ufo -> ship change at 27.76 s kills a player who holds within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 16.42 s, block 170.6: busy section: wave 1: 2.0 clicks/s (weighs 2.6), the level's typical section 1.5/s: ease it (more room, fewer turns) or lift the others
+  3. 25.17 s, block 261.4: uneven piece: a piece 79 ms tight, the level's typical piece 233 ms (unbalanced: one far harder than the rest)
+  4. 34.5 s, block 375.5: uneven piece: a piece 58 ms tight, the level's typical piece 233 ms (unbalanced: one far harder than the rest)
+  5. 37.83 s, block 418.6: uneven piece: a piece 79 ms tight, the level's typical piece 233 ms (unbalanced: one far harder than the rest)
+Deco geometry: MERGE3D 2, LONG 1, HALF 36
 3D joint sheets: local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_1.jpg, local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_99_thumper_jumper.gdlvl <answer> --focus joints
 Secret ways: ThumperJumper-GDWB: takes all 6 portals, 0 of 0 orbs/pads untouched; ThumperJumper-GDWB: the route stays inside the structures
 View: ThumperJumper-GDWB: the gameplay stays in GD's view

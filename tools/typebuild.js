@@ -204,7 +204,10 @@ function joinPad(a, b, settle = 0, climb = null, flex = 0, exitRow = null) {
 // mode (cube, robot) a join of 10+ columns gets one spike on a flat stretch of its floor with open air above, so the player jumps
 // in the middle of the change instead of riding it out. Returns the spike's column (null: none fits, the join stays as drawn).
 function joinJump(a, out, n, portalAt) {
-  if (!a || !/^(cube|robot)$/.test(a.mode || "") || n < 10) return null;
+  // out of a flying mode too (Evgeni 2026-12-01 on GDLM 99 v3.4: "why the transitions in jumper are so empty": wave -> ufo
+  // 2.6 s and ufo -> ship 2.2 s with no click, where only cube / robot joins got a jump): a ufo, ship or wave left alone sinks
+  // to the join's floor, so a spike on it needs one input over the change too (the join check replays it, make solves it)
+  if (!a || !/^(cube|robot|ufo|ship|wave)$/.test(a.mode || "") || n < 10) return null;
   const at = new Map(); for (const q of out) { if (!at.has(q.c)) at.set(q.c, new Map()); at.get(q.c).set(q.r, q.t); }
   // left of the join is the section before, whose last column the LEAD columns copy: same floor
   const floor = c => { const m = at.get(Math.max(0, c)); if (!m) return 0; let r = 0; while (m.get(r) === "#") r++; return r; };
@@ -212,12 +215,16 @@ function joinJump(a, out, n, portalAt) {
   const ok = [];
   // right after the section (c 1) only when its last 3 columns hold no hazard: no spike 2 blocks after its own
   const tailHaz = (a.T || []).some(q => q.c >= a.w - 3 && /[\^vojnim]/.test(q.t));
-  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f) continue;
+  // a flying mode's join often runs on GD's own ground (floor row 0): a spike there works the same
+  const fly = !/^(cube|robot)$/.test(a.mode);
+  for (let c = tailHaz ? 2 : 1; c <= portalAt - 4; c++) { const f = floor(c); if (!f && !fly) continue;
     if ([c - 2, c - 1, c + 1].every(k => floor(k) === f && clear(k, f)) && clear(c, f)) ok.push(c); }
   if (!ok.length) return null;
   // the LAST spot that fits: the jump carries the player into the change (Evgeni 2026-11-30: a transition is safe, and play
   // resumes "ideally with the player jumping into the next part"); an early one left 2 s of riding after it (short Hellgate v2)
-  const c = ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
+  // out of a flying mode the middle spot instead: a press right at the portal left no grace into the new mode (GDLM 99 v3.5:
+  // the ufo -> ship join's last-spot spike killed a player holding into the ship, and the ship's start scored 1.4x harder)
+  const c = fly ? ok[Math.floor(ok.length / 2)] : ok[ok.length - 1]; out.push({ t: "^", c, r: floor(c) }); return c;
 }
 // THE MERGE IS NO FREE TIMING (Evgeni 2026-11-30: "in some sections, the last click is very free and not blocked (spider
 // ball) -- it just uses the merge as a huge free timing"): out of a ball or spider the join is a corridor where any flip
@@ -668,7 +675,7 @@ let build = function build(brief, o = {}) {
       const overJoin = Math.max(0, across - JOIN_MAX_S), overEnd = si < secs.length - 1 ? Math.max(0, edges.tail - TAIL_MAX_S) : 0;
       if (overJoin + overEnd > 0) console.log(`   s${s.i} seed ${seed}: dead transition (${across.toFixed(2)} s across the join, ${edges.tail.toFixed(2)} s empty end; want ${JOIN_MAX_S} / ${TAIL_MAX_S} s)`);
       const dead = overGap + overTail + overJoin + overEnd > 0 ? 150 + Math.round(100 * (overGap + overTail + overJoin + overEnd)) : 0;
-      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}) (-${dead})`);
+      if (overGap + overTail > 0) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}) (-${dead})`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
       // generation"): a flying seed whose route rides its roof (top quarter over 35% of the way) or keeps to a few heights is
@@ -1128,8 +1135,8 @@ function joinCheck(brief, r, bo, rounds = 4) {
       // portals ... they should be easy to transition"; the rule: no death within ~0.5 s of a transition, held or let go --
       // tools/waveentry.js --all, rules.js "transitions"): on the clearing route, each mode change where holding or letting go
       // for 0.5 s dies has the pieces round that death point (blocks, slopes, spikes, saws; never within a row of the route)
-      // taken out, up to 6 rounds; fewer pieces never kill the route, which make.js replays
-      if (brief.grace !== false) for (let k = 0; k < 6; k++) {
+      // taken out, up to 12 rounds; fewer pieces never kill the route, which make.js replays
+      if (brief.grace !== false) for (let k = 0; k < 12; k++) {   // 12 rounds (was 6): a hanging pillar comes out one end piece a round (GDLM 99 v3.5)
         const WE = require("./waveentry.js"), path = GD.run(w, sd.events).path, TPS = GD.PHYS.TPS;
         const bad = WE.entries(GD, w, sd.events, path, { all: true, secs: 0.5 }).filter(q => q.noinput.dies || q.held.dies);
         if (!bad.length) break;
