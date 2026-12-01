@@ -782,7 +782,9 @@ function lookOnly(out, rec, level, spec) {
   if (spec && spec.indicators) try {
     const wI = GD.makeWorld(level.objects, level.header);
     let plan = { ok: true, events: sol.events };
-    const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events };
+    // a saved route stamped with today's planner IS its natural plan (solutions.js fromRun sets the stamp): planning it again
+    // took 81 of a 91 s --look on the short Hellgate (2026-12-01, Evgeni: "14 minutes" for a re-deco)
+    if (!(sol.plan && sol.plan === sols.planCommit())) { const n = require("../lib/natural.js").naturalPlan(wI, plan, level.objects); if (n && n.path[n.path.length - 1].done) plan = { ok: true, events: n.events }; }
     const ind = deco.jumpIndicators(wI, plan, spec.indicators.id || deco.INDICATOR.id, GD, spec.indicators);
     { const IS = require("./indstyles.js"); spec.indicators = require("./structdeco.js").indicators(spec); const c = IS.applyColour(level.objects, level.header, spec.indicators);
       if (c.ch) { level.header = c.header; console.log(`   indicator colour rgb(${c.rgb}) on channel ${c.ch}: ${c.why}`); }
