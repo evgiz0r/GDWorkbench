@@ -4,7 +4,7 @@
 "use strict";
 const assert = require("assert");
 const S = require("../tools/signature.js");
-const URL = "https://claude.ai/artifact/9oh2CEYyqSvwezNcKNptob";
+const URL = "https://github.com/evgiz0r/GDWorkbench";
 const cases = ["", "A fiery run through the gate.", "Old -- Made by Claude (and some humans)",
   "A fiery run. -- " + S.SIGN, "long " + "words ".repeat(60),
   "Tower of Skill: climb the tower from hard to insane, each in its difficulty colours, on Glorious Morning 2 by Waterflame (CC BY-NC-SA). " + S.SIGN,
@@ -13,7 +13,7 @@ for (const link of [URL, null]) for (const d of cases) {
   const r = S.release(d, link), tail = S.releaseTail(link);
   assert(r.length <= S.DESC_MAX, `too long (${r.length}): ${r}`);
   assert(r.endsWith(tail), `missing tail: ${r}`);
-  if (link) assert(r.includes("claude.ai/artifact/9oh2CEYyqSvwezNcKNptob") && !r.includes("https://"), `link: ${r}`);
+  if (link) assert(r.includes("github.com/evgiz0r/GDWorkbench") && !r.includes("https://"), `link: ${r}`);
   assert.strictEqual(r.split(S.SIGN).length, 2, `signature twice: ${r}`);
   assert.strictEqual(r.split(S.CREDIT).length, 2, `credit missing or twice: ${r}`);
   assert.strictEqual(S.release(r, link), r, `not idempotent: ${r}`);
@@ -31,3 +31,4 @@ for (const [name, line] of Object.entries(lines)) if (!name.startsWith("_")) {
   assert(r.length <= S.DESC_MAX, `${name} too long (${r.length})`);
   console.log(`${r.length} ${name}: ${r}`);
 }
+for (const [n] of Object.entries(lines)) if (!n.startsWith("_")) assert(!S.release("", undefined, n).includes("claude.ai"), "no artifact link in descriptions");
