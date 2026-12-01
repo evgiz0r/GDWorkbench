@@ -45,7 +45,7 @@ function fix(level, events, o = {}) {
     for (const [x, y] of d.pts.slice(Math.round(0.3 * 80), Math.round(1.0 * 80))) {
       const c = Math.floor(x / 30), r = Math.floor(y / 30); if (r < 0) continue; const cx = c * 30 + 15, cy = r * 30 + 15;
       if (kindAt(cx, cy, ["solid", "slope", "hazard"], 28) || route.some(q => Math.hypot(q.x - cx, q.y - cy) < 40)) continue;
-      const rot = r === 0 || kindAt(cx, cy - 30, ["solid", "slope"]) ? 0 : kindAt(cx, cy + 30, ["solid", "slope"]) ? 180 : null; if (rot == null) continue;
+      const rot = r === 0 || kindAt(cx, cy - 30, ["solid"]) ? 0 : kindAt(cx, cy + 30, ["solid"]) ? 180 : null; if (rot == null) continue;
       const o2 = objs.concat([{ id: 8, x: cx, y: cy, rot, flipX: false, flipY: false, props: {} }]), w2 = GD.makeWorld(o2, level.header);
       if (!GD.run(w2, events).done) continue;
       objs = o2; added.push({ c, r, rot }); log.push(`${d.pattern} at ${d.t} s (block ${Math.round(d.x / 30)}): lived ${d.life} s off the route; spike at column ${c}, row ${r}`); done = true; break;

@@ -62,6 +62,9 @@ const VARY = {
     spikes: ["crown", "nested", "glow"], saws: ["cog", "sawforge"], holders: ["chain", "brick"],
     extras: ["spikeGlow", "breathe", "wave", "skyPulse", "cracks"] },
 };
+// A material's texture colour (pal.inline) stands 20+ L* off its body (pal.base): obsidian's veins were [72,22,16] on [42,14,12]
+// and ash's cracks [90,50,40] on [112,100,98] -- both read as plain blocks (Evgeni 2026-12-01, ThumperJumper v3: "many blocks
+// with no deco"; tools/blockpattern.js; tests/sectionlook.js checks every material).
 // MATERIALS (Evgeni 2026-11-30 on the first "new world": "what is different? a bit different pulses but thats nothing. i want
 // complete different texture on the blocks, slightly different spike design, slightly different glow/block design, different
 // deco ... different effects on the blocks"): a material is the whole surface of a section's blocks -- palette, design, 3D,
@@ -75,11 +78,11 @@ const MATERIALS = {
     forge:    { motion: ["updown", "bigchess", "diagonal", "rise"], texture: "tiles", note: "fire brick: warm red-orange body, hot rim, layered", pal: null, design: "layered", effects: ["depth"], glow: null, fx: ["light"] },
     // DARK materials (dark: true) go to the calm sections first (Evgeni 2026-11-30: "dark at times ... if the song is calmer we
     // can dim the mood for a bit"); the level stays "mostly orange/red/yellow", so no material leaves the warm family but `away`.
-    obsidian: { motion: ["chess", "antidiag", "rowswap", "fall"], dark: true, texture: "diagonal", note: "black-red glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
-      pal: { base: [42, 14, 12], deep: [24, 8, 6], inner: [255, 96, 40], line: [255, 84, 60], inline: [72, 22, 16], glow: [255, 90, 40], hi: [255, 170, 130], shadow: [30, 8, 6], detail: [255, 200, 170], core: [255, 120, 60] } },
-    ash:      { dark: true, texture: "hatch", note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
-      pal: { base: [112, 100, 98], deep: [74, 66, 66], inner: [255, 140, 60], line: [176, 170, 172], inline: [90, 50, 40], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
-    bone:     { motion: ["breathe", "colswap", "updown", "chess"], texture: "inlay", note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
+    obsidian: { motion: ["chess", "antidiag", "rowswap", "fall"], dark: true, warm: true, texture: "diagonal", note: "black-red glass with magma veins, thin hot outline, deep 3D", design: "outline", effects: ["long depth"], glow: "inner rim", fx: ["cracks"],
+      pal: { base: [42, 14, 12], deep: [24, 8, 6], inner: [255, 96, 40], line: [255, 84, 60], inline: [168, 46, 18], glow: [255, 90, 40], hi: [255, 170, 130], shadow: [30, 8, 6], detail: [255, 200, 170], core: [255, 120, 60] } },
+    ash:      { motion: ["breathe", "bigchess", "rise", "colswap"], dark: true, grey: true, texture: "hatch", note: "charcoal ash stone, grey edges, bevelled frames, embers on top", design: "nested frames", effects: ["bevel"], glow: "top light", fx: [],
+      pal: { base: [112, 100, 98], deep: [74, 66, 66], inner: [255, 140, 60], line: [176, 170, 172], inline: [44, 34, 32], glow: [255, 150, 80], hi: [255, 220, 190], shadow: [40, 30, 28], detail: [255, 230, 210], core: [255, 160, 90] } },
+    bone:     { motion: ["breathe", "colswap", "updown", "chess"], dark: true, grey: true, texture: "inlay", note: "pale bone with little skulls and flames drawn in, lamps inside", design: "drawn", effects: ["depth", "bevel"], glow: "lamps", fx: [],
       pal: { base: [176, 150, 118], deep: [122, 98, 72], inner: [255, 120, 40], line: [250, 236, 204], inline: [100, 62, 42], glow: [255, 140, 60], hi: [255, 240, 200], shadow: [70, 50, 36], detail: [255, 245, 220], core: [255, 150, 70] } },
     magma:    { motion: ["rise", "diagonal", "bigchess", "antidiag"], texture: "inlay", note: "molten gold-orange, glowing diamonds, a breathing light", design: "inner diamond", effects: ["depth"], glow: "neon", fx: ["breathe"],
       pal: { base: [196, 86, 22], deep: [136, 48, 12], inner: [255, 232, 130], line: [255, 242, 184], inline: [112, 32, 12], glow: [255, 210, 90], hi: [255, 250, 210], shadow: [80, 20, 8], detail: [255, 250, 220], core: [255, 225, 120] } },
@@ -169,7 +172,9 @@ function plan(o = {}) {
         const rank = { groove: 3, ride: 2, entry: 1 }, cand = kinds.map((k, j) => [rank[k] || 0, -Math.abs(energy[j] - 0.55), j]).filter(c => c[0] > 0 && c[2] > 0 && energy[c[2]] < 0.9 && !dimAt(c[2]) && (!L || (L[c[2]] <= med && L[c[2]] <= tot / 5))).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
         ST.awayAt = o.away !== false && away.length && cand.length && n >= 3 ? cand[0][2] : -1; ST.awayMat = away[0]; }
       // dim sections take the dark materials first, the rest the warm ones, each list in its own turn
-      const dark = ST.matOrder.filter(k => MAT[k].dark), warm = ST.matOrder.filter(k => !MAT[k].dark);
+      // PALETTE (Evgeni 2026-11-30: "mostly orange/red/yellow, darker in calm parts"; the ThroughHell thread 2026-12-01: grey ash
+      // and pale bone only in calm sub-sections): grey materials only where the plan dims, warm ones (obsidian too) elsewhere
+      const dark = ST.matOrder.filter(k => MAT[k].dark), warm = ST.matOrder.filter(k => !MAT[k].dark || (MAT[k].warm && !MAT[k].grey));
       const dimN = kinds.slice(0, i).filter((k, j) => dimAt(j)).length, warmN = i - dimN - (ST.awayAt >= 0 && i > ST.awayAt ? 1 : 0);
       const turn = dimAt(i) && dark.length ? dark[dimN % dark.length] : warm.length ? warm[warmN % warm.length] : ST.matOrder[i % ST.matOrder.length];
       const name = (o.sections && o.sections[i] && o.sections[i].material) || (i === ST.awayAt ? ST.awayMat : turn), M = MAT[name];
@@ -194,6 +199,18 @@ function plan(o = {}) {
     if (s.matFx) for (const x of s.matFx) if (!s.extras.includes(x)) s.extras.push(x);   // the material's own block effect
     if (s.glowStyle) s.extras.push("glow:" + s.glowStyle);
     if (s.extras.includes("breathe") && !s.extras.includes("light")) s.extras.push("light");
+    // WORLDS (Evgeni 2026-12-01, ThumperJumper v3 and ThroughHell v5.12: "why the deco is so dim, no effects like i saw in the
+    // deco"; "why jumper also in video [no] deco on the ground like in the styles we saw"): the showcase worlds (decochunk K-O,
+    // W1-W20) give EVERY section a whole bundle -- the light on the blocks, its moving pattern, two to four effects (lava,
+    // fountains, breathe, cracks, spike glow, sky pulse, heat wave), props -- while a "new" plan gave a section one item and a
+    // glow. Now a new plan asks tools/worldgen.js for the section's world from its request (energy = the song's loudness there,
+    // glow and pace follow it, dark = dimmed) and keeps the material picked above: the same richness as the worlds he saw.
+    if (C.wide && MAT && o.worlds !== false) { const W = require("./worldgen.js").request({ energy: e, glow: Math.max(0.45, e), pace: e, dark: !!s.dim }, (o.seed || 1) * 31 + i);
+      let ex = W.extras; if (s.away) ex = ex.filter(x => !["cracks", "lava", "fountains"].includes(x));
+      s.extras = [...new Set(["light", ...s.extras, ...ex])];
+      const Mm = materialsOf(o.theme)[s.material] || {};
+      s.motion = Object.assign({}, W.motion, Mm.motion ? { style: Mm.motion } : {});
+      if (!s.props.length && !s.away) s.props = W.props; s.world = W.world; }
     Object.assign(s, (o.sections || {})[i] || {});
     sections.push(s); }
   // wide: the away section's own hazards may have been taken by a later look; give the later one an unused option
@@ -207,6 +224,15 @@ function plan(o = {}) {
   return { theme: typeof o.theme === "string" ? o.theme : (o.theme && o.theme.name), change: o.change || "medium", seed: o.seed || 1, sections, notes };
 }
 
+// OFF PALETTE: a grey or pale material (ash, bone) in a section the plan did not dim (a loud one), or any material that
+// leaves the theme outside the one away section -> issues (rules.js "off palette" reads a level's spec.sectionLook)
+function offPalette(sections, theme = "hellgate") {
+  const M = materialsOf(theme) || {}, out = [];
+  (sections || []).forEach((s, i) => { const m = M[s.material]; if (!m) return;
+    if (m.grey && !s.dim) out.push(`s${i} (${s.kind || "?"}, energy ${s.energy}): ${s.material} is grey / pale in a loud part: warm materials there (forge, magma, obsidian)`);
+    if (m.away && !s.away) out.push(`s${i}: ${s.material} leaves the theme outside a playful section`); });
+  return out;
+}
 // contrast: the sky must sit below the blocks' rims and glow by a margin (luma 0-255); returns the sky stepped down if not
 const luma = c => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 function contrast(sky, pal, margin = 70) {
@@ -236,9 +262,15 @@ function apply(spec, P, opts = {}) {
       sec.skies = [c.sky]; sec.sky = 0; if (sec.hue != null) sec.hue = (sec.hue + p.sky.hue + 360) % 360;
       notes.push(`s${i}: sky ${p.sky.hue >= 0 ? "+" : ""}${p.sky.hue} deg, value ${p.sky.value >= 0 ? "+" : ""}${p.sky.value}; contrast gap ${c.gap}${c.steps ? ` (sky stepped down ${c.steps}x)` : ""}`); }
     const x0 = sec.from * 30, x1 = (i + 1 < S.length ? S[i + 1].from : end) * 30;
-    dc.push({ x0, x1, extras: p.extras }); });
+    dc.push(Object.assign({ x0, x1, extras: p.extras }, p.motion ? { motion: p.motion } : {})); });
   spec.decochunk = Object.assign({}, spec.decochunk || {}, { sections: dc });
-  spec.sectionLook = { theme: P.theme, change: P.change, seed: P.seed, sections: P.sections.map(p => ({ kind: p.kind, energy: p.energy, design: p.design, effects: p.effects, spikes: p.spikes, saws: p.saws, holders: p.holders, props: p.props, extras: p.extras, sky: p.sky, material: p.material || null, dim: !!p.dim, away: !!p.away })) };
+  // a world plan: one continuous background, the hottest section's world (one world from top to bottom, tools/bgseam.js); it
+  // replaces the filler towers, as the showcase worlds do
+  const hot = P.sections.filter(p => p.world).sort((a, b) => b.energy - a.energy)[0];
+  if (hot && spec.structures.sky && spec.structures.sky.continuous && !spec.structures.sky.scene && opts.world !== false) {
+    spec.structures.sky = Object.assign({}, spec.structures.sky, { scene: hot.world }); spec.decochunk.fill = false;
+    dc.forEach(q => { q.extras = q.extras.filter(x => x !== "fill"); }); notes.push(`background: the ${hot.world} world all through (the loudest section's)`); }
+  spec.sectionLook = { theme: P.theme, change: P.change, seed: P.seed, sections: P.sections.map(p => ({ kind: p.kind, energy: p.energy, design: p.design, effects: p.effects, spikes: p.spikes, saws: p.saws, holders: p.holders, props: p.props, extras: p.extras, sky: p.sky, material: p.material || null, dim: !!p.dim, away: !!p.away, world: p.world || null, motion: p.motion || null })) };
   return { spec, notes };
 }
 
@@ -292,7 +324,7 @@ function subsections(spec, bars = 4, min = 12, snap = 12) {
   const ranges = out.map((q, i) => [off + (beatOf(q.from) - 1) * P, off + (beatOf(i + 1 < out.length ? out[i + 1].from : end) - 1) * P]);
   return { kinds: out.map(q => kindAt(q.from)), ranges, lens: out.map((q, i) => (i + 1 < out.length ? out[i + 1].from : end) - q.from), sections: out.length };
 }
-module.exports = { subsections, MATERIALS, materialsOf, plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
+module.exports = { offPalette, subsections, MATERIALS, materialsOf, plan, apply, describe, energyOf, rangesOf, contrast, shiftSky, varyOf, VARY, BASE_VARY, CHANGE, ENERGY };
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const P = plan({ theme: a[0] || "hellgate", kinds: (a[1] || "break,groove,build,drop").split(","), seed: +(arg("--seed") || 1), change: arg("--change") || "medium" });

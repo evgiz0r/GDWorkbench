@@ -14,12 +14,13 @@ const { GD, readGdlvl, writeGdlvl } = require("./io.js");
 function coverers(level) {
   const kind = q => (GD.objInfo(q.id) || {}).kind, sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const deco = level.objects.filter(d => { const k = kind(d); return k !== "solid" && k !== "trigger" && k !== "hazard" && k !== "slope"; });
-  const covers = (s, d) => { const hw = 15 * sc(d, "128"), hh = 15 * sc(d, "129"); return s.x > d.x - hw && s.x < d.x + hw && s.y > d.y - hh && s.y < d.y + hh; };
+  const covers = (s, d) => { const hw = 15 * sc(d, "128"), hh = 15 * sc(d, "129"); if (d.id === 211 && (hw > 600 || hh > 600)) return false;   // a sky / backdrop strip is not a block's dressing (as tools/bareblocks.js)
+    return s.x > d.x - hw && s.x < d.x + hw && s.y > d.y - hh && s.y < d.y + hh; };
   return { deco, covers, kind };
 }
 
 function dressLike(level, targets) {
-  const { deco, covers, kind } = coverers(level);
+  const { deco, covers, kind } = coverers(level), sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
   const solids = level.objects.filter(q => kind(q) === "solid");
   const dressed = solids.filter(s => deco.some(d => covers(s, d)));
   const moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
@@ -28,13 +29,18 @@ function dressLike(level, targets) {
     // within 300 first; a run-out past the level's last structure (TowerOfSkill v16's ending floor: none within 300) takes the
     // nearest one of its colour channel up to 1500 away
     const near = r => dressed.filter(s => s.id === t.id && Math.abs(s.x - t.x) < r && s !== t && (r <= 300 || String((s.props || {})["21"]) === String((t.props || {})["21"])));
-    const src = (near(300).length ? near(300) : near(1500))
-      .sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+    // the richest nearby one (a block at a structure's edge is covered by one strip only: v17's ending copied that strip):
+    // the count of deco over or in its cell, less a piece per 100 units away
+    const nParts = s0 => deco.filter(d => covers(s0, d) || (Math.abs(d.x - s0.x) <= 15 && Math.abs(d.y - s0.y) <= 15)).length;
+    const src = (near(300).length ? near(300) : near(1500)).map(s0 => [s0, nParts(s0) - Math.hypot(s0.x - t.x, s0.y - t.y) / 100]).sort((a, b) => b[1] - a[1]).map(p => p[0])[0];
     if (!src) continue;
     // its groups come along (block lights pulse by group), unless a move / rotate / follow trigger moves that group
     // what dresses it: the deco covering the neighbour's centre (structure designs are row strips many blocks wide), each piece
     // cut to one block wide (128 at most 1) and put on the plain block -- the same layered look, one cell of it
-    const parts = deco.filter(d => covers(src, d) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
+    // and the small pieces drawn inside its cell (block designs are bevels, rims and corner bits, none over the centre: v17's
+    // ending floor got 1 piece for 6 blocks with covers alone)
+    const inCell = d => Math.abs(d.x - src.x) <= 15 && Math.abs(d.y - src.y) <= 15 && d.id !== 211 || (d.id === 211 && Math.abs(d.x - src.x) <= 15 && Math.abs(d.y - src.y) <= 15 && 15 * sc(d, "128") <= 30 && 15 * sc(d, "129") <= 30);
+    const parts = deco.filter(d => (covers(src, d) || inCell(d)) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
     for (const d of parts) { const p = { ...(d.props || {}) }, sx = +(p["128"] || p["32"] || 1);
       if (sx > 1) { p["128"] = "1"; if (p["32"] && !p["129"]) { p["129"] = p["32"]; delete p["32"]; } }
       level.objects.push({ ...d, props: p, x: sx > 1 ? t.x : d.x - src.x + t.x, y: d.y - src.y + t.y }); added++; }
@@ -57,7 +63,25 @@ function dressPlain(level) {
     if (!b) continue; q.props = q.props || {}; for (const k of ["21", "22", "24", "25", "96"]) if (b.props[k] != null) q.props[k] = b.props[k]; }
   return { plain: plain.length, added: plain.length ? dressLike(level, plain) : 0 };
 }
-module.exports = { dressLike, bareSolids, dressPlain };
+// dressRun(level, runs): rows of blocks a fixer added in one go (tools/bandroof.js's roof rows: runs [{x0, x1, y}] = block
+// centres) dressed as ONE piece each: the richest nearby dressed block's covering deco, each piece stretched over the whole run
+// (Evgeni 2026-12-01 on TowerOfSkill v17: "we patched the top but its normal blocks" -- dressLike's one-block copies of the
+// structure strips repeat a seam every block, a grid that reads as GD's plain blocks). Returns the number of pieces added.
+function dressRun(level, runs) {
+  const { deco, covers, kind } = coverers(level), sc = (q, k) => +((q.props && (q.props[k] || q.props["32"])) || 1);
+  const solids = level.objects.filter(q => kind(q) === "solid"), moved = new Set(level.objects.filter(q => [901, 1346, 1347, 2067].includes(q.id) && q.props && q.props["51"]).map(q => String(q.props["51"])));
+  const wide = d => 15 * sc(d, "128") >= 30;   // a strip of 2+ blocks: a structure's row design, not a corner bit
+  let added = 0;
+  for (const r of runs) { const cx = (r.x0 + r.x1) / 2, w = r.x1 - r.x0 + 30;
+    const cand = solids.filter(b => Math.abs(b.y - r.y) < 400 && Math.abs(b.x - cx) < 1500 && !(b.y === r.y && b.x >= r.x0 - 1 && b.x <= r.x1 + 1));
+    const partsOf = b => deco.filter(d => covers(b, d) && wide(d) && !String((d.props || {})["57"] || "").split(".").some(g => moved.has(g)));
+    const src = cand.map(b => [b, partsOf(b)]).filter(p => p[1].length).sort((a, b) => (b[1].length - Math.hypot(b[0].x - cx, b[0].y - r.y) / 100) - (a[1].length - Math.hypot(a[0].x - cx, a[0].y - r.y) / 100))[0];
+    if (!src) continue;
+    for (const d of src[1]) { const p = { ...(d.props || {}) }; delete p["32"]; p["128"] = String(+(w / 30).toFixed(3)); if (!p["129"]) p["129"] = String(sc(d, "129"));
+      level.objects.push({ ...d, props: p, x: cx, y: d.y - src[0].y + r.y }); added++; } }
+  return added;
+}
+module.exports = { dressRun, dressLike, bareSolids, dressPlain };
 
 if (require.main === module) {
   const a = process.argv.slice(2), f = a.find(x => !x.startsWith("--")), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

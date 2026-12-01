@@ -35,8 +35,11 @@
 //   camera          zoom changes under a camera-locked HUD, 3+ camera moves in 2 s (tools/camjank.js)
 //   death           the player hidden in a drawn scene with no on-death burst (tools/deathvis.js)
 //   depth flip      a moved background piece (B5-B2) passing over static deco of its own layer: its order can flip in GD (tools/depthflip.js)
-//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added (tools/bareblocks.js)
+//   bare blocks     a run of 3+ play blocks with no design over them in a designed level, or one PLAIN block a fixer added, or a GRID row dressed block by block (tools/bareblocks.js)
 //   hazard layer    a spike standing on a structure drawn over its body instead of behind it (tools/hazlayer.js)
+//   block pattern   play blocks whose dressing is too faint to read as dressed (tools/blockpattern.js)
+//   off palette     grey ash / pale bone in a loud section of a section-look plan (tools/sectionlook.js offPalette)
+//   raw seam        two block looks meeting inside one structure with no pillar / trim over the cut (tools/blockpattern.js seams)
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
@@ -71,6 +74,11 @@ const fs = require("fs"), path = require("path");
 const { GD, readGdlvl } = require("./io.js");
 const S = require("./score.js"), F = require("./flow.js"), deco = require("./decorate.js");
 const ROOT = path.join(__dirname, "..");
+// the spec a level was made from (make.js names the level after the slug of spec.name), or null
+function specOfLevel(file) { const dir = path.join(ROOT, "specs"), base = path.basename(file, ".gdlvl");
+  const slug = n => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  for (const f of fs.readdirSync(dir)) { if (!f.endsWith(".json")) continue; try { const S = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (slug(S.name) === base) return S; } catch (e) {} }
+  return null; }
 
 function rulesOf(file, opts = {}) {
   const L = readGdlvl(file), out = { name: L.name, file: path.relative(ROOT, file).replace(/\\/g, "/"), rules: {} };
@@ -137,10 +145,18 @@ function rulesOf(file, opts = {}) {
   try { add("song jump", require("./songjump.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("song jump", ["error: " + e.message]); }
   try { add("hold start", require("./holdstart.js").check(file).issues.map(q => `${q.sev} ${q.what}`)); } catch (e) { add("hold start", ["error: " + e.message]); }
   try { add("bare hazards", require("./barehaz.js").check(L.level.objects).bare.map(q => `block ${(q.x / 30).toFixed(1)}, row ${Math.floor(q.y / 30)}: a plain id ${q.id} with no design on it`)); } catch (e) { add("bare hazards", ["error: " + e.message]); }
-  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
+  try { add("bare blocks", (B => B.runs.map(q => `blocks ${q.from}-${q.to}, rows ${q.rows[0]}..${q.rows[1]}: ${q.count} blocks with GD's plain grid look`).concat(B.plain.map(([x, y]) => `block ${x}, row ${y}: PLAIN, a block added with no colour or deco (a fixer's "plaster")`)).concat((B.grid || []).map(g => `blocks ${g.from}-${g.to}, row ${g.row}: GRID, ${g.count} blocks dressed one block at a time (a seam every block reads as GD's plain blocks)`)))(require("./bareblocks.js").bare(L.level, { file }))); } catch (e) { add("bare blocks", ["error: " + e.message]); }
   // "keep the spikes on the lower layers so we see ony the outside" (Evgeni 2026-11-30, Thumper jumper): a spike on a structure sits behind its body (tools/hazlayer.js)
   try { add("hazard layer", require("./hazlayer.js").check(L.level).map(q => `block ${q.block}: a spike on a structure drawn over its body`)); } catch (e) { add("hazard layer", ["error: " + e.message]); }
   // "corridor in jumper still is like hole in the ground" (Evgeni 2026-11-30): a near-black ridge right over the floor's lit line (tools/floorpit.js)
+  // block dressing that reads as none (Evgeni 2026-12-01, ThumperJumper v3: "many blocks with no deco"): tools/blockpattern.js
+  try { const BP = require("./blockpattern.js"), r = BP.weak(file);
+    add("block pattern", r.weak.map(w => `blocks ${w.b0}-${w.b1} (${w.t} s): the blocks' pattern spreads only ${w.median} L* -- reads undressed: a stronger texture (tiles / inlay) or more contrast`));
+    // two looks glued together inside one structure with no pillar / trim over the cut (Evgeni 2026-12-01: "Pillar or trim")
+    const z = BP.seams(file, { pre: r }); add("raw seam", z.cols.length >= 3 ? z.raw.slice(0, 12).map(e => `x ${e.x} y ${e.y} (${e.t} s): two materials meet (dE ${e.dE}) with no joint -- a pillar / trim (structdeco seam pillar) or change at a gap`) : []);
+  } catch (e) { add("block pattern", ["error: " + e.message]); }
+  // grey ash / pale bone only in calm parts (the level's spec.sectionLook; tools/sectionlook.js offPalette)
+  try { const S = specOfLevel(file); add("off palette", S && S.sectionLook ? require("./sectionlook.js").offPalette(S.sectionLook.sections, S.sectionLook.theme || "hellgate") : []); } catch (e) { add("off palette", ["error: " + e.message]); }
   try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
   try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
@@ -222,6 +238,7 @@ function rulesOf(file, opts = {}) {
   // flying up at the top (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
   // generation"): each flying stretch's height inside its band (tools/tophug.js)
   // every jump has its mark (Evgeni 2026-11-30, ThroughHell 17%: "missing indicator before 2 spikes"): decorate.js missingMarks
+  try { const D = require("./decorate.js"); add("mark gap", D.markGaps(L.level.objects, w).map(q => `${q.up ? "floor" : "roof"} mark at block ${(q.x / 30 - 0.5).toFixed(1)} sits ${q.gap} from the face as drawn (want ${D.INDICATOR.lift}; Evgeni 2026-12-01: "distances are not fully consistent ... ground/roof"; make.js --look places them again)`)); } catch (e) { add("mark gap", ["error: " + e.message]); }
   { const D = require("./decorate.js"); add("missing marks", D.missingMarks(L.level.objects, GD.run(w, sol.events).path).map(q => `jump at block ${(q.x / 30 - 0.5).toFixed(1)} with no mark before it (make.js --look places them again)`)); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
@@ -277,6 +294,7 @@ function rulesOf(file, opts = {}) {
     add("start", out); }
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" hanging in mid air): tools/spikebase.js
   add("spike base", require("./spikebase.js").floating(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a ${q.rot === 180 ? "hanging" : q.rot ? "side" : "standing"} spike with nothing on its base side`));
+  add("spike on slope", require("./slopespike.js").onSlope(L.level).map(q => `block ${q.block}, row ${Math.floor(q.y / 30)}: a spike square to the grid on a slope -- turn it to the slope or use a saw`));
   // blending deco GD draws under the plain pieces of its layer (GDLM 84 render lab, Evgeni 2026-11-30: "no lava from the game")
   if (sol && sol.events) add("flat flight", require("./flatflight.js").flatOfLevel(GD, L.level, sol.events).spots.map(q => `${q.t} s, block ${q.block}: the ${q.mode} flies level (${q.rows} rows in ${require("./flatflight.js").FLAT_S} s): nothing to do`));
   if (sol && sol.events) add("portal room", require("./portalroom.js").check(L.level, sol.events).crowded.map(q => `${q.t} s: ${q.from} -> ${q.to} with ${q.n} ${q.what} piece(s) within 1.5 blocks of the player at the portal`));
