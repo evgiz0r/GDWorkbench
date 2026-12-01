@@ -1,4 +1,4 @@
-// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same]   (also: node tools/towergen.js lab)
+// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same] [--side faces --layouts a+b+c,d+e+f --reroll 2:7]   (also: node tools/towergen.js lab)
 // -> levels/lab/gdlm_84_tower_lab.gdlvl + .probe.json: GDLM 84 tower lab, for the probe mod to play hands-off from its file
 // (LABS.md). One generated tower climb (tools/towergen.js: back and forth, one floor higher each turn, red-pad and pad+orb
 // climbs, low ceilings) with the static camera rising a floor per climb. Questions for the game:
@@ -26,6 +26,9 @@ const NAMES = { back: ["GDLM 84 tower lab", "gdlm_84_tower_lab.gdlvl"], same: ["
 // v15 (Evgeni 2026-11-30: "Tower on Glorious Morning 2 - just 2 floors"): two floors, hard then insane, on the song's strongest
 // stretch; the five-floor ladder is FACE_TIERS5 (--floors5)
 const FACE_TIERS5 = ["normal", "hard", "harder", "insane", "extreme"], FIVE = process.argv.includes("--floors5");
+// --reroll 2:7[,1:3]: floor 2 (1-based) gets layout seed 7 -- a new layout in that slot only, the others from the cache
+const argOf = f => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : null; };
+const REROLL = {}; for (const kv of (argOf("--reroll") || "").split(",").filter(Boolean)) { const [f, n] = kv.split(":").map(Number); REROLL[f - 1] = n; }
 const FACE_TIERS = FIVE ? FACE_TIERS5 : ["hard", "insane"];
 // v6 (Evgeni 2026-11-30 after v5.1 in GD: "besides that ufo its maybe slightly too easy"): the floors' gameplay a notch above
 // their face (normal -> hard ... insane -> extreme; the top floor stays extreme, the generators' top), faces and names unchanged
@@ -52,7 +55,9 @@ const FACE_PACE = process.argv.includes("--floors5") ? [1.3, 1.55, 1.8, 2.1, 2.4
 // its seeds slid through with 3 presses in 11 s, so not used yet), the robot generator (my-mwzejbmf) on two floors, no wave / swing (a wave
 // sliding into its exit died: rules.js "wave slide")
 const FACE_FLOORS = (!FIVE ? [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "wave"]] : [["opencube", "ball", "ship"], ["my-mwz1637w", "robot", "spider"], ["opencube", "cube-ud", "ship"], ["my-mwz1637w", "ball", "spider"], ["opencube", "spider", "ship"]])   // v8: the top floor spider, not robot (its generator gave 0-2 presses: the demon floor slid through at 0.32 presses/s); robot stays on floor 1; swing and spider after the closed cube died at its join in 6 of 6 tries
-  .map((ms, k) => ({ pace: FACE_PACE[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
+  // --layouts "opencube+ball+ship,my-mwz1637w+robot+wave": a floor's modes per slot (the door contract: only changed slots rebuild)
+  .map((ms, k) => { const L = (argOf("--layouts") || "").split(",")[k]; return L ? L.split("+") : ms; })
+  .map((ms, k) => ({ pace: FACE_PACE[k], seed: REROLL[k], modes: ms.map(m => /cube$|stair|my-mwz1637w/.test(m) ? { mode: "cube", type: m } : m === "ship-ud" ? { mode: "ship", ud: true } : { mode: m }) }));
 // v15 (Evgeni 2026-11-30: a new song for the tower, Sheol stays with FamilyGuard; he picked Glorious Morning 2): Waterflame's
 // Glorious Morning 2 (554504, CC BY-NC-SA), 150 BPM, 8 bars a floor: two floors on the strongest stretch, the big hit at 38.7 s
 // (bar 24) and the full drop at 51.5 (bar 32) to 64.3; the build-up before plays in the run-in (five floors: from bar 8).
@@ -168,7 +173,7 @@ function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the H
 
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
-  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);
+  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = argv.includes("--out") ? path.resolve(arg("out")) : path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);   // --out: a trial build beside the real one
   // --lives-only: the lives step again on the written level (its .planned.json = the route without lives)
   if (argv.includes("--lives-only")) { const R = require("./io.js").readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
     if (R.level.objects.some(q => q.id === 3641)) { console.log("already has lives: rebuild without --lives-only"); process.exit(1); } addLives(OUT, ev, R.level.objects); return; }
