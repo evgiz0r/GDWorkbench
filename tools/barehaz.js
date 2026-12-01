@@ -5,6 +5,7 @@
 // AFTER it (lastfix's closers, deadend's blockers, spikebed, portalflat) came out as GD's plain spike. A hazard is DRESSED
 // when a decoration object sits on it (centre within 0.6 of its size); BARE otherwise, in a level where most are dressed.
 //   check(objects) -> {bare: [{i, id, x, y}], dressed, total}     rules.js "bare hazards"
+//   PLAIN = a saw whose dressing is all behind its opaque black body (reads as a plain saw in GD)
 //   dress(objects) -> n: each bare hazard gets a copy of the dressing of the nearest dressed hazard of the same id (offsets
 //   turned by the difference in rotation and flipped with it), so it wears its section's design.
 "use strict";
@@ -23,14 +24,19 @@ function parts(objects) {
     return out; };
   return { haz, on };
 }
+// PLAIN: dressed, but nothing in front of a saw (Evgeni 2026-12-01 on GDLM 99 v3.3 in GD: "saws also plain no deco"): GD's
+// saw body is an opaque black disc, so a dressing all behind it (a cog, a glow) reads as a plain black saw
+const LAYER = q => +((q.props || {})[24] || 5);   // key 24: B5 -5 .. B1 3, T1 5 .. T4 11; a hazard's default is T1
+const isSaw = q => (O.objInfo(q.id) || {}).shape === "saw";
+const looksPlain = (objects, h, p) => isSaw(objects[h]) && !p.some(i => LAYER(objects[i]) > LAYER(objects[h]) || (LAYER(objects[i]) === LAYER(objects[h]) && +((objects[i].props || {})[25] || 0) > +((objects[h].props || {})[25] || 0)));
 function check(objects) {
   const { haz, on } = parts(objects), bare = [];
-  let dressed = 0; for (const h of haz) { if (on(h).length) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y) }); }
+  let dressed = 0; for (const h of haz) { const p = on(h); if (p.length && !looksPlain(objects, h, p)) dressed++; else bare.push({ i: h, id: objects[h].id, x: Math.round(objects[h].x), y: Math.round(objects[h].y), plain: p.length > 0 }); }
   return { bare: dressed >= haz.length * 0.5 ? bare : [], dressed, total: haz.length };
 }
 function dress(objects) {
   const { haz, on } = parts(objects), dressedBy = new Map();
-  for (const h of haz) { const p = on(h); if (p.length) dressedBy.set(h, p); }
+  for (const h of haz) { const p = on(h); if (p.length && !looksPlain(objects, h, p)) dressedBy.set(h, p); }
   if (dressedBy.size < haz.length * 0.5) return 0;
   const add = []; let n = 0;
   for (const h of haz) { if (dressedBy.has(h)) continue; const q = objects[h];
@@ -49,7 +55,7 @@ if (require.main === module) {
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const { readGdlvl, writeGdlvl } = require("./io.js"); let bad = 0;
   for (const f of files) { const R = readGdlvl(f), r = check(R.level.objects); bad += r.bare.length;
-    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   BARE id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
+    console.log(`${r.bare.length ? "!!" : "ok"} ${R.name}: ${r.dressed}/${r.total} hazards dressed, ${r.bare.length} bare` + r.bare.slice(0, 12).map(b => `\n   ${b.plain ? "PLAIN" : "BARE"} id ${b.id} at x ${b.x} y ${b.y} (block ${(b.x / 30).toFixed(1)})`).join(""));
     if (a.includes("--fix") && r.bare.length) { const n = dress(R.level.objects); writeGdlvl(f, R.rec, R.level); console.log(`   dressed ${n}`); } }
   process.exit(bad ? 1 : 0);
 }

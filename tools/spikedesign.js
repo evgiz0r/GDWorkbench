@@ -89,7 +89,11 @@ const D = {
   // glow 504 at the foot, a dark ember spike and a lit core in front. The hitbox is still the one spike, and the flame stays
   // in the spike's block width (0.7x of a 0.97-block flame). Themes put it on some standing spikes (structdeco "fire": N)
   fire: { kind: "spike", src: "the looped fire 920-924 / fire_b 1936-1939 effects of 2.2 (catalogue.tsv 'effects'), behind the spike like the 1011 / 503 glows",
-    parts: c => [{ id: 923, lx: 0, ly: -1 + 1.28, s: 0.7, ch: c.glow }, { id: 504, lx: 0, ly: -0.85, s: 1.0, ch: c.core },
+    // + the lit fan behind it (Evgeni 2026-12-01, GDLM 99 v3.3 in GD: the fire spikes read as "normal spikes" -- the flame,
+    // mostly behind the spike on a blending channel, did not show over the hot sky, leaving a dark inner spike + a dot; the
+    // crown's lit fan keeps it dressed when the flame is faint, and the flame rides higher to show over the tip)
+    parts: c => [{ id: 1889, lx: -0.25, ly: -1 + 0.6, s: 0.6, rot: -18, ch: c.glow }, { id: 1889, lx: 0.25, ly: -1 + 0.6, s: 0.6, rot: 18, ch: c.glow },
+      { id: 923, lx: 0, ly: -1 + 1.5, s: 0.7, ch: c.glow }, { id: 504, lx: 0, ly: -0.85, s: 1.0, ch: c.core },
       { id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.deep }, { id: 1764, lx: 0, ly: -0.5, s: 0.7, own: 0.27, front: true, zo: 1, ch: c.core }] },
   crown: { kind: "spike", src: "spikes fanned out behind it (35 levels put copies of a spike turned 90 / 270 on it: a burst); here decoration in the glow colour, so the hitbox is the one spike",
     parts: c => [{ id: 1889, lx: -0.25, ly: -1 + 0.6, s: 0.6, rot: -18, ch: c.glow }, { id: 1889, lx: 0.25, ly: -1 + 0.6, s: 0.6, rot: 18, ch: c.glow }] },
@@ -117,7 +121,11 @@ const DESIGNS = D;
 function dress(h, name, ch = CH) {
   if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
-  return d.parts(ch).map(l => place(h, l, sizeOf(h)));
+  // A SAW NEVER READS AS A BLACK DISC (Evgeni 2026-11-27 on Hellgate: "ugly black circles"; 2026-12-01 on GDLM 99 v3.3 in
+  // GD: "saws also plain no deco"): GD's saw body is opaque black, so a design whose parts are all behind it (cog, sawglow)
+  // shows only a dark rim; such a design gets sawnest's lit wheel + core in front too (tools/barehaz.js PLAIN checks it)
+  let ls = d.parts(ch); if (k === "saw" && !ls.some(l => l.front)) ls = ls.concat(D.sawnest.parts(ch));
+  return ls.map(l => place(h, l, sizeOf(h)));
 }
 // every hazard of a level: designs = [names] (taken in turn, seeded) or "mix" (each kind's designs); returns the new objects
 function dressAll(objects, o = {}) {

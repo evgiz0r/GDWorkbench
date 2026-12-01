@@ -79,7 +79,7 @@ const SOLIDC = /[#^vosqij\/\\7r]/;
 // something but such strucuring is slightly akwward in open spaces"): a spike whose tip faces a block with at most one empty
 // row between them. Cells [c, r] (r up from the ground) of the map's ^ / v that do.
 const SPAM_S = 0.4;
-const EDGE_S = 0.5, JOIN_GAP_S = 1.2, START_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
+const EDGE_S = 0.5, JOIN_GAP_S = 1.2, START_S = 1.2, JOIN_MAX_S = 1.4, TAIL_MAX_S = 0.7;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
 const GS = require("./genscore.js"), GC = require("./gencache.js");
 // the start ramp's rows: the top of the floor under the section's own route where it enters (its first route point),
 // else the tallest block at its first columns (the old rule)
@@ -655,7 +655,14 @@ let build = function build(brief, o = {}) {
       // that keeps them, so the floor comes out within its limits on the first try
       const pr = c.ok ? (c.inputs || []).map(q => q[0]).sort((a, b) => a - b) : [], innerGap = pr.length > 1 ? Math.max(...pr.slice(1).map((x, i) => x - pr[i])) / BPS[s.speed] : 0;
       const overGap = brief.maxGap ? Math.max(0, innerGap - brief.maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
-      const dead = overGap + overTail > 0 ? 150 + Math.round(100 * (overGap + overTail)) : 0;
+      // EMPTY TRANSITIONS ARE A LIMIT, NOT A TASTE (Evgeni 2026-12-01 on GDLM 99 v3.4: "why the transitions in jumper are so
+      // empty": 2.5 / 2.8 / 2.2 s with no click at 3 of its 4 mode changes, while the soft "empty" term let a seed with a 1.6-2.2 s
+      // empty end win): the stretch across the join past JOIN_MAX_S (rules.js "transition length", report.js DEAD_GAP) and a
+      // section's empty end past TAIL_MAX_S (the next join needs the rest) score a seed under every seed that keeps them,
+      // the same hard way as the caller's maxGap (towergen's floors)
+      const overJoin = Math.max(0, across - JOIN_MAX_S), overEnd = si < secs.length - 1 ? Math.max(0, edges.tail - TAIL_MAX_S) : 0;
+      if (overJoin + overEnd > 0) console.log(`   s${s.i} seed ${seed}: dead transition (${across.toFixed(2)} s across the join, ${edges.tail.toFixed(2)} s empty end; want ${JOIN_MAX_S} / ${TAIL_MAX_S} s)`);
+      const dead = overGap + overTail + overJoin + overEnd > 0 ? 150 + Math.round(100 * (overGap + overTail + overJoin + overEnd)) : 0;
       if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}) (-${dead})`);
       if (empty > 0.2) console.log(`   s${s.i} seed ${seed}: empty ${edges.head.toFixed(2)} s at its start, ${edges.tail.toFixed(2)} s at its end${prev ? `, ${across.toFixed(2)} s with no click across the join` : ""}`);
       // TOP HUG (Evgeni 2026-11-30 on Hellgate: "a lot of flying on the top, i dont want them to get stuck in some bad
