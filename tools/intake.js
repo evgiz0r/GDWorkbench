@@ -164,11 +164,12 @@ function page(out) {
       for (const k of Object.keys(P.palettes || {})) P.palettes[k] = P.palettes[k].map(n => copy("img", n)).filter(Boolean);
       if (P.clips && P.clips.files) P.clips.files = P.clips.files.map(n => copy("clips", n)).filter(Boolean); }
     r.songUrl = songs[r.songKey] || null; }
-  const data = { at: new Date().toISOString(), kinds: KINDS, cut: [...CUT], levels: recs };
+  const data = { at: new Date().toISOString(), kinds: KINDS, cut: [...CUT], levels: recs, builds: buildRows() };
   let html = fs.readFileSync(path.join(__dirname, "intake_page.html"), "utf8");
   html = html.replace("/*HOVER*/", fs.readFileSync(path.join(__dirname, "snippets", "hover.css"), "utf8"))
     .replace("<!--REFRESH-->", fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8"))
-    .replace("/*DATA*/", JSON.stringify(data).replace(/</g, "\\u003c"));
+    .replace("/*DATA*/", JSON.stringify(data).replace(/</g, "\\u003c"))
+    .replace("/*ETA: tools/eta.js inlined by tools/intake.js page*/", () => fs.readFileSync(path.join(__dirname, "eta.js"), "utf8"));
   fs.writeFileSync(path.join(out, "index.html"), html);
   fs.writeFileSync(path.join(out, "publish.json"), JSON.stringify({ file_path: path.join(out, "index.html"), root: out, files: Object.keys(files),
     capabilities: { db: {}, comments: {} }, url_file: "INTAKE.md (the page's link)" }, null, 1));
@@ -216,7 +217,16 @@ function brief(key, out) {
   if (b.intake) console.log(b.intake.dress ? "  after typebuild --run, dress it: " + b.intake.dress : `  section look ${JSON.stringify(b.sectionLook)}: typebuild dresses each section itself`);
 }
 
-module.exports = { KINDS, CUT, PALETTES, loudness, paletteCard, recolourLevel, newest, toBrief, create, page };
+// ---- how long the build takes (tools/eta.js): his choices as the estimator reads them -- the page's choices() does the same
+const buildRows = () => { const f = path.join(ROOT, "knowledge", "timings", "builds.jsonl"); return fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : []; };
+function choices(r, o = {}) {
+  const A = r.answers || {}, cuts = (A.marks || []).filter(m => CUT.has(m.kind)).length, lk = A.pick && A.pick.look && (r.looks || []).find(l => l.id === A.pick.look);
+  return { secs: o.secs || Math.round(r.to - r.from), sections: (cuts || (r.proposed || []).length) + 1, modes: [...new Set((r.proposed || []).map(p => p.mode).filter(Boolean))],
+    cold: o.warm ? false : true, look: lk ? (lk.sectionLook ? "section" : "chunk") : null, preview: !r.preview };
+}
+function eta(r, o) { return require("./eta.js").estimate(choices(r, o), buildRows()); }
+
+module.exports = { KINDS, CUT, PALETTES, loudness, paletteCard, recolourLevel, newest, toBrief, create, page, load, choices, eta, buildRows };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
   const cmd = a[0];
