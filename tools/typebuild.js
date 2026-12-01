@@ -1038,7 +1038,7 @@ let build = function build(brief, o = {}) {
     song: { custom: +brief.song }, offset: SP.from, grid: { bpm: 60 / P, t0: SP.t0 },
     colours: LP ? { bg: LP.sections[0].sky.bg, ground: LP.sections[0].sky.ground } : { bg: firstTheme.skies[0].bg, ground: firstTheme.skies[0].ground },
     palette: LP || undefined,
-    structures: { sections: lsecs }, indicators: { style: brief.indicator || "spark", colour: "auto" },
+    structures: { sections: lsecs }, indicators: brief.indicators === false ? false : { style: brief.indicator || "spark", colour: "auto" },   // brief "indicators": false = none (Evgeni 2026-12-01, ThroughHell v5.18: "lets remove the indicators for hte next build")
     modern: false, scene: "tools/scenes/typefx.js", fx, moments, outro: brief.outro ?? false,   // the quiet sign over the last 5 s is the ending since 0ce685b; an outro only when the brief asks
     signature: brief.signature ?? true, session: brief.session || "typebuild",
     sectionsInfo: parts.map(p => ({ seed: p.seed, kk: p.kk, tier: p.tier, i: p.i, sub: p.sub, type: p.type, mode: p.mode, speed: p.speed, kind: p.kind, ...(p.drop ? { drop: p.drop.rank } : {}), look: p.look, from: Math.round(p.c0), to: Math.round(p.c1), beat: p.b0 })),

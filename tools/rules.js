@@ -103,7 +103,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["checkpoint visible", "markvis"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
