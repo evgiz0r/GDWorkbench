@@ -35,6 +35,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extreme: 1.4 };   // insane: the top the page offers for now (Evgeni 2026-11-28: "tone it down to insane ... later we will have demon and extreme")
 // a triple's third spike by tier (Evgeni 2026-11-29: "the bigger the 3rd spike the harder it is, but always on the ground and
 // adjacent to the other spikes"): small (39) up to hard, medium (103) between hard and harder, full from harder up
+// CORRIDOR ROOM BY TIER (Evgeni 2026-12-01: "the ship wave corridors still too hard. can we do the easier like 2 gaps wider,
+// then somewhere 1 gap wider. and the current is like extreme. a lot of time if i just slide on the wall i die and its really
+// hard to fly. the ship on tower level1 is alrerdy demon difficuly"): today's ship / wave rows stay for extreme; up to harder
+// the corridor is 2 rows wider, insane 1. WALL_M: how far (units, between the player's box and the hazard's) a hazard on a
+// corridor wall keeps from the planned flight, so a player who brushes the wall near where he flies lives; the wall hazards
+// stand where he should not be (a lazy slide still meets them). tools/corridorroom.js checks both on built levels and pieces.
+const WIDEN = d => d < TIERS.insane - 1e-9 ? 2 : d < TIERS.extreme - 1e-9 ? 1 : 0;
+const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;
 function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
 
@@ -719,7 +727,7 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
   return { e, ys, TPC, presses, movers }; }
 CONCEPT.fly = "a ship corridor fitted around a planned flight of holds and releases: it tours the room, slides the ground and the roof now and then, hazards on the sides";
-GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry } = ctx(o, 10), gap = o.gap ?? room(6, 4);
+GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
   // band stays at the ground); a draw whose corridor doesn't start there is drawn again
   const b0 = entry(0, H > 10 ? H - gap - 2 : Math.min(4, H - gap - 2));
@@ -738,8 +746,9 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry } =
   for (let t = 0; t < ys.length; t++) { const c = Math.floor(t / TPC); if (c < W) { yb[c] = Math.min(yb[c], ys[t] - 15); yt[c] = Math.max(yt[c], ys[t] + 15); } }
   // a spike stands in its cell's lower half (hitbox 6 x 12 at the cell's centre): it clears the path when the path's
   // bottom is 8 above that box (and the mirror for a hanging one); checked on the column and both its neighbours
-  const clearF = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yb[x] > r * 30 + 21 + 8);
-  const clearR = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yt[x] < r * 30 + 9 - 8);
+  // (by tier: WALL_M units, so a ship brushing the wall near its flight lives, Evgeni 2026-12-01; extreme 8 as before)
+  const clearF = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yb[x] > r * 30 + 21 + wm);
+  const clearR = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yt[x] < r * 30 + 9 - wm);
   let side = R.chance(0.5) ? 1 : -1;
   for (let c = 3; c < W - 2; c++) { const a = E(c), b = E(c + 1), p = E(c - 1); if (a !== b) continue;
     let n = 0; while (c + n + 1 < W - 2 && E(c + n + 1) === a && E(c + n + 2) === a) n++;
@@ -754,7 +763,7 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry } =
   const path = []; for (let t = 0; t < ys.length; t += 8) path.push([+(t / TPC).toFixed(2), +(ys[t] / 30 - 0.5).toFixed(2)]);
   return { map: G.rows(), mode: "ship", presses: P.presses, path }; };
 // the shape-first fly (before 2026-11-27), kept as the fallback when no plan fits the grid
-const flyShape = o => { const { R, imix, room, len, chance, W, H, G } = ctx(o, 10), gap = room(6, 5), hiMax = H - gap;   // taller than 10: band movers
+const flyShape = o => { const { R, imix, room, len, chance, W, H, G, d } = ctx(o, 10), gap = Math.max(room(6, 5), Math.min(H - 2, room(6, 5) + WIDEN(o.tier0 ?? d))), hiMax = H - gap;   // taller than 10: band movers
   // the valleys go down to the ground now and then (Evgeni 2026-11-27: "the flying should also be able and hit the
   // ground/floor as part of the path. keeping more distribution over the heights"): the ship slides along it there
   // and the whole band (10 rows, the map's height): the corridor tours from the ground to the band's roof (hiMax = no
@@ -859,7 +868,7 @@ CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs o
 // too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
 // the corridor 7 rows easy to 5 harder (Evgeni 2026-11-28 on the 🎲 wave: "wave too tight"; was 6 to 4; typebuild's levels
 // already used 7 after GDLM 78 v10's wave "a bit too hard")
-GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o, 13), gap = o.gap ?? room(7, 5), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
+GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
@@ -877,7 +886,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry } = ctx(o,
 // over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6))) * 30;
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6)) + WIDEN(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
@@ -907,10 +916,10 @@ function hugWave(map, ys, TPC, d, R, o = {}) {
     // a full spike where the flight passes 18+ over its tip, else a small one (the tier's size, z.offsets) where it passes
     // 14+ over a half-height tip; floor first, else the roof
     const roomUp = f != null ? mn - (f * 30) : -1, roomDn = u != null ? u * 30 - mx : -1;
-    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 42) set(c, f, "^");
-    else if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 14 + 30 * ss + 5) { set(c, f, "i"); small.push(c + "," + f); }
-    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 42) set(c, u - 1, "v");
-    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 14 + 30 * ss + 5) { set(c, u - 1, "j"); small.push(c + "," + (u - 1)); } }
+    if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 42 + wx) set(c, f, "^");
+    else if (f != null && at(c, f) === "." && at(c, f - 1) === "#" && (u == null || u - f > 2) && roomUp >= 14 + 30 * ss + 5 + wx) { set(c, f, "i"); small.push(c + "," + f); }
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 42 + wx) set(c, u - 1, "v");
+    else if (u != null && at(c, u - 1) === "." && at(c, u) === "#" && (f == null || u - f > 2) && roomDn >= 14 + 30 * ss + 5 + wx) { set(c, u - 1, "j"); small.push(c + "," + (u - 1)); } }
   if (small.length && o._offsets) for (const k of small) o._offsets[k] = [0, 0, ss];
   return g.map(l => l.join(""));
 }
@@ -2179,7 +2188,7 @@ GEN.dual = o => { if (o.base === "cubes") return dualCubes(o);
     let bb = o.beats;
     if (Array.isArray(o.beats)) bb = o.beats.map(b => typeof b === "number" ? { t: b - dt, s: 0.7 } : Object.assign({}, b, { t: b.t - dt })).filter(b => b.t >= 0);
     else if (bc) { bb = []; for (let i = 0; i * bc / 2 < W + bc; i++) { const t = i * bc / 2 / COLS_PER_SEC - dt; if (t >= 0) bb.push({ t, s: i % 8 === 0 ? 1 : i % 2 === 0 ? 0.7 : 0.35 }); } }
-    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4 } : base === "wave" ? { gap: Math.max(3, half - 1 - (k % 2)), hug: false } : {})); } catch (e) { z = null; }   // a type that can't be this low; the wave's corridor (7-5 rows since 2026-11-28) is cut to the half band
+    let z = null; try { z = GEN[base](Object.assign({}, o, { beats: bb, bpm: undefined, beatCols: undefined, cols: W - L - 2, rows: half, entry: 1, seed: (o.seed ?? 1) + 31 * k }, base === "fly" ? { gap: k % 2 ? 3 : 4, noWiden: true } : base === "wave" ? { gap: Math.max(3, half - 1 - (k % 2)), hug: false, noWiden: true } : {})); } catch (e) { z = null; }   // a type that can't be this low; the wave's corridor (7-5 rows since 2026-11-28) is cut to the half band
     if (!z || !z.map || !z.presses || !z.presses.length || z.map.length !== half || !z.map.every(l => DUAL_OK.test(l))) continue;
     // portal gates (gateFill) inside the half only: over the whole band a stack would reach the other player too
     if (o.gates !== false) z = Object.assign({}, z, { map: gateFill(z.map) });
@@ -2558,7 +2567,11 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
   // moved ~21 ms either way, still clear (no window made sub-frame tight)
   // the robot walks like the cube (2026-11-28, robot platforms 66425: a tap left out walked the low platform off into the
   // gravity portal; the flying search found no cell 1.1 rows off): spikes on the surfaces the other run walks, as the cube's
-  if (r.mode !== "cube" && r.mode !== "robot") { for (const clr of [1.1, 0.8]) { const n0 = cand.length;
+  // WALL SLIDES SAFE NEAR THE FLIGHT (Evgeni 2026-12-01: "a lot of time if i just slide on the wall i die"): below extreme the
+  // blocker keeps the tier's WALL_M from the plan's box (r._wallM, set by make(): 45 units up to harder = 2.2 rows centre to
+  // cell, insane 22 = 1.45), and the close pass is extreme's only
+  const wcl = r._wallM != null ? Math.max(1.1, r._wallM / 30 + 0.7) : 1.1, clrs = r._wallM != null && r._wallM > 8 ? [wcl] : [1.1, 0.8];
+  if (r.mode !== "cube" && r.mode !== "robot") { for (const clr of clrs) { const n0 = cand.length;
     for (let i = 0; i < hp.length; i += 2) { const [c, y] = hp[i], cell = Math.round(c - 0.5), r0 = Math.round(y);
       if (cell < 3 || cell > W - 5) continue;   // not in the last columns: an ending next to a hazard (gencheck "end")
       // riding a sloped floor or roof its centre rounds onto the slope's cell: the open cell next to it then
@@ -2710,7 +2723,7 @@ const UD_LEAD = 12, UD_MODES = new Set(["ship", "wave"]);
 // piece's own start height, floor under it and a roof over it, prepended to the map (presses shifted). THE END is found:
 // seeds are made until one's last `len` columns are such a lane with the replayed route level in it (corridorEnd); its roof
 // is added there. z.corridors = {start: {row, gap, len}, end: {...} | null}. The join between two pieces is then two lanes
-// side by side (typebuild, the ThroughHell thread). Test: node tests/corridor.js.
+// side by side (typebuild, the ThroughHell thread). Test: node tests/corridorroom.js.
 const SOLID = "#/\\7r", HAZ = "^vijmnoqs";
 const GROUND = new Set(["cube", "robot", "ball", "spider"]);
 const corGap = (mode, o) => (o && o.gap) || (mode === "cube" || mode === "robot" ? 4 : 3);
@@ -2828,6 +2841,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // for now"): below extreme a wave is never mirrored upside down (opts.ud) and carries no gravity pair of its own (o.grav)
   if (key === "wave") { const d0 = o.tier == null ? 0.2 : typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     if (d0 < TIERS.extreme && !opts.reverseWave) { o.grav = false; opts = Object.assign({}, opts, { ud: false, grav: false }); } }
+  // the tier as asked, before the ease: the corridor's room and wall margin go by the label (WIDEN, WALL_M)
+  if (o.tier != null) o.tier0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
   if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
   if (typeof opts.replayer === "function") o.replayer = opts.replayer;   // the real-physics replay, for generators that sim inside (robot)
@@ -2874,6 +2889,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
   // else the gap is filled
   if (LC2 && r.presses && r.planOk && ["cube", "robot"].includes(r.mode) && !r.dual && opts.force !== false) onePits(key, r, LC2);
+  if (r && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const d0 = o.tier0 ?? 0.2; Object.defineProperty(r, "_wallM", { value: WALL_M(d0), enumerable: false, configurable: true }); }
   if (LC2 && r.presses && r.planOk && r.mode !== "cube" && opts.force !== false) { unhold(key, r, LC2); unhold(key, r, LC2, -2);
     // ship: NO LONG SLIDE (Evgeni 2026-11-28: "the ship has a lot of places it could slide, as these are slopes, need to
     // block full sliding from being possible (like holding or releasing completely skipping a lot of gameplay)"): from every

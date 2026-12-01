@@ -39,16 +39,16 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
  6. [play-test] bare hazards -- 3: 1 report(s) (g001), 1 not fixed at the source; TowerOfSkill v13
  7. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
  8. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
- 9. [thrown] seam out -- 1.5: 15% of 1707 seeds; closecube 25%, my-mwz8kaem 37%, ball 0%
-10. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
-11. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
-12. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
-13. [play-test] hard ships -- 1: 1 report(s) (g008), 0 not fixed at the source; ThumperJumper v2
+ 9. [play-test] hard ships -- 2: 2 report(s) (g008, g011), 0 not fixed at the source; ThumperJumper v2, TowerOfSkill v20 floor 1 (harder), all ship / wave
+10. [thrown] seam out -- 1.5: 15% of 1707 seeds; closecube 25%, my-mwz8kaem 37%, ball 0%
+11. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
+12. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
+13. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
 14. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
 15. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
 16. [thrown] tight -- 0.6: 6% of 1707 seeds; my-mwz1637w 35%, closecube 6%
 ```
-(2026-12-01 02:13 UTC, `node tools/genissues.js write`)
+(2026-12-01 02:39 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Notes on the data

@@ -1,4 +1,4 @@
-// node tools/slidefix.js <spec.json> [--level levels/x.gdlvl] [--dry] [--rounds 4]  -- block the lazy slides of a BUILT level in its spec
+// node tools/slidefix.js <spec.json> [--level levels/x.gdlvl] [--dry] [--rounds 4] [--tier harder]  -- block the lazy slides of a BUILT level in its spec
 //
 // typebuild blocks slides per section seed (blockSlide) while it builds; a slide can still be left in the finished level (the
 // short Hellgate v4, 2026-11-30: two ufo holds and a ship release, each skipping 3-4 presses, judge "lazy slide"). This works on
@@ -16,6 +16,9 @@ const { GD, readGdlvl } = require("./io.js");
 const SL = require("./slides.js");
 const ROOT = path.join(__dirname, "..");
 const OFF = 45, CLEAR = 40;
+// by tier (--tier; Evgeni 2026-12-01: "if i just slide on the wall i die"): below insane the blocker sits 2.5 rows off the
+// route (a wall brushed near the flight is safe, sectiongen WALL_M), insane 1.75, extreme as before with its 1-block fallback
+const OFF_T = t => { const i = ["easy", "normal", "hard", "harder", "insane", "extreme"].indexOf(String(t || "").toLowerCase()); return i < 0 || i >= 5 ? [[OFF, CLEAR], [30, 30]] : i === 4 ? [[52, 50]] : [[75, 70]]; };
 
 function spikeObj(c, r, rot) { return { id: 8, x: c * 30 + 15, y: r * 30 + 15, rot, flipX: false, flipY: false, props: {} }; }
 
@@ -37,7 +40,7 @@ function fix(level, events, o = {}) {
       // mid air is a "reversed spike" (Evgeni 2026-11-30; tools/spikebase.js)
       const mounted = ([x, y, ry]) => { const c = Math.floor(x / 30) * 30 + 15, r = Math.floor(y / 30) * 30 + 15, rot = y < ry ? 0 : 180;
         return rot === 180 ? solidK(c, r + 30) : (r - 15 <= 0 || solidK(c, r - 30)); };
-      const cand = spots(OFF, CLEAR).concat(spots(30, 30)).filter(mounted);
+      const cand = [].concat(...OFF_T(o.tier).map(([a, b]) => spots(a, b))).filter(mounted);
       cand.sort((a, b) => Math.abs(a[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2) - Math.abs(b[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2));
       let done = false;
       const tried = new Set();
@@ -85,7 +88,7 @@ if (require.main === module) {
   const lvlF = opt("--level") || path.join(ROOT, "levels", spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") + ".gdlvl");
   const L = readGdlvl(lvlF), S = require("./solutions.js").get(L.levelStr, true);
   if (!S || !S.events) { console.log("no saved route for " + lvlF + ": build it first"); process.exit(1); }
-  const r = fix(L.level, S.events, { rounds: +(opt("--rounds") || 4) });
+  const r = fix(L.level, S.events, { rounds: +(opt("--rounds") || 4), tier: opt("--tier") });
   for (const l of r.log) console.log("  " + l);
   console.log(`${L.name}: ${r.added.length} spike(s) added; ${r.left ? r.left.length + " slide(s) left" : "route broken"}`);
   if (r.added.length && !a.includes("--dry")) {

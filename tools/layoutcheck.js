@@ -74,7 +74,7 @@ function check(z) {
   // lazy slides (tools/slides.js): holding or letting go from a point of the route skips 3+ of its presses
   try { out.slides = require("./slides.js").slides(GD, w, ev, p, { paths: true }).filter(q => inSec(Math.round(q.t0 * 240)));
     // each slide's cells in section columns / rows where it runs 1.3+ rows off the route: where a blocker can go (typebuild blockSlides)
-    for (const q of out.slides) { q.cells = q.pts.filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y]) => [Math.floor(x / 30 - S.x0), Math.floor(y / 30)])
+    for (const q of out.slides) { q.cells = q.pts.filter(([x, y, ry]) => ry != null && Math.abs(y - ry) >= 40).map(([x, y, ry]) => [Math.floor(x / 30 - S.x0), Math.floor(y / 30), Math.round(Math.abs(y - ry))])
       .filter(([c]) => c >= 2 && c < z.map[0].length - 2); delete q.pts; } } catch (e) { out.slides = []; }
   let d = null; try { d = DF.difficulty(w, { ok: true, events: ev }, { raw: true, route: false, planOnly: !!z.noNatural }); } catch (e) { d = null; }
   let tight = [];
