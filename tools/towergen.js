@@ -239,11 +239,14 @@ function gen(o = {}) {
     // NO TRIES IN VAIN (2026-11-30, speed: v12's floors 3 and 4 built all 12 tries, none under the dead-time limits, then kept their
     // best: ~22 of the tower's 37 floor builds, ~10 min, changed nothing): once the slack is on and the best try is within it, or
     // 4 tries in a row have not beaten the best, the best is kept now (o.floorPatience)
+    // ... and (2026-12-01, cold generation "why 9 minutes, its so short"): typebuild now gets the limits (brief.maxGap / maxTail) and
+    // picks seeds within them, and a best try within the 15% slack is kept after 2 tries, not 6 (a 2.24 s gap against 2.2 had
+    // cost 4 more full floor builds, then the first was kept anyway)
     const PAT = o.floorPatience ?? 4;
-    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= NT / 2 && bestOver <= 1.15)) ai = NT;
+    for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= 2 && bestOver <= 1.15)) ai = NT;
       const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : 0.6 * (o.maxEndGap ?? 1.6), split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
         seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
