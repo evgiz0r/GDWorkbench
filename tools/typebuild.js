@@ -85,6 +85,12 @@ const SPAM_S = 0.4;
 const STOP_GOOD = 0, GOOD_SCORE = 60;   // the early stop, off by default: on the short Hellgate (2026-12-01) --stop-good 3 checked 163 seeds vs 171 (the pool already stops at 6-9 a section), so it saves ~5%; brief.stopGood / --stop-good N turn it on
 const EDGE_S = 0.5, JOIN_GAP_S = 1.2;   // 1.2 (was 1.4, 2026-11-30 "transitions still feel long"): the mains' p97 input gap is 1.37 s
 const GS = require("./genscore.js"), GC = require("./gencache.js");
+// WOULD-BE PATCHES ARE A SEED'S FAULT, NOT A FIX'S JOB (Evgeni 2026-12-01: "the fixing ... adds a lot of quirks and inconsistent",
+// "generating something good ... without just generating tons and throwing"): the post-build fixers' finders (dead ends,
+// unplanned landings, spikes on nothing, confusing drops, no flat ground before an inner portal: tools/needs.js) run on each
+// solved seed alone (~0.1-0.3 s, kept with its check), NEED_PEN a finding, so the seed picked needs no patch. brief.needs: false = off.
+const NEED_PEN = 80;
+const N_ = require("./needs.js");
 function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
   const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
@@ -715,6 +721,10 @@ let build = function build(brief, o = {}) {
       const under = c.ok && gap >= 2 && LBL.indexOf(c.label) >= 0 ? 20 * (gap - 1) : 0;
       if (ff.share > 0.1 || under) console.log(`   s${s.i} seed ${seed}:${ff.share > 0.1 ? ` flies level ${Math.round(ff.share * 100)}% of the way (-${Math.round(60 * ff.share)})` : ""}${under ? ` solves ${c.label}, ${gap} tiers under ${gt || tier} (-${under})` : ""}`);
       const gs = c.ok ? PROF.time("seed scores", () => GS.score(GS.fromSection(z.map, c, s.mode, B, z), { tier: gt })) : null;
+      const nd = c.ok && brief.needs !== false ? PROF.time("seed scores", () => { const nk = "needs1|" + memoKey(z); if (MEMO.has(nk)) return MEMO.get(nk);
+        let v = null; try { const r = N_.ofCheck(c, z); v = r ? { n: r.n, total: r.total, list: r.list.filter(q => !q.error).map(q => ({ kind: q.kind, col: q.x == null ? null : +(q.x / 30 - c.x0).toFixed(1) })) } : null; } catch (e) { v = null; }
+        if (v) MEMO.set(nk, v); return v; }) : null, needPen = nd ? NEED_PEN * nd.total : 0;
+      if (needPen) console.log(`   s${s.i} seed ${seed}: would need ${nd.total} patch(es): ${Object.entries(nd.n).map(([k, v]) => k + " " + v).join(", ")} (-${needPen})`);
       if (gs) console.log(`   s${s.i} seed ${seed}: genscore ${GS.report(gs)}`);
       // MATCHED SEAMS: a way in 3+ rows from where the previous section leaves needs a climb in the join, 15 a row past 2
       const way = c.ok && prev && prev.exitRow != null ? (() => { const q = c.route && c.route.find(q => q[0] >= 1); return q ? Math.abs(Math.round(q[1]) - prev.exitRow) : 0; })() : 0;
@@ -724,7 +734,7 @@ let build = function build(brief, o = {}) {
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -734,7 +744,7 @@ let build = function build(brief, o = {}) {
         if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
         add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
-        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("wave too open", open); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms);
+        add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("wave too open", open); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms); if (nd) for (const [k, v] of Object.entries(nd.n)) add("needs " + k, v);
         require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k, gen: gArgs };
       // MORE CANDIDATES (Evgeni 2026-11-29: "too fast is good, more generations more looping more testing"): at least
@@ -1108,6 +1118,15 @@ let build = function build(brief, o = {}) {
 // sections again, each round followed by a whole-level make). The old spec's fixer objects (after a "// tools/<fixer>" line)
 // that lie in a pinned section go back in, moved by how far that section moved, when the section's own generated objects are
 // the same there (same shape, same rows); the fix passes after make then only find what is new in the rebuilt sections.
+// THE JOINS BUILT WHOLE, BEFORE ANY SOLVE (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): a mode portal
+// sealed over and under in its own column (tools/gateseal.js: no flying past it) and no spike on a cliff edge / slope end in
+// ship and wave (tools/cliffspikes.js) are properties of how sections are put together, so they are made here on the layout,
+// in the spec, before make solves it -- not found on the built level and patched after with a whole-level re-make.
+function joinBuilt(spec) {
+  const g = require("./gateseal.js").fix(spec), k = require("./cliffspikes.js").fix(spec);
+  if (g.length || k.length) console.log(`joins: ${g.length} mode portal(s) sealed, ${k.length} cliff-edge spike(s) left out (before the solve)`);
+  return { sealed: g.length, cliffs: k.length };
+}
 function carryFixes(oldSpec, spec, only) {
   const oi = oldSpec.sectionsInfo || [], ni = spec.sectionsInfo || [];
   const gen = sp => { const g = []; let fix = false; for (const x of sp.objects || []) { if (typeof x === "string") { fix = /^\/\/ tools\/(?!typebuild)/.test(x); continue; } if (!fix && Array.isArray(x)) g.push(x); } return g; };
@@ -1345,6 +1364,7 @@ if (require.main === module) {
   if (a.includes("--map")) console.log(r.map.join("\n"));
   const out = path.join(ROOT, brief.out);
   if (ONLY && OLDSPEC && !a.includes("--dry")) carryFixes(OLDSPEC, r.spec, ONLY);
+  if (!a.includes("--dry")) joinBuilt(r.spec);
   fs.writeFileSync(out, JSON.stringify(r.spec, null, 1) + "\n");
   fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r.map.join("\n") + "\n");   // the joined layout as text (columns = blocks)
   console.log("-> " + brief.out + (a.includes("--run") ? "" : "  (then: node tools/make.js " + brief.out + ", or --run for the whole flow)"));
@@ -1409,28 +1429,45 @@ if (require.main === module) {
     for (const q of pt.bySection) if (q.blocks || q.hazards) try { const info = (JSON.parse(specTxt0).sectionsInfo || [])[q.i] || {};
       require("./genreject.js").record({ kind: "patch", level: brief.name || null, sec: q.i, type: q.type, mode: info.mode, seed: q.seed, terms: [q.blocks && { name: "patched blocks", v: q.blocks }, q.hazards && { name: "patched hazards", v: q.hazards }].filter(Boolean) }); } catch (e) {}
     return pt; };
-    let patch = fixAndCount();
-    const rerolls = a.includes("--no-reroll") ? 0 : brief.rerolls != null ? brief.rerolls : 2;
+    // NO PATCHING BY DEFAULT (Evgeni 2026-12-01: "the fixing ... adds a lot of quirks and inconsistent"): the fixers' finders
+    // run once on the built level, read-only (tools/needs.js), each finding put in its section; a section with findings gets
+    // another seed (the reroll below, as patched blocks did), nothing is bolted on and the level is not re-made for a fix.
+    // Findings left (at the joins, or no better seed) go to the report. brief.fixers: "patch" / --patch = the old fix passes.
+    const PATCH = a.includes("--patch") || brief.fixers === "patch";
+    const findAndCount = () => { const jf = path.join(require("os").tmpdir(), "needs-" + process.pid + ".json");
+      const nr = run(["tools/needs.js", lv, "--spec", brief.out, "--json", jf], "would-be patches (found, not patched)"); let r0 = null;
+      try { r0 = JSON.parse(fs.readFileSync(jf, "utf8")); fs.rmSync(jf, { force: true }); } catch (e) {}
+      if (!r0 || !r0.ok) { console.log("   (no findings: " + (r0 ? r0.why || "route does not clear" : "needs.js failed, exit " + nr.status) + ")"); return { blocks: 0, hazards: 0, removed: 0, bySection: [], found: 0 }; }
+      for (const q of r0.bySection) if (q.total) try { const info = (JSON.parse(fs.readFileSync(path.join(ROOT, brief.out), "utf8")).sectionsInfo || [])[q.i] || {};
+        require("./genreject.js").record({ kind: "need", level: brief.name || null, sec: q.i, type: q.type, mode: info.mode, seed: q.seed, terms: Object.entries(q.n).map(([k, v]) => ({ name: "needs " + k, v })) }); } catch (e) {}
+      // "blocks" = findings inside a section: what the reroll below works down (the same loop the patched blocks drove)
+      return { blocks: r0.bySection.reduce((x, q) => x + q.total, 0), hazards: 0, removed: 0, joins: r0.joins, found: r0.total, bySection: r0.bySection.map(q => ({ i: q.i, type: q.type, seed: q.seed, blocks: q.total, hazards: 0 })) }; };
+    const countOf = () => PATCH ? fixAndCount() : findAndCount();
+    let patch = countOf();
+    // rerolls after the build only on ask without --patch (--rerolls N / brief.rerolls): each one is a whole layout pass + a make
+    // (+ a make back when not kept), ~2-3 min on short Hellgate, and the seeds were already scored on these findings, so a
+    // reroll mostly traded one finding for another (2026-12-01: 12 -> 12). The build reports what is left instead.
+    const ri = a.indexOf("--rerolls"), rerolls = a.includes("--no-reroll") ? 0 : ri >= 0 ? +a[ri + 1] : brief.rerolls != null ? brief.rerolls : PATCH ? 2 : 0;
     for (let rr = 0; rr < rerolls && patch.blocks > 0; rr++) {
       // one section a round, the one with the most patched blocks: rerolling every patched section at once changed too much
       // and its join check found no way (short Hellgate copy, 2026-12-01, two runs)
       const secs = patch.bySection.filter(q => q.blocks > 0 && (!ONLY || ONLY.has(q.i))).sort((x, y) => y.blocks - x.blocks).slice(0, 1); if (!secs.length) break; secs.forEach(q => avoidAll.add(q.seed));
-      try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: secs[0].i, type: secs[0].type, seed: secs[0].seed, terms: [{ name: "patched blocks", v: secs[0].blocks }] }); } catch (e) {}
-      console.log(`\n== reroll ${rr + 1}: ${secs.map(q => "s" + q.i + " " + q.type + " seed " + q.seed).join(", ")} needed patched blocks: built again with other seeds`);
+      try { require("./genreject.js").record({ kind: "reroll", level: brief.name || null, sec: secs[0].i, type: secs[0].type, seed: secs[0].seed, terms: [{ name: PATCH ? "patched blocks" : "would-be patches", v: secs[0].blocks }] }); } catch (e) {}
+      console.log(`\n== reroll ${rr + 1}: ${secs.map(q => "s" + q.i + " " + q.type + " seed " + q.seed).join(", ")} ${PATCH ? "needed patched blocks" : "would need patches"}: built again with other seeds`);
       const keepTxt = fs.readFileSync(out, "utf8"), keepMap = r.map, tR = Date.now();
       let r2 = build(brief, { dry: false, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre: Object.assign({}, pre), avoid: avoidAll, label: "reroll build" });
       if (!a.includes("--no-joincheck") && brief.joinCheck !== false) r2 = joinCheck(brief, r2, { pins: PINS, avoid: avoidAll, seeds: +(opt("--seeds") || 9), minSeeds: opt("--min-seeds") != null ? +opt("--min-seeds") : undefined, stopGood: opt("--stop-good") != null ? +opt("--stop-good") : undefined, jobs: +(opt("--jobs") || 1), briefFile: a[0], pre });
       steps.push({ label: "reroll layout", ms: Date.now() - tR - runs.filter(q => q.t0 >= tR).reduce((x, q) => x + (q.r.ms || 0), 0) });
-      fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
+      joinBuilt(r2.spec); fs.writeFileSync(out, JSON.stringify(r2.spec, null, 1) + "\n"); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), r2.map.join("\n") + "\n");
       // a rerolled layout that make cannot clear (its join check ran out of rounds) is never kept, however few patches it has:
       // the fixers stop on a broken route and would count 0 (short Hellgate copy, 2026-12-01)
       const mr = run(["tools/make.js", brief.out], "make again (rerolled)"), clears = mr.status === 0 && !/NOT BEATABLE/.test(mr.stdout || "");
-      const p2 = clears ? fixAndCount() : null;
+      const p2 = clears ? countOf() : null;
       if (!clears) console.log("   the rerolled layout does not clear");
-      if (p2 && p2.blocks < patch.blocks) { console.log(`   reroll kept: patched blocks ${patch.blocks} -> ${p2.blocks}`); r = r2; patch = p2; }
-      else { console.log(`   reroll not kept (${p2 ? p2.blocks + " patched blocks against " + patch.blocks : "it does not clear"}): the first build back`);
+      if (p2 && p2.blocks < patch.blocks) { console.log(`   reroll kept: ${PATCH ? "patched blocks" : "would-be patches"} ${patch.blocks} -> ${p2.blocks}`); r = r2; patch = p2; }
+      else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
-    patchRow = { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed };
+    patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
     const rep = run(["tools/report.js", lv], "judge");
     // secret ways (Evgeni 2026-11-28: "be careful for secret ways and skipping the structures ( in wave for example )"):
     // a portal the route never takes (tools/skips.js), a stretch flown over or under a corridor (tools/outside.js)
@@ -1457,7 +1494,7 @@ if (require.main === module) {
     const row = { at: new Date().toISOString(), source: "typebuild --run", label: brief.name, brief: path.relative(ROOT, a[0]).replace(/\\/g, "/"),
       levelSecs: +((brief.to || 0) - (brief.from || 0)).toFixed(1) || null, sections: ((r.spec || {}).sectionsInfo || []).length, cold: !saved, jobs: +(opt("--jobs") || 1),
       stages: { layout: +(runs.reduce((x, q) => x + (q.r.ms || 0), 0) / 1000 + sumOf(/^join check/)).toFixed(1), make: +sumOf(/^layout \+ solve \+ deco$/).toFixed(1),
-        fixes: +sumOf(/lazy slides|last clicks|dead ends|spikes on nothing|flat ground|confusing drops|^make (again|back)|^reroll/).toFixed(1),
+        fixes: +sumOf(/would-be patches|lazy slides|last clicks|dead ends|spikes on nothing|flat ground|confusing drops|^make (again|back)|^reroll/).toFixed(1),
         checks: +sumOf(/^(judge|skipped portals|flown around|in GD's view|deco sheet|3D joints|deco geometry)$/).toFixed(1) },
       secs: +((Date.now() - tRun) / 1000).toFixed(1), only: ONLY ? [...ONLY] : undefined, patched: patchRow, secTimes: [...per.values()].map(q => ({ mode: q.mode, ms: q.ms })) };
     fs.appendFileSync(path.join(ROOT, "knowledge", "timings", "builds.jsonl"), JSON.stringify(row) + "\n");

@@ -14,7 +14,7 @@ time.
   Fixed later: `node tools/genissues.js fixed g004 generator "what changed"`.
 - **`knowledge/genissues/rejects.jsonl` -- everything thrown for quality.** typebuild writes a line per seed it scores (kind
   `seed`, with the terms that scored it down), per section it rerolls (`reroll`: the join check found no way, or the fixers
-  patched it) and per section the post-build fixers patched (`patch`: patched blocks / hazards). `node tools/genreject.js`
+  patched it) and per section the post-build fixers patched (`patch`: patched blocks / hazards). Since 2026-12-01 typebuild patches nothing by default: the fixers' findings (`tools/needs.js`) score the seeds and are logged as `need` rows (kind, per section); `node tools/needstudy.js` shows which generators make them. `node tools/genreject.js`
   tallies them per type and reason (code: `tools/genreject.js` `record()`).
 
 ## Every level thread adds to it
