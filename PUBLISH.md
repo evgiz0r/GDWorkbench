@@ -173,6 +173,12 @@ count and the raw server reply to a log. One Share of a failing, really verified
 by GD itself) then gives the server's own answer instead of a guess. Then a "verify" mode for the probe mod (play in
 normal mode and let GD save the clear) so tests stop costing Evgeni a replay.
 
+**Logger status (13:37 local):** probe mod v0.10.0 is BUILT on the PC (C:\Users\evgbo\geode-build\gdlm-probe-wt\gdlm.probe.geode)
+but NOT installed (GD still has v0.9.0); its commit 165b71fb (merge 45420874) is on branch claude/project-thread-z8gegu, not
+main (GEODE.md "Upload log" there). Install: `node tools/geode_pack.js <mod> <dll> --install`, GD closed. Log:
+%LOCALAPPDATA%\GeometryDash\geode\mods\gdlm.probe\uploads.jsonl (ProcessHttpRequest on uploadGJLevel*: request fields, long
+values as length + 40 chars, gjp / gjp2 / password / udid / uuid / chk / seed / wt hidden; onUploadLevelCompleted: the raw reply).
+
 **Rules from this morning (Evgeni):** one Share at a time, 2-3 min apart (a GD server copy refuses an account's upload
 within 60 s of its last one); reuse slots, no new IDs; test descriptions just "test"; no test uploads of real content
 before the cause is known; don't make him re-verify each cycle.
