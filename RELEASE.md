@@ -16,6 +16,9 @@ viewer at that level, the level's thread), and a note box for him.
 - `tools/release_data.js [--shots]` -- -> `release/data.json` (+ each level file's last commit); `--shots` renders the
   pictures into `release/shots/` (`{file, t}` via `tools/thumb.js --at`, all times of one file in one render; or
   `{img, crop}` = a crop of a picture the thread already made, e.g. in /mnt/project-files/). ~30 s for all.
+- `examples/release/` -- the release levels themselves as `<UploadName>.gdlvl` + README, copied from each entry's `level` by
+  `node tools/examples_sync.js` (release_data.js runs it). **When a release file moves, point `level` at it and run the sync
+  in the same commit**; `node tests/examples_release.js` fails while the copies are stale.
 - `release/page.html` -- the page (db `notes`, `send`; comments for 📨). Test: `node tests/release_page.js`.
 
 ## The main levels' solver data
