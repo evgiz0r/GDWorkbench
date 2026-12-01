@@ -143,6 +143,22 @@ function dressAll(objects, o = {}) {
   return out;
 }
 
+// a saved level's hazard parts: decoration CENTRED on a hazard (within 0.6x its half size: the designs' parts sit at most 0.45x
+// off) on a layer near it (B2 and up: the B3-B5 scenery is never a part) -- BoringAuto's tetris / pong cells at B3 and a
+// stretched line under a plain spike had counted as its parts (2026-12-01). Each part gets _part {front, rel, of}
+function partsOf(objs, GD) {
+  const A = require("../lib/objects_art.js").ART || {}, layer = o => +((o.props || {})[24] || 0) || ((A[o.id] || [])[0]) || 5;
+  const haz = objs.filter(o => kindOf(o.id)), out = [], grid = new Map(), key = (x, y) => Math.floor(x / 60) + "," + Math.floor(y / 60);
+  // a stretched piece (scale x != scale y: a structure's line or panel) is never a design part -- the designs scale evenly
+  const stretched = d => { const p = d.props || {}; return (+(p[128] || 1)) !== (+(p[129] || 1)); };
+  for (const d of objs) { if (kindOf(d.id) || (GD.objInfo(d.id) || {}).kind !== "decoration" || layer(d) < 1 || stretched(d)) continue; const k = key(d.x, d.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d); }
+  for (const h of haz) { const lim = 0.6 * 15 * sizeOf(h), hz = layer(h), hzo = +((h.props || {})[25] || 2);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const d of grid.get((Math.floor(h.x / 60) + i) + "," + (Math.floor(h.y / 60) + j)) || []) {
+      if (Math.hypot(d.x - h.x, d.y - h.y) > lim) continue;
+      const z = layer(d), zo = +((d.props || {})[25] || 0), front = z > hz || (z === hz && zo > hzo);
+      out.push(Object.assign({}, d, { _part: { front, rel: +((d.props || {})[32] || 1) / ((h.props || {})[32] || 1) * (catSize(d.id) / (SPIKE[h.id] || SAW[h.id] || 1)), of: h } })); } }
+  return out;
+}
 // the readability rules: returns [{x, y, why}] -- a front part bigger than 0.8x or off the hazard's centre, a front part on
 // the hazard's own channel, a behind part over 1.4x, any part with a hitbox
 // glows and gradients: see-through (they light the hazard, they do not cover it), so the size rule leaves them be in front
@@ -227,13 +243,8 @@ function main() {
   }
   if (a[0] === "check") {
     const { GD, readGdlvl } = require("./io.js"), r = readGdlvl(a[1]);
-    // a saved level has no _part marks: rebuild them by matching decoration centred on each hazard
-    const objs = r.level.objects, haz = objs.filter(o => kindOf(o.id)), out = [];
-    for (const h of haz) for (const d of objs) { if (d === h || GD.objInfo(d.id).kind !== "decoration") continue;
-      const dist = Math.hypot(d.x - h.x, d.y - h.y); if (dist > 15 * sizeOf(h)) continue;
-      const z = +((d.props || {})[24] || 0), hz = +((h.props || {})[24] || 5), zo = +((d.props || {})[25] || 0), hzo = +((h.props || {})[25] || 0);
-      const front = z > hz || (z === hz && zo > hzo);
-      out.push(Object.assign({}, d, { _part: { front, rel: +((d.props || {})[32] || 1) / ((h.props || {})[32] || 1) * (catSize(d.id) / (SPIKE[h.id] || SAW[h.id] || 1)), of: h } })); }
+    // a saved level has no _part marks: rebuild them by matching decoration centred on each hazard (partsOf)
+    const objs = r.level.objects, haz = objs.filter(o => kindOf(o.id)), out = partsOf(objs, GD);
     const bad = check(out); console.log(`${haz.length} hazards, ${out.length} parts on them, ${bad.length} readability notes`);
     // PLAIN: a hazard dressed with fewer than 3 parts reads bare next to the dressed ones (the tower's floors 1, 2, 4 on v7)
     const per = new Map(haz.map(h => [h, 0])); for (const q of out) per.set(q._part.of, per.get(q._part.of) + 1);
@@ -268,4 +279,4 @@ function catSize(id) {
   return CAT[id] || 1;
 }
 if (require.main === module) main();
-module.exports = { DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };
+module.exports = { partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };
