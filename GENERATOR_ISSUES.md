@@ -31,42 +31,42 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 
 <!-- RANK -->
 ```
- 1. [patch] patched blocks -- 10: 10 time(s), 31 in all; my-mwz1637w 20, closecube 6, my-mwz7nxue 3, my-mwz8kaem 1, my-mwz1s7po 1
- 2. [thrown] empty ends -- 9.3: 93% of 3232 seeds; closecube 99%, ball 100%, my-mwz8kaem 96%
- 3. [thrown] low cps -- 7.8: 78% of 3232 seeds; closecube 100%, ball 100%, staircase 99%
- 4. [thrown] too easy -- 5.1: 51% of 3232 seeds; ball 100%, closecube 66%, my-mwzejbmf 78%
- 5. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
- 6. [patch] patched hazards -- 3.5: 7 time(s), 7 in all; my-mwz1s7po 3, wave 3, ball 1
- 7. [play-test] bare hazards -- 3: 1 report(s) (g001), 1 not fixed at the source; TowerOfSkill v13
- 8. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
- 9. [play-test] hard ships -- 3: 3 report(s) (g008, g018, g017), 0 not fixed at the source; ThumperJumper v2, TowerOfSkill v20 floor 1 (harder), all ship / wave, TowerOfSkill preview ship
-10. [thrown] sparse -- 2.7: 27% of 3232 seeds; my-mwzejbmf 87%, my-mwz1s7po 96%, opencube 100%
-11. [reroll] patched blocks -- 2.5: 2 time(s), 5 in all; my-mwz1637w 4, my-mwz7nxue 1
+ 1. [patch] patched blocks -- 10: 21 time(s), 99 in all; my-mwz1637w 84, closecube 6, my-mwz1s7po 5, my-mwz7nxue 3, my-mwz8kaem 1
+ 2. [patch] patched hazards -- 10: 20 time(s), 20 in all; wave 8, my-mwzejbmf 5, ball 4, my-mwz1s7po 3
+ 3. [reroll] patched blocks -- 10: 6 time(s), 23 in all; my-mwz1637w 20, my-mwz1s7po 2, my-mwz7nxue 1
+ 4. [thrown] empty ends -- 9.4: 94% of 4040 seeds; closecube 99%, ball 100%, my-mwzejbmf 99%
+ 5. [thrown] low cps -- 7.6: 76% of 4040 seeds; closecube 100%, ball 100%, my-mwz1s7po 100%
+ 6. [play-test] indicators -- 5: 2 report(s) (g004, g014), 1 not fixed at the source; ThroughHell v5.11
+ 7. [thrown] too easy -- 4.7: 47% of 4040 seeds; ball 100%, closecube 66%, my-mwzejbmf 53%
+ 8. [play-test] bare hazards -- 3: 1 report(s) (g001), 1 not fixed at the source; TowerOfSkill v13
+ 9. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
+10. [play-test] hard ships -- 3: 3 report(s) (g008, g018, g017), 0 not fixed at the source; ThumperJumper v2, TowerOfSkill v20 floor 1 (harder), all ship / wave, TowerOfSkill preview ship
+11. [thrown] sparse -- 2.7: 27% of 4040 seeds; my-mwz1s7po 95%, my-mwzejbmf 59%, opencube 100%
 12. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
 13. [play-test] bare blocks -- 2: 2 report(s) (g019, g020), 0 not fixed at the source; ThroughHell v5.15
-14. [thrown] seam out -- 1.5: 15% of 3232 seeds; closecube 25%, wave 43%, my-mwzejbmf 32%
-15. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
-16. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
-17. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
-18. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
-19. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
-20. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
-21. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
-22. [play-test] ending -- 1: 1 report(s) (g013), 0 not fixed at the source; ThroughHell v5.13
-23. [play-test] g015 -- 1: 1 report(s) (g015), 0 not fixed at the source; ThroughHell v5.15
-24. [play-test] g016 -- 1: 1 report(s) (g016), 0 not fixed at the source; ThroughHell v5.16 build
-25. [play-test] corridor room -- 1: 1 report(s) (g021-3ck), 0 not fixed at the source; Hellgate v5.17
+14. [play-test] corridor room -- 2: 2 report(s) (g021-3ck, g023-z7a), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
+15. [thrown] seam out -- 1.7: 17% of 4040 seeds; wave 63%, closecube 25%, my-mwzejbmf 35%
+16. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
+17. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
+18. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
+19. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
+20. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
+21. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
+22. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
+23. [play-test] ending -- 1: 1 report(s) (g013), 0 not fixed at the source; ThroughHell v5.13
+24. [play-test] g015 -- 1: 1 report(s) (g015), 0 not fixed at the source; ThroughHell v5.15
+25. [play-test] g016 -- 1: 1 report(s) (g016), 0 not fixed at the source; ThroughHell v5.16 build
 26. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
-27. [thrown] flies around -- 0.9: 9% of 3232 seeds; wave 53%, opencube 45%, my-mwzejbmf 24%
-28. [thrown] tight -- 0.7: 7% of 3232 seeds; my-mwz1637w 27%, closecube 6%, wave 13%
-29. [thrown] seam in -- 0.6: 6% of 3232 seeds; my-mwzejbmf 48%, my-mwz7nxue 19%, wave 6%
-30. [thrown] top hug -- 0.4: 4% of 3232 seeds; wave 35%, my-mwz1s7po 11%, fly 100%
-31. [thrown] lazy slide -- 0.2: 2% of 3232 seeds; my-mwz1s7po 18%, fly 100%, my-mwz7nxue 1%
-32. [thrown] slide blocked -- 0.1: 1% of 3232 seeds; fly 67%, my-mwz1s7po 4%
-33. [thrown] flat flight -- 0.1: 1% of 3232 seeds; fly 100%, my-mwz1s7po 1%
-34. [thrown] spam -- 0: 0% of 3232 seeds; wave 0%
+27. [thrown] tight -- 0.9: 9% of 4040 seeds; my-mwzejbmf 27%, my-mwz1637w 28%, closecube 6%
+28. [thrown] seam in -- 0.9: 9% of 4040 seeds; my-mwzejbmf 65%, my-mwz7nxue 26%, wave 6%
+29. [thrown] flies around -- 0.8: 8% of 4040 seeds; wave 34%, my-mwzejbmf 27%, opencube 45%
+30. [thrown] top hug -- 0.6: 6% of 4040 seeds; wave 49%, my-mwz1s7po 8%, fly 100%
+31. [thrown] lazy slide -- 0.2: 2% of 4040 seeds; my-mwz1s7po 15%, fly 100%, my-mwz7nxue 0%
+32. [thrown] slide blocked -- 0.1: 1% of 4040 seeds; fly 67%, my-mwz1s7po 2%
+33. [thrown] flat flight -- 0.1: 1% of 4040 seeds; fly 100%, my-mwz1s7po 1%
+34. [thrown] spam -- 0: 0% of 4040 seeds; wave 0%
 ```
-(2026-12-01 03:19 UTC, `node tools/genissues.js write`)
+(2026-12-01 03:31 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after
@@ -99,6 +99,7 @@ Not a gameplay rule: where each generator stands on the date. Re-ask him after e
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-01 | strong | strong | strong | ok, too hard | random: sometimes hard, sometimes easy | too easy, sometimes two ways | ok | a bit hard (maybe fixed), playable |
 | 2026-12-01 03:10, after the wider corridors + no cliff-edge spikes (tower v22) | | | | "back to not extreme" | | | | |
+| 2026-12-01 03:31 | | | | | | | "a bit too easy" (wave widened like the ship; now +1 row to harder, +0 from insane: harder 5 -> 4 rows, insane 4 -> 3) | |
 
 Plan from it (2026-12-01, in order): (1) click plan to the exit (empty section ends); (2) robot: one forced route (second
 ways blocked) and harder; (3) ufo: a tighter difficulty spread between seeds at one tier; (4) ship re-measured after the

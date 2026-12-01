@@ -46,6 +46,8 @@ const TIERS = { easy: 0, normal: 0.35, hard: 0.7, harder: 1, insane: 1.2, extrem
 // same rows give less time; +1 row at 2x, +2 at 3x and up, and the wall margin scaled by the speed
 const SPEED_W = sp => (+sp || 1) >= 1.4 ? 2 : (+sp || 1) >= 1.15 ? 1 : 0;
 const WIDEN = d => d < TIERS.insane - 1e-9 ? 2 : d < TIERS.extreme - 1e-9 ? 1 : 0;
+// the wave half of it (Evgeni 2026-12-01 after +2 / +1: "the wave is a bit too easy"; the ship stays): +1 row up to harder, none from insane
+const WIDEN_WAVE = d => d < TIERS.insane - 1e-9 ? 1 : 0;
 const WALL_M = d => d < TIERS.insane - 1e-9 ? 45 : d < TIERS.extreme - 1e-9 ? 22 : 8;
 function third(d) { return d <= TIERS.hard ? "small" : d < TIERS.harder ? "medium" : "full"; }
 const COLS_PER_SEC = 311.58 / 30;
@@ -875,7 +877,7 @@ CONCEPT.wave = "a 45-degree zigzag tunnel fitted around a planned flight: legs o
 // too hard and too cps heavy compared to the rest ... the gravity portals even boost it further ... need much more space")
 // the corridor 7 rows easy to 5 harder (Evgeni 2026-11-28 on the 🎲 wave: "wave too tight"; was 6 to 4; typebuild's levels
 // already used 7 after GDLM 78 v10's wave "a bit too hard")
-GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
+GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx(o, 13), gap = Math.max(o.gap ?? room(7, 5), Math.min(H - 3, (o.gap ?? room(7, 5)) + (o.noWiden ? 0 : WIDEN_WAVE(o.tier0 ?? d) + SPEED_W(o.speed)))), q0 = mix(0.35, 0.2), q1 = mix(0.65, 0.8);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4)
   const b0 = entry(0, H > 13 ? H - gap - 2 : Math.min(4, H - gap - 2));
   let P = null; for (let k = 0; k < 12 && !P; k++) { pend = null; P = wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0, !!o.slide, o.grav === false); }
@@ -893,7 +895,7 @@ GEN.wave = o => { const { R, mix, room, W, H, G, style, onBeat, entry, d } = ctx
 // over it (so the corridor zigzags WITH the wave), the clearance by tier (easy 1.5 rows to harder 0.75) and wobbling a little
 // per leg; then spikes on the flats the flight passes clear of (easy 35% of them, harder 85%). The plan is replayed by make().
 function hugWave(map, ys, TPC, d, R, o = {}) {
-  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6)) + WIDEN(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
+  const H = map.length, W = map[0].length, keep = new Map(), clr = (o.clear ?? (d <= 0.35 ? 1.3 - d : d <= 0.7 ? 0.95 - (d - 0.35) * 0.7 : Math.max(0.4, 0.7 - (d - 0.7) * 0.6)) + WIDEN_WAVE(o.tier0 ?? d) / 2) * 30, wx = WALL_M(o.tier0 ?? d) - 8;   // + a row a side up to harder, half insane (WIDEN)
   for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = map[H - 1 - r][c]; if ("GNAD".includes(ch)) keep.set(c + "," + r, ch); }
   // rebuilt edge to edge (a kept strip at the ends left steps at the seam, "#\\.\\"); the ends only open up to the original
   // floor / roof there, so the way in and out stays as the join expects
