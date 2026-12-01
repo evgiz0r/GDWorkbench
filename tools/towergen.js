@@ -256,7 +256,7 @@ function gen(o = {}) {
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
       // the forced last pass rebuilds the best try: its typebuild result kept from the first time (2026-11-30, speed: floors 3 and 4
       // of v12 each built their best try twice, ~30-60 s)
-      let r = tbMemo.get(att); if (r === undefined) try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; tbMemo.set(att, r); }
+      let r = tbMemo.get(att); if (r === undefined) try { r = TB.build(brief, { seeds: o.floorSeeds ?? 6, minSeeds: o.floorMinSeeds ?? 3, jobs: o.jobs || 1, window: true, parts: false }); } catch (e) { lines.push("!! " + e.message); r = null; } finally { console.log = log; tbMemo.set(att, r); }
       console.log = log;
       if (o.floorLog) o.floorLog(k, att, lines);
       if (!r || !r.map) continue;
@@ -342,10 +342,14 @@ function gen(o = {}) {
           console.log(`  floor ${k + 1} try ${att + 1}: too few clicks (${rec.pps_sections.join(", ")} presses/s), next try at a busier pace`); parts.length = np; restore(); continue; } }
       rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
       rec.windows = []; rec.wMed = null; rec.skips = null;
+      // the parts library (tools/parts.js, PARTS.md): this floor, the moment it is kept, playable alone in GD's one preview slot of
+      // the tower and in the viewer, while the floors above still build (its checked presses by place, as a route)
+      if (o.partsLevel) try { require("./parts.js").put(o.partsLevel, "floor" + (k + 1), { spec: r.spec, presses: tks.map(t => { const xs = u => +((u - (p0.t - q.T0)) * V1 / 240 + (p0.X - pc)).toFixed(1); return { x: xs(t), x1: xs(t + (holds.get(t) || 2)) }; }), label: `floor ${k + 1}: ${rec.type}`, songFrom: s0, quiet: true }); } catch (e) {}
       return { rec };
     }
     return { fail: "no mixed-mode floor " + k + " clears", q: lastQ };
   }
+  if (o.partsLevel && GENF && o.floorBuild) try { require("./parts.js").begin(o.partsLevel, { name: o.partsName || o.partsLevel, ids: Array.from({ length: F }, (_, k) => "floor" + (k + 1)), song: SONG ? { id: SONG.id } : undefined }); } catch (e) {}
   for (let k = 0; k < F; k++) {
     const right = SAME || k % 2 === 0, dir = right ? 1 : -1, top = fy(k), d = dOf(k);   // this floor's tier
     // where floor k's run starts: the entrance (floor 0) or where the climb from below landed
