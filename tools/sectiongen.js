@@ -2582,6 +2582,7 @@ function unhold(key, r, LC, drop = -1, drop2 = -1) { const q = (z, o) => { const
         const ch = "#".includes(at(cell, row - 1)) ? "^" : "#".includes(at(cell, row + 1)) ? "v" : "o";
         if (clr < 1.1 && ch === "o") continue;
         if (ch === "o" && (at(cell - 1, row) === "#" || at(cell + 1, row) === "#")) continue;   // a saw beside a block cuts into it (GDLM 78 flappy, 2026-11-28)
+        if (r._noEdge && ch !== "o") { const t = r.map.map(l => [...l]); t[H - 1 - row][cell] = ch; if (shipEdgeCells(t.map(l => l.join(""))).some(([a, b]) => a === cell && b === row)) continue; }   // ship: no edge spike (Evgeni 2026-12-01)
         const k = cell + "," + row + "," + ch + (clr < 1.1 ? ",c" : "");
         if (!cand.some(x => x.startsWith(cell + "," + row + ","))) cand.push(k); break; } }
     if (cand.length - n0 > 20) cand.splice(n0 + 20); } }
@@ -2891,7 +2892,14 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // so the spike in it asked for a free click. The spike goes on top of the gap (block under it) where the plan clears,
   // else the gap is filled
   if (LC2 && r.presses && r.planOk && ["cube", "robot"].includes(r.mode) && !r.dual && opts.force !== false) onePits(key, r, LC2);
-  if (r && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const d0 = o.tier0 ?? 0.2; Object.defineProperty(r, "_wallM", { value: WALL_M(d0), enumerable: false, configurable: true }); }
+  // NO SPIKE ON A CLIFF EDGE IN A SHIP CORRIDOR (Evgeni 2026-12-01: "there is like a mega impossible ship corridor. lets do
+  // so that in ship corridors, we dont have spikdes on the edge of a cliff ( if you slide the slope you done instantly die )
+  // ... when we generate ship just without those on the edge of the cliff spikes ( in both directions )"): every floor or roof
+  // spike within 2 columns of a slope or of the end of what holds it is taken out (taking a hazard out never breaks the plan),
+  // BEFORE the blockers below, which then place theirs off the edges only (unhold: r._noEdge)
+  if (r && r.map && r.mode === "ship" && !r.dual) { const e = shipEdgeCells(r.map); if (e.length) { const g = r.map.map(l => [...l]), H = r.map.length;
+    for (const [c, row] of e) g[H - 1 - row][c] = "."; r.map = g.map(l => l.join("")); r.edgeSpikes = e.length; } }
+  if (r && (r.mode === "ship" || r.mode === "wave") && !r.dual) { const d0 = o.tier0 ?? 0.2; Object.defineProperty(r, "_wallM", { value: WALL_M(d0), enumerable: false, configurable: true }); if (r.mode === "ship") Object.defineProperty(r, "_noEdge", { value: true, enumerable: false, configurable: true }); }
   if (LC2 && r.presses && r.planOk && r.mode !== "cube" && opts.force !== false) { unhold(key, r, LC2); unhold(key, r, LC2, -2);
     // ship: NO LONG SLIDE (Evgeni 2026-11-28: "the ship has a lot of places it could slide, as these are slopes, need to
     // block full sliding from being possible (like holding or releasing completely skipping a lot of gameplay)"): from every
@@ -3134,8 +3142,19 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
 
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
+// spikes at a ship corridor's edges: [c, r] of floor spikes (^ i m) and roof spikes (v j n) with a slope beside them (same row
+// or the row of what holds them) or a column with nothing holding them, within `m` columns either side; tools/corridorroom.js
+// counts them on built levels (EDGE)
+function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at = (c, r) => c < 0 || c >= W ? "#" : r < 0 ? "#" : r >= H ? "#" : map[H - 1 - r][c], out = [];
+  const SL = "/\\7r", HOLD = "#";
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const ch = at(c, r), up = "^im".includes(ch), dn = "vjn".includes(ch); if (!up && !dn) continue;
+    const b = up ? r - 1 : r + 1; let edge = (up ? b >= 0 : b < H) && !HOLD.includes(at(c, b));   // on a slope, or on nothing
+    for (let k = 1; k <= m && !edge; k++) for (const x of [c - k, c + k]) { if (x < 0 || x >= W) continue;
+      if (SL.includes(at(x, r)) || SL.includes(at(x, b)) || (up ? b >= 0 : b < H) && !HOLD.includes(at(x, b))) edge = true; }
+    if (edge) out.push([c, r]); }
+  return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

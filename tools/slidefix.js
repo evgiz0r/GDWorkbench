@@ -40,7 +40,9 @@ function fix(level, events, o = {}) {
       // mid air is a "reversed spike" (Evgeni 2026-11-30; tools/spikebase.js)
       const mounted = ([x, y, ry]) => { const c = Math.floor(x / 30) * 30 + 15, r = Math.floor(y / 30) * 30 + 15, rot = y < ry ? 0 : 180;
         return rot === 180 ? solidK(c, r + 30) : (r - 15 <= 0 || solidK(c, r - 30)); };
-      const cand = [].concat(...OFF_T(o.tier).map(([a, b]) => spots(a, b))).filter(mounted);
+      // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01; tools/corridorroom.js edgeOf)
+      const edge = s.mode === "ship" ? require("./corridorroom.js").edgeOf(objs, GD) : null;
+      const cand = [].concat(...OFF_T(o.tier).map(([a, b]) => spots(a, b))).filter(mounted).filter(([x, y, ry]) => !edge || !edge(Math.floor(x / 30) * 30 + 15, Math.floor(y / 30) * 30 + 15, y < ry));
       cand.sort((a, b) => Math.abs(a[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2) - Math.abs(b[0] - (s.pts[0][0] + s.pts[s.pts.length - 1][0]) / 2));
       let done = false;
       const tried = new Set();

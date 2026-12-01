@@ -99,7 +99,7 @@ function facingSpikes(map) {
 // minOff: how far off the route (units, cell centre) the blocker sits -- by tier (Evgeni 2026-12-01: "if i just slide on the
 // wall i die"): a player brushing the wall near his flight lives (sectiongen WALL_M + 30); cells carry their distance (layoutcheck)
 const SLIDE_OFF = { easy: 75, normal: 75, hard: 75, harder: 75, insane: 52, extreme: 40 };
-function blockSlide(map, q, minOff = 40) {
+function blockSlide(map, q, minOff = 40, noEdge = false) {
   const H = map.length, cells = (q.cells || []).filter(([c, r, off]) => r >= 0 && r < H && map[H - 1 - r][c] === "." && (off == null || off >= minOff));
   if (!cells.length) return null;
   // a spike stands on something (Evgeni 2026-11-30, ThroughHell at 74%: "a reversed spike" -- this put a hanging spike in mid
@@ -109,6 +109,10 @@ function blockSlide(map, q, minOff = 40) {
   const mount = ([c, r]) => at(c, r + 1) === "#" ? "v" : at(c, r - 1) === "#" ? "^" : null;   // a block, never a slope (Evgeni 2026-12-01: "a spike cannot be on a slope like this")
   const mid = cells[Math.floor(cells.length / 2)], held = cells.filter(m => mount(m)).sort((a, b) => Math.abs(a[0] - mid[0]) - Math.abs(b[0] - mid[0]));
   const g = map.map(l => [...l]);
+  // ship: never on a cliff edge or by a slope (Evgeni 2026-12-01: "in ship corridors, we dont have spikdes on the edge of a
+  // cliff"; sectiongen shipEdgeCells), and never a free spike with a holder (that holder is a new edge)
+  if (noEdge) { const SGm = require("./sectiongen.js"), ok = m => { const t = map.map(l => [...l]); t[H - 1 - m[1]][m[0]] = mount(m); return !SGm.shipEdgeCells(t.map(l => l.join(""))).some(([c, r]) => c === m[0] && r === m[1]); };
+    const h2 = held.filter(ok); if (!h2.length) return null; held.splice(0, held.length, ...h2); }
   if (held.length) { const [c, r] = held[0]; g[H - 1 - r][c] = mount(held[0]); }
   else { const [c, r] = mid, ch = q.input === "hold" ? "v" : "^", rb = ch === "v" ? r + 1 : r - 1;
     g[H - 1 - r][c] = ch; if (rb >= 0 && rb < H && at(c, rb) === ".") g[H - 1 - rb][c] = "#"; }
@@ -404,7 +408,7 @@ function* polishSteps(z, sI, seed) {
   let around = c.ok ? OU.outsideMap(z.map, c.route) : 0;
   let lazy = c.ok ? (c.slides || []).reduce((a, q) => a + q.skipped, 0) : 0;
   for (let round = 0; lazy && round < 4; round++) {
-    const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q, SLIDE_OFF[z.tier] ?? 40); if (!m2) break;
+    const q = c.slides.slice().sort((a, b) => b.skipped - a.skipped)[0], m2 = blockSlide(z.map, q, SLIDE_OFF[z.tier] ?? 40, z.mode === "ship"); if (!m2) break;
     const z2 = Object.assign({}, z, { map: m2, baseEvents: c.events }), c2 = yield z2, l2 = c2.ok ? (c2.slides || []).reduce((a, q) => a + q.skipped, 0) : Infinity;
     console.log(`   s${sI} seed ${seed}: spike on the ${q.input} slide -> ${c2.ok ? "skips " + l2 : "no longer solves"}`);
     if (!(c2.ok && l2 < lazy && OU.outsideMap(m2, c2.route) <= 0.05)) break;
