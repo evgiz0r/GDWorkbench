@@ -150,3 +150,18 @@ spider are the reference: their numbers (gencps, gencheck, genscore) are what th
 - 2026-12-01: the first 1707 seed rows are mostly repeated builds of the short Hellgate (the patch-count test builds), so its
   types (closecube, ball, staircase, the two board stair paths) dominate. Empty ends and low cps are the same problem seen
   twice: the cube types end ~1 s before their edge, and the play-test family "empty transitions" (g006) is that too.
+- 2026-12-01, why each type is thrown (short Hellgate copy, one cold build, 65-94 seeds a section across its passes):
+  - Ship `my-mwz1s7po`:
+    - 78 of 94 seeds SPARSE (0.7-0.87 presses/s), and every one has empty ends (1.7 s).
+    - Cause: each ride waits up to 3 columns to touch its side of a corridor widened by tier, so a ride is ~7 columns and a
+      60-column piece plans only 4-5 presses.
+    - Waiting 1 column gives 1.04 presses/s on every seed. But gencheck's unforced share goes 33% -> 83%: the extra
+      switches are not forced (fake cps). Not kept.
+    - Next: a spike forcing each mid-corridor switch, then the shorter wait.
+  - Robot `my-mwzejbmf`: every seed has empty ends (1.8 s) and seam in (comes in 3+ rows off). 46 of 66 are tight. Its
+    "drops" were mostly read before tools/dropread.js stopped counting gravity turns.
+  - Spider `my-mwz7nxue`: every seed has empty ends (1.3 s); 49 of 67 have dead ends.
+  - Stair path `my-mwz1637w`: its "drops" (60 of 65) were gravity-portal turns misread as walk-offs, fixed in dropread.
+    Left: unplanned landings (28 of 65), from an early first press off the entry platform.
+  - Empty ends is the one term every type shares. The edge fill covers cube and robot only (sectiongen `edgeFill`); the
+    flying and spider ends are next.
