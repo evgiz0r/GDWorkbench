@@ -243,12 +243,16 @@ function gen(o = {}) {
     // picks seeds within them, and a best try within the 15% slack is kept after 2 tries, not 6 (a 2.24 s gap against 2.2 had
     // cost 4 more full floor builds, then the first was kept anyway)
     const PAT = o.floorPatience ?? 4;
+    let sparseBump = 0;   // tries thrown for too few clicks raise the next try's pace (o.minPps below)
     for (let ai = 0; ai <= NT; ai++) { if (ai < NT && bestAtt != null && (ai - bestAtt > PAT || ai >= 2 && bestOver <= 1.15)) ai = NT;
       const forced = ai === NT, att = forced ? bestAtt : ai; if (att == null) break;   // v9: 12 tries (v8: 8) (genscore and the dead-time limits reject more)
-      const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : Array.from({ length: nS - 1 }, (_, i) => s0 + (i + 1) * secs / nS * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : 0.6 * (o.maxEndGap ?? 1.6), split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+      // SECTION WEIGHTS (Evgeni 2026-12-01 on TowerOfSkill v19: "we want ship to be at least twice as long as this"): the floor's
+      // time is cut by weight, a ship (o.shipWeight, 2) twice any other section; plan.modes[i].weight overrides
+      const wts = plan.modes.map(m => m.weight ?? (m.mode === "ship" ? (o.shipWeight ?? 2) : 1)), wSum = wts.reduce((a, b) => a + b, 0);
+      const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : wts.slice(0, -1).map((_, i) => s0 + wts.slice(0, i + 1).reduce((a, b) => a + b, 0) / wSum * secs * 0.95);   // typebuild drops a cut under 3 s before the end
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : 0.6 * (o.maxEndGap ?? 1.6), maxEdge: o.maxEdge ?? 0.6, maxAcross: o.maxAcross ?? 1.3, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
-        seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: plan.pace ?? o.floorPace ?? 1, sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
+        seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: +((plan.pace ?? o.floorPace ?? 1) * (1 + 0.2 * sparseBump)).toFixed(2), sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       const log = console.log, lines = []; console.log = (...a) => lines.push(a.join(" "));
       // the forced last pass rebuilds the best try: its typebuild result kept from the first time (2026-11-30, speed: floors 3 and 4
       // of v12 each built their best try twice, ~30-60 s)
@@ -326,6 +330,16 @@ function gen(o = {}) {
         rec.endGap = +tail.toFixed(2);
         if ((gap > (o.maxGap ?? 2.2) * slack || door > (o.maxDoorGap ?? 2.8) * slack || tail > (o.maxEndGap ?? 1.6) * slack) && !forced) { const over = Math.max(gap / (o.maxGap ?? 2.2), door / (o.maxDoorGap ?? 2.8), tail / (o.maxEndGap ?? 1.6)); if (over < bestOver) { bestOver = over; bestAtt = att; } if (process.env.TG_DEBUG) console.error("floor", k, "att", att, "dead time", gap.toFixed(2), "s, across the door", door.toFixed(2), "s, to its door", tail.toFixed(2), "s"); parts.length = np; restore(); continue; }
         rec.maxGap = +gap.toFixed(2); }
+      // CLICK DENSITY PER SECTION (Evgeni 2026-12-01 on v19: "some sections have almost no clicks"): each section's presses a second
+      // (its checked presses by place over its columns) against typebuild's MIN_PPS for its tier; a floor with a sparse section is
+      // tried again at a 20% busier pace (sparseBump), the least sparse kept if no try meets it (tools/clickdensity.js checks levels)
+      { const TBm = require("./typebuild.js"), info = r.spec.sectionsInfo || [], sp = r.spec.seedPresses || [], dens = [];
+        for (const si of info) { const n = sp.filter(p => p.x >= si.from * 30 && p.x < si.to * 30).length, secsI = (si.to - si.from) / 10.386, mt = (plan.modes.find(m => m.mode === si.mode) || {}).tier || tierName;
+          if (secsI > 1) dens.push({ mode: si.mode, pps: n / secsI, min: TBm.MIN_PPS[mt] ?? 0.8 }); }
+        rec.pps_sections = dens.map(d => d.mode + " " + d.pps.toFixed(2));
+        const worst = dens.reduce((a, d) => Math.max(a, d.min / Math.max(0.05, d.pps)), 0);
+        if (worst > 1 && !forced && o.minPps !== false) { if (worst < bestOver) { bestOver = worst; bestAtt = att; } sparseBump = Math.min(3, sparseBump + 1);
+          console.log(`  floor ${k + 1} try ${att + 1}: too few clicks (${rec.pps_sections.join(", ")} presses/s), next try at a busier pace`); parts.length = np; restore(); continue; } }
       rec.jumps = tks.map(t => ({ tick: t, kind: "gen", spikes: [] })); rec.repairs = rep; rec.pps = +(tks.length / ((L) / 10.386)).toFixed(2); rec.cands = att + 1;
       rec.windows = []; rec.wMed = null; rec.skips = null;
       return { rec };
