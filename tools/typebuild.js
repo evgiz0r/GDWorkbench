@@ -88,8 +88,10 @@ function rampRows(T, route) {
   const under = e ? sol.filter(q => q.r + 1 <= e[1] + 0.5) : sol;
   return Math.max(0, ...(under.length ? under : sol).map(q => q.r + 1));
 }
-function edgeGaps(inputs, w, bps) {   // seconds with no input from the section's start to its first press, from its last input to its end
-  const cs = (inputs || []).flat(); if (!cs.length) return { head: w / bps, tail: w / bps };
+function edgeGaps(inputs, w, bps, mode) {   // seconds with no input from the section's start to its first press, from its last input to its end
+  // a release is an input only where it steers (ship / wave); elsewhere only presses count (ThumperJumper v3.6: the ball's held
+  // last press ended 1.3 s before its end, but its release made the empty end read 0.4 s -- tools/clickdensity.js counts presses)
+  const cs = /^(ship|wave)$/.test(mode || "") ? (inputs || []).flat() : (inputs || []).map(q => Array.isArray(q) ? q[0] : q); if (!cs.length) return { head: w / bps, tail: w / bps };
   return { head: Math.max(0, Math.min(...cs)) / bps, tail: Math.max(0, w - Math.max(...cs)) / bps };
 }
 function spamOf(inputs, bps) {   // chains of 3 presses within SPAM_S s in a section's route ([press col, release col] pairs)
@@ -669,7 +671,7 @@ let build = function build(brief, o = {}) {
       // EMPTY ENDS (Evgeni 2026-11-29: the pause between sections "a bit too long"): the seconds with no input at the
       // section's end (and its start, after a join) count against it past EDGE_S, so a seed with gameplay up to its edges wins
       // and the no-click gap across the join (end + join + start) stays near the judge's 1.6 s (report.js DEAD_GAP)
-      const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed]) : { head: 0, tail: 0 };
+      const edges = c.ok ? edgeGaps(c.inputs, z.map[0].length, BPS[s.speed], s.mode) : { head: 0, tail: 0 };
       // across the join just before it: the previous section's empty end + the join's columns + this one's empty start, past
       // JOIN_GAP_S (a hair under the judge's 1.6 s), scored down twice as hard
       const zc = prev && c.ok ? { T: tilesOf(z.map), w: z.map[0].length, h: z.map.length } : null;
