@@ -73,27 +73,28 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 40. [play-test] g025-wgc -- 1: 1 report(s) (g025-wgc), 0 not fixed at the source; TowerOfSkill v23
 41. [play-test] g026-tgd -- 1: 1 report(s) (g026-tgd), 0 not fixed at the source; TowerOfSkill v23
 42. [play-test] section change after the music -- 1: 1 report(s) (g036-qg9), 0 not fixed at the source; ThroughHell GDWB v5.19
-43. [play-test] viewer camera / no route -- 1: 1 report(s) (g038-542), 0 not fixed at the source; GDLM 102 tower regen
-44. [thrown] seam in -- 1: 10% of 13050 seeds; my-mwzejbmf 28%, my-mwz7nxue 27%, ball 17%
-45. [need] needs landskip -- 1: 1 time(s), 2 in all; my-mwz7nxue 2
-46. [thrown] top hug -- 0.8: 8% of 13050 seeds; wave 42%, my-mwz1s7po 9%, fly 28%
-47. [thrown] tight -- 0.7: 7% of 13050 seeds; fly 52%, my-mwzejbmf 14%, my-mwz1637w 9%
-48. [thrown] flies around -- 0.6: 6% of 13050 seeds; opencube 37%, my-mwzejbmf 16%, wave 8%
-49. [thrown] lazy slide -- 0.6: 6% of 13050 seeds; my-mwz1s7po 23%, fly 74%, flappy 5%
-50. [need] needs lastclick -- 0.5: 1 time(s), 1 in all; my-mwzejbmf 1
-51. [need] needs deadend -- 0.5: 1 time(s), 1 in all; my-mwz7nxue 1
-52. [need] needs portalflat -- 0.5: 1 time(s), 1 in all; my-mwz7nxue 1
-53. [thrown] slide blocked -- 0.2: 2% of 13050 seeds; fly 23%, my-mwz1s7po 5%, flappy 8%
-54. [thrown] flat flight -- 0.2: 2% of 13050 seeds; fly 40%, flappy 6%, my-mwz1s7po 1%
-55. [thrown] needs deadend -- 0.1: 1% of 13050 seeds; my-mwz7nxue 5%, flappy 2%, my-mwz1637w 1%
-56. [thrown] needs floating -- 0.1: 1% of 13050 seeds; my-mwz1s7po 4%
-57. [thrown] needs drops -- 0: 0% of 13050 seeds; my-mwzejbmf 2%, my-mwz1637w 0%
-58. [thrown] needs landskip -- 0: 0% of 13050 seeds; my-mwz1637w 2%
-59. [thrown] fail -- 0: 0% of 13050 seeds; my-mwz1s7po 3%, my-mwz1637w 1%, wave 0%
-60. [thrown] needs portalflat -- 0: 0% of 13050 seeds; my-mwzejbmf 1%
-61. [thrown] spam -- 0: 0% of 13050 seeds; flappy 3%, wave 1%, my-mwz2haf0 3%
+43. [play-test] saw-only flying corridor -- 1: 1 report(s) (g038-7sz), 0 not fixed at the source; Clubstep GDWB
+44. [play-test] viewer camera / no route -- 1: 1 report(s) (g038-542), 0 not fixed at the source; GDLM 102 tower regen
+45. [thrown] seam in -- 1: 10% of 13050 seeds; my-mwzejbmf 28%, my-mwz7nxue 27%, ball 17%
+46. [need] needs landskip -- 1: 1 time(s), 2 in all; my-mwz7nxue 2
+47. [thrown] top hug -- 0.8: 8% of 13050 seeds; wave 42%, my-mwz1s7po 9%, fly 28%
+48. [thrown] tight -- 0.7: 7% of 13050 seeds; fly 52%, my-mwzejbmf 14%, my-mwz1637w 9%
+49. [thrown] flies around -- 0.6: 6% of 13050 seeds; opencube 37%, my-mwzejbmf 16%, wave 8%
+50. [thrown] lazy slide -- 0.6: 6% of 13050 seeds; my-mwz1s7po 23%, fly 74%, flappy 5%
+51. [need] needs lastclick -- 0.5: 1 time(s), 1 in all; my-mwzejbmf 1
+52. [need] needs deadend -- 0.5: 1 time(s), 1 in all; my-mwz7nxue 1
+53. [need] needs portalflat -- 0.5: 1 time(s), 1 in all; my-mwz7nxue 1
+54. [thrown] slide blocked -- 0.2: 2% of 13050 seeds; fly 23%, my-mwz1s7po 5%, flappy 8%
+55. [thrown] flat flight -- 0.2: 2% of 13050 seeds; fly 40%, flappy 6%, my-mwz1s7po 1%
+56. [thrown] needs deadend -- 0.1: 1% of 13050 seeds; my-mwz7nxue 5%, flappy 2%, my-mwz1637w 1%
+57. [thrown] needs floating -- 0.1: 1% of 13050 seeds; my-mwz1s7po 4%
+58. [thrown] needs drops -- 0: 0% of 13050 seeds; my-mwzejbmf 2%, my-mwz1637w 0%
+59. [thrown] needs landskip -- 0: 0% of 13050 seeds; my-mwz1637w 2%
+60. [thrown] fail -- 0: 0% of 13050 seeds; my-mwz1s7po 3%, my-mwz1637w 1%, wave 0%
+61. [thrown] needs portalflat -- 0: 0% of 13050 seeds; my-mwzejbmf 1%
+62. [thrown] spam -- 0: 0% of 13050 seeds; flappy 3%, wave 1%, my-mwz2haf0 3%
 ```
-(2026-12-02 20:17 UTC, `node tools/genissues.js write`)
+(2026-12-02 20:20 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after
