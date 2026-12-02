@@ -129,6 +129,55 @@ fail = seeds whose plan died. Minutes per section from the log's timestamps (oth
 | tower floor 2 | 12-01 03:50 | 3 | 46 | 98% | 0% | 2.6 | too easy 100%, low cps 80%, sparse 58% |
 <!-- /STATS -->
 
+## Right the first time (2026-12-02)
+
+Evgeni (2026-12-01): "generating something good ... without just generating tons and throwing". `node tools/genfirst.js
+[type ...] [--tiers ...] [--seeds 6]` makes each type x tier x seed as typebuild makes a candidate, checks it the way typebuild
+does, and scores it on the terms typebuild throws seeds for (sparse, low cps, empty end / start, too easy) plus gencheck's
+unforced share. "First try" = none of them: the seed typebuild would keep as it comes. Rows stream to its --jsonl.
+
+What moved into sectiongen (each a rule built into the piece, none a fix after it):
+- **Plan to the exit** (empty ends): ball (`rollers`) and spider plan one more move when the last kept press leaves more than
+  0.45 s; every other non-cube type gets a TAIL FILL in make(): one more input 2.4-4.6 columns from the end, kept only when a
+  hazard (forceInput) makes it needed -- a player who skips it dies.
+- **Every planned click is forced** (`forceAll`, ship / wave / ufo / spider / robot): an input whose plan still clears without
+  it gets a spike (floor / roof) or a small saw (in the air) on the path the skipping player takes, 1.4+ rows off the real path,
+  kept only when the real plan clears and the lazy one dies.
+- **Bar ship `my-mwz1s7po` busy enough** (`shipBusy`): dips (a switch and a switch back) go into its longest waits until it
+  reaches SHIP_PPS for the tier, each dip forced by forceInput. ~5 s more a ship piece.
+- **No landing skips inside the section** (`closeLandings`, stair path, staircase, opencube, my-mwz2haf0, entrance): landings
+  tools/landskip.js finds from early / late presses get a spike on that block when the plan still clears. Left: SKIPs at the
+  check level's exit join (x >= the piece's end), not in the section.
+- **Robot seam in**: an asked-for way in (`o.entry`, typebuild's matched seams) now reaches H-5 (was H-7, so a robot after a
+  high exit came in 3+ rows off: 272 of the 280 "seam in" rows in rejects.jsonl). Random ways in as before.
+
+normal / hard / insane x 6 seeds, 64 columns, first-try share (and the term that moved):
+
+| type | before | after | what moved |
+|---|---|---|---|
+| wave | 0% | 28% | empty end 83% -> 17% |
+| my-mwz1637w (stair path) | 0% | 28% | empty end 83% -> 17%; landings closed |
+| my-mwz1890c (swing) | 22% | 44% | empty end 39% -> 0 |
+| my-mwz7nxue (spider) | 17% | 39% | empty end 56% -> 17% |
+| my-mwz8kaem (ball) | 17% | 28% | empty end 67% -> 11% |
+| ball | 11% | 22% | empty end 72% -> 17% |
+| flappy (ufo) | 11% | 17% | empty end 33% -> 0 |
+| fly (ship) | 17% | 17% | unforced (fake cps) 39% -> 0; low cps left |
+| my-mwz1s7po (bar ship) | 0% | 0% | 0.81 -> 1.3 presses/s, sparse 67% -> 11%; low cps left |
+| my-mwz2haf0 | 0% | 0% | empty end 33% -> 11%; empty start left |
+| my-mwzejbmf (robot) | 44% | 44% | seam in (asked way in honoured) |
+| entrance / opencube / closecube / staircase | 0 / 33 / 11 / 11% | same | not touched |
+| **all 270 pieces** | **13%** | **21%** | **empty end 39% -> 13%** |
+
+Left, not generator bugs, to settle with Evgeni:
+- **too easy** (2+ tiers under the one asked) hits 30-70% of most types. Part of it is TYPE_EASE in sectiongen, which builds some
+  types a tier easier on purpose (fast flying modes, extreme ships) while typebuild throws seeds for exactly that. One of the
+  two should give.
+- **low cps** for ships: CPS_FLOOR (hard 1.5, insane 1.9) is above what the ship types reach (1.3) and above the official ships'
+  pace he called "ok"; a ship floor of its own is likely right.
+- Cube types (entrance, opencube, closecube, staircase, my-mwz2haf0) are unchanged here: their "empty start" is the entry
+  platform's run-up and their empty ends need flat room for the last jump (edgeFill).
+
 ## Evgeni's rating per section type (snapshot, re-rate after each round)
 
 Not a gameplay rule: where each generator stands on the date. Re-ask him after each fix round and add a row.
@@ -157,11 +206,13 @@ spider are the reference: their numbers (gencps, gencheck, genscore) are what th
       60-column piece plans only 4-5 presses.
     - Waiting 1 column gives 1.04 presses/s on every seed. But gencheck's unforced share goes 33% -> 83%: the extra
       switches are not forced (fake cps). Not kept.
-    - Next: a spike forcing each mid-corridor switch, then the shorter wait.
+    - Next: a spike forcing each mid-corridor switch, then the shorter wait. Done 2026-12-02 (`shipBusy` + `forceInput`,
+      "Right the first time" above): 0.81 -> 1.3 presses/s, unforced 0.13.
   - Robot `my-mwzejbmf`: every seed has empty ends (1.8 s) and seam in (comes in 3+ rows off). 46 of 66 are tight. Its
     "drops" were mostly read before tools/dropread.js stopped counting gravity turns.
   - Spider `my-mwz7nxue`: every seed has empty ends (1.3 s); 49 of 67 have dead ends.
   - Stair path `my-mwz1637w`: its "drops" (60 of 65) were gravity-portal turns misread as walk-offs, fixed in dropread.
-    Left: unplanned landings (28 of 65), from an early first press off the entry platform.
+    Left: unplanned landings (28 of 65), from an early first press off the entry platform. Closed inside the section since
+    2026-12-02 (`closeLandings`).
   - Empty ends is the one term every type shares. The edge fill covers cube and robot only (sectiongen `edgeFill`); the
-    flying and spider ends are next.
+    flying and spider ends are next. Done 2026-12-02 (plan to the exit + tail fill; robot seam in too).
