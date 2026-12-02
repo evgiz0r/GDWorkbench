@@ -65,7 +65,7 @@ function build(base, o = {}) {
         solution: s.solution && s.solution.events ? s.solution : { ok: false, events: [], why: "no route saved", pending: true } }); }
     else if (s.file && !entries.some(e => e.file === s.file)) { const pe = byFile(s.file), e = pe ? Object.assign({}, pe) : gdlvlEntry(s.file, null);   // its own GDLM name: the picker groups it with the level
       // an auto part with no saved route plays its no-press route (else the viewer showed only a ghost camera)
-      if (e && !(e.solution && e.solution.events)) try { const ev = require("./planned.js").plannedEvents(e.name, path.join(ROOT, s.file)); if (ev && !ev.length) e.solution = { ok: true, events: [], kind: "auto", fromPlan: true }; } catch (err) {}
+      if (e && !(e.solution && e.solution.events)) try { const R = require("./io.js").readGdlvl(path.join(ROOT, s.file)), r = require("./planned.js").plannedRoute(e.name, path.join(ROOT, s.file), R.level); if (r) e.solution = r; } catch (err) {}
       if (e) entries.push(e); }
   }
   fs.writeFileSync(path.join(out, "levels.js"), "// built by tools/levelpage.js for " + base + " -- do not edit\nwindow.GD_LEVELS = " + JSON.stringify(entries) + ";\n");
