@@ -1580,7 +1580,12 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
-    if (ONLY && !a.includes("--checks")) {   // a section swap: the level is ready now, its report comes after
+    // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
+    // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
+    // the checks run in the background (--checks waits for them, as before)
+    if (brief.session !== false) try { const wp = require("child_process").spawnSync(process.execPath, [path.join(ROOT, "tools", "wip.js"), "put", lv, "--session", brief.session || "typebuild", "--note", `built ${new Date().toISOString().slice(0, 16)} UTC${ONLY ? ", sections " + [...ONLY].join(",") : ""}; judge in the background`], { cwd: ROOT, encoding: "utf8", windowsHide: true });
+      console.log((wp.stdout || "").split("\n").filter(l => /^(wip|live):/.test(l)).join("\n") || ("wip put: " + (wp.stderr || "").slice(0, 200))); } catch (e) { console.log("wip put failed: " + e.message); }
+    if (!a.includes("--checks")) {   // the level is ready now, its report comes after
       const logDir = path.join(ROOT, "local", "logs", "typebuild_checks"); fs.mkdirSync(logDir, { recursive: true });
       const lf = path.join(logDir, PB + ".log"), fd = fs.openSync(lf, "w");
       require("child_process").spawn(process.execPath, [path.join(ROOT, "tools", "typebuild.js"), a[0], "--checks-only"], { cwd: ROOT, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();

@@ -157,7 +157,9 @@ function humanPlan(level, r, opts) {
   // a seeded route with at most 3 small repairs at joins (tools/check.js r.seeded): its presses are the generated pieces' own plans, the human
   // route ("the plan is the route", PERF.md) -- taken as it is when it clears, skips nothing and has no jump over nothing.
   // The full Hellgate's whole-level natural plan took ~45 min of a 50 min make (Evgeni 2026-11-30: "50 minutes? we aimed for 5").
-  if (r.seeded && r.seeded.repairs <= 3 && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
+  // The cap grows with the level (Evgeni 2026-12-02, "what takes so long": GDLM 103's 33 sections needed ~40 join repairs, so its make
+  // fell back to the whole-level natural plan, ~35 of its 40 min): a fifth of the pieces' presses, the route still checked below
+  if (r.seeded && r.seeded.repairs <= Math.max(3, Math.round(0.2 * (r.seeded.seeds || 0))) && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
     const q = { events: r.events, path: GD.run(w, r.events).path };
     if (clean(q) && !N(w, q.events).length) {
       if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) {}
