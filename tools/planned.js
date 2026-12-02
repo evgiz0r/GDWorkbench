@@ -60,7 +60,21 @@ function plannedEvents(name, levelFile) {
 function writeAuto(levelFile, note) {
   fs.writeFileSync(String(levelFile).replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ auto: true, planned: [], note: note || "an auto level: no press" }) + "\n");
 }
-module.exports = { plannedFor, plannedEvents, slugOf, writeAuto };
+// the viewer's route from the build's plan (Evgeni 2026-12-02 on GDLM 102 tower regen, phone viewer: "this camera bug again in
+// the tower" -- the level had no saved route, so the viewer ran it as a ghost: a straight line at the last portal's height
+// that ignores teleports and blocks, drawn through the tower's ceilings with the camera on it; TowerOfSkill had the same).
+// A level whose planned inputs clear it (one run) gets them as its route: {ok, events, kind: "human", fromPlan: true}; an
+// auto level gets no press; null when there is no plan or it dies. tools/index_levels.js and tools/levelpage.js use it.
+function plannedRoute(name, levelFile, level, GD) {
+  const ev = plannedEvents(name, levelFile);
+  if (!Array.isArray(ev)) return null;
+  if (!ev.length) return { ok: true, events: [], kind: "auto", fromPlan: true };
+  GD = GD || require("./io.js").GD;
+  const q = GD.run(GD.makeWorld(level.objects, level.header), ev);
+  if (q.dead || !(q.done || q.end && !q.end.dead && q.end.done)) return null;
+  return { ok: true, events: ev, kind: "human", fromPlan: true, why: "the build's planned presses (they clear the level)" };
+}
+module.exports = { plannedFor, plannedEvents, plannedRoute, slugOf, writeAuto };
 if (require.main === module) {
   const name = process.argv[2];
   if (!name) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 3).join("\n")); process.exit(1); }

@@ -61,7 +61,7 @@ function prepare(file, o = {}) {
   const start = (look && look.start) || GD.LOOK.headerColours(level.header);
   // GD's camera height over the run (the follow camera; static cameras are read per moment from the vfx state)
   // cam[k] = the window's bottom (lib/camera.js want(): the player's y - 205, never under the ground's rest view; flying: the band), eased as lib/vfx.js does
-  const cam = V.camY || new Float64Array(path.length); if (!V.camY) { let c = null; for (let k = 0; k < path.length; k++) { const w = CAM.want(path[k], { look: true }); c = c == null ? w : CAM.ease(c, w, 1 / TPS, path[k], true); if (k && CAM.tpJump(path[k - 1], path[k], GD)) c += CAM.TP_FOLLOW * (w - c); cam[k] = c; } }
+  const cam = V.camY || CAM.track(path, { look: true, GD });
   const isTrig = i => (V.trigIdx && V.trigIdx.has(i)) || (GD.objInfo(objs[i].id) || {}).kind === "trigger";
   const drawn = [], dyn = [], cols = new Map();
   objs.forEach((q, i) => { if (isTrig(i)) return; drawn.push(i);

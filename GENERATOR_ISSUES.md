@@ -53,56 +53,61 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 20. [play-test] palette -- 4: 1 report(s) (g035-fwp), 1 not fixed at the source; GDLM 100 clubstep
 21. [play-test] dead join into a flying mode at another height -- 4: 1 report(s) (g037-mjc), 1 not fixed at the source; GDLM 101 hellgate regen
 22. [play-test] dead time -- 4: 1 report(s) (g041-ukr), 1 not fixed at the source; GDLM 101 hellgate regen
-23. [thrown] sparse -- 3.8: 38% of 13335 seeds; my-mwz1s7po 87%, my-mwzejbmf 49%, my-mwz8kaem 69%
-24. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
-25. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
-26. [reroll] join stuck -- 3: 6 time(s), 6 in all; my-mwz1s7po 3, my-mwz7nxue 2, ball 1
-27. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
-28. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
-29. [thrown] seam out -- 1.5: 15% of 13335 seeds; wave 39%, ball 19%, my-mwz7nxue 21%
-30. [need] needs lastclick -- 1.5: 3 time(s), 3 in all; my-mwzejbmf 2, wave 1
-31. [need] needs deadend -- 1.5: 3 time(s), 3 in all; my-mwz7nxue 2, my-mwz1637w 1
-32. [need] needs portalflat -- 1.5: 3 time(s), 3 in all; my-mwz7nxue 2, my-mwz1s7po 1
-33. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
-34. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
-35. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
-36. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
-37. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
-38. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
-39. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
-40. [play-test] g015 -- 1: 1 report(s) (g015), 0 not fixed at the source; ThroughHell v5.15
-41. [play-test] g016 -- 1: 1 report(s) (g016), 0 not fixed at the source; ThroughHell v5.16 build
-42. [play-test] g021-i47 -- 1: 1 report(s) (g021-i47), 0 not fixed at the source; TowerOfSkill
-43. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
-44. [play-test] g025-wgc -- 1: 1 report(s) (g025-wgc), 0 not fixed at the source; TowerOfSkill v23
-45. [play-test] g026-tgd -- 1: 1 report(s) (g026-tgd), 0 not fixed at the source; TowerOfSkill v23
-46. [play-test] section change after the music -- 1: 1 report(s) (g036-qg9), 0 not fixed at the source; ThroughHell GDWB v5.19
-47. [play-test] start ramp over the play -- 1: 1 report(s) (g038-5yv), 0 not fixed at the source; GDLM 101 hellgate regen
-48. [play-test] portal covered by blocks -- 1: 1 report(s) (g039-s8t), 0 not fixed at the source; GDLM 101 hellgate regen
-49. [play-test] saw inside a structure -- 1: 1 report(s) (g040-nk9), 0 not fixed at the source; GDLM 101 hellgate regen
-50. [play-test] holes in structures -- 1: 1 report(s) (g042-nep), 0 not fixed at the source; GDLM 101 hellgate regen
-51. [play-test] short gravity flip -- 1: 1 report(s) (g043-s09), 0 not fixed at the source; GDLM 101 hellgate regen
-52. [play-test] wave too open -- 1: 1 report(s) (g044-u9v), 0 not fixed at the source; GDLM 101 hellgate regen
-53. [play-test] slide-safe ground unreadable -- 1: 1 report(s) (g046-zsg), 0 not fixed at the source; GDLM 101 hellgate regen
-54. [play-test] hazard scatter -- 1: 1 report(s) (g047-54h), 0 not fixed at the source; GDLM 101 hellgate regen
-55. [play-test] late presses in the route -- 1: 1 report(s) (g048-ly3), 0 not fixed at the source; GDLM 101 hellgate regen
-56. [thrown] seam in -- 1: 10% of 13335 seeds; my-mwzejbmf 27%, my-mwz7nxue 28%, ball 18%
-57. [need] needs landskip -- 1: 1 time(s), 2 in all; my-mwz7nxue 2
-58. [need] needs slides -- 1: 2 time(s), 2 in all; wave 1, my-mwz7nxue 1
-59. [thrown] tight -- 0.8: 8% of 13335 seeds; my-mwzejbmf 15%, fly 52%, my-mwz1637w 9%
-60. [thrown] top hug -- 0.8: 8% of 13335 seeds; wave 42%, my-mwz1s7po 9%, fly 28%
-61. [thrown] lazy slide -- 0.6: 6% of 13335 seeds; my-mwz1s7po 22%, fly 74%, flappy 5%
-62. [thrown] flies around -- 0.5: 5% of 13335 seeds; opencube 37%, my-mwzejbmf 16%, wave 8%
-63. [need] needs drops -- 0.5: 1 time(s), 1 in all; my-mwzejbmf 1
-64. [thrown] slide blocked -- 0.2: 2% of 13335 seeds; fly 23%, my-mwz1s7po 5%, flappy 8%
-65. [thrown] flat flight -- 0.2: 2% of 13335 seeds; fly 40%, flappy 6%, my-mwz1s7po 1%
-66. [thrown] needs deadend -- 0.1: 1% of 13335 seeds; my-mwz7nxue 7%, flappy 2%, my-mwz1637w 1%
-67. [thrown] fail -- 0.1: 1% of 13335 seeds; my-mwz1s7po 3%, my-mwz1637w 2%, wave 0%
-68. [thrown] needs floating -- 0.1: 1% of 13335 seeds; my-mwz1s7po 6%
-69. [thrown] needs drops -- 0: 0% of 13335 seeds; my-mwzejbmf 3%, my-mwz1637w 0%
-70. [thrown] needs landskip -- 0: 0% of 13335 seeds; my-mwz1637w 2%
-71. [thrown] needs portalflat -- 0: 0% of 13335 seeds; my-mwzejbmf 1%
-72. [thrown] spam -- 0: 0% of 13335 seeds; flappy 3%, wave 1%, my-mwz2haf0 3%
+23. [play-test] seam drops to the ground -- 4: 1 report(s) (g039-4mh), 1 not fixed at the source; Clubstep GDWB
+24. [play-test] follow portal into a ground mode -- 4: 1 report(s) (g040-hn3), 1 not fixed at the source; Clubstep GDWB
+25. [play-test] too-open flying corridor -- 4: 1 report(s) (g041-ojh), 1 not fixed at the source; Clubstep GDWB
+26. [thrown] sparse -- 3.8: 38% of 13335 seeds; my-mwz1s7po 87%, my-mwzejbmf 49%, my-mwz8kaem 69%
+27. [play-test] patch blocks -- 3: 1 report(s) (g007), 1 not fixed at the source; short Hellgate copy
+28. [play-test] corridor room -- 3: 3 report(s) (g021-3ck, g023-z7a, g024-y30), 0 not fixed at the source; Hellgate v5.17, tower / Hellgate (after the corridor change)
+29. [reroll] join stuck -- 3: 6 time(s), 6 in all; my-mwz1s7po 3, my-mwz7nxue 2, ball 1
+30. [play-test] empty transitions -- 2: 1 report(s) (g006), 1 not fixed at the source; TowerOfSkill v19
+31. [play-test] ending -- 2: 2 report(s) (g013, g045-4bw), 0 not fixed at the source; ThroughHell v5.13, GDLM 101 hellgate regen
+32. [thrown] seam out -- 1.5: 15% of 13335 seeds; wave 39%, ball 19%, my-mwz7nxue 21%
+33. [need] needs lastclick -- 1.5: 3 time(s), 3 in all; my-mwzejbmf 2, wave 1
+34. [need] needs deadend -- 1.5: 3 time(s), 3 in all; my-mwz7nxue 2, my-mwz1637w 1
+35. [need] needs portalflat -- 1.5: 3 time(s), 3 in all; my-mwz7nxue 2, my-mwz1s7po 1
+36. [play-test] black slots -- 1: 1 report(s) (g002), 0 not fixed at the source; ThumperJumper v3.3
+37. [play-test] off-grid blocks -- 1: 1 report(s) (g003), 0 not fixed at the source; ThroughHell (Hellgate)
+38. [play-test] end sign -- 1: 1 report(s) (g005), 0 not fixed at the source; ThroughHell v5.13
+39. [play-test] spikes on slopes -- 1: 1 report(s) (g009), 0 not fixed at the source; ThumperJumper
+40. [play-test] seams -- 1: 1 report(s) (g010), 0 not fixed at the source; 
+41. [play-test] respawn run-in -- 1: 1 report(s) (g011), 0 not fixed at the source; TowerOfSkill v21
+42. [play-test] fly corridor room -- 1: 1 report(s) (g012), 0 not fixed at the source; TowerOfSkill v21
+43. [play-test] g015 -- 1: 1 report(s) (g015), 0 not fixed at the source; ThroughHell v5.15
+44. [play-test] g016 -- 1: 1 report(s) (g016), 0 not fixed at the source; ThroughHell v5.16 build
+45. [play-test] g021-i47 -- 1: 1 report(s) (g021-i47), 0 not fixed at the source; TowerOfSkill
+46. [play-test] speed -- 1: 1 report(s) (g022-dxa), 0 not fixed at the source; ThumperJumper
+47. [play-test] g025-wgc -- 1: 1 report(s) (g025-wgc), 0 not fixed at the source; TowerOfSkill v23
+48. [play-test] g026-tgd -- 1: 1 report(s) (g026-tgd), 0 not fixed at the source; TowerOfSkill v23
+49. [play-test] section change after the music -- 1: 1 report(s) (g036-qg9), 0 not fixed at the source; ThroughHell GDWB v5.19
+50. [play-test] start ramp over the play -- 1: 1 report(s) (g038-5yv), 0 not fixed at the source; GDLM 101 hellgate regen
+51. [play-test] portal covered by blocks -- 1: 1 report(s) (g039-s8t), 0 not fixed at the source; GDLM 101 hellgate regen
+52. [play-test] saw inside a structure -- 1: 1 report(s) (g040-nk9), 0 not fixed at the source; GDLM 101 hellgate regen
+53. [play-test] holes in structures -- 1: 1 report(s) (g042-nep), 0 not fixed at the source; GDLM 101 hellgate regen
+54. [play-test] short gravity flip -- 1: 1 report(s) (g043-s09), 0 not fixed at the source; GDLM 101 hellgate regen
+55. [play-test] wave too open -- 1: 1 report(s) (g044-u9v), 0 not fixed at the source; GDLM 101 hellgate regen
+56. [play-test] slide-safe ground unreadable -- 1: 1 report(s) (g046-zsg), 0 not fixed at the source; GDLM 101 hellgate regen
+57. [play-test] hazard scatter -- 1: 1 report(s) (g047-54h), 0 not fixed at the source; GDLM 101 hellgate regen
+58. [play-test] late presses in the route -- 1: 1 report(s) (g048-ly3), 0 not fixed at the source; GDLM 101 hellgate regen
+59. [play-test] saw-only flying corridor -- 1: 1 report(s) (g038-7sz), 0 not fixed at the source; Clubstep GDWB
+60. [play-test] viewer camera / no route -- 1: 1 report(s) (g038-542), 0 not fixed at the source; GDLM 102 tower regen
+61. [thrown] seam in -- 1: 10% of 13335 seeds; my-mwzejbmf 27%, my-mwz7nxue 28%, ball 18%
+62. [need] needs landskip -- 1: 1 time(s), 2 in all; my-mwz7nxue 2
+63. [need] needs slides -- 1: 2 time(s), 2 in all; wave 1, my-mwz7nxue 1
+64. [thrown] tight -- 0.8: 8% of 13335 seeds; my-mwzejbmf 15%, fly 52%, my-mwz1637w 9%
+65. [thrown] top hug -- 0.8: 8% of 13335 seeds; wave 42%, my-mwz1s7po 9%, fly 28%
+66. [thrown] lazy slide -- 0.6: 6% of 13335 seeds; my-mwz1s7po 22%, fly 74%, flappy 5%
+67. [thrown] flies around -- 0.5: 5% of 13335 seeds; opencube 37%, my-mwzejbmf 16%, wave 8%
+68. [need] needs drops -- 0.5: 1 time(s), 1 in all; my-mwzejbmf 1
+69. [thrown] slide blocked -- 0.2: 2% of 13335 seeds; fly 23%, my-mwz1s7po 5%, flappy 8%
+70. [thrown] flat flight -- 0.2: 2% of 13335 seeds; fly 40%, flappy 6%, my-mwz1s7po 1%
+71. [thrown] needs deadend -- 0.1: 1% of 13335 seeds; my-mwz7nxue 7%, flappy 2%, my-mwz1637w 1%
+72. [thrown] fail -- 0.1: 1% of 13335 seeds; my-mwz1s7po 3%, my-mwz1637w 2%, wave 0%
+73. [thrown] needs floating -- 0.1: 1% of 13335 seeds; my-mwz1s7po 6%
+74. [thrown] needs drops -- 0: 0% of 13335 seeds; my-mwzejbmf 3%, my-mwz1637w 0%
+75. [thrown] needs landskip -- 0: 0% of 13335 seeds; my-mwz1637w 2%
+76. [thrown] needs portalflat -- 0: 0% of 13335 seeds; my-mwzejbmf 1%
+77. [thrown] spam -- 0: 0% of 13335 seeds; flappy 3%, wave 1%, my-mwz2haf0 3%
 ```
 (2026-12-02 20:27 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->

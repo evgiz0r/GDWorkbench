@@ -7,6 +7,7 @@
 // move / add taps around it that rejoin the route, judged by the windows and the joint chance) and saves the route when
 // it got easier and still clears every portal. What stays under the floor is listed: a physics lead or a path the local
 // search cannot reach (a different branch further back). Steering inputs (ship / wave / swing) are not re-searched.
+// Every level: the WIDEN (8) tightest jumps are re-searched too, whatever the floor (2026-12-02, ToE 0:55); ship legs under 100 ms are merged like the wave's.
 // Also holdable staircases (--fix folds each run of cube taps a hold takes into one hold: lib/difficulty.js holdRoute,
 // Evgeni 2026-11-29 "fake" busiest cards; --fix keeps it when the route still clears every portal). And wave jitter (legs under 100 ms; --fix merges them, lib/natural.js mergeLegs). Windows are cached in local/mains/windows/ keyed by route + physics + windows commits. DIFFICULTY.md "Too tight for
 // the level". tools/mains.js runs --fix after every job it does.
@@ -20,6 +21,8 @@ const ROOT = path.join(__dirname, ".."), TPS = GD.PHYS.TPS;
 // time limits (Evgeni 2026-11-30: "7+ hours???" -- a --fix on Fingerdash held a heavy slot 7 h): 3 min a spot (the stuck-spot
 // rule), 20 min for a level's whole re-search; a spot past it is listed as stuck, the route kept as it was there
 const SPOT_MS = 180000, TOTAL_MS = 20 * 60000;
+// the tightest WIDEN jump presses are re-searched on every level, up to WIDEN_MS (2026-12-02)
+const WIDEN = 8, WIDEN_MS = 250;
 const FLOOR = { Easy: 100, Normal: 100, Hard: 90, Harder: 80, Insane: 60, Demon: 30 };
 const tag = n => String(n).padStart(2, "0");
 const msOf = ticks => ticks * 1000 / TPS;
@@ -58,7 +61,11 @@ function check(n, opts) {
   // the search reaches past the floor: every press under SEARCH ms (100, Demon 60) gets its local re-search, and a change is kept
   // only when it is easier -- Evgeni 2026-11-28 on Electrodynamix's UFO (83 ms, over the Insane floor): "not clicking and clicking
   // later is a bit easier, merging into the same path"
-  const search = Math.max(floor, face === "Demon" ? 60 : 100);
+  // ... and the WIDEN tightest jump presses of every level are always re-searched, whatever the floor (Evgeni 2026-12-02 on
+  // Theory of Everything's 67 ms UFO click at 0:55: "there are better timings there to do") -- the card's "tightest jump" and
+  // the score are only true on the most forgiving route; a change is kept only where the tightest press there opens up
+  const jumpMs = acts.filter(x => x.type !== "release" && !/ship|wave|swing/.test(x.mode)).map(x => x.ms).sort((p, q) => p - q);
+  const search = Math.min(WIDEN_MS, Math.max(floor, face === "Demon" ? 60 : 100, jumpMs.length ? jumpMs[Math.min(WIDEN, jumpMs.length) - 1] + 0.5 : 0));
   if (opts.fix && acts.some(a => a.type !== "release" && a.ms < search)) {
     const res = GD.easierRoute(w, events, acts, { below: search, lenient: true, spotMs: SPOT_MS, totalMs: TOTAL_MS, debug: opts.debug ? m => console.log("   " + m) : null });
     stuck = (res.log || []).filter(x => x.stuck);
@@ -77,8 +84,9 @@ function check(n, opts) {
   // blast processing now?" -- 8 inputs 17-33 ms apart where one hold slides along the roof). --fix merges them (lib/natural.js
   // mergeLegs: a whole run of short legs, then pairs) and keeps the route when it still clears every portal with fewer
   const N = require("../lib/natural.js");
-  const jitter = evs => N.routeCheck(w, evs, L.objects).filter(x => x.mode === "wave" && x.shortLegs)
-    .map(x => ({ legs: x.shortLegs, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1) }));
+  // ship too (2026-12-02, Hexagon Force's ship: 67 presses in 5 s): its sub-100 ms legs are merged the same way
+  const jitter = evs => N.routeCheck(w, evs, L.objects).filter(x => (x.mode === "wave" && x.shortLegs) || (x.mode === "ship" && x.shipShort))
+    .map(x => ({ mode: x.mode, legs: x.shortLegs || x.shipShort, from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1) }));
   const legs = j => j.reduce((m, x) => m + x.legs, 0);
   const jBefore = jitter(events);
   let jAfter = jBefore;
@@ -116,7 +124,7 @@ function check(n, opts) {
     stuck: stuck.map(x => ({ ms: Math.round(x.was), block: +(x.x / 30).toFixed(1), why: x.why })), secs: T };
 }
 
-module.exports = { check, FLOOR };
+module.exports = { check, FLOOR, WIDEN, WIDEN_MS };
 if (require.main === module) {
   const a = process.argv.slice(2), ns = a.filter(x => /^\d+$/.test(x)).map(Number), list = ns.length ? ns : Array.from({ length: 22 }, (_, i) => i + 1);
   const opts = { fix: a.includes("--fix"), coins: a.includes("--coins"), debug: a.includes("--debug") };
@@ -134,8 +142,8 @@ if (require.main === module) {
     for (const f of r.fixed || []) console.log(`     re-routed block ${(f.x / 30).toFixed(1)} (${Math.round(f.was)} ms): ${f.why}`);
     if (r.held) console.log(`     holds: ${r.held} cube taps folded into holds (staircases a person holds)`);
     const wj = r.waveJitter;
-    if (wj && wj.before) console.log(`     wave jitter: ${wj.before} legs under 100 ms` + (opts.fix ? `, ${wj.after} left` : "") +
-      (wj.where.length ? " -- " + wj.where.map(x => `${x.legs} in blocks ${x.from}-${x.to}`).join("; ") : ""));
+    if (wj && wj.before) console.log(`     fly jitter (wave / ship): ${wj.before} legs under 100 ms` + (opts.fix ? `, ${wj.after} left` : "") +
+      (wj.where.length ? " -- " + wj.where.map(x => `${x.legs} ${x.mode} in blocks ${x.from}-${x.to}`).join("; ") : ""));
   }
   fs.mkdirSync(path.join(ROOT, "local", "mains"), { recursive: true });
   // one row per level, kept across runs (a run on one level used to wipe the others')
