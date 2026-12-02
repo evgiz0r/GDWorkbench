@@ -179,6 +179,20 @@ I): the level's numbers, clicks and marks list in a side panel; from 1100 px wid
 it. Notices float at the bottom so they never resize the level. Test: `node tests/viewer_fit.js` (1920x1080, 1366x768,
 1280x720, a phone).
 
+## The camera is GD's, at every moment; a planned level is never a ghost (2026-12-02)
+
+Evgeni on GDLM 102 tower regen in the phone viewer: "this camera bug again in the tower" (TowerOfSkill had it too). Two causes:
+- **No route in viewer/levels.js.** towerlab (and other builders) write a `.planned.json`, not a solve; tools/index_levels.js used a
+  plan only for auto levels, and the page does not solve a 3000+ object level, so it ran a ghost: a straight line at the last
+  portal's height that ignores teleports and blocks, drawn through the tower's ceilings. Now index_levels (and levelpage.js) give
+  every level its build's planned presses as the route when they clear it (tools/planned.js `plannedRoute`, one run).
+- **The camera eased frame to frame** from wherever the last drawn frame was, so after a seek or a door it sat floors below the
+  player and climbed for seconds, and it never took the level's camera offsets (1916: the tower's door pulses and zoom
+  centring). With a route the camera is now `lib/camera.js` `track()` of the whole run (the eased follow / band camera with
+  GD's teleport follow; the same function tools/sceneview.js and every framing check use) plus the offset. Ghosts and your
+  live play keep the old easing.
+Test: `node tests/viewer_routes.js` (no levels/ entry ghosts when its plan clears; the viewer uses the track).
+
 ## Layout on the PC (2026-11-25)
 
 The user: "i want the ui more in the middle", "its way too stuck to the top, and the top ui hides the level a bit", "all

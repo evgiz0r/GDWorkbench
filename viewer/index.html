@@ -2276,6 +2276,16 @@ function draw() {
   if (s0.ghost && !MAPCAM && L.level.objects.length > 50) { const cy = contentY(L, s.x + 0.4 * W / scale); if (cy != null && cy > 30 * 6) want = Math.max(0, cy - 0.45 * groundY / scale); }
   if (MAPCAM) { scale = MAPCAM.scale; camX = MAPCAM.x; camY = MAPCAM.y; groundY = MAPCAM.groundY; } else
   if (SHOOT && !window.SHOOT_VIDEO) camY = want + (LS && LS.camOff ? LS.camOff[1] : 0); else
+  // a route (not a ghost, not your live play): the camera GD shows at this tick, from the whole run (lib/camera.js track: the
+  // eased follow, the teleport follow) plus the level's camera offset (1916) -- the same at any moment, after a seek or a door
+  // (Evgeni 2026-12-02 on GDLM 102: "this camera bug again in the tower": the view eased from wherever it had been and sat
+  // floors under the player after each door, and it never took the offsets the tower puts there)
+  if (GD.CAM.track && !s0.ghost && !(PLAY && PLAY.on) && L.path.length > 1) {
+    const key = [!!LS, Math.round(H / scale), Math.round((H - groundY) / scale), L.path.length].join(",");
+    if (!L.camTrack || L.camTrack.key !== key || L.camTrack.path !== L.path) L.camTrack = { key, path: L.path, y: GD.CAM.track(L.path, { look: !!LS, viewH: H / scale, below: (H - groundY) / scale, GD: { worldXY: q => [q.x, q.y] } }) };   /* the path is in world x, y already */
+    const T = L.camTrack.y, k1 = Math.min(k + 1, T.length - 1);
+    camY = T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0);
+  } else
   camY = GD.CAM.ease(camY, want, drawDt, s, !!LS); // measured rates (lib/camera.js), at any frame rate
   // a static camera (1914, lib/vfx.js st.static): the view centred on its aim, eased from where the view was (the follow
   // camera for the first one); GD holds it there until another one pans on
