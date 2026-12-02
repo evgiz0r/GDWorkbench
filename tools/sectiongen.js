@@ -1990,7 +1990,10 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     // a gravity portal on this jump: into upside down from the 2nd platform on (not in the last 24 columns), back again
     // after 2+ hanging ones, and always back before the end (the join after is the right way up)
     const hanging = plats.filter(P => P.s < 0).length, nHang = (() => { let n = 0; for (let i = plats.length - 1; i >= 0 && plats[i].s < 0; i--) n++; return n; })();
-    const flip = gv > 0 ? plats.length >= 2 && !hanging && p < W - 26 && R.chance(pRev) : nHang >= 2 && (R.chance(0.5) || p > W - 24) || nHang >= 1 && p > W - 18;
+    // an upside-down stretch is worth its two portals only when it LASTS (Evgeni 2026-12-02 on GDLM 101's robot: "no need to
+    // [gravity] portal", twice -- a flip and back over one hanging platform, ~1 s): in only with 40+ columns left, back after 3+
+    // hanging platforms (GENERATOR_ISSUES g043; tools/reverseplay.js shortFlips, rules.js "short flip")
+    const flip = gv > 0 ? plats.length >= 2 && !hanging && p < W - 40 && R.chance(pRev) : nHang >= 3 && (R.chance(0.5) || p > W - 24) || nHang >= 1 && p > W - 18;
     let portal = null, path0 = q(withSpikes(), ps).path.filter(pt => pt[0] > p);
     if (flip) { const wasRev = rev; rev = true;
       // the portal where the arc is ~1.5-2.5 columns after the take-off, kept clear of blocks
@@ -2514,6 +2517,62 @@ function withOrbs(key, r, LC, amount, seed) { const Rp = rng(((seed) * 6271 + 29
     if (!won) { if (dbg) console.error("orb after", c0, "none:", why); continue; }
     r.map = won.m; r.presses = won.ps; path = won.zc.path || q(r, { every: 1 }).path; n++; lastOrb = won.tap; i++; }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; r.orbs = n; } }
+// ORB CLICKS (Evgeni 2026-12-02: "the no orb play is really felt"; "any click could be orb, or a click in the air for some
+// kind of orb"; "we can start with yellow and then blue"). Every generator, after its plan clears: some of its clicks become
+// orb clicks. Two moves, each kept only when the plan still clears, the run stays on the map, the orb sits in the open, and
+// the orb is NEEDED:
+//   swap  -- an orb where the player is at a planned press (the press stays): needed = the same presses with no orb die;
+//   air   -- an orb on the path between two presses and a tap there (a hold is split round it): needed = leaving that tap
+//            out dies. The next tap may go (the orb carries what it was for), the later presses stay where they were.
+// opts.orbs = how many orb clicks per 10 columns (typebuild sets it by tier); kinds by mode from tools/orbmatrix.js.
+const ORB_KINDS = { Y: "yellow orb", B: "blue orb" };
+function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((seed) * 5167 + 41) >>> 0), H = r.map.length, W = r.map[0].length;
+  const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
+  const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], st = (p) => Array.isArray(p) ? p[0] : p;
+  const ks = kinds.filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
+  const want = Math.max(1, Math.round(amount * W / 10)), put = (m, c, row, k) => { const n = m.slice(); n[H - 1 - row] = n[H - 1 - row].slice(0, c) + k + n[H - 1 - row].slice(c + 1); return n; };
+  const open = (m, c, row) => { if (row < 1 || row > H - 2 || c < 2 || c > W - 9) return false; if (![-1, 0, 1].every(dc => at(m, c + dc, row) === ".")) return false;
+    for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vioqsYBEOFQMJKGN]/.test(at(m, c + dc, row + dr))) return false; return true; };
+  // a tap at column t into the plan: taps stay numbers; in a hold mode a hold over t is split (let go a little before, pressed
+  // again at the orb), else a short hold
+  const holdMode = r.presses.some(Array.isArray), addTap = (ps, t) => { if (!holdMode) return ps.concat([t]).sort((a, b) => st(a) - st(b));
+    const out = []; let done = false; for (const p of ps) { if (Array.isArray(p) && p[0] < t - 0.3 && p[1] > t + 0.05) { out.push([p[0], +(t - 0.15).toFixed(2)], [t, p[1]]); done = true; } else out.push(p); }
+    if (!done) out.push([t, +(t + 0.25).toFixed(2)]); return out.sort((a, b) => st(a) - st(b)); };
+  let cur = q(r, { every: 2 }), n = 0, lastOrb = -99, tries = 0; if (!cur.ok || !cur.path) return 0;
+  // the piece leaves as it did (its exit is the next join's contract): the path over the last 2 columns within half a row
+  const tail = p => p.filter(x => x[0] > W - 2 && x[0] <= W), tail0 = tail(cur.path), sameExit = p => { const t = tail(p);
+    return t.length >= tail0.length - 1 && tail0.every(a => { const b = t.find(x => Math.abs(x[0] - a[0]) < 0.3); return b && Math.abs(b[1] - a[1]) < 0.5; }); };
+  const order = r.presses.map((p, i) => i).sort(() => Rp() - 0.5);
+  for (const i of order) { if (n >= want || tries > 40) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
+    if (c0 < 2 || c0 > W - 8 || Math.abs(c0 - lastOrb) < 4 || r.map.some(l => /[YBEOF]/.test(l.slice(Math.max(0, Math.floor(c0) - 3), Math.floor(c0) + 4)))) continue;
+    const path = cur.path, kOrder = ks.slice().sort(() => Rp() - 0.5), cand = [];
+    // air: on the path between this press and the next, past its top first
+    const nx = r.presses.map(st).filter(x => x > c0 + 0.5).sort((a, b) => a - b)[0] ?? W - 6, arc = path.filter(x => x[0] > c0 + 1 && x[0] < nx - 0.5);
+    if (arc.length > 2) { let pk = 0; for (let j = 1; j < arc.length; j++) if (Math.abs(arc[j][1] - arc[0][1]) > Math.abs(arc[pk][1] - arc[0][1])) pk = j;
+      // the top of the arc (a cube / robot jump: an orb there throws it on over what the next ground jump was for), the
+      // furthest point from where it took off (a flip mode's far side), the middle
+      let hi = 0; for (let j = 1; j < arc.length; j++) if (arc[j][1] > arc[hi][1]) hi = j;
+      for (const x of [arc[hi], arc[Math.min(arc.length - 1, hi + 2)], arc[pk], arc[Math.floor(arc.length / 2)], arc[Math.min(arc.length - 1, pk + 2)]]) cand.push({ c: Math.floor(x[0]), row: Math.round(x[1]), t: +(Math.floor(x[0]) + 0.5).toFixed(2) }); }
+    const seen = new Set();
+    cands: for (const cd0 of cand) for (const k of kOrder) { const cd = cd0, kk = cd.c + "," + cd.row + k; if (seen.has(kk) || !open(r.map, cd.c, cd.row)) continue; seen.add(kk); tries++;
+      const m = put(r.map, cd.c, cd.row, k); let ok = null;
+      { const base = addTap(r.presses, cd.t), nxi = base.findIndex(x => st(x) > cd.t + 0.3 && !Array.isArray(x));
+        // the later presses as they were; the next tap left out (the orb carries it); or the next press re-timed (an orb's
+        // throw differs from the move it sits in -- ball, spider, robot, ship: the next landing comes earlier or later)
+        const nxa = base.findIndex(x => st(x) > cd.t + 0.3), vars = [base, nxi >= 0 ? base.filter((_, j) => j !== nxi) : null];
+        if (nxa >= 0) for (const d of [-0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.5, 1.5]) { const x = base[nxa], v = base.slice();
+          v[nxa] = Array.isArray(x) ? [+(x[0] + d).toFixed(2), Math.max(+(x[0] + d + 0.1).toFixed(2), x[1])] : +(x + d).toFixed(2);
+          if (st(v[nxa]) > cd.t + 0.2 && (nxa + 1 >= v.length || st(v[nxa]) < st(v[nxa + 1]) - 0.2)) vars.push(v); }
+        for (const ps of vars) { if (!ps) continue;
+          const zc = q(Object.assign({}, r, { map: m, presses: ps }), { every: 2 }); if (!zc.ok || zc.path.some(([, y]) => y > H - 0.4) || !sameExit(zc.path)) { if (process.env.ORBDBG) console.error("orb", k, cd.c, cd.row, zc.ok ? "offmap" : "dies " + zc.dieCol + " " + zc.why); continue; }
+          // ignoring the orb = not pressing at it: a tap left out, a split hold held through (an orb takes a fresh press only)
+          let without = ps.filter(x => x !== cd.t); if (holdMode) { without = []; for (const x of ps) { const l = without[without.length - 1];
+            if (Array.isArray(x) && Math.abs(x[0] - cd.t) < 0.01) { if (l && Array.isArray(l) && Math.abs(l[1] - (cd.t - 0.15)) < 0.02) without[without.length - 1] = [l[0], x[1]]; } else without.push(x); } }
+          if (q(Object.assign({}, r, { map: m, presses: without }), {}).ok) continue;   // the orb tap is needed
+          if (q(Object.assign({}, r, { presses: ps }), {}).ok) continue;   // and the orb itself (the same presses with no orb die)
+          ok = { m, ps, zc, at: cd.t }; break; } }
+      if (ok) { r.map = ok.m; r.presses = ok.ps; cur = ok.zc; n++; lastOrb = ok.at; (r.orbClicks = r.orbClicks || []).push({ c: cd.c, row: cd.row, kind: k }); break cands; } } }
+  if (n) { const c = q(r, {}); if (c.path) r.path = c.path; } return n; }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 ? "#" : y >= H ? "." : r.map[H - 1 - y][c];
   const set = (m, c, y, ch) => { const li = H - 1 - y; m[li] = m[li].slice(0, c) + ch + m[li].slice(c + 1); };
@@ -2836,6 +2895,39 @@ function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD =
     presses: (q.presses || []).map(p => Array.isArray(p) ? p.map(x => +(x + LEAD).toFixed(4)) : +(p + LEAD).toFixed(4)),
     path: (q.path || []).map(([c, r]) => [+(c + LEAD).toFixed(2), +(H - 1 - r).toFixed(2)]) }); }
 const OPEN_FLY = new Set(["ship", "wave", "ufo", "swing", "robot"]);
+// HAZARDS IN PATTERNS, NOT SCATTER (Evgeni 2026-12-02 on GDLM 101's ball, 21.5 s: "prertty ugle structuring. we want some
+// patterns instead of randomness. 1 pike 1 saw, 2 spikes 2 saws , 1-2-3-3-2-1 ... this looks very bad especially in a pattern we
+// dont play"): every run of 4+ cells along a roof's underside or a floor's top that holds hazards and lies 2+ rows off the
+// planned path (so it is dressing, not play) is drawn again as a pattern with about the same density -- full, groups
+// 1-2-3-3-2-1 with one gap between them, or every other cell -- centred in the run; a run with saws or small spikes alternates
+// spike / saw groups (^ / o under a floor top is a spike, a small saw "s" on it). The piece is checked after it (make()).
+// GENERATOR_ISSUES g046; tools/hazpattern.js finds scatter on a finished level.
+function hazPattern(map, path) {
+  const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c];
+  const near = new Set(); for (const p of path || []) { const c0 = Math.floor(p[0]); for (let c = c0 - 1; c <= c0 + 2; c++) for (let d = -1; d <= 1; d++) near.add(c + "," + Math.round(p[1] + d)); }
+  if (!path || !path.length) return map;
+  let changed = 0;
+  for (const [hz, back] of [["^", -1], ["v", 1]]) for (let r = 0; r < H; r++) { let c = 0;
+    while (c < W) { const ok = q => at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
+      if (!ok(c)) { c++; continue; } let e = c; while (e + 1 < W && ok(e + 1)) e++;
+      const L = e - c + 1, n = [...Array(L)].filter((_, i) => at(c + i, r) !== ".").length;
+      const saws = [...Array(L)].map((_, i) => at(c + i, r)).filter(ch => ch === "q" || ch === "s"), saw = saws.length ? (saws.filter(x => x === "q").length >= saws.length / 2 ? "q" : "s") : null;
+      if (L >= 4 && n >= 1) { const d = n / L; let pat;
+        if (d >= 0.7) pat = Array(L).fill(1);
+        else { // symmetric group sequences (1-2-3-3-2-1, 1-2-3-2-1, 2-2, ...) with gaps of 1 (2 when sparse), whole ones only, the
+          // one closest to the run's density, centred
+          let best = null;
+          for (const G of [[1, 2, 3, 3, 2, 1], [1, 2, 3, 2, 1], [1, 2, 2, 1], [1, 3, 1], [2, 3, 2], [2, 2], [3, 3], [1, 1], [1], [2], [3]]) for (const gap of [1, 2, 3]) for (let rep = 1; rep <= 8; rep++) {
+            const seq = []; for (let k = 0; k < rep; k++) for (const gsz of G) { if (seq.length) for (let i = 0; i < gap; i++) seq.push(0); for (let i = 0; i < gsz; i++) seq.push(1); }
+            if (seq.length > L) break; const dd = seq.filter(Boolean).length / L, sc = Math.abs(dd - d) + 0.02 * (L - seq.length) / L;
+            if (!best || sc < best.sc) best = { sc, seq }; }
+          const pad = L - best.seq.length; pat = Array(Math.floor(pad / 2)).fill(0).concat(best.seq, Array(Math.ceil(pad / 2)).fill(0)); }
+        // with saws in the run: spike groups and saw groups take turns (1 spike 1 saw, 2 spikes 2 saws ...)
+        let grp = 0; for (let i = 0; i < L; i++) { if (i && pat[i] && !pat[i - 1]) grp++;
+          const want = !pat[i] ? "." : saw && grp % 2 ? saw : hz; if (g[H - 1 - r][c + i] !== want) { g[H - 1 - r][c + i] = want; changed++; } } }
+      c = e + 1; } }
+  return changed ? g.map(l => l.join("")) : map;
+}
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
@@ -2997,6 +3089,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (q && q.map && !q.dual && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
@@ -3085,6 +3178,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // tools/orbmatrix.js works(mode, thing): the wave ignores jump orbs and jump pads (knowledge/orb_modes.json)
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
@@ -3357,7 +3451,7 @@ function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at
     if (edge) out.push([c, r]); }
   return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

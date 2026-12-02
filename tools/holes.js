@@ -12,12 +12,16 @@ function check(level, o = {}) {
   for (const q of level.objects) { const k = (OBJ.objInfo(q.id) || {}).kind; if (k !== "solid" && k !== "slope") continue;
     const p = q.props || {}; if (+(p[32] || 1) !== 1 || p[128] || p[129]) continue;   // scaled pieces: not on the grid
     cell.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30)); }
-  const has = (c, r) => cell.has(c + "," + r), holes = [];
-  for (const key of cell) { const [c, r] = key.split(",").map(Number);
+  // a hazard behind the gap counts too (GDLM 101 regen, Evgeni 2026-12-02: "wierd gap in structure, cant fall through. better
+  // fill such" -- a 1-cell gap in a floor over a spike row); typebuild fillSlits fills them as the level is joined
+  const haz = new Set(); for (const q of level.objects) if ((OBJ.objInfo(q.id) || {}).kind === "hazard") haz.add(Math.floor(q.x / 30) + "," + Math.floor(q.y / 30));
+  // the ground (row -1) is behind a floor too, and a slit two rows deep (a hole over a hole) is one slit: rows bottom-up
+  const slit = new Set(), has = (c, r) => cell.has(c + "," + r), back = (c, r) => r < 0 || has(c, r) || haz.has(c + "," + r) || slit.has(c + "," + r), holes = [];
+  for (const key of [...cell].sort((a, b) => +a.split(",")[1] - +b.split(",")[1])) { const [c, r] = key.split(",").map(Number);
     for (let w = 1; w <= max; w++) {   // a solid at c, w empty cells, a solid at c + w + 1
       if (!has(c + w + 1, r)) continue; let empty = true; for (let i = 1; i <= w; i++) if (has(c + i, r)) empty = false; if (!empty) break;
-      let floor = true, ceil = true; for (let i = 0; i <= w + 1; i++) { if (!has(c + i, r - 1)) floor = false; if (!has(c + i, r + 1)) ceil = false; }
-      if (floor || ceil) holes.push({ block: c + 1, row: r, w, side: floor ? "floor" : "ceiling" });
+      let floor = true, ceil = true; for (let i = 1; i <= w; i++) { if (!back(c + i, r - 1)) floor = false; if (!back(c + i, r + 1)) ceil = false; }
+      if (floor || ceil) { holes.push({ block: c + 1, row: r, w, side: floor ? "floor" : "ceiling" }); for (let i = 1; i <= w; i++) slit.add((c + i) + "," + r); }
       break; } }
   holes.sort((a, b) => a.block - b.block || a.row - b.row);
   return { holes };

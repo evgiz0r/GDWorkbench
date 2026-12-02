@@ -288,6 +288,13 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 - **Music first** (Evgeni 2026-12-02): a section portal 0.15 s+ after the song's measured change reads late. Check: `tools/musicfirst.js` (rules.js "music first"); songplan snaps hand marks onto the measured hit within 1.5 s.
 
+- GDLM 101 marks (Evgeni 2026-12-02), each a rule with its check: start ramp never over the first section (clickdensity GAP);
+  portal box clear of blocks (rules.js portal in block); saws clear slopes (sawblock.js); no-play caps -- press gap 1.5 s at
+  normal, edge 0.7 s, 1.2 s across a join (clickdensity GAP / JOIN); no slits in structures (holes.js); upside-down stretches
+  1.5 s+ (rules.js short flip); too-open waves rejected (corridorroom.js); run-on keeps its floor / roof (clickdensity FALL);
+  off-path hazards in patterns (hazpattern.js); presses not on a window's late edge (latepress.js). Not caught by a tool yet:
+  slide-safe (D) ground drawn the same as deadly ground -- the dashed marker is built, no check reads it.
+
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of
@@ -956,5 +963,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **Hidden means fully hidden** (Evgeni 2026-12-02, HouseAdventure's sofa): a player drawn behind a cover shows no cap over it. Checked for the sofa only (ballroom `sofa:` FAIL); not caught by a tool yet for other covers.
 - [ ] **A drawn orb looks jumpable** (Evgeni 2026-12-02): a halo in the orb's colour round any stand-in. Not caught by a tool yet.
 - A flying corridor (ship / swing / wave) is block walls with slopes and a pattern of hazards on their faces, saws only as accents, never a bare saw chain (Evgeni 2026-12-02, Clubstep GDWB swing; sectiongen my-mwz1890c builds walls; not caught by a tool yet: a saw-only corridor in a built level).
+- Orb play in every mode: a level has orb clicks (yellow, blue) mixed into its sections, each one needed (the plan dies without the orb or its tap), about half the rated orbs+pads rate per tier (sectiongen orbClicks, typebuild ORB_RATE; `node tools/variety.js <level>` orbs+pads /min; not caught by a gate yet).
 - A camera-locked set piece (a picture by the TV, a hand, a head) is whole in GD's view at the scene's zoom (Evgeni 2026-12-02, HouseAdventure's TV picture): tvscene's framing FAIL (GD's lock model, DEPTH3D.md Round 16); not caught by a tool yet for other scenes.
 - A solid face built from right triangles (693) has a backing of its own colour under its seams, or GD shows what is behind through them (Evgeni 2026-12-02, the sofa: "wierd artifacts", the ball seen through): depth3d.under(); `node tools/triseams.js` measures it (WARN-only; hundreds in most levels, open).

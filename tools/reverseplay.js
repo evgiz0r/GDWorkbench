@@ -16,7 +16,17 @@ function reverseWave(path) { const out = []; let a = null;
   for (let t = 0; t <= path.length; t++) { const q = path[t], on = q && q.mode === "wave" && q.grav < 0;
     if (on && a == null) a = t; else if (!on && a != null) { if (t - a >= 60) out.push({ t0: +(a / 240).toFixed(1), t1: +(t / 240).toFixed(1) }); a = null; } }
   return out; }
-module.exports = { shareOf, reverseWave, MIN };
+// SHORT FLIPS (Evgeni 2026-12-02 on GDLM 101's robot: "no need to [gravity] portal", twice): an upside-down stretch in a mode that
+// does not flip by a click, under 1.5 s from portal to portal -- two portals for a moment of nothing -> [{t0, t1, mode}]
+const SHORT_FLIP = 1.5;
+function shortFlips(path, min = SHORT_FLIP) { const out = []; let a = null;
+  for (let t = 0; t < path.length; t++) { const q = path[t], on = q && !CLICKFLIP.has(q.mode) && q.grav < 0;
+    if (on && a == null) a = t;
+    else if (!on && a != null) { const p0 = path[a - 1];
+      if (q && !CLICKFLIP.has(q.mode) && p0 && !CLICKFLIP.has(p0.mode) && (t - a) / 240 < min) out.push({ t0: +(a / 240).toFixed(2), t1: +(t / 240).toFixed(2), mode: path[a].mode });
+      a = null; } }
+  return out; }
+module.exports = { shareOf, reverseWave, shortFlips, SHORT_FLIP, MIN };
 
 if (require.main === module) {
   const fs = require("fs"), path = require("path"), { GD, readGdlvl } = require("./io.js"), GR = require("./gravrepeat.js");

@@ -99,7 +99,12 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     // (G gravity portal upside down, the board's 🟡; N back to normal, 🔵)
     // D: the wave's slide-safe cell (lib/scenejoin.js, GD's D block 1755, invisible): 3 rows tall, so it covers the floor or
     // ceiling cell it sits against as well as its own
-    else if (ch === "D") SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);
+    else if (ch === "D") { SAMPLE.push([1755, c, r, { props: { "129": "3" } }]);
+      // the D block is invisible in the game, so the surface a wave may slide on is MARKED: a dashed bright line on its face, in
+      // the jump indicators' colour (channel 970, tools/indstyles.js), on the top layer (Evgeni 2026-12-02 on GDLM 101: "lets
+      // mark ground with D blocks somehow differently, so we know where we can slide and we cannot"; GENERATOR_ISSUES g041)
+      const fl = (MAP[i + 1] || "")[c] === "#", ce = (MAP[i - 1] || "")[c] === "#";
+      if (fl || ce) for (const dx of [-0.25, 0.25]) SAMPLE.push([211, c + dx, r, { dy: fl ? -13 : 13, slideMark: true, props: { "128": "0.33", "129": "0.09", "21": "970", "24": "5", "25": "9" } }]); }
     // a portal of the mode you are already in moves the band (Evgeni 2026-11-27: "people put invisible ones to move further
     // in the screens"; lib/physics.js): W swing, H ship, U ufo, A wave, L ball, P spider
     else if ("WHUALPC".includes(ch)) SAMPLE.push([{ W: 1933, H: 13, U: 111, A: 660, L: 47, P: 1331, C: 12 }[ch], c, r]);
@@ -131,9 +136,26 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
 // checks build from this same list, so a seed whose route the change touches is checked as it is drawn.
 // tools/sawblock.js checks a finished level.
 const SAW_VIS = { 1706: 21.6 / 0.75, 1707: 12 / 0.75 };
+// a point's distance to a triangle (0 inside): the slopes' solid half for sawsClear and tools/sawblock.js
+function triDist(x, y, T) {
+  const side = (a, b) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  const s0 = side(T[0], T[1]), s1 = side(T[1], T[2]), s2 = side(T[2], T[0]);
+  if ((s0 >= 0 && s1 >= 0 && s2 >= 0) || (s0 <= 0 && s1 <= 0 && s2 <= 0)) return 0;
+  let m = Infinity;
+  for (let i = 0; i < 3; i++) { const a = T[i], b = T[(i + 1) % 3], dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+    m = Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); }
+  return m; }
 function sawsClear(MAP, SAMPLE) {
-  const H = MAP.length, blk = (c, r) => r >= 0 && r < H && c >= 0 && "#:".includes((MAP[H - 1 - r] || "")[c] || ".");
-  const dist = (x, y, c, r) => { const dx = Math.max(c * 30 - x, 0, x - (c + 1) * 30), dy = Math.max(r * 30 - y, 0, y - (r + 1) * 30); return Math.hypot(dx, dy); };
+  // slopes count as their solid half (GDLM 101 regen, Evgeni 2026-12-02: "saw merged into the structure" -- a small saw at a
+  // slope's foot, 5 units into it, that a blocks-only test passed; GENERATOR_ISSUES g040): the square corner of "/" is
+  // bottom-right, "\\" bottom-left, "7" top-right, "r" top-left (sectiongen DUAL_FLIP)
+  const H = MAP.length, ch = (c, r) => r >= 0 && r < H && c >= 0 ? (MAP[H - 1 - r] || "")[c] || "." : ".";
+  const CORNER = { "/": [1, 0], "\\": [0, 0], "7": [1, 1], "r": [0, 1] };
+  const blk = (c, r) => "#:".includes(ch(c, r)) || !!CORNER[ch(c, r)];
+  const dist = (x, y, c, r) => { const k = CORNER[ch(c, r)];
+    if (k) return triDist(x, y, [[c + k[0], r + k[1]], [c + 1 - k[0], r + k[1]], [c + k[0], r + 1 - k[1]]].map(([a, b]) => [a * 30, b * 30]));
+    const dx = Math.max(c * 30 - x, 0, x - (c + 1) * 30), dy = Math.max(r * 30 - y, 0, y - (r + 1) * 30); return Math.hypot(dx, dy); };
   const room = (x, y, c0, r0) => { let m = Infinity; for (let c = c0 - 2; c <= c0 + 2; c++) for (let r = r0 - 2; r <= r0 + 2; r++) if (blk(c, r)) m = Math.min(m, dist(x, y, c, r)); return m; };
   for (const e of SAMPLE) { const R = SAW_VIS[e[0]]; if (!R) continue;
     const c = e[1], r = e[2], ex = e[3] = Object.assign({}, e[3] || {}), x = c * 30 + 15, y = r * 30 + 15 + (ex.dy || 0);
@@ -232,7 +254,7 @@ function resolve(e) {
     const B = require("./blockdesigns.js").PAL[e.pal.extends]; out.pal = Object.assign({}, B, e.pal); delete out.pal.extends; }
   return out;
 }
-module.exports = { picks, resolve, THEMES, COMBOS, SAMPLE, SCENE, KIT_MAP, spec, list, sampleOf, withOffsets, sceneFor };
+module.exports = { picks, resolve, THEMES, COMBOS, SAMPLE, SCENE, KIT_MAP, spec, list, sampleOf, withOffsets, sceneFor, triDist };
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a[0] === "list") list();
