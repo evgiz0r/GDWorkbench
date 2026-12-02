@@ -957,8 +957,9 @@ drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s --
 
 **The big 5-floor tower, song length** (Evgeni 2026-12-02: "i eventually want a big 5 level tower again, how long is the music so every
 floor makes sense"; "20s into? no , like 5sec"): each floor ~24 bars (3 sections of 8, ~35 s at 150-170 bpm), the intro, door
-hand-offs and ending together ~5 s, so ~3:00 of song for the climb. The level never outlasts the song (tools/songend.js). Fits:
-Glorious Morning 2 (5:02, 150 bpm: 24 bars = 38 s a floor), Sheol (4:12, 170 bpm: 34 s), Mainspring (5:14), Time Shaper (4:43);
+hand-offs and ending together ~5 s, so ~3:00 of song for the climb. The level never outlasts the song (tools/songend.js). Fresh songs
+only (Evgeni: "lets not reuse songs we did already for now"): Mainspring (Waterflame, 5:14, 158 bpm: 24 bars = 36 s a floor) or Time
+Shaper (DJ-Zyzyx, 4:43, 150 bpm: 38 s);
 pick the 3:00 stretch that grows in 5 steps with tools/songsteps.py.
 
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in

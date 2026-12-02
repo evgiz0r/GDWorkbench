@@ -5,6 +5,7 @@
 //      (lib/music.js), each song's length from its committed notes (knowledge/song_notes/custom_<id>.json, the last bar).
 //      OVER = the level ends (or a span runs) past the song's end minus the margin (default 1 s: the sign's fade needs
 //      music under it). A song with no notes is reported as unknown, never passed.
+//   node tools/songend.js --used  -> the songs the release levels already use (not to be reused for now)
 //   Exported: check(file, opts) -> {levelSecs, items[{song, from, to, songStart, songEnd, left}], issues[]}; songLength(id).
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -26,8 +27,19 @@ function check(file, opts = {}) {
     else if (it.left < margin) issues.push(`OVER: song ${id} plays from ${it.songStart} s at level ${it.from} s and would reach ${it.reach} s, past its end ${len} s${it.left < 0 ? ` by ${(-it.left).toFixed(1)} s (GD restarts it)` : ` (under ${margin} s left)`} (Evgeni 2026-12-02: "if some song ends, and restarts its really bad")`); }
   return { levelSecs: +levelSecs.toFixed(2), items, issues };
 }
-module.exports = { check, songLength };
+// SONGS WE ALREADY USED (Evgeni 2026-12-02: "ok lets not reuse songs we did already for now"): the songs of the release levels
+// (knowledge/release_levels.json, each level's main song and its Song triggers). typebuild refuses a brief on one unless the
+// brief says "reuseSong": true.
+function usedSongs() {
+  const { GD, readGdlvl } = require("./io.js"), M = require("../lib/music.js").MUSIC, out = new Map();
+  let R = []; try { const j = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "knowledge", "release_levels.json"), "utf8")); R = j.levels || j; } catch (e) {}
+  for (const l of R) { try { const L = readGdlvl(path.join(__dirname, "..", l.level)), main = GD.getField(L.rec, "k45");
+    if (main) out.set(String(main), l.name); for (const e of M.parse(L.level).events || []) if (e.song) out.set(String(e.song), l.name); } catch (e) {} }
+  return out;
+}
+module.exports = { check, songLength, usedSongs };
 if (require.main === module) {
+  if (process.argv.includes("--used")) { for (const [id, lv] of usedSongs()) console.log(id, "used by", lv); process.exit(0); }
   const a = process.argv.slice(2), i = a.indexOf("--margin"), files = a.filter(x => x.endsWith(".gdlvl")); let n = 0;
   for (const f of files) { let r; try { r = check(f, { margin: i >= 0 ? +a[i + 1] : undefined }); } catch (e) { console.log(`${f}: error ${e.message}`); continue; }
     const bad = r.issues.filter(q => q.startsWith("OVER")).length; n += bad;
