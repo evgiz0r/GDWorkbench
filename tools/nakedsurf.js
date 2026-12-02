@@ -45,7 +45,21 @@ function check(file, opts = {}) {
   const secs = { naked: +items.filter(q => q.kind === "NAKED").reduce((a, q) => a + q.secs, 0).toFixed(2), ride: +items.filter(q => q.kind === "RIDE").reduce((a, q) => a + q.secs, 0).toFixed(2) };
   return { from: R.from, items, secs, issues: items.map(q => `${q.kind}: ${q.mode}${q.edge ? " on the " + (q.edge === "floor" ? "band floor / ground" : "band roof") : " pinned to a surface"} for ${q.secs} s from ${q.t} s (block ${q.block}) (Evgeni 2026-12-02: "just always structure")`) };
 }
-module.exports = { check };
+// THE SAME ON A GENERATED SECTION (typebuild's seed score): a flying route (ship / ufo / wave / swing) resting on one row for
+// over `min` s -- on the ground (row 0), the map's top row, or a block right under / over it -- is a ride along a surface.
+// route: layoutcheck's [col, row] points every 8 ticks (row = the centre's row - 0.5, so a ship sitting on a surface is a whole row)
+function ridesOfMap(map, route, mode, opts = {}) {
+  if (!FLY.has(mode) || !route || route.length < 2) return { longest: 0, total: 0 };
+  const H = map.length, W = map[0].length, cell = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : map[H - 1 - r][c];
+  const SOL = "#/\\", step = 8 / 240, min = opts.min ?? 0.4; let run = 0, longest = 0, total = 0;
+  for (let i = 0; i < route.length; i++) { const [c, r] = route[i], ri = Math.round(r), whole = Math.abs(r - ri) < 0.06;
+    const same = i > 0 && Math.abs(route[i - 1][1] - r) < 0.02;
+    const on = whole && (ri === 0 || ri >= H - 1 || SOL.includes(cell(Math.floor(c), ri - 1)) || SOL.includes(cell(Math.floor(c), ri + 1)));
+    if (on && same) { run += step; } else { if (run > min) total += run; longest = Math.max(longest, run); run = 0; } }
+  if (run > min) total += run; longest = Math.max(longest, run);
+  return { longest: +longest.toFixed(2), total: +total.toFixed(2) };
+}
+module.exports = { check, ridesOfMap };
 if (require.main === module) {
   require("./heavy.js").claim();
   const a = process.argv.slice(2), op = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
