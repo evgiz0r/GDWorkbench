@@ -185,6 +185,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     <a class="btn" href="#start">How to use it</a>
     <a class="btn" href="#tools">See the tools</a>
     <a class="btn" href="https://github.com/evgiz0r/GDWorkbench">Source on GitHub</a>
+    <a class="btn" id="contact" href="#" title="Write to Evgeni">Contact</a>
    </div>
   </div>
   <div class="sign"><img src="img/hero_sign.jpg" alt="A person holding a wand tipped with the Claude spark says: make a 3D table I play on, and a cat jumps after me. Title: made by evgiz0r, with Claude. Lightning from the wand strikes a screen playing the level."><video src="img/hero_clip.mp4" autoplay muted loop playsinline preload="auto" aria-label="The cube runs along a long kitchen table seen in 3D while a cat jumps after it, then it dives into a TV and flies on as a ship"></video></div>
@@ -281,9 +282,20 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 
 <footer class="band"><div class="wrap">
+  <a class="btn" data-contact href="#" title="Write to Evgeni">Contact</a>
   Unofficial, not affiliated with RobTop Games. Every deco and design shown is self-made: no public or RobTop deco, no game art, every picture drawn by our own renderer. Main-level pictures are gameplay only (one jump or corridor, no deco). Songs are not hosted.
 </div></footer>
 
+<script>
+// contact (Evgeni 2026-12-02): the address is put together only on click, never plain text in the page or the repo
+(function(){
+ const parts=[["ev","gb","ourd"],["gm","ail"],["co","m"]];
+ const addr=()=>parts[0].join("")+String.fromCharCode(64)+parts[1].join("")+"."+parts[2].join("");
+ document.querySelectorAll("#contact,[data-contact]").forEach(a=>a.addEventListener("click",()=>{
+  a.href="mai"+"lto:"+addr()+"?subject="+encodeURIComponent("GDWorkbench");a.target="_blank";a.rel="noopener";
+ }));
+})();
+</script>
 <script>
 // released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
 // the 5 release levels (knowledge/release_levels.json: upload name, what it is); id once it is on the server
