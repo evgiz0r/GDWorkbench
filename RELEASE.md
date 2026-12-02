@@ -11,6 +11,21 @@ viewer at that level, the level's thread), and a note box for him.
 
 ## Release builds
 
+- **All five are on the server (2026-12-02, shared by Evgeni from GD):**
+
+  | level | online ID |
+  |---|---|
+  | ThroughHell GDWB | 153375120 |
+  | HouseAdventure GDWB | 153374442 |
+  | TowerOfSkill GDWB | 153375338 |
+  | FamilyGuard GDWB | 153374554 |
+  | BoringAuto GDWB | 153319802 |
+
+  Field `online_id` in the json (the page shows it on each tile and card; the welcome page's cards in showcase/index.html
+  carry the same IDs). **Open, his to fix in GD:** HouseAdventure GDWB went up with an empty description; TowerOfSkill GDWB
+  and FamilyGuard GDWB still carry the old github.com link text, which GD shows as *** (knowledge/descriptions.json has the
+  fixed text, PR 407).
+
 - **ThroughHell GDWB: v5.19 is the current candidate** (PR 390, file `levels/gdlm_44_hellgate_short_s_a_new_world_every_2_bars.gdlvl`),
   not signed off yet. Six sections, one mode each (cube upside down, ship, ball, wave, robot 2x, spider 2x), 2% ending, no jump
   indicators; landskip / cliffspikes / gateseal / spiketop all 0. It becomes the release build when Evgeni says so.
