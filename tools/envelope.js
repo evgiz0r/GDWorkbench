@@ -1,4 +1,4 @@
-// node tools/envelope.js <n> --from <world x> --to <world x> [--every K] [--lift <world x>]
+// node tools/envelope.js <n | c<id>> --from <world x> --to <world x> [--every K] [--lift <world x>]
 //   A coarse "can anything get through" search on an official level's saved route (local/difficulty/NN.json): from the
 //   route's state at world x --from, every press / hold sequence (button free every K ticks, default 4; states merged by
 //   y to 2 units, vy to 1/3, held), until one reaches world x --to (prints its path) or all die. Prints the ENVELOPE: the
@@ -12,9 +12,11 @@ const SRC = require("./gdpaths.js").LEVELS;
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 if (!args.length || opt("--from") == null || opt("--to") == null) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
 const n = args[0], X0 = +opt("--from"), X1 = +opt("--to"), K = +opt("--every", 4), LIFT = opt("--lift") != null ? +opt("--lift") : null;
-const L = GD.parseLevel(unpack(fs.readFileSync(path.join(SRC, n + ".txt"), "utf8")));
+const CID = /^c[0-9]+$/.test(n);   // c<id>: a downloaded community level (local/community/<id>.gdlvl), its raw solve or checkpoint
+const L = GD.parseLevel(CID ? require("./io.js").readGdlvl(path.join(__dirname, "..", "local", "community", n.slice(1) + ".gdlvl")).levelStr : unpack(fs.readFileSync(path.join(SRC, n + ".txt"), "utf8")));
 const w = GD.makeWorld(L.objects, L.header);
-const r = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "local", "difficulty", String(n).padStart(2, "0") + ".json"), "utf8"));
+const DF = path.join(__dirname, "..", "local", "difficulty", CID ? n : String(n).padStart(2, "0"));
+const r = JSON.parse(fs.readFileSync(fs.existsSync(DF + ".json") ? DF + ".json" : DF + ".part.json", "utf8"));
 const q = GD.run(w, r.events);
 let best = -1; q.path.forEach((s, i) => { if (GD.worldXY(s)[0] >= X0 && best < 0) best = i; });
 if (best < 0) { console.log("the saved route never gets to world x " + X0); process.exit(1); }

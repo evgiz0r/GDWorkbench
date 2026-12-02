@@ -1024,7 +1024,12 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 
 | level | year | result | block | cause |
 |---|---|---|---|---|
-| (running) | | | | |
+| demon park | 2013 | CLEAR (21 s) | - | - |
+| To the Grave | 2013 | CLEAR (30 s) | - | - |
+| Extreme Park | 2013 | CLEAR (30 s) | - | - |
+| FINAL DESTINATION | 2013 | first pass: stuck 98.3% | 985.6 | the ending is a FORK: one wall with a ship portal in its low gap and a cube portal in its high one; taking one "skipped" the other. Fix: lib/physics.js forkGroups -- portals at one x with a solid across the column between their centres are one requirement. CLEARS after it (321 s; trap: a ship portal lying on its side at 10145, jumped over) |
+| demon world | 2013 | first pass: dies 16.2%; CLEARS after the fix (115 s) | 162.4 | a DECOY gravity portal (4725): the way goes under it, orb to orb just over the floor spikes (`tools/envelope.js c72540` found it). The trap fallback already allows decoys, but it gave up at the first LATER portal the strict search never reached (it had died first: reach Infinity read as "never touched, stuck there"). Fix: lib/physics.js solveSweep trap rounds -- mark the decoys found, run the strict search again past them; traps 4725, 8085 |
+| demons time machine | 2013 | first pass: dies 26%; CLEARS after the fix (885 s) | 252.6 | the same: a decoy normal-gravity portal at 7395 (stay upside down, bounce off the caged orbs); traps 7395 and a ball portal at 8685 |
 
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 

@@ -27,6 +27,13 @@ if (require.main === module && (!what || what.startsWith("--"))) { console.log(f
 function levelOf(w) {
   let m;
   if ((m = /^official:(\d+)$/.exec(w))) w = path.join(ROOT, "local", `official_${String(+m[1]).padStart(2, "0")}.json`);
+  // c<id>: a downloaded community level (local/community/<id>.gdlvl) with its raw solve (local/difficulty/c<id>.json,
+  // or the checkpoint .part.json of a capped run) -- stop.js on the demon ladder's results
+  if ((m = /^c(\d+)$/.exec(w))) {
+    const L = readGdlvl(path.join(ROOT, "local", "community", m[1] + ".gdlvl")), d = path.join(ROOT, "local", "difficulty", "c" + m[1]);
+    let sol = null; for (const f of [d + ".json", d + ".part.json"]) { try { const j = JSON.parse(fs.readFileSync(f, "utf8")); if (j.events) { sol = { events: j.events }; break; } } catch (e) { } }
+    return { name: L.name || w, levelStr: L.levelStr, solution: sol };
+  }
   if ((m = /^save:(.+)$/.exec(w))) {
     const all = require("./corpus.js").mine(), want = m[1].toLowerCase();
     const hit = all.find(l => l.short.toLowerCase() === want) || all.find(l => l.short.toLowerCase().includes(want));
