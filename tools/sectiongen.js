@@ -412,12 +412,21 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
   const setF = (c, h) => { for (let x = c; x < f.length; x++) { f[x] = h; T[x] = h + 1; } };
   setF(0, entry(0, hi));   // the corridor comes in at a random height (its floor's top row)
   const gap0 = R.pick([0.4, 0.5, 0.6, 0.7].map(v => v * tierGap(mix)));
-  const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c);
+  const gapS = c => gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.3 + R() * 0.2 : 1) / style.pace(c);   // a rest 1.3-1.5x (was 1.6-2x: 1.6 s gaps)
   const portals = gp ? [gp[0], gp[1]] : [];
   const nearP = (a, b) => portals.some(g => b > g - 1.5 && a < g + 3.5);   // a jump or hazard across a portal's flip
-  let x = onBeat(cubeLead(R), 2.5), tgt = null, lastStep = -9, settle = 0;
+  let x = onBeat(cubeLead(R), 2.5), tgt = null, lastStep = -9, settle = 0; const pulled = new Set();
   while (x < W - 7) {
-    if (nearP(x - 1, x + 5)) { const g = portals.find(g => x + 5 > g - 1.5 && x - 1 < g + 3.5); x = onBeat(g + 4.6 + R() * 1.5, g + 4.51); continue; }
+    // NO EMPTY SPACE ROUND THE GRAVITY PAIR (Evgeni 2026-12-02: "we have too much space"; tools/edgetail.js: closecube's longest
+    // gap 1.6 s, at its G and N): the jump before a portal may land up to a column before it (its arc, not a fixed 5 columns),
+    // and the first press after it comes as soon as the flip has landed (~3.3 columns), not 4.6-6.1
+    { const a0 = cubeArc(x * 30, 0, 0), land = a0 ? a0.land : x + 5;
+      const g = portals.find(g => land + 1 > g - 1.5 && x - 1 < g + 3.5 && x < g + 3.2);   // a press 3.2+ past the portal is after its flip landed
+      // before the portal: pull the press back so its jump lands by the portal's edge, when the last landing leaves room
+      // (it did: 7-9 empty columns ran up to the G), else past the flip
+      if (g != null && x < g && land <= g - 1) { }   // lands a column before it: a jump here is fine
+      else if (g != null && x < g) { const x2 = x - (land - (g - 1)) - 0.1; if (!pulled.has(g) && x2 >= settle + 0.35 && x2 > x - 4) { pulled.add(g); x = x2; } else { x = onBeat(g + 3.3 + R() * 0.8, g + 3.21); continue; } }
+      else if (g != null) { x = onBeat(g + 3.3 + R() * 0.8, g + 3.21); continue; } }
     const h = f[Math.floor(x)];
     // tall maps: head for a far target height; a jump up a row now and then, a walk-off a row down
     let up = false;
@@ -447,7 +456,8 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
       // edge died in the real physics upside down (gencheck --tier insane, 3 of 6 pieces at col 16-34)
       const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot); if (Math.min(w.e, w.l) < 6) continue;
       cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15, w, keep, k, n, s, land: L.land, T2, H2 }); }
-    if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
+    // (just before a portal: a finer step, so a jump that still lands before it is found)
+    if (!cands.length) { x = portals.some(g => g > x && g - x < 8) ? x + 0.3 : onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0];
     c.keep(); haz.splice(0, haz.length, ...c.H2);
     presses.push(+x.toFixed(4)); wins.push(c.w); settle = c.land;
@@ -544,6 +554,10 @@ GEN.staircase = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
       const w = cubeWin(T2, H2, c0, x, Math.max(arc.land + 2.5, L.land + 1.5)); if (!w) continue;
       const tot = w.e + w.l, cen = Math.abs(w.e - w.l) / Math.max(1, tot);
       cands.push({ sc: Math.abs(tot - target) / target + cen * 0.8 + R() * 0.15 - (ns === nSp ? 0.6 : 0), w, keep, land: L.land, H2, up: k === "up" }); }
+    // NO DEAD RUN (Evgeni 2026-12-02: "we have too much space"; tools/edgetail.js: seed 202 at harder walked 68 columns, 6.6 s, with
+    // no press): the check that the jump before still lands where it did refused every candidate once that jump was behind --
+    // its replay ran on to prevJ.end over the new floor. Past its landing it is dropped and the same spot tried again
+    if (!cands.length && prevJ && x > prevJ.land + 0.5) { prevJ = null; continue; }
     if (!cands.length) { x = onBeat(x + 1, x + 0.5); continue; }
     cands.sort((a, b) => a.sc - b.sc); const c = cands[0]; c.keep(); haz.splice(0, haz.length, ...c.H2);
     presses.push(+x.toFixed(4)); wins.push(c.w); prevJ = { c0: Math.max(x - 2, settle), x, end: arc.land + 2.5, land: c.land }; settle = c.land;
@@ -1125,6 +1139,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // press being dropped as the piece's end): the ball keeps planning surfaces past the edge while the last kept press leaves
   // more than ~0.45 s; its flip may land in the join after (the next part), and planCheck has the last word, as the cube edge fill
   const tailC = 0.45 * COLS_PER_SEC * (+o.speed || 1), lastKept = () => { let m = -1; for (let i = 0; i < S.length - 1; i++) { const t = S[i]; if (t.press != null && !t.portal && t.press < W - 1) m = Math.max(m, t.press); } return m; };
+  const orbH0 = travel === ballTravel ? (o.orbHops ?? (d >= TIERS.hard - 1e-9 ? 0.22 : d >= TIERS.normal - 1e-9 ? 0.12 : 0)) : 0;   // AN ORB HOP (below)
   while (S[S.length - 1].c1 < W || (travel === ballTravel && o.planToExit !== false && S.length < 400 && S[S.length - 1].press != null && S[S.length - 1].press < W - 1.5 && W - lastKept() > tailC)) {
     { const p = S[S.length - 1];
       if (tall && S.length > 1 && p.c1 - p.c0 >= 4 && p.c1 < W - 4 && (R.chance(0.6) || dr)) {
@@ -1137,16 +1152,29 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     // The portal adds a move; the click stays (it is the hop's own press). Its arc is the sim's numbers (ballTravel's
     // steps, a flip halving vy): up `rise` rows to the portal, then back down to the surface's row.
     { const p = S[S.length - 1];
-      if (hops && travel === ballTravel && p.hopOk !== false && !p.portalNext && !p.bigNext && !p.mover && S.length > 1 && p.press != null && p.c1 < W - 12 && R.chance(hops)) {
-        const rise = R.pick([1.5, 2, 2.5]), room = p.side > 0 ? BT - 1 - p.y : p.y;
+      // AN ORB HOP, PLANNED (Evgeni 2026-12-02: "for balls, the blue are usually useless, unless they are in the end ... but in the
+      // air they can act as something you actually much click to change directions and continue"; "orbs are not placed after
+      // gameplay is decied ... it has to planned as part of the gameplay itself"): the same hop with a BLUE ORB in its flight
+      // instead of the portal: the click lifts the ball off a surface that ends in a spike, a second click on the orb throws it
+      // back (the sim's blue orb on a ball: vy 11.18 x 0.8 toward the surface, x 0.7) onto the same side past the pit. Left
+      // out, the ball flies on across the band onto the edge's spikes: the orb's click is the only way on.
+      const orbH = orbH0;
+      if ((hops || orbH) && travel === ballTravel && p.hopOk !== false && !p.portalNext && !p.bigNext && !p.mover && S.length > 1 && p.press != null && p.c1 < W - 12 && R.chance(hops + orbH - hops * orbH)) {
+        const byOrb = R() * (hops + orbH) < orbH;
+        const rise = byOrb ? R.pick([2, 3]) : R.pick([1.5, 2, 2.5]), room = p.side > 0 ? BT - 1 - p.y : p.y;
         if (room >= rise + 1.5) {
           const CX = CUBE.X / 30, g6 = CUBE.g * 0.6 * CUBE.DTS; let y = 0, vy = 3.354, n = 0;
           while (y < rise * 30 && n < 2000) { vy = Math.min(15, vy + g6); y += vy * CUBE.DTS; n++; } const up = n * CX;
-          vy /= 2; while (y > 0 && n < 4000) { vy -= g6; y += vy * CUBE.DTS; n++; } const tot = n * CX;
+          if (byOrb) { vy = -CUBE.J * 0.8 * 0.7; while (y > 0 && n < 4000) { vy = Math.max(-15, vy - g6); y += vy * CUBE.DTS; n++; } }
+          else { vy /= 2; while (y > 0 && n < 4000) { vy -= g6; y += vy * CUBE.DTS; n++; } } const tot = n * CX;
           const pr = p.press, pc = Math.round(pr + up), prow = p.y + p.side * Math.round(rise);
           if (pc > p.c1 && pc < W - 4) {
             if (!p.end) { p.end = true; p.c1 = Math.max(p.c1, Math.ceil(pr + late)) + 1; }
-            p.hop = { c: pc, row: prow };
+            p.hop = { c: pc, row: prow, orb: byOrb, press: byOrb ? +(pr + up).toFixed(2) : undefined };
+            // NO WAY ROUND THE ORB (Evgeni 2026-12-02: "need to always check you cant skip the intended orbs"): the ball that
+            // leaves the orb out flies on across the band and lands on the far edge here (the hop's press anywhere in its
+            // window): that stretch of the far edge is kept hazard (drawn below, after the edges are cleared)
+            if (byOrb) { const far = travel(room); p.hop.skip = [Math.floor(pr - early + far) - 1, Math.ceil(pr + late + far) + 2]; }
             const c0 = Math.max(pc + 1, Math.floor(pr - early + tot));
             let roll = travel === ballTravel ? Math.max(2, Math.round((rollBase + R.int(-1, 1)) / style.pace(c0))) : 3;
             let nextPress = onBeat(pr + tot + roll, pr + tot + 2);
@@ -1271,14 +1299,18 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     if (s.mover) { for (let r = s.y - 1; r <= s.y + 1; r++) if (r >= 0 && r < H && G.rows()[H - 1 - r][s.mover.c] !== "#") G.put(s.mover.c, r, "."); G.put(s.mover.c, s.y, moverCh); }
     if (s.hop && s.hop.c < W) { const c = s.hop.c, row = s.hop.row + s.O;   // (hop.row is in the band, as s.y was)
       for (let r = Math.max(0, row - 1); r <= Math.min(H - 1, row + 1); r++) if (G.rows()[H - 1 - r][c] !== "#") G.put(c, r, ".");
-      G.put(c, row, s.side > 0 ? "N" : "G"); }   // the click flipped gravity away from this side; the portal gives it back
+      G.put(c, row, s.hop.orb ? "B" : s.side > 0 ? "N" : "G"); }   // the click flipped gravity away from this side; the portal (or the orb's click) gives it back
     if (s.portal && s.portal < W) { const c = s.portal, row = s.y; for (let r = Math.max(0, row - 1); r <= Math.min(H - 1, row + 1); r++) if (G.rows()[H - 1 - r][c] !== "#") G.put(c, r, ".");
       G.put(c, row, s.side > 0 ? "G" : "N");
       // two columns on, not one: the portal flips the ball from rest, and a spike right after it still reaches the ball
       // that took the portal (planCheck, 2026-11-27: 6 of 6 plans died there)
       for (const x of [c + 2, c + 3]) if (x < W) G.put(x, row, s.side > 0 ? "^" : "v"); } }
+  // the far edge under an orb hop's skip (above): spikes there, whatever the edge clearing did (a surface rolled there would be a
+  // way round: the hop is only planned where none is)
+  for (const s of S) if (s.hop && s.hop.skip) for (let c = Math.max(0, s.hop.skip[0]); c <= Math.min(W - 1, s.hop.skip[1]); c++) {
+    const r = s.side > 0 ? Oc[c] + BT - 1 : Oc[c]; if (G.rows()[H - 1 - r][c] === ".") G.put(c, r, s.side > 0 ? "v" : "^"); }
   // the planned presses (ball only): each surface's own, but not where a gravity portal makes the flip
-  const presses = travel === ballTravel ? S.filter((t, i) => i < S.length - 1 && t.press != null && !t.portal && t.press < W - 1).map(t => t.press) : undefined;
+  const presses = travel === ballTravel ? S.filter((t, i) => i < S.length - 1 && t.press != null && !t.portal && t.press < W - 1).flatMap(t => t.hop && t.hop.orb && t.hop.c < W ? [t.press, t.hop.press] : [t.press]).sort((a, b) => a - b) : undefined;
   return presses ? { map: G.rows(), mode, presses } : { map: G.rows(), mode }; }
 
 // STAIR PATH (cube, his "strairpath", my-mwz1637w). Idea: a lattice of single blocks a column every 3; many ways in theory,
@@ -2033,7 +2065,9 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
       G.box(a, b, blk(P), blk(P), "."); undo(); if (fail()) continue; break; } }
     presses.push(ps[ps.length - 1]); plats.push(P); land = on[0]; tries = 0; gv = g2; }
   const last = plats[plats.length - 1]; if (plats.length < 3 || gv < 0) return null;
-  if (W - last.a > Math.max(12, W * 0.3)) return null;   // the last platform would run flat over a third of the piece: try another seed
+  // the last platform would run flat over a third of the piece: try another seed (and on a long piece over 14 columns, ~1.3 s:
+  // Evgeni 2026-12-02 "we have too much space"; tools/edgetail.js: 128-column pieces ended in up to 38 flat columns, 3.6 s)
+  if (W - last.a > (W < 40 ? Math.max(12, W * 0.3) : 14)) return null;
   G.box(last.a, W - 1, last.h - 1, last.h - 1);   // the last one runs out to the end (the join after starts there)
   // A SPIKE ON THE LIP (Evgeni 2026-11-28: "we should make the jumps off the plantform to be more determined with a spike
   // ... happens in robot/cube sometimes"): each platform left by a jump runs a column on and carries a spike there (85%),
