@@ -470,4 +470,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { read, files, defaultDir, recordEntry };
+module.exports = { read, files, defaultDir, recordEntry, whatOf };
