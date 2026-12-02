@@ -2298,7 +2298,7 @@ function draw() {
     const key = [!!LS, Math.round(H / scale), Math.round((H - groundY) / scale), L.path.length].join(",");
     if (!L.camTrack || L.camTrack.key !== key || L.camTrack.path !== L.path) L.camTrack = { key, path: L.path, y: GD.CAM.track(L.path, { look: !!LS, viewH: H / scale, below: (H - groundY) / scale, GD: { worldXY: q => [q.x, q.y] } }) };   /* the path is in world x, y already */
     const T = L.camTrack.y, k1 = Math.min(k + 1, T.length - 1);
-    camY = T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0);
+    camY = T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0); want = camY;   // on the track: nothing left to settle while paused
   } else
   camY = GD.CAM.ease(camY, want, drawDt, s, !!LS); // measured rates (lib/camera.js), at any frame rate
   draw.camWant = want;   // paused: frame() eases on to it, so a redraw (typing a mark) never moves the view a step (Evgeni 2026-12-02)
