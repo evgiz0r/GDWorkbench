@@ -166,6 +166,8 @@ const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "
 // level's median cost a second, the hardest section of the level): a ship asked at extreme is generated at insane, like the fast
 // flying modes one tier down
 const SHIP_TIER = { extreme: "insane" };
+// a section played upside down outside the click-flip modes (ball / spider / swing flip on every press): built one tier down
+const isReverse = s => !!(s && (s.mode === "cube-ud" || (s.ud && !CLICKFLIP.has(s.mode))));
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
 // MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
@@ -591,7 +593,11 @@ let build = function build(brief, o = {}) {
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      // REVERSE PLAY one tier down (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"; the model's REV_K,
+      // lib/difficulty.js, fitted by tools/revfit.js): an upside-down section (s.ud, cube-ud) is generated a tier easier so it
+      // plays at its section's tier, like the fast flying modes; tools/reverseplay.js balance checks the result
+      const gt = isReverse(s) ? (DOWN[gt0] || gt0) : gt0;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
