@@ -1258,5 +1258,26 @@ closecube 11 (blue), staircase 9, ufo 5, ship 5. NONE yet: opencube, ball (both)
 throw there lands the run on a spike the plan cannot re-time round; those need the orb in the generator's own plan (the orb
 cube my-mwz2haf0 does it for its arcs). Cost: a piece takes ~0.1-0.5 s more.
 
+**Every way must need the orb (2026-12-02, round 2).** Evgeni on the first lab: "you could just skip that orb, need to check
+that cant skip an orb and path is blocked. seems like it generated the path below and then the orb so both paths are left";
+the ball: "i could skip it and just reverse myself a bit later. need to block a later click here"; the ship: "if you could fly
+there anyway and skip the yellow orb ... the normal flying path has to be somewhat blocked"; the good one: "this is ok, i must
+hit it, and some timing". Measured: 17 of 17 of the first lab's orbs could be skipped by the solver (the plan-only check never
+let it look for another way). Now `orbClicks` `mustHit`: the solver (layoutcheck `check`, no plan) on the piece with the orb
+taken out; while it clears, a hazard goes where its route leaves the orb's path near the orb (a spike on a surface, a saw or a
+short saw wall in the air), kept only while the orb plan still clears and leaves the same way; at most 8 hazards and 7 rounds
+an orb, else no orb there; 6 s of skip solves a piece at most (`GDLM_ORB_MS`; a robot's solve takes ~25 s). `GDLM_ORB_LOOSE=1`
+= the old plan-only check. `tests/orbclicks.js` re-solves every non-robot orb without it.
+
+**Orbs per mode** (the same notes, 5.80 s in the ufo: "this orb does nothing. in the ufo orbs work in order to - not do the
+full ufo jump, maybe red or spider orb, or blue that reverses"): an orb must change the move, not repeat the mode's own tap
+(`ORB_MENU`): in the ufo a yellow becomes a red (a bigger throw); blue stays. No spider orb yet (it has no map letter).
+
+What it costs: far fewer orbs. 48 columns, normal, seeds 1-2, asked 0.6: spider 1-3 a piece (blue, 4-7 hazards each), closecube
+1 (blue, 10-12 hazards: a spike floor under the throw), staircase 0-1, robot 1-2 (5-12 hazards); stair path, ufo and ship NONE
+(the open ship / ufo find a new way round every saw wall; the maze cube's other way stays within a row of the orb's). So in the
+open modes an orb has to be part of the generator's own plan -- a climb or a gap no tap of the mode can do -- not added after.
+That is the next step (gen issues g057-g060).
+
 Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed change, not a mode -- most layouts still play
 in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
