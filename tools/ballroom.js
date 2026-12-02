@@ -124,6 +124,30 @@ function build(ctx, o) {
     flat([[xp, W, 26], [xp + 56, W, 26], [xp + 56, W, 58], [xp, W, 58]], pf, -22); flat([[xp + 4, W, 29], [xp + 52, W, 29], [xp + 52, W, 55], [xp + 4, W, 55]], pic, -21);
     disk(xp + 38, W, 49, 4, C([250, 220, 120]), -20);
     const xq = xd + 130, post = C([90, 70, 150]); flat([[xq, W, 20], [xq + 50, W, 20], [xq + 50, W, 62], [xq, W, 62]], post, -22); }
+  // round 15 (Evgeni 2026-12-02: "add a bit more stuff on the wall. a cat trophy on a shelf, family picture"): a family portrait
+  // over the sofa -- the cube family, two big and two small, in the cube's colours --, and a shelf with a gold cat trophy
+  // between the cat's bed and the sofa, both on the far wall above everything the ball meets
+  if (o.sofa) { const xm = (X(o.sofa[0]) + X(o.sofa[1])) / 2, fr = C([92, 58, 34]), mat = C([246, 236, 214]), sky = C([168, 212, 236]), lawn = C([120, 186, 96]);
+    flat([[xm - 46, W, 34], [xm + 46, W, 34], [xm + 46, W, 68], [xm - 46, W, 68]], fr, -22);
+    flat([[xm - 42, W, 37], [xm + 42, W, 37], [xm + 42, W, 65], [xm - 42, W, 65]], mat, -21);
+    flat([[xm - 38, W, 40], [xm + 38, W, 40], [xm + 38, W, 62], [xm - 38, W, 62]], sky, -21);
+    flat([[xm - 38, W, 40], [xm + 38, W, 40], [xm + 38, W, 46], [xm - 38, W, 46]], lawn, -20);
+    const eye = C([20, 20, 24]), fam = [[-27, 13, [120, 236, 60]], [-11, 13, [80, 160, 255]], [6, 8, [255, 120, 180]], [20, 8, [255, 210, 60]]];
+    for (const [dx, sz, rgb] of fam) { const body = C(rgb), x0 = xm + dx, h0 = 44;
+      flat([[x0, W, h0], [x0 + sz, W, h0], [x0 + sz, W, h0 + sz], [x0, W, h0 + sz]], C(rgb.map(v => Math.round(v * 0.6))), -19);
+      flat([[x0 + 1, W, h0 + 1], [x0 + sz - 1, W, h0 + 1], [x0 + sz - 1, W, h0 + sz - 1], [x0 + 1, W, h0 + sz - 1]], body, -18);
+      for (const ex of [0.32, 0.68]) flat([[x0 + sz * ex - 1, W, h0 + sz * 0.55], [x0 + sz * ex + 1, W, h0 + sz * 0.55], [x0 + sz * ex + 1, W, h0 + sz * 0.75], [x0 + sz * ex - 1, W, h0 + sz * 0.75]], eye, -17); }
+    // the shelf and the cat trophy: a wooden board on two brackets, a gold cup on a dark base, a cat's head with ears on top
+    const xs = (X(o.cat) + X(o.sofa[0])) / 2 + 40, wood = C([150, 98, 56]), woodD = C([104, 64, 34]), gold = C([250, 200, 50]), goldD = C([200, 146, 30]), base = C([60, 44, 40]), shine = C([255, 246, 200]);
+    flat([[xs - 34, W, 40], [xs + 34, W, 40], [xs + 34, W, 44], [xs - 34, W, 44]], wood, -21);
+    for (const bx of [xs - 24, xs + 22]) flat([[bx, W, 33], [bx + 3, W, 33], [bx + 3, W, 40], [bx, W, 40]], woodD, -21);
+    flat([[xs - 8, W, 44], [xs + 8, W, 44], [xs + 8, W, 48], [xs - 8, W, 48]], base, -20);
+    flat([[xs - 2, W, 48], [xs + 2, W, 48], [xs + 2, W, 52], [xs - 2, W, 52]], goldD, -20);
+    flat([[xs - 7, W, 52], [xs + 7, W, 52], [xs + 10, W, 62], [xs - 10, W, 62]], gold, -19);
+    disk(xs - 11, W, 57, 2.6, goldD, -20); disk(xs + 11, W, 57, 2.6, goldD, -20);
+    disk(xs, W, 66, 5, gold, -18);
+    flat([[xs - 5, W, 67], [xs - 1.5, W, 69], [xs - 4.5, W, 74]], gold, -18); flat([[xs + 5, W, 67], [xs + 1.5, W, 69], [xs + 4.5, W, 74]], gold, -18);
+    flat([[xs - 5, W, 55], [xs - 3, W, 55], [xs - 3, W, 60], [xs - 5, W, 60]], shine, -18); }
   // the door frame into the study (his sketch 2): two posts and a lintel on the far wall, and the doorway itself dark
   { const fr = col([240, 232, 214]), dark = C([96, 80, 70]);
     flat([[xd, W, 0], [xd + 60, W, 0], [xd + 60, W, WH - 6], [xd, W, WH - 6]], dark, -23);
@@ -220,14 +244,20 @@ function build(ctx, o) {
     box3(xa + 16, xb - 16, a0, W - 14, 0, 18, seat, zoOf(a0), G, a0);
     const n = Math.max(2, Math.round((xb - xa - 32) / 60)), w = (xb - xa - 32) / n;
     for (let k = 0; k < n; k++) box3(xa + 16 + k * w + 1, xa + 16 + (k + 1) * w - 1, a0 + 2, W - 16, 18, 24, col([60, 160, 160]), zoOf(a0) + 2, G, a0);
-    const nb = out.length; box3(xa + 6, xb - 6, W - 16, W - 2, 0, 40, back, zoOf(a0) - 4, G, a0); const topZo = zoOf(a0) - 4 + 1;
+    // the back's height (round 15, Evgeni 2026-12-02: "the ball is not fully hidden behind the sofa all the way"): tall enough
+    // that the drawn ball at the lane's top (the player's y 225, drawn at x KS, its rim 0.78 x 15) stays under it with a margin;
+    // the check below FAILs a back that a hidden ball's cap shows over
+    const BALL_R = 0.78 * 15, laneTop = cy + 15 * KS + (Math.min(r.hi < 240 ? 240 : r.hi, 240) - 30) * KS + BALL_R;
+    const BACK_H = r.hi < 240 ? Math.max(40, Math.ceil(laneTop + 14 - (cy + W - 2))) : 40;
+    const nb = out.length; box3(xa + 6, xb - 6, W - 16, W - 2, 0, BACK_H, back, zoOf(a0) - 4, G, a0); const topZo = zoOf(a0) - 4 + 1;
     const backTop = new Set(out.slice(nb).filter(q => +q.props[25] === topZo));
     for (const xx of [xa, xb - 16]) box3(xx, xx + 16, aArm, W - 2, 0, 34, arm, zoOf(aArm) + 4, G, a0);
     for (const xx of [xa + 4, xb - 10]) box3(xx, xx + 5, aArm, aArm + 5, -3, 0, col([60, 40, 24]), zoOf(aArm) + 3, G, a0);
     // onto T3 over the ball (zo 7..19, its own order kept), all but the back's top: the cat sits on that (T2) and stays on top
     const mine = out.slice(n0).filter(q => q.props && !backTop.has(q)), zs = mine.map(q => +q.props[25] || 0), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (const q of mine) { q.props[24] = "9"; q.props[25] = String(7 + Math.round((+q.props[25] - z0) * 12 / Math.max(1, z1 - z0))); }
-    build.sofa = { push: PUSH, lifted: mine.length, backH: 40, lane: r.hi < 240 ? { x0: xa, x1: xb, y0: r.hi, y1: 240 } : null }; }
+    if (r.hi < 240 && laneTop > cy + W - 2 + BACK_H - 2) notes.push({ level: "FAIL", what: `sofa: a ball hidden in the lane behind it shows ${(laneTop - (cy + W - 2 + BACK_H)).toFixed(1)} units over its back (hidden means fully covered)` });
+    build.sofa = { push: PUSH, lifted: mine.length, backH: BACK_H, lane: r.hi < 240 ? { x0: xa, x1: xb, y0: r.hi, y1: 240 } : null }; }
   function desk(xa, xb, a0) {
     const wood = col([156, 104, 60]), dark = col([118, 76, 40]);
     box3(xa, xb, a0, W - 2, 38, 44, wood, zoOf(a0) - 2);
@@ -315,7 +345,7 @@ function build(ctx, o) {
       add([T.alpha(X(c0), gL, 0, 0), T.alpha(X(c0), gR, 1, 0), T.move(X(c0), gCat, dx, dy, c1 - c0, 0)]);
       for (let t = c0; t + hop <= tLeap + 1e-6; t += hop) add([T.move(X(t), gCat, 0, 7, hop / 2, 3), T.move(X(t + hop / 2), gCat, 0, -7, hop / 2, 2)]);
       const tL2 = c0 + Math.floor((tLeap - c0) / hop + 1e-6) * hop;      // the leap on a hop's landing, so the gait never breaks mid-air
-      add([T.move(X(tL2), gCat, 0, 54, 0.22, 3), T.move(X(tL2 + 0.22), gCat, 0, -14, 0.16, 2)]);   // onto the back's top, 40 up
+      add([T.move(X(tL2), gCat, 0, (sofaR && build.sofa ? build.sofa.backH : 40) + 14, 0.22, 3), T.move(X(tL2 + 0.22), gCat, 0, -14, 0.16, 2)]);   // onto the back's top
       if (!sofaR) notes.push({ level: "WARN", what: "the cat's chase: no sofa to leap onto" }); }
   }
 

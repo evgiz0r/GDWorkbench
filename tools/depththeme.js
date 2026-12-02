@@ -33,7 +33,7 @@ function chans(env) {          // the theme's colour channels, made once per bui
     score: C([150, 92, 40]),
     sponge: { top: C([255, 222, 70]), front: C([238, 196, 40]), side: C([190, 150, 20]) },
     scrub: { top: C([70, 170, 80]), front: C([50, 140, 60]), side: C([34, 100, 44]) },
-    bubble: C([200, 236, 255], 0.55), shine: C([255, 255, 255], 0.9), shade: C([0, 0, 0], 0.35),
+    bubble: C([255, 246, 200], 0.6), orbGlow: C([255, 214, 40], 0.35), orbRim: C([255, 226, 60], 0.85), shine: C([255, 255, 255], 0.9), shade: C([0, 0, 0], 0.35),
   };
   cache.set(env.C, c); return c;
 }
@@ -80,7 +80,10 @@ const kitchen = {
   },
   orb(env, u, v, h, groups) {                  // a soap bubble floating at the orb's height, its shadow on the table
     const { Sw } = env, c = chans(env), K = require("./scenekit.js"), p = Sw(u, v, h + 6), q = Sw(u, v, 0);
-    return [K.obj(497, p[0], p[1], { ch: c.bubble, z: "T2", zo: 4, s: 0.27, groups }), K.obj(497, p[0] - 2.5, p[1] + 2.5, { ch: c.shine, z: "T2", zo: 5, s: 0.06, groups }),
+    // a yellow glow round it (Evgeni 2026-12-02: "add some yellow glow to those ball so its clear those are jumpable"): GD's
+    // yellow orb colour, soft and additive, a halo and a rim -- a bubble you can tap, not a soap bubble you pass
+    return [K.obj(497, p[0], p[1], { ch: c.orbGlow, z: "T2", zo: 2, s: 0.48, groups }), K.obj(497, p[0], p[1], { ch: c.orbRim, z: "T2", zo: 3, s: 0.33, groups }),
+      K.obj(497, p[0], p[1], { ch: c.bubble, z: "T2", zo: 4, s: 0.27, groups }), K.obj(497, p[0] - 2.5, p[1] + 2.5, { ch: c.shine, z: "T2", zo: 5, s: 0.06, groups }),
       K.obj(497, q[0], q[1], { ch: c.shade, z: "T2", zo: -5, sx: 0.3, sy: 0.11, groups })];
   },
 };

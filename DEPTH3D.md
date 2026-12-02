@@ -429,3 +429,18 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
 - "the pc is bit ugly and idk what that black thing under it": the dark plates round the monitor were single 3000-unit
   objects; GD culls by an object's centre, so only the bottom one showed, as a black block. Now 84-unit tiles that go round
   the whole PC (chin, neck, foot); the monitor got a chin with a power light, a lit lip round the glass and a top highlight.
+
+## Round 15 (Evgeni on the release, 2026-12-02)
+
+- "add two yellow orbs, instead of 1 in the table section": a second bubble at 14.443 s on the first one's way down, 4 things
+  under its fall (sim: no press there dies, a press 14.39-14.53 s clears). The tap plan now jumps at 13.8 s and presses the
+  orbs at 14.0 / 14.46 (13.95 alone died in today's sim). Table 2's second turn moved 0.5 s on (15.5-16.3 s: depth3d rule 5).
+- "some yellow glow to those ball so its clear those are jumpable": the kitchen bubble got a yellow halo and rim (depththeme `orbGlow`, `orbRim`).
+- "the ball is not fully hidden behind the sofa all the way": the sofa's back is as tall as the lane's highest drawn ball + 14
+  (ballroom `BACK_H`, was 40), the cat leaps onto the new top, and a FAIL note if a hidden ball could show over it.
+- "a cat trophy on a shelf, family picture": the cube family's portrait over the sofa, a shelf with a gold cat trophy between
+  the cat's bed and the sofa. "on the table a bit more stuff": `dress.every` 30 (was 46).
+- "remove that gate when going to the second table": station option `gate: false` (depth3d).
+- "the plane we crash, its pure white": a livery on the hit plane (tvscene): red and blue cheat lines, windows, cockpit, engine, tail stripe.
+- "we have 3 gold coins, its common to have grey coins no?": yes -- user coins are silver in GD (bronze until RobTop
+  verifies them); the drawn coins are silver now (coinkit `SILVER`). The real coins are user coins 1329 either way.

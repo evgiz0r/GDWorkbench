@@ -19,7 +19,11 @@ const K = require("./scenekit.js"), FX = require("./effects.js"), T = FX.T;
 const COIN_LAYER = 77;
 const GOLD = { edge: [120, 74, 8], rim: [196, 128, 18], face: [255, 204, 44], ring: [226, 150, 22], hi: [255, 248, 210], glow: [255, 214, 90], spark: [255, 255, 240] };
 const r3 = v => String(Math.round(v * 1000) / 1000);
-const CH = new WeakMap(), mk = C => ({ edge: C(GOLD.edge), rim: C(GOLD.rim), face: C(GOLD.face), ring: C(GOLD.ring), hi: C(GOLD.hi), glow: C(GOLD.glow, { blend: true, opacity: 0.55 }), spark: C(GOLD.spark, { blend: true }) });
+// user coins are SILVER in GD (bronze until RobTop verifies them; gold is only the main levels' secret coins), so the drawn coin
+// is silver too (Evgeni 2026-12-02 on HouseAdventure's gold coins: "its common to have grey coins no?")
+const SILVER = { edge: [70, 76, 90], rim: [150, 158, 174], face: [222, 228, 238], ring: [170, 178, 194], hi: [255, 255, 255], glow: [210, 226, 255], spark: [255, 255, 255] };
+const PAL = SILVER;
+const CH = new WeakMap(), mk = C => ({ edge: C(PAL.edge), rim: C(PAL.rim), face: C(PAL.face), ring: C(PAL.ring), hi: C(PAL.hi), glow: C(PAL.glow, { blend: true, opacity: 0.55 }), spark: C(PAL.spark, { blend: true }) });
 const tag = q => { q.props[20] = String(COIN_LAYER); return q; };
 
 function art(o) {
@@ -110,4 +114,4 @@ function anim(ctx, gS, o) {
   return out;
 }
 
-module.exports = { art, collect, celebrate, anim, COIN_LAYER, GOLD };
+module.exports = { art, collect, celebrate, anim, COIN_LAYER, GOLD, SILVER };

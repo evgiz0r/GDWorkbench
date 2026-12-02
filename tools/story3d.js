@@ -18,7 +18,7 @@ const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.pu
 
 // PART 1, table 1 (1.7-8.2 s): the cat scene; mug, sponge, glass + spoon, a loaf, a mug
 put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
-// table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.0-15.8
+// table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.5-16.3 (round 15: moved 0.5 s on for the second orb's things)
 put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
@@ -137,11 +137,15 @@ put(1329, COINS.c3.t, COINS.c3.row);
 // all the way (it clears, but nobody plays it so).
 const taps = [];
 for (const [type, c] of o) if (type === "spike" && c < col(20)) taps.push(+(c / V - 0.2).toFixed(3));
-taps.push(6.12, 13.95, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3))); taps.sort((a, b) => a - b);
+taps.push(6.12, 13.8, 14.0, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3))); taps.sort((a, b) => a - b);
 // the orb is needed (Evgeni round 7: "we have an orb still in the level i dont need to take. i want some orb used"): four things
 // in a row on the table right after it -- no jump from the table clears them, only the orb's (a sim sweep of every tap / hold:
 // 0 clears without the orb); added after the taps so the route has ONE press there, the orb's (13.95)
 for (let k = 1; k <= 4; k++) o.push(["spike", col(14.0) + k, 0]);
+// round 15 (Evgeni 2026-12-02: "add two yellow orbs, instead of 1 in the table section"): a second bubble on the first one's way
+// down, four more things under its fall -- only its press clears them (sim: no press dies; a press 14.39-14.53 s clears)
+put("yellow orb", 14.443, 1); for (let k = 1; k <= 4; k++) o.push(["spike", col(14.443) + k, 0]);
+taps.push(14.46); taps.sort((a, b) => a - b);
 // (the ship's presses are not planned: tools/taproute.js saves the taps only where they clear the whole level, so the TV part
 // gets its route from the solver; the tables keep these)
 
@@ -222,13 +226,13 @@ const spec = {
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
     { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, skipWall: [[522, 783]], clock: false },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, every: 30, skipWall: [[522, 783]], clock: false },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
-    { t: [8.7, 20.6], follow: 1, preview: 3, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
+    { t: [8.7, 20.6], follow: 1, preview: 3, gate: false, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
-      path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.0, 1177, 115], [15.8, 1293, 175], [20.6, 2129, 175]],
-      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, skipWall: [[2001, 2175]], clock: false } } },
+      path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.5, 1264, 115], [16.3, 1380, 175], [20.6, 2129, 175]],
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, every: 30, skipWall: [[2001, 2175]], clock: false } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them
