@@ -31,6 +31,9 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 .glw button{font:13px system-ui;padding:5px 10px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff);min-height:32px}
 .glw button.main{background:#2b5cff;border-color:#2b5cff;font-weight:600}
 .glw button.on{background:#3b2f73;border-color:#6aa7ff}
+.glw .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px}
+.glw .chip.on{background:#1f5f3a;color:#bff5d2}.glw .chip.off{background:#4a2433;color:#ffc4d2}
+.glw .bkc{margin-top:4px}
 .glw button.sm{min-height:26px;padding:2px 7px;font-size:12px}
 .glw button:disabled{opacity:.5}
 .glw select,.glw input{font:13px system-ui;padding:4px 5px;border-radius:6px;border:1px solid #3b2f73;background:#120b2c;color:var(--ink,#e8e4ff);max-width:100%}
@@ -43,9 +46,6 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 .glw .sec .cn{font-size:12px;color:var(--dim,#8b84b8);margin-top:3px}
 .glw .addsec{border:1px dashed #3b2f73;border-radius:8px;display:flex;align-items:center;justify-content:center;min-height:60px}
 .glw .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:8px}
-.glw details.more{display:inline-block}
-.glw details.more summary{list-style:none;font-size:13px;padding:5px 10px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;display:inline-block}
-.glw details.more[open] .mr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .glw #glSt{font-size:13px}
 .glw .cvw{position:relative;border-radius:8px;overflow:hidden;background:#0b0620;touch-action:none}
 .glw #glCv{display:block;width:100%;height:300px;cursor:grab}
@@ -88,15 +88,14 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds">generated sections, joined, made right here in the page</span><button id="glFoldAll" title="fold or open every section">fold all</button></div>
   <div class="band" data-fold="gl-gen"><h2 class="fold-h" role="button" tabindex="0">Sections <span class="ds" id="glGenSum"></span></h2><div class="bd">
     <div class="secs" id="glSecs"></div>
-    <div class="acts"><button class="main" id="glGo" title="make every section, join them, draw the layout">⚡ generate</button><button id="glNew" title="new random seeds on every section, then generate">🎲 new seeds</button>
-      <details class="more" data-keep="gl-more"><summary>▸ more</summary><div class="mr"><button id="glBal" title="lower the hardest section a tier (or raise the easiest) until all are within 2.5x">⚖ balance it</button><button id="glBlk" title="the same seeds with sectiongen's blockers pass off and on">🧱 blockers off vs on</button><button id="glRandom" title="random types on every section">🎰 random types</button></div></details>
+    <div class="acts"><button class="main" id="glGo" title="make every section, join them, draw the layout">⚡ Generate</button><button id="glNew" title="new random seeds on every section, then generate">🎲 Try new seeds</button>
       <span id="glSt" class="ds"></span></div>
   </div></div>
   <div class="band" data-fold="gl-lay"><h2 class="fold-h" role="button" tabindex="0">Layout <span class="ds" id="glLaySum">nothing made yet</span></h2><div class="bd">
     <div class="cvw"><canvas id="glCv"></canvas></div>
     <div class="cvbar"><button id="glFitH" title="fit the height (drag to pan, pinch or wheel to zoom)">⤢ fit</button><button id="glFitAll" title="the whole combo across the width">↔ all</button><button id="glZo" class="sm">−</button><button id="glZi" class="sm">+</button>
-      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
-      <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix</span></div>
+      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glTgBlk" class="on" title="ring the blockers the generator placed">🧱 blockers</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
+      <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix, yellow ring = a blocker (stops spam / hold skips)</span></div>
   </div></div>
   <div class="band" data-fold="gl-perf"><h2 class="fold-h" role="button" tabindex="0">Performance <span class="ds" id="glPerfSum"></span></h2><div class="bd" id="glPerf"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
   <div class="band" data-fold="gl-fb"><h2 class="fold-h" role="button" tabindex="0">Feedback <span class="ds" id="glFbSum"></span></h2><div class="bd">
@@ -165,8 +164,14 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       + `<label>tier <select data-k="tier">${DATA.tiers.map(t => `<option${t === s.tier ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>seed <input type="number" data-k="seed" value="${+s.seed}"></label>`
       + `<label>length <select data-k="cols">${[24, 32, 40, 60, 80, 120].map(c => `<option value="${c}"${c === +s.cols ? " selected" : ""}>${c} cols · ${(c / 10.4).toFixed(1)} s</option>`).join("")}</select></label>`
-      + `<label title="sectiongen's blockers pass: auto = the share typebuild uses at this tier">blockers <select data-k="blk">${[["auto", "auto"], ["off", "off"], ["max", "max"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
-      + `<div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
+      + `<label title="blockers = spikes put where spamming or holding the button would skip the planned clicks">blockers <select data-k="blk">${[["auto", "on (normal for this tier)"], ["off", "off"], ["max", "on (as many as possible)"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
+      + `<div class="bkc" data-bk="${k}">${bkChip(k)}</div><div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
+  // the blockers state of one section in words: asked on / off, and how many the generator really placed (drawn on the layout)
+  function bkChip(k) { const s = VIEW.secs[k], sh = shareOf(s), m = CUR && !CUR.failed && CUR.M && CUR.M[k] && CUR.secs && CUR.secs[k] && CUR.secs[k].blk === s.blk && CUR.M[k].z;
+    if (!sh) return `<span class="chip off">🧱 blockers OFF</span>` + (s.tier === "easy" && s.blk === "auto" ? ` <span class="ds">(easy has none)</span>` : "");
+    const n = m ? (m.blockers || []).length : null;
+    return `<span class="chip on">🧱 blockers ON</span> <span class="ds">${n == null ? "generate to see them" : n ? `${n} placed, ringed in yellow on the layout` : "none placed: no gap here needed one"}</span>`; }
+  function bkChips() { VIEW.secs.forEach((s, k) => { const e = document.querySelector(`[data-bk="${k}"]`); if (e) e.innerHTML = bkChip(k); }); }
   function renderSecs() { $("glSecs").innerHTML = VIEW.secs.map((s, k) => card(k)).join("") + (VIEW.secs.length < MAXS ? `<button class="addsec" id="glAdd" title="add a section at the end">➕ add a section</button>` : "");
     $("glGenSum").textContent = `${VIEW.secs.length} section${VIEW.secs.length > 1 ? "s" : ""} · ${VIEW.secs.map(s => nameOf(s.type)).join(" → ")}`; }
   document.addEventListener("change", e => { const el = e.target, f = el.closest && el.closest("[data-form]"); if (!f) return;
@@ -199,7 +204,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 
   // ---- generate: every section, the joins (a fix per join, else the section after it again), then the stats as measured ----
   function status(m) { $("glSt").textContent = m; }
-  function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glBal", "glBlk", "glCheck", "glRandom"]) { const e = $(id); if (e) e.disabled = b; } }
+  function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glCheck"]) { const e = $(id); if (e) e.disabled = b; } }
   const sst = (k, m) => { const e = document.querySelector(`[data-sst="${k}"]`); if (e) e.textContent = m; };
   async function generate(o = {}) {
     if (BUSY) return; lock(true); const T0 = performance.now(), secs = clone(o.secs || VIEW.secs), log = [];
@@ -329,8 +334,11 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
         if (t1 - e.tick > 12) { cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 4; cx.beginPath(); for (let k = e.tick; k <= t1; k += 2) { const [px, py] = at(k); k === e.tick ? cx.moveTo(X(px), Y(py)) : cx.lineTo(X(px), Y(py)); } cx.stroke(); }
         const [px, py] = at(e.tick); cx.beginPath(); cx.arc(X(px), Y(py), 4, 0, 7); cx.fillStyle = fixT.has(e.tick) ? "#b48cff" : "#fff"; cx.fill();
         if (skipT.has(e.tick)) { cx.beginPath(); cx.arc(X(px), Y(py), 8, 0, 7); cx.strokeStyle = "#ff9a3d"; cx.lineWidth = 2; cx.stroke(); } } }
+    if (VIEW.lay.blk) { cx.strokeStyle = "#ffd23d"; cx.lineWidth = 2.5; cx.font = "bold 11px system-ui"; cx.fillStyle = "#ffd23d";
+      c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) { const wx = (q.x0 + b.cell[0]) * 30 + 15, wy = b.cell[1] * 30 + 15;
+        if (wx < xa || wx > xb) continue; const u = X(wx), v = Y(wy), rr = Math.max(9, 22 * s); cx.beginPath(); cx.arc(u, v, rr, 0, 7); cx.stroke(); cx.fillText(b.kind === "hold" ? "hold" : "spam", u + rr + 2, v - rr + 4); } }); }
     if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); cx.strokeStyle = "#ff5b82"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X(px) - 7, Y(py) - 7); cx.lineTo(X(px) + 7, Y(py) + 7); cx.moveTo(X(px) + 7, Y(py) - 7); cx.lineTo(X(px) - 7, Y(py) + 7); cx.stroke(); }
-    if (W > 520) { cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui"; cx.fillText("● press  ━ hold  ◯ skippable  ● join fix", W - 230, H - 6); }
+    if (W > 520) { cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui"; cx.fillText("● press  ━ hold  ◯ skippable  ● join fix  ◯ blocker", W - 290, H - 6); }
   }
   // pan (drag), zoom (wheel / pinch), tap a section
   const PT = new Map(); let drag = null, pinch = null, moved = 0;
@@ -350,8 +358,11 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     LV.s *= f; LV.x0 = wx - e.offsetX / LV.s; LV.y0 = wy - (H - e.offsetY) / LV.s; drawLayout(); }, { passive: false });
   const zoomBy = f => { if (!LV) return; const W = cv.clientWidth, H = cv.clientHeight, wx = LV.x0 + W / 2 / LV.s, wy = LV.y0 + H / 2 / LV.s; LV.s *= f; LV.x0 = wx - W / 2 / LV.s; LV.y0 = wy - H / 2 / LV.s; drawLayout(); };
   $("glZi").onclick = () => zoomBy(1.4); $("glZo").onclick = () => zoomBy(1 / 1.4); $("glFitH").onclick = () => fit(false); $("glFitAll").onclick = () => fit(true);
-  const tg = (id, k) => { const b = $(id); b.classList.toggle("on", !!VIEW.lay[k]); b.onclick = () => { VIEW.lay[k] = !VIEW.lay[k]; b.classList.toggle("on", VIEW.lay[k]); saveView(); drawLayout(); }; };
-  tg("glTgPath", "path"); tg("glTgPress", "press");
+  // each toggle says its state in words ("path: on"), not only by its colour
+  const tg = (id, k) => { const b = $(id), base = b.textContent, show = () => { b.classList.toggle("on", !!VIEW.lay[k]); b.textContent = `${base}: ${VIEW.lay[k] ? "on" : "off"}`; };
+    show(); b.onclick = () => { VIEW.lay[k] = !VIEW.lay[k]; show(); saveView(); drawLayout(); }; };
+  if (VIEW.lay.blk == null) VIEW.lay.blk = true;
+  tg("glTgPath", "path"); tg("glTgPress", "press"); tg("glTgBlk", "blk");
   window.addEventListener("resize", () => drawLayout());
 
   // ---- performance: a card per section and per join ----
@@ -388,12 +399,12 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     else if (R.bal && R.bal.err) t += row("balance", esc(R.bal.err), "bad"); else t += row("balance", "measuring…");
     cards.push(t + `</div>`);
     $("glPerf").innerHTML = `<div class="perf">${cards.join("")}</div>` + hows(R) + thrownTable(R);
-    renderFb(); drawLayout();
+    renderFb(); bkChips(); drawLayout();
   }
   // "how to add blockers" / "how to make them balanced": what the numbers mean and the knob that moves them
   function hows(R) { let h = "";
-    if (R.blk && R.blk.secs) h += `<details class="sub" data-keep="gl-how-blk"><summary>how to add blockers</summary><div class="how">A blocker is a spike or block put where a spammed tap (or a press held too long) dies, so the gap between two presses can't be cheesed (tools/blockers.js). sectiongen's blockers pass is asked for a share of the gaps of 2.5+ columns (typebuild's table: ${Object.entries(DATA.blockShare).map(([k, v]) => k + " " + v).join(", ")}; set "blockers" on a section to off / max to compare, or 🧱 in ▸ more). It places only what it can keep with the plan still clearing, so "placed" is often under "asked": the rest of the gaps stay open.</div></details>`;
-    if (R.bal && R.bal.secs) h += `<details class="sub" data-keep="gl-how-bal"><summary>how to make them balanced</summary><div class="how">Each section's difficulty is lib/difficulty.js v2's cost a second (tools/secbalance.js's measure). Over 2.5x apart is unbalanced: ${R.bal.ok ? `these are ${R.bal.ratio}x apart, fine.` : `${R.bal.harder} is the hardest, ${R.bal.easier} the easiest (${R.bal.ratio}x). Lower ${R.bal.harder} a tier or raise ${R.bal.easier} one, or ⚖ balance it in ▸ more (it steps the tiers and remakes).`} The same tier is not the same difficulty in every type: the generators are calibrated per type.</div></details>`;
+    if (R.blk && R.blk.secs) h += `<details class="sub" data-keep="gl-how-blk"><summary>how to add blockers</summary><div class="how">A blocker is a spike or block put where a spammed tap (or a press held too long) dies, so the gap between two presses can't be cheesed (tools/blockers.js). sectiongen's blockers pass is asked for a share of the gaps of 2.5+ columns (typebuild's table: ${Object.entries(DATA.blockShare).map(([k, v]) => k + " " + v).join(", ")}; set "blockers" on a section to off or "as many as possible" to compare; the yellow rings on the layout are the ones placed). It places only what it can keep with the plan still clearing, so "placed" is often under "asked": the rest of the gaps stay open.</div></details>`;
+    if (R.bal && R.bal.secs) h += `<details class="sub" data-keep="gl-how-bal"><summary>how to make them balanced</summary><div class="how">Each section's difficulty is lib/difficulty.js v2's cost a second (tools/secbalance.js's measure). Over 2.5x apart is unbalanced: ${R.bal.ok ? `these are ${R.bal.ratio}x apart, fine.` : `${R.bal.harder} is the hardest, ${R.bal.easier} the easiest (${R.bal.ratio}x). Lower ${R.bal.harder} a tier or raise ${R.bal.easier} one. An unbalanced pair is a generator issue: difficulty is becoming an input of the generators, so they come out balanced the first time.`} The same tier is not the same difficulty in every type: the generators are calibrated per type.</div></details>`;
     return h; }
   function thrownTable(R) { const rows = [].concat(...(R.M || []).map((m, k) => m ? m.thrown.map(q => [LET[k], q.seed, q.why]) : []), (R.log || []).map(q => ["combo", "seeds " + q.seeds.join(" / "), `dies in ${q.where} at col ${q.col} (${q.why || "?"})`]));
     return rows.length ? `<details class="sub" data-keep="gl-thrown"><summary>thrown on the way (${rows.length})</summary><table>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table></details>` : ""; }
@@ -476,18 +487,6 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   // ---- buttons ----
   $("glGo").onclick = () => generate();
   $("glNew").onclick = () => { for (const s of VIEW.secs) s.seed = 1 + Math.floor(Math.random() * 99999); saveView(); renderSecs(); generate(); };
-  $("glRandom").onclick = () => { const T = DATA.types; for (const s of VIEW.secs) { s.type = T[Math.floor(Math.random() * T.length)].key; s.seed = 1 + Math.floor(Math.random() * 99999); } saveView(); renderSecs(); generate(); };
-  // ⚖ balance: step the hardest section down a tier (or the easiest up) and remake, up to 4 steps
-  $("glBal").onclick = async () => { if (!CUR || CUR.failed) await generate(); const ti = DATA.tiers;
-    for (let k = 0; k < 4 && CUR && CUR.bal && !CUR.bal.err && !CUR.bal.ok; k++) { const S = VIEW.secs, hd = LET.indexOf(CUR.bal.harder), ez = LET.indexOf(CUR.bal.easier);
-      const i = ti.indexOf(S[hd].tier), j = ti.indexOf(S[ez].tier);
-      if (i > 0) S[hd].tier = ti[i - 1]; else if (j < ti.length - 1) S[ez].tier = ti[j + 1]; else break;
-      saveView(); renderSecs(); status(`balance step ${k + 1}: ${LET[hd]} ${S[hd].tier}, ${LET[ez]} ${S[ez].tier}`); await generate({ tag: "balance step " + (k + 1) }); }
-    status(CUR && CUR.bal && CUR.bal.ok ? `balanced: ${CUR.bal.ratio}x apart` : "could not balance in 4 steps: the types differ more than a tier can fix"); };
-  // 🧱 the same seeds with the blockers pass off, then on
-  $("glBlk").onclick = async () => { const base = clone(VIEW.secs), off = clone(base).map(s => Object.assign(s, { blk: "off" })), on = clone(base).map(s => Object.assign(s, { blk: s.blk === "off" ? "auto" : s.blk }));
-    const R0 = await generate({ secs: off, tag: "blockers off" }), R1 = await generate({ secs: on, tag: "blockers on" });
-    if (R0 && R1 && R0.blk && R1.blk && R0.blk.secs && R1.blk.secs) status("blockers off → on, spam / hold blocked: " + R0.blk.secs.map((q, k) => `${LET[k]} ${pct(q.spam)}/${pct(q.hold)} → ${pct(R1.blk.secs[k].spam)}/${pct(R1.blk.secs[k].hold)}`).join(", ")); };
 
   // ---- which generators misbehave: the logs (data.json) + the live check ----
   function renderBroken() {
