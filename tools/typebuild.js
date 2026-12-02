@@ -316,7 +316,7 @@ function laneStep(A, B, modeA, modeB) {
 }
 const GROUND_M = new Set(["cube", "robot", "ball", "spider"]);
 function plan(brief, o = {}) {
-  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd });
+  const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd, markSnap: brief.markSnap });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
   const P = SP.period, secs = FE.sections.map((s, i) => {
     const over = (brief.sections || [])[i] || {}, mode = over.mode || s.mode, speed = over.speed || s.feel.speed;
@@ -1307,6 +1307,9 @@ if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
   const brief = JSON.parse(fs.readFileSync(a[0], "utf8"));
+  // FAIL FAST (2026-12-02: GDLM 101's first run died in make after a 5 min layout on a description 18 characters too long):
+  // the description with the signature line is checked before anything is built
+  if (brief.desc != null && brief.signature !== false) require("./make.js").checkDesc(require("./signature.js").describe(brief.desc), brief.name);
   if (a.includes("--checks-only")) {   // the checks alone on the built level (a --section run starts this in the background)
     const { spawnSync } = require("child_process"), steps0 = [], run = (args, label) => { console.log(`\n== ${label}: node ${args.join(" ")}`);
       const t = Date.now(), r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", windowsHide: true, maxBuffer: 1 << 28 });

@@ -1,4 +1,4 @@
-// node tools/towerlab.js [--check] [--seed 5] [--floors 5] [--side same] [--side faces --layouts a+b+c,d+e+f --reroll 2:7]   (also: node tools/towergen.js lab)
+// node tools/towerlab.js [--name "GDLM 102 ..."] [--check] [--seed 5] [--floors 5] [--side same] [--side faces --layouts a+b+c,d+e+f --reroll 2:7]   (also: node tools/towergen.js lab)
 // -> levels/lab/gdlm_84_tower_lab.gdlvl + .probe.json: GDLM 84 tower lab, for the probe mod to play hands-off from its file
 // (LABS.md). One generated tower climb (tools/towergen.js: back and forth, one floor higher each turn, red-pad and pad+orb
 // climbs, low ceilings) with the static camera rising a floor per climb. Questions for the game:
@@ -207,7 +207,7 @@ function addLives(OUT, events, objects, hudOff) {   // hudOff: the x where the H
 
 function main(argv = process.argv.slice(2)) {
   const arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
-  const side = arg("side", "back"), [NAME, FILE] = NAMES[side], OUT = argv.includes("--out") ? path.resolve(arg("out")) : path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);   // --out: a trial build beside the real one
+  const side = arg("side", "back"), FILE = NAMES[side][1], NAME = arg("name", NAMES[side][0]), OUT = argv.includes("--out") ? path.resolve(arg("out")) : path.join(__dirname, "..", "levels", ...(side === "faces" ? [] : ["lab"]), FILE);   // --out: a trial build beside the real one
   // --lives-only: the lives step again on the written level (its .planned.json = the route without lives)
   if (argv.includes("--lives-only")) { const R = require("./io.js").readGdlvl(OUT), ev = JSON.parse(fs.readFileSync(OUT.replace(/\.gdlvl$/, ".planned.json"), "utf8")).events;
     if (R.level.objects.some(q => q.id === 3641)) { console.log("already has lives: rebuild without --lives-only"); process.exit(1); } addLives(OUT, ev, R.level.objects); return; }

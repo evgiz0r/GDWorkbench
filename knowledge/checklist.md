@@ -285,6 +285,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 - **No spike on a cliff edge in a ship corridor** (Evgeni 2026-12-01: "there is like a mega impossible ship corridor ... we dont have spikdes on the edge of a cliff ( if you slide the slope you done instantly die ) ... ( in both directions )"): no floor or roof spike within 2 columns of a slope or of the end of what holds it, or on a slope. sectiongen make() strips them from every ship piece before the slide blockers, which then place theirs off the edges (unhold, typebuild blockSlide, slidefix); check `tools/corridorroom.js` EDGE (rules.js "corridor room"). 25 fly pieces: 236 edge spikes -> 0. Built levels: TowerOfSkill 27, Hellgate lives 44, GDLM 44 hellgate 7 (auto levels' ship lanes too: 58, 8). Cost: a few more unforced ship clicks; 1 of 6 insane seeds flies with no press (typebuild's slide score drops those).
 
+- **Music first** (Evgeni 2026-12-02): a section portal 0.15 s+ after the song's measured change reads late. Check: `tools/musicfirst.js` (rules.js "music first"); songplan snaps hand marks onto the measured hit within 1.5 s.
+
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of

@@ -54,6 +54,10 @@ function report(file, opts) {
         console.log(`   seeded: the pieces' presses + ${sd.repairs} local searches in ${(sd.ms / 1000).toFixed(1)} s`);
       } else if (sd.stuck) { console.log(`   seeded solve STUCK at block ${(sd.dieX / 30).toFixed(1)} (a repair over its time limit; local/issues.jsonl): not solving the whole level -- rebuild that section (typebuild's join check does)`);
         return { ok: false, stuck: true, dieAt: { x: sd.dieX, tick: 0 }, why: "seeded repair over its time limit" }; }
+      // FAIL FAST (2026-12-02, GDLM 101: a dead spider -> ufo join, then a 13 min whole-level sweep that died on the same block):
+      // no 1-tick move gets past the wall, so no whole solve will -- rebuild that section; opts.wholeOnDeadJoin = the old way
+      else if (sd.deadJoin && !opts.wholeOnDeadJoin) { console.log(`   seeded solve: DEAD JOIN at block ${(sd.dieX / 30).toFixed(1)} (nothing gets past it): not solving the whole level -- rebuild that section`);
+        return { ok: false, stuck: true, deadJoin: true, dieAt: { x: sd.dieX, tick: 0 }, why: "dead join (seeded: nothing gets past it)" }; }
       else console.log(`   seeded solve stopped at block ${(sd.dieX / 30).toFixed(1)} after ${sd.repairs} searches (${(sd.ms / 1000).toFixed(0)} s): solving it whole`);
     } catch (e) { console.log("   seeded solve failed (" + e.message + "): solving it whole"); }
   }
