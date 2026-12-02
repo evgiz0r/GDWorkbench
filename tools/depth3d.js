@@ -186,6 +186,29 @@ function poly(pts, ch, z, zo, groups) {
       r.push(O(693, t.x, -t.y, { ch, z, zo, sx: t.w / 30, sy: t.h / 30, rot: ((t.rot % 360) + 360) % 360, flipX: !!t.fx, groups }));
   return r;
 }
+// a solid backing under a polygon's triangles (Evgeni 2026-12-02, HouseAdventure's sofa in GD: "wierd artifacts on the sofa and
+// i see the ball behind the sofa"): GD draws each 693 with soft edges, so the seams between the right triangles of one face
+// let what is behind show through as thin streaks -- the ball rolling behind the sofa's back, the darker faces under it. The
+// viewer fills a polygon exactly and shows none of it. under() lays horizontal strips of 211 in the same colour INSIDE the
+// polygon (inscribed: each strip spans what the face covers at both its top and its bottom, inset 1 unit), overlapping each
+// other by a unit, so every seam has the face's own colour behind it. Strips are SH units high, pieces at most MAX_EDGE wide.
+// pts: screen points (y up), convex. Returns [] for a face too thin to need it.
+const SH = 12;
+function under(pts, ch, z, zo, groups) {
+  const ys = pts.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), r = [];
+  if (y1 - y0 < 6) return r;
+  const span = y => { let l = Infinity, h = -Infinity;
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length];
+      if ((a[1] - y) * (b[1] - y) > 0) continue; if (a[1] === b[1]) { l = Math.min(l, a[0], b[0]); h = Math.max(h, a[0], b[0]); continue; }
+      const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); l = Math.min(l, x); h = Math.max(h, x); }
+    return [l, h]; };
+  const n = Math.max(1, Math.ceil((y1 - y0 - 2) / SH)), sh = (y1 - y0 - 2) / n;
+  for (let j = 0; j < n; j++) { const ya = y0 + 1 + j * sh, yb = ya + sh, A = span(ya), B = span(yb), l = Math.max(A[0], B[0]) + 1, h = Math.min(A[1], B[1]) - 1;
+    if (!(h - l > 4)) continue;
+    const m = Math.max(1, Math.ceil((h - l) / MAX_EDGE)), w = (h - l) / m;
+    for (let i = 0; i < m; i++) r.push(O(211, l + w * (i + 0.5), (ya + yb) / 2, { ch, z, zo, sx: (w + 1) / 30, sy: (sh + 1) / 30, groups })); }
+  return r;
+}
 // tiles of 211 (no piece bigger than MAX_EDGE, for the same reason) over [x0, x1] x [y0, y1]
 // (exact: the pieces fit [x0, x1] x [y0, y1]; until 2026-11-30 the last row and column overshot by up to 84 units, which
 // put GDLM 90's TV bezel 50 units into the screen hole and hid the ship on the floor -- Evgeni: "the screen not showing
@@ -528,7 +551,7 @@ function coverGaps(spans, from, to) {
   return gaps.filter(([a, b]) => b - a > 1 / 240);
 }
 
-module.exports = { hidden, occludersOf, AHEAD_VIEW, fallersOf, RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
+module.exports = { under, hidden, occludersOf, AHEAD_VIEW, fallersOf, RULES, LIFT, U, V, MAX_EDGE, station, check, build, poly, prism, tiles, rollFrames, cubePoses, airOf, coverGaps, tableVel };
 
 if (require.main === module) {
   // node tools/depth3d.js check <spec.json> [level.gdlvl]: the rules on the spec's stations, against the built level's objects

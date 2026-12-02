@@ -20,6 +20,7 @@ const PLANE_LEAD = 0.9;
 
 function build(ctx, o) {
   const out = [], add = a => { for (const x of a) out.push(x); }, { xOfT } = o, notes = [];
+  const pieces = [];   // set pieces that must be seen whole in GD's view at the TV's zoom (checked at the end)
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
   // v2 (Evgeni on v1, 2026-11-30: "the flying should be somewhat tilted. some kind of a tv effect. the tv should be in 3d, the
   // screen should be smaller"): the view zooms out to 0.5 and turns `tilt` degrees (camera rotate 2015, Rage Quit's way); the
@@ -52,7 +53,8 @@ function build(ctx, o) {
   const X0 = xOn, Bz = 26, D = [52, 30];                               // bezel width, the box's depth on screen (back and up)
   const R = (x0, x1, y0, y1, ch, zo) => D3.tiles(X0 + x0, X0 + x1, y0, y1, ch, "T3", zo, [gB]);
   // (P draws as well as returns: until 2026-11-30 its result was dropped in most calls, so the TV's top and side faces never drew)
-  const P = (pts, ch, zo, groups = [gB]) => { const r = D3.poly(pts.map(([x, y]) => [X0 + x, y]), ch, "T3", zo, groups); add(r); return []; };
+  // (and a solid backing under its triangles, D3.under: GD shows the seams between them, round 16)
+  const P = (pts, ch, zo, groups = [gB], solid = true) => { const q = pts.map(([x, y]) => [X0 + x, y]); if (solid) add(D3.under(q, ch, "T3", zo, groups)); add(D3.poly(q, ch, "T3", zo, groups)); return []; };
   // the wall everywhere outside the TV (big: the turn shows past the view's corners), wallpaper stripes
   const fx0 = ix0 - Bz, fx1 = ix1 + Bz, fy0 = iy0 - Bz - 8, fy1 = iy1 + Bz;
   add(R(-1300, fx0, -900, 1300, wallC, 40)); add(R(fx1, 1700, -900, 1300, wallC, 40)); add(R(fx0, fx1, fy1, 1300, wallC, 40)); add(R(fx0, fx1, -900, fy0, wallC, 40));
@@ -76,7 +78,7 @@ function build(ctx, o) {
   // the screen's own look: scanlines and a glass glare over the play (faint, never hiding it)
   const scan = C([0, 0, 0], 0.13), glare = C([255, 255, 255], 0.07);
   for (let y = iy0 + 6; y < iy1; y += 9) add([O(211, X0 + (ix0 + ix1) / 2, y, { ch: scan, z: "T3", zo: 39, sx: (ix1 - ix0) / 30, sy: 0.07, groups: [gB] })]);
-  P([[ix0 + 40, iy1], [ix0 + 150, iy1], [ix0 + 40, iy1 - 180], [ix0 - 0, iy1 - 180]].map(([x, y]) => [Math.max(ix0, x), y]), glare, 39);
+  P([[ix0 + 40, iy1], [ix0 + 150, iy1], [ix0 + 40, iy1 - 180], [ix0 - 0, iy1 - 180]].map(([x, y]) => [Math.max(ix0, x), y]), glare, 39, [gB], false);
   // the hole is clear (the rule since 2026-11-30, knowledge/checklist.md "Gameplay inside a drawn screen"): no opaque piece of
   // the TV or the wall (zo 40+, not the scanlines / glare) reaches into the band's rows plus half a block, floor and roof
   { const band = o.band || [0, 300], m = 15, bx0 = X0 + ix0, bx1 = X0 + ix1;
@@ -258,23 +260,36 @@ function build(ctx, o) {
     add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy - h / 2 - 10, cy + h / 2 + 10, wood, 41)); add(R(cx - w / 2 - 10, cx + w / 2 + 10, cy + h / 2 + 4, cy + h / 2 + 10, woodL, 42));
     add(R(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, mat, 42)); add(R(cx - w / 2 + 12, cx + w / 2 - 12, cy - h / 2 + 12, cy + h / 2 - 12, bgP, 42));
     P([[cx - 2, cy + h / 2 + 10], [cx, cy + h / 2 + 30], [cx + 2, cy + h / 2 + 10]], nail, 41);
-    const kc = o.pictureK || 2.2, pcat = require("./depthprops.js").drawCat({ x: X0 + cx + 6, y: cy - h / 2 + 18, k: kc, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 43, groups: [gB] });
+    const kc = o.pictureK || 2.2 * Math.min(w / 170, h / 130), pcat = require("./depthprops.js").drawCat({ x: X0 + cx + 6, y: cy - h / 2 + 18, k: kc, cu: 0, cv: 0, d: [-1, 0], C, z: "T3", zo: 43, groups: [gB] });
     add(pcat.objects);
     // the mug in front of its chest, the same mug as on the table (white, coffee on top, a handle)
     const mug = { top: C([92, 54, 30]), front: C([244, 242, 236]), side: C([186, 184, 196]) }, mu = -12, mv = -7;
     const oct = Array.from({ length: 8 }, (_, j) => [mu + 3.2 * Math.cos(j * Math.PI / 4 + Math.PI / 8), mv + 3.2 * Math.sin(j * Math.PI / 4 + Math.PI / 8)]);
     add(D3.prism({ S: pcat.S }, oct, 7, 8, mug, "T3", pcat.zoNext + 2, [gB]));
     add(D3.prism({ S: pcat.S }, [[mu + 3, mv - 0.8], [mu + 5, mv - 0.8], [mu + 5, mv + 0.8], [mu + 3, mv + 0.8]], 4, 9.5, mug, "T3", pcat.zoNext + 1, [gB]));
-    if (cx - w / 2 < fx0 - 330) notes.push({ level: "WARN", what: "the cat picture may sit past GD's view left of the TV" }); }
+    pieces.push({ name: "the cat picture", x0: cx - w / 2 - 10, x1: cx + w / 2 + 10, y0: cy - h / 2 - 10, y1: cy + h / 2 + 30 }); }
   // 4c a hand with the remote (Evgeni: "when the channel switches the tv, lets add some hand clicking that button in the 3d"):
   //    from the bottom right of the room, below the TV (never over the screen), it comes up holding a remote at the TV, the
   //    thumb presses as the channel switches, and it goes again
   // round 9 (Evgeni 2026-11-30: "an arm comes out of nowhere and its not connected to a body and hits nowhere"): off unless
   // o.remote -- a body part needs its body in view (knowledge/checklist.md)
-  if (o.remote) { const tc = o.channel, gH = ctx.hideAtStart(ctx.group()), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
-    const hx = ix1 + 80, hy = (iy0 + iy1) / 2 - 40;           // beside the TV's right edge, mid height: in GD's view (his round-4 run: under the TV it was off screen)
-    // the sleeve and the hand (back of the hand toward us, fingers round the remote), the remote pointing up-left at the TV
-    P([[hx + 40, hy - 150], [hx + 110, hy - 150], [hx + 70, hy - 20], [hx + 20, hy - 30]].map(([x, y]) => [x, y]), cuff, 57, [gB, gH]);
+  // round 16 (Evgeni 2026-12-02: "the hand clicking the channel i think is also gone" -- it was switched off in round 9 for
+  // having no body): o.remote again, now with its body -- a person sitting in front of the TV at the bottom right, seen from
+  // behind (head and shoulders, dark), watching. The arm rests low beside the head, rises with the remote toward the TV's right
+  // edge (never over the screen), the thumb presses as the channel switches, and it goes down again. Everything locked with
+  // the TV (gB), so it rides the zoom with it.
+  if (o.remote) { const tc = o.channel, gH = ctx.group(), gT2 = ctx.group(), skin = C([236, 190, 150]), skinD = C([196, 146, 110]), rem = C([34, 34, 40]), remT = C([60, 60, 70]), btn = C([230, 60, 50]), cuff = C([60, 90, 150]);
+    const R0 = typeof o.remote === "object" ? o.remote : {}, hx = R0.x != null ? R0.x : ix1 + 60, hy = R0.y != null ? R0.y : (iy0 + iy1) / 2 + 20, lift = R0.lift || 150;
+    const bx = R0.headX != null ? R0.headX : hx + 85, by = R0.headY != null ? R0.headY : hy - 135, hair = C([34, 26, 30]), shirt = C([46, 62, 104]), shirtD = C([34, 46, 80]);
+    // the person: shoulders (a wide rounded slab running out of the view's bottom), the neck, the head with its hair from behind
+    P([[bx - 95, by - 160], [bx + 120, by - 160], [bx + 110, by - 30], [bx + 70, by - 4], [bx - 60, by - 4], [bx - 88, by - 34]], shirt, 64, [gB]);
+    P([[bx - 60, by - 4], [bx + 70, by - 4], [bx + 50, by + 6], [bx - 40, by + 6]], shirtD, 64, [gB]);
+    add(R(bx - 13, bx + 13, by - 8, by + 18, skinD, 64));
+    add([O(497, X0 + bx, by + 52, { ch: hair, z: "T3", zo: 65, sx: 2.5, sy: 2.85, groups: [gB] }), O(497, X0 + bx - 33, by + 44, { ch: skin, z: "T3", zo: 64, sx: 0.45, sy: 0.7, groups: [gB] }),
+      O(497, X0 + bx + 4, by + 76, { ch: C([58, 44, 46]), z: "T3", zo: 66, sx: 1.4, sy: 0.9, groups: [gB] })]);
+    // the arm (sleeve from behind the shoulder up to the hand), the hand (back of the hand toward us, fingers round the remote),
+    // the remote pointing up-left at the TV; drawn under the head and shoulders so the lowered arm hides behind them
+    P([[bx - 30, hy - 150 - lift * 0.2], [bx + 30, hy - 150 - lift * 0.2], [hx + 66, hy - 20], [hx + 18, hy - 30]], cuff, 57, [gB, gH]);
     P([[hx - 20, hy - 34], [hx + 72, hy - 24], [hx + 60, hy + 30], [hx - 26, hy + 20]], skin, 58, [gB, gH]);
     P([[hx - 44, hy + 6], [hx + 30, hy + 40], [hx + 24, hy + 56], [hx - 50, hy + 22]], rem, 59, [gB, gH]);
     P([[hx - 40, hy + 12], [hx + 24, hy + 42], [hx + 22, hy + 47], [hx - 42, hy + 17]], remT, 60, [gB, gH]);
@@ -282,11 +297,11 @@ function build(ctx, o) {
     for (let k = 0; k < 3; k++) P([[hx - 14 + k * 20, hy + 14], [hx + 4 + k * 20, hy + 22], [hx - 2 + k * 20, hy + 40], [hx - 20 + k * 20, hy + 30]], skinD, 62, [gB, gH]);
     // the thumb, its own group: it dips onto the button
     P([[hx - 30, hy + 30], [hx - 4, hy + 18], [hx + 2, hy + 30], [hx - 22, hy + 42]], skin, 63, [gB, gH, gT2]);
-    add([T.move(xOn - 5, gH, 0, -260, 0, 0), T.alpha(xOfT(tc - 1.5), gH, 1, 0), T.move(xOfT(tc - 1.5), gH, 0, 260, 1.2, 2),
+    add([T.move(xOn - 5, gH, 0, -lift, 0, 0), T.move(xOfT(tc - 1.4), gH, 0, lift, 1.2, 2),
       T.move(xOfT(tc - 0.12), gT2, -6, -6, 0.1, 3), T.move(xOfT(tc + 0.1), gT2, 6, 6, 0.12, 2),
-      T.move(xOfT(tc + 0.6), gH, 0, -260, 1.2, 2), T.alpha(xOfT(tc + 1.85), gH, 0, 0)]);
+      T.move(xOfT(tc + 0.7), gH, 0, -lift, 1.2, 2)]);
     if (hx - 52 < ix1) notes.push({ level: "FAIL", what: "the remote hand reaches over the screen" });
-    if (hx + 120 > ix1 + 260) notes.push({ level: "WARN", what: "the remote hand may sit past GD's view (his run: the view shows ~220 units right of the hole)" }); }
+    pieces.push({ name: "the remote hand", x0: hx - 50, x1: hx + 72, y0: hy - 34, y1: hy + 56 }, { name: "the person's head", x0: bx - 42, x1: bx + 42, y0: by + 6, y1: by + 100 }); }
   // 5  the channel switch: static bars flicker over the screen, the sky turns to the desert's
   { const xc = xOfT(o.channel), gS = ctx.hideAtStart(ctx.group()), grey = C([170, 170, 176]), lite = C([236, 236, 240]);
     for (let y = iy0, k = 0; y < iy1; y += 14, k++) add([O(211, xc + (ix0 + ix1) / 2 - 15, y + 7, { ch: k % 3 ? grey : lite, z: "T3", zo: 40, sx: (ix1 - ix0) / 30, sy: 0.4, groups: [gS] })]);
@@ -368,6 +383,20 @@ function build(ctx, o) {
     add([T.lockCamera(xF, g, dI + dO + 0.6), T.alpha(xF, g, 1, o.dipOut ? dI : 0.08), T.alpha(xOfT(o.off + 0.05), g, 0, dO),
       T.alpha(xo, gB, 0, 0), T.alpha(xo, gD, 0, 0), T.alpha(xo, gDune, 0, 0), T.zoomE(xo, 1, 0)]); }
   add([T.showPlayer(xOn)]);
+  // round 16 (Evgeni 2026-12-02, GD at 47%: "this is what is expected of the TV size? it was smaller before and the picture on
+  // the left is not seen"): every set piece of the TV scene whole in GD's view at the TV's zoom. GD's model (DEPTH3D.md Round
+  // 8.3, tools/camzoom.js): the view is 569 / z wide, its centre 0.14 * 569 / z right of the player, and a camera-locked piece
+  // keeps its WORLD offset from that centre as set at the lock (the zoom at the lock: o.from.zoom with o.dip); the view's
+  // height comes from o.camY (GD's camera centre in the ship at this zoom: its bottom never goes under the ground, -10).
+  { const CZ = require("./camzoom.js"), z = o.zoom || 0.5, zl = o.dip && o.from ? o.from.zoom : z, m = o.frameMargin != null ? o.frameMargin : 20;
+    const cxv = (CZ.HALF_W - CZ.CAM_LEFT) / zl, hw = CZ.HALF_W / z, cyv = o.camY != null ? o.camY : 305, hh = CZ.HALF_H / z;
+    const vx0 = cxv - hw + m, vx1 = cxv + hw - m, vy0 = cyv - hh + m, vy1 = cyv + hh - m;
+    pieces.push({ name: "the TV", x0: fx0, x1: fx1 + D[0], y0: null, y1: fy1 + D[1] });
+    for (const q of pieces) { const cut = [];
+      if (q.x0 < vx0) cut.push(`${(vx0 - q.x0).toFixed(0)} past the left`); if (q.x1 > vx1) cut.push(`${(q.x1 - vx1).toFixed(0)} past the right`);
+      if (q.y0 != null && q.y0 < vy0) cut.push(`${(vy0 - q.y0).toFixed(0)} under the bottom`); if (q.y1 > vy1) cut.push(`${(q.y1 - vy1).toFixed(0)} over the top`);
+      if (cut.length) notes.push({ level: "FAIL", what: `${q.name} is not whole in GD's view at zoom ${z} (${cut.join(", ")}, with a ${m}-unit margin)` }); }
+    notes.push({ level: "INFO", what: `GD's view at the TV's zoom ${z}: x ${vx0 - m | 0}..${vx1 + m | 0}, y ${vy0 - m | 0}..${vy1 + m | 0} from the hole's corner; TV ${fx0}..${fx1 + D[0]}` }); }
   return { objects: out, notes };
 }
 // when a plane starting to move at x-trigger xs (player there at t0) meets the player: the player at xOfT(t), the nose at

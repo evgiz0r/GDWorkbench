@@ -141,10 +141,12 @@ taps.push(6.12, 13.8, 14.0, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3)
 // the orb is needed (Evgeni round 7: "we have an orb still in the level i dont need to take. i want some orb used"): four things
 // in a row on the table right after it -- no jump from the table clears them, only the orb's (a sim sweep of every tap / hold:
 // 0 clears without the orb); added after the taps so the route has ONE press there, the orb's (13.95)
-for (let k = 1; k <= 4; k++) o.push(["spike", col(14.0) + k, 0]);
+// round 16 (Evgeni 2026-12-02: "lets make the 2 orb section a bit easier, 1 less hazard on each side"): three things after
+// each orb, not four -- each orb still needed (tools/rules.js "orbs used")
+for (let k = 1; k <= 3; k++) o.push(["spike", col(14.0) + k, 0]);
 // round 15 (Evgeni 2026-12-02: "add two yellow orbs, instead of 1 in the table section"): a second bubble on the first one's way
 // down, four more things under its fall -- only its press clears them (sim: no press dies; a press 14.39-14.53 s clears)
-put("yellow orb", 14.443, 1); for (let k = 1; k <= 4; k++) o.push(["spike", col(14.443) + k, 0]);
+put("yellow orb", 14.443, 1); for (let k = 1; k <= 3; k++) o.push(["spike", col(14.443) + k, 0]);
 taps.push(14.46); taps.sort((a, b) => a - b);
 // (the ship's presses are not planned: tools/taproute.js saves the taps only where they clear the whole level, so the TV part
 // gets its route from the solver; the tables keep these)
@@ -164,7 +166,12 @@ const spec = {
   // TV view 0.7, camY 220 (2026-11-30, the GDLM 98 camera lab: GD never takes the camera under cam y 0, so at 0.5 the -153
   // offset could not pull the view down and the ship band sat ~2 blocks low -- likely the "TV ship entry rises" seen in GD);
   // the push into the screen ends at 0.95 so the band's roof stays in view (tools/gdframe.js passes)
-  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.4], off: 45.45, zoom: 0.7, camY: 220, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
+  // round 16 (Evgeni 2026-12-02 in GD: "this is what is expected of the TV size? it was smaller before and the picture on the
+  // left is not seen"; "the hand clicking the channel i think is also gone"): at 0.7 the TV fills ~85% of GD's view and the
+  // picture hung past its left edge (tvscene's new framing check FAILs it). Now 0.55 (camY = -10 + 160 / 0.55: the view's
+  // bottom stays on the ground), the picture over the TV's left, and the remote hand back with the person holding it
+  tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.4], off: 45.45, zoom: 0.55, camY: 281,
+    picture: { x: -150, y: 460, w: 150, h: 110 }, remote: true, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
     // round 12 (Evgeni 2026-11-30: "can it just slowly fly towards us and we cant avoid it. and in the crash ( lets make it
     // slower motion in those transitions if possibe ) we can see the ball jumping out into the next scene"): the plane comes in
     // over 2.4 s, homing on the player's height; slow motion (0.4) from the hit until the ball has hopped out of the room's TV
