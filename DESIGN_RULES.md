@@ -201,6 +201,7 @@ without a burst in a numbered level (the depth lab has one).
 | A background piece that moves (locked to the view, moved by triggers) has a z layer of its own: never the layer of static deco it passes over, or GD flips their order (GDLM 95 v3's moon over the trees) | `tools/depthflip.js` (rules.js "depth flip") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
+| Floating blocks move with their structure's light: a strip in the air lights as one piece on the beat, never a slice of the level-wide pattern (Evgeni 2026-12-02) | `tools/islandmotion.js` (rules.js "island motion"); decochunk.js texfx `islands: "unit"` |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
 | Moving light glides, never blinks; no straight stripes by default; no sweep at the level's first moment | `tools/fxsnap.js` (report) ⚠ no gate |

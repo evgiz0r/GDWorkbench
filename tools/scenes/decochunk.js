@@ -225,10 +225,19 @@ module.exports = function (args) {
     for (const b of blocks) cells.set(Math.floor(b.x / 30) + "," + Math.floor(b.y / 30), b);
     const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);
     if (nFloor) for (let c = -20; c <= cMax; c++) for (let r = 1; r <= nFloor; r++) { const k = c + "," + (-r); if (!cells.has(k)) cells.set(k, { id: 1, x: c * 30 + 15, y: 15 - r * 30 }); }
-    for (const [k, b] of cells) { const [c, r] = k.split(",").map(Number), groups = Object.keys(FAM).map(f => FB[f] + FAM[f][0](c, r));
+    // ISLANDS (Evgeni 2026-12-02: "i want the blocks in the middle to be part of the movements on the structure. if something
+    // moves on them but not on the blocks themselves which are on air or something, it looks wierd"): st.islands = "unit" (default) --
+    // a floating structure (no cell on the ground row, so not one with the floor) lights as ONE piece on the beat (the two
+    // halves of the islands take turns), instead of carrying a slice of the world-wide pattern; "world" = the old way
+    const isIsland = cs => cs.length <= 60 && Math.max(...cs.map(c => c[1])) - Math.min(...cs.map(c => c[1])) < 3;   // a strip or a small piece; a big floating structure keeps the pattern (it is a structure, not a block in the middle)
+    const ISL = (st.islands || V.islands || "unit") === "unit", islOf = new Map(), G_ISL = g0;
+    if (ISL) { if (G_ISL + 2 > 9999) throw new Error("texfx groups past 9999");
+      D.structures(blocks).forEach((s0, i) => { const cs = [...s0.S].map(q => q.split(",").map(Number)); if (cs.some(([, r]) => r <= 0) || !isIsland(cs)) return;
+        for (const [c, r] of cs) islOf.set(Math.floor((s0.ox + c * 30 + 15) / 30) + "," + Math.floor((s0.oy + r * 30 + 15) / 30), i % 2); }); }
+    for (const [k, b] of cells) { const [c, r] = k.split(",").map(Number), groups = islOf.has(k) ? [G_ISL + islOf.get(k)] : Object.keys(FAM).map(f => FB[f] + FAM[f][0](c, r));
       out.push(b.id === 1338 ? K.obj(693, b.x, b.y, { ch: CH_TEXL, z: "T1", zo: 10, flipX: !!+(b.props && b.props[4]), flipY: !!+(b.props && b.props[5]), groups })
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
-    let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1];
+    let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1], A0 = (t, i, a, d) => { out.push(K.alpha(xOfT(t), G_ISL + i, a, d)); n++; };
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
     let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, durOff); });
     const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : 0, on ? dur : durOff); } });
@@ -253,7 +262,9 @@ module.exports = function (args) {
       if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, 0, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
       if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, 0);
       play(t0, Math.min(sg.t1, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); } }
-    notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells, ${n} alpha triggers`); }
+    if (ISL && islOf.size) { out.push(K.alpha(-20, G_ISL, 0, 0), K.alpha(-20, G_ISL + 1, 0, 0)); n += 2;
+      beats(st.step || 1).filter(t => t >= (T[0] || 0) && t < tEnd).forEach((t, k) => { A0(t, k % 2, peak, dur); A0(t, 1 - k % 2, 0, durOff); }); }
+    notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells${ISL ? ", " + islOf.size + " on islands lit as one" : ""}, ${n} alpha triggers`); }
   // the mountains glow on the beat (Evgeni 2026-11-30: "maybe can try some small pulses on those mountains"): hellsky's
   // o.pulse copies of the ranges, on channel 1159, lifted on a beat and let go over the next
 { const n0_skyPulse = out.length;
