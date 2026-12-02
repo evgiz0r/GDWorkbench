@@ -1,7 +1,17 @@
-# For AI agents
+# For coding agents (Copilot, Cursor, Codex, Claude Code, ...)
 
-- **Setting this project up on a new computer:** follow [SETUP.md](SETUP.md) step by step (`node tools/setup.js`).
-- **Working on the project itself:** read [CLAUDE.md](CLAUDE.md), the map of the project and its rules.
+GDWorkbench is meant to be driven by you, the coding agent: the person steers, you run the tools.
+
+1. **Setting up a new computer:** read [SETUP.md](SETUP.md) and follow it. You install what is missing (Node 18+, git,
+   then the optional programs) with the system's package manager, after telling the person what you will install.
+   Don't send them to download installers by hand. They only bring their own Geometry Dash 2.2 (Steam).
+2. **Working in the repo:** [CLAUDE.md](CLAUDE.md) is the map of the project and its working rules (it is written for
+   any agent, not only Claude): the loop (spec -> make -> score -> viewer), where each topic's doc lives, the checks a
+   level must pass. Read it before building a level.
+3. **Making a level:** [DESIGN_RULES.md](DESIGN_RULES.md) (the release-level playbook) and [BUILDING.md](BUILDING.md).
+
+Show the person each level in the viewer (`node tools/serve.js`, http://localhost:8765/viewer/) before installing it
+into their game, and install only when they say so.
 
 Never commit RobTop's data (main levels, GD's art, songs) or other people's levels: they stay in `local/` (gitignored)
 or are read from the player's own game folder.

@@ -1,5 +1,19 @@
 # GDWorkbench (was GDLevelMaker)
 
+**Use it through a coding AI. It is not a website with a text box, and you don't install anything by hand.**
+GDWorkbench is a repo of tools and knowledge written for an AI coding assistant to read and run (Claude Code,
+GitHub Copilot's agent, Cursor, Codex, or any agent that can run commands on your computer). The AI sets everything
+up, builds the level, proves it can be beaten and hands you a file to import into Geometry Dash. You steer.
+
+**Quick start (3 steps):**
+
+1. Open a coding AI on your computer (for example Claude Code: https://claude.com/claude-code).
+2. Tell it: *"Clone github.com/evgiz0r/GDWorkbench, read SETUP.md and set me up."*
+   Let it handle every install itself (Node.js, git, ffmpeg, Python, the Geode mod...): it checks what you have and
+   asks before installing anything. You only need your own Geometry Dash 2.2 (Steam).
+3. Then ask for a level: *"Make me a 60 s level on this song: a dark cave, cube and ship, Hard."* Look at it in the
+   viewer, say what's off, and import it into GD when you like it.
+
 Geometry Dash levels written by Claude from a description, checked for being beatable by a
 small physics simulation, replayed in a browser viewer with their clicks, and imported into
 the real game to play.
@@ -50,9 +64,10 @@ viewer from the windows and costs already measured. USE_CASES.md lists every use
 
 ## Set it up on your own computer
 
-You need your own Geometry Dash (Steam, 2.2), git and Node 18+; ffmpeg, Python, a browser and the Geode probe mod unlock more (SETUP.md "What to install", `node tools/toolcheck.js` says what you have). **[SETUP.md](SETUP.md)** is written so an AI agent can do
-the whole setup itself: open Claude Code (or another coding agent) in this folder and say *"Read SETUP.md and set
-GDWorkbench up on this computer"*. By hand: `node tools/setup.js`, `node tools/rebuild_local.js --quick`, then `node tools/serve.js`. The main levels, GD's
+Let your coding AI do it: open Claude Code, Copilot, Cursor or another coding agent and say *"Read SETUP.md and set
+GDWorkbench up on this computer"*. **[SETUP.md](SETUP.md)** is written for the agent: it installs what is missing
+itself (git and Node 18+ are required; ffmpeg, Python, a browser and the Geode probe mod unlock more; `node tools/toolcheck.js`
+says what you have). You only bring your own Geometry Dash (Steam, 2.2). By hand: `node tools/setup.js`, `node tools/rebuild_local.js --quick`, then `node tools/serve.js`. The main levels, GD's
 art and songs come from your own game; nothing of RobTop's is in this repo.
 
 ## Try it
