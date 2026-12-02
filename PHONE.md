@@ -190,3 +190,17 @@ they are short; shots always full). Headless Hellgate with art: p50 33 -> 16.7 m
 
 Built by the music sync session (Nov 22 2026). Files: `tools/web.js` (build), `tools/wip.js`
 (`phoneRow`, `phone`), `tools/marks.js` (merges `local/phone/marks/`), `tools/songs.js --phone`.
+
+
+## Live levels (2026-12-02)
+
+Evgeni: "i need some workbook with the replays updated and alive so i can view". The phone viewer shows new builds and parts
+with no republish:
+- `node tools/wip.js put <level.gdlvl> --session <name> --note "..."` (and every builder that puts) also writes its row, gzipped,
+  to the project's shared files: `/mnt/project-files/viewer_live/<session>__<base>.json.gz` (cloud threads; `GDLM_LIVE_DIR`
+  elsewhere; never from a test's `GDLM_WIP_DIR`). Same shape as the db `wip` rows, no 250 KB limit, no ArtifactData call.
+- The page declares `files: {project: <this project>}` (tools/web.js, `GDLM_PROJECT` overrides), lists `viewer_live/` after load
+  and every minute, reads only new or changed files, and puts them under "in progress" (a newer row of the same doc wins over a
+  db row). Evgeni is asked once to let the page read the project's files.
+- A level with a plan: `--plan <level>.planned.json` (ok / planReplay are set for you) so it replays at once.
+- Search in the level picker looks through every tab, every word in any order (the orb lab under "main" gave 0).

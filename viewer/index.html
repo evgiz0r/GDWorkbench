@@ -1206,9 +1206,10 @@ function pkRows() {
       : PK.f === "main" ? !(c === "official" || readyKeys.has(pkKey(l)) && !pkLab(l))
       : PK.f === "lab" ? !pkLab(l) : PK.f === "wip" ? c !== "wip" || pkLab(l) || overtaken(l)
       : PK.f === "demons" ? !l.demon : PK.f !== "all" && c !== PK.f;
-    if (out) return;
+    if (out && !q) return;   // a search looks through every tab, not only the one open (Evgeni 2026-12-02: "GDLM orb clicks lab" under main gave 0)
     if (q && l.demon && (String(l.demon.creator) + " " + l.demon.verifier).toLowerCase().includes(q)) { const k = pkKey(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); return; }
-    if (q && !(String(l.name) + " " + l.file + " " + (l.session || "")).toLowerCase().includes(q)) return;
+    if (q) { const hay = (String(l.name) + " " + l.file + " " + (l.session || "")).toLowerCase().replace(/[_\-.\/]+/g, " ");
+      if (!q.split(/[\s_\-]+/).filter(Boolean).every(w => hay.includes(w))) return; }   // every word, in any order
     const k = pkKey(l); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i);
   });
   // in each group: the newest work in progress first, then the pushed one
@@ -1236,7 +1237,7 @@ function pkRender() {
       `</div><button class="pkPin${pins.includes(r.k) ? " on" : ""}" data-pin="${pkEsc(r.k)}" title="pin">★</button></div>`; };
   el.innerHTML = (rec.length ? `<div class="pkHead">recent</div>` + rec.map((r, n) => card(r, n)).join("") : "") +
     (PK.f === "recent" ? "" : PK.f === "runs" ? `<div class="pkHead">my runs, newest played first · ${rest.length}${PK.runs === null ? " (loading…)" : ""}${PK.runsNote ? " · " + pkEsc(PK.runsNote) : ""}${PK.runsMissing ? ` · ${PK.runsMissing} more not in this list (build stages, levels not on this PC)` : ""}</div>`
-      : `<div class="pkHead">${PK.f === "main" ? "our finished levels and the official ones" : PK.f === "all" ? "all levels" : PK.f === "demons" ? "demon list (on this PC), by list place; no route: the camera runs through" : PK.f} · ${rest.length}</div>`) + rest.map((r, n) => card(r, n + rec.length)).join("");
+      : `<div class="pkHead">${document.getElementById("pkQ").value.trim() ? "search in every tab" : PK.f === "main" ? "our finished levels and the official ones" : PK.f === "all" ? "all levels" : PK.f === "demons" ? "demon list (on this PC), by list place; no route: the camera runs through" : PK.f} · ${rest.length}</div>`) + rest.map((r, n) => card(r, n + rec.length)).join("");
   el.querySelectorAll(".pkCard").forEach(c => c.onclick = e => { if (e.target.dataset.pin || e.target.dataset.open) return; const r = PK.rows[+c.dataset.n]; pkOpen(r.is[0], r.run); });
   el.querySelectorAll("[data-open]").forEach(b => b.onclick = () => pkOpen(+b.dataset.open));
   el.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => { const p = pkStore("pins"), k = b.dataset.pin; pkStore("pins", p.includes(k) ? p.filter(x => x !== k) : p.concat(k)); pkRender(); });

@@ -65,7 +65,7 @@ if (require.main !== module) { /* a library: list(), phoneRow() ... */ } else if
   fs.copyFileSync(file, path.join(dir, base));
   const from = path.relative(path.join(__dirname, ".."), path.resolve(file)).replace(/\\/g, "/");
   stopSolve(meta.solving, session, base);   // an older background solve of this entry: its level is gone
-  const at = opt("--plan") ? { solution: Object.assign({ kind: "plan" }, JSON.parse(fs.readFileSync(opt("--plan"), "utf8"))), what: "the given plan", done: true }
+  const at = opt("--plan") ? { solution: Object.assign({ kind: "plan", ok: true, planReplay: true }, JSON.parse(fs.readFileSync(opt("--plan"), "utf8"))), what: "the given plan", done: true }
     : args.includes("--no-solve") ? { solution: undefined, what: "none (--no-solve)", done: true } : routeAtHand(L, path.resolve(file));
   const entry = { name: L.name, session, file: base, from, updated: now, made, note, checklist, version: history.length, history: history.slice(-20), solution: at.solution };
   writeJSON(metaFile, entry);
@@ -219,7 +219,8 @@ function phoneRow(session, base, L, version, note, solution, made) {
   const row = { name: L.name, session, file: "local/wip/" + session + "/" + base, level: L.levelStr, song: songOf(L.rec, L.level.header),
     version, note, updated: made || new Date().toISOString(), made: made || undefined, solution };   // the version's time, not the row's
   const json = JSON.stringify(row);
-  if (json.length > 250000) { console.log(`phone: level too big for one database row (${(json.length / 1024).toFixed(0)} KB > 250 KB); not sent`); return; }
+  liveRow(doc, json);
+  if (json.length > 250000) { console.log(`phone: level too big for one database row (${(json.length / 1024).toFixed(0)} KB > 250 KB); the live folder carries it`); return; }
   fs.mkdirSync(path.join(PH, "wip"), { recursive: true });
   const f = path.join(PH, "wip", doc + ".json");
   fs.writeFileSync(f, json);
@@ -228,4 +229,18 @@ function phoneRow(session, base, L, version, note, solution, made) {
   console.log(url ? `phone: send it with ArtifactData {action: "set", url: "${url}", collection: "wip", doc_id: "${doc}", file_path: "${fs.realpathSync(f).split(path.sep).join("/")}"}` +
     ` (add if_version from a read when the row exists; see PHONE.md)` : "phone: no local/phone/url.txt (the phone page is not published yet; see PHONE.md)");
 }
-module.exports = { list, WIP, phoneRow, archive, superseded, levelKey };
+// The live folder (PHONE.md "Live levels"): the same row, gzipped, in the project's shared files
+// (/mnt/project-files/viewer_live/ in a cloud thread; GDLM_LIVE_DIR elsewhere). The phone viewer lists that folder through
+// its `files` capability every minute and shows what is new: no ArtifactData call, no 250 KB limit, no republish.
+function liveDir() {
+  if (process.env.GDLM_LIVE_DIR) return process.env.GDLM_LIVE_DIR;
+  if (process.env.GDLM_WIP_DIR) return "";   // a test's own wip folder: never the real shared one
+  return fs.existsSync("/mnt/project-files") ? "/mnt/project-files/viewer_live" : "";
+}
+function liveRow(doc, json) {
+  const dir = liveDir(); if (!dir) return;
+  try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, doc + ".json.gz");
+    fs.writeFileSync(f + ".tmp", require("zlib").gzipSync(json)); fs.renameSync(f + ".tmp", f);
+    console.log(`live: ${f} (the phone viewer shows it within a minute)`); } catch (e) { console.log("live: not written: " + e.message); }
+}
+module.exports = { list, WIP, phoneRow, liveRow, liveDir, archive, superseded, levelKey };
