@@ -56,7 +56,7 @@ Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node too
 
 - All 20 measured times carry "old solver": physics and route changed after each one. Waiting on the PC's full solves
   (`tools/mains_solvetime.sh`); when they land: `node tools/showcase_mains.js`, republish with `files: {"mains.js": ...}`, push.
-- Fingerdash (21) and Dash (22) have no card moments: `mainmoments.js` timed out on 21; Dash still dies in the sim.
+- Fingerdash (21) and Dash (22) have no card moments yet: `mainmoments.js` timed out on 21; Dash was beaten only on 2026-12-01 (run mainmoments + mainshots on the PC). The beaten count and ✓ marks come from the newest solve per main in knowledge/measurements.jsonl (tools/showcase_mains.js `beaten`), never typed by hand.
 - Hexagon Force (16) and Geometrical Dominator (19) have no pictures: `mainshots.js` loses the player in their crops.
 - Polargeist's 76 s is a cloud sweep, not a PC run.
 - Released levels: all 5 cards show their online IDs (2026-12-02).
