@@ -21,6 +21,9 @@ viewer at that level, the level's thread), and a note box for him.
   | FamilyGuard GDWB | 153374554 |
   | BoringAuto GDWB | 153319802 |
 
+  **The GD list** "GDWB evgiz0r" holds all five: list ID **2794901** (Evgeni made it in GD, 2026-12-02; `gd_list` in the
+  json, shown in the release page's header and on the welcome page's "Just go play" band with a copy button).
+
   Field `online_id` in the json (the page shows it on each tile and card; the welcome page's cards in showcase/index.html
   carry the same IDs). **Open, his to fix in GD:** HouseAdventure GDWB went up with an empty description; TowerOfSkill GDWB
   and FamilyGuard GDWB still carry the old github.com link text, which GD shows as *** (knowledge/descriptions.json has the
