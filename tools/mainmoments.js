@@ -20,6 +20,14 @@ const res = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : { no
 // hazards around it -- a ship pressing in open sky is busy but shows nothing (first try, 2026-11-28)
 // Taps a hold through a staircase takes (tools/holds.js, Evgeni 2026-11-29 on Base After Base's 0:30 stretch: "we dont hold on
 // staircases and it looks more difficult than it is") are not counted: a stretch is as busy as its real inputs.
+// the world box a stretch of the route covers (the path's own x, y, as the viewer draws it): tools/mainshots.js frames the
+// picture on it, so the whole busy stretch fits and every click shows (Evgeni 2026-12-02: "when its long route, lets
+// minimize and show all these clicks"), and the camera never depends on the level's own zoom / rotate triggers
+function boxOf(path, a, b) {
+  a = Math.max(0, a); b = Math.min(path.length - 1, b); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let t = a; t <= b; t++) { const s = path[t]; if (!s) continue; x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); }
+  return isFinite(x0) ? { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(x1), y1: Math.round(y1) } : null;
+}
 function intenseOf(lv, ev, at) {
   const H = require("./holds.js").holds(lv.levelStr || lv, ev), held = new Set(H.heldTicks || []);
   const all = ev.filter(x => x.type === "press").map(x => x.tick), press = all.filter(t => !held.has(t)), cand = [];
@@ -42,14 +50,15 @@ function intenseOf(lv, ev, at) {
   const heldIn = all.filter(t => held.has(t) && t >= c.from && t <= c.to).length;
   if (heldIn) q.push(`our route taps ${heldIn} more time${heldIn > 1 ? "s" : ""} here that a held button does by itself`);
   if (edgeIn) q.push(`our route takes ${edgeIn} orb${edgeIn > 1 ? "s" : ""} at the edge of reach, so the path looks like it skips them`);
-  return { quirk: q.join("; ") || undefined, tick: mid, t: +(mid / 240).toFixed(2), from: +(c.from / 240).toFixed(2), to: +(c.to / 240).toFixed(2), inputs: c.n, cps: +(c.n / Math.max(1, (c.to - c.from) / 240)).toFixed(1), ...p };
+  return { quirk: q.join("; ") || undefined, box: boxOf(lv._path, c.from - 60, c.to + 60), fromTick: c.from, toTick: c.to, tick: mid, t: +(mid / 240).toFixed(2), from: +(c.from / 240).toFixed(2), to: +(c.to / 240).toFixed(2), inputs: c.n, cps: +(c.n / Math.max(1, (c.to - c.from) / 240)).toFixed(1), ...p };
 }
 for (const e of GD_LEVELS_LOCAL) {
   const m = /^official (\d+): ([^(]+)$/.exec(e.name); if (!m) continue;
   const n = +m[1]; if (only && !only.includes(n)) continue;
   if (!e.solution || !e.solution.ok) { console.log(n, "no clearing route"); continue; }
-  const t0 = Date.now(), lv = GD.parseLevel(e.level), w = GD.makeWorld(lv.objects);
+  const t0 = Date.now(), lv = GD.parseLevel(e.level), w = GD.makeWorld(lv.objects, lv.header);   // the header too (start mode, speed...), as tools/tight.js
   const ev = e.solution.events.slice().sort((p, q) => p.tick - q.tick), run = GD.run(w, ev), path = run.path;
+  lv._path = path;
   const at = t => { const s = path[Math.min(t, path.length - 1)]; const p = GD.worldXY ? GD.worldXY(s) : [s.x, s.y]; return { x: Math.round(p[0]), y: Math.round(p[1]), mode: s.mode }; };
   { const orbs = lv.objects.filter(o => GD.objInfo(o.id).kind === "orb"); lv._edge = ev.filter(x => x.type === "press").map(x => { const p = at(x.tick); let b = null; for (const o of orbs) { const dx = p.x - o.x; if (Math.abs(dx) < 40 && Math.abs(p.y - o.y) < 40 && (b == null || Math.abs(dx) < Math.abs(b))) b = dx; } return { t: x.tick, dx: b }; }).filter(o => o.dx != null && Math.abs(o.dx) > 20); }
   if (a.includes("--intense") && res.levels[n]) { res.levels[n].intense = intenseOf(lv, ev, at); console.log(n, "intense", JSON.stringify(res.levels[n].intense)); fs.writeFileSync(out, JSON.stringify(res, null, 1)); continue; }
@@ -79,7 +88,7 @@ for (const e of GD_LEVELS_LOCAL) {
       if (m) best = Math.max(best, (m.hi - m.lo + 1) / 240 * 1000); }
     return best; };
   let hard = null;
-  for (const c of cands.slice(0, 6)) { const ms = freed(c); if (!hard || ms < hard.ms) hard = { tick: c.tick, t: +(c.tick / 240).toFixed(2), ms: Math.round(ms), asRouted: Math.round(c.ms), ...c.p }; }
+  for (const c of cands.slice(0, 6)) { const ms = freed(c); if (!hard || ms < hard.ms) hard = { tick: c.tick, t: +(c.tick / 240).toFixed(2), ms: Math.round(ms), asRouted: Math.round(c.ms), box: boxOf(path, c.tick - 120, c.tick + 120), ...c.p }; }
   const intense = intenseOf(lv, ev, at);
   const press = ev.filter(x => x.type === "press");
   res.levels[n] = { name: m[2].trim(), presses: press.length, edgeOrbs: edge.map(o => ({ t: +(o.t / 240).toFixed(2), dx: Math.round(o.dx) })), seconds: +(path.length / 240).toFixed(1), hardest: hard, intense };

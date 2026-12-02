@@ -956,6 +956,26 @@ passed untaken, orbs fired over 24 units off centre and flying stretches over th
 - Coin routes: 18 of 21 got 3/3 on the physics of 2026-11-26; most broke with that night's physics and get redone by the
   coin pass after the plain routes.
 
+### The cards' numbers: the most forgiving route (2026-12-02)
+Evgeni on the showcase's main-level cards: Theory of Everything's "tightest jump 67 ms at 0:55" -- "this is wrong, there are
+better timings there to do"; Hexagon Force's ship "67 presses" in 5 s (solver jitter); Theory of Everything 2's busy picture
+framed on a lime background blob; long busy stretches cut off; 16 and 19-22 without pictures. What changed:
+- **tools/tight.js --fix re-searches the 8 tightest jumps of every level** (`WIDEN`, up to `WIDEN_MS` 250 ms), not only those
+  under the tier floor: ToE is Demon (floor 30, search 60), so its 67 ms was never searched. easierRoute keeps a change only
+  where the tightest press there opens up by 8 ms+ (lenient) and the route still takes every portal.
+- **Ship legs under 100 ms are merged like the wave's** (lib/natural.js mergeLegs on ship + wave stretches; routeCheck's
+  `shipShort`, kept apart from the wave's `shortLegs` that score.js fails on; the level's merge budget 15 -> 60 s).
+- **The card pictures are framed in the page on the page's own path** (tools/shoot.js `--frames`: a stretch of ticks -> its
+  box, 16:9, at least 12 x 6.75 blocks; the level's zoom / rotate / static cameras ignored), the busy stretch whole with every
+  press a numbered dot (the dots had never drawn: the page read `L.solution`, which does not exist). The page reports where
+  the player and the trail landed; tools/mainshots.js refuses a picture with the player out of the middle 84%, under 95% of
+  the trail in view, or on the ghost camera, and deletes the stale one (knowledge/mains/frames.json).
+- **tools/cardcheck.js** checks the committed cards (WIDE, BUSYFLY ship > 4 / wave > 6 presses a second, NOPIC, FRAME,
+  NOFRAME); `node tests/cardcheck.js`. **tools/maincards.js** runs the whole chain on the PC (tight --fix, export, moments,
+  hard, shots, page, check) with before / after per level -> knowledge/mains/cards_history.jsonl.
+- Open: the WIDE rule only sees what moving the press before the jump opens; a forgiving route further back is only found
+  by tight.js's re-search. Results of the first PC run go below.
+
 ## Main levels kept current (tools/mains.js)
 
 **Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor

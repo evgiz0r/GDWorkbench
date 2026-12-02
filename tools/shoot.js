@@ -13,6 +13,9 @@
 //               each frame becomes render | game side by side (VISUALS.md "Facts" for how to find t0)
 //   --shapes    the shape drawing instead of GD art; --hitboxes overlays hitboxes
 //   --trail     the route on each frame (2 s behind solid, 2 s ahead dashed, a dot per press); --label time / block / %
+//   --frames f  a json {frames: [{x0, y0, x1, y1} | null per --at time], trails: [{from, to} ticks | null]}: each frame
+//               framed on that world box (the level's own zoom / rotate / static cameras ignored), the trail over that stretch
+//               with every press numbered; the page's facts per frame (player px, trail share in view) land beside it as tNNN.json
 //   --input     the viewer's button strip under the ground: presses, holds, each input's timing window
 //   --solve     solve in the page when there is no saved route (default for big levels: a ghost camera at the level's speed)
 // Uses a saved solution when there is one (tools/solutions.js); otherwise the page solves the level.
@@ -63,6 +66,7 @@ if (require.main === module) (async () => {
   const id = "j" + Date.now().toString(36);
   const dir = path.join(ROOT, "local", "shoot"); fs.mkdirSync(dir, { recursive: true });
   const job = { level: lv, times, art: !args.includes("--shapes"), hitboxes: args.includes("--hitboxes"), input: args.includes("--input"), trail: args.includes("--trail"), label: args.includes("--label") ? lv.name : undefined, followObjects: !!lv.ghostFollow, rec: opt("--rec"), t0: +(opt("--t0") || 0) };
+  if (opt("--frames")) { const F = JSON.parse(fs.readFileSync(opt("--frames"), "utf8")); job.frames = F.frames || null; job.trails = F.trails || null; }
   fs.writeFileSync(path.join(dir, id + ".json"), JSON.stringify(job));
   if (!lv.solution) console.log("(no saved solution: the page solves it, which can take a while for long levels)");
   const r = await headless(`viewer/?shoot=${id}`, path.join(dir, id, ".done"), { port: +(opt("--port") || 8767) });
@@ -75,6 +79,7 @@ if (require.main === module) (async () => {
     if (!fs.existsSync(src)) continue;
     const dst = path.join(out, `${job.rec ? "cmp_" : ""}t${times[i].toFixed(2).padStart(6, "0")}.png`);
     fs.copyFileSync(src, dst); files.push(path.relative(ROOT, dst));
+    const fj = src.replace(/\.png$/, ".json"); if (fs.existsSync(fj)) fs.copyFileSync(fj, dst.replace(/\.png$/, ".json"));
   }
   try { fs.rmSync(path.join(dir, id), { recursive: true, force: true }); fs.unlinkSync(path.join(dir, id + ".json")); } catch (e) {}
   console.log(r.ok ? `${files.length} frames in ${r.seconds.toFixed(0)} s:` : `timed out after ${r.seconds.toFixed(0)} s; got ${files.length} frames:`);
