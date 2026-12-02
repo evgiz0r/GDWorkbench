@@ -1118,7 +1118,11 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // can't be skipped) re-bands around it (lib/physics.js: floor = its y - band/2), so the band wanders up and down the map;
   // the next surfaces are built in the new band. The ground spikes and the ceiling bar follow the band.
   const moverCh = mode === "spider" ? "P" : "L", CL = climber(o.seed, H, BT, tall); let O = O0, dr = 0, prevPortal = false, sinceBig = 0;
-  while (S[S.length - 1].c1 < W) {
+  // PLANNED TO THE EXIT (2026-12-02, tools/genfirst.js: 72% of ball seeds ended with over 0.5 s and no input, the last surface's
+  // press being dropped as the piece's end): the ball keeps planning surfaces past the edge while the last kept press leaves
+  // more than ~0.45 s; its flip may land in the join after (the next part), and planCheck has the last word, as the cube edge fill
+  const tailC = 0.45 * COLS_PER_SEC * (+o.speed || 1), lastKept = () => { let m = -1; for (let i = 0; i < S.length - 1; i++) { const t = S[i]; if (t.press != null && !t.portal && t.press < W - 1) m = Math.max(m, t.press); } return m; };
+  while (S[S.length - 1].c1 < W || (travel === ballTravel && o.planToExit !== false && S.length < 400 && S[S.length - 1].press != null && S[S.length - 1].press < W - 1.5 && W - lastKept() > tailC)) {
     { const p = S[S.length - 1];
       if (tall && S.length > 1 && p.c1 - p.c0 >= 4 && p.c1 < W - 4 && (R.chance(0.6) || dr)) {
         const abs = p.y + O, O2 = clamp(abs - Math.floor(BT / 2), 0, H - 1 - BT), rel = abs - O2;
@@ -1198,6 +1202,9 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     c0 = Math.max(p.c0 + 2, c0);
     let nextPress = (byPortal ? p.c1 + 1 : pr) + tv + roll;
     if (travel === ballTravel) nextPress = onBeat(nextPress, (byPortal ? p.c1 + 1 : pr) + tv + 2);   // on a beat, after the landing and a roll of 2
+    // (planned to the exit: a roll that would carry the next press past the edge with an empty end behind it is cut short, the
+    // press ~0.25 s before the edge, when the landing and a roll of 2 still fit)
+    if (travel === ballTravel && o.planToExit !== false && !byPortal && nextPress >= W - 1.5 && W - pr > tailC && pr + tv + 2 <= W - 2.5) nextPress = W - 2.5;
     const w = travel !== ballTravel ? roll : Math.max(Math.ceil(nextPress + late) - c0, Math.ceil((byPortal ? p.c1 + 1 : flip) + tv) + 1 - c0, 2);   // the spider: its overlap is the window, width as drawn
     // a portal is the way past an obstacle (Evgeni: "a portals just flip you arround instead of being a way to pass an
     // obsicle like in the layout i drew"): the surface goes on 4 columns past it with spikes on it, so a player who doesn't
@@ -1691,7 +1698,11 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
       if (reach(y)) { const y2 = p2.y + side; if (side > 0 ? y2 <= Math.min(BT - 4, qy - 1) && y2 >= 0 : y2 >= Math.max(3, qy + 1) && y2 <= BT - 1) y = y2; } }
     S.push({ side, y, O, a: Math.floor(p - e + 0.5), b: null, mass: side > 0 ? y <= 1 : y >= BT - 2, thick: R.chance(0.7) ? 1 : 2, bigNext });
     presses.push(+p.toFixed(4));
-    p = onBeat(p + gapS(p), p + win + 1.6); }
+    p = onBeat(p + gapS(p), p + win + 1.6);
+    // PLANNED TO THE EXIT (2026-12-02, tools/genfirst.js: 56% of spider seeds ended with over 0.5 s and no tap): a gap that would
+    // carry the next tap past the end, leaving more than ~0.45 s empty behind the last one, is cut to a tap ~0.3 s before the edge
+    // (its surface runs to the edge), when the window and the teleport still fit
+    { const lp = presses[presses.length - 1]; if (o.planToExit !== false && p >= W - 3 && W - lp > 0.45 * COLS_PER_SEC * (+o.speed || 1) && lp + win + 1.6 <= W - 3.2) p = W - 3.2; } }
   S[S.length - 1].b = W - 1;
   // the band's floor per column (it moves at each portal); its bar on top, the ground under it; saws and spike groups
   // along its floor and roof
@@ -1940,7 +1951,8 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // the page's real-physics replayer when it has one (2026-11-28: robotStep's stand-in missed seed 66425's walk-off skip)
   const q = (m, ps) => { if (!LC && typeof o.replayer === "function") { try { const c = o.replayer({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); if (c && !c.err) return c; } catch (er) {} }
     if (!LC) return robotStep(m, ps, e); const log = console.log; console.log = () => {}; try { return LC.planCheck({ key, map: m, mode: "robot", presses: ps }, { every: 1 }); } finally { console.log = log; } };
-  const e = entry(2, Math.max(2, H - 7)); G.box(0, 0, 0, e - 1); G.box(1, 4, e - 1, e - 1);
+  // an asked-for way in reaches H-5 (matched seams: with H-7 a robot after a high exit came in 3+ rows off); random ones as before
+  const e = entry(2, Math.max(2, H - (o.entry != null ? 5 : 7))); G.box(0, 0, 0, e - 1); G.box(1, 4, e - 1, e - 1);
   // a platform: s 1 = stands on it (h = the robot's row, the block under it), s -1 = hangs under it upside down (the block
   // over it); h 1 standing = the ground itself (blocks in place of the spike floor)
   const presses = [], plats = [{ a: 0, b: 4, h: e, s: 1 }]; let land = 0.5, gv = 1, rev = false;
@@ -2829,6 +2841,99 @@ function gateFill(map, mode) {
 }
 // per type: his ratings at one tier, very hard 0.55, hard 0.75, a bit too hard 0.9 (cube = 1)
 const TYPE_EASE = { "my-mwz7nxue": 0.55, "my-mwz1637w": 0.55, "my-mwz1890c": 0.55, fly: 0.75, "my-mwz1s7po": 0.75, flappy: 0.75, ball: 0.9, "my-mwz8kaem": 0.9 };
+// FORCED INPUTS (2026-12-02, Evgeni 2026-12-01: "generating something good ... without just generating tons and throwing"):
+// an input is added to a plan that clears, then a hazard goes where LEAVING IT OUT takes the player -- on the old plan's
+// path, 1.4+ rows off the new one -- so the new click is forced (gencheck's unforced test fails it out), never fake cps.
+// The click first, the hazard where the wrong press lands: presses-first, as every generator. Mounted spikes only (a block
+// under or over the cell); a small saw in the air only for flying modes. Kept when the new plan clears and the old one dies.
+// Returns { map, presses, path, at: [col, row] } or null. Used for the empty ends of non-cube types (TAIL FILL below).
+const FLYING_MODES = new Set(["ship", "wave", "ufo", "swing"]);
+const FORCE_ALL = new Set(["ship", "wave", "ufo", "spider", "robot"]);   // the modes genfirst found unforced presses in (cube and ball had none)
+function forceInput(key, r, LC2, presses2, p0, o2 = {}) {
+  const H = r.map.length, W = r.map[0].length, quietPC = (presses, map) => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, r, { map, presses }), { every: 2 }); } finally { console.log = log; } };
+  const cw = quietPC(presses2, r.map); if (!cw || !cw.ok || !cw.path || !cw.path.length) return null;
+  const rowAt = (path, c) => { let b = null, d = 1e9; for (const q of path) { const e = Math.abs(q[0] - c); if (e < d) { d = e; b = q; } } return b && d < 0.6 ? b[1] : null; };
+  // the wrong plans that must die: leaving the new input(s) out (the old plan), and o2.alts (a dip with only its first half ...)
+  let m = r.map; const at = (c, q) => q < 0 || q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c], placed = [];
+  for (const wrong of [r.presses, ...(o2.alts || [])]) {
+    const co = quietPC(wrong, m); if (!co || !co.path || !co.path.length) return null; if (!co.ok) continue;   // already dies
+    const cands = [];
+    for (let c = Math.ceil(p0) + 1; c <= W - 1; c++) { const rw = rowAt(cw.path, c + 0.5), ro = rowAt(co.path, c + 0.5); if (rw == null || ro == null || Math.abs(rw - ro) < 1.4) continue;
+      const q = Math.round(ro); if (q < 0 || q >= H || at(c, q) !== ".") continue;
+      const ch = at(c, q - 1) === "#" ? "^" : at(c, q + 1) === "#" ? "v" : (o2.air ?? FLYING_MODES.has(r.mode)) ? "q" : null; if (!ch) continue;
+      if (cw.path.some(([x, y]) => Math.abs(x - (c + 0.5)) <= 1.2 && Math.abs(y - q) < 1.15)) continue;
+      cands.push({ c, q, ch }); }
+    cands.sort((a, b) => Math.abs(a.c - (p0 + 2)) - Math.abs(b.c - (p0 + 2)));
+    let ok = false;
+    for (const { c, q, ch } of cands.slice(0, o2.tries || 4)) { const m2 = m.slice(); m2[H - 1 - q] = m2[H - 1 - q].slice(0, c) + ch + m2[H - 1 - q].slice(c + 1);
+      const n = quietPC(presses2, m2); if (!n || !n.ok) continue; const old = quietPC(wrong, m2); if (old && old.ok) continue;
+      m = m2; placed.push([c, q]); ok = true; break; }
+    if (!ok) return null; }
+  const n = quietPC(presses2, m); if (!n || !n.ok) return null;
+  return { map: m, presses: presses2, path: n.path, at: placed }; }
+// a hold plan ([press, release] pairs) with the button's state turned over at column p for the rest of the piece
+function toggleFrom(presses, p, W) { const q = presses.map(x => x.slice()), on = q.find(x => x[0] <= p && p < x[1]);
+  if (on) { if (p - on[0] < 0.6) return null; on[1] = p; return q.filter(x => x[0] < p); }
+  return q.filter(x => x[1] <= p).concat([[p, W + 3]]); }
+// a hold plan with a dip at column p: the button's state turned over at p and back at p + d (a side switch and back); null when
+// it comes within 0.6 columns of another input
+function dipAt(presses, p, d) { const q = presses.map(x => x.slice()).sort((a, b) => a[0] - b[0]), on = q.find(x => x[0] <= p && p < x[1]), near = v => q.some(x => Math.abs(x[0] - v) < 0.6 || Math.abs(x[1] - v) < 0.6);
+  if (near(p) || near(p + d)) return null;
+  if (on) { if (p + d >= on[1] - 0.6) return null; const i = q.indexOf(on); q.splice(i, 1, [on[0], p], [p + d, on[1]]); return q; }
+  if (q.some(x => x[0] > p && x[0] < p + d + 0.6)) return null; q.push([p, p + d]); return q.sort((a, b) => a[0] - b[0]); }
+// SHIP CLICKS, EACH FORCED (2026-12-02; GENERATOR_ISSUES.md "data notes": 96% of the bar corridor's seeds came in under the
+// tier's presses a second, typebuild's most common throw for it; waiting less before each switch gave the presses but 83% of
+// them unforced): while a ship piece's plan is under its tier's pace (typebuild MIN_PPS x 1.3, capped at CPS_FLOOR), the longest
+// stretch with no input gets a side switch and back (dipAt), forced by a spike where riding on takes the ship (forceInput).
+// Each kept only if the plan clears with it and dies without it. r.busyFill = how many were added
+const SHIP_PPS = { easy: 0.65, normal: 0.9, hard: 1.17, harder: 1.37, insane: 1.56, extreme: 1.82 };
+function shipBusy(key, r, LC2, tier, sp) {
+  const W = r.map[0].length, secs = W / (COLS_PER_SEC * sp), name = Object.keys(TIERS).reduce((a, k) => TIERS[k] <= tier + 1e-9 ? k : a, "easy"), want = SHIP_PPS[name] * secs;
+  let added = 0; const tried = new Set();
+  for (let it = 0; it < 12 && r.presses.length < want; it++) {
+    const ev = [0, ...r.presses.flat().filter(x => x <= W), W].sort((a, b) => a - b), gaps = [];
+    for (let i = 0; i + 1 < ev.length; i++) if (ev[i + 1] - ev[i] >= 5 * sp && !tried.has(ev[i].toFixed(2))) gaps.push([ev[i], ev[i + 1]]);
+    if (!gaps.length) break; gaps.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])); const [g0, g1] = gaps[0]; tried.add(g0.toFixed(2));
+    let done = false;
+    for (const f of [0.35, 0.5, 0.25, 0.65]) { const p = +(g0 + f * (g1 - g0)).toFixed(2); if (p < 3 || p > W - 3) continue;
+      for (const d of [2.5, 3.5, 1.8].map(x => x * sp)) { const pr2 = dipAt(r.presses, p, +d.toFixed(2)); if (!pr2) continue;
+        // held there: the dip's second half (pressed again at p + d) must be forced too -- released at p and never pressed again dies
+        const held = r.presses.some(x => x[0] <= p && p < x[1]), half = held ? pr2.filter(x => !(x[0] > p && x[0] <= p + d + 1e-6)) : null;
+        const fz = forceInput(key, r, LC2, pr2, p, { tries: 3, alts: half ? [half] : [] });
+        if (fz) { r.map = fz.map; r.presses = fz.presses; if (fz.path && fz.path.length) r.path = fz.path; added++; done = true; break; } }
+      if (done) break; } }
+  if (added) r.busyFill = added; return added; }
+// EVERY PLANNED CLICK FORCED (2026-12-02, tools/genfirst.js over 6 seeds x 3 tiers: 16 of 18 fly pieces and 9 of 18 bar-corridor
+// ships had planned holds a player can leave out and still clear, gencheck "unforced", up to 71% of a piece's presses: fake cps
+// and a free piece): each planned input that can be dropped gets a hazard where the plan without it goes (forceInput), kept only
+// when the plan still clears; r.forced = how many were made forced, r.unforcedLeft = how many could not be
+function forceAll(key, r, LC2) {
+  const quietOk = presses => { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r, { presses }), { every: 8 }); return !!(c && c.ok); } finally { console.log = log; } };
+  let n = 0, left = 0;
+  for (let i = 0; i < r.presses.length; i++) { const drop = r.presses.filter((x, j) => j !== i); if (!drop.length || !quietOk(drop)) continue;
+    const p = Array.isArray(r.presses[i]) ? r.presses[i][0] : r.presses[i];
+    const f = forceInput(key, Object.assign({}, r, { presses: drop }), LC2, r.presses, Math.max(0, p - 0.5), { tries: 4 });
+    if (f) { r.map = f.map; if (f.path && f.path.length) r.path = f.path; n++; } else left++; }
+  if (n) r.forced = n; if (left) r.unforcedLeft = left; return n; }
+// WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
+// a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
+// there -- typebuild's landskip fixer patched them after the build, which Evgeni asked to stop): the piece's own plan is checked
+// by tools/landskip.js (each press moved up to 0.2 s), and each block top it finds gets a spike (on the face the wrong jump lands
+// on), kept when the plan still clears. "Wrong blocks carry hazards" is the stair path's own idea, made exact. r.landsClosed
+const LAND_CLOSE = new Set(["my-mwz1637w", "staircase", "opencube", "my-mwz2haf0", "entrance"]);   // the types tools/landskip.js found them in (8 seeds at hard: stair path 3, staircase 4, entrance 4, opencube 3, 2haf0 1; none in closecube, robot, ball, spider)
+function closeLandings(key, r, LC) {
+  const log = console.log; console.log = () => {}; let c; try { c = LC.check(Object.assign({ key, noNatural: true }, r)); } finally { console.log = log; }
+  if (!c || !c.ok || !c.levelStr || !c.events) return 0;
+  const { GD } = require("./io.js"), LSK = require("./landskip.js"), H = r.map.length, W = r.map[0].length;
+  let found; try { found = LSK.landings(GD.parseLevel(c.levelStr), c.events, { x0: (c.x0 + 0.5) * 30, x1: (c.x0 + W - 0.5) * 30 }).list; } catch (e) { return 0; }
+  const ok = map => { const l = console.log; console.log = () => {}; try { return !!LC.planCheck(Object.assign({ key }, r, { map })).ok; } finally { console.log = l; } };
+  let n = 0;
+  for (const q of found.slice(0, 6)) { const col = Math.round(q.x / 30 - 0.5) - c.x0, row = q.row; if (col < 0 || col >= W) continue;
+    const at = (cc, rr) => rr < 0 || rr >= H ? "#" : r.map[H - 1 - rr][cc];
+    for (const [rr, ch] of [[row + 1, "^"], [row - 1, "v"]]) { if (rr < 0 || rr >= H || at(col, rr) !== "." || at(col, row) !== "#") continue;
+      const m = r.map.slice(); m[H - 1 - rr] = m[H - 1 - rr].slice(0, col) + ch + m[H - 1 - rr].slice(col + 1);
+      if (ok(m)) { r.map = m; n++; break; } } }
+  if (n) r.landsClosed = n; return n; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
   const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
@@ -3121,6 +3226,23 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
         const log = console.log; console.log = () => {}; let c2; try { c2 = LC2.planCheck(Object.assign({ key }, r)); } finally { console.log = log; }
         if (c2 && c2.ok) { if (c2.path && c2.path.length) r.path = c2.path; r.tailFill = +p.toFixed(2); break; }
         r.map = old.map; r.presses = old.presses; } } }
+  // TAIL FILL FOR THE OTHER MODES (2026-12-02, tools/genfirst.js: an empty end over 0.5 s on 56-83% of wave, ball, spider and
+  // swing seeds, the term typebuild threw most seeds for): when the last input leaves more than 0.5 s, one more input ~0.3 s
+  // before the edge -- a tap (ball, spider, ufo, swing) or the button turned over for the rest (ship, wave) -- made forced by a
+  // hazard where leaving it out goes (forceInput); kept only when the plan still clears. A cube / robot uses the edge fill above.
+  // (a cube / robot the edge fill above could not fill -- the stair path's lattice has no flat floor to put its spike on, 83% of its
+  // seeds ended empty -- gets this one too: a tap, a robot a short hold)
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && (!["cube", "robot"].includes(r.mode) || r.tailFill == null) && !r.dual && opts.edgeFill !== false) {
+    const W = r.map[0].length, sp = o.speed || 1, flat = r.presses.flat(), last = Math.max(...flat.filter(x => x <= W + 0.5)), hold = Array.isArray(r.presses[0]) && FLYING_MODES.has(r.mode), robot = r.mode === "robot" && Array.isArray(r.presses[0]);
+    const lastIn = hold ? Math.max(...r.presses.flatMap(x => x[1] > W ? [x[0]] : x)) : robot ? Math.max(...r.presses.map(x => x[0])) : last;
+    if (W - lastIn > 0.5 * COLS_PER_SEC * sp) for (const back of [3, 3.8, 2.4, 4.6]) { const p = +(W - back * sp).toFixed(2); if (p - lastIn < 2.2 * sp) continue;
+      const pr2 = hold ? toggleFrom(r.presses, p, W) : r.presses.concat([robot ? [p, +(p + 0.9 * sp).toFixed(2)] : p]); if (!pr2) continue;
+      // (the stair path's lattice holds saws in the air already: one more there reads as its own)
+      const f = forceInput(key, r, LC2, pr2, p, { air: FLYING_MODES.has(r.mode) || key === "my-mwz1637w" }); if (f) { r.map = f.map; r.presses = f.presses; if (f.path && f.path.length) r.path = f.path; r.tailFill = p; break; } } }
+  if (r.map && LC && r.presses && r.presses.length && r.planOk && LAND_CLOSE.has(key) && !r.dual && opts.closeLandings !== false) closeLandings(key, r, LC);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && FORCE_ALL.has(r.mode) && !r.dual && opts.forceAll !== false) forceAll(key, r, LC2);
+  if (r.map && LC2 && r.presses && r.presses.length && r.planOk && r.mode === "ship" && !r.dual && Array.isArray(r.presses[0]) && opts.busyFill !== false)
+    shipBusy(key, r, LC2, o.tier0 ?? TIERS.normal, +o.speed || 1);
   // SPIKES POINT AWAY FROM WHAT HOLDS THEM (Evgeni on GDLM 78's flappy, 2026-11-28: "reversed spike on the floor"): a
   // hanging spike on a floor with nothing over it becomes a floor spike, a floor spike hanging under a roof with nothing
   // under it a hanging one. Same 6 x 12 box either way, so the plan is untouched (orientHazards, typebuild uses it too)
