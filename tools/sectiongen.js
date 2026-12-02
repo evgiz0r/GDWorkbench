@@ -1417,7 +1417,7 @@ function latticePresses(map, ways, W, H, onBeat, gOff) { const cell = (c, r) => 
 
 // SWING (his, my-mwz1890c). Idea: round movement, a big up-and-down corridor whose sides are curves of saws, not blocks.
 // Motif: one wave of the path. Varies: amplitude, period, the corridor's width. Harder: tighter waves, a narrower corridor.
-CONCEPT["my-mwz1890c"] = "a sine-shaped corridor drawn by two chains of saws; amplitude, period and width change wave to wave";
+CONCEPT["my-mwz1890c"] = "a sine-shaped corridor between two block walls with 45-degree slopes, their faces lined with spikes (small saws on the slopes, a big saw now and then); amplitude, period and width change wave to wave";
 // Evgeni 2026-11-27 on a generated one: "swing should swing more, like double the height possible", and on his drawing
 // "exntend the pattern a bit longer", then "swing still not high enough". GD bounds a swing to a 10-block band (lib/physics.js
 // BAND: 300 units, set by the portal), so the height comes from filling the band: the corridor's middle swings from one band
@@ -1482,6 +1482,22 @@ function swingPlan(o, C) { const { R, mix, room, W, G, style, onBeat, entry } = 
   // a lifted band is closed under (Evgeni 2026-11-28, swing on a taller piece: "the paths are not close on bigger heights"):
   // a floor at the band's foot, so the corridor reads closed as it does on the ground
   if (bandLo > 0) G.box(2, W - 1, bandLo - 1, bandLo - 1);
+  // BLOCK WALLS (Evgeni 2026-12-02 on Clubstep GDWB's swing: "too ugly deco and structurling, we need to find something
+  // nice for ship/swing corridors which is not just saws like this"): the same tube, drawn as two solid walls that follow
+  // it -- blocks from the band's edge up to a row under the old saw line, a 45-degree slope wherever the line steps a row,
+  // and the wall's face lined in the saw row: a spike on every flat column (lower than a saw's reach, so the tube's room is
+  // the same), a small saw where the wall slopes, a big saw as an accent every `acc` columns. The deco pass dresses blocks
+  // and slopes as structures; saw chains it could not. `o.wall: "saws"` = the old chains.
+  if (o.wall !== "saws") { const acc = R.int(7, 11), step = (a, c) => c > 0 && c < W && a[c] !== a[c - 1];
+    for (let c = 0; c < W; c++) { const l = loR[c], h = hiR[c];
+      if (c >= 2) { G.box(c, c, bandLo, l - 1);
+        if (c > 2 && l === loR[c - 1] + 1) G.put(c, l - 1, "/"); if (c < W - 1 && loR[c + 1] === l - 1) G.put(c, l - 1, "\\"); }
+      G.box(c, c, h + 1, H - 1);
+      if (c > 0 && h === hiR[c - 1] + 1) G.put(c - 1, hiR[c - 1] + 1, "r"); if (c > 0 && h === hiR[c - 1] - 1) G.put(c, h + 1, "7");
+      const fl = !step(loR, c) && !step(loR, c + 1), fh = !step(hiR, c) && !step(hiR, c + 1), ac = c % acc === Math.floor(acc / 2);
+      if (c >= 2 && l >= bandLo) G.put(c, l, fl ? (ac ? "o" : "^") : "q");
+      if (h <= H - 1) G.put(c, h, fh ? (ac && !fl ? "o" : "v") : "q"); }
+    return { map: G.rows(), mode: "swing", presses: taps, path: ys.filter((_, t) => t % 8 === 0).map((y, i) => [+(i * 8 / TPC).toFixed(2), +(y / 30 - 0.5).toFixed(2)]) }; }
   // a big saw every second column, nothing between (Evgeni 2026-11-29: "saws inside ... themselves": o and q side by side
   // overlap); still sealed (half way between two big saws is 30 from each, inside their 36.6 reach), and where the chain
   // steps 2 rows over the pair a small saw fills the step

@@ -952,3 +952,4 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Every block top a jump timed otherwise can land on and run from is on the route or carries a spike (Evgeni 2026-12-01: "need a spike on the right one otherwise we can skip"): tools/landskip.js, a typebuild fixer.
 - [ ] **Hidden means fully hidden** (Evgeni 2026-12-02, HouseAdventure's sofa): a player drawn behind a cover shows no cap over it. Checked for the sofa only (ballroom `sofa:` FAIL); not caught by a tool yet for other covers.
 - [ ] **A drawn orb looks jumpable** (Evgeni 2026-12-02): a halo in the orb's colour round any stand-in. Not caught by a tool yet.
+- A flying corridor (ship / swing / wave) is block walls with slopes and a pattern of hazards on their faces, saws only as accents, never a bare saw chain (Evgeni 2026-12-02, Clubstep GDWB swing; sectiongen my-mwz1890c builds walls; not caught by a tool yet: a saw-only corridor in a built level).
