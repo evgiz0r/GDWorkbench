@@ -556,6 +556,8 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 - [ ] **Gameplay first**: the top complaint about Legendaries is beautiful with weak gameplay (players_say.md).
 - [ ] **User coins**, if any: a real optional challenge on a harder route, never free.
 
+- **The viewer shows a level as GD does** (Evgeni 2026-12-02, GDLM 102: "this camera bug again in the tower"): a level whose build planned its presses plays them, never a ghost through the blocks; the camera is the run's GD camera track plus its offsets. Check: `node tests/viewer_routes.js` (VIEWER.md).
+
 ## Then
 
 - [ ] Put the level in the viewer: `node tools/wip.js put <level> --session <name> --note "..."`.
