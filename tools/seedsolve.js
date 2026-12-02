@@ -114,7 +114,7 @@ function solveSeeded(w, seeds, opts = {}) {
     if (stuck) { const m = `block ${(xd / 30).toFixed(1)}: STUCK -- ${stuck.mode} repairs at this spot ran past their ${Math.round(REPAIR_MS(opts) / 1000)} s limit (from block ${(stuck.from / 30).toFixed(1)}): stopped, for the builder to redo that section`;
       log.push(m); say(m); issue({ what: "seeded repair over its time limit", x: +(xd / 30).toFixed(1), from: +(stuck.from / 30).toFixed(1), mode: stuck.mode, secs: Math.round(stuck.secs), level: opts.level || null });
       return { ok: false, stuck: true, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
-    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? " (no 1-tick move gets past it: a dead join?)" : ""}`); say(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? ", nothing gets past it: likely a dead join" : ""}`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd }; }
+    if (!fixed) { log.push(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? " (no 1-tick move gets past it: a dead join?)" : ""}`); say(`block ${(xd / 30).toFixed(1)}: no local repair${wall ? ", nothing gets past it: likely a dead join" : ""}`); return { ok: false, events, repairs, ms: Date.now() - t0, log, dieX: xd, deadJoin: !!wall }; }
   }
 }
 

@@ -1,6 +1,6 @@
 {
  "name": "GDLM 101 hellgate regen",
- "desc": "Hellgate opening regenerated on the newest generators (2026-12-02): the same song cuts and modes as ThroughHell, fresh layouts; the cuts on the measured song changes.",
+ "desc": "Hellgate opening, made again on the newest generators: six modes cut on the song big changes.",
  "out": "specs/101_hellgate_regen.json",
  "song": 343707,
  "to": 46,
@@ -49,16 +49,15 @@
   },
   {
    "tier": "normal",
-   "mode": "spider",
+   "mode": "cube",
    "speed": "2x",
-   "why": "Evgeni 2026-12-01 on v5.12 in GD: \"lets replace the last ship its a bit too hard\": the 41 s release as a fast cube at normal (keeps the 2x speed-up; the ball before it is another mode). Was the default 2x ship (drop).",
-   "why1": "Evgeni 2026-12-01: \"we have too much cube, i want 1 mode per level on this one\": each mode once -- cube-ud, ship, ball, wave, robot, spider"
+   "why": "2026-12-02 regen: the 2-bar build-up to the 41.24 s drop as a fast cube; the spider moved to the drop (last, as in v5.19): a 2x spider into any next mode gave a dead join every seed (GENERATOR_ISSUES g037)"
   },
   {
    "tier": "normal",
-   "mode": "ufo",
+   "mode": "spider",
    "speed": "2x",
-   "why": "2026-12-02 regen: the measured hits move the last cut to 41.24 s and the 2-bar build-up before it is its own section (spider); the drop gets the one mode not used yet, fast and a tier down (Evgeni: the 2x ship there was too hard)"
+   "why": "the 41.24 s drop: the 2x spider, last section as in v5.19 (Evgeni: the 2x ship there was too hard)"
   }
  ],
  "marksWhy": "Evgeni 2026-11-30 music timeline: \"first transition should be at around 15-16 seconds\", \"28 also big boom, should be transition\", \"41s is VERY big release of energy\"",
