@@ -163,11 +163,27 @@ Section lab: GET /lab/list, GET /lab/r<N>, POST /lab/pick (tools/serve.js; GDLM_
 Tests: `node tests/work.js` (gate -> waiting -> review -> waitApproval; card put -> list -> answer; the feed and tail),
 `node tests/stages.js`, `node tests/no_dialogs.js`.
 
+## Fits the window, steered from the top (2026-12-02)
+
+Evgeni: "its always streched below screen. hard to control where it is on the map ( its down ). i dont know where the "show
+path" or something is instead of playing". The viewer page is now exactly the window and never scrolls (`body.vfit`; not in
+shots or the layout lab's page, which keep the old flow). Top to bottom: the top bar, the **timeline** (the strip and the
+slider, right under the bar), the level as big as fits (16:9 on a wide screen, about square at most on a phone;
+`vfitLayout()` measures what is left and re-fits when a bar comes or goes), the button band, the motion lane. The strip is a
+small map of the level too: a faint line of the route's height, a green box for what the view shows now, a triangle on the
+playhead; tap or drag anywhere on it. **Drag the level** sideways to move along the route (not while marking, playing 🎮 or
+drawing). Keys: ← → one tick, shift 0.1 s, **PgUp / PgDn 2 s, Home / End**. **〰 show path** (key V; its label always shows,
+even in the compact bar): the route drawn over the level -- yellow behind, dashed white ahead, a pink dot per press -- and
+the replay stops, so the level reads as a still picture you drag through; ▶ play still plays with it on. **ℹ details** (key
+I): the level's numbers, clicks and marks list in a side panel; from 1100 px wide the level shrinks beside it, never under
+it. Notices float at the bottom so they never resize the level. Test: `node tests/viewer_fit.js` (1920x1080, 1366x768,
+1280x720, a phone).
+
 ## Layout on the PC (2026-11-25)
 
 The user: "i want the ui more in the middle", "its way too stuck to the top, and the top ui hides the level a bit", "all
 these clicks are still open". On a screen 900 px wide or more the level view is 16:9 (as GD frames it: 19 blocks across,
-10.67 up), as tall as the window allows (window height - 230 px, at least 640 px wide), centred with a gap under the top
+10.67 up), as tall as the window allows (since 2026-12-02 measured: "Fits the window" above), centred with a gap under the top
 bar; the button strip, scrub bar, lab bar and the cards below share its width. The Clicks card is closed by default (its
 title shows the count). Phones keep the old full-width layout.
 

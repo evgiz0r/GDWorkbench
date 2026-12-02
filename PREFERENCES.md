@@ -21,6 +21,10 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 - **No long scrolls.** Only one big card is open at a time: opening one folds the others. Keep a "fold all" control near
   the top. (2026-11-28)
 - **More than about 4 buttons in a row go behind one ▸.** The one or two main actions stay outside. (2026-11-27)
+- **A viewer fits the window: no page scroll, the timeline at the top, the path one labelled click away.** [checked:
+  `tests/viewer_fit.js`] Where you are in the level and how to move is always on screen (a strip under the top bar, drag the
+  level, keys); details go in a side panel. (2026-12-02 "its always streched below screen. hard to control where it is on the
+  map ( its down ). i dont know where the "show path" ... is")
 - **Controls never sit on the gameplay or scene view.** They go above or below it. Only his own marks and the player draw
   on it. (2026-11-27)
 - **Hovering over any UI highlights it somehow** (buttons, selects, chips, summaries). [checked: `tests/hover_rule.js`] (2026-11-27 "in all workbooks forever")
