@@ -724,7 +724,10 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
     // (the entry floor b0 holds it for its first column and a half, as the corridor's first edges are drawn there, then
     // comes down as steeply as the corridor may, a row every `run` columns, so a ship that falls rides it)
     const vf = c < 1.5 ? b0 : b0 - 1 - Math.floor((c - 1.5) / Math.max(1, run));
-    const lo = Math.max(band0, vf) * 30 + 15, hi = Math.min(top, band0 * 30 + 300) - 15;
+    // NO NAKED FLOOR OR ROOF (Evgeni 2026-12-02 on GDLM 103's ship: "lets block all floors with structures, we are not good with
+    // floors and roof play. just always structure"; g061): the band's own floor and roof line are never a surface -- the flight
+    // keeps a row off both, so the corridor fitted round it has a block row there (tools/nakedsurf.js checks the route)
+    const lo = Math.max(band0 + 1, vf) * 30 + 15, hi = Math.min(top, band0 * 30 + 300) - 45;
     if (st.y < lo) { st.y = lo; st.vy = 0; } if (st.y > hi) { st.y = hi; st.vy = 0; }
     // taller than the band: a mover re-bands around the ship where it heads out (its column clear of the last one by 4)
     if (H > 10 && c - lastMover > 4 && c > 3 && c < W - 3) { const r = Math.floor(st.y / 30), nb = clamp(r - 5, 0, H - 10);
@@ -762,7 +765,7 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d 
   let side = R.chance(0.5) ? 1 : -1;
   for (let c = 3; c < W - 2; c++) { const a = E(c), b = E(c + 1), p = E(c - 1); if (a !== b) continue;
     let n = 0; while (c + n + 1 < W - 2 && E(c + n + 1) === a && E(c + n + 2) === a) n++;
-    if (n >= 2 && chance(0.5, 0.85)) { const rf = side < 0 && a + gap < H, rr = rf ? a + gap - 1 : a;
+    if (n >= 2) { const rf = side < 0 && a + gap < H, rr = rf ? a + gap - 1 : a;   // every flat stretch spiked on one side (g061: no floor to slide)
       for (let x = c + 1; x <= c + n - 1; x++) if (rf ? clearR(x, rr) : clearF(x, rr)) G.put(x, rr, rf ? "v" : "^");
       if (R.chance(0.6)) side = -side; c += n; continue; }
     if (p > a && chance(0.5, 0.9) && clearF(c, a)) G.put(c, a, "^");
@@ -863,7 +866,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
       left = Math.max(4, Math.round(onBeat(c + R.pick([1, 2, 2, 3]), c + 4 / TPC) * TPC) - t); }
     y += (held ? 1 : -1) * grav * DY; left--;
     const vf = c < 1.5 ? b0 : b0 - 1 - Math.floor(c - 1.5);   // the entry floor, then down at the corridor's slope
-    const lo = Math.max(band0, vf) * 30 + GR, hi = Math.min(top, band0 * 30 + 300) - RF; if (y < lo) y = lo; if (y > hi) y = hi;
+    const lo = Math.max(band0 + 1, vf) * 30 + GR, hi = Math.min(top, band0 * 30 + 300) - 30 - RF; if (y < lo) y = lo; if (y > hi) y = hi;   // a row off the band's edges (g061, as flyPlan)
     // never ride an invisible band edge (it looks like flying straight in the open, and GD 2.2091 may hold no band for the
     // wave at all: PHYSICS.md): turn a row before it; the ground and the map's own roof are real surfaces
     const dirNow = (held ? 1 : -1) * grav; if (!pend && left > 1 && left < 1e8 && c > 2 && ((dirNow > 0 && y > hi - 30) || (dirNow < 0 && y < lo + 30))) left = 0;

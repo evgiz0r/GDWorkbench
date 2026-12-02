@@ -932,7 +932,9 @@ let build = function build(brief, o = {}) {
         // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in
         // ... only where the player lands on a way in: a flying mode has none, and a caret over open air reads as a jump mark with
         // nothing to jump (Evgeni 2026-12-01, TowerOfSkill v22 floor 3's ship, a screenshot)
-        if (!BANDED.has(mode)) {
+        // OFF since Evgeni 2026-12-02 on GDLM 103 283.4: "dont know what this marker is" (g065): a mark that reads as nothing is
+        // clutter; the settle and the camera ahead show the new place. brief.startMark: true = back on
+        if (!BANDED.has(mode) && brief.startMark === true) {
         extra.push([1764, c0, entry + 1, { group: ARRIVE_G, ch: 1011, dy: 8, props: { 32: "0.8" } }]);
         extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]); }
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
