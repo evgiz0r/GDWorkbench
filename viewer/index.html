@@ -693,7 +693,7 @@ const ALL = (window.GD_LEVELS || []).concat(window.GD_LEVELS_LOCAL || []);
 // only when it is relevant (stages, sections, variants, runs, the plan break)
 const VPREF = (k, def) => { try { const v = localStorage.getItem("gdlm.v." + k); return v == null ? def : v === "1"; } catch (e) { return def; } };
 const VSET = (k, on) => { try { localStorage.setItem("gdlm.v." + k, on ? "1" : "0"); } catch (e) {} };
-const VIEW = { path: VPREF("path", false), windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true), portalNames: VPREF("portalNames", true) };
+const VIEW = { path: VPREF("path", false), windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion2", false), portalNames: VPREF("portalNames", true) };
 const MOT = { hg: null, hev: null, posed: null, err: "", lane: null };   // 🎬 motion (below, "what the triggers move")
 if (new URLSearchParams(location.search).get("motion")) VIEW.motion = new URLSearchParams(location.search).get("motion") === "1";
 if (window.GD_PAGES) localReady.then(ok => { if (!ok || !LOCALBASE) return;
@@ -2872,7 +2872,7 @@ function laneHit(e) {
   });
   cv.addEventListener("mouseleave", () => { if (MOT.hg && !MOT.hev) { MOT.hg = null; if (!playing && L) draw(); } });
   const mb = document.getElementById("motionBtn");
-  const set = on => { VIEW.motion = on; VSET("motion", on); mb.classList.toggle("on", on); if (!on) { MOT.hg = MOT.hev = null; } if (L) draw(); };
+  const set = on => { VIEW.motion = on; VSET("motion2", on); mb.classList.toggle("on", on); if (!on) { MOT.hg = MOT.hev = null; } if (L) draw(); };
   mb.classList.toggle("on", VIEW.motion); mb.onclick = () => set(!VIEW.motion);
   addEventListener("keydown", e => { if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey && !typing(e)) set(!VIEW.motion); });
 }
