@@ -10,5 +10,5 @@ MAX=${1:-7200}; MODE=${GDLM_SOLVE_MODE---coarse};   # --coarse (default: coarse 
 lane() { for n in "$@"; do s=$(date +%s); GDLM_HEAVY_PRIORITY=low timeout "$MAX" node tools/difficulty_solve.js "$n" --sweep $MODE > "local/solvetime_$n.out" 2>&1; rc=$?
   echo "$n rc=$rc wall=$(( $(date +%s) - s ))s $(tail -1 local/solvetime_$n.out | cut -c1-160)" >> "$LOG"; done; }
 echo "start $(date -u +%FT%TZ) max=${MAX}s" >> "$LOG"
-lane 1 2 4 5 6 7 9 10 11 12 13 & lane 14 15 17 18 16 19 8 20 21 22 & wait
+lane 1 2 3 4 5 6 7 9 10 11 12 13 & lane 14 15 17 18 16 19 8 20 21 22 & wait
 echo "done $(date -u +%FT%TZ)" >> "$LOG"
