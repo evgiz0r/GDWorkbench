@@ -230,6 +230,11 @@ FamilyGuard GDWB = no-138 copy with the monsters harmless (12 x 1815 and 80 kill
 real v8 back before release; HouseAdventure GDWB verified (renamed, keys stripped); ThumperJumper GDWB unverified;
 BoringAuto GDWB online 153319802; old "BoringAuto-GDWB" still in the list.
 
+**Done 2026-12-02 (Evgeni shared all five himself from GD):** ThroughHell GDWB 153375120, HouseAdventure GDWB 153374442,
+TowerOfSkill GDWB 153375338, FamilyGuard GDWB 153374554, BoringAuto GDWB 153319802 (`online_id` in
+knowledge/release_levels.json; showcase cards and the release page show them). Left for him to fix in GD: HouseAdventure
+went up with an empty description; TowerOfSkill and FamilyGuard still carry the old github.com link text (GD shows ***).
+
 ## Song and length on install (2026-11-25)
 
 A custom song shows "Unknown" in the level's page until the song's info is in the game's own song list

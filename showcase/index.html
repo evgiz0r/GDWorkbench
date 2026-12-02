@@ -193,7 +193,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 
 <section class="band play" id="play"><div class="wrap">
   <h2>Just go play these levels first</h2>
-  <p class="lead">Five levels made with the workbench, each on one idea. Search the name or ID in GD's online levels: one is up, the other four are waiting for upload.</p>
+  <p class="lead">Five levels made with the workbench, each on one idea. Search the name or ID in GD's online levels: all five are up.</p>
   <div class="rel" id="rel"></div>
 </div></section>
 
@@ -288,11 +288,11 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 // released levels: the catalogue grows each time Evgeni publishes one on the server or shares it (2026-11-29)
 // the 5 release levels (knowledge/release_levels.json: upload name, what it is); id once it is on the server
 const REL=[
- {name:"ThroughHell GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",clip:"clips/hellgate.mp4",id:null,news:"v5.15: a new world every 2 bars, the end sign after the play, no black gaps between looks",note:"the early long Hellgate is up as 152848491"},
- {name:"HouseAdventure GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",clip:"clips/cat_tv.mp4",id:null,news:"round 14: the song straight through, three coins, a game on the computer's own screen at the end"},
- {name:"TowerOfSkill GDWB",what:"Tower climb · Glorious Morning 2",img:"img/rel/tower.jpg",clip:"clips/tower.mp4",id:null,news:"v20: three floors, each a tier harder, mixed modes, lives, a summit with a trophy"},
+ {name:"ThroughHell GDWB",what:"Short Hellgate · normal level",img:"img/rel/hellgate.jpg",clip:"clips/hellgate.mp4",id:"153375120",news:"v5.15: a new world every 2 bars, the end sign after the play, no black gaps between looks"},
+ {name:"HouseAdventure GDWB",what:"Cat and TV · 3D story level",img:"img/rel/cat_tv.jpg",clip:"clips/cat_tv.mp4",id:"153374442",news:"round 14: the song straight through, three coins, a game on the computer's own screen at the end"},
+ {name:"TowerOfSkill GDWB",what:"Tower climb · Glorious Morning 2",img:"img/rel/tower.jpg",clip:"clips/tower.mp4",id:"153375338",news:"v20: three floors, each a tier harder, mixed modes, lives, a summit with a trophy"},
  {name:"BoringAuto GDWB",what:"Highscore · auto level",img:"img/rel/highscore.jpg",clip:"clips/highscore.mp4",id:"153319802",news:"v9: pong, tetris, snake and a live equalizer, a score that keeps climbing"},
- {name:"FamilyGuard GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",clip:"clips/sword.mp4",id:null,news:"v7: boss HP bars, ghosts with auras and glowing eyes, hidden end portals"}];
+ {name:"FamilyGuard GDWB",what:"Sword and laser · story level",img:"img/rel/sword.jpg",clip:"clips/sword.mp4",id:"153374554",news:"v7: boss HP bars, ghosts with auras and glowing eyes, hidden end portals"}];
 document.getElementById("rel").innerHTML=REL.map(l=>`<div class="lv${l.id?"":" soon"}">${l.clip?`<video src="${l.clip}" poster="${l.img}" autoplay muted loop playsinline preload="metadata" aria-label="A few seconds of ${l.name}"></video>`:`<img src="${l.img}" alt="A frame of ${l.name}" loading="lazy">`}<div><b>${l.name}</b><span class="meta">${l.what}</span>${l.news?`<span class="news">${l.news}</span>`:""}<br>${l.id?`<span class="meta">ID <b class="id" style="display:inline">${l.id}</b></span> <button data-id="${l.id}">copy ID</button>`:`<span class="meta">waiting for upload${l.note?" · "+l.note:""}</span>`}</div></div>`).join("");
 document.getElementById("rel").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;try{navigator.clipboard.writeText(b.dataset.id);b.textContent="copied ✓"}catch(x){b.textContent=b.dataset.id}setTimeout(()=>b.textContent="copy ID",1500)});
 </script>

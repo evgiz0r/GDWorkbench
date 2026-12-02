@@ -28,8 +28,9 @@ Rebuild (in the cloud, `node tools/mainslocal.js <out.js>` makes the levels.loca
 The page opens with "Just go play these levels first": the `REL` list in `showcase/index.html`, the five release levels of
 knowledge/release_levels.json by their upload names (ThroughHell, HouseAdventure, TowerOfSkill, BoringAuto, FamilyGuard
 -GDWB; Evgeni 2026-11-30 "update all the cards with the names"), pictures `img/rel/` from release/shots/. Set a card's `id`
-when that level goes on the server: it then shows the ID and a copy button instead of "waiting for upload" (2026-12-01:
-BoringAuto GDWB is up as 153319802, the other four wait).
+when that level goes on the server: it then shows the ID and a copy button instead of "waiting for upload" (2026-12-02:
+all five are up -- ThroughHell 153375120, HouseAdventure 153374442, TowerOfSkill 153375338, FamilyGuard 153374554,
+BoringAuto 153319802; the same IDs as `online_id` in knowledge/release_levels.json).
 
 The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 22 s of GDLM 90 cat and tv's v2 video
 (/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
@@ -57,7 +58,7 @@ Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node too
 - Fingerdash (21) and Dash (22) have no card moments: `mainmoments.js` timed out on 21; Dash still dies in the sim.
 - Hexagon Force (16) and Geometrical Dominator (19) have no pictures: `mainshots.js` loses the player in their crops.
 - Polargeist's 76 s is a cloud sweep, not a PC run.
-- Released levels: the 5 cards show names and pictures; none has an ID yet (set it when one is uploaded).
+- Released levels: all 5 cards show their online IDs (2026-12-02).
 - The page stays private until he says to make it public.
 
 The "Auto levels on the beat" card (2026-11-30, Evgeni: "we need some real auto level for the picture"): `img/anim_auto.webp`
