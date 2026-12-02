@@ -75,3 +75,18 @@ specific generation, or feedback on specific generator. All collapsible and orga
 
 - The live check does not run the ship/wave hazFill or the timing knob (`window: false`, as the catalogue).
 - Duals and dash are not in the pickers.
+- Balance across sections is a generator target, not a page button: the ⚖ "balance it" post-fix, 🎰 random types and
+  🧱 "off vs on" were removed 2026-12-02 (Evgeni: "why do we need this button and not fix the generator"; he could not tell
+  what they did). The perf card still shows the balance ratio as a measure.
+
+## State and handoff (2026-12-02, the thread that built v1 / v2 closes)
+
+- Page: `link:genlab`. Rebuild on current main: `node tools/genlab.js --out <dir>`, then publish `<dir>/index.html` with the
+  files in `<dir>/publish.json` to the same artifact (list its files first if a publish is refused as unread).
+- Blockers are visible (Evgeni 2026-12-02: "i cant see if its on or off"): each section card says `🧱 blockers ON` / `OFF`
+  in a coloured chip with how many the generator placed; the layout rings each placed blocker in yellow ("spam" / "hold");
+  the layout toggles say their state in words (`path: on`, `blockers: off`). Blocker cell `[col, row]` (row from the
+  bottom) of section k sits at world ((secs[k].x0 + col) * 30 + 15, row * 30 + 15).
+- Built on main with PRs 439 / 442 (ball / spider orbs, less empty space): the live check shows the generators as they are.
+- Open: the rows under "Open" above; a reply path for his per-generation notes (db `genfb`) is read by whoever owns the
+  generators, not by this page.
