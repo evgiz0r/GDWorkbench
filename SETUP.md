@@ -5,6 +5,14 @@ commands). A person can follow it too. If you are a human with an agent, open it
 
 > Read SETUP.md and set GDWorkbench up on this computer, at least so the main levels play in the viewer.
 
+**Agent: you do the installs, not the person.** Many people coming here have never installed Node or git. Run
+`node tools/toolcheck.js` (or, with no Node yet, check `node --version` / `git --version` yourself), then install what
+is missing with the system's package manager (Windows: `winget install OpenJS.NodeJS.LTS`, `winget install Git.Git`,
+`winget install Gyan.FFmpeg`, `winget install Python.Python.3.12`; macOS: `brew install ...`; Linux: the distro's
+package manager), reopen the shell so PATH updates, and carry on. Say what you are about to install and get the person's
+OK first; never ask them to download and click through installers themselves unless the package manager is missing.
+The only thing they must bring is their own Geometry Dash 2.2.
+
 You need your **own copy of Geometry Dash** (Steam, GD 2.2). Nothing of RobTop's is in this repo: the main levels,
 GD's art and the main songs are read from your game folder, and anything made from them stays in `local/`, which git
 ignores. What the repo does carry for the main levels is our own work: the press timings that beat them
