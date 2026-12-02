@@ -976,6 +976,25 @@ framed on a lime background blob; long busy stretches cut off; 16 and 19-22 with
 - Open: the WIDE rule only sees what moving the press before the jump opens; a forgiving route further back is only found
   by tight.js's re-search. Results of the first PC run go below.
 
+### Route quirks across the 22 mains: what was general (2026-12-03)
+The quirks thread swept every main's saved human route for things a person would not do and traced each to a general cause
+(never a per-level patch). First results, from the committed routes (knowledge/mains/routes.json) and short replays:
+- **Three "human" routes were the raw solve.** Share of human presses on the raw solve's exact ticks: Deadlocked 100%,
+  Hexagon Force 95%, Fingerdash 93%; every planned main 7-47%. Cause: `naturalPlan`'s 10 min budget
+  (tools/difficulty_solve.js) ran out inside its first passes or in `fly`, and the throw returned the route from BEFORE every
+  pass, saved as kind "human" (Hexagon Force fell to `humanize`; the `catch (e) {}` hid it). That is where Hexagon Force's
+  67-press ship came from: tight.js's ship merge (PR 422) fixed the symptom. Fix: every pass timed into `naturalPlan(...).stats`
+  (`passes`, `budgetHit`, `winner`), saved as `solution.natural` and printed loudly by difficulty_solve; the `early` pass now
+  runs before `fly` too; `fly` gets 60% of the budget left (`FLY_SHARE`) and stops between stretches past it, keeping what it
+  flew, so the passes after it always run. Check: tools/mainquirks.js `raw` (UNPLANNED at 60%+) and `budgetHit`.
+- **Presses on their last safe tick.** A cube / ball / robot / UFO press whose late side dies within a frame while it could
+  go 100 ms+ earlier with every other input where it is: 0-5 on a planned main, 8 / 18 / 25 on the three unplanned ones
+  (ToE's first jump: 2 ticks from death, 43 ticks free earlier). The solver's own presses are like that (it stops searching
+  at the first tick that works); `early` puts each tap 40% into its window, so they survive only where the plan did not run
+  or a later pass moved them back. Check: lib/natural.js `latePresses`, mainquirks `late`, `node tests/late_presses.js`.
+- Open: the plan's last step keeps the solver's whole route when humanCost scores it lower (`stats.winner = "solver"`);
+  humanCost's centre term (0.02 an input) barely sees last-tick presses. Watch `winner` on the re-plans before changing it.
+
 ## Main levels kept current (tools/mains.js)
 
 **Three ways to fly a ship (Evgeni 2026-11-29, Stereo Madness):** "one is, in a way, like a noob. You just sit on the floor

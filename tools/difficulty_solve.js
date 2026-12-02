@@ -207,17 +207,27 @@ function toViewer(n, level, res) {
   const GDp = GD, skipsOf = evs => { try { const q = GDp.run(w, evs, { path: true }); return q.done ? GDp.skipCheck(w, q.path, evs) : null; } catch (e) { return null; } };
   const rawSkip = res.ok ? skipsOf(res.events) : null;
   const clean = evs => !res.ok || rawSkip || !skipsOf(evs);
-  try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: 10 * 60e3 });
+  // the plan's own account (lib/natural.js .stats: ms per pass, the pass the budget ran out in, whether the solver's route
+  // won on humanCost) goes into the saved solution: Deadlocked's, Hexagon Force's and Fingerdash's "human" routes were the
+  // solver's raw ones for days and nothing said so (main-level quirks sweep, 2026-12-03). GDLM_NATURAL_BUDGET_MIN overrides.
+  let natural = null;
+  const budgetMin = +(process.env.GDLM_NATURAL_BUDGET_MIN || 10);
+  try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: budgetMin * 60e3 });
+    if (np && np.stats) { const s = np.stats; natural = { ms: s.ms, budgetHit: s.budgetHit || null, winner: s.winner || "natural", passes: s.passes.map(p => [p.name, p.ms]) };
+      console.log(`${n}: natural plan ${(s.ms / 1000).toFixed(0)} s` + (s.budgetHit ? ` -- !!! budget (${budgetMin} min) ran out in "${s.budgetHit}": the passes after it did not run` : "") +
+        (s.winner === "solver" ? " -- the solver's own route won on humanCost" : "") + "; slowest: " +
+        s.passes.slice().sort((a, b) => b.ms - a.ms).slice(0, 3).map(p => `${p.name} ${(p.ms / 1000).toFixed(0)} s`).join(", ")); }
     if (np && (res.ok ? np.path[np.path.length - 1].done : true)) {
       if (clean(np.events)) events = np.events;
-      else console.log(`${n}: the natural plan skips ${skipsOf(np.events).skipped} the raw route takes: refused`); } } catch (e) {}
+      else console.log(`${n}: the natural plan skips ${skipsOf(np.events).skipped} the raw route takes: refused`); } }
+  catch (e) { console.log(`${n}: !!! the natural plan failed (${String(e && e.message).split("\n")[0]}): falling back to humanize`); natural = { error: String(e && e.message).slice(0, 200) }; }
   let kind = events ? "human" : "humanize";   // tools/difficulty.js scores a "human" route as it is
   if (!events) { const h = require("../lib/difficulty.js").humanize(w, res.events).events;
     if (clean(h)) events = h; else { console.log(`${n}: humanize skips a portal too: the raw route is the viewer route`); events = res.events; kind = "raw"; } }
   // stamped with the route planner's commit (tools/solutions.js planCommit) and the date, so a reader (tools/lego.js) can tell
   // a route planned before a planner change (e.g. the wave planner, 2026-11-25) from a current one
   let plan = null; try { plan = require("./solutions.js").planCommit() || null; } catch (e) {}
-  const stamp = { plan, at: new Date().toISOString() };
+  const stamp = { plan, at: new Date().toISOString(), ...(natural ? { natural } : {}) };
   const solution = res.ok ? { ok: true, events, kind, ...stamp } : { ok: false, events, dieX: res.dieX, why: res.why, kind, ...stamp };
   fs.writeFileSync(path.join(OUT, "..", `official_${String(n).padStart(2, "0")}${COINS ? "_coins" : ""}.json`),
     JSON.stringify({ n, name: NAMES[n] ? NAMES[n][0] : "level " + n, level, solution, physics: res.physics || null }));

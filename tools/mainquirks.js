@@ -21,6 +21,9 @@
 //     busyship a ship stretch of 1 s+ flown at over 2 presses a second: the "pro" style. Evgeni 2026-11-29 on Stereo Madness's
 //            ships: noob = sit on the floor and hold to the roof; him = "straight fly with not too many clicks somewhere in the
 //            vague middle"; pro = "straight fly with a lot of CPS". The human route is the middle one (DIFFICULTY.md)
+//     late   presses on their last safe tick with 100 ms+ free before them (lib/natural.js latePresses; 2026-12-03, 461 over the mains)
+//     raw    share of the human route's presses on the raw solve's ticks; >= RAW_SHARE % = UNPLANNED (the natural plan did not run:
+//            Deadlocked, Hexagon Force, Fingerdash 2026-12-03), and budgetHit when the saved route says its plan ran out of time
 //   Each level's row goes to the --out file the moment it is done (peekable), with its total; the summary line is
 //   "levels with 0 quirks / 22". Read-only (tight.js without --fix). The definition of done for the mains:
 //   DIFFICULTY.md "Main levels kept current". Measured: ~1-10 min a level the first time (windows), seconds once cached.
@@ -30,6 +33,7 @@ const { GD } = require("./io.js");
 Object.assign(GD, require("../lib/natural.js"));
 const ROOT = path.join(__dirname, "..");
 const tag = n => String(n).padStart(2, "0");
+const RAW_SHARE = 60;   // % of human presses on the raw solve's ticks that means "the natural plan did not run" (planned routes: 7-47%)
 
 function quirks(n) {
   const ds = require("./difficulty_solve.js"), RATED = require("./difficulty.js").RATED;
@@ -67,10 +71,20 @@ function quirks(n) {
   const busyship = RC.filter(x => x.mode === "ship" && x.ticks >= 240 && pps(x) > 2)
     .map(x => ({ from: +(x.from / 30).toFixed(1), to: +(x.to / 30).toFixed(1), presses: x.presses, pps: +pps(x).toFixed(2) }));
   const empty = (GD.pointlessJumps(w, ev) || []).map(e => ({ block: e.x != null ? +(e.x / 30).toFixed(1) : e.block, tick: e.tick }));
+  // LATE: presses on their last safe tick (a frame or less) with 100 ms+ free before them (lib/natural.js latePresses)
+  const late = GD.latePresses(w, ev, P).map(x => ({ mode: x.mode, block: +(x.x / 30).toFixed(1), lateTicks: x.lateTicks }));
+  // RAW: the human route is mostly the solver's own (the natural plan never ran or its budget ran out: 2026-12-03, Deadlocked
+  // 100%, Hexagon Force 95%, Fingerdash 93% of their presses on the raw route's ticks; the planned ones share 7-47%)
+  let raw = null;
+  try { const rw = JSON.parse(fs.readFileSync(path.join(ROOT, "local", "difficulty", `${tag(n)}.json`), "utf8")).events || [];
+    const rs = new Set(rw.filter(e => e.type === "press").map(e => e.tick)); raw = presses.length ? Math.round(100 * presses.filter(e => rs.has(e.tick)).length / presses.length) : 0; } catch (e) {}
+  const natural = doc.solution.natural || null;
   const row = { n, name: RATED[n][0], face, floor: T.floor,
     hold: H.held, holdRuns: H.runs, tight: T.after || [], tiny, jitter: (T.waveJitter && T.waveJitter.after) || 0, offPattern: rc,
-    orbs: O.orbs, empty, ride, longhold, busyship };
-  row.total = row.hold + row.tight.length + row.tiny.length + row.jitter + rc.reduce((m, x) => m + x.off, 0) + row.orbs.length + row.empty.length + ride.length + longhold.length + busyship.length;
+    orbs: O.orbs, empty, ride, longhold, busyship, late, rawShare: raw, unplanned: raw != null && raw >= RAW_SHARE ? 1 : 0,
+    budgetHit: natural && natural.budgetHit || null };
+  row.total = row.hold + row.tight.length + row.tiny.length + row.jitter + rc.reduce((m, x) => m + x.off, 0) + row.orbs.length + row.empty.length + ride.length + longhold.length + busyship.length +
+    late.length + row.unplanned + (row.budgetHit ? 1 : 0);
   return row;
 }
 
@@ -87,7 +101,7 @@ if (require.main === module) {
     if (row.total === 0) zero++;
     fs.appendFileSync(out, JSON.stringify(row) + "\n");
     const parts = row.none || row.notClear || row.error || [`hold ${row.hold}`, `tight ${row.tight.length}${row.tight.length ? " (" + row.tight.map(x => x.ms + " ms @" + x.block).join(", ") + ")" : ""}`,
-      `tiny ${row.tiny.length}`, `jitter ${row.jitter}`, `offpattern ${row.offPattern.reduce((m, x) => m + x.off, 0)}`, `orbs ${row.orbs.length}`, `empty ${row.empty.length}`, `ride ${row.ride.length}`, `busyship ${(row.busyship || []).length}`, `longhold ${(row.longhold || []).length}${(row.longhold || []).length ? " (" + row.longhold.map(x => x.holdMs + "/" + x.releaseMs + " ms @" + x.block).join(", ") + ")" : ""}`].join(", ");
+      `tiny ${row.tiny.length}`, `jitter ${row.jitter}`, `offpattern ${row.offPattern.reduce((m, x) => m + x.off, 0)}`, `orbs ${row.orbs.length}`, `empty ${row.empty.length}`, `ride ${row.ride.length}`, `busyship ${(row.busyship || []).length}`, `late ${(row.late || []).length}`, `raw ${row.rawShare}%${row.unplanned ? " UNPLANNED" : ""}${row.budgetHit ? " budget ran out in " + row.budgetHit : ""}`, `longhold ${(row.longhold || []).length}${(row.longhold || []).length ? " (" + row.longhold.map(x => x.holdMs + "/" + x.releaseMs + " ms @" + x.block).join(", ") + ")" : ""}`].join(", ");
     console.log(`${String(n).padStart(2)} ${String(row.name || "").padEnd(24)} total ${String(row.total ?? "-").padStart(3)}  ${parts}  (${row.secs} s)`);
     fs.writeFileSync(out.replace(/\.jsonl$/, ".summary.txt"), `levels with 0 quirks: ${zero} / ${done} done of ${ns.length}\n`);
   }
