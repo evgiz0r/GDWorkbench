@@ -19,9 +19,15 @@ function check(file, o = {}) {
   const P = SV.prepare(file, o), objs = P.objs, out = { name: P.R.name, file, signs: 0, issues: [] };
   // sign groups: the first group of each text object; the members of that group
   const signG = new Map();
-  objs.forEach((q, i) => { if (q.id !== 914) return; const g = gsOf(q)[0]; if (g == null) return; if (!signG.has(g)) signG.set(g, new Set()); });
+  // (the smallest of the text's groups: a word inside a whole scene's group -- HouseAdventure's sleeping cat's "z" in the room's
+  // group of 17k objects -- is the scene, not a sign; 2026-12-02)
+  const size = new Map(); for (const q of objs) for (const g of gsOf(q)) size.set(g, (size.get(g) || 0) + 1);
+  objs.forEach((q, i) => { if (q.id !== 914) return; const gs = gsOf(q); if (!gs.length) return; const g = gs.reduce((a, b) => (size.get(b) < size.get(a) ? b : a)); if ((size.get(g) || 0) > 400) return; if (!signG.has(g)) signG.set(g, new Set()); });
   objs.forEach((q, i) => { for (const g of gsOf(q)) if (signG.has(g)) signG.get(g).add(i); });
   const inSign = new Set(); for (const s of signG.values()) for (const i of s) inSign.add(i);
+  const lay = q => +((q.props || {})[24] || 0), zo = q => +((q.props || {})[25] || 0);
+  let sL = 99, sZ = 1e9; for (const i of inSign) { const q = objs[i]; if (lay(q) < sL || (lay(q) === sL && zo(q) < sZ)) { sL = lay(q); sZ = zo(q); } }
+  const under = q => lay(q) < sL || (lay(q) === sL && zo(q) < sZ);
   out.signs = signG.size; if (!signG.size) return out;
   const play = i => { const k = (GD.objInfo(objs[i].id) || {}).kind; return k === "solid" || k === "hazard" || k === "slope" || k === "portal" || k === "orb" || k === "pad"; };
   // a still sign (tools/levelsigns.js p.still: part of the place) scrolls through the view like the level does: only a sign that
@@ -48,6 +54,9 @@ function check(file, o = {}) {
         const ea = 4 * e.w * e.h; if (ea >= 3 * area) continue;
         const b = { x0: e.q.x - hw, x1: e.q.x + hw, y0: e.q.y - hh, y1: e.q.y + hh }; if (!inter(b, bx)) continue;
         if ((+(e.q.props || {})[24] || 0) && (+(e.q.props || {})[24]) < -1) continue;   // B4 / B5 backdrop layers
+        // a whole scene's piece drawn under the sign (HouseAdventure's room behind the sleeping cat's "z", a group of 17k objects)
+        // is the place the words sit in, not a thing laid over them (2026-12-02)
+        if (under(e.q) && gsOf(e.q).some(gg => (size.get(gg) || 0) > 400)) continue;
         for (let j = Math.max(0, Math.floor((b.y0 - bx.y0) / 10)); j < Math.min(ny, Math.ceil((b.y1 - bx.y0) / 10)); j++)
           for (let ii = Math.max(0, Math.floor((b.x0 - bx.x0) / 10)); ii < Math.min(nx, Math.ceil((b.x1 - bx.x0) / 10)); ii++) cov[j * nx + ii] = 1;
         who = who || e.q.id; }
