@@ -1350,6 +1350,8 @@ async function artLoad1() {
   if (window.GD_PAGES && !(await localReady && LOCALBASE)) { art = false; artBtn.hidden = true; draw(); return; } // no art hosted here
   artBtn.textContent = "GD art …";
   const ok = await GD.ART_LIB.load(window.GD_ART_BASE || LOCALBASE + "/gdres/", () => draw());
+  // tinted sprites at the size the screen shows them (lib/art.js S.tk): half the uhd sheets, 3/4 on a sharp screen; shots keep full
+  if (!SHOOT) GD.ART_LIB.S.tk = (window.devicePixelRatio || 1) > 1.5 ? 0.75 : 0.5;
   artBtn.textContent = ok ? "GD art" : "GD art (not found)";
   artBtn.title = ok ? artBtn.title : "no sprites: " + GD.ART_LIB.S.failed + " (set GD_GAME for tools/serve.js)";
   if (!ok) art = false;
@@ -2205,7 +2207,16 @@ cmp.querySelectorAll("[data-dt]").forEach(b => b.onclick = () => { cmpT0.value =
 
 // ---------- drawing ----------
 function tick() { return Math.min(L.path.length - 1, Math.floor(t * P.TPS)); }
-const DPR = () => Math.min(2, devicePixelRatio || 1);
+// RES.k: render scale, lowered by itself while playing when frames run long (GD art on a big screen: Evgeni 2026-12-02,
+// "the viewer is too laggy now, it just hangs every a bit"), raised again when they are short; SHOOT always full
+const RES = { k: 1, d: 0, f: 0, n: 0 };
+const DPR = () => Math.min(2, devicePixelRatio || 1) * RES.k;
+// ms = draw() time, gap = time since the last frame (the raster's cost shows only there)
+function resTune(ms, gap) {
+  if (SHOOT || !(gap > 0)) return; RES.d = RES.n ? RES.d * 0.9 + ms * 0.1 : ms; RES.f = RES.n++ ? RES.f * 0.9 + gap * 0.1 : gap; if (RES.n < 30) return;
+  const k = (RES.f > 24 || RES.d > 14) && RES.k > 0.5 ? Math.max(0.5, RES.k * 0.8) : RES.f < 18 && RES.d < 5 && RES.k < 1 ? Math.min(1, RES.k * 1.15) : 0;
+  if (k) { RES.k = k; RES.n = 0; resize(); }
+}
 let W = 0, H = 0, scale = 1, baseScale = 1, camX = 0, camY = 0, groundY = 0, LS = null;
 const VZ = { z: (() => { try { const v = +localStorage.getItem("gdlm.zoom"); return v >= 0.25 && v <= 3 ? v : 1; } catch (e) { return 1; } })() };
 function vzSet(z) { VZ.z = Math.max(0.25, Math.min(3, Math.round(z * 100) / 100)); try { localStorage.setItem("gdlm.zoom", String(VZ.z)); } catch (e) {}
@@ -3113,11 +3124,13 @@ function frame(now) {
     lastTick = k;
     if (k >= L.path.length - 1) { const et = endTime(); if (et == null || t >= et + END_LEN) { playing = false; setPlay(); } }   // a clear plays its end (endFx)
     syncSong(false);
-    const d0 = performance.now(); draw(); if (PERF.on) { PERF.draws.push(performance.now() - d0); if (PERF.draws.length > 120) PERF.draws.splice(0, 60); }
+    // GD art: new tinted sprites get 6 ms a frame while playing (lib/art.js budget), the rest next frame
+    const AB = GD.ART_LIB && GD.ART_LIB.budget; if (AB) AB(6);
+    const d0 = performance.now(); try { draw(); } finally { if (AB) AB(0); } resTune(performance.now() - d0, dt * 1000); if (PERF.on) { PERF.draws.push(performance.now() - d0); if (PERF.draws.length > 120) PERF.draws.splice(0, 60); }
   }
   // paused with the camera still on its way (after a seek, a click, a mark): let it settle on its own, smoothly, instead of
   // one step per redraw -- each key typed in a mark's note moved the level up or down (Evgeni 2026-12-02)
-  else if (L && !MAPCAM && draw.camWant != null && Math.abs(camY - draw.camWant) > 0.1) draw();
+  else if (L && !MAPCAM && ((draw.camWant != null && Math.abs(camY - draw.camWant) > 0.1) || (GD.ART_LIB && GD.ART_LIB.S && GD.ART_LIB.S.missed && !(GD.ART_LIB.S.missed = false)))) draw();
   requestAnimationFrame(frame);
 }
 resize();

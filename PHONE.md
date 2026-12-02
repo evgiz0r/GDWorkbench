@@ -165,6 +165,13 @@ grounds and icons under `gdres/` (~36 MB), so ⚙ view / the top bar's "GD art" 
 not change (one publish is capped at 64 MB); .plist files go as text/plain (web.js writes that into publish.json).
 Same rules as the main levels: never in git, never `--art` without `--private`, never a shared or public page.
 
+**Speed (2026-12-02, Evgeni: "the viewer is too laggy now, it just hangs every a bit"; layout mode fine, deco slow).** With GD art on,
+a frame cost ~2x (headless: draw + raster p50 33 ms vs 16.7 ms off). Fixes: the sheets are held as ImageBitmaps (no re-decode),
+tinted sprite copies are made at 0.5-0.75 size with a 40 Mpx cap and at most 6 ms of new ones a frame (the rest next frame, the
+last tint stands in), and the canvas renders at a lower resolution by itself while frames run long (`RES.k`, 0.5-1, back up when
+they are short; shots always full). Headless Hellgate with art: p50 33 -> 16.7 ms, k settles ~0.56. Measure with the viewer's F key
+(frame times) or a headless rAF loop.
+
 ## Open
 
 
