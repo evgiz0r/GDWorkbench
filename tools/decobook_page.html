@@ -24,6 +24,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .dbw button.main{background:#2b5cff;border-color:#2b5cff}
 .dbw .cards{display:flex;flex-direction:column;gap:4px;padding-bottom:10px}
 .dbw .cd{background:#1d1342;border-radius:8px;border-left:4px solid #3b2f73}
+.dbw .rp{margin-top:4px;padding:5px 7px;border-left:2px solid #3dffb0;background:rgba(61,255,176,.07);font-size:12px;line-height:1.35;color:inherit;opacity:.9}
 .dbw .cd.sel{outline:2px solid #6aa7ff}.dbw .cd.noted{border-left-color:#ffe14d}.dbw .cd.sent{border-left-color:#3dffb0}
 .dbw .cd .h{display:flex;align-items:center;gap:8px;padding:5px 8px;cursor:pointer}
 .dbw .cd .h .nm{font-weight:600;white-space:nowrap}
@@ -111,7 +112,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
             `<button data-act="play" title="play this look">▶</button></div><div class="b">` +
             (c.parts ? `<div class="parts">${c.parts.map(p => `<span class="k">${esc(p.k)}</span><span>${esc(p.t)}</span>`).join("")}</div>` : `<div class="ds" style="margin:4px 0">${esc(c.label || "")}</div>`) +
             `<div class="row"><button data-act="play">▶ play</button>${c.group === "joins" ? `<button data-act="seam" title="paused where the two looks meet">👁 the join</button>` : `<button data-act="look" title="open it paused">👁 look</button>`}<button data-act="you" title="you play it">🎮</button><span class="ds">${esc(c.id)}${built.has(fileOf(c.id)) ? "" : " (not built)"}</span></div>` +
-            `<textarea data-note="${esc(c.id)}" placeholder="what works, what to change (saves as you type)">${esc(n.note || "")}</textarea><div class="ds" data-nst="${esc(c.id)}">${n.sentAt ? "sent " + hm(n.sentAt) : ""}</div></div></div>`; }).join("") + `</div></div></div>`; }).join("");
+            `<textarea data-note="${esc(c.id)}" placeholder="what works, what to change (saves as you type)">${esc(n.note || "")}</textarea><div class="ds" data-nst="${esc(c.id)}">${n.sentAt ? "sent " + hm(n.sentAt) : ""}</div>${n.reply ? `<div class="rp">Claude ${n.replyAt ? hm(n.replyAt) : ""}: ${esc(n.reply)}</div>` : ""}</div></div>`; }).join("") + `</div></div></div>`; }).join("");
     applyFolds();
     const fresh = Object.values(NOTES).filter(n => n.note && n.note.trim() && !(n.sentAt && n.sentAt >= n.at)).length;
     $("dbSendSum").textContent = fresh ? fresh + " not sent yet" : "";
