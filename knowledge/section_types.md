@@ -1235,3 +1235,28 @@ made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its
 mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).
 
 **The door contract (TowerOfSkill v15, 2026-11-30).** A floor = a layout between a fixed entrance (the room's floor) and the door at its far end; its brief depends only on its plan, its slot's song part and `plan.seed`, so `towerlab.js --reroll k:n` / `--layouts` regenerate one slot and the others come from the cache. A one-floor swap on the 2-floor Glorious Morning 2 tower: 3.4 min for the whole build (lives, deco, checks included). Reordering floors regenerates both (each layout is synced to its slot's song part). `--out <file>` writes a trial beside the real level.
+
+## Orb clicks in every generator (2026-12-02)
+
+Evgeni: "the no orb play is really felt"; "orbs have a lot of veriaty in general. the pure orb cube is just 1 only orb
+gameplay. in general any click could be orb, or a click in the air for some kind of orb"; "we can start with yellow and then
+blue". Measured first: rated 2.0-2.1 levels have 25 / 28 / 54 / 69 orbs + pads a minute at Easy / Normal / Hard / Harder
+(knowledge/levels/variety.md); Clubstep GDWB and GDLM 101 had 0.
+
+`tools/sectiongen.js` `orbClicks` runs in `make()` after a piece's plan clears, when `opts.orbs` > 0 (orb clicks asked per 10
+columns; `opts.orbKinds`, default `["Y"]`). It walks the planned presses and tries an orb on the path between one press and
+the next (the top of the arc, its far side, the middle) with a tap there; a hold over it is split (let go a little before,
+pressed again at the orb). The later presses stay, or the next tap goes (the orb carries it), or the next press is re-timed
+by up to 1.5 columns. An orb is kept only when: the plan clears, the run stays on the map, the orb is in the open, the piece
+leaves at its old height (the join contract), the plan with the orb tap left out dies, and the same presses with the orb
+gone die (a free orb, or a tap that only re-times a ground jump, is not kept). typebuild asks `ORB_RATE` by tier (0.2 easy
+to 0.6 insane; yellow only at easy, yellow + blue above). Lab: `node tools/orbclicklab.js [--tier T]` ->
+levels/lab/gdlm_orb_clicks_lab.gdlvl with its planned presses. Test `node tests/orbclicks.js`.
+
+What takes orbs today (60 columns, normal + hard, 3 seeds each, asked 0.6): spider 22 (blue), robot 16 (yellow), stair path 13,
+closecube 11 (blue), staircase 9, ufo 5, ship 5. NONE yet: opencube, ball (both), wave, swing, the grounds ship -- an orb's
+throw there lands the run on a spike the plan cannot re-time round; those need the orb in the generator's own plan (the orb
+cube my-mwz2haf0 does it for its arcs). Cost: a piece takes ~0.1-0.5 s more.
+
+Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed change, not a mode -- most layouts still play
+in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.
