@@ -2565,11 +2565,16 @@ function withOrbs(key, r, LC, amount, seed) { const Rp = rng(((seed) * 6271 + 29
 //   air   -- an orb on the path between two presses and a tap there (a hold is split round it): needed = leaving that tap
 //            out dies. The next tap may go (the orb carries what it was for), the later presses stay where they were.
 // opts.orbs = how many orb clicks per 10 columns (typebuild sets it by tier); kinds by mode from tools/orbmatrix.js.
-const ORB_KINDS = { Y: "yellow orb", B: "blue orb" };
+const ORB_KINDS = { Y: "yellow orb", O: "red orb", B: "blue orb" };
+// orbs per mode (Evgeni 2026-12-02 on the orb lab's ufo: "this orb does nothing. in the ufo orbs work in order to - not do the
+// full ufo jump, maybe red or spider orb, or blue that reverses. ... yellow orbs just in the way dont do much as thats the ufo
+// jump away pretty much"): an orb must change the move, not repeat the mode's own tap. In the ufo a yellow orb IS a ufo tap,
+// so it becomes a red one (a bigger throw); blue (gravity) stays. A spider orb has no map letter yet.
+const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
 function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((seed) * 5167 + 41) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], st = (p) => Array.isArray(p) ? p[0] : p;
-  const ks = kinds.filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
+  const menu = ORB_MENU[r.mode] || (k => k), ks = [...new Set(kinds.map(menu))].filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
   const want = Math.max(1, Math.round(amount * W / 10)), put = (m, c, row, k) => { const n = m.slice(); n[H - 1 - row] = n[H - 1 - row].slice(0, c) + k + n[H - 1 - row].slice(c + 1); return n; };
   const open = (m, c, row) => { if (row < 1 || row > H - 2 || c < 2 || c > W - 9) return false; if (![-1, 0, 1].every(dc => at(m, c + dc, row) === ".")) return false;
     for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vioqsYBEOFQMJKGN]/.test(at(m, c + dc, row + dr))) return false; return true; };
@@ -2582,8 +2587,37 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
   // the piece leaves as it did (its exit is the next join's contract): the path over the last 2 columns within half a row
   const tail = p => p.filter(x => x[0] > W - 2 && x[0] <= W), tail0 = tail(cur.path), sameExit = p => { const t = tail(p);
     return t.length >= tail0.length - 1 && tail0.every(a => { const b = t.find(x => Math.abs(x[0] - a[0]) < 0.3); return b && Math.abs(b[1] - a[1]) < 0.5; }); };
+  // EVERY WAY must need the orb, not only the plan's presses (Evgeni 2026-12-02 on the orb lab: "you could just skip that orb,
+  // need to check that cant skip an orb and path is blocked. seems like it generated the path below and then the orb so both
+  // paths are left"; the ball: "i could skip it and just reverse myself a bit later. need to block a later click here"; the
+  // ship: "if you could fly there anyway and skip the yellow orb ... the normal flying path has to be somewhat blocked"; "this
+  // is ok, i must hit it, and some timing"): the solver let loose on the piece without the orb; while it clears, a hazard goes
+  // where its route leaves the orb's path near the orb (a spike on a surface, a saw in the air), kept only while the orb plan
+  // still clears and leaves the same way. Up to 5 blockers an orb; none found = no orb there. (Every one of the first lab's
+  // orbs was skippable this way, 17 of 17.) GDLM_ORB_LOOSE=1 = the old plan-only check.
+  const solveNo = m => { const log = console.log; console.log = () => {}; try { return LC.check(Object.assign({}, r, { key, map: m, presses: null, ticks: null, planRoute: false, noNatural: true, baseEvents: null })); } catch (e) { return { ok: false }; } finally { console.log = log; } };
+  const mustHit = (ok, oc, orow) => { let m = ok.m, zc = ok.zc, nBlk = 0; const banned = new Set();
+    for (let round = 0; round < 8; round++) { const s = solveNo(put(m, oc, orow, ".")); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
+      const near = (x, y) => zc.path.some(p => Math.abs(p[0] - x) < 0.7 && Math.abs(p[1] - y) < 1.2);
+      const pts = (s.route || []).filter(([x, y]) => x >= oc - 6 && x <= Math.min(W - 3, oc + 10) && !near(x, y)).sort((a, b) => Math.abs(a[0] - oc) - Math.abs(b[0] - oc));
+      let placed = false; if (process.env.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
+      for (const [x, y] of pts) for (const rr of [Math.round(y), Math.floor(y)]) { const cc = Math.floor(x), kk = cc + "," + rr; if (banned.has(kk)) continue; banned.add(kk);
+        if (rr < 0 || rr > H - 1 || cc < 1 || cc > W - 3 || Math.abs(cc - oc) <= 1 && Math.abs(rr - orow) <= 1 || at(m, cc, rr) !== ".") continue;
+        if ([-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[YBEOFQMJKGN]/.test(at(m, cc + dc, rr + dr))))) continue;
+        const ch = /[#\/]/.test(at(m, cc, rr - 1)) ? "^" : /[#7r]/.test(at(m, cc, rr + 1)) ? "v" : "q";
+        // a single hazard; in the air also a short wall of saws (a flying player goes round one cell: the ship / ufo
+        // found a new way past every single saw)
+        const shapes = [[0]]; if (ch === "q") shapes.push([0, 1], [-1, 0], [-1, 0, 1]);
+        for (const sh of shapes) { if (sh.some(d => rr + d < 0 || rr + d > H - 1 || at(m, cc, rr + d) !== "." || Math.abs(cc - oc) <= 1 && Math.abs(rr + d - orow) <= 1 || near(cc + 0.5, rr + d))) continue;
+          let m2 = m; for (const d of sh) m2 = put(m2, cc, rr + d, ch);
+          const z2 = q(Object.assign({}, r, { map: m2, presses: ok.ps }), { every: 2 });
+          if (z2.ok && !z2.path.some(([, yy]) => yy > H - 0.4) && sameExit(z2.path)) { m = m2; zc = z2; placed = true; nBlk += sh.length; break; } }
+        if (placed) break; }
+      if (!placed) return null; }
+    return null; };
   const order = r.presses.map((p, i) => i).sort(() => Rp() - 0.5);
-  for (const i of order) { if (n >= want || tries > 40) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
+  const t0 = Date.now(), budget = +(process.env.GDLM_ORB_MS || 6000);   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
+  for (const i of order) { if (n >= want || tries > 40 || Date.now() - t0 > budget) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
     if (c0 < 2 || c0 > W - 8 || Math.abs(c0 - lastOrb) < 4 || r.map.some(l => /[YBEOF]/.test(l.slice(Math.max(0, Math.floor(c0) - 3), Math.floor(c0) + 4)))) continue;
     const path = cur.path, kOrder = ks.slice().sort(() => Rp() - 0.5), cand = [];
     // air: on the path between this press and the next, past its top first
@@ -2611,7 +2645,8 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
           if (q(Object.assign({}, r, { map: m, presses: without }), {}).ok) continue;   // the orb tap is needed
           if (q(Object.assign({}, r, { presses: ps }), {}).ok) continue;   // and the orb itself (the same presses with no orb die)
           ok = { m, ps, zc, at: cd.t }; break; } }
-      if (ok) { r.map = ok.m; r.presses = ok.ps; cur = ok.zc; n++; lastOrb = ok.at; (r.orbClicks = r.orbClicks || []).push({ c: cd.c, row: cd.row, kind: k }); break cands; } } }
+      if (ok && !process.env.GDLM_ORB_LOOSE) { const b = mustHit(ok, cd.c, cd.row); if (!b) { if (process.env.ORBDBG) console.error("orb", k, cd.c, cd.row, "skippable, no block found"); continue; } ok.m = b.m; ok.zc = b.zc; ok.blk = b.nBlk; }
+      if (ok) { r.map = ok.m; r.presses = ok.ps; cur = ok.zc; n++; lastOrb = ok.at; (r.orbClicks = r.orbClicks || []).push({ c: cd.c, row: cd.row, kind: k, blockers: ok.blk || 0 }); break cands; } } }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; } return n; }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 ? "#" : y >= H ? "." : r.map[H - 1 - y][c];
