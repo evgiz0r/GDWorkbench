@@ -100,12 +100,21 @@ function looks() {
   // the islands on part 12 (its light motion plays over floating structures): lit as one piece, vs the world pattern
   { const p = P[11], one = (id, name, label, parts, extra) => out.push({ id, group: "new", level: "ThroughHell", name, label, parts,
       spec: () => snippetSpec(id, "", [Object.assign(strip(p.sec), { from: 0 })], p.dc ? [p.dc] : null, Object.assign({ sky: { scene: worldAll } }, extra, extra.sky ? { sky: Object.assign({ scene: worldAll }, extra.sky) } : {})) });
-    one("isl-world", "islands: the old way", "part 12 with the floating blocks carrying a slice of the level-wide pattern (before 2026-12-02)",
-      [{ k: "Change", t: "Every look on this page now lights each floating block strip as one piece on the beat, the strips taking turns. This one shows the old way: the pattern that runs over the whole level cuts through the strips. Compare with part 12 above." }, { k: "Knob", t: "texfx islands: \"unit\" (default now) or \"world\" (this one)" }],
-      { decochunk: { islands: "world" } });
+    one("isl-unit", "islands: lit as one piece", "part 12 with each floating block strip lit as one piece on the beat (tried 2026-12-02)",
+      [{ k: "Change", t: "Every look on this page now runs ONE pattern over the whole board, as if every cell were a brick, and the blocks show their part of it (your note: \"as if the whole board is full of bricks\"). This one is the other way: each floating strip pulses as one piece, the strips taking turns." }, { k: "Knob", t: "texfx islands: \"world\" (default) or \"unit\" (this one)" }],
+      { decochunk: { islands: "unit" } });
     for (const w of ["lavasea", "rift", "ruins", "cave"]) one("bg-" + w, "background: " + w, "part 12 in front of the " + w + " world",
       [{ k: "Background", t: { lavasea: "a molten sea to the horizon, ripples of light, black rock islands", rift: "a starry sky torn by glowing cracks, rocks floating in front", ruins: "broken pillars and arches in front of low hills, rubble below", cave: "a ceiling of stalactites over the play, low stalagmites below" }[w] }, { k: "Rest", t: "part 12 as it is (city in the level)" }],
       { sky: { scene: w } }); }
+  // the lines move (Evgeni 2026-12-02: "the patterns shaking (like some lines might shake at times), the lines might move to the
+  // beat, doesnt have to all together ... just needs to be somewhat consistent"): part 2 (cracks in the rock), its cracks jolting
+  { const p = P[1], mv = (id, name, label, how, cracks) => out.push({ id, group: "new", level: "ThroughHell", name, label,
+      parts: [{ k: "Lines", t: how }, { k: "Knob", t: "decochunk cracks " + JSON.stringify(cracks) }, { k: "Rest", t: "part 2 as it is" }],
+      spec: () => snippetSpec(id, "", [Object.assign(strip(p.sec), { from: 0 })], p.dc ? [p.dc] : null, { sky: { scene: worldAll }, decochunk: { cracks } }) });
+    mv("mv-turns", "lines: shake in turns", "part 2, a quarter of the cracks jolts on each beat, the next quarter on the next", "the cracks are cut in 4 sets across the board; one set jolts on each beat, never all together", { shake: { per: 1, mode: "turns" } });
+    mv("mv-bar", "lines: all shake on the bar", "part 2, every crack jolts together on each bar", "all cracks jolt on the first beat of each bar", { shake: { per: 4, mode: "all", amp: 3 } });
+    mv("mv-flow", "lines: light runs on the beat", "part 2, a hot band runs down every crack once a beat", "no shake; the light running down the cracks keeps the beat (it was every 2 beats)", { step: 60 / src.grid.bpm });
+    mv("mv-both", "lines: run + shake in turns", "part 2, the beat band and the jolts in turns together", "a band down the cracks every beat and one set jolting each beat", { step: 60 / src.grid.bpm, shake: { per: 1, mode: "turns", amp: 2 } }); }
   for (const n of NEW) out.push(Object.assign({ group: "new" }, n));
   return out;
 }

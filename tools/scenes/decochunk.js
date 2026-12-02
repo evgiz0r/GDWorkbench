@@ -19,7 +19,8 @@
 //              Round 6 ("the patterns on the structures are too soft, i dont see them"): the tint sat on T2 over the panel
 //              seams; it is now on T1 zo 9, under the seams (zo 11), and rests at 0 (the even colour is the palette's own
 //              base), so where the wave ends nothing changes colour (round 5's floor turned darker past its last column)
-//     cracks   {share, seed}  glowing cracks through the rock and the floor, above the panel seams (tools/lavafall.js; round 6:
+//     cracks   {share, seed, shake}  glowing cracks through the rock and the floor, above the panel seams (share 0.4 by
+//              default; shake: true | {per beats, amp units, mode "turns" | "all"} = the lines jolt on the beat; tools/lavafall.js; round 6:
 //              "i still dont see any clear patterns, its too soft"), breathing with the light when `breathe` is on
 //     lava     {every, step, seed}  lava falls behind the gameplay where the view is empty, flowing down (tools/lavafall.js;
 //              "some lava things flowing from top to bottom here and there in the structures especially where its empty")
@@ -111,7 +112,11 @@ module.exports = function (args) {
   if (SECX && V.skyPulse) V.skyPulse = Object.assign({}, V.skyPulse === true ? {} : V.skyPulse, { sky: false });
   if (SECX && V.breathe && !V.light) V.light = { where: "outside", width: 3, shape: "round", opacity: 0.3, pattern: "all" };
   const cut = (name, n0) => { if (!SECX) return; const R = SECX.filter(q => (q.extras || []).includes(name) || (name === "light" && (q.extras || []).includes("breathe")));
-    const kept = out.splice(n0).filter(o => R.some(q => o.x >= q.x0 - 15 && o.x < q.x1 + 15)); out.push(...kept); };
+    // the first section runs on to the left of the level and the last to its end (Evgeni 2026-12-02, deco workbook: "there is a
+    // black thingy in the start, all the structure should have the same orange color" -- the first view shows the floor left of
+    // x 0, and an extra cut at section 0's x0 left those columns without it)
+    const x0all = Math.min(...SECX.map(q => q.x0)), x1all = Math.max(...SECX.map(q => q.x1)), lo = q => q.x0 <= x0all ? -1e9 : q.x0 - 15, hi = q => q.x1 >= x1all ? 1e9 : q.x1 + 15;
+    const kept = out.splice(n0).filter(o => R.some(q => o.x >= lo(q) && o.x < hi(q))); out.push(...kept); };
   // the route the extras need (lava, fountains, fill): V.route, or "auto" = the build's planned presses replayed on its gameplay
   if (V.route === "auto" || (!V.route && (V.lava || V.fountains || V.fill || V.live))) V.route = autoRoute(spec, objects, args.header);
   const sec0 = ((spec.structures || {}).sections || [])[0] || {}, P0 = typeof sec0.pal === "object" ? sec0.pal : B.PAL[sec0.pal || "charred"] || B.PAL.fire;
@@ -165,7 +170,7 @@ module.exports = function (args) {
     const C = { hi: 912 + B.ROLES.indexOf("hi") }, n0 = out.length;   // neon / lamps: the first palette's highlight (structdeco CH0 912 + its "hi" role)
     for (const st of sts) S.light(st, out, C, L);
     if (SECX) { const R = SECX.filter(q => (q.extras || []).some(e => e === "glow:" + style || (e === "glow" && (V.glow || "top light") === style)));
-      const keep = out.splice(n0).filter(o2 => R.some(q => o2.x >= q.x0 - 15 && o2.x <= q.x1 + 15)); out.push(...keep); }
+      const keep = out.splice(n0).filter(o2 => R.some(q => o2.x >= (q.x0 <= Math.min(...SECX.map(r => r.x0)) ? -1e9 : q.x0 - 15) && o2.x <= (q.x1 >= Math.max(...SECX.map(r => r.x1)) ? 1e9 : q.x1 + 15))); out.push(...keep); }
     notes.push(`glow "${style}": ${out.length - n0} pieces`); }
 }
 { const n0_wave = out.length;
@@ -213,24 +218,35 @@ module.exports = function (args) {
   const SECM = SECX ? SECX.filter(q => q.motion && q.motion.style) : [];
   if (SECM.length && !V.texfx) V.texfx = { style: [...new Set(SECM.flatMap(q => [].concat(q.motion.style)))], opacity: Math.max(...SECM.map(q => +q.motion.opacity || 0.2)) };
   if (V.texfx) { const st = typeof V.texfx === "string" ? { style: V.texfx } : V.texfx, M8 = v => ((v % 8) + 8) % 8, P2 = v => ((v % 2) + 2) % 2;
-    const FAM = { col: [(c, r) => M8(c), 8], row: [(c, r) => M8(r), 8], chess: [(c, r) => P2(c + r), 2], big: [(c, r) => P2((c >> 1) + (r >> 1)), 2],
+    // ONE BOARD (Evgeni 2026-12-02, deco workbook: "it should be consistent, as if the whole board is full of bricks"; "if there
+    // is a block or the screen, it should be part of the pattern ... you project the pattern only the existing blocks, that
+    // way you dont skip any"): every family is a function of the world cell, the same for every structure, island or floor
+    // row, and the row family counts ABSOLUTE rows over the cells' whole height (it was row mod 8, so a band sweep reached
+    // the 8th row and showed again from the bottom: "it stops in the middle instead of going over all the structure blocks")
+    const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cells = new Map();
+    for (const b of blocks) cells.set(Math.floor(b.x / 30) + "," + Math.floor(b.y / 30), b);
+    const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);
+    if (nFloor) for (let c = -20; c <= cMax; c++) for (let r = 1; r <= nFloor; r++) { const k = c + "," + (-r); if (!cells.has(k)) cells.set(k, { id: 1, x: c * 30 + 15, y: 15 - r * 30 }); }
+    const RS = [...cells.keys()].map(k => +k.split(",")[1]), R0 = Math.max(-nFloor, Math.min(...RS)), NR = Math.max(1, Math.min(40, Math.max(...RS) - R0 + 1)), RI = r => Math.max(0, Math.min(NR - 1, r - R0));
+    const FAM = { col: [(c, r) => M8(c), 8], row: [(c, r) => RI(r), NR], chess: [(c, r) => P2(c + r), 2], big: [(c, r) => P2((c >> 1) + (r >> 1)), 2],
       rows: [(c, r) => P2(r >> 1), 2], cols: [(c, r) => P2(c >> 1), 2], diag: [(c, r) => M8(c + r), 8], anti: [(c, r) => M8(c - r), 8] };
     const FB = {}; let g0 = 6230; for (const f of Object.keys(FAM)) { FB[f] = g0; g0 += FAM[f][1]; }
     if (g0 > 9999) throw new Error("texfx groups past 9999");
     // glide, never blink (Evgeni 2026-11-30: "as long as the movement is cohesive and not jumpy"): each step fades in over
     // ~40% of its own length and out over ~70%, so the light flows from cell to cell instead of snapping
-    const peak = st.peak || 1, bar = beat * 4, dur = st.dur || Math.max(0.15, 0.4 * (st.step || 1) * beat), durOff = st.dur ? st.dur * 2 : Math.max(0.25, 0.7 * (st.step || 1) * beat);
-    defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: st.opacity || 0.2 };
-    const nFloor = +((spec.structures || {}).floor === true ? 4 : (spec.structures || {}).floor) || 0, cells = new Map();
-    for (const b of blocks) cells.set(Math.floor(b.x / 30) + "," + Math.floor(b.y / 30), b);
-    const xs = objects.map(o => o.x), cMax = Math.ceil((Math.max(...xs) + 300) / 30);
-    if (nFloor) for (let c = -20; c <= cMax; c++) for (let r = 1; r <= nFloor; r++) { const k = c + "," + (-r); if (!cells.has(k)) cells.set(k, { id: 1, x: c * 30 + 15, y: 15 - r * 30 }); }
+    // ALWAYS RUNNING (Evgeni 2026-12-02: "always some pattern running ... it stops sometimes and kills the flow, needs to be
+    // constant"; "nothing happens on the structure in the start"): an "off" cell rests at LO (st.lo, 0.3 of the peak), never
+    // dark, the layer is on from the first tick, and a pattern hands over to the next at LO -- no dark gap between them
+    const peak = st.peak || 1, LO = st.lo != null ? st.lo : 0.3 * peak, bar = beat * 4, dur = st.dur || Math.max(0.15, 0.4 * (st.step || 1) * beat), durOff = st.dur ? st.dur * 2 : Math.max(0.25, 0.7 * (st.step || 1) * beat);
+    defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: Math.max(0.3, st.opacity || 0.3) };   // "more movement on the structure" (2026-12-02): 0.2 read as nothing happening
     // ISLANDS (Evgeni 2026-12-02: "i want the blocks in the middle to be part of the movements on the structure. if something
     // moves on them but not on the blocks themselves which are on air or something, it looks wierd"): st.islands = "unit" (default) --
     // a floating structure (no cell on the ground row, so not one with the floor) lights as ONE piece on the beat (the two
-    // halves of the islands take turns), instead of carrying a slice of the world-wide pattern; "world" = the old way
+    // halves of the islands take turns), instead of carrying a slice of the world-wide pattern. The SAME evening he asked for
+    // the opposite reading ("as if the whole board is full of bricks"): the default is "world" again (the island carries its
+    // slice of the one board pattern), "unit" stays as an option
     const isIsland = cs => cs.length <= 60 && Math.max(...cs.map(c => c[1])) - Math.min(...cs.map(c => c[1])) < 3;   // a strip or a small piece; a big floating structure keeps the pattern (it is a structure, not a block in the middle)
-    const ISL = (st.islands || V.islands || "unit") === "unit", islOf = new Map(), G_ISL = g0;
+    const ISL = (st.islands || V.islands || "world") === "unit", islOf = new Map(), G_ISL = g0;
     if (ISL) { if (G_ISL + 2 > 9999) throw new Error("texfx groups past 9999");
       D.structures(blocks).forEach((s0, i) => { const cs = [...s0.S].map(q => q.split(",").map(Number)); if (cs.some(([, r]) => r <= 0) || !isIsland(cs)) return;
         for (const [c, r] of cs) islOf.set(Math.floor((s0.ox + c * 30 + 15) / 30) + "," + Math.floor((s0.oy + r * 30 + 15) / 30), i % 2); }); }
@@ -239,15 +255,16 @@ module.exports = function (args) {
         : K.obj(211, c * 30 + 15, r * 30 + 15, { ch: CH_TEXL, z: "T1", zo: 10, sx: 1.01, sy: 1.01, groups })); }
     let n = 0; const A = (t, f, i, a, d) => { out.push(K.alpha(xOfT(t), FB[f] + i, a, d)); n++; }, N = f => FAM[f][1], A0 = (t, i, a, d) => { out.push(K.alpha(xOfT(t), G_ISL + i, a, d)); n++; };
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
-    let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, 0, durOff); });
-    const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : 0, on ? dur : durOff); } });
-    const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { for (let s8 = 0; s8 < 8; s8++) {
-      const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s8 : 7 - s8, tt = t + s8 * bar / 8;
-      A(tt, "row", i, peak, bar / 8); A(tt + bar / 8, "row", i, 0, bar / 3); } });
+    let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, LO, durOff); });
+    const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : LO, on ? dur : durOff); } });
+    // a band sweeps EVERY row of the board, bottom to top (or down) over one bar, 3 rows lit at a time
+    const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { const sl = bar / NR; for (let s = 0; s < NR; s++) {
+      const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s : NR - 1 - s, tt = t + s * sl;
+      A(tt, "row", i, peak, Math.max(sl, 0.06)); A(tt + 2 * sl, "row", i, LO, Math.max(3 * sl, bar / 4)); } });
     const PATTERNS = { chess: ["chess", swap("chess")], bigchess: ["big", swap("big")], rowswap: ["rows", swap("rows")], colswap: ["cols", swap("cols")],
       strips: ["col", march("col", 1)], stripsleft: ["col", march("col", -1)], diagonal: ["diag", march("diag", 1)], antidiag: ["anti", march("anti", 1)],
       rise: ["row", band("rise")], fall: ["row", band("fall")], updown: ["row", band("updown")],
-      breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak * 0.7, beat * 0.8); A(t + beat, "chess", i, 0, beat * 0.9); } })] };
+      breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak * 0.85, beat * 0.8); A(t + beat, "chess", i, LO, beat * 0.9); } })] };
     const T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
     const tOfX = x => { let lo = 0, hi = tEnd + 5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (xOfT(m) < x) lo = m; else hi = m; } return hi; };
     // the spans that play: one per section with its own motion, else the whole level with st
@@ -259,8 +276,8 @@ module.exports = function (args) {
      for (let t0 = sg.t0, k = 0; t0 < sg.t1; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
       // handover between patterns: the new family fades the whole layer down over half a beat, then the old one is let go
       // under it (invisible: the new one is at 0), so a pattern never snaps into the next
-      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, 0, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, 0, 0)); n++; } }
-      if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, 0);
+      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, LO, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, LO, 0)); n++; } }
+      if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, beat / 2);
       play(t0, Math.min(sg.t1, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); } }
     if (ISL && islOf.size) { out.push(K.alpha(-20, G_ISL, 0, 0), K.alpha(-20, G_ISL + 1, 0, 0)); n += 2;
       beats(st.step || 1).filter(t => t >= (T[0] || 0) && t < tEnd).forEach((t, k) => { A0(t, k % 2, peak, dur); A0(t, 1 - k % 2, 0, durOff); }); }
@@ -306,7 +323,9 @@ module.exports = function (args) {
     if (V.cracks) { const C = V.cracks === true ? {} : V.cracks;
       defs[CH_CRACK.core] = { rgb: C.core || [255, 200, 90], blend: true }; defs[CH_CRACK.glow] = { rgb: C.glow || rgb, blend: true, opacity: 0.55 };
       const gEnd = Math.max(...objects.filter(q => SOLID(q.id)).map(q => q.x));
-      const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share, group: C.flow === false ? null : G_CRACK, times: [0, end], xOfT, step: C.step || beat * 2, endX: gEnd + 240 }); out.push(...r.objects); notes.push(...r.notes); }
+      // "more cracks" (Evgeni 2026-12-02, deco workbook, twice): share 0.4 by default (lavafall's own 0.28 left most rock bare)
+      const SHK = C.shake ? Object.assign({ per: 1, mode: "turns" }, C.shake === true ? {} : C.shake) : null;
+      const r = LF.cracks(cells, { ch: CH_CRACK, seed: C.seed || 5, share: C.share ?? 0.4, shake: SHK && { at: beats(SHK.per), amp: SHK.amp, mode: SHK.mode }, group: C.flow === false ? null : G_CRACK, times: [0, end], xOfT, step: C.step || beat * 2, endX: gEnd + 240 }); out.push(...r.objects); notes.push(...r.notes); }
     cut('cracks', n0_cracks); }
     { const n0_lava = out.length;
     if (V.lava && V.route) { const Lv = V.lava === true ? {} : V.lava, p = JSON.parse(fs.readFileSync(path.resolve(ROOT, V.route), "utf8"));

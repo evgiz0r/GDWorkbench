@@ -11,7 +11,7 @@ Page: `link:decobook` (`node tools/privlinks.js decobook`). Private: it carries 
 - **ThroughHell parts**: each of its 16 parts' deco (structures section + its decochunk section) on the snippet.
 - **Joins**: part N on the left half, part N+1 on the right (the switch at column 52, the middle), on the same structures:
   how two looks connect.
-- **New**: new backgrounds (lavasea, rift, ruins, cave behind part 12) and the old island light, to compare.
+- **New**: new backgrounds (lavasea, rift, ruins, cave behind part 12), the island "unit" light to compare, and moving lines (mv-*: part 2's cracks jolting on the beat in turns / all on the bar, the light running down them on the beat).
 - **Design themes**: the 5 presets of tools/designthemes.js.
 - **Deco chunk looks**: tools/decochunk.js's variants (a-s, w1-w20) on the snippet.
 Every card: ▶ play, 👁 look (the join opens at it), 🎮 play it yourself, a note box (db `decobook`, autosave), 📨 send.
@@ -27,10 +27,22 @@ Every card: ▶ play, 👁 look (the join opens at it), 🎮 play it yourself, a
   local/decobook/page/publish.json's files with the Artifact tool.
 - New looks: add to `NEW` / the `new` block in `looks()` in tools/decobook.js.
 
-## Island motion (the first rule from this page)
-"i want the blocks in the middle to be part of the movements on the structure. if something moves on them but not on the
-blocks themselves which are on air or something, it looks wierd." The light pattern on the blocks (decochunk.js texfx) ran
-level-wide, so a floating strip showed a slice of it. Now each island (no ground-row cell, under 3 rows, 60 cells) lights
-as one piece, the islands taking turns on the beat (`islands: "unit"`, default; `"world"` = before; look `isl-world`).
-Check: tools/islandmotion.js (rules.js "island motion"); 272 SLICE strips in levels built before.
-Open: whether he meant the light (this) or the islands physically moving; ask on the page.
+## One board (the first rules from this page, 2026-12-02)
+His first note: "i want the blocks in the middle to be part of the movements on the structure". Tried first: each floating
+strip lit as one piece (`islands: "unit"`, look `isl-unit`). His notes on the page then made it clear: "it should be
+consistent, as if the whole board is full of bricks"; "if there is a block or the screen, it should be part of the pattern
+... you project the pattern only the existing blocks". So the rule (decochunk.js texfx, default since):
+- ONE pattern over the board: every cell's groups come from its world cell, for floor rows and floating blocks alike
+  (`islands: "world"`, default); the row family counts absolute rows over the whole height, so a band sweeps every row (it was
+  row mod 8: "it stops in the middle instead of going over all the structure blocks").
+- Always running ("it stops sometimes and kills the flow, needs to be constant"): off cells rest at 0.3 of the peak, the layer
+  is on from the first tick, a new pattern takes over at that rest (no dark gap), the layer's opacity at least 0.3.
+- Extras of the first section run to the left of x 0 and the last to the level's end ("a black thingy in the start": the
+  floor left of x 0 had no wave light).
+- Consistent structures ("one odd one with an eye"; "all/most structures have to be similar"): structdesign's drawn motif is
+  one per section (opts.motif, structdeco passes the section index; eye last), glowlab lamps sit on a world grid (every 3rd
+  column, every 2nd row).
+- More cracks (share 0.4) and lines that move: cracks `shake` (mv-* looks). His soft note: "the blocks also moving might be
+  cool, the patterns shaking ... the lines might move to the beat, doesnt have to all together ... somewhat consistent".
+Check: tools/islandmotion.js BARE (rules.js "island motion"). Open: a check for a pattern that pauses; structure-to-structure
+patterns ("every second platform different", "one pattern on top and one on the bottom") as a look option.
