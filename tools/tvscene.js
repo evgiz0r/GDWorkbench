@@ -329,6 +329,16 @@ function build(ctx, o) {
     add(D3.poly([[cx - L, cy], [cx - L + 16, cy + 15], [cx + L - 10, cy + 15], [cx + L, cy + 6], [cx + L, cy - 10], [cx - L + 16, cy - 15]], hull, "T3", 30, [g]));
     add(D3.poly([[cx + L - 22, cy + 8], [cx + L - 2, cy + 40], [cx + L + 6, cy + 40], [cx + L, cy + 6]], red, "T3", 31, [g]));
     add(D3.poly([[cx - 10, cy - 3], [cx + 30, cy - 3], [cx + 46, cy - 22], [cx + 32, cy - 22]], wing, "T3", 32, [g]));
+    // round 15 (Evgeni 2026-12-02: "add something to the plane we crash, its pure white now"): a livery -- a red cheat line and a
+    // thin blue one under the windows, a row of windows, the cockpit glass at the nose, an engine under the wing, a stripe on the tail
+    { const blueL = C([60, 110, 200]), glass = C([40, 64, 110]), eng = C([150, 156, 172]), engIn = C([60, 62, 74]);
+      add(D3.poly([[cx - L + 10, cy - 6], [cx + L, cy - 6], [cx + L, cy - 2], [cx - L + 6, cy - 2]], red, "T3", 33, [g]));
+      add(D3.poly([[cx - L + 12, cy - 9], [cx + L - 2, cy - 9], [cx + L - 2, cy - 7.5], [cx - L + 10, cy - 7.5]], blueL, "T3", 33, [g]));
+      for (let wx = cx - L + 30; wx < cx + L - 24; wx += 9) add([K.obj(211, wx, cy + 3, { ch: win, z: "T3", zo: 34, sx: 0.15, sy: 0.17, groups: [g] })]);
+      add(D3.poly([[cx - L + 3, cy + 2], [cx - L + 13, cy + 9], [cx - L + 20, cy + 9], [cx - L + 20, cy + 2]], glass, "T3", 34, [g]));
+      add(D3.poly([[cx + 4, cy - 14], [cx + 30, cy - 14], [cx + 30, cy - 24], [cx + 4, cy - 24]], eng, "T3", 33, [g]));
+      add(D3.poly([[cx + 3, cy - 15], [cx + 8, cy - 15], [cx + 8, cy - 23], [cx + 3, cy - 23]], engIn, "T3", 34, [g]));
+      add(D3.poly([[cx + L - 14, cy + 18], [cx + L - 2, cy + 36], [cx + L + 2, cy + 36], [cx + L - 8, cy + 18]], C([255, 255, 255]), "T3", 32, [g])); }
     const tA = o.hit.t - AP, gN = ctx.group();
     add([K.obj(211, cx - L + 4, cy, { ch: hull, z: "T3", zo: 29, s: 0.1, groups: [g, gN] })]);   // the nose: the point the move to the player's y aims
     add([T.alpha(xOfT(tA), g, 1, 0.3), T.move(xOfT(tA), g, xh - (cx - L), 0, AP, 0), T.lockPlayer(xOfT(tA), g, AP + 0.05, { x: false, y: true })]);   // its nose meets the player at the hit (was 280 past it, 2026-11-30)

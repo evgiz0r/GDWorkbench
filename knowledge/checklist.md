@@ -950,3 +950,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - Every level sets Obj (1004) and the other default channels per section look, never GD's white (TowerOfSkill 2026-12-01: white spike rims). make.js objColour "auto" by default; tools/basecolour.js, rules.js "base colour".
 - Every dressed spike / saw has a part in front of its body (GD draws the body black / opaque; glow and halo alone read naked). spikedesign.js dress() adds one; spikedesign.js check "no front part".
 - Every block top a jump timed otherwise can land on and run from is on the route or carries a spike (Evgeni 2026-12-01: "need a spike on the right one otherwise we can skip"): tools/landskip.js, a typebuild fixer.
+- [ ] **Hidden means fully hidden** (Evgeni 2026-12-02, HouseAdventure's sofa): a player drawn behind a cover shows no cap over it. Checked for the sofa only (ballroom `sofa:` FAIL); not caught by a tool yet for other covers.
+- [ ] **A drawn orb looks jumpable** (Evgeni 2026-12-02): a halo in the orb's colour round any stand-in. Not caught by a tool yet.

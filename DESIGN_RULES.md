@@ -215,6 +215,9 @@ without a burst in a numbered level (the depth lab has one).
 | Tower rooms are sealed boxes: you can't fly off or see the next room early | `tools/towergen.js check` (+ arrival) |
 | A drawn character's part moves away, never fades out alone (the TV cat's arm folds into the body) | no check yet |
 | Where the drawn ball crosses a prop, the nearer one is drawn on top (a ball behind a floor thing is covered by it, never drawn across it) | tools/ballroom.js build `merge:` (FAIL) |
+| A player drawn as hidden behind a prop is FULLY covered: no cap over its top (Evgeni 2026-12-02, HouseAdventure's sofa) | tools/ballroom.js sofa: back height from the lane's top ball + margin, `sofa:` FAIL note ⚠ only the sofa; other covers not checked |
+| A drawn orb (any stand-in: a bubble ...) reads as jumpable: a halo in the orb's own colour (Evgeni 2026-12-02: "add some yellow glow ... so its clear those are jumpable") | ⚠ no check yet (depththeme kitchen orb has it) |
+| Drawn user coins are silver, as GD shows verified user coins (gold = main levels' secret coins) | tools/coinkit.js default palette ⚠ no check |
 | A creature that runs faces the way it runs | ⚠ no check yet |
 | The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | ⚠ no check yet (`tools/camzoom.js` only flags off the view) |
 | A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |

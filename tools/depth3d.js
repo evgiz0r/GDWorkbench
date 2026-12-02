@@ -474,6 +474,9 @@ function build(st, ctx, o = {}) {
     add([T.move(xL, gT, vin[0] * pre, vin[1] * pre, pre), T.move(xL, gT, -G[0], -G[1], pre, 3), T.alpha(xL, gT, 1, pre * 0.5),
       T.alpha(xL, gCv, 1, 0), T.alpha(xH, gCube, 1, 0), T.alpha(xH, gSh, 1, 0)]);
     // the start gate: two posts and a bar across the lane where the cube steps on, blinking until it does, then gone
+    // (o.gate false: none -- Evgeni 2026-12-02 on HouseAdventure: "remove that gate when going to the second table"; the table
+    // gliding in under the camera already shows where the play goes on)
+    if (o.gate !== false) {
     const [, u0, v0] = P[0], [, u1, v1] = P[1], L0 = Math.hypot(u1 - u0, v1 - v0), du = (u1 - u0) / L0, dv = (v1 - v0) / L0, nu = -dv * (lw / 2 + 3), nv = du * (lw / 2 + 3), gG = ctx.group();
     const gate = [];
     for (const sg of [1, -1]) { const b = Sw(u0 + 6 * du + sg * nu, v0 + 6 * dv + sg * nv, 0), a = [b[0] - 1.6, b[1]], c = [b[0] + 1.6, b[1]];
@@ -482,7 +485,7 @@ function build(st, ctx, o = {}) {
       gate.push(...poly([[l[0], l[1] - 2], [r[0], r[1] - 2], [r[0], r[1] + 2], [l[0], l[1] + 2]], ch.mark, "T2", 6, [gT, gG])); }
     for (const q of gate) { q.props[57] = [gT, gG].join("."); q.x += off[0]; q.y += off[1]; out.push(q); }
     for (let k = 1; k <= 3; k++) { const tk = st.tL - pre + k * pre / 3.5; add([T.alpha(xOfT(tk), gG, 0.3, 0.1), T.alpha(xOfT(tk + 0.13), gG, 1, 0.1)]); }
-    add([T.alpha(xOfT(st.tL + 0.3), gG, 0, 0.3)]);
+    add([T.alpha(xOfT(st.tL + 0.3), gG, 0, 0.3)]); }
   } else for (const g of [gT, gCv, gCube, gSh]) add([T.alpha(xL, g, 1, 0.4)]);
   if (o.joinOut) {
     add([T.move(xT1, gT, vout[0] * GLIDE_OUT, vout[1] * GLIDE_OUT, GLIDE_OUT), T.alpha(xOfT(t1 + GLIDE_OUT - 1), gT, 0, 1),
