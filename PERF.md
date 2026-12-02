@@ -40,6 +40,30 @@ Across all of it, `fireTriggers` self time was 47%: its toggle loop walked every
 375 + 275 + 127 min, Deadlocked 231 + 165 + 166 min, all runaways vs estimates of 4-15 min), tight.js 326 min (one run
 179 min), flystyle 137 min (Fingerdash 58 + 56 min), quality.js 100 min once.
 
+## Regenerating Hellgate and the tower as new levels, profiled (2026-12-02)
+
+Evgeni: "lets try with new layouts, on new levels" + "obviously we want to profile while we do those stuff". Cloud, 4 cores,
+both builds side by side, `NODE_OPTIONS=--cpu-prof` on every process, `tools/profsum.js` per run.
+
+**GDLM 102 tower regen** (`towerlab.js --side faces --floors5 --slots 3,4,5 --bars 12 --seed 202 --name ... --out ...`):
+**16.6 min** cold, clears (64.4 s, 76 presses). Floors 793 s of 998 s main-process time. Floor 1 alone ~10.5 min: 5 tries
+thrown ("too big for the room", "dies at a join"), its 10 min budget hit, then try 3 kept; try 5 spent 279 s in solver checks
+of 22 maps (one seed pool). Floors 2 and 3: ~2 and ~3 min. Self time: physics step 29%, GC 13%, state clones 9%.
+**Next win: floor 1's thrown tries** -- the room limit and the join should be inputs to the floor's typebuild brief, not
+judged after a whole floor build (GENERATOR_ISSUES "generators pass on the first try").
+
+**GDLM 101 hellgate regen** (`briefs/101_hellgate_regen.types.json`, 7 sections): five runs to a beatable level.
+- run 1 died in make after a 5 min layout: the description was 18 characters too long. Fixed: typebuild checks it first.
+- run 2: **19.9 min**, NOT beatable. Layout 63 s of section builds; the join check spent its 4 rounds on the ball -> wave
+  join (block 234.6, fixed in round 5), then found the spider -> ufo join dead with no rounds left; make's seeded solve said
+  "likely a dead join" in 41 s and then **a whole-level sweep ran 13 min** (788 s of check.js report -> solveAny) and died on
+  the same block. Fixed: a seeded DEAD JOIN (no 1-tick move gets past it) stops make (`tools/check.js`; the run after: 50 s).
+- runs 3-5 (`--section`): the spider -> next mode join stayed dead for every spider and ufo / cube seed (GENERATOR_ISSUES
+  g037: the next mode's gate 3 rows over the spider's floor exit, walled round). The spider moved to the last section.
+- run 6 (`--section 5,6`): **7.5 min**, beatable, 59 presses. Make 349 s: the seeded solve looped the same 4 repairs 120
+  times (28 s) on the run-on past the last section (block 525.4), then a whole sweep found the route.
+  **Next win: seedsolve must not repeat a repair it already made** (and the run-on past the end should never need one).
+
 ## The short Hellgate build, 89 -> 36 min, and 8 min to rebuild (2026-11-30)
 
 Evgeni: "this iteration is wierd to take 45min". `typebuild.js briefs/44_hellgate_short.types.json --run --jobs 4` in

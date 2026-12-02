@@ -1,0 +1,21 @@
+GDLM 101 hellgate regen: 2.3 s, 0 presses, 1 modes, NOT beaten on its route (route from older physics)
+Layout     5.5/10  balance 10 · modes 0 · transitions 10 · rests 0 · flow 9.1 · variety 10 · pacing 10 · clarity 10 · height 10 · ending 10
+Difficulty Easy (~1 attempts, tightest 0 ms)
+Fairness   (error) its route dies at 2.3 s on today's physics: re-solve (node tools/solutions.js levels/gdlm_101_hellgate_regen.gdlvl)
+Taste      64/100
+Deco       not judged yet; geometry: LONG 1, HALF 4, GLOW 1
+Colour     0 of 1 sections break a colour rule; hues 343
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 8):
+  1. 0 s, block 0: too much cube: 100% of the play is cube (want 50% or less: the harder mains 24-50%)
+  2. 0 s, block 0: no reverse: 0% of the play upside down (the mains ~17%; want 15%+)
+  3. 0 s, block 0: no rests: 0.0 breathers a minute (1 s+ with nothing to press; the mains ~11)
+  4. 1.15 s, block 11.9: gap: 2.3 s with nothing to press (cube)
+  5. 0 s, block 441.02566666666667: deco long: deco 211 1020 units wide (34 blocks) (1 such; tools/decogeom.js)
+Deco geometry: LONG 1, HALF 4, GLOW 1
+3D joint sheets: local/visual_judge/gdlm_101_hellgate_regen_joints/sheet_1.jpg, local/visual_judge/gdlm_101_hellgate_regen_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_101_hellgate_regen.gdlvl <answer> --focus joints
+Secret ways: GDLM 101 hellgate regen: takes all 0 portals, 0 of 0 orbs/pads untouched, route ends at block 24; GDLM 101 hellgate regen: the route stays inside the structures
+View: GDLM 101 hellgate regen: the gameplay stays in GD's view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_101_hellgate_regen_deco/sheet_1.jpg, local/visual_judge/gdlm_101_hellgate_regen_deco/sheet_2.jpg, local/visual_judge/gdlm_101_hellgate_regen_deco/sheet_3.jpg, local/visual_judge/gdlm_101_hellgate_regen_deco/sheet_4.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_101_hellgate_regen.gdlvl --sections
