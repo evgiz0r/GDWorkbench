@@ -61,6 +61,11 @@ const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.
 // quick flips (sectiongen opts.quickFlip, the orb piece): a blue / green orb's flip lands a column later, so the press must be
 // let go at once (Evgeni 2026-11-30: a short release window is a known difficulty spike); hard+ only, rising with the tier
 const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
+// ORB CLICKS (Evgeni 2026-12-02: "the no orb play is really felt"; "any click could be orb, or a click in the air for some kind
+// of orb"; "start with yellow and then blue"): sectiongen opts.orbs = orb clicks asked per 10 columns, opts.orbKinds the kinds.
+// Rated 2.0-2.1 levels have 25 / 28 / 54 / 69 orbs + pads a minute at Easy / Normal / Hard / Harder (knowledge/levels/variety.md);
+// our levels had 0. These ask about half of that as orbs; a piece takes what clears with every orb needed. brief / section `orbs`
+const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 }, ORB_KINDS_T = t => t === "easy" ? ["Y"] : ["Y", "B"];
 const TIER_OF = { bridge: "normal", break: "normal", entry: "hard", groove: "hard", build: "harder", drop: "harder" };
 // calm effects only (Evgeni: "no pulses or too flashy effects"), a different one each section by its kind, so sections differ
 // in effects as well as colour and pace ("i want veriaty between sections, in colors/pacing/effects. keeping the same vibe")
@@ -610,7 +615,7 @@ let build = function build(brief, o = {}) {
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin });
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin });
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
