@@ -28,6 +28,7 @@ const LADDER = [
   { id: 65044525, name: "CastleMania", tier: "medium" }, { id: 66960655, name: "Still Life", tier: "medium" },
   { id: 839175, name: "Electrodynamix v2", tier: "medium" }, { id: 13703326, name: "Nine Circles XII", tier: "medium" },
   { id: 98150072, name: "Toomas", tier: "medium" }, { id: 25603065, name: "ShatteR", tier: "medium" },
+  { id: 58002670, name: "Sakupen Egg", tier: "extreme" },
   { id: 726062, name: "Clubstep EX", tier: "hard" }, { id: 1299298, name: "Deadly ClubStep", tier: "hard" },
   { id: 3013070, name: "ToE II v2", tier: "hard" }, { id: 6939821, name: "Jawbreaker", tier: "hard" },
   { id: 4284013, name: "Nine Circles", tier: "hard" }, { id: 13081515, name: "DeCodeX", tier: "hard" },
@@ -85,7 +86,7 @@ function summary() {
   md += `| level | tier | result | reached | block | killed by | tightest | class | time |
 |---|---|---|---|---|---|---|---|---|
 `;
-  for (const l of list) {
+  for (const l of (LIST === "top1" ? list : LADDER)) {   // the ladder page always lists every rung; earlier runs show their date
     const r = last.get(l.id), old = r && !cur(l) ? ` (old ${r.at.slice(0, 10)})` : "";
     md += r ? `| ${l.name} (${l.id}) | ${l.tier} | ${r.ok ? "CLEAR" : r.capped ? "capped" : "dies"}${old} | ${r.pct != null ? r.pct + "%" : "-"} | ${r.block != null ? r.block : "-"} | ${r.why || "-"} | ${r.minMs != null ? r.minMs + " ms" : "-"} | ${r.cls} | ${r.secs != null ? Math.round(r.secs) + " s" : "-"} |
 `
