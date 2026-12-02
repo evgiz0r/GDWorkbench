@@ -142,11 +142,13 @@ taps.push(6.12, 13.8, 14.0, 17.85, ...MINI.spikes.map(t => +(t - 0.2).toFixed(3)
 // in a row on the table right after it -- no jump from the table clears them, only the orb's (a sim sweep of every tap / hold:
 // 0 clears without the orb); added after the taps so the route has ONE press there, the orb's (13.95)
 // round 16 (Evgeni 2026-12-02: "lets make the 2 orb section a bit easier, 1 less hazard on each side"): three things after
-// each orb, not four -- each orb still needed (tools/rules.js "orbs used")
-for (let k = 1; k <= 3; k++) o.push(["spike", col(14.0) + k, 0]);
+// each orb, not four. Round 17 (Evgeni in GD, same day: "still too many hazards under the yellow orbs"): two after each.
+// tools/orbneed.js: at 3 a two-jump line already cleared without the orbs (36 of 9073 tap pairs), at 2 more do (303), so the
+// orbs are the easy way through, no longer the only one
+for (let k = 1; k <= 2; k++) o.push(["spike", col(14.0) + k, 0]);
 // round 15 (Evgeni 2026-12-02: "add two yellow orbs, instead of 1 in the table section"): a second bubble on the first one's way
 // down, four more things under its fall -- only its press clears them (sim: no press dies; a press 14.39-14.53 s clears)
-put("yellow orb", 14.443, 1); for (let k = 1; k <= 3; k++) o.push(["spike", col(14.443) + k, 0]);
+put("yellow orb", 14.443, 1); for (let k = 1; k <= 2; k++) o.push(["spike", col(14.443) + k, 0]);
 taps.push(14.46); taps.sort((a, b) => a - b);
 // (the ship's presses are not planned: tools/taproute.js saves the taps only where they clear the whole level, so the TV part
 // gets its route from the solver; the tables keep these)
