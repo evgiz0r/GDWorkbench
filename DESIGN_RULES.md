@@ -41,6 +41,7 @@ without a burst in a numbered level (the depth lab has one).
 | Each section's way in is framed: the portal off the view's edge, the section's first 2 s in view and round its middle (flying modes) | tools/portalframe.js (rules.js "portal frame") |
 | The ball has real timing from normal up (median window near WINDOW_MS, not 300-500 ms; tight 0.35 at normal) | `tools/balltime.js`; sectiongen rollers `tight`, typebuild's timing knob |
 | The last click of a section is as timed as the rest: the merge after a ball / spider is no free window (hazards on the far side of the join) | `tools/lastclick.js` (rules.js "last click"); typebuild joinBlock |
+| Every click and hold is as timed as its tier: no window far wider than the tier's target (WINDOW_MS), no "fake timing" where a late press still lives; wave pieces carry long holds and releases too | `tools/freeclick.js` (rules.js "free clicks"); sectiongen tuneWindows on every edge (holds too) + `boundBy` spikes; wave `longs` |
 | Falls off the map are blocked where they start: a player who leaves the route dies there, not on a side way seconds later | `tools/deadend.js` (rules.js "dead end"); `--fix` in typebuild --run |
 | One tier feels alike in every mode: spider, stair path, swing, ship, ufo eased toward the cube staircases | sectiongen `TYPE_EASE` (his ratings); `tools/secbalance.js --gen` |
 | 2 blocks of flat ground before every portal entered on the ground | `tools/portalflat.js` (rules.js "portal flat"); `--fix` in typebuild --run |
