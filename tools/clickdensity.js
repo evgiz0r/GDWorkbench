@@ -9,7 +9,10 @@
 // Auto levels (no presses) are skipped. check(file, o) -> {stretches, issues}; rules.js "click density".
 "use strict";
 const path = require("path");
-const MIN = 0.75, JOIN = 1.6;
+// JOIN 1.2 (was 1.6) and GAP (Evgeni 2026-12-02 on GDLM 101: 8 marks "too long without clicks", at 1.5-2.8 s across joins and
+// inside a 2x cube; the mains' p97 input gap is 1.37 s): GAP = any press-to-press gap over 1.5 s inside the play (the level's
+// start counts from 0, the run-out after the last press does not)
+const MIN = 0.75, JOIN = 1.2, GAP = 1.5;
 function check(file, o = {}) {
   const { GD, readGdlvl } = require("./io.js"), L = readGdlvl(file), R = require("./shiproom.js").routeOf(L, file);
   const out = { stretches: [], issues: [] }; if (!R) return out;
@@ -27,9 +30,18 @@ function check(file, o = {}) {
     if (d >= 2 && pps < min) out.issues.push(`SPARSE: ${s.mode} at ${(s.a / 240).toFixed(1)} s (block ${x}): ${p.length} presses in ${d.toFixed(1)} s (${pps.toFixed(2)}/s, want ${min}+)`);
     if (k > 0 && (!s.tp || o.doors)) { const before = pr.filter(t => t < s.a).pop(), after = pr.find(t => t >= s.a);
       if (before != null && after != null && (after - before) / 240 > join) out.issues.push(`JOIN: into ${s.mode}${s.tp ? " (door)" : ""} at ${(s.a / 240).toFixed(1)} s (block ${x}): ${((after - before) / 240).toFixed(2)} s with no click across it (want ${join} or less)`); } });
+  // FALL (Evgeni 2026-12-02 on GDLM 101: "falling up to the skies, not great"): after the last press a player in a mode that
+  // stands on things (cube, robot, ball, spider) drifts 1.5+ rows off where it was, in the air -- the run-on lost its floor / roof
+  { const t0 = pr[pr.length - 1] + 120; if (t0 < P.length) { const y0 = GD.worldXY(P[t0])[1];
+      for (let t = t0; t < P.length; t++) { const q = P[t]; if (!/^(cube|robot|ball|spider)$/.test(q.mode)) break;
+        if (Math.abs(GD.worldXY(q)[1] - y0) > 45 && !q.grounded) { out.issues.push(`FALL: after the last press the ${q.mode} drifts ${Math.round((GD.worldXY(q)[1] - y0) / 30)} rows off at ${(t / 240).toFixed(1)} s (block ${Math.round(GD.worldXY(q)[0] / 30)}): the run-on has no floor / roof`); break; } } } }
+  const gap = o.gap ?? GAP; let prevT = 0;
+  for (const t of pr) { if ((t - prevT) / 240 > gap) { const x = Math.round(GD.worldXY(P[Math.min(prevT, P.length - 1)])[0] / 30);
+      out.issues.push(`GAP: ${((t - prevT) / 240).toFixed(2)} s with no click from ${(prevT / 240).toFixed(1)} s (block ${x}, want ${gap} or less)`); }
+    prevT = t; }
   return out;
 }
-module.exports = { check, MIN, JOIN };
+module.exports = { check, MIN, JOIN, GAP };
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(f => f.endsWith(".gdlvl")), opt = k => { const i = a.indexOf(k); return i >= 0 ? +a[i + 1] : undefined; };
   let bad = 0;

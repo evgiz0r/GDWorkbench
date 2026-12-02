@@ -570,6 +570,15 @@ function build(spec, specFile = "spec", opts = {}) {
         } else if (grounded && arr.grav < 0) {   // upside down on the ground row: a roof one row over it
           for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, Math.round(arr.row) + 1], specFile)); added++; }
         }
+        // NO ARRIVAL KNOWN (a first build, or the last build's route dies or differs): the play's last block column runs on as it
+        // is, floor and roof, so the player keeps the surface it is on (GDLM 101 regen, Evgeni 2026-12-02: "falling up to the
+        // skies, not great" -- a spider on a roof ran off its end into the sky; GENERATOR_ISSUES g045; tools/endscene.js FALL)
+        if (!added && !(grounded && arr.row <= 0.5 && arr.grav > 0)) {
+          const bl = (spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block" && !e[3] && e[1] * 30 <= playEnd + 30);
+          const lastC = bl.reduce((m, e) => Math.max(m, e[1]), -1), rows = [...new Set(bl.filter(e => e[1] === lastC).map(e => e[2]))];
+          if (lastC >= c0 - 8) for (let c = lastC + 1; c <= c1; c++) for (const r of rows) { objects.push(toObj(["block", c, r], specFile)); added++; }
+          if (added) console.log(`   run-on: no arrival from a saved route, the last column's ${rows.length} block row(s) run on to the end`);
+        }
         endX = runX; secsRun = hold;
         console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr.grav < 0 ? "roof" : "floor"}, ${arr.mode})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
       }
