@@ -235,6 +235,11 @@ TowerOfSkill GDWB 153375338, FamilyGuard GDWB 153374554, BoringAuto GDWB 1533198
 knowledge/release_levels.json; showcase cards and the release page show them). Left for him to fix in GD: HouseAdventure
 went up with an empty description; TowerOfSkill and FamilyGuard still carry the old github.com link text (GD shows ***).
 
+**GD list 2026-12-02:** Evgeni made the in-game list "GDWB evgiz0r" with the five, list ID 2794901 (`gd_list` in
+knowledge/release_levels.json; welcome page and release page show it). His "My Online Levels" showed only HouseAdventure
+and BoringAuto that day: that screen lists what GD has cached for the account, so the other three may only appear after a
+refresh there; they are on the server by ID.
+
 ## Song and length on install (2026-11-25)
 
 A custom song shows "Unknown" in the level's page until the song's info is in the game's own song list

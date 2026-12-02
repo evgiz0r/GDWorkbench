@@ -30,7 +30,8 @@ knowledge/release_levels.json by their upload names (ThroughHell, HouseAdventure
 -GDWB; Evgeni 2026-11-30 "update all the cards with the names"), pictures `img/rel/` from release/shots/. Set a card's `id`
 when that level goes on the server: it then shows the ID and a copy button instead of "waiting for upload" (2026-12-02:
 all five are up -- ThroughHell 153375120, HouseAdventure 153374442, TowerOfSkill 153375338, FamilyGuard 153374554,
-BoringAuto 153319802; the same IDs as `online_id` in knowledge/release_levels.json).
+BoringAuto 153319802; the same IDs as `online_id` in knowledge/release_levels.json). The band's lead line also gives the GD list "GDWB evgiz0r",
+list ID 2794901, with its own copy button (`gd_list` in the json).
 
 The hero clip (2026-11-30, Evgeni: "update the video to the 3d one"): the first 22 s of GDLM 90 cat and tv's v2 video
 (/mnt/project-files/depth3d/gdlm90_v2_tables_tv.mp4: the tables with the cat, into the TV), `ffmpeg -t 22 -an
