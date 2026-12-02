@@ -1,0 +1,1827 @@
+{
+ "note": "tools/revfit.js: numbers only. Reverse play = upside down outside ball / spider / swing; v2 before = REV_K 1, after = lib/difficulty.js's REV_K.",
+ "at": "2026-12-02T22:01:01.764Z",
+ "weights": {
+  "REV_K": 1.25,
+  "GRAV_PEN": 0.02
+ },
+ "grid": [
+  {
+   "REV_K": 1,
+   "GRAV_PEN": 0,
+   "rank": 0.924,
+   "stars": 0.939,
+   "att": 0.771,
+   "obj": 0.89,
+   "steps": false,
+   "anchors": [
+    0,
+    0
+   ]
+  },
+  {
+   "REV_K": 1,
+   "GRAV_PEN": 0.01,
+   "rank": 0.931,
+   "stars": 0.946,
+   "att": 0.767,
+   "obj": 0.894,
+   "steps": false,
+   "anchors": [
+    0,
+    0
+   ]
+  },
+  {
+   "REV_K": 1,
+   "GRAV_PEN": 0.02,
+   "rank": 0.933,
+   "stars": 0.95,
+   "att": 0.754,
+   "obj": 0.893,
+   "steps": true,
+   "anchors": [
+    0.92,
+    0
+   ]
+  },
+  {
+   "REV_K": 1.25,
+   "GRAV_PEN": 0,
+   "rank": 0.928,
+   "stars": 0.939,
+   "att": 0.779,
+   "obj": 0.893,
+   "steps": false,
+   "anchors": [
+    0,
+    0
+   ]
+  },
+  {
+   "REV_K": 1.25,
+   "GRAV_PEN": 0.01,
+   "rank": 0.934,
+   "stars": 0.951,
+   "att": 0.758,
+   "obj": 0.895,
+   "steps": true,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.25,
+   "GRAV_PEN": 0.02,
+   "rank": 0.938,
+   "stars": 0.956,
+   "att": 0.762,
+   "obj": 0.899,
+   "steps": true,
+   "anchors": [
+    0.92,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.5,
+   "GRAV_PEN": 0,
+   "rank": 0.929,
+   "stars": 0.943,
+   "att": 0.776,
+   "obj": 0.895,
+   "steps": false,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.5,
+   "GRAV_PEN": 0.01,
+   "rank": 0.932,
+   "stars": 0.947,
+   "att": 0.763,
+   "obj": 0.893,
+   "steps": true,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.5,
+   "GRAV_PEN": 0.02,
+   "rank": 0.935,
+   "stars": 0.951,
+   "att": 0.756,
+   "obj": 0.894,
+   "steps": true,
+   "anchors": [
+    0.92,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.75,
+   "GRAV_PEN": 0,
+   "rank": 0.926,
+   "stars": 0.938,
+   "att": 0.779,
+   "obj": 0.892,
+   "steps": false,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.75,
+   "GRAV_PEN": 0.01,
+   "rank": 0.934,
+   "stars": 0.95,
+   "att": 0.764,
+   "obj": 0.895,
+   "steps": true,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 1.75,
+   "GRAV_PEN": 0.02,
+   "rank": 0.934,
+   "stars": 0.95,
+   "att": 0.764,
+   "obj": 0.895,
+   "steps": true,
+   "anchors": [
+    0.93,
+    1
+   ]
+  },
+  {
+   "REV_K": 2,
+   "GRAV_PEN": 0,
+   "rank": 0.923,
+   "stars": 0.94,
+   "att": 0.758,
+   "obj": 0.886,
+   "steps": true,
+   "anchors": [
+    0,
+    1
+   ]
+  },
+  {
+   "REV_K": 2,
+   "GRAV_PEN": 0.01,
+   "rank": 0.931,
+   "stars": 0.944,
+   "att": 0.766,
+   "obj": 0.893,
+   "steps": true,
+   "anchors": [
+    1,
+    1
+   ]
+  },
+  {
+   "REV_K": 2,
+   "GRAV_PEN": 0.02,
+   "rank": 0.934,
+   "stars": 0.949,
+   "att": 0.768,
+   "obj": 0.896,
+   "steps": true,
+   "anchors": [
+    0.94,
+    1
+   ]
+  },
+  {
+   "REV_K": 2.5,
+   "GRAV_PEN": 0,
+   "rank": 0.92,
+   "stars": 0.933,
+   "att": 0.753,
+   "obj": 0.882,
+   "steps": true,
+   "anchors": [
+    1,
+    1
+   ]
+  },
+  {
+   "REV_K": 2.5,
+   "GRAV_PEN": 0.01,
+   "rank": 0.933,
+   "stars": 0.941,
+   "att": 0.768,
+   "obj": 0.894,
+   "steps": true,
+   "anchors": [
+    1,
+    1
+   ]
+  },
+  {
+   "REV_K": 2.5,
+   "GRAV_PEN": 0.02,
+   "rank": 0.933,
+   "stars": 0.941,
+   "att": 0.768,
+   "obj": 0.894,
+   "steps": true,
+   "anchors": [
+    0.97,
+    1
+   ]
+  },
+  {
+   "REV_K": 3,
+   "GRAV_PEN": 0,
+   "rank": 0.915,
+   "stars": 0.928,
+   "att": 0.761,
+   "obj": 0.88,
+   "steps": true,
+   "anchors": [
+    1,
+    1
+   ]
+  },
+  {
+   "REV_K": 3,
+   "GRAV_PEN": 0.01,
+   "rank": 0.915,
+   "stars": 0.928,
+   "att": 0.761,
+   "obj": 0.88,
+   "steps": true,
+   "anchors": [
+    0.99,
+    1
+   ]
+  },
+  {
+   "REV_K": 3,
+   "GRAV_PEN": 0.02,
+   "rank": 0.931,
+   "stars": 0.939,
+   "att": 0.766,
+   "obj": 0.892,
+   "steps": true,
+   "anchors": [
+    0.98,
+    1
+   ]
+  }
+ ],
+ "levels": {
+  "1": {
+   "n": 1,
+   "name": "Stereo Madness",
+   "revPresses": 0,
+   "revX": [],
+   "before": 0.3888,
+   "after": 0.3888,
+   "revShareBefore": 0,
+   "revShareAfter": 0,
+   "secs": 14.592,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 52.75,
+    "to": 57.75,
+    "modes": [
+     "cube"
+    ],
+    "presses": 10,
+    "tightestMs": 75,
+    "cost": 0.075,
+    "share": 0.192,
+    "revShare": 0
+   }
+  },
+  "2": {
+   "n": 2,
+   "name": "Back On Track",
+   "revPresses": 0,
+   "revX": [
+    [
+     10301,
+     10428
+    ]
+   ],
+   "before": 0.2928,
+   "after": 0.2928,
+   "revShareBefore": 0,
+   "revShareAfter": 0,
+   "secs": 12.215,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 49.5,
+    "to": 54.5,
+    "modes": [
+     "ship",
+     "cube"
+    ],
+    "presses": 1,
+    "tightestMs": 142,
+    "cost": 0.105,
+    "share": 0.359,
+    "revShare": 0
+   }
+  },
+  "3": {
+   "n": 3,
+   "name": "Polargeist",
+   "revPresses": 0,
+   "revX": [],
+   "before": 0.2196,
+   "after": 0.2196,
+   "revShareBefore": 0,
+   "revShareAfter": 0,
+   "secs": 7.234,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 30.75,
+    "to": 35.75,
+    "modes": [
+     "ship"
+    ],
+    "presses": 0,
+    "tightestMs": null,
+    "cost": 0.048,
+    "share": 0.221,
+    "revShare": 0
+   }
+  },
+  "4": {
+   "n": 4,
+   "name": "Dry Out",
+   "revPresses": 21,
+   "revX": [
+    [
+     8748,
+     12840
+    ]
+   ],
+   "before": 0.4863,
+   "after": 0.4944,
+   "revShareBefore": 0.43,
+   "revShareAfter": 0.46,
+   "secs": 13.681,
+   "hardRevBefore": 0.92,
+   "hardRevAfter": 0.92,
+   "hardest": {
+    "from": 36.5,
+    "to": 41.5,
+    "modes": [
+     "cube"
+    ],
+    "presses": 12,
+    "tightestMs": 208,
+    "cost": 0.129,
+    "share": 0.252,
+    "revShare": 0.92
+   }
+  },
+  "5": {
+   "n": 5,
+   "name": "Base After Base",
+   "revPresses": 22,
+   "revX": [
+    [
+     12270,
+     12626
+    ],
+    [
+     18454,
+     22127
+    ]
+   ],
+   "before": 0.6887,
+   "after": 0.7052,
+   "revShareBefore": 0.32,
+   "revShareAfter": 0.36,
+   "secs": 12.664,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 50.75,
+    "to": 55.75,
+    "modes": [
+     "ship"
+    ],
+    "presses": 0,
+    "tightestMs": null,
+    "cost": 0.18,
+    "share": 0.244,
+    "revShare": 0
+   }
+  },
+  "6": {
+   "n": 6,
+   "name": "Cant Let Go",
+   "revPresses": 19,
+   "revX": [
+    [
+     17712,
+     21526
+    ]
+   ],
+   "before": 0.6481,
+   "after": 0.7375,
+   "revShareBefore": 0.36,
+   "revShareAfter": 0.52,
+   "secs": 14.803,
+   "hardRevBefore": 0,
+   "hardRevAfter": 1,
+   "hardest": {
+    "from": 60.5,
+    "to": 65.5,
+    "modes": [
+     "cube"
+    ],
+    "presses": 8,
+    "tightestMs": 96,
+    "cost": 0.264,
+    "share": 0.305,
+    "revShare": 1
+   }
+  },
+  "7": {
+   "n": 7,
+   "name": "Jumper",
+   "revPresses": 20,
+   "revX": [
+    [
+     3348,
+     4906
+    ],
+    [
+     7538,
+     8374
+    ],
+    [
+     9118,
+     10097
+    ],
+    [
+     13392,
+     14116
+    ],
+    [
+     14706,
+     15107
+    ],
+    [
+     23478,
+     25127
+    ]
+   ],
+   "before": 0.7646,
+   "after": 0.7807,
+   "revShareBefore": 0.36,
+   "revShareAfter": 0.4,
+   "secs": 36.251,
+   "hardRevBefore": 0.53,
+   "hardRevAfter": 0.54,
+   "hardest": {
+    "from": 76.25,
+    "to": 81.25,
+    "modes": [
+     "cube"
+    ],
+    "presses": 9,
+    "tightestMs": 204,
+    "cost": 0.14,
+    "share": 0.172,
+    "revShare": 0.56
+   }
+  },
+  "8": {
+   "n": 8,
+   "name": "Time Machine",
+   "revPresses": 19,
+   "revX": [
+    [
+     1309,
+     2369
+    ],
+    [
+     3124,
+     3407
+    ],
+    [
+     19098,
+     20424
+    ],
+    [
+     25490,
+     27493
+    ],
+    [
+     28488,
+     29566
+    ]
+   ],
+   "before": 1.6637,
+   "after": 1.7662,
+   "revShareBefore": 0.33,
+   "revShareAfter": 0.41,
+   "secs": 31.684,
+   "hardRevBefore": 0.6,
+   "hardRevAfter": 0.6,
+   "hardest": {
+    "from": 4.75,
+    "to": 9.75,
+    "modes": [
+     "cube"
+    ],
+    "presses": 8,
+    "tightestMs": 83,
+    "cost": 0.343,
+    "share": 0.181,
+    "revShare": 0.87
+   }
+  },
+  "9": {
+   "n": 9,
+   "name": "Cycles",
+   "revPresses": 8,
+   "revX": [
+    [
+     1128,
+     1465
+    ],
+    [
+     2178,
+     2705
+    ],
+    [
+     4036,
+     4363
+    ],
+    [
+     4909,
+     5584
+    ],
+    [
+     13728,
+     13996
+    ],
+    [
+     14268,
+     14537
+    ],
+    [
+     14809,
+     15077
+    ],
+    [
+     15318,
+     16457
+    ]
+   ],
+   "before": 2.0513,
+   "after": 2.1147,
+   "revShareBefore": 0.18,
+   "revShareAfter": 0.23,
+   "secs": 26.474,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 13.5,
+    "to": 18.5,
+    "modes": [
+     "cube"
+    ],
+    "presses": 4,
+    "tightestMs": 71,
+    "cost": 0.388,
+    "share": 0.178,
+    "revShare": 0.55
+   }
+  },
+  "10": {
+   "n": 10,
+   "name": "xStep",
+   "revPresses": 14,
+   "revX": [
+    [
+     1018,
+     1427
+    ],
+    [
+     7158,
+     7489
+    ],
+    [
+     8353,
+     8597
+    ],
+    [
+     8898,
+     8931
+    ],
+    [
+     8963,
+     8993
+    ],
+    [
+     9026,
+     9055
+    ],
+    [
+     9088,
+     9118
+    ],
+    [
+     9150,
+     9179
+    ],
+    [
+     14095,
+     14357
+    ],
+    [
+     14676,
+     14952
+    ],
+    [
+     15385,
+     15785
+    ],
+    [
+     16946,
+     17195
+    ],
+    [
+     17718,
+     18157
+    ]
+   ],
+   "before": 1.8987,
+   "after": 1.9079,
+   "revShareBefore": 0.1,
+   "revShareAfter": 0.11,
+   "secs": 51.422,
+   "hardRevBefore": 0.05,
+   "hardRevAfter": 0.05,
+   "hardest": {
+    "from": 44,
+    "to": 49,
+    "modes": [
+     "cube",
+     "ship"
+    ],
+    "presses": 7,
+    "tightestMs": 71,
+    "cost": 0.385,
+    "share": 0.2,
+    "revShare": 0.06
+   }
+  },
+  "11": {
+   "n": 11,
+   "name": "Clutterfunk",
+   "revPresses": 23,
+   "revX": [
+    [
+     1874,
+     2417
+    ],
+    [
+     3467,
+     3987
+    ],
+    [
+     6103,
+     6143
+    ],
+    [
+     6384,
+     6952
+    ],
+    [
+     7529,
+     7620
+    ],
+    [
+     8273,
+     8296
+    ],
+    [
+     8352,
+     8384
+    ],
+    [
+     19110,
+     19317
+    ],
+    [
+     19562,
+     19799
+    ],
+    [
+     21486,
+     21743
+    ],
+    [
+     21776,
+     22311
+    ],
+    [
+     22785,
+     23152
+    ],
+    [
+     23908,
+     24447
+    ],
+    [
+     25833,
+     26496
+    ],
+    [
+     27478,
+     27520
+    ],
+    [
+     27571,
+     27662
+    ]
+   ],
+   "before": 2.7455,
+   "after": 2.8455,
+   "revShareBefore": 0.15,
+   "revShareAfter": 0.22,
+   "secs": 53.54,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 55.75,
+    "to": 60.75,
+    "modes": [
+     "ship"
+    ],
+    "presses": 0,
+    "tightestMs": null,
+    "cost": 0.794,
+    "share": 0.265,
+    "revShare": 0
+   }
+  },
+  "12": {
+   "n": 12,
+   "name": "Theory of Everything",
+   "revPresses": 13,
+   "revX": [
+    [
+     1018,
+     1046
+    ],
+    [
+     1392,
+     1462
+    ],
+    [
+     1694,
+     2271
+    ],
+    [
+     5465,
+     5548
+    ],
+    [
+     6144,
+     6643
+    ],
+    [
+     6746,
+     6827
+    ],
+    [
+     10211,
+     11160
+    ],
+    [
+     11267,
+     11329
+    ],
+    [
+     15198,
+     15239
+    ],
+    [
+     15286,
+     15339
+    ],
+    [
+     15825,
+     15941
+    ],
+    [
+     16045,
+     16511
+    ],
+    [
+     22188,
+     22230
+    ],
+    [
+     22263,
+     22292
+    ],
+    [
+     23251,
+     23342
+    ]
+   ],
+   "before": 4.6443,
+   "after": 4.7083,
+   "revShareBefore": 0.06,
+   "revShareAfter": 0.09,
+   "secs": 53.628,
+   "hardRevBefore": 0.07,
+   "hardRevAfter": 0.11,
+   "hardest": {
+    "from": 6.75,
+    "to": 11.75,
+    "modes": [
+     "ship",
+     "cube"
+    ],
+    "presses": 1,
+    "tightestMs": 71,
+    "cost": 1.352,
+    "share": 0.283,
+    "revShare": 0.14
+   }
+  },
+  "13": {
+   "n": 13,
+   "name": "Electroman Adventures",
+   "revPresses": 14,
+   "revX": [
+    [
+     7165,
+     7207
+    ],
+    [
+     7250,
+     7563
+    ],
+    [
+     7614,
+     7662
+    ],
+    [
+     7841,
+     7861
+    ],
+    [
+     7944,
+     7968
+    ],
+    [
+     8090,
+     8110
+    ],
+    [
+     8315,
+     8337
+    ],
+    [
+     11844,
+     12299
+    ],
+    [
+     20028,
+     20568
+    ],
+    [
+     21533,
+     21959
+    ],
+    [
+     24902,
+     24978
+    ],
+    [
+     25169,
+     25249
+    ],
+    [
+     25307,
+     25360
+    ]
+   ],
+   "before": 2.1597,
+   "after": 2.1646,
+   "revShareBefore": 0.09,
+   "revShareAfter": 0.1,
+   "secs": 58.058,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 51,
+    "to": 56,
+    "modes": [
+     "ufo"
+    ],
+    "presses": 11,
+    "tightestMs": null,
+    "cost": 0.464,
+    "share": 0.213,
+    "revShare": 0
+   }
+  },
+  "14": {
+   "n": 14,
+   "name": "Clubstep",
+   "revPresses": 31,
+   "revX": [
+    [
+     853,
+     904
+    ],
+    [
+     978,
+     1803
+    ],
+    [
+     2195,
+     2788
+    ],
+    [
+     3507,
+     3553
+    ],
+    [
+     4113,
+     4168
+    ],
+    [
+     4968,
+     5269
+    ],
+    [
+     5598,
+     5873
+    ],
+    [
+     6173,
+     6306
+    ],
+    [
+     6449,
+     8027
+    ],
+    [
+     8598,
+     9136
+    ],
+    [
+     9168,
+     9197
+    ],
+    [
+     9229,
+     9257
+    ],
+    [
+     9585,
+     9657
+    ],
+    [
+     10162,
+     10220
+    ],
+    [
+     10265,
+     10308
+    ],
+    [
+     10790,
+     10857
+    ],
+    [
+     14007,
+     14010
+    ],
+    [
+     16189,
+     16372
+    ],
+    [
+     16506,
+     16684
+    ],
+    [
+     16911,
+     17294
+    ],
+    [
+     17358,
+     17414
+    ],
+    [
+     17934,
+     18438
+    ],
+    [
+     21565,
+     21743
+    ],
+    [
+     21954,
+     22130
+    ],
+    [
+     22413,
+     22462
+    ],
+    [
+     22588,
+     23368
+    ],
+    [
+     23589,
+     24471
+    ],
+    [
+     24727,
+     24793
+    ],
+    [
+     24838,
+     24923
+    ]
+   ],
+   "before": 5.9462,
+   "after": 6.3672,
+   "revShareBefore": 0.36,
+   "revShareAfter": 0.44,
+   "secs": 91.208,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 59.75,
+    "to": 64.75,
+    "modes": [
+     "ufo",
+     "ship"
+    ],
+    "presses": 2,
+    "tightestMs": null,
+    "cost": 1.049,
+    "share": 0.153,
+    "revShare": 0
+   }
+  },
+  "15": {
+   "n": 15,
+   "name": "Electrodynamix",
+   "revPresses": 8,
+   "revX": [
+    [
+     1644,
+     1762
+    ],
+    [
+     4170,
+     4320
+    ],
+    [
+     5501,
+     5603
+    ],
+    [
+     6754,
+     6856
+    ],
+    [
+     7732,
+     7770
+    ],
+    [
+     7811,
+     7848
+    ],
+    [
+     7888,
+     7925
+    ],
+    [
+     11149,
+     11536
+    ],
+    [
+     11808,
+     11987
+    ],
+    [
+     14998,
+     15653
+    ],
+    [
+     16126,
+     16192
+    ],
+    [
+     18465,
+     18563
+    ],
+    [
+     21265,
+     21647
+    ],
+    [
+     27867,
+     28569
+    ]
+   ],
+   "before": 7.1102,
+   "after": 7.1465,
+   "revShareBefore": 0.08,
+   "revShareAfter": 0.09,
+   "secs": 60.884,
+   "hardRevBefore": 0.14,
+   "hardRevAfter": 0.14,
+   "hardest": {
+    "from": 52.5,
+    "to": 57.5,
+    "modes": [
+     "ship",
+     "ball"
+    ],
+    "presses": 2,
+    "tightestMs": 313,
+    "cost": 1.406,
+    "share": 0.195,
+    "revShare": 0.14
+   }
+  },
+  "16": {
+   "n": 16,
+   "name": "Hexagon Force",
+   "revPresses": 12,
+   "revX": [
+    [
+     1198,
+     1253
+    ],
+    [
+     1986,
+     2590
+    ],
+    [
+     4803,
+     5953
+    ],
+    [
+     8861,
+     9137
+    ],
+    [
+     12073,
+     12118
+    ],
+    [
+     15839,
+     15947
+    ],
+    [
+     20474,
+     21271
+    ],
+    [
+     26216,
+     26324
+    ],
+    [
+     26745,
+     26816
+    ],
+    [
+     27288,
+     27524
+    ],
+    [
+     27997,
+     28085
+    ]
+   ],
+   "before": 4.675,
+   "after": 4.8018,
+   "revShareBefore": 0.29,
+   "revShareAfter": 0.33,
+   "secs": 257.935,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 76.5,
+    "to": 81.5,
+    "modes": [
+     "ship"
+    ],
+    "presses": 67,
+    "tightestMs": null,
+    "cost": 0.937,
+    "share": 0.189,
+    "revShare": 0
+   }
+  },
+  "17": {
+   "n": 17,
+   "name": "Blast Processing",
+   "revPresses": 9,
+   "revX": [
+    [
+     2014,
+     2743
+    ],
+    [
+     4197,
+     4289
+    ],
+    [
+     13304,
+     13335
+    ],
+    [
+     19083,
+     19632
+    ],
+    [
+     28168,
+     28245
+    ],
+    [
+     29148,
+     29193
+    ]
+   ],
+   "before": 1.2426,
+   "after": 1.259,
+   "revShareBefore": 0.07,
+   "revShareAfter": 0.11,
+   "secs": 87.067,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 48.5,
+    "to": 53.5,
+    "modes": [
+     "wave"
+    ],
+    "presses": 7,
+    "tightestMs": null,
+    "cost": 0.371,
+    "share": 0.287,
+    "revShare": 0
+   }
+  },
+  "18": {
+   "n": 18,
+   "name": "Theory of Everything 2",
+   "revPresses": 25,
+   "revX": [
+    [
+     348,
+     548
+    ],
+    [
+     884,
+     948
+    ],
+    [
+     1492,
+     1663
+    ],
+    [
+     2024,
+     2238
+    ],
+    [
+     2311,
+     2436
+    ],
+    [
+     2568,
+     2835
+    ],
+    [
+     3170,
+     3203
+    ],
+    [
+     3235,
+     3265
+    ],
+    [
+     3298,
+     3327
+    ],
+    [
+     3876,
+     4147
+    ],
+    [
+     4418,
+     4767
+    ],
+    [
+     4987,
+     5207
+    ],
+    [
+     5461,
+     5579
+    ],
+    [
+     7348,
+     7629
+    ],
+    [
+     8400,
+     8741
+    ],
+    [
+     9087,
+     9118
+    ],
+    [
+     9942,
+     10037
+    ],
+    [
+     10770,
+     11072
+    ],
+    [
+     11340,
+     11626
+    ],
+    [
+     11934,
+     12530
+    ],
+    [
+     13098,
+     13133
+    ],
+    [
+     13368,
+     13977
+    ],
+    [
+     21152,
+     21399
+    ],
+    [
+     21846,
+     22195
+    ],
+    [
+     23268,
+     23957
+    ],
+    [
+     24350,
+     24480
+    ],
+    [
+     24926,
+     24947
+    ],
+    [
+     24978,
+     25007
+    ],
+    [
+     25038,
+     25067
+    ],
+    [
+     26065,
+     26863
+    ],
+    [
+     27815,
+     27895
+    ],
+    [
+     27990,
+     28157
+    ]
+   ],
+   "before": 5.1915,
+   "after": 5.2781,
+   "revShareBefore": 0.33,
+   "revShareAfter": 0.36,
+   "secs": 127.999,
+   "hardRevBefore": 0.65,
+   "hardRevAfter": 0.65,
+   "hardest": {
+    "from": 35.25,
+    "to": 40.25,
+    "modes": [
+     "ship",
+     "cube"
+    ],
+    "presses": 1,
+    "tightestMs": 217,
+    "cost": 1.112,
+    "share": 0.206,
+    "revShare": 0.65
+   }
+  },
+  "19": {
+   "n": 19,
+   "name": "Geometrical Dominator",
+   "revPresses": 10,
+   "revX": [
+    [
+     4908,
+     5397
+    ],
+    [
+     10938,
+     10984
+    ],
+    [
+     11473,
+     11611
+    ],
+    [
+     12982,
+     14083
+    ],
+    [
+     23556,
+     23587
+    ],
+    [
+     23621,
+     23652
+    ],
+    [
+     25377,
+     25474
+    ],
+    [
+     25592,
+     25624
+    ],
+    [
+     25657,
+     25689
+    ]
+   ],
+   "before": 3.1509,
+   "after": 3.1742,
+   "revShareBefore": 0.02,
+   "revShareAfter": 0.04,
+   "secs": 195.771,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 52.75,
+    "to": 57.75,
+    "modes": [
+     "ship",
+     "ufo"
+    ],
+    "presses": 0,
+    "tightestMs": null,
+    "cost": 0.891,
+    "share": 0.276,
+    "revShare": 0
+   }
+  },
+  "20": {
+   "n": 20,
+   "name": "Deadlocked",
+   "revPresses": 20,
+   "revX": [
+    [
+     388,
+     444
+    ],
+    [
+     1424,
+     1594
+    ],
+    [
+     1757,
+     1895
+    ],
+    [
+     2402,
+     2461
+    ],
+    [
+     2686,
+     2803
+    ],
+    [
+     2850,
+     2919
+    ],
+    [
+     3179,
+     3338
+    ],
+    [
+     3487,
+     3544
+    ],
+    [
+     4171,
+     4326
+    ],
+    [
+     5143,
+     5827
+    ],
+    [
+     9145,
+     9382
+    ],
+    [
+     10663,
+     10827
+    ],
+    [
+     11423,
+     11637
+    ],
+    [
+     11803,
+     12024
+    ],
+    [
+     12223,
+     12674
+    ],
+    [
+     15578,
+     15861
+    ],
+    [
+     15895,
+     15926
+    ],
+    [
+     15960,
+     16158
+    ],
+    [
+     16450,
+     16839
+    ],
+    [
+     16985,
+     17067
+    ],
+    [
+     17344,
+     17406
+    ],
+    [
+     17933,
+     18138
+    ],
+    [
+     18688,
+     19113
+    ],
+    [
+     20689,
+     20747
+    ],
+    [
+     20808,
+     21352
+    ],
+    [
+     21415,
+     21473
+    ],
+    [
+     22038,
+     22097
+    ],
+    [
+     22159,
+     22725
+    ],
+    [
+     22786,
+     22844
+    ],
+    [
+     27309,
+     28324
+    ],
+    [
+     29341,
+     29701
+    ]
+   ],
+   "before": 6.9103,
+   "after": 7.2322,
+   "revShareBefore": 0.24,
+   "revShareAfter": 0.31,
+   "secs": 1283.865,
+   "hardRevBefore": 0.57,
+   "hardRevAfter": 0.2,
+   "hardest": {
+    "from": 50,
+    "to": 55,
+    "modes": [
+     "robot"
+    ],
+    "presses": 9,
+    "tightestMs": 71,
+    "cost": 1.345,
+    "share": 0.177,
+    "revShare": 0.25
+   }
+  },
+  "21": {
+   "n": 21,
+   "name": "Fingerdash",
+   "revPresses": 16,
+   "revX": [
+    [
+     3259,
+     3883
+    ],
+    [
+     5859,
+     6120
+    ],
+    [
+     6464,
+     6855
+    ],
+    [
+     7220,
+     7744
+    ],
+    [
+     8519,
+     8565
+    ],
+    [
+     9050,
+     9220
+    ],
+    [
+     9415,
+     9573
+    ],
+    [
+     9766,
+     9869
+    ],
+    [
+     10060,
+     10096
+    ],
+    [
+     10135,
+     10170
+    ],
+    [
+     10206,
+     10238
+    ],
+    [
+     10269,
+     10295
+    ],
+    [
+     10322,
+     10344
+    ],
+    [
+     10366,
+     10383
+    ],
+    [
+     10402,
+     10427
+    ],
+    [
+     10458,
+     10487
+    ],
+    [
+     26318,
+     26608
+    ]
+   ],
+   "before": 2.4048,
+   "after": 2.4788,
+   "revShareBefore": 0.11,
+   "revShareAfter": 0.17,
+   "secs": 2006.723,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 37,
+    "to": 42,
+    "modes": [
+     "spider"
+    ],
+    "presses": 12,
+    "tightestMs": 138,
+    "cost": 0.819,
+    "share": 0.319,
+    "revShare": 0
+   }
+  },
+  "22": {
+   "n": 22,
+   "name": "Dash",
+   "revPresses": 17,
+   "revX": [
+    [
+     884,
+     945
+    ],
+    [
+     1689,
+     1824
+    ],
+    [
+     4004,
+     4236
+    ],
+    [
+     4382,
+     4544
+    ],
+    [
+     6917,
+     6926
+    ],
+    [
+     6949,
+     7432
+    ],
+    [
+     13295,
+     13297
+    ],
+    [
+     13930,
+     14164
+    ],
+    [
+     17198,
+     18290
+    ],
+    [
+     19144,
+     19717
+    ],
+    [
+     25351,
+     26530
+    ]
+   ],
+   "before": 2.1058,
+   "after": 2.157,
+   "revShareBefore": 0.09,
+   "revShareAfter": 0.15,
+   "secs": 1462.932,
+   "hardRevBefore": 0,
+   "hardRevAfter": 0,
+   "hardest": {
+    "from": 31.25,
+    "to": 36.25,
+    "modes": [
+     "spider",
+     "swing"
+    ],
+    "presses": 12,
+    "tightestMs": 17,
+    "cost": 0.842,
+    "share": 0.376,
+    "revShare": 0
+   }
+  }
+ }
+}

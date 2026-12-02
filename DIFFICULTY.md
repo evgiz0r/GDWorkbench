@@ -1069,3 +1069,24 @@ level keeps the most states apart) as a hint for the hardest stretches; not trie
 the two non-overlapping 5 s stretches whose presses and flown seconds cost the most in the v2 score, with their modes,
 presses, tightest window, the room in flight and their share of the score -> knowledge/mains/hard.json (numbers only,
 stamped) -> tools/showcase_mains.js (showcase cards) and tools/release_data.js (release page, "Main levels: our solver").
+
+## Reverse play is harder (2026-12-02)
+
+Evgeni: "every reverse gameplay is slightly harder than normal. for example in dry out or cant let go, those are the hardest
+section for players ... in cant let go its the first time we have decent timings and its in reverse". Reverse = upside down in
+a mode that does not flip by a click (cube, robot; ball / spider / swing flip on every press, so theirs is not reverse).
+
+- **The score:** lib/difficulty.js `DIFF_V2.REV_K = 1.25`: a reverse jump press reads 1.25x narrower and slips 1.25x likelier,
+  on top of MODE_K and GRAV_PEN. Fitted by `tools/revfit.js` (a grid of REV_K x GRAV_PEN on the 21 mains, streamed per level;
+  `--write` -> knowledge/mains/reverse.json): objective (his ranking x2, stars, attempts) 0.893 without -> 0.899 with REV_K
+  1.25 / GRAV 0.02; the step-up ladder SM < Dry Out < CLG < Clutterfunk < Clubstep still holds (tests/difficulty_modes.js).
+- **The anchors:** the hardest 5 s stretch of Dry Out is 92% reverse (it was already, GRAV_PEN), Can't Let Go's moves from its
+  74-79 s cube (0% reverse) to 60.5-65.5 s, 100% reverse. Dry Out's score moves little: its reverse windows are wide (200 ms+).
+- **Before -> after** (v2): Dry Out 0.486 -> 0.494, Base After Base 0.689 -> 0.705, Can't Let Go 0.648 -> 0.738, Time Machine
+  1.66 -> 1.77, Clutterfunk 2.75 -> 2.85, Hexagon Force 4.68 -> 4.80, Clubstep 5.95 -> 6.37, Deadlocked 6.91 -> 7.23; levels
+  with little reverse play barely move.
+- **Our levels:** typebuild builds a reverse section (`cube-ud`, or `ud` outside the click-flip modes) a tier down
+  (`isReverse`, like fast flying modes); `node tools/reverseplay.js <level> --balance` = reverse play's v2 cost a second vs the
+  rest, HARD over 2x (rules.js "reverse balance"). Test `node tests/revplay.js`.
+- Open: wave / ship upside down are not priced by REV_K (flying presses pay through flight room; reverse wave stays Extreme
+  only, rules.js "reverse wave"). Not checked against his own attempts per section.

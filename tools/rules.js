@@ -65,6 +65,7 @@
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
 //   reverse wave    the wave flown upside down (Extreme levels only)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
+//   reverse balance the reverse play costing over 2x the rest a second (v2 with REV_K; tools/reverseplay.js balance)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
 //   release window     a press that must be let go within 120 ms (tools/releasewin.js; on purpose at hard+ only)
@@ -283,6 +284,9 @@ function rulesOf(file, opts = {}) {
   // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
   { const RV = require("./reverseplay.js"); add("short flip", RV.shortFlips(GD.run(w, sol.events).path).map(q => `${q.mode} upside down only ${q.t0}-${q.t1} s: two gravity portals for under ${RV.SHORT_FLIP} s (Evgeni 2026-12-02: "no need to portal")`)); }
   { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
+  // reverse balance (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"): v2 (with REV_K) a second of the
+  // reverse play against the rest; over 2x = a reverse section not built a tier easier (tools/reverseplay.js balance)
+  if (!opts.fast) try { add("reverse balance", require("./reverseplay.js").balance(GD, w, sol.events).issues); } catch (e) { add("reverse balance", ["error: " + e.message]); }
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)
