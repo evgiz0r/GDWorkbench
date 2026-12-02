@@ -18,6 +18,7 @@
   header.compact { flex-wrap:wrap; row-gap:0; }
   header .lbl { white-space:nowrap; }
   header.compact > button .lbl, header.compact > label .lbl { display:none; }
+  header.compact > #pathBtn .lbl { display:inline; }   /* the one label that always shows: "show path" is what he could not find */
   header.compact h1 { display:none; }
   #pickBtn { max-width:min(34vw, 300px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #runChip { max-width:min(40vw, 380px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -121,6 +122,29 @@
     #views:not(.split) #cv { height:auto; aspect-ratio:16/9; }
     main { padding-left:0; padding-right:0; }
   }
+  /* FIT TO THE SCREEN (Evgeni 2026-12-02: "its always streched below screen", "hard to control where it is on the map ( its
+     down )", "i dont know where the show path ... is"): in the viewer itself (body.vfit; not shots, not the layout lab's page)
+     the page is exactly the window, never scrolled: the top bar, the timeline right under it (where you are in the level,
+     tap or drag anywhere), the level as big as fits (16:9 on a wide screen, set by vfitLayout()), the button band. The
+     level's numbers, clicks and marks list sit in a side panel (ℹ details). Notices float at the bottom, so they never
+     resize the level. */
+  body.vfit { height:100vh; height:100dvh; overflow-x:hidden; overflow-y:auto; display:flex; flex-direction:column; }
+  body.vfit > * { flex:0 0 auto; }
+  body.vfit #views:not(.split) #cv { height:var(--cvh, 60vh) !important; max-height:none !important; aspect-ratio:auto !important; }
+  body.vfit #strip { height:44px; border-top:1px solid #2b2060; }
+  body.vfit #scrub { min-height:22px; }
+  body.vfit #clock { padding-top:0 !important; padding-bottom:2px; line-height:16px; height:18px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  body.vfit #views { margin-top:0 !important; }
+  body.vfit #views + #notice { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); width:auto; max-width:min(92vw, 640px); margin:0; z-index:60; box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  body.vfit > main { position:fixed; z-index:45; top:var(--hb, 60px); right:0; bottom:0; width:var(--infoW, min(560px, 100vw)) !important; max-width:100vw; margin:0 !important;
+    overflow-y:auto; overflow-x:hidden; grid-template-columns:minmax(0, 1fr); align-content:start; padding:12px !important; background:var(--bg); border-left:1px solid #3b2d78; box-shadow:-8px 0 24px rgba(0,0,0,.5); }
+  body.vfit:not(.infoOpen) > main { display:none; }
+  body.vfit > main > .card { grid-column:auto !important; min-width:0; overflow-x:auto; }
+  /* a wide screen: the panel takes its own column, the level shrinks beside it and is never covered */
+  @media (min-width: 1100px) { body.vfit.infoOpen { --infoW:min(480px, 34vw); padding-right:var(--infoW); } body.vfit.infoOpen > main { top:0; } }
+  body.vfit > main #ver, body.vfit > main #songCredit { padding:4px 2px !important; }
+  #infoBtn.on, #pathBtn.on { background:#3b2d78; border-color:var(--cube); }
+  body.vfit #cv { cursor:grab; } body.vfit #cv.panning { cursor:grabbing; } body.vfit #cv.marking { cursor:crosshair; }
   .ok { color:var(--cube); } .bad { color:var(--spike); }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
   td, th { text-align:left; padding:3px 6px; border-bottom:1px solid #2a1f57; }
@@ -206,6 +230,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <label class="btn">open .gdlvl<input id="file" type="file" accept=".gdlvl,.txt" hidden></label>
   <button id="play">▶ play</button>
   <button id="restart">⟲</button>
+  <button id="pathBtn" title="show path (key V): the whole route drawn over the level as a line -- behind you yellow, ahead dashed, a dot on each press. The replay stops; drag the level or the timeline to move along it">〰 show path</button>
   <select id="runPick" hidden></select><button id="runChip" class="cmpBtn" hidden title="the run you are watching; ▾ your other runs of this level"></button><button id="runClose" class="cmpBtn" hidden title="leave run mode (back to the level)">✕</button><div id="runMenu" class="cmpbar" hidden style="position:absolute;z-index:65;flex-direction:column;align-items:stretch;border:1px solid #6b5bd0;border-radius:8px;max-height:60vh;overflow:auto"></div><button id="runRoute" class="cmpBtn" disabled title="pick a run first">⇄ compare</button>
   <button id="youPlay" title="play it yourself here: space / click / tap = jump, R = restart, P = back to the replay (practice checkpoints at each section)">🎮 you play</button><button id="drawBtn" title="draw a level here: ground, blocks, spikes, orbs, pads, portals, deco and where you jump; 🧩 layout makes it a level as you draw; ▶ and 🎮 replay and play it in this viewer (key D)">✏ draw</button><button id="practiceBtn" class="on" hidden title="practice: after a death, start again from the last checkpoint (each section / portal)">practice</button>
   <button data-speed="0.25">¼×</button><button data-speed="0.5">½×</button><button data-speed="1" class="on">1×</button>
@@ -226,9 +251,12 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <button id="camBtn" title="camera only: the level from start to end at its speed, no player (for levels the sim cannot beat)">camera only</button>
   <button id="taskChip" hidden title="what the PC is doing for you (click for details)"></button>
   <div id="vz" title="zoom the level only (wheel or pinch on the level, keys - and =)"><button id="vzOut">−</button><button id="vzFit" title="back to the game's view (100%)">100%</button><button id="vzIn">+</button></div>
+  <button id="infoBtn" hidden title="the level's numbers, its clicks and the marks list, in a side panel (key I)">ℹ details</button>
   <button id="viewBtn" title="view options: speed, look, GD art, level map, hitboxes, sounds, beats, the button band's windows and legend (remembered)">⚙ view</button>
   <div id="viewMenu" hidden></div>
 </header>
+<canvas id="strip" title="the whole level: tap or drag to go anywhere. The line is the route's height, the box what the view shows now, yellow ticks the presses, blue the beats. Keys: ← → step, shift ← → 0.1 s, PgUp / PgDn 2 s, Home / End"></canvas>
+<input id="scrub" type="range" min="0" max="1000" value="0"><div id="clock" class="muted" style="font-size:12px;padding:2px 16px 0"></div>
 <div id="views"><div id="wrap"><canvas id="cv"></canvas><canvas id="inbar" title="the button. Middle lane: what the replay presses -- a tap is a short white mark with a dot, a hold a yellow bar with its length. Top lane: each input's timing window, the whole range of moments that still work (cyan for a press, pink for a release): a long window is room, not a long press."></canvas><div id="drop">drop a .gdlvl here</div></div>
 <div id="cmp" hidden><div class="cmpbar"><select id="cmpRec"></select>
   <label title="where this level's attempt starts in the video: replay time t shows video second (start + t)">level starts at <input id="cmpT0" type="number" step="0.1" value="0" style="width:5em"> s</label>
@@ -245,9 +273,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 <div class="kinds" id="noteKinds"><button data-kind="unfair">unfair</button><button data-kind="awkward">awkward</button><button data-kind="ugly">ugly</button><button data-kind="unclear">unclear</button><button data-kind="other">other</button></div>
 <textarea id="noteText" rows="3" placeholder="what should change here?"></textarea>
 <div class="row"><button id="noteSave" class="on">save mark</button><button id="noteCancel">cancel</button></div></div></div>
-<canvas id="strip"></canvas>
 <canvas id="mlane" hidden title="the triggers: one row per kind, 2 s back and 6 s ahead. Hover a bar to see what it does and where it goes; click to jump there"></canvas>
-<input id="scrub" type="range" min="0" max="1000" value="0"><div id="clock" class="muted" style="font-size:12px;padding:2px 16px 0"></div>
 <main>
   <div class="card"><h2>Level</h2><div id="summary"></div><div id="runsRow" hidden></div></div>
   <div class="card"><details id="clicksBox"><summary><h2>Clicks <span id="clicksN" class="muted"></span></h2></summary><div id="clicks"></div></details></div>
@@ -667,7 +693,7 @@ const ALL = (window.GD_LEVELS || []).concat(window.GD_LEVELS_LOCAL || []);
 // only when it is relevant (stages, sections, variants, runs, the plan break)
 const VPREF = (k, def) => { try { const v = localStorage.getItem("gdlm.v." + k); return v == null ? def : v === "1"; } catch (e) { return def; } };
 const VSET = (k, on) => { try { localStorage.setItem("gdlm.v." + k, on ? "1" : "0"); } catch (e) {} };
-const VIEW = { windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true), portalNames: VPREF("portalNames", true) };
+const VIEW = { path: VPREF("path", false), windows: VPREF("windows", false), legend: VPREF("legend", false), route: VPREF("route", false), cam: VPREF("cam", false), motion: VPREF("motion", true), portalNames: VPREF("portalNames", true) };
 const MOT = { hg: null, hev: null, posed: null, err: "", lane: null };   // 🎬 motion (below, "what the triggers move")
 if (new URLSearchParams(location.search).get("motion")) VIEW.motion = new URLSearchParams(location.search).get("motion") === "1";
 if (window.GD_PAGES) localReady.then(ok => { if (!ok || !LOCALBASE) return;
@@ -2359,6 +2385,7 @@ function draw() {
   }
   // trail: in the game look, GD's own kind (lib/look.js drawTrail); otherwise yellow where the button is held
   if (MAPCAM || (LS && LS.hidePlayer)) {} else if (LS) GD.LOOK.drawTrail(ctx, view, L.path, k, f, s, (L.runKeep || (PLAY && PLAY.on)) && GD.ART_LIB && GD.ART_LIB.USER && GD.ART_LIB.USER.streak ? GD.ART_LIB.USER.streak.join(",") : null);
+  if (VIEW.path && !SHOOT && !MAPCAM && !(PLAY && PLAY.on)) try { drawPathLine(k); } catch (e) {}
   else { ctx.lineWidth = 4;
   for (let i = Math.max(0, k - 120); i < k; i += 2) {
     const p = L.path[i], q = L.path[Math.min(i + 2, k)];
@@ -2584,6 +2611,7 @@ function drawStrip(k) {
   if (strip.width !== Math.round(r.width * d)) { strip.width = Math.round(r.width * d); strip.height = Math.round(r.height * d); }
   const SW = strip.width, SH = strip.height, total = Math.max(1e-6, (L.path.length - 1) / P.TPS), X = t => t / total * SW;
   sctx.fillStyle = "#120a2e"; sctx.fillRect(0, 0, SW, SH);
+  stripRoute(SW, SH, X, total, d);
   if (L.beats && showBeats) {
     const last = Math.floor(beatOf(total));
     for (let b = 1; b <= last; b++) {
@@ -2601,6 +2629,47 @@ function drawStrip(k) {
   }
   for (const c of L.sol.clicks) if (c.type === "press") { sctx.fillStyle = "#ffe14d"; sctx.fillRect(Math.round(X(c.tick / P.TPS)) - d, SH * 0.55, 2 * d, SH * 0.45); }
   sctx.fillStyle = "#3dffb0"; sctx.fillRect(Math.round(X(k / P.TPS)) - d, 0, 2 * d, SH);
+  // the triangle on the playhead: where you are, easy to find and grab
+  { const px = Math.round(X(k / P.TPS)); sctx.beginPath(); sctx.moveTo(px - 6 * d, 0); sctx.lineTo(px + 6 * d, 0); sctx.lineTo(px, 7 * d); sctx.fill(); }
+}
+// the route's height along the level, as a faint line in the strip (a small map of the level), and the box of what the
+// view shows now -- so the strip reads as "where am I in the level", not only as time
+function stripRoute(SW, SH, X, total, d) {
+  if (!L.path || L.path.length < 2 || L.noRoute) return;
+  if (!L.prof || L.prof.n !== L.path.length) { let y0 = 1e9, y1 = -1e9; const st = Math.max(1, Math.floor(L.path.length / 600));
+    for (let i = 0; i < L.path.length; i += st) { const y = L.path[i].y; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    L.prof = { n: L.path.length, st, y0, y1: Math.max(y1, y0 + 90) }; }
+  const P0 = L.prof, Y = y => SH - 3 * d - (y - P0.y0) / (P0.y1 - P0.y0) * (SH - 8 * d);
+  sctx.save(); sctx.strokeStyle = "rgba(200,190,255,.38)"; sctx.lineWidth = 1.5 * d; sctx.beginPath();
+  for (let i = 0; i < L.path.length; i += P0.st) { const q = L.path[i], x = X(i / P.TPS), y = Y(q.y); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }
+  sctx.stroke();
+  // the view's box: the stretch of the level on screen now (its left and right edges as times on the route)
+  if (W && scale > 0 && isFinite(camX)) { const ka = tickAtX(camX), kb = tickAtX(camX + W / scale);
+    if (ka != null && kb != null) { const xa = X(ka / P.TPS), xb = Math.max(xa + 3 * d, X(kb / P.TPS));
+      sctx.fillStyle = "rgba(61,255,176,.10)"; sctx.fillRect(xa, 0, xb - xa, SH); sctx.strokeStyle = "rgba(61,255,176,.55)"; sctx.lineWidth = d; sctx.strokeRect(xa + .5, .5, xb - xa - 1, SH - 1); } }
+  sctx.restore();
+}
+// the tick where the route first reaches level x (the route's running furthest x; null with no route)
+function tickAtX(x) {
+  const p = L && L.path; if (!p || p.length < 2) return null;
+  if (!L.xmax || L.xmax.length !== p.length) { const m = new Float64Array(p.length); let r = -1e9; for (let i = 0; i < p.length; i++) { r = Math.max(r, p[i].x); m[i] = r; } L.xmax = m; }
+  const m = L.xmax; if (x <= m[0]) return 0; if (x >= m[m.length - 1]) return m.length - 1;
+  let lo = 0, hi = m.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (m[mid] < x) lo = mid; else hi = mid; } return hi;
+}
+// 〰 show path: the whole route on screen as a line (behind solid yellow, ahead dashed white), a dot on each press --
+// the level read as a still picture, moved by dragging (Evgeni 2026-12-02: "i dont know where the show path ... is")
+function drawPathLine(k) {
+  const p = L.path; if (!p || p.length < 2 || L.noRoute) return;
+  const d = DPR(), x0 = camX - 60, x1 = camX + W / scale + 60, a = Math.max(0, (tickAtX(x0) || 0) - 2), b = Math.min(p.length - 1, (tickAtX(x1) || 0) + 2);
+  const seg = (i0, i1, dash, col, w) => { if (i1 <= i0) return; ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = w * d; ctx.lineJoin = "round"; ctx.beginPath();
+    for (let i = i0; i <= i1; i += 2) { const q = p[Math.min(i, i1)]; const X = sx(q.x), Y = sy(q.y); i === i0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y); } ctx.stroke(); ctx.restore(); };
+  seg(a, b, [], "rgba(0,0,0,.55)", 6);
+  seg(a, Math.min(k, b), [], "rgba(255,225,77,.95)", 3); seg(Math.max(k, a), b, [10 * d, 7 * d], "rgba(255,255,255,.9)", 3);
+  ctx.save();
+  for (const c of L.sol.clicks) { if (c.tick < a || c.tick > b) continue; const q = p[c.tick]; if (!q) continue;
+    ctx.fillStyle = c.type === "press" ? "rgba(255,60,200,.95)" : "rgba(0,0,0,0)"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 * d;
+    ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), (c.type === "press" ? 6 : 4) * d, 0, 7); if (c.type === "press") ctx.fill(); ctx.stroke(); }
+  ctx.restore();
 }
 { let sd = null; const at = e => { const r = strip.getBoundingClientRect(); seekFrac((e.clientX - r.left) / Math.max(1, r.width)); };
   strip.addEventListener("pointerdown", e => { if (!L || e.button > 0) return; sd = e.pointerId; try { strip.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); at(e); });
@@ -3761,6 +3830,61 @@ async function mapRender(job) {
   if (job.blob) return await new Promise(res => out.toBlob(b => res(b ? URL.createObjectURL(b) : null), "image/png"));
   return out.toDataURL("image/png");
 }
+// ---------- EASY TO STEER (Evgeni 2026-12-02: "its always streched below screen. hard to control where it is on the map ( its
+// down ). i dont know where the "show path" or something is instead of playing"). The page fits the window (body.vfit),
+// the timeline sits right under the top bar, a drag on the level moves along it, and 〰 show path is a labelled button.
+const VFIT = !SHOOT && !document.getElementById("gl") && !window.GD_NOFIT;
+{ const pb = document.getElementById("pathBtn"), set = on => { VIEW.path = !!on; VSET("path", VIEW.path); pb.classList.toggle("on", VIEW.path);
+    if (VIEW.path && playing) { playing = false; setPlay(); syncSong(); } if (L) draw(); };
+  pb.classList.toggle("on", VIEW.path); pb.onclick = e => { e.currentTarget.blur(); set(!VIEW.path); };
+  addEventListener("keydown", e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "v" || e.key === "V") { e.preventDefault(); set(!VIEW.path); }
+    // bigger steps along the level (the arrows step one tick, shift 0.1 s)
+    if (!L || !L.path || L.path.length < 2 || (PLAY && PLAY.on)) return;
+    const end = (L.path.length - 1) / P.TPS, go = v => { e.preventDefault(); t = Math.max(0, Math.min(end, v)); lastTick = -1; playing = false; setPlay(); syncSong(); draw(); };
+    if (e.key === "PageDown") go(t + 2); else if (e.key === "PageUp") go(t - 2); else if (e.key === "Home") go(0); else if (e.key === "End") go(end); }); }
+// a drag on the level (not marking, not 🎮 playing, not drawing) moves along the route: the level follows the hand
+{ let g = null;
+  cv.addEventListener("pointerdown", e => {
+    if (!L || SHOOT || marking || (PLAY && PLAY.on) || (typeof DRAWM !== "undefined" && DRAWM.on) || e.button > 0 || !L.path || L.path.length < 2) return;
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, wx: L.path[tick()].x, drag: false };
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!g || g.id !== e.pointerId) return;
+    if (!g.drag) { if (Math.abs(e.clientX - g.x0) < 6) return; g.drag = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} cv.classList.add("panning");
+      if (playing) { playing = false; setPlay(); syncSong(); } }
+    e.preventDefault(); const k = tickAtX(g.wx - (e.clientX - g.x0) * DPR() / Math.max(1e-6, scale));
+    if (k != null) { t = k / P.TPS; lastTick = -1; draw(); }
+  });
+  const up = e => { if (g && g.id === e.pointerId) { g = null; cv.classList.remove("panning"); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); }
+// ℹ details: the level's numbers, its clicks and the marks list as a side panel (they made the page run past the window)
+{ const ib = document.getElementById("infoBtn"), set = on => { document.body.classList.toggle("infoOpen", !!on); ib.classList.toggle("on", !!on); VSET("info", !!on); if (typeof vfitLayout === "function") requestAnimationFrame(() => { vfitLayout(); resize(); }); };
+  if (VFIT) { ib.hidden = false; set(VPREF("info", false)); ib.onclick = e => { e.currentTarget.blur(); set(!document.body.classList.contains("infoOpen")); };
+    addEventListener("keydown", e => { if (!typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "i" || e.key === "I")) { e.preventDefault(); set(!document.body.classList.contains("infoOpen")); } });
+    const m = document.querySelector("body > main"); for (const id of ["songCredit", "ver"]) { const el = document.getElementById(id); if (el && m) m.appendChild(el); } } }
+// the level as big as the window allows: what is left after the top bar, the timeline and the button band, 16:9 on a
+// wide screen (the level as GD frames it), about square at most on a narrow one; re-fit whenever something above or below changes
+function vfitLayout() {
+  if (!VFIT) return;
+  const de = document.documentElement, hdr = document.querySelector("header");
+  de.style.setProperty("--hb", Math.round(hdr.getBoundingClientRect().bottom) + "px");
+  let used = 0;
+  for (const el of document.body.children) { if (el.id === "views") continue; const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.position === "fixed" || cs.position === "absolute" || el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+    used += el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0); }
+  const vw = document.getElementById("views"); used += vw.getBoundingClientRect().height - cv.getBoundingClientRect().height;
+  const wide = innerWidth >= 900, avail = Math.max(140, innerHeight - used - 2), bcs = getComputedStyle(document.body), bw = document.body.clientWidth - (parseFloat(bcs.paddingRight) || 0) - (parseFloat(bcs.paddingLeft) || 0);
+  let h = avail, col = bw;
+  if (wide) { col = Math.min(bw, Math.round(h * 16 / 9)); h = Math.min(h, Math.round(col * 9 / 16)); de.style.setProperty("--col", col + "px"); }
+  else h = Math.min(h, Math.round(bw * 1.1));   // a phone: up to a square, so the level is not a thin strip
+  const was = de.style.getPropertyValue("--cvh");
+  if (was !== h + "px") { de.style.setProperty("--cvh", h + "px"); resize(); }
+}
+if (VFIT) { document.body.classList.add("vfit"); const again = () => requestAnimationFrame(vfitLayout);
+  addEventListener("resize", again); setTimeout(vfitLayout, 0); setTimeout(vfitLayout, 300);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(again); for (const id of ["mlane", "inbar", "strip", "clock"]) { const el = document.getElementById(id); if (el) ro.observe(el); } ro.observe(document.querySelector("header")); }
+  setInterval(vfitLayout, 700); }
 loadMarks();
 requestAnimationFrame(frame);
 
