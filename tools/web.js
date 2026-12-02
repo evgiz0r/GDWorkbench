@@ -12,6 +12,12 @@ const OUT = oi > 0 ? path.resolve(process.argv[oi + 1]) : path.join(ROOT, "local
 // levels, already published next to the page, never in git) and fetches their songs from songs/ on first use.
 // Never for a shared or public page.
 const PRIVATE = process.argv.includes("--private");
+// --art <GD Resources folder | kept> (with --private only): GD's own sprite sheets, backgrounds and grounds go next to the
+// page under gdres/ and the "GD art" button draws the real deco (Evgeni 2026-12-02: "can i also see the deco somehow").
+// RobTop's art: ONLY his own private viewer, never git, never a shared or public page. "kept" = the sheets are already
+// published there (a later republish leaves them out of `files`, so the published copies stay).
+const ai = process.argv.indexOf("--art"), ART = PRIVATE && ai > 0 ? process.argv[ai + 1] : null;
+if (ai > 0 && !PRIVATE) throw new Error("--art needs --private: GD's art goes only on Evgeni's own private viewer");
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, "lib"), { recursive: true });
 
@@ -19,6 +25,18 @@ let html = fs.readFileSync(path.join(ROOT, "viewer", "index.html"), "utf8").repl
 const libs = [...html.matchAll(/<script src="\.\.\/lib\/([\w.]+)"><\/script>/g)].map(m => m[1])
   .filter(f => !/^(art|objects_art|objects_frames)\.js$/.test(f)); // never the GD-art libs (page, worker, publish list)
 for (const f of libs) fs.copyFileSync(path.join(ROOT, "lib", f), path.join(OUT, "lib", f));
+const artLibs = ART ? ["objects_art.js", "objects_frames.js", "art.js"] : [];   // the page only, never the workers
+for (const f of artLibs) fs.copyFileSync(path.join(ROOT, "lib", f), path.join(OUT, "lib", f));
+const artFiles = [];
+if (ART && ART !== "kept") {
+  const want = f => /^(GJ_GameSheet\w*|PixelSheet_01|FireSheet_01|GJ_ParticleSheet)-uhd\.(png|plist)$|^(Robot|Spider)_AnimDesc\.plist$|^(game_bg_\d+|groundSquare_\d+(_2)?|fg_\d+(_2)?)_001-uhd\.png$|^streak_\d+_001\.png$/.test(f);
+  const icon = f => /^(player|ship|player_ball|dart|bird|spider|robot|swing)_01-uhd\.(png|plist)$/.test(f);
+  fs.mkdirSync(path.join(OUT, "gdres", "icons"), { recursive: true });
+  for (const f of fs.readdirSync(ART)) if (want(f)) { fs.copyFileSync(path.join(ART, f), path.join(OUT, "gdres", f)); artFiles.push("gdres/" + f); }
+  const ic = path.join(ART, "icons");
+  if (fs.existsSync(ic)) for (const f of fs.readdirSync(ic)) if (icon(f)) { fs.copyFileSync(path.join(ic, f), path.join(OUT, "gdres", "icons", f)); artFiles.push("gdres/icons/" + f); }
+  if (!artFiles.some(f => /GJ_GameSheet-uhd\.png$/.test(f))) throw new Error("--art " + ART + ": no GJ_GameSheet-uhd.png there (GD's Resources folder)");
+}
 // the levels, in parts under the Artifact's 16 MB per-file limit (2026-11-30: levels.js reached 25 MB with the long
 // Hellgate cuts): levels.js starts the list, levels_2.js ... add to it, each loaded by its own script tag
 const LV = (() => { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "viewer", "levels.js"), "utf8"))(w); return w.GD_LEVELS || []; })();
@@ -38,7 +56,7 @@ swap("<title>GD Level Viewer</title>", "<title>GDLM Level Replays</title>");
 swap('src="../lib/', 'src="lib/');
 swap('<script src="levels.js"></script>', levelFiles.map(f => `<script src="${f}"></script>`).join("\n"));
 if (!PRIVATE) swap('<script src="levels.local.js" onerror="window.GD_LEVELS_LOCAL = []"></script>', "<script>window.GD_LEVELS_LOCAL = [];</script>");
-// no GD art on the published page: RobTop's sprites never leave the user's PC (VISUALS.md "Phone")
+// no GD art on the published page unless --private --art (Evgeni's own private viewer only, PHONE.md "GD art on the private viewer")
 // Level maps: only the art-free shape drawings (tools/levelmap.js <level> --shapes ->
 // local/maps/<name>_shapes.jpg) of our own levels (gdlm_*) go out; the GD-art maps and official
 // levels never do (VISUALS.md "Level map"). The button shows only for levels that have one and
@@ -61,7 +79,9 @@ function mapName() { const l = ALL[pick.value]; return l ? String(l.file || "").
 function mapBtnShow() { const b = document.getElementById("mapBtn"); if (b) b.style.display = GD_MAPS.includes(mapName()) ? "" : "none"; }
 pick.addEventListener("change", mapBtnShow); setTimeout(mapBtnShow, 0);
 const artOn = () =>`);
-swap('<script src="lib/objects_art.js"></script>\n<script src="lib/objects_frames.js"></script>\n<script src="lib/art.js"></script>\n', "<script>window.GD_PHONE = true;</script>\n");
+swap('<script src="lib/objects_art.js"></script>\n<script src="lib/objects_frames.js"></script>\n<script src="lib/art.js"></script>\n',
+  ART ? '<script>window.GD_PHONE = true; window.GD_ART_BASE = "gdres/";</script>\n<script src="lib/objects_art.js"></script>\n<script src="lib/objects_frames.js"></script>\n<script src="lib/art.js"></script>\n'
+    : "<script>window.GD_PHONE = true;</script>\n");
 swap('<script src="../local/beats.local.js" onerror="window.GD_BEATS = {}"></script>', '<script src="beats.js" onerror="window.GD_BEATS = {}"></script>');
 // Songs: none are published. The viewer picks mp3s from their own device ("add song"); they are
 // decoded with Web Audio (no media URLs, which the Artifact frame may refuse) and kept in this
@@ -337,6 +357,8 @@ for (const f of levelFiles) files[f] = f;
 if (!fs.existsSync(beats)) delete files["beats.js"];   // no beat grids here (a cloud session): keep the published copy (the PC's)
 for (const m of shipMaps) files["maps/" + m + "_shapes.jpg"] = "maps/" + m + "_shapes.jpg";
 for (const f of libs) files["lib/" + f] = "lib/" + f;
+for (const f of artLibs) files["lib/" + f] = "lib/" + f;
+for (const f of artFiles) files[f] = /\.plist$/.test(f) ? { from: f, contentType: "text/plain" } : f;   // GD's art: Evgeni's private viewer only (--private --art); the Artifact tool serves no .plist by extension
 // the deco options page (tools/deco_page.js -> local/phone_deco/): GD art inside, allowed on this private page only
 // (VISUALS.md); carried as deco/ when it exists, opened by the "deco" button or #deco
 for (const f of deco) if (f.endsWith(".jpg")) files["deco/" + f] = "deco/" + f;   // the page itself is inlined

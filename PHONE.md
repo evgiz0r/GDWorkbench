@@ -156,10 +156,17 @@ them without listing them (see the table above). Rules: never commit them, never
 a shared page or any other Artifact. Checked headless: 22 main levels listed, Stereo Madness loads its route and its
 song decodes.
 
+## GD art on the private viewer (2026-12-02)
+
+Evgeni: "can i also see the deco somehow". His own private viewer (only) now carries GD's sprite sheets, backgrounds,
+grounds and icons under `gdres/` (~36 MB), so ⚙ view / the top bar's "GD art" draws the real deco. Build:
+`node tools/web.js --out <scratchpad>/web --private --art "<GD>/Resources"` (the Resources folder staged from his PC;
+`--art kept` = build the page without copying them again). Publish only index.html + lib/ + gdres/ when the levels did
+not change (one publish is capped at 64 MB); .plist files go as text/plain (web.js writes that into publish.json).
+Same rules as the main levels: never in git, never `--art` without `--private`, never a shared or public page.
+
 ## Open
 
-- GD's own art (VISUALS.md) is NOT on the phone page: `tools/web.js` strips `lib/art.js` and its tables,
-  because RobTop's sprites must not be published. Options for later, in VISUALS.md "Phone".
 
 - Whether the Claude app's built-in browser ever opens a file picker for an Artifact (unconfirmed;
   the user is to try Chrome). If it never does, a song could come another way: a phone-side
