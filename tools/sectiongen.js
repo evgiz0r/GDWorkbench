@@ -1974,7 +1974,10 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     // a gravity portal on this jump: into upside down from the 2nd platform on (not in the last 24 columns), back again
     // after 2+ hanging ones, and always back before the end (the join after is the right way up)
     const hanging = plats.filter(P => P.s < 0).length, nHang = (() => { let n = 0; for (let i = plats.length - 1; i >= 0 && plats[i].s < 0; i--) n++; return n; })();
-    const flip = gv > 0 ? plats.length >= 2 && !hanging && p < W - 26 && R.chance(pRev) : nHang >= 2 && (R.chance(0.5) || p > W - 24) || nHang >= 1 && p > W - 18;
+    // an upside-down stretch is worth its two portals only when it LASTS (Evgeni 2026-12-02 on GDLM 101's robot: "no need to
+    // [gravity] portal", twice -- a flip and back over one hanging platform, ~1 s): in only with 40+ columns left, back after 3+
+    // hanging platforms (GENERATOR_ISSUES g043; tools/reverseplay.js shortFlips, rules.js "short flip")
+    const flip = gv > 0 ? plats.length >= 2 && !hanging && p < W - 40 && R.chance(pRev) : nHang >= 3 && (R.chance(0.5) || p > W - 24) || nHang >= 1 && p > W - 18;
     let portal = null, path0 = q(withSpikes(), ps).path.filter(pt => pt[0] > p);
     if (flip) { const wasRev = rev; rev = true;
       // the portal where the arc is ~1.5-2.5 columns after the take-off, kept clear of blocks
@@ -2820,6 +2823,39 @@ function udMake(g, ok) { const W0 = ok.cols ?? 48, wave = g === GEN.wave, LEAD =
     presses: (q.presses || []).map(p => Array.isArray(p) ? p.map(x => +(x + LEAD).toFixed(4)) : +(p + LEAD).toFixed(4)),
     path: (q.path || []).map(([c, r]) => [+(c + LEAD).toFixed(2), +(H - 1 - r).toFixed(2)]) }); }
 const OPEN_FLY = new Set(["ship", "wave", "ufo", "swing", "robot"]);
+// HAZARDS IN PATTERNS, NOT SCATTER (Evgeni 2026-12-02 on GDLM 101's ball, 21.5 s: "prertty ugle structuring. we want some
+// patterns instead of randomness. 1 pike 1 saw, 2 spikes 2 saws , 1-2-3-3-2-1 ... this looks very bad especially in a pattern we
+// dont play"): every run of 4+ cells along a roof's underside or a floor's top that holds hazards and lies 2+ rows off the
+// planned path (so it is dressing, not play) is drawn again as a pattern with about the same density -- full, groups
+// 1-2-3-3-2-1 with one gap between them, or every other cell -- centred in the run; a run with saws or small spikes alternates
+// spike / saw groups (^ / o under a floor top is a spike, a small saw "s" on it). The piece is checked after it (make()).
+// GENERATOR_ISSUES g046; tools/hazpattern.js finds scatter on a finished level.
+function hazPattern(map, path) {
+  const H = map.length, W = map[0].length, g = map.map(l => [...l]), at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c];
+  const near = new Set(); for (const p of path || []) { const c0 = Math.floor(p[0]); for (let c = c0 - 1; c <= c0 + 2; c++) for (let d = -1; d <= 1; d++) near.add(c + "," + Math.round(p[1] + d)); }
+  if (!path || !path.length) return map;
+  let changed = 0;
+  for (const [hz, back] of [["^", -1], ["v", 1]]) for (let r = 0; r < H; r++) { let c = 0;
+    while (c < W) { const ok = q => at(q, r + back) === "#" && ".^vqs".includes(at(q, r)) && !near.has(q + "," + r);
+      if (!ok(c)) { c++; continue; } let e = c; while (e + 1 < W && ok(e + 1)) e++;
+      const L = e - c + 1, n = [...Array(L)].filter((_, i) => at(c + i, r) !== ".").length;
+      const saws = [...Array(L)].map((_, i) => at(c + i, r)).filter(ch => ch === "q" || ch === "s"), saw = saws.length ? (saws.filter(x => x === "q").length >= saws.length / 2 ? "q" : "s") : null;
+      if (L >= 4 && n >= 1) { const d = n / L; let pat;
+        if (d >= 0.7) pat = Array(L).fill(1);
+        else { // symmetric group sequences (1-2-3-3-2-1, 1-2-3-2-1, 2-2, ...) with gaps of 1 (2 when sparse), whole ones only, the
+          // one closest to the run's density, centred
+          let best = null;
+          for (const G of [[1, 2, 3, 3, 2, 1], [1, 2, 3, 2, 1], [1, 2, 2, 1], [1, 3, 1], [2, 3, 2], [2, 2], [3, 3], [1, 1], [1], [2], [3]]) for (const gap of [1, 2, 3]) for (let rep = 1; rep <= 8; rep++) {
+            const seq = []; for (let k = 0; k < rep; k++) for (const gsz of G) { if (seq.length) for (let i = 0; i < gap; i++) seq.push(0); for (let i = 0; i < gsz; i++) seq.push(1); }
+            if (seq.length > L) break; const dd = seq.filter(Boolean).length / L, sc = Math.abs(dd - d) + 0.02 * (L - seq.length) / L;
+            if (!best || sc < best.sc) best = { sc, seq }; }
+          const pad = L - best.seq.length; pat = Array(Math.floor(pad / 2)).fill(0).concat(best.seq, Array(Math.ceil(pad / 2)).fill(0)); }
+        // with saws in the run: spike groups and saw groups take turns (1 spike 1 saw, 2 spikes 2 saws ...)
+        let grp = 0; for (let i = 0; i < L; i++) { if (i && pat[i] && !pat[i - 1]) grp++;
+          const want = !pat[i] ? "." : saw && grp % 2 ? saw : hz; if (g[H - 1 - r][c + i] !== want) { g[H - 1 - r][c + i] = want; changed++; } } }
+      c = e + 1; } }
+  return changed ? g.map(l => l.join("")) : map;
+}
 function gateFill(map, mode) {
   if (mode === "ball" || mode === "spider") return map;
   if (mode === "dual") return map;   // a dual's G / N pairs are per half: a stack would cross into the other half (dual staircase died)
@@ -2981,6 +3017,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   for (let k = 0; k < (LC || RP ? (CO ? CO.tries ?? 16 : 8) : 1); k++) { const ok = Object.assign({}, o); if (k) ok.seed = (o.seed ?? 1) + 7919 * k;
     let q = (opts.ud && udMake(g, ok)) || g(ok); if (q && q.map && opts.gates !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_GATES === "0")) q.map = gateFill(q.map, q.dual ? "dual" : q.mode);
     if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
+    if (q && q.map && !q.dual && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
     if (!q.presses || (!LC && !RP)) { r = q; break; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
@@ -3341,7 +3378,7 @@ function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at
     if (edge) out.push([c, r]); }
   return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];

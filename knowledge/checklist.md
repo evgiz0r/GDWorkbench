@@ -287,6 +287,13 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 
 - **Music first** (Evgeni 2026-12-02): a section portal 0.15 s+ after the song's measured change reads late. Check: `tools/musicfirst.js` (rules.js "music first"); songplan snaps hand marks onto the measured hit within 1.5 s.
 
+- GDLM 101 marks (Evgeni 2026-12-02), each a rule with its check: start ramp never over the first section (clickdensity GAP);
+  portal box clear of blocks (rules.js portal in block); saws clear slopes (sawblock.js); no-play caps -- press gap 1.5 s at
+  normal, edge 0.7 s, 1.2 s across a join (clickdensity GAP / JOIN); no slits in structures (holes.js); upside-down stretches
+  1.5 s+ (rules.js short flip); too-open waves rejected (corridorroom.js); run-on keeps its floor / roof (clickdensity FALL);
+  off-path hazards in patterns (hazpattern.js); presses not on a window's late edge (latepress.js). Not caught by a tool yet:
+  slide-safe (D) ground drawn the same as deadly ground -- the dashed marker is built, no check reads it.
+
 ## Not bland (rated Easy/Normal 2.0-2.1 medians)
 
 - [ ] **A single hazard can carry a design** (Evgeni 2026-11-26: "a spike inside a smaller spike ... glow, layers"): 81-87% of
