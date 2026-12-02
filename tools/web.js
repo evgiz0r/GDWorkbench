@@ -203,9 +203,13 @@ swap("<label class=\"btn\">open .gdlvl", "<label class=\"btn\" hidden>open .gdlv
 swap(`  if (!location.protocol.startsWith("http")) return;
   let list = [];
   try { const r = await fetch("/wip/list", { cache: "no-store" }); if (r.ok) list = await r.json(); } catch (e) { return; }`,
-`  const db = await phoneDb(); if (!db) return;
+`  const db = await phoneDb();
   let list = [];
-  try { list = (await db.collection("wip").get()).docs.map(d => Object.assign({}, d.data(), { wip: true })); } catch (e) { return; }
+  if (db) try { list = (await db.collection("wip").get()).docs.map(d => Object.assign({}, d.data(), { wip: true })); } catch (e) {}
+  // the live folder in the project's files (PHONE.md "Live levels"): newer than a db row of the same doc wins
+  const live = await liveRows(); const byDoc = new Map(list.map(r => [r.session + "__" + String(r.file || "").split("/").pop().replace(/\\.gdlvl$/, ""), r]));
+  for (const r of live) { const k = r._doc, o = byDoc.get(k); if (!o || String(r.updated) >= String(o.updated)) byDoc.set(k, r); }
+  list = [...byDoc.values()];
   list.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));`);
 swap(`  if (location.protocol.startsWith("http")) {
     try { const r = await fetch("../local/marks.jsonl", { cache: "no-store" }); if (r.ok) lines = (await r.text()).split("\\n").filter(Boolean).map(l => JSON.parse(l)); } catch (e) {}
@@ -274,6 +278,51 @@ function phoneDb() {
   return _db;
 }
 // new levels from the sessions arrive while the page is open: refresh the list on any change
+// ---- live levels from the project's shared files (PHONE.md "Live levels") ----
+// Every thread's wip.js put also writes its row, gzipped, to /mnt/project-files/viewer_live/; the page lists that folder
+// with the "files" capability (asked once), reads only what is new or changed, and looks again every minute
+const LIVE = { dir: null, cache: new Map(), sig: "", files: undefined };
+function phoneFiles() {
+  if (LIVE.files === undefined) LIVE.files = (window.claude && window.claude.use)
+    ? Promise.race([window.claude.use("files").catch(() => null), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null);
+  return LIVE.files;
+}
+async function liveList() {
+  const fl = await phoneFiles(); if (!fl) return null;
+  const all = [];
+  const walk = async p => { let cur; do { const r = await fl.list(Object.assign({ path: p }, cur ? { cursor: cur } : {})); all.push(...r.entries); cur = r.cursor; } while (cur); };
+  try {
+    if (!LIVE.dir) { for (const p of ["viewer_live", "/mnt/project-files/viewer_live"]) { try { await walk(p); LIVE.dir = p; break; } catch (e) { if (e && e.code === "not_granted") return null; } }
+      if (!LIVE.dir) { const top = (await fl.list()).entries.find(e => e.isDirectory && /(^|\\/)viewer_live\\/?$/.test(e.path)); if (!top) return []; LIVE.dir = top.path; await walk(top.path); } }
+    else await walk(LIVE.dir);
+  } catch (e) { return null; }
+  return all.filter(e => !e.isDirectory && /\\.json(\\.gz)?$/.test(e.path) && !/\\.tmp$/.test(e.path));
+}
+async function liveRows() {
+  const es = await liveList(); if (!es) return [];
+  const fl = await phoneFiles(), out = [];
+  for (const e of es) {
+    const key = e.path + "|" + e.size + "|" + (e.createdAt || "");
+    let row = LIVE.cache.get(e.path);
+    if (!row || row._key !== key) {
+      try {
+        const chunks = []; let off = 0, size = Infinity;
+        while (off < size) { const r = await fl.read(e.path, { offset: off }); chunks.push(r.bytes); size = r.size; off += r.bytes.length; if (!r.bytes.length) break; }
+        let bytes = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of chunks) { bytes.set(c, o); o += c.length; }
+        if (/\\.gz$/.test(e.path)) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+        row = Object.assign(JSON.parse(new TextDecoder().decode(bytes)), { wip: true, live: true, _key: key, _doc: e.path.split("/").pop().replace(/\\.json(\\.gz)?$/, "") });
+        LIVE.cache.set(e.path, row);
+      } catch (err) { continue; }
+    }
+    out.push(row);
+  }
+  return out;
+}
+// look again every minute; reload the list only when the folder changed
+setTimeout(function liveTick() {
+  liveList().then(es => { if (es) { const sig = es.map(e => e.path + e.size + (e.createdAt || "")).sort().join(";"); if (LIVE.sig && sig !== LIVE.sig) loadWip(true); LIVE.sig = sig; } })
+    .finally(() => setTimeout(liveTick, 60000));
+}, 15000);
 phoneDb().then(db => { if (!db) return; let first = true;
   try { db.collection("wip").onSnapshot(() => { if (first) { first = false; return; } loadWip(true); }, () => {}); } catch (e) {} });
 </script>
@@ -362,5 +411,7 @@ for (const f of artFiles) files[f] = /\.plist$/.test(f) ? { from: f, contentType
 // the deco options page (tools/deco_page.js -> local/phone_deco/): GD art inside, allowed on this private page only
 // (VISUALS.md); carried as deco/ when it exists, opened by the "deco" button or #deco
 for (const f of deco) if (f.endsWith(".jpg")) files["deco/" + f] = "deco/" + f;   // the page itself is inlined
-fs.writeFileSync(path.join(OUT, "publish.json"), JSON.stringify({ file_path: path.join(OUT, "index.html"), root: OUT, files, capabilities: { db: {}, downloads: true, comments: {} } }, null, 1));
+// the project whose shared files hold the live levels (PHONE.md "Live levels"); GDLM_PROJECT overrides
+const PROJECT = process.env.GDLM_PROJECT || "chan_01UhHXBhA2632pZNgQvi9gon";
+fs.writeFileSync(path.join(OUT, "publish.json"), JSON.stringify({ file_path: path.join(OUT, "index.html"), root: OUT, files, capabilities: { db: {}, downloads: true, comments: {}, files: { project: PROJECT } } }, null, 1));
 console.log(`${OUT}: index.html + ${Object.keys(files).length} files; publish.json has the Artifact call's file_path, root, files and capabilities`);

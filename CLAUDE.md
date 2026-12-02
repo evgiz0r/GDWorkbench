@@ -329,7 +329,7 @@ Every session works in its own git worktree, but `local/` (never committed) is O
   --note "what changed"` after every change.** It goes to `local/wip/<session>/`, and the viewer
   (`node tools/serve.js`, http://localhost:8765/viewer/) lists it under "in progress" with its
   version; the user presses âŸ³ refresh to see the newest, before anything is pushed. **Then run
-  the ArtifactData call it prints**, so the phone page shows it too (PHONE.md). **`put` never waits on a solve** (2026-11-26:
+  the ArtifactData call it prints**, so the phone page shows it too (PHONE.md). **In a cloud thread `put` also drops the row into `/mnt/project-files/viewer_live/`, which the phone viewer reads live (PHONE.md "Live levels"): no ArtifactData call needed.** **`put` never waits on a solve** (2026-11-26:
   a put solved an autobeat level inline for 26 min): it writes at once with the route at hand -- `--plan`, the saved route,
   the build's planned presses (`<level>.planned.json`, `{auto: true}` for an auto level: tools/planned.js `writeAuto`), or
   none (a ghost) -- and runs the solve after as its own background heavy job (`wip.js solve`, log in
