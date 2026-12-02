@@ -1344,10 +1344,11 @@ const artBtn = document.getElementById("artBtn");
 try { art = localStorage.getItem("gdlm.art") !== "0"; } catch (e) {}
 function artLoad() { return artTried || (artTried = artLoad1()); } // one load, shared by every caller
 async function artLoad1() {
-  if (!location.protocol.startsWith("http") || window.GD_PHONE) { art = false; artBtn.hidden = true; return; }
+  // window.GD_ART_BASE: GD's sheets published next to the page (Evgeni's own private viewer only: tools/web.js --private --art)
+  if (!location.protocol.startsWith("http") || (window.GD_PHONE && !window.GD_ART_BASE)) { art = false; artBtn.hidden = true; return; }
   if (window.GD_PAGES && !(await localReady && LOCALBASE)) { art = false; artBtn.hidden = true; draw(); return; } // no art hosted here
   artBtn.textContent = "GD art …";
-  const ok = await GD.ART_LIB.load(LOCALBASE + "/gdres/", () => draw());
+  const ok = await GD.ART_LIB.load(window.GD_ART_BASE || LOCALBASE + "/gdres/", () => draw());
   artBtn.textContent = ok ? "GD art" : "GD art (not found)";
   artBtn.title = ok ? artBtn.title : "no sprites: " + GD.ART_LIB.S.failed + " (set GD_GAME for tools/serve.js)";
   if (!ok) art = false;
@@ -2287,6 +2288,7 @@ function draw() {
     camY = T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0);
   } else
   camY = GD.CAM.ease(camY, want, drawDt, s, !!LS); // measured rates (lib/camera.js), at any frame rate
+  draw.camWant = want;   // paused: frame() eases on to it, so a redraw (typing a mark) never moves the view a step (Evgeni 2026-12-02)
   // a static camera (1914, lib/vfx.js st.static): the view centred on its aim, eased from where the view was (the follow
   // camera for the first one); GD holds it there until another one pans on
   if (LS && LS.static && !MAPCAM) {
@@ -3114,6 +3116,9 @@ function frame(now) {
     syncSong(false);
     const d0 = performance.now(); draw(); if (PERF.on) { PERF.draws.push(performance.now() - d0); if (PERF.draws.length > 120) PERF.draws.splice(0, 60); }
   }
+  // paused with the camera still on its way (after a seek, a click, a mark): let it settle on its own, smoothly, instead of
+  // one step per redraw -- each key typed in a mark's note moved the level up or down (Evgeni 2026-12-02)
+  else if (L && !MAPCAM && draw.camWant != null && Math.abs(camY - draw.camWant) > 0.1) draw();
   requestAnimationFrame(frame);
 }
 resize();
