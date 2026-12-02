@@ -165,6 +165,7 @@ const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, e
 // MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
 // hard ("sparse"), and towergen tries a floor again at a busier pace. tools/clickdensity.js checks finished levels.
+const DEAD_GAP = { easy: 1.9, normal: 1.5, hard: 1.35, harder: 1.25, insane: 1.15, extreme: 1.05 };   // the longest press-to-press gap inside a section, s
 const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
@@ -180,6 +181,18 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
 const SETTLE_S = 0.25, ARRIVE_G = 7590;
 // D tiles on every floor top / roof bottom around wave portals (see "NO INPUT NEVER KILLS AT A WAVE ENTRY"); g = rows top first
+function fillSlits(g, H, W) {
+  const at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c], SOL = "#", BACK = "#^v/\\7r";
+  let n = 0;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { if (at(c, r) !== SOL) continue;
+    for (let w = 1; w <= 2; w++) { if (at(c + w + 1, r) !== SOL) continue; let empty = true;
+      for (let i = 1; i <= w; i++) if (at(c + i, r) !== ".") empty = false; if (!empty) break;
+      let floor = true, ceil = true; for (let i = 1; i <= w; i++) { if (!BACK.includes(at(c + i, r - 1))) floor = false; if (!BACK.includes(at(c + i, r + 1))) ceil = false; }
+      // a ceiling slit over open air is fine for nothing either, but only a floor / ceiling with something behind is a structure
+      if (floor || ceil) { for (let i = 1; i <= w; i++) g[H - 1 - r][c + i] = "#"; n += w; }
+      break; } }
+  return n;
+}
 function waveArm(g, H, W, cols) {
   const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
   for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
@@ -670,18 +683,23 @@ let build = function build(brief, o = {}) {
       // a seed with a press-to-press gap past maxGap (or, as the last section, an empty end past maxTail) is scored under every seed
       // that keeps them, so the floor comes out within its limits on the first try
       const pr = c.ok ? (c.inputs || []).map(q => q[0]).sort((a, b) => a - b) : [], innerGap = pr.length > 1 ? Math.max(...pr.slice(1).map((x, i) => x - pr[i])) / BPS[s.speed] : 0;
-      const overGap = brief.maxGap ? Math.max(0, innerGap - brief.maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
+      // DEFAULTS (Evgeni 2026-12-02 on GDLM 101, 8 marks of "too long without clicks / play", "could start even here": gaps of
+      // 1.5-2.8 s across joins and at section edges, and a 2x cube with 2 presses in 3.3 s): every brief now has a press-to-press cap
+      // (DEAD_GAP by tier), a 0.7 s empty edge cap and a 1.2 s cap across a join, and over them ranks a seed below every seed
+      // inside them (hardDead on unless the brief says false); GENERATOR_ISSUES g042; tools/clickdensity.js GAP / EDGE / JOIN
+      const maxGap = brief.maxGap ?? DEAD_GAP[String(gt || tier || "").toLowerCase()] ?? 1.5, maxEdge = brief.maxEdge ?? 0.7;
+      const overGap = maxGap ? Math.max(0, innerGap - maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
       // SHORT CONNECTORS (Evgeni 2026-12-01 on TowerOfSkill v19: "connectors still bit too big. maybe we finish the layout way after
       // the last jump lands"): brief.maxEdge caps every inner section's empty end and empty start after a join, brief.maxAcross the
       // no-click stretch across a join (end + join + start); past them a seed is scored like dead time, so a seed with play up to
       // its edges wins (tools/clickdensity.js reports the gaps across joins on a finished level)
-      const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
+      const overEdge = maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - maxEdge) + Math.max(0, (prev ? edges.head : 0) - maxEdge) : 0;
       // default 1.6 s (the judge's limit) when the brief gives none (Clubstep v5, 2026-12-01: 7 joins over it, "the transitions are still long")
-      const overAcross = prev ? Math.max(0, across - (brief.maxAcross ?? 1.6)) : 0;
+      const overAcross = prev ? Math.max(0, across - (brief.maxAcross ?? JOIN_GAP_S)) : 0;
       // brief.hardDead (the jumper thread's rule, 2026-12-01: "more than 1.4 s with no click across a join, or more than 0.7 s empty at
       // a section's end"): over a limit ranks a seed below EVERY seed inside them (1000+), not just a step down
-      const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
-      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${brief.maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross}` : ""}) (-${dead})`);
+      const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead !== false ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
+      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the limit (gap ${innerGap.toFixed(2)} s / ${maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross ?? JOIN_GAP_S}` : ""}) (-${dead})`);
       // TOO NARROW A CORRIDOR IS NEVER PICKED (2026-12-01: Hellgate v5.17's harder ship came out at 3.3 rows open, its type had
       // missed the corridor rule): a ship / wave seed whose route has less open room than tools/corridorroom.js's ROOM for its tier
       // ranks below every seed that has it (1000+), the same hard reject as dead time
@@ -696,7 +714,7 @@ let build = function build(brief, o = {}) {
       // A WAVE TOO OPEN OR TOO STRAIGHT (Evgeni 2026-12-01 on Clubstep v5: "the wave is meh, its either too straightfly, or the
       // space is too big"): a wave seed whose median room is 2+ rows over its tier's ROOM is scored down 60 a row past that, and
       // its level flight counts three times the other modes' (below)
-      const openW = cr && s.mode === "wave" ? Math.max(0, cr.room - (require("./corridorroom.js").ROOM.wave[require("./corridorroom.js").tierOf(gt || tier)] + 2)) : 0, open = Math.round(60 * openW);
+      const openW = cr && s.mode === "wave" ? Math.max(0, cr.room - (require("./corridorroom.js").ROOM.wave[require("./corridorroom.js").tierOf(gt || tier)] + 2)) : 0, open = openW > 0 ? 1000 + Math.round(60 * openW) : 0;   // a hard reject since Evgeni 2026-12-02 on GDLM 101's wave: "too open" (g044)
       if (open) console.log(`   s${s.i} seed ${seed}: wave too open, ${cr.room} rows (-${open})`);
       if (emptyC) console.log(`   s${s.i} seed ${seed}: corridor too empty, ${thr.toFixed(2)} hazards near the flight per 10 columns (${tier} wants ${thrMin}+) (-${emptyC})`);
       // SPARSE IS A HARD REJECT (Evgeni 2026-12-01, the second time, on Clubstep v5: "some sections have waaaay less clicks than
@@ -849,7 +867,11 @@ let build = function build(brief, o = {}) {
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
     if (!prev && s.type !== "entrance" && mode === "cube") {
-      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t)).map(q => q.r + 1));
+      // the ramp climbs to the floor the section's own route STARTS on, never over it: an upside-down cube's first columns
+      // also hold its roof, and the highest block there put the ramp on top of the roof (GDLM 101 regen, Evgeni 2026-12-02:
+      // "really bad bug, we skip the gameplay"; GENERATOR_ISSUES g038; tools/startskip.js catches it)
+      const rt0 = best.c && best.c.route, ep0 = rt0 && rt0.find(q => q[0] >= 0), under = ep0 ? ep0[1] + 0.5 : Infinity;
+      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t) && q.r < under).map(q => q.r + 1));
       if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
         jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
     const c0 = col + jn;
@@ -1022,6 +1044,10 @@ let build = function build(brief, o = {}) {
   // Check: tools/waveentry.js (report.js; the route let go at each wave entry, or each portal from its whole height)
   const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
+  // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
+  // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
+  // player cannot get into it, so it only reads as a broken structure (sections and joins both made them); tools/holes.js
+  const slits = fillSlits(gw, Hw, W); if (slits) console.log(`   slits: ${slits} one / two-cell gap(s) in a floor or ceiling filled`);
   const mapW = gw.map(l => l.join(""));
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);

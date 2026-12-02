@@ -74,6 +74,9 @@ without a burst in a numbered level (the depth lab has one).
 | A camera trigger covers the full height (the player can't jump over it) | ⚠ no check yet |
 | A full screen shutdown is fine for an awkward scene change, with nothing to play while dark | storyfx `sceneCutCheck` |
 
+- The start ramp climbs to the floor the first section's route starts on, never over the section (Evgeni 2026-12-02: "we skip the gameplay"). Check: tools/clickdensity.js GAP at the start.
+- A portal's box is clear of blocks: seal above / below its real (moved, scaled) box (Evgeni 2026-12-02: "portal hidden with half block"). Check: rules.js portal in block.
+
 ## 2. Slow-downs, story moments, respawns
 
 | rule | check |
@@ -96,6 +99,8 @@ without a burst in a numbered level (the depth lab has one).
 | Description ends "Made by evgiz0r, with Claude" + the GDWorkbench note | signature.js `describe()` |
 | No link in a description: GD shows it as *** (Evgeni 2026-12-01); the repo as words "GitHub: evgiz0r GDWorkbench" | signature.js `linkish()`, tests/release_desc.js |
 | The end scene holds still behind GD's level complete: every lock to the camera / player that carries it (the room, the win, the signature) lasts 20 s+ past the end, since GD keeps moving there (Evgeni 2026-11-30: "the youwin moves in the end screen") | `tools/endscene.js` DRIFT (rules.js "ending"); signature.js and ballroom.js hold 30 s |
+
+- The run-on after the play keeps the surface the player is on, floor or roof, even with no saved route (Evgeni 2026-12-02: "falling up to the skies"). Check: tools/clickdensity.js FALL.
 
 ## 4. Text, HUD and hidden machinery
 
@@ -157,6 +162,12 @@ without a burst in a numbered level (the depth lab has one).
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
 | Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
 
+- No stretch without play: a press gap over the tier's cap (normal 1.5 s), an empty section edge over 0.7 s or 1.2 s with no click across a join is a hard reject in typebuild; his "could start here" marks are where play is missing, not music cuts (Evgeni 2026-12-02). Check: tools/clickdensity.js GAP / JOIN.
+- An upside-down stretch in a mode that does not flip by a click lasts 1.5 s+, or there are no gravity portals at all (Evgeni 2026-12-02: "no need to portal"). Check: rules.js short flip.
+- Hazards off the path come in patterns (full, 1-2-3-3-2-1 groups, spike / saw groups in turns), never scatter (Evgeni 2026-12-02). Check: tools/hazpattern.js; built by sectiongen hazPattern.
+- No 1-2 cell slits in a floor / ceiling with something behind them (Evgeni 2026-12-02: "wierd gap in structure"). Check: tools/holes.js; filled by typebuild fillSlits.
+- The route presses inside its window, never on the late edge (Evgeni 2026-12-02: "solver clicking way too late"). Check: tools/latepress.js.
+
 ## 6. Deco and look
 
 | rule | check |
@@ -202,6 +213,9 @@ without a burst in a numbered level (the depth lab has one).
 | Every level sets Obj (1004) and every other default colour channel its objects draw on, per section look -- never GD's default white (TowerOfSkill 2026-12-01: designed spikes drew white rims, Obj never set) | make.js `objColour` defaults to "auto" (structdeco turns it per section; "white" = keep GD's); `tools/basecolour.js` checks each object's default channel where it stands, colour triggers included (rules.js "base colour") |
 | Play blocks stay on the 30-unit grid; a tool that tunes timing moves only spikes and saws (Hellgate 2026-12-01: the timing knob nudged 11 single blocks, which lost their design) | sectiongen `tuneWindows` (hazards only); `tools/offgrid.js` (rules.js "off grid") |
 | Checks judge by GD's draw order (z layer, then z order, blending under plain, GD's own black block body at T1 order 0), not the viewer's; GD-verified lab facts win | `tools/blockpattern.js` (block pattern, dark slot, raw seam), playtop, hazlayer, blendlayer |
+
+- Saws clear blocks AND slopes (Evgeni 2026-12-02: "saw merged into the structure"). Check: tools/sawblock.js.
+- Ground a wave may slide on (D blocks) is marked with a dashed line in the indicator colour (Evgeni 2026-12-02). No check yet.
 
 ## 7. 3D / drawn scenes
 

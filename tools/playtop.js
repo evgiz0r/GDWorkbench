@@ -39,7 +39,20 @@ function fix(level) {
     for (const [o, t] of top) { o.props = o.props || {}; o.props[24] = String(t.L); o.props[25] = String(t.z + 1); n++; } }
   return n;
 }
-module.exports = { check, fix, isPlay };
+// PORTALS IN BLOCKS (Evgeni 2026-12-02 on GDLM 101: "portal hidden with half block"): a mode / gravity / speed portal whose drawn
+// box (12 x 36 half sizes, its scale) reaches 4+ units into a solid block's cell -- whatever the layers, GD draws the portal's
+// back half under the blocks; typebuild's gate seal now fills above the portal's real box (tools/gateseal.js); rules.js "portal in block"
+function inBlock(level) {
+  const sol = level.objects.filter(o => (O.objInfo(o.id) || {}).kind === "solid" && !((o.props || {})[128] || (o.props || {})[129] || (o.props || {})[32])), out = [];
+  for (const o of level.objects) { const k = (O.objInfo(o.id) || {}).kind; if (!["mode", "gravity", "speed", "size", "dual"].includes(k)) continue;
+    const b = box(o, 12, 36); let worst = 0;
+    for (const d of sol) { if (Math.abs(d.x - o.x) > 60 || Math.abs(d.y - o.y) > 120) continue;
+      const ox = Math.min(b[1], d.x + 15) - Math.max(b[0], d.x - 15), oy = Math.min(b[3], d.y + 15) - Math.max(b[2], d.y - 15);
+      if (ox > 4 && oy > 4) worst = Math.max(worst, Math.min(ox, oy)); }
+    if (worst) out.push({ id: o.id, block: +(o.x / 30).toFixed(1), row: +(o.y / 30).toFixed(1), depth: Math.round(worst) }); }
+  return out;
+}
+module.exports = { check, fix, isPlay, inBlock };
 if (require.main === module) {
   const io = require("./io.js"), path = require("path"), args = process.argv.slice(2), doFix = args.includes("--fix"); let bad = 0;
   for (const f of args.filter(a => !a.startsWith("--"))) { const r = io.readGdlvl(f), c = check(r.level); bad += c.length;
