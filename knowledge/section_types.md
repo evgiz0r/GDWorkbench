@@ -955,6 +955,12 @@ stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- l
 drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
 180, vocals 194. His pick: **Sheol** ("Sheol is cool"), one song, five parts.
 
+**The big 5-floor tower, song length** (Evgeni 2026-12-02: "i eventually want a big 5 level tower again, how long is the music so every
+floor makes sense"; "20s into? no , like 5sec"): each floor ~24 bars (3 sections of 8, ~35 s at 150-170 bpm), the intro, door
+hand-offs and ending together ~5 s, so ~3:00 of song for the climb. The level never outlasts the song (tools/songend.js). Fits:
+Glorious Morning 2 (5:02, 150 bpm: 24 bars = 38 s a floor), Sheol (4:12, 170 bpm: 34 s), Mainspring (5:14), Time Shaper (4:43);
+pick the 3:00 stretch that grows in 5 steps with tools/songsteps.py.
+
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
 true, song: {id, parts, bpm, t0}})`, rooms only:
