@@ -1705,10 +1705,15 @@ CONCEPT["my-mwz7nxue"] = "floor and ceiling pieces the spider teleports between;
 // above it and flip into the band's spikes. A surface runs from one tap to the next, on the other side each time, 2-4
 // rows from the last (under half the band on average), now and then on the band's very floor or roof (their hazards
 // cleared there). Taller than the band: a hidden spider portal (P) on a long surface re-bands around it, as in rollers.
-GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, 9), tall = H > BT + 2, CL = climber(o.seed, H, BT, tall); let dr = 0;
+GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, 9), tall = H > BT + 2, CL = climber(o.seed, H, BT, tall); let dr = 0;
   // the window stops at harder's 1.0 column (2026-11-28, seed 94272 insane 200 cols: at insane mix() ran it on to 0.72
   // and 8 seeds of 8 died, the surfaces' ends rounded to whole columns leave no room for a narrower one; 1.0: 8 of 8 clear)
   const win = Math.max(1.0, mix(2.4, 1.0)), e = win / 2, l = win / 2;
+  // ORBS PLANNED AS GAMEPLAY (Evgeni 2026-12-02: "the yellow orb is spider acts like a 'jump' otherwise it would die / a blue
+  // orb acts like a 'ball' movement / you have to block the ability to skip those"): now and then a tap is an orb's, by
+  // design (below); the rate by tier (o.orbTaps to set it, 0 = none)
+  // (d is already eased here: TYPE_EASE spider 0.55, so normal ~0.19, hard ~0.39)
+  const orbRate = o.orbTaps ?? (d >= 0.38 ? 0.18 : d >= 0.18 ? 0.1 : 0);
   const gap0 = R.pick([0.35, 0.45, 0.55, 0.7].map(v => v - mix(0, 0.1)));
   const gapS = c => Math.max(win + 1.6, gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c) * COLS_PER_SEC);
   // a surface: side 1 = floor (y: the row the spider runs in, blocks under it), -1 = ceiling (y: the row it hangs in,
@@ -1747,13 +1752,31 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
         let D = 0, vy = 0, x = (p2.b + 1) * 30 + 13.5, n = 0; while (x < a * 30 - 13.5 && n++ < 999) { vy -= SHIP.g * 0.6 * CUBE.DTS; D -= vy * CUBE.DTS; x += CUBE.X; }
         return D <= d + 12; };
       if (reach(y)) { const y2 = p2.y + side; if (side > 0 ? y2 <= Math.min(BT - 4, qy - 1) && y2 >= 0 : y2 >= Math.max(3, qy + 1) && y2 <= BT - 1) y = y2; } }
+    // a YELLOW ORB tap: the spider jumps (the sim's orb: ~1.7 rows up, ~5 columns of air) over a pit onto the next surface on
+    // its OWN side a row further on (so a walk-off fall never reaches it); a plain tap there teleports onto the far edge's
+    // hazards (kept, below). A BLUE ORB: the spider walks off the surface's end, the orb a row past its edge flips it in the
+    // fall (like a ball) onto the far side; a plain tap at the end teleports onto the far edge's hazards, no tap falls into
+    // the pit. Both only off a still surface well inside the piece.
+    const ok0 = orbRate > 0 && S.length > 1 && !q.mover && !q.first && p < W - 12 && R.chance(orbRate), qy0 = q.y, y2 = qy0 + q.side;
+    if (ok0 && R.chance(0.5) && (q.side > 0 ? y2 <= Math.min(BT - 4, BT - 2) && y2 >= 1 : y2 >= 3 && y2 <= BT - 2)) {
+      q.orb = { c: Math.round(p), row: qy0, ch: "Y", far: [Math.floor(p - e) - 1, Math.ceil(p + l) + 1] };
+      S.push({ side: q.side, y: y2, O, a: Math.floor(p - e + 3.6), b: null, mass: false, thick: 1, bigNext: false, orbLand: true });
+      presses.push(+p.toFixed(4)); p = onBeat(p + Math.max(gapS(p), 6.5), p + 6.5); continue; }
+    if (ok0 && (q.side > 0 ? qy0 >= 2 : qy0 <= BT - 3)) {
+      // (the surface it walks off is a mass down to the band's edge: a thin one let a spider that dropped into the gap before it
+      // hang under it and fall up onto the far surface past the orb, seed 12 insane)
+      // (the tap stays on its beat p: the surface ends ~1.3 columns before it, the orb in the column past its end)
+      q.b = Math.round(p - 1.3); q.mass = true; const pc = q.b + 1, pt = +p.toFixed(4);
+      q.orb = { c: pc, row: qy0 - q.side, ch: "B", far: [q.b - Math.ceil(win) - 1, q.b + 3], pit: [q.b + 1, q.b + 3] };
+      S.push({ side, y, O, a: q.b + 3, b: null, mass: side > 0 ? y <= 1 : y >= BT - 2, thick: R.chance(0.7) ? 1 : 2, bigNext, orbLand: true });   // (q.b + 2: a plain tap off the edge reached its first block)
+      presses.push(pt); p = onBeat(pt + gapS(pt), pt + win + 2.6); continue; }
     S.push({ side, y, O, a: Math.floor(p - e + 0.5), b: null, mass: side > 0 ? y <= 1 : y >= BT - 2, thick: R.chance(0.7) ? 1 : 2, bigNext });
     presses.push(+p.toFixed(4));
     p = onBeat(p + gapS(p), p + win + 1.6);
     // PLANNED TO THE EXIT (2026-12-02, tools/genfirst.js: 56% of spider seeds ended with over 0.5 s and no tap): a gap that would
     // carry the next tap past the end, leaving more than ~0.45 s empty behind the last one, is cut to a tap ~0.3 s before the edge
     // (its surface runs to the edge), when the window and the teleport still fit
-    { const lp = presses[presses.length - 1]; if (o.planToExit !== false && p >= W - 3 && W - lp > 0.45 * COLS_PER_SEC * (+o.speed || 1) && lp + win + 1.6 <= W - 3.2) p = W - 3.2; } }
+    { const lp = presses[presses.length - 1]; if (o.planToExit !== false && p >= W - 3 && W - lp > 0.45 * COLS_PER_SEC * (+o.speed || 1) && lp + win + 1.6 <= W - 3.2) { const pb = onBeat(W - 3.2, lp + win + 1.6); p = pb <= W - 2.6 ? pb : W - 3.2; } } }   // (on a beat near the edge when there is one)
   S[S.length - 1].b = W - 1;
   // the band's floor per column (it moves at each portal); its bar on top, the ground under it; saws and spike groups
   // along its floor and roof
@@ -1789,6 +1812,12 @@ GEN["my-mwz7nxue"] = o => { const { R, mix, W, H, G, style, onBeat, entry } = ct
       if (D > d + 12) continue;   // already below the next one's top there: it hits its side
       const yc = (t.y + t.O) * 30 + 15 - t.side * D, r = Math.round(yc / 30); if (r < 0 || r >= H || run.has(cs + "," + r) || G.rows()[H - 1 - r][cs] !== ".") continue;
       G.put(cs, r, "o"); } }
+  // the planned orbs, and their ways round closed: the far edge under a plain tap's teleport kept hazard, the pit under a
+  // blue orb's fall too (whatever the edge clearing above did)
+  for (const t of S) if (t.orb) { const { c, row, ch, far, pit } = t.orb, r = row + t.O;
+    for (let cc = Math.max(0, far[0]); cc <= Math.min(W - 1, far[1]); cc++) { const rr = t.side > 0 ? Oc[cc] + BT - 1 : Oc[cc]; if (G.rows()[H - 1 - rr][cc] === ".") G.put(cc, rr, t.side > 0 ? "v" : "^"); }
+    if (pit) for (let cc = pit[0]; cc <= Math.min(W - 1, pit[1]); cc++) { const rr = t.side > 0 ? Oc[cc] : Oc[cc] + BT - 1; if (G.rows()[H - 1 - rr][cc] === ".") G.put(cc, rr, t.side > 0 ? "^" : "v"); }
+    if (c < W && r >= 0 && r < H) G.put(c, r, ch); }
   return { map: G.rows(), mode: "spider", presses }; };
 
 // BALL PORTALS (his my-mwz8kaem). Idea: the ball corridor, but some flips are made for the player by a gravity portal
@@ -2440,11 +2469,13 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
   for (let t = 0; t < W * TPC + 2; t++) { let still = false;
     if (taps.has(t)) { const orb = orbs.find(o => !o.used && Math.abs(o.c * 30 + 15 - x) < 33 && Math.abs(o.r * 30 + 15 - y) < 33);
       if (orb) { orb.used = true; on = false;
-        if (orb.ch === "Y") vy = g * CUBE.J; else if (orb.ch === "O") vy = g * CUBE.J * 1.38; else if (orb.ch === "F") vy = -g * 15; else if (orb.ch === "B") { vy = g * CUBE.J * 0.8; g = -g; vy *= 0.5; } else { g = -g; vy = g * CUBE.J; } }
+        // (the ball and the spider take an orb's launch x 0.7: lib/physics.js "ball and spider take a ring's launch x 0.7")
+        const k7 = BR ? 0.7 : 1;
+        if (orb.ch === "Y") vy = g * CUBE.J * k7; else if (orb.ch === "O") vy = g * CUBE.J * 1.38 * k7; else if (orb.ch === "F") vy = -g * 15; else if (orb.ch === "B") { vy = g * CUBE.J * 0.8; g = -g; vy *= BR ? 0.35 : 0.5; /* rolls: the flip halves it, then x 0.7 */ } else { g = -g; vy = g * CUBE.J; } }
       else if (on && mode === "cube") { vy = g * CUBE.J; on = false; still = true; }
       else if (on && mode === "ball") { g = -g; vy = -g * 3.354; on = false; }   // towards the new side
       else if (on && mode === "spider") { const [a, b] = span(); let r = Math.floor((y - 15) / 30) + (g > 0 ? 1 : -1), hit = null;   // to the first surface the other way
-        for (; r >= 0 && r < H; r += g > 0 ? 1 : -1) { let s = false; for (let c = a; c <= b; c++) if (solid(c, r)) s = true; if (s) { hit = r; break; } }
+        for (; r >= -1 && r < H; r += g > 0 ? 1 : -1) { /* r -1: the ground itself, a teleport down onto bare ground */ let s = false; for (let c = a; c <= b; c++) if (solid(c, r)) s = true; if (s) { hit = r; break; } }
         if (hit != null) { g = -g; y = g > 0 ? (hit + 1) * 30 + 15 : hit * 30 - 15; vy = 0; } } }
     if (!on) { vy -= g * gAcc * CUBE.DTS; if (Math.abs(vy) > 15) vy = 15 * Math.sign(vy); }
     x += CUBE.X; if (!still && !on) y += vy * CUBE.DTS;
@@ -3152,7 +3183,7 @@ function closeLandings(key, r, LC) {
       if (ok(m)) { r.map = m; n++; break; } } }
   if (n) r.landsClosed = n; return n; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbTaps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
