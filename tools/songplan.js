@@ -27,8 +27,16 @@ function plan(song, o = {}) {
   // HAND MARKS (o.marks: song seconds where a person hears the song change; Evgeni on the full Hellgate, 2026-11-29: "we dont
   // swap gameplay on clear melody change", "we are off in the transitions a lot"): each mark is a cut, put on its nearest
   // beat; the music-read cuts stay only 4 s or more from every mark
+  // THE MEASURED HIT WINS NEAR A MARK (Evgeni 2026-12-02 on ThroughHell: "the transition in the song happens before the
+  // portal i think 2 times"): his mark 16 s sat 1.2 s after the measured entry at 14.76 s (the song's phrases start a beat off
+  // our bar grid), so the portal came after the music changed. A mark within MARK_SNAP s of a strong measured change (an
+  // entry / drop / change of strength 0.55+) moves onto it; else onto its nearest beat as before. o.markSnap: 0 = off.
+  // tools/musicfirst.js checks a built level for the same thing.
+  const MARK_SNAP = o.markSnap != null ? o.markSnap : 1.5;
+  const snapHit = t => { const h = (music.impacts || []).filter(im => /drop|entry|change/.test(im.kind) && im.strength >= 0.55 && Math.abs(im.t - t) <= MARK_SNAP)
+    .sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0]; return h ? h.t : null; };
   if (o.marks && o.marks.length) { const bar = t => t0 + Math.round((t - t0) / P) * P;   // onto its beat: his ear, not our phrase grid (the grid put 13.5 s at 14.3 and he heard it late)
-    const M = [...new Set(o.marks.map(m => +bar(typeof m === "number" ? m : m.t).toFixed(3)))].filter(t => t > 2 && t < songEnd - 2);
+    const M = [...new Set(o.marks.map(m => { const t = typeof m === "number" ? m : m.t, h = MARK_SNAP > 0 ? snapHit(t) : null; return +bar(h != null ? h : t).toFixed(3); }))].filter(t => t > 2 && t < songEnd - 2);
     // o.marksOnly: the marks are the only cuts (a short level of a few long sections: Evgeni 2026-11-29, Hellgate 30-45 s in
     // "2-5 decent sections"); the music-read cuts, bridges and splits stay out
     cuts = [...new Set([0, songEnd, ...M, ...(o.marksOnly ? [] : cuts.filter(c => c !== 0 && c !== songEnd && M.every(m => Math.abs(m - c) >= 4)))])].sort((a, b) => a - b);
