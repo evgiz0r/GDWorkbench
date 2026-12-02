@@ -127,6 +127,10 @@ function rulesOf(file, opts = {}) {
   try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
+  // every click as timed as its tier (Evgeni 2026-12-02 on GDLM 101: "click too free", "fake timing as it jumps so late"): one
+  // line per mode with the free inputs' times (tools/freeclick.js)
+  try { const r = require("./freeclick.js").check(file), by = {}; for (const q of r.items.filter(q => q.free)) (by[q.mode] = by[q.mode] || []).push(q);
+    add("free clicks", Object.entries(by).filter(([m, qs]) => qs.length >= 2).map(([m, qs]) => `FREE: ${qs.length} of ${r.items.filter(q => q.mode === m).length} ${m} inputs wider than ${require("./freeclick.js").FREE_X}x their tier window (at ${qs.slice(0, 6).map(q => q.t).join(", ")}${qs.length > 6 ? " ..." : ""} s) (Evgeni 2026-12-02: "click too free")`)); } catch (e) { add("free clicks", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
   // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)

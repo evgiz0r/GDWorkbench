@@ -821,7 +821,7 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
   // the last column or two
   const gp = noGrav ? null : gravPair(W, 30), slideAt = W >= 30 && waveSlide ? R.int(Math.round(W * 0.3), Math.round(W * 0.6)) : -1;
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99, slid = false, sliding = 0;
-  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
+  let y = b0 * 30 + GR, held = false, grav = 1, left = 0, gpi = 0, longs = 0; const ys = [], bands = [], ev = [], movers = [], portals = [];
   for (let t = 0; t < T; t++) { const c = t / TPC, row = y / 30;
     // the way out: down to the ground and along it to the end, as it came in (a wave sliding off a floor block's end at
     // the exit dies: CLAUDE.md Calibration), with no portal still to come
@@ -853,6 +853,9 @@ function wavePlan(W, H, R, mix, style, gap, onBeat, q0, q1, b0 = 0, waveSlide = 
           // tests/sectiongen.js "beats wave" 8/12 once the legs got longer, 2026-11-29)
           const dn = (held ? 1 : -1) * grav, lo0 = band0 * 30 + GR, hi0 = Math.min(top, band0 * 30 + 300) - RF;
           const roomC = (dn > 0 ? hi0 - 30 - y : y - lo0 - 30) / 30;
+          // LONG HOLDS AND RELEASES (Evgeni 2026-12-02 on GDLM 101 at 23.45 s: "we need some longer holds releases in the wave";
+          // GENERATOR_ISSUES g051): two legs a piece fly the band's whole room (6+ columns), one in each third past the entry
+          if (!quick && !home && longs < 2 && c > W * (0.15 + 0.3 * longs) && c < W * 0.8 && roomC >= 6) { amp = roomC; longs++; }
           let end = onBeat(c + amp, c + 4 / TPC);
           for (let a = Math.min(amp, roomC); end > c + roomC && a >= 4 / TPC; a -= 0.25) end = onBeat(c + a, c + 4 / TPC);
           left = Math.max(4, Math.round(end * TPC) - t); } } }
@@ -1995,6 +1998,10 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     // hanging platforms (GENERATOR_ISSUES g043; tools/reverseplay.js shortFlips, rules.js "short flip")
     const flip = gv > 0 ? plats.length >= 2 && !hanging && p < W - 40 && R.chance(pRev) : nHang >= 3 && (R.chance(0.5) || p > W - 24) || nHang >= 1 && p > W - 18;
     let portal = null, path0 = q(withSpikes(), ps).path.filter(pt => pt[0] > p);
+    // the walker (this press skipped) must not reach the portal (Evgeni 2026-12-02 on GDLM 101 at 30.07 s: "too easy, should at
+    // least jump here into the portal above some hazard": upside down, a robot that walked off its hanging platform fell up into
+    // the way-back portal with no press; GENERATOR_ISSUES g049)
+    const walk0 = flip ? (q(withSpikes(), presses).path || []).filter(pt => pt[0] > cur.b - 1) : [];
     if (flip) { const wasRev = rev; rev = true;
       // the portal where the arc is ~1.5-2.5 columns after the take-off, kept clear of blocks
       for (const dc of [1.6, 2.2, 1.2, 2.8]) { const pt = path0.find(pt => pt[0] >= p + dc); if (!pt) continue; const c = Math.floor(pt[0]), r = Math.round(pt[1]);
@@ -2002,6 +2009,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
         // out of reach of a robot that skips the tap and walks on (Evgeni 2026-11-28, seed 66425: "this is a no click skip" --
         // the portal a row over the low platform took the walker too): 2+ rows off its row
         if (gv > 0 ? r < cur.h + 2 : r > cur.h - 2) continue;
+        if (walk0.some(([x, y]) => Math.abs(x - (c + 0.5)) < 1.5 && Math.abs(y - r) < 2)) continue;
         portal = { c, r }; break; }
       if (!portal) rev = wasRev; else G.put(portal.c, portal.r, gv > 0 ? "G" : "N"); }
     const g2 = portal ? -gv : gv;
@@ -2442,13 +2450,20 @@ function tracePath(z) { const map = z.map, H = map.length, W = map[0].length, mo
 // cycle 2's medians were 250-400 easy, 140-300 harder and the same at insane): the knob is the same for every type.
 const WINDOW_MS = { easy: 300, normal: 250, hard: 200, harder: 160, insane: 125, extreme: 100 };
 function tuneWindows(key, r, LC, targetMs, speed = 1) {
-  if (!r.presses || !r.presses.length || r.presses.some(p => Array.isArray(p)) || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
+  if (!r.presses || !r.presses.length || !/^(cube|ball|robot|spider)$/.test(r.mode || "") || r.dual) return;
   const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };
   const TPC = 30 / (CUBE.X * speed), tick = 1 / TPC, msT = 1000 / 240, half = Math.max(6, Math.round(targetMs / msT / 2)), floor = Math.max(5, Math.round(half * 0.6));
   const H = r.map.length, W = r.map[0].length, at = (c, y) => c < 0 || c >= W || y < 0 || y >= H ? "#" : r.map[H - 1 - y][c];
   const offs = Object.assign({}, r.offsets || {}), tuned = [];
-  const clears = (ps, o) => !!q(Object.assign({}, r, { presses: ps, offsets: o })).ok;
-  const shifted = (i, d) => { const ps = r.presses.slice(); ps[i] = r.presses[i] + d * tick; return ps; };
+  const clears = (ps, o) => !!ps && !!q(Object.assign({}, r, { presses: ps, offsets: o })).ok;
+  // EDGES: a tap is one edge; a robot / spider hold [press, release] is two, each tuned on its own (Evgeni 2026-12-02 on GDLM
+  // 101's robot at 30.07 s: "bit too easy to just hold, need to block some timings": holds were never tuned at all)
+  const E = []; r.presses.forEach((p, i) => { if (Array.isArray(p)) E.push({ i, j: 0 }, { i, j: 1 }); else E.push({ i, j: -1 }); });
+  const val = e => e.j < 0 ? r.presses[e.i] : r.presses[e.i][e.j];
+  const shifted = (e, d) => { const ps = r.presses.slice(); if (e.j < 0) { ps[e.i] = r.presses[e.i] + d * tick; return ps; }
+    const h = r.presses[e.i].slice(); h[e.j] += d * tick; if (h[1] - h[0] < tick) return null;
+    const pv = r.presses[e.i - 1], nx = r.presses[e.i + 1], end = p => Array.isArray(p) ? p[1] : p, st = p => Array.isArray(p) ? p[0] : p;
+    if ((pv != null && h[0] <= end(pv) + tick) || (nx != null && h[1] >= st(nx) - tick)) return null; ps[e.i] = h; return ps; };
   // ticks a side stays clear (sign -1 early, +1 late), up to cap
   const side = (i, sg, o, cap) => { let lo = 0, hi = cap + 1; if (clears(shifted(i, sg * hi), o)) return hi;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clears(shifted(i, sg * m), o)) lo = m; else hi = m; } return lo; };
@@ -2461,7 +2476,7 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   // a spike stays on what holds it: the cells under (or over, hanging) the span it covers once moved
   const holds = (x, y, dx) => { const ch = at(x, y); if (!"^vijmn".includes(ch)) return true; const dy = "^im".includes(ch) ? -1 : 1, k = dx > 0 ? x + 1 : x - 1;
     return Math.abs(dx) <= 6 || at(k, y + dy) === "#"; };
-  for (let i = 0; i < r.presses.length; i++) for (const sg of [-1, 1]) {
+  for (const i of E) for (const sg of [-1, 1]) {
     const n = side(i, sg, offs, half * 3); if (n >= floor && n <= half + 1) continue;
     const tighten = n > half + 1, cand = bounders(i, sg, Math.min(n, half * 3)); let best = null;
     for (const [x, y] of cand) { if (best && best.m >= floor && best.m <= half + 1) break;
@@ -2472,7 +2487,32 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
         if (side(i, -sg, o, floor) < Math.min(floor, side(i, -sg, offs, floor))) break;
         const sc = Math.abs(m - half) + mag * 0.05; if (!best || sc < best.sc) best = { sc, o, k, dx: o0[0] + dx, m };
         if (m <= half + 1) break; } }
-    if (best) { Object.assign(offs, best.o); tuned.push([+r.presses[i].toFixed(2), sg < 0 ? "early" : "late", best.k, best.dx, n, best.m]); } }
+    if (best) { Object.assign(offs, best.o); tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", best.k, best.dx, n, best.m]); if (best.m <= half + 1) continue; }
+    // NOTHING BOUNDS IT (Evgeni 2026-12-02 on GDLM 101's ball at 14.78-21.73 s: "click too free, fake timing as it jumps so
+    // late"; GENERATOR_ISSUES g053): the run pressed past the target lands or rolls where the planned run never goes, with no
+    // hazard to move. A spike goes there (on the surface it meets), the nearest such cell to where the two runs part first,
+    // kept when the plan still clears and that side's window comes down to the target (never under the floor)
+    if (tighten && r.mode !== "cube") { const add = boundBy(i, sg, half, floor); if (process.env.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
+  function boundBy(i, sg, half, floor) {
+    const plan = (q(Object.assign({}, r, { offsets: offs }), { every: 1 }).path || []), off = q(Object.assign({}, r, { presses: shifted(i, sg * (half + 2)), offsets: offs }), { every: 1 });
+    if (process.env.KNOBDBG) console.error(" off", off.ok, off.dieCol, (off.path || []).length, "plan", plan.length, "from", val(i));
+    if (!off.path) return null; const near = (x, y, d = 0.35) => plan.some(([px, py]) => Math.abs(px - x) < d && Math.abs(py - y) < d);
+    const seen = new Set();
+    for (const [x, y] of off.path) { if (x < val(i) - 0.5 || near(x, y)) continue;
+      const c = Math.floor(x), row = Math.floor(y); if (c < 2 || c > W - 3) continue;
+      for (const [cr, ch] of [[row, at(c, row - 1) === "#" ? "^" : at(c, row + 1) === "#" ? "v" : null], [row - 1, at(c, row - 2) === "#" ? "^" : null], [row + 1, at(c, row + 2) === "#" ? "v" : null]]) {
+        if (!ch || at(c, cr) !== "." || seen.has(c + "," + cr)) continue; seen.add(c + "," + cr);
+        const map = r.map.slice(), li = H - 1 - cr; map[li] = map[li].slice(0, c) + ch + map[li].slice(c + 1);
+        // off the grid by up to half a block, as the knob nudges hazards (a whole cell is ~23 ticks: too coarse alone)
+        for (const dx of [0, -6, 6, -12, 12, -15, 15]) { const o = dx ? Object.assign({}, offs, { [c + "," + cr]: [dx, 0] }) : offs;
+          const z2 = Object.assign({}, r, { map, offsets: o }), ok = ps => !!q(Object.assign({}, z2, { presses: ps })).ok;
+          if (!ok(r.presses)) continue;
+          let lo = 0, hi = half * 3 + 1; if (!ok(shifted(i, sg * hi))) { while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(shifted(i, sg * m))) lo = m; else hi = m; } } else lo = hi;
+          if (process.env.KNOBDBG) console.error("  try", c, cr, ch, dx, "side", lo);
+          if (lo > half + 2) break;   // nudging it more only frees the plan
+          if (lo >= Math.max(5, floor - 2) && ok(shifted(i, -sg * Math.min(floor, side(i, -sg, offs, floor))))) { r.map = map; if (dx) Object.assign(offs, { [c + "," + cr]: [dx, 0] }); return { k: c + "," + cr + ch + (dx ? (dx > 0 ? "+" : "") + dx : ""), m: lo }; } }
+        if (seen.size > 24) return null; } }
+    return null; }
   if (tuned.length) { r.offsets = offs; r.tuned = tuned; const c = q(r); if (c.path) r.path = c.path; } }
 function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
