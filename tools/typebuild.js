@@ -334,6 +334,9 @@ function laneStep(A, B, modeA, modeB) {
 }
 const GROUND_M = new Set(["cube", "robot", "ball", "spider"]);
 function plan(brief, o = {}) {
+  // the level fits in its song: no brief plays past the song's end (Evgeni 2026-12-02: "if some song ends, and restarts its really
+  // bad. we need to fit the levels in the song time"; tools/songend.js checks a built level)
+  { const len = require("./songend.js").songLength(brief.song); if (len != null && brief.to != null && brief.to > len - 1) throw new Error(`brief.to ${brief.to} s runs past the song's end (${len} s): GD would restart the song`); }
   const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd, markSnap: brief.markSnap });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
   const P = SP.period, secs = FE.sections.map((s, i) => {
