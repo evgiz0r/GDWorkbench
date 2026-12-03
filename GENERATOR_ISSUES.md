@@ -232,6 +232,19 @@ Left, not generator bugs, to settle with Evgeni:
 - Cube types (entrance, opencube, closecube, staircase, my-mwz2haf0) are unchanged here: their "empty start" is the entry
   platform's run-up and their empty ends need flat room for the last jump (edgeFill).
 
+## Robot free clicks: what was measured (2026-12-03, handoff)
+
+`node tools/freeclicks.js my-mwzejbmf my-mwz2haf0 --tiers normal,harder,insane` (3 seeds, 48 cols): robot platforms free
+72% / 81% / 77% of clicks, orb gameplay 39% / 55% / 52%. In the robot the free side is the PRESS's early side: lib/difficulty.js
+measures an early press as pressed sooner and released as planned (held longer), and that survives the full 200 ms search on
+every take-off (window 233 ms = 48 early + 7 late ticks). make()'s free-click pass (`(opts.free) === "tight"`) skips the
+robot (holds are arrays); letting it in with that early shift found no hazard spot that kills it (its spots sit at the
+landing, and an early take-off with a longer hover lands about where the plan does). robotPlan's low roof (`robotRoof`,
+spikes over the head before each take-off) is the right tool but does not take on these pieces: debug why a roof spike 1-2
+columns before the take-off breaks the plan (robotPlan, "A LOW ROOF BEFORE EACH TAKE-OFF"). Next: rebuild the robot
+presses-first with the take-off platform ending at the press (+ the tier's late margin) and a roof starting the tier's early
+margin before it, so both sides are bounded by construction.
+
 ## Evgeni's rating per section type (snapshot, re-rate after each round)
 
 Not a gameplay rule: where each generator stands on the date. Re-ask him after each fix round and add a row.
