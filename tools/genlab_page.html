@@ -229,7 +229,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       let c = null, r = null, joinMs = 0;
       for (let k = 0; k < secs.length; k++) { status(`making ${LET[k]} (${k + 1} of ${secs.length})…`); sst(k, "making…");
         M[k] = await makeSide(secs[k]); sst(k, M[k].z ? ms(M[k].ms) : "failed");
-        if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); return; } }
+        if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); drawLayout(true); return; } }   // (the old layout cleared: Evgeni 2026-12-03, "i dont see replaced layout after try new seeds")
       for (let round = 0; round < 3 * secs.length; round++) {
         status("joining…"); await yieldUI(); const tj = performance.now();
         c = C.buildN(M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
@@ -247,13 +247,13 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
         const m2 = await makeSide(secs[k]); m2.ms += M[k].ms; m2.thrown = M[k].thrown.concat([{ seed: M[k].seed, why: `combo died in ${r.where} col ${r.dieCol}` }], m2.thrown); m2.tries += M[k].tries;
         M[k] = m2; sst(k, m2.z ? ms(m2.ms) : "failed"); if (!m2.z) break; }
       const total = performance.now() - T0;
-      if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); return; }
+      if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); drawLayout(true); return; }
       const n = RUNS.length + 1, nm = `lab ${n} · ${secs.map(s => nameOf(s.type)).join(" + ")}${o.tag ? " · " + o.tag : ""}`;
       const file = `lab/run${n}.gdlvl`, levelStr = GD.serializeLevel({ header: c.header, objects: c.objects });
       CUR = { n, key: who() + "-" + Date.now(), name: nm, file, at: new Date().toISOString(), secs, M, J, c, r, log, joinMs, total,
         keptTotal: M.reduce((a, m) => a + (m.keptMs || 0), 0) + J.reduce((a, j) => a + j.ms, 0), tag: o.tag || "" };
       SEL = -1; addEntry(nm, file, levelStr, c.events, r.ok);
-      if (!VIEW.folds["gl-view"] && !o.noOpen) openIn(file, 0, "play");
+      if (!VIEW.folds["gl-view"] && !o.noOpen) openIn(file, 0, "pause");   // loaded paused (Evgeni 2026-12-03: "it autostarts playing in the viewer after every generation"); ▶ play plays
       status(`made in ${ms(total)} · measuring…`); render(); drawLayout(true);
       CUR.pace = C.pace(c); render(); await yieldUI();
       const t1 = performance.now(); CUR.skips = C.skips(c, GD); CUR.skipsMs = performance.now() - t1; render(); drawLayout(); await yieldUI();
@@ -308,7 +308,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#0b0620"; cx.fillRect(0, 0, W, H);
-    if (!CUR || !CUR.c) { cx.fillStyle = "#8b84b8"; cx.font = "13px system-ui"; cx.fillText(CUR && CUR.failed ? "no combo that clears: see Performance" : "press ⚡ generate", 14, 24); return; }
+    if (!CUR || !CUR.c) { cx.fillStyle = "#8b84b8"; cx.font = "13px system-ui"; cx.fillText(CUR && CUR.failed ? "this generation failed (" + (((((CUR.M || []).find(m => m && !m.z) || {}).thrown || []).slice(-1)[0] || {}).why || "the joined plan dies") + "): no layout to show, see the status line" : "press ⚡ generate", 14, 24); return; }
     if (refit || !LV) { const b = bounds(); const s = VIEW.lay.fit === "all" ? Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) : H / (b.y1 - b.y0);
       LV = { s, x0: b.x0, y0: b.y0 - (H / s - (b.y1 - b.y0)) / 2 }; if (VIEW.lay.fit === "all") LV.x0 = b.x0 - (W / s - (b.x1 - b.x0)) / 2; }
     const c = CUR.c, s = LV.s, X = x => (x - LV.x0) * s, Y = y => H - (y - LV.y0) * s, GD = window.GD;
