@@ -69,8 +69,8 @@ const SCENE = [
 // ground): every object sampleOf made for that cell moves by them (make.js extra dx / dy)
 const PR = require("../lib/planreplay.js");
 function withOffsets(objs, offsets) { if (!offsets || !Object.keys(offsets).length) return objs;
-  return objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
-    let ex = Object.assign({}, o[3] || {}); if (ex.small && d[2]) ex = Object.assign(ex, PR.smallGeom(ex.small, d[2])); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; }); }
+  return hazardsClear(objs.map(o => { const d = offsets[Math.floor(o[1]) + "," + Math.floor(o[2])]; if (!d) return o;
+    let ex = Object.assign({}, o[3] || {}); if (ex.small && d[2]) ex = Object.assign(ex, PR.smallGeom(ex.small, d[2])); ex.dx = (ex.dx || 0) + (d[0] || 0); ex.dy = (ex.dy || 0) + (d[1] || 0); return [o[0], o[1], o[2], ex]; })); }
 // a run of one gravity letter up a column = ONE portal stretched over it (key 129 scale y; GD's box grows with the scale,
 // lib/objects.js hitbox): its sprite spans the run, its 75-tall box 30/85 of it -- not a chain of copies (Evgeni 2026-11-28)
 function portalRun(MAP, c, r, ch) { const H = MAP.length, at = q => q < 0 || q >= H ? "" : MAP[H - 1 - q][c];
@@ -128,7 +128,38 @@ MAP.forEach((line, i) => { const r = MAP.length - 1 - i;
     // lib/physics.js enterMode); invisible in the level's deco pass
     else if (ch === "R") { SAMPLE.push([13, c - 0.25, r]); SAMPLE.push([1933, c + 0.25, r]); }
   }); });
-  return sawsClear(MAP, SAMPLE); }
+  return hazardsClear(sawsClear(MAP, SAMPLE)); }
+// SAWS NEVER MERGE INTO A SPIKE OR ANOTHER SAW (Evgeni 2026-12-02 on layout lab 10: "saw inside spike, should be on top of,
+// no merged saws into other saws or spikes"; GENERATOR_ISSUES g066): on the objects as drawn (after the knob's offsets), a
+// saw's drawn disc that reaches into a spike's triangle is scaled down to the room it has; two saws whose discs touch are
+// both scaled so they sit apart (a pit floor of small saws one a cell: 16 + 16 > 30). Not under 0.45 (then
+// tools/hazoverlap.js flags it). The hitbox shrinks with the scale, and the section checks build from this same list.
+function spikeTri(o) { const ex = o[3] || {}, s = +((ex.props || {})[32] || 1), cx = o[1] * 30 + 15 + (ex.dx || 0), cy = o[2] * 30 + 15 + (ex.dy || 0), up = Math.round(+(ex.rot || 0)) % 360 !== 180 ? 1 : -1;
+  return [[cx - 15 * s, cy - up * 15 * s], [cx + 15 * s, cy - up * 15 * s], [cx, cy + up * 15 * s]]; }
+function hazardsClear(objs) {
+  const saws = [], tris = [];
+  for (const o of objs) { if (SAW_VIS[o[0]]) saws.push(o); else if (o[0] === "spike") tris.push(spikeTri(o)); }
+  if (!saws.length) return objs;
+  const pos = o => { const ex = o[3] || {}; return [o[1] * 30 + 15 + (ex.dx || 0), o[2] * 30 + 15 + (ex.dy || 0)]; };
+  const scl = o => +(((o[3] || {}).props || {})[32] || 1), R = o => SAW_VIS[o[0]] * scl(o);
+  const setS = (o, s) => { o[3] = Object.assign({}, o[3] || {}); o[3].props = Object.assign({}, o[3].props || {}, { 32: String(+Math.max(0.45, s).toFixed(2)) }); };
+  // blocks as drawn (block and slope cells as squares) for the room a moved saw has
+  const blocks = objs.filter(o => o[0] === "block" || o[0] === "slope").map(o => [o[1] * 30, o[2] * 30]);
+  const toBlocks = (x, y) => { let m = Infinity; for (const [bx, by] of blocks) { if (Math.abs(bx + 15 - x) > 75 || Math.abs(by + 15 - y) > 75) continue;
+    m = Math.min(m, Math.hypot(Math.max(bx - x, 0, x - bx - 30), Math.max(by - y, 0, y - by - 30))); } return m; };
+  const toSpikes = (x, y) => { let m = Infinity; for (const T of tris) { if (Math.abs(T[2][0] - x) > 60 || Math.abs(T[2][1] - y) > 60) continue; m = Math.min(m, triDist(x, y, T)); } return m; };
+  for (const o of saws) { const [x, y] = pos(o), r = R(o), m = toSpikes(x, y); if (m >= r - 1) continue;
+    // on top of the spike it sits in (a saw stacked on a spike's tip): moved up off an upright one, down off a hanging one,
+    // as little as it takes, while it stays clear of blocks; else scaled to the room it has
+    const near = tris.filter(T => Math.abs(T[2][0] - x) < 30 && Math.abs(T[2][1] - y) < 45), up = near.some(T => T[2][1] > T[0][1]) ? 1 : near.length ? -1 : 0; let moved = false;
+    if (up) for (let k = 1; k <= 30; k++) { const y2 = y + up * k; if (toSpikes(x, y2) >= r - 1 && toBlocks(x, y2) >= r - 1) { o[3] = Object.assign({}, o[3] || {}, { dy: +(((o[3] || {}).dy || 0) + up * k).toFixed(1) }); moved = true; break; } }
+    if (!moved) setS(o, Math.min(scl(o), (m - 1) / SAW_VIS[o[0]])); }
+  // each saw by the tightest of its pairs, all from the sizes before this pass: a row of them comes out even
+  const f = saws.map(() => 1), P = saws.map(pos), R0 = saws.map(R);
+  for (let i = 0; i < saws.length; i++) for (let j = i + 1; j < saws.length; j++) { const d = Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]);
+    if (d > 70 || R0[i] + R0[j] <= d - 1) continue; const k = Math.max(0, d - 1) / (R0[i] + R0[j]); f[i] = Math.min(f[i], k); f[j] = Math.min(f[j], k); }
+  saws.forEach((o, i) => { if (f[i] < 1) setS(o, scl(o) * f[i]); });
+  return objs; }
 // SAWS NEVER INSIDE A STRUCTURE (Evgeni 2026-11-30: "we have some saws inside structures. just put on top of the block if
 // possible, or scale it to the size so it doesnt overlap with the blocks ( by the generator )"): a saw whose drawn disc (its
 // hitbox / 0.75: 1706 ~29, 1707 ~16 units) reaches into a block cell is lifted to rest on the block when it sits on one (or
@@ -254,7 +285,7 @@ function resolve(e) {
     const B = require("./blockdesigns.js").PAL[e.pal.extends]; out.pal = Object.assign({}, B, e.pal); delete out.pal.extends; }
   return out;
 }
-module.exports = { picks, resolve, THEMES, COMBOS, SAMPLE, SCENE, KIT_MAP, spec, list, sampleOf, withOffsets, sceneFor, triDist };
+module.exports = { hazardsClear, spikeTri, SAW_VIS, picks, resolve, THEMES, COMBOS, SAMPLE, SCENE, KIT_MAP, spec, list, sampleOf, withOffsets, sceneFor, triDist };
 if (require.main === module) {
   const a = process.argv.slice(2);
   if (a[0] === "list") list();
