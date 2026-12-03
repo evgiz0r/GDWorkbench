@@ -263,7 +263,7 @@ function draw(){
  tr(80,160,pathR);tr(232,END+10,pathK);
  for(let u=Math.ceil(ua/4)*4;u<ub;u+=4){for(const [vv,c] of[[lo(u),'#e0393e'],[hi(u),'#2c6fd6']]){const[x,y]=P(u,vv,surf(u,vv));ctx.fillStyle=c;ctx.fillRect(x-2,y-.5*S,4,.5*S)}}
  // things that stand, far first
- const items=[],add=(u,v,f,dk)=>items.push({u,v,b:baseY(u,v)+(dk||0),f});
+ const boxKeys=[],items=[],add=(u,v,f,dk)=>items.push({u,v,b:baseY(u,v)+(dk||0),f});
  for(const s of SC){if(s.u<camU-26||s.u>camU+40)continue;add(s.u,s.v,()=>s.kind==='pine'?pine(s.u,s.v,surf(s.u,s.v),s.s):rock(s.u,s.v,surf(s.u,s.v),s.s))}
  for(const o of OB){const ou=o.u1||o.u;if(ou<camU-26||o.u>camU+40)continue;
   if(o.kind==='bar'){const a=o.side===0?lo(o.u)-.3:laneV(o.u,1-o.ext),b=o.side===0?laneV(o.u,o.ext):hi(o.u)+.3,n=Math.ceil((b-a)/.8);
@@ -271,7 +271,7 @@ function draw(){
     wall(o.u-.25,v0,o.u-.25,v1,.75,k%2?'#e0393e':'#f4f6fa','#6e4422')})}}
   if(o.kind==='hikers'){for(const y of[.06,.2]){const v=laneV(o.u+(y>.1?.6:0),o.side?1-y:y),u=o.u+(y>.1?.6:0);add(u,v,()=>hiker(u,v,surf(u,v)))}}
   if(o.kind==='cones'){for(const y of[.36,.5,.64]){const v=laneV(o.u,y);add(o.u,v,()=>cone(o.u,v))}}
-  if(o.kind==='ice'||o.kind==='barrier'||o.kind==='plat'||o.kind==='tower'){const v=o.m==='kick'?pathK(o.u):pathR(o.u),dv=o.kind==='barrier'?3.4:o.kind==='plat'?2.4:o.kind==='tower'?2.6:2.2;add(o.u,v-dv/2,()=>{shadow(o.u,v,0,.9);
+  if(o.kind==='ice'||o.kind==='barrier'||o.kind==='plat'||o.kind==='tower'){const v=o.m==='kick'?pathK(o.u):pathR(o.u),dv=o.kind==='barrier'?3.4:o.kind==='plat'?2.4:o.kind==='tower'?2.6:2.2;boxKeys.push({o,k:baseY(o.u,v-dv/2)+.02});add(o.u,v-dv/2,()=>{shadow(o.u,v,0,.9);
    if(o.kind==='ice')box(o.u,v,0,o.len,dv,o.ht,'#e8fbff','#86cfe6','#bfeefa');
    else if(o.kind==='plat'){box(o.u,v,0,o.len,dv,o.ht,'#ffffff','#7c95b3','#a9bfd8');const[x,y]=P(o.u-o.len/2,v,o.ht*.5);ctx.fillStyle='#ffd25e';ctx.fillRect(x-.3*S,y-.06*S,.6*S,.12*S)}
    else{box(o.u,v,0,o.len,dv,o.ht,'#ffd2d3','#a8262a','#e0393e');const[x,y]=P(o.u-o.len/2,v,o.ht*.55);ctx.fillStyle='#fff';ctx.fillRect(x-.5*S,y-.08*S,S,.16*S)}},.02)}
@@ -281,7 +281,9 @@ function draw(){
   if(o.kind==='chute'){for(let u=o.u0;u<o.u1-.01;u+=.7){const u2=Math.min(o.u1,u+.7);for(const off of[0,o.w]){const va=laneV(u,fC(o,u)+off),vb=laneV(u2,fC(o,u2)+off);
    add((u+u2)/2,(va+vb)/2,()=>{wall(u,va,u2,vb,.55,'rgba(150,215,255,.55)','#3a8fd0');const p=P(u,va,surf(u,va)+.55);ctx.fillStyle='#2c6fd6';ctx.fillRect(p[0]-1.5,p[1],3,.55*S*.8)},off?-.01:.01)}}}}
  for(const e of EV.slice(1)){if(e.u0>camU-26&&e.u0<camU+40)add(e.u0,cR(e.u0),()=>arch(e,e.u0))}
- add(st.u,st.v,()=>{if(!st.dead)player()},.005);
+ // anything standing on or flying over a box is drawn after it (a box's sort key is its near edge, which beat the player on top)
+ {let k=baseY(st.u,st.v)+.005;for(const b of boxKeys){const o=b.o;if(Math.abs(o.u-st.u)<o.len/2+.6&&st.h>=o.ht-.3)k=Math.max(k,b.k+.01)}
+  items.push({u:st.u,v:st.v,b:k,f:()=>{if(!st.dead)player()}});}
  items.sort((a,b)=>a.b-b.b).forEach(i=>{S=S0*fac(i.u,i.v);i.f()});S=S0;
  // flames, crash bits, snow
  flames=flames.filter(f=>(f.l-=1/60)>0);for(const f of flames){f.u+=f.vu/60;f.h+=f.vh/60;const[x,y]=P(f.u,f.v,f.h);ctx.beginPath();ctx.arc(x,y,(.1+f.l*.5)*S,0,6.28);ctx.fillStyle=`rgba(255,${120+f.l*350|0},40,${f.l*2})`;ctx.fill()}
