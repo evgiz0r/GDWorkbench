@@ -195,7 +195,11 @@ function bot(){ // the planned presses
  if(m==='kick'){if(st.air)return false;const o=nextOb(o=>(o.kind==='ice'||o.kind==='cell')&&o.m==='kick'&&o.ht>st.hj+.05);if(!o)return false;const d=(o.u-o.len/2)-(st.u+.4);return d>0&&d<(o.len>1.5?.7:1.1)}
  return false}
 let tapQ=false,prevHold=false;
-function die(o){if(st.dead)return;(window.__d=window.__d||[]).push([+st.u.toFixed(2),+st.y.toFixed(2),+st.h.toFixed(2),o&&(o.kind||o.t),o&&+(o.u??o.c).toFixed(2)]);st.dead=.9;
+// Watching (and scrubbing) never restarts: where the bot cannot solve a spot it goes through as a ghost and the spot is marked
+let ghost=false,checking=false,stuck=[];
+function die(o){if(st.dead)return;
+ if(ghost||(auto&&!checking)){if(!(st.gT>0)&&!stuck.some(k=>Math.abs(k.u-st.u)<2))stuck.push({u:st.u,y:typeof stMapY==='function'&&mH?stMapY():0});st.gT=.25;return}
+ (window.__d=window.__d||[]).push([+st.u.toFixed(2),+st.y.toFixed(2),+st.h.toFixed(2),o&&(o.kind||o.t),o&&+(o.u??o.c).toFixed(2)]);st.dead=.9;
  const [x,y]=P(st.u,st.v,st.h+.4);for(let k=0;k<26;k++){const a=rnd()*6.28,s=60+rnd()*220;boom.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,l:.8})}}
 function floorR(){let f=cellFloor(st.h);for(const o of OB)if(o.kind==='plat'&&Math.abs(o.u-st.u)<o.len/2+.3&&st.h>=o.ht-.25)f=Math.max(f,o.ht);return f}
 // grid cells in the robot / skier events: blocks are solid (land on top, a side hit kills, a head hit bumps), spikes kill, orbs jump you in the air
@@ -215,7 +219,7 @@ function step(dt){
  let press;
  if(auto){const b=bot();if(b==='tap'){press=true;tapQ=true}else press=!!b}else press=hold;
  const edge=(press&&!prevHold)||tapQ;tapQ=false;prevHold=press;
- st.u+=SPEED*dt;
+ st.u+=SPEED*dt;if(st.gT>0)st.gT-=dt;
  const i=evAt(st.u);if(i!==evI){evI=i;const e=EV[i];st.mode=e.mode;st.air=false;st.hv=0;st.hj=0;st.boost=0;st.ang=0;flash=.25;if(e.mode==='robot')st.h=0}
  if(st.u>=END){done+=dt;if(done>1.6){attempts=1;start(auto?0:3)}return}
  const m=st.mode;
@@ -248,7 +252,7 @@ function step(dt){
   st.h=surf(st.u,st.v)+st.hj;
   for(const o of OB)if(o.kind==='ice'&&o.m==='kick'&&Math.abs(o.u-st.u)<o.len/2+.4&&st.hj<o.ht-.05)die(o)}
 }
-function seek(u){const a=auto;auto=true;start(evAt(Math.max(0,u)));let n=0;while(st.u<u&&!st.dead&&n<300000){step(DT);n++}auto=a;flames=[];boom=[];hold=false;prevHold=false;if(st.dead)start(evI);mapSnap=true}
+function seek(u){const a=auto;auto=true;ghost=true;start(evAt(Math.max(0,u)));let n=0;while(st.u<u&&!st.dead&&n<300000){step(DT);n++}ghost=false;auto=a;flames=[];boom=[];hold=false;prevHold=false;if(st.dead)start(evI);mapSnap=true}
 
 // ---- drawing
 function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}
@@ -361,7 +365,7 @@ function draw(){
  for(const e of EV.slice(1)){if(e.u0>camU-26&&e.u0<camU+40)add(e.u0,cR(e.u0),()=>arch(e,e.u0))}
  // anything standing on or flying over a box is drawn after it (a box's sort key is its near edge, which beat the player on top)
  {let k=baseY(st.u,st.v)+.005;for(const b of boxKeys){const o=b.o;if(Math.abs(o.u-st.u)<o.len/2+.6&&st.h>=o.ht-.3)k=Math.max(k,b.k+.01)}
-  items.push({u:st.u,v:st.v,b:k,f:()=>{if(!st.dead)player()}});}
+  items.push({u:st.u,v:st.v,b:k,f:()=>{if(st.dead)return;ctx.globalAlpha=st.gT>0?.4:1;player();ctx.globalAlpha=1}});}
  items.sort((a,b)=>a.b-b.b).forEach(i=>{S=S0*fac(i.u,i.v);i.f()});S=S0;
  // flames, crash bits, snow
  orbs=orbs.filter(o=>(o.l-=1/60)>0);
@@ -397,7 +401,7 @@ function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;
  if(W>0)draw();if(edEl.open)drawMap();
  [...bar.children].forEach((s,i)=>{const e=EV[i];s.classList.toggle('cur',i===evI);s.querySelector('i').style.width=clamp((st.u-e.u0)/(e.u1-e.u0)*100,0,100)+'%'});
  if(!scrubbing)scrub.value=st.u;tpos.textContent=Math.max(0,(st.u+6)/SPEED).toFixed(1)+' s';
- statusEl.textContent=(paused?'Paused · ':'')+(auto?'Watching':'You play')+' · '+EV[evI].name+' · attempt '+attempts;
+ statusEl.textContent=(paused?'Paused · ':'')+(auto?'Watching':'You play')+' · '+EV[evI].name+(auto?(stuck.length?' · bot stuck at '+stuck.length+' spot'+(stuck.length>1?'s':'')+', passing through (orange on the map)':''):' · attempt '+attempts);
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // ---- the layout editor: a grid over the run. Ball and wave: a top view (far bank at the top, 8 rows across).
@@ -460,10 +464,11 @@ function drawMap(){const r=mc.getBoundingClientRect();if(r.width<10)return;const
   if(o===sel){mx.strokeStyle='#9be22d';mx.lineWidth=2;mx.strokeRect(x-3,y-3,w+6,h+6)}}
  for(let c=Math.floor(mU0)-1;c<mU0+mSpan+1;c++){const a=CIX.get(c);if(a)for(const q of a)drawCellMap(q)}
  if(hov&&!drag&&tool!=='move')drawCellMap({c:hov.c,r:hov.r,t:tool},true);
+ for(const k of stuck){const x=mxU(k.u);mx.fillStyle='rgba(255,154,46,.25)';mx.fillRect(x-8,0,16,mH);mx.fillStyle='#ff9a2e';mx.font='800 11px Archivo,sans-serif';mx.fillText('bot stuck',x+10,28)}
  for(const dd of deaths){const x=mxU(dd.u),y=dd.y;mx.strokeStyle='#ff3b3b';mx.lineWidth=3;mx.beginPath();mx.moveTo(x-6,y-6);mx.lineTo(x+6,y+6);mx.moveTo(x+6,y-6);mx.lineTo(x-6,y+6);mx.stroke()}
  const pu=mxU(st.u),py=stMapY();mx.fillStyle='rgba(155,226,45,.35)';mx.fillRect(pu-1,0,2,mH);mx.fillStyle='#9be22d';mx.beginPath();mx.arc(pu,py,5,0,6.28);mx.fill();
  fillKinds()}
-function saveLayout(){OB.sort((a,b)=>a.u-b.u);CELLS.sort((a,b)=>a.c-b.c||a.r-b.r);reindex();edited=true;try{localStorage.setItem(LKEY5,JSON.stringify({ob:OB,cells:CELLS}))}catch(e){}deaths=[]}
+function saveLayout(){stuck=[];OB.sort((a,b)=>a.u-b.u);CELLS.sort((a,b)=>a.c-b.c||a.r-b.r);reindex();edited=true;try{localStorage.setItem(LKEY5,JSON.stringify({ob:OB,cells:CELLS}))}catch(e){}deaths=[]}
 function hit(x,y){for(let i=OB.length-1;i>=0;i--){const[bx,by,bw,bh]=boxOf(OB[i]);if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4)return OB[i]}return null}
 const cellIdx=(c,r)=>CELLS.findIndex(q=>q.c===c&&q.r===r);
 // one paint op on a cell: 'set' a type, or 'del'. Returns true if something changed.
@@ -503,9 +508,9 @@ document.getElementById('edAdd').onclick=()=>{const k=edKind.value,u=+(mU0+mSpan
 const delSel=()=>{if(!sel)return;OB.splice(OB.indexOf(sel),1);sel=null;saveLayout();edMsg.textContent='Deleted.'};
 document.getElementById('edDel').onclick=delSel;
 window.addEventListener('keydown',e=>{if((e.code==='Delete'||e.code==='Backspace')&&sel&&e.target.tagName!=='INPUT'){e.preventDefault();delSel()}});
-document.getElementById('edCheck').onclick=()=>{const a=auto,u0=st.u;auto=true;deaths=[];
+document.getElementById('edCheck').onclick=()=>{const a=auto,u0=st.u;auto=true;checking=true;deaths=[];
  for(let i=0;i<EV.length;i++){start(i);let n=0;while(st.u<EV[i].u1-.5&&!st.dead&&n<200000){step(DT);n++}if(st.dead)deaths.push({u:st.u,y:stMapY(),ev:EV[i].name})}
- auto=a;const keep=mU0;seek(u0);mapSnap=false;mU0=keep;edMsg.textContent=deaths.length?'The watch bot crashes at '+deaths.map(d=>d.ev+' ('+((d.u+6)/SPEED).toFixed(1)+' s)').join(', ')+'. Red X on the map. It may be impossible there, or just the simple bot.':'The watch bot clears the whole run.'};
+ checking=false;auto=a;const keep=mU0;seek(u0);mapSnap=false;mU0=keep;edMsg.textContent=deaths.length?'The watch bot crashes at '+deaths.map(d=>d.ev+' ('+((d.u+6)/SPEED).toFixed(1)+' s)').join(', ')+'. Red X on the map. It may be impossible there, or just the simple bot.':'The watch bot clears the whole run.'};
 document.getElementById('edClear').onclick=()=>{CELLS.length=0;saveLayout();edMsg.textContent='Grid cleared (the generated obstacles stay).'};
 document.getElementById('edReset').onclick=()=>{OB.length=0;OB.push(...JSON.parse(OB0));CELLS.length=0;reindex();sel=null;deaths=[];edited=false;try{localStorage.removeItem(LKEY);localStorage.removeItem(LKEY5)}catch(e){}edMsg.textContent='Back to the generated layout.'};
 document.getElementById('edCopy').onclick=async()=>{const t=JSON.stringify({ob:OB,cells:CELLS});try{await navigator.clipboard.writeText(t);edMsg.textContent='Layout copied ('+OB.length+' obstacles, '+CELLS.length+' grid pieces). Paste it to Claude to keep it.'}catch(e){edMsg.textContent='Copy failed in this frame; the layout is saved in this browser.'}};
