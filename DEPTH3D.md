@@ -468,3 +468,15 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
   no backing (HouseAdventure before: 7607; most of our levels have hundreds -- slopes' deco, tables: open, a WARN-only measure).
 - "lets make the 2 orb section a bit easier, 1 less hazard on each side": three things after each orb (was four); both
   orbs still needed (rules.js "orbs used").
+
+## Snow Games: the 3D sketch (2026-12-03)
+
+Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
+Page `sketches/snow_games.html` (private page `link:snowgames`): a canvas sketch in this file's fixed iso view (U tilted
+downhill, so forward is down-right), the run underneath plain 2D, watch (a look-ahead bot) or play (click / Space).
+- **Ball hike**: the ball's gravity flip is drawn as a move ACROSS the slope (2D height -> v), with a small hop.
+- **Robot stunt**: height is real height; the hold is a flamethrower boost, the robot spins in the air.
+- **Wave slalom**: the wave's up / down is also drawn across the slope; slalom gates with fences force each line.
+- **Cliff glide**: off the cliff as a ship; height is height again, the valley drops away, pines and hanging rocks as gates.
+Open: the song (a CC song not used yet, e.g. Waterflame "Race around the world"); whether a lane-crossing move reads well
+in GD (the depth3d stand-ins only lift by height today: a v mapping from the 2D y is new); the real build on depth3d.js.
