@@ -63,6 +63,9 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   (`node tools/link.js <level> --zoom 0.5 --beats --md`, at the spot with `--t`), the level page section or the catalogue's
   🎲 generator / board -- not spotmap / levelmap images. A picture only beside the link, when it says more.
 
+- **An answered note shows "✓ done" with a remove button** (2026-12-03: "did you get to the comments? they are stuck there. if its seen just put it below as done where i can remove it"): Claude writes `reply` + `replyAt` on the note's doc; the page shows "✓ done" on the card's line and the answer under the note with 🗑 remove (deletes note + answer), and looks again every 30 s. Example: tools/decobook_page.html `isDone` / `clearNote`.
+- **The level stays in view while browsing a list** (2026-12-03: "as i go scroll down the video stays up"): a page that pairs the viewer with a long list puts the list in its own scrolling panel (a right column on a wide screen, a sheet under the level on a phone), never under the level in the page's scroll. Example: tools/decobook_page.html `#db2`.
+
 ## Messages
 
 - **Short.** A few lines, details only when he asks (2026-11-28 "too much text"). Lead with the result.
