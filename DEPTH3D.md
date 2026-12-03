@@ -539,3 +539,11 @@ widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 bloc
   is drawn after them: from a camera above the run, a solid ceiling hides the ball rolling under it.
 - **Sliding.** Evgeni: "we can slide the blocks". The Move tool drags one grid piece by whole squares; Shift drags the whole
   touching structure.
+
+### 4e: the run in 2D, in THE layout player (2026-12-03)
+
+Evgeni on the 3D sketch: "this ball goes through walls. i dont see the gamemode. can we use the main layout viewer now". The
+ghost replay (4d) reads as walls being passed, and the iso view hides the mode. So the run is also a plain 2D GD level with its
+real portals: `node tools/snowlevel.js` -> `levels/gdlm_snow_games.gdlvl` + `.planned.json` (one sectiongen piece per event,
+joined by lib/combo.js buildN: ball > cube (staircase; no robot generator yet) > wave > ship (fly) > ball; 23 s, 30 presses, the
+plan clears). Its page: `node tools/layoutpage.js levels/gdlm_snow_games.gdlvl --key snowgames` (`link:snowlayout`).
