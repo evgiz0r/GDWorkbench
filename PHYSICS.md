@@ -1115,7 +1115,9 @@ From GD 2.2081's decompile (local/src/GD-2.2081-Decompiled) while looking at the
 - **OPEN, measuring only: the landing jump's tick of grace** (`GDLM_LBGRACE=0` = none). Abyss of Darkness's probe run (1691):
   a mini cube held from tick 60 lands on tick 149 with the release logged at 148; the game does NOT jump, the sim jumps (the
   button was down the tick before the landing, "Landing buffer" above). With no grace the sim dies on the game's step 207
-  (was 254). Not switched: it has to hold on every other probe log first (tools/probeagree.js, both ways).
+  (was 254). Not switched yet: on all 286 probe logs it gains Abyss and loses none, tests/tas_progress.js is unchanged,
+  but tests/mechanics.js's "a press still down on the landing tick still jumps" (the GDLM 67 frames) fails, and one log is
+  thin evidence. Next: a lab station (cube held into a landing, released 0 / 1 / 2 ticks before it) in a probe run.
 - Also seen: Sakupen Circles (1692) step 1942: a gravity portal acts a tick earlier in the game (ship, vy halved at 1942, the
   sim at 1943): the portal's box or the ship's, open. Firework (1690): an upside-down landing snaps to 255.000 in the game,
   255.049 in the sim (no effect on the run).
