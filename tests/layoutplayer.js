@@ -110,14 +110,16 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       await p.click('[data-a="tool:block"]'); await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check(!(await p.evaluate(() => LP.state.edited)), `${tag} ↶ undo`);
       // an edit that leaves the plan dying solves by itself ("just tell me when this is solved")
-      { await p.click('[data-a="tool:spike"]');
+      { check(/auto: off/.test(await p.textContent('#lpView [data-a="auto"]')), `${tag} auto-solve is off by default`);
+        await p.click('#lpView [data-a="auto"]'); await p.click('[data-a="tool:spike"]');
         const sp = await p.evaluate(() => { const R = LP.state.run, v = LP.state.view, c = document.querySelector("#lpView canvas"), H = c.clientHeight;   // a spike where the path runs
           for (let k = Math.floor(R.xs.length * 0.3); k < R.xs.length; k += 24) { const x = R.xs[k], y = R.ys[k]; if (y < 40) { const px = (x + 60 - v.x0) * v.s, py = H - (15 - v.y0) * v.s; if (px > 20 && px < c.clientWidth - 20) return [px, py]; } }
           return [c.clientWidth * 0.5, H - (15 - v.y0) * v.s]; });
         await p.mouse.click(cb.x + sp[0], cb.y + sp[1]);
         await p.waitForFunction(() => /solved ✓|no way through|ran out of time/.test(document.querySelector('#lpView [data-r="info"]').textContent), null, { timeout: 20000 }).catch(() => {});
         const it = await p.evaluate(() => ({ t: document.querySelector('#lpView [data-r="info"]').textContent, ok: LP.state.run.ok }));
-        check(/solved ✓ \d+ presses/.test(it.t) && it.ok, `${tag} an edit with a dying plan solves by itself: "${it.t.slice(0, 90)}"`);
+        check(/solved ✓ \d+ presses/.test(it.t) && it.ok, `${tag} an edit with a dying plan solves by itself with auto on: "${it.t.slice(0, 90)}"`);
+        await p.click('#lpView [data-a="auto"]');
         await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // a plain editor: a drag paints a row of blocks as ONE undo step, 🧽 erase rubs them out, a right drag moves the view
       { const n0 = await p.evaluate(() => LP.levelString().split(";").length), y = cb.y + cb.height * 0.35;
