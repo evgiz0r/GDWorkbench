@@ -4,11 +4,28 @@
  "desc": "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r, with Claude",
  "speed": "1x",
  "objects": [
+  [
+   "slope",
+   4,
+   0
+  ],
   "// Ball hike: rows 1-8 free",
   [
    "ball portal",
    5,
-   2
+   2,
+   {
+    "props": {
+     "111": "1"
+    }
+   }
+  ],
+  [
+   "zoom",
+   3,
+   {
+    "to": 1
+   }
   ],
   [
    "block",
@@ -1007,6 +1024,13 @@
    2
   ],
   [
+   "zoom",
+   102,
+   {
+    "to": 1
+   }
+  ],
+  [
    "block",
    104,
    0
@@ -1970,7 +1994,19 @@
   [
    "wave portal",
    201,
-   2
+   2,
+   {
+    "props": {
+     "111": "1"
+    }
+   }
+  ],
+  [
+   "zoom",
+   199,
+   {
+    "to": 0.77
+   }
   ],
   [
    "block",
@@ -2827,6 +2863,13 @@
    "cube portal",
    287,
    2
+  ],
+  [
+   "zoom",
+   285,
+   {
+    "to": 1
+   }
   ],
   [
    "block",
@@ -3882,7 +3925,19 @@
   [
    "ball portal",
    392,
-   2
+   2,
+   {
+    "props": {
+     "111": "1"
+    }
+   }
+  ],
+  [
+   "zoom",
+   390,
+   {
+    "to": 1
+   }
   ],
   [
    "block",

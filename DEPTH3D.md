@@ -548,3 +548,24 @@ try generated fresh sections ("thats a different layout no?"), so `tools/snowlev
 floor / ceiling), robot stunt, wave slalom (gates, chutes), bank carve (cube), classic ball (the cells as they are), u x 1.2 =
 columns. `node tools/make.js specs/snow_games.json` solves it: 45 s, 39 presses, clears. Page: `node tools/layoutpage.js
 levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
+
+### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
+
+Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
+and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
+together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
+(panel `tools/snoweditor_page.html`, 3D `lib/snow3d.js`, test `node tests/snoweditor.js`).
+- ONE level, no picker, nothing switches it. It opens the newest doc of its db `layouts` (his 💾 keep), else the bundled
+  `levels/snow_games_sketch.kept.json` (his kept edit mx83kwcl, with the presses the page's 🧭 found up to the robot portal at
+  column 105; past it the path plays on as a ghost). 💾 keep always writes a NEW doc. An edit not kept comes back on reload
+  (the player's work in progress, one fixed work id "snow").
+- The editor is THE layout player (LAYOUTPLAYER.md); the 3D view listens to its `draw` / `edit` / `check` events and redraws:
+  the camera follows the player while it is in the editor's view, else the part he is looking at, so an edit shows at once.
+- The 3D view: ball / wave sections are seen from above (the editor's height = across the run, floor and roof rows = snow banks,
+  the hiker on skis turns smoothly toward the route, +-0.15 s smoothing, at most 360 deg/s); a ball after a cube and every other
+  mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
+- Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
+- Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
+  color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
+  in a WAVE run a block is a red / white crash board with ice teeth (it kills: "clear you can die on the walls"), a block face with a
+  slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).

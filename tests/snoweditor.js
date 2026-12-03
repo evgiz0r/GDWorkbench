@@ -1,0 +1,47 @@
+// node tests/snoweditor.js [--no-page] -- the Snow Games editor (tools/snoweditor.js, lib/snow3d.js): his ball hike is a top-view
+// section, the hiker's heading turns smoothly, and the page shows the 3D view above the layout player and redraws it on a
+// seek and on an edit (Evgeni 2026-12-03: "a proper layout editor together with the 3d view on top of it").
+"use strict";
+const fs = require("fs"), path = require("path"), os = require("os"), http = require("http");
+const { GD } = require("../tools/io.js");
+const S3 = require("../lib/snow3d.js"), LPL = require("../lib/layoutplayer.js"), SE = require("../tools/snoweditor.js");
+let bad = 0; const check = (ok, m) => { console.log((ok ? "ok   " : "FAIL ") + m); if (!ok) bad++; };
+const done = () => { console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0); };
+const e = SE.entry(), lvl = GD.parseLevel(e.level), S = S3.sections(GD, lvl);
+check(S.length >= 3 && S.some(s => s.view === "top" && s.mode === "ball"), `sections: ${S.map(s => s.mode + "/" + s.view).join(" ")}`);
+const top = S.find(s => s.view === "top"); check(top && top.roof > top.floor + 2, `the ball hike's banks: floor row ${top && top.floor}, roof row ${top && top.roof}`);
+{ const xs = [], ys = []; for (let i = 0; i < 960; i++) { xs.push(i * 2.6); ys.push(150 + (i < 480 ? 0 : (i - 480) * 1.5)); }   // straight, then a turn
+  const h = S3.headings({ xs, ys, ghost: new Uint8Array(960) }), step = Math.max(...Array.from(h).slice(1).map((a, i) => Math.abs(a - h[i])));
+  check(Math.abs(h[100]) < 1e-3 && h[900] > 0.4 && step <= Math.PI * 240 / 180 / 240 + 1e-6, `the heading turns smoothly toward the route (max ${(step * 240 * 180 / Math.PI).toFixed(0)} deg/s, ends at ${(h[900] * 180 / Math.PI).toFixed(0)} deg)`); }
+if (process.argv.includes("--no-page")) done();
+(async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "snowed-")), r = SE.build(e, { out });
+  check(r.pub.files["lib/snow3d.js"] && r.pub.capabilities.db && r.pub.capabilities.comments, "the page build: snow3d + the player, db + comments");
+  const srv = http.createServer((q, s) => { const f = path.join(out, decodeURIComponent(q.url.split("?")[0].split("#")[0]).replace(/\/$/, "/index.html"));
+    fs.readFile(f, (er, b) => { if (er) { s.writeHead(404); s.end(); return; } s.writeHead(200, { "Content-Type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }); s.end(b); }); }).listen(0);
+  const { chromium } = require("playwright"), b = await chromium.launch();
+  try {
+    for (const [w, h] of [[1366, 768], [390, 844]]) { const tag = `${w}x${h}:`, p = await b.newPage({ viewport: { width: w, height: h } }); const errs = [];
+      p.on("pageerror", x => errs.push(String(x)));
+      await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(800);
+      const px = () => p.evaluate(() => { const c = document.getElementById("sn3"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let hsh = 0, n = 0;
+        for (let i = 0; i < d.length; i += 97) { hsh = (hsh * 31 + d[i]) | 0; if (d[i] < 120) n++; } return { hsh, dark: n, w: c.width }; });
+      const s0 = await px(); check(s0.w > 0 && s0.dark > 20, `${tag} the 3D view draws (${s0.dark} dark samples)`);
+      const lay = await p.evaluate(() => { const a = document.getElementById("sn3").getBoundingClientRect(), c = document.querySelector("#lpView canvas").getBoundingClientRect(); return { a: a.bottom, c: c.top, sh: document.documentElement.scrollHeight, ih: innerHeight }; });
+      check(lay.a <= lay.c + 1 && lay.sh <= lay.ih + 1, `${tag} 3D on top of the editor, no page scroll`);
+      check(!(await p.evaluate(() => !!document.querySelector("select#lpPick,#lpOpen"))), `${tag} no level picker`);
+      await p.evaluate(() => LP.seek(6)); await p.waitForTimeout(200); const s1 = await px(); check(s1.hsh !== s0.hsh, `${tag} a seek moves the 3D view`);
+      await p.click('[data-a="tool:block"]'); const cb = await p.locator("#lpView canvas").boundingBox();
+      const sp = await p.evaluate(() => { const R = LP.state.run, v = LP.state.view, c = document.querySelector("#lpView canvas"), H = c.clientHeight, k = Math.round(LP.state.t * 240);   // just ahead of the player, on its path
+        const x = R.xs[k] + 75, y = R.ys[k]; return [(x - v.x0) * v.s, H - (y - v.y0) * v.s]; });
+      await p.mouse.click(cb.x + sp[0], cb.y + sp[1]); await p.waitForTimeout(400);
+      const s2 = await px(), ed = await p.evaluate(() => ({ e: LP.state.edited, keep: !document.getElementById("snKeep").disabled }));
+      check(ed.e && ed.keep && s2.hsh !== s1.hsh, `${tag} an edit redraws the 3D view and can be kept (${JSON.stringify(ed)} ${s1.hsh === s2.hsh ? "same 3D" : ""})`);
+      await p.waitForTimeout(1200); await p.keyboard.press("Escape"); check((await p.evaluate(() => LP.state.tool)) === "move", `${tag} Esc goes back to move`);
+      await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(1200);
+      check(await p.evaluate(() => LP.state.edited), `${tag} the edit is back after a reload`);
+      await p.evaluate(() => LP.discardWork()); await p.waitForTimeout(300);
+      check(!errs.length, `${tag} no page errors ${errs.slice(0, 2).join(" | ")}`); await p.close(); }
+  } finally { await b.close(); srv.close(); }
+  done();
+})().catch(x => { console.error(x); process.exit(1); });
