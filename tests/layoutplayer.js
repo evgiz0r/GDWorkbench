@@ -27,9 +27,14 @@ check(LP.core.place(GD, o1, "spike", 465, 135).filter(o => o.x === 465 && o.y ==
   const g = LP.core.place(GD, [], "spike", 615, 15).find(o => o.id === 8);
   check(g && g.rot === 0, "attach: a spike on the ground stands up");
   const un = LP.core.remove(GD, h, 615, 165).find(o => o.id === 8);
-  check(un && un.rot === 180, "attach: a spike with nothing on either side keeps its way");
+  check(un && un.rot === 0, "attach: the roof taken away, the ground holds it: it stands up");
   const fl = LP.core.place(GD, h.filter(o => o.id !== 1), "block", 615, 105).find(o => o.id === 8);
   check(fl && fl.rot === 0, "attach: a block put under a hanging spike turns it upright"); }
+{ // the roof a few rows up still holds it when it is nearer than the floor (Snow Games: roof row 9, floor row 0)
+  const roof = Array.from({ length: 3 }, (_, k) => ({ id: 1, x: 15 + k * 30, y: 285, rot: 0, flipX: false, flipY: false, props: {} }));
+  const a7 = LP.core.place(GD, roof, "spike", 45, 225).find(o => o.id === 8), a2 = LP.core.place(GD, roof, "spike", 45, 75).find(o => o.id === 8);
+  check(a7 && a7.rot === 180, "attach: a spike 2 rows under a roof (nearer than the floor) hangs");
+  check(a2 && a2.rot === 0, "attach: a spike nearer the floor than the roof stands"); }
 check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gameplay object goes");
 const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
 check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");
