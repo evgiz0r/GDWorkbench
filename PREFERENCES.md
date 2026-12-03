@@ -64,6 +64,10 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   🎲 generator / board -- not spotmap / levelmap images. A picture only beside the link, when it says more.
 
 - **An answered note shows "✓ done" with a remove button** (2026-12-03: "did you get to the comments? they are stuck there. if its seen just put it below as done where i can remove it"): Claude writes `reply` + `replyAt` on the note's doc; the page shows "✓ done" on the card's line and the answer under the note with 🗑 remove (deletes note + answer), and looks again every 30 s. Example: tools/decobook_page.html `isDone` / `clearNote`.
+- **One layout player for every layout, never a new UI** (2026-12-03: "we have layouts everywhere and we invent some new ui
+  all the time. i want something like the viewer but not that heavy and akward for layout playing ( build when reuiqred,
+  playback , path , marks ) each thread invents on its own"): `lib/layoutplayer.js` in a page, or `tools/layoutpage.js` as a
+  page. Missing a feature -> add it to the player. LAYOUTPLAYER.md. [checked: `tests/layoutplayer.js`]
 - **The level stays in view while browsing a list** (2026-12-03: "as i go scroll down the video stays up"): a page that pairs the viewer with a long list puts the list in its own scrolling panel (a right column on a wide screen, a sheet under the level on a phone), never under the level in the page's scroll. Example: tools/decobook_page.html `#db2`.
 
 ## Messages
