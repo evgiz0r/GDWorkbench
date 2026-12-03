@@ -38,6 +38,14 @@ button.on{background:var(--lime);color:#10200a;border-color:var(--lime);font-wei
 .scrub input{flex:1;accent-color:var(--lime);height:28px;cursor:pointer;transition:filter .12s}
 .scrub input:hover{filter:brightness(1.25)}
 .scrub .status{margin-left:0}
+.ed{margin-top:14px;background:var(--panel);border-radius:10px;padding:10px 12px}
+.ed>summary,.more>summary{cursor:pointer;font-weight:800;font-size:16px;transition:filter .12s}
+.ed>summary:hover,.more>summary:hover{filter:brightness(1.3)}
+.more{margin-top:8px}.more>summary{font-weight:500;font-size:14px;color:var(--dim)}
+#mapc{display:block;width:100%;height:230px;margin-top:10px;background:#0f1b2b;border-radius:8px;touch-action:none;cursor:grab}
+select{font:500 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;cursor:pointer;transition:filter .12s,box-shadow .12s}
+select:hover{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(155,226,45,.18)}
+#edMsg{white-space:normal;margin-left:auto;text-align:right}
 .foot{color:var(--dim);font-size:14px;margin-top:14px}
 @media(max-width:600px){.seg span{display:none}.status{margin-left:0;width:100%}}
 </style>
@@ -55,10 +63,16 @@ button.on{background:var(--lime);color:#10200a;border-color:var(--lime);font-wei
   </div>
   <div class="bar" id="bar"></div>
   <div class="row scrub"><input type="range" id="scrub" min="-6" max="320" step="0.1" value="-6" aria-label="Scrub through the run"><span class="status" id="tpos">0.0 s</span></div>
+  <details class="ed" id="ed" open><summary>Edit layout</summary>
+    <canvas id="mapc"></canvas>
+    <div class="row"><select id="edKind" aria-label="Obstacle to add"></select><button id="edAdd">Add</button><button id="edDel">Delete</button><button id="edCheck">Check run</button>
+      <span class="status" id="edMsg">Drag an obstacle to move it · drag empty space to scroll · double-click to play from there</span></div>
+    <details class="more"><summary>More</summary><div class="row"><button id="edReset">Reset to generated</button><button id="edCopy">Copy layout</button></div></details>
+  </details>
   <div class="notes">
     <div class="note"><b>1 · Ball hike</b><p>The run's sides are snow banks. A tap flips gravity and the ball hikes across and rolls up the other bank, around bars and hikers that stick out from one side. Cones in the middle say: not now.</p></div>
     <div class="note"><b>2 · Robot stunt</b><p>The track winds left and right. Hold for a longer flamethrower boost: hop the ice, boost over barriers, land on a platform to get up over the tall towers.</p></div>
-    <div class="note"><b>3 · Wave slalom</b><p>The wave zigzags across the run through wide gates, then slides along the slanted ice chutes (let go to ride the low rail).</p></div>
+    <div class="note"><b>3 · Wave slalom</b><p>The wave zigzags across the run through wide gates, then slides along the slanted ice chutes with ice spikes on the rails: switch rails inside. The outside of a chute is off limits.</p></div>
     <div class="note"><b>4 · Bank carve</b><p>A skier cube carves up the banks on its own around the turns; tap to hop the ice blocks on the flat parts.</p></div>
   </div>
   <p class="foot">Sketch only: no song yet, shapes are placeholders. Each event restarts on a crash in "You play".</p>
@@ -121,11 +135,13 @@ for(let u=88;u<150;){const r=rnd();
 // wave: wide gates on alternating sides, and slanted chutes to slide along
 const fC=(o,u)=>o.a+(u-o.u0)*o.sl;
 {let k=0,side=0;for(let u=167;u<226;k++){
- if(k%3===2&&u<214){const dir=rnd()<.5?1:-1,a=dir>0?.06+rnd()*.18:.36+rnd()*.18;OB.push({kind:'chute',u,u0:u,u1:u+7,a,sl:dir*(.025+rnd()*.015),w:.42});u+=9.5}
+ if(k%3===2&&u<214){const dir=rnd()<.5?1:-1,a=dir>0?.06+rnd()*.18:.36+rnd()*.18;const t0=rnd()<.5;OB.push({kind:'chute',u,u0:u,u1:u+7.5,a,sl:dir*(.025+rnd()*.015),w:.44,sh:[{du:2.4,top:t0},{du:5.1,top:!t0}]});u+=10}
  else{side=1-side;const gy=rnd()<.25?.5:(side?.72:.28);OB.push({kind:'gate',u,gy,gw:.6});u+=5.5+rnd()*1.5}}}
 // skier: ice blocks only where the line is on the flat
 for(let u=240;u<312;u+=4.5+rnd()*2.5){if(Math.abs(pathK(u)-cR(u))>1.3)continue;const dbl=rnd()<.35;OB.push({kind:'ice',m:'kick',u,len:dbl?2.2:1.1,ht:.9});if(dbl)u+=1.5}
 OB.sort((a,b)=>a.u-b.u);
+const OB0=JSON.stringify(OB),LKEY='snowGames.layout.v4';let edited=false;
+try{const sv=JSON.parse(localStorage.getItem(LKEY)||'null');if(Array.isArray(sv)&&sv.length){OB.length=0;OB.push(...sv);edited=true}}catch(e){}
 // scenery: pines and rocks off the run (near side small: never in front of the path, DEPTH3D rule 11)
 const SC=[];
 for(let u=-10;u<END+45;u+=1.3+rnd()*2){const far=rnd()<.7;const v=far?hi(u)+1.4+rnd()*6:lo(u)-1.3-rnd()*3;SC.push({kind:rnd()<.85?'pine':'rock',u,v,s:far?.8+rnd()*1.2:.5+rnd()*.4})}
@@ -144,13 +160,15 @@ const robotOb=o=>(o.kind==='ice'&&o.m==='robot')||o.kind==='barrier'||o.kind==='
 function nextOb(pred,back){for(const o of OB)if(pred(o)&&(o.u+(o.len||0)/2)-st.u>-(back||.4))return o;return null}
 function bot(){ // the planned presses
  const m=st.mode;
- if(m==='ball'){if(st.fi<FLIPS.length&&st.u>=FLIPS[st.fi]){st.fi++;return 'tap'}return false}
+ if(m==='ball'){if(st.air)return false;const side=st.y<.5?0:1;let thr=null; // hike when a bar on my side comes, unless cones are in the way
+  for(const o of OB)if((o.kind==='bar'||o.kind==='hikers')&&o.side===side&&o.u-st.u>-.6){thr=o;break}
+  if(!thr||thr.u-st.u>4.6)return false;for(const o of OB)if(o.kind==='cones'&&o.u>st.u-.6&&o.u<st.u+4.3)return false;return 'tap'}
  if(m==='robot'){if(st.air)return st.boost>0&&st.boostT<st.need;
   const o=nextOb(o=>robotOb(o)&&o.ht>st.h+.05);if(!o)return false;
   const d=(o.u-o.len/2)-(st.u+.4),need=o.ht-st.h;let dd,hl;
   if(need<=1.1){dd=1.2;hl=.04}else if(need<=2){dd=1.5;hl=.12}else if(need<=2.6){dd=1.9;hl=.22}else{dd=1.8;hl=.28}
   if(d>0&&d<dd){st.need=hl;return true}return false}
- if(m==='wave'){if(OB.some(o=>o.kind==='chute'&&st.u>=o.u0-.1&&st.u<o.u1))return false; // let go: slide the low rail
+ if(m==='wave'){{const c=OB.find(o=>o.kind==='chute'&&st.u>=o.u0-.1&&st.u<o.u1);if(c){const n=c.sh.find(q=>c.u0+q.du+.4>st.u);return !!(n&&c.u0+n.du-st.u<3&&!n.top)}} // ride the rail away from the next spike
   let wl=.1,wh=.9;const o=nextOb(o=>o.kind==='gate'||o.kind==='chute',.3);
   if(o&&o.u-st.u<3.6){if(o.kind==='gate'){wl=o.gy-o.gw/2+.1;wh=o.gy+o.gw/2-.1}else{wl=o.a+.06;wh=o.a+o.w-.06}}
   if(st.y<=wl)st.wd=1;else if(st.y>=wh)st.wd=-1;return st.wd>0}
@@ -183,7 +201,9 @@ function step(dt){
   for(const o of OB){
    if(o.kind==='gate'&&Math.abs(o.u-st.u)<.3&&(st.y<o.gy-o.gw/2+.05||st.y>o.gy+o.gw/2-.05))die(o);
    if(o.kind==='chute'){if(Math.abs(st.u-o.u0)<.25&&(st.y<o.a-.03||st.y>o.a+o.w+.03))die(o);
-    if(st.u>=o.u0&&st.u<=o.u1){const f=fC(o,st.u);if(st.y<f){st.y=f;st.slide=1}if(st.y>f+o.w){st.y=f+o.w;st.slide=1}}}}
+    if(st.u>=o.u0+.25&&st.u<=o.u1){const f=fC(o,st.u);if(st.y<f-.03||st.y>f+o.w+.03)die(o); // outside the chute: no way round
+     if(st.y<f){st.y=f;st.slide=1}if(st.y>f+o.w){st.y=f+o.w;st.slide=1}
+     for(const q of o.sh)if(Math.abs(o.u0+q.du-st.u)<.35&&(q.top?st.y>f+o.w-.17:st.y<f+.17))die(o)}}}
   st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);trail.push([st.u,st.v,st.h]);if(trail.length>60)trail.shift()}
  if(m==='kick'){st.v=pathK(st.u);
   if(edge&&!st.air){st.air=true;st.hv=14}
@@ -260,6 +280,7 @@ function draw(){
  line(ua,ub,hi,'#9bb6cf',2);line(ua,ub,lo,'#9bb6cf',2);
  line(ua,ub,u=>hi(u)-BW,'rgba(155,182,207,.45)',1.5);line(ua,ub,u=>lo(u)+BW,'rgba(155,182,207,.45)',1.5);
  const tr=(a,b,f)=>{const s=Math.max(ua,a),e=Math.min(ub,b);if(e>s){line(s,e,u=>f(u)-.18,'rgba(150,175,205,.55)',2);line(s,e,u=>f(u)+.18,'rgba(150,175,205,.55)',2)}};
+ for(const o of OB)if(o.kind==='chute'&&o.u1>ua&&o.u0<ub){band(o.u0,o.u1,u=>lo(u)-.3,u=>laneV(u,fC(o,u)),'rgba(80,160,230,.22)',3);band(o.u0,o.u1,u=>laneV(u,fC(o,u)+o.w),u=>hi(u)+.3,'rgba(80,160,230,.22)',3)}
  tr(80,160,pathR);tr(232,END+10,pathK);
  for(let u=Math.ceil(ua/4)*4;u<ub;u+=4){for(const [vv,c] of[[lo(u),'#e0393e'],[hi(u),'#2c6fd6']]){const[x,y]=P(u,vv,surf(u,vv));ctx.fillStyle=c;ctx.fillRect(x-2,y-.5*S,4,.5*S)}}
  // things that stand, far first
@@ -278,7 +299,12 @@ function draw(){
   if(o.kind==='gate'){const ga=laneV(o.u,o.gy-o.gw/2),gb=laneV(o.u,o.gy+o.gw/2);
    add(o.u,gb,()=>{wall(o.u,gb,o.u,hi(o.u)+.2,.7,'rgba(255,140,40,.55)','#e86a12');flag(o.u,gb,'#2c6fd6')});
    add(o.u,ga,()=>{wall(o.u,lo(o.u)-.2,o.u,ga,.7,'rgba(255,140,40,.55)','#e86a12');flag(o.u,ga,'#e0393e')},.02)}
-  if(o.kind==='chute'){for(let u=o.u0;u<o.u1-.01;u+=.7){const u2=Math.min(o.u1,u+.7);for(const off of[0,o.w]){const va=laneV(u,fC(o,u)+off),vb=laneV(u2,fC(o,u2)+off);
+  if(o.kind==='chute'){const fl=u=>laneV(u,fC(o,u)),cl=u=>laneV(u,fC(o,u)+o.w);
+   add(o.u0,cl(o.u0),()=>wall(o.u0,cl(o.u0),o.u0,hi(o.u0)+.2,.7,'rgba(255,140,40,.55)','#e86a12'));
+   add(o.u0,lo(o.u0),()=>wall(o.u0,lo(o.u0)-.2,o.u0,fl(o.u0),.7,'rgba(255,140,40,.55)','#e86a12'),.02);
+   for(const q of o.sh){const u=o.u0+q.du,f=fC(o,u),v=laneV(u,q.top?f+o.w:f),dv=q.top?-.32:.32;
+    add(u,v,()=>{for(const k of[-.22,0,.22]){const b=surf(u+k,v);poly([P(u+k-.12,v,b),P(u+k+.12,v,b),P(u+k,v+dv*.4,b+.5)],'#d8f3ff','#3a8fd0',1.5)}},q.top?-.01:.01)}
+   for(let u=o.u0;u<o.u1-.01;u+=.7){const u2=Math.min(o.u1,u+.7);for(const off of[0,o.w]){const va=laneV(u,fC(o,u)+off),vb=laneV(u2,fC(o,u2)+off);
    add((u+u2)/2,(va+vb)/2,()=>{wall(u,va,u2,vb,.55,'rgba(150,215,255,.55)','#3a8fd0');const p=P(u,va,surf(u,va)+.55);ctx.fillStyle='#2c6fd6';ctx.fillRect(p[0]-1.5,p[1],3,.55*S*.8)},off?-.01:.01)}}}}
  for(const e of EV.slice(1)){if(e.u0>camU-26&&e.u0<camU+40)add(e.u0,cR(e.u0),()=>arch(e,e.u0))}
  // anything standing on or flying over a box is drawn after it (a box's sort key is its near edge, which beat the player on top)
@@ -315,12 +341,76 @@ window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')hold
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;
  if(scrubbing||paused)acc=0;while(acc>=DT){step(DT);acc-=DT}
- if(W>0)draw();
+ if(W>0)draw();if(edEl.open)drawMap();
  [...bar.children].forEach((s,i)=>{const e=EV[i];s.classList.toggle('cur',i===evI);s.querySelector('i').style.width=clamp((st.u-e.u0)/(e.u1-e.u0)*100,0,100)+'%'});
  if(!scrubbing)scrub.value=st.u;tpos.textContent=Math.max(0,(st.u+6)/SPEED).toFixed(1)+' s';
  statusEl.textContent=(paused?'Paused · ':'')+(auto?'Watching':'You play')+' · '+EV[evI].name+' · attempt '+attempts;
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+// ---- the layout editor: a top view, u across, the run's width up (far side at the top)
+const mc=document.getElementById('mapc'),mx=mc.getContext('2d'),edMsg=document.getElementById('edMsg'),edKind=document.getElementById('edKind'),edEl=document.getElementById('ed');
+try{const f=localStorage.getItem('snowGames.edOpen');if(f!==null)edEl.open=f==='1'}catch(e){}
+edEl.addEventListener('toggle',()=>{try{localStorage.setItem('snowGames.edOpen',edEl.open?'1':'0')}catch(e){}});
+let mW=0,mH=0,mU0=-8,mSpan=60,sel=null,drag=null,panT=-1e9,deaths=[];
+const KINDS={ball:[['bar','bar from a bank'],['hikers','hikers on a bank'],['cones','cones in the middle']],robot:[['ice','ice block'],['barrier','barrier'],['plat','platform'],['tower','tower']],
+ wave:[['gate','gate'],['chute','chute']],kick:[['ice','ice block']]};
+function fillKinds(){const e=EV[evAt(mU0+mSpan/2)];const ks=KINDS[e.mode];if(edKind.dataset.ev===e.key)return;edKind.dataset.ev=e.key;edKind.innerHTML=ks.map(k=>`<option value="${k[0]}">${e.name}: ${k[1]}</option>`).join('')}
+const yOfV=(u,v)=>(v-lo(u)-.4)/(2*hw(u)-.8);
+const mxU=u=>(u-mU0)/mSpan*mW,myY=y=>mH*(.88-y*.76),uOfX=x=>mU0+x/mW*mSpan,yOfY=y=>(.88-y/mH)/.76;
+function pathY(o){return yOfV(o.u,o.m==='kick'?pathK(o.u):pathR(o.u))}
+function boxOf(o){const x=mxU(o.u);
+ if(o.kind==='bar'||o.kind==='hikers'){const a=o.side?1-o.ext:0,b=o.side?1:o.ext;return[x-6,myY(b),12,myY(a)-myY(b)]}
+ if(o.kind==='cones')return[x-7,myY(.68),14,myY(.32)-myY(.68)];
+ if(o.kind==='gate')return[x-6,myY(1),12,myY(0)-myY(1)];
+ if(o.kind==='chute'){const x1=mxU(o.u1);return[x,myY(Math.max(o.a,fC(o,o.u1))+o.w),x1-x,myY(Math.min(o.a,fC(o,o.u1)))-myY(Math.max(o.a,fC(o,o.u1))+o.w)]}
+ const w=Math.max(8,o.len/mSpan*mW),y=myY(pathY(o)),hh=6+o.ht*5;return[x-w/2,y-hh/2,w,hh]}
+const COL={bar:'#c08a55',hikers:'#e0393e',cones:'#ff7a1a',ice:'#bfeefa',barrier:'#e0393e',plat:'#a9bfd8',tower:'#ff5a60',gate:'#ff9a2e',chute:'#6fc3ff'};
+function drawMap(){const r=mc.getBoundingClientRect();if(r.width<10)return;const d=Math.min(2,devicePixelRatio||1);
+ if(mW!==r.width||mH!==r.height){mW=r.width;mH=r.height;mc.width=mW*d;mc.height=mH*d}mx.setTransform(d,0,0,d,0,0);
+ if(!drag&&!paused&&performance.now()-panT>2500)mU0+=(st.u-mSpan*.3-mU0)*.15;
+ mx.fillStyle='#0f1b2b';mx.fillRect(0,0,mW,mH);
+ for(const e of EV){const a=mxU(e.u0),b=mxU(e.u1);if(b<0||a>mW)continue;mx.fillStyle=e.col+'22';mx.fillRect(a,0,b-a,mH);mx.fillStyle=e.col;mx.font='800 12px Archivo,sans-serif';mx.fillText(e.name.toUpperCase(),Math.max(a,0)+6,14)}
+ mx.strokeStyle='#5b7393';mx.lineWidth=1;for(const y of[0,1]){mx.beginPath();mx.moveTo(0,myY(y));mx.lineTo(mW,myY(y));mx.stroke()}
+ mx.fillStyle='#46607f';mx.font='11px Archivo,sans-serif';mx.fillText('far bank',mW-58,myY(1)-4);mx.fillText('near bank',mW-64,myY(0)+13);
+ for(let u=Math.ceil(mU0/10)*10;u<mU0+mSpan;u+=10){const x=mxU(u);mx.fillStyle='#2a3d5a';mx.fillRect(x,mH-12,1,12);mx.fillStyle='#5b7393';mx.fillText(((u+6)/SPEED).toFixed(1)+'s',x+3,mH-3)}
+ mx.setLineDash([4,4]);for(const [a,b,f] of[[80,160,pathR],[232,END,pathK]]){mx.beginPath();for(let u=Math.max(a,mU0);u<=Math.min(b,mU0+mSpan);u+=.5){const x=mxU(u),y=myY(yOfV(u,f(u)));u===Math.max(a,mU0)?mx.moveTo(x,y):mx.lineTo(x,y)}mx.strokeStyle='#5b7393';mx.stroke()}mx.setLineDash([]);
+ for(const o of OB){const ou=o.u1||o.u;if(ou<mU0-3||o.u>mU0+mSpan+3)continue;const[x,y,w,h]=boxOf(o);mx.fillStyle=COL[o.kind]||'#fff';
+  if(o.kind==='gate'){mx.fillRect(x+3,myY(o.gy-o.gw/2),6,myY(0)-myY(o.gy-o.gw/2));mx.fillRect(x+3,myY(1),6,myY(o.gy+o.gw/2)-myY(1))}
+  else if(o.kind==='chute'){mx.strokeStyle=COL.chute;mx.lineWidth=2;for(const off of[0,o.w]){mx.beginPath();mx.moveTo(mxU(o.u0),myY(o.a+off));mx.lineTo(mxU(o.u1),myY(fC(o,o.u1)+off));mx.stroke()}
+   mx.fillStyle='#d8f3ff';for(const q of o.sh){const uu=o.u0+q.du,f=fC(o,uu),yy=myY(q.top?f+o.w:f);mx.beginPath();mx.moveTo(mxU(uu)-5,yy);mx.lineTo(mxU(uu)+5,yy);mx.lineTo(mxU(uu),yy+(q.top?8:-8));mx.fill()}}
+  else if(o.kind==='cones'){for(const yy of[.36,.5,.64]){mx.beginPath();mx.arc(x+7,myY(yy),4,0,6.28);mx.fill()}}
+  else mx.fillRect(x,y,w,h);
+  if(o===sel){mx.strokeStyle='#9be22d';mx.lineWidth=2;mx.strokeRect(x-3,y-3,w+6,h+6)}}
+ for(const dd of deaths){const x=mxU(dd.u),y=myY(dd.y);mx.strokeStyle='#ff3b3b';mx.lineWidth=3;mx.beginPath();mx.moveTo(x-6,y-6);mx.lineTo(x+6,y+6);mx.moveTo(x+6,y-6);mx.lineTo(x-6,y+6);mx.stroke()}
+ const pu=mxU(st.u),py=myY(st.mode==='robot'?yOfV(st.u,pathR(st.u)):st.mode==='kick'?yOfV(st.u,pathK(st.u)):st.y);mx.fillStyle='#9be22d';mx.beginPath();mx.arc(pu,py,5,0,6.28);mx.fill();mx.fillStyle='rgba(155,226,45,.35)';mx.fillRect(pu-1,0,2,mH);
+ fillKinds()}
+function saveLayout(){OB.sort((a,b)=>a.u-b.u);edited=true;try{localStorage.setItem(LKEY,JSON.stringify(OB))}catch(e){}deaths=[]}
+function hit(x,y){for(let i=OB.length-1;i>=0;i--){const[bx,by,bw,bh]=boxOf(OB[i]);if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4)return OB[i]}return null}
+mc.addEventListener('pointerdown',e=>{const r=mc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const o=hit(x,y);sel=o;mc.setPointerCapture(e.pointerId);
+ drag={o,x,y,u:o?o.u:mU0,ox:o?JSON.parse(JSON.stringify(o)):null};mc.style.cursor='grabbing'});
+mc.addEventListener('pointermove',e=>{if(!drag)return;const r=mc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,du=(x-drag.x)/mW*mSpan;
+ if(!drag.o){mU0=drag.u-du;panT=performance.now();return}
+ const o=drag.o,b=drag.ox,yy=clamp(yOfY(y),0,1);o.u=+(b.u+du).toFixed(2);
+ if(o.kind==='chute'){o.u0=o.u;o.u1=+(b.u1+du).toFixed(2);o.a=clamp(+(b.a+(yOfY(y)-yOfY(drag.y))).toFixed(3),.02,.98-o.w-Math.max(0,o.sl*7.5))}
+ if(o.kind==='bar'||o.kind==='hikers')o.side=yy>.5?1:0;
+ if(o.kind==='gate')o.gy=clamp(+yy.toFixed(3),.32,.68);panT=performance.now()});
+mc.addEventListener('pointerup',()=>{if(drag&&drag.o){saveLayout();edMsg.textContent='Moved. Press Check run to see if it still clears.'}drag=null;mc.style.cursor='grab'});
+mc.addEventListener('dblclick',e=>{const r=mc.getBoundingClientRect();seek(uOfX(e.clientX-r.left))});
+mc.addEventListener('wheel',e=>{e.preventDefault();mU0+=(e.deltaX||e.deltaY)/mW*mSpan;panT=performance.now()},{passive:false});
+document.getElementById('edAdd').onclick=()=>{const k=edKind.value,u=+(mU0+mSpan/2).toFixed(2);let o;
+ if(k==='bar')o={kind:'bar',u,side:0,ext:.5};else if(k==='hikers')o={kind:'hikers',u,side:1,ext:.3};else if(k==='cones')o={kind:'cones',u};
+ else if(k==='ice')o={kind:'ice',m:evAt(u)===3?'kick':'robot',u,len:1.1,ht:evAt(u)===3?.9:1};else if(k==='barrier')o={kind:'barrier',u,len:1,ht:2.4};
+ else if(k==='plat')o={kind:'plat',u,len:4,ht:1.5};else if(k==='tower')o={kind:'tower',u,len:2.4,ht:3.9};else if(k==='gate')o={kind:'gate',u,gy:.5,gw:.6};
+ else if(k==='chute')o={kind:'chute',u,u0:u,u1:u+7.5,a:.2,sl:.03,w:.44,sh:[{du:2.4,top:false},{du:5.1,top:true}]};
+ if(o){OB.push(o);sel=o;saveLayout();edMsg.textContent='Added in the middle of the map. Drag it where you want it.'}};
+const delSel=()=>{if(!sel)return;OB.splice(OB.indexOf(sel),1);sel=null;saveLayout();edMsg.textContent='Deleted.'};
+document.getElementById('edDel').onclick=delSel;
+window.addEventListener('keydown',e=>{if((e.code==='Delete'||e.code==='Backspace')&&sel&&e.target.tagName!=='INPUT'){e.preventDefault();delSel()}});
+document.getElementById('edCheck').onclick=()=>{const a=auto,u0=st.u;auto=true;deaths=[];
+ for(let i=0;i<EV.length;i++){start(i);let n=0;while(st.u<EV[i].u1-.5&&!st.dead&&n<200000){step(DT);n++}if(st.dead)deaths.push({u:st.u,y:st.mode==='ball'||st.mode==='wave'?st.y:st.mode==='robot'?yOfV(st.u,pathR(st.u)):yOfV(st.u,pathK(st.u)),ev:EV[i].name})}
+ auto=a;seek(u0);edMsg.textContent=deaths.length?'The watch bot crashes at '+deaths.map(d=>d.ev+' ('+((d.u+6)/SPEED).toFixed(1)+' s)').join(', ')+'. Red X on the map. It may be impossible there, or just the simple bot.':'The watch bot clears the whole run.'};
+document.getElementById('edReset').onclick=()=>{OB.length=0;OB.push(...JSON.parse(OB0));sel=null;deaths=[];edited=false;try{localStorage.removeItem(LKEY)}catch(e){}edMsg.textContent='Back to the generated layout.'};
+document.getElementById('edCopy').onclick=async()=>{const t=JSON.stringify(OB);try{await navigator.clipboard.writeText(t);edMsg.textContent='Layout copied ('+OB.length+' obstacles). Paste it to Claude to keep it.'}catch(e){edMsg.textContent='Copy failed in this frame; the layout is saved in this browser.'}};
 window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
 }
 </script>
