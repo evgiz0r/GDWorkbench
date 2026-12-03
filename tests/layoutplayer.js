@@ -81,7 +81,7 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       check(!(await p.evaluate(() => LP.state.edited)), `${tag} after ↺ discard a reload stays as built`);
       await p.click('[data-a="tool:block"]'); await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check(!(await p.evaluate(() => LP.state.edited)), `${tag} ↶ undo`);
-      // a plain editor: a drag paints a row of blocks as ONE undo step, 🧽 erase rubs them out, the right button erases with any tool
+      // a plain editor: a drag paints a row of blocks as ONE undo step, 🧽 erase rubs them out, a right drag moves the view
       { const n0 = await p.evaluate(() => LP.levelString().split(";").length), y = cb.y + cb.height * 0.35;
         await p.click('[data-a="tool:block"]'); await p.mouse.move(cb.x + cb.width * 0.4, y); await p.mouse.down();
         for (let k = 1; k <= 12; k++) await p.mouse.move(cb.x + cb.width * (0.4 + k * 0.02), y); await p.mouse.up(); await p.waitForTimeout(300);
@@ -90,8 +90,10 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
         for (let k = 1; k <= 12; k++) await p.mouse.move(cb.x + cb.width * (0.4 + k * 0.02), y); await p.mouse.up(); await p.waitForTimeout(300);
         const n2 = await p.evaluate(() => LP.levelString().split(";").length); check(n2 <= n0, `${tag} 🧽 erase rubs the painted blocks out (${n1} -> ${n2})`);
         await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check((await p.evaluate(() => LP.levelString().split(";").length)) === n1, `${tag} ↶ undo takes back a whole stroke`);
-        await p.click('[data-a="tool:mark"]'); await p.mouse.click(cb.x + cb.width * 0.44, y, { button: "right" }); await p.waitForTimeout(300);
-        check((await p.evaluate(() => LP.levelString().split(";").length)) < n1, `${tag} the right button erases with any tool`);
+        await p.click('[data-a="tool:block"]'); const x0 = await p.evaluate(() => LP.state.view.x0), nR = await p.evaluate(() => LP.levelString().split(";").length);
+        await p.mouse.move(cb.x + cb.width * 0.6, y); await p.mouse.down({ button: "right" }); await p.mouse.move(cb.x + cb.width * 0.4, y, { steps: 6 }); await p.mouse.up({ button: "right" }); await p.waitForTimeout(200);
+        const after = await p.evaluate(() => ({ x0: LP.state.view.x0, n: LP.levelString().split(";").length }));
+        check(after.x0 > x0 + 10 && after.n === nR, `${tag} a right drag moves the view with any tool and edits nothing (x0 ${x0.toFixed(0)} -> ${after.x0.toFixed(0)})`);
         await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });

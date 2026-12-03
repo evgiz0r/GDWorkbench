@@ -26,14 +26,14 @@ opens in about a second.
 - **It plays THROUGH unsolved spots.** Where the presses die, the spot gets a ✕ "not solved", and the run goes on from just past
   it (`core.runThrough`: tries a few small steps forward and up until the player lives 36 ticks), drawn as a dashed orange path.
   The replay never restarts. The line under the bars says "the path clears ✓" or "the path dies at N spot(s)".
-- **✋ move.** Drag to pan, wheel or pinch to zoom (any tool: the middle button pans too). A tap says what is there: the objects
+- **✋ move.** Drag to pan, wheel or pinch to zoom (any tool: a right or middle drag pans too). A tap says what is there: the objects
   within a block, a planned press, an unsolved spot, plus the host's `explain`.
 - **📍 mark.** Tap to pin a note. It saves as you type to db collection `marks`, with the viewer's fields (`id, level, file, t, x,
   y, note, made, at`) plus `view: "layout"`. With no db it saves to localStorage. `bindList(node)` lists the marks: → go there,
   "✓ done" when Claude wrote `reply` + `replyAt`, and 🗑 remove. `sendMarks(extra)` sends only what is new. The list is
   checked again every 30 s.
 - **Paint and erase.** With block / spike / orb / blue / pad, click or DRAG to paint cells (one thing per cell); 🧽 erase rubs
-  out what it passes; the RIGHT button erases with any tool. One stroke is one edit: it re-checks the path at once
+  out what it passes. The RIGHT (or middle) button drags the view with any tool (Evgeni 2026-12-03: "move around the layout with my right mouse click", for every layout); erasing is the 🧽 tool only. One stroke is one edit: it re-checks the path at once
   (milliseconds), emits `edit`, and one ↶ undo takes the whole stroke back. (`core.slide` stays for code; the page has no slide.)
 - **🎮 you play.** Hold the button, Space or the layout. A death goes back 2 s and is marked.
 - **🧭 find a path.** The page's own solver (`core.solveWhy`: `GD.solveAny` coarse, then exact with the time left, 6 s in all) replaces
