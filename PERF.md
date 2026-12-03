@@ -683,3 +683,13 @@ A section swap (`--section 3`) since: 2.3 min -> 42 s: layout + join check 4 s, 
 (was 23 s: lastclick 16 s over the whole level), judge and sheets in the background (22 s). The solve is now the only real
 step.
 What is left is generation and checks: s4 (robot, my-mwzejbmf) 172 s generating, s1 (ship) 154 s of checks.
+
+## GDLM 103's make: one jump over nothing cost 16 minutes (2026-12-03)
+
+Evgeni 2026-12-02: "what takes so long for the generators these days". The full Hellgate rebuild (33 sections, 197 s) measured
+5561 s: layout 2526 s (2,990 seeds solved, most thrown), make 2433 s, checks 460 s. A CPU profile of make (cloud, 27 min) put
+16 min in `humanPlan` -> the whole-level natural plan. The seeded route (the pieces' own 257 presses, 0 repairs) was refused
+for ONE cube jump over nothing at block 906. Now humanPlan drops such jumps and re-times the next presses
+(`natural.js dropPointless`, the natural plan's own last step) before giving up on the seeded route; the repair cap also
+grows with the level (a fifth of the pieces' presses, was 3). `node tools/seedwhy.js <spec> [level]` prints why a build's
+seeded route is refused. Typebuild also puts the level in the viewer right after make, with the checks in the background.
