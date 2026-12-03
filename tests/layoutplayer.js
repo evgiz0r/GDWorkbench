@@ -120,6 +120,11 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
         await p.selectOption('#lpView [data-r="portal"]', "47"); await p.mouse.click(cb.x + cb.width * 0.5, y); await p.waitForTimeout(300);
         const pt = await p.evaluate(() => ({ tool: LP.state.tool, ball: (LP.levelString().match(/(^|;)1,47,/g) || []).length }));
         check(pt.tool === "portal" && pt.ball === b0 + 1, `${tag} 🌀 picking "ball" in the list arms the portal tool, a click places one (${pt.ball} ball portals now)`);
+        await p.click('[data-a="fitH"]'); const sFit = await p.evaluate(() => LP.state.view.s);
+        await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5); for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(40); }
+        const sIn = await p.evaluate(() => LP.state.view.s); await p.click('[data-a="tool:block"]'); await p.mouse.click(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5); await p.waitForTimeout(300);
+        const sEd = await p.evaluate(() => LP.state.view.s);
+        check(sIn > sFit * 1.3 && Math.abs(sEd - sFit) < sFit * 0.02, `${tag} zoomed in past the height, an edit zooms back out to the whole height (${sFit.toFixed(2)} -> ${sIn.toFixed(2)} -> ${sEd.toFixed(2)})`);
         await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });
