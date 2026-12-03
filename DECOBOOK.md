@@ -72,6 +72,9 @@ Check: tools/islandmotion.js BARE (rules.js "island motion").
   snippet's tail 4.2 -> 2.4 s, tools/endscene.js WALK).
 - The slope at the step down (block 48.7): looks like spikes, the pole stops under it, the slope's colour is off. Logged
   (g082, g083), open. His idea for the poles: let them shake, break or move.
+- "Why the pattern starts only here" / "only now it appears and starts moving, needs from time 0" (parts 1, 2): the board
+  light's first beat was dropped (tOfX(0) came back a hair past 0), so the board stood still up to a bar (1.7 s on part 1).
+  scenes/decochunk.js starts the first segment at time 0. Check: tools/islandmotion.js STILL (first move past 0.6 s).
 
 Open: 2D sections' spikes ("our current spikes are very sad"); brighter backgrounds from his references (2026-12-03: "the
 background is still bit too empty ... our deco and background are very dim compared some levels": symmetric shapes, slices,

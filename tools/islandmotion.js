@@ -64,7 +64,11 @@ function check(file) {
   const d = dim(L) || { runs: [] };
   return { issues: r.islands.map(i => `BARE floating structure at block ${i.col}, row ${i.row} (${i.cells} cells with no light): left out of the board pattern while the structures around it move`)
     .concat(d.runs.map(q => `DIM board light from ${(q.x0 / d.v).toFixed(1)} s to ${(q.x1 / d.v).toFixed(1)} s (block ${(q.x0 / 30).toFixed(0)}-${(q.x1 / 30).toFixed(0)}): ${Math.round(q.share * 100)}% of the blocks in view lit, under a quarter`))
-    .concat(d.layer != null && d.layer < 0.45 ? [`DIM board light layer at opacity ${d.layer}: under 0.45 reads as nothing happening`] : []) };
+    .concat(d.layer != null && d.layer < 0.45 ? [`DIM board light layer at opacity ${d.layer}: under 0.45 reads as nothing happening`] : [])
+    // STILL: the board's first move comes late (Evgeni 2026-12-03, decobook parts 1 / 2: "only now it appears and starts moving,
+    // needs from time 0"; beat 0 fell out of the first span and the board stood still for a whole step)
+    .concat((() => { const xs = L.objects.filter(o => o.id === 1007 && +((o.props || {})[51]) >= 6230 && +((o.props || {})[51]) < 6400 && o.x > -15).map(o => o.x);
+      if (!xs.length || !d.v) return []; const x = Math.min(...xs); return x > 0.6 * d.v ? [`STILL board light: its first move is at ${(x / d.v).toFixed(1)} s (block ${(x / 30).toFixed(0)}), it must move from the start`] : []; })()) };
 }
 
 module.exports = { scan, dim, check };
