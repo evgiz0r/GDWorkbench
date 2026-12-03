@@ -506,3 +506,8 @@ Evgeni: ramps were passed through ("i go through them"), the play sat in the mid
   object drew it over the player (his ramp screenshot).
 - A scrub bar seeks anywhere (the bot replays up to that point, ~2k steps, instant). Bot: 0 deaths over the whole run;
   no presses dies in every event.
+- Round 4b: the wave chutes have ice spikes on their rails (switch rails inside), and the area outside a chute is off
+  limits along its whole length (drawn blue), so you can't go round it. **The layout editor** under the 3D view: a top view
+  (u across, the run's width up), drag to move, add / delete per event, Check run (the watch bot over every event, red X
+  where it crashes), double-click to play from there; saved per browser, "Copy layout" for handing it to Claude. The ball's
+  watch bot is now reactive (hikes when a bar on its side comes, waits out cones), so it plays edited layouts too.
