@@ -16,3 +16,12 @@ console.log(`ok hellsky: ${r.objects.length} pieces, ${used.size} channels, ${tr
 // themeprops' 860-865 and Hellgate's first mountains took the props' peach)
 { const TP = require("../tools/themeprops.js"), mine = Object.values(H.draw([{ x0: 0, x1: 900, rung: 2 }]).channels);
   for (const c of Object.values(TP.CH)) assert(!mine.includes(c), "hellsky channel " + c + " is also a themeprops channel"); }
+// every background scene draws behind the play on defined channels, and sky.bright lifts the colours (2026-12-03: the
+// brighter scenes; a syntax slip in one scene once made structdeco skip the whole deco pass with only a quiet "skipped")
+{ const dim = H.draw([{ x0: 0, x1: 4000, rung: 2 }], { continuous: true }), lum = c => c.reduce((a, b) => a + b, 0);
+  for (const scene of Object.keys(H.SCENES)) { const b = H.draw([{ x0: 0, x1: 4000, rung: 2 }], { continuous: true, scene, bright: 0.35 });
+    const d = b.objects.filter(q => q.id !== 899 && q.id !== 901 && q.id !== 1346);
+    assert(d.length > 50, scene + ": draws");
+    for (const q of d) { const z = +(q.props || {})[24]; assert(!(z > 1), scene + ": behind the play " + JSON.stringify(q)); assert(b.defs[+(q.props || {})[21]] || !(q.props || {})[21], scene + ": channel defined"); }
+    assert(lum(b.defs[b.channels.mid].rgb) > lum(dim.defs[dim.channels.mid].rgb), scene + ": bright lifts the mid range"); }
+  console.log(`ok hellsky scenes: ${Object.keys(H.SCENES).join(", ")} (bright lifts)`); }

@@ -301,7 +301,10 @@ function apply(level, events, spec) {
     for (const b of level.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; if (b.props[96] !== "1") { b.props[96] = "1"; ng++; } }
     if (ng) console.log(`   structures: glow off on ${ng} blocks (key 96)`);
     for (const n of r.notes) console.log("   " + n);
-  } catch (e) { console.log("   structures: skipped (" + e.message + ")"); }
+  } catch (e) {   // loud (2026-12-03: a syntax slip in hellsky.js built five workbook looks with no deco pass and only a quiet line);
+    // GDLM_DECO_STRICT=1 (tools/decobook.js) makes it fail the build
+    console.log("   !!! structures: the deco pass FAILED and was skipped (" + e.message + ")");
+    if (process.env.GDLM_DECO_STRICT === "1") throw e; }
 }
 
 // the jump indicators from the design themes: each section's indicator style and an "auto" colour (opposite its hazards),
