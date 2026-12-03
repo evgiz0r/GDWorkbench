@@ -99,6 +99,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| The sign never appears over gameplay: it fades in 0.3 s after the last hazard / orb / pad / portal, at least 2.5 s on screen, the level running on with no play when needed (Evgeni 2026-11-30 on GDLM 99 v2: "the sign comes too early on 86%") | make.js overlay sign (prints "signature: N s after the last obstacle") ⚠ no rules.js check yet |
 | The last scene keeps going to the end: never a still or empty floor ending | `tools/endscene.js` STILL / EMPTY (rules.js "ending"), `tools/autocheck.js` STILL ENDING (auto), `tools/judge.js` "flat ending" (route) |
 | The play ends, then the scene stops: no long run-out with the world still scrolling after the last press (GDLM 95 v2: "the ending takes a bit too long and we are still moving") | `tools/endscene.js` WALK (1 s+ of scrolling after the last press; rules.js "ending") |
 | Never a full black-screen ending: the last place stays lit and moving under the signature | `tools/endscene.js` BLACK (the view's light in the last 5 s vs the level's; rules.js "ending") |
@@ -147,6 +148,9 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| Modes vary between sections: never the same mode twice in a row, cube in at most half the sections (Evgeni 2026-11-30 on GDLM 99: "cant have all cube need different modes between sections"); `"sameModes": true` in a brief = off, with a reason | typebuild `varietyFix` (prints "variety:" lines), `node tests/modevariety.js` |
+| The opening section is short: at most 6 s or 15% of the level, else cut with its second half in another mode (Evgeni 2026-11-30 on GDLM 99 v2: "the openning cube is a bit too long ( 25% of the level )") | typebuild OPEN_MAX_S / OPEN_SHARE (prints "opening:"), rules.js "start" (long opening) |
+| The opening is short: first press within ~1.2 s, the start ramp climbs to the floor the route enters on (Evgeni 2026-11-30: "the start is a bit too long ... cut it by like half") | typebuild START_S + `rampRows`, rules.js "start" (late start past 1.5 s) |
 | Presses first, blocks around them; the planned presses alone clear the layout | `tools/gencheck.js`, lib/planreplay.js |
 | Generate a bunch, keep the best gameplay: every generator builds several candidates and keeps the highest gameplay score (typebuild 6-9 seeds a section + 3 align passes, towergen up to 8 pieces a floor, autobeat 3-8 seeds by `playScore`) | built in; the seed table prints per run |
 | No skips: no press you can leave out, no lazy slide, no secret way around a structure, no holdable "fake cps" staircase | `tools/skippress.js`, `tools/slides.js`, `tools/outside.js`, `tools/holds.js`, `tools/secretways.js` |

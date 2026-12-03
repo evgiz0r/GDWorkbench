@@ -1,0 +1,45 @@
+{
+ "name": "GDLM 99 thumper jumper",
+ "desc": "40 s on Thumper: a staircase cube opening, then a different mode every section, the drop at 28 s.",
+ "out": "specs/99_thumper_jumper.json",
+ "song": 575768,
+ "to": 40,
+ "marks": [
+  10.5,
+  22.6,
+  27.9
+ ],
+ "marksOnly": true,
+ "split": 14,
+ "tier": "Hard",
+ "seed": 99,
+ "looks": {
+  "calm": "hellgate",
+  "drop": "hellgate",
+  "break": "hellgate"
+ },
+ "indicator": "spark",
+ "session": "thumper-jumper",
+ "sections": [
+  {
+   "mode": "cube",
+   "type": "staircase",
+   "tier": "normal",
+   "why": "opening: up on blocks, steady jumps"
+  },
+  {
+   "tier": "hard"
+  },
+  {
+   "tier": "hard"
+  },
+  {
+   "tier": "normal",
+   "why": "the drop at 27.9 s; v2's 2x ship built at harder felt extreme or harder to Evgeni, so lean easy (2x flying is built a tier further down)"
+  }
+ ],
+ "title": "ThumperJumper-GDWB",
+ "notes": "Evgeni 2026-11-30: a new 40 s jumper layout with the latest deco (the new-world section looks). Cube-focused, Normal to Hard. v2: modes left to the song plan + the mode variety rule (Evgeni: \"cant have all cube need different modes between sections\").",
+ "exactEnd": true,
+ "marksWhy": "Evgeni 2026-11-30 on v1: \"the start is a bit too long too imo. lets cut it by like half\" / \"without gameplay\": the empty opening before the first press (2.5 s), now held to ~1.2 s by typebuild START_S; the song marks stay"
+}
