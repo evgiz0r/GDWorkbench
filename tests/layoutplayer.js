@@ -30,6 +30,11 @@ check(LP.core.place(GD, o1, "spike", 465, 135).filter(o => o.x === 465 && o.y ==
   check(un && un.rot === 0, "attach: the roof taken away, the ground holds it: it stands up");
   const fl = LP.core.place(GD, h.filter(o => o.id !== 1), "block", 615, 105).find(o => o.id === 8);
   check(fl && fl.rot === 0, "attach: a block put under a hanging spike turns it upright"); }
+{ // portals: placed from the dropdown's id, a tall one replaces what is in its 3 cells, erased by a click anywhere on it
+  const ship = LP.core.place(GD, [{ id: 1, x: 315, y: 135, rot: 0, flipX: false, flipY: false, props: {} }], "portal", 315, 105, 13);
+  check(ship.length === 1 && ship[0].id === 13 && ship[0].y === 105, "portal: a ship portal from the list, the block in its cells goes");
+  check(LP.core.remove(GD, ship, 316, 130).length === 0, "portal: erased by a click on its top end");
+  check(LP.core.PORTALS.every(([id]) => GD.objInfo(id)), `portal: every dropdown entry is a known object (${LP.core.PORTALS.length})`); }
 { // the roof a few rows up still holds it when it is nearer than the floor (Snow Games: roof row 9, floor row 0)
   const roof = Array.from({ length: 3 }, (_, k) => ({ id: 1, x: 15 + k * 30, y: 285, rot: 0, flipX: false, flipY: false, props: {} }));
   const a7 = LP.core.place(GD, roof, "spike", 45, 225).find(o => o.id === 8), a2 = LP.core.place(GD, roof, "spike", 45, 75).find(o => o.id === 8);
@@ -111,6 +116,10 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
         await p.mouse.move(cb.x + cb.width * 0.6, y); await p.mouse.down({ button: "right" }); await p.mouse.move(cb.x + cb.width * 0.4, y, { steps: 6 }); await p.mouse.up({ button: "right" }); await p.waitForTimeout(200);
         const after = await p.evaluate(() => ({ x0: LP.state.view.x0, n: LP.levelString().split(";").length }));
         check(after.x0 > x0 + 10 && after.n === nR, `${tag} a right drag moves the view with any tool and edits nothing (x0 ${x0.toFixed(0)} -> ${after.x0.toFixed(0)})`);
+        const b0 = await p.evaluate(() => (LP.levelString().match(/(^|;)1,47,/g) || []).length);
+        await p.selectOption('#lpView [data-r="portal"]', "47"); await p.mouse.click(cb.x + cb.width * 0.5, y); await p.waitForTimeout(300);
+        const pt = await p.evaluate(() => ({ tool: LP.state.tool, ball: (LP.levelString().match(/(^|;)1,47,/g) || []).length }));
+        check(pt.tool === "portal" && pt.ball === b0 + 1, `${tag} 🌀 picking "ball" in the list arms the portal tool, a click places one (${pt.ball} ball portals now)`);
         await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });
