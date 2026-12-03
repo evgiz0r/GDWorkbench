@@ -955,6 +955,18 @@ stems. Free (CC) picks it found: Sheol (Xtrullor, 592012, CC BY-SA) 48-94 s -- l
 drums 12, bass 16, everything 38; Nirmiti (Xtrullor, 730246, CC BY) 158-200 s -- bass, lead 162, drums creep 176, full drums
 180, vocals 194. His pick: **Sheol** ("Sheol is cool"), one song, five parts.
 
+**The big 5-floor tower, song length** (Evgeni 2026-12-02: "i eventually want a big 5 level tower again, how long is the music so every
+floor makes sense"; "20s into? no , like 5sec"): each floor ~24 bars (3 sections of 8, ~35 s at 150-170 bpm), the intro, door
+hand-offs and ending together ~5 s, so ~3:00 of song for the climb. The level never outlasts the song (tools/songend.js). Fresh songs
+only (Evgeni: "lets not reuse songs we did already for now"): Mainspring (Waterflame, 5:14, 158 bpm: 24 bars = 36 s a floor) or Time
+Shaper (DJ-Zyzyx, 4:43, 150 bpm: 38 s);
+pick the 3:00 stretch that grows in 5 steps with tools/songsteps.py.
+The play (Evgeni 2026-12-02: "should be rather packed on cps, no dead time (besides just after start of each floor). increasing in
+difficulty"): every floor packed with clicks (typebuild MIN_PPS by tier as the floor, aim above it), no stretch without a press
+except the short grace right after each floor's arrival (tools/arrival.js), and each floor a tier harder than the last
+(normal -> hard -> harder -> insane -> demon). Checks: tools/clickdensity.js (SPARSE, JOIN), tools/secbalance.js (the climb
+rises), tools/songend.js (the song lasts).
+
 **GDLM 89 v2, floors from the generators, on the song** (Evgeni 2026-11-29: "using our generators", "we can reset the music in
 the tower per level right?", "make sure the song times correctly with all the porting waiting"). `towergen.gen({floorGen:
 true, song: {id, parts, bpm, t0}})`, rooms only:

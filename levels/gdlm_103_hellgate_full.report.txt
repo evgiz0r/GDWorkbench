@@ -1,0 +1,21 @@
+GDLM 103 hellgate full: 183.9 s, 230 presses, 7 modes
+Layout     0/10  balance 1.7 · modes 10 · transitions 0 · rests 10 · flow 3.1 · variety 2.5 · pacing 0 · clarity 0 · height 10 · ending 10
+Difficulty Demon (~31515 attempts, tightest 21 ms)
+Fairness   7 unfair spots: floor at block 63, floor at block 307, floor at block 342
+Taste      75/100
+Deco       not judged yet; geometry: MERGE3D 22, WEDGED 3, INTO 10, LONG 1, HALF 72
+Colour     0 of 31 sections break a colour rule; hues 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22 > 22
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 152):
+  1. 21.41 s, block 222.4: no grace: the ufo -> ship change at 21.41 s kills a player who does not press within 0.5 s: open room after it, or a closed corridor (tools/waveentry.js --all)
+  2. 9.15 s, block 95.1: lazy slide: ball: edge the whole way from here skips 3 presses (to 11.15 s)
+  3. 19.6 s, block 203.6: lazy slide: ufo: hold the whole way from here skips 3 presses (to 21.41 s)
+  4. 22.33 s, block 232: lazy slide: ship: release the whole way from here skips 3 presses (to 24.25 s)
+  5. 24.67 s, block 256.2: lazy slide: ship: release the whole way from here skips 3 presses (to 26.8 s)
+Deco geometry: MERGE3D 22, WEDGED 3, INTO 10, LONG 1, HALF 72
+3D joint sheets: none
+Secret ways: GDLM 103 hellgate full: takes all 58 portals, 11 of 12 orbs/pads untouched; GDLM 103 hellgate full: the route stays inside the structures
+View: GDLM 103 hellgate full: the gameplay stays in GD's view
+Deco sheets (2 frames a section): local/visual_judge/gdlm_103_hellgate_full_deco/sheet_1.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_2.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_3.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_4.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_5.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_6.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_7.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_8.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_9.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_10.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_11.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_12.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_13.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_14.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_15.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_16.jpg, local/visual_judge/gdlm_103_hellgate_full_deco/sheet_17.jpg  -- judge: node tools/visualjudge.js review levels/gdlm_103_hellgate_full.gdlvl --sections

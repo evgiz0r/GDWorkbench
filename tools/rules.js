@@ -136,6 +136,10 @@ function rulesOf(file, opts = {}) {
   // line per mode with the free inputs' times (tools/freeclick.js)
   try { const r = require("./freeclick.js").check(file), by = {}; for (const q of r.items.filter(q => q.free)) (by[q.mode] = by[q.mode] || []).push(q);
     add("free clicks", Object.entries(by).filter(([m, qs]) => qs.length >= 2).map(([m, qs]) => `FREE: ${qs.length} of ${r.items.filter(q => q.mode === m).length} ${m} inputs wider than ${require("./freeclick.js").FREE_X}x their tier window (at ${qs.slice(0, 6).map(q => q.t).join(", ")}${qs.length > 6 ? " ..." : ""} s) (Evgeni 2026-12-02: "click too free")`)); } catch (e) { add("free clicks", ["error: " + e.message]); }
+  // a level never outlasts its song (Evgeni 2026-12-02: "if some song ends, and restarts its really bad"; tools/songend.js)
+  try { add("song end", require("./songend.js").check(file).issues.filter(q => q.startsWith("OVER"))); } catch (e) { add("song end", ["error: " + e.message]); }
+  // no naked floor or roof: the play never rests on the band's own edge, a flying player never pinned to a surface (Evgeni 2026-12-02: "just always structure"; tools/nakedsurf.js, g061)
+  try { add("naked floor", require("./nakedsurf.js").check(file).issues); } catch (e) { add("naked floor", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
   // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
   // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)

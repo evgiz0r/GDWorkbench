@@ -157,13 +157,22 @@ function humanPlan(level, r, opts) {
   // a seeded route with at most 3 small repairs at joins (tools/check.js r.seeded): its presses are the generated pieces' own plans, the human
   // route ("the plan is the route", PERF.md) -- taken as it is when it clears, skips nothing and has no jump over nothing.
   // The full Hellgate's whole-level natural plan took ~45 min of a 50 min make (Evgeni 2026-11-30: "50 minutes? we aimed for 5").
-  if (r.seeded && r.seeded.repairs <= 3 && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
-    const q = { events: r.events, path: GD.run(w, r.events).path };
+  // The cap grows with the level (Evgeni 2026-12-02, "what takes so long": GDLM 103's 33 sections needed ~40 join repairs, so its make
+  // fell back to the whole-level natural plan, ~35 of its 40 min): a fifth of the pieces' presses, the route still checked below
+  if (r.seeded && r.seeded.repairs <= Math.max(3, Math.round(0.2 * (r.seeded.seeds || 0))) && !r.inc && process.env.GDLM_SEEDED_HUMAN !== "0") try {
+    let q = { events: r.events, path: GD.run(w, r.events).path };
+    // a jump over nothing in the pieces' presses (GDLM 103: 1 of 257) is dropped and the next presses re-timed, as the natural
+    // plan's last step does -- not a 16 min whole-level plan for one press (tools/seedwhy.js says why a route is refused)
+    if (clean(q) && N(w, q.events).length && GD.dropPointless) { const ev = GD.dropPointless(w, q.events, q.path), q2 = { events: ev, path: GD.run(w, ev).path };
+      if (clean(q2) && N(w, ev).length < N(w, q.events).length) q = q2; }
     if (clean(q) && !N(w, q.events).length) {
       if (hpKey && GD.exportWindowCache) try { require("./inc_store.js").saveWindowCache(hpKey, GD.exportWindowCache(w)); } catch (e) {}
       if (opts.log !== false) console.log(`   human route: the pieces' own presses (seeded, ${r.seeded.repairs} repair(s))`);
-      return { events: r.events, kind: "human", w, seeded: true }; }
-  } catch (e) { /* the natural plan below */ }
+      return { events: q.events, kind: "human", w, seeded: true }; }
+    // say why it was refused: the whole-level natural plan after this is most of a long level's make (GDLM 103: 16 of 27 min)
+    if (opts.log !== false) { const end = q.path[q.path.length - 1], sk = end.done ? GD.skipCheck(w, q.path, q.events) : null, pj = N(w, q.events);
+      console.log(`   human route: the pieces' presses refused (${!end.done ? "does not clear, dies at block " + (end.x / 30).toFixed(1) : sk ? "skips: " + JSON.stringify(sk).slice(0, 160) : ""}${pj.length ? pj.length + " jump(s) over nothing, first at tick " + JSON.stringify(pj[0]).slice(0, 80) : ""}): the whole-level natural plan`); }
+  } catch (e) { if (opts.log !== false) console.log("   human route: seeded check failed (" + e.message + ")"); }
   try { let n = r.inc && r.inc.reused ? { events: r.events, path: GD.run(w, r.events).path } : GD.naturalPlan(w, r, level.objects, win ? { cost: true, window: win, planned } : { cost: true, planned });
     if ((r.inc || win) && (!clean(n) || N(w, n.events).length)) { const f = GD.naturalPlan(w, r, level.objects, { cost: true, planned });
       if (clean(f) && (!clean(n) || N(w, f.events).length < N(w, n.events).length)) n = f; }

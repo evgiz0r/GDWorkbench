@@ -93,6 +93,9 @@ function gen(o = {}) {
   // floor's own tier, GEN_ROWS rows tall (the room's air), its planned presses turned into ticks on the floor's arrival;
   // flat run-ins before and after it at its entry / exit heights, the arrival and the teleport at those heights.
   const GENF = ROOMS && !!o.floorGen, GEN_ROWS = o.genRows ?? 8, SONG = o.song && (o.song.parts || o.song.starts) ? o.song : null;
+  // NO SONG TWICE (Evgeni 2026-12-02, tools/songend.js usedSongs): the tower checks its own song once here; its floors are parts of
+  // it, so their typebuild briefs carry reuseSong. o.reuseSong (towerlab --reuse-song): a regen of a level already on that song
+  if (SONG && SONG.id && o.floorBuild && !o.reuseSong) { const u = require("./songend.js").usedSongs().get(String(SONG.id)); if (u) throw new Error(`tower: song ${SONG.id} is already used by ${u} (towerlab --reuse-song for a regen of that level)`); }
   // LONG FLOORS ON ONE UNBROKEN SONG (v4, Evgeni 2026-11-30: "lets make somethjing not only 1 screen length. the camera is
   // stuck on our level, but lets make it longer. and it gets harder each level ... now the song is cut off on each level its
   // not smooth. if i just 1 attempt it i should not hear any jumps"): o.long = {bars, cd} with o.song.starts (the song second
@@ -262,7 +265,7 @@ function gen(o = {}) {
       // time is cut by weight, a ship (o.shipWeight, 2) twice any other section; plan.modes[i].weight overrides
       const wts = plan.modes.map(m => m.weight ?? (m.mode === "ship" ? (o.shipWeight ?? 2) : 1)), wSum = wts.reduce((a, b) => a + b, 0);
       const marks = plan.marks ? plan.marks.map(b => s0 + b * BAR) : wts.slice(0, -1).map((_, i) => s0 + wts.slice(0, i + 1).reduce((a, b) => a + b, 0) / wSum * secs * 0.95);   // typebuild drops a cut under 3 s before the end
-      const brief = { name: "tower floor " + (k + 1), song: SONG.id, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, flyRoom: o.flyRoom, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
+      const brief = { name: "tower floor " + (k + 1), song: SONG.id, reuseSong: true, from: s0, to: s0 + secs, marks, marksOnly: true, exactEnd: true, maxGap: 0.9 * (o.maxGap ?? 2.2), maxTail: last ? undefined : o.maxTail ?? 0.35, maxEdge: o.maxEdge ?? 0.7, maxAcross: o.maxAcross ?? 1.4, hardDead: o.hardDead !== false, flyRoom: o.flyRoom, split: 99, palette: false, moments: false, signature: false, camSlide: false,   // camSlide: no 1916 slide at the joins: GD's own camera follows the cube in a floor (v8 in GD: "the camera went janky")
        
         seed: ((plan.seed ?? seed) * 1009 + k * 97 + att * 13) % 9973 + 1, pace: +((plan.pace ?? o.floorPace ?? 1) * (1 + 0.2 * sparseBump)).toFixed(2), sections: plan.modes.map(m => Object.assign({ tier: m.tier || tierName, speed: "1x" }, m)) };
       if (useSv) Object.assign(brief, useSv.brief);   // the floor as it was built (its secs, pace and seed came from its try)

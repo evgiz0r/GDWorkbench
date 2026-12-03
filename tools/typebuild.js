@@ -1,5 +1,6 @@
 // node tools/typebuild.js <briefs/NN_name.types.json> [--run] [--dry] [--seeds 9] [--min-seeds 6] [--jobs N: check a section's seeds N at a time] [--map]  -- a level built from SECTION TYPES, not the lego
 //   --run = the whole flow, one command: plan -> sections -> layout -> make (solve + deco) -> judge report
+//   --fresh = ignore the journal of a stopped run (local/typebuild_resume/; the same command again resumes from its accepted sections)
 //   --section 3[,5] [--seed N] = rebuild ONLY those sections (the report's sN), every other one pinned to the last build's seed;
 //     the default way to change a built level (short Hellgate, one section: 3.8 min against 16.7 for the whole; PERF.md)
 //
@@ -359,6 +360,10 @@ function laneStep(A, B, modeA, modeB) {
 }
 const GROUND_M = new Set(["cube", "robot", "ball", "spider"]);
 function plan(brief, o = {}) {
+  // the level fits in its song: no brief plays past the song's end (Evgeni 2026-12-02: "if some song ends, and restarts its really
+  // bad. we need to fit the levels in the song time"; tools/songend.js checks a built level)
+  { const len = require("./songend.js").songLength(brief.song); if (len != null && brief.to != null && brief.to > len - 1) throw new Error(`brief.to ${brief.to} s runs past the song's end (${len} s): GD would restart the song`); }
+  { const used = require("./songend.js").usedSongs().get(String(brief.song)); if (used && !brief.reuseSong) throw new Error(`song ${brief.song} is already used by ${used} (Evgeni 2026-12-02: "lets not reuse songs we did already for now"; brief "reuseSong": true to allow)`); }
   const SP = require("./songplan.js").plan(String(brief.song), { to: brief.to, from: brief.from, marks: brief.marks, rests: brief.rests, marksOnly: brief.marksOnly, exactEnd: brief.exactEnd, markSnap: brief.markSnap });
   const FE = require("./feel.js").feel(SP.sections, { song: String(brief.song), tier: brief.tier || "Normal", speed: brief.speed || "1x", seed: brief.seed || 7 });
   const P = SP.period, secs = FE.sections.map((s, i) => {
@@ -762,6 +767,12 @@ let build = function build(brief, o = {}) {
       // scored down (tools/tophug.js hugOfMap), so one of the other seeds that uses the section's height wins
       const hug = c.ok ? PROF.time("seed scores", () => require("./tophug.js").hugOfMap(z.map, c.route, s.mode)) : { penalty: 0 };
       if (hug.penalty) console.log(`   s${s.i} seed ${seed}: flies the top quarter ${Math.round(hug.top * 100)}% of the way, ${Math.round(hug.used * 8)}/8 heights (-${hug.penalty})`);
+      // NO FLOOR OR ROOF PLAY (Evgeni 2026-12-02 on GDLM 103: "way too much room on the ground for a ship, it could just slide all
+      // the way ... we are not good with floors and roof play. just always structure"; g061): a flying seed whose route rests on one
+      // surface (the ground, the map's roof, a block) for over 0.4 s is scored down, over 0.6 s below every seed that doesn't
+      const ride = c.ok ? require("./nakedsurf.js").ridesOfMap(z.map, c.route, s.mode) : { longest: 0 };
+      const rideP = ride.longest > 0.6 ? 1000 + Math.round(200 * ride.longest) : ride.longest > 0.4 ? Math.round(300 * (ride.longest - 0.4)) : 0;
+      if (rideP) console.log(`   s${s.i} seed ${seed}: rides a floor / roof ${ride.longest} s (-${rideP})`);
       // A GOOD GENERATION (Evgeni 2026-11-30: balanced spider / ball moves, not much on the ground, all heights, reverse
       // portals / orbs / dashes for interest, no low-cps parts, no long stretch without gameplay): tools/genscore.js, the one
       // score every best-of-N adds; its terms are logged so a pick can be read
@@ -786,7 +797,7 @@ let build = function build(brief, o = {}) {
       const nx = secs[si + 1], nr = c.ok && nx && nx.type !== "entrance" && brief.match !== false ? entryRange(nx.type, nx.speed) : null, xq = c.ok && c.route && c.route.length ? Math.round(c.route[c.route.length - 1][1]) : null;
       const outBy = nr && xq != null ? Math.max(0, nr.lo - xq, xq - nr.hi) : 0, seamOut = 10 * Math.max(0, outBy - 1);
       if (seamOut) console.log(`   s${s.i} seed ${seed}: leaves at row ${xq}, ${outBy} rows from where a ${nx.type} can come in (${nr.lo}-${nr.hi}) (-${seamOut})`);
-      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
+      const score = c.ok ? -seam - seamOut + 100 + Math.round(gs.score) - hug.penalty - rideP - Math.round((s.mode === "wave" ? 180 : 60) * ff.share) - open - under + c.presses - Math.round(30 * empty) - dead - narrow - emptyC - sparse - 8 * lazy - 40 * spam - Math.round(Math.max(0, floor - cpsOf(c)) * 20) - Math.round(Math.max(0, cpsOf(c) * (CPS_W[s.mode] || 1) - floor * CPS_CEIL) * 30) - (c.tight && c.tight[0] && c.tight[0].ms < 60 ? 50 : 0) - Math.round(around * 300) - needPen : -1;
       if (around > 0.05) console.log(`   s${s.i} seed ${seed}: the solve flies around the structure for ${Math.round(around * 100)}% of the way`);
       console.log(`   s${s.i} ${s.type} seed ${seed}: ` + (c.ok ? `solves, ${c.presses} presses, ${c.label}${c.tight[0] ? ", tightest " + c.tight[0].ms + " ms" : ""}` : `no (${c.why} at col ${c.dieCol})`));
       // WHY SEEDS ARE THROWN (Evgeni 2026-12-01: "if the generation is bad and we keep thowing it will not converge if we dont
@@ -795,7 +806,7 @@ let build = function build(brief, o = {}) {
       try { const terms = [], add = (name, v) => { if (v) terms.push({ name, v: typeof v === "number" ? +v.toFixed(2) : v }); };
         if (!c.ok) add("fail", String(c.why || "?")); add("empty ends", empty > 0.2 && empty); add("too easy", under); add("narrow corridor", narrow); add("empty corridor", emptyC); add("lazy slide", lazy);
         add("facing spikes", (pz.lines || []).some(l => /pointing into a platform -> taken out/.test(l)) && 1); add("slide blocked", (pz.lines || []).filter(l => /spike on the (release|hold) slide/.test(l)).length);
-        add("top hug", hug.penalty); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
+        add("top hug", hug.penalty); add("floor ride", rideP); add("flat flight", ff.share > 0.1 && ff.share); add("seam in", seam); add("seam out", seamOut); add("spam", spam); add("flies around", around > 0.05 && around);
         add("low cps", c.ok && cpsOf(c) < floor && floor - cpsOf(c)); add("sparse", sparse); add("wave too open", open); add("tight", c.ok && c.tight && c.tight[0] && c.tight[0].ms < 60 && c.tight[0].ms); if (nd) for (const [k, v] of Object.entries(nd.n)) add("needs " + k, v);
         require("./genreject.js").record({ level: brief.name || null, sec: s.i, type: s.type, mode: s.mode, tier: gt || tier, seed, k, ok: !!c.ok, score, terms }); } catch (e) {}
       if (!best || score > best.score) best = { z, c, seed, score, tier, kk: k, gen: gArgs };
@@ -928,11 +939,14 @@ let build = function build(brief, o = {}) {
         // the start mark: a soft dot over the spot the gameplay starts at, a small caret under it pointing down at the way in
         // ... only where the player lands on a way in: a flying mode has none, and a caret over open air reads as a jump mark with
         // nothing to jump (Evgeni 2026-12-01, TowerOfSkill v22 floor 3's ship, a screenshot)
-        if (!BANDED.has(mode)) {
+        // OFF since Evgeni 2026-12-02 on GDLM 103 283.4: "dont know what this marker is" (g065): a mark that reads as nothing is
+        // clutter; the settle and the camera ahead show the new place. brief.startMark: true = back on
+        if (!BANDED.has(mode) && brief.startMark === true) {
         extra.push([1764, c0, entry + 1, { group: ARRIVE_G, ch: 1011, dy: 8, props: { 32: "0.8" } }]);
         extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]); }
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
+    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(best.gen ? { gen: best.gen } : {}) });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
@@ -1410,11 +1424,34 @@ if (require.main === module) {
     module.exports._onlyAvoid = avoidOld;
     if (opt("--seed") != null) for (const si of ONLY) PINS[si] = { seed: +opt("--seed"), kk: 0, tier: null };   // --seed N: the named section(s) from that seed
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
-  build = (b, o) => { o = Object.assign({ pins: PINS }, o); if (ONLY) { const av = new Set(o.avoid || []); for (const x of module.exports._onlyAvoid) av.add(x); o.avoid = av; }
+  // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
+  // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked
+  // (local/typebuild_resume/<key>.jsonl: the call's number, the section, its pin -- seed, place in the seed loop, tier, the
+  // width / entry it was generated at), with the leads the run started from. The same command again (same brief, same
+  // arguments) replays the journal: each build call pins the sections that call had accepted, so they come out as before from
+  // one seed (their checks cache hits, generated with any generator code), and searches only from the section in progress.
+  // A run that ends cleanly deletes its journal; --fresh ignores and replaces it.
+  const RES = (() => { if (a.includes("--dry")) return null;
+    const dir = path.join(ROOT, "local", "typebuild_resume"), key = require("crypto").createHash("sha1").update(fs.readFileSync(a[0], "utf8") + "\0" + a.filter(x => x !== "--fresh").join(" ")).digest("hex").slice(0, 16);
+    const file = path.join(dir, key + ".jsonl"), calls = {}; let head = null;
+    if (!a.includes("--fresh")) try { for (const l of fs.readFileSync(file, "utf8").split("\n")) { if (!l) continue; const j = JSON.parse(l);
+      if (j.head) head = j; else (calls[j.call] = calls[j.call] || {})[j.si] = j.pin; } } catch (e) { /* none */ }
+    const n = Object.values(calls).reduce((x, c) => x + Object.keys(c).length, 0);
+    if (head && n) console.log(`resume: ${n} section(s) of ${Object.keys(calls).length} build call(s) from the run that stopped (${path.relative(ROOT, file)}, started ${head.at})`);
+    else { head = null; try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, ""); } catch (e) {} }
+    return { file, calls, head, n: 0, put: o => { try { fs.appendFileSync(file, JSON.stringify(o) + "\n"); } catch (e) {} } }; })();
+  process.on("exit", code => { if (RES && code === 0) try { fs.unlinkSync(RES.file); } catch (e) {} });
+  build = (b, o) => { o = Object.assign({ pins: PINS }, o);
+    if (RES) { const call = RES.n++, got = RES.calls[call];
+      if (got) o.pins = Object.assign({}, got, o.pins || {});
+      o.journal = (si, pin) => RES.put({ call, si, pin }); }
+    if (ONLY) { const av = new Set(o.avoid || []); for (const x of module.exports._onlyAvoid) av.add(x); o.avoid = av; }
     const t0 = Date.now(), r = build0(b, o); runs.push({ t0, label: o.first ? "first build" : o.window === false ? "align pass" : o.label || "knob build", r }); return r; };
   const leadsFile = path.join(ROOT, brief.out.replace(/\.json$/, ".leads.json"));
   let saved = null, savedLate = {};
   if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
+  if (RES && RES.head) { saved = RES.head.pre || null; savedLate = RES.head.late || {}; }
+  else if (RES) RES.put({ head: true, at: new Date().toISOString(), pre: saved, late: savedLate });
   if (saved) console.log(`align: starting from the last build's leads (${path.relative(ROOT, leadsFile)}: ${Object.entries(saved).map(([k, v]) => "s" + k + " " + v).join(", ")})`);
   // THE TIMING KNOB ONCE (Evgeni 2026-11-30, "1,2"): the align passes build with it off, then one build on the kept leads
   // tunes the chosen seeds (every check of that build is cached from the passes but the knob's)
@@ -1568,7 +1605,12 @@ if (require.main === module) {
       else { console.log(`   reroll not kept (${p2 ? p2.blocks + (PATCH ? " patched blocks" : " would-be patches") + " against " + patch.blocks : "it does not clear"}): the first build back`);
         fs.writeFileSync(out, keepTxt); fs.writeFileSync(out.replace(/\.json$/, ".map.txt"), keepMap.join("\n") + "\n"); remake("make back (reroll not kept)"); avoidAll.delete(secs[0].seed); patch.bySection[secs[0].i].blocks = 0; } }
     patchRow = PATCH ? { blocks: patch.blocks, hazards: patch.hazards, removed: patch.removed } : { blocks: 0, hazards: 0, removed: 0, needs: patch.found || 0, needsInSections: patch.blocks };
-    if (ONLY && !a.includes("--checks")) {   // a section swap: the level is ready now, its report comes after
+    // THE LEVEL FIRST, THE JUDGE AFTER (Evgeni 2026-12-02, "what takes so long": the checks were ~8 of a 93 min build, run before
+    // anyone could see the level): it goes into the viewer (wip put, the live folder) the moment make is done, every build, and
+    // the checks run in the background (--checks waits for them, as before)
+    if (brief.session !== false) try { const wp = require("child_process").spawnSync(process.execPath, [path.join(ROOT, "tools", "wip.js"), "put", lv, "--session", brief.session || "typebuild", "--note", `built ${new Date().toISOString().slice(0, 16)} UTC${ONLY ? ", sections " + [...ONLY].join(",") : ""}; judge in the background`], { cwd: ROOT, encoding: "utf8", windowsHide: true });
+      console.log((wp.stdout || "").split("\n").filter(l => /^(wip|live):/.test(l)).join("\n") || ("wip put: " + (wp.stderr || "").slice(0, 200))); } catch (e) { console.log("wip put failed: " + e.message); }
+    if (!a.includes("--checks")) {   // the level is ready now, its report comes after
       const logDir = path.join(ROOT, "local", "logs", "typebuild_checks"); fs.mkdirSync(logDir, { recursive: true });
       const lf = path.join(logDir, PB + ".log"), fd = fs.openSync(lf, "w");
       require("child_process").spawn(process.execPath, [path.join(ROOT, "tools", "typebuild.js"), a[0], "--checks-only"], { cwd: ROOT, detached: true, stdio: ["ignore", fd, fd], windowsHide: true }).unref();
