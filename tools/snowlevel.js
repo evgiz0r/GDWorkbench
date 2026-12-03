@@ -66,6 +66,7 @@ function emptySpec(room) {
   const O = [], col = u => LEAD + Math.round(u * SC), B = (c, r) => O.push(["block", c, r]);
   const ev = [["Ball hike", "ball portal", -2, 80, 5], ["Robot stunt", "robot portal", 81, 160, 5], ["Wave slalom", "wave portal", 162, 232, 8],
     ["Bank carve", "cube portal", 233, 320, 5], ["Classic ball", "ball portal", 321, 382, 3]];
+  O.push(["slope", col(-2) - 2, 0]);   // the cube walks up onto the first floor, no jump into the step (Evgeni 2026-12-03)
   for (const [name, portal, u0, u1, rows] of ev) { const top = rows + room + 1;
     // free mode (portal key 111): no invisible band, the drawn floor and roof are the walls; the camera zooms out to show them
     const free = /ball|wave|ship|ufo|spider|swing/.test(portal), z = Math.min(1, +(300 / ((top + 1) * 30)).toFixed(2));
