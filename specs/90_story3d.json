@@ -156,7 +156,7 @@
   "tv": [
    46
   ],
-  "innerFrom": 73.191,
+  "innerFrom": 69.362,
   "end": 61,
   "shoes": [
    47.95,
@@ -220,7 +220,7 @@
    "ease": 0.8,
    "pan": "auto",
    "panSecs": 0.9,
-   "end": 72.191,
+   "end": 68.362,
    "bpm": 141.012,
    "t0": 0.2826,
    "yLock": 60.550000000000004,
@@ -231,7 +231,7 @@
    },
    "mini": {
     "from": 62.701,
-    "to": 67.45,
+    "to": 67.25,
     "spikes": [
      63.75,
      64.8,
@@ -247,15 +247,15 @@
    "zoomIn": [
     62.551,
     "full",
-    4.6
+    4.45
    ],
    "zoomOut": [
-    68.35,
+    67,
     1,
-    1.1
+    0.9
    ]
   },
-  "endAll": 73.191,
+  "endAll": 69.362,
   "tvCoin": {
    "g": 9052
   }
@@ -464,11 +464,11 @@
     "say": "the little level plays on the computer's own screen, the room fading round it"
    },
    {
-    "t": 67.05,
+    "t": 66.85,
     "say": "the screen zoomed to fill the view, centred"
    },
    {
-    "t": 70.69,
+    "t": 66.86,
     "say": "out of the wave: confetti, then GD's own level complete"
    }
   ]
@@ -3682,7 +3682,7 @@
   ],
   [
    "block",
-   750,
+   710,
    6
   ],
   [

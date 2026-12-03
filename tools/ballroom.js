@@ -534,7 +534,10 @@ function build(ctx, o) {
           const st = hole.stand, cy0 = R.y0 + m - st.chin, f0 = st.y - 3, f1 = st.y + 3;
           plate(R.x0 - BX, R.x0, f0 - BY, R.y1 + BY); plate(R.x1, R.x1 + BX, f0 - BY, R.y1 + BY); plate(R.x0, R.x1, R.y1, R.y1 + BY); plate(R.x0, R.x1, f0 - BY, f0);
           plate(R.x0, st.x - 22, f0, f1); plate(st.x + 22, R.x1, f0, f1); plate(R.x0, st.x - 5, f1, cy0); plate(st.x + 5, R.x1, f1, cy0);
-          add([T.alpha(X(tf), gF, 1, df)]); }
+          add([T.alpha(X(tf), gF, 1, df)]);
+          // the dark round the monitor never outlasts the zoom (2026-12-03: the pull back showed a small YOU WIN in a black room as
+          // the level's last picture, under GD's level complete): it fades out with the pull back, so the room is lit again at the end
+          if (FIN.zoomOut) add([T.alpha(X(FIN.zoomOut[0]), gF, 0, FIN.zoomOut[2])]); }
         if (FIN.zoomIn && FIN.zoomIn[1] === "full") { const fw = hole.x1 - hole.x0 + 2 * hole.mb, fh = hole.y1 - hole.y0 + 2 * hole.mb;
           const zf = Math.min(3, 0.94 * 570 / fw, 0.94 * 320 / fh); build.genie.zoom = +zf.toFixed(2);
           add([T.zoomE(X(FIN.zoomIn[0]), zf, FIN.zoomIn[2], 2)]); }
