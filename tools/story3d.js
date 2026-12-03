@@ -104,15 +104,20 @@ for (let r = 0; r <= 9; r++) put("normal gravity", 60.72, r);
 // and GD's own level complete.
 const BPS = 60 / 141.012, beatAt = t => 0.2826 + Math.ceil((t - 0.2826) / BPS - 1e-6) * BPS;
 const GENIE = { t0: 60.95, entry: 61.70, in: 61.70 + 2 * BPS };   // the bolt forms, the song's entry (the stream starts), the bolt is in
-const MINI = { from: +(GENIE.in + 0.15).toFixed(3), to: 67.45, spikes: [63.75, 64.8, 65.85, 66.9], sc: 0.27 };   // very easy: 4 single spikes 1 s apart
+const SPK = [63.75, 64.8, 65.85, 66.9];   // very easy: 4 single spikes 1 s apart
+// round 20 (2026-12-03, Evgeni's screenshot of the uploaded ending: a small YOU WIN monitor in a black room): the play ends at the
+// last spike and the level ends ~1.3 s later (make.js's 2% tail), so the win comes 0.35 s after it, the camera pulls back at
+// once and the room comes back lit round the monitor (ballroom.js: the dark plates fade out with the pull back) -- never a
+// black ending (tools/endscene.js BLACK, dark-cover rule)
+const MINI = { from: +(GENIE.in + 0.15).toFixed(3), to: +(SPK[SPK.length - 1] + 0.35).toFixed(3), spikes: SPK, sc: 0.27 };
 for (const t of MINI.spikes) put("spike", t, 0);
 // round 13b (Evgeni: "there is no gdworkboard sign"): at the zoom's end (3) the camera-locked sign sat off screen (GD zooms locked
 // deco about the view's centre, so the top-right corner is pushed out), so after the win the camera pulls back to 1 and the
 // sign comes in its usual place over the dark room, with the little screen still showing YOU WIN in the middle
-const END = +beatAt(MINI.to + 4.6).toFixed(3);       // the win, a pull back, then 3.4 s of the sign, ending on a beat
+const END = +beatAt(MINI.to + 1.0).toFixed(3);       // the win, the pull back with the room lit again, the sign; ending on a beat
 ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END,
   bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
-  fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", 4.6], zoomOut: [+(MINI.to + 0.9).toFixed(3), 1, 1.1] };
+  fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", +(SPK[SPK.length - 1] + 0.1 - GENIE.in).toFixed(2)], zoomOut: [+(SPK[SPK.length - 1] + 0.1).toFixed(3), 1, 0.9] };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
 o.push(["block", col(END), 6]);
 

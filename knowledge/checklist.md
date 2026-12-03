@@ -73,6 +73,10 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   maybe just let auto continue. i dont like this empty 5 seconds on the floor endings"; a general rule): the gameplay (or the
   auto) runs to the level's last second, the quiet signature over it; never a black or empty ending. Checked: `tools/autocheck.js`
   STILL ENDING (auto levels, > 1.5 s), judge.js "flat ending" (levels with a route); autobeat's run-out is 2 blocks by default.
+- [ ] **No dark cover at the end** (2026-12-03, HouseAdventure's uploaded ending: a small YOU WIN monitor in a black room): a fade
+  to dark round the focus (a monitor, a door) fades back before the end, so the last picture is the place, lit. Checked:
+  `tools/endscene.js` BLACK (60%+ of the last view near black, 25 points over the level); ballroom.js fades its plates out with
+  the pull back.
 - [ ] **A sign stays long enough to read** (Evgeni 2026-11-30 on GDLM 93 v2: 'the note "this has to be good..." doesnt stay
   for enough time to read in vision'): readable for 1.5 s + 0.55 s a word, riding with the camera so it never scrolls away.
   Done by `tools/levelsigns.js` (readHold) for every sign; checked by `tools/loosetext.js` SHORT / LOOSE (rules.js "text").
