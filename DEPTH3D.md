@@ -571,3 +571,8 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).
 - The start gate is a small hut over the lane the player starts on, with a sign above it showing a ball ("it looks like he sneaks
   on the side of the gate. make a smaller gate just in the bottom for him ... a textbox above it, with clear ball drawing").
+- Round 4 (Evgeni 2026-12-03): the 3D camera higher (TILT 0.17: "the path goes off screen bit too fast"); the start gate fixed
+  at the start (it rode the view's left edge: "the gate is stuck during gameplay"); seen from above, every portal is a small
+  gate like the start gate at its own place across the run, in its colour and named ("the gravity and the normal portals, in
+  the size of the first gate"); the robot plays across the run like ball / wave ("the robot view which is actually on the z
+  axes"), the ship stays side-on ("with ship we are back to the 2d play ... back to x-y").
