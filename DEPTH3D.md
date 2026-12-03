@@ -574,5 +574,8 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - Round 4 (Evgeni 2026-12-03): the 3D camera higher (TILT 0.17: "the path goes off screen bit too fast"); the start gate fixed
   at the start (it rode the view's left edge: "the gate is stuck during gameplay"); seen from above, every portal is a small
   gate like the start gate at its own place across the run, in its colour and named ("the gravity and the normal portals, in
-  the size of the first gate"); the robot plays across the run like ball / wave ("the robot view which is actually on the z
-  axes"), the ship stays side-on ("with ship we are back to the 2d play ... back to x-y").
+  the size of the first gate"); the ship flies across the run seen from above (x-y, the snow plane), the robot jumps in real
+  height (z) ("i wan the robot on the Z , and ship on the X Y"); a ship's along-run blocks are slide cushions (it slides block
+  faces by itself). Side-on sections have a track: a groomed lane with rails and a dashed centre line, the path drawn at the
+  player's feet on it and every hazard standing on it ("remember how we put a path in the house adventure ... the hazards
+  should be on there").
