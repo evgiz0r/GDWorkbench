@@ -46,7 +46,11 @@ const inside = (q, side, h, a = 0) => side === "N" ? [q[0], q[3] - a - h, q[2], 
 const FLIP = { N: "S", S: "N", E: "W", W: "E" }, SIDES = ["N", "S", "E", "W"];
 // the open edges of a structure as lines (zero-width strips at the edge), in world units
 const edgeLines = (st, side) => D.edges(st.S, side, 0.01).map(q => side === "N" ? [q[0], q[3], q[2], q[3]] : side === "S" ? [q[0], q[1], q[2], q[1]]
-  : side === "E" ? [q[2], q[1], q[2], q[3]] : [q[0], q[1], q[0], q[3]]).map(q => [q[0] + st.ox, q[1] + st.oy, q[2] + st.ox, q[3] + st.oy]);
+  : side === "E" ? [q[2], q[1], q[2], q[3]] : [q[0], q[1], q[0], q[3]]).map(q => [q[0] + st.ox, q[1] + st.oy, q[2] + st.ox, q[3] + st.oy])
+  // a bottom edge standing on the ground is no edge: the body goes on into the floor. Its halo (lifted over the blocks by
+  // make.js's blend fix) drew a lit line across every structure at ground level (Evgeni 2026-12-03, decobook th-p5 / th-p11:
+  // "this line in the middle ... we like the structures clean with their patterns"; tools/edgeglow.js GROUND checks it)
+  .filter(q => !(side === "S" && q[1] <= 0.5));
 
 // C: the design's channels; L: the light channels {hot, soft, wash, dark} (blending, set in the header)
 const STYLES = {
