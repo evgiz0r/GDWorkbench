@@ -3605,6 +3605,12 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
       if (!(LC2 && r.presses && r.planOk)) { r.sawsFixed = (r.sawsFixed || 0) + 1; break; }
       const log = console.log; console.log = () => {}; let ok = false; try { ok = LC2.planCheck(Object.assign({ key }, r)).ok; } finally { console.log = log; }
       if (ok) { r.sawsFixed = (r.sawsFixed || 0) + 1; break; } r.map = old; } }
+  // NO RIDE ON A BARE FLOOR OR ROOF (Evgeni 2026-12-03 on layout lab 1: "if we gonna ride on the roof, or ground ... shift the
+  // view, so we see the structure below, and there is one ... we can just increase height and have more room for the ground";
+  // GENERATOR_ISSUES g076): a flying piece whose planned path slides along GD's own ground or the band's invisible roof gets
+  // a structure there -- the piece raised a row onto a block floor, a block roof over the ride -- kept when the plan still
+  // clears; opts.cover === false = off. tools/rides.js measures it; r.rideCover = what was added, r.bareRides = rides left
+  if (LC2 && r.map && opts.cover !== false) coverRides(key, r, LC2);
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
@@ -3681,7 +3687,58 @@ function shipEdgeCells(map, m = 2) { const H = map.length, W = map[0].length, at
     if (edge) out.push([c, r]); }
   return out; }
 const PRIORITY = { hanging: 0.2 };
-module.exports = { hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+// RIDES (tools/rides.js, here so the page has it too): per column of the path the side the player touches; a run of columns
+// on one side is a ride. BARE = GD's own ground under the map (y ~ 0) or the band's invisible roof over it (y ~ H - 1), with
+// no structure: 2+ columns of that is a bare ride; a ride on a block / slope longer than o.max (3) columns is a plain ride
+const RIDE_FLY = new Set(["ship", "wave", "swing", "ufo"]), RIDE_SOLID = "#:", RIDE_SLOPE = "/\\7r";
+function ridesOf(map, pth, o = {}) {
+  // a wave slides a slope at its own 45 degrees: that is its flight, not a ride (only flat block faces count for it)
+  const SL = o.mode === "wave" ? "" : RIDE_SLOPE;
+  const H = map.length, W = map[0].length, at = (c, r) => (r < 0 || r >= H || c < 0 || c >= W) ? "" : map[H - 1 - r][c];
+  const EPS = o.eps ?? 0.12, from = o.from ?? 2, to = W - (o.tail ?? 2), max = o.max ?? 3;   // the first 2 columns (the run-up) and the last 2 (the way out: the join takes the player on) left out
+  const side = new Map();
+  for (const [x, y] of pth || []) { const c = Math.round(x); if (c < from || c >= to) continue;
+    const r = Math.round(y), fr = y - r; let s = "";
+    const below = at(c, r - 1), above = at(c, r + 1), here = at(c, r);
+    if (y < EPS) s = "bare floor"; else if (y > H - 1 - EPS) s = "bare roof";
+    else if ((RIDE_SOLID.includes(below) && below && fr < EPS && fr > -EPS) || (SL && SL.includes(here) && here) || (SL && SL.includes(below) && below && fr < 0.5)) s = "floor";
+    else if ((RIDE_SOLID.includes(above) && above && fr > -EPS && fr < EPS) || (SL && SL.includes(above) && above && fr > -0.5)) s = "roof";
+    const k = side.get(c) || {}; k[s || "free"] = (k[s || "free"] || 0) + 1; side.set(c, k); }
+  const cols = [...side.keys()].sort((a, b) => a - b), lab = c => { const k = side.get(c); let best = "", n = k.free || 0; for (const q of ["bare floor", "bare roof", "floor", "roof"]) if ((k[q] || 0) > n) { best = q; n = k[q]; } return best; };
+  const rides = []; let cur = null, on = 0;
+  for (const c of cols) { const s = lab(c); if (s) on++;
+    if (s && cur && cur.side === s && c - cur.c1 <= 1) cur.c1 = c; else { if (cur) rides.push(cur); cur = s ? { c0: c, c1: c, side: s } : null; } }
+  if (cur) rides.push(cur);
+  const long = rides.filter(q => q.c1 - q.c0 + 1 > (q.side.startsWith("bare") ? (o.maxBare ?? 1) : max));
+  return { rides: long, bare: long.filter(q => q.side.startsWith("bare")).length, longest: rides.reduce((a, q) => Math.max(a, q.c1 - q.c0 + 1), 0), share: cols.length ? +(on / cols.length).toFixed(2) : 0 };
+}
+// the cover: a bare floor ride -> the whole piece a row up on a block floor (the path, presses unchanged: columns); a bare roof
+// ride -> a block row over the map above the ride (+-2 columns); both tried, then each alone; kept when the plan still clears
+function coverRides(key, r, LC2) {
+  if (!r.map || !r.path || !r.presses || !r.planOk || r.dual || !RIDE_FLY.has(r.mode)) return;
+  const q = ridesOf(r.map, r.path, { mode: r.mode }); if (!q.bare) return;
+  const W = r.map[0].length, roofs = q.rides.filter(x => x.side === "bare roof"), floors = q.rides.filter(x => x.side === "bare floor");
+  const build = (roof, floor) => { let m = r.map.slice(), path = r.path;
+    if (roof && roofs.length) { const top = Array(W).fill("."); for (const x of roofs) for (let c = Math.max(0, x.c0 - 2); c <= Math.min(W - 1, x.c1 + 2); c++) top[c] = "#"; m = [top.join("")].concat(m); }
+    if (floor && floors.length) { m = m.concat(["#".repeat(W)]); path = path.map(([c, y, ...rest]) => [c, +(y + 1).toFixed(2), ...rest]); }
+    // a wave dies sliding on a block face without GD's D block (CLAUDE.md Calibration): D tiles in the cells it slides through
+    if (r.mode === "wave") { const H = m.length, g = m.map(l => [...l]), put = (c, q) => { if (c >= 0 && c < W && q >= 0 && q < H && g[H - 1 - q][c] === ".") g[H - 1 - q][c] = "D"; };
+      for (const x of (roof ? roofs : []).concat(floor ? floors : [])) for (let c = x.c0 - 1; c <= x.c1 + 1; c++) put(c, x.side === "bare roof" ? H - 2 : 1);
+      // ... and wherever else the path slides on the new floor (the way out on the ground, a dip)
+      for (const [lowS, row] of [[floor && floors.length, 1], [roof && roofs.length, H - 2]]) { if (!lowS) continue;
+        const cs = path.filter(([, y]) => row === 1 ? y < 1.3 : y > H - 2.3).map(([c]) => c).sort((a, b) => a - b);
+        for (let i = 0; i < cs.length; i++) { const a = Math.floor(cs[i]), b = i + 1 < cs.length && cs[i + 1] - cs[i] < 1.2 ? Math.ceil(cs[i + 1]) : Math.ceil(cs[i]); for (let c = a; c <= b; c++) put(c, row); } }
+      m = g.map(l => l.join("")); }
+    return { m, path }; };
+  const tries = [[true, true], [true, false], [false, true]].filter(([a, b]) => (a && roofs.length) || (b && floors.length));
+  for (const [roof, floor] of tries) { const t = build(roof, floor); if (t.m === r.map) continue;
+    const log = console.log; console.log = () => {}; let c = null; try { c = LC2.planCheck(Object.assign({}, r, { key, map: t.m, path: t.path })); } catch (e) { c = null; } finally { console.log = log; }
+    if (!c || !c.ok) continue;
+    const path = c.path && c.path.length ? c.path : t.path, left = ridesOf(t.m, path, { mode: r.mode });
+    if (left.bare >= q.bare) continue;
+    r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
+  r.bareRides = q.bare; }
+module.exports = { ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
