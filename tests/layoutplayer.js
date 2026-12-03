@@ -51,7 +51,8 @@ check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gamep
     if (d) for (let c = 1; c < 30; c++) o = LP.core.place(GD, o, "dblock", c * 30 + 15, 105);
     return { o, P: LP.core.prepare(GD, { objects: o }, [{ tick: 1, type: "press" }]) }; };
   const a = run(false), b = run(true);
-  check(b.o.filter(o => o.id === 1755).length === 58 && b.o.filter(o => o.id === 1).length === 29, "slide tool: a D tile on each block's free top and bottom, the blocks kept");
+  check(b.o.filter(o => o.id === 1755).length === 58 && b.o.filter(o => o.id === 1).length === 29, "slide block over blocks: a D tile on each block's free top and bottom, the blocks kept");
+  { const e = LP.core.place(GD, [], "dblock", 315, 105); check(e.filter(o => o.id === 1).length === 1 && e.filter(o => o.id === 1755).length === 2, "slide block on empty space: a block + a D tile above and below"); }
   check(a.P.run.deaths.length > 0 && b.P.run.deaths.length === 0, `slide tool: the wave dies on the bare block bottoms (${a.P.run.deaths.length}) and slides on the armed ones (0)`); }
 const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
 check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");

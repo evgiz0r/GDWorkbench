@@ -569,3 +569,5 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
   in a WAVE run a block is a red / white crash board with ice teeth (it kills: "clear you can die on the walls"), a block face with a
   slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).
+- The start gate is a small hut over the lane the player starts on, with a sign above it showing a ball ("it looks like he sneaks
+  on the side of the gate. make a smaller gate just in the bottom for him ... a textbox above it, with clear ball drawing").
