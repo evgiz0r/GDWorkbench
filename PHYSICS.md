@@ -1055,6 +1055,19 @@ Lab v11 log (2026-11-26, same folder, 1057 steps): now matches every tick to the
   vy < -4, a guess inside GDLM 67's band (~-6 dies, ~-1.7 lives; section "Upside-down cube and the ground")
   (`GDLM_FLIP_GROUND=old`).
 
+## A dead hold: a press a ball used up is no hold (2026-12-03, measured; the demon ladder)
+
+GD keeps the held button as m_jumpBuffered (+0x98d). Only a press sets it; a ball's tap, a spider's teleport, a ring taken as
+a ball / swing / spider (and a spider orb in any mode) clear it while the button stays down (gdsolver's port of
+PlayerObject::update and ringJump, `holdDead`). So a press held from a ball into a cube does not make the cube jump when it
+lands, and a ship / wave / swing entered on it reads "released", until the button is let go and pressed again.
+Seen in the game: The Hell origin (community 29386981), probe run 1642 (2026-12-03): a ball press at tick 1628 held through a
+cube portal; the upside-down cube landed under a slab at step 1728 and SAT (vy 0) where the sim jumped at once, then rode
+into a hanging spike. In the sim since then: lib/physics.js `HOLD_DEAD` (`s.hDead`, part of the solver's state keys),
+`GDLM_HOLDDEAD=0` = the old rule. Checked: `tools/probeagree.js` over every probe log through a ball / spider / swing / ufo
+stretch (98 from the start): 1 more attempt ends on the game's step (an xStep run), none fewer; tests/tas_progress.js
+unchanged; `node tests/hold_dead.js`.
+
 ## A cube falling past a slope's foot hits the block (2026-11-28, measured)
 Evgeni's GDLM auto theme hellgate attempts (probe logs, steps 1607-1614 and 4201): a cube falling into a pit beside a rising
 45-degree slope (1338 on a block, foot 13-15 units over the cube's feet, the foot point still short of the slope) is NOT

@@ -92,6 +92,9 @@ specific generation, or feedback on specific generator. All collapsible and orga
   its speed (the replayer gets `speedName`); lib/combo.js `buildN` reads `z.speed` (a ratio of 1x's blocks a second), puts
   a speed-portal column one column before the section and counts ticks through the speed changes from where the player's
   box touches the portal (counting from the column put presses ~2 ticks late at 2x). Mini is not in any generator yet.
+- Tap to explain (Evgeni 2026-12-03 on a mark: "Idk what im looking at"): a plain tap on the layout says, under it, what is
+  there: the section or join, the objects within a block by name, a blocker and why, a planned press, where the plan dies,
+  or "empty space".
 - 📍 mark on the layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): `📍 mark: on`
   then a tap pins a note at that spot (time from the path), saved as the viewer's own mark (db `marks`, same fields plus
   `view: "layout"`, sent by the same 📨). The viewer stays folded.
