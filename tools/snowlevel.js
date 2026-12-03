@@ -11,6 +11,9 @@
 //       from a to a + sl * length, its shards spikes on the top / bottom wall.
 //     Bank carve (cube): ice = 1 or 2 ground spikes.  Classic ball (ball): the grid cells as they are (ceiling row 3).
 //   Writes specs/snow_games.json; then `node tools/make.js specs/snow_games.json` solves it.
+//   --empty [--room 3]: the same run with no obstacles, only a block floor and roof along every event and its portals, each
+//     corridor `room` rows taller (Evgeni 2026-12-03: "give me an empty layout, just surrounded by bricks from both sides, and
+//     the portals. give like 3 more bricks space for the gameplay") -> specs/snow_games_empty.json, to draw his own in the editor.
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
@@ -55,7 +58,21 @@ function spec(L) {
   return { name: "Snow Games", title: "GDLM Snow Games", desc: "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r, with Claude",
     speed: "1x", objects: O };
 }
-(async () => { const f = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : null;
+// the empty run: the events' spans and corridor heights as spec() lays them out (ball 5 rows, robot / cube 5, wave 8, classic
+// ball 3), each + room, a block floor at row 0 under the play and a block roof over it; portals at their columns
+function emptySpec(room) {
+  const O = [], col = u => LEAD + Math.round(u * SC), B = (c, r) => O.push(["block", c, r]);
+  const ev = [["Ball hike", "ball portal", -2, 80, 5], ["Robot stunt", "robot portal", 81, 160, 5], ["Wave slalom", "wave portal", 162, 232, 8],
+    ["Bank carve", "cube portal", 233, 320, 5], ["Classic ball", "ball portal", 321, 382, 3]];
+  for (const [name, portal, u0, u1, rows] of ev) { const top = rows + room + 1;
+    O.push("// " + name + ": rows 1-" + (top - 1) + " free"); O.push([portal, col(u0) - 1, 2]);
+    for (let c = col(u0) - 1; c < col(u1); c++) { B(c, 0); B(c, top); } }
+  return { name: "Snow Games empty", title: "GDLM Snow Games empty", desc: "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r, with Claude",
+    speed: "1x", objects: O };
+}
+(async () => { if (process.argv.includes("--empty")) { const sp = emptySpec(+arg("--room", 3)), out = path.join(ROOT, "specs", "snow_games_empty.json");
+    fs.writeFileSync(out, JSON.stringify(sp, null, 1)); console.log(`${path.relative(ROOT, out)}: ${sp.objects.length} objects`); return; }
+  const f = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : null;
   const L = f ? JSON.parse(fs.readFileSync(f, "utf8")) : await sketchLayout();
   const sp = spec(L), out = path.join(ROOT, "specs", "snow_games.json");
   fs.writeFileSync(out, JSON.stringify(sp, null, 1)); console.log(`${path.relative(ROOT, out)}: ${sp.objects.length} objects from ${L.ob.length} obstacles + ${L.cells.length} cells`);
