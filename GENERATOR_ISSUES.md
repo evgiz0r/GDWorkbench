@@ -129,7 +129,7 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 96. [thrown] spam -- 0: 0% of 14216 seeds; flappy 3%, wave 1%, fly 1%
 97. [thrown] empty corridor -- 0: 0% of 14216 seeds; fly 0%
 ```
-(2026-12-03 00:58 UTC, `node tools/genissues.js write`)
+(2026-12-03 00:59 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after
