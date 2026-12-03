@@ -20,7 +20,7 @@ if (require.main === module) require("./heavy.js").claim();
 const probe = require("./probe.js"), { GD } = require("./io.js"), { levelOf } = require("./shoot.js");
 const dir = opt("--dir", probe.defaultDir()), last = +opt("--last", 0), filt = opt("--level", null);
 const tag = Object.keys(process.env).filter(k => k.startsWith("GDLM_") && !/HEAVY|LOCK|PIN/.test(k)).sort().map(k => k + "=" + process.env[k]).join(",") || "base";
-const out = opt("--out", path.join(__dirname, "..", "local", "probeagree", tag.replace(/[^\w=,.-]/g, "_") + ".jsonl"));
+const out = opt("--out", path.join(process.cwd(), "local", "probeagree", tag.replace(/[^\w=,.-]/g, "_") + ".jsonl"));
 fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, "");
 let fl = probe.files(dir); if (last) fl = fl.slice(-last);
 const cache = new Map(); let n = 0, agree = 0, skip = 0;
