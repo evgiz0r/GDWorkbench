@@ -578,4 +578,7 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   height (z) ("i wan the robot on the Z , and ship on the X Y"); a ship's along-run blocks are slide cushions (it slides block
   faces by itself). Side-on sections have a track: a groomed lane with rails and a dashed centre line, the path drawn at the
   player's feet on it and every hazard standing on it ("remember how we put a path in the house adventure ... the hazards
-  should be on there").
+  should be on there"). The track runs ON the blocks the path stands on, a strip per column at that block's top with a riser
+  between heights ("the track should go "on" the blocks not stay on the ground"); the player, the hazards (bold red spikes)
+  and the path are drawn over the see-through slabs, so nothing on a block top is hidden in the next block ("hazards should
+  be visible if they are on the top", "the robot is jumping wierd inside the blocks").
