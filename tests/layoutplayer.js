@@ -45,6 +45,14 @@ check(LP.core.place(GD, o1, "spike", 465, 135).filter(o => o.x === 465 && o.y ==
   check(a7 && a7.rot === 180, "attach: a spike 2 rows under a roof (nearer than the floor) hangs");
   check(a2 && a2.rot === 0, "attach: a spike nearer the floor than the roof stands"); }
 check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gameplay object goes");
+// the 🧊 slide tool: a D block (1755) on a block's free top / bottom; the wave held into those bottoms slides instead of dying
+{ const S = o => Object.assign({ rot: 0, flipX: false, flipY: false, props: {} }, o); const run = d => { let o = [S({ id: 660, x: 45, y: 15 })];
+    for (let c = 1; c < 30; c++) o.push(S({ id: 1, x: c * 30 + 15, y: 105 }));
+    if (d) for (let c = 1; c < 30; c++) o = LP.core.place(GD, o, "dblock", c * 30 + 15, 105);
+    return { o, P: LP.core.prepare(GD, { objects: o }, [{ tick: 1, type: "press" }]) }; };
+  const a = run(false), b = run(true);
+  check(b.o.filter(o => o.id === 1755).length === 58 && b.o.filter(o => o.id === 1).length === 29, "slide tool: a D tile on each block's free top and bottom, the blocks kept");
+  check(a.P.run.deaths.length > 0 && b.P.run.deaths.length === 0, `slide tool: the wave dies on the bare block bottoms (${a.P.run.deaths.length}) and slides on the armed ones (0)`); }
 const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
 check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");
 check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(s => /not solved/.test(s)), "describe: an unsolved spot says so");
