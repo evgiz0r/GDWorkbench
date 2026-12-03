@@ -1048,6 +1048,11 @@ The viewer draws moving objects where they start.
   ready page `node tools/layoutpage.js <level.gdlvl | layouts.json>`. It builds on request, never autoplays, plays through
   unsolved spots, and has the path, 📍 marks with ✓ done / 🗑, ✏ grid edits with a re-check, and 🎮 you play. Never a new canvas,
   replay or marks UI: add what is missing to the player. LAYOUTPLAYER.md; `node tests/layoutplayer.js`.
+- **Never wipe his work in progress on a page: a republish or a refresh restores it** (Evgeni 2026-12-03, for every session: "we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui"): a layout
+  edit, the moment and the view, marks, typed notes, the last generated combo. The layout player keeps every edit per page key +
+  layout id on the device at once and in db `lpwork`, and puts it back on load ("your edits are back"); only his ↺ discard drops
+  it. A page never regenerates or reloads a layout over his work on load. A page with its own state keeps it the same way
+  (localStorage + db). LAYOUTPLAYER.md "Work in progress"; `node tests/layoutplayer.js` (edit, reload, the edit is back).
 - **No native dialogs in the viewer pages** (alert / confirm / prompt): the app's built-in browser and the phone page's
   frame suppress them, so the button just did nothing. Use the viewer's notice(), askNote(), showMap();
   `node tests/no_dialogs.js` checks.

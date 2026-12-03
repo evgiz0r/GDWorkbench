@@ -59,7 +59,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   function list() { $("lpPick").innerHTML = L.map((e, i) => `<option value="${i}">${esc(e.name)}${e.level || e.gdlvl ? "" : " (not built yet)"}</option>`).join(""); $("lpSum").textContent = L.length + " layout" + (L.length === 1 ? "" : "s"); }
   async function open(i) { i = Math.max(0, Math.min(L.length - 1, i | 0)); VIEW.pick = i; saveView(); $("lpPick").value = String(i); const e = L[i]; if (!e) return;
     if (!e.level && !e.gdlvl && e.ask) e.build = null;   // a layout not built yet: Claude builds it (the 🔨 button below)
-    await lp.load(e); note(); $("lpKeep").disabled = true; $("lpEdSum").textContent = "none"; askBtn(e); }
+    await lp.load(e); note(); const ed = lp.state.edited; $("lpKeep").disabled = !ed; $("lpEdSum").textContent = ed ? "your edits are back, not kept yet" : "none"; askBtn(e); }
   function askBtn(e) { let b = $("lpAsk"); if (!(e && !e.level && !e.gdlvl && e.ask)) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("button"); b.id = "lpAsk"; b.title = "asks Claude to build this layout"; $("lpSum").after(b); }
     b.textContent = "🔨 ask Claude to build it"; b.onclick = async () => { const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
@@ -83,6 +83,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     $("lpSendSt").textContent = await lp.sendMarks(nt ? `📝 note on ${e.name}: ${nt}` : ""); };
   // edits: kept in db collection "layouts" for Claude, and Claude is told
   lp.on("edit", () => { $("lpKeep").disabled = false; $("lpEdSum").textContent = "edited, not kept yet"; });
+  lp.on("discard", () => { $("lpKeep").disabled = true; $("lpEdSum").textContent = "none (dropped)"; });
   lp.on("marks", () => {});
   $("lpKeep").onclick = async () => { const e = L[VIEW.pick], st = lp.state, lv = lp.levelString(), id = (e.name + "-edit-" + Date.now().toString(36)).replace(/[^\w.-]+/g, "_"); DB = await dbP;
     if (!DB) { $("lpKeepSt").textContent = "not kept: no database on this page"; return; }

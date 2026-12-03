@@ -68,6 +68,10 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   all the time. i want something like the viewer but not that heavy and akward for layout playing ( build when reuiqred,
   playback , path , marks ) each thread invents on its own"): `lib/layoutplayer.js` in a page, or `tools/layoutpage.js` as a
   page. Missing a feature -> add it to the player. LAYOUTPLAYER.md. [checked: `tests/layoutplayer.js`]
+- **Never wipe his work on a republish or refresh** (2026-12-03: "we never refresh a working on layout forever and ever we will
+  somehow avoid breaking the user working with the ui"): edits, the moment, the view, marks, notes and the last combo come back
+  after every reload; nothing regenerates on load; only his own ↺ discard drops an edit. LAYOUTPLAYER.md "Work in progress".
+  [checked: `tests/layoutplayer.js` for the player and the lab]
 - **The level stays in view while browsing a list** (2026-12-03: "as i go scroll down the video stays up"): a page that pairs the viewer with a long list puts the list in its own scrolling panel (a right column on a wide screen, a sheet under the level on a phone), never under the level in the page's scroll. Example: tools/decobook_page.html `#db2`.
 
 ## Messages

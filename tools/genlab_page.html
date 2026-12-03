@@ -286,7 +286,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
   lp.on("marks", m => { $("glMkSum").textContent = m && m.length ? m.length + " on this layout" : ""; });
   $("glMkSend").onclick = async () => { $("glMkSt").textContent = "sending…"; $("glMkSt").textContent = await lp.sendMarks(""); };
   let LOADED;
-  function drawLayout() { if (LOADED !== CUR) { LOADED = CUR; lp.load(CUR && CUR.c ? { name: CUR.name, file: CUR.file, level: CUR.levelStr, events: CUR.c.events } : null); return; } lp.draw(); }
+  function drawLayout() { if (LOADED !== CUR) { LOADED = CUR; lp.load(CUR && CUR.c ? { name: CUR.name, workId: CUR.key, file: CUR.file, level: CUR.levelStr, events: CUR.c.events } : null); return; } lp.draw(); }
   // a tap on a section picks it for feedback
   lp.on("tap", p => { if (p.tool !== "look" || !CUR || !CUR.c) return; pickPart(CUR.c.secs.findIndex(q => p.x >= q.x0 * 30 && p.x < q.x1 * 30)); });
   // what a tap says (Evgeni 2026-12-03 on a lab mark: "Idk what im looking at"): the section or join, a blocker and why (the

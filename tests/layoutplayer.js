@@ -67,6 +67,19 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       s = await p.evaluate(() => ({ e: LP.state.edited, key: LP.state.run.deaths.length + ":" + LP.levelString().length, keep: !document.getElementById("lpKeep").disabled }));
       check(s.e && s.key !== before && s.keep, `${tag} ✏ edit: a placed block re-checks the plan, 💾 keep lights up`);
+      // work in progress survives a reload / republish (Evgeni 2026-12-03: "we never refresh a working on layout forever")
+      await p.evaluate(() => LP.seek(3)); await p.waitForTimeout(1300);
+      const kept = await p.evaluate(() => LP.levelString());
+      await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(800);
+      s = await p.evaluate(() => ({ e: LP.state.edited, lv: LP.levelString(), t: LP.state.t, disc: !document.querySelector('[data-a="discard"]').hidden, keep: !document.getElementById("lpKeep").disabled }));
+      check(s.e && s.lv === kept && s.disc && s.keep, `${tag} a reload brings the edit back (edited, ↺ discard shown, 💾 keep lit)`);
+      check(Math.abs(s.t - 3) < 0.05, `${tag} a reload keeps the moment (${s.t.toFixed(2)} s)`);
+      await p.click('[data-a="discard"]'); await p.waitForTimeout(400);
+      s = await p.evaluate(() => ({ e: LP.state.edited, lv: LP.levelString() }));
+      check(!s.e && s.lv !== kept, `${tag} ↺ discard drops the edit`);
+      await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(500);
+      check(!(await p.evaluate(() => LP.state.edited)), `${tag} after ↺ discard a reload stays as built`);
+      await p.evaluate(() => LP.setTool("edit")); await p.selectOption('[data-r="edT"]', "block"); await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check(!(await p.evaluate(() => LP.state.edited)), `${tag} ↶ undo`);
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });

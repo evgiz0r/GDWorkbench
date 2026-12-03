@@ -5,7 +5,7 @@
 // the solutions cache, else none: the page plays it as a ghost through every unsolved spot), a JSON {name, level, events}
 // or a list of them, or {name, ask: "..."} for a layout not built yet (the page shows 🔨 ask Claude to build it).
 // Out: <dir>/index.html + lib/*.js + layouts.js + publish.json (the Artifact call: file_path, root, files, capabilities).
-// Marks go to db collection "marks" (the viewer's fields, view: "layout"), notes to "layoutnotes", kept edits to "layouts".
+// Marks go to db collection "marks" (the viewer's fields, view: "layout"), notes to "layoutnotes", kept edits to "layouts", edits in progress to "lpwork" (restored on every load).
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");

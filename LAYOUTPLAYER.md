@@ -78,3 +78,22 @@ lib/, layouts.js and publish.json (the Artifact call, with `db` + `comments`). A
 - Edits change gameplay objects only; deco is not drawn.
 - `runThrough`'s resume is a guess at "just past the spot" (forward up to 12 blocks, up / down up to 6 rows). A spot it cannot
   pass ends the run there (`done: false`).
+
+## Work in progress survives every republish and refresh
+
+Evgeni 2026-12-03, for every session: "from now on and forever in all sessions we never refresh a working on layout forever
+and ever we will somehow avoid breaking the user working with the ui".
+
+- Every ✏ edit (and ↶ undo, and a 🧭 path on an edited layout) is saved within ~0.6 s: on the device (localStorage
+  `lp:work:<id>`) and in the page's db collection `lpwork` (doc id `<mount key>__<entry.workId | id | name>`), with the edited
+  level string, the events, the moment `t` and the view. The moment and the view alone are saved on the device as he moves.
+- `load(entry)` looks the work up (the newer of device and db) and puts it back: the edited layout, "edited", the moment and
+  the view; the info line says "your edits are back (HH:MM)". A page that loads entries must give each a stable, unique
+  `workId` (or `id` / unique `name`): the lab passes its combo's key.
+- Only his **↺ discard my edits** (shown while edited) drops it (`discardWork()`; the page hears `on("discard")`).
+  `clearWork()` exists for a page that must drop it itself; 💾 keep does NOT clear it, he goes on looking at his edit.
+- `mount(el, {keepWork: false})` turns it off (tests only); `{work: store}` swaps the store, `{workCol}` the collection.
+- Pages: never generate or rebuild on load (the lab restores its last combos and waits for ⚡); keep page state (folds, tab,
+  scroll, typed notes) per viewer as PREFERENCES.md says.
+- Test: `node tests/layoutplayer.js` (an edit, a reload: the same level, edited, the same moment, ↺ discard shown; discard; reload as built).
+
