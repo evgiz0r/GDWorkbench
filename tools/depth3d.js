@@ -335,6 +335,12 @@ function build(st, ctx, o = {}) {
   const pre = o.joinIn ? (o.preview != null ? o.preview : 3) : 0;
   const xL = xOfT(st.tL - pre), xH = xOfT(st.tL), xOut = xOfT(t1 + 0.1), place = (q) => [q[0] + xL, q[1]];
   const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCube = ctx.hideAtStart(ctx.group()), gSh = ctx.hideAtStart(ctx.group());
+  // the real orbs and pads stay in the run but are never drawn (Evgeni 2026-12-03, HouseAdventure: "some yellow pad not hidden
+  // just flashing in the screen" -- make.js's play-on-top lift had put the real pads over the cover): a group at alpha 0 from the
+  // first tick; their stand-ins are what the player sees (tools/playtop.js skips never-drawn objects, throughCover checks)
+  const gReal = ctx.hideAtStart(ctx.group());
+  for (const r of st.real) if (r.kind === "orb" || r.kind === "pad") { const q = r.o; q.props = q.props || {};
+    const gs = String(q.props[57] || "").split(".").filter(Boolean); if (!gs.includes(String(gReal))) gs.push(String(gReal)); q.props[57] = gs.join("."); }
   const Sx = (u, v, h = 0) => place(st.S(u, v, h));
   const W = st.S.bind(null), Sw = (u, v, h) => { const p = W(u, v, h); return [p[0] + xL, p[1]]; };
   const stw = Object.assign({}, st, { S: Sw });                       // the station drawn at world x (xL = the camera then)

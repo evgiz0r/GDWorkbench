@@ -55,6 +55,8 @@
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
+//   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
+//                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   island motion   a floating strip of blocks left out of the board-wide light pattern while the structures round it move (tools/islandmotion.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
@@ -193,6 +195,7 @@ function rulesOf(file, opts = {}) {
   try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
   try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
+  try { add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)); } catch (e) { add("machinery shows", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
   try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }

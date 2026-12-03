@@ -19,6 +19,7 @@ const ROOT = path.join(__dirname, "..");
 const TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.6, extreme: 0.7 };   // tools/typebuild.js
 const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };                       // tools/typebuild.js
+const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 };      // tools/typebuild.js
 const HIDDEN = ["dual", "dash"];   // dual: two players (combo.js joins one); dash: "draw here", no generator of its own
 
 function types() {
@@ -70,7 +71,7 @@ function build(o = {}) {
   for (const f of ["scenejoin.js", "planreplay.js", "combo.js"]) { fs.copyFileSync(path.join(ROOT, "lib", f), path.join(out, "lib", f)); pub.files["lib/" + f] = "lib/" + f; }
   fs.writeFileSync(path.join(out, "sectiongen.js"), "// built by tools/genlab.js (tools/pagebundle.js) -- do not edit\n" + require("./pagebundle.js").sectionGen());
   pub.files["sectiongen.js"] = "sectiongen.js";
-  const data = { at: new Date().toISOString(), types: types(), tiers: TIERS, blockShare: BLOCK_SHARE, quickFlip: QUICK_FLIP, health: health() };
+  const data = { at: new Date().toISOString(), types: types(), tiers: TIERS, blockShare: BLOCK_SHARE, quickFlip: QUICK_FLIP, orbRate: ORB_RATE, health: health() };
   fs.writeFileSync(path.join(out, "data.json"), JSON.stringify(data)); pub.files["data.json"] = "data.json";
   let html = fs.readFileSync(path.join(out, "index.html"), "utf8");
   for (let i = 2; i < 20; i++) html = html.replace(`<script src="levels_${i}.js"></script>\n`, "").replace(`<script src="levels_${i}.js"></script>`, "");
@@ -85,7 +86,7 @@ function build(o = {}) {
   fs.writeFileSync(path.join(out, "publish.json"), JSON.stringify(pub, null, 1));
   return { out, pub, data };
 }
-module.exports = { build, health, types, BLOCK_SHARE, QUICK_FLIP };
+module.exports = { build, health, types, BLOCK_SHARE, QUICK_FLIP, ORB_RATE };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

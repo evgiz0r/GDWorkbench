@@ -92,7 +92,7 @@ function redress(objects, only) {
   const n = poor.length; for (let i = objects.length - 1; i >= 0; i--) if (!SD.kindOf(objects[i].id) && drop.has(keyOf(objects[i]))) objects.splice(i, 1);
   objects.push(...add); return n;
 }
-module.exports = { check, dress, redress };
+module.exports = { check, dress, redress, hiddenGroups, hiddenChannels };
 if (require.main === module) {
   const a = process.argv.slice(2), files = a.filter(x => x.endsWith(".gdlvl"));
   if (!files.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }

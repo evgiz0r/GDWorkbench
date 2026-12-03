@@ -154,7 +154,7 @@ taps.push(14.46); taps.sort((a, b) => a - b);
 // gets its route from the solver; the tables keep these)
 
 const spec = {
-  name: "GDLM 90 cat and tv", title: "HouseAdventure GDWB",
+  name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure GDWB",
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
