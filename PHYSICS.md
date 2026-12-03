@@ -1107,7 +1107,8 @@ From GD 2.2081's decompile (local/src/GD-2.2081-Decompiled) while looking at the
   down < vy < up in the player's sense; the clamp runs only when it is false). The sim cleared it at up <= hi, so a flier
   falling past the cap was clamped at once. MEASURED: Amethyst's probe run (attempt 1689), step 212: a spider that took a red
   pad entered a UFO upside down at 6.64 and kept gaining (7.42 ten ticks on); with the fix the sim matches every tick and dies
-  on the game's step 294 (was 297). `GDLM_ACCELWIN=old` = the old rule.
+  on the game's step 294 (was 297). `GDLM_ACCELWIN=old` = the old rule. Checked with the red / black orb change below on
+  every probe log (`tools/probeagree.js --all`, 286 attempts): 126 end where the game did (was 125: Amethyst), none fewer.
 - **Red and black orbs set the exemption** (ringJump: RedJumpRing, the drop), as the red pad does; the other orbs do not
   (the CAP_BOOST measurement above stands for the yellow orb). `GDLM_RINGACC=0` = none. knowledge/orb_modes.json refreshed:
   red orb in a ship up 72 (was 48), black orb down 91 (was 27), in a UFO red up 63, black down 124.
