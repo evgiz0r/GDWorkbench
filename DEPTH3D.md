@@ -489,3 +489,20 @@ bit", wave "needs more room between targets", "bit more down"): ball gravity 9 l
 a steady forward roll, no fake hop; snow kickers that throw (ball: over a log on its side; event 4 "Kicker run", a skier
 cube, replaces the ship glide); wave gates 6-7.5 blocks apart and 0.46 of the lane wide; the slope turned 31 degrees down
 (was 20), perspective PK 0.32.
+
+### Round 4 (2026-12-03): banks instead of kickers, a winding run, a scrub bar
+Evgeni: ramps were passed through ("i go through them"), the play sat in the middle, the wave hugged the centre; "we could
+'hike' around, using a slope ... that would avoid the akward jumping". What changed in `sketches/snow_games.html`:
+- **No kickers.** The run's sides are snow banks (`surf(u,v)`): the ball hikes across and rolls up the other bank, around
+  bars and hikers that stick out from one side; cones in the middle forbid crossing there. The ball's course is planned
+  first (flip list -> its path in the same physics -> bars where the path is not), the watch bot only replays the flips.
+- **The near bank stays low** (0.5 vs 1.2 far): in this view a surface rising toward the camera faster than 0.75 per block
+  faces away and vanishes (screen y = -0.75 v - h). Rule for any 3D bank / slope toward the viewer.
+- **The run winds** (`cR(u)`, `hw(u)`) under a fixed camera, so the play moves round the screen like the cube on
+  HouseAdventure's tables; the robot and skier follow their own lines inside it; the skier carves up the banks at turns.
+- Robot: platforms to land on, then tall towers you can only clear from them. Wave: wide gates on alternating sides
+  (zigzag with hysteresis, not a dither round the gate centre), slanted chutes it slides along (shallow, never straight).
+- Long things (bars, chute rails, gate panels) are cut into short pieces, each sorted on its own: one sort key for a long
+  object drew it over the player (his ramp screenshot).
+- A scrub bar seeks anywhere (the bot replays up to that point, ~2k steps, instant). Bot: 0 deaths over the whole run;
+  no presses dies in every event.
