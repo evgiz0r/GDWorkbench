@@ -212,6 +212,7 @@ without a burst in a numbered level (the depth lab has one).
 | A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
 | The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
 | Portals, orbs and pads draw over every block and deco piece | `tools/playtop.js` (rules.js "play on top"; make.js lifts them) |
+| ...except the machinery a scene hides: a real orb / pad / portal behind a 3D stand-in is never drawn (an alpha-0 group from the first tick), never lifted over the cover (Evgeni 2026-12-03, HouseAdventure: "some yellow pad not hidden just flashing") | `tools/playtop.js` throughCover (rules.js "machinery shows"); depth3d hides its real orbs / pads; playtop skips never-drawn objects |
 | Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |
