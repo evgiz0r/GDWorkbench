@@ -123,3 +123,13 @@ slot keeps the uploaded version until he says to update it.
 - typebuild's joins (walked portals, abrupt switches) and its cube-ud section: owned by the typebuild thread.
 - How auto and an animation part join gameplay inside one level: the end of the gameplay part has to hand the player to the
   auto part on the move, and the auto part has to clear with no press and no secret way (tools/autocheck.js).
+
+## GDLM 103 / Tower 102 relayout: on hold (2026-12-03)
+
+Evgeni 2026-12-03: wait for the generator fixes (free clicks, robot, portal after the last click, gravity pairs, difficulty
+as input), then relayout Hellgate 103 (`node tools/typebuild.js briefs/103_hellgate_full.types.json --run --jobs 4`) and
+Tower 102 (`node tools/towerlab.js --side faces --floors5 --slots 3,4,5 --bars 12 --seed 202 --reuse-song --name "GDLM 102
+tower regen" --out levels/gdlm_102_tower_regen.gdlvl`). His 2026-12-02 marks are issues g061-g065 (GENERATOR_ISSUES.md);
+still open from them: reverse play in long sections (g063), flat 5-block corridor ends at joins (g064), no-click time across
+joins (JOIN_GAP_S 1.2 not holding: 1.6-4.3 s seen on 103b). After the relayout: nakedsurf, clickdensity, freeclick, judge,
+then reply on his phone-viewer marks thread. Tower 102 rebuilt 2026-12-03 (naked floor 0.97 s) is in the viewer.
