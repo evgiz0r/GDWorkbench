@@ -1356,8 +1356,10 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
   // PD: the press comes at least this long after the landing (columns; 0.25 = 6 ticks; by tier, 0.4 easy to 0.2 harder), so every hop has a window to press
   // in and the plan has room for the real game's landing tick (the page lands within ~2 ticks of the sim)
   const PD = o.pd ?? mix(0.4, 0.2);   // easy waits longer: a wider window
+  const BOUND = o.bound ?? true, D = typeof o.tier === "number" ? o.tier : (TIERS[o.tier] ?? 0.2),
+    GX = o.gx ?? 1.0, D0 = o.tier0 ?? D, WAYW = () => o.wayW ?? (!BOUND ? 1 : D0 < 0.5 ? 4 : D0 < 1.1 ? 3 : D0 < 1.3 ? (R.chance(0.5) ? 2 : 3) : 2);   // by the tier as asked (the ease scales the rest)
   let ell = -PD;   // on the platform the cube can press anywhere: the plan presses at its last column
-  for (let c = SP0 + 3; c <= lastC + 2; c += step, k++) { step = 3;
+  for (let c = SP0 + 3; c <= lastC + 2; c += step, k++) { step = 3; const afterTurn = turn;   // a way the cube falls onto from a flip (guard())
     {
       if (turn) { turn = false; h = up ? Math.min(H - 2, h + DU) : Math.max(1, h - DU); ell = (ways[ways.length - 1].e - prevC) + (o.gOff ?? 1) - 0.41 + 2.9 - (c - prevC); }
       else { // a hop toward the turn: +1 at most 3 times running (measured: a 4th +1 from a 1-wide block lands past the
@@ -1367,11 +1369,22 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
         run = hop === 1 ? run + 1 : 0;
         const h0 = h; h = up ? Math.max(turnLo, h - hop) : Math.min(turnHi, h + hop);
         const L = (AIR[String(clamp(Math.abs(h - h0) * Math.sign(up ? h0 - h : h - h0), -2, 2))] ?? 4.46) + 0.2;
-        while (ell + PD + L - (c - prevC) > 1.3) c++;   // out of reach 3 on: the column goes on until a press PD after the landing lands on it
-        ell = Math.max(-0.3, ell + PD + L - (c - prevC)); } }
+        if (BOUND) { // NO FREE JUMP (Evgeni 2026-12-02/03, layout labs 2 / 4 / 10: "too free jump", "some clicks have timings some
+          // completely free"): GD jumps on landing while the button is held, so a hop a jump AT the landing still makes is
+          // open on its early side. Each way block gets a guard, a small saw over its first column (h + 3; guard() below): a
+          // jump at the landing rises into it, so the press comes once the cube has walked past it (GX columns in) and the window
+          // runs from there to the block's edge -- its width set by the block's width by tier (WAYW: 3 columns easy / normal,
+          // 2 hard / harder, 1-2 insane, 1 extreme; measured with tools/freeclicks.js). The next column is spaced for that press.
+          const xp = Math.max(ell + PD, GX); while (xp + L - (c - prevC) > 1.3) c++; ell = Math.max(-0.3, xp + L - (c - prevC)); }
+        else { while (ell + PD + L - (c - prevC) > 1.3) c++;   // out of reach 3 on: the column goes on until a press PD after the landing lands on it
+          ell = Math.max(-0.3, ell + PD + L - (c - prevC)); } } }
     if (c > lastC + 2) break;
     lastWay = c;
     const mid = c > W / 4 && c < 3 * W / 4, way = { c, e: c, h, up }; ways.push(way); prevC = c; prevW = 0;
+    { const wB = WAYW() + (afterTurn && BOUND ? 1 : 0); for (let j = 1; j < wB; j++) G.put(c + j, h, "#"); way.e = c + wB - 1; step = Math.max(step, wB + 2); }
+    const guard = () => { if (!BOUND) return; const gr = up ? h - 2 : h + 3, ch = up ? "s" : "q";   // a small saw over the block's first column, clear of a cube on it (Fix Radius: 27 units)
+      // a way the cube falls onto from a flip: the saw a column on (it comes up past the first) and the block a column wider
+      const gc = afterTurn ? c + 1 : c; if (gr > 0 && gr < H - 1 && gc < W && G.rows()[H - 1 - gr][gc] === ".") G.put(gc, gr, ch); };
     // the lattice; the block right over the way block is left out (head room: a jump from a 1-wide block hits it), the
     // others carry a hazard on the face the player would land on
     for (let r = (h % 3) || 3; r < H - 1; r += 3) { if (r === (up ? h - 3 : h + 3)) continue; G.put(c, r, "#"); if (r === h || o.clean) continue;
@@ -1382,12 +1395,13 @@ function stairPath(o) { const { R, mix, imix, chance, W, H, G, onBeat, entry } =
     if ((up && (h <= turnLo || c >= lastC - 5)) || (!up && h >= turnHi && c <= lastC - 6)) { turned = true; hops = 0; way.turn = true;
       // the cube must be on its feet on the block when it meets the portal: if it lands there late (ell), the block is 2
       // wide and the portal and the next column come a column later
-      const wideT = o.wide || ell > 0.4; if (wideT) { way.e = c + 1; G.put(c + 1, h, "#"); if (!o.wide) step = 4; }
+      const wideT = o.wide || ell > 0.4; if (wideT) { way.e = Math.max(way.e, c + 1); G.put(c + 1, h, "#"); if (!o.wide) step = Math.max(step, 4); }
       G.put(way.e + (o.gOff ?? 1), up ? h - 1 : h + 1, up ? "N" : "G"); turn = true; up = !up; run = o.turnRun ?? 2;
       if (up) turnLo = R.int(low, Math.min(h + DU - 1, low + imix(0, 2))); else turnHi = R.int(Math.max(h - DU + 1, top - imix(0, 2)), top); }
     if (!turned && !turn && k > 0 && c + 5 <= lastC - 6 && R.chance([0, 0, 0.25, 0.6, 0.85][Math.min(4, hops)])) {
-      G.put(c + 1, h, "#"); G.put(c + 2, h, "#"); way.e = c + 2; step = 5; hops = 0; prevW = 2; }
-    else if (!turned) hops++; }
+      G.put(c + 1, h, "#"); G.put(c + 2, h, "#"); way.e = Math.max(way.e, c + 2); step = Math.max(step, 5); hops = 0; prevW = 2; }
+    else if (!turned) hops++;
+    if (!turned) guard(); }
   G.box(Math.min(W - 3, lastWay + 5), W - 1, 0, 1);   // the end platform, 5 on from the last way column (rests shift it)
   ways.push({ c: Math.min(W - 3, lastWay + 5), e: W + 6, h: 1, up: false });
   return { map: G.rows(), mode: "cube", presses: latticePresses(G.rows(), ways, W, H, onBeat, o.gOff ?? 1) }; }
@@ -1433,7 +1447,7 @@ function latticePresses(map, ways, W, H, onBeat, gOff) { const cell = (c, r) => 
     // the end platform (B runs past the section): the jump, or a walk off A, may come down past the section's last column
     if (B.e > W) { const wk = cubeTry(T, haz, land, null, B.c + 8, s0); if (wk.ok) return [];
       for (let x = land - o30 + 0.1; x < A.e + 1.5 - o30; x += dt) { const r = cubeTry(T, haz, land, x, B.c + 8, s0); if (r.ok && r.land != null && r.land >= B.c - 0.6) return [+x.toFixed(4)]; } return null; }
-    const ok = []; for (let x = land - o30 + 0.1; x < A.e + 1.5 - o30; x += dt) { const r = cubeTry(T, haz, land, x, end, s0); if (r.ok && r.land != null && r.land >= B.c - 0.4 && r.land <= B.e + 1.3) ok.push([x, r.land, r.sn]); }
+    const ok = []; for (let x = land - o30 + 0.1; x < A.e + 1.2 - o30; x += dt) { const r = cubeTry(T, haz, land, x, end, s0); if (r.ok && r.land != null && r.land >= B.c - 0.4 && r.land <= B.e + 1.3) ok.push([x, r.land, r.sn]); }
     if (!ok.length) return null;
     // the order tried: the beat in the window (a sixth of a column in from its ends), then the earliest landings first (a
     // chain of 1-wide blocks runs out of room when it lands late), the window's middle as the last resort
@@ -3238,10 +3252,12 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (q && q.map && !q.dual && !q.top && (q.mode === "cube" || q.mode === "robot")) q.map = udCeiling(q.map);
     if (q && q.map && !q.dual && opts.hazPattern !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_HAZPAT === "0")) q.map = hazPattern(q.map, q.path);
     if (opts.corridor && q && q.map && !q.dual) q = corridorStart(q, typeof opts.corridor === "object" ? opts.corridor : {});
-    if (!q.presses || (!LC && !RP)) { r = q; break; }
+    if (!LC && !RP) { r = q; break; }
+    // a seed with no plan after one that has one goes on to the next seed (it once threw away a planned piece whose replay died)
+    if (!q.presses) { if (!r) r = q; continue; }
     let c; if (LC) { const log = console.log; console.log = () => {}; try { c = LC.planCheck(Object.assign({ key }, q)); } finally { console.log = log; } }
     else { try { c = RP(Object.assign({ key }, q)); } catch (e) { c = null; } if (!c || c.err) { r = q; break; } }   // a replayer that can't run: keep the piece as made
-    if (c.ok || !r) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
+    if (c.ok || !r || !r.presses) { r = q; if (c.path && c.path.length) { const own = q.path || [], last = c.path[c.path.length - 1][0];
         // a replay that ends with the level a little before the piece's end (nothing after the last pole) goes on with the
         // planner's own path there, so the drawn path reaches the end (the page reads a short path as a failed generation)
         r.path = c.ok ? c.path.concat(own.filter(p => p[0] > last + 0.1)) : c.path; r.pathFrom = "replay"; } r.planOk = !!c.ok; if (k) r.seedUsed = ok.seed;
