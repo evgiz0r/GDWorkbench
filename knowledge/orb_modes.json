@@ -61,7 +61,7 @@
   },
   "ship": {
    "yellow orb": {
-    "eff": "up 72",
+    "eff": "up 48",
     "dead": null
    },
    "pink orb": {
@@ -69,7 +69,7 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 72",
+    "eff": "up 48",
     "dead": null
    },
    "black orb": {
@@ -97,7 +97,7 @@
     "dead": null
    },
    "yellow pad": {
-    "eff": "up 150",
+    "eff": "up 62",
     "dead": null
    },
    "pink pad": {
@@ -177,7 +177,7 @@
   },
   "ufo": {
    "yellow orb": {
-    "eff": "up 31",
+    "eff": "up 8",
     "dead": null
    },
    "pink orb": {
@@ -185,7 +185,7 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 63",
+    "eff": "up 8",
     "dead": null
    },
    "black orb": {
