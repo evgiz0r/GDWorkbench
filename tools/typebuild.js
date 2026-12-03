@@ -61,6 +61,11 @@ const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.
 // quick flips (sectiongen opts.quickFlip, the orb piece): a blue / green orb's flip lands a column later, so the press must be
 // let go at once (Evgeni 2026-11-30: a short release window is a known difficulty spike); hard+ only, rising with the tier
 const QUICK_FLIP = { hard: 0.25, harder: 0.45, insane: 0.6, extreme: 0.75 };
+// ORB CLICKS (Evgeni 2026-12-02: "the no orb play is really felt"; "any click could be orb, or a click in the air for some kind
+// of orb"; "start with yellow and then blue"): sectiongen opts.orbs = orb clicks asked per 10 columns, opts.orbKinds the kinds.
+// Rated 2.0-2.1 levels have 25 / 28 / 54 / 69 orbs + pads a minute at Easy / Normal / Hard / Harder (knowledge/levels/variety.md);
+// our levels had 0. These ask about half of that as orbs; a piece takes what clears with every orb needed. brief / section `orbs`
+const ORB_RATE = { easy: 0.2, normal: 0.3, hard: 0.45, harder: 0.55, insane: 0.6, extreme: 0.6 }, ORB_KINDS_T = t => t === "easy" ? ["Y"] : ["Y", "B"];
 const TIER_OF = { bridge: "normal", break: "normal", entry: "hard", groove: "hard", build: "harder", drop: "harder" };
 // calm effects only (Evgeni: "no pulses or too flashy effects"), a different one each section by its kind, so sections differ
 // in effects as well as colour and pace ("i want veriaty between sections, in colors/pacing/effects. keeping the same vibe")
@@ -161,10 +166,13 @@ const WAVE_TIER = { normal: "easy", hard: "normal", harder: "normal", extreme: "
 // level's median cost a second, the hardest section of the level): a ship asked at extreme is generated at insane, like the fast
 // flying modes one tier down
 const SHIP_TIER = { extreme: "insane" };
+// a section played upside down outside the click-flip modes (ball / spider / swing flip on every press): built one tier down
+const isReverse = s => !!(s && (s.mode === "cube-ud" || (s.ud && !CLICKFLIP.has(s.mode))));
 const CPS_FLOOR = { easy: 1, normal: 1.2, hard: 1.5, harder: 1.8, insane: 1.9, extreme: 2 };   // insane added 2026-12-01 (it fell back to 1.2)
 // MIN_PPS (Evgeni 2026-12-01 on TowerOfSkill v19: "some sections have almost no clicks" -- 2 presses in 2.8-3.6 s, 0.55-0.72 a
 // second, at hard to insane): the fewest presses a second a section's solve may need for its tier; under it a seed is scored down
 // hard ("sparse"), and towergen tries a floor again at a busier pace. tools/clickdensity.js checks finished levels.
+const DEAD_GAP = { easy: 1.9, normal: 1.5, hard: 1.35, harder: 1.25, insane: 1.15, extreme: 1.05 };   // the longest press-to-press gap inside a section, s
 const MIN_PPS = { easy: 0.5, normal: 0.7, hard: 0.9, harder: 1.05, insane: 1.2, extreme: 1.4 };
 const GATE_DX = 12;   // units between the overlapping portals of one gate (speed, gravity, mode)
 // section types whose portals never move (the path is the only way through: Evgeni 2026-11-30)
@@ -180,6 +188,18 @@ const FLIPS = new Set(["ball", "spider", "wave", "swing", "cube-ud"]), LEAD = 3,
 // (group ARRIVE_G) shows where the gameplay begins. brief.settle: seconds, or false = off. Judged by tools/joinarrival.js.
 const SETTLE_S = 0.25, ARRIVE_G = 7590;
 // D tiles on every floor top / roof bottom around wave portals (see "NO INPUT NEVER KILLS AT A WAVE ENTRY"); g = rows top first
+function fillSlits(g, H, W) {
+  const at = (c, r) => r < 0 ? "#" : r >= H || c < 0 || c >= W ? "." : g[H - 1 - r][c], SOL = "#", BACK = "#^v/\\7r";
+  let n = 0;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { if (at(c, r) !== SOL) continue;
+    for (let w = 1; w <= 2; w++) { if (at(c + w + 1, r) !== SOL) continue; let empty = true;
+      for (let i = 1; i <= w; i++) if (at(c + i, r) !== ".") empty = false; if (!empty) break;
+      let floor = true, ceil = true; for (let i = 1; i <= w; i++) { if (!BACK.includes(at(c + i, r - 1))) floor = false; if (!BACK.includes(at(c + i, r + 1))) ceil = false; }
+      // a ceiling slit over open air is fine for nothing either, but only a floor / ceiling with something behind is a structure
+      if (floor || ceil) { for (let i = 1; i <= w; i++) g[H - 1 - r][c + i] = "#"; n += w; }
+      break; } }
+  return n;
+}
 function waveArm(g, H, W, cols) {
   const at = (c, r) => r < 0 ? "#" : r >= H ? "." : g[H - 1 - r][c], FL = "#/\\", CE = "#7r"; let n = 0;
   for (const pc of cols) { const c0 = Math.max(0, Math.floor(pc) - 5); let reach = 0;
@@ -288,6 +308,29 @@ function runsOf(map, c) {
   return runs;
 }
 // with `row` (where the route of the section before leaves it): the run holding that row, else the nearest one
+// the mode portal's dy (and scale) so the band GD sets from its y (lib/physics.js: floor = max(0, floor((y - B / 2) / 30) * 30))
+// has its floor on the next section's floor: the open run at the next section's first column holding the gate. Kept inside
+// the gate (its box still covers the gate's middle row), else left as it was. -> {dy, scale, moved, floor} | null
+function bandPortalY(map, p, gate, at, dy0, sc0) {
+  const B = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 }[p.mode]; if (!B) return null;
+  const nc = Math.floor(p.next != null ? p.next : p.c + 2), mid = (gate.a + gate.b) / 2, run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid));
+  if (!run) return null;
+  // the run's floor; a run taller than the band keeps the gate inside the band (its rows a block clear of the floor and roof)
+  const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * run.a)) / 30) * 30);
+  const yNow = 30 * at + 15 + dy0, bandNow = Math.max(0, Math.floor((yNow - B / 2) / 30) * 30);
+  // only when the band cuts into the run: its floor over the run's floor, or its roof under a closed run's roof (a band floor
+  // hidden under real blocks, or a roof over them, is harmless and the portal stays where the gate put it)
+  const top = run.b + 1 < map.length ? 30 * (run.b + 1) : Infinity;
+  if (bandNow <= 30 * run.a && (bandNow + B >= top || 30 * run.a + B < top)) return null;
+  if (bandNow === F) return null;
+  const lo = F === 0 ? -Infinity : F + B / 2, hi = F + B / 2 + 29, gy = 30 * mid + 15;
+  for (const sc of [sc0, 1.15, 1.3].filter(x => x >= sc0)) {
+    const reach = 45 * sc - 12;   // the portal's box still over the gate's middle row
+    const y = Math.max(lo, Math.min(hi, Math.max(gy - reach, Math.min(gy + reach, yNow))));
+    if (y >= lo && y <= hi && Math.abs(y - gy) <= reach) return { dy: +(y - 30 * at - 15).toFixed(1), scale: +sc.toFixed(2), moved: +(y - yNow).toFixed(1), floor: F };
+  }
+  return null;
+}
 function gapOf(map, c, row) {
   const H = map.length, runs = runsOf(map, c);
   if (row != null && runs.length) return runs.slice().sort((x, y) => dist(x, row) - dist(y, row))[0];
@@ -569,7 +612,11 @@ let build = function build(brief, o = {}) {
       // the wave eased (Evgeni on GDLM 78 v10: "the wave is a bit too hard and too cps heavy compared to the rest imo. the gravity
       // portals even boost it further making it unbalanced ... need much more space if possible, later we might tighter it"):
       // a tier under the section's (hard at most), a 7-row tunnel, no gravity pair inside
-      const wave = s.type === "wave", gt = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      const wave = s.type === "wave", gt0 = wave ? (WAVE_TIER[tier] || tier) : TYPE_EASE[s.type] ? (DOWN[tier] || tier) : s.mode === "ship" ? (SHIP_TIER[tier] || tier) : tier;
+      // REVERSE PLAY one tier down (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"; the model's REV_K,
+      // lib/difficulty.js, fitted by tools/revfit.js): an upside-down section (s.ud, cube-ud) is generated a tier easier so it
+      // plays at its section's tier, like the fast flying modes; tools/reverseplay.js balance checks the result
+      const gt = isReverse(s) ? (DOWN[gt0] || gt0) : gt0;
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of
@@ -597,7 +644,7 @@ let build = function build(brief, o = {}) {
       // column wider or narrower, 2026-12-01)
       genRaw0 = (W, seed, kk = k, ent = null) => { const z = genRaw00(W, seed, kk, ent);
         if (z && typeof z === "object") Object.defineProperty(z, "genArgs", { value: { W: Math.round(W), ent, kk }, enumerable: false, configurable: true, writable: true }); return z; },
-      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin });
+      genRaw00 = (W, seed, kk = k, ent = null) => { const gopts = Object.assign({ cols: Math.max(16, Math.round(W)), ...(CORR ? { corridor: true } : {}), seed, tier: gt, ...(ent != null ? { entry: ent } : {}), ...(exitAim(kk) != null ? { exit: exitAim(kk) } : {}), ...(kk >= 10 && TALL_OK.has(s.type) ? { rows: TALL_ROWS } : {}), ud: !!s.ud, ...(s.ud && s.mode === "ufo" ? { reverse: true } : {}), beatCols, speed: BPS[s.speed] / BPS["1x"], window: false, blockers: s.blockers ?? brief.blockers ?? BLOCK_SHARE[gt] ?? 0, quickFlip: s.quickFlip ?? brief.quickFlip ?? QUICK_FLIP[gt] ?? 0, orbs: s.orbs ?? brief.orbs ?? ORB_RATE[gt] ?? 0.3, orbKinds: s.orbKinds || brief.orbKinds || ORB_KINDS_T(gt), releaseWin: true }, (s.pace || brief.pace) ? { paceMul: s.pace || brief.pace } : {}, hitsOpt, wave ? { gap: WAVE_GAP + flyRoom, grav: false } : {}, flyRoom && !wave ? { roomAdd: flyRoom } : {}); const z = GC.make(SG, s.type, gopts, { anyCode: !!pin });
         if (z && typeof z === "object" && z.tier == null) Object.defineProperty(z, "tier", { value: gt, enumerable: false, configurable: true, writable: true });   // blockSlide's wall margin by tier
         if (s.mode === "cube-ud" && !z.map.some(l => /G/.test(l))) {   // upside down needs a G portal inside: another flipping type
           for (const k2 of ["my-mwz1637w", "staircase", "closecube"]) { if (k2 === s.type) continue;
@@ -670,18 +717,23 @@ let build = function build(brief, o = {}) {
       // a seed with a press-to-press gap past maxGap (or, as the last section, an empty end past maxTail) is scored under every seed
       // that keeps them, so the floor comes out within its limits on the first try
       const pr = c.ok ? (c.inputs || []).map(q => q[0]).sort((a, b) => a - b) : [], innerGap = pr.length > 1 ? Math.max(...pr.slice(1).map((x, i) => x - pr[i])) / BPS[s.speed] : 0;
-      const overGap = brief.maxGap ? Math.max(0, innerGap - brief.maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
+      // DEFAULTS (Evgeni 2026-12-02 on GDLM 101, 8 marks of "too long without clicks / play", "could start even here": gaps of
+      // 1.5-2.8 s across joins and at section edges, and a 2x cube with 2 presses in 3.3 s): every brief now has a press-to-press cap
+      // (DEAD_GAP by tier), a 0.7 s empty edge cap and a 1.2 s cap across a join, and over them ranks a seed below every seed
+      // inside them (hardDead on unless the brief says false); GENERATOR_ISSUES g042; tools/clickdensity.js GAP / EDGE / JOIN
+      const maxGap = brief.maxGap ?? DEAD_GAP[String(gt || tier || "").toLowerCase()] ?? 1.5, maxEdge = brief.maxEdge ?? 0.7;
+      const overGap = maxGap ? Math.max(0, innerGap - maxGap) : 0, overTail = brief.maxTail && si === secs.length - 1 ? Math.max(0, edges.tail - brief.maxTail) : 0;
       // SHORT CONNECTORS (Evgeni 2026-12-01 on TowerOfSkill v19: "connectors still bit too big. maybe we finish the layout way after
       // the last jump lands"): brief.maxEdge caps every inner section's empty end and empty start after a join, brief.maxAcross the
       // no-click stretch across a join (end + join + start); past them a seed is scored like dead time, so a seed with play up to
       // its edges wins (tools/clickdensity.js reports the gaps across joins on a finished level)
-      const overEdge = brief.maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - brief.maxEdge) + Math.max(0, (prev ? edges.head : 0) - brief.maxEdge) : 0;
+      const overEdge = maxEdge ? Math.max(0, (si < secs.length - 1 ? edges.tail : 0) - maxEdge) + Math.max(0, (prev ? edges.head : 0) - maxEdge) : 0;
       // default 1.6 s (the judge's limit) when the brief gives none (Clubstep v5, 2026-12-01: 7 joins over it, "the transitions are still long")
-      const overAcross = prev ? Math.max(0, across - (brief.maxAcross ?? 1.6)) : 0;
+      const overAcross = prev ? Math.max(0, across - (brief.maxAcross ?? JOIN_GAP_S)) : 0;
       // brief.hardDead (the jumper thread's rule, 2026-12-01: "more than 1.4 s with no click across a join, or more than 0.7 s empty at
       // a section's end"): over a limit ranks a seed below EVERY seed inside them (1000+), not just a step down
-      const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
-      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the caller's limit (gap ${innerGap.toFixed(2)} s / ${brief.maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${brief.maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross}` : ""}) (-${dead})`);
+      const dead = overGap + overTail + overEdge + overAcross > 0 ? (brief.hardDead !== false ? 1000 : 150) + Math.round(100 * (overGap + overTail + overEdge + overAcross)) : 0;
+      if (dead) console.log(`   s${s.i} seed ${seed}: dead time over the limit (gap ${innerGap.toFixed(2)} s / ${maxGap}${overTail ? `, end ${edges.tail.toFixed(2)} s / ${brief.maxTail}` : ""}${overEdge ? `, edges ${edges.head.toFixed(2)} / ${edges.tail.toFixed(2)} s over ${maxEdge}` : ""}${overAcross ? `, ${across.toFixed(2)} s across the join / ${brief.maxAcross ?? JOIN_GAP_S}` : ""}) (-${dead})`);
       // TOO NARROW A CORRIDOR IS NEVER PICKED (2026-12-01: Hellgate v5.17's harder ship came out at 3.3 rows open, its type had
       // missed the corridor rule): a ship / wave seed whose route has less open room than tools/corridorroom.js's ROOM for its tier
       // ranks below every seed that has it (1000+), the same hard reject as dead time
@@ -696,7 +748,7 @@ let build = function build(brief, o = {}) {
       // A WAVE TOO OPEN OR TOO STRAIGHT (Evgeni 2026-12-01 on Clubstep v5: "the wave is meh, its either too straightfly, or the
       // space is too big"): a wave seed whose median room is 2+ rows over its tier's ROOM is scored down 60 a row past that, and
       // its level flight counts three times the other modes' (below)
-      const openW = cr && s.mode === "wave" ? Math.max(0, cr.room - (require("./corridorroom.js").ROOM.wave[require("./corridorroom.js").tierOf(gt || tier)] + 2)) : 0, open = Math.round(60 * openW);
+      const openW = cr && s.mode === "wave" ? Math.max(0, cr.room - (require("./corridorroom.js").ROOM.wave[require("./corridorroom.js").tierOf(gt || tier)] + 2)) : 0, open = openW > 0 ? 1000 + Math.round(60 * openW) : 0;   // a hard reject since Evgeni 2026-12-02 on GDLM 101's wave: "too open" (g044)
       if (open) console.log(`   s${s.i} seed ${seed}: wave too open, ${cr.room} rows (-${open})`);
       if (emptyC) console.log(`   s${s.i} seed ${seed}: corridor too empty, ${thr.toFixed(2)} hazards near the flight per 10 columns (${tier} wants ${thrMin}+) (-${emptyC})`);
       // SPARSE IS A HARD REJECT (Evgeni 2026-12-01, the second time, on Clubstep v5: "some sections have waaaay less clicks than
@@ -849,7 +901,11 @@ let build = function build(brief, o = {}) {
     // cube on the ground, the first section's floor stands rows up -- a start ramp (tools/startramp.js's 45-degree slopes on
     // block columns, walked up with no press) from column 1 to the section's floor at its first columns, then the section
     if (!prev && s.type !== "entrance" && mode === "cube") {
-      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t)).map(q => q.r + 1));
+      // the ramp climbs to the floor the section's own route STARTS on, never over it: an upside-down cube's first columns
+      // also hold its roof, and the highest block there put the ramp on top of the roof (GDLM 101 regen, Evgeni 2026-12-02:
+      // "really bad bug, we skip the gameplay"; GENERATOR_ISSUES g038; tools/startskip.js catches it)
+      const rt0 = best.c && best.c.route, ep0 = rt0 && rt0.find(q => q[0] >= 0), under = ep0 ? ep0[1] + 0.5 : Infinity;
+      const fl = Math.max(0, ...cur.T.filter(q => q.c <= 1 && "#/\\".includes(q.t) && q.r < under).map(q => q.r + 1));
       if (fl > 0) { for (let k = 0; k < fl; k++) { for (let r = 0; r < k; r++) tiles.push({ t: "#", c: col + 1 + k, r }); tiles.push({ t: "/", c: col + 1 + k, r: k }); }
         jn = fl + 1; console.log(`   s0: a ${fl}-row start ramp up to the first section's floor (columns 1-${fl})`); } }
     const c0 = col + jn;
@@ -984,7 +1040,15 @@ let build = function build(brief, o = {}) {
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
       // need to waste spot for the double portal"): speed, gravity and mode portal a few units apart in the wall's column, not
       // a column each (tools/portalwalls.js SPREAD)
-      const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, fx || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
+      // THE BAND WHERE THE NEXT SECTION WANTS IT (Evgeni 2026-12-02 on GDLM 103: "bugs will ball and ground, it hits the spike"):
+      // GD sets a ball / spider / flying band from the mode portal's height alone (floor = y - band / 2, snapped down to the
+      // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
+      // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
+      // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
+      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1)) : null;
+      const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
+      if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
+      const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
       if (p.mode) add(PORTAL[p.mode], 0); if (p.speed) add(SPEEDN[p.speed], p.mode ? dxS : 0); if (p.grav) add(10, p.mode ? -GATE_DX : 0);
       if (F) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
         extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
@@ -1022,6 +1086,10 @@ let build = function build(brief, o = {}) {
   // Check: tools/waveentry.js (report.js; the route let go at each wave entry, or each portal from its whole height)
   const armed = process.env.GDLM_WAVEARM === "0" ? 0 : waveArm(gw, Hw, W, portals.filter(p => p.mode === "wave").map(p => p.c));
   if (armed) console.log(`   wave entries: ${armed} D tiles so a player who lets go lives`);
+  // NO SLITS (Evgeni 2026-12-02 on GDLM 101: "wierd gap in structure, cant fall through. better fill such"): a cell (or two) left
+  // empty between solids of one row, with a solid or a hazard right behind it (under a floor, over a ceiling), is filled -- the
+  // player cannot get into it, so it only reads as a broken structure (sections and joins both made them); tools/holes.js
+  const slits = fillSlits(gw, Hw, W); if (slits) console.log(`   slits: ${slits} one / two-cell gap(s) in a floor or ceiling filled`);
   const mapW = gw.map(l => l.join(""));
   const objects = ["// built by tools/typebuild.js from section types (tools/sectiongen.js)"];
   for (const e of require("./designthemes.js").withOffsets(require("./designthemes.js").sampleOf(mapW), offsets)) objects.push(e);
@@ -1278,7 +1346,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is

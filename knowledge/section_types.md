@@ -231,7 +231,7 @@ type, so a builder can make a new one of any length, synced to the song, and so 
 | flappy bird corridors | ufo | pipes from the floor and the ceiling with a 4-row gap at changing heights | one pipe pair | the gap's height, the spacing | the gap height walks up and down |
 | ball corridors | ball | floors and ceilings at several heights; the ball flips from one to the next | a floor run then a ceiling run | run length, height step | more levels, a spike under each switch |
 | stair path (his) | cube | a lattice of single blocks: many paths in theory, every wrong one blocked by a hazard | a column of blocks 3 apart; each hop up 2 or down 1 | which block of each column stays clear | more columns; the clear route climbs and falls |
-| swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms |
+| swing (his) | swing | round movement: a big up-and-down corridor whose sides are curves, not slopes or blocks | one wave of the path (3 rows up and down, about 18 columns) | amplitude, period, the gap | waves of changing size. Ship can use it too (Evgeni: "the swing ( and the ship in a way, can do big up and down patterns )"). Since 2026-11-28 (GDLM 78): the tall swell from 24 columns on, starting on the ground, the gap at least 5 rows, both saw chains inside the map, a saw curtain every 8 columns from the 16th and whole swells (it leaves at the height it came in; shorter than 60 columns a lower swell), so it is flown inside, never under or over (the old one was flown along the ground under its lower chain). Later the same day, after Evgeni's play ("the swing is way too hard, too tight, way much higher cps needed"): it stays inside its portal's 10-row band with no R movers, the gap 6-7 rows, swells 34-52 columns long: 1.9-2.6 presses a second, tightest 150-250 ms. Since 2026-12-02 (Evgeni on Clubstep GDWB's swing: "too ugly deco and structurling ... not just saws like this"): the same tube drawn as two block walls that follow it, a 45-degree slope wherever the wall steps a row, the faces lined with spikes, small saws on the slopes and a big saw every 7-11 columns as an accent; the deco pass dresses them as structures (`o.wall: "saws"` = the old chains) |
 | dual | the base's (dual) | the dual of one of our types: its piece on the floor half, the same piece upside down on the roof half, the same clicks; some hazards off one side (round 2's own-terrain dual cubes: `base: "cubes"`) | one tap = an obstacle on the floor side, the roof side or both, each side's own kind | which side needs it (`split`), the kind per side (spike, two spikes, pit `pits`, step up / bump / jump down `steps`), the same kind both sides (`same`), the gap to the next tap | more taps, more one-sided ones; later: one path read from both together |
 
 ## Orb and pad sets (a mechanic any type can use)
@@ -1235,3 +1235,49 @@ made it holdable, so it keeps the old one) and closecube (~0.9/s, bounded by its
 mid-air orbs that ADD a press (withOrbs replaces the next ground jump, so it keeps the rate).
 
 **The door contract (TowerOfSkill v15, 2026-11-30).** A floor = a layout between a fixed entrance (the room's floor) and the door at its far end; its brief depends only on its plan, its slot's song part and `plan.seed`, so `towerlab.js --reroll k:n` / `--layouts` regenerate one slot and the others come from the cache. A one-floor swap on the 2-floor Glorious Morning 2 tower: 3.4 min for the whole build (lives, deco, checks included). Reordering floors regenerates both (each layout is synced to its slot's song part). `--out <file>` writes a trial beside the real level.
+
+## Orb clicks in every generator (2026-12-02)
+
+Evgeni: "the no orb play is really felt"; "orbs have a lot of veriaty in general. the pure orb cube is just 1 only orb
+gameplay. in general any click could be orb, or a click in the air for some kind of orb"; "we can start with yellow and then
+blue". Measured first: rated 2.0-2.1 levels have 25 / 28 / 54 / 69 orbs + pads a minute at Easy / Normal / Hard / Harder
+(knowledge/levels/variety.md); Clubstep GDWB and GDLM 101 had 0.
+
+`tools/sectiongen.js` `orbClicks` runs in `make()` after a piece's plan clears, when `opts.orbs` > 0 (orb clicks asked per 10
+columns; `opts.orbKinds`, default `["Y"]`). It walks the planned presses and tries an orb on the path between one press and
+the next (the top of the arc, its far side, the middle) with a tap there; a hold over it is split (let go a little before,
+pressed again at the orb). The later presses stay, or the next tap goes (the orb carries it), or the next press is re-timed
+by up to 1.5 columns. An orb is kept only when: the plan clears, the run stays on the map, the orb is in the open, the piece
+leaves at its old height (the join contract), the plan with the orb tap left out dies, and the same presses with the orb
+gone die (a free orb, or a tap that only re-times a ground jump, is not kept). typebuild asks `ORB_RATE` by tier (0.2 easy
+to 0.6 insane; yellow only at easy, yellow + blue above). Lab: `node tools/orbclicklab.js [--tier T]` ->
+levels/lab/gdlm_orb_clicks_lab.gdlvl with its planned presses. Test `node tests/orbclicks.js`.
+
+What takes orbs today (60 columns, normal + hard, 3 seeds each, asked 0.6): spider 22 (blue), robot 16 (yellow), stair path 13,
+closecube 11 (blue), staircase 9, ufo 5, ship 5. NONE yet: opencube, ball (both), wave, swing, the grounds ship -- an orb's
+throw there lands the run on a spike the plan cannot re-time round; those need the orb in the generator's own plan (the orb
+cube my-mwz2haf0 does it for its arcs). Cost: a piece takes ~0.1-0.5 s more.
+
+**Every way must need the orb (2026-12-02, round 2).** Evgeni on the first lab: "you could just skip that orb, need to check
+that cant skip an orb and path is blocked. seems like it generated the path below and then the orb so both paths are left";
+the ball: "i could skip it and just reverse myself a bit later. need to block a later click here"; the ship: "if you could fly
+there anyway and skip the yellow orb ... the normal flying path has to be somewhat blocked"; the good one: "this is ok, i must
+hit it, and some timing". Measured: 17 of 17 of the first lab's orbs could be skipped by the solver (the plan-only check never
+let it look for another way). Now `orbClicks` `mustHit`: the solver (layoutcheck `check`, no plan) on the piece with the orb
+taken out; while it clears, a hazard goes where its route leaves the orb's path near the orb (a spike on a surface, a saw or a
+short saw wall in the air), kept only while the orb plan still clears and leaves the same way; at most 8 hazards and 7 rounds
+an orb, else no orb there; 6 s of skip solves a piece at most (`GDLM_ORB_MS`; a robot's solve takes ~25 s). `GDLM_ORB_LOOSE=1`
+= the old plan-only check. `tests/orbclicks.js` re-solves every non-robot orb without it.
+
+**Orbs per mode** (the same notes, 5.80 s in the ufo: "this orb does nothing. in the ufo orbs work in order to - not do the
+full ufo jump, maybe red or spider orb, or blue that reverses"): an orb must change the move, not repeat the mode's own tap
+(`ORB_MENU`): in the ufo a yellow becomes a red (a bigger throw); blue stays. No spider orb yet (it has no map letter).
+
+What it costs: far fewer orbs. 48 columns, normal, seeds 1-2, asked 0.6: spider 1-3 a piece (blue, 4-7 hazards each), closecube
+1 (blue, 10-12 hazards: a spike floor under the throw), staircase 0-1, robot 1-2 (5-12 hazards); stair path, ufo and ship NONE
+(the open ship / ufo find a new way round every saw wall; the maze cube's other way stays within a row of the orb's). So in the
+open modes an orb has to be part of the generator's own plan -- a climb or a gap no tap of the mode can do -- not added after.
+That is the next step (gen issues g057-g060).
+
+Next (Evgeni 2026-12-02, queued after the orbs): MINI as a modifier like a speed change, not a mode -- most layouts still play
+in mini, harder (the wave's pattern may differ); a knob on the existing generators with a tier step and sim checks.

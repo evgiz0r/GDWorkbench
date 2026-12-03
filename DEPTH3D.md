@@ -444,3 +444,27 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
 - "the plane we crash, its pure white": a livery on the hit plane (tvscene): red and blue cheat lines, windows, cockpit, engine, tail stripe.
 - "we have 3 gold coins, its common to have grey coins no?": yes -- user coins are silver in GD (bronze until RobTop
   verifies them); the drawn coins are silver now (coinkit `SILVER`). The real coins are user coins 1329 either way.
+
+## Round 16 (Evgeni on round 15 in GD, 2026-12-02)
+
+- "this is what is expected of the TV size? it was smaller before and the picture on the left is not seen" (his frame at 47%,
+  the channel switch at 32.9 s: the grey bars are its planned static). At the TV's zoom 0.7 GD's view is 813 units wide: the
+  TV (734 with its side face) filled ~85% of it and the cat picture hung 189 units past the left edge. Cause: the zoom went
+  0.5 -> 0.7 on 2026-11-30 to lift the ship band in the view (GD never takes the camera under the ground), and nothing checked
+  the set pieces around the TV against GD's view. Now: zoom 0.55 (camY 281 = -10 + 160 / 0.55, the view's bottom on the
+  ground), the picture hung over the TV's left (150 x 110), and tvscene FAILs any set piece (TV, picture, remote hand, the
+  person's head) not whole in GD's view at the TV's zoom -- GD's model from Round 8.3 (centre 0.14 * 569 / z right of the
+  player at the lock, half-width 284.7 / z). The old spec fails it (picture 189, hand 46, head 101 units out). Trade-off: the
+  ship band sits in the lower half of the view again (the view cannot go under the ground); the TV's bezel frames it.
+- "the hand clicking the channel i think is also gone": it was switched off in round 9 ("an arm ... not connected to a
+  body"). Back (`tv.remote`), now with its body: a person in front of the TV at the bottom right, seen from behind (head,
+  hair, shoulders), the arm resting low beside the head; it rises with the remote 1.4 s before the switch, the thumb presses,
+  and it goes down again. All locked with the TV.
+- "therer are some wierd artifacts on the sofa and i see the ball behind the sofa": the sofa's back is a parallelogram cut
+  into right triangles (693) and GD draws each with soft edges: every seam between two lets what is behind show through as a
+  streak -- the darker faces under it, and the ball in the lane behind (its outline and glint). The viewer fills polygons
+  exactly. Fix: `depth3d.under()` lays strips of 211 in the face's colour inside each face, under its triangles; ballroom
+  (every face over 300 sq units) and tvscene's TV faces use it. `node tools/triseams.js <level>` counts big triangles with
+  no backing (HouseAdventure before: 7607; most of our levels have hundreds -- slopes' deco, tables: open, a WARN-only measure).
+- "lets make the 2 orb section a bit easier, 1 less hazard on each side": three things after each orb (was four); both
+  orbs still needed (rules.js "orbs used").

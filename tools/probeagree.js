@@ -1,0 +1,43 @@
+// node tools/probeagree.js [--dir <attempts folder>] [--last N] [--level <name part>] [--out f.jsonl]
+//   Every probe-mod attempt played from the level start, replayed in today's sim with the attempt's own presses: does
+//   the sim end where the game did (cleared / died on the same step, within 2)? One line per attempt to --out (default
+//   local/probeagree/<GDLM_* env or "base">.jsonl) as it finishes, a running summary, and the totals at the end.
+//   Run it twice around a physics change (an env switch such as GDLM_HOLDDEAD=0 vs default) and compare the files:
+//   node tools/probeagree.js --cmp a.jsonl b.jsonl   lists the attempts whose agreement changed.
+//   Only attempts that pass through a ball / spider / swing / ufo stretch by default (where a press-state rule bites); --all = every one.
+//   Built 2026-12-03 for the dead-hold rule (PHYSICS.md "A dead hold"): one physics change checked on every real log.
+const fs = require("fs"), path = require("path");
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+if (a[0] === "--cmp") {
+  const rd = f => new Map(fs.readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)).map(r => [r.file, r]));
+  const A = rd(a[1]), B = rd(a[2]); let better = 0, worse = 0;
+  for (const [k, r] of A) { const q = B.get(k); if (!q || q.agree === r.agree) continue;
+    if (q.agree) better++; else worse++;
+    console.log(`${q.agree ? "FIXED" : "BROKE"}  ${r.level}  game ${r.game}  A: ${r.sim}  B: ${q.sim}  ${k}`); }
+  console.log(`${better} attempts agree only in B, ${worse} only in A`); process.exit(0);
+}
+if (require.main === module) require("./heavy.js").claim();
+const probe = require("./probe.js"), { GD } = require("./io.js"), { levelOf } = require("./shoot.js");
+const dir = opt("--dir", probe.defaultDir()), last = +opt("--last", 0), filt = opt("--level", null);
+const tag = Object.keys(process.env).filter(k => k.startsWith("GDLM_") && !/HEAVY|LOCK|PIN/.test(k)).sort().map(k => k + "=" + process.env[k]).join(",") || "base";
+const out = opt("--out", path.join(process.cwd(), "local", "probeagree", tag.replace(/[^\w=,.-]/g, "_") + ".jsonl"));
+fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, "");
+let fl = probe.files(dir); if (last) fl = fl.slice(-last);
+const cache = new Map(); let n = 0, agree = 0, skip = 0;
+for (const f of fl) {
+  let r; try { r = probe.read(f); } catch (e) { skip++; continue; }
+  const st = r.start || {};
+  if (!st.level || (st.practice && st.lt > 0) || st.dual || st.platformer || !r.end || (filt && !st.level.includes(filt))) { skip++; continue; }
+  if (!a.includes("--all") && !r.ticks.some(t => /ball|spider|swing|ufo/.test(t.p[3]))) { skip++; continue; }
+  let w = cache.get(st.level);
+  if (w === undefined) { try { const L = levelOf(probe.whatOf(st.level)), lv = GD.parseLevel(L.levelStr); w = GD.makeWorld(lv.objects, lv.header); } catch (e) { w = null; } cache.set(st.level, w); }
+  if (!w) { skip++; continue; }
+  const ev = r.btn.filter(b => b.button === 1 && b.p1).map(b => ({ tick: b.n, type: b.down ? "press" : "release" }));
+  const run = GD.run(w, ev), simSteps = run.path.length - 1, gSteps = r.ticks.length;
+  const gameOk = r.end.result === "complete", simOk = !!run.done;
+  const ok = gameOk === simOk && (gameOk || Math.abs(simSteps - gSteps) <= 2);
+  n++; if (ok) agree++;
+  fs.appendFileSync(out, JSON.stringify({ file: path.basename(f), level: st.level, game: gameOk ? "clear" : "dies " + gSteps, sim: simOk ? "clear" : "dies " + simSteps + " " + run.why, agree: ok }) + "\n");
+  if (n % 20 === 0) console.log(`${n} attempts, ${agree} agree (${skip} skipped) ...`);
+}
+console.log(`${n} attempts from the start, ${agree} end where the game did (${skip} skipped: practice, dual, no level) -> ${out}`);

@@ -105,7 +105,9 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
-const { buildIndex } = require("./index_levels.js");
+const { buildIndex: buildIndex0 } = require("./index_levels.js");
+// GDLM_NO_INDEX=1: leave viewer/levels.js alone (batch builders that keep their levels elsewhere: tools/decobook.js)
+const buildIndex = () => { if (process.env.GDLM_NO_INDEX !== "1") buildIndex0(); };
 const { expand } = require("./patterns.js");
 const deco = require("./decorate.js");
 
@@ -570,8 +572,17 @@ function build(spec, specFile = "spec", opts = {}) {
         } else if (grounded && arr.grav < 0) {   // upside down on the ground row: a roof one row over it
           for (let c = c0 - 1; c <= c1; c++) { objects.push(toObj(["block", c, Math.round(arr.row) + 1], specFile)); added++; }
         }
+        // NO ARRIVAL KNOWN (a first build, or the last build's route dies or differs): the play's last block column runs on as it
+        // is, floor and roof, so the player keeps the surface it is on (GDLM 101 regen, Evgeni 2026-12-02: "falling up to the
+        // skies, not great" -- a spider on a roof ran off its end into the sky; GENERATOR_ISSUES g045; tools/endscene.js FALL)
+        if (!added && !(grounded && arr && arr.row <= 0.5 && arr.grav > 0)) {
+          const bl = (spec.objects || []).filter(e => Array.isArray(e) && e[0] === "block" && !e[3] && e[1] * 30 <= playEnd + 30);
+          const lastC = bl.reduce((m, e) => Math.max(m, e[1]), -1), rows = [...new Set(bl.filter(e => e[1] === lastC).map(e => e[2]))];
+          if (lastC >= c0 - 8) for (let c = lastC + 1; c <= c1; c++) for (const r of rows) { objects.push(toObj(["block", c, r], specFile)); added++; }
+          if (added) console.log(`   run-on: no arrival from a saved route, the last column's ${rows.length} block row(s) run on to the end`);
+        }
         endX = runX; secsRun = hold;
-        console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr.grav < 0 ? "roof" : "floor"}, ${arr.mode})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
+        console.log(`   signature: after the play -- fades in 0.3 s after the last gameplay object (x ${Math.round(playEnd)}), holds ${hold} s; run-on to x ${Math.round(runX)}${added ? ` on ${added} blocks (${arr ? (arr.grav < 0 ? "roof" : "floor") + ", " + arr.mode : "the last column's rows, no saved route"})` : arr ? ` (${arr.mode}, no surface added)` : " (no saved route yet: build again to place the run-on surface)"}`);
       }
       const sx = {}; for (const k of ["dx", "scale", "top"]) if (spec.signature && spec.signature[k] != null) sx[k] = spec.signature[k];
       // the sign in the view's top-LEFT corner (behind the player) by default: GD ends a level at its furthest object, and a
@@ -695,8 +706,21 @@ function putStages(spec, level, ctx, which) {
   if (which.events) try { const got = STG.route(session, base, which.events, GD); if (got.length) console.log("   stages with the route: " + got.join(", ")); } catch (e) {}
 }
 
-function make(specFile, specObj) {
-  const spec = specObj || JSON.parse(fs.readFileSync(specFile, "utf8"));
+// "orbsNeeded": true -- every cube orb the route takes is needed, no plain-jump line past it (the project rule; Evgeni
+// 2026-12-02: general fixes, no hand-placed patches). The blockers tools/orbneed.js finds are kept in the sidecar
+// specs/<name>.orbblock.json (generated: a builder that rewrites the spec keeps them), added to the objects on every build;
+// after the solve the orbs are checked and, when one is skippable, new blockers are searched and the level made once more.
+const orbBlockFile = specFile => specFile && /\.json$/.test(specFile) ? specFile.replace(/\.json$/, ".orbblock.json") : null;
+function make(specFile, specObj, opts = {}) {
+  let spec = specObj || JSON.parse(fs.readFileSync(specFile, "utf8"));
+  const obf = spec.orbsNeeded ? orbBlockFile(specFile) : null;
+  if (obf && fs.existsSync(obf)) { const add = JSON.parse(fs.readFileSync(obf, "utf8")).objects || [];
+    if (add.length) { spec = Object.assign({}, spec, { objects: [...spec.objects, ...add] }); console.log(`   orbsNeeded: ${add.length} blocker(s) from ${path.relative(process.cwd(), obf)}`); }
+    // the line through each orb (orbneed.js bestLine) replaces the spec's own seed presses in its stretch
+    const lines = JSON.parse(fs.readFileSync(obf, "utf8")).lines || [];
+    if (lines.length && spec.seedPresses) { let sp = spec.seedPresses.filter(p => !lines.some(l => p.t >= l.from && p.t <= l.to));
+      for (const l of lines) sp = sp.concat(l.presses); spec = Object.assign({}, spec, { seedPresses: sp.sort((a, b) => a.t - b.t) });
+      console.log(`   orbsNeeded: ${lines.length} orb line(s) in the seed presses`); } }
   const { level, rec, ctx, objects, header } = build(spec, specFile);
   const out = path.join(__dirname, "..", "levels", slug(spec.name) + ".gdlvl");
   putStages(spec, level, ctx, ["layout", "path", "deco"]);
@@ -779,6 +803,15 @@ function make(specFile, specObj) {
   }
   putStages(spec, level, ctx, Object.assign(["final"], { note: r && r.ok ? "beaten" : "not beaten", events: r && r.ok ? r.events : null }));
   buildIndex();
+  if (obf && r && r.ok && !opts.orbPass) {
+    const ON = require("./orbneed.js"), t0 = Date.now(), b = ON.blockers(out);
+    for (const l of b.log) console.log("   orbsNeeded: " + l);
+    console.log(`   orbsNeeded: checked in ${Math.round((Date.now() - t0) / 1000)} s`);
+    if (b.add.length) { const old = fs.existsSync(obf) ? JSON.parse(fs.readFileSync(obf, "utf8")).objects || [] : [];
+      fs.writeFileSync(obf, JSON.stringify({ note: "generated by tools/orbneed.js (make.js orbsNeeded): blockers that make every orb needed, and the line through each orb (seed presses)", objects: [...old, ...b.add], lines: b.lines || [] }, null, 1));
+      console.log(`   orbsNeeded: ${b.add.length} blocker(s) -> ${path.relative(process.cwd(), obf)}; making it again`);
+      return make(specFile, specObj, { orbPass: true }); }
+  }
   return { out, r };
 }
 

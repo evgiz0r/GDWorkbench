@@ -33,7 +33,11 @@
 //   ship edge      a ship stretch's spike on a cliff edge / slope end, floor or roof (tools/shipedge.js; Evgeni 2026-12-01)
 //   portal taken   the route rides past one of the level's own mode / gravity portals (tools/portaltaken.js; Evgeni 2026-12-01)
 //   respawn run-in  a checkpoint respawn meets a hazard / needed press within 1.5 s (tools/respawnrun.js; Evgeni 2026-12-01)
-//   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN) (tools/clickdensity.js; Evgeni 2026-12-01)
+//   click density  mode stretches with almost no clicks (SPARSE) and long no-click joins (JOIN, 1.2 s), GAP over 1.5 s, FALL after the last press (tools/clickdensity.js; Evgeni 2026-12-01 / 12-02)
+//   hazard pattern  hazards strewn along a roof / floor off the path with no pattern (tools/hazpattern.js; Evgeni 2026-12-02)
+//   late press      route presses on the late edge of their window (tools/latepress.js; Evgeni 2026-12-02)
+//   portal in block a portal's box 4+ units into a block (tools/playtop.js inBlock; Evgeni 2026-12-02)
+//   short flip      upside down under 1.5 s between two gravity portals outside ball / spider / swing (tools/reverseplay.js; Evgeni 2026-12-02)
 //   checkpoint visible  a checkpoint marker off the view, under blocks / deco drawn in front, dim or small as the player passes (tools/markvis.js; Evgeni 2026-11-30)
 //   hud             a camera-locked HUD off screen, drifting, not in a corner, too wide, covered, or GAP: gone for a while (tools/hudcheck.js)
 //   door camera     the player high (low) in the view in the first 2 s after a teleport up (down) a floor (tools/doorcam.js)
@@ -51,16 +55,21 @@
 //   floor pit       a near-black background ridge right over the floor's lit line, a hole in the ground (tools/floorpit.js)
 //   bare hazards    a spike / saw with no design on it in a level where most are dressed (tools/barehaz.js; --fix dresses it)
 //   play on top     a portal / orb / pad with a block or deco piece drawn over it (tools/playtop.js; make.js lifts them)
+//   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
+//                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
+//   island motion   a floating strip of blocks left out of the board-wide light pattern while the structures round it move (tools/islandmotion.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
+//   band floor      a ball / spider / flying band whose floor (roof) is not the level's: hazards under it, rolling on air (tools/bandfloor.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
 //   saw room        a saw leaving a flying player less room than the tier's rule, a UFO a hop more (tools/shiproom.js)
 //   reverse wave    the wave flown upside down (Extreme levels only)
 //   reverse play    under 8% of the play upside down outside ball / spider / swing in a 30 s+ level (mains 17%)
+//   reverse balance the reverse play costing over 2x the rest a second (v2 with REV_K; tools/reverseplay.js balance)
 //   fall time       a cube / robot press left out that takes over 0.8 s to die (falling into the sky upside down) (tools/falltime.js)
 //   transition length  over 1.4 s with no input around a mode / size / dual change (the mains: 97% of gaps under 1.37 s)
 //   release window     a press that must be let go within 120 ms (tools/releasewin.js; on purpose at hard+ only)
@@ -105,7 +114,7 @@ function rulesOf(file, opts = {}) {
   // what the player sees (DESIGN_RULES.md, 2026-11-30): black / empty / still endings, loose or short text, effects before their
   // beat, the HUD off screen or drifting, a hidden player's death with nothing shown. Each runs the level as the viewer draws it
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
-  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"]])
+  for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
@@ -123,7 +132,16 @@ function rulesOf(file, opts = {}) {
   try { const D = require("./decorate.js"); add("indicator pair", D.adjacentIssues(L.level.objects).map(q => `two marks ${q.dx} units apart at block ${(q.x / 30 - 0.5).toFixed(1)} (Evgeni 2026-11-30: "two adjustent indicators"; make.js --look places them again)`)); } catch (e) { add("indicator pair", ["error: " + e.message]); }
   // the last click of a ball / spider / ufo / robot / cube stretch is as timed as the rest: the merge is no free timing (Evgeni 2026-11-30)
   try { add("last click", require("./lastclick.js").check(file).issues); } catch (e) { add("last click", ["error: " + e.message]); }
+  // every click as timed as its tier (Evgeni 2026-12-02 on GDLM 101: "click too free", "fake timing as it jumps so late"): one
+  // line per mode with the free inputs' times (tools/freeclick.js)
+  try { const r = require("./freeclick.js").check(file), by = {}; for (const q of r.items.filter(q => q.free)) (by[q.mode] = by[q.mode] || []).push(q);
+    add("free clicks", Object.entries(by).filter(([m, qs]) => qs.length >= 2).map(([m, qs]) => `FREE: ${qs.length} of ${r.items.filter(q => q.mode === m).length} ${m} inputs wider than ${require("./freeclick.js").FREE_X}x their tier window (at ${qs.slice(0, 6).map(q => q.t).join(", ")}${qs.length > 6 ? " ..." : ""} s) (Evgeni 2026-12-02: "click too free")`)); } catch (e) { add("free clicks", ["error: " + e.message]); }
   try { add("click density", require("./clickdensity.js").check(file).issues); } catch (e) { add("click density", ["error: " + e.message]); }
+  // 2026-12-02, Evgeni's GDLM 101 marks: hazards strewn off the path with no pattern, presses on their window's late edge, a
+  // saw in a slope, a portal with a block over its box (tools/hazpattern.js, latepress.js, sawblock.js, gateseal.js)
+  add("portal in block", require("./playtop.js").inBlock(L.level).map(q => `portal ${q.id} at block ${q.block} row ${q.row}: a block ${q.depth} units into its box (Evgeni 2026-12-02: "portal hidden with half block")`));
+  try { add("hazard pattern", require("./hazpattern.js").check(file).map(q => `SCATTER: ${q.side} run at block ${q.block} row ${q.row}: ${q.cells} (Evgeni 2026-12-02: "we want some patterns instead of randomness")`)); } catch (e) { add("hazard pattern", ["error: " + e.message]); }
+  try { add("late press", require("./latepress.js").check(file).map(q => `LATE: press at ${q.t} s, ${Math.round(q.at * 100)}% into its window (Evgeni 2026-12-02: "solver clicking way too late")`)); } catch (e) { add("late press", ["error: " + e.message]); }
   // after a checkpoint respawn GD's camera settles ~1.5 s: nothing to hit or press before then (Evgeni 2026-12-01: "i respawn into a spike")
   try { add("ship edge", require("./shipedge.js").check(file).issues); } catch (e) { add("ship edge", ["error: " + e.message]); }
   try { const io = require("./io.js"), PT = require("./portaltaken.js"), fs2 = require("fs"), R = io.readGdlvl(file), pf = file.replace(/\.gdlvl$/, ".planned.json"), ev = fs2.existsSync(pf) ? JSON.parse(fs2.readFileSync(pf, "utf8")).events : (R.level.solution || {}).events; if (ev) add("portal taken", PT.check(R.level, ev, io.GD).missed.map(m => `MISSED ${m.name} at x ${m.x} (${m.t} s)`)); } catch (e) { add("portal taken", ["error: " + e.message]); }
@@ -177,6 +195,7 @@ function rulesOf(file, opts = {}) {
   try { add("floor pit", require("./floorpit.js").spots(L.level).map(q => `blocks ${q.block}-${Math.round(q.x1 / 30)}: a near-black ridge over the lit floor reads as a hole`)); } catch (e) { add("floor pit", ["error: " + e.message]); }
   // "the portal is behind the blocks or the deco" (Evgeni 2026-12-01, ThroughHell v5.11): play objects draw over everything (tools/playtop.js)
   try { add("play on top", require("./playtop.js").check(L.level).map(q => `block ${q.block}: id ${q.id} under id ${q.by}`)); } catch (e) { add("play on top", ["error: " + e.message]); }
+  try { add("machinery shows", require("./playtop.js").throughCover(L.level).map(q => `block ${q.block}: id ${q.id} drawn over the cover (id ${q.cover})`)); } catch (e) { add("machinery shows", ["error: " + e.message]); }
   try { add("idle prop", require("./idleprop.js").idle(file).map(q => `${q.arrive} s: group ${q.group} (${q.objects} objects) waits ${q.idle} s for its first move`)); } catch (e) { add("idle prop", ["error: " + e.message]); }
   // "all coins should be shiny somehow so its clear" (Evgeni 2026-11-30): a coin a scene hides has a shiny drawn coin (tools/coinshine.js)
   try { add("coins", require("./coinshine.js").check(L.level).issues); } catch (e) { add("coins", ["error: " + e.message]); }
@@ -205,6 +224,8 @@ function rulesOf(file, opts = {}) {
   try { const q = require("./shiproom.js").check(file, opts.tier || "normal"); add("saw room", q ? q.bad.map(b => `block ${b.x} (${b.t} s, ${b.mode}): ${b.room} units of room past the saw, want ${b.rule}+`) : []); } catch (e) { add("saw room", ["error: " + e.message]); }
   // saws inside a structure (Evgeni 2026-11-30: "just put on top of the block if possible, or scale it"): tools/sawblock.js
   add("saw in block", require("./sawblock.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units inside a block`));
+  // saws merged into a spike or another saw (Evgeni 2026-12-02: "no merged saws into other saws or spikes"): tools/hazoverlap.js
+  add("hazard overlap", require("./hazoverlap.js").check(L.level).map(q => `block ${(q.x / 30).toFixed(1)}, row ${(q.y / 30).toFixed(1)}: a saw ${q.depth} units into a ${q.with}`));
   // (portals need no route: run on every level)
   // Evgeni 2026-11-30 on ThroughHell v5.3: "the big stretched portals are ugly": a portal scaled past 1.3 (keys 32 / 128 / 129)
   { const PK = new Set(["mode", "gravity", "speed", "size", "dual", "mirror"]);
@@ -260,6 +281,9 @@ function rulesOf(file, opts = {}) {
   // ship / wave room by tier (Evgeni 2026-12-01: "the ship wave corridors still too hard ... if i just slide on the wall i die"):
   // the open rows over the player and the wall hazards near his flight, per stretch (tools/corridorroom.js; opts.tier, else harder)
   try { const CR = require("./corridorroom.js"); const cp = GD.run(w, sol.events).path; add("corridor room", CR.ofPath(cp, w, CR.tierOf(opts.tier || "harder")).filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(CR.edgeSpikes(L.level.objects, cp, GD).map(e => `EDGE: ship corridor spike on a cliff edge / by a slope at block ${e.block} (Evgeni 2026-12-01: "if you slide the slope you done instantly die")`))); } catch (e) { add("corridor room", ["error: " + e.message]); }
+  // the band's floor on the level's floor (Evgeni 2026-12-02 on GDLM 103: "bugs will ball and ground, it hits the spike"): a
+  // ball / spider / flying band set a block over the ground spikes by its portal's height (tools/bandfloor.js HAZ / AIR)
+  try { add("band floor", require("./bandfloor.js").ofPath(GD.run(w, sol.events).path, w).spots.map(q => `${q.kind} ${q.mode} ${q.t} s, block ${q.block}: band ${q.floorY}-${q.ceilY}, ${q.kind === "HAZ" ? "a hazard under the band's invisible floor / over its roof touches the player" : "the player rolls on the band's floor with no block under it"} (typebuild bandPortalY)`)); } catch (e) { add("band floor", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
@@ -268,7 +292,11 @@ function rulesOf(file, opts = {}) {
   { const RV = require("./reverseplay.js"), sh = RV.shareOf(GD.run(w, sol.events).path);
     add("reverse play", sh.secs >= 30 && sh.share < RV.MIN ? [`${Math.round(sh.share * 100)}% of the play upside down outside ball / spider / swing (want ${Math.round(RV.MIN * 100)}%+; the mains 17%)`] : []); }
   // reverse wave only on Extreme (Evgeni 2026-11-30: "reverse wave bit too hard, lets keep it only for extreme for now")
+  { const RV = require("./reverseplay.js"); add("short flip", RV.shortFlips(GD.run(w, sol.events).path).map(q => `${q.mode} upside down only ${q.t0}-${q.t1} s: two gravity portals for under ${RV.SHORT_FLIP} s (Evgeni 2026-12-02: "no need to portal")`)); }
   { const RV = require("./reverseplay.js"); add("reverse wave", RV.reverseWave(GD.run(w, sol.events).path).map(q => `wave upside down ${q.t0}-${q.t1} s: Extreme levels only`)); }
+  // reverse balance (Evgeni 2026-12-02: "every reverse gameplay is slightly harder than normal"): v2 (with REV_K) a second of the
+  // reverse play against the rest; over 2x = a reverse section not built a tier easier (tools/reverseplay.js balance)
+  if (!opts.fast) try { add("reverse balance", require("./reverseplay.js").balance(GD, w, sol.events).issues); } catch (e) { add("reverse balance", ["error: " + e.message]); }
   // fall time (Evgeni 2026-11-30 on ThroughHell v5.2: "if i die in the reverse mode in the cube ... i just die to the top flying
   // a lot of time ... we need to die sooner if we fall. same as we would on the bottom"): each cube / robot press left out,
   // the time until the death; over 0.8 s (a fall into the sky) is flagged (tools/falltime.js)

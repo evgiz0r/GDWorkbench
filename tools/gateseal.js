@@ -16,9 +16,14 @@ function find(spec) {
   for (const e of spec.objects || []) {
     if (!Array.isArray(e) || !MODE.test(String(e[0]))) continue;
     const c = Math.round(e[1]), r = Math.round(e[2]), open = [];
+    // the portal's own box: its cell moved by dy and grown by its scale (key 129). An anchored gate portal (typebuild: foot on
+    // the step, x1.3, dy 43.5) reaches 2 rows higher than its cell says, and sealing from r + 2 put blocks INSIDE it (GDLM 101
+    // regen, Evgeni 2026-12-02: "portal hidden with half block"; GENERATOR_ISSUES g039; rules.js "portal room" CROWDED)
+    const o = e[3] || {}, sc = +((o.props || {})[129] || 1), cy = r * 30 + 15 + (o.dy || 0), h = 45 * sc;
+    const top = Math.floor((cy + h - 1) / 30), bot = Math.floor((cy - h + 1) / 30);
     // up from the portal's top to the first solid (a roof) within 14 rows; none = an open sky, left as it is (the band's roof)
-    for (const dir of [1, -1]) { const cells = [];
-      for (let k = 2; k <= 14; k++) { const rr = r + dir * k; if (rr < 0) break; if (solid.has(key(c, rr))) { open.push(...cells); break; } cells.push(rr); } }
+    for (const dir of [1, -1]) { const cells = [], from = dir > 0 ? top + 1 : bot - 1;
+      for (let k = 0; k <= 12; k++) { const rr = from + dir * k; if (rr < 0) break; if (solid.has(key(c, rr))) { open.push(...cells); break; } cells.push(rr); } }
     if (open.length) out.push({ portal: e[0], c, r, rows: open.sort((a, b) => a - b) });
   }
   return out;

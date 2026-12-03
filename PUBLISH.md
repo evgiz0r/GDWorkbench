@@ -133,6 +133,16 @@ Keep level names to letters, digits and spaces (GD's own name box allows nothing
 lists any bad name. A name is final once uploaded: settle it before. **The dash was NOT the whole cause**: the other four
 still fail with space names (next section).
 
+## Copied? Coins? Read the server's own fields (2026-12-03)
+
+Evgeni asked why HouseAdventure GDWB "says copied" and why its coins look grey. The answers are in the server's reply that
+`node tools/uploadlog.js --json` keeps (the level's `1:<id>:2:<name>:...` line): key **30 = original level ID** (0 = not a
+copy), **37 = user coin count**, **38 = coins verified** (0 until RobTop verifies them on a rated level). HouseAdventure (ID
+153374442, 2026-12-02): `30:0`, `37:3`, `38:0`; our Share sent `original = 0`, and neither the .gdlvl nor the save entry has
+k42 (the local "original" key). So GD does not treat it as a copy, and the coins look bronze / grey because they're not
+verified yet, not because of how they're built: 1329 with the same keys as the coins in 252 rated community levels (keys
+36 / 107 appear on only ~40% of those). The red "+" icon by the creator's name on his screenshot was not identified.
+
 ## "Upload Failed" on the release levels: open (2026-12-01)
 
 GD shows only "Upload Failed. Please try again later." and logs nothing (Geode's logs hold only mod loading). The hunt

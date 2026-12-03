@@ -66,7 +66,10 @@ function build(ctx, o) {
   // a point of the room (level x along the walls, a across from the near wall, h up) -> world, as drawn at tL (the room is
   // then locked to the camera and slid back as the player runs, so the ball's spot stays put on the screen)
   const S = (x, a, h = 0, ar = a) => { const u = (x - xS) * KX; return [xS + cx + u * CO - a * LEAN - (a - ar) * DLEAN, cy + u * SI + a + h]; };
-  const poly = (pts, ch, zo, groups) => D3.poly(pts, ch, "T2", zo, groups);
+  // every face of the room's things gets a solid backing under its triangles (D3.under: GD shows the seams between them --
+  // the sofa's back let the ball behind it show through, round 16)
+  const area = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+  const poly = (pts, ch, zo, groups) => [...(area(pts) > 300 ? D3.under(pts, ch, "T2", zo, groups) : []), ...D3.poly(pts, ch, "T2", zo, groups)];
   const gT = ctx.hideAtStart(ctx.group()), gCv = ctx.hideAtStart(ctx.group()), gCen = ctx.group(); let hole = null, gScr = null;
   const G = [gT];
   // a box: x0..x1 along, a0..a1 across, h0..h1 up; the faces toward the viewer (near, top, left end)

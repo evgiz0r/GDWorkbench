@@ -1050,6 +1050,11 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 | FINAL DESTINATION | 2013 | first pass: stuck 98.3% | 985.6 | the ending is a FORK: one wall with a ship portal in its low gap and a cube portal in its high one; taking one "skipped" the other. Fix: lib/physics.js forkGroups -- portals at one x with a solid across the column between their centres are one requirement. CLEARS after it (321 s; trap: a ship portal lying on its side at 10145, jumped over) |
 | demon world | 2013 | first pass: dies 16.2%; CLEARS after the fix (115 s) | 162.4 | a DECOY gravity portal (4725): the way goes under it, orb to orb just over the floor spikes (`tools/envelope.js c72540` found it). The trap fallback already allows decoys, but it gave up at the first LATER portal the strict search never reached (it had died first: reach Infinity read as "never touched, stuck there"). Fix: lib/physics.js solveSweep trap rounds -- mark the decoys found, run the strict search again past them; traps 4725, 8085 |
 | demons time machine | 2013 | first pass: dies 26%; CLEARS after the fix (885 s) | 252.6 | the same: a decoy normal-gravity portal at 7395 (stay upside down, bounce off the caged orbs); traps 7395 and a ball portal at 8685 |
+| Bicycle, The Hell zone, The Hell World | 2013-14 | CLEAR (104 / 68 / 14 s) | - | - |
+| Heaven And Hell | 2014 | stuck 99.6% (2026-12-02 and 12-03) | 835.9 | the ship flies a corridor into the level's last column, a full wall of blocks at x 25095 (a 30-unit gap at y 285). The probe logs say GD completes a level at its last object's x + ~36 (9 of our levels, 36.3-39.6), the sim at + 90; either way the wall is in the way, so GD must end old levels earlier or treat that column otherwise. OPEN: a probe run of the saved route in GD answers it (queued for Evgeni's OK) |
+| The Hell origin (original) | 2014 | stuck 10.4% | 87.9 | (1) FIXED: a press used up by a ball tap was still a hold in the sim (PHYSICS.md "A dead hold"; probe run 1642). (2) OPEN: four small spikes (39) then a yellow pad: the sim lets one tick through (1934), 1932 grazes the last spike by 0.3 unit, 1936 the first; a 1-tick window in a 2014 level points at the small spike's hitbox (6 x 5.6, sure:false). (3) OPEN: right after, a yellow and a blue gravity portal stacked at one spot (15 such stacks in the level, 319 pairs); the sim lets the last listed win (both flip, vy quartered) and dies; the first listed winning gets the route to 3086 (`GDLM_GRAVSTACK=first`, an experiment). One probe run with three jump ticks answers (2) and (3): local/tmp/c29386981_morning.json |
+| Stereo Demoness (unnerfed) | 2014 | stuck 67.7% | 608.7 | a ship stretch by a saw: not studied yet |
+| (ladder from Silent Club on) | | running 2026-12-03 overnight, --wall 0 | | then Sakupen Egg / HeLL / B, then the medium / hard ladder: local/demons/*summary.md |
 
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
@@ -1069,3 +1074,24 @@ level keeps the most states apart) as a hint for the hardest stretches; not trie
 the two non-overlapping 5 s stretches whose presses and flown seconds cost the most in the v2 score, with their modes,
 presses, tightest window, the room in flight and their share of the score -> knowledge/mains/hard.json (numbers only,
 stamped) -> tools/showcase_mains.js (showcase cards) and tools/release_data.js (release page, "Main levels: our solver").
+
+## Reverse play is harder (2026-12-02)
+
+Evgeni: "every reverse gameplay is slightly harder than normal. for example in dry out or cant let go, those are the hardest
+section for players ... in cant let go its the first time we have decent timings and its in reverse". Reverse = upside down in
+a mode that does not flip by a click (cube, robot; ball / spider / swing flip on every press, so theirs is not reverse).
+
+- **The score:** lib/difficulty.js `DIFF_V2.REV_K = 1.25`: a reverse jump press reads 1.25x narrower and slips 1.25x likelier,
+  on top of MODE_K and GRAV_PEN. Fitted by `tools/revfit.js` (a grid of REV_K x GRAV_PEN on the 21 mains, streamed per level;
+  `--write` -> knowledge/mains/reverse.json): objective (his ranking x2, stars, attempts) 0.893 without -> 0.899 with REV_K
+  1.25 / GRAV 0.02; the step-up ladder SM < Dry Out < CLG < Clutterfunk < Clubstep still holds (tests/difficulty_modes.js).
+- **The anchors:** the hardest 5 s stretch of Dry Out is 92% reverse (it was already, GRAV_PEN), Can't Let Go's moves from its
+  74-79 s cube (0% reverse) to 60.5-65.5 s, 100% reverse. Dry Out's score moves little: its reverse windows are wide (200 ms+).
+- **Before -> after** (v2): Dry Out 0.486 -> 0.494, Base After Base 0.689 -> 0.705, Can't Let Go 0.648 -> 0.738, Time Machine
+  1.66 -> 1.77, Clutterfunk 2.75 -> 2.85, Hexagon Force 4.68 -> 4.80, Clubstep 5.95 -> 6.37, Deadlocked 6.91 -> 7.23; levels
+  with little reverse play barely move.
+- **Our levels:** typebuild builds a reverse section (`cube-ud`, or `ud` outside the click-flip modes) a tier down
+  (`isReverse`, like fast flying modes); `node tools/reverseplay.js <level> --balance` = reverse play's v2 cost a second vs the
+  rest, HARD over 2x (rules.js "reverse balance"). Test `node tests/revplay.js`.
+- Open: wave / ship upside down are not priced by REV_K (flying presses pay through flight room; reverse wave stays Extreme
+  only, rules.js "reverse wave"). Not checked against his own attempts per section.

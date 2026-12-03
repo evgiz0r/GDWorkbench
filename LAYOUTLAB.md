@@ -75,3 +75,31 @@ specific generation, or feedback on specific generator. All collapsible and orga
 
 - The live check does not run the ship/wave hazFill or the timing knob (`window: false`, as the catalogue).
 - Duals and dash are not in the pickers.
+- Balance across sections is a generator target, not a page button: the ⚖ "balance it" post-fix, 🎰 random types and
+  🧱 "off vs on" were removed 2026-12-02 (Evgeni: "why do we need this button and not fix the generator"; he could not tell
+  what they did). The perf card still shows the balance ratio as a measure.
+
+## State and handoff (2026-12-02, the thread that built v1 / v2 closes)
+
+- Page: `link:genlab`. Rebuild on current main: `node tools/genlab.js --out <dir>`, then publish `<dir>/index.html` with the
+  files in `<dir>/publish.json` to the same artifact (list its files first if a publish is refused as unread).
+- Blockers are visible (Evgeni 2026-12-02: "i cant see if its on or off"): each section card says `🧱 blockers ON` / `OFF`
+  in a coloured chip with how many the generator placed; the layout rings each placed blocker in yellow ("spam" / "hold");
+  the layout toggles say their state in words (`path: on`, `blockers: off`). Blocker cell `[col, row]` (row from the
+  bottom) of section k sits at world ((secs[k].x0 + col) * 30 + 15, row * 30 + 15).
+- Orbs and speeds (Evgeni 2026-12-03: "do we have orbs/speeds?"): each section has `speed` (0.5x / 1x / 2x / 3x) and
+  `orbs` (on at typebuild's ORB_RATE by tier / off), with an "orbs ON: n orb clicks" chip. A piece is made and checked at
+  its speed (the replayer gets `speedName`); lib/combo.js `buildN` reads `z.speed` (a ratio of 1x's blocks a second), puts
+  a speed-portal column one column before the section and counts ticks through the speed changes from where the player's
+  box touches the portal (counting from the column put presses ~2 ticks late at 2x). Mini is not in any generator yet.
+- Tap to explain (Evgeni 2026-12-03 on a mark: "Idk what im looking at"): a plain tap on the layout says, under it, what is
+  there: the section or join, the objects within a block by name, a blocker and why, a planned press, where the plan dies,
+  or "empty space".
+- 📍 mark on the layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): `📍 mark: on`
+  then a tap pins a note at that spot (time from the path), saved as the viewer's own mark (db `marks`, same fields plus
+  `view: "layout"`, sent by the same 📨). The viewer stays folded.
+- tools/sectiongen.js reads its debug env vars through `ENV` ({} in a page): the orb pass's bare `process.env` threw in the
+  page ("process is not defined") as soon as the lab asked for orbs.
+- Built on main with PRs 439 / 442 (ball / spider orbs, less empty space): the live check shows the generators as they are.
+- Open: the rows under "Open" above; a reply path for his per-generation notes (db `genfb`) is read by whoever owns the
+  generators, not by this page.

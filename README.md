@@ -2,8 +2,9 @@
 
 **Use it through a coding AI. It is not a website with a text box, and you don't install anything by hand.**
 GDWorkbench is a repo of tools and knowledge written for an AI coding assistant to read and run (Claude Code,
-GitHub Copilot's agent, Cursor, Codex, or any agent that can run commands on your computer). The AI sets everything
-up, builds the level, proves it can be beaten and hands you a file to import into Geometry Dash. You steer.
+GitHub Copilot's agent, Cursor, Codex, or any agent that can run commands on your computer). It is for the levels
+you never imagined, or never dared to try: you bring the idea and the taste, the AI handles the setup and the
+busywork, checks the level can be beaten and hands you a file to import into Geometry Dash. You stay the creator.
 
 **Quick start (3 steps):**
 
@@ -14,7 +15,7 @@ up, builds the level, proves it can be beaten and hands you a file to import int
 3. Then ask for a level: *"Make me a 60 s level on this song: a dark cave, cube and ship, Hard."* Look at it in the
    viewer, say what's off, and import it into GD when you like it.
 
-Geometry Dash levels written by Claude from a description, checked for being beatable by a
+Geometry Dash levels made from your ideas with Claude's help, checked for being beatable by a
 small physics simulation, replayed in a browser viewer with their clicks, and imported into
 the real game to play.
 
