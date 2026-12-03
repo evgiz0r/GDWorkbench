@@ -101,3 +101,13 @@ background is still bit too empty ... our deco and background are very dim compa
 patterns not put at random, shaking holders, a big glowing focal body behind the play, a framed centrepiece, crystal clusters,
 lightning lines hanging from the hazards, fountains top to bottom, demonic clouds); structure-to-structure patterns ("every
 second platform different", "one pattern on top and one on the bottom"); gradient colour changes on structures; poles / holders that shake, break or move.
+
+## Round 6 (2026-12-03, sketched spikes and saws)
+Evgeni's sketches: "A bit more spike designs. Its very crude. And some saw designs. I imagine spinning or static lava thingies"
+and "some more ideas of the general shape of the 'spike' itself". tools/spikedesign.js: thorns, flame, spires (nested inner
+lines + thin side spikes / flame tongues, `sx`/`sy` parts), donut / slash / swirl saws, slashspin / swirlspin (structdeco wires
+the rotate triggers), and shapes snake / vase / totem (the spike faded out, the shape over its hitbox). Looks hz-* on part 12.
+Viewer fix found on the way: a hazard on a back layer (B1, spikes on structures) was drawn after ALL back deco, so its design's
+front parts (inner lines, grain) were hidden in every render; it is now drawn in its layer's order (viewer/index.html isBackHaz).
+Open: the snake's body is built of straight bars (joints show); the gallery level does not fade the shape spikes or spin saws;
+shape spikes' alpha trigger not checked in GD yet (lab).
