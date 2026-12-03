@@ -215,6 +215,7 @@ without a burst in a numbered level (the depth lab has one).
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
 | One board: the block light pattern runs over every block as if the whole view were bricks, floating blocks carry their cell of it, always running (off cells at 0.3, no dark gap between patterns) (Evgeni 2026-12-02) | `tools/islandmotion.js` BARE + DIM (under a quarter of the blocks in view lit, 2026-12-03) (rules.js "island motion"); decochunk.js texfx |
 | 3D blocks get 3D spikes and saws (swept back by the block depth); 2D blocks nice 2D ones (Evgeni 2026-12-03) | `tools/hazard3d.js` FLAT (rules.js "hazard 3d"); spikedesign.js prism / disc via structdeco.js; sad 2D spikes: no check yet |
+| Non-hazard deco weaker than the hazards: no bright spike-shaped deco beside a hazard; spikes lit as strongly as the structures; 3D spikes are pyramids with marked edges (Evgeni 2026-12-03) | `tools/hazdecoy.js` DECOY / WEAK (rules.js "hazard decoy") |
 | No edge light on an edge that rests on the ground: no lit line cut across structures (Evgeni 2026-12-03) | `tools/edgeglow.js` GROUND (rules.js "edge glow") |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |

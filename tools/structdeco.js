@@ -246,7 +246,9 @@ function pass(level, events, opts, spec) {
   const spinRaw = [];
   o.secs.forEach((s, i) => { if (!s.spikes && !s.saws) return; const C = hpals.get(palKey(s.pal)).C;
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
-      let name = k === "spike" ? s.spikes : s.saws; if (!name) continue;
+      // a set of designs per section (s.mix false = the one design everywhere), one per hazard by its place
+      const base = k === "spike" ? s.spikes : s.saws; if (!base) continue;
+      let name = s.mix === false || typeof base !== "string" && !Array.isArray(base) ? base : SPK.pickFor(SPK.mix(base, k, i + 1), h); if (!name) continue;
       // FIRE ON THE GROUND, sometimes (Evgeni 2026-11-27): a section's "fire": N burns every Nth standing spike instead
       if (k === "spike" && s.fire && !h.flipY && !((h.rot || 0) % 360) && (fireN = (fireN || 0) + 1) % s.fire === 0) name = "fire";
       // 3D blocks -> 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d";
@@ -263,6 +265,9 @@ function pass(level, events, opts, spec) {
       const shaped = name.split("+").some(n => (SPK.DESIGNS[n] || {}).hideBody);
       if (k === "spike" && s.flank !== false && !shaped) { h._flank = flankSides(h); if (h._flank) name += "+flank"; }
       if (k === "spike" && !shaped && s.grain !== false && (Math.round(h.x / 30) + Math.round(h.y / 30)) % 2 === 0 && !/grain/.test(name)) name += "+grain";
+      // LIT HAZARDS (Evgeni 2026-12-03: "the spikes are still much weaker than the structures"): every hazard glows like the
+      // lit blocks round it -- a soft glow behind a spike, a round glow behind a saw -- unless its design brings one
+      if (s.hazardGlow !== false) { if (k === "spike" && !shaped && !/glow|halo/.test(name)) name += "+glow"; if (k === "saw" && !/glow|forge/.test(name)) name += "+sawglow"; }
       const raw = SPK.dress(h, name, C); if (raw.some(p => p._part && (p._part.spin || p._part.hideBody))) spinRaw.push(...raw);
       const parts = SPK.strip(raw); delete h._flank; nh += parts.length ? 1 : 0; out.push(...parts); } });
   // spinning saw designs (swirlspin, slashspin): a group per saw's parts + its hub, one rotate trigger each (props are shared
