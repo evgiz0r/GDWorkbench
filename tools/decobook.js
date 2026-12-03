@@ -40,7 +40,7 @@ function baseSpec() {
     moments: [], fx: [], indicators: { all: true }, signature: false, outro: false, objColour: "auto", session: "decobook", objects };
 }
 
-function sh(args, env) { return cp.execFileSync(process.execPath, args, { cwd: ROOT, stdio: "inherit", windowsHide: true, env: Object.assign({}, process.env, { GDLM_NO_INDEX: "1", GDLM_HEAVY_NOSYNC: "1" }, env || {}) }); }
+function sh(args, env) { return cp.execFileSync(process.execPath, args, { cwd: ROOT, stdio: "inherit", windowsHide: true, env: Object.assign({}, process.env, { GDLM_NO_INDEX: "1", GDLM_HEAVY_NOSYNC: "1", GDLM_DECO_STRICT: "1" }, env || {}) }); }
 function base() {
   fs.mkdirSync(SPEC_DIR, { recursive: true });
   fs.writeFileSync(BASE_SPEC, JSON.stringify(baseSpec(), null, 1));
@@ -105,7 +105,19 @@ function looks() {
       { decochunk: { islands: "unit" } });
     for (const w of ["lavasea", "rift", "ruins", "cave"]) one("bg-" + w, "background: " + w, "part 12 in front of the " + w + " world",
       [{ k: "Background", t: { lavasea: "a molten sea to the horizon, ripples of light, black rock islands", rift: "a starry sky torn by glowing cracks, rocks floating in front", ruins: "broken pillars and arches in front of low hills, rubble below", cave: "a ceiling of stalactites over the play, low stalagmites below" }[w] }, { k: "Rest", t: "part 12 as it is (city in the level)" }],
-      { sky: { scene: w } }); }
+      { sky: { scene: w } });
+    // brighter, deliberate backgrounds (2026-12-03, his reference images: symmetric, a focal body, patterns, crystals,
+    // lightning, demonic clouds; "very dim compared some levels"): hellsky.js SCENES sanctum / storm / crystals / slices, lit
+    // with sky.bright
+    const BN = { sanctum: "a framed centrepiece every screen: a glowing body in a hexagon with rays, two mirrored pillars with crystal caps, a diamond row",
+      storm: "demonic clouds over the play (dark masses with lit rims) and lightning hanging down to the ridges, on a fixed period",
+      crystals: "crystal clusters on the ground, each a fan of five mirrored round its tallest, lit cores, shards over them",
+      slices: "the sky cut into tall slices, lit and dark in turn, stepping in height, a chevron row through the middle" };
+    for (const [w, t] of Object.entries(BN)) one("bg-" + w, "background: " + w + " (bright)", "part 12 in front of the " + w + " world, lit brighter",
+      [{ k: "Background", t }, { k: "Brightness", t: "sky.bright 0.35: every background colour lifted toward its own hue at full value" }, { k: "Rest", t: "part 12 as it is" }],
+      { sky: { scene: w, bright: 0.35 } });
+    one("bg-bright", "background: lavasea (bright)", "part 12's own lava sea, lit brighter: the same place, not near black",
+      [{ k: "Background", t: "the lava sea as on part 12" }, { k: "Brightness", t: "sky.bright 0.35" }], { sky: { scene: "lavasea", bright: 0.35 } }); }
   // the lines move (Evgeni 2026-12-02: "the patterns shaking (like some lines might shake at times), the lines might move to the
   // beat, doesnt have to all together ... just needs to be somewhat consistent"): part 2 (cracks in the rock), its cracks jolting
   { const p = P[1], mv = (id, name, label, how, cracks) => out.push({ id, group: "new", level: "ThroughHell", name, label,

@@ -117,21 +117,74 @@ const D = {
   // inner colour so its top-right edge reads as the lit rim, the sweep in the dark side colour -- like structdesign's depth.
   // A spike's front keeps an inner spike (lit face), a saw's a lit wheel. structdeco.js puts them on every section whose
   // blocks carry depth; tools/hazard3d.js flags a flat hazard on a 3D section
-  prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c, 7) },
-  prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c, 14) },
-  disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c, 7) },
-  disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c, 14) },
+  prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 7) },
+  prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 14) },
+  disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 7) },
+  disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 14) },
+  // MORE VARIANCE AND TEXTURE (Evgeni 2026-12-03: "we need more variance in the spikes. more small small spikes on the side,
+  // bit more texture"): flank = little spikes standing on the same base beside the hazard, a different set on each hazard
+  // (its place picks one of FLANKS; a side with nothing under it is left out: h._flank = "L" | "R" | "" from structdeco);
+  // grain = the body banded, nested spikes alternating light and dark down to a small core
+  flank: { kind: "spike", src: "little spikes on the hazard's base beside it, a different set per hazard (rated 2.2 levels put spike 'grass' along their hazard rows)",
+    parts: () => [], faces: (h, c, size) => flankParts(h, c, size) },
+  grain: { kind: "spike", src: "the body banded: four spikes nested round its centroid (even bands), alternating light and dark (Mission S nests three)",
+    parts: c => [0.66, 0.5, 0.34, 0.2].map((k, i) => ({ id: 1889, lx: 0, ly: -(1 - k) / 3, s: k, front: true, zo: i, ch: i % 2 ? c.deep : c.inner, hsv: i % 2 ? null : "0a1a" + (0.7 + 0.15 * i).toFixed(2) + "a0a0" })) },
   sawglow: { kind: "saw", src: "a round glow 50 behind the saw (29 levels) on a blending channel, a little past its teeth", parts: c => [{ id: 50, lx: 0, ly: 0, s: 1.12, ch: c.glow }] },
 };
-function prismParts(c, d) {
-  // the sweep in the inner colour darkened (as structdesign's side faces: hsv value 0.35 / 0.45), the far copy at 0.85 =
-  // the lit rim; in the plain deep colour it read as a second, glowing spike, not a side
-  return [{ id: 1889, lx: 0, ly: 0, s: 1, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 1889, lx: 0, ly: 0, s: 1, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
-    { id: 1889, lx: 0, ly: 0, s: 1, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 }, { id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.inner }]; }
-function discParts(c, d) {
-  return [{ id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
-    { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 },
-    { id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }]; }
+// the flank sets: [side, scale] pairs, inner first. -1 = left, 1 = right
+const FLANKS = [[[1, 0.5]], [[-1, 0.4], [1, 0.56]], [[-1, 0.55], [-1, 0.32]], [[-1, 0.45], [1, 0.45], [1, 0.26]], [[1, 0.56], [1, 0.36], [1, 0.22]], [[-1, 0.36], [-1, 0.24], [1, 0.5]]];
+function flankParts(h, c, size) {
+  const pick = FLANKS[Math.abs(Math.round(h.x / 30) * 7 + Math.round(h.y / 30) * 3) % FLANKS.length], sides = h._flank == null ? "LR" : h._flank;
+  // on the hazard's own layer, just under it: on B2 the edge light along the block top covered them
+  const used = { "-1": 1, "1": 1 }, out = [], hz = +((h.props || {})[24] || 5);
+  for (const [sd, k] of pick) {
+    if (!sides.includes(sd < 0 ? "L" : "R")) continue;
+    const lx = sd * (used[sd] + k * 0.85); used[sd] += 2 * k * 0.85;
+    const l = { id: 1889, lx, ly: -1 + k, s: k, front: false, z: hz, zo: -1, out: true, ch: c.inner, hsv: "0a1a0.7a0a0" };
+    out.push(place(h, l, size), place(h, { id: 1889, lx, ly: -1 + k * 0.55, s: k * 0.55, front: false, z: hz, zo: 0, out: true, ch: c.line }, size));
+  }
+  return out;
+}
+// THE 3D HAZARDS AS SOLID SHAPES (Evgeni 2026-12-03 on the old prism: "no sides not a closed shape just two 2d spikes": three
+// see-through copies stacked up-right read as ghost spikes). Now the spike is extruded: every edge of its triangle whose outer
+// side faces the depth gets a solid side face (the edge swept up-right by the depth, as two 693 right triangles per triangle),
+// darker on the edge that faces right, the far ridge lit; the saw is a dark back disc joined to the front by a solid band. The
+// faces go in WORLD coordinates (the depth is always up-right, tools/structdesign.js depth()), the front inner part by place().
+function prismParts(c) { return [{ id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.inner }]; }
+function discParts(c) { return [{ id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }]; }
+// a hazard-frame point (units of the half size) -> world, the way place() turns it
+function toWorld(h, lx, ly, size) {
+  const half = 15 * size; lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly;
+  const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)];
+}
+// a world triangle -> 693 right triangles (svg2gd.triToRight works y down: flip in and out)
+function triObjs(t, o) {
+  const S = require("./svg2gd.js");
+  return S.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.6).map(r => K.obj(693, r.x, -r.y, { ch: o.ch, z: o.z, zo: o.zo, sx: r.w / 30, sy: r.h / 30, rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, hsv: o.hsv }));
+}
+const SIDE_HSV = ["0a1a0.55a0a0", "0a1a0.8a0a0"];   // the face away from the light, the one towards it
+function prismFaces(h, c, size, d) {
+  const P = [[-1, -1], [1, -1], [0, 1]].map(q => toWorld(h, q[0], q[1], size)), cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+  const zo = -2, out = [];
+  for (let i = 0; i < 3; i++) {
+    const A = P[i], B = P[(i + 1) % 3], mx = (A[0] + B[0]) / 2 - cx, my = (A[1] + B[1]) / 2 - cy;
+    let nx = B[1] - A[1], ny = -(B[0] - A[0]); if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+    if (nx + ny <= 1e-6) continue;   // faces away from the depth: hidden behind the front
+    const A2 = [A[0] + d, A[1] + d], B2 = [B[0] + d, B[1] + d], o = { ch: c.inner, z: 1, zo, hsv: SIDE_HSV[nx > 0 ? 0 : 1] };
+    out.push(...triObjs([A, B, B2], o), ...triObjs([A, B2, A2], o));
+  }
+  // the far ridge: a thin lit line along the back edges the faces leave open (the outline of the back triangle)
+  for (const o of out) o._part = { front: false, rel: 1, of: h, l: { face: true } };
+  return out;
+}
+function discFaces(h, c, size, d) {
+  const r = 15 * size * 0.92, L = Math.SQRT2 * d, out = [];
+  // the band from the front disc to the back one, as wide as the disc, along the depth (up-right = GD rotation -45)
+  out.push(K.obj(211, h.x + d / 2, h.y + d / 2, { ch: c.inner, z: 1, zo: -2, sx: L / 30, sy: (2 * r) / 30, rot: 315, hsv: SIDE_HSV[0] }));
+  out.push(K.obj(87, h.x + d, h.y + d, { ch: c.inner, z: 1, zo: -3, s: (r * 2) / (30 * 1.25) / 1, hsv: "0a1a0.8a0a0" }));
+  for (const o of out) { delete o.props[155]; o._part = { front: false, rel: 1, of: h, l: { face: true } }; }
+  return out;
+}
 const DESIGNS = D;
 
 // "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes
@@ -150,7 +203,9 @@ function dress(h, name, ch = CH) {
 function dress1(h, name, ch) {
   if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress1(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
-  return d.parts(ch).map(l => place(h, l, sizeOf(h)));
+  const objs = d.parts(ch).map(l => place(h, l, sizeOf(h)));
+  if (d.faces) { const f = d.faces(h, ch, sizeOf(h)); for (const o of f) delete o.props[155]; objs.unshift(...f); }
+  return objs;
 }
 // every hazard of a level: designs = [names] (taken in turn, seeded) or "mix" (each kind's designs); returns the new objects
 function dressAll(objects, o = {}) {
@@ -199,7 +254,8 @@ function check(objects, o = {}) {
     if (!m.front && m.rel > 1.4) bad.push({ x: p.x, y: p.y, why: `behind part ${p.id} at ${m.rel.toFixed(2)}x: the outline leaves the hitbox` });
     // CAPPED TO THE BLOCK (Evgeni 2026-11-27, hellgate: "the glow is too wide, it goes out of the block, should be capped
     // to the block for now"): a spike's parts stay inside its cell's width (its own frame, turned parts by their box)
-    if (kindOf(h.id) === "spike" && m.l && o.cap !== false) { const W = PART_W[p.id] || [30, 30], a = Math.abs((m.l.rot || 0) * Math.PI / 180);
+    // (flank spikes stand on the next cells on purpose: l.out, Evgeni 2026-12-03 "more small small spikes on the side")
+    if (kindOf(h.id) === "spike" && m.l && !m.l.out && o.cap !== false) { const W = PART_W[p.id] || [30, 30], a = Math.abs((m.l.rot || 0) * Math.PI / 180);
       const hw = (Math.cos(a) * W[0] + Math.sin(a) * W[1]) / 2 * m.rel, ext = Math.abs(m.l.lx) * 15 + hw;
       if (ext > 15.5) bad.push({ x: p.x, y: p.y, why: `part ${p.id} reaches ${ext.toFixed(1)} units from the spike's middle: past its block (15)` }); }
   }
