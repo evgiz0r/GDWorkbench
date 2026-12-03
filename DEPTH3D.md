@@ -542,8 +542,9 @@ widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 bloc
 
 ### 4e: the run in 2D, in THE layout player (2026-12-03)
 
-Evgeni on the 3D sketch: "this ball goes through walls. i dont see the gamemode. can we use the main layout viewer now". The
-ghost replay (4d) reads as walls being passed, and the iso view hides the mode. So the run is also a plain 2D GD level with its
-real portals: `node tools/snowlevel.js` -> `levels/gdlm_snow_games.gdlvl` + `.planned.json` (one sectiongen piece per event,
-joined by lib/combo.js buildN: ball > cube (staircase; no robot generator yet) > wave > ship (fly) > ball; 23 s, 30 presses, the
-plan clears). Its page: `node tools/layoutpage.js levels/gdlm_snow_games.gdlvl --key snowgames` (`link:snowlayout`).
+Evgeni on the 3D sketch: "this ball goes through walls. i dont see the gamemode. can we use the main layout viewer now". A first
+try generated fresh sections ("thats a different layout no?"), so `tools/snowlevel.js` now converts the sketch's OWN layout
+(its obstacles + grid cells, read headless, or a JSON from its Copy button) into `specs/snow_games.json`: ball hike (banks =
+floor / ceiling), robot stunt, wave slalom (gates, chutes), bank carve (cube), classic ball (the cells as they are), u x 1.2 =
+columns. `node tools/make.js specs/snow_games.json` solves it: 45 s, 39 presses, clears. Page: `node tools/layoutpage.js
+levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
