@@ -992,3 +992,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **No riding a bare edge** (Evgeni 2026-12-03): no flying ride on GD's ground or the band's invisible roof; a ridden floor / roof is a structure. `tools/rides.js gen` (BARE). Not fixed in the generators yet.
 - [x] **Orbs tested in the page too** (Evgeni 2026-12-03, lab 1 robot "Skippable orb" x2): the page had no solver, so sectiongen's orb skip test was skipped there; now lib/planreplay.js solve runs it (3 s a test; no answer = no orb).
 - No flying ride on GD's bare ground or the band's invisible roof: a ridden floor / roof is a structure (Evgeni 2026-12-03, g076). Built: sectiongen `coverRides`; checked: `tools/rides.js` BARE, gencheck `bareride`.
+- A piece's first press comes after the join sets the player down at the piece's speed (ball / spider 3.3 / 6.2 / 9.4 columns at 1x / 2x / 3x): sectiongen `arriveCol`; node checks a piece at its own speed (2026-12-03).
+- Orb clicks are planned by the generator as a quota of the tier's rate (ball orb hops, spider orb taps), not a chance and not only swapped in afterwards (Evgeni 2026-12-03).
+- Robot take-offs: the landing is 2+ columns before the take-off and a low block roof ends just behind the robot at take-off, so an early (held-through-landing) press dies (2026-12-03, robot free clicks 72-81% -> 35-40%).

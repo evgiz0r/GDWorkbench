@@ -114,28 +114,30 @@ reason 10 x its share of seeds; patches and rerolls by count. Rewrite with `node
 81. [play-test] hazard overlap -- 1: 1 report(s) (g066-vqj), 0 not fixed at the source; layout lab 10 (strairpath + spider)
 82. [play-test] tier balance -- 1: 1 report(s) (g075-pj1), 0 not fixed at the source; layout lab (any)
 83. [play-test] bare ride -- 1: 1 report(s) (g076-fr1), 0 not fixed at the source; layout lab 1 (flying on the grounds + robot platforms)
-84. [thrown] tight -- 1: 10% of 20539 seeds; my-mwz1s7po 19%, fly 49%, my-mwzejbmf 12%
-85. [thrown] seam in -- 1: 10% of 20539 seeds; my-mwzejbmf 22%, my-mwz7nxue 23%, wave 13%
-86. [need] needs drops -- 1: 2 time(s), 2 in all; my-mwzejbmf 1, my-mwz1637w 1
-87. [thrown] flies around -- 0.7: 7% of 20539 seeds; opencube 51%, my-mwzejbmf 29%, wave 5%
-88. [thrown] top hug -- 0.6: 6% of 20539 seeds; wave 27%, fly 21%, my-mwz1s7po 7%
-89. [thrown] lazy slide -- 0.6: 6% of 20539 seeds; my-mwz1s7po 27%, fly 60%, flappy 3%
-90. [need] needs floating -- 0.5: 1 time(s), 1 in all; my-mwz1s7po 1
-91. [thrown] slide blocked -- 0.3: 3% of 20539 seeds; my-mwz1s7po 11%, fly 19%, flappy 6%
-92. [thrown] flat flight -- 0.3: 3% of 20539 seeds; fly 45%, my-mwz1s7po 7%, flappy 6%
-93. [thrown] needs floating -- 0.3: 3% of 20539 seeds; my-mwz1s7po 21%, opencube 0%
-94. [thrown] needs deadend -- 0.2: 2% of 20539 seeds; flappy 7%, my-mwz7nxue 7%, my-mwz1637w 2%
-95. [thrown] needs drops -- 0.1: 1% of 20539 seeds; my-mwz1637w 3%, my-mwzejbmf 2%, staircase 0%
-96. [thrown] needs landskip -- 0.1: 1% of 20539 seeds; my-mwz1637w 12%, closecube 1%, staircase 1%
-97. [thrown] facing spikes -- 0.1: 1% of 20539 seeds; my-mwz1637w 9%, my-mwzejbmf 0%
-98. [thrown] spam -- 0.1: 1% of 20539 seeds; flappy 5%, fly 2%, wave 1%
-99. [thrown] floor ride -- 0.1: 1% of 20539 seeds; flappy 5%, my-mwz1s7po 3%, fly 0%
-100. [thrown] too hard -- 0.1: 1% of 20539 seeds; my-mwz1s7po 7%
-101. [thrown] fail -- 0: 0% of 20539 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
-102. [thrown] needs portalflat -- 0: 0% of 20539 seeds; my-mwzejbmf 1%, my-mwz8kaem 0%
-103. [thrown] empty corridor -- 0: 0% of 20539 seeds; fly 0%
+84. [play-test] way in -- 1: 1 report(s) (g078-5tp), 0 not fixed at the source; layout lab
+85. [play-test] orbs -- 1: 1 report(s) (g079-wrd), 0 not fixed at the source; layout lab
+86. [thrown] tight -- 1: 10% of 20539 seeds; my-mwz1s7po 19%, fly 49%, my-mwzejbmf 12%
+87. [thrown] seam in -- 1: 10% of 20539 seeds; my-mwzejbmf 22%, my-mwz7nxue 23%, wave 13%
+88. [need] needs drops -- 1: 2 time(s), 2 in all; my-mwzejbmf 1, my-mwz1637w 1
+89. [thrown] flies around -- 0.7: 7% of 20539 seeds; opencube 51%, my-mwzejbmf 29%, wave 5%
+90. [thrown] top hug -- 0.6: 6% of 20539 seeds; wave 27%, fly 21%, my-mwz1s7po 7%
+91. [thrown] lazy slide -- 0.6: 6% of 20539 seeds; my-mwz1s7po 27%, fly 60%, flappy 3%
+92. [need] needs floating -- 0.5: 1 time(s), 1 in all; my-mwz1s7po 1
+93. [thrown] slide blocked -- 0.3: 3% of 20539 seeds; my-mwz1s7po 11%, fly 19%, flappy 6%
+94. [thrown] flat flight -- 0.3: 3% of 20539 seeds; fly 45%, my-mwz1s7po 7%, flappy 6%
+95. [thrown] needs floating -- 0.3: 3% of 20539 seeds; my-mwz1s7po 21%, opencube 0%
+96. [thrown] needs deadend -- 0.2: 2% of 20539 seeds; flappy 7%, my-mwz7nxue 7%, my-mwz1637w 2%
+97. [thrown] needs drops -- 0.1: 1% of 20539 seeds; my-mwz1637w 3%, my-mwzejbmf 2%, staircase 0%
+98. [thrown] needs landskip -- 0.1: 1% of 20539 seeds; my-mwz1637w 12%, closecube 1%, staircase 1%
+99. [thrown] facing spikes -- 0.1: 1% of 20539 seeds; my-mwz1637w 9%, my-mwzejbmf 0%
+100. [thrown] spam -- 0.1: 1% of 20539 seeds; flappy 5%, fly 2%, wave 1%
+101. [thrown] floor ride -- 0.1: 1% of 20539 seeds; flappy 5%, my-mwz1s7po 3%, fly 0%
+102. [thrown] too hard -- 0.1: 1% of 20539 seeds; my-mwz1s7po 7%
+103. [thrown] fail -- 0: 0% of 20539 seeds; my-mwz1s7po 2%, my-mwz1637w 1%, wave 0%
+104. [thrown] needs portalflat -- 0: 0% of 20539 seeds; my-mwzejbmf 1%, my-mwz8kaem 0%
+105. [thrown] empty corridor -- 0: 0% of 20539 seeds; fly 0%
 ```
-(2026-12-03 17:38 UTC, `node tools/genissues.js write`)
+(2026-12-03 18:05 UTC, `node tools/genissues.js write`)
 <!-- /RANK -->
 
 ## Each fix: seeds thrown and time, before / after

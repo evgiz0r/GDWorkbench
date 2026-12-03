@@ -337,6 +337,15 @@ const cubeAfter = (R, d, style) => { const g0 = R.pick([0.7, 0.85, 1, 1.2]) * 0.
 // ~1.9-2.1. Now the first click comes 2-3 columns in (the join gives its own 0.25 s of calm) and opencube plays on to 5
 // columns from its end. tools/gencps.js before / after in knowledge/section_types.md "Cube press rate".
 const cubeLead = R => R.int(2, 3) + 0.5;
+// a speed (o.speed: blocks a second over 1x's, as typebuild / the layout lab pass it) -> its name ("2x")
+const SPEED_BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6 };
+function speedName(sp) { sp = +sp || 1; let best = "1x", bd = 9; for (const [k, v] of Object.entries(SPEED_BPS)) { const dd = Math.abs(v / SPEED_BPS["1x"] - sp); if (dd < bd) { bd = dd; best = k; } } return best; }
+// WHERE THE JOIN SETS THE PLAYER DOWN (2026-12-03, Evgeni's layout lab: spider corridors at 2x "plan dies at col 5.9"): the
+// join before a piece drops the player in from the air, and it lands further in the faster it goes -- measured with
+// lib/planreplay.js on a flat floor, no press (ball / spider 1.4 / 3.3 / 6.2 / 9.4 columns at 0.5x / 1x / 2x / 3x; cube /
+// robot 0.8 / 1.9 / 3.6 / 5.8). A first press before it is a press in the air: the way in must run past it.
+function arriveCol(mode, sp) { const n = speedName(sp), roll = mode === "ball" || mode === "spider";
+  return (roll ? { "0.5x": 1.4, "1x": 3.3, "2x": 6.2, "3x": 9.4 } : { "0.5x": 0.8, "1x": 1.9, "2x": 3.6, "3x": 5.8 })[n]; }
 const CUBE_CPS = { easy: 0.7, normal: 0.9, hard: 1.05, harder: 1.2, insane: 1.25, extreme: 1.3 };   // gencheck "slowcube": the floor per tier (presses/s over the piece)
 // TIGHT PITS (genstudy 2026-11-29: a jump over 1-3 spikes or a 2-3 pit has a window of 35 ticks at best, ~145 ms, so
 // insane / extreme were as loose as harder -- gencheck "loose" on 13 of 17 types): from hard up a pit can carry a spike on
@@ -1130,7 +1139,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // in the join's last column sets from there (lib/physics.js: floor = the portal's y - half the band, so 3 rows under the
   // entry for the ball and the spider): taller maps any height, short ones 2-3 (the band stays at the ground)
   const tall = H > BT + 2, aE = entry(2, tall ? H - BT + 2 : 3), O0 = clamp(aE - 3, 0, Math.max(0, H - 1 - BT));
-  const S = [{ side: 1, kind: "mass", y: aE - O0, c0: 0, c1: R.int(5, 7), O: O0 }]; if (travel === ballTravel) { S[0].press = onBeat(S[0].c1 - late, 3); S[0].c1 = Math.max(S[0].c1, Math.ceil(S[0].press + late)); } else S[0].press = S[0].c1 - late;   // y: the surface's row (floor side: the row the ball rolls on; ceiling side: the row it hangs in), in its band (O = the band's floor row)
+  const S = [{ side: 1, kind: "mass", y: aE - O0, c0: 0, c1: R.int(5, 7) + Math.ceil(Math.max(0, arriveCol(mode, o.speed) - 3.3)), O: O0 }];   /* c1: past the join's landing (arriveCol) */ if (travel === ballTravel) { S[0].press = onBeat(S[0].c1 - late, Math.max(3, arriveCol(mode, o.speed) + 0.6)); S[0].c1 = Math.max(S[0].c1, Math.ceil(S[0].press + late)); } else S[0].press = S[0].c1 - late;   // y: the surface's row (floor side: the row the ball rolls on; ceiling side: the row it hangs in), in its band (O = the band's floor row)
   // TALLER THAN THE BAND (Evgeni 2026-11-27: "spider and ball still dont generate more than the original height regardless
   // if i am in height x100"): a hidden portal of the mode on a surface (L ball, P spider: the roller runs through it, so it
   // can't be skipped) re-bands around it (lib/physics.js: floor = its y - band/2), so the band wanders up and down the map;
@@ -1141,6 +1150,11 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
   // more than ~0.45 s; its flip may land in the join after (the next part), and planCheck has the last word, as the cube edge fill
   const tailC = 0.45 * COLS_PER_SEC * (+o.speed || 1), lastKept = () => { let m = -1; for (let i = 0; i < S.length - 1; i++) { const t = S[i]; if (t.press != null && !t.portal && t.press < W - 1) m = Math.max(m, t.press); } return m; };
   const orbH0 = travel === ballTravel ? (o.orbHops ?? (d >= TIERS.hard - 1e-9 ? 0.22 : d >= TIERS.normal - 1e-9 ? 0.12 : 0)) : 0;   // AN ORB HOP (below)
+  // ORB CLICKS AS A QUOTA, NOT A CHANCE (Evgeni 2026-12-03 on the layout lab's ball corridors at extreme, orbs on: "none fit
+  // here ... the generation should place the orbs on its own not just adjust"): with o.orbs (orb clicks per 10 columns, the
+  // tier's rate typebuild and the lab pass) the plan aims at round(orbs x W / 10) orb hops, the chance on each surface the
+  // share still owed over the surfaces left (~7 columns a surface); o.orbs 0 = none planned, no o.orbs = the old chance
+  const orbWant = travel === ballTravel && o.orbs != null ? Math.round(+o.orbs * W / 10) : null; let orbGot = 0;
   while (S[S.length - 1].c1 < W || (travel === ballTravel && o.planToExit !== false && S.length < 400 && S[S.length - 1].press != null && S[S.length - 1].press < W - 1.5 && W - lastKept() > tailC)) {
     { const p = S[S.length - 1];
       if (tall && S.length > 1 && p.c1 - p.c0 >= 4 && p.c1 < W - 4 && (R.chance(0.6) || dr)) {
@@ -1159,7 +1173,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
       // instead of the portal: the click lifts the ball off a surface that ends in a spike, a second click on the orb throws it
       // back (the sim's blue orb on a ball: vy 11.18 x 0.8 toward the surface, x 0.7) onto the same side past the pit. Left
       // out, the ball flies on across the band onto the edge's spikes: the orb's click is the only way on.
-      const orbH = orbH0;
+      const orbH = orbWant == null ? orbH0 : orbGot >= orbWant ? 0 : Math.min(0.95, (orbWant - orbGot) / Math.max(1, (W - 12 - p.c1) / 7));
       if ((hops || orbH) && travel === ballTravel && p.hopOk !== false && !p.portalNext && !p.bigNext && !p.mover && S.length > 1 && p.press != null && p.c1 < W - 12 && R.chance(hops + orbH - hops * orbH)) {
         const byOrb = R() * (hops + orbH) < orbH;
         const rise = byOrb ? R.pick([2, 3]) : R.pick([1.5, 2, 2.5]), room = p.side > 0 ? BT - 1 - p.y : p.y;
@@ -1171,7 +1185,7 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
           const pr = p.press, pc = Math.round(pr + up), prow = p.y + p.side * Math.round(rise);
           if (pc > p.c1 && pc < W - 4) {
             if (!p.end) { p.end = true; p.c1 = Math.max(p.c1, Math.ceil(pr + late)) + 1; }
-            p.hop = { c: pc, row: prow, orb: byOrb, press: byOrb ? +(pr + up).toFixed(2) : undefined };
+            p.hop = { c: pc, row: prow, orb: byOrb, press: byOrb ? +(pr + up).toFixed(2) : undefined }; if (byOrb) orbGot++;
             // NO WAY ROUND THE ORB (Evgeni 2026-12-02: "need to always check you cant skip the intended orbs"): the ball that
             // leaves the orb out flies on across the band and lands on the far edge here (the hop's press anywhere in its
             // window): that stretch of the far edge is kept hazard (drawn below, after the edges are cleared)
@@ -1312,7 +1326,9 @@ function rollers(o, { mode, band, travel, portals = 0, hops = 0, overlap = null 
     const r = s.side > 0 ? Oc[c] + BT - 1 : Oc[c]; if (G.rows()[H - 1 - r][c] === ".") G.put(c, r, s.side > 0 ? "v" : "^"); }
   // the planned presses (ball only): each surface's own, but not where a gravity portal makes the flip
   const presses = travel === ballTravel ? S.filter((t, i) => i < S.length - 1 && t.press != null && !t.portal && t.press < W - 1).flatMap(t => t.hop && t.hop.orb && t.hop.c < W ? [t.press, t.hop.press] : [t.press]).sort((a, b) => a - b) : undefined;
-  return presses ? { map: G.rows(), mode, presses } : { map: G.rows(), mode }; }
+  // the planned orb hops are orb clicks like any other (the lab's chip and typebuild count r.orbClicks)
+  const planned = S.filter(t => t.hop && t.hop.orb && t.hop.c < W).map(t => ({ c: t.hop.c, row: t.hop.row, kind: "B", planned: true }));
+  return presses ? Object.assign({ map: G.rows(), mode, presses }, planned.length ? { orbClicks: planned } : {}) : { map: G.rows(), mode }; }
 
 // STAIR PATH (cube, his "strairpath", my-mwz1637w). Idea: a lattice of single blocks a column every 3; many ways in theory,
 // every wrong one closed by a hazard. Motif: the next column's way block a hop up. His drawing and notes: a reverse and a
@@ -1729,6 +1745,10 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
   // design (below); the rate by tier (o.orbTaps to set it, 0 = none)
   // (d is already eased here: TYPE_EASE spider 0.55, so normal ~0.19, hard ~0.39)
   const orbRate = o.orbTaps ?? (d >= 0.38 ? 0.18 : d >= 0.18 ? 0.1 : 0);
+  // as a quota with o.orbs (orb clicks per 10 columns: the tier's rate from typebuild / the layout lab; Evgeni 2026-12-03: "the
+  // generation should place the orbs on its own"): the chance each tap is the share still owed over the taps left (~5 columns a tap)
+  const orbWant = o.orbTaps == null && o.orbs != null ? Math.round(+o.orbs * W / 10) : null; let orbGot = 0;
+  const orbChance = p => orbWant == null ? orbRate : orbGot >= orbWant ? 0 : Math.min(0.9, (orbWant - orbGot) / Math.max(1, (W - 12 - p) / 5));
   const gap0 = R.pick([0.35, 0.45, 0.55, 0.7].map(v => v - mix(0, 0.1)));
   const gapS = c => Math.max(win + 1.6, gap0 * (0.85 + R() * 0.3) * (R.chance(0.12) ? 1.6 + R() * 0.4 : 1) / style.pace(c) * COLS_PER_SEC);
   // a surface: side 1 = floor (y: the row the spider runs in, blocks under it), -1 = ceiling (y: the row it hangs in,
@@ -1736,7 +1756,7 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
   // it comes in on a mass of random height from the ground (taller maps any height, short ones 2-3), in the band the
   // join's spider portal sets from there (3 rows under it: lib/physics.js)
   const aE = entry(2, tall ? H - BT + 2 : 3); let O = clamp(aE - 3, 0, Math.max(0, H - 1 - BT));
-  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(cubeLead(R), 2.5);
+  const S = [{ side: 1, y: aE - O, O, a: 0, b: null, mass: true, first: true }], presses = []; let p = onBeat(cubeLead(R) + Math.max(0, arriveCol("spider", o.speed) - 3.3), arriveCol("spider", o.speed) + 0.6 - Math.min(0.6, e));
   while (p < W - 3) { const q = S[S.length - 1];
     q.b = Math.ceil(p + l - 1.5);
     // tall: a portal on a long surface re-bands around the spider (between its landing window and its leaving one)
@@ -1772,9 +1792,9 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
     // hazards (kept, below). A BLUE ORB: the spider walks off the surface's end, the orb a row past its edge flips it in the
     // fall (like a ball) onto the far side; a plain tap at the end teleports onto the far edge's hazards, no tap falls into
     // the pit. Both only off a still surface well inside the piece.
-    const ok0 = orbRate > 0 && S.length > 1 && !q.mover && !q.first && p < W - 12 && R.chance(orbRate), qy0 = q.y, y2 = qy0 + q.side;
+    const oc = orbChance(p), ok0 = oc > 0 && S.length > 1 && !q.mover && !q.first && p < W - 12 && R.chance(oc), qy0 = q.y, y2 = qy0 + q.side;
     if (ok0 && R.chance(0.5) && (q.side > 0 ? y2 <= Math.min(BT - 4, BT - 2) && y2 >= 1 : y2 >= 3 && y2 <= BT - 2)) {
-      q.orb = { c: Math.round(p), row: qy0, ch: "Y", far: [Math.floor(p - e) - 1, Math.ceil(p + l) + 1] };
+      q.orb = { c: Math.round(p), row: qy0, ch: "Y", far: [Math.floor(p - e) - 1, Math.ceil(p + l) + 1] }; orbGot++;
       S.push({ side: q.side, y: y2, O, a: Math.floor(p - e + 3.6), b: null, mass: false, thick: 1, bigNext: false, orbLand: true });
       presses.push(+p.toFixed(4)); p = onBeat(p + Math.max(gapS(p), 6.5), p + 6.5); continue; }
     if (ok0 && (q.side > 0 ? qy0 >= 2 : qy0 <= BT - 3)) {
@@ -1782,7 +1802,7 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
       // hang under it and fall up onto the far surface past the orb, seed 12 insane)
       // (the tap stays on its beat p: the surface ends ~1.3 columns before it, the orb in the column past its end)
       q.b = Math.round(p - 1.3); q.mass = true; const pc = q.b + 1, pt = +p.toFixed(4);
-      q.orb = { c: pc, row: qy0 - q.side, ch: "B", far: [q.b - Math.ceil(win) - 1, q.b + 3], pit: [q.b + 1, q.b + 3] };
+      q.orb = { c: pc, row: qy0 - q.side, ch: "B", far: [q.b - Math.ceil(win) - 1, q.b + 3], pit: [q.b + 1, q.b + 3] }; orbGot++;
       S.push({ side, y, O, a: q.b + 3, b: null, mass: side > 0 ? y <= 1 : y >= BT - 2, thick: R.chance(0.7) ? 1 : 2, bigNext, orbLand: true });   // (q.b + 2: a plain tap off the edge reached its first block)
       presses.push(pt); p = onBeat(pt + gapS(pt), pt + win + 2.6); continue; }
     S.push({ side, y, O, a: Math.floor(p - e + 0.5), b: null, mass: side > 0 ? y <= 1 : y >= BT - 2, thick: R.chance(0.7) ? 1 : 2, bigNext });
@@ -1833,7 +1853,8 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
     for (let cc = Math.max(0, far[0]); cc <= Math.min(W - 1, far[1]); cc++) { const rr = t.side > 0 ? Oc[cc] + BT - 1 : Oc[cc]; if (G.rows()[H - 1 - rr][cc] === ".") G.put(cc, rr, t.side > 0 ? "v" : "^"); }
     if (pit) for (let cc = pit[0]; cc <= Math.min(W - 1, pit[1]); cc++) { const rr = t.side > 0 ? Oc[cc] : Oc[cc] + BT - 1; if (G.rows()[H - 1 - rr][cc] === ".") G.put(cc, rr, t.side > 0 ? "^" : "v"); }
     if (c < W && r >= 0 && r < H) G.put(c, r, ch); }
-  return { map: G.rows(), mode: "spider", presses }; };
+  const planned = S.filter(t => t.orb && t.orb.c < W).map(t => ({ c: t.orb.c, row: t.orb.row + t.O, kind: t.orb.ch, planned: true }));   // counted as orb clicks (the lab's chip, typebuild)
+  return Object.assign({ map: G.rows(), mode: "spider", presses }, planned.length ? { orbClicks: planned } : {}); };
 
 // BALL PORTALS (his my-mwz8kaem). Idea: the ball corridor, but some flips are made for the player by a gravity portal
 // standing at a surface's end (G up, N down), between the clicked ones.
@@ -2062,7 +2083,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // (a platform that finds no next one gets up to 4 tries -- another hold, another row -- before the piece stops: Evgeni
   // 2026-11-28, extreme seed 79081, 67 cols: after three platforms the last ran flat to the end)
   for (let k = 0, tries = 0; k < 60; k++) { const cur = plats[plats.length - 1];
-    const p = onBeat(cur.b - 0.2, land + 0.6); if (p > cur.b + 0.6 || p > W - 6) break;
+    const p = onBeat(cur.b - 0.2, land + (plats.length > 1 && cur.s > 0 && o.robotRoof !== false ? (o.robotWalk ?? 2.1 + mix(0.9, 0.4)) : 0.6));   // room for the low roof between the landing and the take-off (below) if (p > cur.b + 0.6 || p > W - 6) break;
     const fail = () => ++tries < 4;
     // the release on a beat too (a full hold only needs to outlast the boost: ~3 columns)
     const full = R() < (o.robotFull ?? mix(0.3, 0.1)), hold = full ? 4 : R.pick([0.3, 0.9, 1.6]), rel = onBeat(p + hold, p + (full ? 3 : 0.25)), ps = presses.concat([[+p.toFixed(4), +rel.toFixed(4)]]);
@@ -2098,7 +2119,7 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
     if (!rows.length) { undo(); if (fail()) continue; break; }
     // JUMPS ON THE GROUND (the same note): the ground itself is a landing now and then, when the arc reaches it
     const ground = g2 > 0 && rows.find(t => t.h === 1);
-    const t = ground && R.chance(0.35) ? ground : R.pick(rows), len = R.int(imix(4, 3), imix(6, 3)), a = Math.floor(t.x - 0.4), b = Math.min(W - 1, a + len - 1);
+    const t = ground && R.chance(0.35) ? ground : R.pick(rows), len = R.int(imix(4, 3), imix(6, 3)) + (o.robotRoof !== false && g2 > 0 ? 1 : 0), a = Math.floor(t.x - 0.4), b = Math.min(W - 1, a + len - 1);
     const P = { a, b, h: t.h, s: g2 }; G.box(a, b, blk(P), blk(P));
     const c2 = q(withSpikes(), ps), on = c2.path.find(pt => pt[0] >= a && pt[0] <= b + 1 && Math.abs(pt[1] - t.h) < 0.06 && pt[0] > p + 1);
     if (!on) { G.box(a, b, blk(P), blk(P), t.h === 1 && g2 > 0 ? "." : "."); undo(); if (fail()) continue; break; }
@@ -2155,13 +2176,13 @@ function robotPlan(o) { let LC = null; try { LC = require("./layoutcheck.js"); }
   // A LOW ROOF BEFORE EACH TAKE-OFF (the same note: "where you jump from"): a robot that takes off early and holds longer lands
   // in the same place, so hanging spikes (on blocks) right over the robot's head on the platform up to `robotRoof` columns before the planned
   // take-off: an early jump rises into them. Kept where the plan clears.
-  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? mix(1.4, 0.8);
+  if (o.robotRoof !== false) { const m0 = o.robotRoof ?? mix(0.9, 0.4);
     for (let i = 1; i < presses.length; i++) { const P = plats[i]; if (!P || P.s < 0) continue; const r = P.h + (o.roofGap ?? 1);   // not the way in (the first press right after the join)
       if (r + 1 > H - 3) continue;
-      for (let c = Math.floor(presses[i][0] - m0); c >= Math.max(P.a, Math.floor(presses[i][0]) - 4); c--) {
+      for (let c = Math.floor(presses[i][0] - 0.5 - m0) - 1; c >= Math.max(P.a, Math.floor(presses[i][0]) - 5); c--) {   // the roof ends m0 columns behind the robot's back at take-off
         const at = (cc, rr) => (G.rows()[H - 1 - rr] || "")[cc];
-        if (at(c, r) !== "." || at(c, r + 1) !== "." || at(c, r - 1) !== ".") break;
-        G.put(c, r + 1, "#"); G.put(c, r, "v");
+        if (at(c, r - 1) !== ".") break; if (at(c, r) !== "." || at(c, r + 1) !== ".") continue;
+        const k = o.roofKind ?? "#"; G.put(c, r + 1, "#"); G.put(c, r, k);
         if (!q(withSpikes(), presses).ok) { G.put(c, r + 1, "."); G.put(c, r, "."); break; } } } }
   const map = withSpikes(), c = q(map, presses); if (!c.ok) return null;
   return { map, mode: "robot", presses, path: c.path.filter((_, i) => i % 8 === 0), pathFrom: LC ? "replay" : undefined, reversed: plats.some(P => P.s < 0) || undefined }; }
@@ -2698,7 +2719,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], st = (p) => Array.isArray(p) ? p[0] : p;
   const menu = ORB_MENU[r.mode] || (k => k), ks = [...new Set(kinds.map(menu))].filter(k => ORB_KINDS[k] && orbWorks(r.mode || "cube", ORB_KINDS[k])); if (!ks.length) return 0;
-  const want = Math.max(1, Math.round(amount * W / 10)), put = (m, c, row, k) => { const n = m.slice(); n[H - 1 - row] = n[H - 1 - row].slice(0, c) + k + n[H - 1 - row].slice(c + 1); return n; };
+  const have = (r.orbClicks || []).length, want = Math.max(have ? 0 : 1, Math.round(amount * W / 10) - have), put = (m, c, row, k) => { const n = m.slice(); n[H - 1 - row] = n[H - 1 - row].slice(0, c) + k + n[H - 1 - row].slice(c + 1); return n; };
   const open = (m, c, row) => { if (row < 1 || row > H - 2 || c < 2 || c > W - 9) return false; if (![-1, 0, 1].every(dc => at(m, c + dc, row) === ".")) return false;
     for (let dc = -1; dc <= 1; dc++) for (const dr of [-1, 1]) if (/[\^vioqsYBEOFQMJKGN]/.test(at(m, c + dc, row + dr))) return false; return true; };
   // a tap at column t into the plan: taps stay numbers; in a hold mode a hold over t is split (let go a little before, pressed
@@ -3261,7 +3282,7 @@ function closeLandings(key, r, LC) {
       if (ok(m)) { r.map = m; n++; break; } } }
   if (n) r.landsClosed = n; return n; }
 function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no generator for " + key + " (have " + KEYS.join(", ") + ")");
-  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbTaps"]) if (opts[k] != null) o[k] = +opts[k];
+  const o = {}; /* opts.replayer: see THE PAGE VERIFIES TOO */ for (const k of ["cols", "rows", "seed", "bpm", "beatCols", "speed", "entry", "paceMul", "gap", "flyCap", "flyH0", "flyR0", "split", "pits", "same", "steps", "quickFlip", "ballTight", "orbHops", "orbs", "orbTaps"]) if (opts[k] != null) o[k] = +opts[k];
   if (typeof opts.base === "string") o.base = opts.base;   // dual: the section type it is a dual of
   if (opts.gates === false) o.gates = false;
   // DUAL STYLES (Evgeni 2026-11-28, "for starters"): 1 same mode, symmetrical; 2 different modes, the same clicks; 3 same
@@ -3297,6 +3318,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // (the browser has no layoutcheck and keeps the first piece, the planner's path). A piece whose 8 tries all die comes
   // back with planOk false and planDies {col, row, why}.
   let LC = null; if (opts.verify !== false) try { LC = require("./layoutcheck.js"); if (typeof LC.planCheck !== "function") LC = null; } catch (e) { LC = null; }
+  // CHECKED AT ITS SPEED IN NODE TOO (2026-12-03, Evgeni's layout lab: spider corridors at 2x failed 11 of 12 seeds in the page,
+  // 0 of 20 in node -- layoutcheck plays z.speedName and node never set it, so every node check of a 2x / 3x piece ran at 1x)
+  const SPN = opts.speedName || speedName(opts.speed);
+  if (LC && SPN !== "1x") { const L0 = LC; LC = Object.assign({}, L0, { planCheck: (z, oo) => L0.planCheck(Object.assign({ speedName: SPN }, z), oo) }); }
   // THE PAGE VERIFIES TOO (Evgeni 2026-11-28, deaths near the start on a song's hits: stairpath seed 73794 at col 6.9): with
   // no layoutcheck (the browser, or node's page mode) a `replayer` (lib/planreplay.js replay in the real physics, given by
   // the caller) plays the role of planCheck: a piece whose plan dies is made again from the next seeds, as in node
