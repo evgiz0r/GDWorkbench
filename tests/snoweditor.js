@@ -38,6 +38,11 @@ if (process.argv.includes("--no-page")) done();
       const s2 = await px(), ed = await p.evaluate(() => ({ e: LP.state.edited, keep: !document.getElementById("snKeep").disabled }));
       check(ed.e && ed.keep && s2.hsh !== s1.hsh, `${tag} an edit redraws the 3D view and can be kept (${JSON.stringify(ed)} ${s1.hsh === s2.hsh ? "same 3D" : ""})`);
       await p.waitForTimeout(1200); await p.keyboard.press("Escape"); check((await p.evaluate(() => LP.state.tool)) === "move", `${tag} Esc goes back to move`);
+      { // a mark never zooms (Evgeni 2026-12-03: "if i place a mark it zooms out. these zoom reset are super annoying")
+        await p.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await p.mouse.wheel(0, -400); await p.waitForTimeout(200);
+        const z0 = await p.evaluate(() => LP.state.view.s); await p.click('[data-a="tool:mark"]'); await p.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2); await p.waitForTimeout(500);
+        const z1 = await p.evaluate(() => LP.state.view.s); check(Math.abs(z1 - z0) < 1e-9, `${tag} placing a mark keeps the zoom (${z0.toFixed(3)} -> ${z1.toFixed(3)})`);
+        await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); }
       await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(1200);
       check(await p.evaluate(() => LP.state.edited), `${tag} the edit is back after a reload`);
       await p.evaluate(() => LP.discardWork()); await p.waitForTimeout(300);
