@@ -1068,6 +1068,21 @@ into a hanging spike. In the sim since then: lib/physics.js `HOLD_DEAD` (`s.hDea
 stretch (98 from the start): 1 more attempt ends on the game's step (an xStep run), none fewer; tests/tas_progress.js
 unchanged; `node tests/hold_dead.js`.
 
+## OPEN: where GD ends a level (2026-12-03, from the probe logs)
+
+The probe logs' completions on 9 of our levels (labs, GDLM 62 / 72 / 75 / 79, no End trigger) end at the level's last object x
++ 36.3 .. 39.6 (the first tick past), so GD's end is about the last object + 35 (EndPortalObject's spawn x - 300, gdsolver
+speed.hpp). The sim's `endX` is the last object + 90: it asks ~55 units more than the game. Not changed yet: ~130 places read
+`endX` (some take 90 back off it); a change wants `w.lastX` beside it first. Heaven And Hell (DIFFICULTY.md "The Top 1 ladder")
+flies into a full wall in its last column, which neither end lets through.
+
+## OPEN: stacked gravity portals of both colours (2026-12-03)
+
+The Hell origin has 15 spots with a yellow and a blue gravity portal (up to 15 of them) at one x, y. The sim, like gdsolver's
+port, acts on each one touched in turn, so the last listed wins and every flip halves vy. The level reads as if the first
+listed wins at x 2701 (the route needs upside down there). `GDLM_GRAVSTACK=first` = only the first gravity portal touched
+in a tick acts (an experiment, off). Not proven either way; a probe run decides (DIFFICULTY.md "The Top 1 ladder").
+
 ## A cube falling past a slope's foot hits the block (2026-11-28, measured)
 Evgeni's GDLM auto theme hellgate attempts (probe logs, steps 1607-1614 and 4201): a cube falling into a pit beside a rising
 45-degree slope (1338 on a block, foot 13-15 units over the cube's feet, the foot point still short of the slope) is NOT
