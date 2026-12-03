@@ -177,6 +177,7 @@ without a burst in a numbered level (the depth lab has one).
 - Hazards off the path come in patterns (full, 1-2-3-3-2-1 groups, spike / saw groups in turns), never scatter (Evgeni 2026-12-02). Check: tools/hazpattern.js; built by sectiongen hazPattern.
 - No 1-2 cell slits in a floor / ceiling with something behind them (Evgeni 2026-12-02: "wierd gap in structure"). Check: tools/holes.js; filled by typebuild fillSlits.
 - The route presses inside its window, never on the late edge (Evgeni 2026-12-02: "solver clicking way too late"). Check: tools/latepress.js.
+- Gravity play scales with the tier (Evgeni 2026-12-03: "For harder and higher we would want some kind of gravity play almost every section and as difficulty increases more changes of those until they are must in long insane+ sections; in normal very minimal gravity (portal, blue orb)"): gravity changes per 10 s (gravity portals, blue / green orbs, blue pads) normal 0-1, hard 0.5-2, harder 1-3, insane 1.5-4, extreme 2-5. Check: tools/gravplay.js. ⚠ not built in the generators yet: a blue orb alone sends a cube to the sky, so it must come as a pair (flip up onto a ceiling structure, or a flip-back portal) planned with the clicks (GENERATOR_ISSUES g075).
 
 ## 6. Deco and look
 
