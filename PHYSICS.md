@@ -1077,6 +1077,23 @@ speed.hpp). The sim's `endX` is the last object + 90: it asks ~55 units more tha
 flies into a full wall in its last column, which neither end lets through: the probe run of its saved route (2026-12-03) dies
 at tick 19312, x 25069 in the game, the sim at 19313, x 25076. The game agrees; the route is what is wrong.
 
+## Three fixes from the newer Top 1s' probe runs (2026-12-03, measured)
+
+A batch of 7 newer Top 1 demons played in GD with the sim's own first presses (Evgeni's OK), each compared tick by tick
+(`probe.js diff <n> --level local/community/<id>.gdlvl`):
+- **Teleport portals act before the solids** (`TP_FIRST`, `teleportsOf`; GDLM_TPFIRST=0 = old): GD acts on portals in its
+  first collision pass and checks solids and hazards against the moved body. Avernus starts as a ship inside two blocks with a
+  747 behind it at x -28: GD teleports it 98 up on the first step and lives; the sim died in the blocks. Now both die at x ~100.
+- **Orbs and pads (but the red pad) give no exemption from the fliers' speed cap** (`CAP_BOOST`; GDLM_CAPBOOST=old = old):
+  ringJump sets +0xa24, not the cap's +0x95a; bumpPlayer clears +0x95a except for the red pad (gdsolver). Sakupen Circles,
+  step 1893: an upside-down ship's yellow orb gave -11.42, then -8.000 the next tick; the sim kept -11.5 for many ticks.
+- **An orb taken this tick blocks the upside-down coyote jump** (`ORB_WINS`; GDLM_ORBWINS=0 = old): Acheron, step 776: an
+  upside-down cube on a ceiling pressed on a pink orb went -8.05; the sim's coyote jump overwrote it with -10.96.
+Checked: `tools/probeagree.js --all` (now also finds community levels played from file): 284 runs, 2 more end where the game
+did (Avernus, Acheron), none fewer; tests/tas_progress.js, mechanics, hold_dead, start_settings, fix_radius unchanged.
+Still apart, not understood: Abyss of Darkness (a mini cube lands a tick earlier in the sim, then jumps on a held button),
+Amethyst (a spider teleport one tick later in the sim), Sakupen Circles step 1945 (0.5 unit in a ship).
+
 ## Stacked gravity portals of both colours: the last listed wins (2026-12-03, measured)
 
 The Hell origin has 15 spots with a yellow and a blue gravity portal stacked at one x, y. The probe run (Evgeni's OK,
