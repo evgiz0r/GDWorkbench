@@ -511,3 +511,15 @@ Evgeni: ramps were passed through ("i go through them"), the play sat in the mid
   (u across, the run's width up), drag to move, add / delete per event, Check run (the watch bot over every event, red X
   where it crashes), double-click to play from there; saved per browser, "Copy layout" for handing it to Claude. The ball's
   watch bot is now reactive (hikes when a bar on its side comes, waits out cones), so it plays edited layouts too.
+
+### Snow Games round 4c: a grid editor (2026-12-03)
+
+Evgeni: "give me a normal editor with the current layout grid where i can place/remove spikes orbs blocks". The layout panel
+(`sketches/snow_games.html`) is now a grid: one column = one block. Ball and wave show a top view with 8 rows across the run.
+Robot and skier show a side view with 7 height rows. Tools: Move (the old drag of generated obstacles), Block, Spike, Orb and
+Erase. A click places, a click on the same piece or a right-click removes it, and a drag paints. Grid pieces live in the sim:
+- Ball and wave: anything but an orb kills on touch. A ball orb flips gravity in the air. The wave has no orbs, as in GD.
+- Robot and skier: blocks are solid (land on top, a side hit kills, a head hit bumps you down), spikes kill, and an orb jumps you in the air.
+The watch bots read them too. Ground stacks become obstacles to jump; floating pieces can be passed under; a wave column's
+widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 blocks out. Saved per browser as
+`snowGames.layout.v5` {ob, cells}; Copy layout gives the same JSON.
