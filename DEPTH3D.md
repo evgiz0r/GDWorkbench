@@ -565,3 +565,7 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   the hiker on skis turns smoothly toward the route, +-0.15 s smoothing, at most 360 deg/s); a ball after a cube and every other
   mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
+- Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
+  color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
+  in a WAVE run a block is a red / white crash board with ice teeth (it kills: "clear you can die on the walls"), a block face with a
+  slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).
