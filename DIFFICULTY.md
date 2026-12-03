@@ -975,6 +975,17 @@ framed on a lime background blob; long busy stretches cut off; 16 and 19-22 with
   hard, shots, page, check) with before / after per level -> knowledge/mains/cards_history.jsonl.
 - Open: the WIDE rule only sees what moving the press before the jump opens; a forgiving route further back is only found
   by tight.js's re-search. Results of the first PC run go below.
+**PC run 2026-12-03 (PR 454; knowledge/mains/cards_history.jsonl):** tight --fix took 233 min for levels 13-22 (Deadlocked,
+Fingerdash, Dash ~1 h each; needs `GDLM_HEAVY_CAP=240`, the 30 min watchdog stops it after 1-12), moments 62 min, hard 67 min,
+shots 28 min. Widened: Dominator 63 -> 113 ms, Deadlocked 29 -> 38, Blast Processing 88 -> 92, Dry Out 125 -> 129. NOT fixed:
+ToE 0:55 stays 67 ms (re-routed elsewhere, not there); Hexagon Force's ship keeps 52 presses in 2.9 s (mergeLegs took 21 of 166
+short legs; blocks 943-1035 do not clear merged). ToE 2 got tighter (88 -> 71): open. Root cause (the solver-quirks thread):
+difficulty_solve.js toViewer's naturalPlan runs out of its 10 min budget silently and keeps the raw solver route (Deadlocked,
+Hexagon Force, Fingerdash); that thread fixes the planner and re-plans all 22 -- then `node tools/maincards.js --skip-fix`.
+Open: Fingerdash's picture render times out (10 min, no frame); Dash's picture page replays a ghost (its jump snap picks the
+moving group-39 block at tick 382 when deco is stripped); Stereo Madness's official_01.json is ok:false on "missed coin 3"
+only, so it gets no new card. mainshots needs Pillow: it calls `PYTHON` or `python`.
+
 
 ## Main levels kept current (tools/mains.js)
 
