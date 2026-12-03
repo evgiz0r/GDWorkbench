@@ -2361,16 +2361,21 @@ function draw() {
     // B5 backdrop slab added after a structure's B1 3D faces covered them (Evgeni 2026-11-28, Hellgate card: "some objects
     // don't have the 3D", "missing 3D on the ground, looks like a hole"). No key 24 = 0, between B3 and B2; stable sort.
     const back = [], zOf = o => +(o.props && o.props[24]) || 0, zoOf = o => +(o.props && o.props[25]) || 0;
+    const isBackHaz = o => o.props && o.props[24] != null && +o.props[24] < 5 && GD.objInfo(o.id).kind === "hazard";
     for (const o of on) {
       const a = GD.LOOK.objAlpha(o, LS.alpha); if (a <= 0.01) continue;
       if (GD.LOOK.isSkin(o.id)) blocks.push([o, a]);
+      // a hazard put on a back layer (structdeco sets B1, key 24 = 3, on spikes standing on a structure) is drawn in that
+      // layer's order with its deco: its design's parts at a higher z order sit ON it, as in the game (2026-12-03: the inner
+      // lines of the sketched spikes vanished under their B1 spike, drawn after all back deco)
+      else if (isBackHaz(o)) back.push([o, a, 1]);
       else if (GD.objInfo(o.id).kind === "decoration") {
         // deco on a front layer (key 24 >= 5: T1..T4) goes over the blocks, as in the game (a painted block body, DECOART.md)
         if (o.props && +o.props[24] >= 5) { front.push([o, a]); continue; }
         back.push([o, a]); }
     }
     back.sort((p, q) => zOf(p[0]) - zOf(q[0]) || zoOf(p[0]) - zoOf(q[0]));
-    for (const [o, a] of back) { ctx.globalAlpha = a * (GD.LOOK.isFlat(o.id) ? 1 : 0.85); local(o, () => GD.LOOK.drawDeco(ctx, o, LS)); }
+    for (const [o, a, hz] of back) { if (hz) { ctx.globalAlpha = a; drawObj(o); ctx.shadowBlur = 0; continue; } ctx.globalAlpha = a * (GD.LOOK.isFlat(o.id) ? 1 : 0.85); local(o, () => GD.LOOK.drawDeco(ctx, o, LS)); }
     ctx.globalAlpha = 1;
     GD.LOOK.drawBlocks(ctx, view, LS, blocks, local);
     // slopes are play blocks too: front-layer deco (T1..) covers them as in the game (a dressed slope, tools/structdesign.js)
@@ -2383,6 +2388,7 @@ function draw() {
     ctx.globalAlpha = 1;
     for (const o of on) {
       const d = GD.objInfo(o.id); if (GD.LOOK.isSkin(o.id) || d.kind === "decoration" || d.kind === "trigger" || d.kind === "slope") continue;
+      if (isBackHaz(o)) continue;
       const a = GD.LOOK.objAlpha(o, LS.alpha); if (a <= 0.01) continue;
       ctx.globalAlpha = a; drawObj(o); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     }

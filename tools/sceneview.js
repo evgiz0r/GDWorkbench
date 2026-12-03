@@ -13,7 +13,7 @@ GD.VFX = GD.VFX || require("../lib/vfx.js").VFX;
 GD.LOOK = GD.LOOK || require("../lib/look.js").LOOK;
 const CAM = require("../lib/camera.js");
 let ART = null; try { global.window = global.window || {}; require("../lib/objects_art.js"); ART = (global.window.GD || GD).ART || GD.ART; } catch (e) {}
-const TPS = 240, BACK = 6.5 * 30, AHEAD = 12 * 30, CELL = 15;
+const TPS = 240, BACK = 6.5 * 30, AHEAD = 12 * 30, CELL = 15, BLACK_CELL = 0.06;
 const FLAT1 = new Set([211, 693, 497, 1764, 1765, 1293]);
 
 function lum(c) { if (!c) return 0; const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
@@ -103,6 +103,7 @@ function prepare(file, o = {}) {
     for (const i of dyn) take(i);
     return out;
   };
+  // r.black = share of cells near black (luminance under BLACK_CELL): a dark cover round one lit thing (tools/endscene.js)
   // a coarse raster: each 15-unit cell's colour = the topmost drawn object over it (alpha-mixed), else the sky (1000)
   P.raster = (t, st, view, list) => {
     list = list || P.inView(t, st, view);
@@ -112,8 +113,8 @@ function prepare(file, o = {}) {
       const l = lum(P.colourOf(e.q, st)), i0 = Math.max(0, Math.floor((e.q.x - e.w - view.x0) / CELL)), i1 = Math.min(nx - 1, Math.floor((e.q.x + e.w - view.x0) / CELL));
       const j0 = Math.max(0, Math.floor((e.q.y - e.h - view.y0) / CELL)), j1 = Math.min(ny - 1, Math.floor((e.q.y + e.h - view.y0) / CELL));
       for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) { const c = j * nx + ii; L[c] = L[c] * (1 - e.a) + l * e.a; cov[c] = 1; } });
-    let s = 0, n = 0; for (let c = 0; c < L.length; c++) { s += L[c]; n += cov[c]; }
-    return { light: s / L.length, cover: n / L.length, sky, n: list.length };
+    let s = 0, n = 0, b = 0; for (let c = 0; c < L.length; c++) { s += L[c]; n += cov[c]; if (L[c] < BLACK_CELL) b++; }
+    return { light: s / L.length, cover: n / L.length, black: b / L.length, sky, n: list.length };
   };
   return P;
 }

@@ -152,13 +152,18 @@ module.exports = function (args) {
     if (V.spikeGlow) {
     defs[CH_HALO] = { rgb, blend: true, opacity: 0.2 };
     let n = 0;
+    // a 3D spike (spikedesign.js prism: solid side faces, from the deco pass after this scene) gets no flat halo copies: over its side they read as "two 2d spikes"
+    // (Evgeni 2026-12-03)
+    const is3d = (() => { const f = require("../structdeco.js").depthAt(spec); return h => f(h.x); })();
+    let n3 = 0;
     for (const h of objects) { if (![8, 39, 103].includes(h.id) || (h.rot || 0) % 360) continue;
+      if (is3d(h)) { n3++; continue; }
       const sz = h.id === 39 ? 0.5 : h.id === 103 ? 0.7 : 1, base = h.y + (h.flipY ? 15 : -15) * sz;
       for (const [f, zo] of [[1.35, 2], [1.7, 1]]) { const s = f * sz, o = K.obj(1889, h.x, base + (h.flipY ? -15 : 15) * s, { ch: CH_HALO, z: "B1", zo, s, flipY: !!h.flipY }); if (o.props) delete o.props[155]; out.push(o); }
       n++; }
     const b = Object.assign({ per: 2, lo: 0.03, hi: 0.6 }, V.breathe && V.breathe !== true ? V.breathe : {});
     beats(b.per).forEach((t, i) => out.push(blend(K.colour(xOfT(t), CH_HALO, rgb, b.per * beat, i % 2 ? b.lo * 1.5 : b.hi))));
-    notes.push(`spike glow: ${n} spikes`);
+    notes.push(`spike glow: ${n} spikes (${n3} 3D spikes left without)`);
   }
   cut('spikeGlow', n0_spikeGlow); }
 { // a glow style per section (Evgeni 2026-11-30: "different effects on the blocks"): a section's extras may name its own

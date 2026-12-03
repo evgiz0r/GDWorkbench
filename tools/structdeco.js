@@ -237,7 +237,13 @@ function pass(level, events, opts, spec) {
   // 3D faces but under the structure's T1 body, with its design's front parts on the same layer -- whatever of it reaches
   // into the structure is hidden, only the part out in the open shows. tools/hazlayer.js flags any left above a body.
   const SB = require("./hazlayer.js");
+  // which sides of a square spike have something to stand on: a solid in the cell beside its base cell, or the ground
+  const GDS = require("./io.js").GD, solidAt = new Set(level.objects.filter(b => { const i = GDS.objInfo(b.id); return i && i.kind === "solid"; }).map(b => Math.round(b.x / 15) + "," + Math.round(b.y / 15)));
+  const flankSides = h => { const r = ((h.rot || 0) % 360 + 360) % 360; if (r) return "";
+    const by = h.flipY ? h.y + 30 : h.y - 30, ground = !h.flipY && h.y - 15 <= 1;
+    return ["L", "R"].filter(sd => ground || solidAt.has(Math.round((h.x + (sd === "L" ? -30 : 30)) / 15) + "," + Math.round(by / 15))).join(""); };
   for (const h of SB.onStructure(level.objects)) { h.props = h.props || {}; h.props[24] = "3"; h.props[25] = "9"; }
+  const spinRaw = [];
   o.secs.forEach((s, i) => { if (!s.spikes && !s.saws) return; const C = hpals.get(palKey(s.pal)).C;
     for (const h of level.objects) { const k = SPK.kindOf(h.id); if (!k || secOf(h.x) !== i) continue;
       let name = k === "spike" ? s.spikes : s.saws; if (!name) continue;
@@ -246,8 +252,23 @@ function pass(level, events, opts, spec) {
       // 3D blocks -> 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d";
       // tools/spikedesign.js prism / disc): the hazard swept back by the section's own block depth, under its design
       const d3 = [].concat(s.effects || []).join(" "), D3 = /long depth/.test(d3) ? "long" : /depth/.test(d3) ? "" : null;
-      if (D3 != null && s.hazards3d !== false && !/prism|disc/.test(name)) name = (k === "spike" ? "prism" : "disc") + D3 + "+" + name;
-      const parts = SPK.strip(SPK.dress(h, name, C)); nh += parts.length ? 1 : 0; out.push(...parts); } });
+      if (D3 != null && s.hazards3d !== false && !/prism|disc/.test(name) && !(SPK.DESIGNS[name] || {}).hideBody) name = (k === "spike" ? "prism" : "disc") + D3 + "+" + name;
+      // a 3D hazard wears no bigger flat copy behind it (halo, double): over the side face it read as "two 2d spikes"
+      // (Evgeni 2026-12-03); the rest of its design stays
+      if (D3 != null && /prism|disc/.test(name)) name = name.split("+").filter(n => !/^(halo|double)$/.test(n)).join("+");
+      // VARIANCE AND TEXTURE ON EVERY SPIKE (Evgeni 2026-12-03: "more variance in the spikes. more small small spikes on the
+      // side, bit more texture"): little flank spikes (a set picked by place, only on a side with a block or the ground under
+      // it) and, on every other spike, the banded body; s.flank / s.grain false = off
+      // a shape design (snake, vase, totem) replaces the triangle: no flank spikes or banded body on it
+      const shaped = name.split("+").some(n => (SPK.DESIGNS[n] || {}).hideBody);
+      if (k === "spike" && s.flank !== false && !shaped) { h._flank = flankSides(h); if (h._flank) name += "+flank"; }
+      if (k === "spike" && !shaped && s.grain !== false && (Math.round(h.x / 30) + Math.round(h.y / 30)) % 2 === 0 && !/grain/.test(name)) name += "+grain";
+      const raw = SPK.dress(h, name, C); if (raw.some(p => p._part && (p._part.spin || p._part.hideBody))) spinRaw.push(...raw);
+      const parts = SPK.strip(raw); delete h._flank; nh += parts.length ? 1 : 0; out.push(...parts); } });
+  // spinning saw designs (swirlspin, slashspin): a group per saw's parts + its hub, one rotate trigger each (props are shared
+  // with the stripped copies, so the groups land on them)
+  if (spinRaw.length) { const tr = SPK.spin(level.objects.concat(out), spinRaw), hd = SPK.hideBodies(level.objects.concat(out, tr), spinRaw); out.push(...tr, ...hd);
+    if (tr.length) notes.push(`spinning saws: ${tr.length}`); if (hd.length) notes.push("shape spikes: their own triangles faded out (alpha trigger), the shapes drawn in their place"); }
   // THEME PROPS (tools/themeprops.js; Evgeni 2026-11-27: GD's hellish deco, never plain: tinted, lit, grouped, off the route)
   if (o.secs.some(s => s.props && s.props.length)) { const TP = require("./themeprops.js"), clear = events ? CN.routeCells(level, events) : new Set();
     let np = 0, chDone = false;
@@ -288,7 +309,10 @@ function apply(level, events, spec) {
     for (const b of level.objects) if (GLOWS.has(b.id)) { b.props = b.props || {}; if (b.props[96] !== "1") { b.props[96] = "1"; ng++; } }
     if (ng) console.log(`   structures: glow off on ${ng} blocks (key 96)`);
     for (const n of r.notes) console.log("   " + n);
-  } catch (e) { console.log("   structures: skipped (" + e.message + ")"); }
+  } catch (e) {   // loud (2026-12-03: a syntax slip in hellsky.js built five workbook looks with no deco pass and only a quiet line);
+    // GDLM_DECO_STRICT=1 (tools/decobook.js) makes it fail the build
+    console.log("   !!! structures: the deco pass FAILED and was skipped (" + e.message + ")");
+    if (process.env.GDLM_DECO_STRICT === "1") throw e; }
 }
 
 // the jump indicators from the design themes: each section's indicator style and an "auto" colour (opposite its hazards),
@@ -304,7 +328,15 @@ function indicators(spec) {
 // past the end" measure from the play, not from the deco an earlier pass already stretched out (GD ends a level after its last object)
 function playXs(level) { const GD = require("./io.js").GD, xs = level.objects.filter(b => { const k = (GD.objInfo(b.id) || {}).kind; return k && k !== "decoration" && k !== "trigger"; }).map(b => b.x);
   return xs.length ? xs : level.objects.map(b => b.x); }
-module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators };
+// x (units) -> true where the deco pass will give hazards 3D faces (a section with depth blocks, hazards3d not false); for
+// scenes that run before the pass (scenes/decochunk.js keeps its flat spike halos off 3D spikes)
+function depthAt(spec) {
+  let o; try { o = spec && spec.structures ? normalise(spec.structures, spec) : null; } catch (e) { o = null; }
+  if (!o) return () => false;
+  return x => { let s = o.secs[0]; for (const q of o.secs) if (x >= q.from * 30 - 1) s = q;
+    return s.hazards3d !== false && /depth/.test([].concat(s.effects || []).join(" ")); };
+}
+module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators, depthAt };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
   if (!a[0]) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(0); }

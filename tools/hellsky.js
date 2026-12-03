@@ -98,16 +98,81 @@ const SCENES = {
       far.push(sq(x - w, y, x + w, y + t, CH.far, "B5", -9), ...spire(x, y, w, h, CH.far, "B5", -9, true));
       rest.push(K.obj(211, x, y + t, { ch: CH.lit, z: "B5", zo: -8, sx: (2 * w) / 30, sy: 0.08 })); }
     return { far, mid, rest }; },
+  // BRIGHTER, DELIBERATE BACKGROUNDS (Evgeni 2026-12-03, with reference images: "the background is still bit too empty ...
+  // our deco and background are very dim compared some levels"; symmetric shapes, slices, patterns not put at random, a big
+  // glowing focal body, a framed centrepiece, crystal clusters, lightning, demonic clouds). Every piece is placed on a fixed
+  // period and mirrored about its own centre, so the eye reads a pattern; the light parts are on the blending light / lit
+  // channels, so they glow over the dark ranges.
+  // a sanctum: every ~1150 units a framed centrepiece -- a glowing body inside a hexagon frame with rays -- flanked by two
+  // mirrored pillars with crystal caps; a row of diamonds high up between them, lit and dark in turn
+  sanctum(x0, x1, CH, R) { const far = peaks(x0, x1, 30, 30, CH.far, "B5", -10, R, 170), mid = [], rest = []; const P = 900;
+    for (let c = x0 + 600; c < x1 - 200; c += P) { const y = 240, r = 135;
+      rest.push(...hexFrame(c, y, r, CH.light, "B5", -13, 0.34), ...hexFrame(c, y, r * 0.72, CH.mid, "B5", -12, 0.2), ...hexFrame(c, y, r * 1.18, CH.light, "B5", -13, 0.1));
+      rest.push(K.obj(1764, c, y, { ch: CH.light, z: "B5", zo: -16, s: 13 }), K.obj(1764, c, y, { ch: CH.light, z: "B5", zo: -15, s: 7 }), K.obj(1764, c, y, { ch: CH.lit, z: "B5", zo: -11, s: 2.6 }), K.obj(1764, c, y, { ch: CH.light, z: "B5", zo: -10, s: 1.4 }));
+      for (let k = 0; k < 12; k++) { const a = k * 30 * Math.PI / 180, len = k % 2 ? 90 : 170, d = r * 1.25 + len / 2;
+        rest.push(K.obj(211, c + Math.cos(a) * d, y + Math.sin(a) * d, { ch: CH.light, z: "B5", zo: -14, sx: len / 30, sy: k % 2 ? 0.1 : 0.18, rot: -k * 30 })); }
+      for (const sd of [-1, 1]) { const px = c + sd * 300, ph = 230;
+        mid.push(sq(px - 16, 0, px + 16, ph, CH.mid, "B4", -8), sq(px - 24, ph, px + 24, ph + 12, CH.mid, "B4", -8));
+        rest.push(...crystal(px, ph + 12, 60, CH, "B4", -7));
+        rest.push(K.obj(211, px, ph / 2, { ch: CH.lit, z: "B4", zo: -7, sx: 0.08, sy: (ph - 30) / 30 })); }   // a lit seam down each pillar
+      for (let k = -3; k <= 3; k++) if (k) { const dx = c + k * 110, s = 0.8 - Math.abs(k) * 0.1;
+        rest.push(K.obj(211, dx, 400, { ch: Math.abs(k) % 2 ? CH.light : CH.far, z: "B5", zo: -12, s, rot: 45 })); } }
+    return { far, mid, rest }; },
+  // a storm: rows of demonic clouds over the play (dark masses with lit rims, each mirrored about its middle) and lightning
+  // hanging from them down to the ridges, on a fixed period
+  storm(x0, x1, CH, R) { const far = peaks(x0, x1, 40, 50, CH.far, "B5", -10, R, 140), mid = [], rest = [];
+    for (let c = x0 + 150; c < x1; c += 440) { const y = 340 + R() * 20, w = 440, n = 3;   // mounds edge to edge: one cloud bank
+      for (let k = -n; k <= n; k++) { const dx = k * w / (2 * n), s = 11 * (1 - Math.abs(k) / (n + 1.5)) + 3, yy = y + 20 - Math.abs(k) * 22;
+        mid.push(K.obj(1764, c + dx, yy, { ch: CH.mid, z: "B4", zo: -8, s }));
+        rest.push(K.obj(1764, c + dx, yy - s * 1.6, { ch: CH.light, z: "B4", zo: -9, s: s * 1.06 })); }   // the rim: a lit disc a bit lower, behind
+    }
+    for (let c = x0 + 390; c < x1; c += 960) { let x = c, y = 330; const segs = [];
+      while (y > 120) { const len = 34 + R() * 26, ang = (segs.length % 2 ? 1 : -1) * (20 + R() * 20); segs.push([x, y, len, ang]);
+        x += Math.sin(ang * Math.PI / 180) * len; y -= Math.cos(ang * Math.PI / 180) * len; }
+      for (const [sx, sy, len, ang] of segs) { const mx = sx + Math.sin(ang * Math.PI / 180) * len / 2, my = sy - Math.cos(ang * Math.PI / 180) * len / 2;
+        rest.push(K.obj(211, mx, my, { ch: CH.light, z: "B5", zo: -7, sx: 0.07, sy: len / 30, rot: ang }), K.obj(211, mx, my, { ch: CH.light, z: "B5", zo: -8, sx: 0.3, sy: len / 30, rot: ang })); }   // on the blending light: a glow, never a hazard red line
+      rest.push(K.obj(1764, x, y, { ch: CH.light, z: "B5", zo: -8, s: 2.2 })); }   // where it lands, a glow
+    return { far, mid, rest }; },
+  // crystals: clusters of crystals on the ground, each a fan of 5 mirrored about its tallest, lit cores, small shards
+  // floating over them; a low ridge behind
+  crystals(x0, x1, CH, R) { const far = peaks(x0, x1, 50, 50, CH.far, "B5", -10, R, 160), mid = [], rest = [];
+    for (let c = x0 + 200; c < x1; c += 520) { const big = 260 + R() * 80;
+      for (const [dx, k] of [[0, 1], [-70, 0.72], [70, 0.72], [-130, 0.48], [130, 0.48]]) rest.push(...crystal(c + dx, 0, big * k, CH, "B5", -9, dx * 0.12));
+      for (let k = -1; k <= 1; k++) rest.push(K.obj(211, c + k * 90, 290 + (k ? 0 : 40), { ch: CH.light, z: "B4", zo: -6, s: k ? 0.5 : 0.7, rot: 45 })); }
+    for (let c = x0 + 460; c < x1; c += 520) mid.push(...crystal(c, 0, 140, CH, "B5", -11));
+    return { far, mid, rest }; },
+  // slices: the sky cut into tall vertical slices, lit and dark in turn, on a fixed beat-like period, with a chevron row
+  // along the middle and a low ridge in front -- a pattern, not scattered things
+  slices(x0, x1, CH, R) { const far = [], mid = [], rest = []; const W = 60;
+    for (let x = x0, k = 0; x < x1; x += W, k++) { const h = 460 - (k % 4) * 30;
+      far.push(sq(x + 4, 40, x + W - 4, h, k % 2 ? CH.far : CH.mid, "B5", -10));
+      if (k % 2 === 0) rest.push(K.obj(211, x + W / 2, h - 6, { ch: CH.light, z: "B5", zo: -9, sx: (W - 8) / 30, sy: 0.12 })); }
+    for (let x = x0 + 30; x < x1; x += 120) rest.push(K.obj(211, x - 10, 250, { ch: CH.light, z: "B5", zo: -8, sx: 0.9, sy: 0.12, rot: -40 }), K.obj(211, x + 10, 250, { ch: CH.light, z: "B5", zo: -8, sx: 0.9, sy: 0.12, rot: 40 }));
+    mid.push(...peaks(x0, x1, 20, 30, CH.near, "B4", -8, R, 90));
+    return { far, mid, rest }; },
 };
+// a hexagon outline of six bars (radius r = side), on channel ch, bar thickness t blocks
+function hexFrame(cx, cy, r, ch, z, zo, t) { const out = [];
+  for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180, d = r * Math.cos(Math.PI / 6);
+    out.push(K.obj(211, cx + Math.cos(a) * d, cy + Math.sin(a) * d, { ch, z, zo, sx: r / 30, sy: t, rot: -(120 + 60 * k) })); }
+  return out; }
+// one crystal standing at (x, y0): a body with a pointed top, a lit core, leaning by lean degrees (0 = upright)
+function crystal(x, y0, h, CH, z, zo, lean = 0) { const w = h * 0.26, L = lean * Math.PI / 180, ux = Math.sin(L), uy = Math.cos(L), bh = h * 0.72, th = h - bh;
+  const bx = x + ux * bh / 2, by = y0 + uy * bh / 2, tx = x + ux * (bh + th / 2), ty = y0 + uy * (bh + th / 2);
+  // the spire: two right triangles back to back (693 is a right triangle), turned with the body
+  const half = fx => { const ox = (fx ? 1 : -1) * w / 4; return K.obj(693, tx + ox * uy, ty - ox * ux, { ch: CH.mid, z, zo, sx: w / 2 / 30, sy: th / 30, flipX: fx, rot: lean }); };
+  return [K.obj(211, bx, by, { ch: CH.mid, z, zo, sx: w / 30, sy: bh / 30, rot: lean }), half(false), half(true),
+    K.obj(211, bx - w * 0.18 * uy, by + w * 0.18 * ux, { ch: CH.light, z, zo: zo + 1, sx: w * 0.16 / 30, sy: bh * 0.85 / 30, rot: lean })]; }
 // the sky over a scene (Evgeni 2026-11-30: "the background is very empty, what did we want to fill these with?"): a big
 // glowing body far back every ~1500 units -- a sun ring, an eye, a moon -- and a band of the scene's own floating things in
 // the open middle of the view, all on the far colour or a blending light, so nothing reads as gameplay
 function skyFill(scene, x0, x1, CH, R) { const out = [];
+  if (scene === "sanctum" || scene === "slices") return out;   // they carry their own focal pieces and pattern
   for (let x = x0 + 500 + R() * 400; x < x1; x += 1300 + R() * 600) { const y = 300 + R() * 120, s = 4 + R() * 2;
     out.push(K.obj(1764, x, y, { ch: CH.light, z: "B5", zo: -15, s: s * 1.6 }), K.obj(1764, x, y, { ch: CH.far, z: "B5", zo: -14, s }));
     if (scene === "rift" || scene === "cave") out.push(K.obj(1764, x, y, { ch: CH.lit, z: "B5", zo: -13, s: s * 0.28 }));   // the eye's pupil
     else out.push(K.obj(1764, x, y, { ch: CH.light, z: "B5", zo: -13, s: s * 0.8 })); }   // a sun ring
-  const bits = { cave: "drip", ruins: "slab", lavasea: "ember", city: "window", rift: "shard" }[scene] || "ember";
+  const bits = { cave: "drip", ruins: "slab", lavasea: "ember", city: "window", rift: "shard", crystals: "shard", storm: "drip" }[scene] || "ember";
   for (let x = x0; x < x1; x += 40 + R() * 70) { const y = 140 + R() * 300;
     if (bits === "ember") out.push(K.obj(1764, x, y, { ch: CH.lit, z: "B5", zo: -11, s: 0.05 + R() * 0.08 }));
     else if (bits === "slab" || bits === "shard") out.push(K.obj(211, x, y, { ch: CH.far, z: "B5", zo: -11, sx: 0.2 + R() * 0.5, sy: 0.12 + R() * 0.25, rot: (R() - 0.5) * 70 }));
@@ -130,7 +195,12 @@ function draw(spans, o = {}) {
   // camera high up (ball / ufo stretches) or the floor band never reads as a black hole ("in the middle there is a black bulb")
   const mix = (a, b, k) => a.map((v, j) => Math.round(v + (b[j] - v) * k));
   // the near ridge stands on the floor: never near-black against it, lifted halfway to the mid range (tools/floorpit.js)
-  const lift = C => Object.assign({}, C, { near: mix(C.near, C.mid, 0.5) });
+  // o.bright (0..1; Evgeni 2026-12-03: "our deco and background are very dim compared some levels"): every colour of the
+  // rung lifted toward its own hue at full value, so the place is lit, not near black; the blocks keep their contrast
+  // through backdrops.fit / tools/roles.js as before
+  const full = c => { const m = Math.max(1, ...c); return c.map(v => Math.round(v * 255 / m)); };
+  const brighten = C => { if (!o.bright) return C; const out = {}; for (const [k, v] of Object.entries(C)) out[k] = Array.isArray(v) ? mix(v, full(v), o.bright * (k === "top" ? 0.6 : 1)) : v; return out; };
+  const lift = C0 => { const C = brighten(C0); return Object.assign({}, C, { near: mix(C.near, C.mid, 0.5) }); };
   const skyOf = C => o.continuous ? mix(C.top, C.far, 0.5) : C.top, gndOf = C => o.continuous ? mix(C.near, C.mid, 0.8) : C.near;
   const r0 = lift(rungColours(Math.max(0, Math.min(4, spans[0].rung | 0)), spans[0].hue));
   const defs = {}; for (const k of KEYS) defs[CH[k]] = Object.assign({ rgb: r0[k] }, k === "light" ? { blend: true, opacity: 0.5 } : k === "fog" ? { blend: true, opacity: 0.35 } : k === "pulse" ? { rgb: o.pulse && o.pulse.rgb || r0.lit, blend: true, opacity: 0.05 } : {});
