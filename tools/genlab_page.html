@@ -97,6 +97,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     <div class="cvw"><canvas id="glCv"></canvas></div>
     <div class="cvbar"><button id="glFitH" title="fit the height (drag to pan, pinch or wheel to zoom)">⤢ fit</button><button id="glFitAll" title="the whole combo across the width">↔ all</button><button id="glZo" class="sm">−</button><button id="glZi" class="sm">+</button>
       <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glTgBlk" class="on" title="ring the blockers the generator placed">🧱 blockers</button><button id="glMark" title="tap the layout to pin a note there (the viewer does not start)">📍 mark: off</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
+      <div class="ds" id="glInfo" style="min-height:1.3em;padding:4px 2px">tap the layout: it says what is there</div>
       <div class="mkrow" id="glMkRow" hidden><span class="ds" id="glMkAt"></span><input id="glMkNote" placeholder="what to change here (saves as you type)"><button id="glMkDel" class="sm" title="delete this mark">✕</button><button id="glMkSend" title="send the new marks to Claude">📨 send</button><span class="ds" id="glMkSt"></span></div>
       <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix, yellow ring = a blocker (stops spam / hold skips)</span></div>
   </div></div>
@@ -374,6 +375,20 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     try { MARKS = MARKS.filter(q => q.id !== MKE.id); } catch (e) {} MKE = null; $("glMkRow").hidden = true; drawLayout(); };
   $("glMkSend").onclick = async () => { clearTimeout(mkT); await mkSave(); if (typeof markSend === "function") { await markSend(); const st = document.getElementById("mkSt"); $("glMkSt").textContent = st ? st.textContent : "sent"; } };
   $("glMark").onclick = () => { MKON = !MKON; $("glMark").classList.toggle("on", MKON); $("glMark").textContent = `📍 mark: ${MKON ? "on (tap the layout)" : "off"}`; if (!MKON) { MKE = null; $("glMkRow").hidden = true; drawLayout(); } };
+  // a tap says what is there (Evgeni 2026-12-03 on a lab mark: "Idk what im looking at"): the section or join, the objects
+  // within a block (by name), a blocker and why, a press, the end of the path
+  function explain(wx, wy) { const c = CUR.c, GD = window.GD, r = Math.max(30, 14 / LV.s), out = [];
+    const k = c.secs.findIndex(q => wx >= q.x0 * 30 && wx < q.x1 * 30);
+    out.push(k >= 0 ? `section ${c.secs[k].id} (${nameOf(CUR.secs[k].type)}, ${CUR.secs[k].tier})` : "a join: the gap between two sections, where the mode portal sits");
+    const near = c.objects.map(o => ({ o, d: Math.hypot(o.x - wx, o.y - wy), i: GD.objInfo(o.id) })).filter(q => q.i && q.d < r && q.i.kind !== "decoration" && q.i.kind !== "trigger").sort((a, b) => a.d - b.d);
+    const names = [...new Set(near.map(q => q.i.name))].slice(0, 4); if (names.length) out.push(names.join(", "));
+    c.secs.forEach((q, j) => { for (const b of ((CUR.M[j] || {}).z || {}).blockers || []) { const bx = (q.x0 + b.cell[0]) * 30 + 15, by = b.cell[1] * 30 + 15;
+      if (Math.hypot(bx - wx, by - wy) < r * 1.5) out.push(b.kind === "hold" ? "blocker: kills a player who holds instead of tapping" : "blocker: kills a player who taps nonstop"); } });
+    const pth = CUR.r.path, pos = st => GD.worldXY ? GD.worldXY(st) : [st.x, st.y];
+    for (const e of c.events) { if (e.type !== "press" || !pth[e.tick]) continue; const [px, py] = pos(pth[e.tick]); if (Math.hypot(px - wx, py - wy) < r) { out.push(`a planned press at ${(e.tick / 240).toFixed(2)} s`); break; } }
+    if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); if (Math.hypot(px - wx, py - wy) < r * 1.5) out.push("✕ the planned presses die here"); }
+    if (out.length === 1 && k >= 0) out.push("empty space: nothing to play here");
+    $("glInfo").textContent = `block ${(wx / 30).toFixed(1)}, row ${(wy / 30).toFixed(1)}: ` + out.join(" · "); }
   // pan (drag), zoom (wheel / pinch), tap a section
   const PT = new Map(); let drag = null, pinch = null, moved = 0;
   cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = 0;
@@ -384,8 +399,8 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       LV.s = l.s * f; LV.x0 = wx - pinch.m.x / LV.s; LV.y0 = wy - (H - pinch.m.y) / LV.s; moved = 99; drawLayout(); return; }
     if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); LV.x0 = drag.lv.x0 - dx / LV.s; LV.y0 = drag.lv.y0 + dy / LV.s; drawLayout(); } });
   const up = e => { PT.delete(e.pointerId); if (PT.size < 2) pinch = null;
-    if (drag && moved < 6 && CUR && CUR.c && LV && MKON) { layMark(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); if (!PT.size) drag = null; return; }
-    if (drag && moved < 6 && CUR && CUR.c && LV) { const x = LV.x0 + e.offsetX / LV.s, k = CUR.c.secs.findIndex(q => x >= q.x0 * 30 && x < q.x1 * 30); pickPart(k); }
+    if (drag && moved < 6 && CUR && CUR.c && LV && MKON) { explain(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); layMark(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); if (!PT.size) drag = null; return; }
+    if (drag && moved < 6 && CUR && CUR.c && LV) { const x = LV.x0 + e.offsetX / LV.s, k = CUR.c.secs.findIndex(q => x >= q.x0 * 30 && x < q.x1 * 30); explain(x, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); pickPart(k); }
     if (!PT.size) drag = null; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("wheel", e => { if (!LV) return; e.preventDefault(); const H = cv.clientHeight, f = Math.exp(-e.deltaY * 0.0015), wx = LV.x0 + e.offsetX / LV.s, wy = LV.y0 + (H - e.offsetY) / LV.s;
