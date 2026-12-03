@@ -14,6 +14,8 @@
 //   --empty [--room 3]: the same run with no obstacles, only a block floor and roof along every event and its portals, each
 //     corridor `room` rows taller (Evgeni 2026-12-03: "give me an empty layout, just surrounded by bricks from both sides, and
 //     the portals. give like 3 more bricks space for the gameplay") -> specs/snow_games_empty.json, to draw his own in the editor.
+//     Flying / ball portals are in free mode (key 111: no invisible band, so the drawn roof is the roof) and each event zooms the
+//     camera out to fit its whole corridor (Evgeni: "zoom out to fit the whole thingy").
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
@@ -65,7 +67,10 @@ function emptySpec(room) {
   const ev = [["Ball hike", "ball portal", -2, 80, 5], ["Robot stunt", "robot portal", 81, 160, 5], ["Wave slalom", "wave portal", 162, 232, 8],
     ["Bank carve", "cube portal", 233, 320, 5], ["Classic ball", "ball portal", 321, 382, 3]];
   for (const [name, portal, u0, u1, rows] of ev) { const top = rows + room + 1;
-    O.push("// " + name + ": rows 1-" + (top - 1) + " free"); O.push([portal, col(u0) - 1, 2]);
+    // free mode (portal key 111): no invisible band, the drawn floor and roof are the walls; the camera zooms out to show them
+    const free = /ball|wave|ship|ufo|spider|swing/.test(portal), z = Math.min(1, +(300 / ((top + 1) * 30)).toFixed(2));
+    O.push("// " + name + ": rows 1-" + (top - 1) + " free"); O.push(free ? [portal, col(u0) - 1, 2, { props: { 111: "1" } }] : [portal, col(u0) - 1, 2]);
+    O.push(["zoom", col(u0) - 3, { to: z }]);
     for (let c = col(u0) - 1; c < col(u1); c++) { B(c, 0); B(c, top); } }
   return { name: "Snow Games empty", title: "GDLM Snow Games empty", desc: "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r, with Claude",
     speed: "1x", objects: O };
