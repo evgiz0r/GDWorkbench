@@ -480,3 +480,7 @@ downhill, so forward is down-right), the run underneath plain 2D, watch (a look-
 - **Cliff glide**: off the cliff as a ship; height is height again, the valley drops away, pines and hanging rocks as gates.
 Open: the song (a CC song not used yet, e.g. Waterflame "Race around the world"); whether a lane-crossing move reads well
 in GD (the depth3d stand-ins only lift by height today: a v mapping from the 2D y is new); the real build on depth3d.js.
+Round 2 (Evgeni: "a bit widening road of 3d from more top to bottom so it feels more 3d", "widen skating area like half the
+screen"): the iso view gets a mild perspective (`PK`: scale 1 + 2 PK y/H about the player, so the road widens toward the
+bottom, sizes too), and the lane is 8 blocks (about half the screen high). A real build would need the same perspective in
+depth3d.js's drawing (today: pure iso, sizes never change).
