@@ -1,31 +1,62 @@
-// node tools/snowlevel.js [--seed N] [--tier normal]
-//   -- the Snow Games run (sketches/snow_games.html, DEPTH3D.md round 4) as a plain 2D GD level with its real game modes and
-//   portals, so it opens in THE layout player (LAYOUTPLAYER.md; Evgeni 2026-12-03: "i dont see the gamemode. can we use the
-//   main layout viewer now"). One generated section per event, joined by lib/combo.js buildN:
-//   Ball hike = ball, Robot stunt = staircase (cube: no robot generator yet), Wave slalom = wave, Bank carve = fly (ship),
-//   Classic ball = ball. Writes levels/gdlm_snow_games.gdlvl + .planned.json (the joined plan, join fixes included).
+// node tools/snowlevel.js [layout.json] [--scale 1.2]
+//   -- the Snow Games sketch's OWN layout (sketches/snow_games.html, DEPTH3D.md round 4) as a plain 2D GD level with its real
+//   game modes and portals, so it opens in THE layout player (LAYOUTPLAYER.md; Evgeni 2026-12-03: "i dont see the gamemode. can
+//   we use the main layout viewer now"; "thats a different layout no? we had ball->robot->wave").
+//   Input: the sketch's {ob, cells} (default: the sketch's built-in layout, read headless; or a JSON he copied with its Copy
+//   button). Mapping, u (sketch units) -> column = u * scale:
+//     Ball hike (ball): the two banks are floor / ceiling (corridor rows 0-4); a bar = a 3-high spike pillar from its bank,
+//       hikers = one spike on that bank, cones = a spiked block mid-corridor (no crossing there).
+//     Robot stunt (robot): ice = a spike, barrier = 2 blocks + a spike, platform = a 1-high slab, tower = a 4-high block.
+//     Wave slalom (wave): corridor rows 0-7; a gate = a wall with an opening at its height, a chute = a corridor sliding
+//       from a to a + sl * length, its shards spikes on the top / bottom wall.
+//     Bank carve (cube): ice = 1 or 2 ground spikes.  Classic ball (ball): the grid cells as they are (ceiling row 3).
+//   Writes specs/snow_games.json; then `node tools/make.js specs/snow_games.json` solves it.
 "use strict";
 const fs = require("fs"), path = require("path");
-const SG = require("./sectiongen.js"), PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), C = require("../lib/combo.js");
-const { GD, writeGdlvl } = require("./io.js");
+const ROOT = path.join(__dirname, "..");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const TIER = arg("--tier", "normal"), SEED0 = +arg("--seed", 1);
-const EVENTS = [["Ball hike", "ball"], ["Robot stunt", "staircase"], ["Wave slalom", "wave"], ["Bank carve", "fly"], ["Classic ball", "ball"]];
-const rp = (z, o) => PR.replay(z, Object.assign({ GD, SJ }, o || {}));
-const mk = (k, seed) => SG.make(k, { cols: 40, seed, tier: TIER, verify: false, replayer: rp, pageSim: true, window: false, blockers: 0.3, releaseWin: true });
-const quiet = f => { const l = console.log; console.log = () => {}; try { return f(); } finally { console.log = l; } };
-let best = null;
-for (let s = SEED0; s < SEED0 + 12 && !(best && best.r.ok); s++) {
-  const c = quiet(() => C.buildN(EVENTS.map(([, k], i) => mk(k, s * 10 + i)), { GD, SJ, PR }));
-  let r = C.play(c, GD);
-  for (let g = 0; g < 6 && !r.ok && r.where === "join"; g++) { const f = C.fixJoin(c, GD, { join: r.join }); if (!f || !f.events) break;
-    c.events = c.events.concat(f.events).sort((p, q) => p.tick - q.tick); r = C.play(c, GD); }
-  console.log(`seed ${s}: ${r.ok ? "clears" : "dies in " + r.where} ${r.seconds ? r.seconds.toFixed(1) + " s" : ""}`);
-  if (!best || r.ok) best = { c, r, s };
+const SC = +arg("--scale", 1.2), LEAD = 8;
+async function sketchLayout() {
+  const { chromium } = require("playwright"), b = await chromium.launch(), p = await b.newPage();
+  await p.goto("file://" + path.join(ROOT, "sketches", "snow_games.html")); await p.waitForTimeout(600);
+  const d = await p.evaluate(() => ({ ob: window.__ob, cells: window.__cells })); await b.close(); return d;
 }
-const { c, r, s } = best, out = path.join(__dirname, "..", "levels", "gdlm_snow_games.gdlvl");
-const rec = GD.newRecord("GDLM Snow Games", "The Snow Games run in 2D: ball, cube, wave, ship, ball. Made by evgiz0r, with Claude");
-writeGdlvl(out, rec, { header: c.header, objects: c.objects });
-fs.writeFileSync(out.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: c.events, seed: s, tier: TIER,
-  sections: c.secs.map((q, k) => ({ name: EVENTS[k][0], mode: q.mode, x0: q.x0, x1: q.x1 })) }));
-console.log(`${path.relative(process.cwd(), out)}: seed ${s}, ${r.ok ? "plan clears" : "plan dies (" + r.where + ")"}, ${c.events.filter(e => e.type === "press").length} presses, modes ${c.secs.map(q => q.mode).join(" > ")}`);
+function spec(L) {
+  const O = [], col = u => LEAD + Math.round(u * SC), B = (c, r, e) => O.push(e ? ["block", c, r, e] : ["block", c, r]);
+  const S = (c, r, down) => O.push(down ? ["spike", c, r, { rot: 180 }] : ["spike", c, r]);
+  const span = (u0, u1, f) => { for (let c = col(u0); c < col(u1); c++) f(c); };
+  const portal = (name, u) => O.push([name, col(u) - 1, 1]);
+  // Ball hike 0-80: ceiling row 5
+  O.push("// Ball hike"); portal("ball portal", -2); span(-1, 80, c => B(c, 5));
+  for (const o of L.ob.filter(o => o.u < 80)) { const c = col(o.u);
+    if (o.kind === "bar") { if (o.side === 0) { B(c, 0); B(c, 1); S(c, 2); } else { B(c, 4); B(c, 3); S(c, 2, true); } }
+    else if (o.kind === "hikers") { if (o.side === 0) S(c, 0); else S(c, 4, true); }
+    else if (o.kind === "cones") { B(c, 2); S(c, 3); S(c, 1, true); } }
+  O.push("// Robot stunt"); portal("robot portal", 81);
+  for (const o of L.ob.filter(o => o.u >= 80 && o.u < 160)) { const c = col(o.u);
+    if (o.kind === "ice") S(c, 0);
+    else if (o.kind === "barrier") { B(c, 0); B(c, 1); S(c, 2); }
+    else if (o.kind === "plat") span(o.u, o.u + o.len, k => B(k, 1));
+    else if (o.kind === "tower") span(o.u, o.u + o.len, k => { for (let r = 0; r < 4; r++) B(k, r); }); }
+  O.push("// Wave slalom"); portal("wave portal", 162); span(163, 232, c => B(c, 8));
+  const wall = (c, lo, hi) => { for (let r = 0; r < 8; r++) if (r < lo || r > hi) B(c, r); };
+  for (const o of L.ob.filter(o => o.u >= 160 && o.u < 232)) {
+    if (o.kind === "gate") { const m = o.gy * 8, h = o.gw * 8 / 2; wall(col(o.u), Math.round(m - h), Math.round(m + h) - 1); }
+    else if (o.kind === "chute") { const len = o.u1 - o.u0;
+      span(o.u0, o.u1, c => { const t = (c - col(o.u0)) / SC, m = (o.a + t * o.sl) * 8; wall(c, Math.max(0, Math.round(m - 2)), Math.min(7, Math.round(m + 1))); });
+      for (const s of o.sh || []) { const c = col(o.u0 + s.du), m = (o.a + s.du * o.sl) * 8; if (s.top) S(c, Math.min(7, Math.round(m + 1)), true); else S(c, Math.max(0, Math.round(m - 2))); } } }
+  O.push("// Bank carve"); portal("cube portal", 233);
+  for (const o of L.ob.filter(o => o.u >= 232 && o.u < 320 && o.kind === "ice")) { S(col(o.u), 0); if (o.len > 2) S(col(o.u) + 1, 0); }
+  O.push("// Classic ball"); portal("ball portal", 321);
+  for (const q of L.cells.filter(q => q.c >= 320)) { const a = col(q.c), b = Math.max(a + 1, col(q.c + 1));
+    if (q.t === "block") for (let c = a; c < b; c++) B(c, q.r); else if (q.t === "spike") S(a, q.r, q.r >= 2); }
+  // the grid edits in the other events (his own, from the sketch's editor)
+  for (const q of L.cells.filter(q => q.c < 320)) if (q.t === "block") B(col(q.c), q.r); else if (q.t === "spike") S(col(q.c), q.r);
+  return { name: "Snow Games", title: "GDLM Snow Games", desc: "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r, with Claude",
+    speed: "1x", objects: O };
+}
+(async () => { const f = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : null;
+  const L = f ? JSON.parse(fs.readFileSync(f, "utf8")) : await sketchLayout();
+  const sp = spec(L), out = path.join(ROOT, "specs", "snow_games.json");
+  fs.writeFileSync(out, JSON.stringify(sp, null, 1)); console.log(`${path.relative(ROOT, out)}: ${sp.objects.length} objects from ${L.ob.length} obstacles + ${L.cells.length} cells`);
+})();
