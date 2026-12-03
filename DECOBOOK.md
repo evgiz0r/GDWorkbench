@@ -44,5 +44,37 @@ consistent, as if the whole board is full of bricks"; "if there is a block or th
   column, every 2nd row).
 - More cracks (share 0.4) and lines that move: cracks `shake` (mv-* looks). His soft note: "the blocks also moving might be
   cool, the patterns shaking ... the lines might move to the beat, doesnt have to all together ... somewhat consistent".
-Check: tools/islandmotion.js BARE (rules.js "island motion"). Open: a check for a pattern that pauses; structure-to-structure
-patterns ("every second platform different", "one pattern on top and one on the bottom") as a look option.
+Check: tools/islandmotion.js BARE (rules.js "island motion").
+
+## Round 2 (2026-12-03)
+- A quarter lit, always, from the first frame ("still nothing happens in the start ... at least on like 1/4 of the blocks
+  ... always ... some repeating pattern that we always see ... fully vibrant from the start"): the light layer at 0.55 (was
+  0.3), bands repeat every 8 rows with 3 lit (one band used to sweep the whole height, mostly up in the sky), breathe rests
+  at 0.65, the first pattern is in its first step at x 0, patterns cross-fade (the old one stops half a beat before; a step on
+  the switch beat once undid the fade). Check: tools/islandmotion.js DIM (under a quarter of the blocks in view lit for 0.5 s+;
+  it found part 1's start at 0% for 1.8 s). All 84 looks pass.
+- 3D blocks, 3D hazards ("non 3d spikes and saws dont fit the 3d vibe"; "if we have 2d structure, then nice 2d spikes are
+  good ... if 3d structures ... spike and hazards also bit of 3d. the deco / background and so can be flat"): spikedesign.js
+  prism / disc (the hazard's shape swept up-right by the block depth, 7 or 14), structdeco.js adds them under the section's
+  design whenever its blocks carry depth (fire spikes too). Check: tools/hazard3d.js FLAT (rules.js "hazard 3d").
+- His layout marks on part 1 (the snippet is the hand-drawn design-theme scene, not a generated piece): a free jump that looks
+  timed (a 400 ms window over a 3-spike pit), a saw sunk into a block top, a slope corner that reads as a spike. Logged in
+  GENERATOR_ISSUES as notes on the snippet; the fix is to make the snippet a generated piece.
+
+## Round 3 (2026-12-03, his marks on parts 2, 4, 5, 11)
+- "Those cutting lines" / "this line in the middle ... we like the structures clean with their patterns": the edge halo of
+  every bottom edge standing on the ground, lifted over the blocks by make.js's blend fix, cut a lit line across the
+  structures at ground level. glowlab.js edgeLines() now leaves bottom edges on the ground out (every edge light uses it).
+  Check: tools/edgeglow.js GROUND (rules.js "edge glow"); it found 15 of our levels, among them the ThroughHell release (35).
+- "Missing texture, seems out of place": structures under 5 cells took bars only; now the section texture from 2 cells.
+- "Why such long ending into no texture": each deco pass reached a screen past the last OBJECT, including deco an earlier
+  pass had stretched (46 blocks after the last play); structdeco.js measures from the last gameplay object now (the
+  snippet's tail 4.2 -> 2.4 s, tools/endscene.js WALK).
+- The slope at the step down (block 48.7): looks like spikes, the pole stops under it, the slope's colour is off. Logged
+  (g082, g083), open. His idea for the poles: let them shake, break or move.
+
+Open: 2D sections' spikes ("our current spikes are very sad"); brighter backgrounds from his references (2026-12-03: "the
+background is still bit too empty ... our deco and background are very dim compared some levels": symmetric shapes, slices,
+patterns not put at random, shaking holders, a big glowing focal body behind the play, a framed centrepiece, crystal clusters,
+lightning lines hanging from the hazards, fountains top to bottom, demonic clouds); structure-to-structure patterns ("every
+second platform different", "one pattern on top and one on the bottom"); gradient colour changes on structures; poles / holders that shake, break or move.

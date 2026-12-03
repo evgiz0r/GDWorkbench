@@ -46,14 +46,16 @@ function place(h, l, size) {
   const half = 15 * size; let lx = l.lx * half, ly = l.ly * half, flipY = !!l.flipY, flipX = !!l.flipX;
   if (h.flipX) { lx = -lx; flipX = !flipX; } if (h.flipY) { ly = -ly; flipY = !flipY; }
   const a = (h.rot || 0) * Math.PI / 180;   // GD turns clockwise
-  const x = h.x + lx * Math.cos(a) + ly * Math.sin(a), y = h.y - lx * Math.sin(a) + ly * Math.cos(a);
+  // wd: a WORLD offset in units, up-right whatever the hazard's turn or flip (the depth of a 3D hazard goes the way the
+  // structures' depth goes, tools/structdesign.js depth(): pushed back up-right)
+  const x = h.x + lx * Math.cos(a) + ly * Math.sin(a) + (l.wd || 0), y = h.y - lx * Math.sin(a) + ly * Math.cos(a) + (l.wd || 0);
   const hz = +((h.props || {})[24] || 5);  // the hazard's layer (T1 by default)
   // front: on the hazard's layer, above it (T1 at least, unless the hazard sits behind a structure on B1: then B1 too, so
   // the structure's body still covers what is inside it); behind: B2
   const z = l.z != null ? l.z : l.front ? (hz === 3 ? 3 : Math.max(hz, 5)) : 1;
   // GD draws a spike / saw at z order 2 on T1 (lib/objects_art.js): front parts go above it, behind parts below
   const hzo = +((h.props || {})[25] || 2);
-  const o = K.obj(l.id, x, y, { ch: l.ch, z, zo: l.front ? hzo + 1 + (l.zo || 0) : -2 + (l.zo || 0), s: +(l.s * size).toFixed(3), rot: ((h.rot || 0) + (!!h.flipX !== !!h.flipY ? -1 : 1) * (l.rot || 0) + 360) % 360, flipX, flipY });
+  const o = K.obj(l.id, x, y, { ch: l.ch, z, zo: l.front ? hzo + 1 + (l.zo || 0) : -2 + (l.zo || 0), s: +(l.s * size).toFixed(3), rot: ((h.rot || 0) + (!!h.flipX !== !!h.flipY ? -1 : 1) * (l.rot || 0) + 360) % 360, flipX, flipY, hsv: l.hsv });
   delete o.props[155];
   o._part = { front: !!l.front, rel: l.s * (l.own || 1), of: h, l };
   return o;
@@ -108,8 +110,28 @@ const D = {
   sawforge: { kind: "saw", src: "glow 50 behind + a cogwheel 86 past the rim + a smaller wheel 87 and a core in front (the layered 2.2 saw: sawglow + cog + sawnest)",
     parts: c => [{ id: 50, lx: 0, ly: 0, s: 1.25, ch: c.glow }, { id: 86, lx: 0, ly: 0, s: 1.3 / 1.8, own: 1.8, ch: c.glow },
       { id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }] },
+  // 3D HAZARDS ON 3D STRUCTURES (Evgeni 2026-12-03, deco workbook: "non 3d spikes and saws dont fit the 3d vibe"; "if we
+  // have 2d structure, then nice 2d spikes are good ... if 3d structures we need to make sure spike and hazards also bit of
+  // 3d. the deco / background and so can be flat"): the hazard swept back up-right by the structures' own depth (7 units,
+  // 14 for "long depth") -- copies of its shape at a third, two thirds and the full depth behind it, the far one lit in the
+  // inner colour so its top-right edge reads as the lit rim, the sweep in the dark side colour -- like structdesign's depth.
+  // A spike's front keeps an inner spike (lit face), a saw's a lit wheel. structdeco.js puts them on every section whose
+  // blocks carry depth; tools/hazard3d.js flags a flat hazard on a 3D section
+  prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c, 7) },
+  prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c, 14) },
+  disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c, 7) },
+  disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c, 14) },
   sawglow: { kind: "saw", src: "a round glow 50 behind the saw (29 levels) on a blending channel, a little past its teeth", parts: c => [{ id: 50, lx: 0, ly: 0, s: 1.12, ch: c.glow }] },
 };
+function prismParts(c, d) {
+  // the sweep in the inner colour darkened (as structdesign's side faces: hsv value 0.35 / 0.45), the far copy at 0.85 =
+  // the lit rim; in the plain deep colour it read as a second, glowing spike, not a side
+  return [{ id: 1889, lx: 0, ly: 0, s: 1, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 1889, lx: 0, ly: 0, s: 1, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
+    { id: 1889, lx: 0, ly: 0, s: 1, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 }, { id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.inner }]; }
+function discParts(c, d) {
+  return [{ id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
+    { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 },
+    { id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }]; }
 const DESIGNS = D;
 
 // "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes

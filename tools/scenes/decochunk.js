@@ -238,7 +238,12 @@ module.exports = function (args) {
     // constant"; "nothing happens on the structure in the start"): an "off" cell rests at LO (st.lo, 0.3 of the peak), never
     // dark, the layer is on from the first tick, and a pattern hands over to the next at LO -- no dark gap between them
     const peak = st.peak || 1, LO = st.lo != null ? st.lo : 0.3 * peak, bar = beat * 4, dur = st.dur || Math.max(0.15, 0.4 * (st.step || 1) * beat), durOff = st.dur ? st.dur * 2 : Math.max(0.25, 0.7 * (st.step || 1) * beat);
-    defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: Math.max(0.3, st.opacity || 0.3) };   // "more movement on the structure" (2026-12-02): 0.2 read as nothing happening
+    // VIBRANT, A QUARTER LIT AT ALL TIMES (Evgeni 2026-12-03 on part 1: "still nothing happens in the start, no effects. they
+    // should always be on the screen somehow, ideally the pattern should be like at least on like 1/4 of the blocks ... always
+    // ... some repeating pattern that we always see ... needs to be fully vibrant from the start"): the layer at 0.55 at least
+    // (0.3 read as nothing), every style keeps 1/4+ of the cells at peak at every moment (the band repeats every 8 rows, 3 lit;
+    // breathe rests at 0.65), and the first pattern is already in its first step at the level's start. Check: tools/islandmotion.js DIM
+    defs[CH_TEXL] = { rgb: st.rgb || [255, 190, 120], blend: true, opacity: Math.max(0.55, st.opacity || 0.55) };
     // ISLANDS (Evgeni 2026-12-02: "i want the blocks in the middle to be part of the movements on the structure. if something
     // moves on them but not on the blocks themselves which are on air or something, it looks wierd"): st.islands = "unit" (default) --
     // a floating structure (no cell on the ground row, so not one with the floor) lights as ONE piece on the beat (the two
@@ -257,14 +262,18 @@ module.exports = function (args) {
     // each style: its family, and play(t0, t1) = its triggers between t0 and t1
     let stp = st.step || 1; const swap = f => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { A(t, f, k % 2, peak, dur); A(t, f, 1 - k % 2, LO, durOff); });
     const march = (f, dir) => (t0, t1) => beats(stp).filter(t => t >= t0 && t < t1).forEach((t, k) => { for (let i = 0; i < 8; i++) { const on = (((i - dir * k) % 4) + 4) % 4 < 2; A(t, f, i, on ? peak : LO, on ? dur : durOff); } });
-    // a band sweeps EVERY row of the board, bottom to top (or down) over one bar, 3 rows lit at a time
-    const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { const sl = bar / NR; for (let s = 0; s < NR; s++) {
-      const up = mode === "rise" || (mode === "updown" && j % 2 === 0), i = up ? s : NR - 1 - s, tt = t + s * sl;
-      A(tt, "row", i, peak, Math.max(sl, 0.06)); A(tt + 2 * sl, "row", i, LO, Math.max(3 * sl, bar / 4)); } });
+    // bands sweep EVERY row of the board, bottom to top (or down): a band of 3 rows in every 8 (so 3/8 of the board is lit at
+    // every moment, never one band lost up in the sky), moving one row a step, a whole period over one bar
+    const BP = 8, BW = 3, bandOn = (i, ph) => (((i - ph) % BP) + BP) % BP < BW;
+    const band = mode => (t0, t1) => beats(4).filter(t => t >= t0 && t < t1).forEach((t, j) => { const sl = bar / BP; for (let s = 0; s < BP; s++) {
+      const up = mode === "rise" || (mode === "updown" && j % 2 === 0), ph = up ? s + 1 : -(s + 1), tt = t + s * sl;
+      for (let i = 0; i < NR; i++) { const on = bandOn(i, ph), was = bandOn(i, up ? s : -s); if (on !== was) A(tt, "row", i, on ? peak : LO, on ? Math.max(sl * 0.6, 0.06) : Math.max(sl * 1.2, 0.1)); } } });
     const PATTERNS = { chess: ["chess", swap("chess")], bigchess: ["big", swap("big")], rowswap: ["rows", swap("rows")], colswap: ["cols", swap("cols")],
       strips: ["col", march("col", 1)], stripsleft: ["col", march("col", -1)], diagonal: ["diag", march("diag", 1)], antidiag: ["anti", march("anti", 1)],
       rise: ["row", band("rise")], fall: ["row", band("fall")], updown: ["row", band("updown")],
-      breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak * 0.85, beat * 0.8); A(t + beat, "chess", i, LO, beat * 0.9); } })] };
+      breathe: ["chess", (t0, t1) => beats(2).filter(t => t >= t0 && t < t1).forEach(t => { for (let i = 0; i < 2; i++) { A(t, "chess", i, peak, beat * 0.8); A(t + beat, "chess", i, 0.65 * peak, beat * 0.9); } })] };
+    // the state each style is in before its first beat (the level opens on a lit pattern, never on a dim board)
+    const startOn = (name, f, i) => name === "breathe" ? true : f === "row" ? bandOn(i, 0) : N(f) === 2 ? i === 1 : ((i % 4) + 4) % 4 >= 2;
     const T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
     const tOfX = x => { let lo = 0, hi = tEnd + 5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (xOfT(m) < x) lo = m; else hi = m; } return hi; };
     // the spans that play: one per section with its own motion, else the whole level with st
@@ -274,11 +283,11 @@ module.exports = function (args) {
     for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
     let prev = null; for (const sg of SEG) { if (!sg.list.length || sg.t1 <= sg.t0) continue; stp = sg.step; const list = sg.list, every = sg.every;
      for (let t0 = sg.t0, k = 0; t0 < sg.t1; t0 += list.length > 1 ? every : 1e9, k++) { const name = list[k % list.length], [f, play] = PATTERNS[name];
-      // handover between patterns: the new family fades the whole layer down over half a beat, then the old one is let go
-      // under it (invisible: the new one is at 0), so a pattern never snaps into the next
-      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, LO, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, LO, 0)); n++; } }
-      if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0, prev, i, 1, beat / 2);
-      play(t0, Math.min(sg.t1, t0 + (list.length > 1 ? every : 1e9))); prev = f; used.push(name); } }
+      // handover between patterns: the new family fades into its own first step over half a beat (never the whole layer down: the
+      // board must stay a quarter lit), while the old one fades to 1 (neutral) at the same time: a cross-fade, never two half patterns on top of each other
+      if (prev !== f) for (let i = 0; i < N(f); i++) { if (prev) A(t0 - beat / 2, f, i, startOn(name, f, i) ? (name === "breathe" ? 0.65 * peak : peak) : LO, beat / 2); else { out.push(K.alpha(-20, FB[f] + i, startOn(name, f, i) ? (name === "breathe" ? 0.65 * peak : peak) : LO, 0)); n++; } }
+      if (prev && prev !== f) for (let i = 0; i < N(prev); i++) A(t0 - beat / 2, prev, i, 1, beat / 2);
+      play(t0, Math.min(sg.t1, t0 + (list.length > 1 ? every : 1e9)) - 0.55 * beat); prev = f; used.push(name); } }   // a pattern stops before the next one's cross-fade (a step on the switch beat undid it)
     if (ISL && islOf.size) { out.push(K.alpha(-20, G_ISL, 0, 0), K.alpha(-20, G_ISL + 1, 0, 0)); n += 2;
       beats(st.step || 1).filter(t => t >= (T[0] || 0) && t < tEnd).forEach((t, k) => { A0(t, k % 2, peak, dur); A0(t, 1 - k % 2, 0, durOff); }); }
     notes.push(`texfx ${[...new Set(used)].join(" / ")}: ${cells.size} light cells${ISL ? ", " + islOf.size + " on islands lit as one" : ""}, ${n} alpha triggers`); }

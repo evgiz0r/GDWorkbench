@@ -166,6 +166,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
       + `<label>length <select data-k="cols">${[24, 32, 40, 60, 80, 120].map(c => `<option value="${c}"${c === +s.cols ? " selected" : ""}>${c} cols · ${(c / 10.4).toFixed(1)} s</option>`).join("")}</select></label>`
       + `<label title="the section's speed: a speed portal goes in front of it">speed <select data-k="speed">${["0.5x", "1x", "2x", "3x"].map(v => `<option${v === (s.speed || "1x") ? " selected" : ""}>${v}</option>`).join("")}</select></label>`
       + `<label title="orb clicks: some clicks become a yellow / blue orb (normal and up), each one needed">orbs <select data-k="orbs">${[["auto", "on (normal for this tier)"], ["off", "off"]].map(([v, n]) => `<option value="${v}"${v === (s.orbs || "auto") ? " selected" : ""}>${n}</option>`).join("")}</select></label>`
+      + `<label title="timing: each click's window set to the tier's target (sectiongen's timing knob, as typebuild does for every level); raw = the generator's own windows, faster">timing <select data-k="timing">${[["tuned", "tuned (as in levels)"], ["raw", "raw (faster)"]].map(([v, n]) => `<option value="${v}"${v === (s.timing || "tuned") ? " selected" : ""}>${n}</option>`).join("")}</select></label>`
       + `<label title="blockers = spikes put where spamming or holding the button would skip the planned clicks">blockers <select data-k="blk">${[["auto", "on (normal for this tier)"], ["off", "off"], ["max", "on (as many as possible)"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
       + `<div class="bkc" data-bk="${k}">${bkChip(k)}</div><div class="bkc" data-ob="${k}">${orbChip(k)}</div><div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
   // the blockers state of one section in words: asked on / off, and how many the generator really placed (drawn on the layout)
@@ -197,7 +198,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
   const orbOf = s => s.orbs === "off" ? 0 : (DATA.orbRate || {})[s.tier] ?? 0.3;
   function optsOf(s, over) { const sn = s.speed || "1x", rpS = (z, o) => rp(Object.assign({}, z, { speedName: sn }), o);
     const solS = (z, o) => window.PlanReplay.solve(Object.assign({}, z, { speedName: sn }), deps(), o);
-    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rpS, solver: solS, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true,
+    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rpS, solver: solS, pageSim: true, window: (s.timing || "tuned") === "tuned",   /* the timing knob, as typebuild (Evgeni 2026-12-03: the lab's layouts "too easy" -- untuned pieces had 233 ms windows at extreme, target 100) */ blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true,
       speed: spdOf(s), orbs: orbOf(s), orbKinds: s.tier === "easy" ? ["Y"] : ["Y", "B"] }, over || {}); }
   // -> {z, ms: all seeds, keptMs: the kept seed alone, tries, thrown: [{seed, why}]}
   async function makeSide(s, over) {
