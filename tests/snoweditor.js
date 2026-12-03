@@ -12,7 +12,7 @@ check(S.length >= 3 && S.some(s => s.view === "top" && s.mode === "ball"), `sect
 const top = S.find(s => s.view === "top"); check(top && top.roof > top.floor + 2, `the ball hike's banks: floor row ${top && top.floor}, roof row ${top && top.roof}`);
 { const xs = [], ys = []; for (let i = 0; i < 960; i++) { xs.push(i * 2.6); ys.push(150 + (i < 480 ? 0 : (i - 480) * 1.5)); }   // straight, then a turn
   const h = S3.headings({ xs, ys, ghost: new Uint8Array(960) }), step = Math.max(...Array.from(h).slice(1).map((a, i) => Math.abs(a - h[i])));
-  check(Math.abs(h[100]) < 1e-3 && h[900] > 0.4 && step <= Math.PI * 2 / 240 + 1e-6, `the heading turns smoothly toward the route (max ${(step * 240 * 180 / Math.PI).toFixed(0)} deg/s, ends at ${(h[900] * 180 / Math.PI).toFixed(0)} deg)`); }
+  check(Math.abs(h[100]) < 1e-3 && h[900] > 0.4 && step <= Math.PI * 240 / 180 / 240 + 1e-6, `the heading turns smoothly toward the route (max ${(step * 240 * 180 / Math.PI).toFixed(0)} deg/s, ends at ${(h[900] * 180 / Math.PI).toFixed(0)} deg)`); }
 if (process.argv.includes("--no-page")) done();
 (async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "snowed-")), r = SE.build(e, { out });

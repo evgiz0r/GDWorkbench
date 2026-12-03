@@ -59,7 +59,7 @@ button:disabled{opacity:.5}
   const LP = window.LayoutPlayer.mount($("lpView"), { key: "snoweditor", marks: "marks" });
   window.LP = LP; LP.bindList($("lpMarks"));
   // the 3D view of the same layout
-  const V3 = window.Snow3D.view($("sn3")); let LVL = null, lastF = { t: 0 };
+  const V3 = window.Snow3D.view($("sn3")); window.V3 = V3; let LVL = null, lastF = { t: 0 };
   const parse = () => { const s = LP.levelString(); LVL = s ? window.GD.parseLevel(s) : null; };
   function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, lastF); } catch (e) { console.error(e); } }
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
@@ -76,7 +76,7 @@ button:disabled{opacity:.5}
     docs.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const d = docs[0]; if (d && (!E0.at || String(d.at) >= String(E0.at))) base = { name: E0.name, file: d.file || E0.file, level: d.level, events: d.events || E0.events, at: d.at, keptId: d.id };
     $("snSrc").textContent = base.keptId ? `kept ${hm(base.at)}` : (base.at ? `your edit of ${hm(base.at)}` : "as built");
-    await LP.load(Object.assign({ workId: "snow" }, base));
+    await LP.load(Object.assign({ workId: E0.workId || "snow" }, base));   // a new bundled base (his work folded in) gets a new work id, so an older work doc never lands on it
     if (LP.state.edited) { $("snKeep").disabled = false; $("snKeepSt").textContent = "your edits are back, not kept yet"; }
     parse(); redraw(); }
   $("lpSend").onclick = async () => { $("lpSendSt").textContent = "sending…"; $("lpSendSt").textContent = await LP.sendMarks(""); };
