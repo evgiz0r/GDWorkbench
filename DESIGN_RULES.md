@@ -162,7 +162,7 @@ without a burst in a numbered level (the depth lab has one).
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
 | Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
-| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
+| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js: the route's own press); `tools/orbneed.js` (no other jump line past it); make.js `"orbsNeeded": true` places blockers (2026-12-02) |
 
 - No stretch without play: a press gap over the tier's cap (normal 1.5 s), an empty section edge over 0.7 s or 1.2 s with no click across a join is a hard reject in typebuild; his "could start here" marks are where play is missing, not music cuts (Evgeni 2026-12-02). Check: tools/clickdensity.js GAP / JOIN.
 - An upside-down stretch in a mode that does not flip by a click lasts 1.5 s+, or there are no gravity portals at all (Evgeni 2026-12-02: "no need to portal"). Check: rules.js short flip.

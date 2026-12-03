@@ -1,5 +1,6 @@
 {
  "name": "GDLM 90 cat and tv",
+ "orbsNeeded": true,
  "title": "HouseAdventure GDWB",
  "signature": {
   "secs": 3.4
