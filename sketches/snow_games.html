@@ -24,7 +24,7 @@ button:hover{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(155,226,45,.18)}
 button:active{transform:translateY(1px);filter:brightness(.9)}
 button.on{background:var(--lime);color:#10200a;border-color:var(--lime);font-weight:800}
 .status{margin-left:auto;color:var(--dim);font-size:14px;white-space:nowrap}
-.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px;position:relative}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px;position:relative}
 .seg{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer;font-size:14px;position:relative;overflow:hidden;transition:filter .12s}
 .seg:hover{filter:brightness(1.3)}
 .seg b{display:block;font-weight:800;font-size:15px}
@@ -67,13 +67,14 @@ select:hover{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(155,226,45,.18)}
   <details class="ed" id="ed" open><summary>Edit layout</summary>
     <canvas id="mapc"></canvas>
     <div class="row"><div class="tools" role="group" aria-label="Editor tool"><button data-t="move">Move</button><button data-t="block" class="on">Block</button><button data-t="spike">Spike</button><button data-t="orb">Orb</button><button data-t="erase">Erase</button></div><button id="edCheck">Check run</button>
-      <span class="status" id="edMsg">Click the grid to place · click again or right-click to remove · drag to paint · wheel scrolls</span></div>
+      <span class="status" id="edMsg">Click the grid to place · click again or right-click to remove · drag to paint · Move slides a piece (Shift: the whole structure) · wheel scrolls</span></div>
     <details class="more"><summary>More</summary><div class="row"><select id="edKind" aria-label="Obstacle to add"></select><button id="edAdd">Add</button><button id="edDel">Delete</button></div><div class="row"><button id="edClear">Clear grid</button><button id="edReset">Reset to generated</button><button id="edCopy">Copy layout</button></div></details>
   </details>
   <div class="notes">
     <div class="note"><b>1 · Ball hike</b><p>The run's sides are snow banks. A tap flips gravity and the ball hikes across and rolls up the other bank, around bars and hikers that stick out from one side. Cones in the middle say: not now.</p></div>
     <div class="note"><b>2 · Robot stunt</b><p>The track winds left and right. Hold for a longer flamethrower boost: hop the ice, boost over barriers, land on a platform to get up over the tall towers.</p></div>
     <div class="note"><b>3 · Wave slalom</b><p>The wave zigzags across the run through wide gates, then slides along the slanted ice chutes with ice spikes on the rails: switch rails inside. The outside of a chute is off limits.</p></div>
+    <div class="note"><b>5 · Classic ball</b><p>The ball as in GD, seen from the side of the run: it rolls on the snow or on ice slabs overhead, and a tap flips gravity. Spikes stand on the snow and hang under the slabs.</p></div>
     <div class="note"><b>4 · Bank carve</b><p>A skier cube carves up the banks on its own around the turns; tap to hop the ice blocks on the flat parts.</p></div>
   </div>
   <p class="foot">Sketch only: no song yet, shapes are placeholders. Each event restarts on a crash in "You play".</p>
@@ -115,8 +116,9 @@ const EV=[
  {key:'ball',name:'Ball hike',mode:'ball',u0:0,u1:80,col:'#18c0e8',hint:'tap to hike to the other bank'},
  {key:'robot',name:'Robot stunt',mode:'robot',u0:80,u1:160,col:'#ff9a2e',hint:'hold to boost'},
  {key:'wave',name:'Wave slalom',mode:'wave',u0:160,u1:232,col:'#9be22d',hint:'hold for far side'},
- {key:'kick',name:'Bank carve',mode:'kick',u0:232,u1:320,col:'#ff5fa2',hint:'tap to hop the ice'}];
-const END=320,OB=[];
+ {key:'kick',name:'Bank carve',mode:'kick',u0:232,u1:320,col:'#ff5fa2',hint:'tap to hop the ice'},
+ {key:'ball2',name:'Classic ball',mode:'ball2',u0:320,u1:390,col:'#4dd2ff',hint:'tap to flip gravity'}];
+const END=390,OB=[];
 // ball: the flips are planned first, the ball's path is played from them, then bars go where the path is not
 const G=12,VM=3.2;
 function ballStep(s,flip){if(flip&&!s.air){s.g*=-1;s.air=true}s.vy=clamp(s.vy+(s.g>0?-G:G)*DT,-VM,VM);s.y+=s.vy*DT;
@@ -148,6 +150,24 @@ try{const sv=JSON.parse(localStorage.getItem(LKEY)||'null');if(Array.isArray(sv)
 const CELLS=[],LKEY5='snowGames.layout.v5',LROWS=8,HROWS=7;let CIX=new Map(),ALL=[];
 try{const sv=JSON.parse(localStorage.getItem(LKEY5)||'null');if(sv&&Array.isArray(sv.ob)){OB.length=0;OB.push(...sv.ob);CELLS.push(...(sv.cells||[]));edited=true}}catch(e){}
 const laneMode=m=>m==='ball'||m==='wave';
+const rowsOf=m=>m==='ball2'?4:HROWS;
+// classic ball (presses first): flips planned, the ball played between the snow and a ceiling at h 4, then slabs over the
+// ceiling stretches and spikes where the ball has just left (so every flip is needed)
+const B2G=40,B2VM=13,B2CEIL=3,CELLS_B2=[];
+{const F=[];let u=326;while(u<383){F.push(+u.toFixed(2));u+=[4.6,5.4,6.2,7.4][rnd()*4|0]}
+ let h=0,hv=0,g=1,air=false,fi=0;const side=[];const land=[];
+ for(let uu=318;uu<392;uu+=SPEED*DT){if(fi<F.length&&uu>=F[fi]&&!air){g*=-1;air=true;fi++}
+  hv=clamp(hv-g*B2G*DT,-B2VM,B2VM);h+=hv*DT;if(h<=0&&g>0){if(air)land.push([uu,0]);h=0;hv=0;air=false}if(h>=B2CEIL-.9&&g<0){if(air)land.push([uu,1]);h=B2CEIL-.9;hv=0;air=false}
+  side.push([uu,g<0?1:0])}
+ const sideAt=x=>{let r=0;for(const q of side)if(q[0]<=x)r=q[1];else break;return r};
+ const put=(c,r,t)=>{if(c>=320&&c<390&&!CELLS_B2.some(q=>q.c===c&&q.r===r))CELLS_B2.push({c,r,t})};
+ F.forEach((uf,i)=>{const nx=i+1<F.length?F[i+1]:390,up=sideAt(uf+.5)===1; // the ball leaves the floor (up) or the ceiling
+  if(up)for(let c=Math.floor(uf)-1;c<Math.min(389,Math.ceil(nx)+3);c++)put(c,B2CEIL,'block');
+  const sc=Math.floor(uf+2.6);if(nx-uf>3.4){if(up)put(sc,0,'spike');else put(sc,B2CEIL-1,'spike')}
+  if(nx-uf>6.2){const c2=Math.floor(uf+4.4);if(up)put(c2,0,'spike');else put(c2,B2CEIL-1,'spike')}});
+ // the hanging spikes need their slab
+ for(const q of[...CELLS_B2])if(q.r===B2CEIL-1)put(q.c,B2CEIL,'block');}
+if(!CELLS.some(q=>q.c>=320))CELLS.push(...CELLS_B2);
 function cMode(c){for(let i=EV.length-1;i>=0;i--)if(c+.5>=EV[i].u0)return EV[i].mode;return EV[0].mode}
 function cellsNear(u,r){const out=[];for(let c=Math.floor(u-r);c<=Math.floor(u+r);c++){const a=CIX.get(c);if(a)out.push(...a)}return out}
 function reindex(){CIX=new Map();for(const q of CELLS){if(!CIX.has(q.c))CIX.set(q.c,[]);CIX.get(q.c).push(q)}
@@ -170,13 +190,32 @@ function evAt(u){for(let i=EV.length-1;i>=0;i--)if(u>=EV[i].u0)return i;return 0
 function start(i){evI=i;const e=EV[i];Object.assign(st,{u:i?e.u0+.5:-6,y:i===2?.5:0,vy:0,g:1,air:false,hj:0,hv:0,h:0,boost:0,boostT:0,ang:0,mode:e.mode,dead:0,wd:1,need:0,dir:1,slide:0,v:0,hCam:0});
  st.fi=FLIPS.findIndex(f=>f>=st.u);if(st.fi<0)st.fi=FLIPS.length;trail=[];done=0;place()}
 
-function place(){const m=st.mode;if(m==='ball'||m==='wave'){st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v)}else if(m==='robot')st.v=pathR(st.u);else{st.v=pathK(st.u);st.h=surf(st.u,st.v)+st.hj}}
+function place(){const m=st.mode;if(m==='ball2'){st.v=cR(st.u);return}if(m==='ball'||m==='wave'){st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v)}else if(m==='robot')st.v=pathR(st.u);else{st.v=pathK(st.u);st.h=surf(st.u,st.v)+st.hj}}
 start(0);
 let orbs=[];function orbHit(q){orbs.push({q,l:.4})}
+// classic ball on any state s {u,h,hv,g,air}: returns the piece that kills it, or null. Blocks: roll on their top or under their bottom.
+const hangs=q=>!!(CIX.get(q.c)||[]).find(b=>b.r===q.r+1&&b.t==='block');
+function b2Step(s,flip){if(flip){s.g*=-1;s.air=true;s.hv=0}
+ s.hv=clamp(s.hv-s.g*B2G*DT,-B2VM,B2VM);s.h+=s.hv*DT;
+ let fl=0,ce=1e9;const near=cellsNear(s.u,1.3).filter(q=>cMode(q.c)==='ball2');
+ for(const q of near){if(q.t!=='block'||Math.abs(q.c+.5-s.u)>=.75)continue;if(s.h>=q.r+1-.3)fl=Math.max(fl,q.r+1);if(s.h+.9<=q.r+.3)ce=Math.min(ce,q.r)}
+ if(s.g>0){if(s.h<=fl&&s.hv<=0){s.h=fl;s.hv=0;s.air=false}else if(s.h>fl+.01)s.air=true}
+ else{if(s.h+.9>=ce&&s.hv>=0){s.h=ce-.9;s.hv=0;s.air=false}else if(s.h+.9<ce-.01)s.air=true}
+ if(s.h>8||s.h<-1)return{t:'sky',c:s.u};
+ for(const q of near){const du=Math.abs(q.c+.5-s.u);
+  if(q.t==='block'&&du<.75&&s.h<q.r+1-.3&&s.h+.9>q.r+.3)return q;
+  if(q.t==='spike'&&du<.45){const lo=hangs(q)?q.r+.35:q.r,hi=hangs(q)?q.r+1:q.r+.65;if(s.h<hi-.05&&s.h+.85>lo+.1)return q}}
+ return null}
+function b2Orb(s){for(const q of cellsNear(s.u,1.3))if(q.t==='orb'&&cMode(q.c)==='ball2'&&Math.abs(q.c+.5-s.u)<.7&&Math.abs(s.h+.45-(q.r+.5))<.85)return q;return null}
+// the classic ball's bot: roll on while that lives; else flip at the last moment that still lives
+function b2Dies(tapAt){const s={u:st.u,h:st.h,hv:st.hv,g:st.g,air:st.air};let tapped=false,after=0;
+ for(let n=0;n<320;n++){s.u+=SPEED*DT;const f=n===tapAt&&!s.air;if(n===tapAt&&s.air)return true;if(f)tapped=true;if(b2Step(s,f))return true;if(tapped&&!s.air&&++after>40)return false;if(tapAt<0&&n>150)return false}
+ return false}
 const robotOb=o=>(o.kind==='cell'&&o.m==='robot')||(o.kind==='ice'&&o.m==='robot')||o.kind==='barrier'||o.kind==='plat'||o.kind==='tower';
 function nextOb(pred,back){for(const o of ALL)if(pred(o)&&(o.u+(o.len||0)/2)-st.u>-(back||.4))return o;return null}
 function bot(){ // the planned presses
  const m=st.mode;
+ if(m==='ball2'){if(st.air||!b2Dies(-1))return false;return b2Dies(14)?'tap':false}
  if(m==='ball'){if(st.air)return false;const side=st.y<.5?0:1;let thr=null; // hike when a bar on my side comes, unless cones are in the way
   for(const o of OB)if((o.kind==='bar'||o.kind==='hikers')&&o.side===side&&o.u-st.u>-.6){thr=o;break}
   let tu=thr?thr.u:1e9;for(const q of cellsNear(st.u+2.5,3.2)){const yc=(q.r+.5)/LROWS,u=q.c+.5;if(q.t==='orb'||cMode(q.c)!=='ball'||u-st.u<-.6)continue;if(Math.abs(yc-side)<.2)tu=Math.min(tu,u)}
@@ -220,8 +259,8 @@ function step(dt){
  if(auto){const b=bot();if(b==='tap'){press=true;tapQ=true}else press=!!b}else press=hold;
  const edge=(press&&!prevHold)||tapQ;tapQ=false;prevHold=press;
  st.u+=SPEED*dt;if(st.gT>0)st.gT-=dt;
- const i=evAt(st.u);if(i!==evI){evI=i;const e=EV[i];st.mode=e.mode;st.air=false;st.hv=0;st.hj=0;st.boost=0;st.ang=0;flash=.25;if(e.mode==='robot')st.h=0}
- if(st.u>=END){done+=dt;if(done>1.6){attempts=1;start(auto?0:3)}return}
+ const i=evAt(st.u);if(i!==evI){evI=i;const e=EV[i];st.mode=e.mode;st.air=false;st.hv=0;st.hj=0;st.boost=0;st.ang=0;flash=.25;if(e.mode==='robot'||e.mode==='ball2'){st.h=0;st.g=1}}
+ if(st.u>=END){done+=dt;if(done>1.6){attempts=1;start(auto?0:evI)}return}
  const m=st.mode;
  if(m==='ball'){let fl=edge;if(edge&&st.air)for(const q of cellsNear(st.u,1.3))if(q.t==='orb'&&cMode(q.c)==='ball'&&Math.abs(q.c+.5-st.u)<.6&&Math.abs(st.y-(q.r+.5)/LROWS)<.17){st.g*=-1;fl=false;orbHit(q);break}
   ballStep(st,fl);st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);st.ang+=dt*(SPEED/.46);laneHit(.04);
@@ -243,6 +282,8 @@ function step(dt){
      if(st.y<f){st.y=f;st.slide=1}if(st.y>f+o.w){st.y=f+o.w;st.slide=1}
      for(const q of o.sh)if(Math.abs(o.u0+q.du-st.u)<.35&&(q.top?st.y>f+o.w-.17:st.y<f+.17))die(o)}}}
   laneHit(.02);st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);trail.push([st.u,st.v,st.h]);if(trail.length>60)trail.shift()}
+ if(m==='ball2'){st.v=cR(st.u);st.ang+=dt*(SPEED/.46)*st.g;const q=edge&&st.air?b2Orb(st):null;if(q){st.g*=-1;st.hv*=.5;orbHit(q)}
+  const k=b2Step(st,edge&&!st.air);if(k)die(k)}
  if(m==='kick'){st.v=pathK(st.u);
   if(edge&&!st.air){st.air=true;st.hv=14}else if(edge){const q=orbAt(st.hj);if(q){st.hv=14;orbHit(q)}}
   const fk=cellFloor(st.hj);
@@ -293,15 +334,16 @@ function cell3d(q,add,boxKeys){const m=cMode(q.c),u=q.c+.5;
   if(q.t==='block')add(u,v-cw/2,()=>{shadow(u,v,h,.5);box(u,v,h,.9,cw*.95,.9,'#ffffff','#7c95b3','#b9cde3')},.02);
   if(q.t==='spike')add(u,v,()=>{shadow(u,v,h,.35);iceSpike(u,v,h,.3,.8)});
   if(q.t==='orb')add(u,v,()=>{shadow(u,v,h,.3);orb3d(u,v,h+.55,q)},.03);return}
- const v=m==='robot'?pathR(u):pathK(u),h=(m==='robot'?0:surf(u,v))+q.r;
- if(q.t==='block'){const dv=2.2;boxKeys.push({o:{u,len:1,ht:h+1},k:baseY(u,v-dv/2)+.02});add(u,v-dv/2,()=>{if(!q.r)shadow(u,v,h,.7);box(u,v,h,1,dv,1,'#ffffff','#7c95b3','#b9cde3')},.02)}
- if(q.t==='spike')add(u,v,()=>{for(const dv of[-.7,0,.7])iceSpike(u,v+dv,h,.3,.8)});
+ const v=m==='robot'?pathR(u):m==='kick'?pathK(u):cR(u),h=(m==='kick'?surf(u,v):0)+q.r;
+ if(q.t==='block'){const dv=2.2;boxKeys.push({o:{u,len:1,ht:h+1},k:baseY(u,v-dv/2)+.02});add(u,v-dv/2,()=>{if(m==='ball2'){ctx.globalAlpha=.5;box(u,v,h,1,dv,1,'#e8fbff','#86cfe6','#bfeefa');ctx.globalAlpha=1;return} // see-through ice: the ball under it stays visible
+  if(!q.r)shadow(u,v,h,.7);box(u,v,h,1,dv,1,'#ffffff','#7c95b3','#b9cde3')},.02)}
+ if(q.t==='spike'){const dn=m==='ball2'&&hangs(q);add(u,v,()=>{for(const dv of[-.7,0,.7])dn?iceSpike(u,v+dv,h+1,.3,-.75):iceSpike(u,v+dv,h,.3,.8)})}
  if(q.t==='orb')add(u,v,()=>orb3d(u,v,h+.5,q),.03)}
 function player(){const m=st.mode,gh=m==='robot'?floorR():surf(st.u,st.v);
  shadow(st.u,st.v,gh,.45);
  const[x,y]=P(st.u,st.v,st.h);
- if(m==='ball'){const r=.46*S;ctx.strokeStyle='#2a3b55';ctx.lineWidth=.08*S;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x-.2*S,y-r*1.1);ctx.lineTo(x-.75*S,y+.1*S);ctx.moveTo(x+.25*S,y-r*1.1);ctx.lineTo(x-.25*S,y+.15*S);ctx.stroke();
+ if(m==='ball'||m==='ball2'){const r=.46*S;ctx.strokeStyle='#2a3b55';ctx.lineWidth=.08*S;ctx.lineCap='round';
+  if(m==='ball'){ctx.beginPath();ctx.moveTo(x-.2*S,y-r*1.1);ctx.lineTo(x-.75*S,y+.1*S);ctx.moveTo(x+.25*S,y-r*1.1);ctx.lineTo(x-.25*S,y+.15*S);ctx.stroke()}
   ctx.beginPath();ctx.arc(x,y-r,r,0,6.28);ctx.fillStyle='#18c0e8';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#0b5470';ctx.stroke();
   pentagon(x,y-r,r*.55,st.ang,'#9be22d','#0b5470');
   ctx.beginPath();ctx.arc(x,y-r,r,Math.PI*1.1,Math.PI*1.5);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.stroke()}
@@ -316,7 +358,7 @@ function player(){const m=st.mode,gh=m==='robot'?floorR():surf(st.u,st.v);
   poly([a,b,[x,y],c],'#9be22d','#2d5a0a',2);if(st.slide){for(let k=0;k<3;k++){const q=P(st.u-.3-k*.3,st.v,st.h);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(q[0]-2,q[1]-2-k*2,4,4)}}}}
 function draw(){
  S0=S=Math.max(16,H/15);
- const camU=st.u,targetH=(st.mode==='robot'?Math.min(st.h,1.5)*.4:0);
+ const camU=st.u,targetH=(st.mode==='robot'?Math.min(st.h,1.5)*.4:st.mode==='ball2'?1.1:0);
  st.hCam+=(targetH-st.hCam)*.08;
  ax=W*.32;ay=H*.56;const p0=[(camU*U[0]+LANE/2*V[0])*S0,(camU*U[1]+LANE/2*V[1]-st.hCam)*S0];ox=ax-p0[0];oy=ay-p0[1];
  // sky + mountains (parallax)
@@ -336,7 +378,7 @@ function draw(){
  line(ua,ub,u=>hi(u)-BW,'rgba(155,182,207,.45)',1.5);line(ua,ub,u=>lo(u)+BW,'rgba(155,182,207,.45)',1.5);
  const tr=(a,b,f)=>{const s=Math.max(ua,a),e=Math.min(ub,b);if(e>s){line(s,e,u=>f(u)-.18,'rgba(150,175,205,.55)',2);line(s,e,u=>f(u)+.18,'rgba(150,175,205,.55)',2)}};
  for(const o of OB)if(o.kind==='chute'&&o.u1>ua&&o.u0<ub){band(o.u0,o.u1,u=>lo(u)-.3,u=>laneV(u,fC(o,u)),'rgba(80,160,230,.22)',3);band(o.u0,o.u1,u=>laneV(u,fC(o,u)+o.w),u=>hi(u)+.3,'rgba(80,160,230,.22)',3)}
- tr(80,160,pathR);tr(232,END+10,pathK);
+ tr(80,160,pathR);tr(232,330,pathK);
  for(let u=Math.ceil(ua/4)*4;u<ub;u+=4){for(const [vv,c] of[[lo(u),'#e0393e'],[hi(u),'#2c6fd6']]){const[x,y]=P(u,vv,surf(u,vv));ctx.fillStyle=c;ctx.fillRect(x-2,y-.5*S,4,.5*S)}}
  // things that stand, far first
  const boxKeys=[],items=[],add=(u,v,f,dk)=>items.push({u,v,b:baseY(u,v)+(dk||0),f});
@@ -364,7 +406,8 @@ function draw(){
  for(let c=Math.floor(camU-26);c<camU+40;c++){const a=CIX.get(c);if(a)for(const q of a)cell3d(q,add,boxKeys)}
  for(const e of EV.slice(1)){if(e.u0>camU-26&&e.u0<camU+40)add(e.u0,cR(e.u0),()=>arch(e,e.u0))}
  // anything standing on or flying over a box is drawn after it (a box's sort key is its near edge, which beat the player on top)
- {let k=baseY(st.u,st.v)+.005;for(const b of boxKeys){const o=b.o;if(Math.abs(o.u-st.u)<o.len/2+.6&&st.h>=o.ht-.3)k=Math.max(k,b.k+.01)}
+ {let k=baseY(st.u,st.v)+.005;if(st.mode==='ball2'&&st.h>.5)k+=3; // the classic ball over or under a slab is drawn after it
+ for(const b of boxKeys){const o=b.o;if(Math.abs(o.u-st.u)<o.len/2+.6&&st.h>=o.ht-.3)k=Math.max(k,b.k+.01)}
   items.push({u:st.u,v:st.v,b:k,f:()=>{if(st.dead)return;ctx.globalAlpha=st.gT>0?.4:1;player();ctx.globalAlpha=1}});}
  items.sort((a,b)=>a.b-b.b).forEach(i=>{S=S0*fac(i.u,i.v);i.f()});S=S0;
  // flames, crash bits, snow
@@ -414,9 +457,9 @@ const toolsEl=document.querySelector('.tools');
 function setTool(t){tool=t;for(const b of toolsEl.children)b.classList.toggle('on',b.dataset.t===t);mc.style.cursor=t==='move'?'grab':'crosshair';try{localStorage.setItem('snowGames.tool',t)}catch(e){}}
 toolsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
 try{const t=localStorage.getItem('snowGames.tool');if(t)setTool(t);else setTool('block')}catch(e){setTool('block')}
-const KINDS={ball:[['bar','bar from a bank'],['hikers','hikers on a bank'],['cones','cones in the middle']],robot:[['ice','ice block'],['barrier','barrier'],['plat','platform'],['tower','tower']],
+const KINDS={ball2:[],ball:[['bar','bar from a bank'],['hikers','hikers on a bank'],['cones','cones in the middle']],robot:[['ice','ice block'],['barrier','barrier'],['plat','platform'],['tower','tower']],
  wave:[['gate','gate'],['chute','chute']],kick:[['ice','ice block']]};
-function fillKinds(){const e=EV[evAt(mU0+mSpan/2)];const ks=KINDS[e.mode];if(edKind.dataset.ev===e.key)return;edKind.dataset.ev=e.key;edKind.innerHTML=ks.map(k=>`<option value="${k[0]}">${e.name}: ${k[1]}</option>`).join('')}
+function fillKinds(){const e=EV[evAt(mU0+mSpan/2)];const ks=KINDS[e.mode];if(edKind.dataset.ev===e.key)return;edKind.dataset.ev=e.key;edKind.innerHTML=ks.length?'':'<option value="">'+e.name+': grid only</option>';edKind.innerHTML+=ks.map(k=>`<option value="${k[0]}">${e.name}: ${k[1]}</option>`).join('')}
 const yOfV=(u,v)=>(v-lo(u)-.4)/(2*hw(u)-.8);
 const mxU=u=>(u-mU0)/mSpan*mW,myY=y=>mH*(.88-y*.76),uOfX=x=>mU0+x/mW*mSpan,yOfY=y=>(.88-y/mH)/.76;
 const myH=h=>mH*(.88-h/HROWS*.76),hOfY=y=>(.88-y/mH)/.76*HROWS;
@@ -429,16 +472,16 @@ function boxOf(o){const x=mxU(o.u);
  const w=Math.max(8,o.len/mSpan*mW);return[x-w/2,myH(o.ht),w,myH(0)-myH(o.ht)]}
 function cellRect(c,r){const x0=mxU(c),x1=mxU(c+1);if(sideView(c+.5))return[x0,myH(r+1),x1-x0,myH(r)-myH(r+1)];return[x0,myY((r+1)/LROWS),x1-x0,myY(r/LROWS)-myY((r+1)/LROWS)]}
 function cellAt(x,y){const u=uOfX(x),c=Math.floor(u);if(c<0||c>=END)return null;
- if(sideView(c+.5)){const h=hOfY(y);if(h<0||h>=HROWS)return null;return{c,r:Math.floor(h)}}
+ if(sideView(c+.5)){const h=hOfY(y);if(h<0||h>=rowsOf(cMode(c)))return null;return{c,r:Math.floor(h)}}
  const yy=yOfY(y);if(yy<0||yy>=1)return null;return{c,r:Math.floor(yy*LROWS)}}
 const COL={bar:'#c08a55',hikers:'#e0393e',cones:'#ff7a1a',ice:'#bfeefa',barrier:'#e0393e',plat:'#a9bfd8',tower:'#ff5a60',gate:'#ff9a2e',chute:'#6fc3ff'};
 function drawCellMap(q,ghost){const[x,y,w,h]=cellRect(q.c,q.r);mx.globalAlpha=ghost?.45:1;
  if(q.t==='block'){mx.fillStyle='#dfeaf6';mx.fillRect(x+1,y+1,w-2,h-2);mx.fillStyle='#7c95b3';mx.fillRect(x+1,y+h-4,w-2,3)}
- if(q.t==='spike'){mx.beginPath();mx.moveTo(x+2,y+h-1);mx.lineTo(x+w-2,y+h-1);mx.lineTo(x+w/2,y+2);mx.closePath();mx.fillStyle='#d8f3ff';mx.fill();mx.strokeStyle='#3a8fd0';mx.lineWidth=1.5;mx.stroke()}
+ if(q.t==='spike'){const dn=cMode(q.c)==='ball2'&&!ghost&&hangs(q);mx.beginPath();if(dn){mx.moveTo(x+2,y+1);mx.lineTo(x+w-2,y+1);mx.lineTo(x+w/2,y+h-2)}else{mx.moveTo(x+2,y+h-1);mx.lineTo(x+w-2,y+h-1);mx.lineTo(x+w/2,y+2)}mx.closePath();mx.fillStyle='#d8f3ff';mx.fill();mx.strokeStyle='#3a8fd0';mx.lineWidth=1.5;mx.stroke()}
  if(q.t==='orb'){mx.beginPath();mx.arc(x+w/2,y+h/2,Math.min(w,h)*.36,0,6.28);mx.fillStyle='#ffd23c';mx.fill();mx.strokeStyle='#b07d00';mx.lineWidth=1.5;mx.stroke()}
  if(q.t==='erase'){mx.strokeStyle='#ff6b6b';mx.lineWidth=2;mx.strokeRect(x+1,y+1,w-2,h-2)}
  mx.globalAlpha=1}
-function stMapY(){return st.mode==='robot'?myH(st.h):st.mode==='kick'?myH(st.hj):myY(st.y)}
+function stMapY(){return st.mode==='robot'||st.mode==='ball2'?myH(st.h):st.mode==='kick'?myH(st.hj):myY(st.y)}
 function drawMap(){const r=mc.getBoundingClientRect();if(r.width<10)return;const d=Math.min(2,devicePixelRatio||1);
  if(mW!==r.width||mH!==r.height){mW=r.width;mH=r.height;mc.width=mW*d;mc.height=mH*d}mx.setTransform(d,0,0,d,0,0);
  if(mapSnap){mU0=st.u-mSpan*.3;mapSnap=false} // a seek or Check run puts the map on the player
@@ -449,8 +492,8 @@ function drawMap(){const r=mc.getBoundingClientRect();if(r.width<10)return;const
   mx.fillStyle=e.col+'1c';mx.fillRect(a,0,b-a,mH);
   // the grid
   mx.strokeStyle='rgba(91,115,147,.28)';mx.lineWidth=1;mx.beginPath();
-  for(let c=Math.ceil(Math.max(e.u0,mU0));c<=Math.min(e.u1,mU0+mSpan);c++){const x=Math.round(mxU(c))+.5;mx.moveTo(x,side?myH(HROWS):myY(1));mx.lineTo(x,side?myH(0):myY(0))}
-  const n=side?HROWS:LROWS;for(let k=0;k<=n;k++){const y=Math.round(side?myH(k):myY(k/n))+.5;mx.moveTo(a,y);mx.lineTo(b,y)}mx.stroke();
+  for(let c=Math.ceil(Math.max(e.u0,mU0));c<=Math.min(e.u1,mU0+mSpan);c++){const x=Math.round(mxU(c))+.5;mx.moveTo(x,side?myH(rowsOf(e.mode)):myY(1));mx.lineTo(x,side?myH(0):myY(0))}
+  const n=side?rowsOf(e.mode):LROWS;for(let k=0;k<=n;k++){const y=Math.round(side?myH(k):myY(k/n))+.5;mx.moveTo(a,y);mx.lineTo(b,y)}mx.stroke();
   mx.strokeStyle='#5b7393';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(a,side?myH(0):myY(0));mx.lineTo(b,side?myH(0):myY(0));if(!side){mx.moveTo(a,myY(1));mx.lineTo(b,myY(1))}mx.stroke();
   mx.fillStyle=e.col;mx.font='800 12px Archivo,sans-serif';mx.fillText(e.name.toUpperCase()+(side?' · side view':' · top view'),a+6,14);
   mx.font='11px Archivo,sans-serif';mx.fillStyle='#46607f';if(side)mx.fillText('ground',a+6,myH(0)+13);else{mx.fillText('far bank',a+6,myY(1)-4);mx.fillText('near bank',a+6,myY(0)+13)}}
@@ -480,7 +523,10 @@ const pos=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.clien
 mc.addEventListener('contextmenu',e=>e.preventDefault());
 mc.addEventListener('pointerdown',e=>{const[x,y]=pos(e);mc.setPointerCapture(e.pointerId);
  const t=e.button===2?'erase':tool;
- if(t==='move'){const o=hit(x,y);sel=o;drag={o,x,y,u:o?o.u:mU0,ox:o?JSON.parse(JSON.stringify(o)):null};mc.style.cursor='grabbing';return}
+ if(t==='move'){const cr=cellAt(x,y),i0=cr?cellIdx(cr.c,cr.r):-1;
+  if(i0>=0){const g=[CELLS[i0]],seen=new Set([CELLS[i0]]),m0=cMode(cr.c);if(e.shiftKey)for(let k=0;k<g.length;k++)for(const q of CELLS)if(!seen.has(q)&&cMode(q.c)===m0&&Math.abs(q.c-g[k].c)<=1&&Math.abs(q.r-g[k].r)<=1){seen.add(q);g.push(q)}
+   drag={grp:g,orig:g.map(q=>[q.c,q.r]),m0,x,y,dc:0,dr:0};sel=null;mc.style.cursor='grabbing';return}
+  const o=hit(x,y);sel=o;drag={o,x,y,u:o?o.u:mU0,ox:o?JSON.parse(JSON.stringify(o)):null};mc.style.cursor='grabbing';return}
  const cr=cellAt(x,y);let op,ch=false;
  if(t==='erase'){op='del';ch=paint(cr,'del');if(!ch){const o=hit(x,y);if(o){OB.splice(OB.indexOf(o),1);if(sel===o)sel=null;ch=true}}}
  else{const i=cr?cellIdx(cr.c,cr.r):-1;if(i>=0&&CELLS[i].t===t){op='del';ch=paint(cr,'del')}else{op='set';ch=paint(cr,'set',t)}}
@@ -488,6 +534,10 @@ mc.addEventListener('pointerdown',e=>{const[x,y]=pos(e);mc.setPointerCapture(e.p
 mc.addEventListener('pointermove',e=>{const[x,y]=pos(e);hov=cellAt(x,y);if(!drag)return;
  if(drag.paint){const cr=hov,k=cr&&cr.c+','+cr.r;if(k&&k!==drag.last){drag.last=k;if(paint(cr,drag.paint,drag.t))drag.ch=true}
   if(x<20)mU0-=.25;else if(x>mW-20)mU0+=.25;panT=performance.now();return}
+ if(drag.grp){const side=!laneMode(drag.m0),dc=Math.round((x-drag.x)/mW*mSpan),dr=Math.round(side?hOfY(y)-hOfY(drag.y):(yOfY(y)-yOfY(drag.y))*LROWS);
+  if(dc===drag.dc&&dr===drag.dr)return;const rows=side?rowsOf(drag.m0):LROWS,mine=new Set(drag.grp);
+  const ok=drag.orig.every(([c,r])=>{const c2=c+dc,r2=r+dr;return r2>=0&&r2<rows&&c2>=0&&c2<END&&cMode(c2)===drag.m0&&!CELLS.some(q=>!mine.has(q)&&q.c===c2&&q.r===r2)});
+  if(ok){drag.grp.forEach((q,k)=>{q.c=drag.orig[k][0]+dc;q.r=drag.orig[k][1]+dr});drag.dc=dc;drag.dr=dr;reindex()}panT=performance.now();return}
  const du=(x-drag.x)/mW*mSpan;
  if(!drag.o){mU0=drag.u-du;panT=performance.now();return}
  const o=drag.o,b=drag.ox,yy=clamp(yOfY(y),0,1);o.u=+(b.u+du).toFixed(2);
@@ -495,7 +545,7 @@ mc.addEventListener('pointermove',e=>{const[x,y]=pos(e);hov=cellAt(x,y);if(!drag
  if(o.kind==='bar'||o.kind==='hikers')o.side=yy>.5?1:0;
  if(o.kind==='gate')o.gy=clamp(+yy.toFixed(3),.32,.68);panT=performance.now()});
 mc.addEventListener('pointerleave',()=>{hov=null});
-mc.addEventListener('pointerup',()=>{if(drag){if(drag.paint){if(drag.ch){saveLayout();edMsg.textContent=CELLS.length+' grid pieces. Press Check run to see if it still clears.'}}
+mc.addEventListener('pointerup',()=>{if(drag){if(drag.grp){if(drag.dc||drag.dr){saveLayout();edMsg.textContent='Slid '+drag.grp.length+' piece'+(drag.grp.length>1?'s':'')+'. Press Check run to see if it still clears.'}}else if(drag.paint){if(drag.ch){saveLayout();edMsg.textContent=CELLS.length+' grid pieces. Press Check run to see if it still clears.'}}
  else if(drag.o){saveLayout();edMsg.textContent='Moved. Press Check run to see if it still clears.'}}drag=null;mc.style.cursor=tool==='move'?'grab':'crosshair'});
 mc.addEventListener('dblclick',e=>{if(tool!=='move')return;const[x]=pos(e);seek(uOfX(x))});
 mc.addEventListener('wheel',e=>{e.preventDefault();mU0+=(e.deltaX||e.deltaY)/mW*mSpan;panT=performance.now()},{passive:false});
@@ -514,6 +564,6 @@ document.getElementById('edCheck').onclick=()=>{const a=auto,u0=st.u;auto=true;c
 document.getElementById('edClear').onclick=()=>{CELLS.length=0;saveLayout();edMsg.textContent='Grid cleared (the generated obstacles stay).'};
 document.getElementById('edReset').onclick=()=>{OB.length=0;OB.push(...JSON.parse(OB0));CELLS.length=0;reindex();sel=null;deaths=[];edited=false;try{localStorage.removeItem(LKEY);localStorage.removeItem(LKEY5)}catch(e){}edMsg.textContent='Back to the generated layout.'};
 document.getElementById('edCopy').onclick=async()=>{const t=JSON.stringify({ob:OB,cells:CELLS});try{await navigator.clipboard.writeText(t);edMsg.textContent='Layout copied ('+OB.length+' obstacles, '+CELLS.length+' grid pieces). Paste it to Claude to keep it.'}catch(e){edMsg.textContent='Copy failed in this frame; the layout is saved in this browser.'}};
-window.__cells=CELLS;window.__ob=OB;window.__save=saveLayout;window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
+window.__check=v=>checking=v;window.__mapXY=(u,r)=>[mxU(u),sideView(u)?myH(r):myY(r/LROWS)];window.__cells=CELLS;window.__ob=OB;window.__save=saveLayout;window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
 }
 </script>
