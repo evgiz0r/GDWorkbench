@@ -20,6 +20,16 @@ check(P0.run.ghost.some(g => g) && P0.run.xs[P0.run.ticks] > P0.run.xs[0] + 300,
 const n0 = lvl.objects.length, o1 = LP.core.place(GD, lvl.objects, "block", 15 * 30 + 3, 4 * 30 + 3);
 check(o1.length === n0 + 1 && o1.some(o => o.id === 1 && o.x === 465 && o.y === 135), "place: a block snaps to its grid cell");
 check(LP.core.place(GD, o1, "spike", 465, 135).filter(o => o.x === 465 && o.y === 135).length === 1, "place: one thing per cell (a spike replaces the block)");
+{ // spikes hang from roofs: a block above and nothing below -> upside down; take the roof away -> upright again
+  const base = [{ id: 1, x: 615, y: 165, rot: 0, flipX: false, flipY: false, props: {} }];
+  const h = LP.core.place(GD, base, "spike", 615, 135), hs = h.find(o => o.id === 8);
+  check(hs && hs.rot === 180, "attach: a spike placed under a block hangs upside down");
+  const g = LP.core.place(GD, [], "spike", 615, 15).find(o => o.id === 8);
+  check(g && g.rot === 0, "attach: a spike on the ground stands up");
+  const un = LP.core.remove(GD, h, 615, 165).find(o => o.id === 8);
+  check(un && un.rot === 180, "attach: a spike with nothing on either side keeps its way");
+  const fl = LP.core.place(GD, h.filter(o => o.id !== 1), "block", 615, 105).find(o => o.id === 8);
+  check(fl && fl.rot === 0, "attach: a block put under a hanging spike turns it upright"); }
 check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gameplay object goes");
 const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
 check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");
@@ -48,6 +58,8 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       check(s.t === 0 && !s.playing, `${tag} never plays by itself`);
       check(s.sh <= s.ih + 1 && s.cv >= 150, `${tag} no page scroll, the layout ${Math.round(s.cv)} px tall`);
       check(s.deaths > 0, `${tag} the unsolved spots are known (${s.deaths})`);
+      { const sb = await p.evaluate(() => { const e = document.querySelector('[data-a="solve"]'); return e && !e.hidden && e.textContent; });
+        check(sb && /find a path/.test(sb), `${tag} 🧭 is there and says "find a path" while the plan dies`); }
       if (w < 800) { await p.close(); continue; }
       const d0 = await p.evaluate(() => LP.state.run.deaths[0].tick / 240);
       await p.evaluate(t => LP.seek(t), Math.max(0, d0 - 0.3)); await p.click('[data-a="play"]'); await p.waitForTimeout(1500);

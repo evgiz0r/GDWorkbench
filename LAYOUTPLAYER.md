@@ -19,7 +19,7 @@ opens in about a second.
 - **A plain editor** (Evgeni 2026-12-03: "i just want a normal layout editor, with a path and easy way to mark erase and
   iterate"; the old look / ✏ edit / ▸ view menus were too much). Top bar: ▶ / ⏸ (Space), the time, a scrub bar, ⤢ fit.
   Bottom bar: ONE tool row -- ✋ move, 📍 mark, ⬛ block, ▲ spike, ● orb, ● blue, ▬ pad, 🧽 erase -- then ↶ undo (Ctrl+Z),
-  ↺ start over (only when edited), 🎮 try it, 🧭 find a path (only when the path dies). On a phone the labels fold to icons.
+  ↺ start over (only when edited), 🎮 try it, 🧭 always there: "find a path" while the path dies, "solve again" when it clears (Evgeni 2026-12-03: "where is the letting solve"). On a phone the labels fold to icons.
   The path, the presses and follow are always on; speed is 1x. The players' mode icons are the game's own (look.js
   `drawPlayer`, PR 484).
 - **Playback never starts by itself.** ▶ / ⏸ (Space), the scrub bar, ←/→ one second.
@@ -36,6 +36,7 @@ opens in about a second.
   out what it passes. The RIGHT (or middle) button drags the view with any tool (Evgeni 2026-12-03: "move around the layout with my right mouse click", for every layout); erasing is the 🧽 tool only. One stroke is one edit: it re-checks the path at once
   (milliseconds), emits `edit`, and one ↶ undo takes the whole stroke back. (`core.slide` stays for code; the page has no slide.)
 - **🎮 you play.** Hold the button, Space or the layout. A death goes back 2 s and is marked.
+- **Spikes hang from roofs** (Evgeni 2026-12-03: "rotate spikes that attach to roofs"): `core.attach` turns a spike with a solid right above and nothing under it upside down, and one with a solid or the ground under it upright; every place / erase and a restored edit run it. Spikes with nothing on either side, or turned sideways, stay as they are. The band's invisible roof does not count yet.
 - **🧭 find a path.** The page's own solver (`core.solveWhy`: `GD.solveAny` coarse, then exact with the time left, 6 s in all) replaces
   the presses with its path. When there is none it says which: "no way through" (the exact search finished: every path dies
   by column N, killed by what) or "ran out of time" (no proof). Evgeni 2026-12-03 ("why cant it solve"): his Snow Games edit had
