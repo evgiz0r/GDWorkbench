@@ -24,6 +24,7 @@
 //   down (id 11), N gravity back (id 10), orbs Y yellow / O red / F black / B blue / E green. The board (tools/designs_tab.js, the board thread) calls these for its length
 //   control; tools/layoutcheck.js solves whatever they return.
 "use strict";
+const ENV = (typeof process !== "undefined" && process.env) || {};   // debug / knob env vars; {} in the page (the layout lab runs this file)
 const LS = require("./layoutsections.js");
 
 function rng(seed) { let s = ((seed >>> 0) * 2654435761) >>> 0 || 1; const f = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
@@ -2557,10 +2558,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
     // late"; GENERATOR_ISSUES g053): the run pressed past the target lands or rolls where the planned run never goes, with no
     // hazard to move. A spike goes there (on the surface it meets), the nearest such cell to where the two runs part first,
     // kept when the plan still clears and that side's window comes down to the target (never under the floor)
-    if (tighten && r.mode !== "cube") { const add = boundBy(i, sg, half, floor); if (process.env.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
+    if (tighten && r.mode !== "cube") { const add = boundBy(i, sg, half, floor); if (ENV.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
   function boundBy(i, sg, half, floor) {
     const plan = (q(Object.assign({}, r, { offsets: offs }), { every: 1 }).path || []), off = q(Object.assign({}, r, { presses: shifted(i, sg * (half + 2)), offsets: offs }), { every: 1 });
-    if (process.env.KNOBDBG) console.error(" off", off.ok, off.dieCol, (off.path || []).length, "plan", plan.length, "from", val(i));
+    if (ENV.KNOBDBG) console.error(" off", off.ok, off.dieCol, (off.path || []).length, "plan", plan.length, "from", val(i));
     if (!off.path) return null; const near = (x, y, d = 0.35) => plan.some(([px, py]) => Math.abs(px - x) < d && Math.abs(py - y) < d);
     const seen = new Set();
     for (const [x, y] of off.path) { if (x < val(i) - 0.5 || near(x, y)) continue;
@@ -2573,7 +2574,7 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
           const z2 = Object.assign({}, r, { map, offsets: o }), ok = ps => !!q(Object.assign({}, z2, { presses: ps })).ok;
           if (!ok(r.presses)) continue;
           let lo = 0, hi = half * 3 + 1; if (!ok(shifted(i, sg * hi))) { while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(shifted(i, sg * m))) lo = m; else hi = m; } } else lo = hi;
-          if (process.env.KNOBDBG) console.error("  try", c, cr, ch, dx, "side", lo);
+          if (ENV.KNOBDBG) console.error("  try", c, cr, ch, dx, "side", lo);
           if (lo > half + 2) break;   // nudging it more only frees the plan
           if (lo >= Math.max(5, floor - 2) && ok(shifted(i, -sg * Math.min(floor, side(i, -sg, offs, floor))))) { r.map = map; if (dx) Object.assign(offs, { [c + "," + cr]: [dx, 0] }); return { k: c + "," + cr + ch + (dx ? (dx > 0 ? "+" : "") + dx : ""), m: lo }; } }
         if (seen.size > 24) return null; } }
@@ -2598,7 +2599,7 @@ function withPads(key, r, LC, amount, seed) { const Rp = rng(((seed) * 7907 + 13
 // tap out dies (a needed orb, not a free one)
 function withOrbs(key, r, LC, amount, seed) { const Rp = rng(((seed) * 6271 + 29) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
-  const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], dbg = process.env.ORBDBG;
+  const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], dbg = ENV.ORBDBG;
   let path = q(r, { every: 1 }).path, n = 0, lastOrb = -99;
   for (let i = 0; i < r.presses.length; i++) { const c0 = r.presses[i]; if (Array.isArray(c0) || c0 < 2 || c0 > W - 8 || c0 - lastOrb < 5 || Rp() > amount * 0.6) continue;
     const nx = r.presses.slice(i + 1).find(p => !Array.isArray(p)); if (nx == null) continue;
@@ -2665,7 +2666,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
     for (let round = 0; round < 8; round++) { const s = solveNo(put(m, oc, orow, ".")); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
       const near = (x, y) => zc.path.some(p => Math.abs(p[0] - x) < 0.7 && Math.abs(p[1] - y) < 1.2);
       const pts = (s.route || []).filter(([x, y]) => x >= oc - 6 && x <= Math.min(W - 3, oc + 10) && !near(x, y)).sort((a, b) => Math.abs(a[0] - oc) - Math.abs(b[0] - oc));
-      let placed = false; if (process.env.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
+      let placed = false; if (ENV.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
       for (const [x, y] of pts) for (const rr of [Math.round(y), Math.floor(y)]) { const cc = Math.floor(x), kk = cc + "," + rr; if (banned.has(kk)) continue; banned.add(kk);
         if (rr < 0 || rr > H - 1 || cc < 1 || cc > W - 3 || Math.abs(cc - oc) <= 1 && Math.abs(rr - orow) <= 1 || at(m, cc, rr) !== ".") continue;
         if ([-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[YBEOFQMJKGN]/.test(at(m, cc + dc, rr + dr))))) continue;
@@ -2681,7 +2682,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
       if (!placed) return null; }
     return null; };
   const order = r.presses.map((p, i) => i).sort(() => Rp() - 0.5);
-  const t0 = Date.now(), budget = +(process.env.GDLM_ORB_MS || 6000);   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
+  const t0 = Date.now(), budget = +(ENV.GDLM_ORB_MS || 6000);   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
   for (const i of order) { if (n >= want || tries > 40 || Date.now() - t0 > budget) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
     if (c0 < 2 || c0 > W - 8 || Math.abs(c0 - lastOrb) < 4 || r.map.some(l => /[YBEOF]/.test(l.slice(Math.max(0, Math.floor(c0) - 3), Math.floor(c0) + 4)))) continue;
     const path = cur.path, kOrder = ks.slice().sort(() => Rp() - 0.5), cand = [];
@@ -2703,14 +2704,14 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
           v[nxa] = Array.isArray(x) ? [+(x[0] + d).toFixed(2), Math.max(+(x[0] + d + 0.1).toFixed(2), x[1])] : +(x + d).toFixed(2);
           if (st(v[nxa]) > cd.t + 0.2 && (nxa + 1 >= v.length || st(v[nxa]) < st(v[nxa + 1]) - 0.2)) vars.push(v); }
         for (const ps of vars) { if (!ps) continue;
-          const zc = q(Object.assign({}, r, { map: m, presses: ps }), { every: 2 }); if (!zc.ok || zc.path.some(([, y]) => y > H - 0.4) || !sameExit(zc.path)) { if (process.env.ORBDBG) console.error("orb", k, cd.c, cd.row, zc.ok ? "offmap" : "dies " + zc.dieCol + " " + zc.why); continue; }
+          const zc = q(Object.assign({}, r, { map: m, presses: ps }), { every: 2 }); if (!zc.ok || zc.path.some(([, y]) => y > H - 0.4) || !sameExit(zc.path)) { if (ENV.ORBDBG) console.error("orb", k, cd.c, cd.row, zc.ok ? "offmap" : "dies " + zc.dieCol + " " + zc.why); continue; }
           // ignoring the orb = not pressing at it: a tap left out, a split hold held through (an orb takes a fresh press only)
           let without = ps.filter(x => x !== cd.t); if (holdMode) { without = []; for (const x of ps) { const l = without[without.length - 1];
             if (Array.isArray(x) && Math.abs(x[0] - cd.t) < 0.01) { if (l && Array.isArray(l) && Math.abs(l[1] - (cd.t - 0.15)) < 0.02) without[without.length - 1] = [l[0], x[1]]; } else without.push(x); } }
           if (q(Object.assign({}, r, { map: m, presses: without }), {}).ok) continue;   // the orb tap is needed
           if (q(Object.assign({}, r, { presses: ps }), {}).ok) continue;   // and the orb itself (the same presses with no orb die)
           ok = { m, ps, zc, at: cd.t }; break; } }
-      if (ok && !process.env.GDLM_ORB_LOOSE) { const b = mustHit(ok, cd.c, cd.row); if (!b) { if (process.env.ORBDBG) console.error("orb", k, cd.c, cd.row, "skippable, no block found"); continue; } ok.m = b.m; ok.zc = b.zc; ok.blk = b.nBlk; }
+      if (ok && !ENV.GDLM_ORB_LOOSE) { const b = mustHit(ok, cd.c, cd.row); if (!b) { if (ENV.ORBDBG) console.error("orb", k, cd.c, cd.row, "skippable, no block found"); continue; } ok.m = b.m; ok.zc = b.zc; ok.blk = b.nBlk; }
       if (ok) { r.map = ok.m; r.presses = ok.ps; cur = ok.zc; n++; lastOrb = ok.at; (r.orbClicks = r.orbClicks || []).push({ c: cd.c, row: cd.row, kind: k, blockers: ok.blk || 0 }); break cands; } } }
   if (n) { const c = q(r, {}); if (c.path) r.path = c.path; } return n; }
 function onePits(key, r, LC) { const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), {}); } finally { console.log = log; } };

@@ -34,6 +34,8 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 .glw .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px}
 .glw .chip.on{background:#1f5f3a;color:#bff5d2}.glw .chip.off{background:#4a2433;color:#ffc4d2}
 .glw .bkc{margin-top:4px}
+.glw .mkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;margin:4px 0}.glw .mkrow input{flex:1 1 180px;min-width:0;padding:5px 8px;border-radius:7px;border:1px solid #6a5acd;background:#120a2e;color:#fff}
+.glw #glMark.on{background:#5a3d00;border-color:#ffe14d}
 .glw button.sm{min-height:26px;padding:2px 7px;font-size:12px}
 .glw button:disabled{opacity:.5}
 .glw select,.glw input{font:13px system-ui;padding:4px 5px;border-radius:6px;border:1px solid #3b2f73;background:#120b2c;color:var(--ink,#e8e4ff);max-width:100%}
@@ -94,7 +96,8 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   <div class="band" data-fold="gl-lay"><h2 class="fold-h" role="button" tabindex="0">Layout <span class="ds" id="glLaySum">nothing made yet</span></h2><div class="bd">
     <div class="cvw"><canvas id="glCv"></canvas></div>
     <div class="cvbar"><button id="glFitH" title="fit the height (drag to pan, pinch or wheel to zoom)">⤢ fit</button><button id="glFitAll" title="the whole combo across the width">↔ all</button><button id="glZo" class="sm">−</button><button id="glZi" class="sm">+</button>
-      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glTgBlk" class="on" title="ring the blockers the generator placed">🧱 blockers</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
+      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glTgBlk" class="on" title="ring the blockers the generator placed">🧱 blockers</button><button id="glMark" title="tap the layout to pin a note there (the viewer does not start)">📍 mark: off</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
+      <div class="mkrow" id="glMkRow" hidden><span class="ds" id="glMkAt"></span><input id="glMkNote" placeholder="what to change here (saves as you type)"><button id="glMkDel" class="sm" title="delete this mark">✕</button><button id="glMkSend" title="send the new marks to Claude">📨 send</button><span class="ds" id="glMkSt"></span></div>
       <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix, yellow ring = a blocker (stops spam / hold skips)</span></div>
   </div></div>
   <div class="band" data-fold="gl-perf"><h2 class="fold-h" role="button" tabindex="0">Performance <span class="ds" id="glPerfSum"></span></h2><div class="bd" id="glPerf"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
@@ -164,21 +167,27 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       + `<label>tier <select data-k="tier">${DATA.tiers.map(t => `<option${t === s.tier ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       + `<label>seed <input type="number" data-k="seed" value="${+s.seed}"></label>`
       + `<label>length <select data-k="cols">${[24, 32, 40, 60, 80, 120].map(c => `<option value="${c}"${c === +s.cols ? " selected" : ""}>${c} cols · ${(c / 10.4).toFixed(1)} s</option>`).join("")}</select></label>`
+      + `<label title="the section's speed: a speed portal goes in front of it">speed <select data-k="speed">${["0.5x", "1x", "2x", "3x"].map(v => `<option${v === (s.speed || "1x") ? " selected" : ""}>${v}</option>`).join("")}</select></label>`
+      + `<label title="orb clicks: some clicks become a yellow / blue orb (normal and up), each one needed">orbs <select data-k="orbs">${[["auto", "on (normal for this tier)"], ["off", "off"]].map(([v, n]) => `<option value="${v}"${v === (s.orbs || "auto") ? " selected" : ""}>${n}</option>`).join("")}</select></label>`
       + `<label title="blockers = spikes put where spamming or holding the button would skip the planned clicks">blockers <select data-k="blk">${[["auto", "on (normal for this tier)"], ["off", "off"], ["max", "on (as many as possible)"]].map(([v, n]) => `<option value="${v}"${v === s.blk ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
-      + `<div class="bkc" data-bk="${k}">${bkChip(k)}</div><div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
+      + `<div class="bkc" data-bk="${k}">${bkChip(k)}</div><div class="bkc" data-ob="${k}">${orbChip(k)}</div><div class="cn">${esc((T.find(q => q.key === s.type) || {}).concept || "")}</div></div>`; }
   // the blockers state of one section in words: asked on / off, and how many the generator really placed (drawn on the layout)
   function bkChip(k) { const s = VIEW.secs[k], sh = shareOf(s), m = CUR && !CUR.failed && CUR.M && CUR.M[k] && CUR.secs && CUR.secs[k] && CUR.secs[k].blk === s.blk && CUR.M[k].z;
     if (!sh) return `<span class="chip off">🧱 blockers OFF</span>` + (s.tier === "easy" && s.blk === "auto" ? ` <span class="ds">(easy has none)</span>` : "");
     const n = m ? (m.blockers || []).length : null;
     return `<span class="chip on">🧱 blockers ON</span> <span class="ds">${n == null ? "generate to see them" : n ? `${n} placed, ringed in yellow on the layout` : "none placed: no gap here needed one"}</span>`; }
-  function bkChips() { VIEW.secs.forEach((s, k) => { const e = document.querySelector(`[data-bk="${k}"]`); if (e) e.innerHTML = bkChip(k); }); }
+  function orbChip(k) { const s = VIEW.secs[k], m = CUR && !CUR.failed && CUR.M && CUR.M[k] && CUR.secs && CUR.secs[k] && (CUR.secs[k].orbs || "auto") === (s.orbs || "auto") && CUR.M[k].z;
+    if (!orbOf(s)) return `<span class="chip off">◯ orbs OFF</span>`;
+    const n = m ? (m.orbClicks || []).length : null;
+    return `<span class="chip on">◯ orbs ON</span> <span class="ds">${n == null ? "generate to see them" : n ? `${n} orb click${n > 1 ? "s" : ""}` : "none fit here"}</span>`; }
+  function bkChips() { VIEW.secs.forEach((s, k) => { const e = document.querySelector(`[data-bk="${k}"]`); if (e) e.innerHTML = bkChip(k); const o = document.querySelector(`[data-ob="${k}"]`); if (o) o.innerHTML = orbChip(k); }); }
   function renderSecs() { $("glSecs").innerHTML = VIEW.secs.map((s, k) => card(k)).join("") + (VIEW.secs.length < MAXS ? `<button class="addsec" id="glAdd" title="add a section at the end">➕ add a section</button>` : "");
     $("glGenSum").textContent = `${VIEW.secs.length} section${VIEW.secs.length > 1 ? "s" : ""} · ${VIEW.secs.map(s => nameOf(s.type)).join(" → ")}`; }
   document.addEventListener("change", e => { const el = e.target, f = el.closest && el.closest("[data-form]"); if (!f) return;
     const s = VIEW.secs[+f.dataset.form]; s[el.dataset.k] = el.dataset.k === "seed" || el.dataset.k === "cols" ? +el.value : el.value; saveView(); if (el.dataset.k === "type") renderSecs(); else renderSecs(); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#glSecs button"); if (!b) return; const S = VIEW.secs;
     if (b.id === "glAdd") { const l = S[S.length - 1] || { tier: "normal", cols: 40, blk: "auto" }, T = DATA.types, used = new Set(S.map(q => q.type));
-      const t = (T.find(q => !used.has(q.key)) || T[0]).key; S.push({ type: t, tier: l.tier, seed: 1 + Math.floor(Math.random() * 999), cols: l.cols, blk: l.blk }); }
+      const t = (T.find(q => !used.has(q.key)) || T[0]).key; S.push({ type: t, tier: l.tier, seed: 1 + Math.floor(Math.random() * 999), cols: l.cols, blk: l.blk, speed: l.speed || "1x", orbs: l.orbs || "auto" }); }
     else if (b.dataset.rm) S.splice(+b.dataset.rm, 1);
     else if (b.dataset.dup) { const k = +b.dataset.dup; if (S.length < MAXS) S.splice(k + 1, 0, Object.assign(clone(S[k]), { seed: 1 + Math.floor(Math.random() * 99999) })); }
     else if (b.dataset.mv) { const k = +b.dataset.mv; [S[k - 1], S[k]] = [S[k], S[k - 1]]; }
@@ -186,14 +195,19 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 
   // ---- making one section: sectiongen in the page, as typebuild calls it (blockers / quick flips by tier, release windows) ----
   const shareOf = s => s.blk === "off" ? 0 : s.blk === "max" ? 0.7 : DATA.blockShare[s.tier] || 0;
-  function optsOf(s, over) { return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rp, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true }, over || {}); }
+  // speed: typebuild's blocks a second; the piece is made AND checked at its speed (the replayer plays it with that header speed)
+  const BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6 }, spdOf = s => BPS[s.speed || "1x"] / BPS["1x"];
+  const orbOf = s => s.orbs === "off" ? 0 : (DATA.orbRate || {})[s.tier] ?? 0.3;
+  function optsOf(s, over) { const sn = s.speed || "1x", rpS = (z, o) => rp(Object.assign({}, z, { speedName: sn }), o);
+    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rpS, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true,
+      speed: spdOf(s), orbs: orbOf(s), orbKinds: s.tier === "easy" ? ["Y"] : ["Y", "B"] }, over || {}); }
   // -> {z, ms: all seeds, keptMs: the kept seed alone, tries, thrown: [{seed, why}]}
   async function makeSide(s, over) {
     const SG = window.SectionGen, thrown = []; let total = 0, seed = +s.seed, z = null, inner = 1;
     for (let k = 0; k < 4; k++) { const o = optsOf(s, Object.assign({ seed }, over)), t0 = performance.now(); let err = null;
       try { z = SG.make(s.type, o); } catch (e) { err = e; z = null; }
       total += performance.now() - t0; await yieldUI();
-      if (z && z.planOk !== false && z.map) { inner = z.seedUsed ? Math.round((z.seedUsed - seed) / 7919) + 1 : 1;
+      if (z && z.planOk !== false && z.map) { z.speed = spdOf(s); z.speedName = s.speed || "1x"; inner = z.seedUsed ? Math.round((z.seedUsed - seed) / 7919) + 1 : 1;
         if (inner > 1) thrown.push({ seed, why: `${inner - 1} seed(s) inside sectiongen died on their plan`, inner: true });
         break; }
       thrown.push({ seed, why: err ? "error: " + err.message : z && z.planDies ? `plan dies at col ${z.planDies.col} (${z.planDies.why || "?"})` : "no plan" }); seed += 1; z = null; }
@@ -337,9 +351,29 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     if (VIEW.lay.blk) { cx.strokeStyle = "#ffd23d"; cx.lineWidth = 2.5; cx.font = "bold 11px system-ui"; cx.fillStyle = "#ffd23d";
       c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) { const wx = (q.x0 + b.cell[0]) * 30 + 15, wy = b.cell[1] * 30 + 15;
         if (wx < xa || wx > xb) continue; const u = X(wx), v = Y(wy), rr = Math.max(9, 22 * s); cx.beginPath(); cx.arc(u, v, rr, 0, 7); cx.stroke(); cx.fillText(b.kind === "hold" ? "hold" : "spam", u + rr + 2, v - rr + 4); } }); }
+    for (const m of layMarks()) { const u = X(m.x), v = Y(m.y), on = MKE && MKE.id === m.id; cx.fillStyle = on ? "#fff" : "#ffe14d"; cx.strokeStyle = "#120a2e"; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.arc(u, v - 12, 6, 0, 7); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(u - 3, v - 8); cx.lineTo(u, v); cx.lineTo(u + 3, v - 8); cx.fill(); }
     if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); cx.strokeStyle = "#ff5b82"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X(px) - 7, Y(py) - 7); cx.lineTo(X(px) + 7, Y(py) + 7); cx.moveTo(X(px) + 7, Y(py) - 7); cx.lineTo(X(px) - 7, Y(py) + 7); cx.stroke(); }
     if (W > 520) { cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui"; cx.fillText("● press  ━ hold  ◯ skippable  ● join fix  ◯ blocker", W - 290, H - 6); }
   }
+  // 📍 marks on the static layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): the
+  // viewer's own marks (same fields, same db collection "marks", same 📨 send), made by a tap here; the viewer stays still
+  let MKON = false, MKE = null, mkT = null;
+  const vm = () => { try { return typeof MARKS !== "undefined" ? MARKS : []; } catch (e) { return []; } };
+  const layMarks = () => CUR && CUR.name ? vm().filter(m => m.level === CUR.name && !m.deleted) : [];
+  function tAt(wx) { const pth = CUR.r.path; let best = 0, bd = 1e9; for (let i = 0; i < pth.length; i += 2) { const p = GD.worldXY ? GD.worldXY(pth[i]) : [pth[i].x, pth[i].y], d = Math.abs(p[0] - wx); if (d < bd) { bd = d; best = i; } } return +(best / 240).toFixed(3); }
+  function layMark(wx, wy) { const near = layMarks().find(m => Math.hypot(m.x - wx, m.y - wy) < 20 / LV.s + 10);
+    MKE = near ? Object.assign({}, near) : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), level: CUR.name, file: CUR.file || "", t: tAt(wx), x: +wx.toFixed(1), y: +wy.toFixed(1), note: "", view: "layout", made: new Date().toISOString() };
+    $("glMkRow").hidden = false; $("glMkAt").textContent = `${MKE.t.toFixed(2)} s · block ${(MKE.x / 30).toFixed(1)}, row ${(MKE.y / 30).toFixed(1)}`; $("glMkNote").value = MKE.note || ""; $("glMkSt").textContent = near ? "editing a mark" : "";
+    $("glMkNote").focus(); drawLayout(); }
+  async function mkSave() { if (!MKE || typeof saveMark !== "function") { $("glMkSt").textContent = "not saved: the viewer's marks did not load"; return; }
+    MKE.note = $("glMkNote").value; if (!MKE.note.trim()) return; const ok = await saveMark(Object.assign({}, MKE)); $("glMkSt").textContent = ok ? "saved" : "saved on this device only"; drawLayout(); }
+  $("glMkNote").addEventListener("input", () => { clearTimeout(mkT); $("glMkSt").textContent = "…"; mkT = setTimeout(mkSave, 600); });
+  $("glMkNote").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(mkT); mkSave(); } });
+  $("glMkDel").onclick = async () => { if (!MKE) return; clearTimeout(mkT); if (typeof postMark === "function") await postMark({ id: MKE.id, level: MKE.level, deleted: true });
+    try { MARKS = MARKS.filter(q => q.id !== MKE.id); } catch (e) {} MKE = null; $("glMkRow").hidden = true; drawLayout(); };
+  $("glMkSend").onclick = async () => { clearTimeout(mkT); await mkSave(); if (typeof markSend === "function") { await markSend(); const st = document.getElementById("mkSt"); $("glMkSt").textContent = st ? st.textContent : "sent"; } };
+  $("glMark").onclick = () => { MKON = !MKON; $("glMark").classList.toggle("on", MKON); $("glMark").textContent = `📍 mark: ${MKON ? "on (tap the layout)" : "off"}`; if (!MKON) { MKE = null; $("glMkRow").hidden = true; drawLayout(); } };
   // pan (drag), zoom (wheel / pinch), tap a section
   const PT = new Map(); let drag = null, pinch = null, moved = 0;
   cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = 0;
@@ -350,6 +384,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       LV.s = l.s * f; LV.x0 = wx - pinch.m.x / LV.s; LV.y0 = wy - (H - pinch.m.y) / LV.s; moved = 99; drawLayout(); return; }
     if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); LV.x0 = drag.lv.x0 - dx / LV.s; LV.y0 = drag.lv.y0 + dy / LV.s; drawLayout(); } });
   const up = e => { PT.delete(e.pointerId); if (PT.size < 2) pinch = null;
+    if (drag && moved < 6 && CUR && CUR.c && LV && MKON) { layMark(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); if (!PT.size) drag = null; return; }
     if (drag && moved < 6 && CUR && CUR.c && LV) { const x = LV.x0 + e.offsetX / LV.s, k = CUR.c.secs.findIndex(q => x >= q.x0 * 30 && x < q.x1 * 30); pickPart(k); }
     if (!PT.size) drag = null; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -420,7 +455,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     render(); if (!VIEW.folds["gl-fb"]) {} }
   const partKey = () => CUR && CUR.key ? `${CUR.key}-${SEL >= 0 ? LET[SEL] : "all"}` : null;
   function partInfo() { if (!CUR || CUR.failed) return null; if (SEL < 0) return { part: "all", what: CUR.name.replace(/^lab \d+ · /, ""), secs: CUR.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: CUR.M[k].seed, cols: s.cols, blk: s.blk })) };
-    const s = CUR.secs[SEL]; return { part: LET[SEL], what: `${LET[SEL]} · ${nameOf(s.type)} · ${s.tier} · seed ${CUR.M[SEL].seed} · ${s.cols} cols`, type: s.type, tier: s.tier, seed: CUR.M[SEL].seed, cols: s.cols, blk: s.blk }; }
+    const s = CUR.secs[SEL]; return { part: LET[SEL], what: `${LET[SEL]} · ${nameOf(s.type)} · ${s.tier} · seed ${CUR.M[SEL].seed} · ${s.cols} cols · ${s.speed || "1x"}`, type: s.type, tier: s.tier, seed: CUR.M[SEL].seed, cols: s.cols, blk: s.blk }; }
   function renderFb() { const sel = $("glFbPart"), I = partInfo();
     sel.innerHTML = `<option value="-1">the whole combo</option>` + (CUR && CUR.c ? CUR.c.secs.map((q, k) => `<option value="${k}">${q.id} · ${esc(nameOf(CUR.secs[k].type))}</option>`).join("") : ""); sel.value = String(SEL);
     $("glFbWhat").textContent = I ? I.what : "make one first"; const f = FB[partKey()] || {};
@@ -476,7 +511,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 
   // ---- history (db "labruns": Claude reads it) ----
   function runDoc(R) { return { key: R.key, n: R.n, at: R.at, name: R.name, tag: R.tag, ms: Math.round(R.total), keptMs: Math.round(R.keptTotal), joinMs: Math.round(R.joinMs), seconds: +R.r.seconds.toFixed(2),
-    secs: R.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: R.M[k].seed, cols: s.cols, blk: s.blk, ms: Math.round(R.M[k].ms), keptMs: Math.round(R.M[k].keptMs), tries: R.M[k].tries, thrown: R.M[k].thrown,
+    secs: R.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: R.M[k].seed, cols: s.cols, blk: s.blk, speed: s.speed || "1x", orbs: s.orbs || "auto", ms: Math.round(R.M[k].ms), keptMs: Math.round(R.M[k].keptMs), tries: R.M[k].tries, thrown: R.M[k].thrown,
       pace: R.pace && R.pace.secs[k], skips: (R.skips || []).filter(x => x.side === LET[k]).length, blk: R.blk && R.blk.secs ? R.blk.secs[k] : null, rate: R.bal && R.bal.secs ? R.bal.secs[k].rate : null })),
     joins: R.J.map((j, k) => Object.assign({ between: LET[k] + "-" + LET[k + 1] }, j, R.pace ? R.pace.joins[k] : {})), skips: (R.skips || []).length, lazy: R.lazy, bal: R.bal && !R.bal.err ? { ratio: R.bal.ratio, steps: R.bal.steps, stars: R.bal.stars } : null }; }
   async function saveRun(R) { RUNS.push(R); renderHist(); if (DB) try { await DB.collection("labruns").doc(R.key).set(clone(runDoc(R))); } catch (e) {} }

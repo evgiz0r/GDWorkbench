@@ -87,6 +87,16 @@ specific generation, or feedback on specific generator. All collapsible and orga
   in a coloured chip with how many the generator placed; the layout rings each placed blocker in yellow ("spam" / "hold");
   the layout toggles say their state in words (`path: on`, `blockers: off`). Blocker cell `[col, row]` (row from the
   bottom) of section k sits at world ((secs[k].x0 + col) * 30 + 15, row * 30 + 15).
+- Orbs and speeds (Evgeni 2026-12-03: "do we have orbs/speeds?"): each section has `speed` (0.5x / 1x / 2x / 3x) and
+  `orbs` (on at typebuild's ORB_RATE by tier / off), with an "orbs ON: n orb clicks" chip. A piece is made and checked at
+  its speed (the replayer gets `speedName`); lib/combo.js `buildN` reads `z.speed` (a ratio of 1x's blocks a second), puts
+  a speed-portal column one column before the section and counts ticks through the speed changes from where the player's
+  box touches the portal (counting from the column put presses ~2 ticks late at 2x). Mini is not in any generator yet.
+- 📍 mark on the layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): `📍 mark: on`
+  then a tap pins a note at that spot (time from the path), saved as the viewer's own mark (db `marks`, same fields plus
+  `view: "layout"`, sent by the same 📨). The viewer stays folded.
+- tools/sectiongen.js reads its debug env vars through `ENV` ({} in a page): the orb pass's bare `process.env` threw in the
+  page ("process is not defined") as soon as the lab asked for orbs.
 - Built on main with PRs 439 / 442 (ball / spider orbs, less empty space): the live check shows the generators as they are.
 - Open: the rows under "Open" above; a reply path for his per-generation notes (db `genfb`) is read by whoever owns the
   generators, not by this page.
