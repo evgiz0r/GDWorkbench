@@ -51,7 +51,9 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
 // a wall of spikes over the whole height: the solver must say "no way through" (proved), not "ran out of time"
 { const wall = lvl.objects.concat(Array.from({ length: 12 }, (_, r) => ({ id: 8, x: 20 * 30 + 15, y: r * 30 + 15, rot: 0, flipX: false, flipY: false, props: {} })));
   const sr = LP.core.solveWhy(GD, { header: lvl.header, objects: wall }, 6000);
-  check(!sr.events && sr.none && sr.dieAt && sr.dieAt.x < 20 * 30 + 30, `solveWhy: a closed layout is proved closed (dies by column ${sr.dieAt && Math.floor(sr.dieAt.x / 30)})`); }
+  check(!sr.events && sr.none && sr.dieAt && sr.dieAt.x < 20 * 30 + 30, `solveWhy: a closed layout is proved closed (dies by column ${sr.dieAt && Math.floor(sr.dieAt.x / 30)})`);
+  const far = sr.trail && LP.core.prepare(GD, { header: lvl.header, objects: wall }, sr.trail).run;
+  check(far && far.deaths.length && Math.abs(far.deaths[0].x - sr.dieAt.x) < 31, `solveWhy: a closed layout still gives its furthest run (${sr.trail && sr.trail.length} events, replayed to x ${far && far.deaths[0] && Math.round(far.deaths[0].x)})`); }
 (async () => {
   const gl = fs.readFileSync(path.join(__dirname, "..", "levels", "gdlm_44_hellgate.gdlvl"), "utf8"), d = await LP.core.decodeGdlvl(GD, gl);
   check(d.name === "GDLM 44 hellgate" && GD.parseLevel(d.level).objects.length > 100, "a .gdlvl decodes");
