@@ -992,6 +992,16 @@ The quirks thread swept every main's saved human route for things a person would
   (ToE's first jump: 2 ticks from death, 43 ticks free earlier). The solver's own presses are like that (it stops searching
   at the first tick that works); `early` puts each tap 40% into its window, so they survive only where the plan did not run
   or a later pass moved them back. Check: lib/natural.js `latePresses`, mainquirks `late`, `node tests/late_presses.js`.
+- **Overnight re-plan, 2026-12-03** (the fixed planner, 10 min budget): Hexagon Force 430 s, Deadlocked 462 s, Fingerdash
+  517 s, no budget hit (fly ~350 s, mergeLegs ~60 s each). Raw share: Deadlocked 100 -> 55%, Fingerdash 93 -> 35%. Hexagon
+  Force's plan was still refused whole: it flew past the normal gravity portal at x 12123, so difficulty_solve fell back to
+  humanize (92% raw, 145 wave/ship legs under 100 ms). Fix: a pass whose route newly skips a portal is undone on its own
+  (stats.undone), the rest of the plan is kept.
+- **mainquirks after it, all 22** (local/mains/quirks.jsonl): 1 level with 0 quirks. The big counts left: orbs passed
+  TOUCHED / NEAR (Clubstep 27, ToE 2 17, HF / Deadlocked 14, Cycles 10), Deadlocked's wave (jitter 81, off-pattern 44:
+  its 3x wave legs are short, the 100 ms rule may be wrong at 3x), Fingerdash's 12 holdable staircases, and tight presses the
+  re-search did not open (Deadlocked 8 ms @568.6, Fingerdash 4 ms @557.6, Dash 17 ms @379.7, HF 29 / 38 ms). Late presses: 0-5
+  a level.
 - Open: the plan's last step keeps the solver's whole route when humanCost scores it lower (`stats.winner = "solver"`);
   humanCost's centre term (0.02 an input) barely sees last-tick presses. Watch `winner` on the re-plans before changing it.
 
