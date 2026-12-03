@@ -83,7 +83,7 @@ function pass(level, events, opts, spec) {
   // hides GD's ground and middleground (options 2899, confirmed in GD; the ground still holds the player) and lays N rows
   // of blocks under y 0 as deco cells, dressed with the structures (blocks standing on the ground join it)
   const nFloor = o.floor === true ? 4 : +o.floor || 0, floorB = [];
-  if (nFloor) { const xs = level.objects.map(b => b.x), xa = Math.floor((Math.min(0, ...xs) - 600) / 30), xb = Math.ceil((Math.max(...xs) + 600) / 30)   /* as far as the sky (a screen past the last gameplay); further would lengthen the level: GD ends it after its last object */;
+  if (nFloor) { const xs = playXs(level), xa = Math.floor((Math.min(0, ...xs) - 600) / 30), xb = Math.ceil((Math.max(...xs) + 600) / 30)   /* as far as the sky (a screen past the last gameplay); further would lengthen the level: GD ends it after its last object */;
     for (let c = xa; c <= xb; c++) for (let r = 1; r <= nFloor; r++) floorB.push({ id: 1, x: c * 30 + 15, y: 15 - r * 30, floor: true }); }
   const secOf = x => { let k = 0; o.secs.forEach((s, i) => { if (x >= s.from * 30 - 1) k = i; }); return k; };
   const groups = o.secs.map(() => []);
@@ -191,7 +191,7 @@ function pass(level, events, opts, spec) {
   // skies and backdrops: a section with a theme gets its sky (colour triggers at its start, unless a theme kit owns the
   // colours) and its backdrop option drawn over its span, on 4 channels per palette (880, 884, 888 ...)
   const BD = require("./backdrops.js"), bg0 = o.bgCh0 || [880, 884, 888, 892, 896], bgs = new Map(), warned = new Set(); let nb = 0, ns = 0;
-  const end = Math.max(...level.objects.map(b => b.x)) + 300;
+  const end = Math.max(...playXs(level)) + 300;   // from the last GAMEPLAY object: from the last object, each deco pass added a screen (decobook th-p4, Evgeni 2026-12-03: "why such long ending into no texture": 46 blocks after the last play)
   const hell = [];   // sections of a theme with ladder "hell": drawn by tools/hellsky.js after this loop
   o.secs.forEach((s, i) => {
     const x0 = s.from * 30, x1 = i + 1 < o.secs.length ? o.secs[i + 1].from * 30 : end;
@@ -300,6 +300,10 @@ function indicators(spec) {
   return Object.assign({}, ind, ind.style ? {} : { style: o.secs.map(s => [s.from, s.indicator || "chevron"]) },
     ind.colour ? {} : { colour: o.secs.map(s => [s.from, s.indicatorColour || "auto"]) });
 }
+// the x of every gameplay object (blocks, hazards, portals, orbs, pads): deco and triggers left out, so passes that reach "a screen
+// past the end" measure from the play, not from the deco an earlier pass already stretched out (GD ends a level after its last object)
+function playXs(level) { const GD = require("./io.js").GD, xs = level.objects.filter(b => { const k = (GD.objInfo(b.id) || {}).kind; return k && k !== "decoration" && k !== "trigger"; }).map(b => b.x);
+  return xs.length ? xs : level.objects.map(b => b.x); }
 module.exports = { TEX_W, TEX_G0, TEX_COL, TEX_ROW, TEX_CHESS, TEXG, pass, apply, normalise, indicators };
 if (require.main === module) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };

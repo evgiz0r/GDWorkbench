@@ -60,6 +60,7 @@
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
 //   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
 //   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
+//   edge glow       an edge halo lying on the ground line under structures that stand on it: a lit line cut across them (tools/edgeglow.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
@@ -120,6 +121,9 @@ function rulesOf(file, opts = {}) {
   // 3D blocks, 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d")
   try { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);
     add("hazard 3d", r.flat.length ? [`FLAT ${r.flat.length} of ${r.near3d} hazards next to 3D structures have no depth (first at block ${(r.flat[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("hazard 3d", ["error: " + e.message]); }
+  // edges that are not there (Evgeni 2026-12-03, decobook th-p5 / th-p11: "those cutting lines are a bit annoying")
+  try { const r = require("./edgeglow.js").check(require("./io.js").readGdlvl(file).level);
+    add("edge glow", r.ground.length ? [`GROUND ${r.ground.length} edge halos along the ground under structures (first at block ${(r.ground[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("edge glow", ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
   // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe

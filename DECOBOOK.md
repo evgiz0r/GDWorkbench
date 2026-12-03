@@ -61,8 +61,20 @@ Check: tools/islandmotion.js BARE (rules.js "island motion").
   timed (a 400 ms window over a 3-spike pit), a saw sunk into a block top, a slope corner that reads as a spike. Logged in
   GENERATOR_ISSUES as notes on the snippet; the fix is to make the snippet a generated piece.
 
+## Round 3 (2026-12-03, his marks on parts 2, 4, 5, 11)
+- "Those cutting lines" / "this line in the middle ... we like the structures clean with their patterns": the edge halo of
+  every bottom edge standing on the ground, lifted over the blocks by make.js's blend fix, cut a lit line across the
+  structures at ground level. glowlab.js edgeLines() now leaves bottom edges on the ground out (every edge light uses it).
+  Check: tools/edgeglow.js GROUND (rules.js "edge glow"); it found 15 of our levels, among them the ThroughHell release (35).
+- "Missing texture, seems out of place": structures under 5 cells took bars only; now the section texture from 2 cells.
+- "Why such long ending into no texture": each deco pass reached a screen past the last OBJECT, including deco an earlier
+  pass had stretched (46 blocks after the last play); structdeco.js measures from the last gameplay object now (the
+  snippet's tail 4.2 -> 2.4 s, tools/endscene.js WALK).
+- The slope at the step down (block 48.7): looks like spikes, the pole stops under it, the slope's colour is off. Logged
+  (g082, g083), open. His idea for the poles: let them shake, break or move.
+
 Open: 2D sections' spikes ("our current spikes are very sad"); brighter backgrounds from his references (2026-12-03: "the
 background is still bit too empty ... our deco and background are very dim compared some levels": symmetric shapes, slices,
 patterns not put at random, shaking holders, a big glowing focal body behind the play, a framed centrepiece, crystal clusters,
 lightning lines hanging from the hazards, fountains top to bottom, demonic clouds); structure-to-structure patterns ("every
-second platform different", "one pattern on top and one on the bottom"); gradient colour changes on structures.
+second platform different", "one pattern on top and one on the bottom"); gradient colour changes on structures; poles / holders that shake, break or move.
