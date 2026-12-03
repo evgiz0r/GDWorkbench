@@ -21,6 +21,7 @@
 //   into      a spike tip against a block or another spike's tip (^ under # or v, v over #): as tools/decogeom.js INTO / WEDGED
 //   slowcube  cube taps: presses a second over the piece under the tier's floor (sectiongen CUBE_CPS; the mains' cube pieces run 1.35-1.65)
 //   gravrepeat a gravity portal the plan takes that sets the gravity it already has (tools/gravrepeat.js; Evgeni 2026-11-30)
+//   bareride  flying: the path slides 2+ columns on GD's bare ground or the band's invisible roof (no structure; g076)
 //   heldride  cube taps, hard tiers up: a hold begun at any column rides 3+ planned taps (easy / normal: allowed, the held rhythm)
 //   cliff     cube / robot: a planned jump off a platform's edge with no hazard on the lip (a free cliff jump)
 //   sunk      the route's mean height sits in the lowest 35% of the piece's rows (Evgeni on 1890c: "still bit too low on the screen")
@@ -199,6 +200,10 @@ function checkPiece(z, tier, stats) {   // stats: an object filled with the piec
   // gravrepeat (Evgeni 2026-11-30: "sometimes i have 2 portals of the same gravity in a row"): a gravity portal the replayed
   // plan takes that sets the gravity it already has, nothing able to flip it since (tools/gravrepeat.js REPEAT)
   { const q = require("./gravrepeat.js").repeatsOf(w, r.path).filter(x => x.kind === "REPEAT"); if (q.length) f.gravrepeat = { n: q.length, col: +(q[0].x / 30 - S.x0).toFixed(1) }; }
+  // bareride (Evgeni 2026-12-03, GENERATOR_ISSUES g076: "if we gonna ride on the roof, or ground ... there is one [a structure]"):
+  // a flying piece's path slides 2+ columns along GD's own ground or the band's invisible roof (sectiongen ridesOf / coverRides)
+  if (z.path && z.path.length && ["ship", "wave", "swing", "ufo"].includes(z.mode)) { const q = SG.ridesOf(z.map, z.path, { mode: z.mode }).rides.filter(x => x.side.startsWith("bare"));
+    if (q.length) f.bareride = { n: q.length, col: q[0].c0, side: q[0].side }; }
   // cliff: a jump taken off a platform's edge with nothing on the lip (Evgeni 2026-11-28, orbs: "those free jumps off the
   // cliff are too hard to predit, and a spike on that cliff will force us to a bit more specific path. happens in
   // robot/cube sometimes"): a planned press, grounded, the support gone within 2 columns ahead, and no hazard on the
@@ -320,7 +325,7 @@ function run(keys, o) {
       z.key = key; const t = Date.now(); let f; try { f = checkPiece(z, o.tier); } catch (e) { f = { error: { why: e.message } }; } rows.push({ seed, f, ms: Date.now() - t }); }
     // (a type that plans on some seeds and not on others: the others are failed generations)
     if (rows.some(x => x.f)) for (const x of rows) if (x.noplan) { delete x.noplan; x.f = { noplan: { why: "no planned presses" } }; }
-    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "flipmix", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "gravrepeat", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
+    const planned = rows.filter(x => x.f), kinds = ["noplan", "dies", "short", "empty", "lazy", "slideable", "unforced", "tight", "loose", "slide", "outside", "portalgap", "portalclicks", "offmap", "into", "hazard", "sawcut", "busy", "flipmix", "triple", "smallspike", "openwave", "burst", "pass", "heldride", "slowcube", "gravrepeat", "bareride", "cliff", "ambig", "low", "sunk", "shortflip", "longflip", "nobigflip", "drawn", "end", "error"], sum = {};
     for (const k of kinds) { const hit = planned.filter(x => x.f[k]); if (hit.length) sum[k] = { share: +(hit.length / planned.length).toFixed(2), example: Object.assign({ seed: hit[0].seed }, hit[0].f[k]) }; }
     res[key] = { pieces: planned.length, noplan: rows.filter(x => x.noplan).length, flags: sum, at: new Date().toISOString().slice(0, 16), opts: o };
     const s = Object.entries(sum).map(([k, v]) => `${k} ${Math.round(v.share * 100)}% (seed ${v.example.seed}${v.example.col != null ? " col " + v.example.col : ""}${v.example.cols ? " cols " + v.example.cols.join(",") : ""}${v.example.ms ? " " + v.example.ms + " ms" : ""}${v.example.share != null ? " " + Math.round(v.example.share * 100) + "%" : ""}${v.example.rows ? " " + v.example.rows + " rows" : ""}${v.example.why ? " " + v.example.why : ""}${v.example.how ? ": " + v.example.how : ""}${v.example.rows && typeof v.example.rows === "string" ? "" : ""})`);
