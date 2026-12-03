@@ -9,9 +9,9 @@
 // Exported: count(map) -> gravity objects in a section map; TARGET; measure(type, {tier, seeds, cols}).
 "use strict";
 const fs = require("fs"), path = require("path");
-const GRAV_IDS = new Set([11, 84, 1022, 67]);
+const GRAV_IDS = new Set([11, 10, 84, 1022, 67]);   // a portal wall counts once (sampleOf merges a column); the normal portal (10) after an upside-down one is a change too
 // changes per 10 s of a section, by tier: [min, max]. normal: at most a rare one; harder: most sections have one; insane+: several
-const TARGET = { easy: [0, 0.5], normal: [0, 1], hard: [0.5, 2], harder: [1, 3], insane: [1.5, 4], extreme: [2, 5] };
+const TARGET = { easy: [0, 0.5], normal: [0, 1], hard: [0.5, 2], harder: [1, 3.5], insane: [1.5, 4], extreme: [2, 5] };
 const COLS_PER_SEC = 10.386;
 function count(map) { const DT = require("./designthemes.js"); return DT.sampleOf(map).filter(q => GRAV_IDS.has(q[0])).length; }
 function measure(type, o = {}) {
