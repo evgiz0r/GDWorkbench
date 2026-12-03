@@ -213,9 +213,9 @@ function toViewer(n, level, res) {
   let natural = null;
   const budgetMin = +(process.env.GDLM_NATURAL_BUDGET_MIN || 10);
   try { const np = require("../lib/natural.js").naturalPlan(w, { ok: res.ok, events: res.events }, L.objects, { cost: true, stars, budgetMs: budgetMin * 60e3 });
-    if (np && np.stats) { const s = np.stats; natural = { ms: s.ms, budgetHit: s.budgetHit || null, winner: s.winner || "natural", passes: s.passes.map(p => [p.name, p.ms]) };
+    if (np && np.stats) { const s = np.stats; natural = { ms: s.ms, budgetHit: s.budgetHit || null, winner: s.winner || "natural", undone: s.undone || null, passes: s.passes.map(p => [p.name, p.ms]) };
       console.log(`${n}: natural plan ${(s.ms / 1000).toFixed(0)} s` + (s.budgetHit ? ` -- !!! budget (${budgetMin} min) ran out in "${s.budgetHit}": the passes after it did not run` : "") +
-        (s.winner === "solver" ? " -- the solver's own route won on humanCost" : "") + "; slowest: " +
+        (s.winner === "solver" ? " -- the solver's own route won on humanCost" : "") + (s.undone ? " -- passes undone for a portal skip: " + s.undone.join("; ") : "") + "; slowest: " +
         s.passes.slice().sort((a, b) => b.ms - a.ms).slice(0, 3).map(p => `${p.name} ${(p.ms / 1000).toFixed(0)} s`).join(", ")); }
     if (np && (res.ok ? np.path[np.path.length - 1].done : true)) {
       if (clean(np.events)) events = np.events;
