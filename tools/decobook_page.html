@@ -38,6 +38,15 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
 .dbw .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 #dbFoldAll{margin-left:auto}
 @media (max-width:700px){.dbw .top{padding-right:0}.dbw .parts{grid-template-columns:90px 1fr}}
+.dbw .cd.done{border-left-color:#3dffb0}.dbw .cd .h .dn{color:#3dffb0;font-size:12px;white-space:nowrap}
+.dbw .rp .rh{display:flex;align-items:center;gap:8px;margin-bottom:2px}.dbw .rp .rh b{color:#3dffb0}.dbw .rp button{margin-left:auto;font-size:12px;padding:2px 8px}
+/* THE LEVEL STAYS IN VIEW (Evgeni 2026-12-03: "the ui is akward. as i go scroll down the video stays up"): the looks list is a
+   panel of its own that scrolls by itself -- a column on the right on a wide screen, a sheet under the level on a phone --
+   and the page (the viewer's fit-to-screen body) never scrolls the level away. The spacer keeps the viewer's fit from
+   drawing the level under the phone sheet. */
+#dbSpacer{height:0}
+@media (min-width:900px){body{padding-right:min(460px,40vw) !important}#db2{position:fixed;top:0;right:0;bottom:0;width:min(460px,40vw);overflow-y:auto;z-index:40;max-width:none;background:var(--bg,#0b0620);border-left:1px solid #3b2d78;box-sizing:border-box}}
+@media (max-width:899px){#db2{position:fixed;left:0;right:0;bottom:0;height:36dvh;overflow-y:auto;z-index:40;max-width:none;background:var(--bg,#0b0620);border-top:1px solid #3b2d78;box-sizing:border-box}#dbSpacer{height:36dvh}}
 </style>
 <div id="db" class="dbw">
   <div class="top"><h1>Deco workbook</h1><span class="chip" id="dbNow">pick a look below the level</span><span class="ds" id="dbAt"></span><button id="dbFoldAll" title="fold or open every section">fold all</button></div>
@@ -50,6 +59,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   <div id="dbGroups"></div>
   <div class="band" data-fold="db-send"><h2 class="fold-h" role="button" tabindex="0">Notes to Claude <span class="ds" id="dbSendSum"></span></h2><div class="bd" style="padding-bottom:8px"><textarea id="dbGen" data-note="page" placeholder="a note on the whole page (saves as you type)"></textarea><div class="row"><button class="main" id="dbSend" title="sends the notes Claude has not seen yet">📨 send to Claude</button><span class="ds" id="dbSendSt"></span></div></div></div>
 </div>
+<div id="dbSpacer"></div>
 <script>
 (function () {
   "use strict";
@@ -105,14 +115,14 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     const built = new Set(typeof ALL === "undefined" ? [] : ALL.map(l => l.file));
     $("dbAt").textContent = "looks built " + hm(DATA.at);
     $("dbGroups").innerHTML = DATA.groups.map(([g, title]) => { const cs = DATA.cards.filter(c => c.group === g); if (!cs.length) return "";
-      const noted = cs.filter(c => NOTES[c.id] && NOTES[c.id].note).length;
-      return `<div class="band" data-fold="g-${g}"><h2 class="fold-h" role="button" tabindex="0">${esc(title)} <span class="ds">${cs.length} looks${noted ? ", " + noted + " noted" : ""}</span></h2><div class="bd"><div class="cards">` +
-        cs.map(c => { const n = NOTES[c.id] || {}, cls = n.note ? (n.sentAt && n.sentAt >= n.at ? " sent" : " noted") : "";
-          return `<div class="cd${cls}${VIEW.sel === c.id ? " sel" : ""}" data-id="${esc(c.id)}"><div class="h"><span class="tw">${VIEW.open === c.id ? "▾" : "▸"}</span><span class="nm">${esc(c.name)}</span><span class="lb">${esc(c.label || "")}</span>` +
+      const noted = cs.filter(c => NOTES[c.id] && NOTES[c.id].note && !isDone(NOTES[c.id])).length, done = cs.filter(c => isDone(NOTES[c.id] || {})).length;
+      return `<div class="band" data-fold="g-${g}"><h2 class="fold-h" role="button" tabindex="0">${esc(title)} <span class="ds">${cs.length} looks${noted ? ", " + noted + " noted" : ""}${done ? `, <span style="color:#3dffb0">${done} done</span>` : ""}</span></h2><div class="bd"><div class="cards">` +
+        cs.map(c => { const n = NOTES[c.id] || {}, dn = isDone(n), cls = dn ? " done" : n.note ? (n.sentAt && n.sentAt >= n.at ? " sent" : " noted") : "";
+          return `<div class="cd${cls}${VIEW.sel === c.id ? " sel" : ""}" data-id="${esc(c.id)}"><div class="h"><span class="tw">${VIEW.open === c.id ? "▾" : "▸"}</span><span class="nm">${esc(c.name)}</span><span class="lb">${esc(c.label || "")}</span>${dn ? `<span class="dn" title="Claude answered: open the card">✓ done</span>` : ""}` +
             `<button data-act="play" title="play this look">▶</button></div><div class="b">` +
             (c.parts ? `<div class="parts">${c.parts.map(p => `<span class="k">${esc(p.k)}</span><span>${esc(p.t)}</span>`).join("")}</div>` : `<div class="ds" style="margin:4px 0">${esc(c.label || "")}</div>`) +
             `<div class="row"><button data-act="play">▶ play</button>${c.group === "joins" ? `<button data-act="seam" title="paused where the two looks meet">👁 the join</button>` : `<button data-act="look" title="open it paused">👁 look</button>`}<button data-act="you" title="you play it">🎮</button><span class="ds">${esc(c.id)}${built.has(fileOf(c.id)) ? "" : " (not built)"}</span></div>` +
-            `<textarea data-note="${esc(c.id)}" placeholder="what works, what to change (saves as you type)">${esc(n.note || "")}</textarea><div class="ds" data-nst="${esc(c.id)}">${n.sentAt ? "sent " + hm(n.sentAt) : ""}</div>${n.reply ? `<div class="rp">Claude ${n.replyAt ? hm(n.replyAt) : ""}: ${esc(n.reply)}</div>` : ""}</div></div>`; }).join("") + `</div></div></div>`; }).join("");
+            `<textarea data-note="${esc(c.id)}" placeholder="what works, what to change (saves as you type)">${esc(n.note || "")}</textarea><div class="ds" data-nst="${esc(c.id)}">${n.sentAt ? "sent " + hm(n.sentAt) : ""}</div>${n.reply ? `<div class="rp"><div class="rh"><b>${dn ? "✓ done" : "answered an earlier note"}</b><span class="ds">Claude ${n.replyAt ? hm(n.replyAt) : ""}</span><button data-act="clear" title="remove your note and this answer">🗑 remove</button></div>${esc(n.reply)}</div>` : ""}</div></div>`; }).join("") + `</div></div></div>`; }).join("");
     applyFolds();
     const fresh = Object.values(NOTES).filter(n => n.note && n.note.trim() && !(n.sentAt && n.sentAt >= n.at)).length;
     $("dbSendSum").textContent = fresh ? fresh + " not sent yet" : "";
@@ -120,12 +130,20 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest(".dbw .cd button"), h = e.target.closest && e.target.closest(".dbw .cd .h");
     if (b) { const id = b.closest(".cd").dataset.id, a = b.dataset.act, sec = typeof L !== "undefined" && L && L.path ? (L.path.length - 1) / P.TPS : 10;
+      if (a === "clear") { clearNote(id); return; }
       if (a === "play") openIn(id, 0, "play"); else if (a === "look") openIn(id, 2, null); else if (a === "seam") openIn(id, 4.2, null); else if (a === "you") openIn(id, 0, "you");
       if (VIEW.open !== id && a === "play") { /* keep the card as it is */ } return; }
     if (h) { const id = h.closest(".cd").dataset.id; VIEW.open = VIEW.open === id ? null : id; saveView(); applyFolds();
       for (const c of document.querySelectorAll(".dbw .cd .tw")) c.textContent = c.closest(".cd").classList.contains("open") ? "▾" : "▸"; }
   });
 
+  // a note Claude answered after it was last written is DONE (Evgeni 2026-12-03: "if its seen just put it below as done where i
+  // can remove it"); 🗑 remove deletes the note and the answer from the db
+  function isDone(n) { return !!(n && n.reply && n.replyAt && (!n.at || n.replyAt >= n.at)); }
+  async function clearNote(id) {
+    delete NOTES[id]; const ta = document.querySelector(`.dbw textarea[data-note="${id}"]`); if (ta) ta.value = "";
+    if (DB) try { await DB.collection("decobook").doc(id).delete(); say("removed ✓"); } catch (x) { say("not removed: " + (x && (x.code || x.message) || x)); }
+    render(); }
   // ---- notes: autosave as typed (db "decobook", a doc per look), never lost to a re-render ----
   const timers = {};
   async function saveNote(id, text, el) {
@@ -163,6 +181,9 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     if (DB) try { for (const d of (await DB.collection("decobook").get()).docs) NOTES[d.id] = JSON.parse(JSON.stringify(d.data())); } catch (e) {}
     if (NOTES.page && !$("dbGen").value) $("dbGen").value = NOTES.page.note || "";
     if (!typing()) render();
+    // Claude's answers arrive while the page is open: look again every 30 s (never while typing)
+    if (DB) setInterval(async () => { if (typing()) return; try { let ch = false; for (const d of (await DB.collection("decobook").get()).docs) { const v = JSON.parse(JSON.stringify(d.data()));
+      if (JSON.stringify(NOTES[d.id]) !== JSON.stringify(v)) { NOTES[d.id] = v; ch = true; } } if (ch && !typing()) render(); } catch (e) {} }, 30000);
   });
 })();
 </script>
