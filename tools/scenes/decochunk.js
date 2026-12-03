@@ -276,8 +276,10 @@ module.exports = function (args) {
     const startOn = (name, f, i) => name === "breathe" ? true : f === "row" ? bandOn(i, 0) : N(f) === 2 ? i === 1 : ((i % 4) + 4) % 4 >= 2;
     const T = beats(1), tEnd = T.length ? T[T.length - 1] + beat : 0, used = [];
     const tOfX = x => { let lo = 0, hi = tEnd + 5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (xOfT(m) < x) lo = m; else hi = m; } return hi; };
-    // the spans that play: one per section with its own motion, else the whole level with st
-    const SEG = SECM.length ? SECM.map(q => ({ t0: Math.max(T[0] || 0, tOfX(q.x0)), t1: Math.min(tEnd, tOfX(q.x1)), list: [].concat(q.motion.style).filter(x => PATTERNS[x]), every: (q.motion.every || 4) * bar, step: q.motion.step || 1 }))
+    // the spans that play: one per section with its own motion, else the whole level with st. A section from x 0 starts ON the
+    // first beat: tOfX(0) came back a hair past 0, so beat 0 fell out of the span and the board stood still for a whole step
+    // (up to a bar: 1.7 s on part 1; Evgeni 2026-12-03: "only now it appears and starts moving, needs from time 0")
+    const SEG = SECM.length ? SECM.map(q => ({ t0: Math.max(T[0] || 0, tOfX(q.x0) - 0.01), t1: Math.min(tEnd, tOfX(q.x1)), list: [].concat(q.motion.style).filter(x => PATTERNS[x]), every: (q.motion.every || 4) * bar, step: q.motion.step || 1 }))
       : [{ t0: T[0] || 0, t1: tEnd, list: [].concat(st.style).filter(x => PATTERNS[x]), every: (st.every || 4) * bar, step: st.step || 1 }];
     // every family rests at 1 (neutral) except the one playing
     for (const f of Object.keys(FAM)) for (let i = 0; i < N(f); i++) { out.push(K.alpha(-30, FB[f] + i, 1, 0)); n++; }
