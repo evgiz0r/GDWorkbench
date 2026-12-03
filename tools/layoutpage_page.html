@@ -57,7 +57,7 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
   lp.bindList($("lpMarks"));
   window.LP = lp;   // for tests
   function list() { $("lpPick").innerHTML = L.map((e, i) => `<option value="${i}">${esc(e.name)}${e.level || e.gdlvl ? "" : " (not built yet)"}</option>`).join(""); $("lpSum").textContent = L.length + " layout" + (L.length === 1 ? "" : "s"); }
-  let open = async function (i) { i = Math.max(0, Math.min(L.length - 1, i | 0)); VIEW.pick = i; saveView(); $("lpPick").value = String(i); const e = L[i]; if (!e) return;
+  async function open(i) { i = Math.max(0, Math.min(L.length - 1, i | 0)); VIEW.pick = i; saveView(); $("lpPick").value = String(i); const e = L[i]; if (!e) return;
     if (!e.level && !e.gdlvl && e.ask) e.build = null;   // a layout not built yet: Claude builds it (the 🔨 button below)
     await lp.load(e); note(); const ed = lp.state.edited; $("lpKeep").disabled = !ed; $("lpEdSum").textContent = ed ? "your edits are back, not kept yet" : "none"; askBtn(e); }
   function askBtn(e) { let b = $("lpAsk"); if (!(e && !e.level && !e.gdlvl && e.ask)) { if (b) b.remove(); return; }
@@ -90,11 +90,11 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     try { await DB.collection("layouts").doc(id).set({ name: bn, file: e.file || "", level: lv, at: new Date().toISOString(), ok: !!(st.run && st.run.ok), unsolved: st.run ? st.run.deaths.length : null }); }
     catch (x) { $("lpKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
     $("lpKeepSt").textContent = await lp.sendMarks(`✏ edited layout "${e.name}" kept in db collection "layouts", doc ${id} (${st.run && st.run.ok ? "the plan clears" : (st.run ? st.run.deaths.length : "?") + " unsolved spot(s)"})`);
-    $("lpEdSum").textContent = "kept " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); try { localStorage.removeItem(AK(bn)); } catch (x) {} keptEdits(); };
+    $("lpEdSum").textContent = "kept " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); keptEdits(); };
   window.rfBeforeReload = async () => true;
   // KEPT EDITS COME BACK (Evgeni 2026-12-03: "you deleted my layout :(" -- a republish reloaded the page and his kept edit
   // was only in the db): every doc of db "layouts" is an entry of its own, "✏ <name> · kept HH:MM", with the presses of the
-  // layout it was made from; an edit not kept yet is autosaved on this device and offered back after a reload.
+  // layout it was made from; an edit not kept yet comes back by itself (the layout player's work in progress).
   const hm = iso => { try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (x) { return ""; } };
   async function keptEdits() { DB = await dbP; if (!DB) return; let docs = [];
     try { docs = (await DB.collection("layouts").get()).docs.map(d => Object.assign({ id: d.id }, JSON.parse(JSON.stringify(d.data())))); } catch (x) { return; }
@@ -102,19 +102,8 @@ button:active:not(:disabled),.btn:active,[role=button]:active{transform:translat
     for (const d of docs) { if (!d.level || L.some(e => e.keptId === d.id)) continue; const base = L.find(e => e.name === d.name && !e.keptId) || {};
       L.push({ name: `✏ ${d.name} · kept ${hm(d.at)}`, file: d.file, level: d.level, events: base.events, keptId: d.id, baseName: d.name }); }
     const cur = L[VIEW.pick]; list(); if (cur) $("lpPick").value = String(L.indexOf(cur)); }
-  const AK = n => "lpedit:" + (window.LP_KEY || "") + ":" + n;
-  lp.on("edit", lv => { const e = L[VIEW.pick]; if (e && lv) lss(AK(e.baseName || e.name), { level: lv, at: new Date().toISOString() }); });
-  function offerDraft() { const e = L[VIEW.pick]; if (!e) return; const d = ls(AK(e.name), null), st = $("lpEdSum"); if (!d || !d.level || d.level === e.level) return;
-    st.innerHTML = `an unkept edit from ${esc(hm(d.at))} <button id="lpDraft">↩ bring it back</button> <button id="lpDraftX">✕</button>`;
-    $("lpDraft").onclick = () => { L.push({ name: `✏ ${e.name} · unkept ${hm(d.at)}`, level: d.level, events: e.events, baseName: e.name }); list(); open(L.length - 1); $("lpKeep").disabled = false; };
-    $("lpDraftX").onclick = () => { try { localStorage.removeItem(AK(e.name)); } catch (x) {} st.textContent = "none"; }; }
-  // an unkept edit comes back BY ITSELF after a reload (Evgeni 2026-12-03: "we never refresh a working on layout ... avoid
-  // breaking the user working with the ui"): the page opens it as it was, the 💾 keep button ready
-  let restored = false;
-  const open0 = open; open = async i => { await open0(i); const e = L[VIEW.pick], d = e && !restored && ls(AK(e.baseName || e.name), null);
-    restored = true; if (d && d.level && d.level !== e.level) { const n = e.baseName || e.name;
-      L.push({ name: `✏ ${n} · unkept ${hm(d.at)}`, level: d.level, events: e.events, baseName: n }); list(); await open0(L.length - 1);
-      $("lpKeep").disabled = false; $("lpEdSum").textContent = "your unkept edit, back as it was"; } else offerDraft(); };
+  // an unkept edit comes back BY ITSELF after a reload, in place: the layout player keeps it (device + db "lpwork") and
+  // load() puts it back (LAYOUTPLAYER.md "Work in progress"), so the page has no draft code of its own
   list(); const h = decodeURIComponent((location.hash || "").slice(1)), hi = L.findIndex(e => e.name === h); open(hi >= 0 ? hi : VIEW.pick);
   keptEdits();
 })();

@@ -14,7 +14,7 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
 
 ## Pages (workbooks, catalogues, boards, viewers)
 
-- **Never break his work on a page: no refresh while he works, nothing he made is ever lost.** (2026-12-03, after a republish reloaded the Snow Games layout page mid-edit: "you deleted my layout :(", "from now on and forever in all sessions we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui".) Before republishing a page he may be working in, check its db / comments for activity in the last 30 min and wait (or publish to a new page) if there is any. Every edit autosaves as he makes it (device + db) and comes back BY ITSELF after any reload, as it was; kept edits are listed on load (layout pages: `tools/layoutpage_page.html` "KEPT EDITS COME BACK").
+- **Never break his work on a page: no refresh while he works, nothing he made is ever lost.** (2026-12-03, after a republish reloaded the Snow Games layout page mid-edit: "you deleted my layout :(", "from now on and forever in all sessions we never refresh a working on layout forever and ever we will somehow avoid breaking the user working with the ui".) Before republishing a page he may be working in, check its db / comments for activity in the last 30 min and wait (or publish to a new page) if there is any. Every edit autosaves as he makes it (device + db) and comes back BY ITSELF after any reload, as it was; kept edits are listed on load (layout pages: `tools/layoutpage_page.html` "KEPT EDITS COME BACK"; edits in progress: the layout player, LAYOUTPLAYER.md "Work in progress", checked by `tests/layoutplayer.js`).
 - **Everything folds.** [checked: `tests/page_prefs.js` folds] Every top-level section has a clickable header, and the
   page remembers each fold per viewer. Long explanations start folded, and cards in a long list start folded to one line.
   (2026-11-26 "need to UI of a top level section to be always collapsible"; 2026-11-28 "the effects are not collapible,
@@ -69,10 +69,6 @@ CLAUDE.md "Rules" has the longer story for some of these. This file is the short
   all the time. i want something like the viewer but not that heavy and akward for layout playing ( build when reuiqred,
   playback , path , marks ) each thread invents on its own"): `lib/layoutplayer.js` in a page, or `tools/layoutpage.js` as a
   page. Missing a feature -> add it to the player. LAYOUTPLAYER.md. [checked: `tests/layoutplayer.js`]
-- **Never wipe his work on a republish or refresh** (2026-12-03: "we never refresh a working on layout forever and ever we will
-  somehow avoid breaking the user working with the ui"): edits, the moment, the view, marks, notes and the last combo come back
-  after every reload; nothing regenerates on load; only his own ↺ discard drops an edit. LAYOUTPLAYER.md "Work in progress".
-  [checked: `tests/layoutplayer.js` for the player and the lab]
 - **The level stays in view while browsing a list** (2026-12-03: "as i go scroll down the video stays up"): a page that pairs the viewer with a long list puts the list in its own scrolling panel (a right column on a wide screen, a sheet under the level on a phone), never under the level in the page's scroll. Example: tools/decobook_page.html `#db2`.
 
 ## Messages
