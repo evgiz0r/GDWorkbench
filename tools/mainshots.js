@@ -52,7 +52,7 @@ for (const n of Object.keys(M).map(Number)) {
     const bad = frameBad(f);
     FR.levels[n][k] = f ? { px: +(f.px / f.W).toFixed(3), py: +(f.py / f.H).toFixed(3), trailIn: f.trailIn, ghost: f.ghost || undefined, ok: !bad } : { ok: false, why: "no frame facts" };
     if (bad) { console.log(n, k, "!! FRAME: player or route out of the picture", JSON.stringify(f)); fs.rmSync(jpg, { force: true }); continue; }   // never publish a picture that misses the play
-    const c = spawnSync("python3", ["-c", RESIZE, png, jpg], { windowsHide: true, encoding: "utf8" });
+    const c = spawnSync(process.env.PYTHON || "python", ["-c", RESIZE, png, jpg], { windowsHide: true, encoding: "utf8" });
     console.log(n, k, jpg, `player at ${Math.round(f.px / f.W * 100)}% across, ${Math.round(f.py / f.H * 100)}% down, trail ${Math.round(f.trailIn * 100)}% in view`, (c.stderr || "").trim().slice(-200));
   }
 }

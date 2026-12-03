@@ -1,0 +1,302 @@
+{
+ "note": "tools/mainshots.js: where the player and the trail landed in each card picture",
+ "levels": {
+  "1": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.569,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.501,
+    "py": 0.529,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "2": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.571,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.501,
+    "py": 0.532,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "3": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.659,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.498,
+    "py": 0.524,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "4": {
+   "hard": {
+    "px": 0.443,
+    "py": 0.603,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.592,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "5": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.569,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.481,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "6": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.716,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.502,
+    "py": 0.605,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "7": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.693,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.499,
+    "py": 0.578,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "8": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.431,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.465,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "9": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.372,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.478,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "10": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.536,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.5,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "11": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.653,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.486,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "12": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.543,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.501,
+    "py": 0.444,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "13": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.604,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.441,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "14": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.491,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.434,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "15": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.544,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.52,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "16": {
+   "hard": {
+    "px": 0.443,
+    "py": 0.682,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.629,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "17": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.539,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.5,
+    "py": 0.439,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "18": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.498,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.501,
+    "py": 0.544,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "19": {
+   "hard": {
+    "px": 0.442,
+    "py": 0.563,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.499,
+    "py": 0.581,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "20": {
+   "hard": {
+    "px": 0.444,
+    "py": 0.419,
+    "trailIn": 1,
+    "ok": true
+   },
+   "busy": {
+    "px": 0.499,
+    "py": 0.566,
+    "trailIn": 1,
+    "ok": true
+   }
+  },
+  "21": {},
+  "22": {
+   "hard": {
+    "px": 0.443,
+    "py": 0.395,
+    "trailIn": 1,
+    "ghost": true,
+    "ok": false
+   },
+   "busy": {
+    "px": 0.872,
+    "py": 0.171,
+    "trailIn": 1,
+    "ghost": true,
+    "ok": false
+   }
+  }
+ }
+}

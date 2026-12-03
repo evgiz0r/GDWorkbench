@@ -72,7 +72,7 @@ if (!args.includes("--no-video")) {
     sheet = path.join(out, "sheet.jpg");
     fs.writeFileSync(path.join(out, "frames.json"), JSON.stringify(frames));
     const py = `import json,sys\nfrom PIL import Image, ImageDraw\nfr=json.load(open(sys.argv[1]))\nims=[Image.open(x['f']).convert('RGB') for x in fr]\nw,h=ims[0].size\ncols=3\nS=Image.new('RGB',(w*cols,(h+34)*((len(ims)+cols-1)//cols)),(12,12,14))\nd=ImageDraw.Draw(S)\nfor i,(im,x) in enumerate(zip(ims,fr)):\n  X=(i%cols)*w; Y=(i//cols)*(h+34); S.paste(im,(X,Y+34)); d.text((X+6,Y+4),('%.1f s  ' % x['t'])+x['say'][:90],fill=(255,255,255))\nS.save(sys.argv[2],quality=85)\n`;
-    const r = cp.spawnSync("python3", ["-c", py, path.join(out, "frames.json"), sheet], { encoding: "utf8", windowsHide: true });
+    const r = cp.spawnSync(process.env.PYTHON || "python", ["-c", py, path.join(out, "frames.json"), sheet], { encoding: "utf8", windowsHide: true });
     if (r.status) { gate("sheet", false, r.stderr.slice(-300)); sheet = null; }
   }
 }
