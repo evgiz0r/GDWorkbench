@@ -7,6 +7,9 @@
 //   BLACK  the screen's light (mean luminance of a 15-unit raster of the view: topmost drawn object per cell, else the sky)
 //          falls under 35% of the level's median light (and under 0.06) for the final 0.5 s, or for 1 s+ of the last 5 s, AND it
 //          was made dark: the sky turned darker than 60% of its median, or something dark covers the view
+//          ... or a DARK COVER: in the final 0.5 s 60%+ of the view is near black (sceneview raster `black`, cells under 0.06)
+//          and that is 25 points over the level's median -- one lit thing (a monitor, a sign) in a blacked-out place still reads
+//          as a black ending (HouseAdventure round 19, 2026-12-03: a small YOU WIN monitor in a black room under GD's complete)
 //   EMPTY  the final 2 s show under 15% of the cells drawn (just the sky and the signature) while the level's median is 2x that
 //   STILL  the last 3 s: the player's height and mode never change, no press, and no trigger moves, fades or turns anything in view
 //   DRIFT  a lock to the camera / player (move 901 with 58 / 59 / 141 / 142) holds a scene through the level's end but lets go
@@ -22,7 +25,7 @@
 if (require.main === module) require("./heavy.js").claim();
 const fs = require("fs"), path = require("path");
 const SV = require("./sceneview.js"), GDx = require("./io.js").GD;
-const LAST = 5, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.0, DRIFT_S = 20;
+const LAST = 5, COVER_BLACK = 0.6, BLACK_K = 0.35, BLACK_ABS = 0.06, EMPTY = 0.15, STILL_S = 3, WALK_S = 1.0, DRIFT_S = 20;
 
 const isSig = q => { const p = q.props || {}, ch = +(p[21] || 0), gs = String(p[57] || "").split(".").map(Number); return (ch >= 976 && ch <= 989) || gs.some(g => g >= 960 && g <= 969); };   // tools/signature.js: channels 976-989, groups 960-969
 
@@ -34,6 +37,7 @@ function check(file, o = {}) {
   if (!body.length) return out;
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
   const mLight = med(body.map(r => r.light)), mCover = med(body.map(r => r.cover)), mSky = med(body.map(r => r.sky));
+  const mBlack = med(body.map(r => r.black || 0));
   const tail = []; for (let t = Math.max(0, T - LAST); t <= T + 1e-6; t += 0.1) tail.push(sample(Math.min(t, T)));
   // dark = the light is down AND it was made dark (the sky turned darker, or something dark covers it); a plain sky past the
   // last objects is EMPTY, not BLACK
@@ -41,6 +45,9 @@ function check(file, o = {}) {
   const final = tail.filter(s => s.t >= T - 0.5);
   let run = 0, best = 0, bestAt = null; for (const s of tail) { run = dark(s) ? run + 0.1 : 0; if (run > best) { best = run; bestAt = s.t; } }
   out.light = +tail[tail.length - 1].r.light.toFixed(3); out.median = +mLight.toFixed(3);
+  const fBlack = final.reduce((a, s) => a + (s.r.black || 0), 0) / Math.max(1, final.length); out.blackShare = +fBlack.toFixed(2); out.medianBlack = +mBlack.toFixed(2);
+  if (!(final.every(dark) || best >= 1) && fBlack >= COVER_BLACK && fBlack >= mBlack + 0.25) { out.black = true;
+    out.issues.push(`BLACK: ${Math.round(fBlack * 100)}% of the last view is near black (the level ${Math.round(mBlack * 100)}%): a dark cover round one lit thing -- bring the place back lit before the end`); }
   if (final.every(dark) || best >= 1) { out.black = true;
     out.issues.push(`BLACK: the screen goes dark at the end (light ${out.light} vs the level's ${out.median}${best >= 1 ? `, ${best.toFixed(1)} s dark up to ${bestAt.toFixed(1)} s` : ""}): keep the last scene lit and moving`); }
   const lastS = tail.filter(s => s.t >= T - 2), cov = lastS.reduce((a, s) => a + s.r.cover, 0) / lastS.length;
