@@ -11,7 +11,7 @@
 // only), seeds thrown, skippable presses, blockers (tools/blockers.js) with and without sectiongen's blockers pass, the
 // difficulty of each side (lib/difficulty.js v2, tools/secbalance.js's rule) and ⚖ balance. "Not working today": the logs
 // (knowledge/genissues, knowledge/gencheck.json, the reject log, his ratings) plus a 🔬 live check of every type in the page.
-// Page db: "labruns" (every combo made, for Claude to read), "labcheck" (the live check rows), "notes", "pagework".
+// Page db: "labruns" (every combo made, for Claude to read), "labcheck" (the live check rows), "notes", "pagework", "lpwork" (his layout edits in progress, restored on every load).
 // Out: local/genlab/page/ (index.html, lib/*.js, sectiongen.js, data.json) + publish.json with the Artifact call.
 "use strict";
 const fs = require("fs"), path = require("path");

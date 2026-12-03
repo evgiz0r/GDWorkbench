@@ -1009,7 +1009,9 @@ The viewer draws moving objects where they start.
 - **Never refresh a page he is working in; nothing he made is ever lost** (Evgeni 2026-12-03: "from now on and forever in all
   sessions we never refresh a working on layout ... avoid breaking the user working with the ui"): before a republish, look for his
   activity on the page (db writes, comments in the last 30 min) and hold it; every edit autosaves and comes back by itself after a
-  reload. PREFERENCES.md has the line.
+  reload. PREFERENCES.md has the line. For layouts this is built into THE layout player: every edit, the moment and the view
+  are kept per page + layout (device at once, db `lpwork`) and put back on load; only his ↺ discard drops them; no page
+  regenerates on load (LAYOUTPLAYER.md "Work in progress"; `node tests/layoutplayer.js`: edit, reload, the edit is back).
 - **Pages keep the view across reloads** (Evgeni, 2026-11-27: "when u update my workbook ... my page resets sometimes and i
   lose what i look at (happens in all workbooks)"). Every republish reloads each open artifact view, so every page we make
   keeps, per viewer in localStorage (try/catch), the tab, the scroll spot and the folds, and puts them back on load (waiting
@@ -1051,7 +1053,7 @@ The viewer draws moving objects where they start.
 - **Every layout on a page goes through THE layout player** (Evgeni 2026-12-03: "we have layouts everywhere and we invent some
   new ui all the time ... each thread invents on its own"): `lib/layoutplayer.js` (`LayoutPlayer.mount` with hooks) or the
   ready page `node tools/layoutpage.js <level.gdlvl | layouts.json>`. It builds on request, never autoplays, plays through
-  unsolved spots, and has the path, 📍 marks with ✓ done / 🗑, ✏ grid edits with a re-check, and 🎮 you play. Never a new canvas,
+  unsolved spots, and is a plain editor: the path, one tool row (move, 📍 mark, paint block / spike / orb / pad by dragging, 🧽 erase, right drag moves the view), ↶ undo, 🎮 try it. Never a new canvas,
   replay or marks UI: add what is missing to the player. LAYOUTPLAYER.md; `node tests/layoutplayer.js`.
 - **No native dialogs in the viewer pages** (alert / confirm / prompt): the app's built-in browser and the phone page's
   frame suppress them, so the button just did nothing. Use the viewer's notice(), askNote(), showMap();
