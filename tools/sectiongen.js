@@ -2657,6 +2657,43 @@ const ORB_KINDS = { Y: "yellow orb", O: "red orb", B: "blue orb" };
 // jump away pretty much"): an orb must change the move, not repeat the mode's own tap. In the ufo a yellow orb IS a ufo tap,
 // so it becomes a red one (a bigger throw); blue (gravity) stays. A spider orb has no map letter yet.
 const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
+// GRAVITY PAIRS IN HOLD MODES (Evgeni 2026-12-03: "For harder and higher we would want some kind of gravity play almost every
+// section and as difficulty increases more changes of those until they are must in long insane+ sections; in normal very
+// minimal gravity"; g075, tools/gravplay.js TARGET): a ship's stretch flown upside down between a gravity portal wall (G) and
+// a normal one (N). The plan is kept by turning the held state over between them (upside down a hold dives, so the old
+// releases become the holds there), then replayed in the real physics; a pair is kept when the plan still clears, stays in
+// the map and leaves the piece as it did. A blue orb alone can't do this (it threw the cube into the sky: a flip needs a way
+// back), so the pair is planned as one move. want = changes per 10 s / 2 pairs. r.gravPairs = [{g0, g1}].
+const GRAV_RATE = { easy: 0, normal: 0, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
+function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0].length; if (ENV.GRAVDBG) console.error("grav in", key, rate, r.mode, r.presses && r.presses.every(Array.isArray));
+  if (!rate || !r.presses || !r.presses.length || !r.presses.every(Array.isArray) || (r.mode !== "ship" && r.mode !== "wave")) return 0;   // hold modes: ship, wave (upside down a hold goes down in both)
+  if (r.map.some(l => /[GN]/.test(l))) return 0;   // the piece flips by itself already
+  const Rp = rng(((seed) * 7919 + 13) >>> 0), secs = W / COLS_PER_SEC / (+r.speed || 1), exp = rate * secs / 10 / 2, want = Math.floor(exp) + (Rp() < exp - Math.floor(exp) ? 1 : 0);
+  const q = z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 2 }); } catch (e) { return { ok: false }; } finally { console.log = log; } };
+  let cur = q(r); if (ENV.GRAVDBG) console.error("grav start", key, want, cur.ok); if (!cur.ok || !cur.path) return 0;
+  const tail = p => p.filter(x => x[0] > W - 2 && x[0] <= W), tail0 = tail(cur.path), sameExit = p => { const t = tail(p);
+    return t.length >= tail0.length - 1 && tail0.every(a => { const b = t.find(x => Math.abs(x[0] - a[0]) < 0.3); return b && Math.abs(b[1] - a[1]) < 0.5; }); };
+  // the held state as runs, turned over in [a, b): holds outside kept, inside the gaps between holds become holds
+  const flip = (ps, a, b) => { const out = []; let t = a;
+    for (const [s0, s1] of ps) { if (s1 <= a || s0 >= b) { out.push([s0, s1]); continue; }
+      if (s0 < a) out.push([s0, a]); if (Math.max(s0, a) > t) out.push([t, Math.max(s0, a)]); t = Math.min(s1, b); if (s1 > b) out.push([b, s1]); }
+    if (t < b) out.push([t, b]); return out.filter(([x, y]) => y - x > 0.05).map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]).sort((u, v) => u[0] - v[0]); };
+  // a portal wall over the open run of the column the path crosses (so no way round it)
+  const wall = (m, c, ch, y) => { const row = Math.round(y); if (row < 0 || row >= H || m[H - 1 - row][c] !== ".") return null; let lo = row, hi = row;
+    while (lo > 0 && m[H - lo][c] === ".") lo--; while (hi < H - 1 && m[H - 2 - hi][c] === ".") hi++;
+    for (let rr = lo; rr <= hi; rr++) for (const dc of [-1, 1]) if (/[GNYBEOKQMJF]/.test(m[H - 1 - rr][c + dc] || "")) return null;
+    const n = m.slice(); for (let rr = lo; rr <= hi; rr++) n[H - 1 - rr] = n[H - 1 - rr].slice(0, c) + ch + n[H - 1 - rr].slice(c + 1); return n; };
+  const yAt = (p, c) => { let b = null; for (const x of p) if (!b || Math.abs(x[0] - c) < Math.abs(b[0] - c)) b = x; return b ? b[1] : -1; };
+  let n = 0, tries = 0, from = 4; const t0 = Date.now();
+  while (n < want && tries < 40 && Date.now() - t0 < 4000) { tries++;
+    const g0 = from + Math.floor(Rp() * Math.max(1, (W - 10 - from) / Math.max(1, want - n) * 0.6)), L = 6 + Math.floor(Rp() * 10), g1 = Math.min(W - 6, g0 + L);
+    if (g1 - g0 < 5 || g0 >= W - 11) break;
+    let m = wall(r.map, g0, "G", yAt(cur.path, g0)); if (!m) continue; m = wall(m, g1, "N", yAt(cur.path, g1)); if (!m) continue;
+    for (const d of [0, 0.3, -0.3, 0.6]) { const ps = flip(r.presses, g0 + 0.5 + d, g1 + 0.5 + d), z = q(Object.assign({}, r, { map: m, presses: ps }));
+      if (ENV.GRAVDBG) console.error("grav try", g0, g1, d, z.ok, z.dieCol, z.why, z.ok && sameExit(z.path));
+      if (z.ok && z.path && !z.path.some(([, y]) => y > H - 0.4 || y < -0.6) && sameExit(z.path)) { r.map = m; r.presses = ps; r.path = z.path; cur = z; n++; from = g1 + 4;
+        (r.gravPairs = r.gravPairs || []).push({ g0, g1 }); break; } } }
+  return n; }
 function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((seed) * 5167 + 41) >>> 0), H = r.map.length, W = r.map[0].length;
   const q = (z, o) => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), o); } finally { console.log = log; } };
   const at = (m, c, row) => row < 0 || row >= H || c < 0 || c >= W ? "#" : m[H - 1 - row][c], st = (p) => Array.isArray(p) ? p[0] : p;
@@ -3363,6 +3400,7 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false) gravPairs(key, r, LC2, opts.gravity ?? (() => { const d = o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2); let best = 0; for (const k of Object.keys(GRAV_RATE)) if (TIERS[k] != null && TIERS[k] <= d + 1e-9) best = GRAV_RATE[k]; return best; })(), o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
