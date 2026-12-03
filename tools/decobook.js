@@ -118,6 +118,26 @@ function looks() {
       { sky: { scene: w, bright: 0.35 } });
     one("bg-bright", "background: lavasea (bright)", "part 12's own lava sea, lit brighter: the same place, not near black",
       [{ k: "Background", t: "the lava sea as on part 12" }, { k: "Brightness", t: "sky.bright 0.35" }], { sky: { scene: "lavasea", bright: 0.35 } }); }
+  // sketched spikes and lava saws (Evgeni 2026-12-03, his sketch: "A bit more spike designs. Its very crude. And some saw
+  // designs. I imagine spinning or static lava thingies"): tools/spikedesign.js thorns / flame / spires, donut / slash / swirl,
+  // and the spinning ones, on part 12 (3D: each spike keeps its solid side face under the design); fire off so every spike wears it
+  { const p = P[11], hz = (id, name, label, spikes, saws, how) => out.push({ id, group: "new", level: "ThroughHell", name, label,
+      parts: [{ k: "Spikes", t: how[0] }, { k: "Saws", t: how[1] }, { k: "Knob", t: `structures section "spikes": "${spikes}", "saws": "${saws}"` }, { k: "Rest", t: "part 12 as it is" }],
+      spec: () => snippetSpec(id, "", [Object.assign(strip(p.sec), { from: 0, spikes, saws, fire: 0 })], p.dc ? [p.dc] : null, { sky: { scene: worldAll } }) });
+    hz("hz-thorns", "hazards: thorns + lava donut", "part 12, spikes with inner lines and thorns, saws as a lava ring in a ring", "thorns",
+      "donut", ["nested inner lines (copies sharing the base) and small thorns leaning out of both edges (your sketch 1)", "a lava ring with a smaller ring inside, static"]);
+    hz("hz-flame", "hazards: flame + spinning swirl", "part 12, flame tongues round the spikes, saws with an S lava swirl that spins", "flame",
+      "swirlspin", ["thin flame tongues fanned round the spike, the tallest over its tip (your sketch 2)", "an S-shaped double lava swirl, turning once every 2 s"]);
+    hz("hz-spires", "hazards: spires + spinning slashes", "part 12, tall thin spikes beside each spike, saws with crossed slashes that spin", "spires",
+      "slashspin", ["inner lines and two tall thin spikes standing beside it, two small ones further out (your sketch 3)", "two pairs of crossed lava slashes, turning once every 2.4 s"]);
+    hz("hz-snake", "spike shape: snake", "part 12, every spike drawn as a snake winding up to a forked tongue", "snake",
+      "donut", ["the triangle faded out (its hitbox stays, 6 x 12 in the middle, all inside the snake), an S-curved body tapering up, lit rim, forked tongue (your 2nd sketch, 1)", "the lava donut"]);
+    hz("hz-vase", "spike shape: vase", "part 12, every spike drawn as a vase with a round head and a forked tip", "vase",
+      "swirlspin", ["the triangle faded out, a wide low base, a narrow neck, a round head with a lit core, two prongs on top (2nd sketch, 2)", "the spinning swirl"]);
+    hz("hz-totem", "spike shape: totem", "part 12, every spike drawn as a stepped base, a stem and a swirl ball", "totem",
+      "slash", ["the triangle faded out, two steps, a thin stem, a ball with a lava swirl in it (2nd sketch, 3)", "crossed slashes, static"]);
+    hz("hz-static", "hazards: thorns + static swirl", "part 12, the thorn spikes with the swirl saws standing still", "thorns",
+      "swirl", ["as hazards: thorns", "the S swirl, not turning"]); }
   // the lines move (Evgeni 2026-12-02: "the patterns shaking (like some lines might shake at times), the lines might move to the
   // beat, doesnt have to all together ... just needs to be somewhat consistent"): part 2 (cracks in the rock), its cracks jolting
   { const p = P[1], mv = (id, name, label, how, cracks) => out.push({ id, group: "new", level: "ThroughHell", name, label,
