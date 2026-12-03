@@ -58,7 +58,8 @@
 //   machinery shows a portal / orb / pad drawn over a scene's camera-locked cover, so the hidden 2D level shows through
 //                   (tools/playtop.js throughCover; Evgeni 2026-12-03, HouseAdventure's real yellow pads)
 //   idle prop       a panel / prop slid into view that waits 2.5 s+ before anything in it moves (tools/idleprop.js)
-//   island motion   a floating strip of blocks left out of the board-wide light pattern while the structures round it move (tools/islandmotion.js)
+//   island motion   a floating strip of blocks left out of the board-wide light pattern, or the board light dim (under a quarter of the blocks in view lit) for 0.5 s+ (tools/islandmotion.js)
+//   hazard 3d       spikes / saws next to 3D structures drawn flat, with no depth of their own (tools/hazard3d.js)
 //   clusters        overlapping / ragged spike groups, a hazard right before a pad (polish's tools/clusters.js)
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
@@ -116,6 +117,9 @@ function rulesOf(file, opts = {}) {
   // (tools/sceneview.js: the saved route, the viewer's, the planned presses, else a ghost)
   for (const [rule, tool] of [["ending", "endscene"], ["empty views", "emptyview"], ["text", "loosetext"], ["beat early", "beatearly"], ["music first", "musicfirst"], ["hud", "hudcheck"], ["death", "deathvis"], ["sign clear", "signclear"], ["sign during play", "signplay"], ["spike top", "spiketop"], ["checkpoint visible", "markvis"], ["island motion", "islandmotion"]])
     try { const r = require("./" + tool + ".js").check(file); add(rule, r.skipped ? [] : r.issues); } catch (e) { add(rule, ["error: " + e.message]); }
+  // 3D blocks, 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d")
+  try { const r = require("./hazard3d.js").check(require("./io.js").readGdlvl(file).level);
+    add("hazard 3d", r.flat.length ? [`FLAT ${r.flat.length} of ${r.near3d} hazards next to 3D structures have no depth (first at block ${(r.flat[0].x / 30).toFixed(1)})`] : []); } catch (e) { add("hazard 3d", ["error: " + e.message]); }
   // each section's way in framed (Evgeni 2026-11-30: "the screen should center around the entrance portal"): the portal off
   // the view's edge, the section's first 2 s inside the view and round its middle (tools/portalframe.js)
   // and sections entered but not played as built (Evgeni 2026-11-30 on HouseAdventure's ball: "if i reverse bit early maybe
