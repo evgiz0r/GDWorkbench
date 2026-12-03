@@ -144,7 +144,9 @@ function render(only, fps, to) {
 // a whole world's deco, one part per line (the page folds each on its own: Evgeni 2026-11-30, "let me collapse each deco
 // seperatly inside the looks")
 const WORLD_NOTE = { lavasea: "a molten sea to the horizon, ripples of light, black rock islands", rift: "a starry sky torn by glowing cracks, rocks floating in front",
-  ruins: "broken pillars and arches in front of low hills, rubble below", cave: "a ceiling of stalactites over the play, low stalagmites below", city: "dark towers far back, lower ones in front with lit windows" };
+  ruins: "broken pillars and arches in front of low hills, rubble below", cave: "a ceiling of stalactites over the play, low stalagmites below", city: "dark towers far back, lower ones in front with lit windows",
+  sanctum: "a framed glowing centrepiece every screen, mirrored pillars with crystal caps", storm: "a bank of demonic clouds with lit rims, lightning hanging down",
+  crystals: "fans of tall crystals with lit cores, mirrored round the tallest", slices: "the sky in tall lit and dark slices, a chevron row" };
 function partsOf(v) {
   const b = v.bundle; if (!b) return null; const M = (require("./sectionlook.js").materialsOf("hellgate") || {})[b.material] || {};
   return [["Blocks", `${b.material}: ${M.note || ""}`], ["Spikes", b.spikes], ["Saws", b.saws], ["Holders", b.holders],

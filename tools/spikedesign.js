@@ -52,12 +52,12 @@ function place(h, l, size) {
   const hz = +((h.props || {})[24] || 5);  // the hazard's layer (T1 by default)
   // front: on the hazard's layer, above it (T1 at least, unless the hazard sits behind a structure on B1: then B1 too, so
   // the structure's body still covers what is inside it); behind: B2
-  const z = l.z != null ? l.z : l.front ? (hz === 3 ? 3 : Math.max(hz, 5)) : 1;
+  const z = l.zHaz ? hz : l.z != null ? l.z : l.front ? (hz === 3 ? 3 : Math.max(hz, 5)) : 1;
   // GD draws a spike / saw at z order 2 on T1 (lib/objects_art.js): front parts go above it, behind parts below
   const hzo = +((h.props || {})[25] || 2);
-  const o = K.obj(l.id, x, y, { ch: l.ch, z, zo: l.front ? hzo + 1 + (l.zo || 0) : -2 + (l.zo || 0), s: +(l.s * size).toFixed(3), rot: ((h.rot || 0) + (!!h.flipX !== !!h.flipY ? -1 : 1) * (l.rot || 0) + 360) % 360, flipX, flipY, hsv: l.hsv });
+  const o = K.obj(l.id, x, y, { ch: l.ch, z, zo: l.front ? hzo + 1 + (l.zo || 0) : -2 + (l.zo || 0), s: l.sx || l.sy ? undefined : +(l.s * size).toFixed(3), sx: l.sx ? +(l.sx * size).toFixed(3) : undefined, sy: l.sy ? +(l.sy * size).toFixed(3) : undefined, rot: ((h.rot || 0) + (!!h.flipX !== !!h.flipY ? -1 : 1) * (l.rot || 0) + 360) % 360, flipX, flipY, hsv: l.hsv });
   delete o.props[155];
-  o._part = { front: !!l.front, rel: l.s * (l.own || 1), of: h, l };
+  o._part = { front: !!l.front, rel: l.sx || l.sy ? Math.max(l.sx || 0, l.sy || 0) : l.s * (l.own || 1), of: h, l };
   return o;
 }
 
@@ -117,21 +117,169 @@ const D = {
   // inner colour so its top-right edge reads as the lit rim, the sweep in the dark side colour -- like structdesign's depth.
   // A spike's front keeps an inner spike (lit face), a saw's a lit wheel. structdeco.js puts them on every section whose
   // blocks carry depth; tools/hazard3d.js flags a flat hazard on a 3D section
-  prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c, 7) },
-  prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c, 14) },
-  disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c, 7) },
-  disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c, 14) },
+  prism: { kind: "spike", src: "the spike as a prism: its shape swept back up-right by the block depth (7), lit far rim, dark side", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 7) },
+  prismlong: { kind: "spike", src: "the prism with the long depth (14) of 'long depth' blocks", parts: c => prismParts(c), faces: (h, c, size) => prismFaces(h, c, size, 14) },
+  disc: { kind: "saw", src: "the saw as a thick disc: wheels swept back up-right by the block depth (7), lit far rim, dark side", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 7) },
+  disclong: { kind: "saw", src: "the disc with the long depth (14)", parts: c => discParts(c), faces: (h, c, size) => discFaces(h, c, size, 14) },
+  // MORE VARIANCE AND TEXTURE (Evgeni 2026-12-03: "we need more variance in the spikes. more small small spikes on the side,
+  // bit more texture"): flank = little spikes standing on the same base beside the hazard, a different set on each hazard
+  // (its place picks one of FLANKS; a side with nothing under it is left out: h._flank = "L" | "R" | "" from structdeco);
+  // grain = the body banded, nested spikes alternating light and dark down to a small core
+  flank: { kind: "spike", src: "little spikes on the hazard's base beside it, a different set per hazard (rated 2.2 levels put spike 'grass' along their hazard rows)",
+    parts: () => [], faces: (h, c, size) => flankParts(h, c, size) },
+  grain: { kind: "spike", src: "the body banded: four spikes nested round its centroid (even bands), alternating light and dark (Mission S nests three)",
+    parts: c => [0.66, 0.5, 0.34, 0.2].map((k, i) => ({ id: 1889, lx: 0, ly: -(1 - k) / 3, s: k, front: true, zo: i, ch: i % 2 ? c.deep : c.inner, hsv: i % 2 ? null : "0a1a" + (0.7 + 0.15 * i).toFixed(2) + "a0a0" })) },
+  // SKETCHED SPIKES AND LAVA SAWS (Evgeni 2026-12-03, a sketch: "A bit more spike designs. Its very crude. And some saw
+  // designs. I imagine spinning or static lava thingies"): spikes with nested inner lines (chevrons: copies sharing the base)
+  // and thin side spikes / thorns / flame tongues round them; saws as a lava donut, crossed slashes and an S swirl, static or
+  // spinning about the hub (a rotate trigger per saw, spin(): the swirl turns like a lava wheel)
+  thorns: { kind: "spike", src: "Evgeni's sketch 1: nested inner lines + small thorns leaning out of both edges",
+    parts: c => chevrons(c, [0.78, 0.6, 0.42]).concat(thornParts(c, [0.3, 0.62], 0.2, 0.42, 42)) },
+  flame: { kind: "spike", src: "Evgeni's sketch 2: slanted flame tongues round the spike (thin spikes leaning in a fan), lit inside",
+    parts: c => chevrons(c, [0.72, 0.46]).concat([[-1.05, 0.55, 26], [-0.6, 0.85, 14], [0, 1.22, 0], [0.6, 0.9, -12], [1.05, 0.6, -24]]
+      .map(([lx, sy, r], i) => ({ id: 1889, lx, ly: -1 + sy, sx: 0.26, sy, rot: -r, zHaz: true, zo: -1 - (i === 2 ? 1 : 0), out: true, ch: i % 2 ? c.inner : c.glow, hsv: i % 2 ? "0a1a0.8a0a0" : null }))) },
+  spires: { kind: "spike", src: "Evgeni's sketch 3: nested inner lines + tall thin spikes standing beside it",
+    parts: c => chevrons(c, [0.7, 0.45]).concat([[-1, 0.3, 0.9, 6], [1, 0.3, 0.9, -6], [-1.45, 0.2, 0.5, 10], [1.45, 0.2, 0.5, -10]]
+      .map(([lx, sx, sy, r], i) => ({ id: 1889, lx, ly: -1 + sy, sx, sy, rot: -r, zHaz: true, zo: -1, out: true, ch: i < 2 ? c.inner : c.line, hsv: i < 2 ? "0a1a0.75a0a0" : null }))) },
+  donut: { kind: "saw", src: "Evgeni's sketch: a ring with a ring inside (lava rings on the dark wheel)",
+    parts: c => [[0.78, c.core], [0.64, c.shadow], [0.44, c.core], [0.3, c.shadow]].map(([k, ch], i) => ({ id: 1764, lx: 0, ly: 0, s: k / 0.27, own: 0.27, front: true, zo: i, ch })) },
+  slash: { kind: "saw", src: "Evgeni's sketch: two pairs of crossed slash lines over the wheel (lava cracks)", parts: c => slashParts(c) },
+  swirl: { kind: "saw", src: "Evgeni's sketch: an S-shaped double lava swirl through the wheel", parts: c => swirlParts(c) },
+  slashspin: { kind: "saw", spin: 2.4, src: "the slash, spinning about the hub (a rotate trigger, 2.4 s a turn)", parts: c => slashParts(c, true) },
+  swirlspin: { kind: "saw", spin: 2, src: "the S swirl, spinning about the hub (a rotate trigger, 2 s a turn): a lava wheel", parts: c => swirlParts(c, true) },
+  // NEW SPIKE SHAPES (Evgeni 2026-12-03, a second sketch: "maybe some more ideas of the general shape of the 'spike' itself"):
+  // the spike's own triangle is faded out (an alpha trigger on its group, hideBodies(); its hitbox, 6 x 12 in the middle, is
+  // untouched and every shape covers it) and a new silhouette drawn in its place: a snake winding up to a forked tongue, a vase
+  // with a round head split into a fork, a stepped base with a stem and a swirl ball. Each is a dark body with a lit rim
+  snake: { kind: "spike", hideBody: true, src: "Evgeni's sketch: an S-curved snake-like spike tapering to a point, a forked tongue", parts: c => snakeParts(c) },
+  vase: { kind: "spike", hideBody: true, src: "Evgeni's sketch: a vase / bulb, wide base, narrow neck, a round head splitting into a forked tip", parts: c => vaseParts(c) },
+  totem: { kind: "spike", hideBody: true, src: "Evgeni's sketch: a stepped base, a thin stem, a round swirl ball on top", parts: c => totemParts(c) },
   sawglow: { kind: "saw", src: "a round glow 50 behind the saw (29 levels) on a blending channel, a little past its teeth", parts: c => [{ id: 50, lx: 0, ly: 0, s: 1.12, ch: c.glow }] },
 };
-function prismParts(c, d) {
-  // the sweep in the inner colour darkened (as structdesign's side faces: hsv value 0.35 / 0.45), the far copy at 0.85 =
-  // the lit rim; in the plain deep colour it read as a second, glowing spike, not a side
-  return [{ id: 1889, lx: 0, ly: 0, s: 1, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 1889, lx: 0, ly: 0, s: 1, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
-    { id: 1889, lx: 0, ly: 0, s: 1, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 }, { id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.inner }]; }
-function discParts(c, d) {
-  return [{ id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d, ch: c.inner, hsv: "0a1a0.85a0a0", zo: -3 }, { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: (2 * d) / 3, ch: c.inner, hsv: "0a1a0.35a0a0", zo: -2 },
-    { id: 87, lx: 0, ly: 0, s: 1 / 1.25, own: 1.25, wd: d / 3, ch: c.inner, hsv: "0a1a0.45a0a0", zo: -1 },
-    { id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }]; }
+// the flank sets: [side, scale] pairs, inner first. -1 = left, 1 = right
+const FLANKS = [[[1, 0.5]], [[-1, 0.4], [1, 0.56]], [[-1, 0.55], [-1, 0.32]], [[-1, 0.45], [1, 0.45], [1, 0.26]], [[1, 0.56], [1, 0.36], [1, 0.22]], [[-1, 0.36], [-1, 0.24], [1, 0.5]]];
+function flankParts(h, c, size) {
+  const pick = FLANKS[Math.abs(Math.round(h.x / 30) * 7 + Math.round(h.y / 30) * 3) % FLANKS.length], sides = h._flank == null ? "LR" : h._flank;
+  // on the hazard's own layer, just under it: on B2 the edge light along the block top covered them
+  const used = { "-1": 1, "1": 1 }, out = [], hz = +((h.props || {})[24] || 5);
+  for (const [sd, k] of pick) {
+    if (!sides.includes(sd < 0 ? "L" : "R")) continue;
+    const lx = sd * (used[sd] + k * 0.85); used[sd] += 2 * k * 0.85;
+    const l = { id: 1889, lx, ly: -1 + k, s: k, front: false, z: hz, zo: -1, out: true, ch: c.inner, hsv: "0a1a0.7a0a0" };
+    out.push(place(h, l, size), place(h, { id: 1889, lx, ly: -1 + k * 0.55, s: k * 0.55, front: false, z: hz, zo: 0, out: true, ch: c.line }, size));
+  }
+  return out;
+}
+// THE 3D HAZARDS AS SOLID SHAPES (Evgeni 2026-12-03 on the old prism: "no sides not a closed shape just two 2d spikes": three
+// see-through copies stacked up-right read as ghost spikes). Now the spike is extruded: every edge of its triangle whose outer
+// side faces the depth gets a solid side face (the edge swept up-right by the depth, as two 693 right triangles per triangle),
+// darker on the edge that faces right, the far ridge lit; the saw is a dark back disc joined to the front by a solid band. The
+// faces go in WORLD coordinates (the depth is always up-right, tools/structdesign.js depth()), the front inner part by place().
+function prismParts(c) { return [{ id: 1889, lx: 0, ly: -1 + 0.6, s: 0.6, front: true, ch: c.inner }]; }
+function discParts(c) { return [{ id: 87, lx: 0, ly: 0, s: 0.6 / 1.25, own: 1.25, front: true, ch: c.inner }, { id: 1764, lx: 0, ly: 0, s: 0.22 / 0.27, own: 0.27, front: true, zo: 1, ch: c.line }]; }
+// a hazard-frame point (units of the half size) -> world, the way place() turns it
+function toWorld(h, lx, ly, size) {
+  const half = 15 * size; lx *= half; ly *= half; if (h.flipX) lx = -lx; if (h.flipY) ly = -ly;
+  const a = (h.rot || 0) * Math.PI / 180; return [h.x + lx * Math.cos(a) + ly * Math.sin(a), h.y - lx * Math.sin(a) + ly * Math.cos(a)];
+}
+// a world triangle -> 693 right triangles (svg2gd.triToRight works y down: flip in and out)
+function triObjs(t, o) {
+  const S = require("./svg2gd.js");
+  return S.triToRight(t.map(p => [p[0], -p[1]]), null, 1, 0.6).map(r => K.obj(693, r.x, -r.y, { ch: o.ch, z: o.z, zo: o.zo, sx: r.w / 30, sy: r.h / 30, rot: ((r.rot % 360) + 360) % 360, flipX: !!r.fx, hsv: o.hsv }));
+}
+const SIDE_HSV = ["0a1a0.55a0a0", "0a1a0.8a0a0"];   // the face away from the light, the one towards it
+function prismFaces(h, c, size, d) {
+  const P = [[-1, -1], [1, -1], [0, 1]].map(q => toWorld(h, q[0], q[1], size)), cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+  const zo = -2, out = [];
+  for (let i = 0; i < 3; i++) {
+    const A = P[i], B = P[(i + 1) % 3], mx = (A[0] + B[0]) / 2 - cx, my = (A[1] + B[1]) / 2 - cy;
+    let nx = B[1] - A[1], ny = -(B[0] - A[0]); if (nx * mx + ny * my < 0) { nx = -nx; ny = -ny; }
+    if (nx + ny <= 1e-6) continue;   // faces away from the depth: hidden behind the front
+    const A2 = [A[0] + d, A[1] + d], B2 = [B[0] + d, B[1] + d], o = { ch: c.inner, z: 1, zo, hsv: SIDE_HSV[nx > 0 ? 0 : 1] };
+    out.push(...triObjs([A, B, B2], o), ...triObjs([A, B2, A2], o));
+  }
+  // the far ridge: a thin lit line along the back edges the faces leave open (the outline of the back triangle)
+  for (const o of out) o._part = { front: false, rel: 1, of: h, l: { face: true } };
+  return out;
+}
+function discFaces(h, c, size, d) {
+  const r = 15 * size * 0.92, L = Math.SQRT2 * d, out = [];
+  // the band from the front disc to the back one, as wide as the disc, along the depth (up-right = GD rotation -45)
+  out.push(K.obj(211, h.x + d / 2, h.y + d / 2, { ch: c.inner, z: 1, zo: -2, sx: L / 30, sy: (2 * r) / 30, rot: 315, hsv: SIDE_HSV[0] }));
+  out.push(K.obj(87, h.x + d, h.y + d, { ch: c.inner, z: 1, zo: -3, s: (r * 2) / (30 * 1.25) / 1, hsv: "0a1a0.8a0a0" }));
+  for (const o of out) { delete o.props[155]; o._part = { front: false, rel: 1, of: h, l: { face: true } }; }
+  return out;
+}
+// nested copies sharing the base: their edges read as inner lines (chevrons) inside the spike, alternating light and dark
+function chevrons(c, ks) { return ks.map((k, i) => ({ id: 1889, lx: 0, ly: -1 + k, s: k, front: true, zo: i, ch: i % 2 ? c.deep : c.inner, hsv: i % 2 ? null : "0a1a" + (0.75 + 0.1 * i).toFixed(2) + "a0a0" })); }
+// thin spikes leaning out of both edges at points t (0 = base corner, 1 = tip), behind the spike on its own layer
+function thornParts(c, ts, sx, sy, lean) { const out = [];
+  for (const sd of [-1, 1]) for (const t of ts) { const ex = sd * (1 - t), ey = -1 + 2 * t, nx = sd * 2 / Math.sqrt(5), ny = 1 / Math.sqrt(5);
+    out.push({ id: 1889, lx: ex + nx * sy * 0.8, ly: ey + ny * sy * 0.8, sx, sy, rot: sd * lean, zHaz: true, zo: -1, out: true, ch: t > 0.5 ? c.line : c.inner, hsv: t > 0.5 ? null : "0a1a0.75a0a0" }); }
+  return out; }
+// a line of bars 211 along points [[x, y], ...] in half-size units, w = thickness in half units
+function lineParts(pts, w, ch, zo, hsv) { const out = [];
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0);
+    out.push({ id: 211, lx: (x0 + x1) / 2, ly: (y0 + y1) / 2, sx: (L * 1.08) / 2, sy: w / 2, rot: -Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, front: true, zo, ch, hsv }); }
+  return out; }
+// the hub a spinning saw's parts turn about (rotate trigger centre group, spin())
+const hub = c => ({ id: 1764, lx: 0, ly: 0, s: 0.18 / 0.27, own: 0.27, front: true, zo: 6, ch: c.core, hub: true });
+function slashParts(c, spin) { const out = [];
+  for (const a of [45, -45]) { const r = a * Math.PI / 180, px = -Math.sin(r), py = Math.cos(r);
+    for (const [o, ch, w] of [[-0.11, c.core, 0.09], [0.11, c.inner, 0.06]]) out.push(...lineParts([[-0.66 * Math.cos(r) + o * px, -0.66 * Math.sin(r) + o * py], [0.66 * Math.cos(r) + o * px, 0.66 * Math.sin(r) + o * py]], w, ch, 1)); }
+  return spin ? out.concat([hub(c)]) : out; }
+function swirlParts(c, spin) { const S = (o) => Array.from({ length: 9 }, (_, i) => { const t = -1 + i / 4; return [0.68 * t, 0.34 * Math.sin(Math.PI * t) + o * Math.cos(Math.PI * t * 0.5)]; });
+  const out = lineParts(S(0.06), 0.11, c.core, 1).concat(lineParts(S(-0.13), 0.06, c.inner, 2, "0a1a0.8a0a0"));
+  return spin ? out.concat([hub(c)]) : out; }
+// SPINNING PARTS: the parts of each hazard whose design spins get a group, its hub a centre group, and one rotate trigger
+// before it turns them for good (360 x turns). objects = the level's (groups in use); dressed = dress() output (with _part)
+function spin(objects, dressed, o = {}) {
+  const by = new Map(); for (const p of dressed) if (p._part && p._part.spin) { const h = p._part.of; if (!by.has(h)) by.set(h, []); by.get(h).push(p); }
+  if (!by.size) return [];
+  const used = new Set(); for (const q of objects.concat(dressed)) { const p = q.props || {}; for (const g of String(p[57] || "").split(".")) if (g) used.add(+g); for (const k of [51, 71]) if (p[k]) used.add(+p[k]); }
+  const free = []; for (let g = o.from || 7400; g < 9990 && free.length < by.size * 2; g++) if (!used.has(g)) free.push(g);
+  const out = []; let i = 0;
+  for (const [h, parts] of by) { if (i + 1 >= free.length) break; const G = free[i++], C = free[i++], per = parts[0]._part.spin;
+    for (const p of parts) { const gs = (p.props[57] ? p.props[57] + "." : "") + (p._part.l.hub ? C : G); p.props[57] = gs; }
+    const turns = Math.ceil((o.secs || 600) / per), dir = (Math.round(h.x / 30) % 2) ? 1 : -1;
+    out.push(K.rotate(Math.max(0, h.x - (o.lead || 900)), G, dir * 360 * turns, per * turns, { centre: C })); }
+  return out; }
+
+// a stroke of bars 211 along pts with a width per point (half units): rim in the line colour, body in the deep one over it
+function strokeParts(c, pts, ws, zo = 0) { const out = [];
+  for (const [ch, k, z] of [[c.line, 1, zo], [c.deep, 0.62, zo + 1]]) for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0), w = (ws[i - 1] + ws[i]) / 2 * k;
+    out.push({ id: 211, lx: (x0 + x1) / 2, ly: (y0 + y1) / 2, sx: (L + w * 0.6) / 2, sy: w / 2, rot: -Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, front: true, shape: true, zo: z, ch }); }
+  return out; }
+// a disc with a rim: r in half units
+const discPart = (c, lx, ly, r, zo, chs) => (chs || [c.line, c.deep]).map((ch, i) => ({ id: 1764, lx, ly, s: (2 * r * (i ? 0.72 : 1)) / 2 / 0.27, own: 0.27, front: true, shape: true, zo: zo + i, ch }));
+// a thin spike tip (fork prong) in the rim colour
+const prong = (c, lx, ly, sy, rot, zo) => ({ id: 1889, lx, ly: ly + sy, sx: 0.2, sy, rot, front: true, shape: true, zo, ch: c.line });
+function snakeParts(c) {
+  const N = 14, pts = [], ws = [];
+  for (let i = 0; i <= N; i++) { const t = i / N; pts.push([0.55 * Math.sin(Math.PI * 2.2 * t) * (1 - 0.7 * t), -0.88 + 1.75 * t]); ws.push(0.78 * (1 - t) + 0.2); }
+  const [tx, ty] = pts[N];
+  return [{ id: 211, lx: 0, ly: -0.9, sx: 0.95, sy: 0.1, front: true, shape: true, zo: 0, ch: c.line }].concat(strokeParts(c, pts, ws, 1),
+    [prong(c, tx - 0.06, ty, 0.14, -25, 4), prong(c, tx + 0.06, ty, 0.14, 25, 4), { id: 1764, lx: tx - 0.08, ly: ty - 0.12, s: 0.07 / 0.27, own: 0.27, front: true, shape: true, zo: 5, ch: c.core }]); }
+function vaseParts(c) {
+  // base: a low wide spike shape (shoulders), neck, round head, a fork on top
+  return [{ id: 1889, lx: 0, ly: -1 + 0.42, sx: 1, sy: 0.42, front: true, shape: true, zo: 0, ch: c.line }, { id: 1889, lx: 0, ly: -1 + 0.3, sx: 0.72, sy: 0.3, front: true, shape: true, zo: 1, ch: c.deep }]
+    .concat(strokeParts(c, [[0, -0.5], [0, 0.08]], [0.5, 0.42], 2), discPart(c, 0, 0.42, 0.5, 4),
+      [prong(c, -0.16, 0.78, 0.26, -16, 6), prong(c, 0.16, 0.78, 0.26, 16, 6), { id: 1764, lx: 0, ly: 0.42, s: 0.12 / 0.27, own: 0.27, front: true, shape: true, zo: 7, ch: c.core }]); }
+function totemParts(c) {
+  // two steps, a stem, a ball with a swirl in it
+  const bar = (ly, w, h, zo) => [[c.line, 1], [c.deep, 0.7]].map(([ch, k], i) => ({ id: 211, lx: 0, ly, sx: (w - (1 - k) * h) / 2, sy: h * k / 2, front: true, shape: true, zo: zo + i, ch }));
+  const sw = Array.from({ length: 10 }, (_, i) => { const a = i * 0.9, r = 0.05 + 0.03 * i; return [r * Math.cos(a), 0.58 + r * Math.sin(a)]; });
+  return bar(-0.86, 1.8, 0.28, 0).concat(bar(-0.6, 1.15, 0.26, 2), strokeParts(c, [[0, -0.48], [0, 0.2]], [0.38, 0.34], 4), discPart(c, 0, 0.56, 0.48, 6),
+    lineParts(sw, 0.08, c.core, 8).map(l => Object.assign(l, { shape: true }))); }
+// the spikes a shape design redraws: their own triangle faded out by one alpha trigger at the start (group on the hazard)
+function hideBodies(objects, dressed, o = {}) {
+  const hs = [...new Set(dressed.filter(p => p._part && p._part.hideBody).map(p => p._part.of))]; if (!hs.length) return [];
+  const used = new Set(); for (const q of objects.concat(dressed)) { const p = q.props || {}; for (const g of String(p[57] || "").split(".")) if (g) used.add(+g); for (const k of [51, 71]) if (p[k]) used.add(+p[k]); }
+  let G = o.from || 7390; while (used.has(G)) G++;
+  for (const h of hs) { h.props = h.props || {}; h.props[57] = (h.props[57] ? h.props[57] + "." : "") + G; }
+  return [K.alpha(0, G, 0, 0)]; }
+
 const DESIGNS = D;
 
 // "a+b" = both designs on the hazard (Evgeni 2026-11-30 on the tower: "some of the tower floors dont have deco ( some spikes
@@ -150,7 +298,11 @@ function dress(h, name, ch = CH) {
 function dress1(h, name, ch) {
   if (typeof name === "string" && name.includes("+")) return name.split("+").flatMap(n => dress1(h, n, ch));
   const d = D[name], k = kindOf(h.id); if (!d || !k || d.kind !== k) return [];
-  return d.parts(ch).map(l => place(h, l, sizeOf(h)));
+  const objs = d.parts(ch).map(l => place(h, l, sizeOf(h)));
+  if (d.spin) for (const q of objs) q._part.spin = d.spin;
+  if (d.hideBody) for (const q of objs) q._part.hideBody = true;
+  if (d.faces) { const f = d.faces(h, ch, sizeOf(h)); for (const o of f) delete o.props[155]; objs.unshift(...f); }
+  return objs;
 }
 // every hazard of a level: designs = [names] (taken in turn, seeded) or "mix" (each kind's designs); returns the new objects
 function dressAll(objects, o = {}) {
@@ -193,13 +345,15 @@ function check(objects, o = {}) {
     const m = p._part; if (!m) continue; const h = m.of, hc = +((h.props || {})[21] || 0), pc = +((p.props || {})[21] || 0);
     const inf = GD.objInfo(p.id); if (inf.kind !== "decoration") bad.push({ x: p.x, y: p.y, why: `part ${p.id} is ${inf.kind}, not decoration` });
     const d = Math.hypot(p.x - h.x, p.y - h.y) / (15 * sizeOf(h));
-    if (m.front && m.rel > 0.8 && !SEE_THROUGH.has(p.id)) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} at ${m.rel.toFixed(2)}x covers the hazard's edge` });
-    if (m.front && d > 0.7 && !SEE_THROUGH.has(p.id)) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} off the hazard's centre (${d.toFixed(2)})` });
-    if (m.front && hc && pc === hc && m.rel > 0.5) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} on the hazard's own channel ${hc}: no edge` });
+    const shape = m.l && m.l.shape;   // a shape design's silhouette: it replaces the faded-out triangle on purpose
+    if (!shape && m.front && m.rel > 0.8 && !SEE_THROUGH.has(p.id)) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} at ${m.rel.toFixed(2)}x covers the hazard's edge` });
+    if (!shape && m.front && d > 0.7 && !SEE_THROUGH.has(p.id)) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} off the hazard's centre (${d.toFixed(2)})` });
+    if (!shape && m.front && hc && pc === hc && m.rel > 0.5) bad.push({ x: p.x, y: p.y, why: `front part ${p.id} on the hazard's own channel ${hc}: no edge` });
     if (!m.front && m.rel > 1.4) bad.push({ x: p.x, y: p.y, why: `behind part ${p.id} at ${m.rel.toFixed(2)}x: the outline leaves the hitbox` });
     // CAPPED TO THE BLOCK (Evgeni 2026-11-27, hellgate: "the glow is too wide, it goes out of the block, should be capped
     // to the block for now"): a spike's parts stay inside its cell's width (its own frame, turned parts by their box)
-    if (kindOf(h.id) === "spike" && m.l && o.cap !== false) { const W = PART_W[p.id] || [30, 30], a = Math.abs((m.l.rot || 0) * Math.PI / 180);
+    // (flank spikes stand on the next cells on purpose: l.out, Evgeni 2026-12-03 "more small small spikes on the side")
+    if (kindOf(h.id) === "spike" && m.l && !m.l.out && o.cap !== false) { const W = PART_W[p.id] || [30, 30], a = Math.abs((m.l.rot || 0) * Math.PI / 180);
       const hw = (Math.cos(a) * W[0] + Math.sin(a) * W[1]) / 2 * m.rel, ext = Math.abs(m.l.lx) * 15 + hw;
       if (ext > 15.5) bad.push({ x: p.x, y: p.y, why: `part ${p.id} reaches ${ext.toFixed(1)} units from the spike's middle: past its block (15)` }); }
   }
@@ -301,4 +455,4 @@ function catSize(id) {
   return CAT[id] || 1;
 }
 if (require.main === module) main();
-module.exports = { partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };
+module.exports = { spin, hideBodies, partsOf, DESIGNS, CH, ROLES, palette, ICE, FIRE, dress, dressAll, check, strip, kindOf, gallery };

@@ -14,8 +14,8 @@ for (const [name, d] of Object.entries(SD.DESIGNS)) {
     assert(parts.length > 0, name + ": no parts");
     for (const p of parts) assert.strictEqual(GD.objInfo(p.id).kind, "decoration", `${name}: part ${p.id} is not decoration`);
     const bad = SD.check(parts); assert.strictEqual(bad.length, 0, `${name}: ${bad.map(b => b.why).join("; ")}`);
-    // parts stay on the hazard (within 1.5 of its size)
-    for (const p of parts) assert(Math.hypot(p.x - h.x, p.y - h.y) <= 1.5 * 15 * (d.kind === "saw" ? 2 : 1), `${name}: part ${p.id} strays`);
+    // parts stay on the hazard (within 1.5 of its size; a design with faces -- 3D sides, flank spikes -- or a part standing beside it on purpose, l.out, within 3)
+    for (const p of parts) assert(Math.hypot(p.x - h.x, p.y - h.y) <= (d.faces || (p._part && p._part.l && p._part.l.out) ? 3 : 1.5) * 15 * (d.kind === "saw" ? 2 : 1), `${name}: part ${p.id} strays`);
     n++;
   }
   // the wrong kind gets nothing
@@ -48,6 +48,15 @@ for (const n of Object.keys(SD.DESIGNS)) { const h = SD.DESIGNS[n].kind === "saw
   assert.strictEqual(SD.partsOf([h, sq(600, 15, -1), sq(614, 15, 3), line], GD).length, 0, "partsOf: unrelated squares / a stretched line counted as parts");
   const dressed = SD.partsOf([h, ...SD.strip(SD.dress(h, "glow"))], GD);
   assert(dressed.length >= 2 && dressed.some(q => q._part.front), "partsOf: a glow spike's own parts (behind + the inner spike in front)"); }
+// spinning saws: their parts in one group, the hub in another, one rotate trigger about the hub; shape spikes: the hazard's own
+// triangle in a group faded out by one alpha trigger (Evgeni's sketches, 2026-12-03)
+{ const sw = { id: 1707, x: 900, y: 60, rot: 0, props: {} }, raw = SD.dress(sw, "swirlspin"), tr = SD.spin([sw], raw);
+  assert.strictEqual(tr.length, 1); assert.strictEqual(tr[0].id, 1346);
+  const g = tr[0].props[51], c = tr[0].props[71]; assert(g && c && g !== c, "spin: a parts group and a centre group");
+  assert(raw.filter(p => p.props[57] === c).length === 1 && raw.filter(p => p.props[57] === g).length === raw.length - 1, "spin: groups on the parts");
+  const h = spike({ x: 1200 }), parts = SD.dress(h, "snake"), hd = SD.hideBodies([h], parts);
+  assert(hd.length === 1 && hd[0].id === 1007 && +hd[0].props[35] === 0 && h.props[57] === hd[0].props[51], "hideBodies: the spike faded out by its group");
+  assert.strictEqual(SD.hideBodies([h], SD.dress(spike(), "thorns")).length, 0, "hideBodies: a plain design keeps its triangle"); }
 // the gallery
 const b = SD.gallery({});
 assert(b.measures.clears, "gallery dies: " + b.measures.why);

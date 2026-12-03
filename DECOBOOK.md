@@ -76,8 +76,38 @@ Check: tools/islandmotion.js BARE (rules.js "island motion").
   light's first beat was dropped (tOfX(0) came back a hair past 0), so the board stood still up to a bar (1.7 s on part 1).
   scenes/decochunk.js starts the first segment at time 0. Check: tools/islandmotion.js STILL (first move past 0.6 s).
 
-Open: 2D sections' spikes ("our current spikes are very sad"); brighter backgrounds from his references (2026-12-03: "the
+
+## Round 4 (2026-12-03, the spikes)
+- "This is the 3d spikes?" / "no sides not a closed shape just two 2d spikes": the prism was three see-through copies stacked
+  up-right, and the decochunk spike halos (two bigger flat copies) sat over it. Now spikedesign.js prism / disc draw solid side
+  faces (the edges facing the depth swept up-right as 693 triangles; the saw a back disc joined by a band), a 3D spike wears no
+  halo / double, and scenes/decochunk.js leaves its spike halos off 3D sections (structdeco.depthAt). hazard3d.js reads the faces.
+- "More variance in the spikes. more small small spikes on the side, bit more texture": flank (little spikes on the base beside
+  each spike, one of 6 sets picked by its place, only on a side with something under it) on every spike, grain (four bands
+  nested round the centroid) on every other one; section `flank` / `grain` false = off.
+## Round 5 (2026-12-03, brighter backgrounds)
+- His references: "the background is still bit too empty ... our deco and background are very dim compared some levels";
+  symmetric shapes, slices, patterns not at random, a glowing focal body, a framed centrepiece, crystal clusters, lightning,
+  demonic clouds. Four new background scenes in tools/hellsky.js SCENES, each placed on a fixed period and mirrored about its
+  own centre: sanctum (a glowing body in a hexagon frame with rays, two pillars with crystal caps, a diamond row), storm (a
+  cloud bank of mirrored mounds with lit rims, lightning on the blending light so it never reads as a hazard), crystals (fans of
+  five crystals with lit cores), slices (tall lit / dark slices stepping in height, a chevron row). A knob for all of them and the
+  old ones: `structures.sky.bright` (0..1) lifts every rung colour toward its own hue at full value. Workbook looks bg-sanctum,
+  bg-storm, bg-crystals, bg-slices (bright 0.35) and bg-bright (part 12's lava sea at 0.35, to compare with bg-lavasea).
+- A slip in one scene made structdeco skip the whole deco pass with a quiet line; now it says `!!! ... FAILED` and the workbook
+  build fails on it (GDLM_DECO_STRICT); tests/hellsky.js draws every scene.
+Open: from the references still: shaking holders, lightning hanging from the hazards, fountains top to bottom. Earlier: "the
 background is still bit too empty ... our deco and background are very dim compared some levels": symmetric shapes, slices,
 patterns not put at random, shaking holders, a big glowing focal body behind the play, a framed centrepiece, crystal clusters,
 lightning lines hanging from the hazards, fountains top to bottom, demonic clouds); structure-to-structure patterns ("every
 second platform different", "one pattern on top and one on the bottom"); gradient colour changes on structures; poles / holders that shake, break or move.
+
+## Round 6 (2026-12-03, sketched spikes and saws)
+Evgeni's sketches: "A bit more spike designs. Its very crude. And some saw designs. I imagine spinning or static lava thingies"
+and "some more ideas of the general shape of the 'spike' itself". tools/spikedesign.js: thorns, flame, spires (nested inner
+lines + thin side spikes / flame tongues, `sx`/`sy` parts), donut / slash / swirl saws, slashspin / swirlspin (structdeco wires
+the rotate triggers), and shapes snake / vase / totem (the spike faded out, the shape over its hitbox). Looks hz-* on part 12.
+Viewer fix found on the way: a hazard on a back layer (B1, spikes on structures) was drawn after ALL back deco, so its design's
+front parts (inner lines, grain) were hidden in every render; it is now drawn in its layer's order (viewer/index.html isBackHaz).
+Open: the snake's body is built of straight bars (joints show); the gallery level does not fade the shape spikes or spin saws;
+shape spikes' alpha trigger not checked in GD yet (lab).
