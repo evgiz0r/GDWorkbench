@@ -3373,20 +3373,28 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // hanging one under a roof) or just before where the flip lands (early), the first spot that kills the shifted run and
   // keeps the plan clearing. r.tightened = hazards added
   { const RPc = LC ? z => { const log = console.log; console.log = () => {}; try { return LC.planCheck(Object.assign({ key }, z), { every: 1 }); } finally { console.log = log; } } : RP;
-    const dT = typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2;
-    if (RPc && r.presses && r.planOk && (r.mode === "ball" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= 1.15 ? "tight" : "allow")) === "tight") {
+    // EVERY TIER (Evgeni 2026-12-02/03, layout labs 2 / 4 / 10: "free click", "free timing", "fake timing"; "in extreme ... no free
+    // clicks in the non flying sections"; GENERATOR_ISSUES g065 / g072 / g074): from normal up, ball, spider and cube, a flip
+    // shifted HALF THE TIER'S TARGET (WINDOW_MS, by the tier as asked) either way must die -- early as a hold from the shifted
+    // tick to the press (GD flips / jumps on landing while the button is down, so that is how an early press plays) -- and one
+    // shifted a quarter of it must still clear (never too tight). tools/freeclicks.js measures it.
+    const dT = o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2), lab = Object.keys(TIERS).reduce((a, k) => TIERS[k] <= dT + 1e-9 ? k : a, "easy");
+    const D = (WINDOW_MS[lab] || 250) / 2000 * 10.386, Q = Math.max(0.22, D / 2);
+    if (RPc && r.presses && r.planOk && (r.mode === "ball" || r.mode === "spider" || r.mode === "cube" && !r.dual) && r.presses.every(p => !Array.isArray(p)) && (opts.free ?? (dT >= TIERS.normal - 1e-9 ? "tight" : "allow")) === "tight") {
       const H = r.map.length, W = r.map[0].length, at = (m, c, q) => q < 0 ? "#" : q >= H || c < 0 || c >= W ? "#" : m[H - 1 - q][c];
       const put = (m, c, q, ch) => { const n = m.slice(); n[H - 1 - q] = n[H - 1 - q].slice(0, c) + ch + n[H - 1 - q].slice(c + 1); return n; };
       const run = (map, ps) => { try { return RPc(Object.assign({}, r, { map, presses: ps })) || {}; } catch (e) { return {}; } };
-      let cut = 0, base = run(r.map, r.presses); const D = 0.75;
-      // never too tight: the tap moved 0.22 columns (~21 ms) either way must still clear on the new map
-      const roomy = (m, i) => [-0.22, 0.22].every(d => { const ps = r.presses.slice(); ps[i] = [].concat(ps[i])[0] + d; return !!run(m, ps).ok; });
+      let cut = 0, base = run(r.map, r.presses);
+      // never too tight: the tap moved Q columns (a quarter of the target, >= ~21 ms) either way must still clear on the new map
+      const roomy = (m, i) => [-Q, Q].every(d => { const ps = r.presses.slice(), t = [].concat(ps[i])[0]; ps[i] = d < 0 ? [t + d, t + 0.01] : t + d; return !!run(m, ps).ok; });
       // the row the ball is in at column c (its path), and the hazard that fits there (a spike on a floor, a hanging one under a roof)
       const rowAt = (path, c) => { const q = path.reduce((a, b) => Math.abs(b[0] - c) < Math.abs(a[0] - c) ? b : a, path[0]); return Math.round(q[1]); };
       const hz = (m, c, y) => at(m, c, y) !== "." ? null : "#/\\".includes(at(m, c, y - 1)) ? "^" : "#7r".includes(at(m, c, y + 1)) ? "v" : null;
       for (let round = 0; round < 2; round++) for (let i = 0; i < r.presses.length - 1 && base.ok; i++) for (const sgn of [1, -1]) {
-        const shifted = () => { const ps = r.presses.slice(); ps[i] = [].concat(ps[i])[0] + sgn * D; return ps; };
-        if (!run(r.map, shifted()).ok) continue;
+        const shifted = () => { const ps = r.presses.slice(), t = [].concat(ps[i])[0]; ps[i] = sgn < 0 ? [t - D, t + 0.01] : t + D; return ps; };
+        // alive = clears, or dies only past the next press (a player re-plans that one: tools/freeclicks.js counts it free)
+        const nx = r.presses[i + 1] != null ? [].concat(r.presses[i + 1])[0] : Infinity, alive = q => !!q.ok || (q.dieCol != null && q.dieCol > nx + 0.3);
+        if (!alive(run(r.map, shifted()))) continue;
         const path = base.path || [], pc = [].concat(r.presses[i])[0], spots = [];
         if (sgn > 0) { const y = rowAt(path, pc - 0.2); for (const c of [Math.ceil(pc + 0.6), Math.ceil(pc + 0.6) + 1, Math.ceil(pc + 0.6) + 2]) spots.push([c, y]); }
         else { // where the plan's flip lands: the first column after the press where the path is level again, rows away
@@ -3401,10 +3409,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
             for (let k = 0; k < 2; k++) { const cc = c - sgn * k; if (at(r.map, cc, row) === "#" && !(at(r.map, cc, row - 1) === "#" && at(r.map, cc, row + 1) === "#")) trims.push([cc, row]); } } }
         let done = false;
         for (const [c, y] of spots) { const ch = hz(r.map, c, y); if (!ch || c < 2 || c > W - 3) continue; const m = put(r.map, c, y, ch);
-          const b2 = run(m, r.presses); if (!b2.ok) continue; const ps = shifted(); if (run(m, ps).ok || !roomy(m, i)) continue;
+          const b2 = run(m, r.presses); if (!b2.ok) continue; const ps = shifted(); if (alive(run(m, ps)) || !roomy(m, i)) continue;
           r.map = m; base = b2; cut++; done = true; break; }
         if (!done) { let m = r.map; for (const [c, row] of trims) { if (c < 2 || c > W - 3) break; m = put(m, c, row, "."); const b2 = run(m, r.presses); if (!b2.ok) break;
-            if (!run(m, shifted()).ok) { if (!roomy(m, i)) break; r.map = m; base = b2; cut++; break; } } } }
+            if (!alive(run(m, shifted()))) { if (!roomy(m, i)) break; r.map = m; base = b2; cut++; break; } } } }
       if (cut) { r.tightened = cut; if (base.path && base.path.length) r.path = base.path; } } }
   // EVERY CLICK'S WINDOW TO ITS TARGET (Evgeni 2026-11-29: "for every obstacle ... and every click there is a timing, and the
   // timing comes from something, and there should be a way to change it ... to make the timing as tight or as big as we
