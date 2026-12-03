@@ -484,3 +484,8 @@ Round 2 (Evgeni: "a bit widening road of 3d from more top to bottom so it feels 
 screen"): the iso view gets a mild perspective (`PK`: scale 1 + 2 PK y/H about the player, so the road widens toward the
 bottom, sizes too), and the lane is 8 blocks (about half the screen high). A real build would need the same perspective in
 depth3d.js's drawing (today: pure iso, sizes never change).
+Round 3 (Evgeni: the ball "feels like spider", "lets go without flying for now", "hike jumps, like slopes that throw you a
+bit", wave "needs more room between targets", "bit more down"): ball gravity 9 lane/s^2 with a speed cap (was 30, a snap),
+a steady forward roll, no fake hop; snow kickers that throw (ball: over a log on its side; event 4 "Kicker run", a skier
+cube, replaces the ship glide); wave gates 6-7.5 blocks apart and 0.46 of the lane wide; the slope turned 31 degrees down
+(was 20), perspective PK 0.32.
