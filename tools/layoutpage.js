@@ -10,7 +10,7 @@
 const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 // the page's library, in load order: the physics and the player, nothing else (the viewer is ~40 files; this is 7)
-const LIBS = ["gd.js", "objects_extra.js", "objects_gd22.js", "objects.js", "dual.js", "physics.js", "layoutplayer.js"];
+const LIBS = ["gd.js", "objects_extra.js", "objects_gd22.js", "objects.js", "dual.js", "physics.js", "look.js", "layoutplayer.js"];
 
 function eventsFor(name, file, levelStr) {
   try { const pe = require("./planned.js").plannedEvents(name, file); if (pe) return pe; } catch (e) {}
