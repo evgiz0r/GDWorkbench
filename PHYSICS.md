@@ -1074,14 +1074,16 @@ The probe logs' completions on 9 of our levels (labs, GDLM 62 / 72 / 75 / 79, no
 + 36.3 .. 39.6 (the first tick past), so GD's end is about the last object + 35 (EndPortalObject's spawn x - 300, gdsolver
 speed.hpp). The sim's `endX` is the last object + 90: it asks ~55 units more than the game. Not changed yet: ~130 places read
 `endX` (some take 90 back off it); a change wants `w.lastX` beside it first. Heaven And Hell (DIFFICULTY.md "The Top 1 ladder")
-flies into a full wall in its last column, which neither end lets through.
+flies into a full wall in its last column, which neither end lets through: the probe run of its saved route (2026-12-03) dies
+at tick 19312, x 25069 in the game, the sim at 19313, x 25076. The game agrees; the route is what is wrong.
 
-## OPEN: stacked gravity portals of both colours (2026-12-03)
+## Stacked gravity portals of both colours: the last listed wins (2026-12-03, measured)
 
-The Hell origin has 15 spots with a yellow and a blue gravity portal (up to 15 of them) at one x, y. The sim, like gdsolver's
-port, acts on each one touched in turn, so the last listed wins and every flip halves vy. The level reads as if the first
-listed wins at x 2701 (the route needs upside down there). `GDLM_GRAVSTACK=first` = only the first gravity portal touched
-in a tick acts (an experiment, off). Not proven either way; a probe run decides (DIFFICULTY.md "The Top 1 ladder").
+The Hell origin has 15 spots with a yellow and a blue gravity portal stacked at one x, y. The probe run (Evgeni's OK,
+2026-12-03 18:23 UTC, three jump ticks 1930 / 1932 / 1934) died where the sim dies on every attempt: at x 2752 on the floor
+spikes after the stack at 2701 left it in normal gravity. So GD acts on each portal touched in turn, as the sim and
+gdsolver do (the last listed wins, each flip halves vy). The 1-tick jump over the four small spikes (39) is real too: 1930
+and 1932 die at x 2633 in the game as in the sim. The level's wall is the route, not the physics.
 
 ## A cube falling past a slope's foot hits the block (2026-11-28, measured)
 Evgeni's GDLM auto theme hellgate attempts (probe logs, steps 1607-1614 and 4201): a cube falling into a pit beside a rising
