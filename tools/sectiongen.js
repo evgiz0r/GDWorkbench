@@ -2526,7 +2526,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
   // 101's robot at 30.07 s: "bit too easy to just hold, need to block some timings": holds were never tuned at all)
   const E = []; r.presses.forEach((p, i) => { if (Array.isArray(p)) E.push({ i, j: 0 }, { i, j: 1 }); else E.push({ i, j: -1 }); });
   const val = e => e.j < 0 ? r.presses[e.i] : r.presses[e.i][e.j];
-  const shifted = (e, d) => { const ps = r.presses.slice(); if (e.j < 0) { ps[e.i] = r.presses[e.i] + d * tick; return ps; }
+  // a cube tap moved early is HELD to its own release, as a player does (and as lib/difficulty.js measures a window): held
+  // through a landing it jumps there anyway, so a staircase tap could read "tight" here and be free in play (Evgeni
+  // 2026-12-02 on layout lab 10's strairpath: "some clicks have timings some completely free"; GENERATOR_ISSUES g065)
+  const shifted = (e, d) => { const ps = r.presses.slice(); if (e.j < 0) { ps[e.i] = d < 0 && r.mode === "cube" ? [r.presses[e.i] + d * tick, r.presses[e.i] + tick] : r.presses[e.i] + d * tick; return ps; }
     const h = r.presses[e.i].slice(); h[e.j] += d * tick; if (h[1] - h[0] < tick) return null;
     const pv = r.presses[e.i - 1], nx = r.presses[e.i + 1], end = p => Array.isArray(p) ? p[1] : p, st = p => Array.isArray(p) ? p[0] : p;
     if ((pv != null && h[0] <= end(pv) + tick) || (nx != null && h[1] >= st(nx) - tick)) return null; ps[e.i] = h; return ps; };
@@ -2558,7 +2561,7 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
     // late"; GENERATOR_ISSUES g053): the run pressed past the target lands or rolls where the planned run never goes, with no
     // hazard to move. A spike goes there (on the surface it meets), the nearest such cell to where the two runs part first,
     // kept when the plan still clears and that side's window comes down to the target (never under the floor)
-    if (tighten && r.mode !== "cube") { const add = boundBy(i, sg, half, floor); if (ENV.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
+    if (tighten) { const add = boundBy(i, sg, half, floor); if (ENV.KNOBDBG) console.error("bound", val(i), sg, n, best && best.m, add); if (add) tuned.push([+val(i).toFixed(2), sg < 0 ? "early" : "late", "add " + add.k, 0, n, add.m]); } }
   function boundBy(i, sg, half, floor) {
     const plan = (q(Object.assign({}, r, { offsets: offs }), { every: 1 }).path || []), off = q(Object.assign({}, r, { presses: shifted(i, sg * (half + 2)), offsets: offs }), { every: 1 });
     if (ENV.KNOBDBG) console.error(" off", off.ok, off.dieCol, (off.path || []).length, "plan", plan.length, "from", val(i));
@@ -2566,7 +2569,10 @@ function tuneWindows(key, r, LC, targetMs, speed = 1) {
     const seen = new Set();
     for (const [x, y] of off.path) { if (x < val(i) - 0.5 || near(x, y)) continue;
       const c = Math.floor(x), row = Math.floor(y); if (c < 2 || c > W - 3) continue;
-      for (const [cr, ch] of [[row, at(c, row - 1) === "#" ? "^" : at(c, row + 1) === "#" ? "v" : null], [row - 1, at(c, row - 2) === "#" ? "^" : null], [row + 1, at(c, row + 2) === "#" ? "v" : null]]) {
+      // a cube's early run that is never on a surface away from the plan (a held jump from the step before, landing where the
+      // planned one does): a small saw in the air on its arc, a cell clear of the plan's own path
+      const air = r.mode === "cube" && !near(x, y, 1.1) && ![-1, 0, 1].some(dc => [-1, 0, 1].some(dr => /[#\/7r\\]/.test(at(c + dc, row + dr)))) ? "q" : null;
+      for (const [cr, ch] of [[row, at(c, row - 1) === "#" ? "^" : at(c, row + 1) === "#" ? "v" : air], [row - 1, at(c, row - 2) === "#" ? "^" : null], [row + 1, at(c, row + 2) === "#" ? "v" : null]]) {
         if (!ch || at(c, cr) !== "." || seen.has(c + "," + cr)) continue; seen.add(c + "," + cr);
         const map = r.map.slice(), li = H - 1 - cr; map[li] = map[li].slice(0, c) + ch + map[li].slice(c + 1);
         // off the grid by up to half a block, as the knob nudges hazards (a whole cell is ~23 ticks: too coarse alone)
