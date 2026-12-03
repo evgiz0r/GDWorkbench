@@ -16,8 +16,10 @@ function check(level) {
   if (!faces.length) return { flat: [], near3d: 0 };
   const near = new Set(faces.map(o => Math.floor(o.x / 90) + "," + Math.floor(o.y / 90)));
   const is3d = h => { const c = Math.floor(h.x / 90), r = Math.floor(h.y / 90); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (near.has((c + a) + "," + (r + b))) return true; return false; };
-  const sweep = new Set(O.filter(o => (o.id === 1889 || o.id === 87) && /^0a1a0\.(35|45)a0a0$/.test(hsvOf(o))).map(o => Math.round(o.x) + "," + Math.round(o.y)));
-  const has = h => { for (const d of [7, 14]) for (const k of [d / 3, (2 * d) / 3]) for (let e = -2; e <= 2; e++) for (let f = -2; f <= 2; f++) if (sweep.has(Math.round(h.x + k + e) + "," + Math.round(h.y + k + f))) return true; return false; };
+  // the depth sweep since 2026-12-03 (spikedesign.js prismFaces / discFaces): solid side faces (693 triangles, a 211 band,
+  // a 87 back disc) darkened to 0.35 / 0.55 / 0.8, centred up-right of the hazard within its depth
+  const sweep = O.filter(o => (o.id === 693 || o.id === 211 || o.id === 87) && /^0a1a0\.(35|55|8)a0a0$/.test(hsvOf(o)));
+  const has = h => sweep.some(o => o.x - h.x >= -6 && Math.hypot(o.x - h.x, o.y - h.y) <= 36);
   const H = O.filter(o => SPK.kindOf(o.id) && is3d(o)), flat = H.filter(h => !has(h)).map(h => ({ x: h.x, y: h.y, id: h.id }));
   return { flat, near3d: H.length };
 }
