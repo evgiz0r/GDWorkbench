@@ -41,8 +41,9 @@ button.on{background:var(--lime);color:#10200a;border-color:var(--lime);font-wei
 .ed{margin-top:14px;background:var(--panel);border-radius:10px;padding:10px 12px}
 .ed>summary,.more>summary{cursor:pointer;font-weight:800;font-size:16px;transition:filter .12s}
 .ed>summary:hover,.more>summary:hover{filter:brightness(1.3)}
-.more{margin-top:8px}.more>summary{font-weight:500;font-size:14px;color:var(--dim)}
-#mapc{display:block;width:100%;height:230px;margin-top:10px;background:#0f1b2b;border-radius:8px;touch-action:none;cursor:grab}
+.more{margin-top:8px}
+.tools{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.tools button{border:0;border-radius:0;border-right:1px solid var(--line)}.tools button:last-child{border-right:0}.more>summary{font-weight:500;font-size:14px;color:var(--dim)}
+#mapc{display:block;width:100%;height:260px;margin-top:10px;background:#0f1b2b;border-radius:8px;touch-action:none;cursor:grab}
 select{font:500 15px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;cursor:pointer;transition:filter .12s,box-shadow .12s}
 select:hover{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(155,226,45,.18)}
 #edMsg{white-space:normal;margin-left:auto;text-align:right}
@@ -65,9 +66,9 @@ select:hover{filter:brightness(1.25);box-shadow:0 0 0 3px rgba(155,226,45,.18)}
   <div class="row scrub"><input type="range" id="scrub" min="-6" max="320" step="0.1" value="-6" aria-label="Scrub through the run"><span class="status" id="tpos">0.0 s</span></div>
   <details class="ed" id="ed" open><summary>Edit layout</summary>
     <canvas id="mapc"></canvas>
-    <div class="row"><select id="edKind" aria-label="Obstacle to add"></select><button id="edAdd">Add</button><button id="edDel">Delete</button><button id="edCheck">Check run</button>
-      <span class="status" id="edMsg">Drag an obstacle to move it · drag empty space to scroll · double-click to play from there</span></div>
-    <details class="more"><summary>More</summary><div class="row"><button id="edReset">Reset to generated</button><button id="edCopy">Copy layout</button></div></details>
+    <div class="row"><div class="tools" role="group" aria-label="Editor tool"><button data-t="move">Move</button><button data-t="block" class="on">Block</button><button data-t="spike">Spike</button><button data-t="orb">Orb</button><button data-t="erase">Erase</button></div><button id="edCheck">Check run</button>
+      <span class="status" id="edMsg">Click the grid to place · click again or right-click to remove · drag to paint · wheel scrolls</span></div>
+    <details class="more"><summary>More</summary><div class="row"><select id="edKind" aria-label="Obstacle to add"></select><button id="edAdd">Add</button><button id="edDel">Delete</button></div><div class="row"><button id="edClear">Clear grid</button><button id="edReset">Reset to generated</button><button id="edCopy">Copy layout</button></div></details>
   </details>
   <div class="notes">
     <div class="note"><b>1 · Ball hike</b><p>The run's sides are snow banks. A tap flips gravity and the ball hikes across and rolls up the other bank, around bars and hikers that stick out from one side. Cones in the middle say: not now.</p></div>
@@ -142,6 +143,21 @@ for(let u=240;u<312;u+=4.5+rnd()*2.5){if(Math.abs(pathK(u)-cR(u))>1.3)continue;c
 OB.sort((a,b)=>a.u-b.u);
 const OB0=JSON.stringify(OB),LKEY='snowGames.layout.v4';let edited=false;
 try{const sv=JSON.parse(localStorage.getItem(LKEY)||'null');if(Array.isArray(sv)&&sv.length){OB.length=0;OB.push(...sv);edited=true}}catch(e){}
+// grid cells placed in the editor: {c: block column, r: row, t: block | spike | orb}. Ball and wave: 8 rows across the run.
+// Robot and skier: rows are heights above the track (side view).
+const CELLS=[],LKEY5='snowGames.layout.v5',LROWS=8,HROWS=7;let CIX=new Map(),ALL=[];
+try{const sv=JSON.parse(localStorage.getItem(LKEY5)||'null');if(sv&&Array.isArray(sv.ob)){OB.length=0;OB.push(...sv.ob);CELLS.push(...(sv.cells||[]));edited=true}}catch(e){}
+const laneMode=m=>m==='ball'||m==='wave';
+function cMode(c){for(let i=EV.length-1;i>=0;i--)if(c+.5>=EV[i].u0)return EV[i].mode;return EV[0].mode}
+function cellsNear(u,r){const out=[];for(let c=Math.floor(u-r);c<=Math.floor(u+r);c++){const a=CIX.get(c);if(a)out.push(...a)}return out}
+function reindex(){CIX=new Map();for(const q of CELLS){if(!CIX.has(q.c))CIX.set(q.c,[]);CIX.get(q.c).push(q)}
+ // runs of solid columns in the robot / skier events become obstacles the bots know about
+ const V=[];const cols=[...CIX.keys()].filter(c=>!laneMode(cMode(c))).sort((a,b)=>a-b);
+ for(const c of cols){let ht=0;const at=r=>CIX.get(c).find(q=>q.r===r&&q.t!=='orb'); // the stack standing on the ground: floating pieces can be passed under
+  for(let r=0;r<HROWS;r++){const q=at(r);if(!q)break;ht=q.t==='spike'?r+.7:r+1;if(q.t==='spike')break}if(!ht)continue;
+  const m=cMode(c),l=V[V.length-1];if(l&&l.m===m&&l.c1===c-1){l.c1=c;l.ht=Math.max(l.ht,ht);l.u=(l.c0+l.c1+1)/2;l.len=l.c1-l.c0+1}else V.push({kind:'cell',m,c0:c,c1:c,u:c+.5,len:1,ht})}
+ ALL=[...OB,...V].sort((a,b)=>(a.u-(a.len||0)/2)-(b.u-(b.len||0)/2))}
+reindex();
 // scenery: pines and rocks off the run (near side small: never in front of the path, DEPTH3D rule 11)
 const SC=[];
 for(let u=-10;u<END+45;u+=1.3+rnd()*2){const far=rnd()<.7;const v=far?hi(u)+1.4+rnd()*6:lo(u)-1.3-rnd()*3;SC.push({kind:rnd()<.85?'pine':'rock',u,v,s:far?.8+rnd()*1.2:.5+rnd()*.4})}
@@ -149,35 +165,51 @@ const MT=[[.05,'#c9d9ea'],[.12,'#a9c1da'],[.22,'#8eaacb']].map(([par,c],i)=>{con
 const FL=Array.from({length:70},()=>({x:rnd(),y:rnd(),r:.6+rnd()*1.6,s:.03+rnd()*.06}));
 
 // ---- the run (plain 2D, 240 steps a second)
-const st={};let auto=true,attempts=1,hold=false,evI=0,flash=0,boom=[],flames=[],trail=[],done=0,scrubbing=false,paused=false;
+const st={};let mapSnap=true,auto=true,attempts=1,hold=false,evI=0,flash=0,boom=[],flames=[],trail=[],done=0,scrubbing=false,paused=false;
 function evAt(u){for(let i=EV.length-1;i>=0;i--)if(u>=EV[i].u0)return i;return 0}
 function start(i){evI=i;const e=EV[i];Object.assign(st,{u:i?e.u0+.5:-6,y:i===2?.5:0,vy:0,g:1,air:false,hj:0,hv:0,h:0,boost:0,boostT:0,ang:0,mode:e.mode,dead:0,wd:1,need:0,dir:1,slide:0,v:0,hCam:0});
  st.fi=FLIPS.findIndex(f=>f>=st.u);if(st.fi<0)st.fi=FLIPS.length;trail=[];done=0;place()}
 
 function place(){const m=st.mode;if(m==='ball'||m==='wave'){st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v)}else if(m==='robot')st.v=pathR(st.u);else{st.v=pathK(st.u);st.h=surf(st.u,st.v)+st.hj}}
 start(0);
-const robotOb=o=>(o.kind==='ice'&&o.m==='robot')||o.kind==='barrier'||o.kind==='plat'||o.kind==='tower';
-function nextOb(pred,back){for(const o of OB)if(pred(o)&&(o.u+(o.len||0)/2)-st.u>-(back||.4))return o;return null}
+let orbs=[];function orbHit(q){orbs.push({q,l:.4})}
+const robotOb=o=>(o.kind==='cell'&&o.m==='robot')||(o.kind==='ice'&&o.m==='robot')||o.kind==='barrier'||o.kind==='plat'||o.kind==='tower';
+function nextOb(pred,back){for(const o of ALL)if(pred(o)&&(o.u+(o.len||0)/2)-st.u>-(back||.4))return o;return null}
 function bot(){ // the planned presses
  const m=st.mode;
  if(m==='ball'){if(st.air)return false;const side=st.y<.5?0:1;let thr=null; // hike when a bar on my side comes, unless cones are in the way
   for(const o of OB)if((o.kind==='bar'||o.kind==='hikers')&&o.side===side&&o.u-st.u>-.6){thr=o;break}
-  if(!thr||thr.u-st.u>4.6)return false;for(const o of OB)if(o.kind==='cones'&&o.u>st.u-.6&&o.u<st.u+4.3)return false;return 'tap'}
+  let tu=thr?thr.u:1e9;for(const q of cellsNear(st.u+2.5,3.2)){const yc=(q.r+.5)/LROWS,u=q.c+.5;if(q.t==='orb'||cMode(q.c)!=='ball'||u-st.u<-.6)continue;if(Math.abs(yc-side)<.2)tu=Math.min(tu,u)}
+  if(tu-st.u>4.6)return false;for(const o of OB)if(o.kind==='cones'&&o.u>st.u-.6&&o.u<st.u+4.3)return false;
+  for(const q of cellsNear(st.u+1.9,2.5)){const yc=(q.r+.5)/LROWS,u=q.c+.5;if(q.t!=='orb'&&cMode(q.c)==='ball'&&yc>.2&&yc<.8&&u>st.u-.6&&u<st.u+4.3)return false}return 'tap'}
  if(m==='robot'){if(st.air)return st.boost>0&&st.boostT<st.need;
   const o=nextOb(o=>robotOb(o)&&o.ht>st.h+.05);if(!o)return false;
   const d=(o.u-o.len/2)-(st.u+.4),need=o.ht-st.h;let dd,hl;
-  if(need<=1.1){dd=1.2;hl=.04}else if(need<=2){dd=1.5;hl=.12}else if(need<=2.6){dd=1.9;hl=.22}else{dd=1.8;hl=.28}
+  if(need<=1.1){dd=1.2;hl=.04}else if(need<=2){dd=1.5;hl=.12}else if(need<=2.6){dd=1.9;hl=.22}else{dd=2.5;hl=.28}
   if(d>0&&d<dd){st.need=hl;return true}return false}
  if(m==='wave'){{const c=OB.find(o=>o.kind==='chute'&&st.u>=o.u0-.1&&st.u<o.u1);if(c){const n=c.sh.find(q=>c.u0+q.du+.4>st.u);return !!(n&&c.u0+n.du-st.u<3&&!n.top)}} // ride the rail away from the next spike
   let wl=.1,wh=.9;const o=nextOb(o=>o.kind==='gate'||o.kind==='chute',.3);
   if(o&&o.u-st.u<3.6){if(o.kind==='gate'){wl=o.gy-o.gw/2+.1;wh=o.gy+o.gw/2-.1}else{wl=o.a+.06;wh=o.a+o.w-.06}}
+  for(let c=Math.floor(st.u-.3);c<st.u+3.6;c++){const g=waveGap(c);if(g&&(!o||c+.5<o.u)){wl=g[0];wh=g[1];break}}
   if(st.y<=wl)st.wd=1;else if(st.y>=wh)st.wd=-1;return st.wd>0}
- if(m==='kick'){if(st.air)return false;const o=nextOb(o=>o.kind==='ice'&&o.m==='kick');if(!o)return false;const d=(o.u-o.len/2)-(st.u+.4);return d>0&&d<(o.len>1.5?.7:1.1)}
+ if(m==='kick'){if(st.air)return false;const o=nextOb(o=>(o.kind==='ice'||o.kind==='cell')&&o.m==='kick'&&o.ht>st.hj+.05);if(!o)return false;const d=(o.u-o.len/2)-(st.u+.4);return d>0&&d<(o.len>1.5?.7:1.1)}
  return false}
 let tapQ=false,prevHold=false;
-function die(o){if(st.dead)return;(window.__d=window.__d||[]).push([+st.u.toFixed(2),+st.y.toFixed(2),+st.h.toFixed(2),o&&o.kind,o&&+o.u.toFixed(2)]);st.dead=.9;
+function die(o){if(st.dead)return;(window.__d=window.__d||[]).push([+st.u.toFixed(2),+st.y.toFixed(2),+st.h.toFixed(2),o&&(o.kind||o.t),o&&+(o.u??o.c).toFixed(2)]);st.dead=.9;
  const [x,y]=P(st.u,st.v,st.h+.4);for(let k=0;k<26;k++){const a=rnd()*6.28,s=60+rnd()*220;boom.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,l:.8})}}
-function floorR(){let f=0;for(const o of OB)if(o.kind==='plat'&&Math.abs(o.u-st.u)<o.len/2+.3&&st.h>=o.ht-.25)f=Math.max(f,o.ht);return f}
+function floorR(){let f=cellFloor(st.h);for(const o of OB)if(o.kind==='plat'&&Math.abs(o.u-st.u)<o.len/2+.3&&st.h>=o.ht-.25)f=Math.max(f,o.ht);return f}
+// grid cells in the robot / skier events: blocks are solid (land on top, a side hit kills, a head hit bumps), spikes kill, orbs jump you in the air
+function cellFloor(hh){let f=0;for(const q of cellsNear(st.u,1.3))if(q.t==='block'&&!laneMode(cMode(q.c))&&Math.abs(q.c+.5-st.u)<.8&&hh>=q.r+1-.25)f=Math.max(f,q.r+1);return f}
+function cellHit(hh,setH){for(const q of cellsNear(st.u,1.3)){if(laneMode(cMode(q.c)))continue;const du=Math.abs(q.c+.5-st.u);
+ if(q.t==='block'&&du<.8&&hh<q.r+1-.25&&hh+.85>q.r){if(st.hv>0&&hh<q.r){setH(q.r-.86);st.hv=0;st.boost=0;continue}die(q);return}
+ if(q.t==='spike'&&du<.45&&hh<q.r+.65&&hh+.85>q.r+.1){die(q);return}}}
+function orbAt(hh){for(const q of cellsNear(st.u,1.3))if(q.t==='orb'&&!laneMode(cMode(q.c))&&Math.abs(q.c+.5-st.u)<.7&&Math.abs(hh+.45-(q.r+.5))<.85)return q;return null}
+// ball / wave cells: anything but an orb kills on touch
+function laneHit(pad){for(const q of cellsNear(st.u,1.3)){if(q.t==='orb'||!laneMode(cMode(q.c)))continue;if(Math.abs(q.c+.5-st.u)<.55&&Math.abs(st.y-(q.r+.5)/LROWS)<.5/LROWS+pad){die(q);return}}}
+// the widest free run of rows in a wave column (the bot aims for it), or null if the column is empty
+function waveGap(c){const a=CIX.get(c);if(!a||cMode(c)!=='wave')return null;const occ=new Array(LROWS).fill(false);let any=false;for(const q of a)if(q.t!=='orb'){occ[q.r]=true;any=true}if(!any)return null;
+ let best=null,s0=-1;for(let r=0;r<=LROWS;r++){if(r<LROWS&&!occ[r]){if(s0<0)s0=r}else if(s0>=0){if(!best||r-s0>best[1]-best[0])best=[s0,r];s0=-1}}
+ return best?[best[0]/LROWS+.07,best[1]/LROWS-.07]:null}
 function step(dt){
  if(st.dead){st.dead-=dt;if(st.dead<=0){attempts++;start(evI)}return}
  let press;
@@ -187,16 +219,18 @@ function step(dt){
  const i=evAt(st.u);if(i!==evI){evI=i;const e=EV[i];st.mode=e.mode;st.air=false;st.hv=0;st.hj=0;st.boost=0;st.ang=0;flash=.25;if(e.mode==='robot')st.h=0}
  if(st.u>=END){done+=dt;if(done>1.6){attempts=1;start(auto?0:3)}return}
  const m=st.mode;
- if(m==='ball'){ballStep(st,edge);st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);st.ang+=dt*(SPEED/.46);
+ if(m==='ball'){let fl=edge;if(edge&&st.air)for(const q of cellsNear(st.u,1.3))if(q.t==='orb'&&cMode(q.c)==='ball'&&Math.abs(q.c+.5-st.u)<.6&&Math.abs(st.y-(q.r+.5)/LROWS)<.17){st.g*=-1;fl=false;orbHit(q);break}
+  ballStep(st,fl);st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);st.ang+=dt*(SPEED/.46);laneHit(.04);
   for(const o of OB){if(Math.abs(o.u-st.u)>.6)continue;
    if(o.kind==='bar'||o.kind==='hikers'){const e=o.ext+.06;if(o.side===0?st.y<e:st.y>1-e)die(o)}
    if(o.kind==='cones'&&Math.abs(st.y-.5)<.2)die(o)}}
  if(m==='robot'){st.v=pathR(st.u);
-  if(edge&&!st.air){st.air=true;st.hv=14;st.boost=1;st.boostT=0}
+  if(edge&&!st.air){st.air=true;st.hv=14;st.boost=1;st.boostT=0}else if(edge){const q=orbAt(st.h);if(q){st.hv=14;st.boost=0;orbHit(q)}}
   if(st.air){if(press&&st.boost>0&&st.boostT<.28){st.boostT+=dt;st.hv-=10*dt;if(rnd()<.6)flames.push({u:st.u-.35,v:st.v,h:st.h+.1,vu:-3-rnd()*3,vh:-4-rnd()*4,l:.35})}else{st.boost=0;st.hv-=60*dt}
    st.h+=st.hv*dt;st.ang+=dt*12.6;const f=floorR();if(st.h<=f&&st.hv<=0){st.h=f;st.hv=0;st.air=false;st.ang=Math.round(st.ang/(Math.PI/2))*(Math.PI/2)}}
   else if(st.h>floorR()+.01){st.air=true;st.hv=0;st.boost=0}
-  for(const o of OB)if(robotOb(o)&&Math.abs(o.u-st.u)<o.len/2+.35&&st.h<o.ht-(o.kind==='plat'?.25:.05))die(o)}
+  for(const o of OB)if(robotOb(o)&&Math.abs(o.u-st.u)<o.len/2+.35&&st.h<o.ht-(o.kind==='plat'?.25:.05))die(o);
+  cellHit(st.h,v=>st.h=v)}
  if(m==='wave'){st.y=clamp(st.y+(press?2.4:-2.4)*dt,0,1);st.dir=press?1:-1;st.slide=0;
   for(const o of OB){
    if(o.kind==='gate'&&Math.abs(o.u-st.u)<.3&&(st.y<o.gy-o.gw/2+.05||st.y>o.gy+o.gw/2-.05))die(o);
@@ -204,14 +238,17 @@ function step(dt){
     if(st.u>=o.u0+.25&&st.u<=o.u1){const f=fC(o,st.u);if(st.y<f-.03||st.y>f+o.w+.03)die(o); // outside the chute: no way round
      if(st.y<f){st.y=f;st.slide=1}if(st.y>f+o.w){st.y=f+o.w;st.slide=1}
      for(const q of o.sh)if(Math.abs(o.u0+q.du-st.u)<.35&&(q.top?st.y>f+o.w-.17:st.y<f+.17))die(o)}}}
-  st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);trail.push([st.u,st.v,st.h]);if(trail.length>60)trail.shift()}
+  laneHit(.02);st.v=laneV(st.u,st.y);st.h=surf(st.u,st.v);trail.push([st.u,st.v,st.h]);if(trail.length>60)trail.shift()}
  if(m==='kick'){st.v=pathK(st.u);
-  if(edge&&!st.air){st.air=true;st.hv=14}
-  if(st.air){st.hv-=55*dt;st.hj+=st.hv*dt;st.ang+=dt*10;if(st.hj<=0){st.hj=0;st.hv=0;st.air=false;st.ang=Math.round(st.ang/(Math.PI/2))*(Math.PI/2)}}
+  if(edge&&!st.air){st.air=true;st.hv=14}else if(edge){const q=orbAt(st.hj);if(q){st.hv=14;orbHit(q)}}
+  const fk=cellFloor(st.hj);
+  if(st.air){st.hv-=55*dt;st.hj+=st.hv*dt;st.ang+=dt*10;if(st.hj<=fk&&st.hv<=0){st.hj=fk;st.hv=0;st.air=false;st.ang=Math.round(st.ang/(Math.PI/2))*(Math.PI/2)}}
+  else if(st.hj>fk+.01){st.air=true;st.hv=0}
+  cellHit(st.hj,v=>st.hj=v);
   st.h=surf(st.u,st.v)+st.hj;
   for(const o of OB)if(o.kind==='ice'&&o.m==='kick'&&Math.abs(o.u-st.u)<o.len/2+.4&&st.hj<o.ht-.05)die(o)}
 }
-function seek(u){const a=auto;auto=true;start(evAt(Math.max(0,u)));let n=0;while(st.u<u&&!st.dead&&n<300000){step(DT);n++}auto=a;flames=[];boom=[];hold=false;prevHold=false;if(st.dead)start(evI)}
+function seek(u){const a=auto;auto=true;start(evAt(Math.max(0,u)));let n=0;while(st.u<u&&!st.dead&&n<300000){step(DT);n++}auto=a;flames=[];boom=[];hold=false;prevHold=false;if(st.dead)start(evI);mapSnap=true}
 
 // ---- drawing
 function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke()}}
@@ -242,6 +279,20 @@ function wall(u0,v0,u1,v1,ht,fill,stroke){const h0=surf(u0,v0),h1=surf(u1,v1);po
 function arch(e,u){const col=e.col;const L=lo(u)-.4,R=hi(u)+.4;for(const vv of[L,R])box(u,vv,surf(u,vv),.3,.3,3.4,'#e9f1f8','#8fa6bf',col);
  poly([P(u-.15,L,3.4),P(u-.15,R,3.4),P(u-.15,R,3.9),P(u-.15,L,3.9)],col);
  ctx.fillStyle='#fff';ctx.font='800 '+Math.round(.42*S)+'px Archivo,sans-serif';const[x,y]=P(u-.15,cR(u),3.5);ctx.textAlign='center';ctx.fillText(e.name.toUpperCase(),x,y);ctx.textAlign='left'}
+function iceSpike(u,v,h,w,ht){poly([P(u-w,v,h),P(u+w,v,h),P(u,v,h+ht)],'#d8f3ff','#3a8fd0',1.5);poly([P(u,v,h),P(u+w,v,h),P(u,v,h+ht)],'rgba(58,143,208,.25)')}
+function orb3d(u,v,h,q){const[x,y]=P(u,v,h),r=.32*S;const pl=orbs.find(o=>o.q===q),k=pl?1+pl.l*1.5:1;
+ ctx.beginPath();ctx.arc(x,y,r*1.6*k,0,6.28);ctx.fillStyle='rgba(255,220,60,.25)';ctx.fill();
+ ctx.beginPath();ctx.arc(x,y,r,0,6.28);ctx.fillStyle='#ffd23c';ctx.fill();ctx.lineWidth=.08*S;ctx.strokeStyle='#b07d00';ctx.stroke();
+ ctx.beginPath();ctx.arc(x,y,r*.5,0,6.28);ctx.fillStyle='#fff6c4';ctx.fill()}
+function cell3d(q,add,boxKeys){const m=cMode(q.c),u=q.c+.5;
+ if(laneMode(m)){const v=laneV(u,(q.r+.5)/LROWS),cw=(2*hw(u)-.8)/LROWS,h=surf(u,v);
+  if(q.t==='block')add(u,v-cw/2,()=>{shadow(u,v,h,.5);box(u,v,h,.9,cw*.95,.9,'#ffffff','#7c95b3','#b9cde3')},.02);
+  if(q.t==='spike')add(u,v,()=>{shadow(u,v,h,.35);iceSpike(u,v,h,.3,.8)});
+  if(q.t==='orb')add(u,v,()=>{shadow(u,v,h,.3);orb3d(u,v,h+.55,q)},.03);return}
+ const v=m==='robot'?pathR(u):pathK(u),h=(m==='robot'?0:surf(u,v))+q.r;
+ if(q.t==='block'){const dv=2.2;boxKeys.push({o:{u,len:1,ht:h+1},k:baseY(u,v-dv/2)+.02});add(u,v-dv/2,()=>{if(!q.r)shadow(u,v,h,.7);box(u,v,h,1,dv,1,'#ffffff','#7c95b3','#b9cde3')},.02)}
+ if(q.t==='spike')add(u,v,()=>{for(const dv of[-.7,0,.7])iceSpike(u,v+dv,h,.3,.8)});
+ if(q.t==='orb')add(u,v,()=>orb3d(u,v,h+.5,q),.03)}
 function player(){const m=st.mode,gh=m==='robot'?floorR():surf(st.u,st.v);
  shadow(st.u,st.v,gh,.45);
  const[x,y]=P(st.u,st.v,st.h);
@@ -306,12 +357,14 @@ function draw(){
     add(u,v,()=>{for(const k of[-.22,0,.22]){const b=surf(u+k,v);poly([P(u+k-.12,v,b),P(u+k+.12,v,b),P(u+k,v+dv*.4,b+.5)],'#d8f3ff','#3a8fd0',1.5)}},q.top?-.01:.01)}
    for(let u=o.u0;u<o.u1-.01;u+=.7){const u2=Math.min(o.u1,u+.7);for(const off of[0,o.w]){const va=laneV(u,fC(o,u)+off),vb=laneV(u2,fC(o,u2)+off);
    add((u+u2)/2,(va+vb)/2,()=>{wall(u,va,u2,vb,.55,'rgba(150,215,255,.55)','#3a8fd0');const p=P(u,va,surf(u,va)+.55);ctx.fillStyle='#2c6fd6';ctx.fillRect(p[0]-1.5,p[1],3,.55*S*.8)},off?-.01:.01)}}}}
+ for(let c=Math.floor(camU-26);c<camU+40;c++){const a=CIX.get(c);if(a)for(const q of a)cell3d(q,add,boxKeys)}
  for(const e of EV.slice(1)){if(e.u0>camU-26&&e.u0<camU+40)add(e.u0,cR(e.u0),()=>arch(e,e.u0))}
  // anything standing on or flying over a box is drawn after it (a box's sort key is its near edge, which beat the player on top)
  {let k=baseY(st.u,st.v)+.005;for(const b of boxKeys){const o=b.o;if(Math.abs(o.u-st.u)<o.len/2+.6&&st.h>=o.ht-.3)k=Math.max(k,b.k+.01)}
   items.push({u:st.u,v:st.v,b:k,f:()=>{if(!st.dead)player()}});}
  items.sort((a,b)=>a.b-b.b).forEach(i=>{S=S0*fac(i.u,i.v);i.f()});S=S0;
  // flames, crash bits, snow
+ orbs=orbs.filter(o=>(o.l-=1/60)>0);
  flames=flames.filter(f=>(f.l-=1/60)>0);for(const f of flames){f.u+=f.vu/60;f.h+=f.vh/60;const[x,y]=P(f.u,f.v,f.h);ctx.beginPath();ctx.arc(x,y,(.1+f.l*.5)*S,0,6.28);ctx.fillStyle=`rgba(255,${120+f.l*350|0},40,${f.l*2})`;ctx.fill()}
  boom=boom.filter(b=>(b.l-=1/60)>0);for(const b of boom){b.x+=b.vx/60;b.y+=b.vy/60;b.vy+=6;ctx.fillStyle=EV[evI].col;ctx.globalAlpha=Math.min(1,b.l*1.6);ctx.fillRect(b.x-4,b.y-4,8,8);ctx.globalAlpha=1}
  ctx.fillStyle='rgba(255,255,255,.85)';for(const f of FL){f.y+=f.s/60;f.x-=f.s/120;if(f.y>1)f.y=0;if(f.x<0)f.x=1;ctx.beginPath();ctx.arc(f.x*W,f.y*H,f.r,0,6.28);ctx.fill()}
@@ -347,70 +400,115 @@ function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;
  statusEl.textContent=(paused?'Paused · ':'')+(auto?'Watching':'You play')+' · '+EV[evI].name+' · attempt '+attempts;
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-// ---- the layout editor: a top view, u across, the run's width up (far side at the top)
+// ---- the layout editor: a grid over the run. Ball and wave: a top view (far bank at the top, 8 rows across).
+// Robot and skier: a side view (height up, 7 rows). One column = one block.
 const mc=document.getElementById('mapc'),mx=mc.getContext('2d'),edMsg=document.getElementById('edMsg'),edKind=document.getElementById('edKind'),edEl=document.getElementById('ed');
 try{const f=localStorage.getItem('snowGames.edOpen');if(f!==null)edEl.open=f==='1'}catch(e){}
 edEl.addEventListener('toggle',()=>{try{localStorage.setItem('snowGames.edOpen',edEl.open?'1':'0')}catch(e){}});
-let mW=0,mH=0,mU0=-8,mSpan=60,sel=null,drag=null,panT=-1e9,deaths=[];
+let mW=0,mH=0,mU0=-8,mSpan=40,sel=null,drag=null,panT=-1e9,deaths=[],tool='block',hov=null;
+const toolsEl=document.querySelector('.tools');
+function setTool(t){tool=t;for(const b of toolsEl.children)b.classList.toggle('on',b.dataset.t===t);mc.style.cursor=t==='move'?'grab':'crosshair';try{localStorage.setItem('snowGames.tool',t)}catch(e){}}
+toolsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
+try{const t=localStorage.getItem('snowGames.tool');if(t)setTool(t);else setTool('block')}catch(e){setTool('block')}
 const KINDS={ball:[['bar','bar from a bank'],['hikers','hikers on a bank'],['cones','cones in the middle']],robot:[['ice','ice block'],['barrier','barrier'],['plat','platform'],['tower','tower']],
  wave:[['gate','gate'],['chute','chute']],kick:[['ice','ice block']]};
 function fillKinds(){const e=EV[evAt(mU0+mSpan/2)];const ks=KINDS[e.mode];if(edKind.dataset.ev===e.key)return;edKind.dataset.ev=e.key;edKind.innerHTML=ks.map(k=>`<option value="${k[0]}">${e.name}: ${k[1]}</option>`).join('')}
 const yOfV=(u,v)=>(v-lo(u)-.4)/(2*hw(u)-.8);
 const mxU=u=>(u-mU0)/mSpan*mW,myY=y=>mH*(.88-y*.76),uOfX=x=>mU0+x/mW*mSpan,yOfY=y=>(.88-y/mH)/.76;
-function pathY(o){return yOfV(o.u,o.m==='kick'?pathK(o.u):pathR(o.u))}
+const myH=h=>mH*(.88-h/HROWS*.76),hOfY=y=>(.88-y/mH)/.76*HROWS;
+const sideView=u=>!laneMode(EV[evAt(u)].mode);
 function boxOf(o){const x=mxU(o.u);
  if(o.kind==='bar'||o.kind==='hikers'){const a=o.side?1-o.ext:0,b=o.side?1:o.ext;return[x-6,myY(b),12,myY(a)-myY(b)]}
  if(o.kind==='cones')return[x-7,myY(.68),14,myY(.32)-myY(.68)];
  if(o.kind==='gate')return[x-6,myY(1),12,myY(0)-myY(1)];
  if(o.kind==='chute'){const x1=mxU(o.u1);return[x,myY(Math.max(o.a,fC(o,o.u1))+o.w),x1-x,myY(Math.min(o.a,fC(o,o.u1)))-myY(Math.max(o.a,fC(o,o.u1))+o.w)]}
- const w=Math.max(8,o.len/mSpan*mW),y=myY(pathY(o)),hh=6+o.ht*5;return[x-w/2,y-hh/2,w,hh]}
+ const w=Math.max(8,o.len/mSpan*mW);return[x-w/2,myH(o.ht),w,myH(0)-myH(o.ht)]}
+function cellRect(c,r){const x0=mxU(c),x1=mxU(c+1);if(sideView(c+.5))return[x0,myH(r+1),x1-x0,myH(r)-myH(r+1)];return[x0,myY((r+1)/LROWS),x1-x0,myY(r/LROWS)-myY((r+1)/LROWS)]}
+function cellAt(x,y){const u=uOfX(x),c=Math.floor(u);if(c<0||c>=END)return null;
+ if(sideView(c+.5)){const h=hOfY(y);if(h<0||h>=HROWS)return null;return{c,r:Math.floor(h)}}
+ const yy=yOfY(y);if(yy<0||yy>=1)return null;return{c,r:Math.floor(yy*LROWS)}}
 const COL={bar:'#c08a55',hikers:'#e0393e',cones:'#ff7a1a',ice:'#bfeefa',barrier:'#e0393e',plat:'#a9bfd8',tower:'#ff5a60',gate:'#ff9a2e',chute:'#6fc3ff'};
+function drawCellMap(q,ghost){const[x,y,w,h]=cellRect(q.c,q.r);mx.globalAlpha=ghost?.45:1;
+ if(q.t==='block'){mx.fillStyle='#dfeaf6';mx.fillRect(x+1,y+1,w-2,h-2);mx.fillStyle='#7c95b3';mx.fillRect(x+1,y+h-4,w-2,3)}
+ if(q.t==='spike'){mx.beginPath();mx.moveTo(x+2,y+h-1);mx.lineTo(x+w-2,y+h-1);mx.lineTo(x+w/2,y+2);mx.closePath();mx.fillStyle='#d8f3ff';mx.fill();mx.strokeStyle='#3a8fd0';mx.lineWidth=1.5;mx.stroke()}
+ if(q.t==='orb'){mx.beginPath();mx.arc(x+w/2,y+h/2,Math.min(w,h)*.36,0,6.28);mx.fillStyle='#ffd23c';mx.fill();mx.strokeStyle='#b07d00';mx.lineWidth=1.5;mx.stroke()}
+ if(q.t==='erase'){mx.strokeStyle='#ff6b6b';mx.lineWidth=2;mx.strokeRect(x+1,y+1,w-2,h-2)}
+ mx.globalAlpha=1}
+function stMapY(){return st.mode==='robot'?myH(st.h):st.mode==='kick'?myH(st.hj):myY(st.y)}
 function drawMap(){const r=mc.getBoundingClientRect();if(r.width<10)return;const d=Math.min(2,devicePixelRatio||1);
  if(mW!==r.width||mH!==r.height){mW=r.width;mH=r.height;mc.width=mW*d;mc.height=mH*d}mx.setTransform(d,0,0,d,0,0);
- if(!drag&&!paused&&performance.now()-panT>2500)mU0+=(st.u-mSpan*.3-mU0)*.15;
+ if(mapSnap){mU0=st.u-mSpan*.3;mapSnap=false} // a seek or Check run puts the map on the player
+ else if(!drag&&!hov&&!paused&&performance.now()-panT>2500)mU0+=(st.u-mSpan*.3-mU0)*.15; // follows the player unless you are working on the map
  mx.fillStyle='#0f1b2b';mx.fillRect(0,0,mW,mH);
- for(const e of EV){const a=mxU(e.u0),b=mxU(e.u1);if(b<0||a>mW)continue;mx.fillStyle=e.col+'22';mx.fillRect(a,0,b-a,mH);mx.fillStyle=e.col;mx.font='800 12px Archivo,sans-serif';mx.fillText(e.name.toUpperCase(),Math.max(a,0)+6,14)}
- mx.strokeStyle='#5b7393';mx.lineWidth=1;for(const y of[0,1]){mx.beginPath();mx.moveTo(0,myY(y));mx.lineTo(mW,myY(y));mx.stroke()}
- mx.fillStyle='#46607f';mx.font='11px Archivo,sans-serif';mx.fillText('far bank',mW-58,myY(1)-4);mx.fillText('near bank',mW-64,myY(0)+13);
- for(let u=Math.ceil(mU0/10)*10;u<mU0+mSpan;u+=10){const x=mxU(u);mx.fillStyle='#2a3d5a';mx.fillRect(x,mH-12,1,12);mx.fillStyle='#5b7393';mx.fillText(((u+6)/SPEED).toFixed(1)+'s',x+3,mH-3)}
- mx.setLineDash([4,4]);for(const [a,b,f] of[[80,160,pathR],[232,END,pathK]]){mx.beginPath();for(let u=Math.max(a,mU0);u<=Math.min(b,mU0+mSpan);u+=.5){const x=mxU(u),y=myY(yOfV(u,f(u)));u===Math.max(a,mU0)?mx.moveTo(x,y):mx.lineTo(x,y)}mx.strokeStyle='#5b7393';mx.stroke()}mx.setLineDash([]);
+ mx.font='11px Archivo,sans-serif';
+ for(const e of EV){const a=Math.max(0,mxU(e.u0)),b=Math.min(mW,mxU(e.u1));if(b<=a)continue;const side=!laneMode(e.mode);
+  mx.fillStyle=e.col+'1c';mx.fillRect(a,0,b-a,mH);
+  // the grid
+  mx.strokeStyle='rgba(91,115,147,.28)';mx.lineWidth=1;mx.beginPath();
+  for(let c=Math.ceil(Math.max(e.u0,mU0));c<=Math.min(e.u1,mU0+mSpan);c++){const x=Math.round(mxU(c))+.5;mx.moveTo(x,side?myH(HROWS):myY(1));mx.lineTo(x,side?myH(0):myY(0))}
+  const n=side?HROWS:LROWS;for(let k=0;k<=n;k++){const y=Math.round(side?myH(k):myY(k/n))+.5;mx.moveTo(a,y);mx.lineTo(b,y)}mx.stroke();
+  mx.strokeStyle='#5b7393';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(a,side?myH(0):myY(0));mx.lineTo(b,side?myH(0):myY(0));if(!side){mx.moveTo(a,myY(1));mx.lineTo(b,myY(1))}mx.stroke();
+  mx.fillStyle=e.col;mx.font='800 12px Archivo,sans-serif';mx.fillText(e.name.toUpperCase()+(side?' · side view':' · top view'),a+6,14);
+  mx.font='11px Archivo,sans-serif';mx.fillStyle='#46607f';if(side)mx.fillText('ground',a+6,myH(0)+13);else{mx.fillText('far bank',a+6,myY(1)-4);mx.fillText('near bank',a+6,myY(0)+13)}}
+ for(let u=Math.ceil(mU0/10)*10;u<mU0+mSpan;u+=10){const x=mxU(u);mx.fillStyle='#2a3d5a';mx.fillRect(x,mH-10,1,10);mx.fillStyle='#5b7393';mx.fillText(((u+6)/SPEED).toFixed(1)+'s',x+3,mH-2)}
  for(const o of OB){const ou=o.u1||o.u;if(ou<mU0-3||o.u>mU0+mSpan+3)continue;const[x,y,w,h]=boxOf(o);mx.fillStyle=COL[o.kind]||'#fff';
   if(o.kind==='gate'){mx.fillRect(x+3,myY(o.gy-o.gw/2),6,myY(0)-myY(o.gy-o.gw/2));mx.fillRect(x+3,myY(1),6,myY(o.gy+o.gw/2)-myY(1))}
   else if(o.kind==='chute'){mx.strokeStyle=COL.chute;mx.lineWidth=2;for(const off of[0,o.w]){mx.beginPath();mx.moveTo(mxU(o.u0),myY(o.a+off));mx.lineTo(mxU(o.u1),myY(fC(o,o.u1)+off));mx.stroke()}
    mx.fillStyle='#d8f3ff';for(const q of o.sh){const uu=o.u0+q.du,f=fC(o,uu),yy=myY(q.top?f+o.w:f);mx.beginPath();mx.moveTo(mxU(uu)-5,yy);mx.lineTo(mxU(uu)+5,yy);mx.lineTo(mxU(uu),yy+(q.top?8:-8));mx.fill()}}
   else if(o.kind==='cones'){for(const yy of[.36,.5,.64]){mx.beginPath();mx.arc(x+7,myY(yy),4,0,6.28);mx.fill()}}
-  else mx.fillRect(x,y,w,h);
+  else{mx.globalAlpha=.85;mx.fillRect(x,y,w,h);mx.globalAlpha=1}
   if(o===sel){mx.strokeStyle='#9be22d';mx.lineWidth=2;mx.strokeRect(x-3,y-3,w+6,h+6)}}
- for(const dd of deaths){const x=mxU(dd.u),y=myY(dd.y);mx.strokeStyle='#ff3b3b';mx.lineWidth=3;mx.beginPath();mx.moveTo(x-6,y-6);mx.lineTo(x+6,y+6);mx.moveTo(x+6,y-6);mx.lineTo(x-6,y+6);mx.stroke()}
- const pu=mxU(st.u),py=myY(st.mode==='robot'?yOfV(st.u,pathR(st.u)):st.mode==='kick'?yOfV(st.u,pathK(st.u)):st.y);mx.fillStyle='#9be22d';mx.beginPath();mx.arc(pu,py,5,0,6.28);mx.fill();mx.fillStyle='rgba(155,226,45,.35)';mx.fillRect(pu-1,0,2,mH);
+ for(let c=Math.floor(mU0)-1;c<mU0+mSpan+1;c++){const a=CIX.get(c);if(a)for(const q of a)drawCellMap(q)}
+ if(hov&&!drag&&tool!=='move')drawCellMap({c:hov.c,r:hov.r,t:tool},true);
+ for(const dd of deaths){const x=mxU(dd.u),y=dd.y;mx.strokeStyle='#ff3b3b';mx.lineWidth=3;mx.beginPath();mx.moveTo(x-6,y-6);mx.lineTo(x+6,y+6);mx.moveTo(x+6,y-6);mx.lineTo(x-6,y+6);mx.stroke()}
+ const pu=mxU(st.u),py=stMapY();mx.fillStyle='rgba(155,226,45,.35)';mx.fillRect(pu-1,0,2,mH);mx.fillStyle='#9be22d';mx.beginPath();mx.arc(pu,py,5,0,6.28);mx.fill();
  fillKinds()}
-function saveLayout(){OB.sort((a,b)=>a.u-b.u);edited=true;try{localStorage.setItem(LKEY,JSON.stringify(OB))}catch(e){}deaths=[]}
+function saveLayout(){OB.sort((a,b)=>a.u-b.u);CELLS.sort((a,b)=>a.c-b.c||a.r-b.r);reindex();edited=true;try{localStorage.setItem(LKEY5,JSON.stringify({ob:OB,cells:CELLS}))}catch(e){}deaths=[]}
 function hit(x,y){for(let i=OB.length-1;i>=0;i--){const[bx,by,bw,bh]=boxOf(OB[i]);if(x>=bx-4&&x<=bx+bw+4&&y>=by-4&&y<=by+bh+4)return OB[i]}return null}
-mc.addEventListener('pointerdown',e=>{const r=mc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const o=hit(x,y);sel=o;mc.setPointerCapture(e.pointerId);
- drag={o,x,y,u:o?o.u:mU0,ox:o?JSON.parse(JSON.stringify(o)):null};mc.style.cursor='grabbing'});
-mc.addEventListener('pointermove',e=>{if(!drag)return;const r=mc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,du=(x-drag.x)/mW*mSpan;
+const cellIdx=(c,r)=>CELLS.findIndex(q=>q.c===c&&q.r===r);
+// one paint op on a cell: 'set' a type, or 'del'. Returns true if something changed.
+function paint(cr,op,t){if(!cr)return false;const i=cellIdx(cr.c,cr.r);
+ if(op==='del'){if(i<0)return false;CELLS.splice(i,1);reindex();return true}
+ if(t==='orb'&&cMode(cr.c)==='wave'){edMsg.textContent='The wave ignores orbs (as in GD), so there are none in the slalom.';return false}
+ if(i>=0){if(CELLS[i].t===t)return false;CELLS[i].t=t}else CELLS.push({c:cr.c,r:cr.r,t});reindex();return true}
+const pos=e=>{const r=mc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+mc.addEventListener('contextmenu',e=>e.preventDefault());
+mc.addEventListener('pointerdown',e=>{const[x,y]=pos(e);mc.setPointerCapture(e.pointerId);
+ const t=e.button===2?'erase':tool;
+ if(t==='move'){const o=hit(x,y);sel=o;drag={o,x,y,u:o?o.u:mU0,ox:o?JSON.parse(JSON.stringify(o)):null};mc.style.cursor='grabbing';return}
+ const cr=cellAt(x,y);let op,ch=false;
+ if(t==='erase'){op='del';ch=paint(cr,'del');if(!ch){const o=hit(x,y);if(o){OB.splice(OB.indexOf(o),1);if(sel===o)sel=null;ch=true}}}
+ else{const i=cr?cellIdx(cr.c,cr.r):-1;if(i>=0&&CELLS[i].t===t){op='del';ch=paint(cr,'del')}else{op='set';ch=paint(cr,'set',t)}}
+ drag={paint:op,t,ch,last:cr&&cr.c+','+cr.r}});
+mc.addEventListener('pointermove',e=>{const[x,y]=pos(e);hov=cellAt(x,y);if(!drag)return;
+ if(drag.paint){const cr=hov,k=cr&&cr.c+','+cr.r;if(k&&k!==drag.last){drag.last=k;if(paint(cr,drag.paint,drag.t))drag.ch=true}
+  if(x<20)mU0-=.25;else if(x>mW-20)mU0+=.25;panT=performance.now();return}
+ const du=(x-drag.x)/mW*mSpan;
  if(!drag.o){mU0=drag.u-du;panT=performance.now();return}
  const o=drag.o,b=drag.ox,yy=clamp(yOfY(y),0,1);o.u=+(b.u+du).toFixed(2);
  if(o.kind==='chute'){o.u0=o.u;o.u1=+(b.u1+du).toFixed(2);o.a=clamp(+(b.a+(yOfY(y)-yOfY(drag.y))).toFixed(3),.02,.98-o.w-Math.max(0,o.sl*7.5))}
  if(o.kind==='bar'||o.kind==='hikers')o.side=yy>.5?1:0;
  if(o.kind==='gate')o.gy=clamp(+yy.toFixed(3),.32,.68);panT=performance.now()});
-mc.addEventListener('pointerup',()=>{if(drag&&drag.o){saveLayout();edMsg.textContent='Moved. Press Check run to see if it still clears.'}drag=null;mc.style.cursor='grab'});
-mc.addEventListener('dblclick',e=>{const r=mc.getBoundingClientRect();seek(uOfX(e.clientX-r.left))});
+mc.addEventListener('pointerleave',()=>{hov=null});
+mc.addEventListener('pointerup',()=>{if(drag){if(drag.paint){if(drag.ch){saveLayout();edMsg.textContent=CELLS.length+' grid pieces. Press Check run to see if it still clears.'}}
+ else if(drag.o){saveLayout();edMsg.textContent='Moved. Press Check run to see if it still clears.'}}drag=null;mc.style.cursor=tool==='move'?'grab':'crosshair'});
+mc.addEventListener('dblclick',e=>{if(tool!=='move')return;const[x]=pos(e);seek(uOfX(x))});
 mc.addEventListener('wheel',e=>{e.preventDefault();mU0+=(e.deltaX||e.deltaY)/mW*mSpan;panT=performance.now()},{passive:false});
 document.getElementById('edAdd').onclick=()=>{const k=edKind.value,u=+(mU0+mSpan/2).toFixed(2);let o;
  if(k==='bar')o={kind:'bar',u,side:0,ext:.5};else if(k==='hikers')o={kind:'hikers',u,side:1,ext:.3};else if(k==='cones')o={kind:'cones',u};
  else if(k==='ice')o={kind:'ice',m:evAt(u)===3?'kick':'robot',u,len:1.1,ht:evAt(u)===3?.9:1};else if(k==='barrier')o={kind:'barrier',u,len:1,ht:2.4};
  else if(k==='plat')o={kind:'plat',u,len:4,ht:1.5};else if(k==='tower')o={kind:'tower',u,len:2.4,ht:3.9};else if(k==='gate')o={kind:'gate',u,gy:.5,gw:.6};
  else if(k==='chute')o={kind:'chute',u,u0:u,u1:u+7.5,a:.2,sl:.03,w:.44,sh:[{du:2.4,top:false},{du:5.1,top:true}]};
- if(o){OB.push(o);sel=o;saveLayout();edMsg.textContent='Added in the middle of the map. Drag it where you want it.'}};
+ if(o){OB.push(o);sel=o;saveLayout();setTool('move');edMsg.textContent='Added in the middle of the map. Drag it where you want it.'}};
 const delSel=()=>{if(!sel)return;OB.splice(OB.indexOf(sel),1);sel=null;saveLayout();edMsg.textContent='Deleted.'};
 document.getElementById('edDel').onclick=delSel;
 window.addEventListener('keydown',e=>{if((e.code==='Delete'||e.code==='Backspace')&&sel&&e.target.tagName!=='INPUT'){e.preventDefault();delSel()}});
 document.getElementById('edCheck').onclick=()=>{const a=auto,u0=st.u;auto=true;deaths=[];
- for(let i=0;i<EV.length;i++){start(i);let n=0;while(st.u<EV[i].u1-.5&&!st.dead&&n<200000){step(DT);n++}if(st.dead)deaths.push({u:st.u,y:st.mode==='ball'||st.mode==='wave'?st.y:st.mode==='robot'?yOfV(st.u,pathR(st.u)):yOfV(st.u,pathK(st.u)),ev:EV[i].name})}
- auto=a;seek(u0);edMsg.textContent=deaths.length?'The watch bot crashes at '+deaths.map(d=>d.ev+' ('+((d.u+6)/SPEED).toFixed(1)+' s)').join(', ')+'. Red X on the map. It may be impossible there, or just the simple bot.':'The watch bot clears the whole run.'};
-document.getElementById('edReset').onclick=()=>{OB.length=0;OB.push(...JSON.parse(OB0));sel=null;deaths=[];edited=false;try{localStorage.removeItem(LKEY)}catch(e){}edMsg.textContent='Back to the generated layout.'};
-document.getElementById('edCopy').onclick=async()=>{const t=JSON.stringify(OB);try{await navigator.clipboard.writeText(t);edMsg.textContent='Layout copied ('+OB.length+' obstacles). Paste it to Claude to keep it.'}catch(e){edMsg.textContent='Copy failed in this frame; the layout is saved in this browser.'}};
-window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
+ for(let i=0;i<EV.length;i++){start(i);let n=0;while(st.u<EV[i].u1-.5&&!st.dead&&n<200000){step(DT);n++}if(st.dead)deaths.push({u:st.u,y:stMapY(),ev:EV[i].name})}
+ auto=a;const keep=mU0;seek(u0);mapSnap=false;mU0=keep;edMsg.textContent=deaths.length?'The watch bot crashes at '+deaths.map(d=>d.ev+' ('+((d.u+6)/SPEED).toFixed(1)+' s)').join(', ')+'. Red X on the map. It may be impossible there, or just the simple bot.':'The watch bot clears the whole run.'};
+document.getElementById('edClear').onclick=()=>{CELLS.length=0;saveLayout();edMsg.textContent='Grid cleared (the generated obstacles stay).'};
+document.getElementById('edReset').onclick=()=>{OB.length=0;OB.push(...JSON.parse(OB0));CELLS.length=0;reindex();sel=null;deaths=[];edited=false;try{localStorage.removeItem(LKEY);localStorage.removeItem(LKEY5)}catch(e){}edMsg.textContent='Back to the generated layout.'};
+document.getElementById('edCopy').onclick=async()=>{const t=JSON.stringify({ob:OB,cells:CELLS});try{await navigator.clipboard.writeText(t);edMsg.textContent='Layout copied ('+OB.length+' obstacles, '+CELLS.length+' grid pieces). Paste it to Claude to keep it.'}catch(e){edMsg.textContent='Copy failed in this frame; the layout is saved in this browser.'}};
+window.__cells=CELLS;window.__ob=OB;window.__save=saveLayout;window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
 }
 </script>
