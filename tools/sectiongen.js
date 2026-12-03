@@ -2664,7 +2664,7 @@ const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
 // releases become the holds there), then replayed in the real physics; a pair is kept when the plan still clears, stays in
 // the map and leaves the piece as it did. A blue orb alone can't do this (it threw the cube into the sky: a flip needs a way
 // back), so the pair is planned as one move. want = changes per 10 s / 2 pairs. r.gravPairs = [{g0, g1}].
-const GRAV_RATE = { easy: 0, normal: 0, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
+const GRAV_RATE = { easy: 0, normal: 0.4, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: normal 12%, hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
 function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0].length; if (ENV.GRAVDBG) console.error("grav in", key, rate, r.mode, r.presses && r.presses.every(Array.isArray));
   if (!rate || !r.presses || !r.presses.length || !r.presses.every(Array.isArray) || (r.mode !== "ship" && r.mode !== "wave")) return 0;   // hold modes: ship, wave (upside down a hold goes down in both)
   if (r.map.some(l => /[GN]/.test(l))) return 0;   // the piece flips by itself already
