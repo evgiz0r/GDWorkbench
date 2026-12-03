@@ -468,3 +468,24 @@ after i jump in )"; and "there is a music spike in the transition to the ball".
   no backing (HouseAdventure before: 7607; most of our levels have hundreds -- slopes' deco, tables: open, a WARN-only measure).
 - "lets make the 2 orb section a bit easier, 1 less hazard on each side": three things after each orb (was four); both
   orbs still needed (rules.js "orbs used").
+
+## Snow Games: the 3D sketch (2026-12-03)
+
+Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
+Page `sketches/snow_games.html` (private page `link:snowgames`): a canvas sketch in this file's fixed iso view (U tilted
+downhill, so forward is down-right), the run underneath plain 2D, watch (a look-ahead bot) or play (click / Space).
+- **Ball hike**: the ball's gravity flip is drawn as a move ACROSS the slope (2D height -> v), with a small hop.
+- **Robot stunt**: height is real height; the hold is a flamethrower boost, the robot spins in the air.
+- **Wave slalom**: the wave's up / down is also drawn across the slope; slalom gates with fences force each line.
+- **Cliff glide**: off the cliff as a ship; height is height again, the valley drops away, pines and hanging rocks as gates.
+Open: the song (a CC song not used yet, e.g. Waterflame "Race around the world"); whether a lane-crossing move reads well
+in GD (the depth3d stand-ins only lift by height today: a v mapping from the 2D y is new); the real build on depth3d.js.
+Round 2 (Evgeni: "a bit widening road of 3d from more top to bottom so it feels more 3d", "widen skating area like half the
+screen"): the iso view gets a mild perspective (`PK`: scale 1 + 2 PK y/H about the player, so the road widens toward the
+bottom, sizes too), and the lane is 8 blocks (about half the screen high). A real build would need the same perspective in
+depth3d.js's drawing (today: pure iso, sizes never change).
+Round 3 (Evgeni: the ball "feels like spider", "lets go without flying for now", "hike jumps, like slopes that throw you a
+bit", wave "needs more room between targets", "bit more down"): ball gravity 9 lane/s^2 with a speed cap (was 30, a snap),
+a steady forward roll, no fake hop; snow kickers that throw (ball: over a log on its side; event 4 "Kicker run", a skier
+cube, replaces the ship glide); wave gates 6-7.5 blocks apart and 0.46 of the lane wide; the slope turned 31 degrees down
+(was 20), perspective PK 0.32.
