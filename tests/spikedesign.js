@@ -14,8 +14,8 @@ for (const [name, d] of Object.entries(SD.DESIGNS)) {
     assert(parts.length > 0, name + ": no parts");
     for (const p of parts) assert.strictEqual(GD.objInfo(p.id).kind, "decoration", `${name}: part ${p.id} is not decoration`);
     const bad = SD.check(parts); assert.strictEqual(bad.length, 0, `${name}: ${bad.map(b => b.why).join("; ")}`);
-    // parts stay on the hazard (within 1.5 of its size)
-    for (const p of parts) assert(Math.hypot(p.x - h.x, p.y - h.y) <= 1.5 * 15 * (d.kind === "saw" ? 2 : 1), `${name}: part ${p.id} strays`);
+    // parts stay on the hazard (within 1.5 of its size; a design with faces -- 3D sides, flank spikes -- within 3)
+    for (const p of parts) assert(Math.hypot(p.x - h.x, p.y - h.y) <= (d.faces ? 3 : 1.5) * 15 * (d.kind === "saw" ? 2 : 1), `${name}: part ${p.id} strays`);
     n++;
   }
   // the wrong kind gets nothing

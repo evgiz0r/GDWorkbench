@@ -76,7 +76,16 @@ Check: tools/islandmotion.js BARE (rules.js "island motion").
   light's first beat was dropped (tOfX(0) came back a hair past 0), so the board stood still up to a bar (1.7 s on part 1).
   scenes/decochunk.js starts the first segment at time 0. Check: tools/islandmotion.js STILL (first move past 0.6 s).
 
-Open: 2D sections' spikes ("our current spikes are very sad"); brighter backgrounds from his references (2026-12-03: "the
+
+## Round 4 (2026-12-03, the spikes)
+- "This is the 3d spikes?" / "no sides not a closed shape just two 2d spikes": the prism was three see-through copies stacked
+  up-right, and the decochunk spike halos (two bigger flat copies) sat over it. Now spikedesign.js prism / disc draw solid side
+  faces (the edges facing the depth swept up-right as 693 triangles; the saw a back disc joined by a band), a 3D spike wears no
+  halo / double, and scenes/decochunk.js leaves its spike halos off 3D sections (structdeco.depthAt). hazard3d.js reads the faces.
+- "More variance in the spikes. more small small spikes on the side, bit more texture": flank (little spikes on the base beside
+  each spike, one of 6 sets picked by its place, only on a side with something under it) on every spike, grain (four bands
+  nested round the centroid) on every other one; section `flank` / `grain` false = off.
+Open: brighter backgrounds from his references (2026-12-03: "the
 background is still bit too empty ... our deco and background are very dim compared some levels": symmetric shapes, slices,
 patterns not put at random, shaking holders, a big glowing focal body behind the play, a framed centrepiece, crystal clusters,
 lightning lines hanging from the hazards, fountains top to bottom, demonic clouds); structure-to-structure patterns ("every
