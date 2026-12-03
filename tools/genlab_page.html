@@ -276,7 +276,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
     bands: () => { if (!CUR || !CUR.c) return []; const c = CUR.c, B = c.secs.map((q, k) => ({ x0: q.x0 * 30, x1: q.x1 * 30, color: COL[k % COL.length], sel: k === SEL, label: `${q.id} · ${nameOf(CUR.secs[k].type)} · ${CUR.secs[k].tier}` }));
       for (let k = 1; k < c.secs.length; k++) B.push({ x0: c.secs[k - 1].x1 * 30, x1: c.secs[k].x0 * 30, color: "#8b84b8", join: true, label: "join" }); return B; },
     rings: () => { const out = []; if (!CUR || !CUR.c || !VIEW.lay.blk) return out;
-      CUR.c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) out.push({ x: (q.x0 + b.cell[0]) * 30 + 15, y: b.cell[1] * 30 + 15, label: b.kind === "hold" ? "hold" : "spam" }); }); return out; },
+      CUR.c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) out.push({ x: (q.x0 + b.cell[0]) * 30 + 15, y: b.cell[1] * 30 + 15, label: b.kind === "hold" ? "blocker: no holding" : "blocker: no mashing" }); }); return out; },   // (Evgeni 2026-12-03: "what is this hold", "its not spam, its just fast cps": the bare words read as notes on the gameplay)
     pressRing: () => new Set(((CUR && CUR.skips) || []).map(q => q.tick)),
     pressColor: t => isFix(t) ? "#b48cff" : null,
     explain: (wx, wy, r) => explain(wx, wy, r) } });
@@ -317,7 +317,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
       h += row("generation", `<span class="bar" style="width:${Math.max(2, Math.round(60 * m.ms / mx))}px"></span>${ms(m.ms)}`) + row("first try alone", ms(m.keptMs)) + row("seeds thrown", m.tries - 1, m.tries > 1 ? "warn" : "ok");
       if (pc) h += row("length · presses", `${pc.seconds} s · ${pc.presses} (${pc.pps}/s)`) + row("longest wait", pc.maxGap + " s", pc.maxGap > 1.2 ? "warn" : "");
       if (R.skips) h += row("skippable presses", sk.length + (sk.length ? " " + sk.slice(0, 3).map(x => `<button class="sm" data-at="${x.t}">${x.t}s</button>`).join("") : ""), sk.length ? "bad" : "ok");
-      if (bk) h += row("blocked spam / hold", `<span class="${cls(bk.spam, 60, 25)}">${pct(bk.spam)}</span> / <span class="${cls(bk.hold, 60, 25)}">${pct(bk.hold)}</span> <span class="ds">of ${bk.gaps}</span>`) + row("blockers asked · placed", `${bk.asked} · ${bk.placed}`, bk.placed < bk.asked ? "warn" : "");
+      if (bk) h += row("gaps blocked for mashing / holding", `<span class="${cls(bk.spam, 60, 25)}">${pct(bk.spam)}</span> / <span class="${cls(bk.hold, 60, 25)}">${pct(bk.hold)}</span> <span class="ds">of ${bk.gaps}</span>`) + row("blockers asked · placed", `${bk.asked} · ${bk.placed}`, bk.placed < bk.asked ? "warn" : "");
       if (bl) h += row("difficulty (v2 a second)", `<span class="bar" style="width:${Math.max(2, Math.round(60 * bl.rate / Math.max(...R.bal.secs.map(x => x.rate), 0.005)))}px;background:${COL[k % COL.length]}"></span>${bl.rate}`);
       cards.push(h + `</div>`);
       if (k + 1 < n) { const j = R.J[k], pj = R.pace && R.pace.joins[k], st = R.bal && R.bal.steps ? R.bal.steps[k] : null;
@@ -414,7 +414,16 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
     secs: R.secs.map((s, k) => ({ id: LET[k], type: s.type, tier: s.tier, seed: R.M[k].seed, cols: s.cols, blk: s.blk, speed: s.speed || "1x", orbs: s.orbs || "auto", ms: Math.round(R.M[k].ms), keptMs: Math.round(R.M[k].keptMs), tries: R.M[k].tries, thrown: R.M[k].thrown,
       pace: R.pace && R.pace.secs[k], skips: (R.skips || []).filter(x => x.side === LET[k]).length, blk: R.blk && R.blk.secs ? R.blk.secs[k] : null, rate: R.bal && R.bal.secs ? R.bal.secs[k].rate : null })),
     joins: R.J.map((j, k) => Object.assign({ between: LET[k] + "-" + LET[k + 1] }, j, R.pace ? R.pace.joins[k] : {})), skips: (R.skips || []).length, lazy: R.lazy, bal: R.bal && !R.bal.err ? { ratio: R.bal.ratio, steps: R.bal.steps, stars: R.bal.stars } : null }; }
-  async function saveRun(R) { RUNS.push(R); renderHist(); if (DB) try { await DB.collection("labruns").doc(R.key).set(clone(runDoc(R))); } catch (e) {} }
+  // the last runs kept on this device, so a refresh shows them again and never generates by itself (Evgeni 2026-12-03: "it still
+  // generates when i refresh"): only what the cards and the player read, the heavy world left out
+  const LASTK = "genlab:last:v1";
+  function snap(R) { const c = R.c; return { n: R.n, key: R.key, name: R.name, file: R.file, levelStr: R.levelStr, at: R.at, tag: R.tag, secs: R.secs, J: R.J, log: R.log,
+    joinMs: R.joinMs, total: R.total, keptTotal: R.keptTotal, pace: R.pace, skips: R.skips, skipsMs: R.skipsMs, blk: R.blk, lazy: R.lazy, bal: R.bal, r: { ok: R.r.ok, seconds: R.r.seconds },
+    M: R.M.map(m => ({ seed: m.seed, ms: m.ms, keptMs: m.keptMs, tries: m.tries, thrown: m.thrown, z: { blockers: (m.z && m.z.blockers) || [] } })),
+    c: { secs: c.secs.map(q => ({ id: q.id, x0: q.x0, x1: q.x1, mode: q.mode })), events: c.events, evJ: c.evJ || [] }, restored: true }; }
+  function keepLast() { try { localStorage.setItem(LASTK, JSON.stringify(RUNS.slice(-4).map(R => R.restored ? R : snap(R)))); } catch (e) { try { localStorage.setItem(LASTK, JSON.stringify([snap(RUNS[RUNS.length - 1])])); } catch (x) {} } }
+  function loadLast() { try { return JSON.parse(localStorage.getItem(LASTK) || "[]") || []; } catch (e) { return []; } }
+  async function saveRun(R) { RUNS.push(R); keepLast(); renderHist(); if (DB) try { await DB.collection("labruns").doc(R.key).set(clone(runDoc(R))); } catch (e) {} }
   function renderHist() { $("glHSum").textContent = RUNS.length ? RUNS.length + " this visit" : "";
     $("glHist").innerHTML = RUNS.length ? `<table><tr><th>#</th><th>combo</th><th>made in</th><th>thrown</th><th>skips</th><th>balance</th></tr>${RUNS.slice().reverse().map(R => `<tr data-run="${R.n}" style="cursor:pointer"><td>${R.n}</td><td>${esc(R.name.replace(/^lab \d+ · /, ""))}</td><td class="n">${ms(R.total)}</td><td class="n">${R.M.reduce((a, m) => a + m.tries - 1, 0)}</td><td class="n">${R.skips ? R.skips.length : "…"}</td><td class="n ${R.bal && R.bal.ok ? "ok" : "bad"}">${R.bal && !R.bal.err ? R.bal.ratio + "x" : "…"}</td></tr>`).join("")}</table><div class="ds" style="padding-bottom:8px">tap a row to bring it back</div>` : `<div class="ds" style="padding-bottom:8px">nothing yet</div>`; }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; SEL = -1; render(); drawLayout(); });
@@ -479,8 +488,10 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
       try { const d = await DB.collection("notes").doc("lab").get(); const v = d && (d.exists === undefined || d.exists) && d.data ? d.data() : null; if (v) { NOTE = clone(v); $("glNote").value = NOTE.note || ""; } } catch (e) {}
       try { CHECK = await docs("labcheck"); if (CHECK.length) { renderBroken(); const at = CHECK.map(q => q.at).sort().pop(); $("glCkSt").textContent = `last live check ${hm(at)} ${new Date(at).toLocaleDateString()}`; } } catch (e) {} }
     renderWork(); renderGn(); renderFb();
-    // the first visit makes a combo by itself, so the layout is never empty
-    if (!RUNS.length) generate();
+    // never generates by itself: the last combos on this device come back (the newest in the player, paused); with none,
+    // ⚡ Generate makes one (LAYOUTPLAYER.md: build when required)
+    if (!RUNS.length) { const last = loadLast(); if (last.length) { RUNS.push(...last); CUR = last[last.length - 1]; SEL = -1; renderHist(); render(); drawLayout(); status(`last combo (${hm(CUR.at)}) · ⚡ Generate for a new one`); }
+      else status("press ⚡ Generate to make a combo"); }
   });
 })();
 </script>

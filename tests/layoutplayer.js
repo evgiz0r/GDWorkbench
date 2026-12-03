@@ -71,15 +71,20 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       // a layout not built yet
       await p.selectOption("#lpPick", "2"); await p.waitForTimeout(300); check(await p.$("#lpAsk") !== null, `${tag} a layout not built yet offers 🔨 ask Claude to build it`);
       await p.close(); }
-    // the layout lab (tools/genlab.js) runs on the same player: its first visit makes a combo, loads it paused, and the bands
-    // scroll under the layout
+    // the layout lab (tools/genlab.js) runs on the same player: it never generates by itself (Evgeni 2026-12-03: "it still
+    // generates when i refresh"); ⚡ makes a combo, loaded paused; a refresh brings that combo back without generating
     { const g = require("../tools/genlab.js").build({ out: path.join(out, "lab") }), p = await b.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
       check(g.pub.files["lib/layoutplayer.js"] && !g.pub.files["levels.js"], "the layout lab: built on the player, no viewer build");
       p.on("pageerror", e => { console.log("page error (lab): " + e.message); fails++; });
-      await p.goto(`http://127.0.0.1:${port}/lab/`); await p.waitForFunction(() => /done ·|no combo/.test(document.getElementById("glSt").textContent), null, { timeout: 120000 });
+      await p.goto(`http://127.0.0.1:${port}/lab/`); await p.waitForFunction(() => /Generate/.test(document.getElementById("glSt").textContent), null, { timeout: 30000 }); await p.waitForTimeout(800);
+      check(!(await p.evaluate(() => LAB_LP.state.run)) && /press ⚡ Generate/.test(await p.evaluate(() => document.getElementById("glSt").textContent)), "the layout lab: a first visit generates nothing by itself");
+      await p.click("#glGo"); await p.waitForFunction(() => /done ·|no combo/.test(document.getElementById("glSt").textContent), null, { timeout: 120000 });
       const s = await p.evaluate(() => ({ st: document.getElementById("glSt").textContent, run: LAB_LP.state.run, playing: LAB_LP.state.playing, sh: document.documentElement.scrollHeight, ih: innerHeight, bands: document.getElementById("gl").scrollHeight > document.getElementById("gl").clientHeight }));
       check(/done/.test(s.st) && s.run && s.run.ok && !s.playing, `the layout lab: its first combo is in the player, the plan clears, paused (${s.st})`);
       check(s.sh <= s.ih + 1 && s.bands, "the layout lab: no page scroll, the bands scroll under the layout");
+      const n0 = await p.evaluate(() => LAB_LP.state.run.ticks); await p.reload(); await p.waitForFunction(() => /last combo/.test(document.getElementById("glSt").textContent), null, { timeout: 30000 }); await p.waitForTimeout(800);
+      const s2 = await p.evaluate(() => ({ st: document.getElementById("glSt").textContent, ticks: LAB_LP.state.run && LAB_LP.state.run.ticks, playing: LAB_LP.state.playing, cards: document.querySelectorAll("#glPerf .pc").length }));
+      check(s2.ticks === n0 && !s2.playing && s2.cards > 2, `the layout lab: a refresh brings the last combo back with its cards, no generation (${s2.st})`);
       await p.close(); }
   } finally { await b.close(); srv.close(); fs.rmSync(out, { recursive: true, force: true }); }
   done();
