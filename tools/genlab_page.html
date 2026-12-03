@@ -199,7 +199,8 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   const BPS = { "0.5x": 8.372, "1x": 10.386, "2x": 12.914, "3x": 15.6 }, spdOf = s => BPS[s.speed || "1x"] / BPS["1x"];
   const orbOf = s => s.orbs === "off" ? 0 : (DATA.orbRate || {})[s.tier] ?? 0.3;
   function optsOf(s, over) { const sn = s.speed || "1x", rpS = (z, o) => rp(Object.assign({}, z, { speedName: sn }), o);
-    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rpS, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true,
+    const solS = (z, o) => window.PlanReplay.solve(Object.assign({}, z, { speedName: sn }), deps(), o);
+    return Object.assign({ cols: +s.cols, seed: +s.seed, tier: s.tier, verify: false, replayer: rpS, solver: solS, pageSim: true, window: false, blockers: shareOf(s), quickFlip: DATA.quickFlip[s.tier] || 0, releaseWin: true,
       speed: spdOf(s), orbs: orbOf(s), orbKinds: s.tier === "easy" ? ["Y"] : ["Y", "B"] }, over || {}); }
   // -> {z, ms: all seeds, keptMs: the kept seed alone, tries, thrown: [{seed, why}]}
   async function makeSide(s, over) {

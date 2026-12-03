@@ -2681,9 +2681,29 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
   // where its route leaves the orb's path near the orb (a spike on a surface, a saw in the air), kept only while the orb plan
   // still clears and leaves the same way. Up to 5 blockers an orb; none found = no orb there. (Every one of the first lab's
   // orbs was skippable this way, 17 of 17.) GDLM_ORB_LOOSE=1 = the old plan-only check.
-  const solveNo = m => { const log = console.log; console.log = () => {}; try { return LC.check(Object.assign({}, r, { key, map: m, presses: null, ticks: null, planRoute: false, noNatural: true, baseEvents: null })); } catch (e) { return { ok: false }; } finally { console.log = log; } };
+  // IN THE PAGE there is no solver (LC is the real-physics replayer, planCheck only), so LC.check threw and every orb counted as
+  // needed: the layout lab's orbs were skippable (Evgeni 2026-12-03 on lab 1's robot: "Skippable orb", twice; g077). There the
+  // ways a player takes past an orb are tried by replay instead: the plan as it was before the orb (the obvious skip), and that
+  // plan with one press near the orb moved half a column or a column either way, or left out. The first that clears is the way
+  // round, and mustHit blocks it as it does the solver's.
+  const solveNo = typeof LC.check === "function" ? null : (m, oc) => { const base = r.presses, near = base.map((p, i) => i).filter(i => st(base[i]) >= oc - 6 && st(base[i]) <= oc + 10);
+    const shift = (p, d) => Array.isArray(p) ? [+(p[0] + d).toFixed(2), +(p[1] + d).toFixed(2)] : +(p + d).toFixed(2), tries = [base];
+    const endAt = (p, d) => Array.isArray(p) ? [p[0], +Math.max(p[0] + 0.1, p[1] + d).toFixed(2)] : p;
+    for (const i of near) { for (const d of [-0.5, 0.5, -1, 1, -2, 2]) tries.push(base.map((p, j) => j === i ? shift(p, d) : p));
+      if (Array.isArray(base[i])) for (const d of [-1, -0.5, 0.5, 1, 2]) tries.push(base.map((p, j) => j === i ? endAt(p, d) : p));   // a robot / ship hold let go sooner or later
+      tries.push(base.filter((p, j) => j !== i));
+      const nx = near.find(j => j > i); if (nx != null && Array.isArray(base[i]) && Array.isArray(base[nx])) tries.push(base.filter((p, j) => j !== nx).map((p, j) => j === i ? [p[0], base[nx][1]] : p)); }   // two holds as one
+    for (const ps of tries) { const z = q(Object.assign({}, r, { map: m, presses: ps }), { every: 2 }); if (z && z.ok) return { ok: true, route: z.path }; }
+    // then the solver itself, when the page gave one (lib/planreplay.js solve: the coarse sweep, as layoutcheck runs it); the
+    // variants above only find the near ways, the solver found other ways past 5 of 7 page-made robot orbs
+    if (typeof LC.solve === "function") { const log = console.log; console.log = () => {}; try { const t0 = Date.now(), s = LC.solve(Object.assign({}, r, { key, map: m }), { ms: 3000 }); if (ENV.ORBDBG) console.error("orb solve", oc, s && s.ok, s && s.timeout ? "timeout" : "", Date.now() - t0, "ms");
+      if (s && s.ok) return { ok: true, route: s.route };
+      if (s && s.timeout) return { ok: true, route: [] };   // no answer in time: not proven needed, so no orb there (mustHit finds no blocker spot)
+    } catch (e) {} finally { console.log = log; } }
+    return { ok: false }; };
+  const solveNo0 = m => { const log = console.log; console.log = () => {}; try { return LC.check(Object.assign({}, r, { key, map: m, presses: null, ticks: null, planRoute: false, noNatural: true, baseEvents: null })); } catch (e) { return { ok: false }; } finally { console.log = log; } };
   const mustHit = (ok, oc, orow) => { let m = ok.m, zc = ok.zc, nBlk = 0; const banned = new Set();
-    for (let round = 0; round < 8; round++) { const s = solveNo(put(m, oc, orow, ".")); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
+    for (let round = 0; round < 8; round++) { const s = (solveNo || solveNo0)(put(m, oc, orow, "."), oc); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
       const near = (x, y) => zc.path.some(p => Math.abs(p[0] - x) < 0.7 && Math.abs(p[1] - y) < 1.2);
       const pts = (s.route || []).filter(([x, y]) => x >= oc - 6 && x <= Math.min(W - 3, oc + 10) && !near(x, y)).sort((a, b) => Math.abs(a[0] - oc) - Math.abs(b[0] - oc));
       let placed = false; if (ENV.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
@@ -3273,7 +3293,8 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // the forced-press passes below in the page too (Evgeni 2026-11-28, robot platforms 66425: "im asking if in the page i get
   // these. because this is a no click skip"): with no layoutcheck the real-physics replayer stands in for planCheck, so the
   // catalogue's 🎲 pieces get the same hazards that force each click as node's
-  const LC2 = LC || (RP ? { planCheck: (z, oo) => { try { const c = RP(z, oo || {}); return c && !c.err ? c : { ok: false, path: [] }; } catch (e) { return { ok: false, path: [] }; } } } : null);
+  const LC2 = LC || (RP ? { planCheck: (z, oo) => { try { const c = RP(z, oo || {}); return c && !c.err ? c : { ok: false, path: [] }; } catch (e) { return { ok: false, path: [] }; } },
+    solve: typeof opts.solver === "function" ? opts.solver : undefined } : null);   // opts.solver: the page's solver (lib/planreplay.js solve), for the orb skip test
   // DEAD TIME IS PLANNED, NOT LEFT OVER (Evgeni 2026-12-01: "i dont get it we are not generating to clicks plan?"; tower v23's floors
   // 2-3 failed the 1.6 s end gap on 21 of 22 tries): the passes below that take out a click nothing forces never open a gap past
   // the limits -- inside the piece opts.maxGapS (1.2 s) between presses, opts.maxTailS (0.5 s) from the last press to the exit --
