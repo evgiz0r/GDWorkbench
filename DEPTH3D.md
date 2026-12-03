@@ -523,3 +523,19 @@ Erase. A click places, a click on the same piece or a right-click removes it, an
 The watch bots read them too. Ground stacks become obstacles to jump; floating pieces can be passed under; a wave column's
 widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 blocks out. Saved per browser as
 `snowGames.layout.v5` {ob, cells}; Copy layout gives the same JSON.
+
+### Snow Games round 4d: classic ball, sliding, watch never stops (2026-12-03)
+
+- **Watch and scrub never restart.** Evgeni: "i cant move forward because its not solved". Where the watch bot can't solve a
+  spot, it now goes through it faded, and the spot is marked "bot stuck" in orange on the map. Check run and You play still crash.
+- **5th event, Classic ball.** Evgeni: "show me the normal ball". It is the GD ball seen from the side of the run: it rolls
+  on the snow, or under see-through ice slabs at height 3, and a tap flips gravity. It is generated presses first:
+  1. flips are planned;
+  2. the ball is played between the snow and the slab height;
+  3. slabs go over each ceiling stretch;
+  4. a spike goes where the ball has just left, on the snow or hanging under a slab.
+
+  Its bot simulates ahead and flips at the last moment that still lives. In 3D the slabs must be see-through, and the ball
+  is drawn after them: from a camera above the run, a solid ceiling hides the ball rolling under it.
+- **Sliding.** Evgeni: "we can slide the blocks". The Move tool drags one grid piece by whole squares; Shift drags the whole
+  touching structure.
