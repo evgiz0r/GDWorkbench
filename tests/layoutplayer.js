@@ -142,7 +142,7 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
         await p.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5); for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(40); }
         const sIn = await p.evaluate(() => LP.state.view.s); await p.click('[data-a="tool:block"]'); await p.mouse.click(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5); await p.waitForTimeout(300);
         const sEd = await p.evaluate(() => LP.state.view.s);
-        check(sIn > sFit * 1.3 && Math.abs(sEd - sFit) < sFit * 0.02, `${tag} zoomed in past the height, an edit zooms back out to the whole height (${sFit.toFixed(2)} -> ${sIn.toFixed(2)} -> ${sEd.toFixed(2)})`);
+        check(sIn > sFit * 1.3 && Math.abs(sEd - sIn) < sIn * 0.01, `${tag} zoomed in, an edit keeps the zoom (Evgeni 2026-12-03: "everytime i place it reset zoom") (${sFit.toFixed(2)} -> ${sIn.toFixed(2)} -> ${sEd.toFixed(2)})`);
         await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });
