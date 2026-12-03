@@ -1,0 +1,21 @@
+ThumperJumper-GDWB: 41 s, 60 presses, 5 modes
+Layout     6.6/10  balance 5.6 · modes 3.6 · transitions 6 · rests 5.5 · flow 10 · variety 7.5 · pacing 6 · clarity 8 · height 10 · ending 10
+Difficulty Hard (~3 attempts, tightest 100 ms)
+Fairness   no unfair spots
+Taste      75/100
+Deco       not judged yet; geometry: LONG 1, HALF 26
+Colour     1 of 4 sections break a colour rule; hues 353 > 353 > 22 > 11
+Visual     not reviewed (node tools/visualjudge.js shots <level>)
+Deco look  no deco sheet review (node tools/visualjudge.js shots <level> --sections)
+Joints     no joint review (node tools/joints.js <level>)
+Top notes (5 of 18):
+  1. 36.67 s, block 403.5: lazy slide: ship: release the whole way from here skips 3 presses (to 37.78 s)
+  2. 2.9 s, block 30.1: uneven piece: a piece 96 ms tight, the level's typical piece 267 ms (unbalanced: one far harder than the rest)
+  3. 0 s, block 0: no reverse: 4% of the play upside down (the mains ~17%; want 15%+)
+  4. 6.4 s, block 66.46995849609375: hidden creature: group 2030 (10 objects, 6.4-11.6 s): 65% covered by objects in front
+  5. 10.9 s, block 113.21002604166667: hidden creature: group 2010 (10 objects, 10.9-15.4 s): 63% covered by objects in front, contrast 1.57 on the sky
+Deco geometry: LONG 1, HALF 26
+3D joint sheets: local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_1.jpg, local/visual_judge/gdlm_99_thumper_jumper_joints/sheet_2.jpg  -- judge: the prompt beside them, then visualjudge.js put levels/gdlm_99_thumper_jumper.gdlvl <answer> --focus joints
+Secret ways: ThumperJumper-GDWB: takes all 7 portals, 0 of 0 orbs/pads untouched; ThumperJumper-GDWB: the route stays inside the structures
+View: ThumperJumper-GDWB: the gameplay stays in GD's view
+Deco sheets (2 frames a section): none (failed)
