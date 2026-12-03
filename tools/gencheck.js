@@ -309,7 +309,7 @@ function run(keys, o) {
     for (let seed = o.seed || 1; seed < (o.seed || 1) + o.seeds; seed++) { let z; try { z = quiet(() => { const bo = o.bpm ? { bpm: o.bpm } : {};
         // --page: as the catalogue's 🎲 runs it (no replay inside the generators: verify off, pageSim on), so a piece the
         // page shows as failed is flagged here too; --song <key>: that song's real hits from a start second by seed
-        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: (zz, oo) => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }, oo) });   // the page verifies with the real-physics replay too
+        if (o.page) Object.assign(bo, { verify: false, pageSim: true, replayer: (zz, oo) => require("../lib/planreplay.js").replay(zz, { GD, SJ: require("../lib/scenejoin.js") }, oo), solver: (zz, oo) => require("../lib/planreplay.js").solve(zz, { GD, SJ: require("../lib/scenejoin.js") }, oo) });   // the page verifies with the real-physics replay too
         if (o.song) { const secs = o.cols * 30 / 311.58 + 1, from = o.from != null ? o.from : (seed * 13) % 60, b = o.song.filter(x => x[0] >= from && x[0] <= from + secs).map(x => ({ t: x[0] - from, s: x[1] })); if (b.length) bo.beats = b; }
         let q = SG.make(key, { cols: o.cols, seed, tier: o.tier, ...bo, ...(o.hf && o.hf !== 1 ? { force: false } : {}) });   // (only its row count is used)
         // the catalogue's "height xN": the type's own rows times N (designs_tab.js generate)

@@ -66,6 +66,8 @@ without a burst in a numbered level (the depth lab has one).
 | Sections of one level are balanced in difficulty: a bit easier is fine, never a tier ladder apart (Evgeni 2026-11-30) | tools/secbalance.js (rules.js "section balance") |
 | Portals normal size and static; a follower only out of a flying mode into open space (Evgeni 2026-11-30) | rules.js "moving portal", "stretched portal"; sectiongen gateFill, typebuild joins |
 | No saw inside a structure: on top of the block, or scaled to fit (Evgeni 2026-11-30) | tools/sawblock.js (rules.js "saw in block"); designthemes sawsClear |
+| No saw merged into a spike or another saw: lifted on top, or scaled to fit (Evgeni 2026-12-02) | tools/hazoverlap.js (rules.js "hazard overlap"); designthemes hazardsClear |
+| No free timings: every click has a window near its tier; at Extreme, ground sections have none at all (Evgeni 2026-12-02/03) | tools/freeclicks.js (per generator); sectiongen tuneWindows (cube too, early press held) |
 | No gravity portal that repeats the gravity the player already has | `tools/gravrepeat.js` (score.js gate, gencheck, report.js) |
 | No portal a player can get past (jumped over, run under, a dropped / moved press, a hold); out of a cube / robot the portal stands on the step | `tools/portalpass.js` (rules.js "portal pass", gencheck `pass`) |
 | Cube sections as busy as the other modes: no long idle lead-in or tail | `tools/gencps.js`, gencheck `slowcube` |
@@ -165,13 +167,20 @@ without a burst in a numbered level (the depth lab has one).
 | Not sparse, not repeated | `tools/density.js`, `tools/repeat.js` (score.js gates) |
 | Per-section feel (speed, density, beat-matching) inside a difficulty budget, no twin neighbours | `tools/feel.js` |
 | A route a person would play (taps, not one press held across a table) | `tools/storyloop.js` route gate (holds over 1 s) |
-| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js) |
+| Every orb is needed: the route takes it and cannot clear without it (Evgeni 2026-11-30, GDLM 90) | `tools/rules.js` "orbs used" (skips.js + skippress.js: the route's own press); `tools/orbneed.js` (no other jump line of 1-3 taps past it); a hand-built scene spec with no planner (story3d) takes `"orbsNeeded": true`: make.js searches the blocking hazards once and keeps them in the spec's sidecar (2026-12-02) |
+| **Orbs are planned as gameplay, never added after** (Evgeni 2026-12-02: "orbs are not placed after gameplay is decied, and then adjusted to the orb, it has to planned as part of the gameplay itself, its not a fix or a small patch"): the planner chooses an orb as one of its clicks, with that click's meaning in the mode, and builds the way round it shut as it builds | ⚠ planners: spider and ball first (sectiongen); PR 435's add-then-block `orbClicks` is the old way, to retire |
+| Each orb has a meaning per mode: **spider** -- yellow = a jump (or it dies), blue = a ball-style flip; **ball** -- blue in the AIR changes direction and must be clicked to go on (on the ground it does what the ball's own click does: only at the end of a stretch), yellow like the spider's jump; **ufo** -- no plain yellow (it is the ufo's own jump): orbs that change the jump (red, blue, spider orb); **cube** -- orb chains | `knowledge/orb_modes.json` (orbmatrix.js); ⚠ no meaning check yet |
+| No orb can be skipped: a skip check always runs (the solver with the orb taken out must fail), and the skip is blocked by the design (the plan's own walls / hazards), not by blockers bolted on afterwards | `tests/orbclicks.js`, rules.js "orbs used" |
+| Orb chains (one orb's throw lands on the next), as in the cube orb gameplay (Evgeni 2026-12-02: "we might want to start chaining orbs") | ⚠ not built yet |
+| Later: fake orbs that kill if taken, marked (an X) or not (Evgeni 2026-12-02) | ⚠ not built yet |
 
 - No stretch without play: a press gap over the tier's cap (normal 1.5 s), an empty section edge over 0.7 s or 1.2 s with no click across a join is a hard reject in typebuild; his "could start here" marks are where play is missing, not music cuts (Evgeni 2026-12-02). Check: tools/clickdensity.js GAP / JOIN.
 - An upside-down stretch in a mode that does not flip by a click lasts 1.5 s+, or there are no gravity portals at all (Evgeni 2026-12-02: "no need to portal"). Check: rules.js short flip.
 - Hazards off the path come in patterns (full, 1-2-3-3-2-1 groups, spike / saw groups in turns), never scatter (Evgeni 2026-12-02). Check: tools/hazpattern.js; built by sectiongen hazPattern.
 - No 1-2 cell slits in a floor / ceiling with something behind them (Evgeni 2026-12-02: "wierd gap in structure"). Check: tools/holes.js; filled by typebuild fillSlits.
 - The route presses inside its window, never on the late edge (Evgeni 2026-12-02: "solver clicking way too late"). Check: tools/latepress.js.
+- Gravity play scales with the tier (Evgeni 2026-12-03: "For harder and higher we would want some kind of gravity play almost every section and as difficulty increases more changes of those until they are must in long insane+ sections; in normal very minimal gravity (portal, blue orb)"): gravity changes per 10 s (gravity portals, blue / green orbs, blue pads) normal 0-1 (an occasional one: GRAV_RATE normal 0.4, about 1 ship / wave piece in 8), hard 0.5-2, harder 1-3.5 (one up-and-back pair in a 6 s section is 3.25), insane 1.5-4, extreme 2-5. Check: tools/gravplay.js. Built for ship and wave pieces: sectiongen `gravPairs` (an upside-down stretch between a G and an N portal wall, the held state turned over there, kept when the replay clears; GRAV_RATE by tier). ⚠ not built for cube / ufo pieces yet: a blue orb alone sends a cube to the sky, so it must come as a pair (flip up onto a ceiling structure, or a flip-back portal) planned with the clicks (GENERATOR_ISSUES g075).
+- No flying ride on a bare edge: a ship / wave / UFO slides along a floor or roof only where it is a structure, never GD's own ground or the band's invisible roof (Evgeni 2026-12-03, layout lab 1; g076). Checked by `tools/rides.js` (BARE / RIDE). ⚠ not built in the generators yet: they treat the band edges as safe surfaces.
 
 ## 6. Deco and look
 
@@ -198,6 +207,7 @@ without a burst in a numbered level (the depth lab has one).
 | A background piece that moves (locked to the view, moved by triggers) has a z layer of its own: never the layer of static deco it passes over, or GD flips their order (GDLM 95 v3's moon over the trees) | `tools/depthflip.js` (rules.js "depth flip") |
 | Every creature is seen: in view, not covered, contrast 1.6+, never cut away | `tools/actorview.js` (report.js "hidden / missing creature") |
 | No pop-ins: deco never flashes or jumps on screen | `tools/popin.js` |
+| One board: the block light pattern runs over every block as if the whole view were bricks, floating blocks carry their cell of it, always running (off cells at 0.3, no dark gap between patterns) (Evgeni 2026-12-02) | `tools/islandmotion.js` BARE (rules.js "island motion"); decochunk.js texfx; a pause in the pattern: no check yet |
 | A prop (panel, game, set piece) comes in when it is needed and plays at once: nothing slid into view waits 2.5 s+ for its first move (GDLM 93's tetris) | `tools/idleprop.js` (rules.js "idle prop") |
 | Every play block in a designed level is designed: no run of plain GD grid blocks (GDLM 93's cliff, the deco clipped off it) | `tools/bareblocks.js` (rules.js "bare blocks") |
 | Moving light glides, never blinks; no straight stripes by default; no sweep at the level's first moment | `tools/fxsnap.js` (report) ⚠ no gate |
@@ -206,6 +216,7 @@ without a burst in a numbered level (the depth lab has one).
 | A spike on a structure sits behind its body (B1): only its outside shows | `tools/hazlayer.js` (rules.js "hazard layer") |
 | The background never reads as a hole in the ground: no near-black ridge over the floor's lit line | `tools/floorpit.js` (rules.js "floor pit") |
 | Portals, orbs and pads draw over every block and deco piece | `tools/playtop.js` (rules.js "play on top"; make.js lifts them) |
+| ...except the machinery a scene hides: a real orb / pad / portal behind a 3D stand-in is never drawn (an alpha-0 group from the first tick), never lifted over the cover (Evgeni 2026-12-03, HouseAdventure: "some yellow pad not hidden just flashing") | `tools/playtop.js` throughCover (rules.js "machinery shows"); depth3d hides its real orbs / pads; playtop skips never-drawn objects |
 | Looks change on the phrases (every 4 or 2 bars), each cut off the structures | typebuild brief `"sectionLook": {"change": "new", "every": 4}`; sectionlook.subsections ⚠ no check |
 | Words are never cut: nothing drawn over a text, including the panel it rides in (GDLM 93's pong net through BORING) | `tools/textcover.js` COVERED (panel mates too), LETTERS |
 | The backdrop stays quiet behind the play | `tools/visualjudge.js` (warnings) |

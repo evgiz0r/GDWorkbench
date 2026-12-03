@@ -1,6 +1,6 @@
 Hey! I've been building a workbench for Geometry Dash with Claude (Anthropic's AI). It works outside the editor, and it's not an app: it's a repo of tools and knowledge you point your own AI at. Nothing to install.
-You bring the idea and the song; your AI builds a layout on the beat, proves it can be beaten with its own physics sim, scores
-the difficulty, and lets you mark what's off and draw what you want. The human stays the creator; the AI does the heavy lifting.
+It's for the levels you never imagined, or never dared to try. You bring the idea, the song and the taste; your AI helps you
+try it fast, proves it can be beaten with its own physics sim, and lets you mark what's off and draw what you want. You stay the creator.
 
 What it can do (and an honest score for each): [page link]
 A demo level to try in-game: Hellgate, ID 152848491.

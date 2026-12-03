@@ -1,0 +1,168 @@
+<!-- THE DECO WORKBOOK: the panel tools/decobook.js puts round the phone viewer build (tools/web.js). DECOBOOK.md.
+     Evgeni 2026-12-02: "see the different intended deco in each part, how they connect ... play a small snippet with the theme
+     ... and comment ... all collapsible ... efficient". Every look is the SAME short layout dressed another way, so ▶ opens it
+     in the viewer at once (no solve, no video). Notes autosave to db "decobook" (doc per look + "page"); 📨 sends only the
+     new ones. Marks on the level itself: the viewer's ✎ (db "marks"), with their own 📨.
+     Viewer globals used: ALL, pick, L, P, t, lastTick, playing, setPlay, syncSong, draw, BOARDHOST, phoneDb. -->
+<style>
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+#db,#db2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff)}
+.dbw .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding-right:150px}
+.dbw h1{font-size:18px;margin:0;color:var(--cube,#3dffb0)}
+.dbw .ds{color:var(--dim,#8b84b8);font-size:12px}
+.dbw .chip{display:inline-block;padding:2px 8px;border-radius:10px;background:#231848;color:var(--dim,#8b84b8);font-size:12px}
+.dbw .chip b{color:var(--ink,#e8e4ff);font-weight:600}
+.dbw .band{margin:8px 0;background:var(--panel,#160d33);border-radius:10px;padding:2px 12px}
+.dbw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.dbw .fold-h::before{content:"▾";color:var(--dim,#8b84b8);width:10px}
+.dbw .band.folded .fold-h::before{content:"▸"}
+.dbw .band.folded > .bd{display:none}
+.dbw button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:var(--ink,#e8e4ff)}
+.dbw button.main{background:#2b5cff;border-color:#2b5cff}
+.dbw .cards{display:flex;flex-direction:column;gap:4px;padding-bottom:10px}
+.dbw .cd{background:#1d1342;border-radius:8px;border-left:4px solid #3b2f73}
+.dbw .rp{margin-top:4px;padding:5px 7px;border-left:2px solid #3dffb0;background:rgba(61,255,176,.07);font-size:12px;line-height:1.35;color:inherit;opacity:.9}
+.dbw .cd.sel{outline:2px solid #6aa7ff}.dbw .cd.noted{border-left-color:#ffe14d}.dbw .cd.sent{border-left-color:#3dffb0}
+.dbw .cd .h{display:flex;align-items:center;gap:8px;padding:5px 8px;cursor:pointer}
+.dbw .cd .h .nm{font-weight:600;white-space:nowrap}
+.dbw .cd .h .lb{color:var(--dim,#8b84b8);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.dbw .cd .h .tw{color:var(--dim,#8b84b8);width:10px}
+.dbw .cd .b{display:none;padding:0 10px 8px}
+.dbw .cd.open .b{display:block}
+.dbw .parts{display:grid;grid-template-columns:110px 1fr;gap:2px 10px;font-size:12px;margin:4px 0}
+.dbw .parts .k{color:var(--dim,#8b84b8)}
+.dbw textarea{width:100%;min-height:34px;margin-top:6px;background:#120b2c;color:var(--ink,#e8e4ff);border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px;resize:vertical;box-sizing:border-box}
+.dbw .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+#dbFoldAll{margin-left:auto}
+@media (max-width:700px){.dbw .top{padding-right:0}.dbw .parts{grid-template-columns:90px 1fr}}
+</style>
+<div id="db" class="dbw">
+  <div class="top"><h1>Deco workbook</h1><span class="chip" id="dbNow">pick a look below the level</span><span class="ds" id="dbAt"></span><button id="dbFoldAll" title="fold or open every section">fold all</button></div>
+</div>
+<!--DB-SPLIT: the rest goes under the level's canvas, so the level is on screen without scrolling -->
+<div id="db2" class="dbw">
+  <div class="band" data-fold="db-how"><h2 class="fold-h" role="button" tabindex="0">How this works <span class="ds">one layout, many looks</span></h2><div class="bd ds" style="padding-bottom:8px">
+    Every look is the same short layout (~10 s of cube over slopes, a held island, hanging spikes), dressed another way, so it opens at once. ▶ plays it, 👁 opens a join paused where the two looks meet, 🎮 you play it. The note under each look saves as you type; 📨 at the bottom sends the new ones. To point at a spot, use ✎ on the level itself.
+    Cloud builds have no GD art: blocks and effects are drawn by the viewer's own look.</div></div>
+  <div id="dbGroups"></div>
+  <div class="band" data-fold="db-send"><h2 class="fold-h" role="button" tabindex="0">Notes to Claude <span class="ds" id="dbSendSum"></span></h2><div class="bd" style="padding-bottom:8px"><textarea id="dbGen" data-note="page" placeholder="a note on the whole page (saves as you type)"></textarea><div class="row"><button class="main" id="dbSend" title="sends the notes Claude has not seen yet">📨 send to Claude</button><span class="ds" id="dbSendSt"></span></div></div></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const DATA = /*DATA*/null;
+  const $ = id => document.getElementById(id), esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const KEY = "decobook:view";
+  let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const saveView = () => { try { localStorage.setItem(KEY, JSON.stringify(VIEW)); } catch (e) {} };
+  VIEW.folds = VIEW.folds || { "db-how": true, "g-chunk": true, "g-themes": true };
+  let NOTES = {}, DB = null;
+  const hm = s => { try { return new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+
+  // ---- folds: every band folds and is remembered; one look card open at a time (PREFERENCES.md "No long scrolls") ----
+  function applyFolds() { for (const b of document.querySelectorAll(".dbw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]);
+    for (const c of document.querySelectorAll(".dbw .cd")) c.classList.toggle("open", VIEW.open === c.dataset.id); }
+  document.addEventListener("click", e => { const h = e.target.closest && e.target.closest(".dbw .fold-h"); if (!h) return;
+    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds(); });
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("fold-h") && e.target.closest(".dbw")) { e.preventDefault(); e.target.click(); } });
+  $("dbFoldAll").onclick = () => { const bs = [...document.querySelectorAll(".dbw [data-fold]")], all = bs.every(b => VIEW.folds[b.dataset.fold]);
+    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; if (!all) VIEW.open = null; saveView(); applyFolds(); };
+
+  // ---- each look is fetched when opened (db/<id>.gdlvl beside the page): the viewer's lazy loader asks commOpen, which
+  // fetches from the site root; here the file sits next to the page, so it is read with a relative path ----
+  function hookLoader() { if (typeof commOpen !== "function" || commOpen.decobook) return; const commOpen0 = commOpen;
+    commOpen = async function (l) { if (!/^db\//.test(String(l.file))) return commOpen0(l);
+      try { const rec = GD.parseRecord(await gunzipB64((await (await fetch(l.file)).text()).trim()));
+        l.level = await gunzipB64(GD.getField(rec, "k4")); return true; }
+      catch (e) { say("could not open " + l.file + ": " + e.message); return false; } }; commOpen.decobook = true; }
+
+  // ---- open a look in the viewer above ----
+  const fileOf = id => "db/" + id + ".gdlvl";
+  function entryIndex(file) { return typeof ALL === "undefined" ? -1 : ALL.findIndex(l => l.file === file); }
+  function openIn(id, at, how) {
+    const k = entryIndex(fileOf(id)); if (k < 0) { say("not built yet: " + id); return; }
+    const l = ALL[k], before = typeof L === "undefined" ? null : L, same = before && before.name === l.name && pick.value == k;
+    if (!same) { pick.value = k; pick.onchange(); }
+    try { $("pickName").textContent = l.name; } catch (e) {}
+    let tries = 0;
+    const go = () => { if (ALL[pick.value] !== l) return;
+      if (!same && (!L || L === before || L.name !== l.name || !L.path || L.path.length < 2)) { if (++tries < 300) setTimeout(go, 100); return; }
+      t = Math.max(0, Math.min(at || 0, (L.path.length - 1) / P.TPS)); lastTick = -1;
+      if (how === "you") { try { BOARDHOST.play("you"); } catch (e) {} return; }
+      playing = how === "play"; setPlay(); syncSong(playing); draw(); };
+    go();
+    const c = DATA.cards.find(x => x.id === id); $("dbNow").innerHTML = "now: <b>" + esc(c ? c.id + " " + c.name : id) + "</b>";
+    VIEW.sel = id; saveView(); for (const x of document.querySelectorAll(".dbw .cd")) x.classList.toggle("sel", x.dataset.id === id);
+    const v = $("views"); if (v) v.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  let sayT = null; function say(m) { const e = $("dbSendSt"); if (!e) return; e.textContent = m; clearTimeout(sayT); sayT = setTimeout(() => { if (e.textContent === m) e.textContent = ""; }, 6000); }
+
+  // ---- render the groups and cards ----
+  function render() {
+    const built = new Set(typeof ALL === "undefined" ? [] : ALL.map(l => l.file));
+    $("dbAt").textContent = "looks built " + hm(DATA.at);
+    $("dbGroups").innerHTML = DATA.groups.map(([g, title]) => { const cs = DATA.cards.filter(c => c.group === g); if (!cs.length) return "";
+      const noted = cs.filter(c => NOTES[c.id] && NOTES[c.id].note).length;
+      return `<div class="band" data-fold="g-${g}"><h2 class="fold-h" role="button" tabindex="0">${esc(title)} <span class="ds">${cs.length} looks${noted ? ", " + noted + " noted" : ""}</span></h2><div class="bd"><div class="cards">` +
+        cs.map(c => { const n = NOTES[c.id] || {}, cls = n.note ? (n.sentAt && n.sentAt >= n.at ? " sent" : " noted") : "";
+          return `<div class="cd${cls}${VIEW.sel === c.id ? " sel" : ""}" data-id="${esc(c.id)}"><div class="h"><span class="tw">${VIEW.open === c.id ? "▾" : "▸"}</span><span class="nm">${esc(c.name)}</span><span class="lb">${esc(c.label || "")}</span>` +
+            `<button data-act="play" title="play this look">▶</button></div><div class="b">` +
+            (c.parts ? `<div class="parts">${c.parts.map(p => `<span class="k">${esc(p.k)}</span><span>${esc(p.t)}</span>`).join("")}</div>` : `<div class="ds" style="margin:4px 0">${esc(c.label || "")}</div>`) +
+            `<div class="row"><button data-act="play">▶ play</button>${c.group === "joins" ? `<button data-act="seam" title="paused where the two looks meet">👁 the join</button>` : `<button data-act="look" title="open it paused">👁 look</button>`}<button data-act="you" title="you play it">🎮</button><span class="ds">${esc(c.id)}${built.has(fileOf(c.id)) ? "" : " (not built)"}</span></div>` +
+            `<textarea data-note="${esc(c.id)}" placeholder="what works, what to change (saves as you type)">${esc(n.note || "")}</textarea><div class="ds" data-nst="${esc(c.id)}">${n.sentAt ? "sent " + hm(n.sentAt) : ""}</div>${n.reply ? `<div class="rp">Claude ${n.replyAt ? hm(n.replyAt) : ""}: ${esc(n.reply)}</div>` : ""}</div></div>`; }).join("") + `</div></div></div>`; }).join("");
+    applyFolds();
+    const fresh = Object.values(NOTES).filter(n => n.note && n.note.trim() && !(n.sentAt && n.sentAt >= n.at)).length;
+    $("dbSendSum").textContent = fresh ? fresh + " not sent yet" : "";
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".dbw .cd button"), h = e.target.closest && e.target.closest(".dbw .cd .h");
+    if (b) { const id = b.closest(".cd").dataset.id, a = b.dataset.act, sec = typeof L !== "undefined" && L && L.path ? (L.path.length - 1) / P.TPS : 10;
+      if (a === "play") openIn(id, 0, "play"); else if (a === "look") openIn(id, 2, null); else if (a === "seam") openIn(id, 4.2, null); else if (a === "you") openIn(id, 0, "you");
+      if (VIEW.open !== id && a === "play") { /* keep the card as it is */ } return; }
+    if (h) { const id = h.closest(".cd").dataset.id; VIEW.open = VIEW.open === id ? null : id; saveView(); applyFolds();
+      for (const c of document.querySelectorAll(".dbw .cd .tw")) c.textContent = c.closest(".cd").classList.contains("open") ? "▾" : "▸"; }
+  });
+
+  // ---- notes: autosave as typed (db "decobook", a doc per look), never lost to a re-render ----
+  const timers = {};
+  async function saveNote(id, text, el) {
+    NOTES[id] = Object.assign({}, NOTES[id], { id, note: text, at: new Date().toISOString() });
+    if (!DB) { if (el) el.textContent = "not saved: no database on this page"; return; }
+    try { await DB.collection("decobook").doc(id).set(JSON.parse(JSON.stringify(NOTES[id]))); if (el) el.textContent = "saved"; }
+    catch (x) { if (el) el.textContent = "not saved: " + (x && (x.code || x.message) || x); }
+  }
+  document.addEventListener("input", e => { const ta = e.target; if (!ta.matches || !ta.matches(".dbw textarea")) return;
+    const id = ta.dataset.note || "page", el = id === "page" ? $("dbSendSt") : document.querySelector(`.dbw [data-nst="${id}"]`);
+    if (el) el.textContent = "…"; clearTimeout(timers[id]); timers[id] = setTimeout(() => saveNote(id, ta.value, el), 700); });
+  const typing = () => document.activeElement && document.activeElement.matches && document.activeElement.matches(".dbw textarea");
+  let lastKey = 0; document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  $("dbSend").onclick = async () => {
+    const list = Object.values(NOTES).filter(n => n.note && n.note.trim() && !(n.sentAt && n.sentAt >= n.at));
+    if (!list.length) { say("nothing new to send"); return; }
+    const wait = 6500 - (Date.now() - lastKey); if (wait > 0) { say(`sending in ${Math.ceil(wait / 1000)} s (the app needs a pause after typing)`); setTimeout(() => $("dbSend").click(), wait); return; }
+    const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
+    if (!CM || !CM.sendToClaude) { say("no link to Claude here: open this page in the Claude app"); return; }
+    const text = `📝 deco workbook notes (db collection "decobook"):\n` + list.map(n => { const c = DATA.cards.find(x => x.id === n.id);
+      return `- ${n.id === "page" ? "whole page" : n.id + (c ? " (" + c.name + ")" : "")}: ${n.note.trim()}`; }).join("\n");
+    try { const can = CM.canSendToClaude ? await CM.canSendToClaude() : "available";
+      if (can !== "available") { say(can === "no_session" ? "not sent: no Claude session can take it right now" : "not sent here (" + can + ")"); return; }
+      await CM.sendToClaude({ anchor: await CM.anchorFor($("dbSend")), text: text.slice(0, 4000) }); }
+    catch (x) { say("not sent (" + (x && (x.code || x.message) || x) + "): try again in a few seconds"); return; }
+    const at = new Date().toISOString();
+    for (const n of list) { n.sentAt = at; if (DB) try { await DB.collection("decobook").doc(n.id).set(JSON.parse(JSON.stringify(n))); } catch (x) {} }
+    say(`sent ${list.length} to Claude ✓ ${hm(at)}`); if (!typing()) render();
+  };
+
+  window.addEventListener("load", async () => {
+    hookLoader(); render();
+    if (VIEW.sel) setTimeout(() => openIn(VIEW.sel, 0, null), 300);
+    DB = typeof phoneDb === "function" ? await phoneDb() : null;
+    if (DB) try { for (const d of (await DB.collection("decobook").get()).docs) NOTES[d.id] = JSON.parse(JSON.stringify(d.data())); } catch (e) {}
+    if (NOTES.page && !$("dbGen").value) $("dbGen").value = NOTES.page.note || "";
+    if (!typing()) render();
+  });
+})();
+</script>

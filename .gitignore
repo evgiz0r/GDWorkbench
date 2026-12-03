@@ -13,3 +13,6 @@ local.before-share*/
 levels/gdlm_tmp_*
 _site/
 release/data.json
+# deco workbook: per-look specs are rebuilt by tools/decobook.js (snippet.json is the source)
+specs/decobook/*
+!specs/decobook/snippet.json

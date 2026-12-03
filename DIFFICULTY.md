@@ -975,6 +975,17 @@ framed on a lime background blob; long busy stretches cut off; 16 and 19-22 with
   hard, shots, page, check) with before / after per level -> knowledge/mains/cards_history.jsonl.
 - Open: the WIDE rule only sees what moving the press before the jump opens; a forgiving route further back is only found
   by tight.js's re-search. Results of the first PC run go below.
+**PC run 2026-12-03 (PR 454; knowledge/mains/cards_history.jsonl):** tight --fix took 233 min for levels 13-22 (Deadlocked,
+Fingerdash, Dash ~1 h each; needs `GDLM_HEAVY_CAP=240`, the 30 min watchdog stops it after 1-12), moments 62 min, hard 67 min,
+shots 28 min. Widened: Dominator 63 -> 113 ms, Deadlocked 29 -> 38, Blast Processing 88 -> 92, Dry Out 125 -> 129. NOT fixed:
+ToE 0:55 stays 67 ms (re-routed elsewhere, not there); Hexagon Force's ship keeps 52 presses in 2.9 s (mergeLegs took 21 of 166
+short legs; blocks 943-1035 do not clear merged). ToE 2 got tighter (88 -> 71): open. Root cause (the solver-quirks thread):
+difficulty_solve.js toViewer's naturalPlan runs out of its 10 min budget silently and keeps the raw solver route (Deadlocked,
+Hexagon Force, Fingerdash); that thread fixes the planner and re-plans all 22 -- then `node tools/maincards.js --skip-fix`.
+Open: Fingerdash's picture render times out (10 min, no frame); Dash's picture page replays a ghost (its jump snap picks the
+moving group-39 block at tick 382 when deco is stripped); Stereo Madness's official_01.json is ok:false on "missed coin 3"
+only, so it gets no new card. mainshots needs Pillow: it calls `PYTHON` or `python`.
+
 
 ## Main levels kept current (tools/mains.js)
 
@@ -1050,6 +1061,11 @@ Medium, then hard demons from Evgeni's save (B, HeLL, CastleMania, Still Life, E
 | FINAL DESTINATION | 2013 | first pass: stuck 98.3% | 985.6 | the ending is a FORK: one wall with a ship portal in its low gap and a cube portal in its high one; taking one "skipped" the other. Fix: lib/physics.js forkGroups -- portals at one x with a solid across the column between their centres are one requirement. CLEARS after it (321 s; trap: a ship portal lying on its side at 10145, jumped over) |
 | demon world | 2013 | first pass: dies 16.2%; CLEARS after the fix (115 s) | 162.4 | a DECOY gravity portal (4725): the way goes under it, orb to orb just over the floor spikes (`tools/envelope.js c72540` found it). The trap fallback already allows decoys, but it gave up at the first LATER portal the strict search never reached (it had died first: reach Infinity read as "never touched, stuck there"). Fix: lib/physics.js solveSweep trap rounds -- mark the decoys found, run the strict search again past them; traps 4725, 8085 |
 | demons time machine | 2013 | first pass: dies 26%; CLEARS after the fix (885 s) | 252.6 | the same: a decoy normal-gravity portal at 7395 (stay upside down, bounce off the caged orbs); traps 7395 and a ball portal at 8685 |
+| Bicycle, The Hell zone, The Hell World | 2013-14 | CLEAR (104 / 68 / 14 s) | - | - |
+| Heaven And Hell | 2014 | stuck 99.6% (2026-12-02 and 12-03) | 835.9 | the ship flies a corridor into the level's last column, a full wall of blocks at x 25095 (a 30-unit gap at y 285). The probe logs say GD completes a level at its last object's x + ~36 (9 of our levels, 36.3-39.6), the sim at + 90; either way the wall is in the way, so GD must end old levels earlier or treat that column otherwise. OPEN: a probe run of the saved route in GD answers it (queued for Evgeni's OK) |
+| The Hell origin (original) | 2014 | stuck 10.4% | 87.9 | (1) FIXED: a press used up by a ball tap was still a hold in the sim (PHYSICS.md "A dead hold"; probe run 1642). (2) OPEN: four small spikes (39) then a yellow pad: the sim lets one tick through (1934), 1932 grazes the last spike by 0.3 unit, 1936 the first; a 1-tick window in a 2014 level points at the small spike's hitbox (6 x 5.6, sure:false). (3) OPEN: right after, a yellow and a blue gravity portal stacked at one spot (15 such stacks in the level, 319 pairs); the sim lets the last listed win (both flip, vy quartered) and dies; the first listed winning gets the route to 3086 (`GDLM_GRAVSTACK=first`, an experiment). One probe run with three jump ticks answers (2) and (3): local/tmp/c29386981_morning.json |
+| Stereo Demoness (unnerfed) | 2014 | stuck 67.7% | 608.7 | a ship stretch by a saw: not studied yet |
+| (ladder from Silent Club on) | | running 2026-12-03 overnight, --wall 0 | | then Sakupen Egg / HeLL / B, then the medium / hard ladder: local/demons/*summary.md |
 
 **Frame-perfect = extreme only** (Evgeni 2026-11-29): windows of ~4 ticks at 240 fps (~17 ms) show up only in extreme demons (the top ones have a few one-tick clicks); medium and hard demons "usually don't have really bad clicks". So a medium / hard clear whose route needs a window under 17 ms is tagged **physics? (too tight)**, likely a sim or route bug: `node tools/demonladder.js --windows`.
 
