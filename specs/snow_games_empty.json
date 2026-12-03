@@ -4,6 +4,11 @@
  "desc": "The Snow Games run with nothing in it: floor, roof and portals. Made by evgiz0r, with Claude",
  "speed": "1x",
  "objects": [
+  [
+   "slope",
+   4,
+   0
+  ],
   "// Ball hike: rows 1-8 free",
   [
    "ball portal",
