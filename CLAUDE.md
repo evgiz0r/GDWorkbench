@@ -1005,6 +1005,10 @@ The viewer draws moving objects where they start.
   marks or comments has one **ðŸ“¨ send to Claude** (artifact `comments` capability, `sendToClaude`) so he never has to come to
   the chat, and it sends only what was never sent (or changed since), so Claude never gets a mark twice; claude.ai refuses a send within ~6 s of a key typed in the page, so the button counts that down; each mark has states open -> seen (Claude read it: `seen` + `reply`, folded away) -> fixed (deleted from the page,
   kept in a log in git), so lists never just grow. Example: tools/designs_tab.js (the catalogue's theme ðŸ“ marks).
+- **Never refresh a page he is working in; nothing he made is ever lost** (Evgeni 2026-12-03: "from now on and forever in all
+  sessions we never refresh a working on layout ... avoid breaking the user working with the ui"): before a republish, look for his
+  activity on the page (db writes, comments in the last 30 min) and hold it; every edit autosaves and comes back by itself after a
+  reload. PREFERENCES.md has the line.
 - **Pages keep the view across reloads** (Evgeni, 2026-11-27: "when u update my workbook ... my page resets sometimes and i
   lose what i look at (happens in all workbooks)"). Every republish reloads each open artifact view, so every page we make
   keeps, per viewer in localStorage (try/catch), the tab, the scroll spot and the folds, and puts them back on load (waiting
