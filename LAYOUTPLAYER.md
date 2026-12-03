@@ -73,6 +73,12 @@ lib/, layouts.js and publish.json (the Artifact call, with `db` + `comments`). A
 📂 open a .gdlvl from the device, the player, and a side panel that scrolls on its own: 📍 marks with 📨, ✏ edits with
 💾 keep (db `layouts` plus a message to Claude), 📝 a note per layout (db `layoutnotes`). A URL hash opens a layout by name.
 
+## Events a host page can follow
+
+`draw` fires on every frame the player draws, with `{t, x, y, you, ghost, x0, x1, y0, y1}` (the moment, the player, the editor's
+view in level units): a host view can follow the editor (the Snow Games editor's 3D view, DEPTH3D.md). Esc puts the tool back
+to ✋ move, so a stray paint tool never sticks.
+
 ## Who uses it
 
 - `tools/layoutpage.js` -- the standalone page.
