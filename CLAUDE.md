@@ -1052,7 +1052,7 @@ The viewer draws moving objects where they start.
 - **Every layout on a page goes through THE layout player** (Evgeni 2026-12-03: "we have layouts everywhere and we invent some
   new ui all the time ... each thread invents on its own"): `lib/layoutplayer.js` (`LayoutPlayer.mount` with hooks) or the
   ready page `node tools/layoutpage.js <level.gdlvl | layouts.json>`. It builds on request, never autoplays, plays through
-  unsolved spots, and has the path, 📍 marks with ✓ done / 🗑, ✏ grid edits with a re-check, and 🎮 you play. Never a new canvas,
+  unsolved spots, and is a plain editor: the path, one tool row (move, 📍 mark, paint block / spike / orb / pad by dragging, 🧽 erase, right click erases), ↶ undo, 🎮 try it. Never a new canvas,
   replay or marks UI: add what is missing to the player. LAYOUTPLAYER.md; `node tests/layoutplayer.js`.
 - **No native dialogs in the viewer pages** (alert / confirm / prompt): the app's built-in browser and the phone page's
   frame suppress them, so the button just did nothing. Use the viewer's notice(), askNote(), showMap();

@@ -62,7 +62,7 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       s = await p.evaluate(() => ({ n: LP.state.marks.length, list: document.getElementById("lpMarks").innerText }));
       check(s.n === 1 && /too tight/.test(s.list), `${tag} a 📍 mark saves (this device, no db here) and lists`);
       // an edit re-checks
-      await p.click('[data-a="tool:edit"]'); await p.selectOption('[data-r="edT"]', "block");
+      await p.click('[data-a="tool:block"]');
       const before = await p.evaluate(() => LP.state.run.deaths.length + ":" + LP.levelString().length);
       await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       s = await p.evaluate(() => ({ e: LP.state.edited, key: LP.state.run.deaths.length + ":" + LP.levelString().length, keep: !document.getElementById("lpKeep").disabled }));
@@ -79,8 +79,20 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
       check(!s.e && s.lv !== kept, `${tag} ↺ discard drops the edit`);
       await p.reload(); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(500);
       check(!(await p.evaluate(() => LP.state.edited)), `${tag} after ↺ discard a reload stays as built`);
-      await p.evaluate(() => LP.setTool("edit")); await p.selectOption('[data-r="edT"]', "block"); await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
+      await p.click('[data-a="tool:block"]'); await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
       await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check(!(await p.evaluate(() => LP.state.edited)), `${tag} ↶ undo`);
+      // a plain editor: a drag paints a row of blocks as ONE undo step, 🧽 erase rubs them out, the right button erases with any tool
+      { const n0 = await p.evaluate(() => LP.levelString().split(";").length), y = cb.y + cb.height * 0.35;
+        await p.click('[data-a="tool:block"]'); await p.mouse.move(cb.x + cb.width * 0.4, y); await p.mouse.down();
+        for (let k = 1; k <= 12; k++) await p.mouse.move(cb.x + cb.width * (0.4 + k * 0.02), y); await p.mouse.up(); await p.waitForTimeout(300);
+        const n1 = await p.evaluate(() => LP.levelString().split(";").length); check(n1 - n0 >= 3, `${tag} a drag paints blocks (${n1 - n0})`);
+        await p.click('[data-a="tool:erase"]'); await p.mouse.move(cb.x + cb.width * 0.4, y); await p.mouse.down();
+        for (let k = 1; k <= 12; k++) await p.mouse.move(cb.x + cb.width * (0.4 + k * 0.02), y); await p.mouse.up(); await p.waitForTimeout(300);
+        const n2 = await p.evaluate(() => LP.levelString().split(";").length); check(n2 <= n0, `${tag} 🧽 erase rubs the painted blocks out (${n1} -> ${n2})`);
+        await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check((await p.evaluate(() => LP.levelString().split(";").length)) === n1, `${tag} ↶ undo takes back a whole stroke`);
+        await p.click('[data-a="tool:mark"]'); await p.mouse.click(cb.x + cb.width * 0.44, y, { button: "right" }); await p.waitForTimeout(300);
+        check((await p.evaluate(() => LP.levelString().split(";").length)) < n1, `${tag} the right button erases with any tool`);
+        await p.click('[data-a="discard"]'); await p.waitForTimeout(400); }
       // the side list scrolls on its own; the layout stays put
       await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });
       s = await p.evaluate(() => ({ top: document.querySelector("#lpView canvas").getBoundingClientRect().top, sh: document.documentElement.scrollHeight, ih: innerHeight }));
