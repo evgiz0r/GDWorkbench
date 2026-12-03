@@ -24,6 +24,10 @@ check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gamep
 const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
 check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");
 check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(s => /not solved/.test(s)), "describe: an unsolved spot says so");
+// a wall of spikes over the whole height: the solver must say "no way through" (proved), not "ran out of time"
+{ const wall = lvl.objects.concat(Array.from({ length: 12 }, (_, r) => ({ id: 8, x: 20 * 30 + 15, y: r * 30 + 15, rot: 0, flipX: false, flipY: false, props: {} })));
+  const sr = LP.core.solveWhy(GD, { header: lvl.header, objects: wall }, 6000);
+  check(!sr.events && sr.none && sr.dieAt && sr.dieAt.x < 20 * 30 + 30, `solveWhy: a closed layout is proved closed (dies by column ${sr.dieAt && Math.floor(sr.dieAt.x / 30)})`); }
 (async () => {
   const gl = fs.readFileSync(path.join(__dirname, "..", "levels", "gdlm_44_hellgate.gdlvl"), "utf8"), d = await LP.core.decodeGdlvl(GD, gl);
   check(d.name === "GDLM 44 hellgate" && GD.parseLevel(d.level).objects.length > 100, "a .gdlvl decodes");
