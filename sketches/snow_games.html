@@ -44,11 +44,12 @@ button.on{background:var(--lime);color:#10200a;border-color:var(--lime);font-wei
 
 <div class="band">
   <h1>Snow Games, a 3D sketch</h1>
-  <p class="sub">One fixed camera on the slope. The run underneath is plain 2D GD; only the drawing is 3D. Click, tap or hold Space to play.</p>
+  <p class="sub">One fixed camera on the slope. The run underneath is plain 2D GD; only the drawing is 3D. Click, tap or hold Space to play; P pauses.</p>
   <div class="stage" id="stage"><canvas id="cv"></canvas></div>
   <div class="row">
     <button id="bWatch" class="on">Watch</button>
     <button id="bPlay">You play</button>
+    <button id="bPause">Pause</button>
     <button id="bRestart">Restart event</button>
     <span class="status" id="status">Watching</span>
   </div>
@@ -132,7 +133,7 @@ const MT=[[.05,'#c9d9ea'],[.12,'#a9c1da'],[.22,'#8eaacb']].map(([par,c],i)=>{con
 const FL=Array.from({length:70},()=>({x:rnd(),y:rnd(),r:.6+rnd()*1.6,s:.03+rnd()*.06}));
 
 // ---- the run (plain 2D, 240 steps a second)
-const st={};let auto=true,attempts=1,hold=false,evI=0,flash=0,boom=[],flames=[],trail=[],done=0,scrubbing=false;
+const st={};let auto=true,attempts=1,hold=false,evI=0,flash=0,boom=[],flames=[],trail=[],done=0,scrubbing=false,paused=false;
 function evAt(u){for(let i=EV.length-1;i>=0;i--)if(u>=EV[i].u0)return i;return 0}
 function start(i){evI=i;const e=EV[i];Object.assign(st,{u:i?e.u0+.5:-6,y:i===2?.5:0,vy:0,g:1,air:false,hj:0,hv:0,h:0,boost:0,boostT:0,ang:0,mode:e.mode,dead:0,wd:1,need:0,dir:1,slide:0,v:0,hCam:0});
  st.fi=FLIPS.findIndex(f=>f>=st.u);if(st.fi<0)st.fi=FLIPS.length;trail=[];done=0;place()}
@@ -298,22 +299,24 @@ bar.addEventListener('click',ev=>{const s=ev.target.closest('.seg');if(!s)return
 const bW=document.getElementById('bWatch'),bP=document.getElementById('bPlay');
 function setAuto(a){auto=a;bW.classList.toggle('on',a);bP.classList.toggle('on',!a);attempts=1;start(evI);hold=false}
 bW.onclick=()=>setAuto(true);bP.onclick=()=>setAuto(false);
+const bPa=document.getElementById('bPause');function setPause(x){paused=x;bPa.textContent=x?'Resume':'Pause';bPa.classList.toggle('on',x)}
+bPa.onclick=()=>setPause(!paused);
 document.getElementById('bRestart').onclick=()=>{attempts=1;start(evI)};
 scrub.addEventListener('pointerdown',()=>scrubbing=true);
 window.addEventListener('pointerup',()=>{hold=false;scrubbing=false});
 scrub.addEventListener('input',()=>{attempts=1;seek(+scrub.value)});
 scrub.addEventListener('change',()=>scrubbing=false);
-stage.addEventListener('pointerdown',e=>{e.preventDefault();if(auto)setAuto(false);hold=true});
+stage.addEventListener('pointerdown',e=>{e.preventDefault();if(paused)setPause(false);if(auto)setAuto(false);hold=true});
 window.addEventListener('pointercancel',()=>hold=false);
-window.addEventListener('keydown',e=>{if(e.target===scrub)return;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(auto)setAuto(false);hold=true}});
+window.addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){setPause(!paused);return}if(e.target===scrub)return;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(auto)setAuto(false);hold=true}});
 window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')hold=false});
 let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;
- if(scrubbing)acc=0;while(acc>=DT){step(DT);acc-=DT}
+ if(scrubbing||paused)acc=0;while(acc>=DT){step(DT);acc-=DT}
  if(W>0)draw();
  [...bar.children].forEach((s,i)=>{const e=EV[i];s.classList.toggle('cur',i===evI);s.querySelector('i').style.width=clamp((st.u-e.u0)/(e.u1-e.u0)*100,0,100)+'%'});
  if(!scrubbing)scrub.value=st.u;tpos.textContent=Math.max(0,(st.u+6)/SPEED).toFixed(1)+' s';
- statusEl.textContent=(auto?'Watching':'You play')+' · '+EV[evI].name+' · attempt '+attempts;
+ statusEl.textContent=(paused?'Paused · ':'')+(auto?'Watching':'You play')+' · '+EV[evI].name+' · attempt '+attempts;
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__jump=i=>start(i);window.__seek=u=>seek(u);window.__st=st;window.__step=step;
