@@ -111,3 +111,18 @@ Viewer fix found on the way: a hazard on a back layer (B1, spikes on structures)
 front parts (inner lines, grain) were hidden in every render; it is now drawn in its layer's order (viewer/index.html isBackHaz).
 Open: the snake's body is built of straight bars (joints show); the gallery level does not fade the shape spikes or spin saws;
 shape spikes' alpha trigger not checked in GD yet (lab).
+
+## Round 7 (2026-12-03, stronger spikes, no fake spikes, a real 3D spike)
+
+His notes: "we just need more veriaty, and the spikes are still much weaker than the structures"; "there is still that fake
+spike lines which are confusing ... those non hazards should have weaker features than the hazards themelves"; and of the
+old prism: "i dont want a strentched two 2d phases. i want an actual 3d ( or close ) ... the sides are not marked".
+
+- Spike bodies lit: chevrons and grain bands in the core / inner colours (were deep), every hazard gets a glow by default.
+- No spike-shaped deco beside hazards: flank is round dim pebbles; thorns, flame tongues, spires side spikes, crowns and
+  crystals draw in deep at half value (`dim: true`).
+- Variety: each section mixes its design with 2 others (`SPK.mix`), one design per 3-block cell.
+- 3D spike = a pyramid: the base swept back by the block depth, three faces lit differently, every edge a lit bar.
+- Check: `tools/hazdecoy.js` (rules.js "hazard decoy"). Sweep of levels/: 0 decoys; WEAK spikes only in older builds
+  (14 of 81 levels), left as they are (no local fixes: they change on their next build).
+- Next: his new spike drawings, and more kinds of hazards.
