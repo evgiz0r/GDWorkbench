@@ -693,3 +693,12 @@ for ONE cube jump over nothing at block 906. Now humanPlan drops such jumps and 
 (`natural.js dropPointless`, the natural plan's own last step) before giving up on the seeded route; the repair cap also
 grows with the level (a fifth of the pieces' presses, was 3). `node tools/seedwhy.js <spec> [level]` prints why a build's
 seeded route is refused. Typebuild also puts the level in the viewer right after make, with the checks in the background.
+
+## A machine restart costs only the section in progress (2026-12-03)
+
+Two cloud restarts in one night each lost a whole layout run of the full Hellgate (~40 min). typebuild now journals each section
+a build call accepts, the moment it is picked (local/typebuild_resume/<brief + arguments>.jsonl: call number, section, its pin
+-- seed, place in the seed loop, tier, the width / entry it was generated at -- plus the leads the run started from). The same
+command again pins those sections in each call (one seed each, cache hits, any generator code) and searches only from the
+section in progress. Tested on the short Hellgate: killed after s2, the rerun printed `resume: 3 section(s)` and made s0-s2 from
+one seed each. A clean finish deletes the journal; `--fresh` starts over.

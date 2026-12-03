@@ -1,5 +1,6 @@
 // node tools/typebuild.js <briefs/NN_name.types.json> [--run] [--dry] [--seeds 9] [--min-seeds 6] [--jobs N: check a section's seeds N at a time] [--map]  -- a level built from SECTION TYPES, not the lego
 //   --run = the whole flow, one command: plan -> sections -> layout -> make (solve + deco) -> judge report
+//   --fresh = ignore the journal of a stopped run (local/typebuild_resume/; the same command again resumes from its accepted sections)
 //   --section 3[,5] [--seed N] = rebuild ONLY those sections (the report's sN), every other one pinned to the last build's seed;
 //     the default way to change a built level (short Hellgate, one section: 3.8 min against 16.7 for the whole; PERF.md)
 //
@@ -945,6 +946,7 @@ let build = function build(brief, o = {}) {
         extra.push([460, c0, entry + 1, { group: ARRIVE_G, ch: 1011, rot: 90, dy: -6, props: { 32: "0.5" } }]); }
         arrivals.push({ i: s.i, c: c0, entry, camera: Math.abs(d) >= 3 ? d : 0 }); } }
     chosen.push({ z, c0, c: best.c });
+    if (o.journal) o.journal(si, { seed: best.seed, kk: best.kk, tier: best.tier || null, ...(best.gen ? { gen: best.gen } : {}) });
     parts.push({ i: s.i, sub: s.sub, seed: best.seed, kk: best.kk, tier: best.tier, gen: best.gen, type: s.type, mode, c0: col, c1: c0 + cur.w, look: s.look, b0: s.b0, b1: s.b1, kind: s.kind, drop: s.drop, bridge: s.bridge, speed: s.speed, t0: s.t0, t1: s.t1, floor: SJ.floorEdge(cur.T, 0, "L") });
     report.push(`s${s.i} b${s.b0}-${s.b1} ${s.kind.padEnd(6)} ${s.mode.padEnd(7)} ${s.speed} ${s.type} (${z.name}, ${best.tier || s.tier}) cols ${col.toFixed(0)}-${(c0 + cur.w).toFixed(0)} seed ${best.seed}: ` +
       (best.c.ok ? `${best.c.presses} presses, ${best.c.label}` : best.c.ok === null ? "not checked" : "DOES NOT SOLVE ALONE"));
@@ -1422,11 +1424,34 @@ if (require.main === module) {
     module.exports._onlyAvoid = avoidOld;
     if (opt("--seed") != null) for (const si of ONLY) PINS[si] = { seed: +opt("--seed"), kk: 0, tier: null };   // --seed N: the named section(s) from that seed
     console.log(`--section: rebuilding s${[...ONLY].join(", s")}; ${Object.keys(PINS).length} section(s) pinned to the last build's seeds (${old.length} in all)`); }
-  build = (b, o) => { o = Object.assign({ pins: PINS }, o); if (ONLY) { const av = new Set(o.avoid || []); for (const x of module.exports._onlyAvoid) av.add(x); o.avoid = av; }
+  // RESUME AFTER A RESTART (the coordinator, 2026-12-03: two cloud restarts each lost a long layout run, "a machine restart
+  // costs only the section in progress"): every section a build call accepts is journalled the moment it is picked
+  // (local/typebuild_resume/<key>.jsonl: the call's number, the section, its pin -- seed, place in the seed loop, tier, the
+  // width / entry it was generated at), with the leads the run started from. The same command again (same brief, same
+  // arguments) replays the journal: each build call pins the sections that call had accepted, so they come out as before from
+  // one seed (their checks cache hits, generated with any generator code), and searches only from the section in progress.
+  // A run that ends cleanly deletes its journal; --fresh ignores and replaces it.
+  const RES = (() => { if (a.includes("--dry")) return null;
+    const dir = path.join(ROOT, "local", "typebuild_resume"), key = require("crypto").createHash("sha1").update(fs.readFileSync(a[0], "utf8") + "\0" + a.filter(x => x !== "--fresh").join(" ")).digest("hex").slice(0, 16);
+    const file = path.join(dir, key + ".jsonl"), calls = {}; let head = null;
+    if (!a.includes("--fresh")) try { for (const l of fs.readFileSync(file, "utf8").split("\n")) { if (!l) continue; const j = JSON.parse(l);
+      if (j.head) head = j; else (calls[j.call] = calls[j.call] || {})[j.si] = j.pin; } } catch (e) { /* none */ }
+    const n = Object.values(calls).reduce((x, c) => x + Object.keys(c).length, 0);
+    if (head && n) console.log(`resume: ${n} section(s) of ${Object.keys(calls).length} build call(s) from the run that stopped (${path.relative(ROOT, file)}, started ${head.at})`);
+    else { head = null; try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, ""); } catch (e) {} }
+    return { file, calls, head, n: 0, put: o => { try { fs.appendFileSync(file, JSON.stringify(o) + "\n"); } catch (e) {} } }; })();
+  process.on("exit", code => { if (RES && code === 0) try { fs.unlinkSync(RES.file); } catch (e) {} });
+  build = (b, o) => { o = Object.assign({ pins: PINS }, o);
+    if (RES) { const call = RES.n++, got = RES.calls[call];
+      if (got) o.pins = Object.assign({}, got, o.pins || {});
+      o.journal = (si, pin) => RES.put({ call, si, pin }); }
+    if (ONLY) { const av = new Set(o.avoid || []); for (const x of module.exports._onlyAvoid) av.add(x); o.avoid = av; }
     const t0 = Date.now(), r = build0(b, o); runs.push({ t0, label: o.first ? "first build" : o.window === false ? "align pass" : o.label || "knob build", r }); return r; };
   const leadsFile = path.join(ROOT, brief.out.replace(/\.json$/, ".leads.json"));
   let saved = null, savedLate = {};
   if (!a.includes("--fresh-leads") && !a.includes("--no-align") && !a.includes("--dry")) try { const L = JSON.parse(fs.readFileSync(leadsFile, "utf8")); if (L && L.pre && Object.keys(L.pre).length) { saved = L.pre; savedLate = L.late || {}; } } catch (e) {}
+  if (RES && RES.head) { saved = RES.head.pre || null; savedLate = RES.head.late || {}; }
+  else if (RES) RES.put({ head: true, at: new Date().toISOString(), pre: saved, late: savedLate });
   if (saved) console.log(`align: starting from the last build's leads (${path.relative(ROOT, leadsFile)}: ${Object.entries(saved).map(([k, v]) => "s" + k + " " + v).join(", ")})`);
   // THE TIMING KNOB ONCE (Evgeni 2026-11-30, "1,2"): the align passes build with it off, then one build on the kept leads
   // tunes the chosen seeds (every check of that build is cached from the passes but the knob's)
