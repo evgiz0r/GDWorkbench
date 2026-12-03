@@ -571,6 +571,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 ## Then
 
 - [ ] Put the level in the viewer: `node tools/wip.js put <level> --session <name> --note "..."`.
+- [ ] A layout (a section, combo, generated piece or edit) shown to him goes out in THE layout player: `lib/layoutplayer.js` in a page, or `node tools/layoutpage.js <level>` (Evgeni 2026-12-03: "we invent some new ui all the time"; LAYOUTPLAYER.md). Not caught by a tool yet: a new page that draws a layout of its own.
 - [ ] Read the user's marks (`node tools/marks.js`), and after their playtest copy their words into
   `knowledge/critiques.md`. A new lesson goes into the right doc and onto this list.
 - [ ] **Not mostly cube, and some of it upside down** (Evgeni 2026-11-26 on Hellgate v6: "why is variety so biased to cube?
@@ -993,3 +994,6 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **No riding a bare edge** (Evgeni 2026-12-03): no flying ride on GD's ground or the band's invisible roof; a ridden floor / roof is a structure. `tools/rides.js gen` (BARE). Not fixed in the generators yet.
 - [x] **Orbs tested in the page too** (Evgeni 2026-12-03, lab 1 robot "Skippable orb" x2): the page had no solver, so sectiongen's orb skip test was skipped there; now lib/planreplay.js solve runs it (3 s a test; no answer = no orb).
 - No flying ride on GD's bare ground or the band's invisible roof: a ridden floor / roof is a structure (Evgeni 2026-12-03, g076). Built: sectiongen `coverRides`; checked: `tools/rides.js` BARE, gencheck `bareride`.
+- A piece's first press comes after the join sets the player down at the piece's speed (ball / spider 3.3 / 6.2 / 9.4 columns at 1x / 2x / 3x): sectiongen `arriveCol`; node checks a piece at its own speed (2026-12-03).
+- Orb clicks are planned by the generator as a quota of the tier's rate (ball orb hops, spider orb taps), not a chance and not only swapped in afterwards (Evgeni 2026-12-03).
+- Robot take-offs: the landing is 2+ columns before the take-off and a low block roof ends just behind the robot at take-off, so an early (held-through-landing) press dies (2026-12-03, robot free clicks 72-81% -> 35-40%).

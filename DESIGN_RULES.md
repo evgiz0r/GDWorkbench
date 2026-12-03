@@ -148,6 +148,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| A layout shown to him (a section, a combo, a generated piece, an edit) goes out in THE layout player: `lib/layoutplayer.js` in a page or `node tools/layoutpage.js <level>`, never a new UI or a picture (Evgeni 2026-12-03: "we have layouts everywhere and we invent some new ui all the time"); LAYOUTPLAYER.md | `node tests/layoutplayer.js` (the player and its page) ⚠ no check that a new page draws no layout of its own |
 | Modes vary between sections: never the same mode twice in a row, cube in at most half the sections (Evgeni 2026-11-30 on GDLM 99: "cant have all cube need different modes between sections"); `"sameModes": true` in a brief = off, with a reason | typebuild `varietyFix` (prints "variety:" lines), `node tests/modevariety.js` |
 | The opening section is short: at most 6 s or 15% of the level, else cut with its second half in another mode (Evgeni 2026-11-30 on GDLM 99 v2: "the openning cube is a bit too long ( 25% of the level )") | typebuild OPEN_MAX_S / OPEN_SHARE (prints "opening:"), rules.js "start" (long opening) |
 | The opening is short: first press within ~1.2 s, the start ramp climbs to the floor the route enters on (Evgeni 2026-11-30: "the start is a bit too long ... cut it by like half") | typebuild START_S + `rampRows`, rules.js "start" (late start past 1.5 s) |

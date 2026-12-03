@@ -1,0 +1,87 @@
+// node tests/layoutplayer.js [--no-page] -- the shared layout player (lib/layoutplayer.js, LAYOUTPLAYER.md) and its page
+// (tools/layoutpage.js). Core in node: a combo that clears runs clean; a plan that dies is played THROUGH (deaths marked, the
+// run reaches the end); grid edits; describe. The page headless at 1366x768 and a phone: no page scroll, never autoplays,
+// ▶ plays past an unsolved spot without restarting, the scrub bar moves, a 📍 mark saves and lists, an ✏ edit re-checks,
+// the side list scrolls while the layout stays put. Muted (it has no sound).
+"use strict";
+const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), http = require("http");
+const { GD } = require("../tools/io.js"), LP = require("../lib/layoutplayer.js"), C = require("../lib/combo.js"), SJ = require("../lib/scenejoin.js"), PR = require("../lib/planreplay.js");
+const log = console.log; let SG; console.log = () => {}; try { SG = require("../tools/sectiongen.js"); } finally { console.log = log; }
+let fails = 0; const check = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+
+// ---- core ----
+console.log = () => {}; let c; try { c = C.build(SG.make("opencube", { cols: 40, seed: 3, tier: "normal" }), SG.make("flappy", { cols: 40, seed: 5, tier: "normal" }), { GD, SJ, PR }); } finally { console.log = log; }
+const lvl = { header: c.header, objects: c.objects };
+const P = LP.core.prepare(GD, lvl, c.events);
+check(P.run.ok && P.run.deaths.length === 0 && P.run.done, `a combo whose plan clears runs clean (${P.run.seconds.toFixed(1)} s)`);
+const P0 = LP.core.prepare(GD, lvl, []);
+check(!P0.run.ok && P0.run.deaths.length > 0 && P0.run.done, `no presses: played THROUGH ${P0.run.deaths.length} unsolved spot(s) to the end (${P0.run.seconds.toFixed(1)} s)`);
+check(P0.run.ghost.some(g => g) && P0.run.xs[P0.run.ticks] > P0.run.xs[0] + 300, "the part after a death is flagged (drawn dashed) and the run goes on");
+const n0 = lvl.objects.length, o1 = LP.core.place(GD, lvl.objects, "block", 15 * 30 + 3, 4 * 30 + 3);
+check(o1.length === n0 + 1 && o1.some(o => o.id === 1 && o.x === 465 && o.y === 135), "place: a block snaps to its grid cell");
+check(LP.core.place(GD, o1, "spike", 465, 135).filter(o => o.x === 465 && o.y === 135).length === 1, "place: one thing per cell (a spike replaces the block)");
+check(LP.core.remove(GD, o1, 466, 136).length === n0, "remove: the nearest gameplay object goes");
+const k = o1.findIndex(o => o.id === 1 && o.x === 465 && o.y === 135), o2 = LP.core.slide(o1, k, 2, -1);
+check(o2[k].x === 525 && o2[k].y === 105 && o1[k].x === 465, "slide: by whole cells, on a copy");
+check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(s => /not solved/.test(s)), "describe: an unsolved spot says so");
+(async () => {
+  const gl = fs.readFileSync(path.join(__dirname, "..", "levels", "gdlm_44_hellgate.gdlvl"), "utf8"), d = await LP.core.decodeGdlvl(GD, gl);
+  check(d.name === "GDLM 44 hellgate" && GD.parseLevel(d.level).objects.length > 100, "a .gdlvl decodes");
+  if (process.argv.includes("--no-page")) return done();
+  // ---- the page ----
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "lpage-")), J = path.join(out, "in.json");
+  fs.writeFileSync(J, JSON.stringify([{ name: "test combo", level: GD.serializeLevel(lvl), events: c.events }, { name: "test no presses", level: GD.serializeLevel(lvl), events: [] }, { name: "test later", ask: "a 40 s ship section" }]));
+  const LPG = require("../tools/layoutpage.js"), r = LPG.build(LPG.entriesOf(J), { out, key: "test" });
+  check(Object.keys(r.pub.files).length === LPG.LIBS.length + 1 && r.pub.capabilities.db && r.pub.capabilities.comments, "the page build: 7 libs + layouts.js, db + comments");
+  const srv = http.createServer((q, s) => { const f = path.join(out, decodeURIComponent(q.url.split("?")[0].split("#")[0]).replace(/\/$/, "/index.html"));
+    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); s.end(); return; } s.writeHead(200, { "Content-Type": f.endsWith(".js") ? "text/javascript" : f.endsWith(".json") ? "application/json" : "text/html; charset=utf-8" }); s.end(b); }); }).listen(0);
+  const port = srv.address().port, { chromium } = require("playwright"), b = await chromium.launch();
+  try {
+    for (const [w, h] of [[1366, 768], [390, 844]]) { const tag = `${w}x${h}:`;
+      const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }); p.on("pageerror", e => { console.log("page error: " + e.message); fails++; });
+      await p.goto(`http://127.0.0.1:${port}/#test%20no%20presses`); await p.waitForFunction(() => window.LP && LP.state.run, null, { timeout: 30000 }); await p.waitForTimeout(1500);
+      let s = await p.evaluate(() => ({ t: LP.state.t, playing: LP.state.playing, sh: document.documentElement.scrollHeight, ih: innerHeight, cv: document.querySelector("#lpView canvas").getBoundingClientRect().height, deaths: LP.state.run.deaths.length, ticks: LP.state.run.ticks }));
+      check(s.t === 0 && !s.playing, `${tag} never plays by itself`);
+      check(s.sh <= s.ih + 1 && s.cv >= 150, `${tag} no page scroll, the layout ${Math.round(s.cv)} px tall`);
+      check(s.deaths > 0, `${tag} the unsolved spots are known (${s.deaths})`);
+      if (w < 800) { await p.close(); continue; }
+      const d0 = await p.evaluate(() => LP.state.run.deaths[0].tick / 240);
+      await p.evaluate(t => LP.seek(t), Math.max(0, d0 - 0.3)); await p.click('[data-a="play"]'); await p.waitForTimeout(1500);
+      s = await p.evaluate(() => ({ t: LP.state.t, playing: LP.state.playing }));
+      check(s.playing && s.t > d0 + 0.3, `${tag} ▶ plays through an unsolved spot (at ${d0.toFixed(2)} s, now ${s.t.toFixed(2)} s) without restarting`);
+      await p.keyboard.press(" "); s = await p.evaluate(() => LP.state.playing); check(!s, `${tag} Space pauses`);
+      await p.evaluate(() => { const r = document.querySelector('[data-r="sc"]'); r.value = "960"; r.dispatchEvent(new Event("input")); });
+      check(Math.abs((await p.evaluate(() => LP.state.t)) - 4) < 0.01, `${tag} the scrub bar moves the replay`);
+      // a mark
+      await p.click('[data-a="tool:mark"]'); const cb = await (await p.$("#lpView canvas")).boundingBox();
+      await p.mouse.click(cb.x + cb.width * 0.5, cb.y + cb.height * 0.5); await p.fill('[data-r="mkNote"]', "test mark: too tight"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
+      s = await p.evaluate(() => ({ n: LP.state.marks.length, list: document.getElementById("lpMarks").innerText }));
+      check(s.n === 1 && /too tight/.test(s.list), `${tag} a 📍 mark saves (this device, no db here) and lists`);
+      // an edit re-checks
+      await p.click('[data-a="tool:edit"]'); await p.selectOption('[data-r="edT"]', "block");
+      const before = await p.evaluate(() => LP.state.run.deaths.length + ":" + LP.levelString().length);
+      await p.mouse.click(cb.x + cb.width * 0.62, cb.y + cb.height * 0.6); await p.waitForTimeout(300);
+      s = await p.evaluate(() => ({ e: LP.state.edited, key: LP.state.run.deaths.length + ":" + LP.levelString().length, keep: !document.getElementById("lpKeep").disabled }));
+      check(s.e && s.key !== before && s.keep, `${tag} ✏ edit: a placed block re-checks the plan, 💾 keep lights up`);
+      await p.click('[data-a="undo"]'); await p.waitForTimeout(200); check(!(await p.evaluate(() => LP.state.edited)), `${tag} ↶ undo`);
+      // the side list scrolls on its own; the layout stays put
+      await p.evaluate(() => { const m = document.getElementById("lpMarks"); m.innerHTML += "<div style='height:2000px'></div>"; document.querySelector(".side").scrollTop = 800; });
+      s = await p.evaluate(() => ({ top: document.querySelector("#lpView canvas").getBoundingClientRect().top, sh: document.documentElement.scrollHeight, ih: innerHeight }));
+      check(s.sh <= s.ih + 1 && s.top < 200, `${tag} the side panel scrolls, the layout stays in view`);
+      // a layout not built yet
+      await p.selectOption("#lpPick", "2"); await p.waitForTimeout(300); check(await p.$("#lpAsk") !== null, `${tag} a layout not built yet offers 🔨 ask Claude to build it`);
+      await p.close(); }
+    // the layout lab (tools/genlab.js) runs on the same player: its first visit makes a combo, loads it paused, and the bands
+    // scroll under the layout
+    { const g = require("../tools/genlab.js").build({ out: path.join(out, "lab") }), p = await b.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
+      check(g.pub.files["lib/layoutplayer.js"] && !g.pub.files["levels.js"], "the layout lab: built on the player, no viewer build");
+      p.on("pageerror", e => { console.log("page error (lab): " + e.message); fails++; });
+      await p.goto(`http://127.0.0.1:${port}/lab/`); await p.waitForFunction(() => /done ·|no combo/.test(document.getElementById("glSt").textContent), null, { timeout: 120000 });
+      const s = await p.evaluate(() => ({ st: document.getElementById("glSt").textContent, run: LAB_LP.state.run, playing: LAB_LP.state.playing, sh: document.documentElement.scrollHeight, ih: innerHeight, bands: document.getElementById("gl").scrollHeight > document.getElementById("gl").clientHeight }));
+      check(/done/.test(s.st) && s.run && s.run.ok && !s.playing, `the layout lab: its first combo is in the player, the plan clears, paused (${s.st})`);
+      check(s.sh <= s.ih + 1 && s.bands, "the layout lab: no page scroll, the bands scroll under the layout");
+      await p.close(); }
+  } finally { await b.close(); srv.close(); fs.rmSync(out, { recursive: true, force: true }); }
+  done();
+})().catch(e => { console.log("FAIL " + (e.stack || e)); process.exit(1); });
+function done() { console.log(fails ? `${fails} problem(s)` : "layoutplayer: all ok"); process.exit(fails ? 1 : 0); }

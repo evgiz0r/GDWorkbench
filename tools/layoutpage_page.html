@@ -1,0 +1,96 @@
+<!-- THE LAYOUT PAGE: the shared layout player (lib/layoutplayer.js) as a page of its own, built by tools/layoutpage.js.
+     LAYOUTPLAYER.md. Evgeni 2026-12-03: "we have layouts everywhere and we invent some new ui all the time. i want something
+     like the viewer but not that heavy and akward for layout playing ( build when reuiqred, playback , path , marks ) each
+     thread invents on its own". The layout stays in view; the side panel scrolls on its own (PREFERENCES.md). -->
+<title>Layouts</title>
+<style>
+html,body{height:100%;margin:0}
+body{background:#0e0828;color:#e8e4ff;font:14px/1.4 system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+/* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
+button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
+button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
+button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 150px 8px 16px;border-bottom:1px solid #3b2f73}
+.top h1.title{font-size:17px;margin:0;color:#3dffb0}
+.top select,.top button,.side button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid #3b2f73;background:#241a52;color:#e8e4ff;min-height:30px;max-width:100%}
+.top select{max-width:min(420px,100%)}
+.main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:8px;padding:8px 16px 10px}
+#lpView{min-height:0;height:100%}
+.side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.band{background:#160d33;border-radius:10px;padding:2px 12px}
+.fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none}
+.fold-h::before{content:"▾";color:#8b84b8;width:10px}.band.folded .fold-h::before{content:"▸"}.band.folded>.bd{display:none}
+.bd{padding-bottom:8px}.ds{color:#8b84b8;font-size:12px}
+.side textarea{width:100%;min-height:54px;box-sizing:border-box;background:#120b2c;color:#e8e4ff;border:1px solid #3b2f73;border-radius:6px;font:13px system-ui;padding:4px 6px}
+.side p{margin:4px 0;font-size:13px}
+@media (max-width:800px){.top{padding:6px 10px;padding-right:150px}.main{grid-template-columns:1fr;grid-template-rows:58% minmax(0,1fr);padding:6px 10px}}
+</style>
+<div class="top"><h1 class="title">Layouts</h1><select id="lpPick" title="which layout"></select>
+  <button id="lpOpen" title="open a .gdlvl from this device">📂 open .gdlvl</button><input type="file" id="lpFile" accept=".gdlvl,.txt" hidden>
+  <span class="ds" id="lpSum"></span></div>
+<div class="main"><div id="lpView"></div>
+  <div class="side">
+    <div class="band" data-fold="lp-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks <span class="ds" id="lpMkSum"></span></h2><div class="bd">
+      <div id="lpMarks"></div><p><button id="lpSend" title="sends every mark not sent yet">📨 send to Claude</button> <span class="ds" id="lpSendSt"></span></p></div></div>
+    <div class="band" data-fold="lp-edit"><h2 class="fold-h" role="button" tabindex="0">✏ Edits <span class="ds" id="lpEdSum">none</span></h2><div class="bd">
+      <p class="ds">✏ edit under the layout: place / remove / slide blocks, spikes, orbs on the grid. Each edit re-checks the plan at once.</p>
+      <p><button id="lpKeep" disabled title="saves the edited layout for Claude (db collection layouts) and tells Claude">💾 keep this edit</button> <span class="ds" id="lpKeepSt"></span></p></div></div>
+    <div class="band" data-fold="lp-note"><h2 class="fold-h" role="button" tabindex="0">📝 Note on this layout <span class="ds" id="lpNoteSt"></span></h2><div class="bd">
+      <textarea id="lpNote" placeholder="anything about this layout (saves as you type; 📨 sends it with the marks)"></textarea></div></div>
+    <div class="band folded" data-fold="lp-help"><h2 class="fold-h" role="button" tabindex="0">How it works</h2><div class="bd">
+      <p>▶ plays the layout with its planned presses. It never starts by itself. Where the presses die, the spot is marked ✕ "not solved" and playback goes on past it (the dashed orange path).</p>
+      <p>🧭 solve looks for a path in this page. 🎮 you play: hold the button or Space; a death goes back 2 s.</p>
+      <p>📍 mark: tap the layout, type a note (it saves as you type). Claude's answer shows as "✓ done" with 🗑 remove.</p></div></div>
+  </div></div>
+<!--LP-LIBS-->
+<script>
+(function () {
+  const $ = id => document.getElementById(id), L = window.LP_LAYOUTS || [], K = "layoutpage:" + (window.LP_KEY || "default");
+  const ls = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const VIEW = Object.assign({ pick: 0, folds: {} }, ls(K, {})), saveView = () => lss(K, VIEW);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // folds, remembered
+  for (const b of document.querySelectorAll("[data-fold]")) { if (VIEW.folds[b.dataset.fold] != null) b.classList.toggle("folded", VIEW.folds[b.dataset.fold]);
+    const h = b.querySelector(".fold-h"); const go = () => { b.classList.toggle("folded"); VIEW.folds[b.dataset.fold] = b.classList.contains("folded"); saveView(); };
+    h.onclick = go; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
+  const lp = window.LayoutPlayer.mount($("lpView"), { key: window.LP_KEY || "layoutpage", marks: "marks" });
+  lp.bindList($("lpMarks"));
+  window.LP = lp;   // for tests
+  function list() { $("lpPick").innerHTML = L.map((e, i) => `<option value="${i}">${esc(e.name)}${e.level || e.gdlvl ? "" : " (not built yet)"}</option>`).join(""); $("lpSum").textContent = L.length + " layout" + (L.length === 1 ? "" : "s"); }
+  async function open(i) { i = Math.max(0, Math.min(L.length - 1, i | 0)); VIEW.pick = i; saveView(); $("lpPick").value = String(i); const e = L[i]; if (!e) return;
+    if (!e.level && !e.gdlvl && e.ask) e.build = null;   // a layout not built yet: Claude builds it (the 🔨 button below)
+    await lp.load(e); note(); $("lpKeep").disabled = true; $("lpEdSum").textContent = "none"; askBtn(e); }
+  function askBtn(e) { let b = $("lpAsk"); if (!(e && !e.level && !e.gdlvl && e.ask)) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("button"); b.id = "lpAsk"; b.title = "asks Claude to build this layout"; $("lpSum").after(b); }
+    b.textContent = "🔨 ask Claude to build it"; b.onclick = async () => { const CM = window.claude && window.claude.use ? await window.claude.use("comments").catch(() => null) : null;
+      if (!CM || !CM.sendToClaude) { b.textContent = "no link to Claude here"; return; }
+      try { await CM.sendToClaude({ anchor: await CM.anchorFor(b), text: `🔨 please build the layout "${e.name}": ${e.ask}` }); b.textContent = "asked Claude " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (x) { b.textContent = "not sent: try again"; } }; }
+  $("lpPick").onchange = () => open(+$("lpPick").value);
+  // a .gdlvl from this device
+  $("lpOpen").onclick = () => $("lpFile").click();
+  $("lpFile").onchange = async () => { const f = $("lpFile").files[0]; if (!f) return; const txt = await f.text();
+    L.push({ name: f.name.replace(/\.gdlvl$/, ""), file: f.name, gdlvl: txt }); list(); open(L.length - 1); };
+  // a note per layout: db collection "layoutnotes" (this device without a db)
+  let DB = null, NT = null; const dbP = window.claude && window.claude.use ? Promise.race([window.claude.use("db").catch(() => null), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null);
+  async function note() { const e = L[VIEW.pick]; if (!e) return; $("lpNote").value = ""; DB = await dbP; let n = ls("lpnote:" + e.name, null);
+    if (DB) try { const d = await DB.collection("layoutnotes").doc(e.name.replace(/\//g, "_")).get(); if (d.exists) n = d.data(); } catch (x) {}
+    $("lpNote").value = n ? n.note || "" : ""; $("lpNoteSt").textContent = n && n.reply ? "✓ Claude answered: " + n.reply : ""; }
+  $("lpNote").addEventListener("input", () => { clearTimeout(NT); $("lpNoteSt").textContent = "…"; NT = setTimeout(async () => { const e = L[VIEW.pick]; if (!e) return;
+    const n = { name: e.name, note: $("lpNote").value, at: new Date().toISOString() }; lss("lpnote:" + e.name, n);
+    if (DB) try { await DB.collection("layoutnotes").doc(e.name.replace(/\//g, "_")).set(n); $("lpNoteSt").textContent = "saved"; return; } catch (x) {}
+    $("lpNoteSt").textContent = "saved on this device only"; }, 600); });
+  $("lpSend").onclick = async () => { $("lpSendSt").textContent = "sending…"; const e = L[VIEW.pick], nt = $("lpNote").value.trim();
+    $("lpSendSt").textContent = await lp.sendMarks(nt ? `📝 note on ${e.name}: ${nt}` : ""); };
+  // edits: kept in db collection "layouts" for Claude, and Claude is told
+  lp.on("edit", () => { $("lpKeep").disabled = false; $("lpEdSum").textContent = "edited, not kept yet"; });
+  lp.on("marks", () => {});
+  $("lpKeep").onclick = async () => { const e = L[VIEW.pick], st = lp.state, lv = lp.levelString(), id = (e.name + "-edit-" + Date.now().toString(36)).replace(/[^\w.-]+/g, "_"); DB = await dbP;
+    if (!DB) { $("lpKeepSt").textContent = "not kept: no database on this page"; return; }
+    try { await DB.collection("layouts").doc(id).set({ name: e.name, file: e.file || "", level: lv, at: new Date().toISOString(), ok: !!(st.run && st.run.ok), unsolved: st.run ? st.run.deaths.length : null }); }
+    catch (x) { $("lpKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
+    $("lpKeepSt").textContent = await lp.sendMarks(`✏ edited layout "${e.name}" kept in db collection "layouts", doc ${id} (${st.run && st.run.ok ? "the plan clears" : (st.run ? st.run.deaths.length : "?") + " unsolved spot(s)"})`);
+    $("lpEdSum").textContent = "kept " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  window.rfBeforeReload = async () => true;
+  list(); const h = decodeURIComponent((location.hash || "").slice(1)), hi = L.findIndex(e => e.name === h); open(hi >= 0 ? hi : VIEW.pick);
+})();
+</script>

@@ -1,0 +1,76 @@
+# The layout player: ONE way to show, play, mark and edit a layout
+
+Evgeni (2026-12-03): "we have layouts everywhere and we invent some new ui all the time. i want something like the viewer but
+not that heavy and akward for layout playing ( build when reuiqred, playback , path , marks ) each thread invents on its own".
+
+**The rule: any page that shows a layout uses `lib/layoutplayer.js`** (inside a page of its own: `LayoutPlayer.mount`), or
+`tools/layoutpage.js` (a ready page of layouts). Never a new canvas, replay loop or marks UI. If the player lacks something,
+add it to the player (or a hook) so every page gets it. `node tests/layoutplayer.js` checks both.
+
+The full viewer (`viewer/`, the phone viewer) stays for GD art, the song, beats, the camera and video. The layout player is
+for layouts: their objects as shapes, the path, presses, marks and edits. It is 7 small scripts against the viewer's ~40, and it
+opens in about a second.
+
+## What it does
+
+- **Build when required.** An entry is `{name, level}` (a level string or `{header, objects}`), `{gdlvl}` (the file's text),
+  `{build: async () => level}` (made only when opened), or `{ask: "..."}` (not built yet; the page shows 🔨 ask Claude to build it).
+  Its presses are `events` (`[{tick, type: "press" | "release"}]` or ticks), `plan` or `solution.events`.
+- **Playback never starts by itself.** ▶ / ⏸ (Space), a scrub bar, 0.25x-2x, ←/→ one second.
+- **It plays THROUGH unsolved spots.** Where the presses die, the spot gets a ✕ "not solved", and the run goes on from just past
+  it (`core.runThrough`: tries a few small steps forward and up until the player lives 36 ticks), drawn as a dashed orange path.
+  The replay never restarts.
+- **The path and presses.** A green path where the plan flies, press dots, holds as thick lines. ▸ view has: fit height, all,
+  zoom, path / presses / follow toggles.
+- **👆 look.** Drag to pan, wheel or pinch to zoom. A tap says what is there: the objects within a block, a planned press, an
+  unsolved spot, plus the host's `explain`.
+- **📍 mark.** Tap to pin a note. It saves as you type to db collection `marks`, with the viewer's fields (`id, level, file, t, x,
+  y, note, made, at`) plus `view: "layout"`. With no db it saves to localStorage. `bindList(node)` lists the marks: → go there,
+  "✓ done" when Claude wrote `reply` + `replyAt`, and 🗑 remove. `sendMarks(extra)` sends only what is new. The list is
+  checked again every 30 s.
+- **✏ edit on the grid.** Place a block, spike, yellow or blue orb, or pad; remove; slide (drag). Every edit re-checks the
+  plan at once (milliseconds) and emits `edit`. ↶ undo is there.
+- **🎮 you play.** Hold the button, Space or the layout. A death goes back 2 s and is marked.
+- **🧭 solve.** The page's own coarse solver (`GD.solveAny`, a 4 s deadline) replaces the presses with its path.
+
+## API
+
+```js
+// page: gd.js, objects_extra.js, objects_gd22.js, objects.js, dual.js, physics.js, then layoutplayer.js
+const lp = LayoutPlayer.mount(el, { key: "mypage", marks: "marks", hooks: {
+  bands: () => [{ x0, x1, label, color, sel, join }],      // sections / joins behind the layout
+  rings: () => [{ x, y, label, color, r }],                // e.g. blockers
+  pressRing: () => new Set([tick, ...]),                   // presses ringed orange (skippable)
+  pressColor: tick => "#b48cff" | null,                    // a press dot's colour
+  explain: (wx, wy, r) => ["a line", ...] } });            // added to what a tap says
+await lp.load({ name, level, events });                    // or null to clear
+lp.on("edit" | "check" | "tap" | "play" | "marks" | "solved" | "you", fn);
+lp.play(); lp.pause(); lp.seek(seconds); lp.draw(); lp.fit(all); lp.levelString(); lp.state; // {t, playing, run, events, marks, ...}
+lp.bindList(node); await lp.sendMarks("extra text");
+```
+
+Node: `require("lib/layoutplayer.js").core` has `prepare(GD, level, events)` -> `{w, level, run: {xs, ys, ghost, deaths, ok,
+done, ticks, seconds}}`, `runThrough`, `decodeGdlvl`, `place / remove / slide / nearest`, `describe` and `solve`.
+
+## A page of layouts in one command
+
+`node tools/layoutpage.js <level.gdlvl | layouts.json> ... [--out dir] [--key name] [--title T] [--url U]` writes index.html,
+lib/, layouts.js and publish.json (the Artifact call, with `db` + `comments`). A .gdlvl's presses come from its
+`.planned.json`, then from the solutions cache, then nothing (it plays as a ghost through every spot). The page has a picker,
+📂 open a .gdlvl from the device, the player, and a side panel that scrolls on its own: 📍 marks with 📨, ✏ edits with
+💾 keep (db `layouts` plus a message to Claude), 📝 a note per layout (db `layoutnotes`). A URL hash opens a layout by name.
+
+## Who uses it
+
+- `tools/layoutpage.js` -- the standalone page.
+- The layout lab (`tools/genlab.js`, LAYOUTLAB.md) -- since 2026-12-03, with hooks for section / join bands, blocker rings,
+  skippable presses and join-fix presses.
+- To move next: the deco workbook's snippet (DECOBOOK.md) when it shows only gameplay, the level page's section previews
+  (LEVELPAGE.md), and the catalogue's 🎲 generator.
+
+## Open
+
+- A press timeline strip, like the viewer's button strip, is not built yet.
+- Edits change gameplay objects only; deco is not drawn.
+- `runThrough`'s resume is a guess at "just past the spot" (forward up to 12 blocks, up / down up to 6 rows). A spot it cannot
+  pass ends the run there (`done: false`).

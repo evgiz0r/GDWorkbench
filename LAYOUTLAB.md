@@ -20,7 +20,10 @@ specific generation, or feedback on specific generator. All collapsible and orga
 - **Layout** (the lab's main view, a canvas): every gameplay object drawn at its exact float position (no grid lines, no snap),
   section bands with their names, join bands, the path the planned presses fly (real physics), press dots, holds as thick
   lines, skippable presses ringed, join-fix presses purple, a death ✕. Drag to pan, wheel / pinch to zoom, ⤢ fit height,
-  ↔ all. Tap a section to pick it for feedback. The viewer is folded away (body.glHide) until ▶ play.
+  ↔ all. Tap a section to pick it for feedback. **Since 2026-12-03 this is THE shared layout player** (lib/layoutplayer.js,
+  LAYOUTPLAYER.md): always on top while the bands scroll under it, ▶ playback that never starts by itself and plays through
+  unsolved spots, 📍 marks with their own list band, ✏ grid edits with a re-check, 🎮 you play. The lab passes hooks for
+  its bands, blocker rings (🧱 toggle), skippable presses and join-fix presses. The viewer build (tools/web.js) is gone.
 - **Performance**: a card per section (generation all / first try, seeds thrown, length, presses a second, longest wait,
   skippable presses, spam / hold blocked, blockers asked / placed, difficulty bar), a card per join (plans meet or fixed, fix
   search time, rerolls, presses in the join, no-click gap across it, difficulty step to the next), and the whole combo.
@@ -34,8 +37,8 @@ specific generation, or feedback on specific generator. All collapsible and orga
 
 - **Pick side A and side B**: section type (every sectiongen type but dual / dash), tier, seed, length, blockers (auto = typebuild's
   `BLOCK_SHARE` by tier, off, max 0.7). ⚡ generate makes both pieces **in the page** (tools/sectiongen.js through
-  tools/pagebundle.js, plans replayed by lib/planreplay.js), joins them (lib/combo.js) and opens the combo in the phone viewer
-  built into the page: replay it, 🎮 play it, mark it.
+  tools/pagebundle.js, plans replayed by lib/planreplay.js), joins them (lib/combo.js) and shows the combo in the layout player:
+  replay it, 🎮 play it, mark it, edit it.
 - **Join**: run-up | portal j0 | A | j1 | B | j2, joins by lib/scenejoin.js, 1x speed, presses placed by x. When the two plans don't
   meet in the join, `Combo.fixJoin` searches one tap / hold there; if that fails B is rerolled from the next seed (up to 3), as
   typebuild rerolls the later section.
@@ -43,7 +46,7 @@ specific generation, or feedback on specific generator. All collapsible and orga
   - generation time: all seeds (with every thrown seed and reroll) and the kept seeds only (each made again alone);
   - seeds thrown with their reasons, join fix tries;
   - length, presses a second, longest wait for a press per side;
-  - skippable presses (`Combo.skips`, ⏱ buttons jump the viewer there), lazy (clears with no press / held);
+  - skippable presses (`Combo.skips`, ⏱ buttons jump the player there and play), lazy (clears with no press / held);
   - blockers: tools/blockers.js's spam / hold blocked share per side, blockers asked (share x gaps of 2.5+ columns) vs placed,
     gaps still open to both; 🧱 = the same seeds with the pass off and on;
   - balance: each side's v2 cost a second (lib/difficulty.js, as tools/mainhard.js), the ratio vs tools/secbalance.js's 2.5x;
@@ -61,7 +64,8 @@ specific generation, or feedback on specific generator. All collapsible and orga
 - `tools/pagebundle.js` -- sectiongen.js as page code (`window.SectionGen`, `window.SectionGenRequire`). Also the catalogue's 🎲:
   before this, ship and wave threw "not in the page: ./corridorroom.js" there (since the corridor-room change); the catalogue page
   needs a rebuild + republish to get the fix. `node tests/sectiongen_page.js` runs this same text.
-- `tools/genlab.js` + `tools/genlab_page.html` -- the page (panel around the viewer from tools/web.js, as tools/levelpage.js).
+- `tools/genlab.js` + `tools/genlab_page.html` -- the page: its own, around lib/layoutplayer.js (LAYOUTPLAYER.md); libs in
+  `genlab.LIBS`. Headless check in `node tests/layoutplayer.js` (first combo loads paused, no page scroll).
 
 ## First findings (2026-12-01, live check in headless Chromium)
 
@@ -97,7 +101,7 @@ specific generation, or feedback on specific generator. All collapsible and orga
   or "empty space".
 - 📍 mark on the layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): `📍 mark: on`
   then a tap pins a note at that spot (time from the path), saved as the viewer's own mark (db `marks`, same fields plus
-  `view: "layout"`, sent by the same 📨). The viewer stays folded.
+  `view: "layout"`). Since v3: the player's 📍 mark tool and the "📍 Marks on this layout" band (✓ done, 🗑 remove, 📨).
 - tools/sectiongen.js reads its debug env vars through `ENV` ({} in a page): the orb pass's bare `process.env` threw in the
   page ("process is not defined") as soon as the lab asked for orbs.
 - Built on main with PRs 439 / 442 (ball / spider orbs, less empty space): the live check shows the generators as they are.

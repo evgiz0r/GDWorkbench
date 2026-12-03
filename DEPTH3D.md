@@ -489,3 +489,53 @@ bit", wave "needs more room between targets", "bit more down"): ball gravity 9 l
 a steady forward roll, no fake hop; snow kickers that throw (ball: over a log on its side; event 4 "Kicker run", a skier
 cube, replaces the ship glide); wave gates 6-7.5 blocks apart and 0.46 of the lane wide; the slope turned 31 degrees down
 (was 20), perspective PK 0.32.
+
+### Round 4 (2026-12-03): banks instead of kickers, a winding run, a scrub bar
+Evgeni: ramps were passed through ("i go through them"), the play sat in the middle, the wave hugged the centre; "we could
+'hike' around, using a slope ... that would avoid the akward jumping". What changed in `sketches/snow_games.html`:
+- **No kickers.** The run's sides are snow banks (`surf(u,v)`): the ball hikes across and rolls up the other bank, around
+  bars and hikers that stick out from one side; cones in the middle forbid crossing there. The ball's course is planned
+  first (flip list -> its path in the same physics -> bars where the path is not), the watch bot only replays the flips.
+- **The near bank stays low** (0.5 vs 1.2 far): in this view a surface rising toward the camera faster than 0.75 per block
+  faces away and vanishes (screen y = -0.75 v - h). Rule for any 3D bank / slope toward the viewer.
+- **The run winds** (`cR(u)`, `hw(u)`) under a fixed camera, so the play moves round the screen like the cube on
+  HouseAdventure's tables; the robot and skier follow their own lines inside it; the skier carves up the banks at turns.
+- Robot: platforms to land on, then tall towers you can only clear from them. Wave: wide gates on alternating sides
+  (zigzag with hysteresis, not a dither round the gate centre), slanted chutes it slides along (shallow, never straight).
+- Long things (bars, chute rails, gate panels) are cut into short pieces, each sorted on its own: one sort key for a long
+  object drew it over the player (his ramp screenshot).
+- A scrub bar seeks anywhere (the bot replays up to that point, ~2k steps, instant). Bot: 0 deaths over the whole run;
+  no presses dies in every event.
+- Round 4b: the wave chutes have ice spikes on their rails (switch rails inside), and the area outside a chute is off
+  limits along its whole length (drawn blue), so you can't go round it. **The layout editor** under the 3D view: a top view
+  (u across, the run's width up), drag to move, add / delete per event, Check run (the watch bot over every event, red X
+  where it crashes), double-click to play from there; saved per browser, "Copy layout" for handing it to Claude. The ball's
+  watch bot is now reactive (hikes when a bar on its side comes, waits out cones), so it plays edited layouts too.
+
+### Snow Games round 4c: a grid editor (2026-12-03)
+
+Evgeni: "give me a normal editor with the current layout grid where i can place/remove spikes orbs blocks". The layout panel
+(`sketches/snow_games.html`) is now a grid: one column = one block. Ball and wave show a top view with 8 rows across the run.
+Robot and skier show a side view with 7 height rows. Tools: Move (the old drag of generated obstacles), Block, Spike, Orb and
+Erase. A click places, a click on the same piece or a right-click removes it, and a drag paints. Grid pieces live in the sim:
+- Ball and wave: anything but an orb kills on touch. A ball orb flips gravity in the air. The wave has no orbs, as in GD.
+- Robot and skier: blocks are solid (land on top, a side hit kills, a head hit bumps you down), spikes kill, and an orb jumps you in the air.
+The watch bots read them too. Ground stacks become obstacles to jump; floating pieces can be passed under; a wave column's
+widest free gap is aimed at. The robot bot now jumps a 3-high wall from 2.5 blocks out. Saved per browser as
+`snowGames.layout.v5` {ob, cells}; Copy layout gives the same JSON.
+
+### Snow Games round 4d: classic ball, sliding, watch never stops (2026-12-03)
+
+- **Watch and scrub never restart.** Evgeni: "i cant move forward because its not solved". Where the watch bot can't solve a
+  spot, it now goes through it faded, and the spot is marked "bot stuck" in orange on the map. Check run and You play still crash.
+- **5th event, Classic ball.** Evgeni: "show me the normal ball". It is the GD ball seen from the side of the run: it rolls
+  on the snow, or under see-through ice slabs at height 3, and a tap flips gravity. It is generated presses first:
+  1. flips are planned;
+  2. the ball is played between the snow and the slab height;
+  3. slabs go over each ceiling stretch;
+  4. a spike goes where the ball has just left, on the snow or hanging under a slab.
+
+  Its bot simulates ahead and flips at the last moment that still lives. In 3D the slabs must be see-through, and the ball
+  is drawn after them: from a camera above the run, a solid ceiling hides the ball rolling under it.
+- **Sliding.** Evgeni: "we can slide the blocks". The Move tool drags one grid piece by whole squares; Shift drags the whole
+  touching structure.

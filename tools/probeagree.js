@@ -23,6 +23,12 @@ const tag = Object.keys(process.env).filter(k => k.startsWith("GDLM_") && !/HEAV
 const out = opt("--out", path.join(process.cwd(), "local", "probeagree", tag.replace(/[^\w=,.-]/g, "_") + ".jsonl"));
 fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, "");
 let fl = probe.files(dir); if (last) fl = fl.slice(-last);
+let CBN = null;
+function communityByName() {   // record name -> level string, for every local/community/*.gdlvl
+  if (CBN) return CBN; CBN = {}; const dir = path.join(process.cwd(), "local", "community"); const { readGdlvl } = require("./io.js");
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith(".gdlvl")) : []) { try { const r = readGdlvl(path.join(dir, f)); const n = (r.name || (r.record && r.record.k2) || "").trim(); if (n && !CBN[n]) CBN[n] = r.levelStr; } catch (e) { } }
+  return CBN;
+}
 const cache = new Map(); let n = 0, agree = 0, skip = 0;
 for (const f of fl) {
   let r; try { r = probe.read(f); } catch (e) { skip++; continue; }
@@ -30,7 +36,11 @@ for (const f of fl) {
   if (!st.level || (st.practice && st.lt > 0) || st.dual || st.platformer || !r.end || (filt && !st.level.includes(filt))) { skip++; continue; }
   if (!a.includes("--all") && !r.ticks.some(t => /ball|spider|swing|ufo/.test(t.p[3]))) { skip++; continue; }
   let w = cache.get(st.level);
-  if (w === undefined) { try { const L = levelOf(probe.whatOf(st.level)), lv = GD.parseLevel(L.levelStr); w = GD.makeWorld(lv.objects, lv.header); } catch (e) { w = null; } cache.set(st.level, w); }
+  if (w === undefined) { let str = null;
+    try { str = levelOf(probe.whatOf(st.level)).levelStr; } catch (e) { }
+    // a community level played from its file (probe.js play file:local/community/<id>.gdlvl names it "GDLM <name>")
+    if (!str) { const c = communityByName()[st.level.replace(/^GDLM /, "").trim()]; if (c) str = c; }
+    w = str ? (() => { const lv = GD.parseLevel(str); return GD.makeWorld(lv.objects, lv.header); })() : null; cache.set(st.level, w); }
   if (!w) { skip++; continue; }
   const ev = r.btn.filter(b => b.button === 1 && b.p1).map(b => ({ tick: b.n, type: b.down ? "press" : "release" }));
   const run = GD.run(w, ev), simSteps = run.path.length - 1, gSteps = r.ticks.length;

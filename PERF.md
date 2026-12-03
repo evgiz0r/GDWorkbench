@@ -702,3 +702,12 @@ a build call accepts, the moment it is picked (local/typebuild_resume/<brief + a
 command again pins those sections in each call (one seed each, cache hits, any generator code) and searches only from the
 section in progress. Tested on the short Hellgate: killed after s2, the rerun printed `resume: 3 section(s)` and made s0-s2 from
 one seed each. A clean finish deletes the journal; `--fresh` starts over.
+
+
+## A capped flying front keeps every height (2026-12-03)
+
+lib/physics.js `CAP_SPREAD` (GDLM_CAPSPREAD=0 = off): when a flying sweep front passes its cap (6000), 70% is kept by rank and
+the rest goes round-robin to each 10-unit height, best ranked first. Heaven And Hell's end wall has a one-block hole at the
+top, reached by climbing early: the ranked cut kept only low states and the solve stuck at 99.6%; with the spread it clears
+(`tools/sweepheights.js c167264 --from 24300 --fine`: the front's heights per column). Cloud bench (`tools/solvebench.js`,
+spread_off vs spread_on): 24 of 24 ok, every case 0.89-1.10x (most never reach the cap).
