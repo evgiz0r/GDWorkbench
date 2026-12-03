@@ -68,7 +68,10 @@ const STYLES = {
     } } },
   lamps: { note: "small lamps in the inside blocks, light spilling round each", light(st, out, C, L) {
     const cells = [...st.S].map(k => k.split(",").map(Number)).filter(([c, r]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => st.S.has((c + a) + "," + (r + b))));
-    const pick = cells.length ? cells.filter((_, i) => i % 2 === 0) : [];
+    // on ONE board grid (Evgeni 2026-12-02: "as if the whole board is full of bricks"): every 3rd world column, every 2nd row,
+    // so lamps line up across structures instead of each structure starting its own every-other count
+    const W = ([c, r]) => [Math.floor((st.ox + c * 30 + 15) / 30), Math.floor((st.oy + r * 30 + 15) / 30)];
+    const pick = cells.filter(q => { const [wc, wr] = W(q); return ((wc % 3) + 3) % 3 === 0 && ((wr % 2) + 2) % 2 === 0; });
     for (const [c, r] of pick) { const x = st.ox + c * 30 + 15, y = st.oy + r * 30 + 15, R = 13;
       out.push(K.obj(211, x, y, { ch: C.hi, z: "T1", zo: 12, s: 6 / 30 }));
       out.push(grad([x - 3, y + 3, x + 3, y + R], "S", L.hot, "T1", 11)); out.push(grad([x - 3, y - R, x + 3, y - 3], "N", L.hot, "T1", 11));

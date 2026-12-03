@@ -308,6 +308,29 @@ function runsOf(map, c) {
   return runs;
 }
 // with `row` (where the route of the section before leaves it): the run holding that row, else the nearest one
+// the mode portal's dy (and scale) so the band GD sets from its y (lib/physics.js: floor = max(0, floor((y - B / 2) / 30) * 30))
+// has its floor on the next section's floor: the open run at the next section's first column holding the gate. Kept inside
+// the gate (its box still covers the gate's middle row), else left as it was. -> {dy, scale, moved, floor} | null
+function bandPortalY(map, p, gate, at, dy0, sc0) {
+  const B = { ship: 300, ufo: 300, wave: 300, swing: 300, ball: 240, spider: 270 }[p.mode]; if (!B) return null;
+  const nc = Math.floor(p.next != null ? p.next : p.c + 2), mid = (gate.a + gate.b) / 2, run = gapOf(map, Math.min(map[0].length - 1, nc), Math.round(mid));
+  if (!run) return null;
+  // the run's floor; a run taller than the band keeps the gate inside the band (its rows a block clear of the floor and roof)
+  const F = Math.max(0, Math.ceil(Math.max(30 * (gate.b + 1) - B, Math.min(30 * gate.a, 30 * run.a)) / 30) * 30);
+  const yNow = 30 * at + 15 + dy0, bandNow = Math.max(0, Math.floor((yNow - B / 2) / 30) * 30);
+  // only when the band cuts into the run: its floor over the run's floor, or its roof under a closed run's roof (a band floor
+  // hidden under real blocks, or a roof over them, is harmless and the portal stays where the gate put it)
+  const top = run.b + 1 < map.length ? 30 * (run.b + 1) : Infinity;
+  if (bandNow <= 30 * run.a && (bandNow + B >= top || 30 * run.a + B < top)) return null;
+  if (bandNow === F) return null;
+  const lo = F === 0 ? -Infinity : F + B / 2, hi = F + B / 2 + 29, gy = 30 * mid + 15;
+  for (const sc of [sc0, 1.15, 1.3].filter(x => x >= sc0)) {
+    const reach = 45 * sc - 12;   // the portal's box still over the gate's middle row
+    const y = Math.max(lo, Math.min(hi, Math.max(gy - reach, Math.min(gy + reach, yNow))));
+    if (y >= lo && y <= hi && Math.abs(y - gy) <= reach) return { dy: +(y - 30 * at - 15).toFixed(1), scale: +sc.toFixed(2), moved: +(y - yNow).toFixed(1), floor: F };
+  }
+  return null;
+}
 function gapOf(map, c, row) {
   const H = map.length, runs = runsOf(map, c);
   if (row != null && runs.length) return runs.slice().sort((x, y) => dist(x, row) - dist(y, row))[0];
@@ -1017,7 +1040,15 @@ let build = function build(brief, o = {}) {
       // ONE GATE, the portals overlapping (Evgeni 2026-11-29 on the full Hellgate: "the 2 portals can be even closer together, dont
       // need to waste spot for the double portal"): speed, gravity and mode portal a few units apart in the wall's column, not
       // a column each (tools/portalwalls.js SPREAD)
-      const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, fx || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
+      // THE BAND WHERE THE NEXT SECTION WANTS IT (Evgeni 2026-12-02 on GDLM 103: "bugs will ball and ground, it hits the spike"):
+      // GD sets a ball / spider / flying band from the mode portal's height alone (floor = y - band / 2, snapped down to the
+      // grid), so an anchored portal on a cube's step put the ball's floor a block over the ground spikes it rolls past. The
+      // portal is moved (and stretched up to 1.3) inside its gate until the band's floor is the next section's floor
+      // (tools/bandfloor.js HAZ / AIR, rules.js "band floor")
+      const bandY = !F && p.mode && !p.lane ? bandPortalY(map, p, gate, at, (fx && fx.dy) || 0, +(((fx && fx.props) || {})[129] || 1)) : null;
+      const fxB = bandY ? Object.assign({}, fx || {}, { dy: bandY.dy, props: Object.assign({}, (fx && fx.props) || {}, bandY.scale > 1.01 ? { 129: String(bandY.scale) } : {}) }) : fx;
+      if (bandY && bandY.moved) console.log(`   portal ${p.mode} at col ${Math.round(c)}: moved ${bandY.moved > 0 ? "up" : "down"} ${Math.abs(bandY.moved)} so its band's floor is the next section's (y ${bandY.floor})`);
+      const dxS = p.grav ? -GATE_DX * 2 : -GATE_DX, add = (id, dx) => extra.push([id, c, at, Object.assign({}, (id === PORTAL[p.mode] ? fxB : fx) || {}, { dx: ((fx && fx.dx) || 0) + dx })]);
       if (p.mode) add(PORTAL[p.mode], 0); if (p.speed) add(SPEEDN[p.speed], p.mode ? dxS : 0); if (p.grav) add(10, p.mode ? -GATE_DX : 0);
       if (F) { const ups = 60 * require("./io.js").GD.SPEEDS[SPIX[p.speedIn] ?? 1].x, tc = c - 2 - FLEAD, hold = +(((FLEAD + 4) * 30) / ups + 0.3).toFixed(2), G = String(FGROUP0 + portals.indexOf(p));
         extra.push([901, tc, top + 2, { props: { 51: G, 100: "1", 138: "1", 101: "2", 10: "0.25", 30: "2", 85: "2" } }]);   // to the player's row
@@ -1315,7 +1346,7 @@ function toTimed(events) {
     out.push(rel ? { t: +(e.tick / TPS).toFixed(6), hold: +((rel.tick - e.tick) / TPS).toFixed(6) } : { t: +(e.tick / TPS).toFixed(6), hold: 0.02, open: true }); }
   return out;
 }
-module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, blockSlide, closeBelow, joinCheck, toTimed };
+module.exports = { MIN_PPS, polishSteps, polishSeed, polishMany, memoKey, waveArm, plan, build, TYPES, gapOf, bandPortalY, blockSlide, closeBelow, joinCheck, toTimed };
 
 // THE CHECKS AFTER MAKE (judge, secret ways, view, deco and joint sheets, deco geometry -> <level>.report.txt). A --section run
 // starts them in the background (Evgeni 2026-12-01: "i want the joining at least to be almost instant"): the swapped level is

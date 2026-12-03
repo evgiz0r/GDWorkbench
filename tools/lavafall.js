@@ -62,7 +62,15 @@ function cracks(cells, o = {}) {
     for (let t = 0; t < o.times[1]; t += step) for (let k = 0; k < FLOW; k++) { const tk = t + k * step / FLOW;
       if (o.xOfT(tk + step / FLOW) > xEnd) continue;
       out.push(K.alpha(o.xOfT(tk), g0 + k, 1, step / FLOW * 0.5), K.alpha(o.xOfT(tk + step / FLOW), g0 + k, rest, step / FLOW * 1.6)); } }
-  return { objects: out, notes: [`cracks: ${n} glowing cracks, ${out.length} pieces${g0 && o.times ? ", a hot band running down them every " + (o.step || 0.6).toFixed(2) + " s" : ""}`] };
+  // the lines shake on the beat (Evgeni 2026-12-02, deco workbook: "the patterns shaking (like some lines might shake at times),
+  // the lines might move to the beat, doesnt have to all together ... just needs to be somewhat consistent"): o.shake =
+  // {at: [times], amp: units, mode: "turns" (one flow group of the cracks jolts per beat, the next on the next: never all
+  // together) | "all"}. A jolt moves the group by (amp, -amp/2) in 0.05 s and back over 0.2 s, so nothing drifts.
+  let nShake = 0;
+  if (g0 && o.shake && o.xOfT && out.length) { const S = o.shake, amp = S.amp || 2.5;
+    (S.at || []).forEach((t, i) => { const ks = S.mode === "all" ? [...Array(FLOW).keys()] : [i % FLOW], sx = i % 2 ? -1 : 1;
+      for (const k of ks) { out.push(K.move(o.xOfT(t), g0 + k, sx * amp, -amp / 2, 0.05, 0), K.move(o.xOfT(t + 0.06), g0 + k, -sx * amp, amp / 2, 0.2, 2)); nShake++; } }); }
+  return { objects: out, notes: [`cracks: ${n} glowing cracks${nShake ? ", " + nShake + " beat jolts" : ""}, ${out.length} pieces${g0 && o.times ? ", a hot band running down them every " + (o.step || 0.6).toFixed(2) + " s" : ""}`] };
 }
 
 function falls(o) {

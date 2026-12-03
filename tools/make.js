@@ -105,7 +105,9 @@ const writeGdlvl = (out, rec, level) => { dropEmptyTargets(level);
 Object.assign(GD, require("../lib/sync.js"));
 const { report } = require("./check.js");
 const { sightread } = require("./sightread.js");
-const { buildIndex } = require("./index_levels.js");
+const { buildIndex: buildIndex0 } = require("./index_levels.js");
+// GDLM_NO_INDEX=1: leave viewer/levels.js alone (batch builders that keep their levels elsewhere: tools/decobook.js)
+const buildIndex = () => { if (process.env.GDLM_NO_INDEX !== "1") buildIndex0(); };
 const { expand } = require("./patterns.js");
 const deco = require("./decorate.js");
 

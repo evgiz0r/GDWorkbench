@@ -148,7 +148,7 @@ function pass(level, events, opts, spec) {
     for (let c = Math.floor((b.x0 + 4) / 30); c <= Math.floor((b.x1 - 4) / 30); c++) for (let r = Math.floor((b.y0 + 4) / 30); r <= Math.floor((b.y1 - 4) / 30); r++) { const g = ownerOf.get(c + "," + r); if (g != null && g !== i && o.secs[g] && (o.secs[g].design !== o.secs[i].design || palKey(o.secs[g].pal) !== palKey(o.secs[i].pal))) return true; } return false; };
   let nSpill = 0;
   o.secs.forEach((s, i) => { if (!groups[i].length) return;
-    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG });
+    const d = SD.dress(groups[i], s.design, pals.get(palKey(s.pal)).C, { effects: [].concat(s.effects || []), interior: o.interior, texture: s.texture, shapes: s.shapes, texGroup: o.texGroup || TEXG, motif: s.motif != null ? s.motif : i });
     const keep = splitFloor ? d.filter(q => !spills(q, i)) : d; nSpill += d.length - keep.length; out.push(...keep); });
   if (nSpill) notes.push(`${nSpill} deco piece(s) that reached into another section's blocks left out`);
   // THE SEAM WHERE TWO LOOKS MEET (Evgeni 2026-11-30: "just the connecting points need to make not too wierd ... how to stitch

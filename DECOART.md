@@ -784,6 +784,8 @@ monochrome look (C3 warns about it): his eye decides, then designthemes' skies a
 **Mud (Evgeni 2026-11-30):** "green + poop color together look bad. teal seems to mix better with darker things, but i think not in the yellow range" (a teal block under an olive-yellow sky). palettecheck rule `mud`: a green / teal (hue 80-200) beside an olive / mustard (40-75) or a dull brown (20-40), neither under value 0.25, is a soft warning; `levelPalette` turns its accent on round the wheel until it is clear. First sweep: 1 of 70 levels (GDLM 73 sunny streets, a green ground under yellow blocks, 4 of 7 sections). He called it partly taste: a warning, never a gate.
 ## Deco chunk variants: our deco labs on a real level (2026-11-29)
 
+All looks (ThroughHell's parts and joins, themes, these variants) now play side by side on the deco workbook: DECOBOOK.md.
+
 Evgeni: "lets even start on 30 second chunk based on all our latest deco ideas, we could have several tries for different
 patterns/deco/effects and compare"; "i never saw our latest glow/structure effects/deco on blocks ( skeletons / birds / dunno )
 being actually used effectively". So: one 30 s gameplay chunk (`briefs/44_deco_chunk.types.json`, Hellgate song 27-57 s,

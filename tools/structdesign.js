@@ -226,9 +226,14 @@ const MOTIFS = {
 function texTag(objs, o) { if (!o || !o.texGroup) return;
   for (const q of objs) { const g = o.texGroup(q); if (g == null) continue; const P = q.props || (q.props = {}); const add = [].concat(g).join(".");
     P[57] = P[57] ? P[57] + "." + add : add; } }
+// ONE motif for every structure of a section (Evgeni 2026-12-02, deco workbook: "there is that one odd one with an eye.
+// sections should be somewhat consistent without odd ones"; "all/most strucurtes have to be similar"): the cells used to cycle
+// eye / flame / skull / key, so a small structure showed one lone eye. opts.motif = a name or an index (structdeco passes the
+// section's index), the same for every structure dressed in that section.
 function motifs(st, p, C, names) {
-  motifCells(st.S).forEach(([c, r], i) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, k = B.kit(cx, cy, C);
-    MOTIFS[names[i % names.length]](k, cx, cy); texTag(k.out, p.opts); p.out.push(...k.out); });
+  const m = (p.opts || {}).motif, nm = typeof m === "string" && MOTIFS[m] ? m : names[(((m | 0) % names.length) + names.length) % names.length];
+  motifCells(st.S).forEach(([c, r]) => { const cx = p.X0 + c * 30 + 15, cy = p.Y0 + r * 30 + 15, k = B.kit(cx, cy, C);
+    MOTIFS[nm](k, cx, cy); texTag(k.out, p.opts); p.out.push(...k.out); });
 }
 
 // the designs Evgeni liked as single blocks (knowledge/design_votes.json), rebuilt to follow the structure
@@ -253,7 +258,7 @@ const DESIGNS = {
   // free: its motifs want the block's face to themselves (Evgeni 2026-11-30: "such patterns usually want to be on a free
   // space without other things running over them"), so dress() leaves out the bevel's light / dark bands on it
   drawn: { free: true, note: "the inner base with little drawings in the inside blocks: eye, flame, skull, key", draw(st, p, C) {
-    p.fill(0, "line", 4); p.fill(LW, "deep", 4); motifs(st, p, C, ["eye", "flame", "skull", "key"]); } },
+    p.fill(0, "line", 4); p.fill(LW, "deep", 4); motifs(st, p, C, ["flame", "skull", "key", "eye"]); } },
 };
 // 3D for the blocks (an effect on top of any design)
 // the side face is the body darkened (the palette's shadow role nearly vanishes on a dark sky), with a dim rim on its
