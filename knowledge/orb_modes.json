@@ -69,11 +69,11 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 48",
+    "eff": "up 72",
     "dead": null
    },
    "black orb": {
-    "eff": "down 27",
+    "eff": "down 91",
     "dead": null
    },
    "blue orb": {
@@ -185,11 +185,11 @@
     "dead": null
    },
    "red orb": {
-    "eff": "up 8",
+    "eff": "up 63",
     "dead": null
    },
    "black orb": {
-    "eff": "down 49",
+    "eff": "down 124",
     "dead": null
    },
    "blue orb": {
