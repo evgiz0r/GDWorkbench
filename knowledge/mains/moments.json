@@ -29,7 +29,7 @@
   },
   "2": {
    "name": "Back On Track",
-   "presses": 60,
+   "presses": 59,
    "edgeOrbs": [],
    "seconds": 80.5,
    "hardest": {
@@ -37,11 +37,25 @@
     "t": 73.17,
     "ms": 142,
     "asRouted": 142,
-    "x": 22818,
+    "box": {
+     "x0": 22661,
+     "y0": 15,
+     "x1": 22973,
+     "y1": 79
+    },
+    "x": 22817,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
+    "box": {
+     "x0": 15317,
+     "y0": 125,
+     "x1": 16282,
+     "y1": 233
+    },
+    "fromTick": 11848,
+    "toTick": 12471,
     "tick": 12160,
     "t": 50.67,
     "from": 49.37,
@@ -104,11 +118,25 @@
     "t": 16.17,
     "ms": 138,
     "asRouted": 138,
+    "box": {
+     "x0": 4883,
+     "y0": 15,
+     "x1": 5194,
+     "y1": 107
+    },
     "x": 5038,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
+    "box": {
+     "x0": 17657,
+     "y0": 75,
+     "x1": 18681,
+     "y1": 224
+    },
+    "fromTick": 13656,
+    "toTick": 14324,
     "tick": 13990,
     "t": 58.29,
     "from": 56.9,
@@ -122,31 +150,45 @@
   },
   "4": {
    "name": "Dry Out",
-   "presses": 59,
+   "presses": 57,
    "edgeOrbs": [
     {
      "t": 49.62,
-     "dx": -24
+     "dx": -23
     }
    ],
    "seconds": 80.2,
    "hardest": {
-    "tick": 356,
-    "t": 1.48,
-    "ms": 125,
-    "asRouted": 125,
-    "x": 462,
+    "tick": 18424,
+    "t": 76.77,
+    "ms": 129,
+    "asRouted": 129,
+    "box": {
+     "x0": 23785,
+     "y0": 15,
+     "x1": 24096,
+     "y1": 100
+    },
+    "x": 23941,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
     "quirk": "our route taps 1 more time here that a held button does by itself",
+    "box": {
+     "x0": 2333,
+     "y0": 15,
+     "x1": 3415,
+     "y1": 169
+    },
+    "fromTick": 1856,
+    "toTick": 2568,
     "tick": 2212,
     "t": 9.22,
     "from": 7.73,
     "to": 10.7,
-    "inputs": 5,
-    "cps": 1.7,
+    "inputs": 4,
+    "cps": 1.3,
     "x": 2874,
     "y": 19,
     "mode": "cube"
@@ -167,11 +209,25 @@
     "t": 80.53,
     "ms": 75,
     "asRouted": 75,
+    "box": {
+     "x0": 24962,
+     "y0": 15,
+     "x1": 25274,
+     "y1": 79
+    },
     "x": 25118,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
+    "box": {
+     "x0": 4151,
+     "y0": 75,
+     "x1": 5213,
+     "y1": 229
+    },
+    "fromTick": 3256,
+    "toTick": 3952,
     "tick": 3604,
     "t": 15.02,
     "from": 13.57,
@@ -193,11 +249,25 @@
     "t": 78.13,
     "ms": 71,
     "asRouted": 71,
+    "box": {
+     "x0": 24223,
+     "y0": 15,
+     "x1": 24535,
+     "y1": 81
+    },
     "x": 24379,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
+    "box": {
+     "x0": 11295,
+     "y0": 75,
+     "x1": 12267,
+     "y1": 256
+    },
+    "fromTick": 8740,
+    "toTick": 9368,
     "tick": 9054,
     "t": 37.73,
     "from": 36.42,
@@ -211,7 +281,7 @@
   },
   "7": {
    "name": "Jumper",
-   "presses": 93,
+   "presses": 94,
    "edgeOrbs": [
     {
      "t": 70.02,
@@ -224,25 +294,39 @@
     "t": 67.35,
     "ms": 79,
     "asRouted": 79,
+    "box": {
+     "x0": 20847,
+     "y0": 15,
+     "x1": 21159,
+     "y1": 198
+    },
     "x": 21003,
     "y": 15,
     "mode": "cube"
    },
    "intense": {
-    "tick": 2106,
-    "t": 8.78,
-    "from": 7.33,
-    "to": 10.22,
-    "inputs": 5,
-    "cps": 1.7,
-    "x": 2740,
-    "y": 80,
+    "box": {
+     "x0": 10116,
+     "y0": 75,
+     "x1": 11209,
+     "y1": 259
+    },
+    "fromTick": 7844,
+    "toTick": 8564,
+    "tick": 8204,
+    "t": 34.18,
+    "from": 32.68,
+    "to": 35.68,
+    "inputs": 6,
+    "cps": 2,
+    "x": 10663,
+    "y": 105,
     "mode": "cube"
    }
   },
   "8": {
    "name": "Time Machine",
-   "presses": 84,
+   "presses": 83,
    "edgeOrbs": [
     {
      "t": 18.37,
@@ -263,11 +347,25 @@
     "t": 5.88,
     "ms": 83,
     "asRouted": 83,
+    "box": {
+     "x0": 1677,
+     "y0": 41,
+     "x1": 1989,
+     "y1": 105
+    },
     "x": 1833,
     "y": 105,
     "mode": "cube"
    },
    "intense": {
+    "box": {
+     "x0": 2815,
+     "y0": 15,
+     "x1": 3864,
+     "y1": 142
+    },
+    "fromTick": 2228,
+    "toTick": 2916,
     "tick": 2572,
     "t": 10.72,
     "from": 9.28,
@@ -298,11 +396,25 @@
     "t": 33.42,
     "ms": 58,
     "asRouted": 58,
+    "box": {
+     "x0": 10260,
+     "y0": 172,
+     "x1": 10571,
+     "y1": 225
+    },
     "x": 10416,
     "y": 225,
     "mode": "ball"
    },
    "intense": {
+    "box": {
+     "x0": 18329,
+     "y0": 15,
+     "x1": 19264,
+     "y1": 225
+    },
+    "fromTick": 14176,
+    "toTick": 14776,
     "tick": 14476,
     "t": 60.32,
     "from": 59.07,
@@ -316,7 +428,7 @@
   },
   "10": {
    "name": "xStep",
-   "presses": 104,
+   "presses": 103,
    "edgeOrbs": [
     {
      "t": 10.43,
@@ -325,10 +437,6 @@
     {
      "t": 26.25,
      "dx": -25
-    },
-    {
-     "t": 48.85,
-     "dx": -22
     },
     {
      "t": 64.45,
@@ -345,12 +453,26 @@
     "t": 58.6,
     "ms": 142,
     "asRouted": 142,
+    "box": {
+     "x0": 18103,
+     "y0": 165,
+     "x1": 18414,
+     "y1": 229
+    },
     "x": 18258,
     "y": 165,
     "mode": "cube"
    },
    "intense": {
     "quirk": "our route takes 2 orbs at the edge of reach, so the path looks like it skips them",
+    "box": {
+     "x0": 19323,
+     "y0": 135,
+     "x1": 20352,
+     "y1": 255
+    },
+    "fromTick": 14944,
+    "toTick": 15616,
     "tick": 15280,
     "t": 63.67,
     "from": 62.27,
@@ -364,7 +486,7 @@
   },
   "11": {
    "name": "Clutterfunk",
-   "presses": 131,
+   "presses": 127,
    "edgeOrbs": [
     {
      "t": 20.12,
@@ -397,26 +519,39 @@
     "t": 84.9,
     "ms": 108,
     "asRouted": 108,
+    "box": {
+     "x0": 26309,
+     "y0": 151,
+     "x1": 26621,
+     "y1": 369
+    },
     "x": 26465,
     "y": 288,
     "mode": "cube"
    },
    "intense": {
-    "quirk": "our route presses 11 times here; a person flies it with fewer",
-    "tick": 14196,
-    "t": 59.15,
-    "from": 57.7,
-    "to": 60.6,
-    "inputs": 11,
-    "cps": 3.8,
-    "x": 18434,
-    "y": 129,
-    "mode": "ship"
+    "box": {
+     "x0": 13018,
+     "y0": 47,
+     "x1": 14108,
+     "y1": 201
+    },
+    "fromTick": 10084,
+    "toTick": 10804,
+    "tick": 10444,
+    "t": 43.52,
+    "from": 42.02,
+    "to": 45.02,
+    "inputs": 8,
+    "cps": 2.7,
+    "x": 13563,
+    "y": 135,
+    "mode": "ball"
    }
   },
   "12": {
    "name": "Theory of Everything",
-   "presses": 119,
+   "presses": 114,
    "edgeOrbs": [
     {
      "t": 2.72,
@@ -427,16 +562,16 @@
      "dx": -39
     },
     {
-     "t": 4.5,
-     "dx": 31
-    },
-    {
      "t": 41.85,
      "dx": 24
     },
     {
      "t": 49.38,
      "dx": -35
+    },
+    {
+     "t": 68.5,
+     "dx": -31
     },
     {
      "t": 71.88,
@@ -449,12 +584,26 @@
     "t": 55.33,
     "ms": 67,
     "asRouted": 67,
+    "box": {
+     "x0": 17084,
+     "y0": 921,
+     "x1": 17396,
+     "y1": 975
+    },
     "x": 17240,
     "y": 921,
     "mode": "ufo"
    },
    "intense": {
     "quirk": "our route presses 11 times here; a person flies it with fewer",
+    "box": {
+     "x0": 19110,
+     "y0": 917,
+     "x1": 20134,
+     "y1": 1083
+    },
+    "fromTick": 14780,
+    "toTick": 15448,
     "tick": 15114,
     "t": 62.98,
     "from": 61.58,
@@ -462,7 +611,7 @@
     "inputs": 11,
     "cps": 4,
     "x": 19622,
-    "y": 1066,
+    "y": 1042,
     "mode": "ufo"
    }
   },
@@ -481,10 +630,6 @@
     {
      "t": 33.35,
      "dx": -32
-    },
-    {
-     "t": 81.02,
-     "dx": 23
     }
    ],
    "seconds": 83.8,
@@ -493,12 +638,26 @@
     "t": 71.65,
     "ms": 104,
     "asRouted": 104,
+    "box": {
+     "x0": 22180,
+     "y0": 9,
+     "x1": 22492,
+     "y1": 69
+    },
     "x": 22336,
     "y": 9,
     "mode": "cube"
    },
    "intense": {
     "quirk": "our route takes 3 orbs at the edge of reach, so the path looks like it skips them",
+    "box": {
+     "x0": 9412,
+     "y0": 187,
+     "x1": 10471,
+     "y1": 311
+    },
+    "fromTick": 7308,
+    "toTick": 8004,
     "tick": 7656,
     "t": 31.9,
     "from": 30.45,
@@ -581,12 +740,26 @@
     "t": 45.82,
     "ms": 92,
     "asRouted": 83,
+    "box": {
+     "x0": 14127,
+     "y0": 146,
+     "x1": 14438,
+     "y1": 230
+    },
     "x": 14282,
     "y": 176,
     "mode": "ufo"
    },
    "intense": {
     "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "box": {
+     "x0": 14059,
+     "y0": 141,
+     "x1": 15061,
+     "y1": 244
+    },
+    "fromTick": 10884,
+    "toTick": 11536,
     "tick": 11210,
     "t": 46.71,
     "from": 45.35,
@@ -637,12 +810,26 @@
     "t": 30.18,
     "ms": 83,
     "asRouted": 83,
+    "box": {
+     "x0": 10931,
+     "y0": 77,
+     "x1": 11319,
+     "y1": 135
+    },
     "x": 11125,
     "y": 115,
     "mode": "ufo"
    },
    "intense": {
     "quirk": "our route presses 9 times here; a person flies it with fewer",
+    "box": {
+     "x0": 12210,
+     "y0": 108,
+     "x1": 13553,
+     "y1": 242
+    },
+    "fromTick": 7976,
+    "toTick": 8688,
     "tick": 8332,
     "t": 34.72,
     "from": 33.23,
@@ -656,7 +843,7 @@
   },
   "16": {
    "name": "Hexagon Force",
-   "presses": 201,
+   "presses": 190,
    "edgeOrbs": [
     {
      "t": 4.02,
@@ -703,12 +890,8 @@
      "dx": -30
     },
     {
-     "t": 71.32,
-     "dx": 29
-    },
-    {
-     "t": 71.57,
-     "dx": -25
+     "t": 71.68,
+     "dx": 21
     }
    ],
    "seconds": 87.4,
@@ -717,12 +900,26 @@
     "t": 35.02,
     "ms": 113,
     "asRouted": 113,
+    "box": {
+     "x0": 12512,
+     "y0": 315,
+     "x1": 12900,
+     "y1": 429
+    },
     "x": 12706,
     "y": 315,
     "mode": "cube"
    },
    "intense": {
     "quirk": "our route presses 52 times here; a person flies it with fewer",
+    "box": {
+     "x0": 28413,
+     "y0": 671,
+     "x1": 29271,
+     "y1": 852
+    },
+    "fromTick": 18504,
+    "toTick": 19204,
     "tick": 18854,
     "t": 78.56,
     "from": 77.1,
@@ -736,7 +933,7 @@
   },
   "17": {
    "name": "Blast Processing",
-   "presses": 125,
+   "presses": 124,
    "edgeOrbs": [
     {
      "t": 4.13,
@@ -751,12 +948,8 @@
      "dx": -21
     },
     {
-     "t": 41.05,
-     "dx": 26
-    },
-    {
-     "t": 41.75,
-     "dx": -26
+     "t": 41.72,
+     "dx": -36
     },
     {
      "t": 62.22,
@@ -771,6 +964,22 @@
      "dx": -25
     },
     {
+     "t": 89.55,
+     "dx": -38
+    },
+    {
+     "t": 90.05,
+     "dx": -32
+    },
+    {
+     "t": 90.63,
+     "dx": 30
+    },
+    {
+     "t": 90.92,
+     "dx": 28
+    },
+    {
      "t": 92.92,
      "dx": -38
     },
@@ -783,14 +992,28 @@
    "hardest": {
     "tick": 16836,
     "t": 70.15,
-    "ms": 88,
+    "ms": 92,
     "asRouted": 88,
+    "box": {
+     "x0": 21704,
+     "y0": 108,
+     "x1": 22016,
+     "y1": 203
+    },
     "x": 21860,
-    "y": 114,
+    "y": 108,
     "mode": "ufo"
    },
    "intense": {
     "quirk": "our route presses 8 times here; a person flies it with fewer",
+    "box": {
+     "x0": 20878,
+     "y0": 71,
+     "x1": 21938,
+     "y1": 254
+    },
+    "fromTick": 16140,
+    "toTick": 16836,
     "tick": 16488,
     "t": 68.7,
     "from": 67.25,
@@ -798,13 +1021,13 @@
     "inputs": 8,
     "cps": 2.8,
     "x": 21408,
-    "y": 197,
+    "y": 210,
     "mode": "ufo"
    }
   },
   "18": {
    "name": "Theory of Everything 2",
-   "presses": 157,
+   "presses": 152,
    "edgeOrbs": [
     {
      "t": 2.83,
@@ -821,14 +1044,6 @@
     {
      "t": 9.3,
      "dx": 33
-    },
-    {
-     "t": 18.85,
-     "dx": 31
-    },
-    {
-     "t": 19.93,
-     "dx": 27
     },
     {
      "t": 27,
@@ -849,142 +1064,422 @@
     {
      "t": 65.07,
      "dx": 23
-    },
-    {
-     "t": 75.73,
-     "dx": -24
-    },
-    {
-     "t": 77.8,
-     "dx": 28
     }
    ],
    "seconds": 88.3,
    "hardest": {
-    "tick": 5920,
-    "t": 24.67,
-    "ms": 88,
-    "asRouted": 75,
-    "x": 8015,
-    "y": 152,
+    "tick": 19064,
+    "t": 79.43,
+    "ms": 71,
+    "asRouted": 71,
+    "box": {
+     "x0": 25712,
+     "y0": 206,
+     "x1": 26099,
+     "y1": 316
+    },
+    "x": 25906,
+    "y": 206,
     "mode": "ufo"
    },
    "intense": {
-    "quirk": "our route presses 15 times here; a person flies it with fewer",
-    "tick": 19242,
-    "t": 80.17,
-    "from": 78.72,
-    "to": 81.63,
-    "inputs": 15,
-    "cps": 5.1,
-    "x": 26193,
-    "y": 259,
+    "quirk": "our route presses 13 times here; a person flies it with fewer",
+    "box": {
+     "x0": 7100,
+     "y0": 152,
+     "x1": 8181,
+     "y1": 309
+    },
+    "fromTick": 5276,
+    "toTick": 5988,
+    "tick": 5632,
+    "t": 23.47,
+    "from": 21.98,
+    "to": 24.95,
+    "inputs": 13,
+    "cps": 4.4,
+    "x": 7641,
+    "y": 196,
     "mode": "ufo"
    }
   },
   "19": {
    "name": "Geometrical Dominator",
-   "presses": 128,
+   "presses": 127,
    "edgeOrbs": [
     {
-     "t": 3,
-     "dx": 28
-    },
-    {
-     "t": 5.82,
-     "dx": 21
-    },
-    {
-     "t": 11.28,
-     "dx": 21
-    },
-    {
-     "t": 12.38,
-     "dx": 34
-    },
-    {
-     "t": 18.53,
-     "dx": -30
-    },
-    {
-     "t": 36.08,
-     "dx": 32
-    },
-    {
-     "t": 36.47,
-     "dx": 34
-    },
-    {
-     "t": 37.7,
-     "dx": 32
-    },
-    {
-     "t": 41,
-     "dx": -37
-    },
-    {
-     "t": 50.7,
-     "dx": -21
-    },
-    {
-     "t": 65.72,
-     "dx": 29
-    },
-    {
-     "t": 72.05,
-     "dx": 24
-    },
-    {
-     "t": 74.5,
-     "dx": -21
+     "t": 51.2,
+     "dx": 22
     }
    ],
-   "seconds": 96,
+   "seconds": 96.1,
    "hardest": {
-    "tick": 22284,
-    "t": 92.85,
-    "ms": 63,
-    "asRouted": 63,
-    "x": 31171,
-    "y": 81,
+    "tick": 21788,
+    "t": 90.78,
+    "ms": 113,
+    "asRouted": 113,
+    "box": {
+     "x0": 30363,
+     "y0": 135,
+     "x1": 30674,
+     "y1": 199
+    },
+    "x": 30519,
+    "y": 149,
     "mode": "robot"
    },
    "intense": {
-    "quirk": "our route presses 9 times here; a person flies it with fewer",
-    "tick": 5212,
-    "t": 21.72,
-    "from": 20.27,
-    "to": 23.17,
-    "inputs": 9,
-    "cps": 3.1,
-    "x": 6767,
-    "y": 354,
+    "quirk": "our route presses 8 times here; a person flies it with fewer",
+    "box": {
+     "x0": 17579,
+     "y0": 200,
+     "x1": 18896,
+     "y1": 402
+    },
+    "fromTick": 12752,
+    "toTick": 13448,
+    "tick": 13100,
+    "t": 54.58,
+    "from": 53.13,
+    "to": 56.03,
+    "inputs": 8,
+    "cps": 2.8,
+    "x": 18237,
+    "y": 225,
     "mode": "ship"
    }
   },
   "20": {
    "name": "Deadlocked",
-   "presses": 228,
+   "presses": 216,
+   "edgeOrbs": [
+    {
+     "t": 1.45,
+     "dx": 33
+    },
+    {
+     "t": 4.22,
+     "dx": 23
+    },
+    {
+     "t": 4.57,
+     "dx": 28
+    },
+    {
+     "t": 5.12,
+     "dx": 25
+    },
+    {
+     "t": 5.63,
+     "dx": 24
+    },
+    {
+     "t": 6.08,
+     "dx": 30
+    },
+    {
+     "t": 7.78,
+     "dx": 24
+    },
+    {
+     "t": 8.28,
+     "dx": 34
+    },
+    {
+     "t": 8.62,
+     "dx": 30
+    },
+    {
+     "t": 9.37,
+     "dx": 24
+    },
+    {
+     "t": 11.2,
+     "dx": 29
+    },
+    {
+     "t": 12.28,
+     "dx": 32
+    },
+    {
+     "t": 13.88,
+     "dx": 21
+    },
+    {
+     "t": 22.17,
+     "dx": 31
+    },
+    {
+     "t": 22.72,
+     "dx": 31
+    },
+    {
+     "t": 23.73,
+     "dx": 26
+    },
+    {
+     "t": 24.33,
+     "dx": 29
+    },
+    {
+     "t": 29.77,
+     "dx": 25
+    },
+    {
+     "t": 31.15,
+     "dx": 21
+    },
+    {
+     "t": 37.95,
+     "dx": 28
+    },
+    {
+     "t": 39.73,
+     "dx": 24
+    },
+    {
+     "t": 42.43,
+     "dx": 26
+    },
+    {
+     "t": 46.62,
+     "dx": 24
+    },
+    {
+     "t": 46.93,
+     "dx": 33
+    },
+    {
+     "t": 48.57,
+     "dx": -28
+    },
+    {
+     "t": 51.07,
+     "dx": -23
+    },
+    {
+     "t": 51.6,
+     "dx": 33
+    },
+    {
+     "t": 86.2,
+     "dx": 22
+    },
+    {
+     "t": 87.08,
+     "dx": 28
+    },
+    {
+     "t": 88.03,
+     "dx": 28
+    }
+   ],
    "seconds": 98.8,
    "hardest": {
-    "tick": 11264,
-    "t": 46.93,
-    "ms": 29,
-    "x": 16548,
-    "y": 202,
+    "tick": 11664,
+    "t": 48.6,
+    "ms": 38,
+    "asRouted": 38,
+    "box": {
+     "x0": 16911,
+     "y0": 129,
+     "x1": 17223,
+     "y1": 201
+    },
+    "x": 17067,
+    "y": 187,
     "mode": "cube"
    },
    "intense": {
-    "quirk": "our route presses 22 times here; a person flies it with fewer",
+    "quirk": "our route presses 19 times here; a person flies it with fewer",
+    "box": {
+     "x0": 4505,
+     "y0": 76,
+     "x1": 6128,
+     "y1": 278
+    },
+    "fromTick": 3504,
+    "toTick": 4216,
     "tick": 3860,
     "t": 16.08,
     "from": 14.6,
     "to": 17.57,
-    "inputs": 22,
-    "cps": 7.4,
+    "inputs": 19,
+    "cps": 6.4,
     "x": 5317,
     "y": 115,
     "mode": "wave"
+   }
+  },
+  "21": {
+   "name": "Fingerdash",
+   "presses": 110,
+   "edgeOrbs": [
+    {
+     "t": 7.77,
+     "dx": -23
+    },
+    {
+     "t": 10.45,
+     "dx": 33
+    },
+    {
+     "t": 12.45,
+     "dx": 26
+    },
+    {
+     "t": 23.15,
+     "dx": 33
+    },
+    {
+     "t": 29.57,
+     "dx": 25
+    },
+    {
+     "t": 31.32,
+     "dx": -29
+    },
+    {
+     "t": 31.98,
+     "dx": 28
+    },
+    {
+     "t": 35.75,
+     "dx": 31
+    },
+    {
+     "t": 39.5,
+     "dx": 30
+    },
+    {
+     "t": 42.65,
+     "dx": 21
+    },
+    {
+     "t": 53,
+     "dx": -25
+    },
+    {
+     "t": 53.22,
+     "dx": -32
+    },
+    {
+     "t": 54.5,
+     "dx": 22
+    },
+    {
+     "t": 70.77,
+     "dx": 26
+    },
+    {
+     "t": 78.17,
+     "dx": 29
+    },
+    {
+     "t": 81.58,
+     "dx": 21
+    }
+   ],
+   "seconds": 84.4,
+   "hardest": {
+    "tick": 9716,
+    "t": 40.48,
+    "ms": 96,
+    "asRouted": 96,
+    "box": {
+     "x0": 12465,
+     "y0": 134,
+     "x1": 12777,
+     "y1": 316
+    },
+    "x": 12621,
+    "y": 134,
+    "mode": "spider"
+   },
+   "intense": {
+    "quirk": "our route takes 1 orb at the edge of reach, so the path looks like it skips them",
+    "box": {
+     "x0": 11692,
+     "y0": 134,
+     "x1": 12699,
+     "y1": 316
+    },
+    "fromTick": 9060,
+    "toTick": 9716,
+    "tick": 9388,
+    "t": 39.12,
+    "from": 37.75,
+    "to": 40.48,
+    "inputs": 8,
+    "cps": 2.9,
+    "x": 12195,
+    "y": 209,
+    "mode": "spider"
+   }
+  },
+  "22": {
+   "name": "Dash",
+   "presses": 91,
+   "edgeOrbs": [
+    {
+     "t": 1.1,
+     "dx": -34
+    },
+    {
+     "t": 2.83,
+     "dx": 29
+    },
+    {
+     "t": 3.03,
+     "dx": 31
+    },
+    {
+     "t": 12.6,
+     "dx": 26
+    },
+    {
+     "t": 28.55,
+     "dx": 32
+    },
+    {
+     "t": 38.12,
+     "dx": 32
+    }
+   ],
+   "seconds": 93.5,
+   "hardest": {
+    "tick": 5544,
+    "t": 23.1,
+    "ms": 104,
+    "asRouted": 104,
+    "box": {
+     "x0": 7346,
+     "y0": 785,
+     "x1": 7734,
+     "y1": 884
+    },
+    "x": 7540,
+    "y": 785,
+    "mode": "robot"
+   },
+   "intense": {
+    "box": {
+     "x0": 10849,
+     "y0": 246,
+     "x1": 12173,
+     "y1": 737
+    },
+    "fromTick": 7964,
+    "toTick": 8664,
+    "tick": 8314,
+    "t": 34.64,
+    "from": 33.18,
+    "to": 36.1,
+    "inputs": 10,
+    "cps": 3.4,
+    "x": 11511,
+    "y": 314,
+    "mode": "spider"
    }
   }
  }

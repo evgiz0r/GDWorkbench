@@ -3,20 +3,20 @@
  "levels": {
   "2": {
    "name": "Back On Track",
-   "at": "2026-12-02T12:04:12.523Z",
+   "at": "2026-12-03T01:56:41.923Z",
    "win": 5,
-   "score": 0.293,
-   "stars": 3.4,
+   "score": 0.287,
+   "stars": 3.3,
    "label": "Normal",
    "parts": {
-    "slips": 0.0968,
-    "timing": 0.0121,
+    "slips": 0.0913,
+    "timing": 0.0116,
     "settle": 0,
     "grav": 0,
     "dual": 0,
     "flight": 0.184
    },
-   "itemsTotal": 0.293,
+   "itemsTotal": 0.287,
    "seconds": 80.5,
    "complete": true,
    "sections": [
@@ -34,7 +34,7 @@
      "tightestMs": 142,
      "minRoom": 81,
      "cost": 0.105,
-     "share": 0.359
+     "share": 0.367
     },
     {
      "from": 43.75,
@@ -49,18 +49,18 @@
      "tightestMs": null,
      "minRoom": 90,
      "cost": 0.07,
-     "share": 0.239
+     "share": 0.244
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "3": {
    "name": "Polargeist",
-   "at": "2026-12-02T12:04:18.981Z",
+   "at": "2026-12-03T01:56:48.376Z",
    "win": 5,
    "score": 0.22,
    "stars": 2.2,
@@ -112,25 +112,25 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "4": {
    "name": "Dry Out",
-   "at": "2026-12-02T12:04:24.618Z",
+   "at": "2026-12-03T01:56:54.019Z",
    "win": 5,
-   "score": 0.486,
+   "score": 0.485,
    "stars": 5.5,
    "label": "Hard",
    "parts": {
-    "slips": 0.1131,
-    "timing": 0.0155,
+    "slips": 0.1087,
+    "timing": 0.0103,
     "settle": 0,
-    "grav": 0.2018,
+    "grav": 0.2106,
     "dual": 0,
-    "flight": 0.1559
+    "flight": 0.1553
    },
-   "itemsTotal": 0.486,
+   "itemsTotal": 0.485,
    "seconds": 80.2,
    "complete": true,
    "sections": [
@@ -147,7 +147,7 @@
      "tightestMs": 208,
      "minRoom": null,
      "cost": 0.118,
-     "share": 0.243
+     "share": 0.244
     },
     {
      "from": 62.75,
@@ -161,33 +161,33 @@
      "flown": 5,
      "tightestMs": null,
      "minRoom": 69,
-     "cost": 0.104,
-     "share": 0.214
+     "cost": 0.103,
+     "share": 0.213
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "5": {
    "name": "Base After Base",
-   "at": "2026-12-02T12:04:34.640Z",
+   "at": "2026-12-03T01:57:03.541Z",
    "win": 5,
-   "score": 0.689,
-   "stars": 6.9,
+   "score": 0.697,
+   "stars": 7,
    "label": "Hard",
    "parts": {
-    "slips": 0.1098,
-    "timing": 0.0824,
+    "slips": 0.1109,
+    "timing": 0.0804,
     "settle": 0,
-    "grav": 0.2018,
+    "grav": 0.2106,
     "dual": 0,
     "flight": 0.2862,
     "react": 0.0085
    },
-   "itemsTotal": 0.689,
+   "itemsTotal": 0.697,
    "seconds": 82.6,
    "complete": true,
    "sections": [
@@ -204,47 +204,47 @@
      "tightestMs": null,
      "minRoom": 69,
      "cost": 0.18,
-     "share": 0.262
+     "share": 0.259
     },
     {
-     "from": 60,
-     "to": 65,
-     "pctFrom": 72.7,
-     "pctTo": 78.7,
+     "from": 61.5,
+     "to": 66.5,
+     "pctFrom": 74.5,
+     "pctTo": 80.5,
      "modes": [
       "cube"
      ],
      "presses": 11,
      "flown": 0,
-     "tightestMs": 142,
+     "tightestMs": 204,
      "minRoom": null,
-     "cost": 0.111,
-     "share": 0.16
+     "cost": 0.109,
+     "share": 0.156
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "6": {
    "name": "Cant Let Go",
-   "at": "2026-12-02T12:04:44.045Z",
+   "at": "2026-12-03T01:57:12.616Z",
    "win": 5,
-   "score": 0.648,
+   "score": 0.646,
    "stars": 6.7,
    "label": "Hard",
    "parts": {
-    "slips": 0.1207,
-    "timing": 0.2615,
+    "slips": 0.1218,
+    "timing": 0.245,
     "settle": 0,
-    "grav": 0.1843,
+    "grav": 0.193,
     "dual": 0,
     "flight": 0.0651,
-    "react": 0.0166
+    "react": 0.0208
    },
-   "itemsTotal": 0.648,
+   "itemsTotal": 0.646,
    "seconds": 79.5,
    "complete": true,
    "sections": [
@@ -276,18 +276,18 @@
      "tightestMs": 96,
      "minRoom": null,
      "cost": 0.12,
-     "share": 0.186
+     "share": 0.187
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "7": {
    "name": "Jumper",
-   "at": "2026-12-02T12:04:54.550Z",
+   "at": "2026-12-03T01:57:23.611Z",
    "win": 5,
    "score": 0.765,
    "stars": 7.3,
@@ -340,26 +340,26 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "8": {
    "name": "Time Machine",
-   "at": "2026-12-02T12:05:19.113Z",
+   "at": "2026-12-03T01:57:47.875Z",
    "win": 5,
-   "score": 1.664,
+   "score": 1.673,
    "stars": 10.5,
    "label": "Insane",
    "parts": {
-    "slips": 0.1174,
-    "timing": 0.2841,
+    "slips": 0.1185,
+    "timing": 0.284,
     "settle": 0.0313,
     "grav": 0.2106,
-    "dual": 0.4913,
+    "dual": 0.5001,
     "flight": 0.4875,
     "react": 0.0415
    },
-   "itemsTotal": 1.664,
+   "itemsTotal": 1.673,
    "seconds": 94.8,
    "complete": true,
    "sections": [
@@ -376,7 +376,7 @@
      "tightestMs": null,
      "minRoom": 60,
      "cost": 0.328,
-     "share": 0.197
+     "share": 0.196
     },
     {
      "from": 35.75,
@@ -391,18 +391,18 @@
      "tightestMs": null,
      "minRoom": 82,
      "cost": 0.202,
-     "share": 0.122
+     "share": 0.121
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "9": {
    "name": "Cycles",
-   "at": "2026-12-02T12:05:41.608Z",
+   "at": "2026-12-03T01:58:10.067Z",
    "win": 5,
    "score": 2.051,
    "stars": 11.4,
@@ -454,45 +454,29 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "10": {
    "name": "xStep",
-   "at": "2026-12-02T12:06:01.128Z",
+   "at": "2026-12-03T01:58:28.941Z",
    "win": 5,
-   "score": 1.899,
-   "stars": 11.1,
+   "score": 1.572,
+   "stars": 10.3,
    "label": "Insane",
    "parts": {
-    "slips": 0.1082,
-    "timing": 0.256,
-    "settle": 0.2239,
+    "slips": 0.1071,
+    "timing": 0.1853,
+    "settle": 0,
     "grav": 0.4913,
     "dual": 0,
-    "flight": 0.6536,
-    "react": 0.1658
+    "flight": 0.6538,
+    "react": 0.1345
    },
-   "itemsTotal": 1.899,
+   "itemsTotal": 1.572,
    "seconds": 80.4,
    "complete": true,
    "sections": [
-    {
-     "from": 44,
-     "to": 49,
-     "pctFrom": 54.7,
-     "pctTo": 60.9,
-     "modes": [
-      "cube",
-      "ship"
-     ],
-     "presses": 7,
-     "flown": 0.2,
-     "tightestMs": 71,
-     "minRoom": 118,
-     "cost": 0.382,
-     "share": 0.201
-    },
     {
      "from": 60,
      "to": 65,
@@ -505,19 +489,35 @@
      "flown": 0,
      "tightestMs": 108,
      "minRoom": null,
-     "cost": 0.25,
-     "share": 0.132
+     "cost": 0.254,
+     "share": 0.162
+    },
+    {
+     "from": 17.5,
+     "to": 22.5,
+     "pctFrom": 21.8,
+     "pctTo": 28,
+     "modes": [
+      "ship",
+      "cube"
+     ],
+     "presses": 1,
+     "flown": 5,
+     "tightestMs": 371,
+     "minRoom": 64,
+     "cost": 0.242,
+     "share": 0.154
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "11": {
    "name": "Clutterfunk",
-   "at": "2026-12-02T12:06:36.294Z",
+   "at": "2026-12-03T01:59:05.105Z",
    "win": 5,
    "score": 2.746,
    "stars": 12.6,
@@ -569,26 +569,26 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "12": {
    "name": "Theory of Everything",
-   "at": "2026-12-02T12:07:11.798Z",
+   "at": "2026-12-03T01:59:38.367Z",
    "win": 5,
-   "score": 4.644,
+   "score": 4.587,
    "stars": 14.7,
    "label": "Demon",
    "parts": {
-    "slips": 0.1028,
-    "timing": 0.1741,
+    "slips": 0.1071,
+    "timing": 0.0954,
     "settle": 0.0512,
-    "grav": 0.3159,
-    "dual": 0.2369,
+    "grav": 0.3246,
+    "dual": 0.2457,
     "flight": 3.6998,
     "react": 0.0636
    },
-   "itemsTotal": 4.644,
+   "itemsTotal": 4.587,
    "seconds": 82.2,
    "complete": true,
    "sections": [
@@ -603,10 +603,10 @@
      ],
      "presses": 1,
      "flown": 4.7,
-     "tightestMs": 71,
+     "tightestMs": 313,
      "minRoom": 27,
-     "cost": 1.242,
-     "share": 0.267
+     "cost": 1.168,
+     "share": 0.255
     },
     {
      "from": 57.5,
@@ -621,32 +621,32 @@
      "tightestMs": null,
      "minRoom": 30,
      "cost": 0.849,
-     "share": 0.183
+     "share": 0.185
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "13": {
    "name": "Electroman Adventures",
-   "at": "2026-12-02T12:07:46.081Z",
+   "at": "2026-12-03T02:00:07.845Z",
    "win": 5,
-   "score": 2.16,
+   "score": 2.156,
    "stars": 11.6,
    "label": "Insane",
    "parts": {
-    "slips": 0.1174,
-    "timing": 0.1663,
+    "slips": 0.1147,
+    "timing": 0.1656,
     "settle": 0.0061,
     "grav": 0.4562,
     "dual": 0.1755,
     "flight": 1.1507,
     "react": 0.0875
    },
-   "itemsTotal": 2.16,
+   "itemsTotal": 2.156,
    "seconds": 83.8,
    "complete": true,
    "sections": [
@@ -658,12 +658,12 @@
      "modes": [
       "ufo"
      ],
-     "presses": 11,
+     "presses": 10,
      "flown": 5,
      "tightestMs": null,
      "minRoom": 58,
-     "cost": 0.464,
-     "share": 0.215
+     "cost": 0.451,
+     "share": 0.209
     },
     {
      "from": 57.5,
@@ -685,12 +685,12 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "14": {
    "name": "Clubstep",
-   "at": "2026-12-02T12:08:24.809Z",
+   "at": "2026-12-03T02:00:45.030Z",
    "win": 5,
    "score": 5.946,
    "stars": 15.7,
@@ -744,12 +744,12 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "15": {
    "name": "Electrodynamix",
-   "at": "2026-12-02T12:09:22.108Z",
+   "at": "2026-12-03T02:01:43.893Z",
    "win": 5,
    "score": 7.11,
    "stars": 16,
@@ -803,26 +803,26 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "16": {
    "name": "Hexagon Force",
-   "at": "2026-12-02T12:09:57.835Z",
+   "at": "2026-12-03T02:02:20.852Z",
    "win": 5,
-   "score": 4.675,
-   "stars": 14.7,
+   "score": 4.552,
+   "stars": 14.6,
    "label": "Demon",
    "parts": {
-    "slips": 0.1196,
-    "timing": 0.4061,
+    "slips": 0.1261,
+    "timing": 0.4255,
     "settle": 0,
-    "grav": 0.3422,
-    "dual": 1.4097,
+    "grav": 0.351,
+    "dual": 1.252,
     "flight": 2.3704,
     "react": 0.027
    },
-   "itemsTotal": 4.675,
+   "itemsTotal": 4.552,
    "seconds": 87.4,
    "complete": true,
    "sections": [
@@ -839,7 +839,7 @@
      "tightestMs": null,
      "minRoom": 39,
      "cost": 0.937,
-     "share": 0.2
+     "share": 0.206
     },
     {
      "from": 53.75,
@@ -855,32 +855,32 @@
      "tightestMs": 138,
      "minRoom": 26,
      "cost": 0.822,
-     "share": 0.176
+     "share": 0.181
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "17": {
    "name": "Blast Processing",
-   "at": "2026-12-02T12:12:17.023Z",
+   "at": "2026-12-03T02:04:46.484Z",
    "win": 5,
-   "score": 1.243,
-   "stars": 9.3,
+   "score": 1.253,
+   "stars": 9.4,
    "label": "Harder",
    "parts": {
     "slips": 0.0957,
-    "timing": 0.0369,
+    "timing": 0.0474,
     "settle": 0,
     "grav": 0.2632,
     "dual": 0.0832,
     "flight": 0.7523,
     "react": 0.0113
    },
-   "itemsTotal": 1.243,
+   "itemsTotal": 1.253,
    "seconds": 98.6,
    "complete": true,
    "sections": [
@@ -897,7 +897,7 @@
      "tightestMs": null,
      "minRoom": 45,
      "cost": 0.371,
-     "share": 0.298
+     "share": 0.296
     },
     {
      "from": 67.75,
@@ -913,32 +913,32 @@
      "tightestMs": null,
      "minRoom": 74,
      "cost": 0.129,
-     "share": 0.104
+     "share": 0.103
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "18": {
    "name": "Theory of Everything 2",
-   "at": "2026-12-02T12:13:05.583Z",
+   "at": "2026-12-03T02:05:39.353Z",
    "win": 5,
-   "score": 5.192,
+   "score": 5.165,
    "stars": 15.2,
    "label": "Demon",
    "parts": {
-    "slips": 0.1534,
-    "timing": 0.8043,
+    "slips": 0.1654,
+    "timing": 0.7661,
     "settle": 0,
     "grav": 0.5879,
     "dual": 0,
     "flight": 3.5993,
     "react": 0.0467
    },
-   "itemsTotal": 5.192,
+   "itemsTotal": 5.165,
    "seconds": 88.3,
    "complete": true,
    "sections": [
@@ -956,7 +956,7 @@
      "tightestMs": 217,
      "minRoom": 26,
      "cost": 1.112,
-     "share": 0.214
+     "share": 0.215
     },
     {
      "from": 11.5,
@@ -972,32 +972,32 @@
      "tightestMs": null,
      "minRoom": 38,
      "cost": 0.612,
-     "share": 0.118
+     "share": 0.119
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "19": {
    "name": "Geometrical Dominator",
-   "at": "2026-12-02T12:14:10.366Z",
+   "at": "2026-12-03T02:06:51.268Z",
    "win": 5,
-   "score": 3.151,
-   "stars": 13.1,
+   "score": 2.95,
+   "stars": 12.9,
    "label": "Insane",
    "parts": {
-    "slips": 0.1109,
-    "timing": 0.447,
+    "slips": 0.1153,
+    "timing": 0.2339,
     "settle": 0,
-    "grav": 0.193,
+    "grav": 0.2018,
     "dual": 0,
-    "flight": 2.388,
+    "flight": 2.387,
     "react": 0.0119
    },
-   "itemsTotal": 3.151,
+   "itemsTotal": 2.95,
    "seconds": 96.1,
    "complete": true,
    "sections": [
@@ -1015,7 +1015,7 @@
      "tightestMs": null,
      "minRoom": 34,
      "cost": 0.891,
-     "share": 0.283
+     "share": 0.302
     },
     {
      "from": 58.75,
@@ -1030,18 +1030,18 @@
      "tightestMs": null,
      "minRoom": 39,
      "cost": 0.616,
-     "share": 0.196
+     "share": 0.209
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "20": {
    "name": "Deadlocked",
-   "at": "2026-12-02T12:16:05.722Z",
+   "at": "2026-12-03T02:08:55.640Z",
    "win": 5,
    "score": 6.741,
    "stars": 16,
@@ -1093,25 +1093,25 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "21": {
    "name": "Fingerdash",
-   "at": "2026-12-02T12:31:03.183Z",
+   "at": "2026-12-03T02:23:56.210Z",
    "win": 5,
-   "score": 2.405,
-   "stars": 12,
+   "score": 2.301,
+   "stars": 11.8,
    "label": "Insane",
    "parts": {
     "slips": 0.144,
-    "timing": 1.7419,
+    "timing": 1.6374,
     "settle": 0,
     "grav": 0.4211,
     "dual": 0,
-    "flight": 0.0978
+    "flight": 0.0982
    },
-   "itemsTotal": 2.405,
+   "itemsTotal": 2.301,
    "seconds": 84.4,
    "complete": true,
    "sections": [
@@ -1128,7 +1128,7 @@
      "tightestMs": 138,
      "minRoom": null,
      "cost": 0.819,
-     "share": 0.34
+     "share": 0.356
     },
     {
      "from": 68.75,
@@ -1143,33 +1143,33 @@
      "flown": 0.9,
      "tightestMs": 113,
      "minRoom": 125,
-     "cost": 0.537,
-     "share": 0.223
+     "cost": 0.536,
+     "share": 0.233
     }
    ],
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   },
   "22": {
    "name": "Dash",
-   "at": "2026-12-02T12:50:46.928Z",
+   "at": "2026-12-03T02:44:48.086Z",
    "win": 5,
-   "score": 2.106,
+   "score": 2.104,
    "stars": 11.5,
    "label": "Insane",
    "parts": {
-    "slips": 0.1413,
-    "timing": 0.4654,
+    "slips": 0.1434,
+    "timing": 0.453,
     "settle": 0.5141,
-    "grav": 0.4475,
+    "grav": 0.4562,
     "dual": 0,
     "flight": 0.4733,
     "react": 0.0642
    },
-   "itemsTotal": 2.106,
+   "itemsTotal": 2.104,
    "seconds": 93.5,
    "complete": true,
    "sections": [
@@ -1209,13 +1209,13 @@
    "stamps": {
     "physics": "c5bf5407",
     "difficulty": "da3b0233",
-    "route": "833ebb9c"
+    "route": "2c11f185"
    }
   }
  },
  "stamps": {
   "physics": "c5bf5407",
   "difficulty": "da3b0233",
-  "route": "833ebb9c"
+  "route": "2c11f185"
  }
 }
