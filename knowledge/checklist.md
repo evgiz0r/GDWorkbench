@@ -570,6 +570,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
 ## Then
 
 - [ ] Put the level in the viewer: `node tools/wip.js put <level> --session <name> --note "..."`.
+- [ ] A layout (a section, combo, generated piece or edit) shown to him goes out in THE layout player: `lib/layoutplayer.js` in a page, or `node tools/layoutpage.js <level>` (Evgeni 2026-12-03: "we invent some new ui all the time"; LAYOUTPLAYER.md). Not caught by a tool yet: a new page that draws a layout of its own.
 - [ ] Read the user's marks (`node tools/marks.js`), and after their playtest copy their words into
   `knowledge/critiques.md`. A new lesson goes into the right doc and onto this list.
 - [ ] **Not mostly cube, and some of it upside down** (Evgeni 2026-11-26 on Hellgate v6: "why is variety so biased to cube?

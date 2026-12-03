@@ -8,19 +8,26 @@
      iterate with it on the phone as well".
      So: any number of sections; the layout drawn STATIC (a canvas of the whole combo, the real path the planned presses fly, free
      pan / pinch zoom, no grid); performance cards per section and per join; feedback on one generation (a section of a run, or
-     the run) and on a generator (a note + his 0-10). The viewer (replay / 🎮 play) stays, folded away until ▶ play.
-     Everything runs in the page: window.SectionGen (tools/sectiongen.js), PlanReplay, SceneJoin, Combo (lib/combo.js), the
-     viewer's GD (physics + difficulty). Viewer globals used: ALL, pick, L, t, P, playing, setPlay, syncSong, draw, lastTick,
-     BOARDHOST, phoneDb. -->
+     the run) and on a generator (a note + his 0-10).
+     v3, Evgeni 2026-12-03 ("we have layouts everywhere and we invent some new ui all the time"): the layout is THE shared layout
+     player (lib/layoutplayer.js, LAYOUTPLAYER.md) -- ▶ playback through unsolved spots, the path, 📍 marks, ✏ grid edits,
+     🎮 you play -- on top, always in view; the lab's bands scroll under it. No viewer build any more (tools/genlab.js).
+     Everything runs in the page: window.SectionGen (tools/sectiongen.js), PlanReplay, SceneJoin, Combo (lib/combo.js), GD
+     (physics + difficulty), LayoutPlayer. Hooks into the player: section / join bands, blocker rings, skippable presses,
+     join-fix presses, what a tap says. -->
 <style>
 /* HOVER ON EVERY BUTTON (tools/snippets/hover.css) */
 button,.btn,[role=button],select,summary,input[type=button],input[type=submit]{transition:filter .12s,transform .12s,box-shadow .12s,background-color .12s}
 button:hover:not(:disabled),.btn:hover,[role=button]:hover,select:hover,summary:hover,input[type=button]:hover,input[type=submit]:hover{filter:brightness(1.18);box-shadow:0 0 0 2px rgba(120,170,255,.35);cursor:pointer}
 button:active:not(:disabled),.btn:active,[role=button]:active{transform:translateY(1px);filter:brightness(.95)}
-/* the viewer is folded away until ▶ play (the lab's own view is the static layout) */
-body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > #mlane, body.glHide > #scrub, body.glHide > #clock, body.glHide > main, body.glHide > #songCredit, body.glHide > #stagebar, body.glHide > #secbar, body.glHide > #varbar, body.glHide > #labbar { display:none !important }
-#gl,#gl2{max-width:1100px;margin:0 auto;padding:6px 16px 4px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff);box-sizing:border-box}
-.glw .glTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-right:150px}
+/* the layout on top, always in view; the bands scroll under it in their own panel (PREFERENCES.md "The level stays in view") */
+html,body{height:100%;margin:0}
+body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-direction:column;font:14px/1.4 system-ui,sans-serif}
+#glHead{flex:0 0 auto;padding:6px 16px 2px;box-sizing:border-box}
+#glPlayer{flex:0 0 50%;min-height:230px;padding:0 16px;box-sizing:border-box}
+#gl{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 16px 8px;font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8e4ff);box-sizing:border-box}
+#gl>*{max-width:1300px;margin-left:auto;margin-right:auto}
+.glw .glTop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-right:240px}
 .glw h1.title{font-size:18px;margin:0;color:var(--cube,#3dffb0)}
 .glw .band{margin:8px 0;background:var(--panel,#160d33);border-radius:10px;padding:2px 12px}
 .glw .fold-h{font-size:14px;margin:8px 0;display:flex;align-items:center;gap:8px;user-select:none;flex-wrap:wrap}
@@ -50,7 +57,6 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 .glw .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:8px}
 .glw #glSt{font-size:13px}
 .glw .cvw{position:relative;border-radius:8px;overflow:hidden;background:#0b0620;touch-action:none}
-.glw #glCv{display:block;width:100%;height:300px;cursor:grab}
 .glw .cvbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0 8px}
 .glw .perf{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding-bottom:8px}
 .glw .pc{background:#1d1342;border-radius:8px;padding:6px 10px;font-size:13px;border-left:4px solid var(--c,#6aa7ff)}
@@ -84,23 +90,20 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
 .glw .pwc{background:#1d1342;border-radius:8px;padding:6px 9px;font-size:13px}
 .glw .pwc .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim,#8b84b8)}
 #glFoldAll{margin-left:auto}
-@media (max-width:700px){.glw .glTop{padding-right:0}.glw .fb{grid-template-columns:1fr}.glw #glCv{height:240px}#gl,#gl2{padding:6px 10px 4px}}
+@media (max-width:700px){.glw .glTop{padding-right:170px;gap:4px 8px}#glLayHint,#glLaySum{display:none}#glFoldAll{margin-left:0}#glHead{padding-top:4px}.glw .fb{grid-template-columns:1fr}#glPlayer{flex-basis:52%;padding:0 6px}#gl,#glHead{padding-left:10px;padding-right:10px}}
 </style>
+<div id="glHead" class="glw">
+  <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds" id="glLaySum">nothing made yet</span><button id="glTgBlk" class="on sm" title="ring the blockers the generator placed">🧱 blockers</button>
+    <span class="ds" id="glLayHint">tap a section to pick it · ● press ━ hold ◯ skippable · purple = a join fix · yellow ring = a blocker</span><button id="glFoldAll" title="fold or open every section">fold all</button></div></div>
+<div id="glPlayer"></div>
 <div id="gl" class="glw">
-  <div class="glTop"><h1 class="title">Layout lab</h1><span class="ds">generated sections, joined, made right here in the page</span><button id="glFoldAll" title="fold or open every section">fold all</button></div>
   <div class="band" data-fold="gl-gen"><h2 class="fold-h" role="button" tabindex="0">Sections <span class="ds" id="glGenSum"></span></h2><div class="bd">
     <div class="secs" id="glSecs"></div>
     <div class="acts"><button class="main" id="glGo" title="make every section, join them, draw the layout">⚡ Generate</button><button id="glNew" title="new random seeds on every section, then generate">🎲 Try new seeds</button>
       <span id="glSt" class="ds"></span></div>
   </div></div>
-  <div class="band" data-fold="gl-lay"><h2 class="fold-h" role="button" tabindex="0">Layout <span class="ds" id="glLaySum">nothing made yet</span></h2><div class="bd">
-    <div class="cvw"><canvas id="glCv"></canvas></div>
-    <div class="cvbar"><button id="glFitH" title="fit the height (drag to pan, pinch or wheel to zoom)">⤢ fit</button><button id="glFitAll" title="the whole combo across the width">↔ all</button><button id="glZo" class="sm">−</button><button id="glZi" class="sm">+</button>
-      <button id="glTgPath" class="on" title="the path the planned presses fly">〰 path</button><button id="glTgPress" class="on" title="where each press starts (holds as a thick line)">● presses</button><button id="glTgBlk" class="on" title="ring the blockers the generator placed">🧱 blockers</button><button id="glMark" title="tap the layout to pin a note there (the viewer does not start)">📍 mark: off</button><button id="glPlay" title="replay it or 🎮 play it yourself in the viewer">▶ play</button>
-      <div class="ds" id="glInfo" style="min-height:1.3em;padding:4px 2px">tap the layout: it says what is there</div>
-      <div class="mkrow" id="glMkRow" hidden><span class="ds" id="glMkAt"></span><input id="glMkNote" placeholder="what to change here (saves as you type)"><button id="glMkDel" class="sm" title="delete this mark">✕</button><button id="glMkSend" title="send the new marks to Claude">📨 send</button><span class="ds" id="glMkSt"></span></div>
-      <span class="ds" id="glLayHint">tap a section to pick it for feedback · ● press ━ hold ◯ skippable, purple = a join fix, yellow ring = a blocker (stops spam / hold skips)</span></div>
-  </div></div>
+  <div class="band" data-fold="gl-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks on this layout <span class="ds" id="glMkSum"></span></h2><div class="bd">
+    <div id="glMarks"></div><div class="acts"><button id="glMkSend" title="send the new marks to Claude">📨 send marks to Claude</button><span class="ds" id="glMkSt"></span></div></div></div>
   <div class="band" data-fold="gl-perf"><h2 class="fold-h" role="button" tabindex="0">Performance <span class="ds" id="glPerfSum"></span></h2><div class="bd" id="glPerf"><div class="ds" style="padding-bottom:8px">Press ⚡ generate.</div></div></div>
   <div class="band" data-fold="gl-fb"><h2 class="fold-h" role="button" tabindex="0">Feedback <span class="ds" id="glFbSum"></span></h2><div class="bd">
     <div class="fb">
@@ -121,12 +124,8 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     <div id="glBroken"></div></div></div>
   <div class="band" data-fold="gl-issues"><h2 class="fold-h" role="button" tabindex="0">Open play-test issues <span class="ds" id="glISum"></span></h2><div class="bd" id="glIssues"></div></div>
   <div class="band pw-band" id="pagework" data-fold="gl-work"><h2 class="fold-h" role="button" tabindex="0">🛠 This page's work <span class="ds" id="pwsum"></span></h2><div class="bd"><div class="pw" id="pwbody"></div></div></div>
-  <div class="band" id="glViewBand" data-fold="gl-view"><h2 class="fold-h" role="button" tabindex="0" id="glViewH">▶ The viewer <span class="ds">replay or 🎮 play the combo (opens below)</span></h2><div class="bd"></div></div>
 </div>
-<!--LAB-SPLIT: the rest goes under the viewer (tools/genlab.js) -->
-<div id="gl2" class="glw">
 <!--LAB-LIBS-->
-</div>
 <script>
 (function () {
   "use strict";
@@ -135,7 +134,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   const COL = ["#6aa7ff", "#ff9a3d", "#3dffb0", "#ff5ad2", "#ffe14d", "#b48cff", "#4de1ff", "#ff6b6b"];
   let VIEW = {}; try { VIEW = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem("genlab:v1") || "{}"); } catch (e) {}
   const saveView = () => { try { localStorage.setItem(KEY, JSON.stringify(VIEW)); } catch (e) {} };
-  VIEW.folds = VIEW.folds || { "gl-issues": true, "gl-work": true, "gl-broken": true, "gl-hist": true, "gl-view": true };
+  VIEW.folds = VIEW.folds || { "gl-issues": true, "gl-work": true, "gl-broken": true, "gl-hist": true };
   // v1 kept two sides {A, B}: carry them over as the first two sections
   if (!Array.isArray(VIEW.secs)) VIEW.secs = VIEW.sides ? [VIEW.sides.A, VIEW.sides.B].filter(Boolean) : [{ type: "opencube", tier: "normal", seed: 3, cols: 40, blk: "auto" }, { type: "flappy", tier: "normal", seed: 5, cols: 40, blk: "auto" }];
   delete VIEW.sides; VIEW.lay = VIEW.lay || { path: true, press: true };
@@ -150,15 +149,12 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   const clone = o => JSON.parse(JSON.stringify(o));
 
   // ---- folds (PREFERENCES.md: every section folds, remembered, "fold all") ----
-  function applyFolds() { for (const b of document.querySelectorAll(".glw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]);
-    document.body.classList.toggle("glHide", !!VIEW.folds["gl-view"]); }
+  function applyFolds() { for (const b of document.querySelectorAll(".glw [data-fold]")) b.classList.toggle("folded", !!VIEW.folds[b.dataset.fold]); }
   document.addEventListener("click", e => { const h = e.target.closest && e.target.closest(".glw .fold-h"); if (!h) return;
-    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds();
-    if (b.dataset.fold === "gl-lay" && !VIEW.folds["gl-lay"]) drawLayout();
-    if (b.dataset.fold === "gl-view" && !VIEW.folds["gl-view"]) showViewer(); });
+    const b = h.closest("[data-fold]"); VIEW.folds[b.dataset.fold] = !VIEW.folds[b.dataset.fold]; saveView(); applyFolds(); });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("fold-h") && e.target.closest(".glw")) { e.preventDefault(); e.target.click(); } });
   $("glFoldAll").onclick = () => { const bs = [...document.querySelectorAll(".glw [data-fold]")], all = bs.every(b => VIEW.folds[b.dataset.fold]);
-    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); drawLayout(); };
+    for (const b of bs) VIEW.folds[b.dataset.fold] = !all; saveView(); applyFolds(); };
 
   // ---- the section cards ----
   function card(k) { const s = VIEW.secs[k], T = DATA.types;
@@ -229,7 +225,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
       let c = null, r = null, joinMs = 0;
       for (let k = 0; k < secs.length; k++) { status(`making ${LET[k]} (${k + 1} of ${secs.length})…`); sst(k, "making…");
         M[k] = await makeSide(secs[k]); sst(k, M[k].z ? ms(M[k].ms) : "failed");
-        if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); drawLayout(true); return; } }   // (the old layout cleared: Evgeni 2026-12-03, "i dont see replaced layout after try new seeds")
+        if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); drawLayout(); return; } }   // (the old layout cleared: Evgeni 2026-12-03, "i dont see replaced layout after try new seeds")
       for (let round = 0; round < 3 * secs.length; round++) {
         status("joining…"); await yieldUI(); const tj = performance.now();
         c = C.buildN(M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
@@ -247,14 +243,13 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
         const m2 = await makeSide(secs[k]); m2.ms += M[k].ms; m2.thrown = M[k].thrown.concat([{ seed: M[k].seed, why: `combo died in ${r.where} col ${r.dieCol}` }], m2.thrown); m2.tries += M[k].tries;
         M[k] = m2; sst(k, m2.z ? ms(m2.ms) : "failed"); if (!m2.z) break; }
       const total = performance.now() - T0;
-      if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); drawLayout(true); return; }
+      if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); drawLayout(); return; }
       const n = RUNS.length + 1, nm = `lab ${n} · ${secs.map(s => nameOf(s.type)).join(" + ")}${o.tag ? " · " + o.tag : ""}`;
       const file = `lab/run${n}.gdlvl`, levelStr = GD.serializeLevel({ header: c.header, objects: c.objects });
-      CUR = { n, key: who() + "-" + Date.now(), name: nm, file, at: new Date().toISOString(), secs, M, J, c, r, log, joinMs, total,
+      CUR = { n, key: who() + "-" + Date.now(), name: nm, file, levelStr, at: new Date().toISOString(), secs, M, J, c, r, log, joinMs, total,
         keptTotal: M.reduce((a, m) => a + (m.keptMs || 0), 0) + J.reduce((a, j) => a + j.ms, 0), tag: o.tag || "" };
-      SEL = -1; addEntry(nm, file, levelStr, c.events, r.ok);
-      if (!VIEW.folds["gl-view"] && !o.noOpen) openIn(file, 0, "pause");   // loaded paused (Evgeni 2026-12-03: "it autostarts playing in the viewer after every generation"); ▶ play plays
-      status(`made in ${ms(total)} · measuring…`); render(); drawLayout(true);
+      SEL = -1;   // the player loads it paused (Evgeni 2026-12-03: "it autostarts playing in the viewer after every generation"); ▶ play plays
+      status(`made in ${ms(total)} · measuring…`); render(); drawLayout();
       CUR.pace = C.pace(c); render(); await yieldUI();
       const t1 = performance.now(); CUR.skips = C.skips(c, GD); CUR.skipsMs = performance.now() - t1; render(); drawLayout(); await yieldUI();
       try { const B = window.SectionGenRequire("./blockers.js"), br = B.blockersOf(GD, c.world, c.events);
@@ -274,147 +269,36 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   function wantOf(z, share) { const P = (z && z.presses) || [], a = p => [].concat(p)[0], b = p => Array.isArray(p) ? p[1] : a(p); let n = 0;
     for (let i = 0; i + 1 < P.length; i++) if (a(P[i + 1]) - b(P[i]) >= 2.5) n++; return Math.round(share * n); }
 
-  // ---- the viewer: a combo is one more level in its list; folded away until ▶ play ----
-  function entryIndex(file) { return typeof ALL === "undefined" ? -1 : ALL.findIndex(l => l.file === file); }
-  function addEntry(name, file, level, events, ok) { if (typeof ALL === "undefined") return;
-    const e = { name, file, level, solution: { ok: !!ok, kind: "plan", events } }, k = entryIndex(file);
-    if (k >= 0) Object.assign(ALL[k], e); else { ALL.push(e); try { pick.add(new Option(name + "  —  " + file, ALL.length - 1)); } catch (x) {} } }
-  function openIn(file, at, how) { const k = entryIndex(file); if (k < 0) return;
-    try { if (typeof drawMode === "function" && DRAWM && DRAWM.on) drawMode(false); } catch (e) {}
-    const l = ALL[k], before = L; if (pick.value != k) { pick.value = k; pick.onchange(); }
-    try { $("pickName").textContent = l.name; } catch (e) {}
-    let tries = 0; const go = () => { if (ALL[pick.value] !== l) return;
-      if (!L || L === before || !L.path || L.path.length < 2) { if (++tries < 300) setTimeout(go, 100); return; }
-      if (at != null) { t = Math.max(0, Math.min(at, (L.path.length - 1) / P.TPS)); lastTick = -1; }
-      if (how === "you") { try { BOARDHOST.play("you"); } catch (e) {} return; }
-      playing = how === "play"; setPlay(); syncSong(playing); draw(); };
-    go(); }
-  function showViewer(at) { VIEW.folds["gl-view"] = false; saveView(); applyFolds(); window.dispatchEvent(new Event("resize"));
-    if (CUR && CUR.file) openIn(CUR.file, at == null ? 0 : at, at == null ? "play" : null);
-    setTimeout(() => { const h = document.querySelector("body > header"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
-  $("glPlay").onclick = () => showViewer();
-
-  // ---- THE STATIC LAYOUT: every object where it is (no grid, no snapping), the path the plan flies, the presses ----
-  const cv = $("glCv"), cx = cv.getContext("2d"); let LV = null;   // view: {s px per unit, x0, y0 world at the canvas's left / bottom}
-  function bounds() { const c = CUR.c; let y0 = 1e9, y1 = -1e9;
-    for (const o of c.objects) { y0 = Math.min(y0, o.y - 15); y1 = Math.max(y1, o.y + 15); }
-    for (let i = 0; i < CUR.r.path.length; i += 8) { const p = CUR.r.path[i]; y0 = Math.min(y0, p.y - 15); y1 = Math.max(y1, p.y + 15); }
-    return { x0: (c.secs[0].x0 - 6) * 30, x1: c.xEnd * 30 + 30, y0: Math.min(0, y0) - 20, y1: y1 + 30 }; }
-  function fit(all) { if (!CUR || !CUR.c) return; const b = bounds(), W = cv.clientWidth, H = cv.clientHeight;
-    const s = all ? Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) : H / (b.y1 - b.y0);
-    LV = { s, x0: all ? b.x0 - (W / s - (b.x1 - b.x0)) / 2 : b.x0, y0: b.y0 - (H / s - (b.y1 - b.y0)) / 2 }; VIEW.lay.fit = all ? "all" : "h"; saveView(); drawLayout(); }
-  function drawLayout(refit) {
-    if (VIEW.folds["gl-lay"]) return;
-    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
-    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#0b0620"; cx.fillRect(0, 0, W, H);
-    if (!CUR || !CUR.c) { cx.fillStyle = "#8b84b8"; cx.font = "13px system-ui"; cx.fillText(CUR && CUR.failed ? "this generation failed (" + (((((CUR.M || []).find(m => m && !m.z) || {}).thrown || []).slice(-1)[0] || {}).why || "the joined plan dies") + "): no layout to show, see the status line" : "press ⚡ generate", 14, 24); return; }
-    if (refit || !LV) { const b = bounds(); const s = VIEW.lay.fit === "all" ? Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)) : H / (b.y1 - b.y0);
-      LV = { s, x0: b.x0, y0: b.y0 - (H / s - (b.y1 - b.y0)) / 2 }; if (VIEW.lay.fit === "all") LV.x0 = b.x0 - (W / s - (b.x1 - b.x0)) / 2; }
-    const c = CUR.c, s = LV.s, X = x => (x - LV.x0) * s, Y = y => H - (y - LV.y0) * s, GD = window.GD;
-    // section and join bands, with their names
-    c.secs.forEach((q, k) => { const a = X(q.x0 * 30), b = X(q.x1 * 30);
-      cx.fillStyle = COL[k % COL.length] + (k === SEL ? "30" : "14"); cx.fillRect(a, 0, b - a, H);
-      if (k === SEL) { cx.strokeStyle = "#ffd24d"; cx.lineWidth = 2; cx.strokeRect(a + 1, 1, b - a - 2, H - 2); }
-      cx.fillStyle = COL[k % COL.length]; cx.font = "bold 13px system-ui"; const lb = `${q.id} · ${nameOf(CUR.secs[k].type)} · ${CUR.secs[k].tier}`;
-      cx.save(); cx.beginPath(); cx.rect(a, 0, b - a, H); cx.clip(); cx.fillText(lb, Math.max(a, 0) + 6, 16); cx.restore(); });
-    for (let k = 1; k < c.secs.length; k++) { const a = X(c.secs[k - 1].x1 * 30), b = X(c.secs[k].x0 * 30);
-      cx.fillStyle = "rgba(139,132,184,.10)"; cx.fillRect(a, 0, b - a, H); cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui";
-      if (b - a > 24) cx.fillText("join", a + 3, H - 6); }
-    // the ground line
-    cx.strokeStyle = "#3b2f73"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Y(0)); cx.lineTo(W, Y(0)); cx.stroke();
-    // objects, culled to the view
-    const xa = LV.x0 - 60, xb = LV.x0 + W / s + 60;
-    for (const o of c.objects) { if (o.x < xa || o.x > xb) continue; const d = GD.objInfo(o.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue;
-      const sc = +(o.props && o.props["32"]) || 1;
-      cx.save(); cx.translate(X(o.x), Y(o.y)); cx.rotate((o.rot || 0) * Math.PI / 180); cx.scale(s * sc * (o.flipX ? -1 : 1), -s * sc * (o.flipY ? -1 : 1)); cx.lineWidth = 1.5 / (s * sc);
-      if (d.kind === "solid") { const hb = d.hit || { w: 30, h: 30 }; cx.fillStyle = "#1e2a63"; cx.strokeStyle = "#5b8fff"; cx.fillRect(-hb.w / 2, -hb.h / 2, hb.w, hb.h); cx.strokeRect(-hb.w / 2, -hb.h / 2, hb.w, hb.h); }
-      else if (d.kind === "slope") { cx.beginPath(); cx.moveTo(-15, -15); cx.lineTo(15, -15); cx.lineTo(15, 15); cx.closePath(); cx.fillStyle = "#1e2a63"; cx.fill(); cx.strokeStyle = "#5b8fff"; cx.stroke(); }
-      else if (d.kind === "hazard" && d.shape === "saw") { cx.beginPath(); cx.arc(0, 0, d.r || (d.hit ? d.hit.w / 2 : 15), 0, 7); cx.fillStyle = "rgba(255,59,107,.25)"; cx.fill(); cx.strokeStyle = "#ff3b6b"; cx.stroke(); }
-      else if (d.kind === "hazard" && d.shape === "box") { const hb = d.hit; cx.fillStyle = "rgba(255,59,107,.5)"; cx.fillRect((hb.ox || 0) - hb.w / 2, (hb.oy || 0) - hb.h / 2, hb.w, hb.h); }
-      else if (d.kind === "hazard") { const top = d.shape === "smallspike" ? 0 : d.shape === "midspike" ? 4 : 15;
-        cx.beginPath(); cx.moveTo(-14, -15); cx.lineTo(14, -15); cx.lineTo(0, top); cx.closePath(); cx.fillStyle = "rgba(255,59,107,.35)"; cx.fill(); cx.strokeStyle = "#ff3b6b"; cx.stroke(); }
-      else if (d.kind === "orb") { cx.beginPath(); cx.arc(0, 0, 12, 0, 7); cx.strokeStyle = d.color || "#ffe14d"; cx.lineWidth = 3 / (s * sc); cx.stroke(); }
-      else if (d.kind === "pad") { cx.beginPath(); cx.ellipse(0, -12, 13, 4, 0, 0, 7); cx.fillStyle = d.color || "#ffe14d"; cx.fill(); }
-      else if (d.kind === "mode" || d.kind === "gravity" || d.kind === "size" || d.kind === "speed" || d.kind === "dual") { cx.beginPath(); cx.ellipse(0, 0, 10, 40, 0, 0, 7); cx.strokeStyle = d.color || "#fff"; cx.lineWidth = 3 / (s * sc); cx.stroke(); }
-      else if (d.kind === "special" || d.kind === "modifier") { cx.fillStyle = "rgba(255,255,255,.15)"; cx.fillRect(-12, -12, 24, 24); }
-      cx.restore(); }
-    // the path: where the planned presses take the player (the real physics, every 2 ticks)
-    const pth = CUR.r.path, pos = st => GD.worldXY ? GD.worldXY(st) : [st.x, st.y];
-    if (VIEW.lay.path) { cx.strokeStyle = "#3dffb0"; cx.lineWidth = 2; cx.beginPath(); let on = false;
-      for (let i = 0; i < pth.length; i += 2) { const [px, py] = pos(pth[i]); if (px < xa - 200 || px > xb + 200) { on = false; continue; } const u = X(px), v = Y(py); if (!on) { cx.moveTo(u, v); on = true; } else cx.lineTo(u, v); }
-      cx.stroke(); }
-    if (VIEW.lay.press) { const ev = c.events.slice().sort((p, q) => p.tick - q.tick), skipT = new Set((CUR.skips || []).map(q => q.tick)), fixT = new Set((c.evJ || []).filter(e => e.type === "press").map(e => e.tick));
-      for (let i = 0; i < ev.length; i++) { const e = ev[i]; if (e.type !== "press") continue; const rel = ev.find((q, k) => k > i && q.type === "release"), t1 = rel ? rel.tick : e.tick + 1;
-        const at = k => pos(pth[Math.max(0, Math.min(pth.length - 1, k))]);
-        if (t1 - e.tick > 12) { cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = 4; cx.beginPath(); for (let k = e.tick; k <= t1; k += 2) { const [px, py] = at(k); k === e.tick ? cx.moveTo(X(px), Y(py)) : cx.lineTo(X(px), Y(py)); } cx.stroke(); }
-        const [px, py] = at(e.tick); cx.beginPath(); cx.arc(X(px), Y(py), 4, 0, 7); cx.fillStyle = fixT.has(e.tick) ? "#b48cff" : "#fff"; cx.fill();
-        if (skipT.has(e.tick)) { cx.beginPath(); cx.arc(X(px), Y(py), 8, 0, 7); cx.strokeStyle = "#ff9a3d"; cx.lineWidth = 2; cx.stroke(); } } }
-    if (VIEW.lay.blk) { cx.strokeStyle = "#ffd23d"; cx.lineWidth = 2.5; cx.font = "bold 11px system-ui"; cx.fillStyle = "#ffd23d";
-      c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) { const wx = (q.x0 + b.cell[0]) * 30 + 15, wy = b.cell[1] * 30 + 15;
-        if (wx < xa || wx > xb) continue; const u = X(wx), v = Y(wy), rr = Math.max(9, 22 * s); cx.beginPath(); cx.arc(u, v, rr, 0, 7); cx.stroke(); cx.fillText(b.kind === "hold" ? "hold" : "spam", u + rr + 2, v - rr + 4); } }); }
-    for (const m of layMarks()) { const u = X(m.x), v = Y(m.y), on = MKE && MKE.id === m.id; cx.fillStyle = on ? "#fff" : "#ffe14d"; cx.strokeStyle = "#120a2e"; cx.lineWidth = 1.5;
-      cx.beginPath(); cx.arc(u, v - 12, 6, 0, 7); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(u - 3, v - 8); cx.lineTo(u, v); cx.lineTo(u + 3, v - 8); cx.fill(); }
-    if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); cx.strokeStyle = "#ff5b82"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(X(px) - 7, Y(py) - 7); cx.lineTo(X(px) + 7, Y(py) + 7); cx.moveTo(X(px) + 7, Y(py) - 7); cx.lineTo(X(px) - 7, Y(py) + 7); cx.stroke(); }
-    if (W > 520) { cx.fillStyle = "#8b84b8"; cx.font = "11px system-ui"; cx.fillText("● press  ━ hold  ◯ skippable  ● join fix  ◯ blocker", W - 290, H - 6); }
-  }
-  // 📍 marks on the static layout (Evgeni 2026-12-03: "let me mark on the layout without the viewer starting to play"): the
-  // viewer's own marks (same fields, same db collection "marks", same 📨 send), made by a tap here; the viewer stays still
-  let MKON = false, MKE = null, mkT = null;
-  const vm = () => { try { return typeof MARKS !== "undefined" ? MARKS : []; } catch (e) { return []; } };
-  const layMarks = () => CUR && CUR.name ? vm().filter(m => m.level === CUR.name && !m.deleted) : [];
-  function tAt(wx) { const pth = CUR.r.path; let best = 0, bd = 1e9; for (let i = 0; i < pth.length; i += 2) { const p = GD.worldXY ? GD.worldXY(pth[i]) : [pth[i].x, pth[i].y], d = Math.abs(p[0] - wx); if (d < bd) { bd = d; best = i; } } return +(best / 240).toFixed(3); }
-  function layMark(wx, wy) { const near = layMarks().find(m => Math.hypot(m.x - wx, m.y - wy) < 20 / LV.s + 10);
-    MKE = near ? Object.assign({}, near) : { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), level: CUR.name, file: CUR.file || "", t: tAt(wx), x: +wx.toFixed(1), y: +wy.toFixed(1), note: "", view: "layout", made: new Date().toISOString() };
-    $("glMkRow").hidden = false; $("glMkAt").textContent = `${MKE.t.toFixed(2)} s · block ${(MKE.x / 30).toFixed(1)}, row ${(MKE.y / 30).toFixed(1)}`; $("glMkNote").value = MKE.note || ""; $("glMkSt").textContent = near ? "editing a mark" : "";
-    $("glMkNote").focus(); drawLayout(); }
-  async function mkSave() { if (!MKE || typeof saveMark !== "function") { $("glMkSt").textContent = "not saved: the viewer's marks did not load"; return; }
-    MKE.note = $("glMkNote").value; if (!MKE.note.trim()) return; const ok = await saveMark(Object.assign({}, MKE)); $("glMkSt").textContent = ok ? "saved" : "saved on this device only"; drawLayout(); }
-  $("glMkNote").addEventListener("input", () => { clearTimeout(mkT); $("glMkSt").textContent = "…"; mkT = setTimeout(mkSave, 600); });
-  $("glMkNote").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(mkT); mkSave(); } });
-  $("glMkDel").onclick = async () => { if (!MKE) return; clearTimeout(mkT); if (typeof postMark === "function") await postMark({ id: MKE.id, level: MKE.level, deleted: true });
-    try { MARKS = MARKS.filter(q => q.id !== MKE.id); } catch (e) {} MKE = null; $("glMkRow").hidden = true; drawLayout(); };
-  $("glMkSend").onclick = async () => { clearTimeout(mkT); await mkSave(); if (typeof markSend === "function") { await markSend(); const st = document.getElementById("mkSt"); $("glMkSt").textContent = st ? st.textContent : "sent"; } };
-  $("glMark").onclick = () => { MKON = !MKON; $("glMark").classList.toggle("on", MKON); $("glMark").textContent = `📍 mark: ${MKON ? "on (tap the layout)" : "off"}`; if (!MKON) { MKE = null; $("glMkRow").hidden = true; drawLayout(); } };
-  // a tap says what is there (Evgeni 2026-12-03 on a lab mark: "Idk what im looking at"): the section or join, the objects
-  // within a block (by name), a blocker and why, a press, the end of the path
-  function explain(wx, wy) { const c = CUR.c, GD = window.GD, r = Math.max(30, 14 / LV.s), out = [];
+  // ---- THE LAYOUT: the shared layout player (lib/layoutplayer.js, LAYOUTPLAYER.md) with the lab's hooks. It replays the planned
+  // presses (never by itself), plays through a spot they die at, 📍 marks (db "marks", the viewer's fields), ✏ edits, 🎮 you play.
+  const isFix = t => !!(CUR && CUR.c && (CUR.c.evJ || []).some(e => e.type === "press" && e.tick === t));
+  const lp = window.LayoutPlayer.mount($("glPlayer"), { key: "genlab", marks: "marks", hooks: {
+    bands: () => { if (!CUR || !CUR.c) return []; const c = CUR.c, B = c.secs.map((q, k) => ({ x0: q.x0 * 30, x1: q.x1 * 30, color: COL[k % COL.length], sel: k === SEL, label: `${q.id} · ${nameOf(CUR.secs[k].type)} · ${CUR.secs[k].tier}` }));
+      for (let k = 1; k < c.secs.length; k++) B.push({ x0: c.secs[k - 1].x1 * 30, x1: c.secs[k].x0 * 30, color: "#8b84b8", join: true, label: "join" }); return B; },
+    rings: () => { const out = []; if (!CUR || !CUR.c || !VIEW.lay.blk) return out;
+      CUR.c.secs.forEach((q, k) => { for (const b of ((CUR.M[k] || {}).z || {}).blockers || []) out.push({ x: (q.x0 + b.cell[0]) * 30 + 15, y: b.cell[1] * 30 + 15, label: b.kind === "hold" ? "hold" : "spam" }); }); return out; },
+    pressRing: () => new Set(((CUR && CUR.skips) || []).map(q => q.tick)),
+    pressColor: t => isFix(t) ? "#b48cff" : null,
+    explain: (wx, wy, r) => explain(wx, wy, r) } });
+  window.LAB_LP = lp;   // for tests
+  lp.bindList($("glMarks"));
+  lp.on("marks", m => { $("glMkSum").textContent = m && m.length ? m.length + " on this layout" : ""; });
+  $("glMkSend").onclick = async () => { $("glMkSt").textContent = "sending…"; $("glMkSt").textContent = await lp.sendMarks(""); };
+  let LOADED;
+  function drawLayout() { if (LOADED !== CUR) { LOADED = CUR; lp.load(CUR && CUR.c ? { name: CUR.name, file: CUR.file, level: CUR.levelStr, events: CUR.c.events } : null); return; } lp.draw(); }
+  // a tap on a section picks it for feedback
+  lp.on("tap", p => { if (p.tool !== "look" || !CUR || !CUR.c) return; pickPart(CUR.c.secs.findIndex(q => p.x >= q.x0 * 30 && p.x < q.x1 * 30)); });
+  // what a tap says (Evgeni 2026-12-03 on a lab mark: "Idk what im looking at"): the section or join, a blocker and why (the
+  // player adds the objects there, a press, an unsolved spot)
+  function explain(wx, wy, r) { if (!CUR || !CUR.c) return []; const c = CUR.c, out = [];
     const k = c.secs.findIndex(q => wx >= q.x0 * 30 && wx < q.x1 * 30);
     out.push(k >= 0 ? `section ${c.secs[k].id} (${nameOf(CUR.secs[k].type)}, ${CUR.secs[k].tier})` : "a join: the gap between two sections, where the mode portal sits");
-    const near = c.objects.map(o => ({ o, d: Math.hypot(o.x - wx, o.y - wy), i: GD.objInfo(o.id) })).filter(q => q.i && q.d < r && q.i.kind !== "decoration" && q.i.kind !== "trigger").sort((a, b) => a.d - b.d);
-    const names = [...new Set(near.map(q => q.i.name))].slice(0, 4); if (names.length) out.push(names.join(", "));
     c.secs.forEach((q, j) => { for (const b of ((CUR.M[j] || {}).z || {}).blockers || []) { const bx = (q.x0 + b.cell[0]) * 30 + 15, by = b.cell[1] * 30 + 15;
       if (Math.hypot(bx - wx, by - wy) < r * 1.5) out.push(b.kind === "hold" ? "blocker: kills a player who holds instead of tapping" : "blocker: kills a player who taps nonstop"); } });
-    const pth = CUR.r.path, pos = st => GD.worldXY ? GD.worldXY(st) : [st.x, st.y];
-    for (const e of c.events) { if (e.type !== "press" || !pth[e.tick]) continue; const [px, py] = pos(pth[e.tick]); if (Math.hypot(px - wx, py - wy) < r) { out.push(`a planned press at ${(e.tick / 240).toFixed(2)} s`); break; } }
-    if (!CUR.r.ok) { const [px, py] = pos(pth[pth.length - 1]); if (Math.hypot(px - wx, py - wy) < r * 1.5) out.push("✕ the planned presses die here"); }
-    if (out.length === 1 && k >= 0) out.push("empty space: nothing to play here");
-    $("glInfo").textContent = `block ${(wx / 30).toFixed(1)}, row ${(wy / 30).toFixed(1)}: ` + out.join(" · "); }
-  // pan (drag), zoom (wheel / pinch), tap a section
-  const PT = new Map(); let drag = null, pinch = null, moved = 0;
-  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); moved = 0;
-    if (PT.size === 1) drag = { x: e.offsetX, y: e.offsetY, lv: Object.assign({}, LV) };
-    if (PT.size === 2) { const [a, b] = [...PT.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, lv: Object.assign({}, LV) }; drag = null; } });
-  cv.addEventListener("pointermove", e => { if (!LV || !PT.has(e.pointerId)) return; PT.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); const H = cv.clientHeight;
-    if (pinch && PT.size === 2) { const [a, b] = [...PT.values()], f = Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinch.d), l = pinch.lv, wx = l.x0 + pinch.m.x / l.s, wy = l.y0 + (H - pinch.m.y) / l.s;
-      LV.s = l.s * f; LV.x0 = wx - pinch.m.x / LV.s; LV.y0 = wy - (H - pinch.m.y) / LV.s; moved = 99; drawLayout(); return; }
-    if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); LV.x0 = drag.lv.x0 - dx / LV.s; LV.y0 = drag.lv.y0 + dy / LV.s; drawLayout(); } });
-  const up = e => { PT.delete(e.pointerId); if (PT.size < 2) pinch = null;
-    if (drag && moved < 6 && CUR && CUR.c && LV && MKON) { explain(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); layMark(LV.x0 + e.offsetX / LV.s, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); if (!PT.size) drag = null; return; }
-    if (drag && moved < 6 && CUR && CUR.c && LV) { const x = LV.x0 + e.offsetX / LV.s, k = CUR.c.secs.findIndex(q => x >= q.x0 * 30 && x < q.x1 * 30); explain(x, LV.y0 + (cv.clientHeight - e.offsetY) / LV.s); pickPart(k); }
-    if (!PT.size) drag = null; };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("wheel", e => { if (!LV) return; e.preventDefault(); const H = cv.clientHeight, f = Math.exp(-e.deltaY * 0.0015), wx = LV.x0 + e.offsetX / LV.s, wy = LV.y0 + (H - e.offsetY) / LV.s;
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { LV.x0 += e.deltaX / LV.s; drawLayout(); return; }
-    LV.s *= f; LV.x0 = wx - e.offsetX / LV.s; LV.y0 = wy - (H - e.offsetY) / LV.s; drawLayout(); }, { passive: false });
-  const zoomBy = f => { if (!LV) return; const W = cv.clientWidth, H = cv.clientHeight, wx = LV.x0 + W / 2 / LV.s, wy = LV.y0 + H / 2 / LV.s; LV.s *= f; LV.x0 = wx - W / 2 / LV.s; LV.y0 = wy - H / 2 / LV.s; drawLayout(); };
-  $("glZi").onclick = () => zoomBy(1.4); $("glZo").onclick = () => zoomBy(1 / 1.4); $("glFitH").onclick = () => fit(false); $("glFitAll").onclick = () => fit(true);
-  // each toggle says its state in words ("path: on"), not only by its colour
-  const tg = (id, k) => { const b = $(id), base = b.textContent, show = () => { b.classList.toggle("on", !!VIEW.lay[k]); b.textContent = `${base}: ${VIEW.lay[k] ? "on" : "off"}`; };
-    show(); b.onclick = () => { VIEW.lay[k] = !VIEW.lay[k]; show(); saveView(); drawLayout(); }; };
-  if (VIEW.lay.blk == null) VIEW.lay.blk = true;
-  tg("glTgPath", "path"); tg("glTgPress", "press"); tg("glTgBlk", "blk");
-  window.addEventListener("resize", () => drawLayout());
+    if ((CUR.skips || []).some(q => { const t = q.tick, R = lp.state.run; return R && R.xs[t] != null && Math.hypot(R.xs[t] - wx, R.ys[t] - wy) < r; })) out.push("◯ a skippable press: the level clears without it");
+    return out; }
+  { const b = $("glTgBlk"), show = () => { b.classList.toggle("on", !!VIEW.lay.blk); b.textContent = `🧱 blockers: ${VIEW.lay.blk ? "on" : "off"}`; };
+    if (VIEW.lay.blk == null) VIEW.lay.blk = true; show(); b.onclick = () => { VIEW.lay.blk = !VIEW.lay.blk; show(); saveView(); lp.draw(); }; }
 
   // ---- performance: a card per section and per join ----
   const row = (k, v, c) => `<div class="r"><span>${k}</span><span class="${c || ""}">${v}</span></div>`;
@@ -459,7 +343,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     return h; }
   function thrownTable(R) { const rows = [].concat(...(R.M || []).map((m, k) => m ? m.thrown.map(q => [LET[k], q.seed, q.why]) : []), (R.log || []).map(q => ["combo", "seeds " + q.seeds.join(" / "), `dies in ${q.where} at col ${q.col} (${q.why || "?"})`]));
     return rows.length ? `<details class="sub" data-keep="gl-thrown"><summary>thrown on the way (${rows.length})</summary><table>${rows.map(r => `<tr><td>${r[0]}</td><td class="n">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</table></details>` : ""; }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-at]"); if (!b || !CUR || !CUR.file) return; showViewer(Math.max(0, +b.dataset.at - 0.8)); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-at]"); if (!b || !CUR || !CUR.c) return; drawLayout(); lp.seek(Math.max(0, +b.dataset.at - 0.8)); lp.play(); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw .pc[data-part]"); if (!b || e.target.closest("button")) return; pickPart(+b.dataset.part); });
   // keep the open / closed state of the small explanations across re-renders
   document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.keep) { VIEW.keep = VIEW.keep || {}; VIEW.keep[d.dataset.keep] = d.open; saveView(); } }, true);
@@ -533,7 +417,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
   async function saveRun(R) { RUNS.push(R); renderHist(); if (DB) try { await DB.collection("labruns").doc(R.key).set(clone(runDoc(R))); } catch (e) {} }
   function renderHist() { $("glHSum").textContent = RUNS.length ? RUNS.length + " this visit" : "";
     $("glHist").innerHTML = RUNS.length ? `<table><tr><th>#</th><th>combo</th><th>made in</th><th>thrown</th><th>skips</th><th>balance</th></tr>${RUNS.slice().reverse().map(R => `<tr data-run="${R.n}" style="cursor:pointer"><td>${R.n}</td><td>${esc(R.name.replace(/^lab \d+ · /, ""))}</td><td class="n">${ms(R.total)}</td><td class="n">${R.M.reduce((a, m) => a + m.tries - 1, 0)}</td><td class="n">${R.skips ? R.skips.length : "…"}</td><td class="n ${R.bal && R.bal.ok ? "ok" : "bad"}">${R.bal && !R.bal.err ? R.bal.ratio + "x" : "…"}</td></tr>`).join("")}</table><div class="ds" style="padding-bottom:8px">tap a row to bring it back</div>` : `<div class="ds" style="padding-bottom:8px">nothing yet</div>`; }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; SEL = -1; LV = null; render(); drawLayout(true); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".glw [data-run]"); if (!b) return; const R = RUNS.find(q => q.n === +b.dataset.run); if (!R) return; CUR = R; SEL = -1; render(); drawLayout(); });
 
   // ---- buttons ----
   $("glGo").onclick = () => generate();
@@ -588,7 +472,7 @@ body.glHide > header, body.glHide > #views, body.glHide > #strip, body.glHide > 
     if (!DATA || !window.SectionGen || !window.Combo || !window.Combo.buildN) { $("glSt").textContent = "the lab's code did not load: " + (!DATA ? "data.json" : !window.SectionGen ? "sectiongen.js" : "lib/combo.js"); return; }
     for (const s of VIEW.secs) if (!DATA.types.some(t => t.key === s.type)) s.type = DATA.types[0].key;
     renderSecs(); renderHist(); renderBroken(); renderGn(); renderFb(); drawLayout();
-    DB = typeof phoneDb === "function" ? await phoneDb().catch(() => null) : null;
+    DB = window.claude && window.claude.use ? await Promise.race([window.claude.use("db").catch(() => null), new Promise(r => setTimeout(() => r(null), 10000))]) : null;
     if (DB) { try { PW = await docs("pagework"); } catch (e) {}
       try { for (const f of await docs("genfb")) FB[f.id] = f; } catch (e) {}
       try { for (const g of await docs("gennotes")) GN[g.key] = g; } catch (e) {}

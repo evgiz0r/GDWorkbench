@@ -4,17 +4,17 @@
 // will see some stats - how long, how long without skips, how to add blockers, how to make them balanced, which layouts are not
 // working properly today".
 //
-// The phone viewer (tools/web.js) with no levels of its own and a panel (tools/genlab_page.html): pick side A and side B (a
-// section type, tier, seed, length), ⚡ generate -> both pieces made IN THE PAGE (tools/sectiongen.js via tools/pagebundle.js,
+// A page of its own (tools/genlab_page.html) around THE shared layout player (lib/layoutplayer.js, LAYOUTPLAYER.md; since
+// 2026-12-03 no viewer build): pick the sections (a type, tier, seed, length), ⚡ generate -> the pieces made IN THE PAGE (tools/sectiongen.js via tools/pagebundle.js,
 // verified by lib/planreplay.js), joined (lib/combo.js: lib/scenejoin.js joins, a join fix where the two plans don't meet),
-// opened in the viewer to replay or 🎮 play. Then, streamed as each is measured: generation time (all seeds / the kept seeds
+// drawn in the player to replay, mark, edit or 🎮 play. Then, streamed as each is measured: generation time (all seeds / the kept seeds
 // only), seeds thrown, skippable presses, blockers (tools/blockers.js) with and without sectiongen's blockers pass, the
 // difficulty of each side (lib/difficulty.js v2, tools/secbalance.js's rule) and ⚖ balance. "Not working today": the logs
 // (knowledge/genissues, knowledge/gencheck.json, the reject log, his ratings) plus a 🔬 live check of every type in the page.
 // Page db: "labruns" (every combo made, for Claude to read), "labcheck" (the live check rows), "notes", "pagework".
-// Out: local/genlab/page/ (index.html, levels.js, data.json, the viewer's files) + publish.json with the Artifact call.
+// Out: local/genlab/page/ (index.html, lib/*.js, sectiongen.js, data.json) + publish.json with the Artifact call.
 "use strict";
-const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
+const fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, "..");
 const TIERS = ["easy", "normal", "hard", "harder", "insane", "extreme"];
 const BLOCK_SHARE = { easy: 0, normal: 0.15, hard: 0.3, harder: 0.45, insane: 0.6, extreme: 0.7 };   // tools/typebuild.js
@@ -46,47 +46,31 @@ function health() {
     .map(q => ({ id: q.id, at: q.at, level: q.level, family: q.family, seen: q.seen, cause: q.cause, fixedAt: q.fixedAt || "open" }));
   return { per, issues, rank: GI.rank().slice(0, 15), seeds: rows.length };
 }
-// one combo made in node at build time, so the viewer opens with a level (the page makes the rest)
-function starter() {
-  const SG = require("./sectiongen.js"), PR = require("../lib/planreplay.js"), SJ = require("../lib/scenejoin.js"), C = require("../lib/combo.js"), { GD } = require("./io.js");
-  const log = console.log; console.log = () => {};
-  try { const zA = SG.make("opencube", { cols: 40, seed: 3, tier: "normal" }), zB = SG.make("flappy", { cols: 40, seed: 5, tier: "normal" }), c = C.build(zA, zB, { GD, SJ, PR });
-    const r = C.play(c, GD);
-    return { name: "lab · open cube corridor + flappy bird corridors (normal)", file: "lab/starter.gdlvl", level: GD.serializeLevel({ header: c.header, objects: c.objects }),
-      solution: { ok: r.ok, kind: "plan", events: c.events } }; }
-  finally { console.log = log; }
-}
+// the page's code: the physics and the shared layout player (tools/layoutpage.js LIBS), the difficulty model the combo's balance
+// uses, the joins, the plan replay, the combo; then the generators as page code (tools/pagebundle.js)
+const LIBS = require("./layoutpage.js").LIBS.filter(f => f !== "layoutplayer.js").concat(["sync.js", "natural.js", "windows.js", "difficulty.js", "layoutplayer.js", "scenejoin.js", "planreplay.js", "combo.js"]);
 
 function build(o = {}) {
   const out = o.out || path.join(ROOT, "local", "genlab", "page");
-  const w = spawnSync(process.execPath, [path.join(__dirname, "web.js"), "--out", out], { cwd: ROOT, encoding: "utf8", windowsHide: true });
-  if (w.status !== 0) throw new Error("web.js failed: " + (w.stderr || w.stdout));
-  const pub = JSON.parse(fs.readFileSync(path.join(out, "publish.json"), "utf8"));
-  // no pushed levels: the lab's own combos only (levels.js holds the starter; the rest are made in the page)
-  for (const f of fs.readdirSync(out)) if (/^levels_\d+\.js$/.test(f)) { fs.unlinkSync(path.join(out, f)); delete pub.files[f]; }
-  for (const f of Object.keys(pub.files)) if (/^maps\//.test(f)) delete pub.files[f];
-  fs.rmSync(path.join(out, "maps"), { recursive: true, force: true });
-  fs.writeFileSync(path.join(out, "levels.js"), "// built by tools/genlab.js -- do not edit\nwindow.GD_LEVELS = " + JSON.stringify([starter()]) + ";\n");
-  // the page's code: the joins, the plan replay, the combo, the generators
-  for (const f of ["scenejoin.js", "planreplay.js", "combo.js"]) { fs.copyFileSync(path.join(ROOT, "lib", f), path.join(out, "lib", f)); pub.files["lib/" + f] = "lib/" + f; }
+  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, "lib"), { recursive: true });
+  const files = {};
+  for (const f of LIBS) { fs.copyFileSync(path.join(ROOT, "lib", f), path.join(out, "lib", f)); files["lib/" + f] = "lib/" + f; }
   fs.writeFileSync(path.join(out, "sectiongen.js"), "// built by tools/genlab.js (tools/pagebundle.js) -- do not edit\n" + require("./pagebundle.js").sectionGen());
-  pub.files["sectiongen.js"] = "sectiongen.js";
+  files["sectiongen.js"] = "sectiongen.js";
   const data = { at: new Date().toISOString(), types: types(), tiers: TIERS, blockShare: BLOCK_SHARE, quickFlip: QUICK_FLIP, orbRate: ORB_RATE, health: health() };
-  fs.writeFileSync(path.join(out, "data.json"), JSON.stringify(data)); pub.files["data.json"] = "data.json";
-  let html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  for (let i = 2; i < 20; i++) html = html.replace(`<script src="levels_${i}.js"></script>\n`, "").replace(`<script src="levels_${i}.js"></script>`, "");
-  const panel = fs.readFileSync(path.join(__dirname, "genlab_page.html"), "utf8"), [top, rest] = panel.split(/<!--LAB-SPLIT[^>]*-->/);
-  if (!rest || !html.includes("<header>") || !html.includes("\n<main>")) throw new Error("genlab_page.html or the viewer changed: no split / <header> / <main>");
-  const libs = ["scenejoin.js", "planreplay.js", "combo.js"].map(f => `<script src="lib/${f}"></script>`).join("\n") + `\n<script src="sectiongen.js"></script>\n`;
-  html = html.replace("<header>", () => top + "\n<header>").replace("\n<main>", () => "\n" + rest.replace("<!--LAB-LIBS-->", libs) + "\n<main>");
-  html = html.replace(/<title>[^<]*<\/title>/, "<title>Layout lab</title>");
+  fs.writeFileSync(path.join(out, "data.json"), JSON.stringify(data)); files["data.json"] = "data.json";
+  let html = fs.readFileSync(path.join(__dirname, "genlab_page.html"), "utf8");
+  if (!html.includes("<!--LAB-LIBS-->")) throw new Error("genlab_page.html: no <!--LAB-LIBS-->");
+  const libs = LIBS.map(f => `<script src="lib/${f}"></script>`).join("\n") + `\n<script src="sectiongen.js"></script>`;
+  html = "<title>Layout lab</title>\n" + html.replace("<!--LAB-LIBS-->", () => libs) + "\n" + fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8");
   fs.writeFileSync(path.join(out, "index.html"), html);
-  pub.description = "Layout lab: two generated sections joined, played in the viewer, with generation time, skips, blockers, balance and what is broken today.";
+  const pub = { file_path: path.join(out, "index.html"), root: out, files, capabilities: { db: {}, comments: {} },
+    description: "Layout lab: generated sections joined in the page, in the shared layout player, with generation time, skips, blockers, balance and what is broken today." };
   if (o.url) pub.url = o.url;
   fs.writeFileSync(path.join(out, "publish.json"), JSON.stringify(pub, null, 1));
   return { out, pub, data };
 }
-module.exports = { build, health, types, BLOCK_SHARE, QUICK_FLIP, ORB_RATE };
+module.exports = { build, health, types, LIBS, BLOCK_SHARE, QUICK_FLIP, ORB_RATE };
 
 if (require.main === module) {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };

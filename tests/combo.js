@@ -33,8 +33,8 @@ try {
   // the page build
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "genlab-")), g = require("../tools/genlab.js").build({ out });
   const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
-  for (const f of ["sectiongen.js", "data.json", "levels.js", "lib/combo.js", "lib/planreplay.js", "lib/scenejoin.js"]) { assert.ok(fs.existsSync(path.join(out, f)), f); assert.ok(g.pub.files[f], "published " + f); }
-  assert.ok(html.includes('id="glGo"') && html.includes('src="lib/combo.js"') && html.includes("<header>"), "panel in the viewer");
+  for (const f of ["sectiongen.js", "data.json", "lib/combo.js", "lib/planreplay.js", "lib/scenejoin.js", "lib/layoutplayer.js", "lib/physics.js"]) { assert.ok(fs.existsSync(path.join(out, f)), f); assert.ok(g.pub.files[f], "published " + f); }
+  assert.ok(html.includes('id="glGo"') && html.includes('src="lib/combo.js"') && html.includes('src="lib/layoutplayer.js"') && html.includes('id="glPlayer"') && !html.includes("<header>"), "the lab around the shared layout player, no viewer build");
   assert.ok(g.data.types.length >= 10 && g.data.types.every(t => g.data.health.per[t.key]), "types and their health");
   fs.rmSync(out, { recursive: true, force: true });
 } finally { console.log = log; }
