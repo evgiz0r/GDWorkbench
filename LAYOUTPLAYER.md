@@ -31,7 +31,11 @@ opens in about a second.
 - **✏ edit on the grid.** Place a block, spike, yellow or blue orb, or pad; remove; slide (drag). Every edit re-checks the
   plan at once (milliseconds) and emits `edit`. ↶ undo is there.
 - **🎮 you play.** Hold the button, Space or the layout. A death goes back 2 s and is marked.
-- **🧭 solve.** The page's own coarse solver (`GD.solveAny`, a 4 s deadline) replaces the presses with its path.
+- **🧭 solve.** The page's own solver (`core.solveWhy`: `GD.solveAny` coarse, then exact with the time left, 6 s in all) replaces
+  the presses with its path. When there is none it says which: "no way through" (the exact search finished: every path dies
+  by column N, killed by what) or "ran out of time" (no proof). Evgeni 2026-12-03 ("why cant it solve"): his Snow Games edit had
+  closed the ball's way at column 28 (floor spikes under a low block, roof blocks after it); the coarse sweep alone timed out
+  at 4 s, the exact one proved it closed in 0.7 s.
 
 ## API
 
@@ -50,7 +54,7 @@ lp.bindList(node); await lp.sendMarks("extra text");
 ```
 
 Node: `require("lib/layoutplayer.js").core` has `prepare(GD, level, events)` -> `{w, level, run: {xs, ys, ghost, deaths, ok,
-done, ticks, seconds}}`, `runThrough`, `decodeGdlvl`, `place / remove / slide / nearest`, `describe` and `solve`.
+done, ticks, seconds}}`, `runThrough`, `decodeGdlvl`, `place / remove / slide / nearest`, `describe`, `solve` and `solveWhy`.
 
 ## A page of layouts in one command
 
