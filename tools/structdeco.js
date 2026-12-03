@@ -243,6 +243,10 @@ function pass(level, events, opts, spec) {
       let name = k === "spike" ? s.spikes : s.saws; if (!name) continue;
       // FIRE ON THE GROUND, sometimes (Evgeni 2026-11-27): a section's "fire": N burns every Nth standing spike instead
       if (k === "spike" && s.fire && !h.flipY && !((h.rot || 0) % 360) && (fireN = (fireN || 0) + 1) % s.fire === 0) name = "fire";
+      // 3D blocks -> 3D hazards (Evgeni 2026-12-03: "if 3d structures we need to make sure spike and hazards also bit of 3d";
+      // tools/spikedesign.js prism / disc): the hazard swept back by the section's own block depth, under its design
+      const d3 = [].concat(s.effects || []).join(" "), D3 = /long depth/.test(d3) ? "long" : /depth/.test(d3) ? "" : null;
+      if (D3 != null && s.hazards3d !== false && !/prism|disc/.test(name)) name = (k === "spike" ? "prism" : "disc") + D3 + "+" + name;
       const parts = SPK.strip(SPK.dress(h, name, C)); nh += parts.length ? 1 : 0; out.push(...parts); } });
   // THEME PROPS (tools/themeprops.js; Evgeni 2026-11-27: GD's hellish deco, never plain: tinted, lit, grouped, off the route)
   if (o.secs.some(s => s.props && s.props.length)) { const TP = require("./themeprops.js"), clear = events ? CN.routeCells(level, events) : new Set();
