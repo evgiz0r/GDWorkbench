@@ -2419,9 +2419,9 @@ function draw() {
     for (const b of L.world.hazards) { ctx.strokeStyle = "#ff2050"; rectW(b); }
   }
   // trail: in the game look, GD's own kind (lib/look.js drawTrail); otherwise yellow where the button is held
-  if (MAPCAM || (LS && LS.hidePlayer)) {} else if (LS) GD.LOOK.drawTrail(ctx, view, L.path, k, f, s, (L.runKeep || (PLAY && PLAY.on)) && GD.ART_LIB && GD.ART_LIB.USER && GD.ART_LIB.USER.streak ? GD.ART_LIB.USER.streak.join(",") : null);
+  if (MAPCAM || (LS && LS.hidePlayer) || window.SHOOT_NOTRAIL) {} else if (LS) GD.LOOK.drawTrail(ctx, view, L.path, k, f, s, (L.runKeep || (PLAY && PLAY.on)) && GD.ART_LIB && GD.ART_LIB.USER && GD.ART_LIB.USER.streak ? GD.ART_LIB.USER.streak.join(",") : null);
   if (VIEW.path && !SHOOT && !MAPCAM && !(PLAY && PLAY.on)) try { drawPathLine(k); } catch (e) {}
-  else { ctx.lineWidth = 4;
+  else if (!window.SHOOT_NOTRAIL) { ctx.lineWidth = 4;
   for (let i = Math.max(0, k - 120); i < k; i += 2) {
     const p = L.path[i], q = L.path[Math.min(i + 2, k)];
     ctx.strokeStyle = L.held[i] ? "rgba(255,225,77,.8)" : "rgba(61,255,176,.35)";
@@ -3634,7 +3634,7 @@ async function shootRun() {
   if (art) { await artLoad(); await GD.ART_LIB.preload(); }
   resize();
   const lv = job.level;
-  window.SHOOT_MAP = !!job.map; window.SHOOT_INPUT = !!job.input; window.SHOOT_DECO_ONLY = !!job.decoOnly; // a map draws its own path, no button strip: no windows to work out
+  window.SHOOT_MAP = !!job.map; window.SHOOT_INPUT = !!job.input; window.SHOOT_DECO_ONLY = !!job.decoOnly; window.SHOOT_NOTRAIL = !!job.noTrail; // a map draws its own path, no button strip: no windows to work out
   load(lv.name, lv.levelStr, lv.solution || null, null);
   // a run the sim cannot finish (2.2 levels it does not model yet) goes on as a ghost: same speed, height
   // held, so the camera keeps moving through the level as in the game (job.ghost false: stop at the death)
