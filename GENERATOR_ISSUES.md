@@ -198,6 +198,31 @@ Evgeni: "for all modes", "and performance if we see issues". Rerun with the same
 - **Gate portals** (g091): lib/planreplay.js `cells` no longer stretches a gravity run into one tall portal; one plain
   portal at the row the plan crosses (or one scaled up to 1.3x for short runs), as typebuild does.
 
+### Lego doors (2026-12-04, same harness, 48 runs)
+
+Evgeni, with a sketch of two boxes whose doorways sit at one height: "how are we not just 'connecting' two sections like
+legos". lib/combo.js: each section is made with `entry` at the row the section before leaves at (`door` / `aim`, learning each
+type's entry offset), a GROUND box that still comes in lower is raised (`raise`, up to 6 rows; flying boxes are not: raised
+ship / ufo / wave pieces died in their own plan, the band follows the portal), plain lead-in / tail columns are cut down to 3 /
+2 columns around the first / last press (`trim`, only where the plan rolls level), and earlier ground boxes are raised to a
+higher next door (`level`). lib/scenejoin.js: a ground exit in the air starts the join floor at the row it lands on, a
+flying exit over the next floor has no ramp, a roof the player leaves climbs away without setting the join's length, and the
+beat's 7 extra columns only go into joins of 7+ columns. `layoutstats.js --doors off` = the old way.
+
+| | before doors | with doors |
+|---|---|---|
+| joins over 1.4 s with no click | 31 of 90 | 6 of 90 |
+| median no-click time across a join | 1.26 s | 0.95 s |
+| join columns (median) | 5 | 3 |
+| runs that clear | 45 of 48 | 45 of 48 |
+| join fixes needed | 18 | 3 |
+| sections dying in their own plan | 0 | 0 |
+| needs.js floating / portalflat | 117 / 76 | 81 / 42 |
+| tier exact as a level | 26% | 28% |
+
+Skippable presses (27 in 45 runs) are inside the sections, not at the joins (26 of 27): the generators' unforced presses,
+to close with blockers (the one post-pass Evgeni allows). Tables: /mnt/project-files/layoutstats/summary_doors.md.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed

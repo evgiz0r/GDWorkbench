@@ -215,6 +215,14 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
     return { z, ms: total, keptMs, seed: z.seedUsed || seed, tries: thrown.reduce((a, q) => a + (q.inner ? inner - 1 : 1), 0) + 1, thrown };
   }
 
+  // LEGO DOORS (Evgeni 2026-12-04, lib/combo.js door / trim): section k made again to come in at the row k-1 leaves (its box
+  // raised whole when its type can't come in that high), and every piece's plain run-up / run-out cut down to the door
+  const OFF = {};
+  function doorSide(M, secs, k) { const C = window.Combo, SJ = window.SceneJoin, SG = window.SectionGen; if (!C.door || !M[k] || !M[k].z) return;
+    if (k > 0 && M[k - 1] && M[k - 1].z) { const at = C.doorOf(M[k - 1].z, SJ, "exit"), s = secs[k];
+      if (at != null) { const mk = e => { try { const z = SG.make(s.type, optsOf(s, { seed: M[k].seed, entry: e })); if (!z || z.planOk === false || !z.map) return null; z.speed = spdOf(s); z.speedName = s.speed || "1x"; return z; } catch (e2) { return null; } };
+        const a = C.door(mk, at, s.type, SJ, OFF); if (a.z) { M[k].z = a.z; M[k].door = { at, got: a.got, raised: a.raised || 0 }; } } }
+    M[k].z = C.trim(M[k].z); }
   // ---- generate: every section, the joins (a fix per join, else the section after it again), then the stats as measured ----
   function status(m) { $("glSt").textContent = m; }
   function lock(b) { BUSY = b; for (const id of ["glGo", "glNew", "glCheck"]) { const e = $(id); if (e) e.disabled = b; } }
@@ -225,11 +233,11 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
       const C = window.Combo, GD = window.GD, M = [], J = secs.slice(1).map(() => ({ ms: 0, tries: 0, fixed: false, rerolls: 0 }));
       let c = null, r = null, joinMs = 0;
       for (let k = 0; k < secs.length; k++) { status(`making ${LET[k]} (${k + 1} of ${secs.length})…`); sst(k, "making…");
-        M[k] = await makeSide(secs[k]); sst(k, M[k].z ? ms(M[k].ms) : "failed");
+        M[k] = await makeSide(secs[k]); doorSide(M, secs, k); sst(k, M[k].z ? ms(M[k].ms) : "failed");
         if (!M[k].z) { status(`${LET[k]} failed: ${(M[k].thrown.slice(-1)[0] || {}).why}`); CUR = { failed: true, secs, M, log, total: performance.now() - T0 }; render(); drawLayout(); return; } }   // (the old layout cleared: Evgeni 2026-12-03, "i dont see replaced layout after try new seeds")
       for (let round = 0; round < 3 * secs.length; round++) {
         status("joining…"); await yieldUI(); const tj = performance.now();
-        c = C.buildN(M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
+        c = C.buildN(C.level ? C.level(M.map(m => m.z), window.SceneJoin) : M.map(m => m.z), deps()); c.evJ = []; r = C.play(c, GD); joinMs += performance.now() - tj;
         // a plan that dies in a join: one input searched there (each join in turn), the fixes kept
         for (let g = 0; g < secs.length && !r.ok && r.where === "join" && r.join; g++) { const k = r.join, t0 = performance.now();
           status(`join ${LET[k - 1]}→${LET[k]}: the plans don't meet, searching one input…`); await yieldUI();
@@ -242,7 +250,7 @@ body{background:#0e0828;color:#e8e4ff;overflow:hidden;display:flex;flex-directio
         if (r.where === "join" && r.join) J[r.join - 1].rerolls++;
         secs[k].seed = (M[k].seed || +secs[k].seed) + 1; status(`dies in ${r.where} at col ${r.dieCol}: ${LET[k]} again from seed ${secs[k].seed}…`); sst(k, "again…");
         const m2 = await makeSide(secs[k]); m2.ms += M[k].ms; m2.thrown = M[k].thrown.concat([{ seed: M[k].seed, why: `combo died in ${r.where} col ${r.dieCol}` }], m2.thrown); m2.tries += M[k].tries;
-        M[k] = m2; sst(k, m2.z ? ms(m2.ms) : "failed"); if (!m2.z) break; }
+        M[k] = m2; doorSide(M, secs, k); if (k + 1 < M.length) doorSide(M, secs, k + 1); sst(k, m2.z ? ms(m2.ms) : "failed"); if (!m2.z) break; }
       const total = performance.now() - T0;
       if (!c || !r || !r.ok) { status(`no combo that clears (${ms(total)})`); CUR = { failed: true, secs, M, log, total }; render(); drawLayout(); return; }
       const n = RUNS.length + 1, nm = `lab ${n} · ${secs.map(s => nameOf(s.type)).join(" + ")}${o.tag ? " · " + o.tag : ""}`;
