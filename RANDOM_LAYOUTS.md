@@ -78,11 +78,13 @@ floors 630 units apart; lane ~800 objects; ending ~600.
 |---|---|---|---|
 | 3 floors x 2 | ~50k | ~1,000 | ~30 min |
 | 3 floors x 3 | ~73k | ~1,500 | ~45 min |
-| 3 floors x 4 | ~98k: too many at today's deco | ~2,000 | ~60 min |
-| 5 floors x 3 | ~122k: too many | ~2,500 | ~75 min |
+| 3 floors x 4 | ~98k: over the 80k we aim for | ~2,000 | ~60 min |
+| 5 floors x 3 | ~122k: over the 80k we aim for | ~2,500 | ~75 min |
 
-- Objects: GD's editor cap is 80,000 (standard; to confirm on his game). So at today's deco ~9 rooms; more rooms need lighter
-  rooms (shared backgrounds: one sky per floor row drawn once, not per room) -- 5k a room gives 3 x 4 or 5 x 3.
+- Objects: we stay under GD's editor limit of 80,000 first (Evgeni 2026-12-04: "we can try to be in the limits first"). It is
+  the editor's limit, not the game's: levels with far more (up to millions) exist, so going past it is possible later if
+  load time and lag on his PC allow. At today's deco that is ~9 rooms; more rooms within the limit need lighter rooms (shared
+  backgrounds: one sky per floor row drawn once, not per room) -- 5k a room gives 3 x 4 or 5 x 3.
 - Groups stop at 9999 (CONFIRMED, LIVES.md v8): fine (machinery ~6 K F + rooms ~165 each). Items: one per slot.
 - Colour channels: rooms of a slot play at different times, so they can SHARE channels (only the picked room's colour
   triggers fire).
