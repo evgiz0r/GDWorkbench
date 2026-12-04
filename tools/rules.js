@@ -66,6 +66,7 @@
 //   start           late start (first press after 1.5 s, under 3 presses in 4 s) and dull cube stretches (4 s+ under 1 press/s)
 //   corridor room   a ship / wave stretch tighter than its tier's rows, a ship stretch with too few hazards near the flight (EMPTY), brushing wall hazards near the flight, or a ship spike on a cliff edge / by a slope (tools/corridorroom.js)
 //   band floor      a ball / spider / flying band whose floor (roof) is not the level's: hazards under it, rolling on air (tools/bandfloor.js)
+//   band camera     a flying / ball band the camera offset lifts (LIFT) or a zoom opens over a route with no roof block (TALL) (tools/bandcam.js)
 //   top hug         a flying stretch of 2 s+ riding the top quarter of its band, or the level's flying mostly up there (tools/tophug.js)
 //   start fade      the first 0.9 s teleports or changes the camera with no black cover fading out (tools/startfade.js)
 //   respawn         a lives level with no slow-motion countdown on a respawn (tools/lives.js)
@@ -301,6 +302,9 @@ function rulesOf(file, opts = {}) {
   // the band's floor on the level's floor (Evgeni 2026-12-02 on GDLM 103: "bugs will ball and ground, it hits the spike"): a
   // ball / spider / flying band set a block over the ground spikes by its portal's height (tools/bandfloor.js HAZ / AIR)
   try { add("band floor", require("./bandfloor.js").ofPath(GD.run(w, sol.events).path, w).spots.map(q => `${q.kind} ${q.mode} ${q.t} s, block ${q.block}: band ${q.floorY}-${q.ceilY}, ${q.kind === "HAZ" ? "a hazard under the band's invisible floor / over its roof touches the player" : "the player rolls on the band's floor with no block under it"} (typebuild bandPortalY)`)); } catch (e) { add("band floor", ["error: " + e.message]); }
+  // the camera moving a flying / ball band (tools/bandcam.js; the band lab, 2026-12-04)
+  try { const BC = require("./bandcam.js"), br = BC.bandsOfPath(GD.run(w, sol.events).path, w);
+    add("band camera", br.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`)); } catch (e) { add("band camera", ["error: " + e.message]); }
   { const TH = require("./tophug.js"), hr = TH.hugOfPath(GD.run(w, sol.events).path, w);
     add("top hug", hr.stretches.filter(q => q.why).map(q => `${q.mode} ${q.t0}-${q.t1} s: ${q.why}`).concat(hr.flyTop > TH.FLY_TOP_MAX ? [`${Math.round(hr.flyTop * 100)}% of the level's flying in the top quarter`] : [])); }
   // reverse play (Evgeni 2026-11-30: "im missing some more reverse play though"; the mains spend 17% of their time upside
