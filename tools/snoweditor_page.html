@@ -97,7 +97,7 @@ button:disabled{opacity:.5}
     if (Math.abs(AU.currentTime - want) > 0.15) AU.currentTime = want; if (AU.paused) AU.play().catch(() => {}); };
   LP.on("play", on => { playingNow = !!on; syncSong(); }); LP.on("draw", () => { if (playingNow) syncSong(); });
   (async () => { const DB = await dbP; if (!DB) return; try { const d = await DB.collection("song").doc("current").get(); const v = d && d.exists !== false && d.data && d.data();
-    if (v && v.url) { AU.src = v.url; songOff = +v.offset || 0; $("snSongSt").textContent = v.name || ""; } } catch (x) {} songUI(); })();
+    if (v && v.url) { AU.src = v.url; songOff = (window.Snow3D.SONG_AT || 0) + (+v.offset || 0); $("snSongSt").textContent = v.name || ""; } } catch (x) {} songUI(); })();
   $("snSong").onclick = () => { if (!AU.src) { $("snSongF").click(); return; } songOn = !songOn; lss("snoweditor:song", songOn); songUI(); syncSong(); };
   $("snSong").oncontextmenu = e => { e.preventDefault(); $("snSongF").click(); };
   $("snSongF").onchange = async () => { const f = $("snSongF").files[0]; if (!f) return; AU.src = URL.createObjectURL(f); songOn = true; songUI(); $("snSongSt").textContent = "saving song…";
