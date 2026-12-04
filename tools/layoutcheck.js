@@ -60,8 +60,15 @@ function check(z) {
   // below on them. A plan that dies is solved as before. z.planRoute === false / GDLM_LC_PLAN=0: always solve.
   if (!r && (z.presses || z.ticks) && z.planRoute !== false && process.env.GDLM_LC_PLAN !== "0") try { const pe = planEvents(z, w, S);
     const q = GD.run(w, pe).path; if (q.length && q[q.length - 1].done && !q[q.length - 1].dead) { r = { ok: true, events: pe }; kept = true; out.planned = true; } } catch (e) {}
-  if (!r) r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1" });
+  // z.deadline (ms since epoch): the sweep stops there and says so (r.timeout); sectiongen's orb skip test gives each solve a few s
+  if (!r) r = GD.solveAny(w, { coarse: process.env.GDLM_LC_FULL !== "1", deadline: z.deadline || undefined });
+  if (!r.ok && r.timeout) return Object.assign(out, { ok: false, timeout: true, why: "timeout" });
   if (!r.ok) { const bx = r.dieAt.x / 30 - S.x0; return Object.assign(out, { ok: false, dieCol: +bx.toFixed(1), dieRow: +(r.dieAt.y / 30).toFixed(1), why: r.why + (r.killer ? " (" + (r.killer.name || r.killer.id || JSON.stringify(r.killer)) + ")" : "") }); }
+  // z.routeOnly (sectiongen's orb skip test): only "does a way through exist, and where does it go" -- no natural plan, slides,
+  // difficulty or windows (~1/4 of each of those solves, 2026-12-04 PERF)
+  if (z.routeOnly) { const p = GD.run(w, r.events).path; out.ok = true; out.route = [];
+    for (let t = 0; t < p.length; t += 8) { const c = p[t].x / 30 - S.x0, rr = p[t].y / 30 - 0.5; if (c >= -0.5 && c <= z.map[0].length + 0.5) out.route.push([+c.toFixed(2), +rr.toFixed(2)]); }
+    return out; }
   // the player's route (lib/natural.js, what the viewer shows) and its player windows (lib/windows.js: the one
   // definition score.js, the viewer and difficulty share); only the section's own inputs count, not the run-up's
   // z.noNatural (typebuild's seed candidates, Evgeni 2026-11-30 "1,2"): the solver's own route, no natural plan -- the plan is
