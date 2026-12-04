@@ -1,0 +1,59 @@
+<!-- THE 🎬 VIDEO BAND of the layout -> video page (tools/layoutvideo.js). Evgeni 2026-12-04: "a thread with similar layout ->
+     video" ... "i want how it looks in the game basically", "what i see in the game thats the video". The layout he edits in THE
+     layout player above; 🎬 sends it with its presses to Claude (db "videoasks" + a comment), the PC renders it with GD's own art
+     (tools/video.js), and the mp4 comes back here (db "videos", the page's asset store). The page never renders by itself. -->
+<style>
+/* HOVER ON EVERY BUTTON: this band goes into the layout page, whose style has tools/snippets/hover.css */
+#lvBand video{width:100%;border-radius:8px;background:#000;display:block;margin:6px 0 2px}
+#lvBand .vrow{border-top:1px solid #2a2060;padding:6px 0}#lvBand .vrow:first-child{border-top:0}
+#lvBand .ask{font-size:12px;color:#8b84b8;padding:2px 0}#lvBand .ask b{color:#e8e4ff;font-weight:600}
+#lvMake{background:#2b5cff!important;border-color:#2b5cff!important;font-weight:600}
+</style>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), side = document.querySelector(".side");
+  if (!side || !window.LP) return;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const hm = iso => { try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (x) { return ""; } };
+  const band = document.createElement("div"); band.className = "band"; band.dataset.fold = "lv-video"; band.id = "lvBand";
+  band.innerHTML = `<h2 class="fold-h" role="button" tabindex="0">🎬 Video, as the game draws it <span class="ds" id="lvSum"></span></h2><div class="bd">
+    <p><button id="lvMake" title="sends this layout, as it is now, with its presses to Claude; the PC renders it with GD's own art">🎬 make the video</button> <span class="ds" id="lvSt"></span></p>
+    <p class="ds">The video is this layout played on its path, drawn with Geometry Dash's own art (rendered on the PC, about 6x the layout's length). Where the path is not solved yet it dies there: 🧭 find a path first.</p>
+    <div id="lvList"></div></div>`;
+  side.insertBefore(band, side.firstChild);
+  const h = band.querySelector(".fold-h"), K = "layoutvideo:fold";
+  try { if (localStorage.getItem(K) === "1") band.classList.add("folded"); } catch (x) {}
+  const fold = () => { band.classList.toggle("folded"); try { localStorage.setItem(K, band.classList.contains("folded") ? "1" : "0"); } catch (x) {} };
+  h.onclick = fold; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fold(); } };
+  const use = n => window.claude && window.claude.use ? Promise.race([window.claude.use(n).catch(() => null), new Promise(r => setTimeout(() => r(null), 10000))]) : Promise.resolve(null);
+  const dbP = use("db");
+  let asks = [], vids = [];
+  function render() {
+    const name = (window.LP.state.entry || {}).name || "";
+    const mine = vids.filter(v => !name || v.name === name || v.base === name).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const open = asks.filter(a => a.state !== "done").sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    $("lvSum").textContent = mine.length ? mine.length + " video" + (mine.length === 1 ? "" : "s") : "";
+    $("lvList").innerHTML = open.map(a => `<div class="ask">⏳ <b>${esc(a.name)}</b> asked ${esc(hm(a.at))}: ${esc(a.state === "rendering" ? "rendering on the PC" + (a.eta ? ", " + a.eta : "") : a.state === "failed" ? "failed: " + (a.why || "") : "waiting for Claude")}</div>`).join("") +
+      (mine.length ? mine.map(v => `<div class="vrow"><div class="ds">${esc(v.name)} · ${esc(hm(v.at))}${v.secs ? " · " + (+v.secs).toFixed(1) + " s" : ""}${v.note ? " · " + esc(v.note) : ""}</div>` +
+        (/^(https:\/\/|\/_blob\/)/.test(v.url || "") ? `<video controls preload="metadata" playsinline src="${esc(v.url)}"></video>` : `<div class="ds">no file yet</div>`) + `</div>`).join("")
+        : `<div class="ds" style="padding:4px 0">no video of this layout yet</div>`);
+  }
+  (async () => { const DB = await dbP; if (!DB) { $("lvSt").textContent = "no database here: open the page in the Claude app"; return; }
+    const snap = (c, f) => { try { DB.collection(c).onSnapshot(s => { f(s.docs.map(d => Object.assign({ id: d.id }, JSON.parse(JSON.stringify(d.data()))))); render(); }, () => {}); } catch (x) {} };
+    snap("videoasks", d => { asks = d; }); snap("videos", d => { vids = d; }); })();
+  window.LP.on("load", render);
+  $("lvMake").onclick = async () => {
+    const st = window.LP.state, e = st.entry || {}, lv = window.LP.levelString(), DB = await dbP;
+    if (!lv) { $("lvSt").textContent = "no layout open"; return; }
+    if (!DB) { $("lvSt").textContent = "not sent: no database on this page"; return; }
+    const id = ("v-" + (e.baseName || e.name || "layout") + "-" + Date.now().toString(36)).replace(/[^\w.-]+/g, "_").slice(0, 120);
+    const evs = (st.events || []).map(q => typeof q === "number" ? { tick: q, type: "press" } : { tick: q.tick, type: q.type });
+    $("lvSt").textContent = "sending…";
+    try { await DB.collection("videoasks").doc(id).set({ name: e.baseName || e.name || "layout", level: lv, events: evs, ok: !!(st.run && st.run.ok),
+      unsolved: st.run ? st.run.deaths.length : null, edited: !!st.edited, at: new Date().toISOString(), state: "asked" }); }
+    catch (x) { $("lvSt").textContent = "not sent: " + (x && (x.code || x.message) || x); return; }
+    $("lvSt").textContent = await window.LP.sendMarks(`🎬 please render a game-look video of "${e.name}": db videoasks doc ${id}`);
+  };
+  render();
+})();
+</script>
