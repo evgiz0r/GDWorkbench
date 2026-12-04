@@ -5,7 +5,7 @@
 // project-thread-8hvrqm): 0 max particles, 1 duration (-1 = forever), 2 lifetime, 3 +-, 4 emission / s, 5 angle, 6 +-, 7 speed, 8 +-,
 // 9 / 10 position spread x / y, 11 / 12 gravity x / y, 17 / 18 start size +-, 21-28 start R +- G +- B +- A +-, 29 / 30 end size +-,
 // 33-40 end RGBA +-, 41 / 43 fade in / out, 51 emitter mode (1 = radius), 52 = 2 in all 8 (taken as the position type: grouped;
-// 0 = free is the cocos2d value where emitted particles stay in the world), 57 texture. Which of these GD really means, and whether a
+// 0 = free is the cocos2d value where emitted particles stay in the world), 57 texture (index N = GJ_ParticleSheet frame particle_NN_001: 0 square, 25 soft glow dot, 28 soft dot, 32 soft line, 158 big soft glow; PC census 2026-12-04). Which of these GD really means, and whether a
 // toggled-off emitter stops, is what the trail lab (LABS.md) checks: each variant runs a third of the level, toggled on / off.
 "use strict";
 const VARIANTS = {
@@ -21,12 +21,16 @@ const VARIANTS = {
   // smear through him, and thrown back at his speed they still shook with the camera's up / down in the ball and wave. 1 = "Relative"
   // (cocos RELATIVE: the emitter's parent, the level's layer) should pin them to the snow, so: pos 1, no speed. Slim: size 3, no spread.
   // "more like ski marks less than a pixel trail": 480 a second, size 4, no jitter: they overlap into one smooth groove (1.2 units apart at 576 u/s).
-  tracks: { max: 900, life: 1.8, lifeV: 0, rate: 480, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 0, spreadY: 0, size: 4, sizeV: 0, endSize: 4, fixed: true, rgb: [0.45, 0.55, 0.7], endRgb: [0.6, 0.68, 0.8], a: 0.9, endA: 0, pos: 1, skis: 2 },
+  // "even softer, ideally actual ski skidmarks instead of small dots" (Evgeni 2026-12-04): texture 25 = GD's soft glow dot (field 57 =
+  // index into GJ_ParticleSheet, frame particle_NN_001; texture 0 is a hard square, which read as dots), 720 a second so each overlaps
+  // the next by most of its width (0.8 units apart at 576 u/s): one soft groove per ski. A line texture (32) would need "start rot is
+  // dir", whose field is not known yet, so a round one.
+  tracks: { max: 1400, life: 1.9, lifeV: 0, rate: 720, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 0, spreadY: 0, size: 6, sizeV: 0, endSize: 6, fixed: true, rgb: [0.5, 0.6, 0.75], endRgb: [0.62, 0.7, 0.82], a: 0.55, endA: 0, pos: 1, skis: 2, tex: 25 },
 };
 function settings(v) { const f = new Array(72).fill(0);
   Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.lifeV, 4: v.rate, 5: v.angle, 6: v.angleV, 7: v.speed, 8: v.speedV, 9: v.spreadX, 10: v.spreadY,
     17: v.size, 18: v.sizeV, 21: v.rgb[0], 23: v.rgb[1], 25: v.rgb[2], 27: v.a, 29: v.endSize, 33: v.endRgb[0], 35: v.endRgb[1], 37: v.endRgb[2], 39: v.endA,
-    41: 0, 43: 0.3, 52: v.pos, 57: 0 });
+    41: 0, 43: 0.3, 52: v.pos, 57: v.tex || 0 });
   return f.map(x => String(+(+x).toFixed(4))).join("a"); }
 // -> objects: per variant one emitter in its own group, locked to the player; spans [{ name, from, to }] in level x (on from..to, else off)
 function trail({ K, FX, c, x0, y0, secs, spans, S }) { const out = [], sc = S || 1;
