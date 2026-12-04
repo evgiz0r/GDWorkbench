@@ -339,6 +339,10 @@ function build(file, o = {}) {
   // each variant a third of the level (the trail lab, LABS.md)
   if (o.trail) { const TR = require("./skitrail.js"), xe = p[p.length - 1].x, names = o.trail === "lab" ? ["spray", "sprayGrouped", "trail"] : [o.trail];
     const spans = names.map((n, i) => ({ name: n, from: i ? x0 + (xe - x0) * i / names.length : x0, to: i < names.length - 1 ? x0 + (xe - x0) * (i + 1) / names.length : (kL != null && kL > 0 ? p[kL].x : null) }));
+    // tracks: one emitter per stretch of constant x speed (skitrail.js: thrown back at that speed so they stay in the world)
+    if (o.trail === "tracks") { const sp2 = [], xEnd = kL != null && kL > 0 ? p[kL].x : null; let v0 = null;
+      for (let i = 1; i < p.length && (xEnd == null || p[i].x < xEnd); i++) { const v = Math.round((p[i].x - p[i - 1].x) * TPS); if (v0 == null || Math.abs(v - v0) > 4) { if (sp2.length) sp2[sp2.length - 1].to = p[i].x; sp2.push({ name: "tracks", from: sp2.length ? p[i].x : x0, to: xEnd, speed: v }); v0 = v; } }
+      spans.length = 0; spans.push(...sp2); }
     out.push(...TR.trail({ K, FX, c, x0, y0, secs: t1, spans, S }));
     if (names.length > 1) console.log("trail lab: " + spans.map(sp => sp.name + " from " + c.tAt(sp.from).toFixed(1) + " s").join(", ")); }
   if (kL != null && kL > 0) ending();

@@ -17,7 +17,10 @@ const VARIANTS = {
   trail: { max: 200, life: 1.6, lifeV: 0.3, rate: 90, angle: 180, angleV: 8, speed: 6, speedV: 3, spreadX: 2, spreadY: 9, size: 4, sizeV: 1, endSize: 3, rgb: [0.72, 0.8, 0.92], endRgb: [0.8, 0.86, 0.95], a: 0.85, endA: 0, pos: 0 },
   // ski marks (trail lab 2026-12-04 in GD: only "trail" left a line behind him, too pale on the snow): darker blue-grey, bigger and
   // longer-lived, one emitter per ski (trail() puts two, offset across the skis)
-  tracks: { max: 320, life: 2.4, lifeV: 0.3, rate: 110, angle: 180, angleV: 4, speed: 4, speedV: 2, spreadX: 1, spreadY: 1.5, size: 6, sizeV: 1, endSize: 5, rgb: [0.45, 0.55, 0.7], endRgb: [0.6, 0.68, 0.8], a: 0.9, endA: 0, pos: 0, skis: 2 },
+  // GD run 1 (Evgeni 2026-12-04, shots): the particles keep their SCREEN x (they ride with the camera along the run) and their world
+  // y, so a still particle draws a vertical smear through him. So each one is thrown back at the player's own x speed (span.speed,
+  // units / s, one emitter per speed stretch): back in the world, it stays where it was dropped. Slim: size 3, no y spread.
+  tracks: { max: 400, life: 1.6, lifeV: 0.1, rate: 140, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 0, spreadY: 0, size: 3, sizeV: 0.5, endSize: 2.5, rgb: [0.45, 0.55, 0.7], endRgb: [0.6, 0.68, 0.8], a: 0.9, endA: 0, pos: 0, skis: 2 },
 };
 function settings(v) { const f = new Array(72).fill(0);
   Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.lifeV, 4: v.rate, 5: v.angle, 6: v.angleV, 7: v.speed, 8: v.speedV, 9: v.spreadX, 10: v.spreadY,
@@ -26,8 +29,8 @@ function settings(v) { const f = new Array(72).fill(0);
   return f.map(x => String(+(+x).toFixed(4))).join("a"); }
 // -> objects: per variant one emitter in its own group, locked to the player; spans [{ name, from, to }] in level x (on from..to, else off)
 function trail({ K, FX, c, x0, y0, secs, spans, S }) { const out = [], sc = S || 1;
-  for (const sp of spans) { const g = c.group(), v = VARIANTS[sp.name]; if (!v) throw new Error("no trail variant " + sp.name);
-    for (const dy of v.skis ? [-4, 4] : [0]) { const ob = K.obj(2065, x0 - 14 * sc, y0 - 4 * sc + dy * sc, { z: "T1", groups: [g], zo: 1 }); ob.props["145"] = settings(v); out.push(ob); }
+  for (const sp of spans) { const g = c.group(), v = Object.assign({}, VARIANTS[sp.name], sp.speed != null ? { speed: sp.speed } : {}); if (!v) throw new Error("no trail variant " + sp.name);
+    for (const dy of v.skis ? [-3, 3] : [0]) { const ob = K.obj(2065, x0 - 14 * sc, y0 - 4 * sc + dy * sc, { z: "T1", groups: [g], zo: 1 }); ob.props["145"] = settings(v); out.push(ob); }
     out.push(FX.T.lockPlayer(x0 - 10, g, secs + 1, { y: true }));
     if (sp.from > x0) out.push(K.toggle(x0 - 16, g, false), K.toggle(sp.from, g, true));
     if (sp.to != null) out.push(K.toggle(sp.to, g, false)); }
