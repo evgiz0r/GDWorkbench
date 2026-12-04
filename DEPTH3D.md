@@ -765,6 +765,11 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
 
 ### Snow Games: a static skier, pattern skis, people's sides, a short end (2026-12-04, evening)
+- **The skis follow his real motion (latest):** one pair drawn along +x on an Advanced Follow (3016) on Player 1 with Rotate Dir
+  {138 1, 339 1, 340 -90, 298 50000, 316 1000}, no 901 lock and no 367 (froze the group). Found by the PC's follow lab 2 in GD
+  (tools/followlab.js --v2, knowledge/gdkeys/advanced_follow.md: median 0 deg off his movement in cube / ball / wave / ship, p90 <= 9).
+  Replaces the event-picked pre-turned pairs, which missed the first click and wall-slide landings ("the skis were turned where the ball
+  was just sliding on the wall"). The editor still draws the planned route's angles.
 - No width change at all now ("our player still pulsing": every click cross-faded the body between widths); only the skis turn.
 - (Reverted the same evening: the pattern followed the PLANNED route, so off-plan play showed the wrong way; the skis take the pairs his own presses pick again, the body squeeze only off the ship.)
 - Evgeni: "i want our player to be more static ( not pumping to music ) only changing width/visuals when rotating, in the ball , wave ,
