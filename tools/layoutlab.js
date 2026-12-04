@@ -23,15 +23,16 @@ const quiet = f => { const log = console.log; console.log = () => {}; try { retu
 const o = (id, x, y, p) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, String(v)])) });
 const txt = t => Buffer.from(t).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
 
+const LANE_X = 300;   // v2: the lane past the first ~0.8 s (v1 run: the roll did nothing on attempt 1, see LABS.md)
 const SLOTS = [3, 3], ITEMS = [30, 31], NUM = 50, SEEN = [40, 41], D = 45, KILL = 9690, ROOM_W = 1500, END = 16000;
 
 function make() {
   const B = quiet(() => build({ name: NAME, desc: "Random layout lab. Play it hands-off.", objects: [["block", 600, 20]] }, "layoutlab", {}));
   const L = B.level; L.objects = [];
-  const lane = LP.lane({ slots: SLOTS, items: ITEMS, number: NUM, g0: 9000, row: 600 }), G = lane.groups, objs = lane.objects.slice();
+  const lane = LP.lane({ slots: SLOTS, items: ITEMS, number: NUM, g0: 9000, row: 600, x0: LANE_X }), G = lane.groups, objs = lane.objects.slice();
   // the attempt count D (persistent): D == 2 -> KILL off, then D += 1 (attempt 1 sees 0, 2 sees 1, 3 sees 2)
-  objs.push(o(3641, 3, 540, { 80: D, 491: 1 }), o(1811, 45, 540, { 80: D, 77: 2, 51: KILL, 56: 0, 88: 0 }), o(1817, 51, 540, { 80: D, 77: 1 }));
-  const hallX = s => (s === 0 ? 600 : 8000), roomX = (s, v) => (s === 0 ? 1800 : 9200) + (v - 1) * 2000;
+  objs.push(o(3641, LANE_X + 3, 540, { 80: D, 491: 1 }), o(1811, LANE_X + 45, 540, { 80: D, 77: 2, 51: KILL, 56: 0, 88: 0 }), o(1817, LANE_X + 51, 540, { 80: D, 77: 1 }));
+  const hallX = s => (s === 0 ? 900 : 8000), roomX = (s, v) => (s === 0 ? 1800 : 9200) + (v - 1) * 2000;
   let eg = 8000; const exitG = {}; const ex = (k, x) => { exitG[k] = ++eg; objs.push(o(2064, x, 15, { 57: eg, 135: 1 })); };
   ex("hall1", hallX(1)); ex("end", END - 600);
   SLOTS.forEach((K, s) => {
@@ -51,7 +52,7 @@ function make() {
   // the sign and the item labels, in view at the start
   objs.push(...LP.sign({ x: 150, y: 210, number: NUM }));
   [["FLOOR 1", ITEMS[0]], ["FLOOR 2", ITEMS[1]], ["ATTEMPT", D], ["SEEN 1", SEEN[0]], ["SEEN 2", SEEN[1]]].forEach(([t, it], i) => {
-    objs.push(o(914, 120 + 150 * i, 120, { 31: txt(t), 32: 0.35 }), o(1615, 120 + 150 * i, 90, { 80: it, 32: 0.5 }));
+    objs.push(o(914, 60 + 110 * i, 120, { 31: txt(t), 32: 0.3 }), o(1615, 60 + 110 * i, 90, { 80: it, 32: 0.5 }));
   });
   objs.push(...LP.ends({ x: END - 300, slots: SLOTS, items: ITEMS, number: NUM }, G), o(1, END, 600));
   L.objects.push(...objs);

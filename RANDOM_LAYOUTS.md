@@ -6,7 +6,11 @@ solutions works with such random thing. but we want the player to have different
 the middle of the run)"; "allocating proper sizes for the layouts, limits, whats possible, whats breaks in the solver";
 "the random should be decided on start somehow, i think on the fly random will be annoying to reproduce".
 
-Status: design + sim proof (`lib/layoutpick.js`, `node tests/layoutpick.js`). Nothing built into the tower yet; nothing run in GD.
+Status: design + sim proof (`lib/layoutpick.js`, `node tests/layoutpick.js`); nothing built into the tower yet.
+GD lab v1 (GDLM 104, 2026-12-04): the pick is kept through respawns (attempts 2 and 3 played the same rooms), the toggled
+doors send to the picked rooms, the counter label shows the tower number. But on the FIRST attempt the roll at x 21 wrote no
+pick (its x-fired N += 1 did fire), so that attempt hit the NO DOOR wall and attempt 2 rolled. Lane now starts later (`x0`)
+and the number is written by the picks; v2 lab ready (LABS.md).
 
 ## The idea in one paragraph
 
