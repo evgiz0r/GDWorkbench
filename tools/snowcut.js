@@ -15,7 +15,15 @@ if(il>0){const S=+process.argv[il+1];const gate=lv.objects.filter(o=>[12,13,47,1
   const n=Math.round(S*240*vx/30), DX=n*30, k=r0.path.findIndex(q=>q.x>cut-60), DT=Math.round(DX/vx);
   for(const o of lv.objects) if(o.x>=cut) o.x+=DX;
   for(const e of ev) if(e.tick>k) e.tick+=DT;
-  console.log("lead +"+n+" columns ("+DX+" units, "+DT+" ticks) before the gate, now at x "+gate.x);}
+  console.log("lead +"+n+" columns ("+DX+" units, "+DT+" ticks) before the gate, now at x "+gate.x);
+  // the run-up is part of the lane (Evgeni 2026-12-04: "The first entrance goes through a gate there"): the cube walked on GD's ground a
+  // row under the lane's floor and met the gate from outside the fence. So the lane's floor goes down onto GD's ground (everything one
+  // row down, the slope up onto the floor gone) and the gate column's floor and roof blocks reach back to the start.
+  const gc=Math.floor(gate.x/30), sol=lv.objects.filter(o=>Math.floor(o.x/30)===gc&&o.id===1).sort((a,b)=>a.y-b.y);
+  if(sol.length>=2&&sol[0].y<30){ lv.objects=lv.objects.filter(o=>!(o.id===1338&&o.x<gate.x)); for(const o of lv.objects) o.y-=30;
+    const fl=sol[0], rf=sol[sol.length-1], have=new Set(lv.objects.filter(o=>o.id===1).map(o=>Math.floor(o.x/30)+","+Math.floor(o.y/30)));
+    let k=0; for(let cc=0;cc<gc;cc++) for(const b of [fl,rf]){ const key=cc+","+Math.floor(b.y/30); if(have.has(key)) continue; lv.objects.push(Object.assign({},b,{x:cc*30+15,props:Object.assign({},b.props)})); k++; }
+    console.log("run-up in the lane: everything 1 row down, +"+k+" floor / roof blocks before the gate"); } }
 const ia=process.argv.indexOf("--entrance");
 if(ia>0){const S=+process.argv[ia+1];const gate=lv.objects.filter(o=>[12,13,47,111,660,745,1331,1933].includes(o.id)).sort((a,b)=>a.x-b.x)[0];
   const r0=GD.run(GD.makeWorld(lv.objects,lv.header),ev);const k=r0.path.findIndex(q=>q.x>gate.x+45);const vx=(r0.path[k+40].x-r0.path[k].x)/40;

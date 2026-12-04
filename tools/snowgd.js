@@ -104,12 +104,23 @@ function build(file, o = {}) {
   { const lr = LN.runs.reduce((m, q) => q.c1 > m.c1 ? q : m), xm = (lr.c1 + 1) * B, sx = 3000 / B, yLo = (lr.f + 1) * B, yHi = lr.r * B;
     D(211, xm, (yLo + yHi) / 2, { ch: ch.snow, z: "B4", zo: 0, sx, sy: (yHi - yLo) / B + 30 });
     for (const [e, d] of [[yLo, -1], [yHi, 1]]) for (const h of [7, 14]) LIFT(211, xm, e + d * 4, h, { ch: ch.fence, z: "T1", zo: DZ(e + d * 4, 1), sx, sy: 0.067 }); }
+  // ski tracks behind the skier (lib/snow3d.js trackSegs; the editor draws the same): two faint lines per piece, each chunk of TRACK_CHUNK s
+  // a group at alpha 0, faded in as the player passes its start
+  { const tch = c.channel([185, 203, 227], { opacity: 0.8 }), segs = S3.trackSegs(p.map(q => q.x), p.map(q => q.y), S3.sections(GD, lv)), gs = new Map();
+    for (const q of segs) { const k = Math.floor(q.t / S3.TRACK_CHUNK); if (!gs.has(k)) { const g = c.group(); gs.set(k, g); out.push(K.alpha(p[0].x - 20, g, 0, 0), K.alpha(c.xAt(k * S3.TRACK_CHUNK + 0.05), g, 1, 0.15)); }
+      const a = q.ang * Math.PI / 180, nx = -Math.sin(a), ny = Math.cos(a);
+      for (const s2 of [-1, 1]) D(211, q.x + nx * s2 * S3.TRACK_GAP, q.y + ny * s2 * S3.TRACK_GAP, { ch: tch, z: "B2", zo: 2, sx: q.len / B, sy: 1.5 / B, rot: -q.ang, groups: [gs.get(k)] }); }
+    console.log("ski tracks: " + segs.length * 2 + " pieces in " + gs.size + " groups"); }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
+  // the pennants wave (lib/snow3d.js WIND / windAngle: the editor shows the same): a rotate trigger per swing per wind group
+  const windG = S3.WIND.map(() => c.group()), T_END = (p.length - 1) / TPS + 2;
+  S3.WIND.forEach((w, g) => { let t = w.d, k = 0;   // +A, then -2A, +2A, ... (GD's rotate is relative); windAngle: GD's angle sign is clockwise
+    while (t < T_END) { const secs = k ? w.p : w.p / 2, d = k ? (k % 2 ? -2 : 2) * S3.WIND_A : S3.WIND_A; out.push(K.rotate(c.xAt(t), windG[g], -d, secs, { ease: 3 })); t += secs; k++; } });
   for (const [ob] of hz) { const x = ob.x, y = ob.y;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG;
     D(497, x, y, { ch: ch.ring, z: "B2", zo: 5, sx: 0.52, sy: 0.26 }); D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.34, sy: 0.17 });   // a solid red ring, dark core: never white on the snow (Evgeni 2026-12-04)
     for (let k = 0; k < 5; k++) UP(211, x, y, 0, 3.5 + k * 7, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: DZ(y, 2), sx: 0.12, sy: 0.233 });   // a slim banded pole straight up the screen
-    UP(693, x, y, 9, 29.5, { ch: ch.flag, z: "T1", zo: DZ(y, 2), sx: 0.6, sy: 0.37 }); UP(211, x, y, 6, 29.5, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.4, sy: 0.06 }); UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: DZ(y, 3), s: 0.1 }); }
+    const wg = [windG[S3.windGroup(x)]]; UP(693, x, y, 9, 29.5, { ch: ch.flag, z: "T1", zo: DZ(y, 2), sx: 0.6, sy: 0.37, groups: wg }); UP(211, x, y, 6, 29.5, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.4, sy: 0.06, groups: wg }); UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: DZ(y, 3), s: 0.1 }); }
   // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
   // real portal / orb faded out (it still works), as the editor's GD view draws them (Evgeni 2026-12-04: "the orbs and balls as poles
   // again, the portals as gates")
@@ -131,7 +142,7 @@ function build(file, o = {}) {
     const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
     if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
-      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, ya = Math.max(rn ? (rn.f + 1) * B + 6 : -1e9, (st0.lo != null ? st0.lo : y) - 40 * sc), yb = Math.min(rn ? rn.r * B - 6 : 1e9, (st0.hi != null ? st0.hi : y) + 40 * sc), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(st0, rn, y), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
       const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : "");
       if (st.skip) continue;
       if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
@@ -149,8 +160,13 @@ function build(file, o = {}) {
   const gates = lv.objects.filter(ob => { const d = GD.objInfo(ob.id); return S3.MODES[ob.id] || (d && /portal/.test(d.name || "")); }).map(ob => ob.x);
   const cch = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), cg = { a: c.group(), b: c.group() };
   const crowd = S3.crowd(LN, gates); let crowdN = 0;
+  const hopG = S3.HOP.map(() => c.group()), tailG = c.group(), TE = (p.length - 1) / TPS + 2;
+  S3.HOP.forEach((h, g) => { for (let t = h.d; t < TE; t += h.p) { const u = S3.HOP_UP; out.push(K.trig(901, c.xAt(t), { 51: String(hopG[g]), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hopG[g]), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
+  for (let t = 0, k = 0; t < TE; t += 0.18, k++) out.push(K.rotate(c.xAt(t), tailG, k ? (k % 2 ? 24 : -24) : 12, 0.18, { ease: 3 }));   // dogs wag
   for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
-    const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.g) op.groups = [cg[q.g]];
+    const hg = w.kind === "sit" || w.kind === "dog" ? -1 : S3.hopGroup(w.v), gs = [];
+    if (q.g === "a" || q.g === "b") gs.push(cg[q.g]); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopG[hg]);
+    const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++; }
   if (crowd.length) for (let k = 0; k * S3.CHEER < (p.length - 1) / TPS + 1; k++) { const x = c.xAt(k * S3.CHEER);
     for (const g of ["a", "b"]) { if (g === "b" && k === 0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
@@ -158,8 +174,14 @@ function build(file, o = {}) {
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
   const flora = S3.flora(LN, gates); let floraN = 0;
+  // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen
+  const floraR = S3.WIND.map(() => c.group()), floraM = S3.WIND.map(() => c.group());
+  S3.WIND.forEach((w, g) => { let t = w.d, k = 0;
+    while (t < TE) { const secs = k ? w.p : w.p / 2, m = k ? (k % 2 ? -2 : 2) : 1;
+      out.push(K.rotate(c.xAt(t), floraR[g], -m * S3.WIND_A * S3.FLORA_K, secs, { ease: 3 }));
+      const d = m * S3.FLORA_M; out.push(K.trig(901, c.xAt(t), { 51: String(floraM[g]), 28: String(+(ZC * d).toFixed(3)), 29: String(+(ZS * d).toFixed(3)), 10: String(+secs.toFixed(3)), 30: "3", 85: "2" })); t += secs; k++; } });
   for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
-    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }); floraN++; }
+    const g = S3.windGroup(w.x); UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.t === "r" ? floraR[g] : q.top ? floraM[g] : floraR[g]] }); floraN++; }
   console.log("flora: " + flora.length + " tufts / flowers, " + floraN + " objects");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
@@ -208,6 +230,17 @@ function build(file, o = {}) {
   if (o.tilt) out.push(FX.T.camRotate(x0 - 30, o.tilt, 0), FX.T.camRotate(c.xAt(0.85), o.tilt, 0));
   // zoomed out (lib/snow3d.js ZOOM_GD: the editor's GD view draws the same), at the start and again past GD's parked first-attempt camera
   if (S3.ZOOM_GD !== 1) out.push(FX.T.zoom(x0 - 30, S3.ZOOM_GD, 0), FX.T.zoom(c.xAt(0.85), S3.ZOOM_GD, 0));
+  // the start board: 3 2 1 GO (lib/snow3d.js countPlan / boardParts; the editor draws the same): lit lamps and the numbers start at
+  // alpha 0 and are shown on their beats, GO goes out GO_HOLD s after the gate
+  { const at = S3.boardAt(lv.objects, LN); if (at) { const cp = S3.countPlan(at.gx, p.map(q => q.x)), bch = {}; for (const k in S3.BOARD_COL) bch[k] = c.channel(hex(S3.BOARD_COL[k]));
+    const zo = DZ(at.y, 3), lamp = S3.BOARD_LAMPS.map(() => c.group()), num = cp.steps.map(() => c.group());
+    for (const q of S3.boardParts()) { const op = { ch: bch[q.c], z: "T1", zo: zo + (q.lit != null ? 2 : q.c === "plate" ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.lit != null) op.groups = [lamp[q.lit]];
+      UP(q.t === "r" ? 211 : 497, at.x, at.y, q.x, q.y, op); }
+    const tp = [at.x - S3.BOARD_TXT.y * ZS, at.y + S3.BOARD_TXT.y * ZC];
+    cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T1", zo: zo + 3, rot: ROT, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
+      out.push(K.alpha(c.xAt(Math.max(0.01, st.t)), num[j], 1, 0)); const t1 = j < 3 ? cp.steps[j + 1].t : cp.end; out.push(K.alpha(c.xAt(t1), num[j], 0, j < 3 ? 0 : 0.3)); });
+    lamp.forEach((g, j) => { out.push(K.alpha(-190, g, 0, 0), K.alpha(c.xAt(cp.steps[j].t), g, 1, 0.05)); if (j < 3) out.push(K.alpha(c.xAt(cp.steps[3].t), g, 0, 0.05)); });
+    console.log("start board at x " + Math.round(at.x) + ": " + cp.steps.map(q => q.k + " " + q.t.toFixed(2) + " s").join(", ")); } }
   const MACH = c.group(); out.push(K.alpha(-200, MACH, 0, 0));
   const AHEAD = S3.AHEAD_GD, aims = S3.camAims(LN, p.map(q => q.x), p.map(q => q.y));   // the editor's GD view moves on the same aims
   for (const a of aims) { const ag = c.group();
