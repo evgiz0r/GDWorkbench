@@ -787,3 +787,14 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
 - The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
+
+#### The skier's body, skis and end sign (2026-12-04, evening)
+- Skis: the Follow rotate (1346) fires at x0 - 20, before anything, with F and the skis both at 0, so no jump can leave a stuck offset;
+  through the cube run-up F rides the player (901, no turn) and the Advanced Follow (3016) starts only at the first mode gate
+  (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
+- Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
+  should rotate more with the body"). It leans 1 / BODY_K (8) of the route's pattern (S3.bodyAngles, eased 0.4 s) and shows one of
+  five pre-turned views (S3.YAWS -50..50, skierParts(yaw): parts with a depth z turned about the up axis, cross-faded 0.12 s, by
+  S3.bodyYaws); none in the cube. tools/skiersheet.js draws the views.
+- End sign: placed on the static camera's centre at its first frame (S3.camAt, x lead AHEAD) and turned with the camera tilt, since
+  GD keeps a camera-locked object's offset from the view centre; it was placed for GD's own camera and fell off this view.

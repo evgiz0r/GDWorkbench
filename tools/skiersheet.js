@@ -1,5 +1,5 @@
 // usage: node tools/skiersheet.js <out.png> [--angles -45,-20,0,20,45] [--mode wave] -- the Snow Games skier as GD draws him, turned
-// to each angle (GD turns the whole skier, skis and body, about the skis' middle: an Advanced Follow + rotate Follow), blue and yellow jacket, one row each
+// to each angle (the skis turn the whole angle; the body leans 1 / BODY_K of it and shows its pre-turned view, S3.yawOf), blue and yellow jacket, one row each
 // (Evgeni 2026-12-04: "how it looks when he is rotated in various angles"). Parts from lib/snow3d.js skierParts / iconParts, as
 // tools/snowgd.js builds them; the skis as snowgd.js draws them (two bars + a tip, 30 units long).
 "use strict";
@@ -10,8 +10,8 @@ const Z = 4, W = 70 * Z, H = 80 * Z, JC = { blue: "#2f7de1", yellow: "#ffcc1f" }
 function skier(cx, cy, deg, jc) { let s = "";
   const sk = (x, y, w, h, c) => `<rect x="${x - w / 2}" y="${-y - h / 2}" width="${w}" height="${h}" fill="${c}"/>`;
   s += `<g transform="translate(${cx} ${cy}) scale(${Z}) rotate(${-deg})">` + sk(0, -2, 30, 2.4, "#1d2235") + sk(0, 2, 30, 2.4, "#e0393e") + sk(15, 0, 3.9, 6.3, "#e0393e") + S3.skiBoots().map(q => sk(q.x, q.y, q.w, q.h, S3.SKIER_COL[q.c])).join("") + `</g>`;
-  s += `<g transform="translate(${cx} ${cy}) rotate(${-deg}) translate(0 ${3 * Z}) scale(${Z})">`;
-  for (const q of S3.skierParts().concat(S3.iconParts(mode))) { const col = q.c === "jacket" ? jc : S3.SKIER_COL[q.c];
+  s += `<g transform="translate(${cx} ${cy}) rotate(${-deg / S3.BODY_K}) translate(0 ${3 * Z}) scale(${Z})">`;
+  for (const q of S3.skierParts(S3.yawOf(deg)).concat(S3.iconParts(mode))) { const col = q.c === "jacket" ? jc : S3.SKIER_COL[q.c];
     const tr = `translate(${q.x} ${-q.y})` + (q.rot ? ` rotate(${q.rot})` : "");
     s += q.t === "r" ? `<rect transform="${tr}" x="${-q.w / 2}" y="${-q.h / 2}" width="${q.w}" height="${q.h}" fill="${col}"/>` : `<ellipse transform="${tr}" rx="${q.w / 2}" ry="${q.h / 2}" fill="${col}"/>`; }
   return s + `</g>`; }
