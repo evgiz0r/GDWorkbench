@@ -297,9 +297,24 @@ function build(file, o = {}) {
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
-  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === Math.abs(a) ? 1 : 0, f)));
+  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (a === 999 ? 0 : Math.abs(a)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
   const segs = S3.skiSegments(GD, lv, p), segG = [];
+  // in the ship the skis follow the ship's own rotation (Evgeni 2026-12-04: "the ship usually changes angles somewhat consistently ...
+  // our skates are in the direction of the ship"): a flat pair of their own, turned by a rotate trigger in Follow mode on Player 1
+  // (1346 keys 394 = follow, 138 = P1, 71 = centre: the census of 331 rated levels, knowledge/gdkeys/advanced_follow.md on branch
+  // claude/project-thread-8hvrqm; UNCHECKED in GD), about a hidden centre locked to the player with it. GD turns the ship with its
+  // flight, so the skis turn smoothly with whatever he flies; the 10 degree camera tilt turns the world and them alike.
+  const shipG = c.group(), shipC = c.group(), segsAll = S3.skiSegments(GD, lv, p), hasShip = segsAll.some(q => q.mode === "ship");
+  if (hasShip) { for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 - S + d * S, { z: "T2", groups: [shipG], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
+    out.push(K.obj(211, x0 + 15 * S, y0 - S, { z: "T2", groups: [shipG], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
+    out.push(K.obj(211, x0, y0 - S, { z: "T2", groups: [shipC], ch: ch.ski, zo: 0, sx: 0.05, sy: 0.05 }));
+    for (const g of [shipG, shipC]) out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }), K.alpha(x0 - 14, g, 0, 0)); }
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
+    if (sg.mode === "ship") { const xe = k + 1 < segs.length ? segs[k + 1].x : p[p.length - 1].x;
+      out.push(...show(sg.x, 999), K.alpha(sg.x, shipG, 1, S3.SKI_FADE), K.trig(1346, sg.x, { 51: String(shipG), 71: String(shipC), 394: "1", 138: "1", 10: String(+(c.tAt(xe) - c.tAt(sg.x) + 0.1).toFixed(3)) }));
+      if (k + 1 < segs.length) out.push(K.alpha(xe, shipG, 0, S3.SKI_FADE));
+      if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
+      return; }
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
     for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
       if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, g2)); }
@@ -341,7 +356,7 @@ function build(file, o = {}) {
     S3.iconParts(p[kL].mode).forEach((q, i) => PARTe(q, 40 + i, [eg, fg]));
     put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body
     out.push(K.obj(497, xk, yk - 2, { z: "B2", zo: 9, groups: [sg], ch: ch.shade, sx: 0.5 * S, sy: 0.2 * S }));   // the shadow on the snow
-    const hideAll = [...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
+    const hideAll = [shipG, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
     out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(x0 - 14, cg, 0, 0));
     for (const gs of segG) for (const a in gs) out.push(K.toggle(xk - 2, gs[a], false));   // his presses no longer turn the skis
     out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0.15), K.alpha(xk, sg, 1, 0.15), K.alpha(xk, cg, 0, 0));
