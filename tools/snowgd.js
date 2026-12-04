@@ -261,7 +261,7 @@ function build(file, o = {}) {
     const ck = chunkOf(w.x); use("crowd", ck); if (q.g === "a" || q.g === "b") gs.push(cheerC(ck, q.g === "a" ? 0 : 1)); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopC(ck, hg));
     const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++;
-    if (q.g !== "tail") { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped sideways (lib/snow3d.js SIDE_D)
+    if (q.g !== "tail" && S3.sideOf(q)) { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped sideways (lib/snow3d.js SIDE_D)
       for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_Y; UP(q.t === "r" ? 211 : 497, w.x + S3.SIDE_D * k / S3.SIDE_N, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
   for (const ck of used.get("crowd") || []) { const [ta, tb] = chunkWin(ck);
     S3.HOP.forEach((h, g) => { const hg = hopC(ck, g); for (let t = ta + h.d; t < Math.min(tb, TE); t += h.p) { const u = S3.HOP_UP;   // a hop: up and back down, each its own pair
