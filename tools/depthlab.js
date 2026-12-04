@@ -19,7 +19,7 @@ put("spike", 11.3, 0); put("yellow orb", 14.2, 1); put("spike", 17.2, 0); block(
 
 const spec = {
   name: "GDLM depth lab",
-  desc: "3D on a table: a fixed iso view, the path marked, the cube jumping pyramids, pads, boxes and orbs. Made by humans, with Claude",
+  desc: "3D on a table: a fixed iso view, the path marked, the cube jumping pyramids, pads, boxes and orbs. Made by evgiz0r",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   song: { official: 7 }, grid: { bpm: 178.001, t0: 0.0099 },
   scene: "tools/scenes/depth.js",

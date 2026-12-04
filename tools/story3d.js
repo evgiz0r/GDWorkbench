@@ -161,7 +161,7 @@ taps.push(14.46); taps.sort((a, b) => a - b);
 const spec = {
   name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure GDWB",
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
-  desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
+  desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   // Swirl! by Waterflame (CC BY-NC-SA; Evgeni's pick 2026-11-29), from 2:49.6 on a beat: its layer changes land on our part
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)

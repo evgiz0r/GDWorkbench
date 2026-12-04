@@ -123,7 +123,7 @@ station("colour to red + pulse", "colour 899 on channel 850 to red in 1 s (the m
 function spec() {
   const floor = [];
   for (const S of stations) for (let k = S.from; k < S.to; k++) floor.push(["block", k, 11]);   // a roof well over the markers
-  return { name: NAME, desc: "Trigger coverage lab: every trigger and effect against the sim. Made by humans, with Claude",
+  return { name: NAME, desc: "Trigger coverage lab: every trigger and effect against the sim. Made by evgiz0r",
     objects: objs.concat(floor), speed: "1x", endCol: col + 10, structures: false, signature: false };
 }
 
