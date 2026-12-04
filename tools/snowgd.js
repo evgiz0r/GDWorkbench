@@ -302,7 +302,8 @@ function build(file, o = {}) {
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
-  const show = (x, a, f = 0, ba = a) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (ba === 999 ? 0 : Math.abs(ba)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
+  const show = (x, a, f = 0, ba = 0) =>   // the body never changes width (Evgeni 2026-12-04: "our player still pulsing": every click was a cross-fade between widths)
+    S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (ba === 999 ? 0 : Math.abs(ba)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
   const segs = S3.skiSegments(GD, lv, p), segG = [];
   // in the ship the skis take the event-picked pairs below (+-20 deg on press / release, eased through the half angle), right way up
   // and upside down alike. A rotate trigger in Follow mode on Player 1 (1346 394 / 138) was tried for the right-way-up ship and came out

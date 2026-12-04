@@ -750,6 +750,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
 
 ### Snow Games: a static skier, pattern skis, people's sides, a short end (2026-12-04, evening)
+- No width change at all now ("our player still pulsing": every click cross-faded the body between widths); only the skis turn.
 - (Reverted the same evening: the pattern followed the PLANNED route, so off-plan play showed the wrong way; the skis take the pairs his own presses pick again, the body squeeze only off the ship.)
 - Evgeni: "i want our player to be more static ( not pumping to music ) only changing width/visuals when rotating, in the ball , wave ,
   to the direction of the pattern we are going, in the ship, angled to the ship direction". Every press lands on a beat, so the old
