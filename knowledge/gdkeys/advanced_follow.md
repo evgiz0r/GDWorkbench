@@ -4,6 +4,12 @@ Made 2026-12-04 on the PC (tools: scratch census over local/community .gdlvl + l
 Numbers only. Columns: key, objects that set it, distinct values, the most common values with counts.
 Which key is which is NOT confirmed here: read it against GD 2.2's editor (or a lab).
 
+## Lab result (2026-12-04, tools/followlab.js run 1 in GD)
+
+- 339 = Rotate Dir: CONFIRMED (only groups with it turned). 340 = rotation offset: CONFIRMED (+90 exactly). 361: no visible effect.
+- Heading convention: rot = 90 - theta (theta = angle of the aim, ccw from +x): art drawn along +x needs 340 = -90.
+- 138 = 1 with mode 367 = 1 / 2 and no max speed (298) did NOT move the group: it stayed put and only turned to face Player 1.
+
 ## What the keys most likely mean (best guess, UNCONFIRMED: check in GD 2.2's editor or a lab before relying on it)
 
 Goal (Snow Games, 2026-12-04): the ski group locked to the player and turned to his flight direction in the ship.
