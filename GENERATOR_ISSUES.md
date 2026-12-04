@@ -223,6 +223,25 @@ beat's 7 extra columns only go into joins of 7+ columns. `layoutstats.js --doors
 Skippable presses (27 in 45 runs) are inside the sections, not at the joins (26 of 27): the generators' unforced presses,
 to close with blockers (the one post-pass Evgeni allows). Tables: /mnt/project-files/layoutstats/summary_doors.md.
 
+### Skippable presses (2026-12-04, same harness, 48 runs)
+
+`node tools/unforced.js local/ls_after5/results.jsonl` made each section with a skippable press again and asked forceAll
+why it stayed: 25 of 26 had no spot for a blocker ("nocand": the run without the press moved under 1.4 rows inside the
+piece), 18 of them in the last 5 columns (a press the next piece absorbs). sectiongen forceAll now (1) tries a blocker
+where the run without it goes 1+ row off, then (2) TAKES OUT a click that changes nothing -- only when the plan clears in
+full without it AND the piece still leaves as it did (last 1.5 columns within half a row: a spider / ufo whose last flip
+went came out on the other surface and the next join died; `r.unforcedDropped`).
+
+| | doors | + blockers |
+|---|---|---|
+| skippable presses | 27 in 45 runs | 16 in 45 runs |
+| unforced presses per mode (ship / ufo / robot / spider / wave) | 7 / 4 / 3 / 2 / 2% | 3 / 0 / 0 / 0 / 0% |
+| runs that clear | 45 of 48 | 45 of 48 (the same 3) |
+| clicks in all sections | 1693 | 1679 |
+
+Left: cube / cube-ud / ball presses (not in FORCE_ALL) and ship holds gencheck still finds. Tables:
+/mnt/project-files/layoutstats/summary_blockers.md.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed

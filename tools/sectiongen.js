@@ -3223,17 +3223,18 @@ function forceInput(key, r, LC2, presses2, p0, o2 = {}) {
   for (const wrong of [r.presses, ...(o2.alts || [])]) {
     const co = quietPC(wrong, m); if (!co || !co.path || !co.path.length) return null; if (!co.ok) continue;   // already dies
     const cands = [];
-    for (let c = Math.ceil(p0) + 1; c <= W - 1; c++) { const rw = rowAt(cw.path, c + 0.5), ro = rowAt(co.path, c + 0.5); if (rw == null || ro == null || Math.abs(rw - ro) < 1.4) continue;
+    for (let c = Math.ceil(p0) + 1; c <= W - 1; c++) { const rw = rowAt(cw.path, c + 0.5), ro = rowAt(co.path, c + 0.5); if (rw == null || ro == null || Math.abs(rw - ro) < (o2.minDev || 1.4)) continue;
       const q = Math.round(ro); if (q < 0 || q >= H || at(c, q) !== ".") continue;
       const ch = at(c, q - 1) === "#" ? "^" : at(c, q + 1) === "#" ? "v" : (o2.air ?? FLYING_MODES.has(r.mode)) ? "q" : null; if (!ch) continue;
       if (cw.path.some(([x, y]) => Math.abs(x - (c + 0.5)) <= 1.2 && Math.abs(y - q) < 1.15)) continue;
       cands.push({ c, q, ch }); }
     cands.sort((a, b) => Math.abs(a.c - (p0 + 2)) - Math.abs(b.c - (p0 + 2)));
+    if (!cands.length && o2.why) o2.why.push("nocand");
     let ok = false;
     for (const { c, q, ch } of cands.slice(0, o2.tries || 4)) { const m2 = m.slice(); m2[H - 1 - q] = m2[H - 1 - q].slice(0, c) + ch + m2[H - 1 - q].slice(c + 1);
       const n = quietPC(presses2, m2); if (!n || !n.ok) continue; const old = quietPC(wrong, m2); if (old && old.ok) continue;
       m = m2; placed.push([c, q]); ok = true; break; }
-    if (!ok) return null; }
+    if (!ok) { if (cands.length && o2.why) o2.why.push("nofit"); return null; } }
   const n = quietPC(presses2, m); if (!n || !n.ok) return null;
   return { map: m, presses: presses2, path: n.path, at: placed }; }
 // a hold plan ([press, release] pairs) with the button's state turned over at column p for the rest of the piece
@@ -3274,12 +3275,25 @@ function shipBusy(key, r, LC2, tier, sp) {
 // when the plan still clears; r.forced = how many were made forced, r.unforcedLeft = how many could not be
 function forceAll(key, r, LC2) {
   const quietOk = presses => { const log = console.log; console.log = () => {}; try { const c = LC2.planCheck(Object.assign({ key }, r, { presses }), { every: 8 }); return !!(c && c.ok); } finally { console.log = log; } };
-  let n = 0, left = 0;
+  let n = 0, left = 0, gone = 0;
   for (let i = 0; i < r.presses.length; i++) { const drop = r.presses.filter((x, j) => j !== i); if (!drop.length || !quietOk(drop)) continue;
     const p = Array.isArray(r.presses[i]) ? r.presses[i][0] : r.presses[i];
-    const f = forceInput(key, Object.assign({}, r, { presses: drop }), LC2, r.presses, Math.max(0, p - 0.5), { tries: 4 });
-    if (f) { r.map = f.map; if (f.path && f.path.length) r.path = f.path; n++; } else left++; }
-  if (n) r.forced = n; if (left) r.unforcedLeft = left; return n; }
+    // a spike where leaving it out goes 1.4+ rows off the plan; else one where it goes 1+ row off (a smaller move, still a real one)
+    let why = [], f = forceInput(key, Object.assign({}, r, { presses: drop }), LC2, r.presses, Math.max(0, p - 0.5), { tries: 4, why });
+    if (!f) f = forceInput(key, Object.assign({}, r, { presses: drop }), LC2, r.presses, Math.max(0, p - 0.5), { tries: 4, minDev: 1.0 });
+    if (f) { r.map = f.map; if (f.path && f.path.length) r.path = f.path; n++; continue; }
+    // A CLICK THAT CHANGES NOTHING IS TAKEN OUT (2026-12-04, tools/unforced.js on 48 layoutstats runs: 25 of the 26 presses left
+    // skippable had no spot for a blocker -- leaving them out moved the run under 1 row in the piece, 18 of them in its last 5
+    // columns, a press the next piece absorbs): the plan without it clears (quietOk above), so it goes, never a fake click.
+    // Taken out only when the replay without it still clears in full (every: 2), the path replayed again.
+    const c = (() => { const log = console.log; console.log = () => {}; try { return LC2.planCheck(Object.assign({ key }, r, { presses: drop }), { every: 2 }); } finally { console.log = log; } })();
+    // ... and only when the piece still LEAVES as it did (the last 1.5 columns of the path within half a row, the same side up):
+    // a spider / ufo whose last flip goes came out on the other surface and the next piece's join died (layoutstats 2026-12-04)
+    const W = r.map[0].length, tail = pp => (pp || []).filter(q => q[0] > W - 1.5 && q[0] <= W), t0 = tail(r.path), t1 = tail(c && c.path);
+    const same = t0.length > 0 && t1.length > 0 && t0.every(a => { const b = t1.reduce((u, v) => Math.abs(v[0] - a[0]) < Math.abs(u[0] - a[0]) ? v : u); return Math.abs(b[0] - a[0]) < 0.4 && Math.abs(b[1] - a[1]) < 0.5; });
+    if (c && c.ok && c.path && c.path.length && same) { r.presses = drop; r.path = c.path; gone++; i--; continue; }
+    left++; (r.unforcedWhy = r.unforcedWhy || []).push(p + ":" + (why[0] || "check")); }
+  if (n) r.forced = n; if (gone) r.unforcedDropped = gone; if (left) r.unforcedLeft = left; return n; }
 // WRONG LANDINGS CLOSED IN THE GENERATOR (2026-12-02; GENERATOR_ISSUES.md: the stair path's "unplanned landings" on 28 of 65 seeds,
 // a jump timed earlier or later landing on a lattice block or the end platform the plan never stands on, and running on from
 // there -- typebuild's landskip fixer patched them after the build, which Evgeni asked to stop): the piece's own plan is checked
