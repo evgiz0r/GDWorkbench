@@ -65,10 +65,15 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: 1, frameDy: 61, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35, 59.5, 59.75], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
+// round 25 (Evgeni 2026-12-04: "the ballgameplay is now too down"; camera probe run 2, knowledge/labs/gdlm_90_cat_and_tv_cam.jsonl):
+// GD keeps its camera at its floor (cam y 0) in the room -- the zoom's centring offset -53 can't take it lower -- so at zoom 0.75
+// the view runs from y ~-32 to ~395, its middle at ~181, not the band's middle 120 the room was drawn for (the ball's centre sat
+// at pixel 570 of 640). The room is drawn 61 higher (cy -60 -> 1; frameDy 61 for the frame check); the finale pan still ends
+// the monitor where GD showed it centred (knowledge/labs/house_room_probe_20261204.jsonl: ball at pixel ~477, finale unchanged)
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
@@ -128,7 +133,8 @@ for (const t of MINI.spikes) put("spike", t, 0);
 // deco about the view's centre, so the top-right corner is pushed out), so after the win the camera pulls back to 1 and the
 // sign comes in its usual place over the dark room, with the little screen still showing YOU WIN in the middle
 const END = +beatAt(MINI.to + 1.0).toFixed(3);       // the win, the pull back with the room lit again, the sign; ending on a beat
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END,
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panAt: ROOM.desk[0] - 0.2, panSecs: 1.6, end: END,
+  // round 25b (GD probe 2026-12-04, room raised 61): the monitor's top was cut until the pan at 60.6 s; the pan now starts at the desk
   bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
   fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", +(SPK[SPK.length - 1] + 0.1 - GENIE.in).toFixed(2)], zoomOut: [+(SPK[SPK.length - 1] + 0.1).toFixed(3), 1, 0.9] };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
