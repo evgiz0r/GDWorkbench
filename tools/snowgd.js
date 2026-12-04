@@ -355,7 +355,7 @@ function build(file, o = {}) {
   // so nothing he presses shows; it glides to the lane's middle, rides up a snow ramp, jumps with a full flip, lands and skis through a
   // finish arch over a chequered line. Heights go up the screen (lift); the shadow stays on the snow.
   function ending() {
-    const tk = kL / TPS, xk = p[kL].x, yk = p[kL].y, v = (p[Math.min(p.length - 1, kL + TPS)].x - xk) / (Math.min(p.length - 1, kL + TPS) - kL) * TPS;
+    const tk = kL / TPS, xk = p[kL].x, yk = y0, v = (p[Math.min(p.length - 1, kL + TPS)].x - xk) / (Math.min(p.length - 1, kL + TPS) - kL) * TPS;
     const wg0 = c.group(), ym = LN.midAt(xk), eg = c.group(), fg = c.group(), cg = c.group(), sg = c.group(), lift = h => [-ZS * h, ZC * h], H = 40, JT = 1.0;
     const put = (id, lx, ly, op, gs) => out.push(K.obj(id, xk + lx * ZC - ly * ZS, yk - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: gs, rot: ROT }, op)));
     const PARTe = (q, zo, gs) => put(q.t === "r" ? 211 : 497, q.x * S, q.y * S, { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S, rot: ROT + (q.rot || 0) }, gs);
@@ -368,10 +368,17 @@ function build(file, o = {}) {
     const hideAll = [...shipGs, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
     out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(x0 - 14, cg, 0, 0));
     for (const gs of segG) for (const a in gs) out.push(K.toggle(xk - 2, gs[a], false));   // his presses no longer turn the skis
-    out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0.15), K.alpha(xk, sg, 1, 0.15), K.alpha(xk, cg, 0, 0));
-    for (const g of hideAll) out.push(K.alpha(xk, g, 0, 0.15));
+    out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0), K.alpha(xk, sg, 1, 0), K.alpha(xk, cg, 0, 0));
+    for (const g of hideAll) out.push(K.alpha(xk, g, 0, 0));   // a straight swap: the ending skier stands where he is
     const at = t => c.xAt(t);
-    out.push(FX.T.move(at(tk), eg, 0, ym - yk, 0.45, 1), FX.T.move(at(tk), sg, 0, ym - yk, 0.45, 1));
+    // no jump (Evgeni 2026-12-04: "in the end our player teleports to the middle"): eg / sg ride his height (a y lock from the start,
+    // built at the lock's base y0) until the presses stop, then glide to the lane's middle by a move to a target (901 keys 100 target
+    // mode, 71 target group, 395 the moved group's reference object, 101 = 2 y only), whatever height he was at
+    out.push(FX.T.lockPlayer(x0 - 10, eg, tk, { x: false, y: true }), FX.T.lockPlayer(x0 - 10, sg, tk, { x: false, y: true }));
+    for (const [g, dy] of [[eg, -S], [sg, -2]]) { const rf = c.group(), tg = c.group();
+      out.push(K.obj(211, xk, yk + dy, { z: "B4", groups: [g, rf], ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }), K.obj(211, xk, ym + dy, { z: "B4", groups: [tg], ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }));
+      out.push(K.alpha(x0 - 14, rf, 0, 0), K.alpha(x0 - 14, tg, 0, 0));
+      out.push(K.trig(901, at(tk), { 51: String(g), 100: "1", 71: String(tg), 395: String(rf), 101: "2", 10: "0.6", 30: "2", 85: "2" })); }
     const tr0 = tk + 0.6, RT = 0.3, xr0 = at(tr0) + 4, xr1 = at(tr0 + RT) + 4, W = 64, yb = ym - W / 2, yt = ym + W / 2, [lx, ly] = lift(H);
     // the ramp: a wedge of snow rising H up the screen over RT s of the run, its near side face shaded, a red lip
     const DT = require("./depth3d.js"), rz = DZ(yb, 2);
