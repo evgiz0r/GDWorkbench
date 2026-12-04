@@ -117,3 +117,14 @@ and ever we will somehow avoid breaking the user working with the ui".
   scroll, typed notes) per viewer as PREFERENCES.md says.
 - Test: `node tests/layoutplayer.js` (an edit, a reload: the same level, edited, the same moment, ↺ discard shown; discard; reload as built).
 
+
+## Layout -> video (2026-12-04)
+
+Evgeni: "a thread with similar layout -> video" ... "what i see in the game thats the video". `node tools/layoutvideo.js page`
+builds the layout page with one band of its own (`tools/layoutvideo_band.html`, via layoutpage.build `extra` + `capabilities`):
+🎬 make the video stores the layout as it is now (edits included) and its presses in db `videoasks` and sends a comment. The
+session then: ArtifactData list `videoasks` -> file -> `node tools/layoutvideo.js pull <file>` -> on the PC `render <id>`
+(tools/video.js: GD's own art, the song if the level has one, under 19 MB for the asset store) -> stage the mp4 -> Artifact publish
+`{url, file_path, asset: true}` -> `row <id> <url> <secs>` -> ArtifactData set `videos/<id>` and update the ask's `state`
+(asked -> rendering -> done | failed). The band lists the videos of the open layout. The video has GD's art: private page only.
+Page `link:layoutvideo`. Open: a real in-game capture (probe mod playback + recorder) instead of the viewer's GD-art render.
