@@ -300,7 +300,9 @@ function plainLink(link) {
   const m = String(link).match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)/i);
   if (m) return "GitHub: " + m[1] + " " + m[2];
   const g = String(link).match(/^(?:https?:\/\/)?([^./\s]+)\.github\.io\/([^/\s]+)/i);
-  if (g) return "GitHub: " + g[1] + " " + g[2];
+  // the welcome site (Evgeni 2026-12-04: "mention in description github.io ... easier to find the welcome page for AIs"):
+  // "evgiz0r.github.io/GDWorkbench" -> "Site: evgiz0r github io GDWorkbench" (spaces for the dot and slash GD censors)
+  if (g) return "Site: " + g[1] + " github io " + g[2];
   return String(link).replace(/^https?:\/\//, "").replace(/\.(?=[a-z]{2,}\b)/gi, " ").replace(/\//g, " ").replace(/\s+/g, " ").trim();
 }
 function releaseTail(link) {
