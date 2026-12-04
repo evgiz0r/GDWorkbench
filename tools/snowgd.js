@@ -289,39 +289,18 @@ function build(file, o = {}) {
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
-  // the skis: one pre-turned pair per angle of S3.SKI_ANGLES, each its own group locked to the player, only one shown (alpha);
-  // which one comes from what the player DOES in the game, through GD's event triggers (Evgeni 2026-12-04: "im the ball i didnt click
-  // on the ground and my skates rotate ... for every movement, we want the skates to match the pattern on the game"): before, a chain
-  // of rotate triggers played the PLANNED route's turns whatever he did. Per stretch between mode / gravity portals, S3.skiEvents gives
-  // event -> angle (ball: gravity inverted / restored -> up / down, any landing -> flat; wave: push / release; ship: boost start / end,
-  // landing -> flat; swapped upside down); each angle's spawn group shows its pair. A stretch's spawn groups are toggled on as the
-  // player enters it and off as it leaves (unchecked in GD: LABS.md).
-  const skiG = {}; for (const a of S3.SKI_ANGLES) { const g = c.group(); skiG[a] = g; const r = a * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r);
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0 - d * S * sn, y0 - S + d * S * cs, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S, rot: -a }));
-    out.push(K.obj(211, x0 + 15 * S * cs, y0 - S + 15 * S * sn, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S, rot: -a }));   // the tips
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  // the skis: ONE pair drawn along +x, turned by GD itself to the way he really moves (Evgeni 2026-12-04: the skis "dont turn on 1st
+  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). An Advanced
+  // Follow (3016) on Player 1 with Rotate Dir: follow lab 2 in GD (tools/followlab.js --v2, knowledge/gdkeys/advanced_follow.md) put the
+  // group on the player (1 unit) and its heading on his motion over the last 6 ticks, median 0 deg in cube / ball / wave / ship, p90 <= 9.
+  // No 901 lock beside it: the follower does the positioning. 367 (mode) froze the group in the lab: left out.
+  const skiG = { 0: c.group() }, segG = [], shipGs = [];
+  { const g = skiG[0];
+    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
+    out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
+    out.push(K.trig(3016, x0 - 10, { 51: String(g), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
-  const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
-  const show = (x, a, f = 0, ba = 0) =>   // the body never changes width (Evgeni 2026-12-04: "our player still pulsing": every click was a cross-fade between widths)
-    S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (ba === 999 ? 0 : Math.abs(ba)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
-  const segs = S3.skiSegments(GD, lv, p), segG = [];
-  // in the ship the skis take the event-picked pairs below (+-20 deg on press / release, eased through the half angle), right way up
-  // and upside down alike. A rotate trigger in Follow mode on Player 1 (1346 394 / 138) was tried for the right-way-up ship and came out
-  // ~90 deg off the flight in GD, and spun backwards in the reverse ship (Evgeni 2026-12-04: "skis in ship should be to the ship
-  // direction, here its like 90% angled off it"): not used.
-  const shipGs = [];
-  segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
-    // ball / wave / ship: the pairs his own presses pick (GD events: gravity flips, wave press / release, landings), so the skis point where
-    // HE goes. The planned route's pattern (S3.patternAngles) was tried and pointed the wrong way whenever he played off the plan
-    // (Evgeni 2026-12-04: "the skis dont turn on 1st click in the ball ... obviously angled improperly as the trail shows the path").
-    for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
-    for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
-      if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE, 0)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE, 0)) out.push(spT(t, g2)); }   // the ship: only the skis tip on a press, the body keeps its width (Evgeni 2026-12-04: "the main charachter still pumping": every press is on a beat)
-      else for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
-    for (const a in gs) out.push(K.toggle(k === 0 ? x0 - 16 : sg.x - 1, gs[a], true));
-    if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
-    if (k > 0) out.push(...show(sg.x, 0)); });
-  for (let k = 1; k < segs.length; k++) for (const a in segG[k]) out.push(K.toggle(x0 - 16, segG[k][a], false));
+  const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
   const skc = {}, skCh = k => k === "jacket" ? ch.blue : skc[k] || (skc[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
   const PART = (q, zo, g) => { const op = { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S };
