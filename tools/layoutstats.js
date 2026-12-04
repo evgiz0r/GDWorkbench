@@ -65,10 +65,13 @@ function countsOf(map) { const DT = require("./designthemes.js"), S = DT.sampleO
 // one section: made as typebuild would, checked alone
 function section(type, mode, tier, seed, o) {
   const SG = require("./sectiongen.js"), GC = require("./gencheck.js"), FC = require("./freeclicks.js");
-  const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
-  const gopts = { cols: o.cols, seed, tier: gt, ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: false, blockers: BLOCK_SHARE[gt] ?? 0,
+  const ud = mode === "cube-ud" || (o.ud && FLYING.has(mode)), gt0 = genTier(type, mode, tier, ud), m = mode === "cube-ud" ? "cube" : mode;
+  // a measured tier (tools/tiercalib.js): the numeric tier for the tier ASKED, the knobs of its nearest name; o.calib === false = the old downshifts
+  const cd = o.tierNum == null && o.calib !== false ? SG.calibTier(type, tier, mode === "cube-ud") : null, gt = cd != null ? SG.nearestTier(cd) : gt0;
+  // o.tierNum (tools/tiercalib.js): the generator's numeric tier as given (no calibration, no ease), the knobs still by `tier`
+  const gopts = { cols: o.cols, seed, tier: o.tierNum != null ? o.tierNum : cd != null ? cd : gt, ...(o.tierNum != null || cd != null ? { ease: false, calib: false } : {}), ud, ...(ud && m === "ufo" ? { reverse: true } : {}), speed: 1, window: false, blockers: BLOCK_SHARE[gt] ?? 0,
     quickFlip: QUICK_FLIP[gt] ?? 0, orbs: ORB_RATE[gt] ?? 0.3, orbKinds: ORB_KINDS_T(gt), releaseWin: true, ...(type === "wave" ? { gap: 7, grav: false } : {}) };
-  const row = { type, mode, tier, gt, ud, seed };
+  const row = { type, mode, tier, gt, ud, seed, ...(cd != null ? { d: cd } : {}) };
   let z; try { z = quiet(() => SG.make(type, gopts)); } catch (e) { row.err = String(e.message).slice(0, 100); return { row }; }
   if (!z || !z.map || !(z.presses || []).length) { row.flags = ["noplan"]; return { row, z: null }; }
   z.key = type; const c = countsOf(z.map); Object.assign(row, { orbs: c.orbs, pads: c.pads, grav: c.grav, rows: z.map.length, cols: z.map[0].length });

@@ -24,7 +24,14 @@
 //   down (id 11), N gravity back (id 10), orbs Y yellow / O red / F black / B blue / E green. The board (tools/designs_tab.js, the board thread) calls these for its length
 //   control; tools/layoutcheck.js solves whatever they return.
 "use strict";
-const ENV = (typeof process !== "undefined" && process.env) || {};   // debug / knob env vars; {} in the page (the layout lab runs this file)
+const ENV = (typeof process !== "undefined" && process.env) || {};
+// knowledge/tier_calib.json (tools/tiercalib.js fit --write) in node; the page sets SectionGen CALIB itself or goes without
+let CALIB = {}; try { if (typeof require === "function") CALIB = (require("../knowledge/tier_calib.json").types) || {}; } catch (e) { CALIB = {}; }   // debug / knob env vars; {} in the page (the layout lab runs this file)
+// the numeric tier that puts `key` (":ud" row for an upside-down cube, if measured) in the middle of tier `name`'s band; null = not measured
+function calibTier(key, name, ud) { if (ENV.GDLM_CALIB === "0") return null; const row = (ud && CALIB[key + ":ud"]) || CALIB[key];
+  return row && row.tiers && row.tiers[name] != null ? row.tiers[name] : null; }
+// the tier name nearest a numeric tier (the knobs that go with it: blockers, orbs, quick flips)
+function nearestTier(d) { return Object.keys(TIERS).reduce((b, n) => Math.abs(TIERS[n] - d) < Math.abs(TIERS[b] - d) ? n : b, "easy"); }
 const LS = require("./layoutsections.js");
 
 function rng(seed) { let s = ((seed >>> 0) * 2654435761) >>> 0 || 1; const f = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
@@ -57,7 +64,7 @@ const COLS_PER_SEC = 311.58 / 30;
 // the shared context every generator gets: the random, d (0 easy .. 1 harder), mix(easy, hard) -> the value at this tier,
 // len(lo, hi) -> a motif length snapped to half beats when a tempo is given, chance(easyP, hardP)
 function ctx(o, defRows) {
-  const R = rng(o.seed ?? 1), d = typeof o.tier === "number" ? clamp(o.tier, 0, 1.4) : (TIERS[o.tier] ?? 0.2);
+  const R = rng(o.seed ?? 1), d = typeof o.tier === "number" ? clamp(o.tier, 0, 1.6) : (TIERS[o.tier] ?? 0.2);
   const beatCols = o.beatCols || (o.bpm ? COLS_PER_SEC * 60 / o.bpm : 0);
   const mix = (a, b) => a + (b - a) * d, imix = (a, b) => Math.round(mix(a, b)), room = (a, b) => Math.round(a + (b - a) * Math.min(1, d)) + (o.roomAdd || 0);   // o.roomAdd: rows more room (TowerOfSkill v22, Evgeni: the ship / wave corridors too tight)
   const len = (lo, hi) => { let n = R.int(Math.min(lo, hi), Math.max(lo, hi)); if (beatCols) { const h = beatCols / 2; n = Math.max(2, Math.round(Math.round(n / h) * h)); } return n; };
@@ -1004,7 +1011,9 @@ function ufoStep(st, tap) { if (tap && st.vy < 7) st.vy = 7; const falling = st.
 // piece is made 6 columns shorter and turned upside down (rows mirrored, ^ <-> v), a ceiling row over it, and in front of
 // it a gravity portal on the ground the ufo flies through, so it plays the mirrored plan hanging from the roof; make()'s
 // replay keeps only seeds whose plan clears that way.
-GEN.flappy = o => { const W0 = o.cols ?? 48, rev = o.reverse != null ? !!o.reverse : rng(((o.seed ?? 1) * 6151 + 3) >>> 0)() < 0.4;
+// (not asked: 40% of seeds from hard up, never below: GRAVITY BY TIER, Evgeni 2026-12-03 "normal minimal"; the reversed piece's
+// 11-column lead-in was also a 1.3 s no-click stretch at every easy / normal join into it, layout stats 2026-12-04)
+GEN.flappy = o => { const W0 = o.cols ?? 48, dA = o.tier0 ?? (typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2), rev = o.reverse != null ? !!o.reverse : dA >= TIERS.hard - 1e-9 && rng(((o.seed ?? 1) * 6151 + 3) >>> 0)() < 0.4;
   const PF = 11; if (!rev || W0 < 20 || (o.rows ?? 10) > 10) return flappyUp(o);
   const z = flappyUp(Object.assign({}, o, { cols: W0 - PF, entry: 0 })), H = z.map.length, sw = { "^": "v", "v": "^" };
   const body = z.map.slice().reverse().map(l => [...l].map(ch => sw[ch] || ch).join(""));
@@ -2760,9 +2769,13 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
       if (s && s.timeout) return { ok: true, route: [] };   // no answer in time: not proven needed, so no orb there (mustHit finds no blocker spot)
     } catch (e) {} finally { console.log = log; } }
     return { ok: false }; };
-  const solveNo0 = m => { const log = console.log; console.log = () => {}; try { return LC.check(Object.assign({}, r, { key, map: m, presses: null, ticks: null, planRoute: false, noNatural: true, baseEvents: null })); } catch (e) { return { ok: false }; } finally { console.log = log; } };
+  // node's skip test: the solver on the piece without the orb, ORB_SOLVE_MS at most (2026-12-04, PERF: a robot piece took 54 s
+  // median, 75% of it in these solves, some 25 s each); no answer in time = not proven needed, so no orb there (the page's rule)
+  const ORB_SOLVE_MS = +(ENV.GDLM_ORB_SOLVE_MS || 2500); let orbEnd = 0;   // the piece's orb budget's end (set below): no solve runs past it
+  const solveNo0 = m => { const log = console.log; console.log = () => {}; try { const s = LC.check(Object.assign({}, r, { key, map: m, presses: null, ticks: null, planRoute: false, noNatural: true, routeOnly: true, baseEvents: null, deadline: Math.min(Date.now() + ORB_SOLVE_MS, orbEnd || Infinity) }));
+      return s && s.timeout ? { ok: true, route: [] } : s; } catch (e) { return { ok: false }; } finally { console.log = log; } };
   const mustHit = (ok, oc, orow) => { let m = ok.m, zc = ok.zc, nBlk = 0; const banned = new Set();
-    for (let round = 0; round < 8; round++) { const s = (solveNo || solveNo0)(put(m, oc, orow, "."), oc); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
+    for (let round = 0; round < 8; round++) { if (orbEnd && Date.now() > orbEnd) return null; const s = (solveNo || solveNo0)(put(m, oc, orow, "."), oc); if (!s.ok) return { m, zc, nBlk }; if (round === 7 || nBlk >= 8) return null;   // 8 hazards at most an orb (a spike floor under its throw)
       const near = (x, y) => zc.path.some(p => Math.abs(p[0] - x) < 0.7 && Math.abs(p[1] - y) < 1.2);
       const pts = (s.route || []).filter(([x, y]) => x >= oc - 6 && x <= Math.min(W - 3, oc + 10) && !near(x, y)).sort((a, b) => Math.abs(a[0] - oc) - Math.abs(b[0] - oc));
       let placed = false; if (ENV.ORBDBG) console.error("mustHit", oc, orow, "round", round, "pts", pts.length, "route", JSON.stringify((s.route || []).filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])), "orb path", JSON.stringify(zc.path.filter(([x]) => x >= oc - 6 && x <= oc + 10).map(([x, y]) => [Math.round(x), Math.round(y)])));
@@ -2781,7 +2794,7 @@ function orbClicks(key, r, LC, amount, seed, kinds = ["Y"]) { const Rp = rng(((s
       if (!placed) return null; }
     return null; };
   const order = r.presses.map((p, i) => i).sort(() => Rp() - 0.5);
-  const t0 = Date.now(), budget = +(ENV.GDLM_ORB_MS || 6000);   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
+  const t0 = Date.now(), budget = +(ENV.GDLM_ORB_MS || 6000); orbEnd = t0 + budget;   // the skip solves cost 0.3-25 s each (a robot's the most): 6 s a piece at most
   for (const i of order) { if (n >= want || tries > 40 || Date.now() - t0 > budget) break; const p = r.presses[i]; if (!p && p !== 0) continue; const c0 = st(p);
     if (c0 < 2 || c0 > W - 8 || Math.abs(c0 - lastOrb) < 4 || r.map.some(l => /[YBEOF]/.test(l.slice(Math.max(0, Math.floor(c0) - 3), Math.floor(c0) + 4)))) continue;
     const path = cur.path, kOrder = ks.slice().sort(() => Rp() - 0.5), cand = [];
@@ -3309,6 +3322,11 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
     if (d0 < TIERS.extreme && !opts.reverseWave) { o.grav = false; opts = Object.assign({}, opts, { ud: false, grav: false }); } }
   // the tier as asked, before the ease: the corridor's room and wall margin go by the label (WIDEN, WALL_M)
   if (o.tier != null) o.tier0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
+  // MEASURED TIERS (tools/tiercalib.js, Evgeni 2026-12-04 "for all modes"): a tier given by NAME becomes the numeric tier that
+  // makes this type's sections score in the middle of that tier's difficulty v2 band (knowledge/tier_calib.json); the ease below
+  // is then skipped. A number, `calib: false` or a type with no row keep the old way.
+  const calD = typeof o.tier === "string" && opts.calib !== false ? calibTier(key, o.tier, opts.ud) : null;
+  if (calD != null) { o.tier = calD; o.calibrated = true; opts = Object.assign({}, opts, { tier: o.tier, ease: false }); }
   if (o.tier != null && opts.ease !== false && !(typeof process !== "undefined" && process.env && process.env.GDLM_EASE === "0") && TYPE_EASE[key] != null) { const d0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     o.tier = +(d0 * TYPE_EASE[key]).toFixed(3); opts = Object.assign({}, opts, { tier: o.tier }); }
   if (typeof opts.replayer === "function") o.replayer = opts.replayer;   // the real-physics replay, for generators that sim inside (robot)
@@ -3637,6 +3655,12 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // a structure there -- the piece raised a row onto a block floor, a block roof over the ride -- kept when the plan still
   // clears; opts.cover === false = off. tools/rides.js measures it; r.rideCover = what was added, r.bareRides = rides left
   if (LC2 && r.map && opts.cover !== false) coverRides(key, r, LC2);
+  // GAMEPLAY FROM THE FIRST COLUMNS (2026-12-04, tools/layoutstats.js: 22 of 68 joins left over 1.4 s with no click; the first
+  // press came 6-7 columns in on staircase / my-mwz2haf0, 12-14 on flappy, so a join's no-click time was the tail before it, the
+  // join and that head): columns in front of the first press past HEAD_COLS are cut off the piece -- map, presses, path, offsets
+  // shifted -- kept when the plan still clears from the new edge (planCheck plays it in a join, as every piece is checked);
+  // else a smaller cut, else none. opts.trimHead === false = off. r.headCut = columns cut.
+  if (LC2 && r.map && r.presses && r.presses.length && r.planOk !== false && !r.dual && opts.trimHead !== false && !/^(entrance|hanging)$/.test(key)) trimHead(key, r, LC2, +o.speed || 1);
   const z = (LS.SECTIONS || []).find(s => s.key === key);
   // a section taller than 12 rows asks the builder to zoom out (Evgeni 2026-11-27: "maybe we need to zoom out a bit to allow
   // bigger gameplay"): camera zoom trigger 1913 at 0.85 over it, back to 1 after
@@ -3664,6 +3688,21 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (pick && DS === 5 && r && !r.dualTopFailed) r.dualTopFailed = String(opts.top);   // the swap is same-mode only (style 6 not yet)
   return Object.assign({ key, name: (z && z.name) || key, concept: CONCEPT[key], opts: o }, r); }
 
+const HEAD_COLS = 3.5;   // the first press at most this many columns (~0.34 s at 1x) from a piece's left edge
+function trimHead(key, r, LC2, sp) {
+  const st = p => Array.isArray(p) ? p[0] : p, W = r.map[0].length, first = Math.min(...r.presses.map(st)), want = Math.floor(first - HEAD_COLS * sp);
+  if (!(want >= 1) || W - want < 24) return 0;
+  const sh = (p, k) => Array.isArray(p) ? p.map(x => +(x - k).toFixed(4)) : +(p - k).toFixed(4);
+  for (const k of [want, Math.ceil(want * 0.66), Math.ceil(want * 0.33)].filter((x, i, a) => x >= 1 && a.indexOf(x) === i)) {
+    const z = Object.assign({}, r, { map: r.map.map(l => l.slice(k)), presses: r.presses.map(p => sh(p, k)) });
+    if (r.offsets) { z.offsets = {}; for (const [kk, v] of Object.entries(r.offsets)) { const [c, q] = kk.split(",").map(Number); if (c >= k) z.offsets[(c - k) + "," + q] = v; } }
+    const log = console.log; console.log = () => {}; let c; try { c = LC2.planCheck(Object.assign({ key }, z)); } catch (e) { c = null; } finally { console.log = log; }
+    if (!c || !c.ok) continue;
+    r.map = z.map; r.presses = z.presses; if (z.offsets) r.offsets = z.offsets;
+    r.path = c.path && c.path.length ? c.path : (r.path || []).map(q => [+(q[0] - k).toFixed(2), ...q.slice(1)]);
+    if (r.orbClicks) r.orbClicks = r.orbClicks.map(q => Array.isArray(q) ? [q[0] - k, ...q.slice(1)] : q && typeof q === "object" && q.c != null ? Object.assign({}, q, { c: q.c - k }) : q);
+    r.headCut = k; return k; }
+  return 0; }
 // how often a level builder should pick a type (1 = as often as any): Evgeni 2026-11-27 on hanging: "low priority on using
 // such ... considering removing as others contain these feates"
 // spikes at a ship corridor's edges: [c, r] of floor spikes (^ i m) and roof spikes (v j n) with a slope beside them (same row
@@ -3764,7 +3803,7 @@ function coverRides(key, r, LC2) {
     if (left.bare >= q.bare) continue;
     r.map = t.m; r.path = path; r.rideCover = { roof: roof ? roofs.length : 0, floor: floor ? floors.length : 0 }; if (left.bare) r.bareRides = left.bare; else delete r.bareRides; return; }
   r.bareRides = q.bare; }
-module.exports = { ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
+module.exports = { calibTier, nearestTier, CALIB, ridesOf, coverRides, hazPattern, hazFill, shipEdgeCells, TYPE_EASE, releaseWins, third, tuneWindows, WINDOW_MS, orientHazards, hazardFaults, sawCut, gateFill, unhold, PRIORITY, GEN, CONCEPT, KEYS, TIERS, CUBE_CPS, make, rng, tunnel, flyPlan, shipStep, ctx };
 
 if (require.main === module) {
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf("--" + k); return i >= 0 ? a[i + 1] : null; }, cmd = a[0];
