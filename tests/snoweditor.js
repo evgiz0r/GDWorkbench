@@ -9,6 +9,8 @@ let bad = 0; const check = (ok, m) => { console.log((ok ? "ok   " : "FAIL ") + m
 const done = () => { console.log(bad ? `${bad} FAILED` : "all ok"); process.exit(bad ? 1 : 0); };
 const e = SE.entry(), lvl = GD.parseLevel(e.level), S = S3.sections(GD, lvl);
 check(S.length >= 3 && S.some(s => s.view === "top" && s.mode === "ball"), `sections: ${S.map(s => s.mode + "/" + s.view).join(" ")}`);
+{ const TC = require("../tools/textcover.js"), { readGdlvl } = require("../tools/io.js"), f = require("path").join(__dirname, "../levels/gdlm_snow_games_3d.gdlvl");   // the 3 2 1 GO words are not under the board (GD sorts z per sheet: Evgeni 2026-12-04 "we dont see the numbers 3-2-1 in the game")
+  if (require("fs").existsSync(f)) { const lv = readGdlvl(f).level, hid = TC.check(lv).concat(TC.covered(lv)).filter(q => /^(3|2|1|GO)$/.test(q.text)); check(!hid.length, `3D build: count words shown (${hid.length} hidden)`); } }
 const top = S.find(s => s.view === "top"); check(top && top.roof > top.floor + 2, `the ball hike's banks: floor row ${top && top.floor}, roof row ${top && top.roof}`);
 { const xs = [], ys = []; for (let i = 0; i < 960; i++) { xs.push(i * 2.6); ys.push(150 + (i < 480 ? 0 : (i - 480) * 1.5)); }   // straight, then a turn
   const h = S3.headings({ xs, ys, ghost: new Uint8Array(960) }), step = Math.max(...Array.from(h).slice(1).map((a, i) => Math.abs(a - h[i])));
