@@ -46,8 +46,8 @@ him says "layout 2-1-3, floor 2" and we open exactly that.
   checkpoint instead of 1. (b) the checkpoint in a short shared hall before the door, and the door sends on: no change to
   lives.js but two teleports in a row. Recommended: (a).
 - Mid-room checkpoints (off since v17) would need (a) too, per room.
-- Game over (L == 0, lives.js `over`): spawn the reset groups too -> a new layout, or not -> the same layout with full lives.
-  His call (asked in the thread). Leaving the level and coming back: whether persistent items reset on exit is NOT known
+- Game over (L == 0, lives.js `over`): DECIDED (Evgeni 2026-12-04): a game over gives a NEW layout -- lives.js's over group
+  spawns the reset groups too, so the next attempt rolls with full lives. Leaving the level and coming back: whether persistent items reset on exit is NOT known
   (lives has the same question); a lab asks it.
 - Practice mode: no lane on a practice respawn, so nothing re-rolls.
 
@@ -112,6 +112,5 @@ floors 630 units apart; lane ~800 objects; ending ~600.
 
 - GD lab (needs his go): spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
   level and coming back, load time of a 70k-object level.
-- His call: a game over re-rolls or keeps the layout.
 - Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the layout code HUD,
   the viewer's layout picker, per-room solutions in tools/solutions.js.
