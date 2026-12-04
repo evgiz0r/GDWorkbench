@@ -567,6 +567,8 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - The hiker is drawn 1.74x a block and stands taller (Evgeni 2026-12-04: "20% bigger, bit higher, we have room there"); the
   📏 real size button (remembered per viewer) draws the player at its gameplay size instead: the hiker's skis one block long,
   the side-view cube a full block ("an option so i see only the actual size of the gameplay").
+- The hiker's jacket shows the gravity, in the portals' colours: blue = normal, yellow = upside down (Evgeni 2026-12-04: "lets have
+  a blue and yellow shirts. according to our gravity"); the player's `draw` event carries `up` for it, also in 🎮 you play.
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
