@@ -791,7 +791,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
-- Skis: the Follow rotate (1346) fires at x0 - 20, before anything, with F and the skis both at 0, so no jump can leave a stuck offset;
+- Skis: the Follow rotate (1346) fires at 2.5 s (at x0 - 20, the first frame, GD turned the skis at once: "it starts wrong on frame 1");
   through the cube run-up F rides the player (901, no turn) and the Advanced Follow (3016) starts only at the first mode gate
   (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
 - Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
