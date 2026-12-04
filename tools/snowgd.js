@@ -16,7 +16,7 @@ const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const TPS = 240, B = 30;
 
-const COL = { cone: [255, 128, 32], tape: [230, 30, 60], board: [214, 26, 66], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
+const COL = { cone: [255, 128, 32], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
@@ -145,11 +145,24 @@ function build(file, o = {}) {
     for (let i = 1; i < P.length; i++) { const A = P[i - 1], Bo = P[i], zo = DZ(Math.max(A.y, Bo.y), 1);
       if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.white, zo, sy: 1.6 / B }); }
       else if (HS === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
-      else if (HS === "boards") { bar(A.x, A.y, Bo.x, Bo.y, 7, { ch: ch.board, zo, sy: 12 / B }); bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.white, zo: zo + 1, sy: 2 / B }); } }
+      else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
+        // its shadow on the snow, a shaded foot, the red pad, a lit top rail, a white band with sponsor patches along it
+        D(211, (A.x + Bo.x) / 2 + 4, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, sy: 6 / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI });
+        bar(A.x, A.y, Bo.x, Bo.y, 7.5, { ch: ch.board, zo, sy: 13 / B }); bar(A.x, A.y, Bo.x, Bo.y, 2.5, { ch: ch.boardDk, zo: zo + 1, sy: 3 / B });
+        bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.boardLt, zo: zo + 1, sy: 2.5 / B }); bar(A.x, A.y, Bo.x, Bo.y, 8, { ch: ch.white, zo: zo + 1, sy: 3 / B });
+        const L = Math.hypot(Bo.x - A.x, Bo.y - A.y), n = Math.max(1, Math.round(L / 30));
+        for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; UP(211, A.x + (Bo.x - A.x) * f, A.y + (Bo.y - A.y) * f, 0, 8, { ch: ch.boardDk, z: "T1", zo: zo + 2, sx: 7 / B, sy: 2 / B }); } } }
     P.forEach((q, i) => { const x = q.x, y = q.y;
       if (HS === "cones") { D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.3, sy: 0.15 });
-        for (const [h, w, cc] of [[2, 0.5, ch.cone], [7, 0.4, ch.cone], [11, 0.3, ch.white], [15, 0.22, ch.cone], [19, 0.13, ch.cone]]) UP(211, x, y, 0, h, { ch: cc, z: "T1", zo: DZ(y, 2), sx: w, sy: 5 / B }); }
-      else if (HS === "boards") { D(211, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.9, sy: 0.3 }); UP(211, x, y, 0, 7, { ch: ch.board, z: "T1", zo: DZ(y, 2), sx: 0.4, sy: 14 / B }); }
+        // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
+        // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the
+        // white band is cut on the cone's own slope; a flat foot plate under it
+        const CH = 22, CB = 9, cone = (h0, cc, zk) => { const hh = CH - h0, bw = CB * hh / CH;
+          for (const sgn of [-1, 1]) UP(693, x, y, sgn * bw / 2, h0 + hh / 2, { ch: cc, z: "T1", zo: DZ(y, zk), sx: bw / B, sy: hh / B, flipX: sgn > 0 }); };
+        UP(211, x, y, 0, 1, { ch: ch.cone, z: "T1", zo: DZ(y, 2), sx: 0.75, sy: 2.5 / B, hsv: "0a1a0.7a0a0" });
+        cone(2, ch.cone, 2); cone(9, ch.white, 3); cone(13, ch.cone, 4); }
+      else if (HS === "boards") { D(497, x + 3, y - 2, { ch: ch.shade, z: "B2", zo: 5, sx: 0.4, sy: 0.18 }); UP(211, x, y, 0, 0.8, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 9 / B, sy: 1.6 / B });   // a post with a foot on the snow
+        UP(211, x, y, 0, 9, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 3.5 / B, sy: 18 / B }); UP(211, x, y, -0.8, 9, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1 / B, sy: 16 / B, hsv: "0a1a1a0a0" }); UP(497, x, y, 0, 18.5, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.09 }); }
       else flagPole(x, y, i === 0 || i === P.length - 1); }); }
   console.log("hazards: " + hz.length + " spikes in " + runs.filter(r => r.style !== "flags").length + " walls + " + runs.filter(r => r.style === "flags").reduce((a, r) => a + r.m.length, 0) + " flags");
   // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
@@ -216,7 +229,8 @@ function build(file, o = {}) {
       out.push(K.rotate(c.xAt(t), floraR[g], -m * S3.WIND_A * S3.FLORA_K, secs, { ease: 3 }));
       const d = m * S3.FLORA_M; out.push(K.trig(901, c.xAt(t), { 51: String(floraM[g]), 28: String(+(ZC * d).toFixed(3)), 29: String(+(ZS * d).toFixed(3)), 10: String(+secs.toFixed(3)), 30: "3", 85: "2" })); t += secs; k++; } });
   for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low, w.field)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
-    const g = S3.windGroup(w.x); UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.t === "r" ? floraR[g] : q.top ? floraM[g] : floraR[g]] }); floraN++; }
+    const g = S3.windGroup(w.x); if (q.gnd) { D(497, w.x + q.x, w.y + q.y, { ch: chq, z: "B2", zo: 6, sx: q.w / 50, sy: q.h / 50 }); floraN++; continue; }   // flat on the field
+    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.t === "r" ? floraR[g] : q.top ? floraM[g] : floraR[g]] }); floraN++; }
   console.log("flora: " + flora.length + " tufts / flowers, " + floraN + " objects");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
