@@ -419,7 +419,7 @@ GEN.opencube = o => { const { R, mix, W, H, G, beatCols, style, onBeat, entry } 
 // (Evgeni: the whole height). A gravity pair flips play onto the ceiling for the middle third: the same plan, mirrored.
 CONCEPT.closecube = "a low ceiling with hanging spikes out of step with floor hazards; a gravity pair flips play onto the ceiling";
 const spikeBox = (c, r) => ({ x0: c * 30 + 12, x1: c * 30 + 18, y0: r * 30 + 9, y1: r * 30 + 21 });
-GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 8), TPC = 30 / CUBE.X;
+GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, beats, entry } = ctx(o, 8), TPC = 30 / CUBE.X;
   // the gravity pair: the middle third; in tall maps a short one (12 columns) late, so the climb has the rest of the room
   // (the corridor can't step while upside down: the plan runs upright and is drawn mirrored)
   const gp = H > 10 ? (W >= 40 ? [Math.round(W * 0.62), Math.round(W * 0.62) + 12] : null) : gravPair(W);
@@ -442,7 +442,10 @@ GEN.closecube = o => { const { R, mix, W, H, G, style, onBeat, entry } = ctx(o, 
       // before the portal: pull the press back so its jump lands by the portal's edge, when the last landing leaves room
       // (it did: 7-9 empty columns ran up to the G), else past the flip
       if (g != null && x < g && land <= g - 1) { }   // lands a column before it: a jump here is fine
-      else if (g != null && x < g) { const x2 = x - (land - (g - 1)) - 0.1; if (!pulled.has(g) && x2 >= settle + 0.35 && x2 > x - 4) { pulled.add(g); x = x2; } else { x = onBeat(g + 3.3 + R() * 0.8, g + 3.21); continue; } }
+      else if (g != null && x < g) { let x2 = x - (land - (g - 1)) - 0.1;
+        // with a song the pulled press goes on the latest beat at or before that spot (at easy / calibrated low tiers the pull
+        // fired and took the press off the beat: tests/sectiongen.js "beats closecube")
+        if (beats) { const bb = beats.filter(b => b.c <= x2 + 1e-6 && b.c >= settle + 0.35 && b.c > x - 4); x2 = bb.length ? bb[bb.length - 1].c : -1e9; } if (!pulled.has(g) && x2 >= settle + 0.35 && x2 > x - 4) { pulled.add(g); x = x2; } else { x = onBeat(g + 3.3 + R() * 0.8, g + 3.21); continue; } }
       else if (g != null) { x = onBeat(g + 3.3 + R() * 0.8, g + 3.21); continue; } }
     const h = f[Math.floor(x)];
     // tall maps: head for a far target height; a jump up a row now and then, a walk-off a row down
@@ -1746,7 +1749,7 @@ CONCEPT["my-mwz7nxue"] = "floor and ceiling pieces the spider teleports between;
 // above it and flip into the band's spikes. A surface runs from one tap to the next, on the other side each time, 2-4
 // rows from the last (under half the band on average), now and then on the band's very floor or roof (their hazards
 // cleared there). Taller than the band: a hidden spider portal (P) on a long surface re-bands around it, as in rollers.
-GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } = ctx(o, 10), BT = Math.min(H, 9), tall = H > BT + 2, CL = climber(o.seed, H, BT, tall); let dr = 0;
+GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, beats, entry } = ctx(o, 10), BT = Math.min(H, 9), tall = H > BT + 2, CL = climber(o.seed, H, BT, tall); let dr = 0;
   // the window stops at harder's 1.0 column (2026-11-28, seed 94272 insane 200 cols: at insane mix() ran it on to 0.72
   // and 8 seeds of 8 died, the surfaces' ends rounded to whole columns leave no room for a narrower one; 1.0: 8 of 8 clear)
   const win = Math.max(1.0, mix(2.4, 1.0)), e = win / 2, l = win / 2;
@@ -1821,7 +1824,8 @@ GEN["my-mwz7nxue"] = o => { const { R, d, mix, W, H, G, style, onBeat, entry } =
     // PLANNED TO THE EXIT (2026-12-02, tools/genfirst.js: 56% of spider seeds ended with over 0.5 s and no tap): a gap that would
     // carry the next tap past the end, leaving more than ~0.45 s empty behind the last one, is cut to a tap ~0.3 s before the edge
     // (its surface runs to the edge), when the window and the teleport still fit
-    { const lp = presses[presses.length - 1]; if (o.planToExit !== false && p >= W - 3 && W - lp > 0.45 * COLS_PER_SEC * (+o.speed || 1) && lp + win + 1.6 <= W - 3.2) { const pb = onBeat(W - 3.2, lp + win + 1.6); p = pb <= W - 2.6 ? pb : W - 3.2; } } }   // (on a beat near the edge when there is one)
+    { const lp = presses[presses.length - 1]; if (o.planToExit !== false && p >= W - 3 && W - lp > 0.45 * COLS_PER_SEC * (+o.speed || 1) && lp + win + 1.6 <= W - 3.2) { const pb = onBeat(W - 3.2, lp + win + 1.6), bb = beats ? beats.filter(b => b.c >= lp + win + 1.6 && b.c <= W - 2.6) : [];
+      p = pb <= W - 2.6 ? pb : bb.length ? bb[bb.length - 1].c : W - 3.2; } } }   // (on a beat near the edge when there is one, else the latest beat that fits)
   S[S.length - 1].b = W - 1;
   // the band's floor per column (it moves at each portal); its bar on top, the ground under it; saws and spike groups
   // along its floor and roof
