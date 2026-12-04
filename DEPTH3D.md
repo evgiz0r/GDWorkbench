@@ -793,7 +793,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 #### The skier's body, skis and end sign (2026-12-04, evening)
 - Finish judges (Evgeni 2026-12-04): three judges behind a table in the field past the finish, a bit above GG; at the top of the jump
   their cards rise and each shows 9.0 .. 10.0 picked in GD on every attempt (a chain of random triggers 1912, value k with
-  1 / (11 - k)). FLORA_STEP 18 -> 20 paid for them under the 40k object line. The mode icon sits mid-chest (ICON_AT 0, 20), off the head.
+  1 / (11 - k)). FLORA_STEP 18 -> 20 paid for them; it still went in at 40,084, so 20 -> 23 (38,708). snowgd.js now prints the whole count and fails over levelbudget MARGIN_OBJ 39,500. The mode icon sits mid-chest (ICON_AT 0, 20), off the head.
 - Wave edges (Evgeni chose "both kill"): the wave's floor was GD's own ground under a row of blocks at row -1, so it always slid while
   the roof's plain blocks killed. Past the entry sliders the floor now has a row of plain blocks at row 0 (in
   levels/gdlm_snow_games.gdlvl, route re-planned by tools/routefix.js); a fresh cut from the editor needs the same row.
