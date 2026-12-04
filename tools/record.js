@@ -28,6 +28,16 @@ function encoder() {
     : null;
   return ENC;
 }
+// GD's play area on screen (x, y, width) while windowed; null when fullscreen or closed
+function gdWindow() {
+  const r = spawnSync("powershell", ["-NoProfile", "-Command", `Add-Type @"
+using System;using System.Runtime.InteropServices;
+public class GW{[DllImport("user32.dll")]public static extern bool GetClientRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool ClientToScreen(IntPtr h,ref P p);public struct R{public int l,t,r,b;}public struct P{public int x,y;}}
+"@
+$p=Get-Process GeometryDash -ErrorAction SilentlyContinue|select -First 1; if($p){$r=New-Object GW+R;[GW]::GetClientRect($p.MainWindowHandle,[ref]$r)|Out-Null;$q=New-Object GW+P;[GW]::ClientToScreen($p.MainWindowHandle,[ref]$q)|Out-Null;"$($q.x),$($q.y),$($r.r),$($r.b)"}`], { windowsHide: true, encoding: "utf8" });
+  const v = (r.stdout || "").trim().split(",").map(Number);
+  return v.length === 4 && v[2] > 0 && !(v[0] === 0 && v[1] === 0 && v[2] >= 1900) ? v.slice(0, 3) : null;
+}
 function ps(script, args) {
   return spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", path.join(__dirname, script), ...args],
     { windowsHide: true, stdio: "ignore", detached: false });
@@ -50,6 +60,7 @@ async function run(name) {
   const tray = path.join(parts, ".tray"); fs.writeFileSync(tray, "");
   ps("rectray.ps1", ["-Flag", tray, "-Text", "GD recording" + (name ? ": " + name : "")]);
   let n = 0;
+  let lastWin = 0;
   while (!fs.existsSync(STOP)) {
     const file = path.join(parts, `seg${String(++n).padStart(2, "0")}.mkv`), seg = { file, start_ms: null };
     const vf = encoder() ? [] : ["-vf", "hwdownload,format=bgra", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20", "-pix_fmt", "yuv420p"];
@@ -63,7 +74,10 @@ async function run(name) {
       if (m && +m[1] > 0) { seg.start_ms = Date.now() - +m[1] / 1000; st.segs.push(seg); save(); }
     });
     const done = new Promise(r => ff.on("exit", r));
-    while (ff.exitCode === null && !fs.existsSync(STOP)) await Promise.race([done, sleep(250)]);
+    while (ff.exitCode === null && !fs.existsSync(STOP)) {
+      await Promise.race([done, sleep(250)]);
+      if (Date.now() - lastWin > 20000) { lastWin = Date.now(); const gw = gdWindow(); if (gw) { st.window = gw; save(); } }
+    }
     if (ff.exitCode === null) { ff.stdin.write("q"); await Promise.race([done, sleep(8000)]); if (ff.exitCode === null) ff.kill(); }
     if (!fs.existsSync(STOP)) await sleep(1000); // duplication lost (fullscreen switch): next segment
   }
@@ -92,7 +106,7 @@ async function run(name) {
     st.state = "saved, cut waits for GD to close"; save();
     while (gdRunning()) await sleep(5000);
     st.state = "cutting"; save();
-    const r = spawnSync(process.execPath, [path.join(__dirname, "playcut.js"), st.mp4, "--auto", ...(name ? ["--title", name] : [])], { windowsHide: true, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [path.join(__dirname, "playcut.js"), st.mp4, "--auto", ...(name ? ["--title", name] : []), ...(st.window ? ["--window", st.window.join(",")] : [])], { windowsHide: true, encoding: "utf8" });
     st.cut = (r.stdout || "").trim().split("\n").pop(); st.state = "done"; save();
   }
 }

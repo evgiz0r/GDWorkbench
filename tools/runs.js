@@ -31,7 +31,8 @@ function barSeries(video, win) {
     const left = BAR.x0 - BAR.from + 4, right = BAR.x1 - BAR.from;
     const fillEnd = test => { let x = left, gap = 0, end = -1; for (; x < right; x++) { if (test(px(x))) { end = x; gap = 0; } else if (++gap > 3) break; } return end; };
     const lime = isLime(px(left)) ? fillEnd(isLime) : -1, cyan = lime < 0 && isCyan(px(left)) ? fillEnd(isCyan) : -1;
-    const bar = white >= 2 && white <= 30 ? (lime >= 0 ? "normal" : cyan >= 0 ? "practice" : "empty") : null;
+    // a light level (snow) behind the bar reads as many white pixels: a lime fill from the left end still counts (Snow Games, 2026-12-04)
+    const bar = white >= 2 && (white <= 30 || lime >= 8) ? (lime >= 0 ? "normal" : cyan >= 0 ? "practice" : "empty") : null;
     const fill = lime >= 0 ? lime : cyan;
     out.push({ t: f / FPS, bar, pct: bar && fill >= 0 ? Math.max(0, Math.min(100, (fill + BAR.from - BAR.x0) / (BAR.x1 - BAR.x0) * 100)) : bar ? 0 : null });
   }

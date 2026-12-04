@@ -5,7 +5,8 @@
 // time cut away -- with a title over the first seconds and a credits card at the end. --auto finds the clears from
 // GD's progress bar (tools/runs.js: lime bar = normal mode, BEATEN = reached 100%) and cuts every one to
 // "<video> clean[ N].mp4"; nothing beaten -> nothing cut, it says so. Needs the progress bar on in GD's settings
-// and GD fullscreen at 1920x1080 (else runs.js --window). GPU encode (h264_nvenc) when there is one.
+// and GD fullscreen at 1920x1080, or --window X,Y,W = GD's play area on screen (record.js passes it: then the video is
+// cropped to that area and scaled to 1080p). GPU encode (h264_nvenc) when there is one.
 // Heavy-ish (decodes the whole recording once): record.js runs it only after GD has closed.
 const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process");
 const FF = process.env.FFMPEG || "ffmpeg";
@@ -22,11 +23,14 @@ const esc = t => t.replace(/\\/g, "\\\\").replace(/'/g, "\u2019").replace(/:/g, 
 const nvenc = () => /h264_nvenc/.test(spawnSync(FF, ["-hide_banner", "-encoders"], { windowsHide: true, encoding: "utf8" }).stdout || "");
 
 function cut(video, from, to, out, o) {
-  const { w, h, audio } = probe(video), dur = to - from, CRED = 5, title = o.title || "", by = o.by || "evgiz0r";
+  let { w, h, audio } = probe(video); const dur = to - from, CRED = 5, title = o.title || "", by = o.by || "evgiz0r";
   const credits = (o.credits || `Played by ${by}|Level made by ${by}, with Claude|GDWorkbench`).split("|");
   const fade = (a, b, c, d) => `if(lt(t,${a}),0,if(lt(t,${b}),(t-${a})/${b - a},if(lt(t,${c}),1,if(lt(t,${d}),(${d}-t)/${d - c},0))))`;
   const big = Math.round(h / 12), small = Math.round(h / 28);
-  let v = `[0:v]trim=${from}:${to},setpts=PTS-STARTPTS,fps=60,format=yuv420p,fade=in:st=0:d=0.4,fade=out:st=${(dur - 0.6).toFixed(2)}:d=0.6`;
+  // GD in a window: keep only its play area (x, y, width; 16:9), scaled to 1080p
+  const crop = o.window ? `crop=${o.window[2]}:${Math.round(o.window[2] * 9 / 16 / 2) * 2}:${o.window[0]}:${o.window[1]},scale=1920:1080,` : "";
+  if (o.window) { w = 1920; h = 1080; }
+  let v = `[0:v]trim=${from}:${to},setpts=PTS-STARTPTS,${crop}fps=60,format=yuv420p,fade=in:st=0:d=0.4,fade=out:st=${(dur - 0.6).toFixed(2)}:d=0.6`;
   if (title) v += `,drawtext=fontfile='${FONT}':text='${esc(title)}':fontsize=${big}:fontcolor=white:borderw=4:bordercolor=black@0.7:x=(w-tw)/2:y=h*0.36:alpha='${fade(0.3, 0.9, 3.2, 3.9)}'`
     + `,drawtext=fontfile='${FONT2}':text='by ${esc(by)}':fontsize=${small}:fontcolor=white:borderw=3:bordercolor=black@0.7:x=(w-tw)/2:y=h*0.36+${big * 1.25 | 0}:alpha='${fade(0.6, 1.2, 3.2, 3.9)}'`;
   v += "[g];";
@@ -52,7 +56,7 @@ function scan(video) {
 if (require.main === module) {
   const video = process.argv[2];
   if (!video || !fs.existsSync(video)) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 3).join("\n")); process.exit(1); }
-  const o = { title: arg("--title"), by: arg("--by"), credits: arg("--credits") }, base = video.replace(/\.[^.]+$/, "");
+  const o = { title: arg("--title"), by: arg("--by"), credits: arg("--credits"), window: arg("--window") ? arg("--window").split(",").map(Number) : null }, base = video.replace(/\.[^.]+$/, "");
   if (has("--scan") || has("--auto")) {
     const at = scan(video), clears = at.filter(r => r.beaten && r.mode === "normal");
     for (const r of at) console.log(`  at ${r.start.toFixed(1)} s: ${r.beaten ? "BEATEN" : "died at " + r.pct.toFixed(1) + "%"} after ${r.secs.toFixed(1)} s (${r.mode})`);
