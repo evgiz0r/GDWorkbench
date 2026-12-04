@@ -725,3 +725,15 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   neighbours) stands between the route and the lane's edge, on spans of 4+ columns; there the fence and red edge go and crowd() puts
   viewers on the snow (facing us over a top wall, from behind under a tall bottom wall). Cross boards carry no patches (they stuck out
   edge on). Orb halos sit on B1 (one orb in GD showed only its halo). Flora keeps off orbs and pads too.
+
+### Snow Games: ship pockets and a skier the size of the hitbox (2026-12-04)
+
+- **Pockets** (Evgeni: "cut the fences till they really match the red fences and let more room in that pocket ... i want these
+  pockets to be clean"): lib/snow3d.js `lanes()` floods the ship's lane from the route, walled by hazards and the red fences as
+  DRAWN (hazRuns' segments); every cell it never reaches is `dead`. A lane edge next to a dead cell has no grey fence or red edge;
+  `fence(run, side)` returns the fence pieces, cut at the red fence's post (half the wall column), none where a red fence runs along
+  the edge between two pockets; `fencePosts` puts a post at each cut. `crowd()` fills every pocket, viewers a clear cell back from the
+  walls (a shallow pocket: its own two cells). Ship level: 11 pockets, all with viewers. Animated chunks 900 units wide since the
+  infield crowd (biggest group 858 objects; `node tools/levelbudget.js`).
+- **Skier** (Evgeni: "draw something thicker matching more the hitbox", so a death reads as a hit): `SKIER` 1 (skis 30 across =
+  the player's 30 x 30 hitbox), the body `BODY_W` 1.3 wider. Hitboxes unchanged.
