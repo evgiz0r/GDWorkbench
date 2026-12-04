@@ -15,6 +15,9 @@ const VARIANTS = {
   sprayGrouped: { max: 60, life: 0.6, lifeV: 0.2, rate: 45, angle: 180, angleV: 25, speed: 40, speedV: 15, spreadX: 3, spreadY: 3, size: 5, sizeV: 2, endSize: 1.5, rgb: [0.9, 0.95, 1], endRgb: [0.75, 0.85, 1], a: 0.9, endA: 0, pos: 2 },
   // a still trail: slow, long-lived flakes that stay on the snow behind him (two lines' worth)
   trail: { max: 200, life: 1.6, lifeV: 0.3, rate: 90, angle: 180, angleV: 8, speed: 6, speedV: 3, spreadX: 2, spreadY: 9, size: 4, sizeV: 1, endSize: 3, rgb: [0.72, 0.8, 0.92], endRgb: [0.8, 0.86, 0.95], a: 0.85, endA: 0, pos: 0 },
+  // ski marks (trail lab 2026-12-04 in GD: only "trail" left a line behind him, too pale on the snow): darker blue-grey, bigger and
+  // longer-lived, one emitter per ski (trail() puts two, offset across the skis)
+  tracks: { max: 320, life: 2.4, lifeV: 0.3, rate: 110, angle: 180, angleV: 4, speed: 4, speedV: 2, spreadX: 1, spreadY: 1.5, size: 6, sizeV: 1, endSize: 5, rgb: [0.45, 0.55, 0.7], endRgb: [0.6, 0.68, 0.8], a: 0.9, endA: 0, pos: 0, skis: 2 },
 };
 function settings(v) { const f = new Array(72).fill(0);
   Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.lifeV, 4: v.rate, 5: v.angle, 6: v.angleV, 7: v.speed, 8: v.speedV, 9: v.spreadX, 10: v.spreadY,
@@ -24,7 +27,7 @@ function settings(v) { const f = new Array(72).fill(0);
 // -> objects: per variant one emitter in its own group, locked to the player; spans [{ name, from, to }] in level x (on from..to, else off)
 function trail({ K, FX, c, x0, y0, secs, spans, S }) { const out = [], sc = S || 1;
   for (const sp of spans) { const g = c.group(), v = VARIANTS[sp.name]; if (!v) throw new Error("no trail variant " + sp.name);
-    const ob = K.obj(2065, x0 - 14 * sc, y0 - 4 * sc, { z: "T1", groups: [g], zo: 1 }); ob.props["145"] = settings(v); out.push(ob);
+    for (const dy of v.skis ? [-4, 4] : [0]) { const ob = K.obj(2065, x0 - 14 * sc, y0 - 4 * sc + dy * sc, { z: "T1", groups: [g], zo: 1 }); ob.props["145"] = settings(v); out.push(ob); }
     out.push(FX.T.lockPlayer(x0 - 10, g, secs + 1, { y: true }));
     if (sp.from > x0) out.push(K.toggle(x0 - 16, g, false), K.toggle(sp.from, g, true));
     if (sp.to != null) out.push(K.toggle(sp.to, g, false)); }

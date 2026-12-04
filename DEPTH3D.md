@@ -737,3 +737,14 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   infield crowd (biggest group 858 objects; `node tools/levelbudget.js`).
 - **Skier** (Evgeni: "draw something thicker matching more the hitbox", so a death reads as a hit): `SKIER` 1 (skis 30 across =
   the player's 30 x 30 hitbox), the body `BODY_W` 1.3 wider. Hitboxes unchanged.
+
+## Snow Games: the auto ending and ski marks (2026-12-04)
+
+- **Ending** (tools/snowgd.js `ending()`, on by default, `--no-ending` = off; Evgeni's sketch: "up a ramp, flips, land through a finish"):
+  the presses stop right after the last hazard (40.54 s); an ending skier locked to his x only takes over, so nothing he presses shows
+  or matters (sim: route, held, tapped all clear). It glides to the lane's middle, rides a snow wedge (ice-blue near face, red lip),
+  jumps with a full flip over its shadow, lands and skis over a chequered line with FINISH painted on the snow and a chequered flag pole
+  at each lane edge (an arch across the run is edge-on from above). Level 43.9 s.
+- **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
+  long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
+  toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
