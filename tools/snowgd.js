@@ -142,7 +142,7 @@ function build(file, o = {}) {
   for (const [ob] of hz) { ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; }   // every spike faded out; its hitbox stays
   for (const run of runs) { const HS = run.style, P = run.pts;
     if (HS === "flags") { for (const k of run.m) flagPole(hz[k][0].x, hz[k][0].y, true); continue; }
-    for (let i = 1; i < P.length; i++) { const A = P[i - 1], Bo = P[i], zo = DZ(Math.max(A.y, Bo.y), 1);
+    for (const [A, Bo] of run.segs) { const zo = DZ(Math.max(A.y, Bo.y), 1);   // the spine and the cross walls over spread clusters (lib/snow3d.js hazRuns)
       if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.white, zo, sy: 1.6 / B }); }
       else if (HS === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
       else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
@@ -152,7 +152,7 @@ function build(file, o = {}) {
         bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.boardLt, zo: zo + 1, sy: 2.5 / B }); bar(A.x, A.y, Bo.x, Bo.y, 8, { ch: ch.white, zo: zo + 1, sy: 3 / B });
         const L = Math.hypot(Bo.x - A.x, Bo.y - A.y), n = Math.max(1, Math.round(L / 30));
         for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; UP(211, A.x + (Bo.x - A.x) * f, A.y + (Bo.y - A.y) * f, 0, 8, { ch: ch.boardDk, z: "T1", zo: zo + 2, sx: 7 / B, sy: 2 / B }); } } }
-    P.forEach((q, i) => { const x = q.x, y = q.y;
+    run.posts.forEach((q, i) => { const x = q.x, y = q.y;
       if (HS === "cones") { D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.3, sy: 0.15 });
         // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
         // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the

@@ -626,6 +626,11 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 **In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
 
+**Spike walls cover every spike** (2026-12-04, "i keep dying to air" in the ship): runs are drawn along a spine through each column's
+mean, and a column whose members spread across the run gets a cross wall from its first to its last spike plus a post at each end
+(`hazRuns` -> `segs`, `posts`). Before, a spammed cluster's outer spikes (hidden, hitbox kept) were up to a cell off any drawing: 54 of
+377. tests/snoweditor.js fails on any hidden spike more than 8 units off a wall or post.
+
 Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
 and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
 together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
