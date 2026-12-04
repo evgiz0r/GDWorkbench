@@ -119,7 +119,7 @@ user's viewer (main checkout) had no beat lines at all; the phone build reads th
   the camera with lib/camera.js, make.js assumes a cube near the ground). No stage, spotlight or beat triggers. The viewer
   (lib/vfx.js) follows a camera-x lock as the player's x, with GD art on; the schematic view leaves it where it starts. Not
   seen in the real game yet.
-  Since 2026-12-04 (Evgeni: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude" line, no Claude spark; the sign reads "MADE BY EVGIZ0R" / "GDWorkbench" (wand with a plain star), the description "Made by evgiz0r. GitHub: evgiz0r GDWorkbench Dont forget to credit :)"; tests/release_desc.js fails on Claude / AI in either.
+  Since 2026-12-04 (Evgeni: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude" line, no Claude spark; the sign reads "MADE BY EVGIZ0R" / "GDWorkbench" (wand with a plain star), the description "Made by evgiz0r. Site: evgiz0r github io GDWorkbench Dont forget to credit :)"; tests/release_desc.js fails on Claude / AI in either.
 - **Signature: `tools/signature.js`** (the user's idea, 2026-11-23: a robot and a human side by side,
   "Made by Claude (and some humans)", at the end of every level; v2 the same day after "Can we improve the
   signage in the end"). A robot and a human high-fiving on a small lit stage (a plinth with a glowing

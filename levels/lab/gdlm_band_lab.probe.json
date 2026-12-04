@@ -1,0 +1,159 @@
+{
+ "level": "GDLM band lab",
+ "from": "tools/bandlab.js",
+ "events": [
+  {
+   "tick": 647,
+   "type": "press"
+  },
+  {
+   "tick": 959,
+   "type": "release"
+  },
+  {
+   "tick": 1664,
+   "type": "press"
+  },
+  {
+   "tick": 1976,
+   "type": "release"
+  },
+  {
+   "tick": 2681,
+   "type": "press"
+  },
+  {
+   "tick": 2993,
+   "type": "release"
+  },
+  {
+   "tick": 3697,
+   "type": "press"
+  },
+  {
+   "tick": 4009,
+   "type": "release"
+  },
+  {
+   "tick": 4714,
+   "type": "press"
+  },
+  {
+   "tick": 5026,
+   "type": "release"
+  },
+  {
+   "tick": 5731,
+   "type": "press"
+  },
+  {
+   "tick": 6043,
+   "type": "release"
+  },
+  {
+   "tick": 6748,
+   "type": "press"
+  },
+  {
+   "tick": 7060,
+   "type": "release"
+  },
+  {
+   "tick": 7764,
+   "type": "press"
+  },
+  {
+   "tick": 8076,
+   "type": "release"
+  }
+ ],
+ "stations": [
+  {
+   "i": 1,
+   "note": "ship, control",
+   "x": 435,
+   "portalTick": 335,
+   "floorTick": 635,
+   "roofTick": 947
+  },
+  {
+   "i": 2,
+   "note": "ship, +200 set before",
+   "x": 1755,
+   "portalTick": 1352,
+   "floorTick": 1652,
+   "roofTick": 1964
+  },
+  {
+   "i": 3,
+   "note": "ship, +200 easing across the portal",
+   "x": 3075,
+   "portalTick": 2369,
+   "floorTick": 2669,
+   "roofTick": 2981
+  },
+  {
+   "i": 4,
+   "note": "ship, -130 set before",
+   "x": 4395,
+   "portalTick": 3385,
+   "floorTick": 3685,
+   "roofTick": 3997
+  },
+  {
+   "i": 5,
+   "note": "ship, +200 set 0.8 s after",
+   "x": 5715,
+   "portalTick": 4402,
+   "floorTick": 4702,
+   "roofTick": 5014
+  },
+  {
+   "i": 6,
+   "note": "ship, zoom 0.55 set before",
+   "x": 7035,
+   "portalTick": 5419,
+   "floorTick": 5719,
+   "roofTick": 6031
+  },
+  {
+   "i": 7,
+   "note": "ball, -53 easing across the portal",
+   "x": 8355,
+   "portalTick": 6436,
+   "floorTick": 6736,
+   "roofTick": 7048
+  },
+  {
+   "i": 8,
+   "note": "ball, control",
+   "x": 9675,
+   "portalTick": 7452,
+   "floorTick": 7752,
+   "roofTick": 8064
+  }
+ ],
+ "watch": {
+  "groups": [],
+  "every": 8,
+  "shots": [
+   635,
+   947,
+   1652,
+   1964,
+   2669,
+   2981,
+   3685,
+   3997,
+   4702,
+   5014,
+   5719,
+   6031,
+   6736,
+   7048,
+   7752,
+   8064
+  ],
+  "half": true
+ }
+}

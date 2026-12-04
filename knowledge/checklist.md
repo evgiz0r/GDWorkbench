@@ -540,7 +540,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   " -- Made by Claude (and some humans)", ~150 characters at most. Notes (beats, dB, song ids,
   versions) go in the spec's `"notes"`. make.js stops over 180 and warns over 150 or on note-like text.
 - [ ] **No link in a description**: GD shows it as *** (Evgeni 2026-12-01, BoringAuto GDWB online). The repo goes out as
-  the words "GitHub: evgiz0r GDWorkbench" (tools/signature.js `plainLink`); `linkish()` asserted by tests/release_desc.js.
+  the words "Site: evgiz0r github io GDWorkbench" (the welcome site, 2026-12-04; a github.com link stays "GitHub: evgiz0r GDWorkbench") (tools/signature.js `plainLink`); `linkish()` asserted by tests/release_desc.js.
 - [ ] **The level ends right after the last input**: the sign ~3 blocks after the last gameplay object, the
   level over ~5 blocks after the sign (make.js clips scenery and triggers past it: GD ends a level at its
   furthest object). ~1.5 s from the last input to the end; official median 0.8 s, rated community 0.9 s.
