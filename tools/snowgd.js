@@ -433,9 +433,9 @@ function build(file, o = {}) {
     const run = LN.runs.find(q => Math.floor(xk / B) <= q.c1 && Math.floor(xk / B) >= q.c0) || LN.runs[LN.runs.length - 1];
     const xf = at(tr0 + RT + JT + 0.35), lo = (run.f + 1) * B, hi = run.r * B, sq = 15;
     for (let k = 0, y = lo + sq / 2; y < hi; y += sq, k++) for (const j of [0, 1]) D(211, xf + (j - 0.5) * sq, y, { ch: (k + j) % 2 ? ch.knob : ch.white, z: "B2", zo: 10, sx: sq / B, sy: sq / B });
-    // seen from above an arch across the run is edge-on, so: FINISH painted on the snow before the line, and a tall pole at each lane edge
+    // seen from above an arch across the run is edge-on, so: GG painted (Evgeni 2026-12-04: "instead of FINISH, lets do GG") on the snow before the line, and a tall pole at each lane edge
     // flying a chequered flag (straight up the screen, as every upright piece)
-    const word = K.text(xf - 95, (lo + hi) / 2, "FINISH", 1.3, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
+    const word = K.text(xf - 95, (lo + hi) / 2, "GG", 2.2, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
     const HA = 62; for (const y of [lo - 10, hi + 10]) { UP(211, xf, y, 0, HA / 2, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 5 / B, sy: HA / B }); D(497, xf + 4, y - 1, { ch: ch.shade, z: "B2", zo: 11, sx: 0.3, sy: 0.12 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) UP(211, xf, y, 4 + i * 6, HA - 4 - j * 6, { ch: (i + j) % 2 ? ch.knob : ch.white, z: "T1", zo: DZ(y, 3), sx: 6 / B, sy: 6 / B, groups: [wg0] }); }
     console.log(`ending: presses stop at ${tk.toFixed(2)} s (x ${Math.round(xk)}), ramp ${tr0.toFixed(2)} s, jump ${(tr0 + RT).toFixed(2)}-${(tr0 + RT + JT).toFixed(2)} s, finish ${c.tAt(xf).toFixed(2)} s, level ${t1.toFixed(2)} s`); }

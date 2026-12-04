@@ -763,7 +763,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - **Ending** (tools/snowgd.js `ending()`, on by default, `--no-ending` = off; Evgeni's sketch: "up a ramp, flips, land through a finish"):
   the presses stop right after the last hazard (40.54 s); an ending skier locked to his x only takes over, so nothing he presses shows
   or matters (sim: route, held, tapped all clear). It glides to the lane's middle, rides a snow wedge (ice-blue near face, red lip),
-  jumps with a full flip over its shadow, lands and skis over a chequered line with FINISH painted on the snow and a chequered flag pole
+  jumps with a full flip over its shadow, lands and skis over a chequered line with GG painted on the snow and a chequered flag pole
   at each lane edge (an arch across the run is edge-on from above). Level 43.9 s.
 - **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
   long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
