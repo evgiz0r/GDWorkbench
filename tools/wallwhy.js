@@ -1,0 +1,73 @@
+// node tools/wallwhy.js <n | c<id>> [...] [--json]   -- why a failed solve stops: the wall, from the saved raw solve
+//   (local/difficulty/NN.json or c<id>.json: its events die where the search's furthest state died).
+//   Prints the death (x, block, %, mode, gravity, why), the killer with its keys, what is near it, whether the killer is
+//   a MOVING object (a trigger targets one of its groups -- modelled or not), and every gameplay trigger kind before the
+//   death that the sim does NOT model (lib/physics.js readTriggers), with its count and first x. A wall with unmodelled
+//   triggers before it is a "model it first" wall (colour / alpha / pulse triggers are left out: they move no hitbox); a static killer with nothing unmodelled is a search or hitbox wall.
+//   Built 2026-12-03 for the Top 1 ladder (DIFFICULTY.md "The Top 1 ladder"): many 2018+ Top 1s die in their first 5%.
+//   Light: one replay of the saved events, no heavy slot.
+const fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), G = require("../lib/physics.js"), GD = require("../lib/gd.js"), O = require("../lib/objects.js");
+const { readGdlvl, unpack } = require("./io.js");
+// gameplay triggers lib/physics.js runs (readTriggers + the time warp)
+const MODELLED = new Set([901, 1049, 1268, 1346, 1616, 1347, 2067, 1912, 1817, 1811, 3604, 1815, 1935, 1594]);
+// triggers that can change what the player meets (hitboxes, the player, the flow); camera / colour / sound ones left out
+const GAMEPLAY = { 1814: "follow player y", 1595: "touch", 1611: "count", 1812: "on death", 1932: "player control",
+  2899: "options", 3006: "area move", 3007: "area rotate", 3008: "area scale", 3009: "area fade", 3010: "area tint",
+  3011: "edit area move", 3012: "edit area rotate", 3013: "edit area scale", 3014: "edit area fade", 3015: "edit area tint",
+  3016: "advanced follow", 3660: "edit advanced follow", 3661: "re-target advanced follow", 3022: "teleport trigger",
+  3600: "end", 3618: "reset", 3619: "item edit", 3620: "item compare", 3641: "persistent item", 3608: "sequence",
+  3614: "time", 3615: "time event", 3617: "time control", 2066: "gravity trigger", 3032: "keyframe", 3033: "keyframe anim",
+  1520: "shake", 3024: "area stop", 1934: "song", 2062: "camera edge", 2900: "rotate gameplay", 3029: "bg change",
+  3604: "event", 1913: "zoom", 1916: "static camera", 2901: "gameplay offset", 2903: "gradient", 3609: "ui", 3640: "collision state",
+  3643: "toggle block (2.2)", 3602: "sfx", 3606: "bg speed", 3612: "mg speed" };
+const CAMERA_ONLY = new Set([1520, 1934, 2062, 3029, 1913, 1916, 2903, 3609, 3602, 3606, 3612]);
+function levelText(n) {
+  if (/^c\d+$/.test(n)) return readGdlvl(path.join(ROOT, "local", "community", n.slice(1) + ".gdlvl")).levelStr;
+  const j = path.join(ROOT, "local", "official_" + String(n).padStart(2, "0") + ".json");
+  if (fs.existsSync(j)) return JSON.parse(fs.readFileSync(j, "utf8")).level;
+  return unpack(fs.readFileSync(path.join(require("./gdpaths.js").levelsDir(), n + ".txt"), "utf8"));
+}
+const groupsOf = o => String((o.props || {})["57"] || "").split(".").filter(Boolean).map(Number);
+function why(n) {
+  const L = GD.parseLevel(levelText(n)), W = G.makeWorld(L.objects, L.header);
+  const f = path.join(ROOT, "local", "difficulty", (/^c/.test(n) ? n : String(n).padStart(2, "0")) + ".json");
+  if (!fs.existsSync(f)) return { n, err: "no saved solve " + f };
+  const sol = JSON.parse(fs.readFileSync(f, "utf8")), r = G.run(W, sol.events || []), e = r.end;
+  const out = { n, ok: !!sol.ok, x: +e.x.toFixed(1), block: +(e.x / 30).toFixed(1), pct: +(100 * e.x / W.endX).toFixed(1), y: +e.y.toFixed(1),
+    mode: e.mode + (e.mini ? " mini" : "") + (e.dual ? " dual" : ""), grav: e.grav, why: r.why || (r.done ? "clears" : "alive at the end of the events"), tick: r.path.length };
+  const desc = o => { const i = O.objInfo(o.id) || {}; return { id: o.id, name: i.name || "?", kind: i.kind || "?", x: Math.round(o.x), y: Math.round(o.y), rot: o.rot || 0, keys: o.props || {} }; };
+  // which triggers target a group (key 51; 71 = the second group of some): modelled or not
+  const targets = new Map();
+  for (const o of L.objects) for (const k of ["51", "71"]) { const g = +((o.props || {})[k] || 0); if (!g) continue;
+    if (!targets.has(g)) targets.set(g, []); targets.get(g).push(o); }
+  const moving = o => { const ts = []; for (const g of groupsOf(o)) for (const t of targets.get(g) || []) if (MODELLED.has(t.id) || (GAMEPLAY[t.id] && !CAMERA_ONLY.has(t.id))) ts.push({ group: g, id: t.id, x: Math.round(t.x), modelled: MODELLED.has(t.id) }); return ts; };
+  if (r.killer) out.killer = { ...desc(r.killer), triggers: moving(r.killer).slice(0, 8) };
+  out.near = L.objects.filter(o => Math.abs(o.x - e.x) < 60 && Math.abs(o.y - e.y) < 60 && !/deco|trigger/.test((O.objInfo(o.id) || {}).kind || "deco"))
+    .slice(0, 12).map(o => ({ ...desc(o), moving: moving(o).length }));
+  const un = new Map(), mod = new Map();
+  for (const o of L.objects) { if (o.x > e.x + 300) continue;
+    const m = MODELLED.has(o.id) ? mod : GAMEPLAY[o.id] && !CAMERA_ONLY.has(o.id) ? un : null; if (!m) continue;
+    const c = m.get(o.id) || { id: o.id, name: GAMEPLAY[o.id] || (O.objInfo(o.id) || {}).name, n: 0, firstX: Math.round(o.x) }; c.n++; m.set(o.id, c); }
+  out.unmodelled = [...un.values()].sort((a, b) => a.firstX - b.firstX);
+  out.modelled = [...mod.values()].map(c => `${c.id} x${c.n}`).join(", ");
+  out.start = { mode: (L.header || {}).kA2, speed: (L.header || {}).kA4, mini: (L.header || {}).kA3, dual: (L.header || {}).kA8, grav: (L.header || {}).kA11 };
+  return out;
+}
+if (require.main === module) {
+  const args = process.argv.slice(2).filter(a => !a.startsWith("--")), json = process.argv.includes("--json");
+  if (!args.length) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
+  for (const a of args) {
+    const n = /^\d{4,}$/.test(a) ? "c" + a : a; let w;
+    try { w = why(n); } catch (err) { console.log(`== ${n}: ${err.message}`); continue; }
+    if (json) { console.log(JSON.stringify(w)); continue; }
+    if (w.err) { console.log(`== ${n}: ${w.err}`); continue; }
+    console.log(`== ${n}: ${w.ok ? "CLEARS" : "dies"} at x ${w.x} (block ${w.block}, ${w.pct}%), y ${w.y}, ${w.mode}, gravity ${w.grav}, why ${w.why}, tick ${w.tick}`);
+    if (w.killer) console.log(`   killer ${w.killer.id} ${w.killer.name} (${w.killer.kind}) at ${w.killer.x},${w.killer.y} rot ${w.killer.rot}  keys ${JSON.stringify(w.killer.keys).slice(0, 140)}` +
+      (w.killer.triggers.length ? `\n   MOVES: ${w.killer.triggers.map(t => `${t.id}${t.modelled ? "" : " (not modelled)"} on group ${t.group} at x ${t.x}`).join("; ")}` : "  (static)"));
+    for (const o of w.near) if (!w.killer || o.x !== w.killer.x || o.y !== w.killer.y || o.id !== w.killer.id) console.log(`   near ${o.id} ${o.name} (${o.kind}) at ${o.x},${o.y} rot ${o.rot}${o.moving ? " MOVING" : ""}`);
+    console.log(`   unmodelled before it: ${w.unmodelled.length ? w.unmodelled.map(c => `${c.id} ${c.name} x${c.n} (first x ${c.firstX})`).join(", ") : "none"}`);
+    console.log(`   modelled triggers before it: ${w.modelled || "none"}`);
+  }
+}
+module.exports = { why, MODELLED, GAMEPLAY };

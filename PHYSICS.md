@@ -1094,6 +1094,34 @@ did (Avernus, Acheron), none fewer; tests/tas_progress.js, mechanics, hold_dead,
 Still apart, not understood: Abyss of Darkness (a mini cube lands a tick earlier in the sim, then jumps on a held button),
 Amethyst (a spider teleport one tick later in the sim), Sakupen Circles step 1945 (0.5 unit in a ship).
 
+## Toggle orb, the fliers' cap window, red / black orbs (2026-12-03, decompile + probe runs)
+
+From GD 2.2081's decompile (local/src/GD-2.2081-Decompiled) while looking at the Top 1 walls:
+- **Toggle orb (1594)**: an orb (a press while touching it) that moves nothing; `activateCustomRing` ->
+  `toggleGroupTriggered(group 51, key 56)` = toggle the group on / off, and switching it ON also SPAWNS it; key 504 = spawn
+  only. The press is not spent on it (2.2 clears m_stateRingJump), so a cube on the ground still jumps. lib/physics.js
+  readTriggers kind "ring", useOrb act "toggle"; the solvers' keys carry what is on (`T.rings`). `node tests/toggle_orb.js`.
+  UNCHECKED in GD. (The collision trigger and instant count use the same call: activate also spawns; the sim's coll always
+  spawns, icount only toggles -- open.)
+- **The fliers' speed-cap exemption is cleared only INSIDE the caps** (updateJump: m_isAccelerating goes false only while
+  down < vy < up in the player's sense; the clamp runs only when it is false). The sim cleared it at up <= hi, so a flier
+  falling past the cap was clamped at once. MEASURED: Amethyst's probe run (attempt 1689), step 212: a spider that took a red
+  pad entered a UFO upside down at 6.64 and kept gaining (7.42 ten ticks on); with the fix the sim matches every tick and dies
+  on the game's step 294 (was 297). `GDLM_ACCELWIN=old` = the old rule. Checked with the red / black orb change below on
+  every probe log (`tools/probeagree.js --all`, 286 attempts): 126 end where the game did (was 125: Amethyst), none fewer.
+- **Red and black orbs set the exemption** (ringJump: RedJumpRing, the drop), as the red pad does; the other orbs do not
+  (the CAP_BOOST measurement above stands for the yellow orb). `GDLM_RINGACC=0` = none. knowledge/orb_modes.json refreshed:
+  red orb in a ship up 72 (was 48), black orb down 91 (was 27), in a UFO red up 63, black down 124.
+- **OPEN, measuring only: the landing jump's tick of grace** (`GDLM_LBGRACE=0` = none). Abyss of Darkness's probe run (1691):
+  a mini cube held from tick 60 lands on tick 149 with the release logged at 148; the game does NOT jump, the sim jumps (the
+  button was down the tick before the landing, "Landing buffer" above). With no grace the sim dies on the game's step 207
+  (was 254). Not switched yet: on all 286 probe logs it gains Abyss and loses none, tests/tas_progress.js is unchanged,
+  but tests/mechanics.js's "a press still down on the landing tick still jumps" (the GDLM 67 frames) fails, and one log is
+  thin evidence. Next: a lab station (cube held into a landing, released 0 / 1 / 2 ticks before it) in a probe run.
+- Also seen: Sakupen Circles (1692) step 1942: a gravity portal acts a tick earlier in the game (ship, vy halved at 1942, the
+  sim at 1943): the portal's box or the ship's, open. Firework (1690): an upside-down landing snaps to 255.000 in the game,
+  255.049 in the sim (no effect on the run).
+
 ## Stacked gravity portals of both colours: the last listed wins (2026-12-03, measured)
 
 The Hell origin has 15 spots with a yellow and a blue gravity portal stacked at one x, y. The probe run (Evgeni's OK,

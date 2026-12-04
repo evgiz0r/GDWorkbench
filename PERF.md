@@ -711,3 +711,14 @@ the rest goes round-robin to each 10-unit height, best ranked first. Heaven And 
 top, reached by climbing early: the ranked cut kept only low states and the solve stuck at 99.6%; with the spread it clears
 (`tools/sweepheights.js c167264 --from 24300 --fine`: the front's heights per column). Cloud bench (`tools/solvebench.js`,
 spread_off vs spread_on): 24 of 24 ok, every case 0.89-1.10x (most never reach the cap).
+
+## The orb skip solves capped (2026-12-04, layout stats thread)
+
+A generated piece's time went mostly to `orbClicks` (tools/sectiongen.js): each orb placed is proven needed by a full
+`layoutcheck` solve of the piece without it, and that solve also planned the natural route, slides, difficulty and windows,
+none of which the test reads. Profiled (one robot piece at extreme, 113 s): 70-75% of make time in those solves.
+- `layoutcheck.check(z)` takes `z.routeOnly` (return the solved route at once) and `z.deadline` (the coarse solver stops,
+  `{timeout: true}`); orbClicks passes both: 2.5 s a solve (`GDLM_ORB_SOLVE_MS`), the whole orb pass inside `GDLM_ORB_MS`
+  (6 s). A timed-out solve counts as "not proven needed": no orb there (the page's rule).
+- Robot extreme 113 s -> 6 s, robot hard ~11 -> 9 s, flappy 10.5 -> 6.7 s, staircase 9.4 -> 7.6 s (one seed each, cloud, 4 cores
+  shared with a sweep). Orbs per section before / after: GENERATOR_ISSUES.md "Layout stats".
