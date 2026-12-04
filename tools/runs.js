@@ -49,12 +49,16 @@ function attempts(series) {
   });
   const runs = [];
   let cur = null, last = null;
-  for (const s of series) {
+  for (let i = 0; i < series.length; i++) {
+    const s = series[i];
     if (s.pct === null) continue;
     if (cur && last !== null && s.pct < last - 0.8 && s.pct < 1.5) { runs.push(cur); cur = null; }
     // in play the bar only grows smoothly; a jump up is another screen (the level's menu page shows
     // the best %): the run ended there, and nothing counts until a bar starts again from 0
-    if (cur && last !== null && s.pct > last + 8) { runs.push(cur); cur = null; last = s.pct; continue; }
+    // but a level that teleports the player jumps its % in play too (HouseAdventure, 2026-12-04): if the bar keeps
+    // moving in the next second, the attempt goes on
+    const moving = () => { const n = series.slice(i + 1, i + 1 + FPS).filter(y => y.pct !== null).map(y => y.pct); return n.length > FPS / 2 && Math.max(...n) - Math.min(...n) > 0.5; };
+    if (cur && last !== null && s.pct > last + 8 && !moving()) { runs.push(cur); cur = null; last = s.pct; continue; }
     if (!cur && s.pct >= 1.5) { last = s.pct; continue; }
     if (!cur && s.pct < 1.5) cur = { start: s.t, end: s.t, pct: s.pct, low: s.pct, mode: s.bar };
     // the start is the LAST frame the bar sat at its lowest before rising: a menu page or another window can read
