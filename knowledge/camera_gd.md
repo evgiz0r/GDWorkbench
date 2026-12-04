@@ -78,5 +78,17 @@ TV-jump lift in tools/tvscene.js) was still easing in, with a zoom to 1.5. Readi
 from the camera, offset included, while the portal's band glide runs; the sim's band ignores the camera. The ball room
 (ball portal x 14205, a -53 offset + zoom 0.75 easing in from x 14170) is the same case, and sits low in GD.
 **Lab: `tools/bandlab.js`** (GDLM band lab, 8 stations: offsets set before / easing across / set after the portal, a zoom,
-ball; hands-off = the floor, held = the roof). Until it has run: no camera offset or zoom change in the 0.6 s round a
-flying / ball portal.
+ball; hands-off = the floor, held = the roof).
+
+**Run 1 (2026-12-04, from file, cleared, 8640 ticks; log knowledge/labs/band_lab_20261204.jsonl):** floor / roof (sim y):
+control 0 / 300; +200 set before 200 / 500; +200 easing across the portal: the floor carried the falling ship up at the
+offset's pace, ending 200 / 500 as the camera settled; -130 before: 0 / 300 (the floor stops at the ground); +200 set 0.8 s
+AFTER the portal: 0 then 200 / 500 (the band follows a later offset); zoom 0.55 before: floor 0, roof over 489 (the held ship
+still climbing: not measured how far); ball with -53 easing: 0 / 240; ball control 0 / 240.
+**Rule (lib/physics.js offsetBand, `GDLM_OFFSETBAND=off` = old):** a flying / ball band = the portal's band moved by the
+camera offset's y as it is at each moment (eased as the trigger eases), its floor never under the ground; its height
+H / zoom (the zoom part a GUESS from station 6: 300 / 0.55 = 545 > 489). With it the sim replays the whole lab run within 6
+units (was off by 270). Open: a negative offset on a band above the ground; the zoom's height measured; the portal's own band
+glide (HouseAdventure's TV floor rose slower than the offset). **Check: `tools/bandcam.js`** (rules.js "band camera": LIFT =
+the floor carried up, TALL = a zoom opening the roof over a route with no block over it). Design: a flying section keeps its
+camera offset at 0 or under, and a zoomed-out one puts real (hidden) blocks on its roof.
