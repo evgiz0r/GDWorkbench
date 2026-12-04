@@ -23,6 +23,10 @@ const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112]
 
 function build(file, o = {}) {
   const R = readGdlvl(file), lv = R.level;
+  // one fixed zoom for the whole level (Evgeni 2026-12-04: "the player is still pulsing ... my body gets bigger and smaller a bit"): the base
+  // level's own zoom triggers (1913: to 1.0 at the start and the wave, 0.77 at the ship) zoomed the view and him in and out over 0.5 s;
+  // only S3.ZOOM_GD (set below) stays. Its camera offsets (1916) go too, since the static camera chain holds the view.
+  { const n = lv.objects.length; lv.objects = lv.objects.filter(ob => ob.id !== 1913 && ob.id !== 1916); if (lv.objects.length < n) console.log("camera: " + (n - lv.objects.length) + " zoom / offset triggers of the base level dropped"); }
   // no empty stretch after the play (Evgeni 2026-12-04: "lets just remove all the empty stuff after the play"): the lane past the
   // last hazard / orb / portal goes, a short run-out (TAIL units, ~1 s) kept for the end; --no-trim keeps it all
   let lastPlay = null;
@@ -380,9 +384,11 @@ function build(file, o = {}) {
     const HA = 62; for (const y of [lo - 10, hi + 10]) { UP(211, xf, y, 0, HA / 2, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 5 / B, sy: HA / B }); D(497, xf + 4, y - 1, { ch: ch.shade, z: "B2", zo: 11, sx: 0.3, sy: 0.12 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) UP(211, xf, y, 4 + i * 6, HA - 4 - j * 6, { ch: (i + j) % 2 ? ch.knob : ch.white, z: "T1", zo: DZ(y, 3), sx: 6 / B, sy: 6 / B, groups: [wg0] }); }
     console.log(`ending: presses stop at ${tk.toFixed(2)} s (x ${Math.round(xk)}), ramp ${tr0.toFixed(2)} s, jump ${(tr0 + RT).toFixed(2)}-${(tr0 + RT + JT).toFixed(2)} s, finish ${c.tAt(xf).toFixed(2)} s, level ${t1.toFixed(2)} s`); }
-  // jacket by gravity, as he plays: GD's events gravity inverted (10) / restored (11) spawn a colour change (not the planned route's flips)
-  const jUp = c.group(), jDn = c.group(); out.push(spT(K.colour(-20, ch.blue, COL.yellow, 0.1), jUp), spT(K.colour(-20, ch.blue, COL.blue, 0.1), jDn));
-  out.push(K.trig(3604, x0 - 15, { 430: "10", 51: String(jUp) }), K.trig(3604, x0 - 15, { 430: "11", 51: String(jDn) }));
+  // the jacket's colour changes only at the gravity portals (Evgeni 2026-12-04: "the player is still pulsing": GD's gravity events swapped
+  // it on every flip, and in the ball every click is a flip, so it flashed blue / yellow with each press). Portals sit where they are,
+  // so the colour triggers go at their x.
+  { const gp = new Map(); for (const ob of lv.objects) if (ob.id === 10 || ob.id === 11) gp.set(Math.round(ob.x), ob.id);
+    for (const [x, id] of [...gp].sort((a, b) => a[0] - b[0])) out.push(K.colour(x, ch.blue, id === 11 ? COL.yellow : COL.blue, 0.3)); }
   // the camera, as the editor's: tilted from the first frame and held on the lane's middle (GD's own camera follows the
   // flying band and lurches; a chain of static cameras 1914, one every 0.5 s, eases along the smoothed lane middle instead).
   // GD parks the first attempt's camera ~0.8 s, so the tilt fires at the start and again at 0.85 s, and a white cover
