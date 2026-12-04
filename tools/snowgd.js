@@ -294,6 +294,12 @@ function build(file, o = {}) {
       out.push(K.move(xs0, g, lx - w.x, ly - w.y, T, 0), K.move(xs0, g, ux, uy, T / 2, 3), K.move(xMid, g, dx, dy, T / 2, 2));
       out.push(K.rotate(xs0, g, 720, T, { centre: cg, ease: 0 })); }
     console.log("flowers: " + n + " thrown"); }
+  // trees behind the far crowd (lib/snow3d.js trees / treeParts: the editor draws the same), still, their shadow flat on the snow
+  { const tr = S3.trees(LN, gates); let n = 0;
+    for (const w of tr) for (const q of S3.treeParts(w.kind, w.v, w.s)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+      if (q.c === "shadow") { D(497, w.x + q.x, w.y + q.y, { ch: chq, z: "B2", zo: 6, sx: q.w / 50, sy: q.h / 50 }); n++; continue; }
+      UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }); n++; }
+    console.log("trees: " + tr.length + " (" + Object.entries(tr.reduce((a, w) => (a[w.kind] = (a[w.kind] || 0) + 1, a), {})).map(e => e.join(" ")).join(", ") + "), " + n + " objects"); }
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
   const flora = S3.flora(LN, gates, S3.occOf(GD, lv)); let floraN = 0;
   // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen

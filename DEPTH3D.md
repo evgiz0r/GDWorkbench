@@ -800,3 +800,6 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   S3.bodyYaws); none in the cube. tools/skiersheet.js draws the views.
 - End sign: placed on the static camera's centre at its first frame (S3.camAt, x lead AHEAD) and turned with the camera tilt, since
   GD keeps a camera-locked object's offset from the view centre; it was placed for GD's own camera and fell off this view.
+- Trees (Evgeni 2026-12-04: "some trees behined the people, with some veriaty"): S3.trees / treeParts, a loose row TREE_DY past the
+  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.1-1.7, still (no wind); 124 trees, 1434 objects,
+  the level at 39.6k objects (GD's 40k line: little room left for more deco).
