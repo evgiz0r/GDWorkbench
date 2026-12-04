@@ -290,15 +290,21 @@ function build(file, o = {}) {
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
   // the skis: ONE pair drawn along +x, turned by GD itself to the way he really moves (Evgeni 2026-12-04: the skis "dont turn on 1st
-  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). An Advanced
-  // Follow (3016) on Player 1 with Rotate Dir: follow lab 2 in GD (tools/followlab.js --v2, knowledge/gdkeys/advanced_follow.md) put the
-  // group on the player (1 unit) and its heading on his motion over the last 6 ticks, median 0 deg in cube / ball / wave / ship, p90 <= 9.
-  // No 901 lock beside it: the follower does the positioning. 367 (mode) froze the group in the lab: left out.
+  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). The PC's
+  // follow labs in GD (tools/followlab.js --v2 / --v3, knowledge/gdkeys/advanced_follow.md): an Advanced Follow (3016) on Player 1 with
+  // Rotate Dir points along his motion (median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him
+  // (a multi-piece ski collapsed into one bar). So: an invisible one-object follower F turns, the skis are locked to the player (901) and
+  // a rotate (1346) in Follow mode copies F's turns about the middle (lab 3: shape kept, 5-7 units from him). The copy keeps whatever
+  // F and the skis differed by when it fired, so it fires at 0.3 s on the level's straight opening run (F along +x, the skis drawn so).
   const skiG = { 0: c.group() }, segG = [], shipGs = [];
-  { const g = skiG[0];
+  { const g = skiG[0], fg = c.group(), mg = c.group();
     for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
     out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
-    out.push(K.trig(3016, x0 - 10, { 51: String(g), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })); }
+    out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
+    out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
+    out.push(K.trig(3016, x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
+    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
+    out.push(K.trig(1346, c.xAt(0.3), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
