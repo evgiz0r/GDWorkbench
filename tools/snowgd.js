@@ -307,6 +307,7 @@ function build(file, o = {}) {
     out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
     out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
     out.push(K.trig(3016, x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
+    out.push(K.alpha(x0 - 14, fg, 0, 0));   // F hidden by an alpha trigger too (Evgeni 2026-12-04: "a red ball on the floor where the jump in the end": key 35 on the object alone left it drawn)
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
     out.push(K.trig(1346, c.xAt(0.3), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
