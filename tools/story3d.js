@@ -133,8 +133,8 @@ for (const t of MINI.spikes) put("spike", t, 0);
 // deco about the view's centre, so the top-right corner is pushed out), so after the win the camera pulls back to 1 and the
 // sign comes in its usual place over the dark room, with the little screen still showing YOU WIN in the middle
 const END = +beatAt(MINI.to + 1.0).toFixed(3);       // the win, the pull back with the room lit again, the sign; ending on a beat
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panAt: ROOM.desk[0] - 0.2, panSecs: 1.6, end: END,
-  // round 25b (GD probe 2026-12-04, room raised 61): the monitor's top was cut until the pan at 60.6 s; the pan now starts at the desk
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panAt: ROOM.desk[0] - 0.8, panSecs: 2.0, end: END,
+  // round 25b (GD probe 2026-12-04, room raised 61): the monitor's top was cut until the pan at 60.6 s; the pan now starts at the desk; 25c (probe of 25b: still cut until ~60.4 s) 0.6 s earlier and 2 s long
   bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
   fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", +(SPK[SPK.length - 1] + 0.1 - GENIE.in).toFixed(2)], zoomOut: [+(SPK[SPK.length - 1] + 0.1).toFixed(3), 1, 0.9] };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end

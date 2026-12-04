@@ -594,7 +594,9 @@ function build(ctx, o) {
           // round 14 (Evgeni 2026-11-30, a screenshot of the end: "idk what that black thing under it"): the plates were single
           // 3000-unit objects; GD culls an object by its centre, so the two side plates (centres 1500 off) were never drawn and
           // the bottom one stood alone as a black block under the PC. Now tiles (D3.tiles, 84-unit pieces) round the monitor.
-          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF]));
+          // round 25c (GD probe 2026-12-04: a faint square grid over the picture at 64 s): the tiles overlapped 0.3, and at partial alpha
+          // each overlap is drawn twice -> dark seams while they fade in; they now butt with no overlap
+          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF], 0));
           // the whole PC stays (chin, neck, foot): the plates go round it
           const st = hole.stand, cy0 = R.y0 + m - st.chin, f0 = st.y - 3, f1 = st.y + 3;
           plate(R.x0 - BX, R.x0, f0 - BY, R.y1 + BY); plate(R.x1, R.x1 + BX, f0 - BY, R.y1 + BY); plate(R.x0, R.x1, R.y1, R.y1 + BY); plate(R.x0, R.x1, f0 - BY, f0);
