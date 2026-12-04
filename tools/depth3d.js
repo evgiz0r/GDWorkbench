@@ -374,7 +374,10 @@ function build(st, ctx, o = {}) {
   // rule 7: the stand-ins, each where the path is when the real player gets there
   const hz = (u, v, s) => [[u - s, v - s], [u + s, v - s], [u + s, v + s], [u - s, v + s]];
   const solids = st.real.filter(r => r.kind === "solid").map(r => r.o).sort((a, b) => a.x - b.x), runs = [];
-  for (const b of solids) { const last = runs[runs.length - 1], top = b.y + 15; if (last && b.x - last.x1 <= 31 && Math.abs(last.top - top) < 1) last.x1 = b.x; else runs.push({ x0: b.x, x1: b.x, top }); }
+  // a column of blocks (a loaf two high, round 22) is ONE box as high as its top block: boxes per row stacked on one base drew
+  // two loaves inside each other (Evgeni 2026-12-04: "the 3d is wrong. i see through things i shouldnt")
+  const colTop = new Map(); for (const b of solids) colTop.set(b.x, Math.max(colTop.get(b.x) || -1e9, b.y + 15));
+  for (const b of solids.filter(b => colTop.get(b.x) === b.y + 15 && !runs.some(r => b.x >= r.x0 && b.x <= r.x1 && Math.abs(r.top - b.y - 15) < 1))) { const last = runs[runs.length - 1], top = b.y + 15; if (last && b.x - last.x1 <= 31 && Math.abs(last.top - top) < 1) last.x1 = b.x; else runs.push({ x0: b.x, x1: b.x, top }); }
   // themed stand-ins (tools/depththeme.js; Evgeni: "all objects are part of the 'theme', no simple blocks or spikes")
   const TH = require("./depththeme.js").get(o.theme), tenv = { stw, Sw, C, poly, prism };
   // things that FALL onto the path (o.fall = { t, secs, from: [dv, dh], window: [a, b] }; Evgeni: "after the cat jumped the

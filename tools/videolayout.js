@@ -4,7 +4,7 @@
 //   look-only triggers stripped, so 80k-object story levels stay light); the video follows the player: ▶ play plays both, a
 //   scrub or a click on the path seeks the video to the same moment. Evgeni 2026-12-04: "can you add a similar to the snow games
 //   artifact here just for the house ( layout + video on top )" (the Snow Games editor: tools/snoweditor.js, a 3D view on top).
-// Default: HouseAdventure (levels/gdlm_90_cat_and_tv.gdlvl, video local/video/gdlm_90_cat_and_tv.mp4). Same db as the snow
+// Default: HouseAdventure (levels/gdlm_90_cat_and_tv.gdlvl, video local/video/gdlm_90_cat_and_tv.mp4, made with video.js --route --no-trail: no path line on top). Same db as the snow
 // editor: 💾 keep writes a NEW doc in "layouts", marks in "marks", unkept edits come back (one fixed work id per key).
 // Out: <dir>/index.html + lib/*.js + entry.js + video.mp4 + publish.json (the Artifact call). DEPTH3D.md "Round 21".
 "use strict";
