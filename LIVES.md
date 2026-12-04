@@ -447,3 +447,11 @@ just 1 game mode per floor"); towerlab `--mid` brings them back.
 TowerOfSkill v18 (2026-12-01): the ending is ~4 s after the last floor (Evgeni: "the ending is too long, just finish 3-4 seconds
 after last floor"): 42 columns, the trophy in by 0.8 s, its words and the signature side by side. The band roofs are dressed as
 whole rows (dressblock.dressRun); bareblocks GRID flags rows dressed block by block, and only pieces drawn IN FRONT count.
+
+## No shake on a respawn (2026-12-04)
+Evgeni on the tower: "can we make the respawn in the tower without the level shaking". A forward respawn teleport fires every
+x trigger it jumps over (GDLM 87), so the floor downbeat shakes (tools/towerdeco.js, 1520) all played at once on a respawn.
+`tools/lives.js add` now puts each x-fired shake in a group per checkpoint span, and tp_k toggles spans 1..k off at lane x 61,
+before its teleport at x 63+ (toggles reset each attempt, so a run from the start shakes as built; `--keep-shakes` = old way).
+`tools/lives.js noshake <level>` does it on a finished lives level (TowerOfSkill: 2 shakes, 2 spans). Not yet seen in GD; the sim
+does not model the teleport firing skipped triggers, so the check is in GD.

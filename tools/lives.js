@@ -1,6 +1,7 @@
 // node tools/lives.js add <level.gdlvl> [--lives 5] [--checkpoints auto | --every <s> | --at x1,x2 (units)] [--out <file>] [--name <in-game name>] [--route <events.json>] [--gain 1 [--gain-at x1,x2]] [--mid a,b,c (a checkpoint mid each span too)] [--respawn off | --respawn-pause 1.5] [--hud-relock] [--groups g0]
 // node tools/lives.js check <level.gdlvl> [--attempts 6] [--route] [--solve]   (--route: the level's own route from each checkpoint, seconds; --solve: a full solve each)
 // node tools/lives.js spots <level.gdlvl> [--every <s>]
+// node tools/lives.js noshake <level.gdlvl> [--out f]   (a finished lives level: no shakes replayed by a respawn teleport)
 //   Lives and checkpoints on ANY classic level (LIVES.md; lib/lives.js builds the GD 2.2 trigger logic):
 //   --gain N: N lives more at each checkpoint the player reaches on foot (the tower: 3 lives, +1 a floor); --respawn off: no
 //          slow-motion "-1 LIFE 3 2 1" (a level with its own countdown at each checkpoint, the tower's doors)
@@ -105,6 +106,41 @@ function pick(S, o) {
 
 const R = readGdlvl(file);
 if (/(^|,)kA2,[1-7]/.test(R.level.header)) { console.log("!! the level starts in another mode than cube: the start lane is not built for that yet"); process.exit(1); }
+// NO SHAKE ON A RESPAWN (Evgeni 2026-12-04: "can we make the respawn in the tower without the level shaking"): a forward
+// teleport FIRES the x triggers it jumps over (CONFIRMED, GDLM 87), so a respawn at checkpoint k played every shake (1520)
+// between the start and k at once. Each x-fired shake goes in a group per checkpoint span; tp_k switches spans 1..k off in the
+// lane before it teleports (x 61, the teleports sit at 63+; group toggles reset each attempt, so a run from the start shakes as
+// built). cps = [{x: checkpoint x, tp: its tp group}]. `add` does it (--keep-shakes = off); `noshake` on a finished lives level.
+function quietShakes(L, cps, x0) {
+  if (!cps.length) return 0;
+  cps = cps.slice().sort((a, b) => a.x - b.x);
+  const used = new Set(L.objects.flatMap(o => ["57", "51", "71"].flatMap(k => o.props && o.props[k] ? String(o.props[k]).split(".").map(Number) : [])));
+  const free = []; for (let g = 9999; g > 0 && free.length < cps.length; g--) if (!used.has(g)) free.push(g);
+  let n = 0;
+  for (const q of L.objects) { const p = q.props || (q.props = {});
+    if (q.id !== 1520 || p["62"] === "1" || q.x < (x0 || 0)) continue;
+    const j = cps.findIndex(c => q.x <= c.x); if (j < 0) continue;
+    p["57"] = p["57"] ? p["57"] + "." + free[j] : String(free[j]); n++; }
+  cps.forEach((c, k) => { for (let j = 0; j <= k; j++)
+    L.objects.push({ id: 1049, x: 61 + j * 0.1, y: 1500 + 30 * k, rot: 0, flipX: false, flipY: false, props: { 51: String(free[j]), 56: "0", 57: String(c.tp) } }); });
+  console.log(`respawn: ${n} shakes put in ${cps.length} checkpoint spans, switched off before each respawn teleport`);
+  return n;
+}
+// the checkpoints of a finished lives level: each lane teleport (2902 at x < LANE) -> its exit 2064 (x) and its tp group
+function cpsOf(L) {
+  const exits = new Map(L.objects.filter(o => o.id === 2064 && o.props && o.props["57"]).flatMap(o => String(o.props["57"]).split(".").map(g => [+g, o.x])));
+  const lane = L.objects.filter(o => o.id === 2902 && o.x < LV.LANE && o.props && o.props["57"]);
+  const cnt = {}; for (const o of lane) for (const g of String(o.props["57"]).split(".")) cnt[g] = (cnt[g] || 0) + 1;
+  return lane.map(o => ({ x: exits.get(+o.props["51"]), tp: +String(o.props["57"]).split(".").find(g => cnt[g] === 1) })).filter(c => c.x != null && c.tp);
+}
+if (cmd === "noshake") {
+  const R = readGdlvl(file), L = R.level;
+  if (L.objects.some(o => o.id === 1049 && o.x >= 61 && o.x < 62 && o.y >= 1500)) { console.log("already done"); process.exit(0); }
+  quietShakes(L, cpsOf(L), LV.LANE);
+  const out = opt("out", file); writeGdlvl(out, R.rec, L); console.log("wrote", out);
+  process.exit(0);
+}
+
 if (cmd === "spots" || cmd === "add") {
   const ev = routeOf(R);
   if (!ev) { console.log("no saved route: node tools/solutions.js " + file + " first"); process.exit(1); }
@@ -200,6 +236,7 @@ if (cmd === "spots" || cmd === "add") {
   const sys = LV.build({ ...chOpts, ...(opt("groups") ? { groups: +opt("groups") } : { minGroup: usedG + 1, usedGroups: usedSet }), lives: N, hudLockX, hudCamY, checkpoints: chosen.map(c => ({ x: c.x + dx, gain: gainAt ? (gainAt.some(g => Math.abs(g - c.x) < 200) ? undefined : 0) : undefined, floor: c.floor, body: c.body, accent: c.accent, markY: c.markY, y: c.y, mode: c.mode, sp: c.sp, grav: c.grav, cam: c.cam, camL: RLK ? RLK[chosen.indexOf(c) + 1].camY : undefined, v: c.v, songMs: (off + c.t) * 1000 })), startSpeed: GD.makeWorld([], L.header).startSpeed, endX, song: song || null, startSeek, hudRelock: RLK, camSnap: !!RLK && !args.includes("--hud-ui"), hudUI: args.includes("--hud-ui") ? (([a, b, rx, ry]) => ({ refX: +a || 2, refY: +b || 6, relX: rx === "1", relY: ry === "1" }))(String(opt("hud-ui-keys") || "2,6").split(",")) : undefined, hudFade: RLK ? 0 : undefined, hudIcon: hudFloors && opt("hud-faces") ? (i, cx, cy, r) => { const tiers = opt("hud-faces").split(","), f = i < 0 ? 0 : hudFloors.filter(d => d <= chosen[i].x + 200).length, c0 = +opt("hud-face-ch", 1240) + f * 3;
     return require("./diffface.js").face(tiers[Math.min(f, tiers.length - 1)], cx, cy, r || 10, { body: c0, dark: c0 + 1, white: c0 + 2 }, { z: "T4", zo: 63, ring: 1.2 }); } : undefined, hudY: opt("hud-y") ? +opt("hud-y") : undefined, hudZoom: opt("hud-zoom") ? +opt("hud-zoom") : undefined, hudCamOff: opt("hud-cam-off") ? +opt("hud-cam-off") : undefined, hudStack: args.includes("--hud-stack"), hudScale: opt("hud-scale") ? +opt("hud-scale") : undefined, hudOffX: opt("hud-off") ? +opt("hud-off") + dx : undefined, hudLabels: hudFloors ? { start: `FLOOR 1/${hudFloors.length + 1}`, at: chosen.map(c => `FLOOR ${1 + hudFloors.filter(d => d <= c.x + 200).length}/${hudFloors.length + 1}`) } : undefined, gain: +opt("gain", 0) || 0, respawn: opt("respawn") === "off" ? false : opt("respawn-pause") ? { pause: +opt("respawn-pause") } : undefined });
   L.objects.push(...sys.objects.map(o => Object.assign({ rot: 0, flipX: false, flipY: false }, o)));
+  if (!args.includes("--keep-shakes")) quietShakes(L, sys.marks.map(m => ({ x: m.x, tp: sys.groups.tp(m.k) })), dx);
   const out = opt("out", file.replace(/\.gdlvl$/, "_lives.gdlvl"));
   if (opt("name")) GD.setField(R.rec, "k2", "s", opt("name"));   // --name "GDLM 44 Hellgate lives": its own name in My Levels
   writeGdlvl(out, R.rec, L);

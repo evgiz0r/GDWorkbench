@@ -124,3 +124,5 @@ floors 630 units apart; lane ~800 objects; ending ~600.
   level and coming back, load time of a 70k-object level.
 - Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the tower number sign's look (levelsigns plate),
   the viewer's layout picker, per-room solutions in tools/solutions.js.
+
+- v2 lab in GD (2026-12-04): floor 1 picked from the first attempt; floor 2 never did. The lane had toggled the chain's spawn-only links off, and GD ignores a spawn into an off group. Fixed (links stay on); the sim models the rule now. v3 lab ready.

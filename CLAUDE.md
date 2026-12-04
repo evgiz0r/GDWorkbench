@@ -925,6 +925,10 @@ Confirmed:
 - A forward teleport (2902 -> 2064) FIRES the x-triggered triggers it jumps over (GDLM 87 run 2, 2026-11-29: a burst at
   c.x - 66 and a "show player" at x 75 fired on every respawn teleporting from x 63 to c.x). A backward one does not re-fire
   them (GDLM 85). The sim does not model it yet (open). LIVES.md "v7".
+- A trigger SPAWNED into a group a toggle switched off does nothing (GDLM 104 v2, 2026-12-04: a 1912 random's spawn-only
+  link in an off group never fired, so floor 2 never picked). lib/physics.js skips it since then. RANDOM_LAYOUTS.md.
+- A respawn teleport replays the shakes (1520) it jumps over (Evgeni, the tower: "the level shaking"): tools/lives.js add puts
+  them in a group per checkpoint span that tp_k switches off first (`lives.js noshake <level>` for a finished one). LIVES.md.
 - Group ids stop at 9999: a trigger aimed at a group past 9999 does nothing in GD (Hellgate lives v7, 2026-11-30: its HUD
   groups 10150+ never locked or hid). Allocate groups below 10000; `tools/machinery.js` flags any past 9999. LIVES.md "v8".
 - A camera lock (move 141 / 142) fired before ~0.8 s never engages on the FIRST attempt after entering a level (the camera is
