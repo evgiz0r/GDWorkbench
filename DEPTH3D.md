@@ -591,6 +591,8 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
 
+**In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
+
 Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
 and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
 together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
@@ -602,8 +604,25 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
 - The editor is THE layout player (LAYOUTPLAYER.md); the 3D view listens to its `draw` / `edit` / `check` events and redraws:
   the camera follows the player while it is in the editor's view, else the part he is looking at, so an edit shows at once.
 - The 3D view: ball / wave sections are seen from above (the editor's height = across the run, floor and roof rows = snow banks,
-  the hiker on skis turns smoothly toward the route, +-0.15 s smoothing, at most 360 deg/s); a ball after a cube and every other
+  the hiker on skis points along the movement: +-0.05 s window, up to 1440 deg/s, 2026-12-04); a ball after a cube and every other
   mode are side-on (height is height; roof spikes hang). Path green, dashed orange past an unsolved spot, red X where it dies.
+- The hiker is drawn 1.74x a block and stands taller (Evgeni 2026-12-04: "20% bigger, bit higher, we have room there"); the
+  📏 real size button (remembered per viewer) draws the player at its gameplay size instead: the hiker's skis one block long,
+  the side-view cube a full block ("an option so i see only the actual size of the gameplay").
+- The hiker's jacket shows the gravity, in the portals' colours: blue = normal, yellow = upside down (Evgeni 2026-12-04: "lets have
+  a blue and yellow shirts. according to our gravity"); the player's `draw` event carries `up` for it, also in 🎮 you play.
+- Every portal gate also lays a glowing strip of its colour on the snow under it: this camera sees a gate across the run edge-on,
+  so the thin frame alone vanished beside the path (Evgeni 2026-12-04: "the view is too thin of the portal ... too close to the
+  gameplay to be so unseen").
+- Top (sliding) sections have their own camera: the run goes DOWNHILL (tilt 0.62 rad, top to bottom) and shows about one GD
+  screen of run, 4 blocks back to 22 ahead (Evgeni 2026-12-04: "i want the sliding to be more from top to bottom i want to view
+  like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js). The top
+  camera makes the lane FILL the frame: the banks run edge to edge on a gentle downhill (tilt 0.36 rad), the lane 62% of the
+  height, the lane's middle through the screen centre (lower, 0.68, for the perspective) with the hiker left of it, the run drawn as far as the frame shows (his sketch, 2026-12-04: "no gaps between
+  gameplay and map"; an earlier fit that framed the whole lane with snow around it left the play small). 🖥 game screen shows the 3D view as a 16:9 screen (▶ play, Esc back); previews for him are taken that way.
+- A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
+  work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
+  layout, 2026-12-04), and 💾 keep saves silently (no comment to Claude).
 - Open: no deco / colours from the real level yet (a plain snow look); a section's view is chosen by mode, not by his say.
 - Round 3 (Evgeni 2026-12-03): fences grey, low and sparse (posts every 3 blocks, one mid wire: "really close to those red flags in
   color. greyish for the fence would be better"); the hiker 1.45x ("the players is a bit bigger, while the barriers are a bit smaller");
@@ -611,3 +630,37 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   slide tile (🧊, D block 1755) is a blue ice cushion (the wave slides it).
 - The start gate is a small hut over the lane the player starts on, with a sign above it showing a ball ("it looks like he sneaks
   on the side of the gate. make a smaller gate just in the bottom for him ... a textbox above it, with clear ball drawing").
+- Round 4 (Evgeni 2026-12-03): the 3D camera higher (TILT 0.17: "the path goes off screen bit too fast"); the start gate fixed
+  at the start (it rode the view's left edge: "the gate is stuck during gameplay"); seen from above, every portal is a small
+  gate like the start gate at its own place across the run, in its colour and named ("the gravity and the normal portals, in
+  the size of the first gate"); the ship flies across the run seen from above (x-y, the snow plane), the robot jumps in real
+  height (z) ("i wan the robot on the Z , and ship on the X Y"); a ship's along-run blocks are slide cushions (it slides block
+  faces by itself). Side-on sections have a track: a groomed lane with rails and a dashed centre line, the path drawn at the
+  player's feet on it and every hazard standing on it ("remember how we put a path in the house adventure ... the hazards
+  should be on there"). The track runs ON the blocks the path stands on, a strip per column at that block's top with a riser
+  between heights ("the track should go "on" the blocks not stay on the ground"); the player, the hazards (bold red spikes)
+  and the path are drawn over the see-through slabs, so nothing on a block top is hidden in the next block ("hazards should
+  be visible if they are on the top", "the robot is jumping wierd inside the blocks").
+- Every hazard has a glowing red ring on the ground under it; orbs are glowing poles of their colour (yellow, teal) with a ring
+  at the foot; portal gates are thin glowing outlines, mostly see-through, so they never hide the play (Evgeni 2026-12-04).
+- In a wave section the floor and roof edges glow red where they are blocks (touching them kills) and blue where a slide tile
+  lets the wave slide (Evgeni 2026-12-04).
+- The stripes end exactly on the field (per lane run, never over the banks); a crowd stands on the far bank only, just behind the
+  roof's fence (heights go up the screen, away from the lane, so no viewer covers the play): standing, sitting on a bench, holding a
+  sign, with a dog; cheering arms and signs bob every 0.25 s in two groups (GD: a move trigger per group). Shared code: lib/snow3d.js
+  `crowd` / `crowdParts`, built by tools/snowgd.js (Evgeni 2026-12-04: "some viewers cheering ... without obstructing the gameplay").
+- Next: fit the gameplay to Race around the World's beats; check the zoom framing in GD.
+- 0.5x and zoomed out (Evgeni 2026-12-04: "zooming a bit more out making the field bigger, us smaller. and playing on 0.5speed"):
+  his 12:23 layout at start speed 0.5x (header kA4 1) with the route re-planned by place (`tools/respeed.js`: 2 repairs, 26 s);
+  GD zoom 0.75 (lib/snow3d.js ZOOM_GD; whether GD's static camera keeps its aim centred at that zoom is unchecked), skier 0.8;
+  song Race around the World (Waterflame, NG 110798, CC BY-NC-SA) from 0 s (`snowgd.js --song 110798`, started 0.026 s in: lib/snow3d.js SONG_AT puts every input on its beat, `tools/snowbeats.js` checks), not fitted to
+  its beats yet.
+
+**Snow Games skier and scenery (2026-12-04, Evgeni: "for every movement, we want the skates to match the pattern on the game"; "our player ...
+face ... no eyes popping on top of the head"; "the current game mode on our shirt"; "some grass some flowers").** The skis are no longer
+the planned route's rotate chain: five pre-turned pairs (lib/snow3d.js `SKI_ANGLES`), one shown, picked by GD's event triggers (3604) on what
+the player does (`skiMap`: ball gravity 10 / 11 -> +-45, landings -> flat; wave push / release 21 / 22; ship boost 16 / 17, landings;
+swapped upside down), per stretch between mode / gravity changes (`skiSegments`, toggled on / off), a 0.1 s cross-fade (`SKI_FADE`).
+UNCHECKED in GD: that toggled-off spawn groups ignore events and that these event ids fire as named. The body is `skierParts()` (a profile
+looking down the run: goggles, nose, mouth only on that side), the chest badge `iconParts(mode)`, the crowd has faces / scarves / hats,
+`flora()` puts grass, flowers and stones outside the fences; the editor and tools/snowgd.js draw the same lists.

@@ -63,6 +63,21 @@ check(LP.core.describe(GD, P0, P0.run.deaths[0].x, P0.run.deaths[0].y, 30).some(
   check(!sr.events && sr.none && sr.dieAt && sr.dieAt.x < 20 * 30 + 30, `solveWhy: a closed layout is proved closed (dies by column ${sr.dieAt && Math.floor(sr.dieAt.x / 30)})`);
   const far = sr.trail && LP.core.prepare(GD, { header: lvl.header, objects: wall }, sr.trail).run;
   check(far && far.deaths.length && Math.abs(far.deaths[0].x - sr.dieAt.x) < 31, `solveWhy: a closed layout still gives its furthest run (${sr.trail && sr.trail.length} events, replayed to x ${far && far.deaths[0] && Math.round(far.deaths[0].x)})`); }
+// 🧭 after an edit late in the level keeps the plan before it (Evgeni 2026-12-03: "it always resolves from the start even if i
+// changed nothing in the first 30 sec"): a spike on the path near its end, solveKeep -> the same presses up to a bit before the first spot it dies
+{ const K = require("../levels/snow_games_sketch.kept.json"), e0 = K, Lk = GD.parseLevel(e0.level), ev0 = e0.events;
+  const R0 = LP.core.prepare(GD, Lk, ev0).run, i = Math.floor(R0.xs.length * 0.85), sx = Math.floor(R0.xs[i] / 30) * 30 + 15, sy = Math.floor(R0.ys[i] / 30) * 30 + 15;
+  const L2 = { header: Lk.header, objects: Lk.objects.concat([{ id: 8, x: sx, y: sy, rot: 0, flipX: false, flipY: false, props: {} }]) };
+  const t0 = Date.now(), r = LP.core.solveKeep(GD, L2, ev0, 8000), same = r.events && ev0.filter(e => e.tick < r.kept).every((e, j) => r.events[j].tick === e.tick && r.events[j].type === e.type);
+  const d0 = Math.min(R0.deaths.length ? R0.deaths[0].tick : 1e9, i);
+  check(r.events && r.kept >= d0 - 1920 && r.kept > 240 && same && LP.core.prepare(GD, L2, r.events).run.ok, `solveKeep: a late edit keeps the plan up to ${r.kept ? (r.kept / 240).toFixed(1) : "?"} s and solves the rest (${Date.now() - t0} ms)`); }
+// simplify: a zigzag through a slide corridor becomes holds (fewer presses, gets as far)
+{ const S = o => Object.assign({ rot: 0, flipX: false, flipY: false, props: {} }, o); let o = [S({ id: 660, x: 45, y: 75 })];
+  for (let c = 3; c < 40; c++) { o.push(S({ id: 1, x: c * 30 + 15, y: 15 })); o.push(S({ id: 1, x: c * 30 + 15, y: 165 })); }
+  for (let c = 3; c < 40; c++) { o = LP.core.place(GD, o, "dblock", c * 30 + 15, 15); o = LP.core.place(GD, o, "dblock", c * 30 + 15, 165); }
+  const zz = []; for (let k = 0; k < 40; k++) zz.push({ tick: 10 + k * 12, type: k % 2 ? "release" : "press" });
+  const L = { objects: o }, z0 = LP.core.prepare(GD, L, zz).run, e2 = LP.core.simplify(GD, L, zz, 3000), z1 = LP.core.prepare(GD, L, e2).run;
+  check(e2.length < zz.length / 2 && z1.deaths.length <= z0.deaths.length && (z1.deaths[0] ? z1.deaths[0].x : 1e9) >= (z0.deaths[0] ? z0.deaths[0].x : 1e9), `simplify: a zigzag in a slide corridor -> ${e2.length} inputs (was ${zz.length}), as far`); }
 (async () => {
   const gl = fs.readFileSync(path.join(__dirname, "..", "levels", "gdlm_44_hellgate.gdlvl"), "utf8"), d = await LP.core.decodeGdlvl(GD, gl);
   check(d.name === "GDLM 44 hellgate" && GD.parseLevel(d.level).objects.length > 100, "a .gdlvl decodes");

@@ -16,8 +16,8 @@ button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid va
 button:disabled{opacity:.5}
 .ds{color:var(--dim);font-size:12px}
 .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;padding:8px 16px 10px}
-.stage{min-height:0;display:grid;grid-template-rows:minmax(140px,42%) minmax(0,1fr);gap:6px}
-.v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#cfe3f6}
+.stage{min-height:0;display:grid;grid-template-rows:minmax(200px,56%) minmax(0,1fr);gap:6px}
+.v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#0e1726}
 .v3 canvas{display:block;width:100%;height:100%}
 .v3.folded{display:none}.stage.no3d{grid-template-rows:minmax(0,1fr)}
 #lpView{min-height:0;height:100%}
@@ -29,8 +29,9 @@ button:disabled{opacity:.5}
 @media (max-width:800px){.top{padding:6px 10px;padding-right:150px}.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:6px 10px}.side{max-height:30vh}}
 </style>
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
-  <button id="sn3d" title="show / hide the 3D view">🧊 3D</button>
-  <button id="snKeep" disabled title="saves this layout as a NEW kept version (db collection layouts) and tells Claude; older versions stay">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
+  <button id="sn3d" title="show / hide the GD view">🧊 GD view</button>
+  <button id="snSong" title="the level's song, played with the run (pick the mp3 once: it is kept on this page, never in git)">🎵 song</button><input type="file" id="snSongF" accept="audio/*" hidden><span class="ds" id="snSongSt"></span>
+  <button id="snKeep" disabled title="saves this layout as a NEW kept version; older versions stay. Nothing is sent to Claude">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
 <div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
     <div class="band" data-fold="sn-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks</h2><div class="bd">
@@ -40,7 +41,8 @@ button:disabled{opacity:.5}
       <p>Tools under the layout: ✋ move, 📍 mark, block / spike / orb / pad / 🌀 portal paint cells, 🧽 erase. Right drag pans with any tool. Esc goes back to ✋ move.</p>
       <p>Every edit re-checks the path. 🧭 finds a path when you ask; "auto" is off. ↶ undo. Your edits stay when the page reloads.</p>
       <p>💾 keep saves a new version for Claude; it never overwrites an older one.</p>
-      <p>In the 3D view, the ball part is seen from above: the editor's height is across the run, and the hiker turns toward where he rolls.</p></div></div>
+      <p>🎵 add song: pick the level's mp3 once (Race around the World); it is kept on this page and plays with ▶. Click to turn it on / off; right click to pick another file.</p>
+      <p>The view on top is the GD window as the level shows it: 16:9, the camera tilted a little and held on the lane, the skier at its real size. It is drawn from the same code that builds the GD level (tools/snowgd.js), so what you see here is what GD shows.</p></div></div>
   </div></div>
 <!--LP-LIBS-->
 <script>
@@ -59,7 +61,8 @@ button:disabled{opacity:.5}
   const LP = window.LayoutPlayer.mount($("lpView"), { key: "snoweditor", marks: "marks" });
   window.LP = LP; LP.bindList($("lpMarks"));
   // the 3D view of the same layout
-  const V3 = window.Snow3D.view($("sn3")); window.V3 = V3; let LVL = null, lastF = { t: 0 };
+  const V3 = window.Snow3D.gdView($("sn3"));   // the GD window as the level shows it (Evgeni 2026-12-04: "lets change the view to match. lets have the real size of the window already, not stretched")
+  window.V3 = V3; let LVL = null, lastF = { t: 0 };
   const parse = () => { const s = LP.levelString(); LVL = s ? window.GD.parseLevel(s) : null; };
   function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, lastF); } catch (e) { console.error(e); } }
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
@@ -76,7 +79,7 @@ button:disabled{opacity:.5}
     docs.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const d = docs[0]; if (d && (!E0.at || String(d.at) >= String(E0.at))) base = { name: E0.name, file: d.file || E0.file, level: d.level, events: d.events || E0.events, at: d.at, keptId: d.id };
     $("snSrc").textContent = base.keptId ? `kept ${hm(base.at)}` : (base.at ? `your edit of ${hm(base.at)}` : "as built");
-    await LP.load(Object.assign({ workId: E0.workId || "snow" }, base));   // a new bundled base (his work folded in) gets a new work id, so an older work doc never lands on it
+    await LP.load(Object.assign({ workId: "snow", workSince: base.keptId ? base.at : null }, base));   // ONE work id forever: a build that brought its own id (the bundled kept file's "snow-ballstart") once opened his 3-hour-old work over his newest layout on a republish (2026-12-04, "you reset my layout"); a work doc older than the base is skipped by the player instead
     if (LP.state.edited) { $("snKeep").disabled = false; $("snKeepSt").textContent = "your edits are back, not kept yet"; }
     parse(); redraw(); }
   $("lpSend").onclick = async () => { $("lpSendSt").textContent = "sending…"; $("lpSendSt").textContent = await LP.sendMarks(""); };
@@ -85,7 +88,23 @@ button:disabled{opacity:.5}
     const doc = { name: base.name, file: base.file || "", level: lv, events: st.events || [], at: new Date().toISOString(), ok: !!(st.run && st.run.ok), unsolved: st.run ? st.run.deaths.length : null };
     try { await DB.collection("layouts").doc(id).set(JSON.parse(JSON.stringify(doc))); } catch (x) { $("snKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
     base = Object.assign({}, base, { level: lv, at: doc.at, keptId: id }); $("snSrc").textContent = `kept ${hm(doc.at)}`;
-    $("snKeepSt").textContent = await LP.sendMarks(`✏ Snow Games editor: layout kept in db collection "layouts", doc ${id} (${doc.ok ? "the path clears" : doc.unsolved + " unsolved spot(s)"})`); };
+    $("snKeepSt").textContent = "kept ✓ " + hm(doc.at); };   // saved only, nothing sent to Claude (Evgeni 2026-12-04: "i keep pressing kept i dont even understand why it sends something to you"); Claude reads the newest doc of "layouts"
+  // the song (Evgeni 2026-12-04: "can i have the song in here as well"): his mp3 picked once, kept as this page's asset (db song/current
+  // holds its url), played with the run: started at the playhead on ▶, kept within 0.15 s of it while playing, paused on ⏸
+  const AU = new Audio(); AU.preload = "auto"; let songOn = ls("snoweditor:song", true), songOff = 0, playingNow = false;
+  const songUI = () => { $("snSong").classList.toggle("on", !!AU.src && songOn); $("snSong").textContent = AU.src ? (songOn ? "🎵 song on" : "🔇 song off") : "🎵 add song"; };
+  const syncSong = () => { if (!AU.src || !songOn || !playingNow) { if (!AU.paused) AU.pause(); return; } const want = (lastF.t || 0) + songOff;
+    if (Math.abs(AU.currentTime - want) > 0.15) AU.currentTime = want; if (AU.paused) AU.play().catch(() => {}); };
+  LP.on("play", on => { playingNow = !!on; syncSong(); }); LP.on("draw", () => { if (playingNow) syncSong(); });
+  (async () => { const DB = await dbP; if (!DB) return; try { const d = await DB.collection("song").doc("current").get(); const v = d && d.exists !== false && d.data && d.data();
+    if (v && v.url) { AU.src = v.url; songOff = (window.Snow3D.SONG_AT || 0) + (+v.offset || 0); $("snSongSt").textContent = v.name || ""; } } catch (x) {} songUI(); })();
+  $("snSong").onclick = () => { if (!AU.src) { $("snSongF").click(); return; } songOn = !songOn; lss("snoweditor:song", songOn); songUI(); syncSong(); };
+  $("snSong").oncontextmenu = e => { e.preventDefault(); $("snSongF").click(); };
+  $("snSongF").onchange = async () => { const f = $("snSongF").files[0]; if (!f) return; AU.src = URL.createObjectURL(f); songOn = true; songUI(); $("snSongSt").textContent = "saving song…";
+    try { const A = window.claude && window.claude.use ? await window.claude.use("assets") : null, DB = await dbP; if (!A || !DB) { $("snSongSt").textContent = "plays now; not kept (no storage here)"; return; }
+      const r = await A.upload(f); await DB.collection("song").doc("current").set({ url: r.url, id: r.id, name: f.name, offset: 0, at: new Date().toISOString() });
+      $("snSongSt").textContent = f.name + " ✓ kept"; } catch (x) { $("snSongSt").textContent = "plays now; not kept: " + (x && (x.code || x.message) || x); } };
+  songUI();
   window.rfBeforeReload = async () => true;
   start();
 })();
