@@ -61,17 +61,17 @@ const kitchen = {
     }
     return out;
   },
-  box(env, base, hh, groups) {                 // a loaf of bread along the path: the crust, a rounder top, three cuts
+  box(env, base, hh, groups, zo = 0) {         // a loaf of bread along the path: the crust, a rounder top, three cuts
     const { stw, prism, poly, Sw } = env, c = chans(env), out = [], add = a => { for (const x of a) out.push(x); };
     const cu = base.reduce((s, q) => s + q[0], 0) / 4, cv = base.reduce((s, q) => s + q[1], 0) / 4;
     const inset = base.map(([a, b]) => [cu + (a - cu) * 0.82, cv + (b - cv) * 0.82]);
-    add(prism(stw, base, hh - 4, 0, c.crust, "T2", -6, groups));
-    add(prism(stw, inset, 4, hh - 4, c.crustTop, "T2", -5, groups));
+    add(prism(stw, base, hh - 4, 0, c.crust, "T2", -6 + zo, groups));
+    add(prism(stw, inset, 4, hh - 4, c.crustTop, "T2", -5 + zo, groups));
     // the cuts across the top, at a quarter, a half and three quarters along
     const [p0, p1, p2, p3] = inset;
     for (const f of [0.25, 0.5, 0.75]) { const L = (a, b) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
       const a = L(p0, p1), b = L(p3, p2), A = Sw(a[0], a[1], hh + 0.2), B = Sw(b[0], b[1], hh + 0.2);
-      add(poly([[A[0] - 1.2, A[1]], [A[0] + 1.2, A[1]], [B[0] + 1.2, B[1]], [B[0] - 1.2, B[1]]], c.score, "T2", -4, groups)); }
+      add(poly([[A[0] - 1.2, A[1]], [A[0] + 1.2, A[1]], [B[0] + 1.2, B[1]], [B[0] - 1.2, B[1]]], c.score, "T2", -4 + zo, groups)); }
     return out;
   },
   pad(env, u, v, h, groups) {                  // a kitchen sponge, yellow with its green scrub on top
