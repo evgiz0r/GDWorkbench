@@ -768,6 +768,9 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - **The skis follow his real motion (latest):** one pair drawn along +x on an Advanced Follow (3016) on Player 1 with Rotate Dir
   {138 1, 339 1, 340 -90, 298 50000, 316 1000}, no 901 lock and no 367 (froze the group). Found by the PC's follow lab 2 in GD
   (tools/followlab.js --v2, knowledge/gdkeys/advanced_follow.md: median 0 deg off his movement in cube / ball / wave / ship, p90 <= 9).
+  The follower moves each object of its group onto him (the ski check: one bar at his centre), so since lab 3 it is an invisible
+  one-object follower F; the skis are locked to him (901) and a 1346 in Follow mode (394 1, 401 F, 71 the middle) copies F's turns,
+  fired at 0.3 s on the straight opening run so F and the skis start at the same heading (lab 3's -82 deg offset came from firing early).
   Replaces the event-picked pre-turned pairs, which missed the first click and wall-slide landings ("the skis were turned where the ball
   was just sliding on the wall"). The editor still draws the planned route's angles.
 - No width change at all now ("our player still pulsing": every click cross-faded the body between widths); only the skis turn.
