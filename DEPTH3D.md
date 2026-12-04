@@ -551,6 +551,8 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
 
+**In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
+
 Evgeni 2026-12-03: "these all layouts everywhere communicating on changes is impossible and the viewer sux always switches levels
 and if i click on edit by mistake its just a mess and jumps ... we open a new view for the 3d sketch, with a proper layout editor
 together with the 3d view on top of it". Page `link:snoweditor`, built by `node tools/snoweditor.js [--level <gdlvl | kept.json>]`
