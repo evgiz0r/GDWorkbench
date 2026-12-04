@@ -3,6 +3,7 @@
 // doesnt get laggy"). GD pays per object a move / rotate trigger moves, on screen or not, so a group of thousands animated all level
 // long is the risk to watch; aim for every animated group under ~1000 objects (snowgd.js chunks its wind / crowd / flora groups).
 "use strict";
+const HIGH_OBJ = 40000;
 const { readGdlvl } = require("./io.js");
 function budget(level) { const g = new Map(), tc = {}, anim = new Set(), cols = new Map();
   for (const o of level.objects) { const pr = o.props || {}, s = pr["57"];
@@ -16,5 +17,8 @@ function budget(level) { const g = new Map(), tc = {}, anim = new Set(), cols = 
     movedObjects: moved.reduce((a, b) => a + b[1], 0), peak20: peak, peakAt: at }; }
 module.exports = { budget };
 if (require.main === module) for (const f of process.argv.slice(2)) { const b = budget(readGdlvl(f).level);
+  // over 40,000 objects GD shows a red "+" by the creator's name (HouseAdventure GDWB 93.5k has it, ThroughHell 39.9k does not; a guess
+  // from his list, 2026-12-04): keep a release level under HIGH_OBJ
+  if (b.objects > HIGH_OBJ) console.log(`!! ${f}: ${b.objects} objects, over ${HIGH_OBJ}: GD's high-object mark (likely)`);
   console.log(`${f}: ${b.objects} objects, triggers ${JSON.stringify(b.triggers)}, busiest 20 blocks ${b.peak20} (block ${b.peakAt}); ` +
     `${b.animated} animated groups carrying ${b.movedObjects} objects, biggest ${b.biggest.map(a => a[1]).join(" / ")}, over 1000: ${b.over1000}`); }
