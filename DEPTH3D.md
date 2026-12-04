@@ -574,7 +574,10 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   gameplay to be so unseen").
 - Top (sliding) sections have their own camera: the run goes DOWNHILL (tilt 0.62 rad, top to bottom) and shows about one GD
   screen of run, 4 blocks back to 22 ahead (Evgeni 2026-12-04: "i want the sliding to be more from top to bottom i want to view
-  like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js).
+  like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js). The top
+  camera FITS what a GD screen shows -- 5 blocks back, 14 ahead, the whole lane with its banks -- into whatever frame it has,
+  measuring the drawn (perspective) corners and rescaling, so nothing runs off a 16:9 screen ("i cant tell if its all offscren in
+  normal viwe"). 🖥 game screen shows the 3D view as a 16:9 screen (▶ play, Esc back); previews for him are taken that way.
 - A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
   work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
   layout, 2026-12-04), and 💾 keep saves silently (no comment to Claude).

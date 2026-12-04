@@ -20,6 +20,10 @@ button:disabled{opacity:.5}
 .v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#cfe3f6}
 .v3 canvas{display:block;width:100%;height:100%}
 .v3.folded{display:none}.stage.no3d{grid-template-rows:minmax(0,1fr)}
+/* 🖥 game screen: the 3D view in a 16:9 frame the size of a normal screen, controls in a bar above it (never on the view) */
+.v3.big{position:fixed;inset:0;z-index:50;border-radius:0;background:#0b0620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+.v3 .gsBar{display:none}.v3.big .gsBar{display:flex;gap:8px;align-items:center}
+.v3.big canvas{width:min(96vw,calc((100vh - 60px) * 16 / 9));height:auto;aspect-ratio:16/9;border-radius:8px;background:#cfe3f6}
 #lpView{min-height:0;height:100%}
 .side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .band{background:var(--pn);border-radius:10px;padding:2px 12px}
@@ -30,9 +34,10 @@ button:disabled{opacity:.5}
 </style>
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
   <button id="sn3d" title="show / hide the 3D view">🧊 3D</button>
+  <button id="snBig" title="the 3D view as a normal 16:9 game screen">🖥 game screen</button>
   <button id="snReal" title="draw the player at its real gameplay size (its 1-block hitbox) instead of the bigger picture">📏 real size</button>
   <button id="snKeep" disabled title="saves this layout as a NEW kept version; older versions stay. Nothing is sent to Claude">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
-<div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
+<div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><div class="gsBar"><button id="gsPlay">▶ play</button><button id="gsClose">✕ back to the editor</button><span class="ds">a 16:9 game screen · Space plays · Esc closes</span></div><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
     <div class="band" data-fold="sn-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks</h2><div class="bd">
       <div id="lpMarks"></div><p><button id="lpSend" title="sends every mark not sent yet">📨 send to Claude</button> <span class="ds" id="lpSendSt"></span></p></div></div>
@@ -57,6 +62,13 @@ button:disabled{opacity:.5}
   // 📏 real size (Evgeni 2026-12-04: "an option so i see only the actual size of the gameplay"): the hiker / cube at its hitbox size
   const showReal = () => $("snReal").classList.toggle("on", !!VIEW.real);
   $("snReal").onclick = () => { VIEW.real = !VIEW.real; saveView(); showReal(); redraw(); }; showReal();
+  // 🖥 game screen (Evgeni 2026-12-04: "i need to see how it will be in a normal screen")
+  const bigOn = () => $("snV3").classList.contains("big");
+  const setBig = on => { $("snV3").classList.toggle("big", on); $("snBig").classList.toggle("on", on); if (!on && LP.state.playing) LP.pause(); setTimeout(redraw, 30); };
+  $("snBig").onclick = () => { if (VIEW.no3d) { VIEW.no3d = false; saveView(); show3d(); } setBig(!bigOn()); };
+  $("gsClose").onclick = () => setBig(false);
+  $("gsPlay").onclick = () => { LP.state.playing ? LP.pause() : LP.play(); };
+  document.addEventListener("keydown", e => { if (!bigOn()) return; if (e.key === "Escape") setBig(false); else if (e.key === " ") { e.preventDefault(); e.stopPropagation(); $("gsPlay").click(); } }, true);
   $("sn3d").onclick = () => { VIEW.no3d = !VIEW.no3d; saveView(); show3d(); setTimeout(() => { LP.fit && LP.fit(); redraw(); }, 30); }; show3d();
 
   // the editor: ONE fixed work id, so an edit not kept yet comes back whatever version opens
@@ -69,6 +81,7 @@ button:disabled{opacity:.5}
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
   for (const k of ["load", "check", "edit", "discard", "solved"]) LP.on(k, () => { parse(); redraw(); });
   LP.on("edit", () => { $("snKeep").disabled = false; $("snKeepSt").textContent = "edited, not kept yet"; });
+  LP.on("play", on => { $("gsPlay").textContent = on ? "⏸ pause" : "▶ play"; });
   LP.on("discard", () => { $("snKeep").disabled = true; $("snKeepSt").textContent = ""; });
   new ResizeObserver(() => redraw()).observe($("snV3"));
 
