@@ -801,5 +801,6 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - End sign: placed on the static camera's centre at its first frame (S3.camAt, x lead AHEAD) and turned with the camera tilt, since
   GD keeps a camera-locked object's offset from the view centre; it was placed for GD's own camera and fell off this view.
 - Trees (Evgeni 2026-12-04: "some trees behined the people, with some veriaty"): S3.trees / treeParts, a loose row TREE_DY past the
-  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.1-1.7, still (no wind); 124 trees, 1434 objects,
+  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.8-2.6, TREE_DY 78 behind the crowd (his "more on the back, and bigger"), still (no wind); 124 trees, 1434 objects,
   the level at 39.6k objects (GD's 40k line: little room left for more deco).
+- Nothing white on the snow (Evgeni 2026-12-04: "some people have white stuff which are hidden in the snow"): sign boards cream in a dark frame (signFr), the white hat yellow, white petals blue, birch bark cream; tests/snoweditor.js fails on any crowd / flora / tree colour within 10% of the snow's lightness unless it sits on another body.
