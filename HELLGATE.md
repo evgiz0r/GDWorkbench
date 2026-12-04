@@ -133,3 +133,24 @@ tower regen" --out levels/gdlm_102_tower_regen.gdlvl`). His 2026-12-02 marks are
 still open from them: reverse play in long sections (g063), flat 5-block corridor ends at joins (g064), no-click time across
 joins (JOIN_GAP_S 1.2 not holding: 1.6-4.3 s seen on 103b). After the relayout: nakedsurf, clickdensity, freeclick, judge,
 then reply on his phone-viewer marks thread. Tower 102 rebuilt 2026-12-03 (naked floor 0.97 s) is in the viewer.
+
+## 1-minute trial, GDLM 104 "Unstable" (2026-12-04, PRE-FIX, paused)
+
+Evgeni 2026-12-04: "lets start a 1 minute one first lets see how it goes. not too much cube", "more orbs/speeds/portals";
+then "lets wait for them [the generator fixes] before new layouts". Brief `briefs/104_unstable.types.json` (song 1214150
+"unstable" by mididucc, CC, 59.4 s; Harder, maxTier Insane; orbs 0.75 Y/B/O; one mode a section: cube, ball, 2x ship,
+robot, wave, 2x spider, ud ufo, ud 2x ship). Built on main 4427569, BEFORE the "Fix generator joins and difficulty targeting"
+thread landed: `typebuild --run --jobs 4` 29.1 min (eta.js said 18, range 9-26).
+
+What showed (the known issues):
+- **Tier miss**: asked harder / insane, sections solved alone at Easy (cube, ball, robot x2, wave, ufo), Normal (spider x2),
+  Hard (ships), Harder (drop ship) -- yet the joined level scores Demon (~6768 attempts): the difficulty sits in the joins
+  and fast flying, not in the sections.
+- **Sparse**: 83 presses in 60 s; ball 2 presses in 2.6 s, drop ship 4 in 5 s.
+- **Orbs**: only 7 placed (3 Y, 3 B, 1 red) at orbs 0.75.
+- **Joins**: no grace at the ufo -> ship change (50 s); transitions sub-score 0; 4 unfair spots (marks at 99-100, switch 314).
+- **Free / lazy flying**: ufo hold and ship hold / release slides skip 3-4 presses (s8, s9, s10).
+- needs.js would-be patches 15 (slides 4, dead ends 4, floating spikes 3, portal flats 2, loose last clicks 2); judge Layout 2.7/10.
+
+Next: when the generator fix thread merges, rebuild this same brief (`node tools/typebuild.js briefs/104_unstable.types.json
+--run --jobs 4 --fresh`) and compare against these numbers.
