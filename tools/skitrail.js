@@ -25,7 +25,11 @@ const VARIANTS = {
   // index into GJ_ParticleSheet, frame particle_NN_001; texture 0 is a hard square, which read as dots), 720 a second so each overlaps
   // the next by most of its width (0.8 units apart at 576 u/s): one soft groove per ski. A line texture (32) would need "start rot is
   // dir", whose field is not known yet, so a round one.
-  tracks: { max: 1400, life: 1.9, lifeV: 0, rate: 720, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 0, spreadY: 0, size: 6, sizeV: 0, endSize: 6, fixed: true, rgb: [0.5, 0.6, 0.75], endRgb: [0.62, 0.7, 0.82], a: 0.55, endA: 0, pos: 1, skis: 2, tex: 25 },
+  // "we will make the markers more soft ... i dont like the hard grey. and can this trail be in lines instead of dots?" (Evgeni
+  // 2026-12-04, in GD): GD emits once per drawn frame, so at 576 u/s the particles land in clumps ~9.6 units apart (60 fps), which
+  // read as dots whatever the rate. A position spread along x (9 = +-5) scatters each frame's batch over the gap, so they join into
+  // one line per ski; lighter, closer to the snow, half the alpha.
+  tracks: { max: 1400, life: 1.9, lifeV: 0, rate: 720, angle: 180, angleV: 0, speed: 0, speedV: 0, spreadX: 5, spreadY: 0.4, size: 5, sizeV: 0, endSize: 5, fixed: true, rgb: [0.72, 0.79, 0.9], endRgb: [0.8, 0.85, 0.93], a: 0.4, endA: 0, pos: 1, skis: 2, tex: 25 },
 };
 function settings(v) { const f = new Array(72).fill(0);
   Object.assign(f, { 0: v.max, 1: -1, 2: v.life, 3: v.lifeV, 4: v.rate, 5: v.angle, 6: v.angleV, 7: v.speed, 8: v.speedV, 9: v.spreadX, 10: v.spreadY,
