@@ -124,9 +124,20 @@ function build(file, o = {}) {
     console.log("ski tracks: " + segs.length * 2 + " pieces in " + gs.size + " groups"); }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
   // the pennants wave (lib/snow3d.js WIND / windAngle: the editor shows the same): a rotate trigger per swing per wind group
-  const windG = S3.WIND.map(() => c.group()), T_END = (p.length - 1) / TPS + 2;
-  S3.WIND.forEach((w, g) => { let t = w.d, k = 0;   // +A, then -2A, +2A, ... (GD's rotate is relative); windAngle: GD's angle sign is clockwise
-    while (t < T_END) { const secs = k ? w.p : w.p / 2, d = k ? (k % 2 ? -2 : 2) * S3.WIND_A : S3.WIND_A; out.push(K.rotate(c.xAt(t), windG[g], -d, secs, { ease: 3 })); t += secs; k++; } });
+  // LAG (Evgeni 2026-12-04: "we need to make sure level doesnt get laggy"): GD pays for every object a move / rotate trigger moves, on
+  // screen or not, and the wind, flora, hops and cheers once moved ALL their copies in the level (2.5-3.9k objects a group, all level
+  // long). Now every animated group is split into CHW-wide chunks along x, and a chunk is animated only while the player is near it
+  // (from ANIM_PRE units before it to ANIM_POST after); each chunk's swing starts and ends at rest, so relative moves never drift.
+  const CHW = 1200, ANIM_PRE = 900, ANIM_POST = 600, T_END = (p.length - 1) / TPS + 2;
+  const tAtX = x => { let lo = 0, hi = p.length - 1; if (x <= p[0].x) return 0; if (x >= p[hi].x) return hi / TPS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m].x < x) lo = m; else hi = m; } return hi / TPS; };
+  const chunkOf = x => Math.floor(x / CHW), chunkWin = k => [tAtX(k * CHW - ANIM_PRE), tAtX((k + 1) * CHW + ANIM_POST)];
+  const chunked = n => { const m = new Map(); return (k, g) => { const key = k * n + g; if (!m.has(key)) m.set(key, c.group()); return m.get(key); }; };
+  const used = new Map(); const use = (name, k) => { if (!used.has(name)) used.set(name, new Set()); used.get(name).add(k); };
+  // a swinging chunk: +a over half a period, then -2a, +2a, ... full periods, and back to rest with a last half
+  const swing = (ta, tb, w, f) => { let t = Math.max(ta, 0) + w.d, k = 0; f(t, 1, w.p / 2); t += w.p / 2; k = 1;
+    while (t + w.p / 2 < tb) { f(t, k % 2 ? -2 : 2, w.p); t += w.p; k++; } f(t, k % 2 ? -1 : 1, w.p / 2); };
+  const windC = chunked(S3.WIND.length), windG = { length: S3.WIND.length };
+  const windOf = (x, g) => { const k = chunkOf(x); use("wind", k); return windC(k, g); };
   // hazard runs (Evgeni 2026-12-04: "for the series of spikes ( which is not a single ), we could make some other hazards. and connect
   // them ... something that doesnt hide the gameplay much, like the flags now"): spikes touching (8 ways) form a run; o.hazRun picks how a
   // run of 2+ is drawn -- "flags" (each its own flag pole), "rope" (poles, a rope between their tops, pennants only at the ends),
@@ -137,7 +148,11 @@ function build(file, o = {}) {
     D(211, (x0 + x1) / 2, (y0 + y1) / 2, Object.assign({ z: "T1", sx: L / B, rot: -Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI }, op)); };
   const flagPole = (x, y, pennant) => { D(497, x, y, { ch: ch.ring, z: "B2", zo: 5, sx: 0.52, sy: 0.26 }); D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.34, sy: 0.17 });   // a solid red ring, dark core: never white on the snow (Evgeni 2026-12-04)
     for (let k = 0; k < 5; k++) UP(211, x, y, 0, 3.5 + k * 7, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: DZ(y, 2), sx: 0.12, sy: 0.233 });   // a slim banded pole straight up the screen
-    if (pennant) { const wg = [windG[S3.windGroup(x)]]; UP(693, x, y, 9, 29.5, { ch: ch.flag, z: "T1", zo: DZ(y, 2), sx: 0.6, sy: 0.37, groups: wg }); UP(211, x, y, 6, 29.5, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.4, sy: 0.06, groups: wg }); }
+    if (pennant) { const wg = [windOf(x, S3.windGroup(x))];   // a pennant flush on the pole (Evgeni 2026-12-04: "the flag is wierdly attached to the pole"):
+      // two of GD's right triangles (693), their straight edge on the pole's side, meeting in a point 18 out; each turns about its own
+      // centre with the wind, so they stay together within ~0.7 unit at WIND_A
+      UP(693, x, y, 1.2 + 9, 29.5 + 2.75, { ch: ch.flag, z: "T1", zo: DZ(y, 1), sx: 0.6, sy: 5.5 / B, flipX: true, groups: wg });
+      UP(693, x, y, 1.2 + 9, 29.5 - 2.75, { ch: ch.flag, z: "T1", zo: DZ(y, 1), sx: 0.6, sy: 5.5 / B, flipX: true, flipY: true, groups: wg }); }
     UP(497, x, y, 0, 36, { ch: ch.knob, z: "T1", zo: DZ(y, 3), s: 0.1 }); };
   for (const [ob] of hz) { ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; }   // every spike faded out; its hitbox stays
   for (const run of runs) { const HS = run.style, P = run.pts;
@@ -147,19 +162,20 @@ function build(file, o = {}) {
       else if (HS === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
       else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
         // its shadow on the snow, a shaded foot, the red pad, a lit top rail, a white band with sponsor patches along it
-        D(211, (A.x + Bo.x) / 2 + 4, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, sy: 6 / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI });
-        // a board across the lane runs almost along the screen's up, so its face is seen edge on and it reads as lying on the snow (Evgeni
-        // 2026-12-04: "the orthogonal red fences seem like they are only on the floor"): give it thickness, a dark side face THICK units
-        // to the right with a lit cap on top, and a wider shadow
-        if (Math.abs(Bo.y - A.y) > 1.5 * Math.abs(Bo.x - A.x)) { const T = 7; D(211, (A.x + Bo.x) / 2 + 10, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: 14 / B, sy: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI + 90 });
-          for (let k = 0; k <= 4; k++) bar(A.x + T * k / 4, A.y, Bo.x + T * k / 4, Bo.y, 7.5, { ch: ch.boardDk, zo: zo - 1, sy: 15 / B });
-          for (let k = 0; k <= 4; k++) bar(A.x + T * k / 4, A.y, Bo.x + T * k / 4, Bo.y, 15, { ch: ch.boardLt, zo: zo - 1, sy: 2 / B }); }
-        bar(A.x, A.y, Bo.x, Bo.y, 7.5, { ch: ch.board, zo, sy: 13 / B }); bar(A.x, A.y, Bo.x, Bo.y, 2.5, { ch: ch.boardDk, zo: zo + 1, sy: 3 / B });
-        bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.boardLt, zo: zo + 1, sy: 2.5 / B }); bar(A.x, A.y, Bo.x, Bo.y, 8, { ch: ch.white, zo: zo + 1, sy: 3 / B });
+        D(211, (A.x + Bo.x) / 2 + 4, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, sy: (Math.abs(Bo.y - A.y) > 1.5 * Math.abs(Bo.x - A.x) ? 3 : 6) / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI });
+        // a board across the lane is an upright panel (Evgeni 2026-12-04, his sketch "how fences look now and how they should be"): its
+        // foot on the slanted ground line, its top the same line raised straight up, the posts its vertical sides -- not a slab lying on
+        // the snow. Built as thin strips along the line, one per unit of height, each as thick as the panel is wide there, so the stack
+        // fills the sheared panel (lib/snow3d.js draws the same polygon); bands by height: dark foot, red, white band, lit top rail
+        const L0 = Math.hypot(Bo.x - A.x, Bo.y - A.y) || 1, sinT = Math.abs(((Bo.x - A.x) * ZC + (Bo.y - A.y) * ZS) / L0);
+        if (Math.abs(Bo.y - A.y) > 1.5 * Math.abs(Bo.x - A.x)) { const H = S3.BOARD_H, th = Math.max(1.4, sinT * 1.25);
+          for (let h = 0.5; h < H; h += 1) bar(A.x, A.y, Bo.x, Bo.y, h + 0.5, { ch: h < 2.5 ? ch.boardDk : h >= H - 1.5 ? ch.boardLt : h >= 7 && h < 10 ? ch.white : ch.board, zo, sy: th / B }); }
+        else { bar(A.x, A.y, Bo.x, Bo.y, 7.5, { ch: ch.board, zo, sy: 13 / B }); bar(A.x, A.y, Bo.x, Bo.y, 2.5, { ch: ch.boardDk, zo: zo + 1, sy: 3 / B });
+          bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.boardLt, zo: zo + 1, sy: 2.5 / B }); bar(A.x, A.y, Bo.x, Bo.y, 8, { ch: ch.white, zo: zo + 1, sy: 3 / B }); }
         const L = Math.hypot(Bo.x - A.x, Bo.y - A.y), n = Math.max(1, Math.round(L / 30));
         for (let k = 0; k < n; k++) { const f = (k + 0.5) / n; UP(211, A.x + (Bo.x - A.x) * f, A.y + (Bo.y - A.y) * f, 0, 8, { ch: ch.boardDk, z: "T1", zo: zo + 2, sx: 7 / B, sy: 2 / B }); } } }
     run.posts.forEach((q, i) => { const x = q.x, y = q.y;
-      if (HS === "cones") { D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 5, sx: 0.3, sy: 0.15 });
+      if (HS === "cones") { D(497, x + 5, y - 1, { ch: ch.shade, z: "B2", zo: 5, sx: 0.36, sy: 0.14 });   // a soft shadow beside the foot, not under it
         // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
         // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the
         // white band is cut on the cone's own slope; a flat foot plate under it
@@ -167,8 +183,10 @@ function build(file, o = {}) {
         // so it reads as round, an oval foot on the snow instead of a square plate
         const CH = 27, CB = 11, cone = (h0, h1, cl, cr, zk) => { const hh = CH - h0, bw = CB * hh / CH;
           for (const sgn of [-1, 1]) UP(693, x, y, sgn * bw / 2, h0 + hh / 2, { ch: sgn < 0 ? cl : cr, z: "T1", zo: DZ(y, zk), sx: bw / B, sy: hh / B, flipX: sgn > 0 }); };
-        D(497, x, y, { ch: ch.coneDk, z: "B2", zo: 6, sx: 0.44, sy: 0.22 });
-        cone(1, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.white, ch.stripe, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
+        // (3rd round, "it feels like they are flying and we see their bottom"): no foot disk; the body reaches the snow and ends in the
+        // front arc of its base, an oval exactly as wide as the body behind it, so no outline of the underside shows
+        UP(497, x, y, 0, 0, { ch: ch.cone, z: "T1", zo: DZ(y, 1), sx: CB / B, sy: 3.6 / B });
+        cone(0, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.white, ch.stripe, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
       else if (HS === "boards") { D(497, x + 3, y - 2, { ch: ch.shade, z: "B2", zo: 5, sx: 0.4, sy: 0.18 }); UP(211, x, y, 0, 0.8, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 9 / B, sy: 1.6 / B });   // a post with a foot on the snow
         UP(211, x, y, 0, 9, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 3.5 / B, sy: 18 / B }); UP(211, x, y, -0.8, 9, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1 / B, sy: 16 / B, hsv: "0a1a1a0a0" }); UP(497, x, y, 0, 18.5, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.09 }); }
       else flagPole(x, y, i === 0 || i === P.length - 1); }); }
@@ -218,32 +236,36 @@ function build(file, o = {}) {
   const gates = lv.objects.filter(ob => { const d = GD.objInfo(ob.id); return S3.MODES[ob.id] || (d && /portal/.test(d.name || "")); }).map(ob => ob.x);
   const cch = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), cg = { a: c.group(), b: c.group() };
   const crowd = S3.crowd(LN, gates); let crowdN = 0;
-  const hopG = S3.HOP.map(() => c.group()), tailG = c.group(), TE = (p.length - 1) / TPS + 2;
-  S3.HOP.forEach((h, g) => { for (let t = h.d; t < TE; t += h.p) { const u = S3.HOP_UP; out.push(K.trig(901, c.xAt(t), { 51: String(hopG[g]), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hopG[g]), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
+  const hopC = chunked(S3.HOP.length), cheerC = chunked(2), tailG = c.group(), TE = T_END;
   for (let t = 0, k = 0; t < TE; t += 0.18, k++) out.push(K.rotate(c.xAt(t), tailG, k ? (k % 2 ? 24 : -24) : 12, 0.18, { ease: 3 }));   // dogs wag
   for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v, w.back)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
     const hg = w.kind === "sit" || w.kind === "dog" ? -1 : S3.hopGroup(w.v), gs = [];
-    if (q.g === "a" || q.g === "b") gs.push(cg[q.g]); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopG[hg]);
+    const ck = chunkOf(w.x); use("crowd", ck); if (q.g === "a" || q.g === "b") gs.push(cheerC(ck, q.g === "a" ? 0 : 1)); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopC(ck, hg));
     const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++;
     if (q.g !== "tail") { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped back along y (lib/snow3d.js SIDE_D)
       for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_D * k / S3.SIDE_N; UP(q.t === "r" ? 211 : 497, w.x, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
-  if (crowd.length) for (let k = 0; k * S3.CHEER < (p.length - 1) / TPS + 1; k++) { const x = c.xAt(k * S3.CHEER);
-    for (const g of ["a", "b"]) { if (g === "b" && k === 0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
-      out.push(K.trig(901, x, { 51: String(cg[g]), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
+  for (const ck of used.get("crowd") || []) { const [ta, tb] = chunkWin(ck);
+    S3.HOP.forEach((h, g) => { const hg = hopC(ck, g); for (let t = ta + h.d; t < Math.min(tb, TE); t += h.p) { const u = S3.HOP_UP;   // a hop: up and back down, each its own pair
+      out.push(K.trig(901, c.xAt(t), { 51: String(hg), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hg), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
+    let k0 = Math.ceil(ta / S3.CHEER); if (k0 % 2) k0++; let k1 = Math.floor(Math.min(tb, TE) / S3.CHEER); if (k1 % 2 === 0) k1--;   // a: up on even k, down on odd; b one step later: every chunk ends at rest
+    for (let k = k0; k <= k1 + 1; k++) for (const g of ["a", "b"]) { if (g === "a" && k > k1) continue; if (g === "b" && k === k0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
+      out.push(K.trig(901, c.xAt(k * S3.CHEER), { 51: String(cheerC(ck, g === "a" ? 0 : 1)), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
   const flora = S3.flora(LN, gates, S3.occOf(GD, lv)); let floraN = 0;
   // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen
-  const floraR = S3.WIND.map(() => c.group()), floraM = S3.WIND.map(() => c.group());
-  S3.WIND.forEach((w, g) => { let t = w.d, k = 0;
-    while (t < TE) { const secs = k ? w.p : w.p / 2, m = k ? (k % 2 ? -2 : 2) : 1;
-      out.push(K.rotate(c.xAt(t), floraR[g], -m * S3.WIND_A * S3.FLORA_K, secs, { ease: 3 }));
-      const d = m * S3.FLORA_M; out.push(K.trig(901, c.xAt(t), { 51: String(floraM[g]), 28: String(+(ZC * d).toFixed(3)), 29: String(+(ZS * d).toFixed(3)), 10: String(+secs.toFixed(3)), 30: "3", 85: "2" })); t += secs; k++; } });
+  const floraRC = chunked(S3.WIND.length), floraMC = chunked(S3.WIND.length);
   for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low, w.field)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
-    const g = S3.windGroup(w.x); if (q.gnd) { D(497, w.x + q.x, w.y + q.y, { ch: chq, z: "B2", zo: 6, sx: q.w / 50, sy: q.h / 50 }); floraN++; continue; }   // flat on the field
-    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.t === "r" ? floraR[g] : q.top ? floraM[g] : floraR[g]] }); floraN++; }
+    const g = S3.windGroup(w.x), fk = chunkOf(w.x); use("flora", fk); if (q.gnd) { D(497, w.x + q.x, w.y + q.y, { ch: chq, z: "B2", zo: 6, sx: q.w / 50, sy: q.h / 50 }); floraN++; continue; }   // flat on the field
+    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [q.top && q.t !== "r" ? floraMC(fk, g) : floraRC(fk, g)] }); floraN++; }
   console.log("flora: " + flora.length + " tufts / flowers, " + floraN + " objects");
+  // the wind's swings, per chunk while the player is near (see LAG above): pennants turn WIND_A, blades FLORA_K of it, heads slide FLORA_M
+  for (const k of used.get("wind") || []) { const [ta, tb] = chunkWin(k); S3.WIND.forEach((w, g) => swing(ta, Math.min(tb, T_END), w, (t, m, secs) => out.push(K.rotate(c.xAt(t), windC(k, g), -m * S3.WIND_A, secs, { ease: 3 })))); }
+  for (const k of used.get("flora") || []) { const [ta, tb] = chunkWin(k); S3.WIND.forEach((w, g) => swing(ta, Math.min(tb, TE), w, (t, m, secs) => {
+    out.push(K.rotate(c.xAt(t), floraRC(k, g), -m * S3.WIND_A * S3.FLORA_K, secs, { ease: 3 }));
+    const d = m * S3.FLORA_M; out.push(K.trig(901, c.xAt(t), { 51: String(floraMC(k, g)), 28: String(+(ZC * d).toFixed(3)), 29: String(+(ZS * d).toFixed(3)), 10: String(+secs.toFixed(3)), 30: "3", 85: "2" })); })); }
+  console.log("animated chunks: wind " + (used.get("wind") || new Set()).size + ", crowd " + (used.get("crowd") || new Set()).size + ", flora " + (used.get("flora") || new Set()).size + " (" + CHW + " units each)");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
