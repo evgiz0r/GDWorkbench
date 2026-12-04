@@ -42,7 +42,7 @@ function build(file, o = {}) {
   // depth: pieces standing on the snow get a z order from their ground y, far first, so a nearer piece covers (or shows through) what is
   // behind it, never the other way (Evgeni 2026-12-04: "every item down hides the item below"); lib/snow3d.js gdView sorts the same way
   const DZ = (y, k) => k + 6 * (14 - Math.max(-3, Math.min(16, Math.floor(y / B)))) - 50;
-  const UP = (id, bx, by, lx, ly, op) => D(id, bx + lx * ZC - ly * ZS, by + lx * ZS + ly * ZC, Object.assign({ rot: ROT }, op));
+  const UP = (id, bx, by, lx, ly, op) => D(id, bx + lx * ZC - ly * ZS, by + lx * ZS + ly * ZC, Object.assign({ rot: ROT }, op)), UPo = UP;
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
@@ -95,7 +95,7 @@ function build(file, o = {}) {
           for (const [dy, op, sl] of [[1, upO, slU], [-1, dnO, slD]]) if (op) { LIFT(211, x, y + dy * 15, HW, { ch: sl ? ch.slide : ch.red, z: "T1", zo: z(dy > 0 ? 1 : 4), sx: 1, sy: 0.133 }); LIFT(211, x, y + dy * 15, HW, { ch: sl ? ch.white : ch.railHi, z: "T1", zo: z(dy > 0 ? 1 : 4), sx: 1, sy: 0.04 }); }
           if (lO) LIFT(211, x - 15, y, HW, { ch: ch.red, z: "T1", zo: z(4), sx: 0.1, sy: 1 }); if (rO) LIFT(211, x + 15, y, HW, { ch: ch.red, z: "T1", zo: z(1), sx: 0.1, sy: 1 });
           if (dnO) for (const qx of [-1, 1]) if (qx < 0 ? (lO || cc % 2 === 0) : (rO || cc % 2 === 1)) UP(211, x + qx * 15, y - 15, 0, (HW + 1) / 2, { ch: ch.post, z: "T1", zo: z(5), sx: 0.133, sy: (HW + 1) / B }); }   // the front legs, snow to top
-        else { D(211, x, y, { ch: ch.ball, z: "B2", zo: 3, s: 1 });   // ball: a grey fence on the block, see-through
+        else {   // ball: a fence on the block's open edges, nothing on the snow itself (Evgeni 2026-12-04: a grey fill "doesnt match the field so it looks unnatural")
           for (const [dy, op] of [[1, !solid.has(cc + "," + (r + 1))], [-1, !solid.has(cc + "," + (r - 1))]]) if (op) for (const h of [4, 11]) LIFT(211, x, y + dy * 15, h, { ch: ch.fence, z: "T1", zo: DZ(y + dy * 15, 1), sx: 1, sy: 0.067 });   // rails standing on its open edges
           if (cc % 2 === 0) for (const dy of [-15, 15]) UP(211, x - 15, y + dy, 0, 6.5, { ch: ch.knob, z: "T1", zo: DZ(y + dy, 2), sx: 0.1, sy: 13 / B }); } } }
   }
@@ -115,7 +115,7 @@ function build(file, o = {}) {
   // again, the portals as gates")
   // a gate's mode sign (lib/snow3d.js gdView modeSign): a dark plate on a stem over the crossbar, the mode's icon in its colour
   // (Evgeni 2026-12-04: "with the ball sign above it (and for other gamemode portals)")
-  const modeSign = (m, x, y, HG, cc, zo) => { const c = HG + 20, o = (sx, sy, ex) => Object.assign({ ch: ch.knob, z: "T1", zo, sx, sy }, ex);
+  const modeSign = (m, x0s, y, HG, cc, zo, ox = 0) => { const c = HG + 20, UP = (id, bx, by, lx, ly, op) => UPo(id, bx, by, lx + ox, ly, op), x = x0s, o = (sx, sy, ex) => Object.assign({ ch: ch.knob, z: "T1", zo, sx, sy }, ex);
     UP(211, x, y, 0, (HG + 4 + c - 10) / 2, o(3 / B, (c - 10 - HG - 4) / B)); UP(211, x, y, 0, c, o(24 / B, 22 / B)); UP(211, x, y, 0, c, o(20 / B, 18 / B, { ch: ch.plate }));
     if (m === "ball") { UP(497, x, y, 0, c, o(0.28, 0.28, { ch: cc, zo: zo + 1 })); UP(211, x, y, 0, c, o(14 / B, 2 / B, { zo: zo + 2 })); }
     else if (m === "wave") UP(211, x, y, 0, c, o(10 / B, 10 / B, { ch: cc, zo: zo + 1, rot: ROT + 45 }));   // a dart: a diamond
@@ -126,17 +126,21 @@ function build(file, o = {}) {
     else if (m === "cube" || m === "robot") UP(211, x, y, 0, c, o(12 / B, 12 / B, { ch: cc, zo: zo + 1 }));
     else UP(497, x, y, 0, c, o(0.28, 0.2, { ch: cc, zo: zo + 1 })); };
   const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77], 10: [67, 180, 255], 11: [255, 210, 61] }, mch = {};
+  const STK = S3.gateStacks(lv.objects, ob => { const d = GD.objInfo(ob.id); return !!(S3.MODES[ob.id] || (d && /portal/.test(d.name || ""))); });
   for (const s of SS) for (const ob of lv.objects) { if (ob.x < s.x0 || ob.x >= s.x1) continue; const d = GD.objInfo(ob.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue; const nm = d.name || "";
     const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
     if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
-      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, ya = Math.max(rn ? (rn.f + 1) * B + 6 : -1e9, y - 40 * sc), yb = Math.min(rn ? rn.r * B - 6 : 1e9, y + 40 * sc), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, ya = Math.max(rn ? (rn.f + 1) * B + 6 : -1e9, (st0.lo != null ? st0.lo : y) - 40 * sc), yb = Math.min(rn ? rn.r * B - 6 : 1e9, (st0.hi != null ? st0.hi : y) + 40 * sc), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : "");
+      if (st.skip) continue;
+      if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
       const HG = 26, pa = mch[key + "a"] || (mch[key + "a"] = c.channel(rgb, { opacity: 0.25 }));   // the gate: foot line, a see-through panel, a crossbar, two pillar boxes (lib/snow3d.js gdView)
       D(211, x, yc, { ch: cc, z: "B2", zo: 4, sx: 0.2, sy: 2 * sp / B }); LIFT(211, x, yc, HG / 2, { ch: pa, z: "T1", zo: DZ(yc, 1), sx: 8 / B, sy: (2 * sp + HG) / B });   // foot line, the see-through panel standing on it
       UP(211, x, yc + sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc + sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc + sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc + sp, 2), sx: 10 / B, sy: 4 / B });   // the far pillar, behind the crossbar
       LIFT(211, x, yc, HG, { ch: cc, z: "T1", zo: DZ(yc, 2), sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG - 4, { ch: ch.shade, z: "T1", zo: DZ(yc, 3), sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG, { ch: ch.whiteA, z: "T1", zo: DZ(yc, 3), sx: 2 / B, sy: 2 * sp / B });   // the crossbar
       UP(211, x, yc - sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc - sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc - sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc - sp, 3), sx: 10 / B, sy: 4 / B }); UP(211, x, yc - sp, 0, HG + 7.25, { ch: ch.whiteA, z: "T1", zo: DZ(yc - sp, 4), sx: 10 / B, sy: 1.5 / B });
-      modeSign(S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : ""), x, yc, HG, cc, DZ(yc - sp, 5)); }
+      modeSign(sgn, x, yc, HG, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); }
     else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
       D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); UP(211, x, y, 0, 17, { ch: oc, z: "T1", zo: DZ(y, 2), sx: 0.17, sy: 1.13 }); UP(211, x, y, 0, 17, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.05, sy: 1.13 });   // the pole straight up the screen
       UP(497, x, y, 0, 36, { ch: oc, z: "T1", zo: DZ(y, 4), s: 0.28 }); } }
