@@ -1,5 +1,5 @@
 // node tools/video.js <level.gdlvl | official:N | c<id>> [--run <attempt id | last>] [--route] [--from s] [--to s]
-//                     [--fps 60|30] [--size 1280x720] [--out file.mp4] [--port 8767] [--vs-rec] [--clicks mouse|keyboard]
+//                     [--fps 60|30] [--size 1280x720] [--out file.mp4] [--port 8767] [--vs-rec] [--clicks mouse|keyboard] [--max-mb 30]
 // A video of the level playing, as the game draws it, with its song in sync: an mp4 to send to the chat or watch on the
 // phone (the user, 2026-11-24: "a flow that makes a video from replay ... similar to the actual gameplay"). Frames are
 // the viewer's game look with GD's own art from the install (lib/art.js), its camera, trail, colours and death burst,
@@ -19,7 +19,7 @@ const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); retu
 if (require.main === module && (!args.length || args[0].startsWith("--"))) { console.log(fs.readFileSync(__filename, "utf8").split("\n").filter(l => l.startsWith("//")).join("\n")); process.exit(1); }
 const GAME = require("./gdpaths.js").GAME;
 const SAVE = require("./gdpaths.js").SAVE;
-const MAX_MB = 30;
+const MAX_MB = +(opt("--max-mb") || 30);   // --max-mb: an artifact asset is at most 20 MiB (tools/layoutvideo.js asks 19)
 
 // the level, its saved route and its song file + offset
 function resolve(w) {
