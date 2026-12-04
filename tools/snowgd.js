@@ -303,19 +303,16 @@ function build(file, o = {}) {
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
   const show = (x, a, f = 0, ba = a) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (ba === 999 ? 0 : Math.abs(ba)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
-  const segs = S3.skiSegments(GD, lv, p), segG = [], PA = S3.patternAngles(p.map(q => q.x), p.map(q => q.y));
+  const segs = S3.skiSegments(GD, lv, p), segG = [];
   // in the ship the skis take the event-picked pairs below (+-20 deg on press / release, eased through the half angle), right way up
   // and upside down alike. A rotate trigger in Follow mode on Player 1 (1346 394 / 138) was tried for the right-way-up ship and came out
   // ~90 deg off the flight in GD, and spun backwards in the reverse ship (Evgeni 2026-12-04: "skis in ship should be to the ship
   // direction, here its like 90% angled off it"): not used.
   const shipGs = [];
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
-    // ball / wave: the pattern's direction along the planned route (S3.patternAngles), x-placed swaps, none past the ending's hand-off
-    if (sg.mode === "ball" || sg.mode === "wave") { const xe = k + 1 < segs.length ? segs[k + 1].x : Infinity, xStop = kL != null && kL > 0 ? p[kL].x : Infinity; let last = null;
-      for (let i = 0; i < p.length; i++) { const q = p[i]; if (q.x < sg.x) continue; if (q.x >= xe || q.x >= xStop) break;
-        if (PA[i] !== last) { out.push(...show(last == null ? sg.x : q.x, PA[i], last == null ? 0 : S3.SKI_FADE)); last = PA[i]; } }
-      if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
-      return; }
+    // ball / wave / ship: the pairs his own presses pick (GD events: gravity flips, wave press / release, landings), so the skis point where
+    // HE goes. The planned route's pattern (S3.patternAngles) was tried and pointed the wrong way whenever he played off the plan
+    // (Evgeni 2026-12-04: "the skis dont turn on 1st click in the ball ... obviously angled improperly as the trail shows the path").
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
     for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
       if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE, 0)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE, 0)) out.push(spT(t, g2)); }   // the ship: only the skis tip on a press, the body keeps its width (Evgeni 2026-12-04: "the main charachter still pumping": every press is on a beat)
