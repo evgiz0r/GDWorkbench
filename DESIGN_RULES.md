@@ -258,7 +258,10 @@ without a burst in a numbered level (the depth lab has one).
 | A drawn orb (any stand-in: a bubble ...) reads as jumpable: a halo in the orb's own colour (Evgeni 2026-12-02: "add some yellow glow ... so its clear those are jumpable") | ⚠ no check yet (depththeme kitchen orb has it) |
 | Drawn user coins are silver, as GD shows verified user coins (gold = main levels' secret coins) | tools/coinkit.js default palette ⚠ no check |
 | A creature that runs faces the way it runs | ⚠ no check yet |
-| The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | ⚠ no check yet (`tools/camzoom.js` only flags off the view) |
+| The ending's focal thing is centred before a zoom in (a zoom grows any off-centre) and the win shows inside it before GD's level complete | `tools/focuscentre.js <level> --group <g>` (OFFCENTRE past 8% of the half view; ballroom prints the group) ⚠ the win's timing: ballroom WARN only |
+| A drawn helper (a hand, a person) is on screen only while it acts: it comes in just before, acts, and leaves (Evgeni 2026-12-04: the remote hand "stays there forever") | ⚠ no check yet (tools/idleprop.js only flags props that slid in) |
+| A scene on screen never moves with a camera move it does not mean: across a cut the new scene rides the camera's glide (Evgeni 2026-12-04: the ball "teleporting between bottom to top" out of the TV) | ⚠ no check yet (ballroom yHold builds it) |
+| Furniture is whole (a table has four legs) and a table is dressed as people use it (a family meal: settings in rows, shared dishes in the middle, bottles), walls carry varied things (medals, shelves with flowers) | depthprops `meal`, `wallKinds` ⚠ no check |
 | A round thing on a 3D floor is a shaded sphere with its shadow along the floor, not a flat spinning icon | no check yet |
 | Ball / spider moves mix short and long flips, near the officials (ball median ~2.3 rows, spider ~4.1) | gencheck `flipmix`, tools/flipsizes.js |
 
