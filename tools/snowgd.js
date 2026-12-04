@@ -16,7 +16,7 @@ const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;   // units of lane kept past the last play for the auto ending
 
-const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
+const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], band: [255, 214, 40], bandDk: [222, 170, 12], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
@@ -179,7 +179,7 @@ function build(file, o = {}) {
   for (const run of runs) { const HS = run.style, P = run.pts;
     if (HS === "flags") { for (const k of run.m) flagPole(hz[k][0].x, hz[k][0].y, true); continue; }
     for (const [A, Bo] of run.segs) { const zo = DZ(Math.max(A.y, Bo.y), 1);   // the spine and the cross walls over spread clusters (lib/snow3d.js hazRuns)
-      if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.white, zo, sy: 1.6 / B }); }
+      if (HS === "rope") { bar(A.x, A.y, Bo.x, Bo.y, 26, { ch: ch.tape, zo, sy: 2.4 / B }); bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.band, zo, sy: 1.6 / B }); }   // nothing white on the snow: a yellow band (Evgeni 2026-12-04)
       else if (HS === "cones") bar(A.x, A.y, Bo.x, Bo.y, 9, { ch: ch.tape, zo, sy: 2.2 / B });
       else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
         // its shadow on the snow, a shaded foot, the red pad, a lit top rail, a white band with sponsor patches along it
@@ -199,7 +199,7 @@ function build(file, o = {}) {
       if (HS === "cones") { D(497, x + 5, y - 1, { ch: ch.shade, z: "B2", zo: 5, sx: 0.36, sy: 0.14 });   // a soft shadow beside the foot, not under it
         // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
         // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the
-        // white band is cut on the cone's own slope; a flat foot plate under it
+        // yellow band (never white on the snow) is cut on the cone's own slope; a flat foot plate under it
         // (2nd round, "the details on the pole way too pixelated compared to the flag"): bigger, each layer's right half a shade darker
         // so it reads as round, an oval foot on the snow instead of a square plate
         const CH = 27, CB = 11, cone = (h0, h1, cl, cr, zk) => { const hh = CH - h0, bw = CB * hh / CH;
@@ -207,7 +207,7 @@ function build(file, o = {}) {
         // (3rd round, "it feels like they are flying and we see their bottom"): no foot disk; the body reaches the snow and ends in the
         // front arc of its base, an oval exactly as wide as the body behind it, so no outline of the underside shows
         UP(497, x, y, 0, 0, { ch: ch.cone, z: "T1", zo: DZ(y, 1), sx: CB / B, sy: 3.6 / B });
-        cone(0, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.white, ch.stripe, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
+        cone(0, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.band, ch.bandDk, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
       else if (HS === "boards") { D(497, x + 3, y - 2, { ch: ch.shade, z: "B2", zo: 5, sx: 0.4, sy: 0.18 }); UP(211, x, y, 0, 0.8, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 9 / B, sy: 1.6 / B });   // a post with a foot on the snow
         UP(211, x, y, 0, 9, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 3.5 / B, sy: 18 / B }); UP(211, x, y, -0.8, 9, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1 / B, sy: 16 / B, hsv: "0a1a1a0a0" }); UP(497, x, y, 0, 18.5, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.09 }); }
       else flagPole(x, y, i === 0 || i === P.length - 1); }); }
@@ -319,34 +319,19 @@ function build(file, o = {}) {
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
-  // the skis: ONE pair drawn along +x, turned by GD itself to the way he really moves (Evgeni 2026-12-04: the skis "dont turn on 1st
-  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). The PC's
-  // follow labs in GD (tools/followlab.js --v2 / --v3, knowledge/gdkeys/advanced_follow.md): an Advanced Follow (3016) on Player 1 with
-  // Rotate Dir points along his motion (median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him
-  // (a multi-piece ski collapsed into one bar). So: an invisible one-object follower F turns, the skis are locked to the player (901) and
-  // a rotate (1346) in Follow mode copies F's turns about the middle (lab 3: shape kept, 5-7 units from him). The copy keeps whatever
-  // F and the skis differed by when it fired, so it fires at 0.3 s on the level's straight opening run (F along +x, the skis drawn so).
-  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
+  // the skis turned by GD itself to the way he really moves: an Advanced Follow (3016) on Player 1 with Rotate Dir points along his motion
+  // (the PC's follow labs: median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him, so the pair is
+  // drawn from pieces that all sit on his centre (lib/snow3d.js skiCentred: a dark sole, the red skis, a snow line between them, the
+  // boots across both). No copy: the follower turns the skis themselves (Evgeni 2026-12-04: "it has to be consistent"; the old 1346
+  // Follow copy kept whatever angle it saw when it fired, off by 20-40 on some attempts). Through the cube run-up they ride him (901, no
+  // turn) and the 3016 starts at the first mode gate (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
+  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k] || S3.SC[k]), {}));
   const skiG = { 0: c.group() }, segG = [], shipGs = [];
-  { const g = skiG[0], fg = c.group(), mg = c.group();
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
-    S3.skiBoots().forEach((q, i) => out.push(K.obj(211, x0 + q.x * S, y0 + q.y * S, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 4 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the boots on the skis
-    out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
-    out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
-    // F waits through the cube run-up (Evgeni 2026-12-04: "in the beginning in the cube, if i just jump the skis sometimes go crazy"): it
-    // rides the player (901, no turn) until the first mode gate, and only there starts pointing along his motion; the Follow rotate fires
-    // before anything (x0 - 20), when F and the skis both lie along +x, so the copy keeps no offset whatever he presses
+  { const g = skiG[0];
+    S3.skiCentred().forEach((q, i) => out.push(K.obj(211, x0, y0, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 2 + i, sx: q.w / B * S, sy: q.h / B * S })));
     const kGo = Math.max(0, p.findIndex(q => q.mode !== p[0].mode)), xGo = p[kGo].x, wait = p[0].mode === "cube" && kGo > 0;
-    if (wait) out.push(FX.T.lockPlayer(x0 - 10, fg, kGo / TPS + 0.05, { y: true }));
-    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
-    out.push(K.alpha(x0 - 14, fg, 0, 0));
-    out.push(K.alpha(x0 - 14, mg, 0, 0));   // the turn's centre too (the red dot under his skis in the 17:48 GD frames)   // F hidden by an alpha trigger too (Evgeni 2026-12-04: "a red ball on the floor where the jump in the end": key 35 on the object alone left it drawn)
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
-    // Follow mode keeps whatever skis - F angle it sees when it fires (Evgeni 2026-12-04: "sometimes the direction of the skis just goes
-    // crazy"). Fired on the first frame (x0 - 20) the skis came out turned at once ("it starts wrong on frame 1": nothing has settled
-    // yet), so it fires at 2.5 s as before; F no longer turns in the cube run-up, so a jump there can no longer leave an offset
-    out.push(K.trig(1346, Math.min(c.xAt(2.5), xGo - 10), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
+    if (wait) out.push(FX.T.lockPlayer(x0 - 10, g, kGo / TPS + 0.05, { y: true }));
+    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(g), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
@@ -391,8 +376,7 @@ function build(file, o = {}) {
     const wg0 = c.group(), ym = LN.midAt(xk), eg = c.group(), fg = c.group(), cg = c.group(), sg = c.group(), lift = h => [-ZS * h, ZC * h], H = 40, JT = 1.0;
     const put = (id, lx, ly, op, gs) => out.push(K.obj(id, xk + lx * ZC - ly * ZS, yk - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: gs, rot: ROT }, op)));
     const PARTe = (q, zo, gs) => put(q.t === "r" ? 211 : 497, q.x * S, q.y * S, { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S, rot: ROT + (q.rot || 0) }, gs);
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, xk, yk - S + d * S, { z: "T2", groups: [eg, fg], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, xk + 15 * S, yk - S, { z: "T2", groups: [eg, fg], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
+    S3.skiCentred().forEach((q, i) => out.push(K.obj(211, xk, yk - S, { z: "T2", groups: [eg, fg], ch: skCh0(q.c), zo: 2 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the same pair as in play
     const f0 = S3.BODY_SQ[0]; S3.skierParts().forEach((q, i) => PARTe(Object.assign({}, q, { x: q.x * f0, w: q.w * f0 }), 4 + i, [eg, fg]));
     S3.iconParts(p[kL].mode).forEach((q, i) => PARTe(q, 40 + i, [eg, fg]));
     put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body

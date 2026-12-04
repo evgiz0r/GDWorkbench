@@ -791,12 +791,12 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
-- Skis: F rides the player (901, no turn) through the cube run-up, the Advanced Follow (3016) starts at the first mode gate and the
-  Follow rotate (1346) fires at min(2.5 s, the gate - 10 units), while F and the skis both lie along +x. Tried and reverted the same
-  evening: the 3016 from the start with the copy past the gate once his motion ran level (PR 559) put the skis off by the same amount
-  on every attempt at the ball's start ("this broke again previous was ok"); fired on the first frame they were wrong at once. Open:
-  on some attempts the skis still come out angled past the gate (Evgeni: "most of the time it works"); the PC's probe "ski attempts"
-  run measures F and the skis through the gate.
+- Skis (latest, 2026-12-04 late): NO copy. Every ski piece is centred on 0,0 (lib/snow3d.js `skiCentred`: sole, ski, snow line,
+  boot, all along +x), so the Advanced Follow (3016, Rotate Dir) moving each object of its group onto him puts the whole pair on his
+  centre and turns it with his motion directly: one mechanism, nothing to drift (Evgeni: "it has to be consistent ... no wierd
+  shifts"). In the cube run-up the pair rides a 901 lock to him until the first mode gate, where the 3016 starts. Why: the PC's 9-attempt
+  probe on the 1346 Follow-copy build (d3b9bbe4) had F right at the gate every time but the skis off by a random 17-166 deg from the
+  moment the copy began (1 of 9 right), so the copy was the bug.
 - Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
   should rotate more with the body"). It leans 1 / BODY_K (8) of the route's pattern (S3.bodyAngles, eased 0.4 s) and shows one of
   five pre-turned views (S3.YAWS -50..50, skierParts(yaw): parts with a depth z turned about the up axis, cross-faded 0.12 s, by
