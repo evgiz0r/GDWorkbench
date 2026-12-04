@@ -623,10 +623,10 @@ let build = function build(brief, o = {}) {
       // plays at its section's tier, like the fast flying modes; tools/reverseplay.js balance checks the result
       const gt1 = isReverse(s) ? (DOWN[gt0] || gt0) : gt0;
       // MEASURED TIERS (tools/tiercalib.js, Evgeni 2026-12-04 "for all modes"): a type with a row in knowledge/tier_calib.json gets
-      // the numeric tier that puts it in the middle of the tier asked (reverse play still one tier down), the knobs (blockers,
-      // orbs, quick flips) of that number's nearest name; the per-type downshifts above stay for types with no row
+      // the numeric tier that puts it in the middle of the tier asked (reverse play still one tier down), the knobs stay
+      // the tier's; the per-type downshifts above stay for types with no row
       const calD = SG.calibTier ? SG.calibTier(s.type, isReverse(s) ? (DOWN[tier] || tier) : tier, s.mode === "cube-ud") : null;
-      const gt = calD != null ? SG.nearestTier(calD) : gt1, gTier = calD != null ? calD : gt;
+      const gt = gt1, gTier = calD != null ? calD : gt;   // knobs (orbs, blockers, quick flips) by the tier: orbs / gravity by tier are rules of their own
       // brief.pace / a section's pace: the generators' press density on top of the tier (sectiongen paceMul; the tower's floors, v5)
       const gen = (W, seed, kk = k) => PROF.time("generation", () => gen0(W, seed, kk)), gen0 = (W, seed, kk = k) => {
         // MATCHED SEAMS (Evgeni 2026-11-30: "if we are so hard stuck on joining then we need to aim for them to match"): two of

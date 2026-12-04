@@ -46,8 +46,9 @@ function fit() { const rows = fs.readFileSync(SW, "utf8").split("\n").filter(Boo
   for (const k of keys()) { const pts = D_GRID.map(d => [d, med(rows.filter(r => r.key === k.key && r.d === d).map(r => Math.max(0.01, r.score)))]).filter(p => p[1] != null);
     if (pts.length < 3) continue; iso(pts);
     const m = {}; for (const t of NAMES) { const y = Math.log(TARGET[t]); let d = null;
-      if (y <= Math.log(pts[0][1])) d = pts[0][0]; else if (y >= Math.log(pts[pts.length - 1][1])) d = pts[pts.length - 1][0];
+      if (y <= Math.log(pts[0][1])) d = D_GRID[0];   // easier than its easiest point: the floor of the grid else if (y >= Math.log(pts[pts.length - 1][1])) d = pts[pts.length - 1][0];
       else for (let i = 1; i < pts.length; i++) { const a = Math.log(pts[i - 1][1]), b = Math.log(pts[i][1]); if (y >= a && y <= b) { d = b > a ? pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * (y - a) / (b - a) : pts[i - 1][0]; break; } }
+      if (d == null) d = pts.reduce((b, p) => Math.abs(Math.log(p[1]) - y) < Math.abs(Math.log(b[1]) - y) ? p : b)[0];
       m[t] = +d.toFixed(2); }
     out[k.key] = { tiers: m, scores: pts.map(([d, sc]) => [d, +sc.toFixed(3)]) }; }
   const doc = { note: "tools/tiercalib.js fit: sectiongen numeric tier per type and tier name, so each tier's sections score in the middle of its difficulty v2 band (85 s level scale)", at: new Date().toISOString().slice(0, 10), target: TARGET, grid: D_GRID, types: out };
