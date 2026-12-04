@@ -547,7 +547,7 @@ function build(ctx, o) {
       // still 1.1, and a lock keeps its offset from the view's centre AT THE LOCK -- 0.14 * 569 / z ahead of the player with z
       // the zoom then, not the room's 0.75 (the sim's pose put the screen 29 units right of the centre, x3 at the full zoom)
       const z = zoomAt(tL), w = 569 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
-      const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
+      const tP = FIN.panAt != null ? FIN.panAt : FIN.stop + 0.05, dP = FIN.panSecs || 0.9;  // panAt: round 25b, the pan starts before the desk so the monitor's top is never cut
       add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
       const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];
       build.genie = { ball: Bp.map(Math.round), screen: Hp.map(Math.round), mid: mid.map(Math.round), pan: P.map(Math.round) };

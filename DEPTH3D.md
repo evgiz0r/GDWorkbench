@@ -566,6 +566,9 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
   centred (screen 280-890 x 70-450 at 68 s, the stand cut at the bottom); YOU WIN and the sign are on screen at the end.
   Open: lift the ball room's drawing (or the camera) so the ball sits mid-screen; GD will not take the camera under y 0.
 
+
+GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20261204.jsonl): one ball only (8065 stays at y 227, then sinks into the glow and fades by 63.0 s); the ball at 48 / 52 / 56 s sits at screen y 477 / 312 / 393 of 640 with the floor edge in view; the bolt ends inside the screen (63.5 s) and the mini level plays at 64 s; 68 s and 69.78 s fine. Left: the monitor's top was cut until ~60.5 s (the pan only started at 60.6 s) -> round 25b starts the pan at the desk (finale `panAt` = desk - 0.2, 1.6 s). Open: faint grid lines over the picture at 64.0-64.5 s (likely the dark fade tiles' seams).
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
