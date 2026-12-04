@@ -754,6 +754,7 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   to the direction of the pattern we are going, in the ship, angled to the ship direction". Every press lands on a beat, so the old
   per-press ski / body swaps pumped with the song. Ball and wave now follow the PATTERN (lib/snow3d.js `patternAngles`: the route's
   direction over +-0.4 s, a change held 0.35 s), x-placed in GD; the editor draws the same. The ship keeps the press pairs (+-20, eased).
+- In the ship only the skis tip on a press (+-20); the body keeps its width ("the main charachter still pumping": every press is on a beat).
 - The 1346 Follow-P1 rotation for the ship skis came out ~90 deg off the flight in GD and spun backwards upside down: removed.
 - People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
 - The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
