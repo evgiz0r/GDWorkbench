@@ -551,6 +551,21 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
   as a tall wall beside 1-high spikes in 3D): his edit lowers its first half (187-190) and keeps the back half (191-194) two high, a step drawn as a low box with a taller one behind it. (The first round-24 build lowered all of it by mistake.) Soft rule: in a 3D table scene a structure on the lane stands
   no higher than the hazards round it unless the route rides on top of it.
 
+## Round 25 (2026-12-04, his GD runs and two probe runs)
+
+- The TV ship died at 23 s in GD: GD moves a flying band with the camera offset, and a +200 offset eased in at the ship portal
+  (PR 535; knowledge/camera_gd.md "The band and the camera offset", tools/bandcam.js). Portals moved past the offset, a hidden roof.
+- "the ball goes up the ramp and "drops" down instead of jumping into the pc": the drawn ball rides the real one by a lock to
+  player Y. Round 24 padded its duration by the hit's slow motion (1.7 s), as if a lock ran in real seconds; under a time warp a
+  trigger's clock runs at the warp (GDLM 82), so the lock ran to level 62.05, past the cube + normal gravity portals at 60.62, and
+  the drawn ball fell with the cube before the genie. The pad is gone (tools/ballroom.js PAD 0). New check `tools/lockfall.js`
+  (rules.js "lock fall"): a lock to the player's height still running, its group shown, through a mode change. 1 before, 0 after.
+- Camera probe run 2 (knowledge/labs/gdlm_90_cat_and_tv_cam.jsonl, the attempt log beside it): the whole level clears in GD.
+  In the ball room GD's camera sits at its floor (cam y 0) from 47.75 s on, and the ball's centre is at pixel ~570 of 640: the
+  play hugs the bottom edge, the floor's front cut off ("the ballgameplay is now too down"). The finale zoom keeps the monitor
+  centred (screen 280-890 x 70-450 at 68 s, the stand cut at the bottom); YOU WIN and the sign are on screen at the end.
+  Open: lift the ball room's drawing (or the camera) so the ball sits mid-screen; GD will not take the camera under y 0.
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
