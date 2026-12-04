@@ -17,6 +17,12 @@ Which key is which is NOT confirmed here: read it against GD 2.2's editor (or a 
 - 367 = 1 or 2 with 298 = 50000: the group does not move at all (as in lab 1).
 - A group locked to P1 (901) aiming at a trailing helper with 339 points backwards (131-146 deg off with 340 = 90).
 
+## Lab 3 result (2026-12-04, tools/followlab.js --v3)
+
+- 3016 moves EACH object of its target group onto the centre: a multi-piece shape collapses to one point (also with 279 = 1).
+- 274 = parent groups (the middle piece made the group's parent): the shape stays intact and follows P1 within 3-7 units, but Rotate Dir no longer follows his motion.
+- **Recipe that keeps the shape and turns with him:** an invisible one-object follower F (3016 {138 1, 339 1, 340 -90, 298 50000, 316 1000}) + the shape locked to P1 (901 lock x + y) + a rotate 1346 in Follow mode {51 shape, 71 its middle piece's group, 394 1, 401 F, 397 1}. The shape's angle = F's angle + the offset the two had when the 1346 fired (here -82, as F was still settling): fire it when F's heading equals the shape's drawn heading, or cancel the offset with 402.
+
 ## What the keys most likely mean (best guess, UNCONFIRMED: check in GD 2.2's editor or a lab before relying on it)
 
 Goal (Snow Games, 2026-12-04): the ski group locked to the player and turned to his flight direction in the ship.
