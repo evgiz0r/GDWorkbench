@@ -302,7 +302,7 @@ function build(file, o = {}) {
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
-  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (a === 999 ? 0 : Math.abs(a)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
+  const show = (x, a, f = 0, ba = a) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (ba === 999 ? 0 : Math.abs(ba)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
   const segs = S3.skiSegments(GD, lv, p), segG = [], PA = S3.patternAngles(p.map(q => q.x), p.map(q => q.y));
   // in the ship the skis take the event-picked pairs below (+-20 deg on press / release, eased through the half angle), right way up
   // and upside down alike. A rotate trigger in Follow mode on Player 1 (1346 394 / 138) was tried for the right-way-up ship and came out
@@ -318,7 +318,7 @@ function build(file, o = {}) {
       return; }
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
     for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
-      if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, g2)); }
+      if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE, 0)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE, 0)) out.push(spT(t, g2)); }   // the ship: only the skis tip on a press, the body keeps its width (Evgeni 2026-12-04: "the main charachter still pumping": every press is on a beat)
       else for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
     for (const a in gs) out.push(K.toggle(k === 0 ? x0 - 16 : sg.x - 1, gs[a], true));
     if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
