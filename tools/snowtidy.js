@@ -22,6 +22,6 @@ function tidy(lv) { const log = { snapped: 0, dup: 0, inBlock: 0 };
   return log; }
 module.exports = { tidy };
 if (require.main === module) { const [, , f, out] = process.argv;
-  let rec, lv; if (f.endsWith(".json")) { const d = JSON.parse(fs.readFileSync(f, "utf8")); lv = GD.parseLevel(d.level); rec = GD.newRecord(d.name || "GDLM Snow Games", ""); }
+  let rec, lv; if (f.endsWith(".json")) { const d = JSON.parse(fs.readFileSync(f, "utf8")); lv = GD.parseLevel(d.level); rec = GD.newRecord("GDLM Snow Games", "");   // the GD name stays fixed (the editor's layout names are not level names: a new name installs as a second level) }
   else { const r = readGdlvl(f); rec = r.rec; lv = r.level; }
   const log = tidy(lv); writeGdlvl(out, rec, lv); console.log("tidy:", JSON.stringify(log), "->", out); }

@@ -19,6 +19,15 @@ const top = S.find(s => s.view === "top"); check(top && top.roof > top.floor + 2
   const f = S3.headings({ xs, ys, ghost: new Uint8Array(960) }, { win: 0.05, rate: 1440, ease: 0.5 }), want = Math.atan2(1.5, 2.6);
   check(Math.abs(f[100]) < 1e-3 && Math.abs(f[480 + 24] - want) < 0.05 && Math.abs(f[900] - want) < 0.01, `the skis follow the movement (${(f[504] * 180 / Math.PI).toFixed(1)} deg 0.1 s after the turn, the path ${(want * 180 / Math.PI).toFixed(1)})`); }
 if (process.argv.includes("--no-page")) done();
+{ // every hidden spike lies on a drawn wall (Evgeni 2026-12-04: "i keep dying to air" in the ship: a spammed cluster's outer spikes were
+  // up to a cell off the run's mean spine, hidden and drawn nowhere); a spread cluster here and the shipped level
+  const near = (r, h) => Math.min(...r.segs.map(([A, Bq]) => { const dx = Bq.x - A.x, dy = Bq.y - A.y, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((h.x - A.x) * dx + (h.y - A.y) * dy) / L)); return Math.hypot(h.x - A.x - t * dx, h.y - A.y - t * dy); }), ...r.posts.map(q => Math.hypot(h.x - q.x, h.y - q.y)));
+  const offs = hz => { const H = S3.hazRuns(hz, null, "boards"); let n = 0; for (const r of H.runs) if (r.style !== "flags") for (const k of r.m) if (near(r, hz[k]) > 8) n++; return n; };
+  const blob = []; for (let c = 0; c < 6; c++) for (let rr = 0; rr < 1 + (c % 3); rr++) blob.push({ x: c * 30 + 15, y: rr * 30 + 15, mode: "ship" });
+  check(offs(blob) === 0, `a spread spike cluster: every spike on a drawn wall (${offs(blob)} off)`);
+  const lf = path.join(__dirname, "../levels/gdlm_snow_games.gdlvl");
+  if (fs.existsSync(lf)) { const L = require("../tools/io.js").readGdlvl(lf).level, hz = L.objects.filter(o => [8, 39, 103, 392].includes(o.id)).map(o => ({ x: o.x, y: o.y, mode: S3.sectionAt(S3.sections(GD, L), o.x).mode }));
+    check(offs(hz) === 0, `Snow Games: every hidden spike on a drawn wall or post (${offs(hz)} off)`); } }
 (async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "snowed-")), r = SE.build(e, { out });
   check(r.pub.files["lib/snow3d.js"] && r.pub.capabilities.db && r.pub.capabilities.comments, "the page build: snow3d + the player, db + comments");
