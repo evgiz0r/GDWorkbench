@@ -540,7 +540,7 @@ scripts, and build timing or test runs from copies in `local/tmp/`, never anothe
   " -- Made by Claude (and some humans)", ~150 characters at most. Notes (beats, dB, song ids,
   versions) go in the spec's `"notes"`. make.js stops over 180 and warns over 150 or on note-like text.
 - [ ] **No link in a description**: GD shows it as *** (Evgeni 2026-12-01, BoringAuto GDWB online). The repo goes out as
-  the words "GitHub: evgiz0r GDWorkbench" (tools/signature.js `plainLink`); `linkish()` asserted by tests/release_desc.js.
+  the words "Site: evgiz0r github io GDWorkbench" (the welcome site, 2026-12-04; a github.com link stays "GitHub: evgiz0r GDWorkbench") (tools/signature.js `plainLink`); `linkish()` asserted by tests/release_desc.js.
 - [ ] **The level ends right after the last input**: the sign ~3 blocks after the last gameplay object, the
   level over ~5 blocks after the sign (make.js clips scenery and triggers past it: GD ends a level at its
   furthest object). ~1.5 s from the last input to the end; official median 0.8 s, rated community 0.9 s.
@@ -1020,3 +1020,5 @@ Every rule above in one short index, each with its check: DESIGN_RULES.md (with 
 - [ ] **3D table scenes: a structure on the lane is no taller than the hazards round it** (Evgeni 2026-12-04, HouseAdventure's two-high loaf: "too high compared to other hazards"), unless the route rides on it. Not caught by a tool yet: tall 3D boxes beside 1-high spikes.
 - [ ] **Locks vs x-fired swaps**: a camera / lock that must last until an x-fired swap is timed on the slow-motion clock or padded: a second-based lock ends early under a time warp and the swap jumps (DEPTH3D.md Round 23). Not caught by a tool yet: posed-position jumps at a swap (focuscentre.js shows it by hand).
 - Every hidden hazard must sit on something drawn: a spike faded out for a 3D look whose hitbox stays needs its drawing within a few units (Snow Games 2026-12-04, "dying to air" in the ship: a cluster's outer spikes were a cell off the drawn wall). Caught by tests/snoweditor.js (hazRuns cross walls).
+- [ ] **The camera never moves a flying band** (HouseAdventure's TV ship, 2026-12-04): no positive camera offset over a flying / ball section, and a zoomed-out one has blocks on its roof: GD moves the band with the offset and opens it with the zoom. Caught by `tools/bandcam.js` (rules.js "band camera").
+- Release levels stay under 40,000 objects: over it GD shows a red "+" by the creator's name (likely its high-object mark; HouseAdventure 93.5k has it). `node tools/levelbudget.js` prints "!!" over it.

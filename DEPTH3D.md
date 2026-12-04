@@ -548,7 +548,7 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
   under both bubbles (146-150), nothing after the second. Five in a row should be past any plain jump, so both orbs needed by
   themselves, we hoped. tools/orbneed.js: either orb ALONE carries the cube over the run (no blocker set changes that), none clears with neither. `orbsNeeded` off; he chose to keep it so.
 - "the strucuture is too high compared to other hazards height and their spike height" (the two-high loaf at 18.0-18.7 s, drawn
-  as a tall wall beside 1-high spikes in 3D): one block high now. Soft rule: in a 3D table scene a structure on the lane stands
+  as a tall wall beside 1-high spikes in 3D): his edit lowers its first half (187-190) and keeps the back half (191-194) two high, a step drawn as a low box with a taller one behind it. (The first round-24 build lowered all of it by mistake.) Soft rule: in a 3D table scene a structure on the lane stands
   no higher than the hazards round it unless the route rides on top of it.
 
 ## Snow Games: the 3D sketch (2026-12-03)
@@ -711,3 +711,53 @@ swapped upside down), per stretch between mode / gravity changes (`skiSegments`,
 UNCHECKED in GD: that toggled-off spawn groups ignore events and that these event ids fire as named. The body is `skierParts()` (a profile
 looking down the run: goggles, nose, mouth only on that side), the chest badge `iconParts(mode)`, the crowd has faces / scarves / hats,
 `flora()` puts grass, flowers and stones outside the fences; the editor and tools/snowgd.js draw the same lists.
+
+### Snow Games: lag budget and grounded props (2026-12-04)
+- Lag: the wind, flora, hops and cheers moved groups of 2.5-3.9k objects all level long. tools/snowgd.js now splits them into 1200-unit
+  chunks along x, each animated only from 900 units before it to 600 after, starting and ending at rest. `node tools/levelbudget.js`:
+  biggest animated group 3891 -> 708 objects, none over 1000 (48.4k objects, 3.8k triggers, ~2.7k in the busiest 20 blocks).
+- Cross-lane crash boards are upright panels: foot on the ground line, top the same line raised BOARD_H (15) straight up, as stacked
+  1-unit strips (his sketch: not a slab lying on the snow).
+- Cones end at the snow in the front arc of an oval as wide as the body (no darker foot disk: "it feels like they are flying"); the
+  shadow sits beside the foot. Pennants are two right triangles with their straight edge flush on the pole.
+- Ship strips walled off by hazards (Evgeni 2026-12-04: "in the ship, in blocked areas from both sides, lets remove the fences. and let
+  the people stand inside those empty areas"): lib/snow3d.js lanes().open marks columns where a hazard wall (this column and both
+  neighbours) stands between the route and the lane's edge, on spans of 4+ columns; there the fence and red edge go and crowd() puts
+  viewers on the snow (facing us over a top wall, from behind under a tall bottom wall). Cross boards carry no patches (they stuck out
+  edge on). Orb halos sit on B1 (one orb in GD showed only its halo). Flora keeps off orbs and pads too.
+
+### Snow Games: ship pockets and a skier the size of the hitbox (2026-12-04)
+
+- **Pockets** (Evgeni: "cut the fences till they really match the red fences and let more room in that pocket ... i want these
+  pockets to be clean"): lib/snow3d.js `lanes()` floods the ship's lane from the route, walled by hazards and the red fences as
+  DRAWN (hazRuns' segments); every cell it never reaches is `dead`. A lane edge next to a dead cell has no grey fence or red edge;
+  `fence(run, side)` returns the fence pieces, cut at the red fence's post (half the wall column), none where a red fence runs along
+  the edge between two pockets; `fencePosts` puts a post at each cut. `crowd()` fills every pocket, viewers a clear cell back from the
+  walls (a shallow pocket: its own two cells). Ship level: 11 pockets, all with viewers. Animated chunks 900 units wide since the
+  infield crowd (biggest group 858 objects; `node tools/levelbudget.js`).
+- **Skier** (Evgeni: "draw something thicker matching more the hitbox", so a death reads as a hit): `SKIER` 1 (skis 30 across =
+  the player's 30 x 30 hitbox), the body `BODY_W` 1.3 wider. Hitboxes unchanged.
+
+## Snow Games: the auto ending and ski marks (2026-12-04)
+
+- **Ending** (tools/snowgd.js `ending()`, on by default, `--no-ending` = off; Evgeni's sketch: "up a ramp, flips, land through a finish"):
+  the presses stop right after the last hazard (40.54 s); an ending skier locked to his x only takes over, so nothing he presses shows
+  or matters (sim: route, held, tapped all clear). It glides to the lane's middle, rides a snow wedge (ice-blue near face, red lip),
+  jumps with a full flip over its shadow, lands and skis over a chequered line with FINISH painted on the snow and a chequered flag pole
+  at each lane edge (an arch across the run is edge-on from above). Level 43.9 s.
+- **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
+  long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
+  toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
+
+### Snow Games: a static skier, pattern skis, people's sides, a short end (2026-12-04, evening)
+- No width change at all now ("our player still pulsing": every click cross-faded the body between widths); only the skis turn.
+- (Reverted the same evening: the pattern followed the PLANNED route, so off-plan play showed the wrong way; the skis take the pairs his own presses pick again, the body squeeze only off the ship.)
+- Evgeni: "i want our player to be more static ( not pumping to music ) only changing width/visuals when rotating, in the ball , wave ,
+  to the direction of the pattern we are going, in the ship, angled to the ship direction". Every press lands on a beat, so the old
+  per-press ski / body swaps pumped with the song. Ball and wave now follow the PATTERN (lib/snow3d.js `patternAngles`: the route's
+  direction over +-0.4 s, a change held 0.35 s), x-placed in GD; the editor draws the same. The ship keeps the press pairs (+-20, eased).
+- In the ship only the skis tip on a press (+-20); the body keeps its width ("the main charachter still pumping": every press is on a beat).
+- The 1346 Follow-P1 rotation for the ship skis came out ~90 deg off the flight in GD and spun backwards upside down: removed.
+- People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
+- The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
+  past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).

@@ -357,7 +357,7 @@ model from gd-showcase's tools/storyboard.js once it lands (richer: moments, pla
   fine; the scene must still read. Story levels end inside their last scene (GDLM 90: a small GD level played inside the
   computer's screen, with its own "level complete"). Not caught by a tool yet: the view's mean brightness in the last 5 s
   against the level's (a frame check in storyloop / visualjudge would).
-  Since 2026-12-04 (Evgeni: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude" line, no Claude spark; the sign reads "MADE BY EVGIZ0R" / "GDWorkbench" (wand with a plain star), the description "Made by evgiz0r. GitHub: evgiz0r GDWorkbench Dont forget to credit :)"; tests/release_desc.js fails on Claude / AI in either.
+  Since 2026-12-04 (Evgeni: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench"): no "with Claude" line, no Claude spark; the sign reads "MADE BY EVGIZ0R" / "GDWorkbench" (wand with a plain star), the description "Made by evgiz0r. Site: evgiz0r github io GDWorkbench Dont forget to credit :)"; tests/release_desc.js fails on Claude / AI in either.
 
 ## 6. Reverse: decompile a real level, rebuild it from its spec, diff (tools/recompile.js)
 
