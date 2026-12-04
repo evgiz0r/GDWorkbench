@@ -1,0 +1,28 @@
+{
+ "name": "GDLM 104 unstable",
+ "title": "Unstable",
+ "desc": "One minute of Hellgate-style play at Harder to Insane: a new mode every part, orbs, speed changes and gravity.",
+ "out": "specs/104_unstable.json",
+ "song": 1214150,
+ "to": 59.4,
+ "exactEnd": true,
+ "tier": "Harder",
+ "maxTier": "Insane",
+ "seed": 104,
+ "orbs": 0.75,
+ "orbKinds": ["Y", "B", "O"],
+ "looks": { "calm": "hellgate", "drop": "hellgate", "break": "hellgate" },
+ "indicator": "spark",
+ "session": "unstable-trial",
+ "sections": [
+  { "mode": "cube", "type": "my-mwz1637w", "tier": "harder", "why": "opening cube, short" },
+  { "mode": "ball", "speed": "1x", "tier": "harder" },
+  { "mode": "ship", "speed": "2x", "tier": "insane", "why": "the drop at 11.7 s, 2x (built a tier down)" },
+  { "mode": "robot", "speed": "1x", "tier": "harder" },
+  { "mode": "wave", "speed": "1x", "tier": "insane" },
+  { "mode": "spider", "speed": "2x", "tier": "harder" },
+  { "mode": "ufo", "speed": "1x", "ud": true, "tier": "insane" },
+  { "mode": "ship", "speed": "2x", "ud": true, "tier": "insane" }
+ ],
+ "notes": "Evgeni 2026-12-04: \"lets start a 1 minute one first lets see how it goes. not too much cube\", \"more orbs/speeds/portals from the things we worked on\". Song: unstable by mididucc (CC), not used before."
+}
