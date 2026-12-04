@@ -341,13 +341,14 @@ function dressing(env, d) {
   const meal = d.meal && ((u, pv) => {
     const M = d.meal === true ? {} : d.meal, sp = M.every || 64, k = Math.round(u / sp);
     const setting = (uu, v, near) => { const zo = near ? -10 : -13, mat = col.mat[k % 2];
-      add(flat(rect(uu - 13, uu + 13, v - 8, v + 8), mat, 0.15, zo - 1)); add(flat(rect(uu - 13, uu + 13, v + 6.5, v + 8), col.matE, 0.2, zo - 1));
+      add(flat(rect(uu - 11, uu + 21, v - 8, v + 8), mat, 0.15, zo - 1)); add(flat(rect(uu - 11, uu + 21, near ? v + 6.5 : v - 8, near ? v + 8 : v - 6.5), col.matE, 0.2, zo - 1));
       add(prism(stw, oct(uu, v, 7.5), 1.4, 0.2, col.plate, z, zo, g)); add(flat(oct(uu, v, 5.2), col.rim, 1.7, zo + 1));
       const food = k % 3; if (food === 0) { add(prism(stw, rect(uu - 3.5, uu + 3.5, v - 2.5, v + 2.5), 2.2, 1.7, col.roast, z, zo + 2, g)); add(flat(oct(uu + 3, v + 2, 1.6), col.herb, 4, zo + 3)); }
       else if (food === 1) { add(flat(oct(uu - 1, v, 3.5), col.salad, 1.9, zo + 2)); add(flat(oct(uu + 2, v - 1, 1.8), col.tomato, 2.1, zo + 3)); add(flat(oct(uu - 2, v + 2, 1.4), col.saladD, 2.1, zo + 3)); }
       else add(prism(stw, rect(uu - 4, uu + 4, v - 3, v + 3), near ? 2 : 3, 1.7, col.bread, z, zo + 2, g));
-      add(flat(rect(uu - 11.5, uu - 9.5, v - 6, v + 6), col.steel, 0.3, zo)); add(flat(rect(uu + 9.5, uu + 11.5, v - 6, v + 6), col.steel, 0.3, zo)); add(flat(rect(uu + 9.3, uu + 11.7, v - 6, v - 1), col.steelD, 0.35, zo + 1));
-      const gv = near ? v + 6 : v - 6, H = near ? 7 : 11; add(prism(stw, oct(uu + 10, gv, 2.6), H, 0, col.glass, z, zo + 2, g)); add(flat(oct(uu + 10, gv, 2), k % 2 ? col.juice : col.water, H * 0.55, zo + 3)); placed++; };
+      // round 22 (Evgeni's sketch: a plate, the spoon beside it, the glass beside that): spoon handle toward the edge, bowl inward
+      const sb = near ? v - 4.5 : v + 4.5; add(flat(rect(uu + 9.5, uu + 10.7, Math.min(v, sb) - (near ? 0 : 5), Math.max(v, sb) + (near ? 5 : 0)), col.steel, 0.3, zo)); add(flat(oct(uu + 10.1, sb, 2.2, 8, 3), col.steelD, 0.35, zo + 1));
+      const H = near ? 7 : 11; add(prism(stw, oct(uu + 17, v, 2.6), H, 0, col.glass, z, zo + 2, g)); add(flat(oct(uu + 17, v, 2), k % 2 ? col.juice : col.water, H * 0.55, zo + 3)); placed++; };
     const shared = (uu, v, j) => { const zo = -14;
       if (j === 0) { add(prism(stw, oct(uu, v, 7, 10, 14), 2, 0, col.dish, z, zo, g)); add(flat(oct(uu, v, 5.5, 10, 12), col.rim, 2.1, zo + 1));
         add(prism(stw, oct(uu, v, 4.5, 8, 9), 6, 2.1, col.roast, z, zo + 2, g)); for (const dx of [-7, 7]) add(flat(oct(uu + dx, v + 3, 1.8), col.herb, 2.3, zo + 3)); }   // the roast on a big oval dish
@@ -360,13 +361,15 @@ function dressing(env, d) {
         for (const [du, dv, c] of [[-3, -2, col.tomato], [3, 1, col.saladD], [0, 3, col.tomato], [-4, 3, col.saladD]]) add(flat(oct(uu + du, v + dv, 1.6), c, 5.3, zo + 2)); }   // a salad bowl
       else { add(prism(stw, oct(uu, v, 4.5), 16, 0, col.jug, z, zo, g)); add(flat(oct(uu, v, 4), col.water, 10, zo + 1)); add(prism(stw, rect(uu + 4, uu + 7, v - 1, v + 1), 9, 4, col.jug, z, zo + 1, g)); }   // a water jug
       placed++; };
-    const far = pv - lane - 12, nearV = pv + lane + 10;
-    if (far >= 10 && clear(u, far, 12)) setting(u, Math.min(far, Lv / 2), false);
-    if (nearV + 9 <= Lv - 4 && clear(u, nearV, 12)) setting(u, nearV, true);
-    const um = u + sp / 2, pm = pathV(um), fm = pm - lane - 12;
-    if (um < Lu - 24 && fm >= 10 && clear(um, Math.min(fm, Lv / 2), 14)) shared(um, Math.min(fm, Lv / 2), k % 5);
+    // round 22 (Evgeni 2026-12-04: "the dishes are too organized, and they are far from the table ... align like a real meal", his
+    // sketch: settings at the table's edges where people sit, a few on each side, not one in every slot): a seat at the far edge
+    // or the near edge (or both), the shared dishes in the middle between the far seats and the lane, the gaps uneven
+    const r = rnd(), farE = 13, nearE = Lv - 13, sides = r < 0.35 ? [false] : r < 0.7 ? [true] : [false, true];
+    for (const near of sides) { const v = near ? nearE : farE; if (clear(u, v, 10) && clear(u + 17, v, 6)) setting(u, v, near); }
+    const um = u + sp * (0.45 + rnd() * 0.2), pm = pathV(um), fm = (farE + 18 + pm - lane - 8) / 2;
+    if (um < Lu - 24 && rnd() < 0.6 && fm >= farE + 14 && clear(um, fm, 12)) shared(um, fm, (k + (rnd() * 5 | 0)) % 5);
   });
-  if (meal) for (let u = 30; u < Lu - 24; u += (d.meal.every || 64)) meal(u, pathV(u));
+  if (meal) for (let u = 30; u < Lu - 40; u += (d.meal.every || 64) * (0.8 + rnd() * 0.8)) meal(u, pathV(u));
   else for (let u = 24; u < Lu - 24; u += every * (0.7 + rnd() * 0.6)) {
     const pv = pathV(u);
     for (const side of [-1, 1]) {                                          // one behind the lane, one in front, when there is room
