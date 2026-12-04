@@ -304,14 +304,19 @@ function build(file, o = {}) {
   // (1346 keys 394 = follow, 138 = P1, 71 = centre: the census of 331 rated levels, knowledge/gdkeys/advanced_follow.md on branch
   // claude/project-thread-8hvrqm; UNCHECKED in GD), about a hidden centre locked to the player with it. GD turns the ship with its
   // flight, so the skis turn smoothly with whatever he flies; the 10 degree camera tilt turns the world and them alike.
-  const shipG = c.group(), shipC = c.group(), segsAll = S3.skiSegments(GD, lv, p), hasShip = segsAll.some(q => q.mode === "ship");
-  if (hasShip) { for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 - S + d * S, { z: "T2", groups: [shipG], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, x0 + 15 * S, y0 - S, { z: "T2", groups: [shipG], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
-    out.push(K.obj(211, x0, y0 - S, { z: "T2", groups: [shipC], ch: ch.ski, zo: 0, sx: 0.05, sy: 0.05 }));
-    for (const g of [shipG, shipC]) out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }), K.alpha(x0 - 14, g, 0, 0)); }
+  const shipGs = [];   // one flat pair + hidden centre per right-way-up ship stretch (a fresh pair: no angle carried over)
+  const shipPair = () => { const g = c.group(), cg = c.group(); shipGs.push(g);
+    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 - S + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
+    out.push(K.obj(211, x0 + 15 * S, y0 - S, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
+    out.push(K.obj(211, x0, y0 - S, { z: "T2", groups: [cg], ch: ch.ski, zo: 0, sx: 0.05, sy: 0.05 }));
+    for (const q of [g, cg]) out.push(FX.T.lockPlayer(x0 - 10, q, t1 + 1, { y: true }), K.alpha(x0 - 14, q, 0, 0));
+    return [g, cg]; };
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
-    if (sg.mode === "ship") { const xe = k + 1 < segs.length ? segs[k + 1].x : p[p.length - 1].x;
-      out.push(...show(sg.x, 999), K.alpha(sg.x, shipG, 1, S3.SKI_FADE), K.trig(1346, sg.x, { 51: String(shipG), 71: String(shipC), 394: "1", 138: "1", 10: String(+(c.tAt(xe) - c.tAt(sg.x) + 0.1).toFixed(3)) }));
+    // the right way up only: upside down GD kept spinning them (Evgeni 2026-12-04: "in the reverse ship our skis keep turning"), so
+    // the reverse ship keeps the event-picked pairs below. One follow per stretch, ending as the stretch does (no overlap).
+    if (sg.mode === "ship" && !sg.up) { const xe = k + 1 < segs.length ? segs[k + 1].x : p[p.length - 1].x;
+      const [shipG, shipC] = shipPair();
+      out.push(...show(sg.x, 999), K.alpha(sg.x, shipG, 1, S3.SKI_FADE), K.trig(1346, sg.x, { 51: String(shipG), 71: String(shipC), 394: "1", 138: "1", 10: String(+(c.tAt(xe) - c.tAt(sg.x) - 0.02).toFixed(3)) }));
       if (k + 1 < segs.length) out.push(K.alpha(xe, shipG, 0, S3.SKI_FADE));
       if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
       return; }
@@ -360,7 +365,7 @@ function build(file, o = {}) {
     S3.iconParts(p[kL].mode).forEach((q, i) => PARTe(q, 40 + i, [eg, fg]));
     put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body
     out.push(K.obj(497, xk, yk - 2, { z: "B2", zo: 9, groups: [sg], ch: ch.shade, sx: 0.5 * S, sy: 0.2 * S }));   // the shadow on the snow
-    const hideAll = [shipG, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
+    const hideAll = [...shipGs, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
     out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(x0 - 14, cg, 0, 0));
     for (const gs of segG) for (const a in gs) out.push(K.toggle(xk - 2, gs[a], false));   // his presses no longer turn the skis
     out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0.15), K.alpha(xk, sg, 1, 0.15), K.alpha(xk, cg, 0, 0));
