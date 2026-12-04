@@ -615,3 +615,12 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   GD zoom 0.75 (lib/snow3d.js ZOOM_GD; whether GD's static camera keeps its aim centred at that zoom is unchecked), skier 0.8;
   song Race around the World (Waterflame, NG 110798, CC BY-NC-SA) from 0 s (`snowgd.js --song 110798 --offset 0`), not fitted to
   its beats yet.
+
+**Snow Games skier and scenery (2026-12-04, Evgeni: "for every movement, we want the skates to match the pattern on the game"; "our player ...
+face ... no eyes popping on top of the head"; "the current game mode on our shirt"; "some grass some flowers").** The skis are no longer
+the planned route's rotate chain: five pre-turned pairs (lib/snow3d.js `SKI_ANGLES`), one shown, picked by GD's event triggers (3604) on what
+the player does (`skiMap`: ball gravity 10 / 11 -> +-45, landings -> flat; wave push / release 21 / 22; ship boost 16 / 17, landings;
+swapped upside down), per stretch between mode / gravity changes (`skiSegments`, toggled on / off), a 0.1 s cross-fade (`SKI_FADE`).
+UNCHECKED in GD: that toggled-off spawn groups ignore events and that these event ids fire as named. The body is `skierParts()` (a profile
+looking down the run: goggles, nose, mouth only on that side), the chest badge `iconParts(mode)`, the crowd has faces / scarves / hats,
+`flora()` puts grass, flowers and stones outside the fences; the editor and tools/snowgd.js draw the same lists.

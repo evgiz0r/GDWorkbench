@@ -146,30 +146,57 @@ function build(file, o = {}) {
   const cch = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), cg = { a: c.group(), b: c.group() };
   const crowd = S3.crowd(LN, gates); let crowdN = 0;
   for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
-    const op = { ch: chq, z: "T1", zo: DZ(w.y, 4), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.g) op.groups = [cg[q.g]];
+    const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.g) op.groups = [cg[q.g]];
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++; }
   if (crowd.length) for (let k = 0; k * S3.CHEER < (p.length - 1) / TPS + 1; k++) { const x = c.xAt(k * S3.CHEER);
     for (const g of ["a", "b"]) { if (g === "b" && k === 0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
       out.push(K.trig(901, x, { 51: String(cg[g]), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
+  // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
+  const flora = S3.flora(LN, gates); let floraN = 0;
+  for (const w of flora) for (const q of S3.floraParts(w.kind, w.v, w.low)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }); floraN++; }
+  console.log("flora: " + flora.length + " tufts / flowers, " + floraN + " objects");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
-  const body = c.group(), skis = c.group(), centre = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
+  const body = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
-  P(211, 0, 0, { ch: ch.skiSole, zo: 2, sx: 1.0 * S, sy: 0.08 * S }, [skis]); P(211, 0, 4, { ch: ch.ski, zo: 3, sx: 1.0 * S, sy: 0.08 * S }, [skis]);   // no shadow; skis a bit smaller (Evgeni 2026-12-04)
-  P(211, 0, 2, { ch: ch.ski, zo: 0, s: 0.05 }, [skis, centre]);
-  P(211, -2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S }); P(211, 2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S });
-  P(211, -7, 24, { ch: ch.pack, zo: 5, sx: 0.28 * S, sy: 0.38 * S });
-  P(497, 0, 24, { ch: ch.blue, zo: 6, sx: 0.42 * S, sy: 0.6 * S });
-  P(497, 0, 37, { ch: ch.skin, zo: 7, s: 0.3 * S }); P(497, 0, 41, { ch: ch.beanie, zo: 8, sx: 0.32 * S, sy: 0.2 * S });
-  out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }), FX.T.lockPlayer(x0 - 10, skis, t1 + 1, { y: true }), FX.T.hidePlayer(x0 - 12));
-  // jacket by gravity: the blue channel turns yellow while upside down
-  let up = false; for (let i = 0; i < p.length; i += 6) { const u = p[i].grav < 0; if (u !== up) { up = u; out.push(K.colour(p[i].x, ch.blue, u ? COL.yellow : COL.blue, 0.1)); } }
-  // skis: point where the route goes (a heading per 0.08 s, rate-limited)
-  const H = require("./hikerfx.js").headings(p, 0.08); let cur = 0, turns = 0;
-  for (let t = 0.08; t < t1; t += 0.08) { const want = Math.max(-60, Math.min(60, H[Math.min(p.length - 1, Math.round(t * TPS))])); let d = Math.max(-30, Math.min(30, want - cur)); if (Math.abs(d) < 1) continue;
-    out.push(K.rotate(c.xAt(t - 0.08), skis, -d, 0.08, { centre })); cur += d; turns++; }
+  // the skis: one pre-turned pair per angle of S3.SKI_ANGLES, each its own group locked to the player, only one shown (alpha);
+  // which one comes from what the player DOES in the game, through GD's event triggers (Evgeni 2026-12-04: "im the ball i didnt click
+  // on the ground and my skates rotate ... for every movement, we want the skates to match the pattern on the game"): before, a chain
+  // of rotate triggers played the PLANNED route's turns whatever he did. Per stretch between mode / gravity portals, S3.skiEvents gives
+  // event -> angle (ball: gravity inverted / restored -> up / down, any landing -> flat; wave: push / release; ship: boost start / end,
+  // landing -> flat; swapped upside down); each angle's spawn group shows its pair. A stretch's spawn groups are toggled on as the
+  // player enters it and off as it leaves (unchecked in GD: LABS.md).
+  const skiG = {}; for (const a of S3.SKI_ANGLES) { const g = c.group(); skiG[a] = g; const r = a * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r);
+    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0 - d * S * sn, y0 - S + d * S * cs, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S, rot: -a }));
+    out.push(K.obj(211, x0 + 15 * S * cs, y0 - S + 15 * S * sn, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S, rot: -a }));   // the tips
+    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
+  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f));
+  const segs = S3.skiSegments(GD, lv, p), segG = [];
+  segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
+    for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
+    for (const a in gs) { for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
+    for (const a in gs) out.push(K.toggle(k === 0 ? x0 - 16 : sg.x - 1, gs[a], true));
+    if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
+    if (k > 0) out.push(...show(sg.x, 0)); });
+  for (let k = 1; k < segs.length; k++) for (const a in segG[k]) out.push(K.toggle(x0 - 16, segG[k][a], false));
+  // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
+  const skc = {}, skCh = k => k === "jacket" ? ch.blue : skc[k] || (skc[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
+  const PART = (q, zo, g) => { const op = { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S };
+    const lx = q.x * S, ly = q.y * S; out.push(K.obj(q.t === "r" ? 211 : 497, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: g, rot: ROT + (q.rot || 0) }, op))); };
+  S3.skierParts().forEach((q, i) => PART(q, 4 + i, [body]));
+  // the mode's icon on the chest: one group per mode, locked to the player, shown as the route crosses into that mode (portals are where they are)
+  const modeSegs = []; for (const q of p) if (!modeSegs.length || modeSegs[modeSegs.length - 1].mode !== q.mode) modeSegs.push({ x: q.x, mode: q.mode });
+  const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 40 + i, [g]));
+    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  modeSegs.forEach((sg, k) => { if (k) for (const m in icG) out.push(K.alpha(sg.x, icG[m], m === sg.mode ? 1 : 0, 0.1)); });
+  out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }), FX.T.hidePlayer(x0 - 12));
+  // jacket by gravity, as he plays: GD's events gravity inverted (10) / restored (11) spawn a colour change (not the planned route's flips)
+  const jUp = c.group(), jDn = c.group(); out.push(spT(K.colour(-20, ch.blue, COL.yellow, 0.1), jUp), spT(K.colour(-20, ch.blue, COL.blue, 0.1), jDn));
+  out.push(K.trig(3604, x0 - 15, { 430: "10", 51: String(jUp) }), K.trig(3604, x0 - 15, { 430: "11", 51: String(jDn) }));
   // the camera, as the editor's: tilted from the first frame and held on the lane's middle (GD's own camera follows the
   // flying band and lurches; a chain of static cameras 1914, one every 0.5 s, eases along the smoothed lane middle instead).
   // GD parks the first attempt's camera ~0.8 s, so the tilt fires at the start and again at 0.85 s, and a white cover
@@ -190,7 +217,7 @@ function build(file, o = {}) {
   out.push(K.colour(-45, 1000, COL.bank, 0), K.colour(-45, 1001, COL.ground, 0), K.colour(-45, 1002, COL.bankEdge, 0));   // over any colour the layout set
   lv.objects.push(...out, ...sig, ...c.prelude());
   lv.header = SG.header(c.header(K.channels(lv.header, { 1000: { rgb: COL.bank }, 1001: { rgb: COL.ground } })), {});
-  return { rec: R.rec, level: lv, objs: out.length, turns, flags: hz.length, sections: SS.map(s => s.mode).join(" ") };
+  return { rec: R.rec, level: lv, objs: out.length, flags: hz.length, sections: SS.map(s => s.mode).join(" ") };
 }
 
 if (require.main === module) {
@@ -201,6 +228,7 @@ if (require.main === module) {
   // --song <newgrounds id> [--offset <s>]: the level's custom song (record k45) and where in it the level starts (header kA13)
   if (arg("--song")) { GD.setField(r.rec, "k45", "i", String(+arg("--song")));
     const off = String(+arg("--offset", 0)); r.level.header = /(^|,)kA13,/.test(r.level.header) ? r.level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + off) : r.level.header + ",kA13," + off; }
-  writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }));   // the route beside it (it was left stale) console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags, ${r.turns} ski turns), sections ${r.sections}`);
+  writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }));   // the route beside it (it was left stale)
+  console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags), sections ${r.sections}`);
 }
 module.exports = { build };
