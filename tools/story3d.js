@@ -70,8 +70,6 @@ const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
-// the slow motion's extra real time: triggers that start in it and run in seconds (the drawn ball's locks) are padded by it (round 24)
-ROOM.lockPad = +((ROOM.show - 45.19) * (1 / SLOW - 1)).toFixed(3);
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
 // round 23 (Evgeni 2026-12-04: "i should get on the ramp, not from under it, should be blocked"): two shoes by the near wall at

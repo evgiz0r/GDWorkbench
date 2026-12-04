@@ -396,10 +396,12 @@ function build(ctx, o) {
   // coin lane behind the sofa, a flip a little early -- drew the ball up to 130 units off its real spot (on the sofa, through
   // things, swinging round as the two parts disagreed). GD can't add a sideways share of a height lock (a follow trigger keeps
   // its axes), so the projection changed, not the ball.
-  // round 24 (Evgeni 2026-12-04: "the visuals of the ball dont match the gameplay near the pc"): a lock's duration is real seconds,
-  // but these start in the hit's slow motion, which takes o.lockPad s longer than its span on the level; unpadded, the height lock
-  // ended ~1.7 s of level early and the drawn ball stayed by the near wall while the real one rolled up to the desk
-  const PAD = o.lockPad || 0;
+  // round 25 (Evgeni 2026-12-04: "the ball goes up the ramp and \"drops\" down instead of jumping into the pc"): round 24 padded
+  // these locks by the hit's slow motion (o.lockPad, 1.7 s), taking a lock's duration as real seconds. It is not: under a time
+  // warp a trigger's clock runs at the warp (GDLM 82 lab, lib/physics.js progress), so the padded height lock ran on to level
+  // 62.05, past the cube + normal gravity portals at 60.62, and the drawn ball fell with the cube before the genie. Unpadded it
+  // ends at o.into, the ball still on the ramp's top (tools/lockfall.js checks it)
+  const PAD = 0;
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL + PAD, { y: false }), T.lockPlayer(X(tL), gBall, (finB ? tEnd - tL : tEnd - tL + 1) + PAD, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
