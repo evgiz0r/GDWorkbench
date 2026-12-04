@@ -246,6 +246,7 @@ without a burst in a numbered level (the depth lab has one).
 
 | rule | check |
 |---|---|
+| **A view of the gameplay is designed only with what GD can do, and is checked in GD early** (Evgeni 2026-12-04, Snow Games 3D: "when we start implementing views of the gameplay itself lets try to make stuff we know are doable and transferable to gd"; the editor's top view was smooth, its GD copy was not: a camera tilt GD can only start at ~0.8 s, the skier drawn high and GD's band camera, bare GD background past the drawn snow, skis turned in steps). Before drawing a view in the editor / viewer, list the GD pieces it needs (camera triggers and their first-attempt limits, locks, rotations, what GD draws past the deco) and draw only those; a view no GD piece can make is not offered | ⚠ no check yet (knowledge/camera_gd.md, EFFECTS.md for what GD's camera can do) |
 | Coherent views: path goes right on screen, under the angle limit, view follows the climb, stays on the table | `tools/depth3d.js check` rules 2, 3, 6 |
 | Never hide gameplay: big props stand behind the path, never over the cube, its arc or the next 2 s | depth3d rule 11 |
 | A drawn screen / hole shows the whole playable band plus a margin | ⚠ no check yet |
