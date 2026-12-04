@@ -386,10 +386,15 @@ function build(st, ctx, o = {}) {
   // show only once it is down. Fair by rule: it lands at least FALL_LEAD s before the cube reaches it (check()).
   const fl = o.fall, fallers = new Map();
   for (const F of fallersOf(st)) fallers.set(F.r, Object.assign(F, { g: ctx.group(), gm: ctx.hideAtStart(ctx.group()) }));
-  for (const r of runs) {                                              // a box along the path, as high as the block x LIFT
+  // round 24 (Evgeni 2026-12-04, a step -- a low box, then a taller one right behind it: "i shouldnt be able and see the behind
+  // ... the outline should be hidden"): a box further along the lane is FARTHER from the view and must be
+  // drawn under a box before it that it touches (the view looks from the lane's start side: a box's near end face shows); both
+  // drew on one layer and the tall box's end face covered the low box's body. A box touching the one before goes 3 layers under it
+  const zOff = runs.map(() => 0); for (let i = 1; i < runs.length; i++) if (runs[i].x0 - runs[i - 1].x1 <= 31) zOff[i] = zOff[i - 1] - 3;
+  for (const [ri, r] of runs.entries()) {                             // a box along the path, as high as the block x LIFT
     const ta = tOfX(r.x0 - 15), tb3 = tOfX(r.x1 + 15), a = st.at(ta), b = st.at(tb3), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nu = -(b[1] - a[1]) / L * 11, nv = (b[0] - a[0]) / L * 11;
     const base = [[a[0] - nu, a[1] - nv], [b[0] - nu, b[1] - nv], [b[0] + nu, b[1] + nv], [a[0] + nu, a[1] + nv]];
-    add(TH ? TH.box(tenv, base, r.top * st.lift, [gT]) : prism(stw, base, r.top * st.lift, 0, box, "T2", -6, [gT]));
+    add(TH ? TH.box(tenv, base, r.top * st.lift, [gT], zOff[ri]) : prism(stw, base, r.top * st.lift, 0, box, "T2", -6 + zOff[ri], [gT]));
   }
   let nMark = 0, hi = 0;
   for (const r of st.real) {
