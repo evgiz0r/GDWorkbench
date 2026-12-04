@@ -330,20 +330,8 @@ function build(file, o = {}) {
   { const g = skiG[0];
     S3.skiCentred().forEach((q, i) => out.push(K.obj(211, x0, y0, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 2 + i, sx: q.w / B * S, sy: q.h / B * S })));
     const kGo = Math.max(0, p.findIndex(q => q.mode !== p[0].mode)), xGo = p[kGo].x, wait = p[0].mode === "cube" && kGo > 0;
-<<<<<<< HEAD
     if (wait) out.push(FX.T.lockPlayer(x0 - 10, g, kGo / TPS + 0.05, { y: true }));
     out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(g), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" })); }
-=======
-    if (wait) out.push(FX.T.lockPlayer(x0 - 10, fg, kGo / TPS + 0.05, { y: true }));
-    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
-    out.push(K.alpha(x0 - 14, fg, 0, 0));
-    out.push(K.alpha(x0 - 14, mg, 0, 0));   // the turn's centre too (the red dot under his skis in the 17:48 GD frames)   // F hidden by an alpha trigger too (Evgeni 2026-12-04: "a red ball on the floor where the jump in the end": key 35 on the object alone left it drawn)
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
-    // Follow mode keeps whatever skis - F angle it sees when it fires (Evgeni 2026-12-04: "sometimes the direction of the skis just goes
-    // crazy"). Fired on the first frame (x0 - 20) the skis came out turned at once ("it starts wrong on frame 1": nothing has settled
-    // yet), so it fires at 2.5 s as before; F no longer turns in the cube run-up, so a jump there can no longer leave an offset
-    out.push(K.trig(1346, Math.min(c.xAt(2.5), xGo - 10), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
->>>>>>> origin/main
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
