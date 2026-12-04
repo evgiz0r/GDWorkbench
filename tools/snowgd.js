@@ -67,15 +67,15 @@ function build(file, o = {}) {
       D(211, xm, yLo - 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 }); D(211, xm, yHi + 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 });
       // a two-rail fence standing just outside the lane and a red edge where touching kills -- not where the ship's hazard walls close
       // the strip off (lib/snow3d.js lanes().open: viewers stand there instead)
-      for (const [side, e, d] of [["bot", yLo, -1], ["top", yHi, 1]]) for (const [ca, cb] of S3.spansOf(run.c0, run.c1, cc => !(LN.open.get(cc) || {})[side])) {
-        const xs = (ca + cb + 1) * B / 2, sxs = (cb - ca + 1) + 0.05;
+      for (const [side, e, d] of [["bot", yLo, -1], ["top", yHi, 1]]) for (const [xa, xb, ca, cb] of LN.fence(run, side)) {
+        const xs = (xa + xb) / 2, sxs = (xb - xa) / B + 0.05;
+        for (const px of S3.fencePosts(xa, xb, ca, cb)) { UP(211, px, e + d * 4, 0, 8, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.1, sy: 0.53 }); UP(211, px, e + d * 4, 0, 16, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.17, sy: 0.1 }); }
         for (const h of [7, 14]) LIFT(211, xs, e + d * 4, h, { ch: ch.fence, z: "T1", zo: DZ(e + d * 4, 1), sx: sxs, sy: 0.067 });
         if (deadly) { D(211, xs, e - d * 3, { ch: ch.glow, z: "B2", zo: 3, sx: sxs, sy: 0.2 }); D(211, xs, e - d * 0.75, { ch: ch.red, z: "B2", zo: 4, sx: sxs, sy: 0.05 }); } }
       }
     if (s.mode === "wave") for (const cl of cols) { const x = cl.cc * B + 15, lo = (cl.f + 1) * B, hi = cl.r * B;   // the wave's slide edges
       if (dcell.has(cl.cc + "," + cl.f) || dcell.has(cl.cc + "," + (cl.f + 1))) { D(211, x, lo + 4, { ch: ch.slide, z: "B2", zo: 7, sx: 1.02, sy: 0.27 }); D(211, x, lo + 7, { ch: ch.slideTop, z: "B2", zo: 8, sx: 1.02, sy: 0.07 }); }
       if (dcell.has(cl.cc + "," + cl.r) || dcell.has(cl.cc + "," + (cl.r - 1))) { D(211, x, hi - 4, { ch: ch.slide, z: "B2", zo: 7, sx: 1.02, sy: 0.27 }); D(211, x, hi - 7, { ch: ch.slideTop, z: "B2", zo: 8, sx: 1.02, sy: 0.07 }); } }
-    for (const cl of cols) if (cl.cc % 2 === 0) for (const [side, e, d] of [["bot", (cl.f + 1) * B, -1], ["top", cl.r * B, 1]]) { if ((LN.open.get(cl.cc) || {})[side]) continue; UP(211, cl.cc * B, e + d * 4, 0, 8, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.1, sy: 0.53 }); UP(211, cl.cc * B, e + d * 4, 0, 16, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.17, sy: 0.1 }); }
     const lo = Math.min(...cols.map(c => c.f)) + 1, hi = Math.max(...cols.map(c => c.r)), ang = 22, sl = (hi - lo) / Math.cos(ang * Math.PI / 180);
     // the stripes end exactly on the field (Evgeni 2026-12-04: "the stripes ending exactly on the field and not outside"), per lane run,
     // straight across on the block grid (lib/snow3d.js gdView draws the same)
@@ -132,7 +132,7 @@ function build(file, o = {}) {
   // screen or not, and the wind, flora, hops and cheers once moved ALL their copies in the level (2.5-3.9k objects a group, all level
   // long). Now every animated group is split into CHW-wide chunks along x, and a chunk is animated only while the player is near it
   // (from ANIM_PRE units before it to ANIM_POST after); each chunk's swing starts and ends at rest, so relative moves never drift.
-  const CHW = 1200, ANIM_PRE = 900, ANIM_POST = 600, T_END = (p.length - 1) / TPS + 2;
+  const CHW = 900, ANIM_PRE = 900, ANIM_POST = 600, T_END = (p.length - 1) / TPS + 2;
   const tAtX = x => { let lo = 0, hi = p.length - 1; if (x <= p[0].x) return 0; if (x >= p[hi].x) return hi / TPS; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m].x < x) lo = m; else hi = m; } return hi / TPS; };
   const chunkOf = x => Math.floor(x / CHW), chunkWin = k => [tAtX(k * CHW - ANIM_PRE), tAtX((k + 1) * CHW + ANIM_POST)];
   const chunked = n => { const m = new Map(); return (k, g) => { const key = k * n + g; if (!m.has(key)) m.set(key, c.group()); return m.get(key); }; };
