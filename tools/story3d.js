@@ -19,7 +19,11 @@ const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.pu
 // PART 1, table 1 (1.7-8.2 s): the cat scene; mug, sponge, glass + spoon, a loaf, a mug
 put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
 // table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.5-16.3 (round 15: moved 0.5 s on for the second orb's things)
-put("spike", 10.4, 0); put("spike", 11.3, 0); o.push(["yellow orb", 146, 1]); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
+put("spike", 10.4, 0); put("spike", 11.3, 0); o.push(["yellow orb", 146, 1]); put("spike", 17.2, 0); block(18.0, 18.7);
+// round 24 (Evgeni 2026-12-04, his layout edit: the loaf's first half one level lower): a step -- one high for 187-190, two high
+// for 191-194 (depth3d draws each column as one box to its top, so it reads as a low box with a taller one behind it)
+for (let c = 191; c <= 194; c++) o.push(["block", c, 1]);
+put("spike", 19.5, 0);
 // round 22 (Evgeni 2026-12-04: "add an extra height on that next longer block where we jump on the top"): the loaf is two high
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
