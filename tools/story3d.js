@@ -159,7 +159,7 @@ taps.push(14.46); taps.sort((a, b) => a - b);
 // gets its route from the solver; the tables keep these)
 
 const spec = {
-  name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure GDWB",
+  name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure",
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
@@ -240,13 +240,13 @@ const spec = {
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
     { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, every: 30, skipWall: [[522, 783]], clock: false },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, every: 30, skipWall: [[522, 783]], clock: false, meal: { every: 64 }, wallKinds: [0, 4, 5, 2, 3, 5, 4], wallEvery: [150, 50] },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
     { t: [8.7, 20.6], follow: 1, preview: 3, gate: false, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
       path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.5, 1264, 115], [16.3, 1380, 175], [20.6, 2129, 175]],
-      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, every: 30, skipWall: [[2001, 2175]], clock: false } } },
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, every: 30, skipWall: [[2001, 2175]], clock: false, meal: { every: 64 }, wallKinds: [5, 0, 4, 3, 5, 2], wallEvery: [150, 50] } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them
