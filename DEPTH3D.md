@@ -584,3 +584,5 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   be visible if they are on the top", "the robot is jumping wierd inside the blocks").
 - Every hazard has a glowing red ring on the ground under it; orbs are glowing poles of their colour (yellow, teal) with a ring
   at the foot; portal gates are thin glowing outlines, mostly see-through, so they never hide the play (Evgeni 2026-12-04).
+- In a wave section the floor and roof edges glow red where they are blocks (touching them kills) and blue where a slide tile
+  lets the wave slide (Evgeni 2026-12-04).
