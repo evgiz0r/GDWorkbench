@@ -65,3 +65,11 @@ Rebuild after a re-plan: `node tools/mainhard.js <levels.local.js>` -> `node too
 The "Auto levels on the beat" card (2026-11-30, Evgeni: "we need some real auto level for the picture"): `img/anim_auto.webp`
 is GDLM 93 Highscore, `shoot.js levels/gdlm_93_highscore_auto.gdlvl --at 29.00,...,31.95,68.00,...,70.95` (120 frames,
 ~70 s in the cloud), 640x360 at 0.05 s with a fade through black between pong and tetris (PIL webp, ~0.8 MB).
+
+## How a level is actually made (2026-12-04)
+
+Evgeni: the layout pages "say a lot about how these things are actually made not just prompts", near the top. A band right
+under the header: his intro in his own words ("Yep, that's me." kept), then two looping 5 s clips -- `img/editor_house.webp`
+(the HouseAdventure layout page, tools/videolayout.js) and `img/editor_snow.webp` (the Snow Games editor, tools/snoweditor.js,
+his newest layout from its db `lpwork`). Public-safe: the house page's video is GD art on the PC, so the clip's top view is
+our own shapes render. Rebuild: `node tools/editorclips.js [--snow <lpwork doc.json>]` (~3 min in the cloud).

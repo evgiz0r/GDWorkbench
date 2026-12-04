@@ -62,6 +62,9 @@ const FRAME = frameAt(0.85);
 function build(ctx, o) {
   const out = [], add = a => { for (const q of a) out.push(q); }, notes = [], X = o.xOfT;
   const C = (rgb, op) => ctx.channel(rgb, op ? { opacity: op } : {});
+  // the room's zoom over time (the cut's zoomFrom eased to o.zoom: zoomE ease 2, GD's ease in, as tools/camzoom.js)
+  const zoomAt = t => { const z1 = o.zoom || 0.85, z0 = o.zoomFrom || z1, ta = o.cut + 0.03, u = Math.max(0, Math.min(1, (t - ta) / (o.settle || 1.2)));
+    return t < o.cut ? z0 : z0 + (z1 - z0) * Math.pow(u, 2); };
   const tL = o.lock, xS = X(tL), cx = o.cx != null ? o.cx : -150, cy = o.cy != null ? o.cy : -10;
   // a point of the room (level x along the walls, a across from the near wall, h up) -> world, as drawn at tL (the room is
   // then locked to the camera and slid back as the player runs, so the ball's spot stays put on the screen)
@@ -291,9 +294,22 @@ function build(ctx, o) {
     T2(hole.x0 - 1.5, hole.x0, hole.y0, hole.y1, plT, zm + 13); T2(hole.x1, hole.x1 + 1.5, hole.y0, hole.y1, plT, zm + 13);
     T2(fx0, fx1, fy1 - 1.5, fy1, plT, zm + 13);
     disk(xm + 0, W - 30, 0, 0, C([0, 0, 0], 0), zm, [gT, gCen]).x = (hole.x0 + hole.x1) / 2; out[out.length - 1].y = (hole.y0 + hole.y1) / 2;
+    notes.push({ level: "INFO", what: `focus group ${gCen} (the monitor screen's centre): node tools/focuscentre.js <level> --group ${gCen}` });
     gScr = ctx.group(); T2(hole.x0, hole.x1, hole.y0, hole.y1, C([90, 170, 240]), zm + 2, [gT, gScr]);
     T2(hole.x0, hole.x1, hole.y1 - 14, hole.y1, C([140, 200, 250]), zm + 3, [gT, gScr]);
     box3(xm - 40, xm + 30, a0 + 8, a0 + 24, 44, 47, col([60, 60, 70]), zoOf(a0) + 3);
+    // the keyboard's keys, a mouse on its pad, two speakers by the monitor (Evgeni 2026-12-04: "improve some objects and
+    // graphics in the last part ( including the pc/keyboard )")
+    const key = C([118, 118, 132]), keyD = C([84, 84, 96]);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) { const x0 = xm - 37 + k * 7.3 + (r % 2) * 1.6, aa = a0 + 10 + r * 4.4;
+      flat([[x0, aa, 47.2], [x0 + 5.6, aa, 47.2], [x0 + 5.6, aa + 3.4, 47.2], [x0, aa + 3.4, 47.2]], r === 2 && k > 2 && k < 6 ? keyD : key, zoOf(a0) + 5); }
+    if (xm + 52 < xb - 2) { flat([[xm + 34, a0 + 8, 44.2], [xm + 52, a0 + 8, 44.2], [xm + 52, a0 + 24, 44.2], [xm + 34, a0 + 24, 44.2]], C([40, 70, 120]), zoOf(a0) + 3);
+      box3(xm + 40, xm + 47, a0 + 12, a0 + 20, 44.2, 47.5, col([214, 214, 224]), zoOf(a0) + 5); }
+    for (const sx of [-1, 1]) { const x0 = xm + sx * 82 - 6; if (x0 < xa + 2 || x0 + 12 > xb - 2) continue;
+      box3(x0, x0 + 12, W - 34, W - 22, 44, 70, col([46, 46, 56]), zoOf(W - 34));
+      const c0 = S(x0 + 6, W - 34, 62), c1 = S(x0 + 6, W - 34, 51);
+      for (const [c, r] of [[c0, 3], [c1, 4.5]]) { out.push(O(497, c[0], c[1], { ch: C([24, 24, 30]), z: "T2", zo: zoOf(W - 34) + 3, s: r / 15, groups: G }));
+        out.push(O(497, c[0], c[1], { ch: C([110, 110, 124]), z: "T2", zo: zoOf(W - 34) + 4, s: r / 40, groups: G })); } }
     box3(xa + 20, xa + 32, a0 + 12, a0 + 22, 44, 58, col([236, 236, 240]), zoOf(a0) + 4);
     // the ramp up to the computer (Evgeni 2026-11-30: "we need to be on the ramp to get on the pc ... a real ramp to the pc
     // where i mentioned. now it looks like telekinesis"): a plank leaning on the desk's front, from the floor up to its top,
@@ -318,16 +334,24 @@ function build(ctx, o) {
     const P = require("./depthprops.js"), cxm = (catRun.x0 + catRun.x1) / 2, ca = (catRun.lo * KS + W) / 2 + 4, sc = 2.0;
     // two cats in the same spot: facing the ball as it comes (asleep, the swipe) and facing the way it runs (the chase) -- it
     // ran backwards after the ball before (Evgeni 2026-11-30: "the cat moves somewhat wierd in the ball section"); gCat moves both
-    const fur = col([82, 82, 94]), dk = col([46, 46, 54]), gCat = ctx.group(), gPaw = ctx.group(), gL = ctx.group(), gR = ctx.hideAtStart(ctx.group());
+    const fur = col(P.CAT_COL.fur.top), dk = col(P.CAT_COL.dark.top), lt = col(P.CAT_COL.light.top), gCat = ctx.group(), gPaw = ctx.group(), gL = ctx.group(), gR = ctx.hideAtStart(ctx.group());
     const drawCatAt = (dir, gFace, paw) => { const parts = P.catParts(0, 0, [dir, 0], { paw });
       // the parts in (u along, v across) of the cat's own frame; v up the screen = farther; draw far first
       parts.sort((p, q) => q.base.reduce((s, b) => s + b[1], 0) - p.base.reduce((s, b) => s + b[1], 0));
       let zo = zoOf(ca) + 4;
       for (const p of parts) { const us = p.base.map(b => b[0] * sc / KX), vs = p.base.map(b => b[1] * sc);
         const xa = cxm + Math.min(...us), xb = cxm + Math.max(...us), a0 = ca + Math.min(...vs), a1 = ca + Math.max(...vs);
-        box3(xa, xb, a0, a1, p.h0 * sc, (p.h0 + p.h) * sc, p.k === "dark" ? dk : fur, zo, p.tag === "paw" ? [gT, gCat, gFace, gPaw] : [gT, gCat, gFace]); zo += 2; }
+        box3(xa, xb, a0, a1, p.h0 * sc, (p.h0 + p.h) * sc, p.k === "dark" ? dk : p.k === "light" ? lt : fur, zo, p.tag === "paw" ? [gT, gCat, gFace, gPaw] : [gT, gCat, gFace]); zo += 2; }
       const e = S(cxm + dir * 17 * sc / KX, ca - 5 * sc, 16 * sc), e2 = S(cxm + dir * 17 * sc / KX, ca + 2 * sc, 16 * sc), eye = C([200, 255, 80]);
-      for (const p of [e, e2]) out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, s: 0.13, groups: [gT, gCat, gFace] })); };
+      // the face (Evgeni 2026-12-04: "the cat is ugly"): green eyes with a slit pupil and a shine, a pink nose on the muzzle,
+      // whiskers out past the head
+      const gs = [gT, gCat, gFace], pupil = C(P.CAT_COL.pupil), shine = C([255, 255, 255]), nose = C([235, 135, 160]), wh = C([225, 225, 235]);
+      for (const p of [e, e2]) { out.push(O(497, p[0], p[1], { ch: eye, z: "T2", zo: zo + 1, sx: 0.15, sy: 0.17, groups: gs }));
+        out.push(O(497, p[0], p[1], { ch: pupil, z: "T2", zo: zo + 2, sx: 0.04, sy: 0.15, groups: gs }));
+        out.push(O(497, p[0] - 1.6, p[1] + 2, { ch: shine, z: "T2", zo: zo + 3, s: 0.04, groups: gs })); }
+      const ns = S(cxm + dir * 20.8 * sc / KX, ca - 1.5 * sc, 13.6 * sc);
+      out.push(O(497, ns[0], ns[1], { ch: nose, z: "T2", zo: zo + 3, sx: 0.09, sy: 0.06, groups: gs }));
+      for (const [dy, rot] of [[1.5, -8], [-1, 6]]) out.push(O(211, ns[0] + dir * 9, ns[1] + dy, { ch: wh, z: "T2", zo: zo + 3, sx: 0.6, sy: 0.04, rot: rot * dir, groups: gs })); };
     drawCatAt(-1, gL, true); drawCatAt(1, gR, false);
     const z = C([60, 60, 80]), gZ = ctx.group(), zp = S(cxm, ca, 60);
     add([K.text(zp[0] - 6, zp[1], "z", 0.45, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] }), K.text(zp[0] + 8, zp[1] + 16, "z", 0.6, { ch: z, z: "T3", zo: 70, groups: [gT, gZ] })]);
@@ -418,6 +442,23 @@ function build(ctx, o) {
   const dX = X(E ? tA : FIN ? FIN.stop - FIN.ease : tEnd + 1.5) - xS, lockEnd = E ? tA : FIN ? FIN.end + HOLD_END : tEnd + 2;
   add([T.lockCamera(X(tL), gT, lockEnd - tL, { y: false }), T.lockCamera(X(tL), gCv, lockEnd - tL, { y: false }),
     T.move(X(tL), gT, -dX * KX * CO, -dX * KX * SI, (dX) / 311.58, 0)]);
+  // round 21 (Evgeni 2026-12-04: "the ball when it pops our of the tv it does some wierd teleporting between bottom to top. need
+  // some transition that doesnt \"jump\" into the gameplay but is smoother"): out of the TV GD's camera glides from the ship's
+  // band (and the TV's camera offset) to the ball's band while the room, unlocked in height, was already on screen -- the room
+  // and the hop slid up and down under the white. Now the room, its cover, the hop and the ball ride the camera's height too
+  // from the cut until the camera has settled (o.camAt: the sim's camera on the saved route), shifted at the cut by the glide
+  // still to come, so they stand still on the screen and end where they are drawn. A part of a scene on screen never moves with
+  // a camera move it does not mean (knowledge/checklist.md).
+  // A lock keeps the WORLD offset from the view's centre (y = cam.y + c + 160 / z, Round 8.3), and the zoom eases zoomFrom -> zoom
+  // under it. make.js's zoom centring (tools/zoomcentre.js: a camera offset -160 (1/z - 1) with every zoom, spec "zoomCentre")
+  // moves the view down by that same 160 (1 / z1 - 1 / z0), and the lock follows the camera as drawn (offset included), so with
+  // it the lock's height IS the view centre's and the shift is the camera's glide alone; without it the zoom term comes off too
+  // (round 21's first try took it off with the centring on: the room came out 53 units low, the ending's monitor under the
+  // view's middle; tools/focuscentre.js caught it). Starts just after the cut's zoom set.
+  const yHold = o.camAt && o.holdY !== false ? (() => { const t0 = o.cut + 0.015, t1 = o.show + 0.6;
+    return { t0, t1, d: (o.camAt(t0) - o.camAt(t1)) - (o.zoomCentre === false ? 160 * (1 / zoomAt(t1) - 1 / zoomAt(t0)) : 0) }; })() : null;
+  if (yHold) { for (const g of [gT, gCv, gBall]) add([T.move(X(yHold.t0), g, 0, yHold.d, 0, 0), T.lockCamera(X(yHold.t0), g, yHold.t1 - yHold.t0, { x: false })]);
+    notes.push({ level: "INFO", what: `hand-over: the room rides the camera's height ${yHold.t0}-${yHold.t1.toFixed(2)} s (the glide still to come at the cut: ${yHold.d.toFixed(1)} units)` }); }
   // the finale (Evgeni 2026-11-30: "remove that level inside gd, just the regular effect of finishing a level"): the room's
   // slide eases to a stop as the ball goes into the computer (an ease-out over FIN.ease s, half the distance at speed), the
   // room stays lit to the level's end, the screen flashes and glows on the beat, a burst of confetti out of it, and GD's own
@@ -449,6 +490,7 @@ function build(ctx, o) {
     // the room slides during the fly-out too: the ship's target is where the ball is drawn then (screen-fixed), so the moves are
     // in camera space -- gM locked to the camera
     const h = d / 2, up = 70;
+    if (yHold) add([T.move(X(yHold.t0), gM, 0, yHold.d, 0, 0), T.lockCamera(X(yHold.t0), gM, yHold.t1 - yHold.t0, { x: false })]);
     add([T.lockCamera(X(t0), gM, d + 0.3, { y: false }), T.alpha(X(t0), gM, 1, 0),
       T.move(X(t0), gM, (ep[0] - sx) * 0.5 - (X(t0 + h) - X(t0)) * 0, up, h, 2), T.move(X(t0 + h), gM, (ep[0] - sx) * 0.5, ep[1] - sy - up, h, 1),
       T.rotate(X(t0), gM, 720, d, { centre: gC2 }),
@@ -481,7 +523,10 @@ function build(ctx, o) {
     const genie = (hole, dX, tin) => { const G2 = FIN.genie, aI = o.yAt ? (o.yAt(FIN.into) - o.yAt(tL)) * KS : 0, sl = (dX + 311.58 * FIN.ease / 2) * KX;
       const B = [bx - aI * LEAN, by0 + aI + (o.ramp ? RAMP_H : 0)], H = [(hole.x0 + hole.x1) / 2 - sl * CO, (hole.y0 + hole.y1) / 2 - sl * SI];
       // 1 the pan: the screen's middle to the view's middle (the view as drawn at tL: the player 36% across, the ball band's middle)
-      const z = o.zoom || 0.85, w = 570 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
+      // round 21 (Evgeni 2026-12-04: "in the end the screen is not centered"): the room was x-locked at tL while the cut's zoom was
+      // still 1.1, and a lock keeps its offset from the view's centre AT THE LOCK -- 0.14 * 569 / z ahead of the player with z
+      // the zoom then, not the room's 0.75 (the sim's pose put the screen 29 units right of the centre, x3 at the full zoom)
+      const z = zoomAt(tL), w = 569 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
       const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
       add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
       const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];

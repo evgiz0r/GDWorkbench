@@ -23,12 +23,18 @@ function quad(cu, cv, d, a0, a1, b0, b1) {
 function catParts(cu, cv, d, o = {}) {
   const parts = [];
   const box = (a0, a1, b0, b1, h0, h, k = "fur", tag) => parts.push({ base: quad(cu, cv, d, a0, a1, b0, b1), h0, h, k, tag });
-  for (const a of [[-9, -6], [6, 9]]) for (const b of [[-5, -2], [2, 5]]) box(a[0], a[1], b[0], b[1], 0, 7, "dark");
+  // (Evgeni 2026-12-04 on HouseAdventure: "the cat is ugly"): a tabby with a light muzzle, chest and socks, a dark-tipped tail
+  // that curls up, ears that narrow to a tip; kinds fur / dark / light (every drawer maps light, CAT_COL.light)
+  for (const a of [[-9, -6], [6, 9]]) for (const b of [[-5, -2], [2, 5]]) { box(a[0], a[1], b[0], b[1], 2, 5, "fur"); box(a[0] - 0.3, a[1] + (a[0] > 0 ? 0.8 : 0.3), b[0], b[1], 0, 2, "light"); }
   box(-11, 11, -5, 5, 6, 10);
+  box(-4, -2, -5.2, 5.2, 15.2, 0.9, "dark"); box(2, 4, -5.2, 5.2, 15.2, 0.9, "dark");   // two tabby stripes over the back
+  box(9.5, 11.6, -3.5, 3.5, 7, 7, "light");                                            // the chest
   box(10, 19, -5, 5, 10, 10);
-  box(12, 15, -5, -2, 20, 4, "dark"); box(12, 15, 2, 5, 20, 4, "dark");
-  box(-15, -11, -1.5, 1.5, 13, 3); box(-17, -14, -1.5, 1.5, 13, 11);
-  if (o.paw) box(11, 17, 1, 4, 0, 3, "dark", "paw");
+  box(18.9, 20.6, -2.6, 2.6, 10.5, 3.6, "light");                                      // the muzzle under the eyes
+  box(12, 15, -5, -2, 20, 2.5, "dark"); box(12.6, 14.4, -4.4, -2.6, 22.5, 1.6, "dark");
+  box(12, 15, 2, 5, 20, 2.5, "dark"); box(12.6, 14.4, 2.6, 4.4, 22.5, 1.6, "dark");
+  box(-15, -11, -1.5, 1.5, 13, 3); box(-17, -14, -1.5, 1.5, 13, 8); box(-17.4, -13.6, -1.6, 1.6, 21, 3, "dark");
+  if (o.paw) { box(11, 17, 1, 4, 0, 3, "dark", "paw"); box(16, 17.6, 1, 4, 0, 3, "light", "paw"); }
   return parts;
 }
 
@@ -77,15 +83,15 @@ function catToes(D3, a, b, o) {
   return out;
 }
 
-const CAT_COL = { fur: { top: [82, 82, 94], front: [58, 58, 68], side: [40, 40, 48] }, dark: { top: [46, 46, 54], front: [30, 30, 36], side: [22, 22, 26] }, eye: [200, 255, 80], pupil: [10, 10, 12] };
+const CAT_COL = { fur: { top: [82, 82, 94], front: [58, 58, 68], side: [40, 40, 48] }, dark: { top: [46, 46, 54], front: [30, 30, 36], side: [22, 22, 26] }, light: { top: [232, 228, 222], front: [196, 190, 184], side: [160, 154, 150] }, eye: [200, 255, 80], pupil: [10, 10, 12] };
 function drawCat(o) {
   const D3 = require("./depth3d.js"), k = o.k || 1, cu = o.cu || 0, cv = o.cv || 0, d = o.d || [-1, 0], out = [];
   const S = (u, v, h) => [o.x + k * (u * D3.U[0] + v * D3.V[0]), o.y + k * (u * D3.U[1] + v * D3.V[1] + h)], st = { S };
-  const C3 = c => ({ top: o.C(c.top), front: o.C(c.front), side: o.C(c.side) }), fur = C3(CAT_COL.fur), dark = C3(CAT_COL.dark);
+  const C3 = c => ({ top: o.C(c.top), front: o.C(c.front), side: o.C(c.side) }), fur = C3(CAT_COL.fur), dark = C3(CAT_COL.dark), light = C3(CAT_COL.light);
   const parts = catParts(cu, cv, d, { paw: o.paw }).map(q => Object.assign(q, { dep: depthOf(D3.U, D3.V, q.base.reduce((s2, b) => [s2[0] + b[0] / 4, s2[1] + b[1] / 4], [0, 0])) }));
   parts.sort((a, b) => b.dep - a.dep);
   let zo = o.zo || 0;
-  for (const q of parts) { out.push(...D3.prism(st, q.base, q.h, q.h0, q.k === "dark" ? dark : fur, o.z || "T2", zo, q.tag === "paw" && o.pawGroups ? o.pawGroups : o.groups)); zo += 3; }
+  for (const q of parts) { out.push(...D3.prism(st, q.base, q.h, q.h0, q.k === "dark" ? dark : q.k === "light" ? light : fur, o.z || "T2", zo, q.tag === "paw" && o.pawGroups ? o.pawGroups : o.groups)); zo += 3; }
   if (d[0] * D3.U[1] + d[1] * D3.V[1] < 0) for (const b of [-2.6, 2.6]) {
     const n = [-d[1], d[0]], c = [cu + 19 * d[0] + b * n[0], cv + 19 * d[1] + b * n[1]];
     const sq = (r, hh) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => S(c[0] + x * n[0], c[1] + x * n[1], hh + y));
@@ -103,6 +109,7 @@ function catScene(env, p) {
   const M = (t, g, du, dv, dh, secs, ease = 0) => T.move(xOfT(t), g, du * U[0] + dv * V[0], du * U[1] + dv * V[1] + dh, secs, ease);
   const timeline = [];                                       // the cat's moves, for the check: [t0, t1, du, dv, dh]
   const fur = { top: C([82, 82, 94]), front: C([58, 58, 68]), side: C([40, 40, 48]) }, dark = { top: C([46, 46, 54]), front: C([30, 30, 36]), side: C([22, 22, 26]) };
+  const light = { top: C(CAT_COL.light.top), front: C(CAT_COL.light.front), side: C(CAT_COL.light.side) };
   const eye = C([200, 255, 80]), pupil = C([10, 10, 12]), mark = C([255, 120, 70]);
   const gCat = ctx.group(), poses = {};
   const cat = p.cat, [cu, cv] = [cat.u, cat.v];
@@ -116,7 +123,7 @@ function catScene(env, p) {
     for (const q of parts) {
       const groups = [gT, gCat, g];
       if (q.tag === "paw") { gPaw = ctx.group(); groups.push(gPaw); }
-      add(prism(stw, q.base, q.h, q.h0, q.k === "dark" ? dark : fur, "T2", zo, groups)); zo += 3;
+      add(prism(stw, q.base, q.h, q.h0, q.k === "dark" ? dark : q.k === "light" ? light : fur, "T2", zo, groups)); zo += 3;
     }
     // the eyes, on the head's front face when it faces you (+v, -u)
     const vis = d[0] * U[1] + d[1] * V[1] < 0;
@@ -264,6 +271,20 @@ function dressCols(C) {   // made once per build context: 2 stations share them 
     sky: C([150, 200, 240]), hill: C([110, 180, 110]), clockF: C([244, 240, 230]), hand: C([40, 40, 48]),
     pot: { top: C([200, 110, 70]), front: C([176, 90, 56]), side: C([130, 64, 40]) }, plant: C([70, 160, 80]), plantD: C([50, 120, 60]),
     curtain: C([200, 80, 90]), win: C([170, 210, 240]),
+    // round 21 (the family meal, the medals, the flower shelf)
+    mat: [C([196, 70, 64]), C([70, 120, 170])], matE: C([240, 226, 200]),
+    bottle: { top: C([60, 140, 80], 0.85), front: C([40, 120, 64], 0.85), side: C([26, 84, 44], 0.85) }, label: C([244, 236, 210]), cork: C([150, 104, 60]),
+    wine: { top: C([150, 30, 60], 0.9), front: C([120, 20, 48], 0.9), side: C([84, 14, 34], 0.9) },
+    jug: { top: C([250, 250, 255], 0.55), front: C([220, 236, 250], 0.5), side: C([170, 196, 220], 0.5) }, water: C([140, 200, 240], 0.6),
+    dish: { top: C([246, 244, 236]), front: C([214, 210, 204]), side: C([176, 172, 168]) },
+    roast: { top: C([196, 110, 52]), front: C([164, 84, 36]), side: C([120, 58, 24]) }, herb: C([96, 170, 70]),
+    basket: { top: C([200, 150, 80]), front: C([176, 124, 60]), side: C([130, 88, 40]) }, bun: { top: C([236, 186, 110]), front: C([206, 150, 80]), side: C([160, 110, 56]) },
+    salad: C([110, 190, 80]), saladD: C([70, 150, 60]),
+    plaque: { top: C([130, 86, 48]), front: C([112, 72, 40]), side: C([80, 50, 28]) },
+    ribbon: [C([220, 50, 60]), C([50, 100, 210]), C([240, 190, 50])], gold: C([255, 206, 60]), goldL: C([255, 240, 150]), silver: C([206, 210, 222]), bronze: C([206, 128, 64]),
+    shelf: { top: C([176, 124, 74]), front: C([150, 102, 58]), side: C([112, 74, 40]) },
+    vase: [{ top: C([90, 170, 210]), front: C([70, 146, 190]), side: C([48, 106, 146]) }, { top: C([230, 120, 90]), front: C([206, 96, 70]), side: C([160, 70, 50]) }],
+    stem: C([70, 140, 60]), petal: [C([250, 110, 150]), C([255, 220, 80]), C([250, 250, 250]), C([180, 120, 240])], pistil: C([255, 190, 40]),
     room: { fl: C([74, 56, 50]), fl2: C([68, 51, 46]), rug: C([96, 70, 84]), rugE: C([120, 90, 104]), wallC: C([60, 50, 70]), wall2: C([66, 55, 76]), skirt: C([86, 72, 92]) },
   };
   dressCache.set(C, c); return c;
@@ -312,7 +333,44 @@ function dressing(env, d) {
     add(poly([Sw(A, vw + 0.5, floorH), Sw(B, vw + 0.5, floorH), Sw(B, vw + 0.5, floorH + 14), Sw(A, vw + 0.5, floorH + 14)], skirt, z, -27, g));
   }
   let placed = 0;
-  for (let u = 24; u < Lu - 24; u += every * (0.7 + rnd() * 0.6)) {
+  // round 21 (Evgeni 2026-12-04: "on the table, make things more \"organized\" as if people actually are supposed to have means
+  // and its not too random. add bottles, bigger dishes. thinking like a table for a \"real\" family meal"): d.meal lays the table
+  // as for dinner -- a place setting every d.meal.every units on both sides of the lane (a mat, a plate with a meal, the fork
+  // left, the knife right, a glass above the knife), and on the far side between them the shared things in a fixed round:
+  // a roast on a big dish, a bottle, a bread basket, a salad bowl, a water jug. Near-side settings stay low (rule 11).
+  const meal = d.meal && ((u, pv) => {
+    const M = d.meal === true ? {} : d.meal, sp = M.every || 64, k = Math.round(u / sp);
+    const setting = (uu, v, near) => { const zo = near ? -10 : -13, mat = col.mat[k % 2];
+      add(flat(rect(uu - 11, uu + 21, v - 8, v + 8), mat, 0.15, zo - 1)); add(flat(rect(uu - 11, uu + 21, near ? v + 6.5 : v - 8, near ? v + 8 : v - 6.5), col.matE, 0.2, zo - 1));
+      add(prism(stw, oct(uu, v, 7.5), 1.4, 0.2, col.plate, z, zo, g)); add(flat(oct(uu, v, 5.2), col.rim, 1.7, zo + 1));
+      const food = k % 3; if (food === 0) { add(prism(stw, rect(uu - 3.5, uu + 3.5, v - 2.5, v + 2.5), 2.2, 1.7, col.roast, z, zo + 2, g)); add(flat(oct(uu + 3, v + 2, 1.6), col.herb, 4, zo + 3)); }
+      else if (food === 1) { add(flat(oct(uu - 1, v, 3.5), col.salad, 1.9, zo + 2)); add(flat(oct(uu + 2, v - 1, 1.8), col.tomato, 2.1, zo + 3)); add(flat(oct(uu - 2, v + 2, 1.4), col.saladD, 2.1, zo + 3)); }
+      else add(prism(stw, rect(uu - 4, uu + 4, v - 3, v + 3), near ? 2 : 3, 1.7, col.bread, z, zo + 2, g));
+      // round 22 (Evgeni's sketch: a plate, the spoon beside it, the glass beside that): spoon handle toward the edge, bowl inward
+      const sb = near ? v - 4.5 : v + 4.5; add(flat(rect(uu + 9.5, uu + 10.7, Math.min(v, sb) - (near ? 0 : 5), Math.max(v, sb) + (near ? 5 : 0)), col.steel, 0.3, zo)); add(flat(oct(uu + 10.1, sb, 2.2, 8, 3), col.steelD, 0.35, zo + 1));
+      const H = near ? 7 : 11; add(prism(stw, oct(uu + 17, v, 2.6), H, 0, col.glass, z, zo + 2, g)); add(flat(oct(uu + 17, v, 2), k % 2 ? col.juice : col.water, H * 0.55, zo + 3)); placed++; };
+    const shared = (uu, v, j) => { const zo = -14;
+      if (j === 0) { add(prism(stw, oct(uu, v, 7, 10, 14), 2, 0, col.dish, z, zo, g)); add(flat(oct(uu, v, 5.5, 10, 12), col.rim, 2.1, zo + 1));
+        add(prism(stw, oct(uu, v, 4.5, 8, 9), 6, 2.1, col.roast, z, zo + 2, g)); for (const dx of [-7, 7]) add(flat(oct(uu + dx, v + 3, 1.8), col.herb, 2.3, zo + 3)); }   // the roast on a big oval dish
+      else if (j === 1) { const wine = k % 2 ? col.wine : col.bottle; add(prism(stw, oct(uu, v, 3.6), 18, 0, wine, z, zo, g)); add(prism(stw, oct(uu, v, 1.5), 7, 18, wine, z, zo + 1, g));
+        add(prism(stw, oct(uu, v, 1.6), 2, 25, { top: col.cork, front: col.cork, side: col.cork }, z, zo + 2, g));
+        add(poly([Sw(uu - 3.3, v + 3.3, 6), Sw(uu + 3.3, v + 3.3, 6), Sw(uu + 3.3, v + 3.3, 12), Sw(uu - 3.3, v + 3.3, 12)], col.label, z, zo + 3, g)); }        // a bottle with a label
+      else if (j === 2) { add(prism(stw, rect(uu - 10, uu + 10, v - 6, v + 6), 5, 0, col.basket, z, zo, g));
+        for (const [du, dv] of [[-5, -2], [1, 1], [6, -2], [-2, 3]]) add(prism(stw, oct(uu + du, v + dv, 3.2), 3, 5, col.bun, z, zo + 1, g)); }                   // a bread basket
+      else if (j === 3) { add(prism(stw, oct(uu, v, 8, 10), 5, 0, col.dish, z, zo, g)); add(flat(oct(uu, v, 7, 10), col.salad, 5.1, zo + 1));
+        for (const [du, dv, c] of [[-3, -2, col.tomato], [3, 1, col.saladD], [0, 3, col.tomato], [-4, 3, col.saladD]]) add(flat(oct(uu + du, v + dv, 1.6), c, 5.3, zo + 2)); }   // a salad bowl
+      else { add(prism(stw, oct(uu, v, 4.5), 16, 0, col.jug, z, zo, g)); add(flat(oct(uu, v, 4), col.water, 10, zo + 1)); add(prism(stw, rect(uu + 4, uu + 7, v - 1, v + 1), 9, 4, col.jug, z, zo + 1, g)); }   // a water jug
+      placed++; };
+    // round 22 (Evgeni 2026-12-04: "the dishes are too organized, and they are far from the table ... align like a real meal", his
+    // sketch: settings at the table's edges where people sit, a few on each side, not one in every slot): a seat at the far edge
+    // or the near edge (or both), the shared dishes in the middle between the far seats and the lane, the gaps uneven
+    const r = rnd(), farE = 13, nearE = Lv - 13, sides = r < 0.35 ? [false] : r < 0.7 ? [true] : [false, true];
+    for (const near of sides) { const v = near ? nearE : farE; if (clear(u, v, 10) && clear(u + 17, v, 6)) setting(u, v, near); }
+    const um = u + sp * (0.45 + rnd() * 0.2), pm = pathV(um), fm = (farE + 18 + pm - lane - 8) / 2;
+    if (um < Lu - 24 && rnd() < 0.6 && fm >= farE + 14 && clear(um, fm, 12)) shared(um, fm, (k + (rnd() * 5 | 0)) % 5);
+  });
+  if (meal) for (let u = 30; u < Lu - 40; u += (d.meal.every || 64) * (0.8 + rnd() * 0.8)) meal(u, pathV(u));
+  else for (let u = 24; u < Lu - 24; u += every * (0.7 + rnd() * 0.6)) {
     const pv = pathV(u);
     for (const side of [-1, 1]) {                                          // one behind the lane, one in front, when there is room
       const room = side < 0 ? pv - lane - 14 : Lv - 12 - (pv + lane);
@@ -333,11 +391,14 @@ function dressing(env, d) {
       for (let i = 0; i < 3; i++) add(poly([[c[0] - 7, c[1] - 4 + i * 4], [c[0] + 7, c[1] - 2 + i * 4], [c[0] + 7, c[1] - 1 + i * 4], [c[0] - 7, c[1] - 3 + i * 4]], col.yarnL, z, -24, g)); }   // a ball of yarn
   }
   // the wall behind the table: soft things on their own patch of wall, far apart
-  if (d.wall !== false) for (let u = 80, k = 0; u < Lu - 60; u += 260 + rnd() * 140, k++) {
+  // round 21 (Evgeni 2026-12-04: "more things on the walls - medals, shelves with flowers"): d.wallKinds picks the order (0 picture,
+  // 1 clock, 2 hanging plant, 3 window, 4 a medal board, 5 a shelf with flower vases), d.wallEvery the spacing
+  const wallKinds = d.wallKinds || [0, 1, 2, 3], wE = d.wallEvery || [260, 140];
+  if (d.wall !== false) for (let u = 80, k = 0; u < Lu - 60; u += wE[0] + rnd() * wE[1], k++) {
     if (d.skipWall && d.skipWall.some(([a, b]) => u > a - 60 && u < b + 60)) continue;
     // d.clock false: no clock (HouseAdventure 2026-11-30: GD dims the clock's 497 face to grey ~0.1 s after it comes into view,
     // no trigger on its channel or group, the rim and hands unchanged -- autorun frames; he saw it as a flash). A picture instead.
-    const v = -60, h0 = 150, kind = (k % 4 === 1 && d.clock === false) ? 0 : k % 4, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
+    const v = -60, h0 = 150, kind0 = wallKinds[k % wallKinds.length], kind = (kind0 === 1 && d.clock === false) ? 0 : kind0, W = (u0, u1, a, b) => poly([Sw(u0, v, a), Sw(u1, v, a), Sw(u1, v, b), Sw(u0, v, b)], col.room.wall2, z, -27, g);
     add(W(u - 40, u + 40, h0 - 30, h0 + 110));
     if (kind === 0) { add(prism(stw, rect(u - 26, u + 26, v, v + 3), 60, h0, col.frame, z, -26, g));                                  // a picture: sky over hills
       add(poly([Sw(u - 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 4), Sw(u + 22, v + 3.1, h0 + 56), Sw(u - 22, v + 3.1, h0 + 56)], col.sky, z, -25, g));
@@ -348,6 +409,24 @@ function dressing(env, d) {
     else if (kind === 2) { add(prism(stw, oct(u, v + 10, 7), 10, h0 + 30, col.pot, z, -26, g));                                         // a hanging plant
       const t = Sw(u, v + 10, h0 + 40); add(poly([[t[0], t[1] + 92], [t[0] + 0.6, t[1] + 92], [t[0] + 0.6, t[1] + 2], [t[0], t[1] + 2]], col.hand, z, -27, g));
       for (let i = 0; i < 5; i++) { const a = (i - 2) * 6; add(poly([[t[0] + a, t[1]], [t[0] + a * 1.6 + 3, t[1] - 14 - (i % 2) * 8], [t[0] + a * 1.6 - 3, t[1] - 16 - (i % 2) * 8]], i % 2 ? col.plantD : col.plant, z, -25, g)); } }
+    else if (kind === 4) { const K = require("./scenekit.js");                                                                           // a medal board
+      add(prism(stw, rect(u - 30, u + 30, v, v + 3), 62, h0 - 4, col.plaque, z, -26, g));
+      [[col.gold, col.ribbon[0]], [col.silver, col.ribbon[1]], [col.bronze, col.ribbon[2]]].forEach(([m, rb], i) => { const uu = u - 18 + i * 18, top = h0 + 52;
+        add(poly([Sw(uu - 5, v + 3.1, top), Sw(uu + 5, v + 3.1, top), Sw(uu + 1.5, v + 3.1, top - 22), Sw(uu - 1.5, v + 3.1, top - 22)], rb, z, -25, g));
+        add(poly([Sw(uu - 5, v + 3.2, top), Sw(uu - 1, v + 3.2, top), Sw(uu - 1, v + 3.2, top - 12), Sw(uu - 5, v + 3.2, top - 8)], col.matE, z, -25, g));
+        const c = Sw(uu, v + 3.3, top - 28); add([K.obj(497, c[0], c[1], { ch: m, z, zo: -24, s: 0.36, groups: g }), K.obj(497, c[0] - 1, c[1] + 1, { ch: col.goldL, z, zo: -23, s: 0.14, groups: g })]); });
+      add(poly([Sw(u - 22, v + 3.1, h0 + 2), Sw(u + 22, v + 3.1, h0 + 2), Sw(u + 22, v + 3.1, h0 + 8), Sw(u - 22, v + 3.1, h0 + 8)], col.gold, z, -25, g)); }   // a name plate
+    else if (kind === 5) { const K = require("./scenekit.js"), sh = h0 + 10;                                                            // a shelf with flower vases
+      add(prism(stw, rect(u - 38, u + 38, v, v + 13), 4, sh, col.shelf, z, -26, g));
+      for (const s2 of [-1, 1]) add(prism(stw, rect(u + s2 * 28 - 2, u + s2 * 28 + 2, v, v + 3), 12, sh - 12, col.shelf, z, -27, g));   // brackets
+      [[-22, 0, 14], [2, 1, 10], [24, 0, 16]].forEach(([du, vi, H], i) => { const uu = u + du, vv = v + 7;
+        add(prism(stw, oct(uu, vv, 4.5, 8), H, sh + 4, col.vase[vi], z, -25, g));
+        const t = Sw(uu, vv, sh + 4 + H);
+        for (let f = 0; f < 3; f++) { const a = (f - 1) * 7, L = 16 + (f % 2) * 7, p = [t[0] + a, t[1] + L];
+          add(poly([[t[0] - 0.6, t[1]], [t[0] + 0.6, t[1]], [p[0] + 0.6, p[1]], [p[0] - 0.6, p[1]]], col.stem, z, -24, g));
+          add([K.obj(497, p[0], p[1], { ch: col.petal[(i + f) % col.petal.length], z, zo: -23, s: 0.3, groups: g }), K.obj(497, p[0], p[1], { ch: col.pistil, z, zo: -22, s: 0.11, groups: g })]); }
+        add(poly([[t[0] - 2, t[1] + 6], [t[0] - 9, t[1] + 11], [t[0] - 3, t[1] + 9]], col.leaf, z, -24, g)); });
+      add(prism(stw, rect(u - 10, u - 6, v + 3, v + 11), 12, sh + 4, col.frame, z, -25, g)); }   // a book leaning by them
     else { add(prism(stw, rect(u - 30, u + 30, v, v + 3), 80, h0 - 10, col.frame, z, -26, g));                                          // a window with curtains
       add(poly([Sw(u - 26, v + 3.1, h0 - 6), Sw(u + 26, v + 3.1, h0 - 6), Sw(u + 26, v + 3.1, h0 + 66), Sw(u - 26, v + 3.1, h0 + 66)], col.win, z, -25, g));
       for (const s of [-1, 1]) add(poly([Sw(u + s * 34, v + 4, h0 - 14), Sw(u + s * 20, v + 4, h0 - 14), Sw(u + s * 24, v + 4, h0 + 74), Sw(u + s * 36, v + 4, h0 + 74)], col.curtain, z, -24, g)); }

@@ -1,7 +1,7 @@
 {
  "name": "Snow Games",
  "title": "GDLM Snow Games",
- "desc": "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r, with Claude",
+ "desc": "The Snow Games sketch's run in 2D: ball, robot, wave, cube, ball. Made by evgiz0r",
  "speed": "1x",
  "objects": [
   "// Ball hike",

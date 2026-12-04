@@ -19,7 +19,8 @@ const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.pu
 // PART 1, table 1 (1.7-8.2 s): the cat scene; mug, sponge, glass + spoon, a loaf, a mug
 put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
 // table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.5-16.3 (round 15: moved 0.5 s on for the second orb's things)
-put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
+put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); block(18.0, 18.7, 1); put("spike", 19.5, 0);
+// round 22 (Evgeni 2026-12-04: "add an extra height on that next longer block where we jump on the top"): the loaf is two high
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
 put("yellow pad", 19.98, 0);
@@ -159,9 +160,12 @@ taps.push(14.46); taps.sort((a, b) => a - b);
 // gets its route from the solver; the tables keep these)
 
 const spec = {
-  name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure GDWB",
+  // orbsNeeded off (Evgeni 2026-12-04, round 22: "the 3d doesnt make sense. lets get back to the easy 2 orb jumps"): orbneed's
+  // blockers (a roof spike over the first orb, a 4-high column after the second) stand as tall pillars on the table in 3D; the two
+  // spikes after each orb keep the orbs the easy way (round 17)
+  name: "GDLM 90 cat and tv", title: "HouseAdventure GDWB",   // the shared name: the server refuses a rename (PUBLISH.md), so the GD name stays to keep online ID 153374442
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
-  desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r, with Claude",
+  desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },
   // Swirl! by Waterflame (CC BY-NC-SA; Evgeni's pick 2026-11-29), from 2:49.6 on a beat: its layer changes land on our part
   // changes (tools/songfit.js: song 190.1 / 202.6 / 215.4 / 229.6 s against level 20.6 / 32.9 / 45.45 / 60.1)
@@ -240,13 +244,13 @@ const spec = {
   // further distance"): the drawn cube covers 1.45x the table per second, so each jump lands 1.45x further on; times unchanged
   depth: { stations: [
     { t: [1.7, 8.2], follow: 1, theme: "kitchen", path: [[1.2, 29, 55], [8.2, 1247, 55]], table: { Lu: 1264, Lv: 110, x: -35, y: 30 },
-      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, every: 30, skipWall: [[522, 783]], clock: false },
+      props: { closet: { u0: 522, u1: 783 }, dress: { seed: 11, every: 30, skipWall: [[522, 783]], clock: false, meal: { every: 64 }, wallKinds: [0, 4, 5, 2, 3, 5, 4], wallEvery: [150, 50] },
         cat: { u: 682, v: 80, push: [1.9, 3.9], taps: 5, fall: 0.4, notice: 4.45, chase: 5.15, runTo: [1000, 101], pounce: [7.45, 8.2], land: [1227, 57], leap: 46 } } },
     // the cat lands on table 1's end at 8.2 s: table 2 shakes, two cups standing by the path are shaken onto it
     { t: [8.7, 20.6], follow: 1, preview: 3, gate: false, theme: "kitchen", table: { Lu: 2175, Lv: 230 }, coverUntil: 20.7, handOff: 20.62, handFade: { t: 19.7, secs: 0.6, zoom: 1.5, off: [20, 200] },
       shake: { t: 8.2, secs: 0.6, amp: 4 }, fall: { t: 8.45, window: [1.4, 3.2], from: [-38, 0], hop: 14, secs: 0.5 },
       path: [[8.2, 17, 55], [12.2, 713, 55], [13.0, 829, 115], [15.5, 1264, 115], [16.3, 1380, 175], [20.6, 2129, 175]],
-      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, every: 30, skipWall: [[2001, 2175]], clock: false } } },
+      props: { tv: { u: 2143, v0: 110, v1: 222, h0: 14, h1: 120 }, dress: { seed: 23, every: 30, skipWall: [[2001, 2175]], clock: false, meal: { every: 64 }, wallKinds: [5, 0, 4, 3, 5, 2], wallEvery: [150, 50] } } },
   ] },
   // the solver starts from the taps (tools/seedsolve.js) and searches only past them (the TV part): the saved route keeps a
   // player's taps on the tables instead of one press held over them

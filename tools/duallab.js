@@ -45,7 +45,7 @@ function make() {
     if (z.mode !== "cube") objects.push(a.portal ? [{ ship: "ship portal", wave: "wave portal", ufo: "ufo portal" }[z.mode], col + a.portal.c, a.portal.r] : [{ ship: "ship portal", wave: "wave portal", ufo: "ufo portal" }[z.mode], col - 3, 1]);
     pieces.push({ label, base, top, style: st, mode: z.mode, dualTop: z.dualTop || null, dualTopFailed: z.dualTopFailed || null, x0, w, presses: z.presses });
     col = x0 + w + b.n + 6; }
-  return { spec: { name: NAME, desc: "Dual lab: every dual style for the probe mod. Made by humans, with Claude", objects, speed: "1x", endCol: col + 12, structures: false }, pieces };
+  return { spec: { name: NAME, desc: "Dual lab: every dual style for the probe mod. Made by evgiz0r", objects, speed: "1x", endCol: col + 12, structures: false }, pieces };
 }
 
 // the planned presses as ticks on the built level (x -> tick on the level's own speed), checked with both players

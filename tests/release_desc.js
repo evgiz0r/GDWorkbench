@@ -36,9 +36,19 @@ for (const [name, line] of Object.entries(lines)) if (!name.startsWith("_")) {
 for (const [n] of Object.entries(lines)) if (!n.startsWith("_")) assert(!S.release("", undefined, n).includes("claude.ai"), "no artifact link in descriptions");
 // the censor check itself: what GD turned into *** must be caught, the words we send must not
 for (const bad of ["github.com/evgiz0r/GDWorkbench", "https://x", "see evgiz0r.github.io", "www.site", "youtube.com", "a/b"]) assert(S.linkish(bad), bad);
-for (const ok of ["GitHub: evgiz0r GDWorkbench", "(song CC BY-NC-SA)", "Made by evgiz0r, with Claude. Dont forget to credit :)"]) assert(!S.linkish(ok), ok);
+for (const ok of ["GitHub: evgiz0r GDWorkbench", "(song CC BY-NC-SA)", "Made by evgiz0r. Dont forget to credit :)"]) assert(!S.linkish(ok), ok);
 assert.strictEqual(S.plainLink("https://evgiz0r.github.io/GDWorkbench/"), "GitHub: evgiz0r GDWorkbench");
 // an old description with the link tail is rewritten, not doubled
 const old = "Sit back -- Made by evgiz0r, with Claude. GDWorkbench: github.com/evgiz0r/GDWorkbench Dont forget to credit :)";
 assert(!S.linkish(S.release(old)), S.release(old));
 console.log("ok no censorable links");
+// no Claude, no AI in what goes out (Evgeni 2026-12-04: "remove Claude and AI from descriptions and sign, just keep the GDWorkbench")
+const NOAI = /claude|anthropic|\bA\.?I\b|artificial intelligence/i;
+const outs = cases.concat([old, "Old -- Made by evgiz0r, with Claude", "x -- Made by humans, with Claude"]).flatMap(d => [S.release(d, URL), S.release(d, null), S.describe(d)]);
+for (const [n] of Object.entries(lines)) if (!n.startsWith("_")) outs.push(S.release("", undefined, n), lines[n]);
+for (const r of outs) assert(!NOAI.test(r), `Claude / AI in a description: ${r}`);
+assert(S.release("", URL).includes("GDWorkbench"), "GDWorkbench stays");
+const sig = S.overlay({ endX: 1800, xOfT: t => t * 311, tOfX: x => x / 311 }).concat(S.signature({ col: 50, floorY: 0 }));
+const words = sig.filter(o => o.id === 914).map(o => Buffer.from(String(o.props[31]).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString());
+assert(words.includes("GDWorkbench") && words.every(w => !NOAI.test(w)), "sign words: " + words.join(" / "));
+console.log("ok no Claude / AI:", words.join(" / "));

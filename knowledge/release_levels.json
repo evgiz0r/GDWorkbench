@@ -111,7 +111,7 @@
       "song": "Swirl! (Waterflame, CC) from 2:49",
       "level": "levels/gdlm_90_cat_and_tv.gdlvl",
       "base": "gdlm_90_cat_and_tv",
-      "version": "GDLM 90 round 9 (HouseAdventure GDWB, 78537f3f): good for now",
+      "version": "GDLM 90 round 22 (2026-12-04): Evgeni's 9 notes fixed, the easy 2 orb jumps back (no orbneed pillars), the loaf two high; GD name stays HouseAdventure GDWB (the server refuses renames)",
       "stage": "checked",
       "thread": {
         "title": "Build the 3D story level",
