@@ -30,6 +30,7 @@ button:disabled{opacity:.5}
 </style>
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
   <button id="sn3d" title="show / hide the GD view">🧊 GD view</button>
+  <button id="snSong" title="the level's song, played with the run (pick the mp3 once: it is kept on this page, never in git)">🎵 song</button><input type="file" id="snSongF" accept="audio/*" hidden><span class="ds" id="snSongSt"></span>
   <button id="snKeep" disabled title="saves this layout as a NEW kept version; older versions stay. Nothing is sent to Claude">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
 <div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
@@ -40,6 +41,7 @@ button:disabled{opacity:.5}
       <p>Tools under the layout: ✋ move, 📍 mark, block / spike / orb / pad / 🌀 portal paint cells, 🧽 erase. Right drag pans with any tool. Esc goes back to ✋ move.</p>
       <p>Every edit re-checks the path. 🧭 finds a path when you ask; "auto" is off. ↶ undo. Your edits stay when the page reloads.</p>
       <p>💾 keep saves a new version for Claude; it never overwrites an older one.</p>
+      <p>🎵 add song: pick the level's mp3 once (Race around the World); it is kept on this page and plays with ▶. Click to turn it on / off; right click to pick another file.</p>
       <p>The view on top is the GD window as the level shows it: 16:9, the camera tilted a little and held on the lane, the skier at its real size. It is drawn from the same code that builds the GD level (tools/snowgd.js), so what you see here is what GD shows.</p></div></div>
   </div></div>
 <!--LP-LIBS-->
@@ -59,7 +61,8 @@ button:disabled{opacity:.5}
   const LP = window.LayoutPlayer.mount($("lpView"), { key: "snoweditor", marks: "marks" });
   window.LP = LP; LP.bindList($("lpMarks"));
   // the 3D view of the same layout
-  const V3 = window.Snow3D.gdView($("sn3"));   // the GD window as the level shows it (Evgeni 2026-12-04: "lets change the view to match. lets have the real size of the window already, not stretched") window.V3 = V3; let LVL = null, lastF = { t: 0 };
+  const V3 = window.Snow3D.gdView($("sn3"));   // the GD window as the level shows it (Evgeni 2026-12-04: "lets change the view to match. lets have the real size of the window already, not stretched")
+  window.V3 = V3; let LVL = null, lastF = { t: 0 };
   const parse = () => { const s = LP.levelString(); LVL = s ? window.GD.parseLevel(s) : null; };
   function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, lastF); } catch (e) { console.error(e); } }
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
@@ -86,6 +89,22 @@ button:disabled{opacity:.5}
     try { await DB.collection("layouts").doc(id).set(JSON.parse(JSON.stringify(doc))); } catch (x) { $("snKeepSt").textContent = "not kept: " + (x && (x.code || x.message) || x); return; }
     base = Object.assign({}, base, { level: lv, at: doc.at, keptId: id }); $("snSrc").textContent = `kept ${hm(doc.at)}`;
     $("snKeepSt").textContent = "kept ✓ " + hm(doc.at); };   // saved only, nothing sent to Claude (Evgeni 2026-12-04: "i keep pressing kept i dont even understand why it sends something to you"); Claude reads the newest doc of "layouts"
+  // the song (Evgeni 2026-12-04: "can i have the song in here as well"): his mp3 picked once, kept as this page's asset (db song/current
+  // holds its url), played with the run: started at the playhead on ▶, kept within 0.15 s of it while playing, paused on ⏸
+  const AU = new Audio(); AU.preload = "auto"; let songOn = ls("snoweditor:song", true), songOff = 0, playingNow = false;
+  const songUI = () => { $("snSong").classList.toggle("on", !!AU.src && songOn); $("snSong").textContent = AU.src ? (songOn ? "🎵 song on" : "🔇 song off") : "🎵 add song"; };
+  const syncSong = () => { if (!AU.src || !songOn || !playingNow) { if (!AU.paused) AU.pause(); return; } const want = (lastF.t || 0) + songOff;
+    if (Math.abs(AU.currentTime - want) > 0.15) AU.currentTime = want; if (AU.paused) AU.play().catch(() => {}); };
+  LP.on("play", on => { playingNow = !!on; syncSong(); }); LP.on("draw", () => { if (playingNow) syncSong(); });
+  (async () => { const DB = await dbP; if (!DB) return; try { const d = await DB.collection("song").doc("current").get(); const v = d && d.exists !== false && d.data && d.data();
+    if (v && v.url) { AU.src = v.url; songOff = +v.offset || 0; $("snSongSt").textContent = v.name || ""; } } catch (x) {} songUI(); })();
+  $("snSong").onclick = () => { if (!AU.src) { $("snSongF").click(); return; } songOn = !songOn; lss("snoweditor:song", songOn); songUI(); syncSong(); };
+  $("snSong").oncontextmenu = e => { e.preventDefault(); $("snSongF").click(); };
+  $("snSongF").onchange = async () => { const f = $("snSongF").files[0]; if (!f) return; AU.src = URL.createObjectURL(f); songOn = true; songUI(); $("snSongSt").textContent = "saving song…";
+    try { const A = window.claude && window.claude.use ? await window.claude.use("assets") : null, DB = await dbP; if (!A || !DB) { $("snSongSt").textContent = "plays now; not kept (no storage here)"; return; }
+      const r = await A.upload(f); await DB.collection("song").doc("current").set({ url: r.url, id: r.id, name: f.name, offset: 0, at: new Date().toISOString() });
+      $("snSongSt").textContent = f.name + " ✓ kept"; } catch (x) { $("snSongSt").textContent = "plays now; not kept: " + (x && (x.code || x.message) || x); } };
+  songUI();
   window.rfBeforeReload = async () => true;
   start();
 })();

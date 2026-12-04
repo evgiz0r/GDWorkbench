@@ -46,7 +46,7 @@ function build(e, o = {}) {
   page = page.replace("<!--LP-LIBS-->", LIBS.map(f => `<script src="lib/${f}"></script>`).join("\n") + `\n<script src="snow.js"></script>`);
   page += "\n" + fs.readFileSync(path.join(__dirname, "snippets", "refresh.html"), "utf8");
   fs.writeFileSync(path.join(out, "index.html"), page);
-  const pub = { file_path: path.join(out, "index.html"), root: out, files, capabilities: { db: {}, comments: {} },
+  const pub = { file_path: path.join(out, "index.html"), root: out, files, capabilities: { db: {}, comments: {}, assets: {} },
     description: "The Snow Games sketch: the layout editor with its 3D view on top, one level, every edit shown in 3D at once." };
   if (o.url) pub.url = o.url;
   fs.writeFileSync(path.join(out, "publish.json"), JSON.stringify(pub, null, 1));

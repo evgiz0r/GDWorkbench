@@ -42,7 +42,12 @@ function build(file, o = {}) {
   // depth: pieces standing on the snow get a z order from their ground y, far first, so a nearer piece covers (or shows through) what is
   // behind it, never the other way (Evgeni 2026-12-04: "every item down hides the item below"); lib/snow3d.js gdView sorts the same way
   const DZ = (y, k) => k + 6 * (14 - Math.max(-3, Math.min(16, Math.floor(y / B)))) - 50;
-  const UP = (id, bx, by, lx, ly, op) => D(id, bx + lx * ZC - ly * ZS, by + lx * ZS + ly * ZC, Object.assign({ rot: ROT }, op)), UPo = UP;
+  // an upright piece on the field (Evgeni 2026-12-04: "all the objects should be on that axis"): its local x runs along the field's x,
+  // its local y straight up the screen (the editor's upr shears the same way); GD has no shear, so a wide part lies along the field's x
+  // (its rotation without ROT) and a tall one stands up the screen (ROT): either is off the true shear by under a unit at these sizes
+  const UP = (id, bx, by, lx, ly, op) => { const o2 = Object.assign({ rot: ROT }, op), ex = (o2.rot || 0) - ROT, turned = Math.abs(((ex % 180) + 180) % 180 - 90) < 45;
+    if (id === 211 && o2.sx != null && o2.sy != null && (turned ? o2.sy > o2.sx : o2.sx > o2.sy)) o2.rot = ex;
+    return D(id, bx + lx - ly * ZS, by + ly * ZC, o2); }, UPo = UP;
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
@@ -142,7 +147,7 @@ function build(file, o = {}) {
     const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
     if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
-      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(st0, rn, y), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
+      const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), solid), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
       const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : "");
       if (st.skip) continue;
       if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
@@ -200,7 +205,8 @@ function build(file, o = {}) {
     out.push(K.obj(211, x0 + 15 * S * cs, y0 - S + 15 * S * sn, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S, rot: -a }));   // the tips
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
-  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f));
+  const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
+  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === Math.abs(a) ? 1 : 0, f)));
   const segs = S3.skiSegments(GD, lv, p), segG = [];
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
@@ -213,7 +219,8 @@ function build(file, o = {}) {
   const skc = {}, skCh = k => k === "jacket" ? ch.blue : skc[k] || (skc[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
   const PART = (q, zo, g) => { const op = { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S };
     const lx = q.x * S, ly = q.y * S; out.push(K.obj(q.t === "r" ? 211 : 497, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: g, rot: ROT + (q.rot || 0) }, op))); };
-  S3.skierParts().forEach((q, i) => PART(q, 4 + i, [body]));
+  for (const k in bodyG) { const f = S3.BODY_SQ[k]; S3.skierParts().forEach((q, i) => PART(Object.assign({}, q, { x: q.x * f, w: q.w * f }), 4 + i, [bodyG[k]]));
+    if (+k) out.push(FX.T.lockPlayer(x0 - 10, bodyG[k], t1 + 1, { y: true }), K.alpha(x0 - 14, bodyG[k], 0, 0)); }
   // the mode's icon on the chest: one group per mode, locked to the player, shown as the route crosses into that mode (portals are where they are)
   const modeSegs = []; for (const q of p) if (!modeSegs.length || modeSegs[modeSegs.length - 1].mode !== q.mode) modeSegs.push({ x: q.x, mode: q.mode });
   const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 40 + i, [g]));
@@ -234,8 +241,8 @@ function build(file, o = {}) {
   // alpha 0 and are shown on their beats, GO goes out GO_HOLD s after the gate
   { const at = S3.boardAt(lv.objects, LN); if (at) { const cp = S3.countPlan(at.gx, p.map(q => q.x)), bch = {}; for (const k in S3.BOARD_COL) bch[k] = c.channel(hex(S3.BOARD_COL[k]));
     const zo = DZ(at.y, 3), lamp = S3.BOARD_LAMPS.map(() => c.group()), num = cp.steps.map(() => c.group());
-    for (const q of S3.boardParts()) { const op = { ch: bch[q.c], z: "T1", zo: zo + (q.lit != null ? 2 : q.c === "plate" ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.lit != null) op.groups = [lamp[q.lit]];
-      UP(q.t === "r" ? 211 : 497, at.x, at.y, q.x, q.y, op); }
+    for (const q of S3.boardPlaced(ZS, ZC)) { const op = { ch: bch[q.c], z: "T1", zo: zo + (q.lit != null ? 2 : q.c === "plate" ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.lit != null) op.groups = [lamp[q.lit]];
+      if (q.up || q.t === "d") op.rot = ROT; D(q.t === "r" ? 211 : 497, at.x + q.dx, at.y + q.dy, op); }   // the face along the field's x, posts and lamps upright
     const tp = [at.x - S3.BOARD_TXT.y * ZS, at.y + S3.BOARD_TXT.y * ZC];
     cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T1", zo: zo + 3, rot: ROT, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
       out.push(K.alpha(c.xAt(Math.max(0.01, st.t)), num[j], 1, 0)); const t1 = j < 3 ? cp.steps[j + 1].t : cp.end; out.push(K.alpha(c.xAt(t1), num[j], 0, j < 3 ? 0 : 0.3)); });
