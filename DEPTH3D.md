@@ -576,7 +576,7 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   screen of run, 4 blocks back to 22 ahead (Evgeni 2026-12-04: "i want the sliding to be more from top to bottom i want to view
   like i would see in the game not x5 screen"); side sections keep the wide left-to-right camera (`CAM` in lib/snow3d.js). The top
   camera makes the lane FILL the frame: the banks run edge to edge on a gentle downhill (tilt 0.36 rad), the lane 62% of the
-  height, the hiker at 22% from the left, the run drawn as far as the frame shows (his sketch, 2026-12-04: "no gaps between
+  height, the lane's middle through the screen centre (lower, 0.68, for the perspective) with the hiker left of it, the run drawn as far as the frame shows (his sketch, 2026-12-04: "no gaps between
   gameplay and map"; an earlier fit that framed the whole lane with snow around it left the play small). 🖥 game screen shows the 3D view as a 16:9 screen (▶ play, Esc back); previews for him are taken that way.
 - A republish of this page reloads it: hold it while he is active (lpwork / layouts written in the last 10 min) and ask first. The
   work id is ONE fixed "snow" whatever the build bundles (a build-specific id once opened his 3-hour-old work over his newest
