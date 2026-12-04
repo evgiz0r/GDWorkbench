@@ -569,6 +569,8 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
 
 GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20261204.jsonl): one ball only (8065 stays at y 227, then sinks into the glow and fades by 63.0 s); the ball at 48 / 52 / 56 s sits at screen y 477 / 312 / 393 of 640 with the floor edge in view; the bolt ends inside the screen (63.5 s) and the mini level plays at 64 s; 68 s and 69.78 s fine. Left: the monitor's top was cut until ~60.5 s (the pan only started at 60.6 s) -> round 25b starts the pan at the desk (finale `panAt` = desk - 0.2, 1.6 s). Open: faint grid lines over the picture at 64.0-64.5 s (likely the dark fade tiles' seams).
 
+GD probe of 25b (main 21295e85, knowledge/labs/house_room3_probe_20261204.jsonl): one ball, bolt into the screen, ending fine; the monitor whole from ~60.5 s (was 61.0), still cut 59.5-60.25 s; a faint square grid (~115 px) over the picture at 64.0-64.5 s. Round 25c: the pan starts 0.6 s earlier (desk - 0.8, 2 s long), and the dark fade tiles round the monitor butt with no overlap (depth3d `tiles(..., lap)`: a 0.3 overlap is drawn twice at partial alpha, the grid).
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
