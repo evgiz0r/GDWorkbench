@@ -17,7 +17,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const TPS = 240, B = 30;
 
 const COL = { sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
-  fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
+  fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
 
@@ -110,7 +110,19 @@ function build(file, o = {}) {
   // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
   // real portal / orb faded out (it still works), as the editor's GD view draws them (Evgeni 2026-12-04: "the orbs and balls as poles
   // again, the portals as gates")
-  const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77] }, mch = {};
+  // a gate's mode sign (lib/snow3d.js gdView modeSign): a dark plate on a stem over the crossbar, the mode's icon in its colour
+  // (Evgeni 2026-12-04: "with the ball sign above it (and for other gamemode portals)")
+  const modeSign = (m, x, y, HG, cc, zo) => { const c = HG + 20, o = (sx, sy, ex) => Object.assign({ ch: ch.knob, z: "T1", zo, sx, sy }, ex);
+    UP(211, x, y, 0, (HG + 4 + c - 10) / 2, o(3 / B, (c - 10 - HG - 4) / B)); UP(211, x, y, 0, c, o(24 / B, 22 / B)); UP(211, x, y, 0, c, o(20 / B, 18 / B, { ch: ch.plate }));
+    if (m === "ball") { UP(497, x, y, 0, c, o(0.28, 0.28, { ch: cc, zo: zo + 1 })); UP(211, x, y, 0, c, o(14 / B, 2 / B, { zo: zo + 2 })); }
+    else if (m === "wave") UP(211, x, y, 0, c, o(10 / B, 10 / B, { ch: cc, zo: zo + 1, rot: ROT + 45 }));   // a dart: a diamond
+    else if (m === "ship") UP(693, x, y, 0, c, o(16 / B, 12 / B, { ch: cc, zo: zo + 1 }));
+    else if (m === "up" || m === "down") { const d = m === "up" ? 1 : -1;   // gravity: a stem and a chevron pointing where it pulls
+      UP(211, x, y, 0, c - d * 2, o(3 / B, 12 / B, { ch: cc, zo: zo + 1 }));
+      for (const q of [-1, 1]) UP(211, x, y, q * 3, c + d * 3, o(10 / B, 3 / B, { ch: cc, zo: zo + 1, rot: ROT + q * d * 45 })); }
+    else if (m === "cube" || m === "robot") UP(211, x, y, 0, c, o(12 / B, 12 / B, { ch: cc, zo: zo + 1 }));
+    else UP(497, x, y, 0, c, o(0.28, 0.2, { ch: cc, zo: zo + 1 })); };
+  const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77], 10: [67, 180, 255], 11: [255, 210, 61] }, mch = {};
   for (const s of SS) for (const ob of lv.objects) { if (ob.x < s.x0 || ob.x >= s.x1) continue; const d = GD.objInfo(ob.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue; const nm = d.name || "";
     const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
@@ -120,7 +132,8 @@ function build(file, o = {}) {
       D(211, x, yc, { ch: cc, z: "B2", zo: 4, sx: 0.2, sy: 2 * sp / B }); LIFT(211, x, yc, HG / 2, { ch: pa, z: "T1", zo: DZ(yc, 1), sx: 8 / B, sy: (2 * sp + HG) / B });   // foot line, the see-through panel standing on it
       UP(211, x, yc + sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc + sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc + sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc + sp, 2), sx: 10 / B, sy: 4 / B });   // the far pillar, behind the crossbar
       LIFT(211, x, yc, HG, { ch: cc, z: "T1", zo: DZ(yc, 2), sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG - 4, { ch: ch.shade, z: "T1", zo: DZ(yc, 3), sx: 8 / B, sy: 2 * sp / B }); LIFT(211, x, yc, HG, { ch: ch.whiteA, z: "T1", zo: DZ(yc, 3), sx: 2 / B, sy: 2 * sp / B });   // the crossbar
-      UP(211, x, yc - sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc - sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc - sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc - sp, 3), sx: 10 / B, sy: 4 / B }); UP(211, x, yc - sp, 0, HG + 7.25, { ch: ch.whiteA, z: "T1", zo: DZ(yc - sp, 4), sx: 10 / B, sy: 1.5 / B }); }
+      UP(211, x, yc - sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc - sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc - sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc - sp, 3), sx: 10 / B, sy: 4 / B }); UP(211, x, yc - sp, 0, HG + 7.25, { ch: ch.whiteA, z: "T1", zo: DZ(yc - sp, 4), sx: 10 / B, sy: 1.5 / B });
+      modeSign(S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : ""), x, yc, HG, cc, DZ(yc - sp, 5)); }
     else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
       D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); UP(211, x, y, 0, 17, { ch: oc, z: "T1", zo: DZ(y, 2), sx: 0.17, sy: 1.13 }); UP(211, x, y, 0, 17, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.05, sy: 1.13 });   // the pole straight up the screen
       UP(497, x, y, 0, 36, { ch: oc, z: "T1", zo: DZ(y, 4), s: 0.28 }); } }

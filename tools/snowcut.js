@@ -1,4 +1,4 @@
-// usage: node tools/snowcut.js <lpwork.json> <endX> <out.gdlvl> [--entrance <secs>]: the Snow Games editor's layout (db lpwork doc, read with ArtifactData) cut after x, checked with his own presses (prints the run); his presses -> <out>.planned.json for wip.js --plan
+// usage: node tools/snowcut.js <lpwork.json> <endX> <out.gdlvl> [--lead <secs>] [--entrance <secs>]: the Snow Games editor's layout (db lpwork doc, read with ArtifactData) cut after x, checked with his own presses (prints the run); his presses -> <out>.planned.json for wip.js --plan
 const {GD,writeGdlvl}=require("/home/claude/gdworkbench/tools/io.js");const fs=require("fs");
 const [,, f, ex, out]=process.argv; const X=+ex;
 const d=JSON.parse(fs.readFileSync(f));const lv=GD.parseLevel(d.level);
@@ -7,6 +7,15 @@ const ev=(typeof d.events==="string"?JSON.parse(d.events.replace(/'/g,'"')):d.ev
 // --entrance S: S seconds more of empty lane right after the START gate (the first mode portal), so the player comes out of the gate and
 // the camera (tilt, the static camera chain: GD parks the first attempt's camera ~0.8 s) is set before the first hazard (Evgeni
 // 2026-12-04: "lets make the entrance like 2 seconds longer where we start of the player going through the gate")
+// --lead S: S seconds more of run-up BEFORE the start gate, so the skier is seen passing through it once the start cover and GD's
+// parked first-attempt camera are gone (Evgeni 2026-12-04: "the game appears after we pass the gate. I want to see us passing the gate")
+const il=process.argv.indexOf("--lead");
+if(il>0){const S=+process.argv[il+1];const gate=lv.objects.filter(o=>[12,13,47,111,660,745,1331,1933].includes(o.id)).sort((a,b)=>a.x-b.x)[0];
+  const r0=GD.run(GD.makeWorld(lv.objects,lv.header),ev);const vx=(r0.path[60].x-r0.path[20].x)/40, cut=gate.x-45;
+  const n=Math.round(S*240*vx/30), DX=n*30, k=r0.path.findIndex(q=>q.x>cut-60), DT=Math.round(DX/vx);
+  for(const o of lv.objects) if(o.x>=cut) o.x+=DX;
+  for(const e of ev) if(e.tick>k) e.tick+=DT;
+  console.log("lead +"+n+" columns ("+DX+" units, "+DT+" ticks) before the gate, now at x "+gate.x);}
 const ia=process.argv.indexOf("--entrance");
 if(ia>0){const S=+process.argv[ia+1];const gate=lv.objects.filter(o=>[12,13,47,111,660,745,1331,1933].includes(o.id)).sort((a,b)=>a.x-b.x)[0];
   const r0=GD.run(GD.makeWorld(lv.objects,lv.header),ev);const k=r0.path.findIndex(q=>q.x>gate.x+45);const vx=(r0.path[k+40].x-r0.path[k].x)/40;

@@ -18,7 +18,7 @@ opens in about a second.
   Its presses are `events` (`[{tick, type: "press" | "release"}]` or ticks), `plan` or `solution.events`.
 - **A plain editor** (Evgeni 2026-12-03: "i just want a normal layout editor, with a path and easy way to mark erase and
   iterate"; the old look / ✏ edit / ▸ view menus were too much). Top bar: ▶ / ⏸ (Space), the time, a scrub bar, ⤢ fit.
-  Bottom bar: ONE tool row -- ✋ move, 📍 mark, ⬛ block, ▲ spike, ● orb, ● blue, ▬ pad, 🧊 slide block, 🧽 erase -- then ↶ undo (Ctrl+Z),
+  Bottom bar: ONE tool row -- ✋ move, 📍 mark, ⬛ block, ▲ spike, ● orb, ● blue, ▬ pad, 🧊 slide block, 🧽 erase, ✂ end (click: everything after that column is cut; Evgeni 2026-12-04: "maybe a control of end would help") -- then ↶ undo (Ctrl+Z),
   ↺ start over (only when edited), 🎮 try it, 🧭 always there: "find a path" while the path dies, "solve again" when it clears (Evgeni 2026-12-03: "where is the letting solve"). On a phone the labels fold to icons.
   The path, the presses and follow are always on; speed is 1x. The players' mode icons are the game's own (look.js
   `drawPlayer`, PR 484).
