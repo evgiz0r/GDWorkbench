@@ -10,6 +10,13 @@ Which key is which is NOT confirmed here: read it against GD 2.2's editor (or a 
 - Heading convention: rot = 90 - theta (theta = angle of the aim, ccw from +x): art drawn along +x needs 340 = -90.
 - 138 = 1 with mode 367 = 1 / 2 and no max speed (298) did NOT move the group: it stayed put and only turned to face Player 1.
 
+## Lab 2 result (2026-12-04, tools/followlab.js --v2, read by tools/followvs.js)
+
+- **Follow P1 and turn with his motion: 3016 {51 group, 138 = 1, 339 = 1, 340 = -90 (art along +x), 298 = 50000, 316 = 1000}, no 367.** The group sits on the player (1 unit) and its heading matches his movement over the last 6 ticks: median 0 deg in cube / ball / wave / ship, p90 at most 9 (wave turns).
+- 292 = delay: 0.05 trails 14-19 units behind, about 0.1 s late.
+- 367 = 1 or 2 with 298 = 50000: the group does not move at all (as in lab 1).
+- A group locked to P1 (901) aiming at a trailing helper with 339 points backwards (131-146 deg off with 340 = 90).
+
 ## What the keys most likely mean (best guess, UNCONFIRMED: check in GD 2.2's editor or a lab before relying on it)
 
 Goal (Snow Games, 2026-12-04): the ski group locked to the player and turned to his flight direction in the ship.
