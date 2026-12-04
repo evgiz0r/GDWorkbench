@@ -19,7 +19,8 @@ const block = (t0, t1, r = 0) => { for (let c = col(t0); c <= col(t1); c++) o.pu
 // PART 1, table 1 (1.7-8.2 s): the cat scene; mug, sponge, glass + spoon, a loaf, a mug
 put("spike", 2.8, 0); put("yellow pad", 4.2, 0); put("spike", 5.5, 0); block(6.3, 7.0); put("spike", 7.7, 0);
 // table 2 (8.2-20.2 s): the two that fall off the shelf at the shake (10.4, 11.3), then the turns at 12.2-13.0 and 15.5-16.3 (round 15: moved 0.5 s on for the second orb's things)
-put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); put("spike", 19.5, 0);
+put("spike", 10.4, 0); put("spike", 11.3, 0); put("yellow orb", 14.0, 1); put("spike", 17.2, 0); block(18.0, 18.7); block(18.0, 18.7, 1); put("spike", 19.5, 0);
+// round 22 (Evgeni 2026-12-04: "add an extra height on that next longer block where we jump on the top"): the loaf is two high
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
 put("yellow pad", 19.98, 0);
@@ -159,7 +160,10 @@ taps.push(14.46); taps.sort((a, b) => a - b);
 // gets its route from the solver; the tables keep these)
 
 const spec = {
-  name: "GDLM 90 cat and tv", orbsNeeded: true, title: "HouseAdventure",
+  // orbsNeeded off (Evgeni 2026-12-04, round 22: "the 3d doesnt make sense. lets get back to the easy 2 orb jumps"): orbneed's
+  // blockers (a roof spike over the first orb, a 4-high column after the second) stand as tall pillars on the table in 3D; the two
+  // spikes after each orb keep the orbs the easy way (round 17)
+  name: "GDLM 90 cat and tv", title: "HouseAdventure GDWB",   // the shared name: the server refuses a rename (PUBLISH.md), so the GD name stays to keep online ID 153374442
   signature: { secs: 3.4 },   // the level ends inside the computer at zoom 1: the sign at its usual place and size
   desc: "Chased by a cat over the kitchen tables, into the TV, out into the room. Song: Swirl! by Waterflame (CC BY-NC-SA). Made by evgiz0r",
   colours: { bg: [28, 22, 34], ground: [128, 84, 46] },

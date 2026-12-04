@@ -2283,13 +2283,17 @@ function draw() {
   const vz = SHOOT ? 1 : VZ.z;
   if (LS) { scale = Math.min(H / (30 * 10.67), W / (30 * 19)) * LS.zoom * vz; groundY = H - 30 * 3.1 * scale; camX = s.x - W / scale * 0.36 + (LS.camOff ? LS.camOff[0] : 0); }
   else { scale = baseScale * vz; groundY = H - 30 * 1.6 * scale; camX = s.x - W / scale * 0.3; }
+  // GD never takes the camera under its ground floor (cam y 0; knowledge/camera_gd.md, the GDLM 98 lab): a camera offset (1916) that
+  // would, stops there. Without this the viewer and video.js dropped the view and cut the top off (Evgeni 2026-12-04 on
+  // HouseAdventure's TV, zoom 0.5 with a -155 offset: "its not exactly what we see in game, we see the top of the screen")
+  const camFloor = y => LS ? Math.max(0, y) : y;
   // the vertical camera: lib/camera.js (one copy with tools/camfit.js, which checks it against the user's recordings)
   let want = GD.CAM.want(s, { look: !!LS, viewH: H / scale, below: (H - groundY) / scale });
   // no route (a ghost: the camera at the level's speed, height held): follow where the level's objects are instead, or a
   // level built high up (Brave Blue: its playfield ~50 blocks up, moved there by triggers) shows only sky (art, 2026-11-24)
   if (s0.ghost && !MAPCAM && L.level.objects.length > 50) { const cy = contentY(L, s.x + 0.4 * W / scale); if (cy != null && cy > 30 * 6) want = Math.max(0, cy - 0.45 * groundY / scale); }
   if (MAPCAM || FRAMECAM) { const C = MAPCAM || FRAMECAM; scale = C.scale; camX = C.x; camY = C.y; groundY = C.groundY; } else
-  if (SHOOT && !window.SHOOT_VIDEO) camY = want + (LS && LS.camOff ? LS.camOff[1] : 0); else
+  if (SHOOT && !window.SHOOT_VIDEO) camY = camFloor(want + (LS && LS.camOff ? LS.camOff[1] : 0)); else
   // a route (not a ghost, not your live play): the camera GD shows at this tick, from the whole run (lib/camera.js track: the
   // eased follow, the teleport follow) plus the level's camera offset (1916) -- the same at any moment, after a seek or a door
   // (Evgeni 2026-12-02 on GDLM 102: "this camera bug again in the tower": the view eased from wherever it had been and sat
@@ -2298,7 +2302,7 @@ function draw() {
     const key = [!!LS, Math.round(H / scale), Math.round((H - groundY) / scale), L.path.length].join(",");
     if (!L.camTrack || L.camTrack.key !== key || L.camTrack.path !== L.path) L.camTrack = { key, path: L.path, y: GD.CAM.track(L.path, { look: !!LS, viewH: H / scale, below: (H - groundY) / scale, GD: { worldXY: q => [q.x, q.y] } }) };   /* the path is in world x, y already */
     const T = L.camTrack.y, k1 = Math.min(k + 1, T.length - 1);
-    camY = T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0); want = camY;   // on the track: nothing left to settle while paused
+    camY = camFloor(T[k] + (T[k1] - T[k]) * f + (LS && LS.camOff ? LS.camOff[1] : 0)); want = camY;   // on the track: nothing left to settle while paused
   } else
   camY = GD.CAM.ease(camY, want, drawDt, s, !!LS); // measured rates (lib/camera.js), at any frame rate
   draw.camWant = want;   // paused: frame() eases on to it, so a redraw (typing a mark) never moves the view a step (Evgeni 2026-12-02)
