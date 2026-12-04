@@ -33,8 +33,14 @@ Advanced random (2068) would pick K at once, but the sim does not model it; the 
 
 **Reproducible for us (his note):** GD's random cannot be seeded, but it is drawn only once, and everything after is fixed by
 the layout code. The sim takes the code directly (`world.itemStart = {P_s: v}`), or a seed (`w.rseed`, `lives.session`
-`rseed(k)` = a new draw per attempt as GD does). Proposal: show the code small beside the hearts (`LP.code()`), so a note from
-him says "layout 2-1-3, floor 2" and we open exactly that.
+`rseed(k)` = a new draw per attempt as GD does).
+
+**Tower number (Evgeni 2026-12-04: "add in the beginning the seed, like 'tower number X'"):** every layout has a number 1 ..
+K^F (`LP.number(slots, picks)`, back with `LP.picks(slots, n)`; slot 0 the lowest digit: 3 x 3 rooms -> towers 1-9). The lane
+writes it into its own persistent item N as it rolls (N += 1, then N += (v-1) x the earlier slots' K product per pick), the end
+reset takes it back, and `LP.sign` shows "TOWER NUMBER" + a counter label (1615) on N at the start. It is not a seed in the
+random sense: one number = one layout, so a note "tower 7, floor 2" opens exactly that in the sim (`itemStart` from
+`LP.picks`). Sim-checked in tests/layoutpick.js; the counter label's look in GD unchecked (the lives hearts use one).
 
 ## Respawns and lives
 
@@ -110,7 +116,7 @@ floors 630 units apart; lane ~800 objects; ending ~600.
 
 ## Open
 
-- GD lab (needs his go): spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
+- GD lab (needs his go): the counter label showing the tower number, spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
   level and coming back, load time of a 70k-object level.
-- Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the layout code HUD,
+- Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the tower number sign's look (levelsigns plate),
   the viewer's layout picker, per-room solutions in tools/solutions.js.

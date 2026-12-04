@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); 
 const o = (id, x, y, p) => ({ id, x, y, rot: 0, flipX: false, flipY: false, props: Object.fromEntries(Object.entries(p || {}).map(([k, v]) => [k, String(v)])) });
 
 const SLOTS = [3, 3], ITEMS = [30, 31], SEEN = [40, 41], K = 3, ROOM_W = 1500, END = 16000;
-const L = LP.lane({ slots: SLOTS, items: ITEMS, g0: 9000, row: 600 }), G = L.groups;
+const NUM = 50, L = LP.lane({ slots: SLOTS, items: ITEMS, number: NUM, g0: 9000, row: 600 }), G = L.groups;
 const objs = L.objects.slice();
 const hallX = s => (s === 0 ? 300 : 8000), roomX = (s, v) => (s === 0 ? 1500 : 9000) + (v - 1) * 2000;
 let eg = 8000; const exitG = {}; const ex = (k, x) => { exitG[k] = ++eg; objs.push(o(2064, x, 15, { 57: eg, 135: 1 })); };
@@ -27,7 +27,7 @@ SLOTS.forEach((Kk, s) => {
     for (let y = 45; y <= 225; y += 90) objs.push(o(2902, x0 + ROOM_W, y, { 51: s === 0 ? exitG.hall1 : exitG.end, 11: 1, 36: 1, 350: 1, 135: 1 }));
   }
 });
-objs.push(...LP.ends({ x: END - 300, slots: SLOTS, items: ITEMS }, G), o(1, END, 600));   // the level's end, out of the way
+objs.push(...LP.sign({ x: 150, y: 400, number: NUM }), ...LP.ends({ x: END - 300, slots: SLOTS, items: ITEMS, number: NUM }, G), o(1, END, 600));   // the level's end, out of the way
 
 const world = (P, seed) => { const w = GD.makeWorld(objs, ""); w.itemStart = Object.assign({}, P); if (seed !== undefined) w.rseed = seed; return w; };
 const jumps = p => { const out = []; for (let i = 1; i < p.length; i++) if (Math.abs(p[i].x - p[i - 1].x) > 200) out.push(p[i].tick); return out; };
@@ -76,9 +76,15 @@ ok(start(ses[2]) === "0-0" && /^[1-3]-/.test(seenCode(ses[2])), `after the clear
 ok(JSON.stringify(ses[1].items0) !== "{}" && Object.keys(ses[2].items0).filter(i => ITEMS.includes(+i)).length === 0,
   "the clear left P at 0 for the next run: " + JSON.stringify(ses[2].items0));
 
+// the tower number: 1 .. 9, one per layout, kept through the run, back to 0 after the clear
+const numOk = [[1, 1], [2, 1], [3, 3], [1, 2]].every(p => LP.picks(SLOTS, LP.number(SLOTS, p)).join() === p.join()) && LP.number(SLOTS, [3, 3]) === 9;
+const n1 = (ses[0].items || {})[NUM], n2 = (ses[1].items0 || {})[NUM];
+ok(numOk && n1 === LP.number(SLOTS, code(ses[0]).split("-").map(Number)) && n2 === n1 && !(ses[2].items0 || {})[NUM],
+  `tower number: attempt 1 rolls ${code(ses[0])} = tower number ${n1}, attempt 2 starts with ${n2}, after the clear ${(ses[2].items0 || {})[NUM] || 0}`);
+
 // over many fresh runs every room comes up, roughly evenly
 const count = {};
-for (let seed = 1; seed <= 300; seed++) { const r = GD.run(world({}, seed), []); const c = LP.code(ITEMS, r.end.it); count[c] = (count[c] || 0) + 1; }
+for (let seed = 1; seed <= 300; seed++) { const r = GD.run(world({}, seed), []); const c = LP.code(ITEMS, r.end.it); if (r.end.it[NUM] !== LP.number(SLOTS, c.split("-").map(Number))) count.bad = 1; count[c] = (count[c] || 0) + 1; }
 const per = SLOTS.map((Kk, s) => Array.from({ length: Kk }, (_, v) => Object.entries(count).filter(([c]) => +c.split("-")[s] === v + 1).reduce((a, [, n]) => a + n, 0)));
 ok(Object.keys(count).length === 9 && per.flat().every(n => n > 60), `300 fresh runs: all 9 layouts come up; per room ${JSON.stringify(per)}`);
 
