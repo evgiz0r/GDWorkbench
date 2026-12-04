@@ -1,0 +1,499 @@
+{
+ "made": "2026-12-04",
+ "what": "GD particle objects (2065) in rated community levels on the PC whose group a lock-to-player move (901 key 58/59) or follow-player-Y (1814) targets: player trails / emitters. settings145 = the object's key 145 string as GD stores it. Numbers only, from local/community (not committed).",
+ "scanned": {
+  "levelsWithParticles": 212,
+  "levelsWithPlayerLocked": 142,
+  "particles": 63569,
+  "playerLocked": 7719,
+  "distinct": 1325
+ },
+ "top": [
+  {
+   "levels": [
+    "137757402",
+    "144012996"
+   ],
+   "nLevels": 2,
+   "uses": 6,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "50a-1a1a0.3a30a180a0a1000a0a0a150a-1300a0a0a0a0a0a40a1a90a0a1a0a1a0a1a0a1a0a40a1a90a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a32a1a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 451,
+   "lock": [
+    "XY",
+    "X"
+   ],
+   "scale": [
+    "0.82",
+    "0.87"
+   ],
+   "rot": 0,
+   "settings145": "23a-1a1a0.3a52a90a90a1a0a100a100a0a0a0a0a0a0a6a6a0a0a1a0a1a0a1a0a1a0a6a6a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a28a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "130293163"
+   ],
+   "nLevels": 1,
+   "uses": 411,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "2.63",
+    "2.63"
+   ],
+   "rot": 180,
+   "settings145": "100a-1a0.51a0.3a123a50a0a377a0a35a0a0a0a0a0a0a0a10a6a0a0a1a0a1a0a1a0a1a0a10a6a0a0a1a0a1a0a1a0a1a0a0.25a0a0.36a0a0a0a0a0a0a0a0a2a1a0a0a0a211a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116270632"
+   ],
+   "nLevels": 1,
+   "uses": 377,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "0.105",
+    "2.746"
+   ],
+   "rot": 0,
+   "settings145": "99a-1a0.1a0a61a180a0a0a0a0a0a0a0a0a0a0a0a49a50a0a0a1a0a1a0a1a0a1a0a63a0a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a0a1a0a0a1a0a1a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 336,
+   "lock": [
+    "XY",
+    "X"
+   ],
+   "scale": [
+    "0.582",
+    "0.62"
+   ],
+   "rot": 0,
+   "settings145": "23a-1a1a0.3a52a90a90a1a0a100a100a0a0a0a0a0a0a1a1a0a0a1a0a1a0a1a0a1a0a1a1a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "114694142"
+   ],
+   "nLevels": 1,
+   "uses": 323,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1.696",
+    "1.934"
+   ],
+   "rot": 0,
+   "settings145": "4a-1a0.1a0a-1a-90a20a0a0a4a4a0a0a0a0a0a0a45a5a0a0a1a0a1a0a1a0a1a0a50a5a0a0a1a0a1a0a1a0a1a0a0a0a0a0a3a4a0a3a0a0a1a2a0a0a0a0a32a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 236,
+   "lock": [
+    "X",
+    "XY"
+   ],
+   "scale": [
+    "0.736",
+    "0.736"
+   ],
+   "rot": -4,
+   "settings145": "2a-1a1.16a0.3a27a90a90a29a0a100a100a0a0a0a0a0a0a21a21a0a0a1a0a1a0a1a0a1a0a1a1a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a27a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "114694142"
+   ],
+   "nLevels": 1,
+   "uses": 220,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "5.688",
+    "4.98"
+   ],
+   "rot": 0,
+   "settings145": "9a-1a0.1a0a-1a-90a20a0a0a4a4a0a0a0a0a0a0a45a5a0a0a1a0a1a0a1a0a1a0a50a5a0a0a1a0a1a0a1a0a1a0a0a0a0a0a3a4a0a3a0a0a1a2a0a0a0a0a32a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 203,
+   "lock": [
+    "X",
+    "XY"
+   ],
+   "scale": [
+    "1.634",
+    "1.833"
+   ],
+   "rot": 3,
+   "settings145": "23a-1a1a0.3a52a90a90a0a0a100a100a-807a0a0a0a0a0a6a6a0a0a1a0a1a0a1a0a1a0a6a6a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a28a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "137210453"
+   ],
+   "nLevels": 1,
+   "uses": 188,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "0.975",
+    "0.9"
+   ],
+   "rot": 90,
+   "settings145": "13a-1a1a0.3a17a90a90a0a0a33a0a0a0a0a0a0a0a28a1a0a0a1a0a1a0a1a0a1a0a17a1a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a158a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 144,
+   "lock": [
+    "X",
+    "XY"
+   ],
+   "scale": [
+    "1.158",
+    "1.307"
+   ],
+   "rot": 3,
+   "settings145": "23a-1a1a0.3a52a90a90a0a0a100a100a-807a0a0a0a0a0a1a1a0a0a1a0a1a0a1a0a1a0a1a1a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "130293163"
+   ],
+   "nLevels": 1,
+   "uses": 136,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "4.451",
+    "21.381"
+   ],
+   "rot": 0,
+   "settings145": "34a-1a3a0.44a9a90a0a0a0a40a0a0a0a0a0a0a0a17a10a0a0a1a0a1a0a1a0a1a0a17a10a0a0a1a0a1a0a1a0a1a0a0.31a0.34a0.32a0.26a0a0a0a0a0a0a0a2a1a0a0a0a158a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "152894176"
+   ],
+   "nLevels": 1,
+   "uses": 88,
+   "lock": [
+    "XY"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "100a-1a0.2a0a100a90a90a0a0a0a0a0a0a0a0a0a0a50a0a0a0a1a0a1a0a1a0a1a0a10a0a0a0a1a0a1a0a1a0a1a0a0a0a0.3a0a0a0a0a0a0a0a0a1a1a0a0a0a158a1a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "126571887"
+   ],
+   "nLevels": 1,
+   "uses": 84,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "0.67",
+    "0.67"
+   ],
+   "rot": 0,
+   "settings145": "30a-1a1a0.3a30a180a180a29a0a11a0a0a0a0a0a0a0a15a1a108a0a1a0a1a0a1a0a1a0a20a1a130a0a1a0a1a0a1a0a1a0a0a0a0a0a17a0a13a0a-167a0a1a2a0a0a0a0a38a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "130293163"
+   ],
+   "nLevels": 1,
+   "uses": 84,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "2.63",
+    "2.63"
+   ],
+   "rot": 180,
+   "settings145": "165a-1a0.51a0.3a161a42a0a377a0a50a0a0a0a0a0a0a0a10a6a0a0a1a0a1a0a1a0a1a0a10a6a0a0a1a0a1a0a1a0a1a0a0.25a0a0.36a0a0a0a0a0a0a0a0a2a1a0a0a0a211a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "135547923"
+   ],
+   "nLevels": 1,
+   "uses": 65,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "20a-1a4a2a30a90a90a0a0a100a100a0a0a0a0a0a0a4a2a0a0a1a0a1a0a1a0a1a0a0a0a0a0a1a0a1a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a2a1a0a0a0a28a0a0a0a0a0a0a1a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "130891319"
+   ],
+   "nLevels": 1,
+   "uses": 64,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "5.587",
+    "0.376"
+   ],
+   "rot": 90,
+   "settings145": "6a-1.0a0.29a0.0a9a90a0a441a0a0a0a0a0a0a0a0a0a50a0a0a0a0.0a0.0a0.619608a0.0a1.0a0.0a1.0a0.0a50a0a0a0a0.0a0.0a0.619608a0.0a1.0a0.0a1.0a0.0a0.11a0.0a0.1a0.0a0a0a0a0a0a0a0a2a1a0a0a0a32a0a0.0a0.0a0.0a0.0a0a0a0a0a0a0.0a0.0a0.0a0.0"
+  },
+  {
+   "levels": [
+    "116021302"
+   ],
+   "nLevels": 1,
+   "uses": 60,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1.353",
+    "1.425"
+   ],
+   "rot": 0,
+   "settings145": "23a-1a1a0.3a52a90a90a1a0a45a52a0a0a0a0a0a0a1a1a0a0a1a0a1a0a1a0a1a0a1a1a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "126094460"
+   ],
+   "nLevels": 1,
+   "uses": 59,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "4",
+    "4"
+   ],
+   "rot": -22,
+   "settings145": "30a-1a1a0a30a125a62a77a0a18a0a0a-62a0a0a0a0a50a1a0a0a1a0a1a0a1a0a1a0a27a1a0a0a1a0a1a0a1a0a1a0a0a0a1a0a0a0a0a0a0a0a0a2a1a0a0a0a29a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "126094460"
+   ],
+   "nLevels": 1,
+   "uses": 58,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "3.15",
+    "3.15"
+   ],
+   "rot": 90,
+   "settings145": "1a-1a0.29a0a-1a90a0a76a0a0a0a0a-638a0a0a0a0a3a0a0a0a1a0a1a0a1a0a1a0a3a0a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a0a1a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "114694142"
+   ],
+   "nLevels": 1,
+   "uses": 57,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "0.319",
+    "5.561"
+   ],
+   "rot": 0,
+   "settings145": "1a0.15a0.15a0a-1a90a0a0a0a0a0a0a0a0a0a0a0a50a0a0a16a1a0a1a0a1a0a1a0a0a0a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a0a1a0a0a32a0a0a0a-1a0a0a1a0a0a0a0a0a99a0"
+  },
+  {
+   "levels": [
+    "110991117"
+   ],
+   "nLevels": 1,
+   "uses": 56,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "2.247",
+    "5.745"
+   ],
+   "rot": 0,
+   "settings145": "57a-1a1a0.3a43a90a0a289a0a6a30a0a0a0a0a0a0a22a0a0a0a1a0a1a0a1a0a1a0a22a0a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a32a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "152879694"
+   ],
+   "nLevels": 1,
+   "uses": 52,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "0.172",
+    "0.216"
+   ],
+   "rot": 0,
+   "settings145": "30a-1a1a0.3a30a90a180a14a0a11a0a0a0a0a0a0a0a30a1a0a0a0.854902a0a0.717647a0a0.0666667a0a1a0a34a1a0a0a1a0a1a0a1a0a1a0a0.54a0a0.53a0a0a0a0a0a0a0a0a2a1a0a0a0a182a1a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "126094460"
+   ],
+   "nLevels": 1,
+   "uses": 48,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "4.587",
+    "4.277"
+   ],
+   "rot": 0,
+   "settings145": "30a-1a0.36a0a83a180a62a500a0a23a46a-1000a-28a24a0a0a0a50a1a0a0a1a0a1a0a1a0a1a0a0a1a0a0a1a0a1a0a1a0a1a0a0a0a1a0a0a0a0a0a0a0a0a2a1a0a0a0a29a0a0a0a1a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "130293163"
+   ],
+   "nLevels": 1,
+   "uses": 48,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "5.277",
+    "24.831"
+   ],
+   "rot": 0,
+   "settings145": "34a-1a3a0.44a9a90a0a0a0a100a0a0a0a0a0a0a0a16a10a0a0a1a0a1a0a1a0a1a0a16a12a0a0a1a0a1a0a1a0a1a0a0.31a0.34a0.32a0.26a0a0a0a0a0a0a0a2a1a0a0a0a158a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "149174344"
+   ],
+   "nLevels": 1,
+   "uses": 45,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "200a-1a2a0.5a8a0a0a30a32a300a160a0a0a0a0a0a0a1a1a0a0a1a0a1a0a1a0a1a0a1a1a0a0a1a0a1a0a1a0a1a0a0.5a0a0.5a0a0a0a0a0a0a0a0a2a1a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "152663636"
+   ],
+   "nLevels": 1,
+   "uses": 36,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "3.487",
+    "3.487"
+   ],
+   "rot": 0,
+   "settings145": "69a-1a1a0.3a91a180a0a0a0a300a300a0a0a0a0a0a0a100a0a0a0a0.219608a0a0.109804a0a0.164706a0a1a0a50a0a0a0a0.219608a0a0.109804a0a0.164706a0a1a0a0.52a0a0.38a0a0a0a0a0a0a0a0a2a1a0a0a0a159a1a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "133175713"
+   ],
+   "nLevels": 1,
+   "uses": 35,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "84a-1.0a0.21a0.04a289a180a180a0a99a0a10a0a0a0a0a0a0a162a100a90a0a1.0a0.0a1.0a0.0a1.0a0.0a1.0a0.0a0a11a90a0a1.0a0.0a1.0a0.0a1.0a0.0a1.0a0.0a0.0a0.0a0.53a0.0a0a0a0a0a0a0a0a1a1a0a0a0a32a0a0.0a0.0a0.0a0.0a0a0a0a0a0a0.0a0.0a0.0a0.0"
+  },
+  {
+   "levels": [
+    "110991117"
+   ],
+   "nLevels": 1,
+   "uses": 34,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "3.86",
+    "10.883"
+   ],
+   "rot": 90,
+   "settings145": "72a-1a1a0.3a55a90a0a375a0a6a30a0a0a0a0a0a0a22a0a0a0a1a0a1a0a1a0a1a0a22a0a0a0a1a0a1a0a1a0a1a0a0a0a0a0a0a0a0a0a0a0a0a2a1a0a0a0a32a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  },
+  {
+   "levels": [
+    "139168426"
+   ],
+   "nLevels": 1,
+   "uses": 34,
+   "lock": [
+    "X"
+   ],
+   "scale": [
+    "1",
+    "1"
+   ],
+   "rot": 0,
+   "settings145": "32a-1a1a0.3a24a-90a0a45a0a5a0a0a-50a0a0a0a0a30a1a0a0a1a0a1a0a1a0a1a0a20a1a0a0a1a0a1a0a1a0a1a0a0a0a0.35a0a0a0a0a0a0a0a0a2a0a0a0a0a159a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+  }
+ ]
+}
