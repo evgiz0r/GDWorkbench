@@ -1,0 +1,115 @@
+# RANDOM_LAYOUTS.md -- a different tower every run, the same tower inside a run
+
+Evgeni (2026-12-04): "lets ... work on the many possible random layouts in the tower, without actually building the layouts
+yet. just checking how the replacement and placing and respawning and lives all will work. and how the 'remembering'
+solutions works with such random thing. but we want the player to have different layouts every time he starts over (not in
+the middle of the run)"; "allocating proper sizes for the layouts, limits, whats possible, whats breaks in the solver";
+"the random should be decided on start somehow, i think on the fly random will be annoying to reproduce".
+
+Status: design + sim proof (`lib/layoutpick.js`, `node tests/layoutpick.js`). Nothing built into the tower yet; nothing run in GD.
+
+## The idea in one paragraph
+
+A tower floor is a SLOT with K ROOMS (variants). All rooms of all slots are in the level, each in its own x span. The first
+attempt of a run rolls one room per slot with GD's random trigger and STORES it in a persistent item (one per slot), so the
+draw is made once and the run is a fixed **layout code** like `2-1-3`. Every later attempt (respawns, lives) reads the code
+and opens the same doors. The end of the level (and, if he wants, a game over) puts the items back to 0, so the next run rolls
+again. Routes are remembered per ROOM, not per level, and composed by the code.
+
+## How it works in GD terms
+
+| step | GD objects | known? |
+|---|---|---|
+| store the pick | persistent item 3641 (491 = 1), one per slot | survives a classic restart: CONFIRMED (GDLM 87) |
+| roll only on a fresh run | instant count 1811: P_s == 0 -> roll group ON | CONFIRMED (lives lane) |
+| the roll | random 1912 chain: link j at 100/(K-j+1) % -> pick j, else the next link (K=3: 33.3 %, then 50 %) | 1912 keys CONFIRMED (GDLM 82); spawned links (62) not yet seen in GD |
+| write it | pickup 1817 P_s += v, spawn-only (62 = 1) | pickup CONFIRMED; spawn-only pickup unchecked |
+| open the room | instant count P_s == v -> door_s_v ON (K teleport stacks 2902 in the door, only the run's is on) and room_s_v ON | toggled 2902 CONFIRMED (GDLM 87) |
+| keep the other rooms quiet | every trigger of room v (colour, alpha, camera, song, effects, its markers) carries group room_s_v, OFF unless picked | needed: a forward teleport FIRES the x triggers it jumps over (CONFIRMED, GDLM 87) and x triggers fire whatever the y |
+| leave the room | its own always-on door (2902) to the next slot's way in | as the tower today |
+| next run rolls | at the end: P_s == v -> reset group -> P_s -= v (as lives.js resets L/C/S) | as lives.js |
+
+Advanced random (2068) would pick K at once, but the sim does not model it; the 1912 chain is modelled and seeded, so we use it.
+
+**Reproducible for us (his note):** GD's random cannot be seeded, but it is drawn only once, and everything after is fixed by
+the layout code. The sim takes the code directly (`world.itemStart = {P_s: v}`), or a seed (`w.rseed`, `lives.session`
+`rseed(k)` = a new draw per attempt as GD does). Proposal: show the code small beside the hearts (`LP.code()`), so a note from
+him says "layout 2-1-3, floor 2" and we open exactly that.
+
+## Respawns and lives
+
+- A respawn is a new attempt: the lane runs, P_s != 0, so no roll, the same doors open. Shown in the sim: attempt 1 rolls 3-3
+  and dies, attempt 2 under a NEW seed still plays 3-3 and clears, attempt 3 (after the clear reset) rolls afresh.
+- Checkpoints at the doors (the tower's only ones since v17): lives' teleport tp_k lands at the start of the room the run has.
+  Two ways: (a) one exit per (checkpoint, room): the lane's teleport gets TWO groups, tp_k and door_k_v, so it is on only when
+  C == k AND P_k == v (an object in two groups is off if either is off; the sim does it, GD ASSUMED); K teleports per
+  checkpoint instead of 1. (b) the checkpoint in a short shared hall before the door, and the door sends on: no change to
+  lives.js but two teleports in a row. Recommended: (a).
+- Mid-room checkpoints (off since v17) would need (a) too, per room.
+- Game over (L == 0, lives.js `over`): spawn the reset groups too -> a new layout, or not -> the same layout with full lives.
+  His call (asked in the thread). Leaving the level and coming back: whether persistent items reset on exit is NOT known
+  (lives has the same question); a lab asks it.
+- Practice mode: no lane on a practice respawn, so nothing re-rolls.
+
+## "Remembering" routes with randomness
+
+- Today a saved route is keyed by the level's hash (tools/solutions.js); a random level has K^F routes for one hash. A plain
+  `GD.solve` of the whole level solves only the branch its seed takes (seed 0: one layout) and says nothing of the others.
+- The door contract (Evgeni, PR 348: "its just entrance and exit") makes rooms independent: every room starts from the same
+  state (the teleport lands at its exit, speed kept, the room's own portal sets the mode). So: **solve each room once, keep its
+  presses counted from its door, compose by the layout code.** Shown in the sim: 3 solves (combos 1-1, 2-2, 3-3) give 6 room
+  routes that clear all 9 layouts.
+- Checks per room + per door join (K x F, not K^F), plus whole-layout runs: all of them when K^F is small (<= ~30), else every
+  room at least once and a random sample.
+- Probe runs in GD: GD rolls its own layout, so either (a) a TEST build of the same rooms with the roll replaced by fixed
+  pickups (`pick: [2,1,3]`) -- deterministic, nothing to change in the mod, recommended; or (b) the mod reads P_s after the lane
+  and plays that code's composed route (mod change).
+- The viewer's "you play": roll on a fresh start, keep across restarts (the carried items already do it); the replay needs a
+  layout picker (code), a route composed per code.
+- The human's memory: the run can't be learned by order, only room by room, so every room must be sight-readable (no prejumps)
+  and the K rooms of a slot in one difficulty band (a v2 spread check per slot), or the roll decides how hard the run is.
+
+## Sizes and limits (measured on the tower today)
+
+GDLM 102 / 89 (3 floors): a floor room is 6,800-10,100 objects (300-450 of them triggers), 147-172 groups, ~6,100 units wide,
+floors 630 units apart; lane ~800 objects; ending ~600.
+
+| rooms | objects (8k a room) | groups (~165 a room) | build (v20: 15 min cold for 3 floors) |
+|---|---|---|---|
+| 3 floors x 2 | ~50k | ~1,000 | ~30 min |
+| 3 floors x 3 | ~73k | ~1,500 | ~45 min |
+| 3 floors x 4 | ~98k: too many at today's deco | ~2,000 | ~60 min |
+| 5 floors x 3 | ~122k: too many | ~2,500 | ~75 min |
+
+- Objects: GD's editor cap is 80,000 (standard; to confirm on his game). So at today's deco ~9 rooms; more rooms need lighter
+  rooms (shared backgrounds: one sky per floor row drawn once, not per room) -- 5k a room gives 3 x 4 or 5 x 3.
+- Groups stop at 9999 (CONFIRMED, LIVES.md v8): fine (machinery ~6 K F + rooms ~165 each). Items: one per slot.
+- Colour channels: rooms of a slot play at different times, so they can SHARE channels (only the picked room's colour
+  triggers fire).
+- Lag: unpicked rooms are far off in x and their triggers are off, so per-frame cost is one room's; the cost is load time and
+  memory (load time with 70k objects: not measured). `tools/levelbudget.js` per room.
+- Placing: each room its own x span, a screen of empty space between neighbours (GD's view is ~570 units wide unzoomed, more
+  zoomed out), all rooms of a floor on the floor's row; the level is K times longer in x. GD's % bar follows x, so it jumps
+  (it already does in the tower).
+- Time: every room of a slot is the same number of bars (the slot contract), so the next floor's song seek lands on the beat
+  whichever room was played; width may differ with speed.
+
+## What breaks in the solver and the tools, and the fix
+
+| what | why | fix |
+|---|---|---|
+| one route per level hash | K^F layouts | routes per room, composed by code (shown) |
+| whole-level checks judge one branch | rseed 0 | per-room checks + layout sample |
+| advanced random 2068 | not in the sim | 1912 chain (done) |
+| triggers of skipped rooms fire | forward teleport fires them | room groups OFF (shown: unpicked markers stay 0); a check that every room trigger is in its room group (not built) |
+| difficulty / judge / report on the level | sees one branch, or all rooms as one long level | per room, then the slot's spread |
+| probe playback | GD rolls on its own | fixed-pick test build |
+| viewer replay | one route | a layout picker |
+
+## Open
+
+- GD lab (needs his go): spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
+  level and coming back, load time of a 70k-object level.
+- His call: a game over re-rolls or keeps the layout.
+- Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the layout code HUD,
+  the viewer's layout picker, per-room solutions in tools/solutions.js.
