@@ -1869,3 +1869,8 @@ The sim stays near y 224 and later dies on block 1 at (7215, ~200), where he fle
 local/tmp/pf_house.txt (ticks 1-5400). The cause is unknown. Guesses to test: what a stacked portal sets for the band (or for y)
 when a cube enters it rising off a pad, and the probe's y frame. Until this is settled, HouseAdventure's route and checks after
 the TV entry are not trusted. A lab station with pad -> stacked ship portals (LABS.md) would measure it.
+
+
+## Camera offset and zoom move the band (2026-12-04)
+
+GD moves a flying / ball band by the camera offset (1916) and makes it taller with a zoom out: the band lab run 1 (tools/bandlab.js, knowledge/labs/band_lab_20261204.jsonl) and HouseAdventure's probe run (knowledge/labs/house_tvship_probe_20261204.jsonl, died at 23 s on it). lib/physics.js `offsetBand`: the portal's band + the offset's y at that moment (eased), floor never under 0, height H / zoom (the zoom a guess, > 489 measured at 0.55). The sim now replays the lab run within 6 units (was 270). Open: a negative offset on a band above the ground, the zoom's exact height, the portal's own band glide. `GDLM_OFFSETBAND=off` / `GDLM_ZOOMBAND=off` = the old band. Details: knowledge/camera_gd.md "The band and the camera offset".

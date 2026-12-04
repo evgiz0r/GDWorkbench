@@ -14,7 +14,7 @@ const fs = require("fs"), path = require("path");
 const { readGdlvl, writeGdlvl, GD } = require("./io.js");
 const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const TPS = 240, B = 30;
+const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;   // units of lane kept past the last play for the auto ending
 
 const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
@@ -23,13 +23,30 @@ const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112]
 
 function build(file, o = {}) {
   const R = readGdlvl(file), lv = R.level;
+  // one fixed zoom for the whole level (Evgeni 2026-12-04: "the player is still pulsing ... my body gets bigger and smaller a bit"): the base
+  // level's own zoom triggers (1913: to 1.0 at the start and the wave, 0.77 at the ship) zoomed the view and him in and out over 0.5 s;
+  // only S3.ZOOM_GD (set below) stays. Its camera offsets (1916) go too, since the static camera chain holds the view.
+  { const n = lv.objects.length; lv.objects = lv.objects.filter(ob => ob.id !== 1913 && ob.id !== 1916); if (lv.objects.length < n) console.log("camera: " + (n - lv.objects.length) + " zoom / offset triggers of the base level dropped"); }
   // no empty stretch after the play (Evgeni 2026-12-04: "lets just remove all the empty stuff after the play"): the lane past the
   // last hazard / orb / portal goes, a short run-out (TAIL units, ~1 s) kept for the end; --no-trim keeps it all
   let lastPlay = null;
   if (o.trim !== false) { let last = -1e9; for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (d && d.kind !== "solid" && d.kind !== "slope" && d.kind !== "decoration" && d.kind !== "trigger" && ob.id !== 1755) last = Math.max(last, ob.x); }
-    lastPlay = last; const TAIL = 600, cut = last + TAIL, n0 = lv.objects.length; lv.objects = lv.objects.filter(ob => ob.x <= cut); if (lv.objects.length < n0) console.log("trimmed " + (n0 - lv.objects.length) + " objects past x " + Math.round(cut) + " (last play at " + Math.round(last) + ")"); }
-  const world = GD.makeWorld(lv.objects, lv.header);
-  const events = o.events; const run = GD.run(world, events), p = run.path.slice();
+    lastPlay = last; const TAIL = o.ending ? END_TAIL : 600, cut = last + TAIL, n0 = lv.objects.length;
+    if (o.ending) { const sx = Math.max(...lv.objects.filter(ob => (GD.objInfo(ob.id) || {}).kind === "solid").map(ob => ob.x)), edge = lv.objects.filter(ob => ob.x === sx && (GD.objInfo(ob.id) || {}).kind === "solid");   // the lane's banks run on to the end
+      for (let x = sx + B; x <= cut; x += B) for (const ob of edge) lv.objects.push(Object.assign({}, ob, { x, props: Object.assign({}, ob.props) })); } lv.objects = lv.objects.filter(ob => ob.x <= cut); if (lv.objects.length < n0) console.log("trimmed " + (n0 - lv.objects.length) + " objects past x " + Math.round(cut) + " (last play at " + Math.round(last) + ")"); }
+  let world = GD.makeWorld(lv.objects, lv.header);
+  let events = o.events, run = GD.run(world, events);
+  // the auto ending (Evgeni's sketch: after the last gate nothing he presses changes anything; up a snow ramp, a flip, through the
+  // finish): the planned presses stop just past the last play (kL), the real ship is hidden, an ending skier takes over
+  let kL = null;
+  if (o.ending && lastPlay != null) { kL = run.path.findIndex(q => q.x > lastPlay + 30);
+    const ev = events.filter(e => e.tick <= kL); if (ev.length && ev[ev.length - 1].type === "press") ev.push({ tick: kL + 1, type: "release" }); events = ev; run = GD.run(world, events); }
+  // end right after the jump (Evgeni 2026-12-04: "can we end after jump directly? i dont like that empty continuation without deco"):
+  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more)
+  let xEnd = Infinity;
+  if (kL != null && kL > 0) { const xE = xEnd = run.path[Math.min(run.path.length - 1, kL + Math.round(END_AFTER * TPS))].x, n1 = lv.objects.length;
+    lv.objects = lv.objects.filter(ob => ob.x <= xE); if (lv.objects.length < n1) { console.log("ending: lane cut at x " + Math.round(xE) + " (" + (n1 - lv.objects.length) + " objects)"); world = GD.makeWorld(lv.objects, lv.header); run = GD.run(world, events); } }
+  const p = run.path.slice();
   if (!run.done) throw new Error("the given route does not clear the level (dies at x " + Math.round(p[p.length - 1].x) + ")");
   const c = FX.context({ path: p, grid: { t0: 0, period: 0.5 }, ch0: 700, group0: 7001 });
   const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], k === "glow" || k === "net" ? { opacity: k === "net" ? 0.2 : 0.22 } : k === "foot" ? { opacity: 0.16 } : k === "front" || k === "frontS" ? { opacity: 0.45 } : k === "side" ? { opacity: 0.55 } : k === "whiteA" ? { opacity: 0.5 } : k === "topA" ? { opacity: 0.4 } : k === "shade" ? { opacity: 0.25 } : k === "netLine" ? { opacity: 0.35 } : k === "ball" ? { opacity: 0.12 } : {});
@@ -248,8 +265,8 @@ function build(file, o = {}) {
     const ck = chunkOf(w.x); use("crowd", ck); if (q.g === "a" || q.g === "b") gs.push(cheerC(ck, q.g === "a" ? 0 : 1)); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopC(ck, hg));
     const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++;
-    if (q.g !== "tail") { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped back along y (lib/snow3d.js SIDE_D)
-      for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_D * k / S3.SIDE_N; UP(q.t === "r" ? 211 : 497, w.x, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
+    if (q.g !== "tail" && S3.sideOf(q)) { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped sideways (lib/snow3d.js SIDE_D)
+      for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_Y; UP(q.t === "r" ? 211 : 497, w.x + S3.SIDE_D * k / S3.SIDE_N, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
   for (const ck of used.get("crowd") || []) { const [ta, tb] = chunkWin(ck);
     S3.HOP.forEach((h, g) => { const hg = hopC(ck, g); for (let t = ta + h.d; t < Math.min(tb, TE); t += h.p) { const u = S3.HOP_UP;   // a hop: up and back down, each its own pair
       out.push(K.trig(901, c.xAt(t), { 51: String(hg), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hg), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
@@ -257,6 +274,32 @@ function build(file, o = {}) {
     for (let k = k0; k <= k1 + 1; k++) for (const g of ["a", "b"]) { if (g === "a" && k > k1) continue; if (g === "b" && k === k0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
       out.push(K.trig(901, c.xAt(k * S3.CHEER), { 51: String(cheerC(ck, g === "a" ? 0 : 1)), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
+  // flowers thrown at him near the end (Evgeni 2026-12-04: "people in the end throw some flowers on us when we fly near them, and those
+  // flowers land on the field"): a standing viewer every so often in the last FLOWER_X units throws a flower (lib/snow3d.js floraParts)
+  // from its hand as he comes by: across the field to a spot clear of the route (linear), up and down the screen in an arc (ease out,
+  // ease in), two turns about its middle; it stays where it lands. Deco only (no hitbox).
+  { const xEnd = p[p.length - 1].x, FLOWER_X = 2600, lift = h => [-ZS * h, ZC * h], hand = 22, T = 0.9; let n = 0, last = -1e9;
+    const xs = p.map(q => q.x), ys = p.map(q => q.y), roof = new Map(); for (const r of LN.runs) for (let cc = r.c0; cc <= r.c1; cc++) roof.set(cc, r);
+    for (const w of crowd) { if (w.back || (w.kind !== "stand" && w.kind !== "sign") || w.x < xEnd - FLOWER_X || w.x > xEnd - 300 || w.x - last < 150) continue;
+      const lx = w.x + 70 + (w.v % 60), rn = roof.get(Math.floor(lx / B)); if (!rn) continue;
+      const ry = S3.routeYAt(xs, ys, lx), lo = (rn.f + 1) * B + 12, hi = rn.r * B - 12; let ly = null;
+      for (const y of [hi, hi - 30, lo + 30, lo]) if (y >= lo && y <= hi && (ry == null || Math.abs(y - ry) > 45)) { ly = y; break; } if (ly == null) continue;
+      last = w.x; n++; const g = c.group(), cg = c.group(), xs0 = w.x - 260;
+      for (const q0 of S3.floraParts("flower", w.v, false, false)) { const q = Object.assign({}, q0, { x: q0.x * 1.6, y: q0.y * 1.6, w: q0.w * 1.6, h: q0.h * 1.6 }); const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));   // big enough to read in flight
+        UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y + hand, { ch: chq, z: "T1", zo: DZ(w.y, 4) + 3, sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [g] }); }
+      const [hx, hy] = lift(hand);
+      out.push(K.obj(211, w.x + hx, w.y + hy, { z: "T1", groups: [g, cg], ch: cch.stem, zo: 0, sx: 0.05, sy: 0.05, props: { 35: "0" } }), K.alpha(p[0].x - 14, cg, 0, 0));
+      const [ux, uy] = lift(20), [dx, dy] = lift(-(20 + hand));
+      const i0 = p.findIndex(q => q.x >= xs0), xMid = p[Math.min(p.length - 1, i0 + Math.round(T / 2 * TPS))].x;   // the fall starts half way, where he is then
+      out.push(K.move(xs0, g, lx - w.x, ly - w.y, T, 0), K.move(xs0, g, ux, uy, T / 2, 3), K.move(xMid, g, dx, dy, T / 2, 2));
+      out.push(K.rotate(xs0, g, 720, T, { centre: cg, ease: 0 })); }
+    console.log("flowers: " + n + " thrown"); }
+  // trees behind the far crowd (lib/snow3d.js trees / treeParts: the editor draws the same), still, their shadow flat on the snow
+  { const tr = S3.trees(LN, gates); let n = 0;
+    for (const w of tr) for (const q of S3.treeParts(w.kind, w.v, w.s)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+      if (q.c === "shadow") { D(497, w.x + q.x, w.y + q.y, { ch: chq, z: "B2", zo: 6, sx: q.w / 50, sy: q.h / 50 }); n++; continue; }
+      UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, { ch: chq, z: "T1", zo: DZ(w.y, 4), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }); n++; }
+    console.log("trees: " + tr.length + " (" + Object.entries(tr.reduce((a, w) => (a[w.kind] = (a[w.kind] || 0) + 1, a), {})).map(e => e.join(" ")).join(", ") + "), " + n + " objects"); }
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
   const flora = S3.flora(LN, gates, S3.occOf(GD, lv)); let floraN = 0;
   // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen
@@ -276,51 +319,125 @@ function build(file, o = {}) {
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow
     const lx = dx * S, ly = dy * S;   // the body stands straight up the screen from the skis
     out.push(K.obj(id, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: [body], rot: ROT }, op))); };
-  // the skis: one pre-turned pair per angle of S3.SKI_ANGLES, each its own group locked to the player, only one shown (alpha);
-  // which one comes from what the player DOES in the game, through GD's event triggers (Evgeni 2026-12-04: "im the ball i didnt click
-  // on the ground and my skates rotate ... for every movement, we want the skates to match the pattern on the game"): before, a chain
-  // of rotate triggers played the PLANNED route's turns whatever he did. Per stretch between mode / gravity portals, S3.skiEvents gives
-  // event -> angle (ball: gravity inverted / restored -> up / down, any landing -> flat; wave: push / release; ship: boost start / end,
-  // landing -> flat; swapped upside down); each angle's spawn group shows its pair. A stretch's spawn groups are toggled on as the
-  // player enters it and off as it leaves (unchecked in GD: LABS.md).
-  const skiG = {}; for (const a of S3.SKI_ANGLES) { const g = c.group(); skiG[a] = g; const r = a * Math.PI / 180, sn = Math.sin(r), cs = Math.cos(r);
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0 - d * S * sn, y0 - S + d * S * cs, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S, rot: -a }));
-    out.push(K.obj(211, x0 + 15 * S * cs, y0 - S + 15 * S * sn, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S, rot: -a }));   // the tips
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (a !== 0) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  // the skis: ONE pair drawn along +x, turned by GD itself to the way he really moves (Evgeni 2026-12-04: the skis "dont turn on 1st
+  // click", "were turned where the ball was just sliding on the wall": the old event-picked pre-turned pairs missed events). The PC's
+  // follow labs in GD (tools/followlab.js --v2 / --v3, knowledge/gdkeys/advanced_follow.md): an Advanced Follow (3016) on Player 1 with
+  // Rotate Dir points along his motion (median 0 deg in cube / ball / wave / ship, p90 <= 9) but moves EACH object of its group onto him
+  // (a multi-piece ski collapsed into one bar). So: an invisible one-object follower F turns, the skis are locked to the player (901) and
+  // a rotate (1346) in Follow mode copies F's turns about the middle (lab 3: shape kept, 5-7 units from him). The copy keeps whatever
+  // F and the skis differed by when it fired, so it fires at 0.3 s on the level's straight opening run (F along +x, the skis drawn so).
+  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
+  const skiG = { 0: c.group() }, segG = [], shipGs = [];
+  { const g = skiG[0], fg = c.group(), mg = c.group();
+    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
+    out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
+    S3.skiBoots().forEach((q, i) => out.push(K.obj(211, x0 + q.x * S, y0 + q.y * S, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 4 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the boots on the skis
+    out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
+    out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
+    // F waits through the cube run-up (Evgeni 2026-12-04: "in the beginning in the cube, if i just jump the skis sometimes go crazy"): it
+    // rides the player (901, no turn) until the first mode gate, and only there starts pointing along his motion; the Follow rotate fires
+    // before anything (x0 - 20), when F and the skis both lie along +x, so the copy keeps no offset whatever he presses
+    const kGo = Math.max(0, p.findIndex(q => q.mode !== p[0].mode)), xGo = p[kGo].x, wait = p[0].mode === "cube" && kGo > 0;
+    if (wait) out.push(FX.T.lockPlayer(x0 - 10, fg, kGo / TPS + 0.05, { y: true }));
+    out.push(K.trig(3016, wait ? xGo - 2 : x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
+    out.push(K.alpha(x0 - 14, fg, 0, 0));
+    out.push(K.alpha(x0 - 14, mg, 0, 0));   // the turn's centre too (the red dot under his skis in the 17:48 GD frames)   // F hidden by an alpha trigger too (Evgeni 2026-12-04: "a red ball on the floor where the jump in the end": key 35 on the object alone left it drawn)
+    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true }));
+    // Follow mode keeps whatever skis - F angle it sees when it fires (Evgeni 2026-12-04: "sometimes the direction of the skis just goes
+    // crazy"). Fired on the first frame (x0 - 20) the skis came out turned at once ("it starts wrong on frame 1": nothing has settled
+    // yet), so it fires at 2.5 s as before; F no longer turns in the cube run-up, so a jump there can no longer leave an offset
+    out.push(K.trig(1346, Math.min(c.xAt(2.5), xGo - 10), { 51: String(g), 71: String(mg), 394: "1", 401: String(fg), 10: String(+(t1 + 1).toFixed(1)), 397: "1", 403: "0" })); }
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
-  const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
-  const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === Math.abs(a) ? 1 : 0, f)));
-  const segs = S3.skiSegments(GD, lv, p), segG = [];
-  segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
-    for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
-    for (const a in gs) { const half = sg.mode === "ship" && +a !== 0 ? +a / 2 : null;   // the ship eases through the half angle (S3.SHIP_EASE)
-      if (half != null) { const g2 = c.group(); for (const t of show(-20, half, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(spT(K.trig(1268, -20, { 51: String(g2), 63: String(S3.SHIP_EASE) }), gs[a])); for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, g2)); }
-      else for (const t of show(-20, +a, S3.SKI_FADE)) out.push(spT(t, gs[a])); out.push(K.trig(3604, x0 - 15, { 430: sg.map.filter(m => m[1] === +a).map(m => m[0]).join("."), 51: String(gs[a]) })); }
-    for (const a in gs) out.push(K.toggle(k === 0 ? x0 - 16 : sg.x - 1, gs[a], true));
-    if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
-    if (k > 0) out.push(...show(sg.x, 0)); });
-  for (let k = 1; k < segs.length; k++) for (const a in segG[k]) out.push(K.toggle(x0 - 16, segG[k][a], false));
+  const bodyG = { 0: body };   // one body width only (Evgeni 2026-12-04: "our player still pulsing")
   // the body (lib/snow3d.js skierParts: the editor draws the same list): a profile facing down the run, the face only on that side
   const skc = {}, skCh = k => k === "jacket" ? ch.blue : skc[k] || (skc[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
   const PART = (q, zo, g) => { const op = { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S };
     const lx = q.x * S, ly = q.y * S; out.push(K.obj(q.t === "r" ? 211 : 497, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: g, rot: ROT + (q.rot || 0) }, op))); };
-  for (const k in bodyG) { const f = S3.BODY_SQ[k]; S3.skierParts().forEach((q, i) => PART(Object.assign({}, q, { x: q.x * f, w: q.w * f }), 4 + i, [bodyG[k]]));
-    if (+k) out.push(FX.T.lockPlayer(x0 - 10, bodyG[k], t1 + 1, { y: true }), K.alpha(x0 - 14, bodyG[k], 0, 0)); }
+  // one pre-turned copy of the body per S3.YAWS step (the body turning to face where he goes), each in its own group and the body group;
+  // the route's pattern picks one (S3.yawOf), cross-faded over YAW_FADE s; none in the cube
+  const yawG = {}; for (const yw of S3.YAWS) { const g = yawG[yw] = c.group(); S3.skierParts(yw).forEach((q, i) => PART(q, 10 + i, [g, body])); if (yw) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  { const pa = S3.bodyYaws(p.map(q => q.x), p.map(q => q.y), p.map(q => q.mode)); let cur = 0, nY = 0;
+    for (let i = 0; i < pa.length && !(kL != null && kL > 0 && i >= kL); i++) if (pa[i] !== cur) { out.push(K.alpha(p[i].x, yawG[cur], 0, S3.YAW_FADE), K.alpha(p[i].x, yawG[pa[i]], 1, S3.YAW_FADE)); cur = pa[i]; nY++; }
+    console.log("body views: " + nY + " changes (" + S3.YAWS.join(" / ") + " deg)"); }
   // the mode's icon on the chest: one group per mode, locked to the player, shown as the route crosses into that mode (portals are where they are)
   const modeSegs = []; for (const q of p) if (!modeSegs.length || modeSegs[modeSegs.length - 1].mode !== q.mode) modeSegs.push({ x: q.x, mode: q.mode });
-  const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 40 + i, [g]));
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 70 + i, [g, body])); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   modeSegs.forEach((sg, k) => { if (k) for (const m in icG) out.push(K.alpha(sg.x, icG[m], m === sg.mode ? 1 : 0, 0.1)); });
-  out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }), FX.T.hidePlayer(x0 - 12));
+  // the body turns a THIRD of the way the run goes (Evgeni 2026-12-04: the whole skier turning with the skis "looks too janky ... lets
+  // make it turn like 1/2 - 1/3 ... the more static is better. the skis turning like the are is fine"): body + badge locked to the
+  // player on their own, turned about the skis' middle by eased rotates to S3.bodyAngles (the route's pattern / BODY_K, none in the cube)
+  { const cg = c.group(); out.push(K.obj(211, x0, y0, { z: "T2", groups: [body, cg], ch: ch.ski, zo: 0, sx: 0.05, sy: 0.05, props: { 35: "0" } }), K.alpha(x0 - 14, cg, 0, 0));
+    out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }));
+    const ba = S3.bodyAngles(p.map(q => q.x), p.map(q => q.y), p.map(q => q.mode)); let cur = 0, nT = 0;
+    for (let i = 0; i < ba.length && !(kL != null && kL > 0 && i >= kL); i++) if (ba[i] !== cur) { out.push(K.rotate(p[i].x, body, -(ba[i] - cur), S3.BODY_EASE, { centre: cg, ease: 1 })); cur = ba[i]; nT++; }
+    console.log("body turns: " + nT + " (1 / " + S3.BODY_K + " of the route's pattern)"); }
+  out.push(FX.T.hidePlayer(x0 - 12));
   // the ski trail (tools/skitrail.js): a particle emitter locked to the player; o.trail = a variant name for the whole level, or "lab" =
   // each variant a third of the level (the trail lab, LABS.md)
   if (o.trail) { const TR = require("./skitrail.js"), xe = p[p.length - 1].x, names = o.trail === "lab" ? ["spray", "sprayGrouped", "trail"] : [o.trail];
-    const spans = names.map((n, i) => ({ name: n, from: i ? x0 + (xe - x0) * i / names.length : x0, to: i < names.length - 1 ? x0 + (xe - x0) * (i + 1) / names.length : null }));
+    const spans = names.map((n, i) => ({ name: n, from: i ? x0 + (xe - x0) * i / names.length : x0, to: i < names.length - 1 ? x0 + (xe - x0) * (i + 1) / names.length : (kL != null && kL > 0 ? p[kL].x : null) }));
+    // tracks: one emitter per stretch of constant x speed (skitrail.js: thrown back at that speed so they stay in the world)
+    if (o.trail === "tracks") { const sp2 = [], xEnd = kL != null && kL > 0 ? p[kL].x : null; let v0 = null;
+      for (let i = 1; i < p.length && (xEnd == null || p[i].x < xEnd); i++) { const v = Math.round((p[i].x - p[i - 1].x) * TPS); if (v0 == null || Math.abs(v - v0) > 4) { if (sp2.length) sp2[sp2.length - 1].to = p[i].x; sp2.push({ name: "tracks", from: sp2.length ? p[i].x : x0, to: xEnd, speed: v }); v0 = v; } }
+      spans.length = 0; spans.push(...sp2); }
     out.push(...TR.trail({ K, FX, c, x0, y0, secs: t1, spans, S }));
     if (names.length > 1) console.log("trail lab: " + spans.map(sp => sp.name + " from " + c.tAt(sp.from).toFixed(1) + " s").join(", ")); }
-  // jacket by gravity, as he plays: GD's events gravity inverted (10) / restored (11) spawn a colour change (not the planned route's flips)
-  const jUp = c.group(), jDn = c.group(); out.push(spT(K.colour(-20, ch.blue, COL.yellow, 0.1), jUp), spT(K.colour(-20, ch.blue, COL.blue, 0.1), jDn));
-  out.push(K.trig(3604, x0 - 15, { 430: "10", 51: String(jUp) }), K.trig(3604, x0 - 15, { 430: "11", 51: String(jDn) }));
+  if (kL != null && kL > 0) ending();
+  // the auto ending: an ending skier (flat skis, the body, the ship icon) at the player's spot as the presses stop, locked to his x only,
+  // so nothing he presses shows; it glides to the lane's middle, rides up a snow ramp, jumps with a full flip, lands and skis through a
+  // finish arch over a chequered line. Heights go up the screen (lift); the shadow stays on the snow.
+  function ending() {
+    const tk = kL / TPS, xk = p[kL].x, yk = y0, v = (p[Math.min(p.length - 1, kL + TPS)].x - xk) / (Math.min(p.length - 1, kL + TPS) - kL) * TPS;
+    const wg0 = c.group(), ym = LN.midAt(xk), eg = c.group(), fg = c.group(), cg = c.group(), sg = c.group(), lift = h => [-ZS * h, ZC * h], H = 40, JT = 1.0;
+    const put = (id, lx, ly, op, gs) => out.push(K.obj(id, xk + lx * ZC - ly * ZS, yk - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: gs, rot: ROT }, op)));
+    const PARTe = (q, zo, gs) => put(q.t === "r" ? 211 : 497, q.x * S, q.y * S, { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S, rot: ROT + (q.rot || 0) }, gs);
+    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, xk, yk - S + d * S, { z: "T2", groups: [eg, fg], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
+    out.push(K.obj(211, xk + 15 * S, yk - S, { z: "T2", groups: [eg, fg], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
+    const f0 = S3.BODY_SQ[0]; S3.skierParts().forEach((q, i) => PARTe(Object.assign({}, q, { x: q.x * f0, w: q.w * f0 }), 4 + i, [eg, fg]));
+    S3.iconParts(p[kL].mode).forEach((q, i) => PARTe(q, 40 + i, [eg, fg]));
+    put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body
+    out.push(K.obj(497, xk, yk - 2, { z: "B2", zo: 9, groups: [sg], ch: ch.shade, sx: 0.5 * S, sy: 0.2 * S }));   // the shadow on the snow
+    const hideAll = [...shipGs, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(yawG), ...Object.values(icG)];
+    out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(p[0].x - 14, cg, 0, 0));
+    for (const gs of segG) for (const a in gs) out.push(K.toggle(xk - 2, gs[a], false));   // his presses no longer turn the skis
+    out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0), K.alpha(xk, sg, 1, 0), K.alpha(xk, cg, 0, 0));
+    for (const g of hideAll) out.push(K.alpha(xk, g, 0, 0));   // a straight swap: the ending skier stands where he is
+    const at = t => c.xAt(t);
+    // no jump (Evgeni 2026-12-04: "in the end our player teleports to the middle"): eg / sg ride his height (a y lock from the start,
+    // built at the lock's base y0) until the presses stop, then glide to the lane's middle by a move to a target (901 keys 100 target
+    // mode, 71 target group, 395 the moved group's reference object, 101 = 2 y only), whatever height he was at
+    out.push(FX.T.lockPlayer(x0 - 10, eg, tk, { x: false, y: true }), FX.T.lockPlayer(x0 - 10, sg, tk, { x: false, y: true }));
+    for (const [g, dy] of [[eg, -S], [sg, -2]]) { const rf = c.group(), tg = c.group();
+      out.push(K.obj(211, xk, yk + dy, { z: "B4", groups: [g, rf], ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }), K.obj(211, xk, ym + dy, { z: "B4", groups: [tg], ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }));
+      out.push(K.alpha(x0 - 14, rf, 0, 0), K.alpha(x0 - 14, tg, 0, 0));
+      out.push(K.trig(901, at(tk), { 51: String(g), 100: "1", 71: String(tg), 395: String(rf), 101: "2", 10: "0.6", 30: "2", 85: "2" })); }
+    const tr0 = tk + 0.6, RT = 0.3, xr0 = at(tr0) + 4, xr1 = at(tr0 + RT) + 4, W = 64, yb = ym - W / 2, yt = ym + W / 2, [lx, ly] = lift(H);
+    // the ramp: a wedge of snow rising H up the screen over RT s of the run, its near side face shaded, a red lip
+    const DT = require("./depth3d.js"), rz = DZ(yb, 2);
+    out.push(...DT.poly([[xr0, yb], [xr1, yb], [xr1 + lx, yb + ly]], ch.ice, "B1", rz, []));
+    out.push(...DT.poly([[xr0, yb], [xr1 + lx, yb + ly], [xr1 + lx, yt + ly], [xr0, yt]], ch.white, "B1", rz + 1, []));
+    out.push(...DT.poly([[xr1, yb], [xr1, yt], [xr1 + lx, yt + ly], [xr1 + lx, yb + ly]], ch.fence, "B1", rz + 1, []));
+    D(211, xr1 + lx, ym + ly, { ch: ch.red, z: "B1", zo: rz + 2, sx: 3 / B, sy: W / B });
+    // ride up, the jump (up 2H ease out, down 3H ease in: lands back on the snow), the flip about the centre
+    const up = (g, h, t, sec, e) => { const [dx, dy] = lift(h); out.push(FX.T.move(at(t), g, dx, dy, sec, e)); };
+    up(eg, H, tr0, RT, 0); up(eg, 1.25 * H, tr0 + RT, JT / 2, 3); up(eg, -2.25 * H, tr0 + RT + JT / 2, JT / 2, 2);
+    out.push(K.rotate(at(tr0 + RT), fg, 360, JT, { centre: cg, ease: 1 }));
+    out.push(K.alpha(at(tr0 + RT), sg, 0.45, JT / 2), K.alpha(at(tr0 + RT + JT / 2), sg, 1, JT / 2));   // the shadow pales as he flies
+    // the finish: a chequered line across the lane, an arch (two tall pillars, a red crossbar) and a FINISH plate over the far pillar
+    const run = LN.runs.find(q => Math.floor(xk / B) <= q.c1 && Math.floor(xk / B) >= q.c0) || LN.runs[LN.runs.length - 1];
+    const xf = at(tr0 + RT + JT + 0.35), lo = (run.f + 1) * B, hi = run.r * B, sq = 15;
+    for (let k = 0, y = lo + sq / 2; y < hi; y += sq, k++) for (const j of [0, 1]) D(211, xf + (j - 0.5) * sq, y, { ch: (k + j) % 2 ? ch.knob : ch.white, z: "B2", zo: 10, sx: sq / B, sy: sq / B });
+    // seen from above an arch across the run is edge-on, so: FINISH painted on the snow before the line, and a tall pole at each lane edge
+    // flying a chequered flag (straight up the screen, as every upright piece)
+    const word = K.text(xf - 95, (lo + hi) / 2, "FINISH", 1.3, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
+    const HA = 62; for (const y of [lo - 10, hi + 10]) { UP(211, xf, y, 0, HA / 2, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 5 / B, sy: HA / B }); D(497, xf + 4, y - 1, { ch: ch.shade, z: "B2", zo: 11, sx: 0.3, sy: 0.12 });
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) UP(211, xf, y, 4 + i * 6, HA - 4 - j * 6, { ch: (i + j) % 2 ? ch.knob : ch.white, z: "T1", zo: DZ(y, 3), sx: 6 / B, sy: 6 / B, groups: [wg0] }); }
+    console.log(`ending: presses stop at ${tk.toFixed(2)} s (x ${Math.round(xk)}), ramp ${tr0.toFixed(2)} s, jump ${(tr0 + RT).toFixed(2)}-${(tr0 + RT + JT).toFixed(2)} s, finish ${c.tAt(xf).toFixed(2)} s, level ${t1.toFixed(2)} s`); }
+  // the jacket's colour changes only at the gravity portals (Evgeni 2026-12-04: "the player is still pulsing": GD's gravity events swapped
+  // it on every flip, and in the ball every click is a flip, so it flashed blue / yellow with each press). Portals sit where they are,
+  // so the colour triggers go at their x.
+  { const gp = new Map(); for (const ob of lv.objects) if (ob.id === 10 || ob.id === 11) gp.set(Math.round(ob.x), ob.id);
+    for (const [x, id] of [...gp].sort((a, b) => a[0] - b[0])) out.push(K.colour(x, ch.blue, id === 11 ? COL.yellow : COL.blue, 0.3)); }
   // the camera, as the editor's: tilted from the first frame and held on the lane's middle (GD's own camera follows the
   // flying band and lurches; a chain of static cameras 1914, one every 0.5 s, eases along the smoothed lane middle instead).
   // GD parks the first attempt's camera ~0.8 s, so the tilt fires at the start and again at 0.85 s, and a white cover
@@ -349,23 +466,35 @@ function build(file, o = {}) {
   for (const q of cov) if (q.id === 211) { q.props["21"] = String(ch.snow); q.props["25"] = "60"; }
   out.push(...cov, FX.T.hideGameUI(-2));
   // the end signature, quiet, the last 5 s
-  const sig = SG.overlay({ endX, xOfT: c.xAt, tOfX: c.tAt, secs: lastPlay != null ? Math.min(5, c.tAt(endX) - c.tAt(lastPlay + 30)) : 5, cam: p[p.length - 1].y - 205, dx: 160, top: -10 });   // from just past the last hazard (rule: the end sign right after the last hazard)   // the lower right: the run ends at the top of its lane, the sign stays off the player
+  // GD locks the sign to its camera keeping the offset it has from the view's centre when the lock fires (knowledge/camera_gd.md), and
+  // this camera is a static one, zoomed out and tilted (Evgeni 2026-12-04: "we dont have the gdbenchmark in the end": it was placed
+  // for GD's own camera, off this view): placed at the static camera's centre at its first frame (S3.camAt; x: the aims lead him by
+  // AHEAD), SIG_AT screen units right / up of it, then the whole sign turned with the camera's tilt about that centre so it reads upright
+  const SIG_AT = [210, -40], sigSecs = lastPlay != null ? Math.min(5, c.tAt(endX) - c.tAt(lastPlay + 30)) : 5;
+  const tSig = Math.max(0.5, c.tAt(endX) - sigSecs), vx = c.xAt(tSig) + AHEAD, vy = S3.camAt(aims, tSig);
+  const sig = SG.overlay({ endX, xOfT: c.xAt, tOfX: c.tAt, secs: sigSecs, cam: vy, dx: AHEAD + SIG_AT[0], top: SIG_AT[1] });   // from just past the last hazard (rule: the end sign right after the last hazard)
+  for (const q of sig) { if (q.id === 1007 || q.id === 901) continue; const dx = q.x - vx, dy = q.y - vy;
+    q.x = +(vx + dx * ZC - dy * ZS).toFixed(2); q.y = +(vy + dx * ZS + dy * ZC).toFixed(2); q.rot = +((q.rot || 0) + ROT).toFixed(2); }
+  console.log("signature: " + sig.length + " objects from " + tSig.toFixed(2) + " s, view centre " + Math.round(vx) + ", " + Math.round(vy));
   out.push(K.colour(-45, 1000, COL.bank, 0), K.colour(-45, 1001, COL.ground, 0), K.colour(-45, 1002, COL.bankEdge, 0));   // over any colour the layout set
+  // nothing past the cut (GD runs the level to its last object, triggers and camera aims included): the end comes right after the finish
+  if (xEnd < Infinity) { const keep = ob => ob.x <= xEnd + 30, n2 = out.length + sig.length; const o2 = out.filter(keep), s2 = sig.filter(keep); out.length = 0; out.push(...o2); sig.length = 0; sig.push(...s2);
+    if (out.length + sig.length < n2) console.log("ending: " + (n2 - out.length - sig.length) + " triggers / aims past the cut dropped"); }
   lv.objects.push(...out, ...sig, ...c.prelude());
   lv.header = SG.header(c.header(K.channels(lv.header, { 1000: { rgb: COL.bank }, 1001: { rgb: COL.ground } })), {});
-  return { rec: R.rec, level: lv, objs: out.length, flags: hz.length, sections: SS.map(s => s.mode).join(" ") };
+  return { events, rec: R.rec, level: lv, objs: out.length, flags: hz.length, sections: SS.map(s => s.mode).join(" ") };
 }
 
 if (require.main === module) {
   const file = process.argv[2]; if (!file || !arg("--events")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(1); }
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
-  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER), hazRun: arg("--hazrun", "mix"), tracks: process.argv.includes("--tracks"), trail: arg("--trail", null) });
+  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER), hazRun: arg("--hazrun", "mix"), tracks: process.argv.includes("--tracks"), trail: arg("--trail", "tracks") === "off" ? null : arg("--trail", "tracks"), ending: !process.argv.includes("--no-ending") });
   if (arg("--name")) GD.setField(r.rec, "k2", "s", arg("--name"));
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
   // --song <newgrounds id> [--offset <s>]: the level's custom song (record k45) and where in it the level starts (header kA13)
   if (arg("--song")) { GD.setField(r.rec, "k45", "i", String(+arg("--song")));
     const off = String(+arg("--offset", S3.SONG_AT)); r.level.header = /(^|,)kA13,/.test(r.level.header) ? r.level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + off) : r.level.header + ",kA13," + off; }
-  writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }));   // the route beside it (it was left stale)
+  writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events: r.events }));   // the route beside it (it was left stale)
   console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags), sections ${r.sections}`);
 }
 module.exports = { build };

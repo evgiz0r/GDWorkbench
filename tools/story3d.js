@@ -28,7 +28,12 @@ put("spike", 19.5, 0);
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
 put("yellow pad", 19.98, 0);
-for (const r of [1, 4, 7]) put("ship portal", 20.45, r);
+// round 25 (2026-12-04, his GD run + the band lab, knowledge/camera_gd.md "The band and the camera offset"): GD moves a flying
+// band with the camera offset (+200 of table 2's hand fade, 19.7-20.62 s) and makes it taller with a zoom out (300 / zoom: 545
+// at the TV's 0.55). So the portals come after the TV's own camera has taken over (20.65: offset under 0, the floor back on the
+// ground), and a hidden roof row holds the ship in the screen's 0-300 band
+for (const r of [1, 4, 7]) put("ship portal", 20.8, r);
+for (let c = col(20.8); c <= col(45.15); c++) o.push(["block", c, 10]);
 
 // PART 2, in the TV (20.65-45.4 s): the ship on the screen. Clouds (21.6-32.4): cloud columns from the floor and the roof with
 // a 4-row gap, the gap wandering; each column 2 squares wide (tools/tvscene.js draws the clouds, the blocks hide)
@@ -60,13 +65,16 @@ put("ball portal", 45.58, 1);
 // ("i drew specifically like the sofa, so we play infront of it and not behind"). The ball band is 0-240 (rows 0-7).
 // The hand-over is slower (his note: "the transition to the last part is a bit too quick"): the ship flies out of the room's TV
 // over 1.2 s and becomes the ball, then 1.3 s before the first thing to dodge.
-const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: -60, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
+const ROOM = { handBall: true, cut: 45.45, zoomFrom: 1.1, zoom: 0.75, settle: 1.2, cy: 1, frameDy: 61, cx: -30, lock: 45.5, show: 46.65, tv: [46.0], innerFrom: 60.62, end: 61.0,
   shoes: [47.95, 58.35, 59.5, 59.75], socks: [48.85, 50.25, 57.4], crate: [49.45, 3], slipper: 51.05, cat: 51.95, yarn: 53.05,
   sofa: [53.9, 56.5], duck: 54.75, remote: 55.65, door: 57.0, desk: [59.0, 60.6], mouse: 60.0, monitor: 60.25, into: 60.35,
   catChase: [52.2, 53.95, 54.85] };
+// round 25 (Evgeni 2026-12-04: "the ballgameplay is now too down"; camera probe run 2, knowledge/labs/gdlm_90_cat_and_tv_cam.jsonl):
+// GD keeps its camera at its floor (cam y 0) in the room -- the zoom's centring offset -53 can't take it lower -- so at zoom 0.75
+// the view runs from y ~-32 to ~395, its middle at ~181, not the band's middle 120 the room was drawn for (the ball's centre sat
+// at pixel 570 of 640). The room is drawn 61 higher (cy -60 -> 1; frameDy 61 for the frame check); the finale pan still ends
+// the monitor where GD showed it centred (knowledge/labs/house_room_probe_20261204.jsonl: ball at pixel ~477, finale unchanged)
 const SLOW = +(1 / (1 + 4 * (60 / 141.012) / (ROOM.show - 45.19))).toFixed(4);   // the hit's slow motion: the song gains one bar on the level
-// the slow motion's extra real time: triggers that start in it and run in seconds (the drawn ball's locks) are padded by it (round 24)
-ROOM.lockPad = +((ROOM.show - 45.19) * (1 / SLOW - 1)).toFixed(3);
 ROOM.things = { shoe: ROOM.shoes, sock: ROOM.socks, slipper: ROOM.slipper, yarn: ROOM.yarn, duck: ROOM.duck, remote: ROOM.remote, paw: ROOM.cat, mouse: ROOM.mouse };
 ROOM.ramp = { from: 59.75, to: 60.2 };
 // round 23 (Evgeni 2026-12-04: "i should get on the ramp, not from under it, should be blocked"): two shoes by the near wall at
@@ -125,7 +133,8 @@ for (const t of MINI.spikes) put("spike", t, 0);
 // deco about the view's centre, so the top-right corner is pushed out), so after the win the camera pulls back to 1 and the
 // sign comes in its usual place over the dark room, with the little screen still showing YOU WIN in the middle
 const END = +beatAt(MINI.to + 1.0).toFixed(3);       // the win, the pull back with the room lit again, the sign; ending on a beat
-ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panSecs: 0.9, end: END,
+ROOM.finale = { into: ROOM.into, stop: ROOM.into + 0.2, ease: 0.8, pan: "auto", panAt: ROOM.desk[0] - 0.8, panSecs: 2.0, end: END,
+  // round 25b (GD probe 2026-12-04, room raised 61): the monitor's top was cut until the pan at 60.6 s; the pan now starts at the desk; 25c (probe of 25b: still cut until ~60.4 s) 0.6 s earlier and 2 s long
   bpm: 141.012, t0: 0.2826, yLock: ROOM.into + 0.2, genie: GENIE, mini: MINI,
   fadeRest: [+GENIE.in.toFixed(3), 1.2], zoomIn: [+GENIE.in.toFixed(3), "full", +(SPK[SPK.length - 1] + 0.1 - GENIE.in).toFixed(2)], zoomOut: [+(SPK[SPK.length - 1] + 0.1).toFixed(3), 1, 0.9] };
 ROOM.endAll = END + 1; ROOM.innerFrom = END + 1;          // every gameplay object of the room hidden to the end
@@ -199,7 +208,7 @@ const spec = {
   // picture hung past its left edge (tvscene's new framing check FAILs it). Now 0.55 (camY = -10 + 160 / 0.55: the view's
   // bottom stays on the ground), the picture over the TV's left, and the remote hand back with the person holding it
   tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.4], off: 45.45, zoom: 0.55, camY: 281,
-    picture: { x: -150, y: 460, w: 150, h: 110 }, remote: true, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
+    picture: { x: -150, y: 460, w: 150, h: 110 }, remote: true, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 30, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
     // round 12 (Evgeni 2026-11-30: "can it just slowly fly towards us and we cant avoid it. and in the crash ( lets make it
     // slower motion in those transitions if possibe ) we can see the ball jumping out into the next scene"): the plane comes in
     // over 2.4 s, homing on the player's height; slow motion (0.4) from the hit until the ball has hopped out of the room's TV

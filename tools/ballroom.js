@@ -56,7 +56,8 @@ const W = 240 * KS;                                                  // the floo
 // view 19 x 10.67 blocks / zoom, the player 36% across, the band's middle in the view's middle (lib/camera.js "flying").
 // Was a fixed box measured at another cy (2026-11-30: it said the ball's spot at y -28 was in view at zoom 0.85; the view's
 // bottom was at -68 and the ball sat in the dark under the near edge)
-const frameAt = (z = 0.85) => { const w = 570 / z, h = 320.1 / z; return { x0: -0.36 * w, x1: 0.64 * w, y0: 120 - h / 2, y1: 120 + h / 2 }; };
+// dy: the view's middle over the band's (round 25: GD keeps its camera at its floor here, so the view's middle is at ~181, not 120)
+const frameAt = (z = 0.85, dy = 0) => { const w = 570 / z, h = 320.1 / z; return { x0: -0.36 * w, x1: 0.64 * w, y0: 120 + dy - h / 2, y1: 120 + dy + h / 2 }; };
 const FRAME = frameAt(0.85);
 
 function build(ctx, o) {
@@ -396,10 +397,12 @@ function build(ctx, o) {
   // coin lane behind the sofa, a flip a little early -- drew the ball up to 130 units off its real spot (on the sofa, through
   // things, swinging round as the two parts disagreed). GD can't add a sideways share of a height lock (a follow trigger keeps
   // its axes), so the projection changed, not the ball.
-  // round 24 (Evgeni 2026-12-04: "the visuals of the ball dont match the gameplay near the pc"): a lock's duration is real seconds,
-  // but these start in the hit's slow motion, which takes o.lockPad s longer than its span on the level; unpadded, the height lock
-  // ended ~1.7 s of level early and the drawn ball stayed by the near wall while the real one rolled up to the desk
-  const PAD = o.lockPad || 0;
+  // round 25 (Evgeni 2026-12-04: "the ball goes up the ramp and \"drops\" down instead of jumping into the pc"): round 24 padded
+  // these locks by the hit's slow motion (o.lockPad, 1.7 s), taking a lock's duration as real seconds. It is not: under a time
+  // warp a trigger's clock runs at the warp (GDLM 82 lab, lib/physics.js progress), so the padded height lock ran on to level
+  // 62.05, past the cube + normal gravity portals at 60.62, and the drawn ball fell with the cube before the genie. Unpadded it
+  // ends at o.into, the ball still on the ramp's top (tools/lockfall.js checks it)
+  const PAD = 0;
   add([T.lockCamera(X(tL), gBall, (finB ? finB.end + HOLD_END : tEnd + 1) - tL + PAD, { y: false }), T.lockPlayer(X(tL), gBall, (finB ? tEnd - tL : tEnd - tL + 1) + PAD, { x: false, y: true, modY: KS }),
     T.alpha(X(tShow), gBall, 1, 0)]);
   if (o.ramp) add([T.move(X(o.ramp.from), gBall, 0, RAMP_H, o.ramp.to - o.ramp.from, 0)]);   // up the ramp with the ball
@@ -544,7 +547,7 @@ function build(ctx, o) {
       // still 1.1, and a lock keeps its offset from the view's centre AT THE LOCK -- 0.14 * 569 / z ahead of the player with z
       // the zoom then, not the room's 0.75 (the sim's pose put the screen 29 units right of the centre, x3 at the full zoom)
       const z = zoomAt(tL), w = 569 / z, mid = [xS + 0.14 * w, 120 + (o.viewDy || 0)], P = [mid[0] - H[0], mid[1] - H[1] - (FIN.panUp || 0)];
-      const tP = FIN.stop + 0.05, dP = FIN.panSecs || 0.9;
+      const tP = FIN.panAt != null ? FIN.panAt : FIN.stop + 0.05, dP = FIN.panSecs || 0.9;  // panAt: round 25b, the pan starts before the desk so the monitor's top is never cut
       add([T.move(X(tP), gT, P[0], P[1], dP, 1), T.move(X(tP), gBall, P[0], P[1], dP, 1)]);
       const Bp = [B[0] + P[0], B[1] + P[1]], Hp = [H[0] + P[0], H[1] + P[1]];
       build.genie = { ball: Bp.map(Math.round), screen: Hp.map(Math.round), mid: mid.map(Math.round), pan: P.map(Math.round) };
@@ -591,7 +594,9 @@ function build(ctx, o) {
           // round 14 (Evgeni 2026-11-30, a screenshot of the end: "idk what that black thing under it"): the plates were single
           // 3000-unit objects; GD culls an object by its centre, so the two side plates (centres 1500 off) were never drawn and
           // the bottom one stood alone as a black block under the PC. Now tiles (D3.tiles, 84-unit pieces) round the monitor.
-          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF]));
+          // round 25c (GD probe 2026-12-04: a faint square grid over the picture at 64 s): the tiles overlapped 0.3, and at partial alpha
+          // each overlap is drawn twice -> dark seams while they fade in; they now butt with no overlap
+          const plate = (x0, x1, y0, y1) => add(D3.tiles(x0, x1, y0, y1, dark, "T3", -5, [gT, gF], 0));
           // the whole PC stays (chin, neck, foot): the plates go round it
           const st = hole.stand, cy0 = R.y0 + m - st.chin, f0 = st.y - 3, f1 = st.y + 3;
           plate(R.x0 - BX, R.x0, f0 - BY, R.y1 + BY); plate(R.x1, R.x1 + BX, f0 - BY, R.y1 + BY); plate(R.x0, R.x1, R.y1, R.y1 + BY); plate(R.x0, R.x1, f0 - BY, f0);
@@ -747,7 +752,7 @@ function build(ctx, o) {
   // rule 3: the ball (screen-fixed) in the frame; what comes within AHEAD s in view (at its far-wall top)
   // (the ball's own spot, with a margin, and the far wall level with it -- where the cat sleeps and runs -- not only the lane's
   //  middle: the cat on its bed was off the view's left edge, Evgeni 2026-11-30 "the cat jumping after us ... out of the frame")
-  { const F = frameAt(o.zoom || 0.85), M = 24, farX = cx - W * LEAN;
+  { const F = frameAt(o.zoom || 0.85, o.frameDy || 0), M = 24, farX = cx - W * LEAN;
     if (cx < F.x0 + M || cx > F.x1 - M || by0 - 14 < F.y0 + 6 || by0 + 14 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the ball's spot (${cx.toFixed(0)}, ${by0.toFixed(0)}) is not well inside the view (${F.x0.toFixed(0)}..${F.x1.toFixed(0)}, ${F.y0.toFixed(0)}..${F.y1.toFixed(0)})` });
     if (farX < F.x0 + 40) notes.push({ level: "FAIL", what: `rule 3: the far wall level with the ball (x ${farX.toFixed(0)}) is off the view's left (${F.x0.toFixed(0)}): what sits or runs there is unseen` });
     if (cy + W + 70 > F.y1) notes.push({ level: "FAIL", what: `rule 3: the far wall's top (${(cy + W + 70).toFixed(0)}) is over the view's top (${F.y1.toFixed(0)})` });

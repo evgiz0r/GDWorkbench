@@ -551,6 +551,26 @@ don't show in it; a whole re-render is ~6 min, a changed 2 s ~15 s. Next idea of
   as a tall wall beside 1-high spikes in 3D): his edit lowers its first half (187-190) and keeps the back half (191-194) two high, a step drawn as a low box with a taller one behind it. (The first round-24 build lowered all of it by mistake.) Soft rule: in a 3D table scene a structure on the lane stands
   no higher than the hazards round it unless the route rides on top of it.
 
+## Round 25 (2026-12-04, his GD runs and two probe runs)
+
+- The TV ship died at 23 s in GD: GD moves a flying band with the camera offset, and a +200 offset eased in at the ship portal
+  (PR 535; knowledge/camera_gd.md "The band and the camera offset", tools/bandcam.js). Portals moved past the offset, a hidden roof.
+- "the ball goes up the ramp and "drops" down instead of jumping into the pc": the drawn ball rides the real one by a lock to
+  player Y. Round 24 padded its duration by the hit's slow motion (1.7 s), as if a lock ran in real seconds; under a time warp a
+  trigger's clock runs at the warp (GDLM 82), so the lock ran to level 62.05, past the cube + normal gravity portals at 60.62, and
+  the drawn ball fell with the cube before the genie. The pad is gone (tools/ballroom.js PAD 0). New check `tools/lockfall.js`
+  (rules.js "lock fall"): a lock to the player's height still running, its group shown, through a mode change. 1 before, 0 after.
+- Camera probe run 2 (knowledge/labs/gdlm_90_cat_and_tv_cam.jsonl, the attempt log beside it): the whole level clears in GD.
+  In the ball room GD's camera sits at its floor (cam y 0) from 47.75 s on, and the ball's centre is at pixel ~570 of 640: the
+  play hugs the bottom edge, the floor's front cut off ("the ballgameplay is now too down"). The finale zoom keeps the monitor
+  centred (screen 280-890 x 70-450 at 68 s, the stand cut at the bottom); YOU WIN and the sign are on screen at the end.
+  Open: lift the ball room's drawing (or the camera) so the ball sits mid-screen; GD will not take the camera under y 0.
+
+
+GD probe of the raised room (build acf66564, knowledge/labs/house_room2_probe_20261204.jsonl): one ball only (8065 stays at y 227, then sinks into the glow and fades by 63.0 s); the ball at 48 / 52 / 56 s sits at screen y 477 / 312 / 393 of 640 with the floor edge in view; the bolt ends inside the screen (63.5 s) and the mini level plays at 64 s; 68 s and 69.78 s fine. Left: the monitor's top was cut until ~60.5 s (the pan only started at 60.6 s) -> round 25b starts the pan at the desk (finale `panAt` = desk - 0.2, 1.6 s). Open: faint grid lines over the picture at 64.0-64.5 s (likely the dark fade tiles' seams).
+
+GD probe of 25b (main 21295e85, knowledge/labs/house_room3_probe_20261204.jsonl): one ball, bolt into the screen, ending fine; the monitor whole from ~60.5 s (was 61.0), still cut 59.5-60.25 s; a faint square grid (~115 px) over the picture at 64.0-64.5 s. Round 25c: the pan starts 0.6 s earlier (desk - 0.8, 2 s long), and the dark fade tiles round the monitor butt with no overlap (depth3d `tiles(..., lap)`: a 0.3 overlap is drawn twice at partial alpha, the grid).
+
 ## Snow Games: the 3D sketch (2026-12-03)
 
 Evgeni's idea (2026-12-03): a 3D "snow games" level in four events, sketched first "to see how the 3d feels".
@@ -737,3 +757,49 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   infield crowd (biggest group 858 objects; `node tools/levelbudget.js`).
 - **Skier** (Evgeni: "draw something thicker matching more the hitbox", so a death reads as a hit): `SKIER` 1 (skis 30 across =
   the player's 30 x 30 hitbox), the body `BODY_W` 1.3 wider. Hitboxes unchanged.
+
+## Snow Games: the auto ending and ski marks (2026-12-04)
+
+- **Ending** (tools/snowgd.js `ending()`, on by default, `--no-ending` = off; Evgeni's sketch: "up a ramp, flips, land through a finish"):
+  the presses stop right after the last hazard (40.54 s); an ending skier locked to his x only takes over, so nothing he presses shows
+  or matters (sim: route, held, tapped all clear). It glides to the lane's middle, rides a snow wedge (ice-blue near face, red lip),
+  jumps with a full flip over its shadow, lands and skis over a chequered line with FINISH painted on the snow and a chequered flag pole
+  at each lane edge (an arch across the run is edge-on from above). Level 43.9 s.
+- **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
+  long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
+  toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
+
+### Snow Games: a static skier, pattern skis, people's sides, a short end (2026-12-04, evening)
+- **The skis follow his real motion (latest):** one pair drawn along +x on an Advanced Follow (3016) on Player 1 with Rotate Dir
+  {138 1, 339 1, 340 -90, 298 50000, 316 1000}, no 901 lock and no 367 (froze the group). Found by the PC's follow lab 2 in GD
+  (tools/followlab.js --v2, knowledge/gdkeys/advanced_follow.md: median 0 deg off his movement in cube / ball / wave / ship, p90 <= 9).
+  The follower moves each object of its group onto him (the ski check: one bar at his centre), so since lab 3 it is an invisible
+  one-object follower F; the skis are locked to him (901) and a 1346 in Follow mode (394 1, 401 F, 71 the middle) copies F's turns,
+  fired at 0.3 s on the straight opening run so F and the skis start at the same heading (lab 3's -82 deg offset came from firing early).
+  Replaces the event-picked pre-turned pairs, which missed the first click and wall-slide landings ("the skis were turned where the ball
+  was just sliding on the wall"). The editor still draws the planned route's angles.
+- No width change at all now ("our player still pulsing": every click cross-faded the body between widths); only the skis turn.
+- (Reverted the same evening: the pattern followed the PLANNED route, so off-plan play showed the wrong way; the skis take the pairs his own presses pick again, the body squeeze only off the ship.)
+- Evgeni: "i want our player to be more static ( not pumping to music ) only changing width/visuals when rotating, in the ball , wave ,
+  to the direction of the pattern we are going, in the ship, angled to the ship direction". Every press lands on a beat, so the old
+  per-press ski / body swaps pumped with the song. Ball and wave now follow the PATTERN (lib/snow3d.js `patternAngles`: the route's
+  direction over +-0.4 s, a change held 0.35 s), x-placed in GD; the editor draws the same. The ship keeps the press pairs (+-20, eased).
+- In the ship only the skis tip on a press (+-20); the body keeps its width ("the main charachter still pumping": every press is on a beat).
+- The 1346 Follow-P1 rotation for the ship skis came out ~90 deg off the flight in GD and spun backwards upside down: removed.
+- People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
+- The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
+  past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
+
+#### The skier's body, skis and end sign (2026-12-04, evening)
+- Skis: the Follow rotate (1346) fires at 2.5 s (at x0 - 20, the first frame, GD turned the skis at once: "it starts wrong on frame 1");
+  through the cube run-up F rides the player (901, no turn) and the Advanced Follow (3016) starts only at the first mode gate
+  (Evgeni: "in the beginning in the cube, if i just jump the skis sometimes go crazy").
+- Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
+  should rotate more with the body"). It leans 1 / BODY_K (8) of the route's pattern (S3.bodyAngles, eased 0.4 s) and shows one of
+  five pre-turned views (S3.YAWS -50..50, skierParts(yaw): parts with a depth z turned about the up axis, cross-faded 0.12 s, by
+  S3.bodyYaws); none in the cube. tools/skiersheet.js draws the views.
+- End sign: placed on the static camera's centre at its first frame (S3.camAt, x lead AHEAD) and turned with the camera tilt, since
+  GD keeps a camera-locked object's offset from the view centre; it was placed for GD's own camera and fell off this view.
+- Trees (Evgeni 2026-12-04: "some trees behined the people, with some veriaty"): S3.trees / treeParts, a loose row TREE_DY past the
+  far bank's fence behind the crowd: fir, snowy fir, round, autumn, birch, sizes 1.1-1.7, still (no wind); 124 trees, 1434 objects,
+  the level at 39.6k objects (GD's 40k line: little room left for more deco).
