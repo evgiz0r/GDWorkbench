@@ -242,6 +242,27 @@ went came out on the other surface and the next join died; `r.unforcedDropped`).
 Left: cube / cube-ud / ball presses (not in FORCE_ALL) and ship holds gencheck still finds. Tables:
 /mnt/project-files/layoutstats/summary_blockers.md.
 
+### Gravity planned in the flight (2026-12-04, same harness, 48 runs)
+
+Evgeni: "everything should be planned ... only blockers make sense in post". sectiongen's gravPairs put G / N walls into a
+finished ship / wave piece and kept them only where it still cleared; it is now off (opts.gravPost brings it back). GEN.fly
+plans its pairs: flyPlan picks each pair's span before the flight (o.gravRate = GRAV_RATE by tier, as pairs), flies it upside
+down (shipStepG: a hold dives, vy halved at each portal), and the corridor and the walls are built round that path. The wave
+keeps its own planned pair (wavePlan), extreme only. `opts.knobTier`: the tier asked, by name, when the caller passes a
+calibrated number (layoutstats, typebuild): a calibrated ship at harder is numeric tier 0 and had had no gravity at all.
+
+| | blockers | + planned gravity |
+|---|---|---|
+| fly ship pieces with a gravity pair (harder / insane / extreme) | 0 / 0 / 0 | 1 / 2 / 1 pairs (all of them) |
+| sections dying in their own plan | 0 | 0 |
+| runs that clear | 45 of 48 | 46 of 48 |
+| skippable presses | 16 | 16 |
+| gravity portals / section (harder / insane / extreme) | 0.5 / 0.7 / 0.6 | 0.6 / 0.9 / 0.7 |
+
+flyPlan on 12 seeds a tier: pairs normal 2, hard 3, harder 11, insane 13, extreme 18; every plan clears. Still to plan:
+the bar-corridor ship (my-mwz1s7po, groundsPlan) and the ufo -- no gravity pairs there until they plan them.
+Tables: /mnt/project-files/layoutstats/summary_gravity.md.
+
 ## Each fix: seeds thrown and time, before / after
 
 One row per typebuild build from the reject log (`node tools/genstats.js --write`), with the generator commits that landed

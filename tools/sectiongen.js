@@ -679,6 +679,8 @@ CONCEPT.fly = "floor and ceiling rise and fall together in hills; spikes in vall
 // column pairs (layoutcheck planCheck plays them).
 const SHIP = { X: CUBE.X, g: 0.958199, DTS: 0.225, UP: 8, DOWN: -6.4 };
 // one tick of the ship (upright, released ship falling rule of the world frame: same thing upright)
+// upside down (g < 0): the same step mirrored -- a hold dives, the fall clamp is the climb's (GD flips the ship's gravity)
+function shipStepG(st, held, g) { if (g > 0) return shipStep(st, held); const m = { y: -st.y, vy: -st.vy }; shipStep(m, held); st.y = -m.y; st.vy = -m.vy; }
 function shipStep(st, held) { const falling = st.vy <= 2 * SHIP.g, a = held ? -1 : (falling ? 0.8 : 1.2), bb = held ? (falling ? 0.5 : 0.4) : 0.4;
   st.vy = Math.round((st.vy - a * SHIP.g * SHIP.DTS * bb) * 1000) / 1000; st.vy = clamp(st.vy, SHIP.DOWN, SHIP.UP); st.y += st.vy * SHIP.DTS; }
 // THE CORRIDOR FITTED AROUND A PLANNED PATH (fly, wave): ys = the player's centre per tick from the section's start,
@@ -733,16 +735,27 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
   // band 4 rows under it, lib/physics.js)
   const next = tour(R, 1, H - 2); let tgt = next(Math.round(H / 2)), band0 = clamp(b0 - 4, 0, Math.max(0, H - 10)), lastMover = -99;
   const st = { y: b0 * 30 + 15, vy: 0 }, ys = [], bands = [], ev = [], movers = []; let held = false, left = 0;
+  // GRAVITY PLANNED IN THE FLIGHT (Evgeni 2026-12-04: "everything should be planned ... only blockers make sense in post"; it
+  // was gravPairs, portals put into a finished corridor and kept only where the piece still cleared): o.gravRate = changes per
+  // 10 s (GRAV_RATE by tier), as pairs. Each pair's span [g0, g1) is chosen before the flight; inside it the ship flies upside
+  // down (a hold dives), its states and the corridor are planned that way, and GEN.fly stands the G / N walls where the path
+  // crosses them. Contact: the 25-wide portal at the cell's centre meets the 30-wide ship 0.92 columns before it.
+  const gravs = []; if (o.gravRate > 0) { const RG = rng(((o.seed ?? 1) * 7919 + 13) >>> 0), _b = RG(), secs = W / COLS_PER_SEC / (+o.speed || 1), exp = o.gravRate * secs / 10 / 2;
+    let want = Math.floor(exp) + (RG() < exp - Math.floor(exp) ? 1 : 0), from = Math.max(5, Math.round(W * 0.15));
+    while (want-- > 0) { const room = W - 8 - from; if (room < 8) break; const L = Math.min(room, 7 + Math.floor(RG() * 8)), g0 = from + Math.floor(RG() * Math.max(1, (room - L) * 0.5)), g1 = g0 + L;
+      gravs.push({ g0, g1 }); from = g1 + 5; } }
+  const gAt = c => gravs.some(q => c >= q.g0 - 0.42 && c < q.g1 - 0.42) ? -1 : 1; let g = 1;
   for (let t = 0; t < T; t++) { const c = t / TPC, row = st.y / 30;
+    const g2 = gAt(c); if (g2 !== g) { g = g2; st.vy *= 0.5; }
     if (left <= 0) { // the next hold or release: its length from the style, longer toward the target, shorter away
-      const toward = (tgt > row + 0.7) === !held;   // the coming state (not held -> press) moves toward the target
+      const toward = (tgt > row + 0.7) === (!held === (g > 0));   // the coming state moves toward the target (pressed climbs, upside down it dives)
       held = !held; const base = (held ? h0 * style.holdAt(c) : r0) / style.pace(c);
       left = Math.round(base * (0.75 + R() * 0.5) * (toward ? 1.3 : 0.7));
       // on a beat: this state lasts until the beat nearest its wanted end (at least 8 ticks)
       left = Math.max(8, Math.round(onBeat(c + left / TPC, c + 8 / TPC) * TPC) - t); 
       // the cap ahead (gentle flight): the tick this state would pass the steepness cap, played forward; the state ends on
       // the last beat before it (a little past is fine), so the turns the cap makes fall on beats too
-      { const q = { ...st }; let k = 0; while (k < left && !((held && q.vy > cap) || (!held && q.vy < -cap))) { shipStep(q, held); k++; }
+      { const q = { ...st }, up = held === (g > 0); let k = 0; while (k < left && !((up && q.vy > cap) || (!up && q.vy < -cap))) { shipStepG(q, held, g); k++; }
         if (k < left) { left = k; for (const back of [0, 15, 30, 45, 60]) { const b = Math.round(onBeat(c + (k - back) / TPC, c + 8 / TPC) * TPC) - t;
           if (b <= k + 14) { left = Math.max(8, b); break; } } } }
       ev.push([+c.toFixed(4), held ? "press" : "release"]);   // 4 places: planCheck turns it back into the exact tick
@@ -752,8 +765,8 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
       if (o.exit != null && c > W * 0.66) tgt = clamp(Math.round(o.exit), 1, H - 2); }
     // steepness: the corridor's slopes are at most a row a column, so cap the climb and the dive (a forced turn)
     // (with beats: a forced turn waits for a beat if one comes within 6 ticks)
-    if (left > 15 && ((held && st.vy > cap) || (!held && st.vy < -cap))) left = Math.min(left, Math.max(0, Math.round(onBeat(c, c) * TPC) - t > 6 ? 0 : Math.round(onBeat(c, c) * TPC) - t));
-    shipStep(st, held); left--;
+    if (left > 15 && (((held === (g > 0)) && st.vy > cap) || ((held !== (g > 0)) && st.vy < -cap))) left = Math.min(left, Math.max(0, Math.round(onBeat(c, c) * TPC) - t > 6 ? 0 : Math.round(onBeat(c, c) * TPC) - t));
+    shipStepG(st, held, g); left--;
     // the floor and the roof of the band are surfaces: slide along them
     // (the entry floor b0 holds it for its first column and a half, as the corridor's first edges are drawn there, then
     // comes down as steeply as the corridor may, a row every `run` columns, so a ship that falls rides it)
@@ -769,7 +782,8 @@ function flyPlan(o, W, H, R, mix, style, gap, cap = 3.2, onBeat = w => w, run = 
   const e = fitCorridor(ys, bands, W, H, gap, TPC, { m, half: 15, run, g0: b0 }); if (!e) return null;
   // presses as [press, release] column pairs
   const presses = []; for (let i = 0; i < ev.length; i++) if (ev[i][1] === "press") presses.push([ev[i][0], ev[i + 1] ? ev[i + 1][0] : W]);
-  return { e, ys, TPC, presses, movers }; }
+  // a pair's walls must stand in a column the corridor holds whole (the path's row at g0 / g1 inside it)
+  return { e, ys, TPC, presses, movers, gravs }; }
 CONCEPT.fly = "a ship corridor fitted around a planned flight of holds and releases: it tours the room, slides the ground and the roof now and then, hazards on the sides";
 GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d } = ctx(o, 10), gap = Math.max(o.gap ?? room(6, 4), Math.min(H - 2, (o.gap ?? room(6, 4)) + (o.noWiden ? 0 : WIDEN(o.tier0 ?? d) + SPEED_W(o.speed)))), wm = o.noWiden ? 8 : WALL_M(o.tier0 ?? d) * Math.max(1, +o.speed || 1);
   // it comes in at a random height (Evgeni 2026-11-28): the corridor's floor at column 0 (short maps up to row 4, so the
@@ -794,18 +808,21 @@ GEN.fly = o => { const { R, room, chance, W, H, G, mix, style, onBeat, entry, d 
   const clearF = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yb[x] > r * 30 + 21 + wm);
   const clearR = (c, r) => [c - 1, c, c + 1].every(x => x < 0 || x >= W || yt[x] < r * 30 + 9 - wm);
   let side = R.chance(0.5) ? 1 : -1;
-  for (let c = 3; c < W - 2; c++) { const a = E(c), b = E(c + 1), p = E(c - 1); if (a !== b) continue;
+  const nearG = c => (P.gravs || []).some(q => Math.abs(c - q.g0) < 2 || Math.abs(c - q.g1) < 2);
+  for (let c = 3; c < W - 2; c++) { const a = E(c), b = E(c + 1), p = E(c - 1); if (a !== b || nearG(c)) continue;
     let n = 0; while (c + n + 1 < W - 2 && E(c + n + 1) === a && E(c + n + 2) === a) n++;
     if (n >= 2 && chance(0.5, 0.85)) { const rf = side < 0 && a + gap < H, rr = rf ? a + gap - 1 : a;
-      for (let x = c + 1; x <= c + n - 1; x++) if (rf ? clearR(x, rr) : clearF(x, rr)) G.put(x, rr, rf ? "v" : "^");
+      for (let x = c + 1; x <= c + n - 1; x++) if (!nearG(x) && (rf ? clearR(x, rr) : clearF(x, rr))) G.put(x, rr, rf ? "v" : "^");
       if (R.chance(0.6)) side = -side; c += n; continue; }
     if (p > a && chance(0.5, 0.9) && clearF(c, a)) G.put(c, a, "^");
     else if (p < a && a + gap < H && chance(0.3, 0.8) && clearR(c, a + gap - 1)) G.put(c, a + gap - 1, "v"); }
   for (const [c, r] of P.movers) { for (let q = E(c); q < E(c) + gap && q < H; q++) if ("^vo".includes(G.rows()[H - 1 - q][c])) G.put(c, q, ".");
     G.put(c, r, "H"); }
+  // the planned gravity pairs: a G wall at g0 and an N wall at g1 over the corridor's whole open column (no way round)
+  for (const { g0, g1 } of P.gravs || []) for (const [c, t] of [[g0, "G"], [g1, "N"]]) for (let q = E(c); q < E(c) + gap && q < H; q++) { const ch = G.rows()[H - 1 - q][c]; if (ch !== "#") G.put(c, q, t); }
   // the planned path for the board (as layoutcheck's route: [col, row of the centre - 0.5] every 8 ticks)
   const path = []; for (let t = 0; t < ys.length; t += 8) path.push([+(t / TPC).toFixed(2), +(ys[t] / 30 - 0.5).toFixed(2)]);
-  return { map: G.rows(), mode: "ship", presses: P.presses, path }; };
+  return { map: G.rows(), mode: "ship", presses: P.presses, path, ...(o.gravRate != null ? { gravPlanned: (P.gravs || []).length } : {}) }; };
 // the shape-first fly (before 2026-11-27), kept as the fallback when no plan fits the grid
 const flyShape = o => { const { R, imix, room, len, chance, W, H, G, d } = ctx(o, 10), gap = Math.max(room(6, 5), Math.min(H - 2, room(6, 5) + WIDEN(o.tier0 ?? d) + SPEED_W(o.speed))), hiMax = H - gap;   // taller than 10: band movers
   // the valleys go down to the ground now and then (Evgeni 2026-11-27: "the flying should also be able and hit the
@@ -2699,6 +2716,7 @@ const ORB_MENU = { ufo: k => k === "Y" ? "O" : k };
 // releases become the holds there), then replayed in the real physics; a pair is kept when the plan still clears, stays in
 // the map and leaves the piece as it did. A blue orb alone can't do this (it threw the cube into the sky: a flip needs a way
 // back), so the pair is planned as one move. want = changes per 10 s / 2 pairs. r.gravPairs = [{g0, g1}].
+const GRAV_PLANNED = new Set(["fly", "wave"]);   // generators that plan their gravity pairs in the flight, gravPairs skipped for them (the wave: its own pair in wavePlan, at extreme only -- "reverse wave only for extreme")
 const GRAV_RATE = { easy: 0, normal: 0.4, hard: 0.8, harder: 2.6, insane: 3.4, extreme: 4.4 };   // a pair is 2 changes; the part of a pair left over is a chance (a 6 s piece: normal 12%, hard 25%, harder 80%, insane 1 + 5%, extreme 1 + 36%)
 function gravPairs(key, r, LC, rate, seed) { const H = r.map.length, W = r.map[0].length; if (ENV.GRAVDBG) console.error("grav in", key, rate, r.mode, r.presses && r.presses.every(Array.isArray));
   if (!rate || !r.presses || !r.presses.length || !r.presses.every(Array.isArray) || (r.mode !== "ship" && r.mode !== "wave")) return 0;   // hold modes: ship, wave (upside down a hold goes down in both)
@@ -3336,7 +3354,10 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // is scaled by TYPE_EASE before it builds; `ease: false` = the raw tier. tools/secbalance.js --gen shows the spread.
   // REVERSE WAVE ONLY AT EXTREME (Evgeni 2026-11-30 after Thumper v2: "reverse wave bit too hard, lets keep it only for extreme
   // for now"): below extreme a wave is never mirrored upside down (opts.ud) and carries no gravity pair of its own (o.grav)
-  if (key === "wave") { const d0 = o.tier == null ? 0.2 : typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
+  // opts.knobTier: the tier ASKED by name when the caller passes a calibrated number (layoutstats / typebuild): gravity and the
+  // reverse wave go by it, as orbs and blockers do (a calibrated ship at harder is numeric tier 0: it had no gravity at all)
+  const knob = typeof opts.knobTier === "string" && TIERS[opts.knobTier] != null ? TIERS[opts.knobTier] : null;
+  if (key === "wave") { const d0 = knob != null ? knob : o.tier == null ? 0.2 : typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
     if (d0 < TIERS.extreme && !opts.reverseWave) { o.grav = false; opts = Object.assign({}, opts, { ud: false, grav: false }); } }
   // the tier as asked, before the ease: the corridor's room and wall margin go by the label (WIDEN, WALL_M)
   if (o.tier != null) o.tier0 = typeof o.tier === "number" ? o.tier : TIERS[o.tier] ?? 0.2;
@@ -3363,6 +3384,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   // no layoutcheck (the browser, or node's page mode) a `replayer` (lib/planreplay.js replay in the real physics, given by
   // the caller) plays the role of planCheck: a piece whose plan dies is made again from the next seeds, as in node
   const RP = !LC && typeof opts.replayer === "function" ? opts.replayer : null;
+  // gravity by tier (g075) for the generators that plan it in their flight (GEN.fly so far): changes per 10 s
+  const gravRate = opts.gravity === false ? 0 : opts.gravity ?? (() => { const d = knob ?? o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2); let best = 0; for (const k of Object.keys(GRAV_RATE)) if (TIERS[k] != null && TIERS[k] <= d + 1e-9) best = GRAV_RATE[k]; return best; })();
+  if (GRAV_PLANNED.has(key)) o.gravRate = gravRate; if (ENV.GRAVDBG) console.error("gravRate", key, gravRate, o.tier0, opts.tier);
   let r = null;
   if (LC || RP) o._check = z => { if (LC) { const log = console.log; console.log = () => {}; try { return LC.planCheck(z); } finally { console.log = log; } } return RP(z); };
   const CO = opts.corridor ? (typeof opts.corridor === "object" ? opts.corridor : {}) : null; let firstOk = null;
@@ -3462,7 +3486,9 @@ function make(key, opts = {}) { const g = GEN[key]; if (!g) throw new Error("no 
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow pad") && opts.extras && opts.extras.pads > 0) withPads(key, r, LC2, +opts.extras.pads, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && orbWorks(r.mode, "yellow orb") && opts.extras && opts.extras.orbs > 0) withOrbs(key, r, LC2, +opts.extras.orbs, o.seed ?? 1);
   if (LC2 && r.presses && r.planOk && !r.dual && opts.orbs > 0) orbClicks(key, r, LC2, +opts.orbs, o.seed ?? 1, opts.orbKinds || ["Y"]);
-  if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false) gravPairs(key, r, LC2, opts.gravity ?? (() => { const d = o.tier0 ?? (typeof opts.tier === "number" ? opts.tier : TIERS[opts.tier] ?? 0.2); let best = 0; for (const k of Object.keys(GRAV_RATE)) if (TIERS[k] != null && TIERS[k] <= d + 1e-9) best = GRAV_RATE[k]; return best; })(), o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
+  // the post-pass (portals put into a finished piece) only on request now (opts.gravPost): Evgeni 2026-12-04, "everything should
+  // be planned ... only blockers make sense in post". Types not in GRAV_PLANNED carry no gravity pairs until they plan them.
+  if (LC2 && r.presses && r.planOk && !r.dual && opts.gravity !== false && opts.gravPost && !GRAV_PLANNED.has(key)) gravPairs(key, r, LC2, gravRate, o.seed ?? 1);   // gravity by tier (g075); opts.gravity: changes per 10 s, false = off
   if (LC2 && r.presses && r.planOk && r.mode === "cube" && opts.force !== false) { unhold(key, r, LC2);
     // dual: NOT HELD THROUGH from any tap either (a hold from one tap on, a jump on every landing, must die within 8
     // columns): with the two players jumping as one, the obstacles' rhythm is the held button's more often than alone
