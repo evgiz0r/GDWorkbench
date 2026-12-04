@@ -33,28 +33,21 @@ function build(file, o = {}) {
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
   const endX = p[p.length - 1].x;
   const hideG = c.hideAtStart(c.group());
-  // the banks: solid blocks in a horizontal run of 6+ (the lane's edges; a run can step up or down, like the ship's roof); every
-  // other solid in a lane is a wall. Per column, the lane runs from the bank under the route to the bank over it.
-  const bank = new Set(); { const rows = new Map(); for (const k of solid) { const [cc, r] = k.split(",").map(Number); if (!rows.has(r)) rows.set(r, []); rows.get(r).push(cc); }
-    for (const [r, cs] of rows) { cs.sort((a, b) => a - b); let i = 0; while (i < cs.length) { let j = i; while (j + 1 < cs.length && cs[j + 1] === cs[j] + 1) j++; if (j - i + 1 >= 6) for (let k = i; k <= j; k++) bank.add(cs[k] + "," + r); i = j + 1; } } }
+  // the lanes (lib/snow3d.js lanes(): the editor's GD view draws from the same numbers)
   const pyAt = new Map(); for (const q of p) { const cc = Math.floor(q.x / B); if (!pyAt.has(cc)) pyAt.set(cc, q.y); }
-  const laneMid = new Map();   // column -> the lane's middle y (the static camera aims there)
+  const LN = S3.lanes(GD, lv, cc => pyAt.has(cc) ? pyAt.get(cc) : null), bank = LN.bank, midAt = LN.midAt;
   for (const s of SS) {
     const c0 = Math.floor(Math.max(-90, s.x0) / B), c1 = Math.floor(Math.min(s.x1, endX + 600) / B), deadly = s.mode !== "ball";
-    const cols = []; let lastF = s.floor, lastR = s.roof;
-    for (let cc = c0; cc < c1; cc++) { const py = pyAt.has(cc) ? pyAt.get(cc) : (lastF + lastR + 1) * B / 2; let f = -1, r = 99;
-      for (let rr = Math.floor(py / B); rr >= -1; rr--) if (bank.has(cc + "," + rr)) { f = rr; break; }
-      for (let rr = Math.floor(py / B) + 1; rr < 60; rr++) if (bank.has(cc + "," + rr)) { r = rr; break; }
-      if (f < 0 && !bank.has(cc + ",0")) f = lastF; if (r === 99) r = lastR; lastF = f; lastR = r; cols.push({ cc, f, r }); laneMid.set(cc, (f + 1 + r) * B / 2); }
+    const myRuns = LN.runs.filter(r => r.s.x0 === s.x0), cols = []; for (const r of myRuns) for (let cc = r.c0; cc <= r.c1; cc++) cols.push({ cc, f: r.f, r: r.r });
     // runs of columns with the same lane: snow, banks, edges, glow
-    for (let i = 0; i < cols.length;) { let j = i; while (j + 1 < cols.length && cols[j + 1].f === cols[i].f && cols[j + 1].r === cols[i].r && j - i < 9) j++;
-      const xa = cols[i].cc * B, w = (j - i + 1) * B, xm = xa + w / 2, yLo = (cols[i].f + 1) * B, yHi = cols[i].r * B, sx = w / B + 0.05;
+    for (const run of myRuns) { const i = 0, j = run.c1 - run.c0, cols1 = [{ cc: run.c0, f: run.f, r: run.r }];
+      const xa = run.c0 * B, w = (j - i + 1) * B, xm = xa + w / 2, yLo = (run.f + 1) * B, yHi = run.r * B, sx = w / B + 0.05;
       D(211, xm, (yLo + yHi) / 2, { ch: ch.snow, z: "B4", zo: 1, sx, sy: (yHi - yLo) / B });
       D(211, xm, yLo - 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 }); D(211, xm, yHi + 210, { ch: ch.bank, z: "B3", zo: 1, sx, sy: 14 });
       D(211, xm, yLo + 1, { ch: ch.bankEdge, z: "T1", zo: 4, sx, sy: 0.1 }); D(211, xm, yHi - 1, { ch: ch.bankEdge, z: "T1", zo: 4, sx, sy: 0.1 });
       D(211, xm, yLo + 12, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.06 }); D(211, xm, yHi + 12, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.06 });
       if (deadly) { D(211, xm, yLo + 4, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.3 }); D(211, xm, yHi - 4, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.3 }); }
-      i = j + 1; }
+      }
     for (const cl of cols) if (cl.cc % 3 === 0) { D(211, cl.cc * B, (cl.f + 1) * B + 10, { ch: ch.fence, z: "T1", zo: 4, sx: 0.08, sy: 0.7 }); D(211, cl.cc * B, cl.r * B + 10, { ch: ch.fence, z: "T1", zo: 4, sx: 0.08, sy: 0.7 }); }
     const lo = Math.min(...cols.map(c => c.f)) + 1, hi = Math.max(...cols.map(c => c.r)), ang = 22, sl = (hi - lo) / Math.cos(ang * Math.PI / 180);
     for (let cc = Math.ceil(c0 / 4) * 4; cc < c1; cc += 4) D(211, cc * B, (lo + hi) * B / 2, { ch: ch.stripe, z: "B4", zo: 2, sx: 1.3, sy: sl, rot: -ang });
@@ -99,10 +92,7 @@ function build(file, o = {}) {
   // (tools/startfade.js) hides the first second: the run opens already tilted, already framed.
   if (o.tilt) out.push(FX.T.camRotate(x0 - 30, o.tilt, 0), FX.T.camRotate(c.xAt(0.85), o.tilt, 0));
   const MACH = c.group(); out.push(K.alpha(-200, MACH, 0, 0));
-  const cs = [...laneMid.keys()].sort((a, b) => a - b), midAt = x => { const cc = Math.floor(x / B); let sum = 0, n = 0;
-    for (let k = cc - 12; k <= cc + 12; k++) if (laneMid.has(k)) { sum += laneMid.get(k); n++; }
-    if (n) return sum / n; let best = cs[0]; for (const k of cs) if (Math.abs(k - cc) < Math.abs(best - cc)) best = k; return laneMid.get(best); };
-  const AHEAD = 80; let cams = 0;
+  const AHEAD = S3.AHEAD_GD; let cams = 0;
   for (let t = 0.85; t < t1 + 1; t += 0.5, cams++) { const dur = cams ? 0.5 : 0.15, ag = c.group(), xa = c.xAt(Math.min(t1, t + dur)) + AHEAD;
     out.push(K.obj(211, xa, midAt(xa - AHEAD), { groups: [MACH, ag], props: { 135: "1" } }));
     out.push(K.trig(1914, c.xAt(t), { 71: String(ag), 10: String(dur), 30: "0", 85: "2" })); }
@@ -120,7 +110,7 @@ function build(file, o = {}) {
 if (require.main === module) {
   const file = process.argv[2]; if (!file || !arg("--events")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(1); }
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
-  const r = build(file, { events, tilt: +arg("--tilt", 6), scale: +arg("--scale", 1.15) });
+  const r = build(file, { events, tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER) });
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
   writeGdlvl(outF, r.rec, r.level); console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags, ${r.turns} ski turns), sections ${r.sections}`);
 }

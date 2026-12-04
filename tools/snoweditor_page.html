@@ -16,14 +16,10 @@ button{font:13px system-ui;padding:4px 9px;border-radius:7px;border:1px solid va
 button:disabled{opacity:.5}
 .ds{color:var(--dim);font-size:12px}
 .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;padding:8px 16px 10px}
-.stage{min-height:0;display:grid;grid-template-rows:minmax(140px,42%) minmax(0,1fr);gap:6px}
-.v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#cfe3f6}
+.stage{min-height:0;display:grid;grid-template-rows:minmax(200px,56%) minmax(0,1fr);gap:6px}
+.v3{position:relative;min-height:0;border-radius:10px;overflow:hidden;background:#0e1726}
 .v3 canvas{display:block;width:100%;height:100%}
 .v3.folded{display:none}.stage.no3d{grid-template-rows:minmax(0,1fr)}
-/* 🖥 game screen: the 3D view in a 16:9 frame the size of a normal screen, controls in a bar above it (never on the view) */
-.v3.big{position:fixed;inset:0;z-index:50;border-radius:0;background:#0b0620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
-.v3 .gsBar{display:none}.v3.big .gsBar{display:flex;gap:8px;align-items:center}
-.v3.big canvas{width:min(96vw,calc((100vh - 60px) * 16 / 9));height:auto;aspect-ratio:16/9;border-radius:8px;background:#cfe3f6}
 #lpView{min-height:0;height:100%}
 .side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .band{background:var(--pn);border-radius:10px;padding:2px 12px}
@@ -33,11 +29,9 @@ button:disabled{opacity:.5}
 @media (max-width:800px){.top{padding:6px 10px;padding-right:150px}.main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:6px 10px}.side{max-height:30vh}}
 </style>
 <div class="top"><h1>❄ Snow Games editor</h1><span class="ds" id="snSrc"></span>
-  <button id="sn3d" title="show / hide the 3D view">🧊 3D</button>
-  <button id="snBig" title="the 3D view as a normal 16:9 game screen">🖥 game screen</button>
-  <button id="snReal" title="draw the player at its real gameplay size (its 1-block hitbox) instead of the bigger picture">📏 real size</button>
+  <button id="sn3d" title="show / hide the GD view">🧊 GD view</button>
   <button id="snKeep" disabled title="saves this layout as a NEW kept version; older versions stay. Nothing is sent to Claude">💾 keep</button><span class="ds" id="snKeepSt"></span></div>
-<div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><div class="gsBar"><button id="gsPlay">▶ play</button><button id="gsClose">✕ back to the editor</button><span class="ds">a 16:9 game screen · Space plays · Esc closes</span></div><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
+<div class="main"><div class="stage" id="snStage"><div class="v3" id="snV3"><canvas id="sn3"></canvas></div><div id="lpView"></div></div>
   <div class="side">
     <div class="band" data-fold="sn-marks"><h2 class="fold-h" role="button" tabindex="0">📍 Marks</h2><div class="bd">
       <div id="lpMarks"></div><p><button id="lpSend" title="sends every mark not sent yet">📨 send to Claude</button> <span class="ds" id="lpSendSt"></span></p></div></div>
@@ -46,7 +40,7 @@ button:disabled{opacity:.5}
       <p>Tools under the layout: ✋ move, 📍 mark, block / spike / orb / pad / 🌀 portal paint cells, 🧽 erase. Right drag pans with any tool. Esc goes back to ✋ move.</p>
       <p>Every edit re-checks the path. 🧭 finds a path when you ask; "auto" is off. ↶ undo. Your edits stay when the page reloads.</p>
       <p>💾 keep saves a new version for Claude; it never overwrites an older one.</p>
-      <p>In the 3D view, the ball part is seen from above: the editor's height is across the run, and the hiker turns toward where he rolls.</p></div></div>
+      <p>The view on top is the GD window as the level shows it: 16:9, the camera tilted a little and held on the lane, the skier at its real size. It is drawn from the same code that builds the GD level (tools/snowgd.js), so what you see here is what GD shows.</p></div></div>
   </div></div>
 <!--LP-LIBS-->
 <script>
@@ -59,29 +53,18 @@ button:disabled{opacity:.5}
     const h = b.querySelector(".fold-h"); const go = () => { b.classList.toggle("folded"); VIEW.folds[b.dataset.fold] = b.classList.contains("folded"); saveView(); };
     h.onclick = go; h.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
   const show3d = () => { $("snV3").classList.toggle("folded", VIEW.no3d); $("snStage").classList.toggle("no3d", VIEW.no3d); $("sn3d").classList.toggle("on", !VIEW.no3d); };
-  // 📏 real size (Evgeni 2026-12-04: "an option so i see only the actual size of the gameplay"): the hiker / cube at its hitbox size
-  const showReal = () => $("snReal").classList.toggle("on", !!VIEW.real);
-  $("snReal").onclick = () => { VIEW.real = !VIEW.real; saveView(); showReal(); redraw(); }; showReal();
-  // 🖥 game screen (Evgeni 2026-12-04: "i need to see how it will be in a normal screen")
-  const bigOn = () => $("snV3").classList.contains("big");
-  const setBig = on => { $("snV3").classList.toggle("big", on); $("snBig").classList.toggle("on", on); if (!on && LP.state.playing) LP.pause(); setTimeout(redraw, 30); };
-  $("snBig").onclick = () => { if (VIEW.no3d) { VIEW.no3d = false; saveView(); show3d(); } setBig(!bigOn()); };
-  $("gsClose").onclick = () => setBig(false);
-  $("gsPlay").onclick = () => { LP.state.playing ? LP.pause() : LP.play(); };
-  document.addEventListener("keydown", e => { if (!bigOn()) return; if (e.key === "Escape") setBig(false); else if (e.key === " ") { e.preventDefault(); e.stopPropagation(); $("gsPlay").click(); } }, true);
   $("sn3d").onclick = () => { VIEW.no3d = !VIEW.no3d; saveView(); show3d(); setTimeout(() => { LP.fit && LP.fit(); redraw(); }, 30); }; show3d();
 
   // the editor: ONE fixed work id, so an edit not kept yet comes back whatever version opens
   const LP = window.LayoutPlayer.mount($("lpView"), { key: "snoweditor", marks: "marks" });
   window.LP = LP; LP.bindList($("lpMarks"));
   // the 3D view of the same layout
-  const V3 = window.Snow3D.view($("sn3")); window.V3 = V3; let LVL = null, lastF = { t: 0 };
+  const V3 = window.Snow3D.gdView($("sn3"));   // the GD window as the level shows it (Evgeni 2026-12-04: "lets change the view to match. lets have the real size of the window already, not stretched") window.V3 = V3; let LVL = null, lastF = { t: 0 };
   const parse = () => { const s = LP.levelString(); LVL = s ? window.GD.parseLevel(s) : null; };
-  function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, Object.assign({}, lastF, { real: !!VIEW.real })); } catch (e) { console.error(e); } }
+  function redraw(f) { if (f) lastF = f; if (VIEW.no3d) return; try { V3.draw(window.GD, LVL, LP.state.run, lastF); } catch (e) { console.error(e); } }
   let rq = 0; LP.on("draw", f => { lastF = f; if (!rq) rq = requestAnimationFrame(() => { rq = 0; redraw(); }); });
   for (const k of ["load", "check", "edit", "discard", "solved"]) LP.on(k, () => { parse(); redraw(); });
   LP.on("edit", () => { $("snKeep").disabled = false; $("snKeepSt").textContent = "edited, not kept yet"; });
-  LP.on("play", on => { $("gsPlay").textContent = on ? "⏸ pause" : "▶ play"; });
   LP.on("discard", () => { $("snKeep").disabled = true; $("snKeepSt").textContent = ""; });
   new ResizeObserver(() => redraw()).observe($("snV3"));
 

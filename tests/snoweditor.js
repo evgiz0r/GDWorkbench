@@ -36,9 +36,14 @@ if (process.argv.includes("--no-page")) done();
       check(lay.a <= lay.c + 1 && lay.sh <= lay.ih + 1, `${tag} 3D on top of the editor, no page scroll`);
       check(!(await p.evaluate(() => !!document.querySelector("select#lpPick,#lpOpen"))), `${tag} no level picker`);
       await p.evaluate(() => LP.seek(6)); await p.waitForTimeout(200); const s1 = await px(); check(s1.hsh !== s0.hsh, `${tag} a seek moves the 3D view`);
-      { await p.click("#snReal"); await p.waitForTimeout(200); const r1 = await px(), on = await p.evaluate(() => document.getElementById("snReal").classList.contains("on"));
-        await p.click("#snReal"); await p.waitForTimeout(200); const r0 = await px();
-        check(on && r1.hsh !== s1.hsh && r0.hsh === s1.hsh, `${tag} 📏 real size draws the player at its hitbox size and back`); }
+      { // the GD view: the 16:9 game window, never stretched (Evgeni 2026-12-04: "lets have the real size of the window already, not stretched")
+        const box = await p.evaluate(() => { const c = document.getElementById("sn3"), g = c.getContext("2d"), W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data;
+          const lb = (x, y) => { const i = (y * W + x) * 4; return d[i] === 14 && d[i + 1] === 23 && d[i + 2] === 38; };
+          let x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1; const my = H >> 1, mx = W >> 1;
+          while (x0 < W && lb(x0, my)) x0++; while (x1 > 0 && lb(x1, my)) x1--; while (y0 < H && lb(mx, y0)) y0++; while (y1 > 0 && lb(mx, y1)) y1--;
+          return { w: x1 - x0 + 1, h: y1 - y0 + 1 }; });
+        check(Math.abs(box.w / box.h - 16 / 9) < 0.03, `${tag} the GD view is a 16:9 window (${box.w}x${box.h})`);
+        check(!(await p.evaluate(() => !!document.querySelector("#snReal,#snBig"))), `${tag} no real-size / game-screen popup`); }
       await p.click('[data-a="tool:block"]'); const cb = await p.locator("#lpView canvas").boundingBox();
       const sp = await p.evaluate(() => { const R = LP.state.run, v = LP.state.view, c = document.querySelector("#lpView canvas"), H = c.clientHeight, k = Math.round(LP.state.t * 240);   // just ahead of the player, on its path
         const x = R.xs[k] + 75, y = R.ys[k]; return [(x - v.x0) * v.s, H - (y - v.y0) * v.s]; });
