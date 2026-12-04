@@ -259,9 +259,29 @@ calibrated number (layoutstats, typebuild): a calibrated ship at harder is numer
 | skippable presses | 16 | 16 |
 | gravity portals / section (harder / insane / extreme) | 0.5 / 0.7 / 0.6 | 0.6 / 0.9 / 0.7 |
 
-flyPlan on 12 seeds a tier: pairs normal 2, hard 3, harder 11, insane 13, extreme 18; every plan clears. Still to plan:
-the bar-corridor ship (my-mwz1s7po, groundsPlan) and the ufo -- no gravity pairs there until they plan them.
+flyPlan on 12 seeds a tier: pairs normal 2, hard 3, harder 11, insane 13, extreme 18; every plan clears.
 Tables: /mnt/project-files/layoutstats/summary_gravity.md.
+
+**The bar-corridor ship and the ufo plan theirs too** (2026-12-04, round 3). One span picker for all three (sectiongen
+`gravSpans` / `gravAt`). groundsPlan (my-mwz1s7po): each wall moved to the nearest flat column (a wall on a slope leaves the
+slope cell's open half without a portal), the rides flown upside down inside a span (a hold dives; "a ride reaches its
+side" and the climb / drop needs read the gravity), no spike within 2 columns of a wall, the spikes still against the
+replayed path. flappyUp (the ufo): the flight upside down inside a span (a tap pushes down, it falls up), its targets 3
+rows under the band's roof (no ride on the bare roof), no floor rests in it, the poles fitted round that path and kept out
+of the wall columns, the G / N walls a whole open column; the skip-a-tap test steps the same gravity. The reversed ufo
+(a whole piece upside down behind a G) now keeps its planned pairs, mirrored (G <-> N). The three types are in
+GRAV_PLANNED; gravPairs stays off.
+
+| 12 seeds a tier, 72 columns | normal | hard | harder | insane | extreme |
+|---|---|---|---|---|---|
+| bar-corridor ship: pieces with a pair / pairs | 3 / 3 | 5 / 5 | 9 / 9 | 12 / 15 | 12 / 18 |
+| ufo: pieces with a pair / pairs | 4 / 4 | 5 / 5 | 9 / 9 | 12 / 14 | 12 / 18 |
+| plans that clear | 12 of 12 everywhere | | | | |
+
+Layout stats, same harness (48 runs): gravity portals / section harder 0.6 -> 0.6, insane 0.9 -> 1.3, extreme 0.7 -> 1.1;
+sections dying in their own plan 0; runs that clear 45 of 48 (was 46: insane run 5's new ship -> ball join dies; the
+join, not the section, the same join that needed a fix before); skippable presses 16 (16). Tables:
+/mnt/project-files/layoutstats/summary_gravity2.md.
 
 ## Each fix: seeds thrown and time, before / after
 
