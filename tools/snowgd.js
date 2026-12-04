@@ -16,7 +16,7 @@ const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const TPS = 240, B = 30;
 
-const COL = { cone: [255, 128, 32], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
+const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [224, 35, 78], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
@@ -148,6 +148,12 @@ function build(file, o = {}) {
       else if (HS === "boards") {   // a padded race board, as detailed as the poles and people (Evgeni 2026-12-04: "very weak hazards ... we need the detail balanced in the field of game"):
         // its shadow on the snow, a shaded foot, the red pad, a lit top rail, a white band with sponsor patches along it
         D(211, (A.x + Bo.x) / 2 + 4, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, sy: 6 / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI });
+        // a board across the lane runs almost along the screen's up, so its face is seen edge on and it reads as lying on the snow (Evgeni
+        // 2026-12-04: "the orthogonal red fences seem like they are only on the floor"): give it thickness, a dark side face THICK units
+        // to the right with a lit cap on top, and a wider shadow
+        if (Math.abs(Bo.y - A.y) > 1.5 * Math.abs(Bo.x - A.x)) { const T = 7; D(211, (A.x + Bo.x) / 2 + 10, (A.y + Bo.y) / 2 - 3, { ch: ch.shade, z: "B2", zo: 4, sx: 14 / B, sy: Math.hypot(Bo.x - A.x, Bo.y - A.y) / B, rot: -Math.atan2(Bo.y - A.y, Bo.x - A.x) * 180 / Math.PI + 90 });
+          for (let k = 0; k <= 4; k++) bar(A.x + T * k / 4, A.y, Bo.x + T * k / 4, Bo.y, 7.5, { ch: ch.boardDk, zo: zo - 1, sy: 15 / B });
+          for (let k = 0; k <= 4; k++) bar(A.x + T * k / 4, A.y, Bo.x + T * k / 4, Bo.y, 15, { ch: ch.boardLt, zo: zo - 1, sy: 2 / B }); }
         bar(A.x, A.y, Bo.x, Bo.y, 7.5, { ch: ch.board, zo, sy: 13 / B }); bar(A.x, A.y, Bo.x, Bo.y, 2.5, { ch: ch.boardDk, zo: zo + 1, sy: 3 / B });
         bar(A.x, A.y, Bo.x, Bo.y, 14, { ch: ch.boardLt, zo: zo + 1, sy: 2.5 / B }); bar(A.x, A.y, Bo.x, Bo.y, 8, { ch: ch.white, zo: zo + 1, sy: 3 / B });
         const L = Math.hypot(Bo.x - A.x, Bo.y - A.y), n = Math.max(1, Math.round(L / 30));
@@ -157,10 +163,12 @@ function build(file, o = {}) {
         // a smooth cone (Evgeni 2026-12-04: "the cones are too pixelated compared to other objects"): each layer a triangle with its
         // apex at the top, as two of GD's right triangles (693: right angle bottom right, legs left and up) back to back, so the
         // white band is cut on the cone's own slope; a flat foot plate under it
-        const CH = 22, CB = 9, cone = (h0, cc, zk) => { const hh = CH - h0, bw = CB * hh / CH;
-          for (const sgn of [-1, 1]) UP(693, x, y, sgn * bw / 2, h0 + hh / 2, { ch: cc, z: "T1", zo: DZ(y, zk), sx: bw / B, sy: hh / B, flipX: sgn > 0 }); };
-        UP(211, x, y, 0, 1, { ch: ch.cone, z: "T1", zo: DZ(y, 2), sx: 0.75, sy: 2.5 / B, hsv: "0a1a0.7a0a0" });
-        cone(2, ch.cone, 2); cone(9, ch.white, 3); cone(13, ch.cone, 4); }
+        // (2nd round, "the details on the pole way too pixelated compared to the flag"): bigger, each layer's right half a shade darker
+        // so it reads as round, an oval foot on the snow instead of a square plate
+        const CH = 27, CB = 11, cone = (h0, h1, cl, cr, zk) => { const hh = CH - h0, bw = CB * hh / CH;
+          for (const sgn of [-1, 1]) UP(693, x, y, sgn * bw / 2, h0 + hh / 2, { ch: sgn < 0 ? cl : cr, z: "T1", zo: DZ(y, zk), sx: bw / B, sy: hh / B, flipX: sgn > 0 }); };
+        D(497, x, y, { ch: ch.coneDk, z: "B2", zo: 6, sx: 0.44, sy: 0.22 });
+        cone(1, CH, ch.cone, ch.coneDk, 2); cone(10, CH, ch.white, ch.stripe, 3); cone(16, CH, ch.cone, ch.coneDk, 4); }
       else if (HS === "boards") { D(497, x + 3, y - 2, { ch: ch.shade, z: "B2", zo: 5, sx: 0.4, sy: 0.18 }); UP(211, x, y, 0, 0.8, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 9 / B, sy: 1.6 / B });   // a post with a foot on the snow
         UP(211, x, y, 0, 9, { ch: ch.post, z: "T1", zo: DZ(y, 3), sx: 3.5 / B, sy: 18 / B }); UP(211, x, y, -0.8, 9, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1 / B, sy: 16 / B, hsv: "0a1a1a0a0" }); UP(497, x, y, 0, 18.5, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.09 }); }
       else flagPole(x, y, i === 0 || i === P.length - 1); }); }
@@ -199,8 +207,12 @@ function build(file, o = {}) {
       UP(211, x, yc - sp, 0, (HG + 4) / 2, { ch: ch.knob, z: "T1", zo: DZ(yc - sp, 2), sx: 10 / B, sy: (HG + 4) / B }); UP(211, x, yc - sp, 0, HG + 6, { ch: cc, z: "T1", zo: DZ(yc - sp, 3), sx: 10 / B, sy: 4 / B }); UP(211, x, yc - sp, 0, HG + 7.25, { ch: ch.whiteA, z: "T1", zo: DZ(yc - sp, 4), sx: 10 / B, sy: 1.5 / B });
       modeSign(sgn, x, yc, HG, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); }
     else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
-      D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); UP(211, x, y, 0, 17, { ch: oc, z: "T1", zo: DZ(y, 2), sx: 0.17, sy: 1.13 }); UP(211, x, y, 0, 17, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.05, sy: 1.13 });   // the pole straight up the screen
-      UP(497, x, y, 0, 36, { ch: oc, z: "T1", zo: DZ(y, 4), s: 0.28 }); } }
+      // an orb pole that stands out on the snow (Evgeni 2026-12-04: "they blend a bit to the background"): a solid ring of its colour with a
+      // dark core on the snow, a dark outlined pole, a bigger head with a pale halo behind it, a white glint
+      const od = ob.id === 84 ? ch.orbTd : ch.orbYd;
+      D(497, x, y, { ch: oc, z: "B2", zo: 5, sx: 0.66, sy: 0.33 }); D(497, x, y, { ch: od, z: "B2", zo: 6, sx: 0.4, sy: 0.2 });
+      UP(211, x, y, 0, 20, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 7 / B, sy: 40 / B }); UP(211, x, y, 0, 20, { ch: oc, z: "T1", zo: DZ(y, 3), sx: 4.5 / B, sy: 39 / B }); UP(211, x, y, -0.8, 20, { ch: ch.white, z: "T1", zo: DZ(y, 4), sx: 1.2 / B, sy: 38 / B });   // the pole straight up the screen
+      UP(497, x, y, 0, 42, { ch: og, z: "T1", zo: DZ(y, 2), s: 0.46 }); UP(497, x, y, 0, 42, { ch: ch.knob, z: "T1", zo: DZ(y, 4), s: 0.34 }); UP(497, x, y, 0, 42, { ch: oc, z: "T1", zo: DZ(y, 5), s: 0.28 }); UP(497, x, y, -2, 44, { ch: ch.white, z: "T1", zo: DZ(y, 6), s: 0.08 }); } }
   // the crowd on the far bank (lib/snow3d.js crowd / crowdParts: the editor draws the same viewers): GD's square 211 and disk 497, upright
   // up the screen, z by ground y; a cheering viewer's arms (or sign) in group a / b, bobbed by a move trigger per group every CHEER s
   const gates = lv.objects.filter(ob => { const d = GD.objInfo(ob.id); return S3.MODES[ob.id] || (d && /portal/.test(d.name || "")); }).map(ob => ob.x);
@@ -289,8 +301,9 @@ function build(file, o = {}) {
     const zo = DZ(at.y, 3), lamp = S3.BOARD_LAMPS.map(() => c.group()), num = cp.steps.map(() => c.group());
     for (const q of S3.boardPlaced(ZS, ZC)) { const op = { ch: bch[q.c], z: "T1", zo: zo + (q.lit != null ? 2 : q.c === "plate" ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.lit != null) op.groups = [lamp[q.lit]];
       if (q.up || q.t === "d") op.rot = ROT; D(q.t === "r" ? 211 : 497, at.x + q.dx, at.y + q.dy, op); }   // the face along the field's x, posts and lamps upright
+    // the numbers lie along the face's x like its strips (Evgeni 2026-12-04: "the text on the sign also doesnt match the angle"): no upright turn
     const tp = [at.x - S3.BOARD_TXT.y * ZS, at.y + S3.BOARD_TXT.y * ZC];
-    cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T4", zo: 1, rot: ROT, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
+    cp.steps.forEach((st, j) => { out.push(K.text(tp[0], tp[1], st.k, S3.BOARD_TXT.s, { ch: st.k === "GO" ? bch.green : bch.text, z: "T4", zo: 1, groups: [num[j]] }), K.alpha(-190, num[j], 0, 0));
       out.push(K.alpha(c.xAt(Math.max(0.01, st.t)), num[j], 1, 0)); const t1 = j < 3 ? cp.steps[j + 1].t : cp.end; out.push(K.alpha(c.xAt(t1), num[j], 0, j < 3 ? 0 : 0.3)); });
     lamp.forEach((g, j) => { out.push(K.alpha(-190, g, 0, 0), K.alpha(c.xAt(cp.steps[j].t), g, 1, 0.05)); if (j < 3) out.push(K.alpha(c.xAt(cp.steps[3].t), g, 0, 0.05)); });
     console.log("start board at x " + Math.round(at.x) + ": " + cp.steps.map(q => q.k + " " + q.t.toFixed(2) + " s").join(", ")); } }
