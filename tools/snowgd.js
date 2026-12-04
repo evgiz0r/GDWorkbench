@@ -140,15 +140,17 @@ function build(file, o = {}) {
       UP(211, x, y, 0, c - d * 2, o(3 / B, 12 / B, { ch: cc, zo: zo + 1 }));
       for (const q of [-1, 1]) UP(211, x, y, q * 3, c + d * 3, o(10 / B, 3 / B, { ch: cc, zo: zo + 1, rot: ROT + q * d * 45 })); }
     else if (m === "cube" || m === "robot") UP(211, x, y, 0, c, o(12 / B, 12 / B, { ch: cc, zo: zo + 1 }));
+    else if (/^s\d/.test(m)) { const n = Math.max(1, +m.slice(1)); for (let i = 0; i < n; i++) for (const q of [-1, 1]) UP(211, x, y, (i - (n - 1) / 2) * 4, c + q * 2.5, o(6 / B, 1.8 / B, { ch: cc, zo: zo + 1, rot: ROT + q * 45 })); }   // a speed: n chevrons (lib/snow3d.js)
     else UP(497, x, y, 0, c, o(0.28, 0.2, { ch: cc, zo: zo + 1 })); };
+  const hexC = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77], 10: [67, 180, 255], 11: [255, 210, 61] }, mch = {};
-  const STK = S3.gateStacks(lv.objects, ob => { const d = GD.objInfo(ob.id); return !!(S3.MODES[ob.id] || (d && /portal/.test(d.name || ""))); });
+  const STK = S3.gateStacks(lv.objects, ob => S3.isGate(GD, ob));
   for (const s of SS) for (const ob of lv.objects) { if (ob.x < s.x0 || ob.x >= s.x1) continue; const d = GD.objInfo(ob.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue; const nm = d.name || "";
-    const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
+    const portal = S3.isGate(GD, ob), orb = /orb/.test(nm); if (!portal && !orb) continue;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
-    if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
+    if (portal) { const rgb = MCOL[ob.id] || (d.kind === "speed" && d.color ? hexC(d.color) : [180, 140, 255]), key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
       const cl = Math.floor(x / B), rn = LN.runs.find(q => cl >= q.c0 && cl <= q.c1), sc = +ob.props[32] || 1, st0 = STK.get(ob) || {}, [ya, yb] = S3.gateSpan(Object.assign({ c: cl }, st0), rn, y, S3.routeYAt(p.map(q => q.x), p.map(q => q.y), x), solid), sp = (yb - ya) / 2; const yc = (ya + yb) / 2;
-      const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.MODES[ob.id] || (ob.id === 10 ? "down" : ob.id === 11 ? "up" : "");
+      const st = STK.get(ob) || { i: 0, n: 1, lead: true }, sgn = S3.gateSign(GD, ob);
       if (st.skip) continue;
       if (!st.lead) { modeSign(sgn, x, yc, 26, cc, DZ(yc - sp, 5), S3.signX(st.i, st.n)); continue; }
       const HG = 26, pa = mch[key + "a"] || (mch[key + "a"] = c.channel(rgb, { opacity: 0.25 }));   // the gate: foot line, a see-through panel, a crossbar, two pillar boxes (lib/snow3d.js gdView)
