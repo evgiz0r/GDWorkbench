@@ -711,3 +711,12 @@ swapped upside down), per stretch between mode / gravity changes (`skiSegments`,
 UNCHECKED in GD: that toggled-off spawn groups ignore events and that these event ids fire as named. The body is `skierParts()` (a profile
 looking down the run: goggles, nose, mouth only on that side), the chest badge `iconParts(mode)`, the crowd has faces / scarves / hats,
 `flora()` puts grass, flowers and stones outside the fences; the editor and tools/snowgd.js draw the same lists.
+
+### Snow Games: lag budget and grounded props (2026-12-04)
+- Lag: the wind, flora, hops and cheers moved groups of 2.5-3.9k objects all level long. tools/snowgd.js now splits them into 1200-unit
+  chunks along x, each animated only from 900 units before it to 600 after, starting and ending at rest. `node tools/levelbudget.js`:
+  biggest animated group 3891 -> 708 objects, none over 1000 (48.4k objects, 3.8k triggers, ~2.7k in the busiest 20 blocks).
+- Cross-lane crash boards are upright panels: foot on the ground line, top the same line raised BOARD_H (15) straight up, as stacked
+  1-unit strips (his sketch: not a slab lying on the snow).
+- Cones end at the snow in the front arc of an oval as wide as the body (no darker foot disk: "it feels like they are flying"); the
+  shadow sits beside the foot. Pennants are two right triangles with their straight edge flush on the pole.
