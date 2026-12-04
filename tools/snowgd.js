@@ -22,7 +22,13 @@ const COL = { sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 25
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
 
 function build(file, o = {}) {
-  const R = readGdlvl(file), lv = R.level, world = GD.makeWorld(lv.objects, lv.header);
+  const R = readGdlvl(file), lv = R.level;
+  // no empty stretch after the play (Evgeni 2026-12-04: "lets just remove all the empty stuff after the play"): the lane past the
+  // last hazard / orb / portal goes, a short run-out (TAIL units, ~1 s) kept for the end; --no-trim keeps it all
+  let lastPlay = null;
+  if (o.trim !== false) { let last = -1e9; for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (d && d.kind !== "solid" && d.kind !== "slope" && d.kind !== "decoration" && d.kind !== "trigger" && ob.id !== 1755) last = Math.max(last, ob.x); }
+    lastPlay = last; const TAIL = 600, cut = last + TAIL, n0 = lv.objects.length; lv.objects = lv.objects.filter(ob => ob.x <= cut); if (lv.objects.length < n0) console.log("trimmed " + (n0 - lv.objects.length) + " objects past x " + Math.round(cut) + " (last play at " + Math.round(last) + ")"); }
+  const world = GD.makeWorld(lv.objects, lv.header);
   const events = o.events; const run = GD.run(world, events), p = run.path.slice();
   if (!run.done) throw new Error("the given route does not clear the level (dies at x " + Math.round(p[p.length - 1].x) + ")");
   const c = FX.context({ path: p, grid: { t0: 0, period: 0.5 }, ch0: 700, group0: 7001 });
@@ -84,6 +90,11 @@ function build(file, o = {}) {
           for (const [dy, op] of [[1, !solid.has(cc + "," + (r + 1))], [-1, !solid.has(cc + "," + (r - 1))]]) if (op) for (const h of [4, 11]) LIFT(211, x, y + dy * 15, h, { ch: ch.fence, z: "T1", zo: 8, sx: 1, sy: 0.067 });   // rails standing on its open edges
           if (cc % 2 === 0) for (const dy of [-15, 15]) UP(211, x - 15, y + dy, 0, 6.5, { ch: ch.knob, z: "T1", zo: 9, sx: 0.1, sy: 13 / B }); } } }
   }
+  // the run-out: the last lane goes on as plain snow past the view, so the end never shows the void. GD's level length is its furthest
+  // object, so these are ONE wide snow piece and two rails centred on the lane's end: nothing lengthens the level
+  { const lr = LN.runs.reduce((m, q) => q.c1 > m.c1 ? q : m), xm = (lr.c1 + 1) * B, sx = 3000 / B, yLo = (lr.f + 1) * B, yHi = lr.r * B;
+    D(211, xm, (yLo + yHi) / 2, { ch: ch.snow, z: "B4", zo: 0, sx, sy: (yHi - yLo) / B + 30 });
+    for (const [e, d] of [[yLo, -1], [yHi, 1]]) for (const h of [7, 14]) LIFT(211, xm, e + d * 4, h, { ch: ch.fence, z: "T1", zo: 3, sx, sy: 0.067 }); }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
   for (const [ob] of hz) { const x = ob.x, y = ob.y;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG;
@@ -139,7 +150,7 @@ function build(file, o = {}) {
   for (const q of cov) if (q.id === 211) { q.props["21"] = String(ch.snow); q.props["25"] = "60"; }
   out.push(...cov, FX.T.hideGameUI(-2));
   // the end signature, quiet, the last 5 s
-  const sig = SG.overlay({ endX, xOfT: c.xAt, tOfX: c.tAt, secs: 5, cam: p[p.length - 1].y - 205 });
+  const sig = SG.overlay({ endX, xOfT: c.xAt, tOfX: c.tAt, secs: lastPlay != null ? Math.min(5, c.tAt(endX) - c.tAt(lastPlay + 30)) : 5, cam: p[p.length - 1].y - 205, dx: 160, top: -10 });   // from just past the last hazard (rule: the end sign right after the last hazard)   // the lower right: the run ends at the top of its lane, the sign stays off the player
   out.push(K.colour(-45, 1000, COL.bank, 0), K.colour(-45, 1001, COL.ground, 0), K.colour(-45, 1002, COL.bankEdge, 0));   // over any colour the layout set
   lv.objects.push(...out, ...sig, ...c.prelude());
   lv.header = SG.header(c.header(K.channels(lv.header, { 1000: { rgb: COL.bank }, 1001: { rgb: COL.ground } })), {});
@@ -149,7 +160,7 @@ function build(file, o = {}) {
 if (require.main === module) {
   const file = process.argv[2]; if (!file || !arg("--events")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(1); }
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
-  const r = build(file, { events, tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER) });
+  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER) });
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
   writeGdlvl(outF, r.rec, r.level); console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags, ${r.turns} ski turns), sections ${r.sections}`);
 }
