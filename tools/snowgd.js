@@ -68,7 +68,10 @@ function build(file, o = {}) {
       if (dcell.has(cl.cc + "," + cl.r) || dcell.has(cl.cc + "," + (cl.r - 1))) { D(211, x, hi - 4, { ch: ch.slide, z: "B2", zo: 7, sx: 1.02, sy: 0.27 }); D(211, x, hi - 7, { ch: ch.slideTop, z: "B2", zo: 8, sx: 1.02, sy: 0.07 }); } }
     for (const cl of cols) if (cl.cc % 2 === 0) for (const [e, d] of [[(cl.f + 1) * B, -1], [cl.r * B, 1]]) { UP(211, cl.cc * B, e + d * 4, 0, 8, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.1, sy: 0.53 }); UP(211, cl.cc * B, e + d * 4, 0, 16, { ch: ch.knob, z: "T1", zo: DZ(e + d * 4, 0), sx: 0.17, sy: 0.1 }); }
     const lo = Math.min(...cols.map(c => c.f)) + 1, hi = Math.max(...cols.map(c => c.r)), ang = 22, sl = (hi - lo) / Math.cos(ang * Math.PI / 180);
-    for (let cc = Math.ceil(c0 / 4) * 4; cc < c1; cc += 4) D(211, cc * B + B, (lo + hi) * B / 2, { ch: ch.stripe, z: "B3", zo: 2, sx: 2, sy: hi - lo + 30 });   // straight across, on the block grid: the field's lines match the objects'   // over the banks too: the border is only its fences (Evgeni 2026-12-04)
+    // the stripes end exactly on the field (Evgeni 2026-12-04: "the stripes ending exactly on the field and not outside"), per lane run,
+    // straight across on the block grid (lib/snow3d.js gdView draws the same)
+    for (const run of myRuns) { const a = run.c0 * B, b = (run.c1 + 1) * B, yLo = (run.f + 1) * B, yHi = run.r * B;
+      for (let cc = Math.floor(run.c0 / 4) * 4; cc * B < b; cc += 4) { const x0 = Math.max(a, cc * B), x1 = Math.min(b, cc * B + 2 * B); if (x1 > x0) D(211, (x0 + x1) / 2, (yLo + yHi) / 2, { ch: ch.stripe, z: "B3", zo: 2, sx: (x1 - x0) / B, sy: (yHi - yLo) / B }); } }
     // the play inside the lane
     for (const ob of lv.objects) { if (ob.x < s.x0 || ob.x >= s.x1) continue; const d = GD.objInfo(ob.id); if (!d) continue; const r = Math.floor(ob.y / B), cc = Math.floor(ob.x / B);
       if ((d.kind === "solid" || d.kind === "slope") && bank.has(cc + "," + r)) { ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; continue; }   // the banks' own blocks faded out: the border is only its fences
@@ -137,6 +140,18 @@ function build(file, o = {}) {
     else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
       D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); UP(211, x, y, 0, 17, { ch: oc, z: "T1", zo: DZ(y, 2), sx: 0.17, sy: 1.13 }); UP(211, x, y, 0, 17, { ch: ch.white, z: "T1", zo: DZ(y, 3), sx: 0.05, sy: 1.13 });   // the pole straight up the screen
       UP(497, x, y, 0, 36, { ch: oc, z: "T1", zo: DZ(y, 4), s: 0.28 }); } }
+  // the crowd on the far bank (lib/snow3d.js crowd / crowdParts: the editor draws the same viewers): GD's square 211 and disk 497, upright
+  // up the screen, z by ground y; a cheering viewer's arms (or sign) in group a / b, bobbed by a move trigger per group every CHEER s
+  const gates = lv.objects.filter(ob => { const d = GD.objInfo(ob.id); return S3.MODES[ob.id] || (d && /portal/.test(d.name || "")); }).map(ob => ob.x);
+  const cch = {}, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), cg = { a: c.group(), b: c.group() };
+  const crowd = S3.crowd(LN, gates); let crowdN = 0;
+  for (const w of crowd) for (const q of S3.crowdParts(w.kind, w.v)) { const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));
+    const op = { ch: chq, z: "T1", zo: DZ(w.y, 4), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (q.g) op.groups = [cg[q.g]];
+    UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++; }
+  if (crowd.length) for (let k = 0; k * S3.CHEER < (p.length - 1) / TPS + 1; k++) { const x = c.xAt(k * S3.CHEER);
+    for (const g of ["a", "b"]) { if (g === "b" && k === 0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
+      out.push(K.trig(901, x, { 51: String(cg[g]), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
+  console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), skis = c.group(), centre = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
   const P = (id, dx, dy, op, g) => { if (g) return out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g }, op)));   // the skis lie on the snow

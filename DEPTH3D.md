@@ -605,3 +605,8 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   at the foot; portal gates are thin glowing outlines, mostly see-through, so they never hide the play (Evgeni 2026-12-04).
 - In a wave section the floor and roof edges glow red where they are blocks (touching them kills) and blue where a slide tile
   lets the wave slide (Evgeni 2026-12-04).
+- The stripes end exactly on the field (per lane run, never over the banks); a crowd stands on the far bank only, just behind the
+  roof's fence (heights go up the screen, away from the lane, so no viewer covers the play): standing, sitting on a bench, holding a
+  sign, with a dog; cheering arms and signs bob every 0.25 s in two groups (GD: a move trigger per group). Shared code: lib/snow3d.js
+  `crowd` / `crowdParts`, built by tools/snowgd.js (Evgeni 2026-12-04: "some viewers cheering ... without obstructing the gameplay").
+- Next (Evgeni 2026-12-04): zoom out (bigger field, smaller skier) and play at 0.5x speed, on the picked song (Race around the World).
