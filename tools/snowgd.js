@@ -72,8 +72,7 @@ function build(file, o = {}) {
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), skis = c.group(), centre = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
   const P = (id, dx, dy, op, g) => out.push(K.obj(id, x0 + dx * S, y0 + (dy - 18) * S, Object.assign({ z: "T2", groups: g || [body] }, op)));
-  P(497, 0, -2, { ch: ch.shadow, zo: 1, sx: 0.9 * S, sy: 0.35 * S });
-  P(211, 0, 0, { ch: ch.skiSole, zo: 2, sx: 1.25 * S, sy: 0.09 * S }, [skis]); P(211, 0, 4, { ch: ch.ski, zo: 3, sx: 1.25 * S, sy: 0.09 * S }, [skis]);
+  P(211, 0, 0, { ch: ch.skiSole, zo: 2, sx: 1.0 * S, sy: 0.08 * S }, [skis]); P(211, 0, 4, { ch: ch.ski, zo: 3, sx: 1.0 * S, sy: 0.08 * S }, [skis]);   // no shadow; skis a bit smaller (Evgeni 2026-12-04)
   P(211, 0, 2, { ch: ch.ski, zo: 0, s: 0.05 }, [skis, centre]);
   P(211, -2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S }); P(211, 2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S });
   P(211, -7, 24, { ch: ch.pack, zo: 5, sx: 0.28 * S, sy: 0.38 * S });
@@ -92,10 +91,10 @@ function build(file, o = {}) {
   // (tools/startfade.js) hides the first second: the run opens already tilted, already framed.
   if (o.tilt) out.push(FX.T.camRotate(x0 - 30, o.tilt, 0), FX.T.camRotate(c.xAt(0.85), o.tilt, 0));
   const MACH = c.group(); out.push(K.alpha(-200, MACH, 0, 0));
-  const AHEAD = S3.AHEAD_GD; let cams = 0;
-  for (let t = 0.85; t < t1 + 1; t += 0.5, cams++) { const dur = cams ? 0.5 : 0.15, ag = c.group(), xa = c.xAt(Math.min(t1, t + dur)) + AHEAD;
-    out.push(K.obj(211, xa, midAt(xa - AHEAD), { groups: [MACH, ag], props: { 135: "1" } }));
-    out.push(K.trig(1914, c.xAt(t), { 71: String(ag), 10: String(dur), 30: "0", 85: "2" })); }
+  const AHEAD = S3.AHEAD_GD, aims = S3.camAims(LN, p.map(q => q.x), p.map(q => q.y));   // the editor's GD view moves on the same aims
+  for (const a of aims) { const ag = c.group();
+    out.push(K.obj(211, a.x + AHEAD, a.y, { groups: [MACH, ag], props: { 135: "1" } }));
+    out.push(K.trig(1914, c.xAt(a.t), { 71: String(ag), 10: String(S3.CAM_STEP), 30: "0", 85: "2" })); }
   const SF = require("./startfade.js"), cov = SF.cover(out, p, { group: c.group(), until: 1.0, fade: 0.4 });
   for (const q of cov) if (q.id === 211) { q.props["21"] = String(ch.snow); q.props["25"] = "60"; }
   out.push(...cov, FX.T.hideGameUI(-2));
