@@ -791,11 +791,12 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
-- Skis: the Advanced Follow (3016) runs on F from the start and the Follow rotate (1346) starts only past the first mode gate, at the
-  first moment his motion runs level (< 2 deg) for 0.3 s (3.64 s here, gate 3.04 s). Fired at the gate the skis came out angled ("once
-  it passes the gate its angled": the 3016 had just started and F had not settled); fired on the first frame they were wrong at once ("it
-  starts wrong on frame 1"); through the cube run-up the skis ride him straight, so jumps there cannot turn them ("if i just jump the
-  skis sometimes go crazy"). Rule: a Follow copy fires only once its source has settled, at a heading both share.
+- Skis: F rides the player (901, no turn) through the cube run-up, the Advanced Follow (3016) starts at the first mode gate and the
+  Follow rotate (1346) fires at min(2.5 s, the gate - 10 units), while F and the skis both lie along +x. Tried and reverted the same
+  evening: the 3016 from the start with the copy past the gate once his motion ran level (PR 559) put the skis off by the same amount
+  on every attempt at the ball's start ("this broke again previous was ok"); fired on the first frame they were wrong at once. Open:
+  on some attempts the skis still come out angled past the gate (Evgeni: "most of the time it works"); the PC's probe "ski attempts"
+  run measures F and the skis through the gate.
 - Body: no longer turned with the skis ("it turns too much ... looks janky", "the player should tilt less, it looks like shaking, and
   should rotate more with the body"). It leans 1 / BODY_K (8) of the route's pattern (S3.bodyAngles, eased 0.4 s) and shows one of
   five pre-turned views (S3.YAWS -50..50, skierParts(yaw): parts with a depth z turned about the up axis, cross-faded 0.12 s, by
