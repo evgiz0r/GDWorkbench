@@ -116,7 +116,7 @@ floors 630 units apart; lane ~800 objects; ending ~600.
 
 ## Open
 
-- GD lab (needs his go): the counter label showing the tower number, spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
+- GD lab READY (`tools/layoutlab.js` -> GDLM 104, LABS.md; needs his go): the counter label showing the tower number, spawn-only pickup, 1912 chain, a teleport with two groups (AND), persistent items after leaving the
   level and coming back, load time of a 70k-object level.
 - Not built: towerlab `--variants K` (K rooms a floor from the latest generators), the room-group check, the tower number sign's look (levelsigns plate),
   the viewer's layout picker, per-room solutions in tools/solutions.js.
