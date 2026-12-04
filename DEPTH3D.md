@@ -502,6 +502,18 @@ Every fix is in the builders (tools/tvscene.js, ballroom.js, depth3d.js, depthpr
 - Name "HouseAdventure" (no GDWB, Evgeni 2026-12-04) and the sign / description without Claude (PR 497). A renamed level is a
   new level to GD: installing it adds "HouseAdventure" beside "HouseAdventure GDWB", and its Share makes a new upload.
 
+## Round 22 (Evgeni 2026-12-04, after round 21)
+
+- "it looks bad, the 3d doesnt make sense. lets get back to the easy 2 orb jumps": story3d drops `orbsNeeded` (orbneed's roof spike
+  and 4-high column stood as tall pillars on the table in 3D); the two spikes after each orb keep the orbs the easy way.
+- "add an extra height on that next longer block where we jump on the top": the loaf (18.0-18.7 s) is two blocks high.
+- "the dishes are too organized, and they are far from the table ... align like a real meal" + his sketch (plate, spoon, glass at the
+  table's edges): depthprops `meal` seats people at the far / near edge (one side or both, uneven gaps), the spoon beside the
+  plate, the glass beside it; shared dishes between the far seats and the lane, not in every slot.
+- "its not exactly what we see in game, we see the top of the screen" (the page's video cut the TV's top): the viewer's camera now
+  stops at GD's ground floor (cam y 0) when a camera offset would take it lower (`camFloor` in viewer/index.html; knowledge/camera_gd.md).
+- The GD name stays "HouseAdventure GDWB": the server refuses a rename of a shared level (PUBLISH.md), so Share updates ID 153374442.
+
 ### The HouseAdventure layout page
 
 `node tools/videolayout.js` (default: GDLM 90) -> local/videolayout/house/: THE layout player on the level's gameplay only (1.3k of 82k objects;
