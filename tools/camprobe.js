@@ -55,20 +55,31 @@ function read(lvl) {
   const tick = new Map(lines.filter((o) => o.t === "tick").map((o) => [o.n, o]));
   let view = null;
   try { const SV = require("./sceneview.js"), R = route(lvl); view = (n) => { try { return SV.viewAt ? SV.viewAt(R, n) : null; } catch { return null; } }; } catch {}
-  const rows = lines.filter((o) => o.t === "objs").map((o) => {
+  // the mod writes "objs" rows (camera with zoom and offsets) only when the watch block names groups; with none
+  // (2026-12-04, HouseAdventure run 2: 0 rows) fall back to the tick rows at the probe file's watch ticks: their "cam" is
+  // the camera's x, y only, so zoom and offsets are null there
+  let src = lines.filter((o) => o.t === "objs");
+  if (!src.length) {
+    let want = null; try { want = new Set(JSON.parse(fs.readFileSync(probeFile(lvl), "utf8")).watch.ticks); } catch {}
+    src = lines.filter((o) => o.t === "tick" && o.cam && (want ? want.has(o.n) : o.n % 60 === 0));
+  }
+  const rows = src.map((o) => {
     const k = tick.get(o.n) || {}, p = k.p || [];
-    const r = { n: o.n, lt: +o.lt.toFixed(3), px: p[0], py: p[1], mode: p[3], cam: o.cam.slice(0, 2), zoom: o.cam[2], off: o.cam.slice(4, 6) };
+    const r = { n: o.n, lt: +o.lt.toFixed(3), px: p[0], py: p[1], mode: p[3], cam: o.cam.slice(0, 2), zoom: o.cam.length > 2 ? o.cam[2] : null, off: o.cam.length > 5 ? o.cam.slice(4, 6) : null };
     const v = view && view(o.n); if (v) r.sim = v;
     return r; });
   const out = path.join("knowledge", "labs", base(lvl) + "_cam.jsonl");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
-  for (const r of rows) console.log(`${r.lt.toFixed(2).padStart(7)} s  player ${(r.px ?? NaN).toFixed(0)},${(r.py ?? NaN).toFixed(0)}  cam ${r.cam.map((v) => v.toFixed(0)).join(",")}  zoom ${r.zoom.toFixed(3)}  off ${r.off.map((v) => v.toFixed(0)).join(",")}`);
+  for (const r of rows) console.log(`${r.lt.toFixed(2).padStart(7)} s  player ${(r.px ?? NaN).toFixed(0)},${(r.py ?? NaN).toFixed(0)}  cam ${r.cam.map((v) => v.toFixed(0)).join(",")}  zoom ${r.zoom == null ? "-" : r.zoom.toFixed(3)}  off ${r.off ? r.off.map((v) => v.toFixed(0)).join(",") : "-"}  ${r.mode || ""}`);
   console.log(`${rows.length} rows -> ${out} (from ${path.basename(file)})`);
   if (process.argv.includes("--png")) {
     const od = path.join("local", "camprobe", base(lvl)); fs.mkdirSync(od, { recursive: true });
     for (const s of lines.filter((o) => o.t === "shot")) {
-      const raw = path.isAbsolute(s.file) ? s.file : path.join(dir, s.file), png = path.join(od, `${s.n}_${s.lt.toFixed(2)}.png`);
+      // the mod writes the raw frames to attempts/shots/ (older builds: attempts/)
+      let raw = path.isAbsolute(s.file) ? s.file : path.join(dir, "shots", s.file);
+      if (!fs.existsSync(raw)) raw = path.join(dir, s.file);
+      const png = path.join(od, `${s.n}_${s.lt.toFixed(2)}.png`);
       cp.spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${s.w}x${s.h}`, "-i", raw, png], { windowsHide: true });
     }
     console.log("shots ->", od);
