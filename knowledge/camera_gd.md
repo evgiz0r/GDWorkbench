@@ -66,3 +66,17 @@ bottom-pivot model gives (719). It fits a zoom about the band's centre plus the 
 clamped) looked right with the offset. Rule for now: the centring offset only for bands GD clamps at the ground; towerlab passes
 zoomcentre.groundModes `highBand: 450`, so floors 2+ fly uncentred. The sim's model is not changed (unchecked): a probe run of
 v16's floor 2 decides it.
+
+## The band and the camera offset (HouseAdventure probe, 2026-12-04)
+
+The probe played HouseAdventure's saved route in GD (knowledge/labs/house_tvship_probe_20261204.jsonl, attempt 1, muted) and
+died at 23 s (tick 5543, x 7192.6) where the sim clears. x never parted. y parted at the TV's ship portal (x 6375, step
+4887): from there GD's y rose ~1.7 a tick for ~70 ticks while vy stayed negative and the ground flag stayed on -- **GD's ship
+floor slid up under the ship**, ~200 units, then stayed up after the camera snapped back down (tick 4960); the ship flew
+~45-60 high and hit the block column at x 7215. At that portal a camera offset of +200 (1916 at x 6138, 0.92 s ease, the
+TV-jump lift in tools/tvscene.js) was still easing in, with a zoom to 1.5. Reading (not measured yet): GD sets a flying band
+from the camera, offset included, while the portal's band glide runs; the sim's band ignores the camera. The ball room
+(ball portal x 14205, a -53 offset + zoom 0.75 easing in from x 14170) is the same case, and sits low in GD.
+**Lab: `tools/bandlab.js`** (GDLM band lab, 8 stations: offsets set before / easing across / set after the portal, a zoom,
+ball; hands-off = the floor, held = the roof). Until it has run: no camera offset or zoom change in the 0.6 s round a
+flying / ball portal.
