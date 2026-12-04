@@ -28,7 +28,12 @@ put("spike", 19.5, 0);
 
 // table 2's end: a sponge launches the cube into the TV standing there (20.0 s); ship portals (hidden) catch it in the air
 put("yellow pad", 19.98, 0);
-for (const r of [1, 4, 7]) put("ship portal", 20.45, r);
+// round 25 (2026-12-04, his GD run + the band lab, knowledge/camera_gd.md "The band and the camera offset"): GD moves a flying
+// band with the camera offset (+200 of table 2's hand fade, 19.7-20.62 s) and makes it taller with a zoom out (300 / zoom: 545
+// at the TV's 0.55). So the portals come after the TV's own camera has taken over (20.65: offset under 0, the floor back on the
+// ground), and a hidden roof row holds the ship in the screen's 0-300 band
+for (const r of [1, 4, 7]) put("ship portal", 20.8, r);
+for (let c = col(20.8); c <= col(45.15); c++) o.push(["block", c, 10]);
 
 // PART 2, in the TV (20.65-45.4 s): the ship on the screen. Clouds (21.6-32.4): cloud columns from the floor and the roof with
 // a 4-row gap, the gap wandering; each column 2 squares wide (tools/tvscene.js draws the clouds, the blocks hide)
@@ -199,7 +204,7 @@ const spec = {
   // picture hung past its left edge (tvscene's new framing check FAILs it). Now 0.55 (camY = -10 + 160 / 0.55: the view's
   // bottom stays on the ground), the picture over the TV's left, and the remote hand back with the person holding it
   tv: { flash: 20.5, on: 20.65, dip: [0.25, 0.8], from: { zoom: 0.8, tilt: 0 }, settle: 1.4, dipOut: [0.2, 0.4], off: 45.45, zoom: 0.55, camY: 281,
-    picture: { x: -150, y: 460, w: 150, h: 110 }, remote: true, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 78, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
+    picture: { x: -150, y: 460, w: 150, h: 110 }, remote: true, tilt: -8, catPaw: [25.6, 31.0], catPawX: 30, pawOver: true, shipTop: 220, catK: 7, catSink: -10, pawDrop: 30, band: [0, 300], glitch: [24.5, 32.8, 40.0, 44.85], clouds: [21.0, 32.6], channel: 32.9, desert: [32.9, 45.4], push: [43.0, 45.2, 0.95],
     // round 12 (Evgeni 2026-11-30: "can it just slowly fly towards us and we cant avoid it. and in the crash ( lets make it
     // slower motion in those transitions if possibe ) we can see the ball jumping out into the next scene"): the plane comes in
     // over 2.4 s, homing on the player's height; slow motion (0.4) from the hit until the ball has hopped out of the room's TV
