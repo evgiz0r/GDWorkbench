@@ -653,6 +653,8 @@ levels/snow_games.gdlvl --key snowgames` (`link:snowlayout`).
 
 ### The Snow Games editor: one page, the layout editor with the 3D view on top (2026-12-03)
 
+**Shared 2026-12-04: "Snow Games" online ID 153471009** (v1, commit a636089b / PR 566, 38,708 objects; Evgeni: "looks good for v1"). A re-share updates the same ID (install.js keeps it).
+
 **In GD: `tools/snowgd.js`** (2026-12-04) builds the 3D look into the level (snow lane, banks, flag poles, crash boards, a skier locked to the player, a 6 degree tilt from frame 1 behind a white start cover, a static camera chain on the lane's middle). Evgeni: views of the gameplay must be doable in GD (PREFERENCES.md); the editor's 3D view should be moved onto what snowgd.js does, not the other way round.
 
 **Spike walls cover every spike** (2026-12-04, "i keep dying to air" in the ship): runs are drawn along a spine through each column's
