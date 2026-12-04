@@ -1,4 +1,5 @@
-// node tools/playcut.js <video.mp4> --auto [--title "Snow Games"] [--by evgiz0r] [--credits "line|line"]
+// node tools/playcut.js <video.mp4> --auto [--cards --title "Snow Games" --by evgiz0r --credits "line|line"]
+// Default: the pure recording (no text; Evgeni puts the details in the description). --cards adds the title + credits card.
 // node tools/playcut.js <video.mp4> --from 812.4 --to 905 [--title ...]          (a range by hand)
 // node tools/playcut.js <video.mp4> --scan                                          (attempts only, no cut)
 // A showcase video from a recording of Evgeni's own play (tools/record.js): the clean run only -- deaths and menu
@@ -39,8 +40,11 @@ function cut(video, from, to, out, o) {
     c += `,drawtext=fontfile='${i === 0 ? FONT : FONT2}':text='${esc(line)}':fontsize=${fs_ | 0}:fontcolor=white:x=(w-tw)/2:y=h*0.40+${i * small * 1.8 | 0}:alpha='${fade(0.3 + i * 0.35, 0.9 + i * 0.35, CRED - 0.8, CRED)}'`; });
   if (title) c += `,drawtext=fontfile='${FONT}':text='${esc(title)}':fontsize=${big}:fontcolor=white:x=(w-tw)/2:y=h*0.40-${big * 1.6 | 0}:alpha='${fade(0.1, 0.7, CRED - 0.8, CRED)}'`;
   c += "[c];";
-  const a = audio ? `[0:a]atrim=${from}:${to},asetpts=PTS-STARTPTS,afade=in:st=0:d=0.3,afade=out:st=${(dur - 1.5).toFixed(2)}:d=1.5[ga];anullsrc=r=48000:cl=stereo,atrim=0:${CRED}[ca];` : "";
-  const cat = audio ? "[g][ga][c][ca]concat=n=2:v=1:a=1[v][a]" : "[g][c]concat=n=2:v=1:a=0[v]";
+  const a = audio ? `[0:a]atrim=${from}:${to},asetpts=PTS-STARTPTS,afade=in:st=0:d=0.3,afade=out:st=${(dur - 1.5).toFixed(2)}:d=1.5[ga];` + (o.cards ? `anullsrc=r=48000:cl=stereo,atrim=0:${CRED}[ca];` : "") : "";
+  let cat = audio ? "[g][ga][c][ca]concat=n=2:v=1:a=1[v][a]" : "[g][c]concat=n=2:v=1:a=0[v]";
+  if (!o.cards) { // pure recording (Evgeni 2026-12-04: "just pure recording. ill put details in the description")
+    v = v.replace(/,drawtext=[^\[]*(?=\[g\];)/, ""); c = ""; cat = audio ? "[g]null[v];[ga]anull[a]" : "[g]null[v]";
+  }
   const enc = nvenc() ? ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "20", "-b:v", "0"] : ["-c:v", "libx264", "-preset", "medium", "-crf", "19"];
   const r = spawnSync(FF, ["-y", "-hide_banner", "-loglevel", "error", "-i", video, "-filter_complex", v + c + a + cat, "-map", "[v]", ...(audio ? ["-map", "[a]", "-c:a", "aac", "-b:a", "192k"] : []),
     ...enc, "-movflags", "+faststart", out], { windowsHide: true, encoding: "utf8" });
@@ -56,7 +60,7 @@ function scan(video) {
 if (require.main === module) {
   const video = process.argv[2];
   if (!video || !fs.existsSync(video)) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 3).join("\n")); process.exit(1); }
-  const o = { title: arg("--title"), by: arg("--by"), credits: arg("--credits"), window: arg("--window") ? arg("--window").split(",").map(Number) : null }, base = video.replace(/\.[^.]+$/, "");
+  const o = { title: arg("--title"), by: arg("--by"), credits: arg("--credits"), cards: has("--cards"), window: arg("--window") ? arg("--window").split(",").map(Number) : null }, base = video.replace(/\.[^.]+$/, "");
   if (has("--scan") || has("--auto")) {
     const at = scan(video), clears = at.filter(r => r.beaten && r.mode === "normal");
     for (const r of at) console.log(`  at ${r.start.toFixed(1)} s: ${r.beaten ? "BEATEN" : "died at " + r.pct.toFixed(1) + "%"} after ${r.secs.toFixed(1)} s (${r.mode})`);

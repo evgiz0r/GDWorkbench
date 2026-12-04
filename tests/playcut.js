@@ -5,7 +5,10 @@ const ff = (a) => spawnSync(process.env.FFMPEG || "ffmpeg", a, { windowsHide: tr
 if (ff(["-version"]).status !== 0) { console.log("SKIP: no ffmpeg"); process.exit(0); }
 ff(["-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=60:d=6", "-f", "lavfi", "-i", "sine=d=6", "-c:v", "libx264", "-c:a", "aac", "-shortest", src]);
 const { cut } = require("../tools/playcut.js");
-cut(src, 1, 4, out, { title: "Test Level" });
+cut(src, 1, 4, out, { title: "Test Level", cards: true });
+const plain = path.join(dir, "plain.mp4"); cut(src, 1, 4, plain, {});
+const pd = +JSON.parse(spawnSync((process.env.FFMPEG || "ffmpeg").replace(/ffmpeg(?=(\.exe)?$)/, "ffprobe"), ["-v", "error", "-show_entries", "format=duration", "-of", "json", plain], { windowsHide: true, encoding: "utf8" }).stdout).format.duration;
+assert(Math.abs(pd - 3) < 0.3, "plain = the 3 s cut only, got " + pd);
 const p = JSON.parse(spawnSync((process.env.FFMPEG || "ffmpeg").replace(/ffmpeg(?=(\.exe)?$)/, "ffprobe"), ["-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", out], { windowsHide: true, encoding: "utf8" }).stdout);
 assert(Math.abs(+p.format.duration - 8) < 0.3, "3 s cut + 5 s credits, got " + p.format.duration);
 assert(p.streams.some(s => s.codec_type === "audio"), "keeps the sound");
