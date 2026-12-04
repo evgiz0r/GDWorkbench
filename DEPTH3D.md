@@ -748,3 +748,13 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
 - **Ski marks** (tools/skitrail.js `tracks`, on by default, `--trail off`): the trail lab in GD (LABS.md) showed only the free,
   long-lived "trail" emitter leaves a line along the path he really flies; spray and grouped spray read as faint puffs, and a
   toggled-off emitter stops. `tracks` = that setting, darker blue-grey, bigger, 2.4 s life, two emitters (one per ski), off at the ending.
+
+### Snow Games: a static skier, pattern skis, people's sides, a short end (2026-12-04, evening)
+- Evgeni: "i want our player to be more static ( not pumping to music ) only changing width/visuals when rotating, in the ball , wave ,
+  to the direction of the pattern we are going, in the ship, angled to the ship direction". Every press lands on a beat, so the old
+  per-press ski / body swaps pumped with the song. Ball and wave now follow the PATTERN (lib/snow3d.js `patternAngles`: the route's
+  direction over +-0.4 s, a change held 0.35 s), x-placed in GD; the editor draws the same. The ship keeps the press pairs (+-20, eased).
+- The 1346 Follow-P1 rotation for the ship skis came out ~90 deg off the flight in GD and spun backwards upside down: removed.
+- People's depth: the darker side copy now steps sideways (SIDE_D 2.5 along x, one copy), not back along y, which drew a second head.
+- The level ends right after the jump: the lane and every trigger / camera aim past the finish + 0.3 s are cut (`END_AFTER` 2.55 s
+  past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).

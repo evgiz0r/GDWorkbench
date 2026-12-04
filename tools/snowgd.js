@@ -14,7 +14,7 @@ const fs = require("fs"), path = require("path");
 const { readGdlvl, writeGdlvl, GD } = require("./io.js");
 const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const TPS = 240, B = 30, END_TAIL = 1900;   // units of lane kept past the last play for the auto ending
+const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;   // units of lane kept past the last play for the auto ending
 
 const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
@@ -30,13 +30,18 @@ function build(file, o = {}) {
     lastPlay = last; const TAIL = o.ending ? END_TAIL : 600, cut = last + TAIL, n0 = lv.objects.length;
     if (o.ending) { const sx = Math.max(...lv.objects.filter(ob => (GD.objInfo(ob.id) || {}).kind === "solid").map(ob => ob.x)), edge = lv.objects.filter(ob => ob.x === sx && (GD.objInfo(ob.id) || {}).kind === "solid");   // the lane's banks run on to the end
       for (let x = sx + B; x <= cut; x += B) for (const ob of edge) lv.objects.push(Object.assign({}, ob, { x, props: Object.assign({}, ob.props) })); } lv.objects = lv.objects.filter(ob => ob.x <= cut); if (lv.objects.length < n0) console.log("trimmed " + (n0 - lv.objects.length) + " objects past x " + Math.round(cut) + " (last play at " + Math.round(last) + ")"); }
-  const world = GD.makeWorld(lv.objects, lv.header);
+  let world = GD.makeWorld(lv.objects, lv.header);
   let events = o.events, run = GD.run(world, events);
   // the auto ending (Evgeni's sketch: after the last gate nothing he presses changes anything; up a snow ramp, a flip, through the
   // finish): the planned presses stop just past the last play (kL), the real ship is hidden, an ending skier takes over
   let kL = null;
   if (o.ending && lastPlay != null) { kL = run.path.findIndex(q => q.x > lastPlay + 30);
     const ev = events.filter(e => e.tick <= kL); if (ev.length && ev[ev.length - 1].type === "press") ev.push({ tick: kL + 1, type: "release" }); events = ev; run = GD.run(world, events); }
+  // end right after the jump (Evgeni 2026-12-04: "can we end after jump directly? i dont like that empty continuation without deco"):
+  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more)
+  let xEnd = Infinity;
+  if (kL != null && kL > 0) { const xE = xEnd = run.path[Math.min(run.path.length - 1, kL + Math.round(END_AFTER * TPS))].x, n1 = lv.objects.length;
+    lv.objects = lv.objects.filter(ob => ob.x <= xE); if (lv.objects.length < n1) { console.log("ending: lane cut at x " + Math.round(xE) + " (" + (n1 - lv.objects.length) + " objects)"); world = GD.makeWorld(lv.objects, lv.header); run = GD.run(world, events); } }
   const p = run.path.slice();
   if (!run.done) throw new Error("the given route does not clear the level (dies at x " + Math.round(p[p.length - 1].x) + ")");
   const c = FX.context({ path: p, grid: { t0: 0, period: 0.5 }, ch0: 700, group0: 7001 });
@@ -256,8 +261,8 @@ function build(file, o = {}) {
     const ck = chunkOf(w.x); use("crowd", ck); if (q.g === "a" || q.g === "b") gs.push(cheerC(ck, q.g === "a" ? 0 : 1)); if (q.g === "tail") gs.push(tailG); if (hg >= 0) gs.push(hopC(ck, hg));
     const op = { ch: chq, z: "T1", zo: DZ(w.y, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) }; if (gs.length) op.groups = gs;
     UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y, op); crowdN++;
-    if (q.g !== "tail") { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped back along y (lib/snow3d.js SIDE_D)
-      for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_D * k / S3.SIDE_N; UP(q.t === "r" ? 211 : 497, w.x, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
+    if (q.g !== "tail") { const sc = cch[q.c + "/s"] || (cch[q.c + "/s"] = c.channel(hex(S3.sideCol(S3.CROWD_COL[q.c])), {}));   // its side: darker copies stepped sideways (lib/snow3d.js SIDE_D)
+      for (let k = 1; k <= S3.SIDE_N; k++) { const yy = w.y + S3.SIDE_Y; UP(q.t === "r" ? 211 : 497, w.x + S3.SIDE_D * k / S3.SIDE_N, yy, q.x, q.y, Object.assign({}, op, { ch: sc, zo: DZ(yy, 4) - 1 })); crowdN++; } } }
   for (const ck of used.get("crowd") || []) { const [ta, tb] = chunkWin(ck);
     S3.HOP.forEach((h, g) => { const hg = hopC(ck, g); for (let t = ta + h.d; t < Math.min(tb, TE); t += h.p) { const u = S3.HOP_UP;   // a hop: up and back down, each its own pair
       out.push(K.trig(901, c.xAt(t), { 51: String(hg), 28: String(+(-ZS * u).toFixed(3)), 29: String(+(ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "2", 85: "2" }), K.trig(901, c.xAt(t + S3.HOP_T), { 51: String(hg), 28: String(+(ZS * u).toFixed(3)), 29: String(+(-ZC * u).toFixed(3)), 10: String(S3.HOP_T), 30: "1", 85: "2" })); } });
@@ -298,26 +303,17 @@ function build(file, o = {}) {
   const spT = (o, g) => { o.props["62"] = "1"; o.props["87"] = "1"; o.props["57"] = String(g); delete o.props["36"]; return o; };
   const bodyG = {}; for (const k in S3.BODY_SQ) bodyG[k] = +k ? c.group() : body;   // one body per |angle| (S3.bodySq), built below
   const show = (x, a, f = 0) => S3.SKI_ANGLES.map(b => K.alpha(x, skiG[b], b === a ? 1 : 0, f)).concat(Object.keys(bodyG).map(k => K.alpha(x, bodyG[k], +k === (a === 999 ? 0 : Math.abs(a)) ? 1 : 0, f)));   // a = 999: no pair (the ship's own)
-  const segs = S3.skiSegments(GD, lv, p), segG = [];
-  // in the ship the skis follow the ship's own rotation (Evgeni 2026-12-04: "the ship usually changes angles somewhat consistently ...
-  // our skates are in the direction of the ship"): a flat pair of their own, turned by a rotate trigger in Follow mode on Player 1
-  // (1346 keys 394 = follow, 138 = P1, 71 = centre: the census of 331 rated levels, knowledge/gdkeys/advanced_follow.md on branch
-  // claude/project-thread-8hvrqm; UNCHECKED in GD), about a hidden centre locked to the player with it. GD turns the ship with its
-  // flight, so the skis turn smoothly with whatever he flies; the 10 degree camera tilt turns the world and them alike.
-  const shipGs = [];   // one flat pair + hidden centre per right-way-up ship stretch (a fresh pair: no angle carried over)
-  const shipPair = () => { const g = c.group(), cg = c.group(); shipGs.push(g);
-    for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 - S + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
-    out.push(K.obj(211, x0 + 15 * S, y0 - S, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));
-    out.push(K.obj(211, x0, y0 - S, { z: "T2", groups: [cg], ch: ch.ski, zo: 0, sx: 0.05, sy: 0.05 }));
-    for (const q of [g, cg]) out.push(FX.T.lockPlayer(x0 - 10, q, t1 + 1, { y: true }), K.alpha(x0 - 14, q, 0, 0));
-    return [g, cg]; };
+  const segs = S3.skiSegments(GD, lv, p), segG = [], PA = S3.patternAngles(p.map(q => q.x), p.map(q => q.y));
+  // in the ship the skis take the event-picked pairs below (+-20 deg on press / release, eased through the half angle), right way up
+  // and upside down alike. A rotate trigger in Follow mode on Player 1 (1346 394 / 138) was tried for the right-way-up ship and came out
+  // ~90 deg off the flight in GD, and spun backwards in the reverse ship (Evgeni 2026-12-04: "skis in ship should be to the ship
+  // direction, here its like 90% angled off it"): not used.
+  const shipGs = [];
   segs.forEach((sg, k) => { const gs = {}; segG.push(gs);
-    // the right way up only: upside down GD kept spinning them (Evgeni 2026-12-04: "in the reverse ship our skis keep turning"), so
-    // the reverse ship keeps the event-picked pairs below. One follow per stretch, ending as the stretch does (no overlap).
-    if (sg.mode === "ship" && !sg.up) { const xe = k + 1 < segs.length ? segs[k + 1].x : p[p.length - 1].x;
-      const [shipG, shipC] = shipPair();
-      out.push(...show(sg.x, 999), K.alpha(sg.x, shipG, 1, S3.SKI_FADE), K.trig(1346, sg.x, { 51: String(shipG), 71: String(shipC), 394: "1", 138: "1", 10: String(+(c.tAt(xe) - c.tAt(sg.x) - 0.02).toFixed(3)) }));
-      if (k + 1 < segs.length) out.push(K.alpha(xe, shipG, 0, S3.SKI_FADE));
+    // ball / wave: the pattern's direction along the planned route (S3.patternAngles), x-placed swaps, none past the ending's hand-off
+    if (sg.mode === "ball" || sg.mode === "wave") { const xe = k + 1 < segs.length ? segs[k + 1].x : Infinity, xStop = kL != null && kL > 0 ? p[kL].x : Infinity; let last = null;
+      for (let i = 0; i < p.length; i++) { const q = p[i]; if (q.x < sg.x) continue; if (q.x >= xe || q.x >= xStop) break;
+        if (PA[i] !== last) { out.push(...show(last == null ? sg.x : q.x, PA[i], last == null ? 0 : S3.SKI_FADE)); last = PA[i]; } }
       if (k > 0) for (const a in segG[k - 1]) out.push(K.toggle(sg.x - 1, segG[k - 1][a], false));
       return; }
     for (const [ev, a] of sg.map) { const g = gs[a] || (gs[a] = c.group()); }
@@ -434,6 +430,9 @@ function build(file, o = {}) {
   // the end signature, quiet, the last 5 s
   const sig = SG.overlay({ endX, xOfT: c.xAt, tOfX: c.tAt, secs: lastPlay != null ? Math.min(5, c.tAt(endX) - c.tAt(lastPlay + 30)) : 5, cam: p[p.length - 1].y - 205, dx: 160, top: -10 });   // from just past the last hazard (rule: the end sign right after the last hazard)   // the lower right: the run ends at the top of its lane, the sign stays off the player
   out.push(K.colour(-45, 1000, COL.bank, 0), K.colour(-45, 1001, COL.ground, 0), K.colour(-45, 1002, COL.bankEdge, 0));   // over any colour the layout set
+  // nothing past the cut (GD runs the level to its last object, triggers and camera aims included): the end comes right after the finish
+  if (xEnd < Infinity) { const keep = ob => ob.x <= xEnd + 30, n2 = out.length + sig.length; const o2 = out.filter(keep), s2 = sig.filter(keep); out.length = 0; out.push(...o2); sig.length = 0; sig.push(...s2);
+    if (out.length + sig.length < n2) console.log("ending: " + (n2 - out.length - sig.length) + " triggers / aims past the cut dropped"); }
   lv.objects.push(...out, ...sig, ...c.prelude());
   lv.header = SG.header(c.header(K.channels(lv.header, { 1000: { rgb: COL.bank }, 1001: { rgb: COL.ground } })), {});
   return { events, rec: R.rec, level: lv, objs: out.length, flags: hz.length, sections: SS.map(s => s.mode).join(" ") };
