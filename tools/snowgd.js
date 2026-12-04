@@ -312,6 +312,12 @@ function build(file, o = {}) {
     out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   modeSegs.forEach((sg, k) => { if (k) for (const m in icG) out.push(K.alpha(sg.x, icG[m], m === sg.mode ? 1 : 0, 0.1)); });
   out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }), FX.T.hidePlayer(x0 - 12));
+  // the ski trail (tools/skitrail.js): a particle emitter locked to the player; o.trail = a variant name for the whole level, or "lab" =
+  // each variant a third of the level (the trail lab, LABS.md)
+  if (o.trail) { const TR = require("./skitrail.js"), xe = p[p.length - 1].x, names = o.trail === "lab" ? ["spray", "sprayGrouped", "trail"] : [o.trail];
+    const spans = names.map((n, i) => ({ name: n, from: i ? x0 + (xe - x0) * i / names.length : x0, to: i < names.length - 1 ? x0 + (xe - x0) * (i + 1) / names.length : null }));
+    out.push(...TR.trail({ K, FX, c, x0, y0, secs: t1, spans, S }));
+    if (names.length > 1) console.log("trail lab: " + spans.map(sp => sp.name + " from " + c.tAt(sp.from).toFixed(1) + " s").join(", ")); }
   // jacket by gravity, as he plays: GD's events gravity inverted (10) / restored (11) spawn a colour change (not the planned route's flips)
   const jUp = c.group(), jDn = c.group(); out.push(spT(K.colour(-20, ch.blue, COL.yellow, 0.1), jUp), spT(K.colour(-20, ch.blue, COL.blue, 0.1), jDn));
   out.push(K.trig(3604, x0 - 15, { 430: "10", 51: String(jUp) }), K.trig(3604, x0 - 15, { 430: "11", 51: String(jDn) }));
@@ -353,7 +359,8 @@ function build(file, o = {}) {
 if (require.main === module) {
   const file = process.argv[2]; if (!file || !arg("--events")) { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(0, 10).join("\n")); process.exit(1); }
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
-  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER), hazRun: arg("--hazrun", "mix"), tracks: process.argv.includes("--tracks") });
+  const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER), hazRun: arg("--hazrun", "mix"), tracks: process.argv.includes("--tracks"), trail: arg("--trail", null) });
+  if (arg("--name")) GD.setField(r.rec, "k2", "s", arg("--name"));
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
   // --song <newgrounds id> [--offset <s>]: the level's custom song (record k45) and where in it the level starts (header kA13)
   if (arg("--song")) { GD.setField(r.rec, "k45", "i", String(+arg("--song")));
