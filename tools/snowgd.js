@@ -1,4 +1,4 @@
-// node tools/snowgd.js <level.gdlvl> --events <plan.json> [--out <file>] [--tilt 6] [--scale 1.4]
+// node tools/snowgd.js <level.gdlvl> --events <plan.json> [--out <file>] [--tilt 6] [--scale 1.4] [--song <ng id> [--offset <s>]]
 //   -- the Snow Games editor's 3D view (lib/snow3d.js, his picture 2026-12-04: "whats the point of showing me something if you
 //   are not doing it") built into the GD level itself, as deco over the unchanged gameplay. GD's camera looks straight at the
 //   layout, which IS the editor's top view (x = down the run, y = across it), so every ball / wave / ship section gets:
@@ -175,6 +175,8 @@ function build(file, o = {}) {
   // GD parks the first attempt's camera ~0.8 s, so the tilt fires at the start and again at 0.85 s, and a white cover
   // (tools/startfade.js) hides the first second: the run opens already tilted, already framed.
   if (o.tilt) out.push(FX.T.camRotate(x0 - 30, o.tilt, 0), FX.T.camRotate(c.xAt(0.85), o.tilt, 0));
+  // zoomed out (lib/snow3d.js ZOOM_GD: the editor's GD view draws the same), at the start and again past GD's parked first-attempt camera
+  if (S3.ZOOM_GD !== 1) out.push(FX.T.zoom(x0 - 30, S3.ZOOM_GD, 0), FX.T.zoom(c.xAt(0.85), S3.ZOOM_GD, 0));
   const MACH = c.group(); out.push(K.alpha(-200, MACH, 0, 0));
   const AHEAD = S3.AHEAD_GD, aims = S3.camAims(LN, p.map(q => q.x), p.map(q => q.y));   // the editor's GD view moves on the same aims
   for (const a of aims) { const ag = c.group();
@@ -196,6 +198,9 @@ if (require.main === module) {
   const j = JSON.parse(fs.readFileSync(arg("--events"), "utf8")), events = Array.isArray(j) ? j : j.events;
   const r = build(file, { events, trim: !process.argv.includes("--no-trim"), tilt: +arg("--tilt", S3.TILT_GD), scale: +arg("--scale", S3.SKIER) });
   const outF = arg("--out", file.replace(/\.gdlvl$/, "_3d.gdlvl"));
+  // --song <newgrounds id> [--offset <s>]: the level's custom song (record k45) and where in it the level starts (header kA13)
+  if (arg("--song")) { GD.setField(r.rec, "k45", "i", String(+arg("--song")));
+    const off = String(+arg("--offset", 0)); r.level.header = /(^|,)kA13,/.test(r.level.header) ? r.level.header.replace(/(^|,)kA13,[-0-9.]+/, "$1kA13," + off) : r.level.header + ",kA13," + off; }
   writeGdlvl(outF, r.rec, r.level); fs.writeFileSync(outF.replace(/\.gdlvl$/, ".planned.json"), JSON.stringify({ events }));   // the route beside it (it was left stale) console.log(`${path.relative(process.cwd(), outF)}: +${r.objs} objects (${r.flags} flags, ${r.turns} ski turns), sections ${r.sections}`);
 }
 module.exports = { build };

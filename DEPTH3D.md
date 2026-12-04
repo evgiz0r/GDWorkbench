@@ -609,4 +609,9 @@ together with the 3d view on top of it". Page `link:snoweditor`, built by `node 
   roof's fence (heights go up the screen, away from the lane, so no viewer covers the play): standing, sitting on a bench, holding a
   sign, with a dog; cheering arms and signs bob every 0.25 s in two groups (GD: a move trigger per group). Shared code: lib/snow3d.js
   `crowd` / `crowdParts`, built by tools/snowgd.js (Evgeni 2026-12-04: "some viewers cheering ... without obstructing the gameplay").
-- Next (Evgeni 2026-12-04): zoom out (bigger field, smaller skier) and play at 0.5x speed, on the picked song (Race around the World).
+- Next: fit the gameplay to Race around the World's beats; check the zoom framing in GD.
+- 0.5x and zoomed out (Evgeni 2026-12-04: "zooming a bit more out making the field bigger, us smaller. and playing on 0.5speed"):
+  his 12:23 layout at start speed 0.5x (header kA4 1) with the route re-planned by place (`tools/respeed.js`: 2 repairs, 26 s);
+  GD zoom 0.75 (lib/snow3d.js ZOOM_GD; whether GD's static camera keeps its aim centred at that zoom is unchecked), skier 0.8;
+  song Race around the World (Waterflame, NG 110798, CC BY-NC-SA) from 0 s (`snowgd.js --song 110798 --offset 0`), not fitted to
+  its beats yet.
