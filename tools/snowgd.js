@@ -14,7 +14,7 @@ const fs = require("fs"), path = require("path");
 const { readGdlvl, writeGdlvl, GD } = require("./io.js");
 const FX = require("./effects.js"), K = require("./scenekit.js"), S3 = require("../lib/snow3d.js"), SG = require("./signature.js");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;   // units of lane kept past the last play for the auto ending
+const TPS = 240, B = 30, END_TAIL = 1900, END_AFTER = 2.55;     // units of lane kept past the last play for the auto ending
 
 const COL = { cone: [255, 128, 32], coneDk: [214, 84, 14], band: [255, 214, 40], bandDk: [222, 170, 12], orbTd: [12, 120, 112], orbYd: [196, 140, 10], tape: [230, 30, 60], board: [214, 26, 66], boardDk: [140, 14, 40], boardLt: [255, 120, 140], post: [52, 60, 78], sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [244, 249, 255], bankEdge: [176, 192, 214],
   fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], foot: [122, 16, 32], front: [224, 35, 78], frontS: [67, 180, 255], whiteA: [255, 255, 255], topA: [255, 220, 228], shade: [0, 0, 0], net: [224, 35, 78], netLine: [224, 35, 78], ball: [120, 132, 150], railHi: [255, 138, 160], post: [122, 16, 32], plate: [42, 58, 88], side: [122, 16, 32], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
@@ -42,7 +42,7 @@ function build(file, o = {}) {
   if (o.ending && lastPlay != null) { kL = run.path.findIndex(q => q.x > lastPlay + 30);
     const ev = events.filter(e => e.tick <= kL); if (ev.length && ev[ev.length - 1].type === "press") ev.push({ tick: kL + 1, type: "release" }); events = ev; run = GD.run(world, events); }
   // end right after the jump (Evgeni 2026-12-04: "can we end after jump directly? i dont like that empty continuation without deco"):
-  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more)
+  // the lane is cut END_AFTER s past the hand-off (ramp 0.6 + 0.3, flight 1.0, the finish line 0.35 after landing, then 0.3 more; the judges score him in the air)
   let xEnd = Infinity;
   if (kL != null && kL > 0) { const xE = xEnd = run.path[Math.min(run.path.length - 1, kL + Math.round(END_AFTER * TPS))].x, n1 = lv.objects.length;
     lv.objects = lv.objects.filter(ob => ob.x <= xE); if (lv.objects.length < n1) { console.log("ending: lane cut at x " + Math.round(xE) + " (" + (n1 - lv.objects.length) + " objects)"); world = GD.makeWorld(lv.objects, lv.header); run = GD.run(world, events); } }
@@ -418,6 +418,29 @@ function build(file, o = {}) {
     const word = K.text(xf - 95, (lo + hi) / 2, "GG", 2.2, { ch: ch.red, z: "B2", zo: 12 }); out.push(word);
     const HA = 62; for (const y of [lo - 10, hi + 10]) { UP(211, xf, y, 0, HA / 2, { ch: ch.knob, z: "T1", zo: DZ(y, 2), sx: 5 / B, sy: HA / B }); D(497, xf + 4, y - 1, { ch: ch.shade, z: "B2", zo: 11, sx: 0.3, sy: 0.12 });
       for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) UP(211, xf, y, 4 + i * 6, HA - 4 - j * 6, { ch: (i + j) % 2 ? ch.knob : ch.white, z: "T1", zo: DZ(y, 3), sx: 6 / B, sy: 6 / B, groups: [wg0] }); }
+    // three judges behind a table in the field, a bit above GG (Evgeni 2026-12-04: "3 judges on a table rasing a score. random 0.1 number
+    // between 9 and 10"): each holds a card; at the top of his jump the cards rise and each shows one of 9.0 .. 10.0, picked in the game
+    // on every attempt by a chain of random triggers (1912: value k with 1 / (11 - k), else the next), so the scores differ run to run
+    { const jx = xf + 150, jy = (lo + hi) / 2 + 52, jch = {}, JC = k => jch[k] || (jch[k] = c.channel(hex(S3.CROWD_COL[k]), {})), tch = c.channel([110, 74, 50], {}), tchD = c.channel([74, 48, 32], {});
+      const tFin = tr0 + RT + JT / 2, xF = at(tFin), up = 12, spawnT = o2 => { o2.props["62"] = "1"; o2.props["87"] = "1"; delete o2.props["36"]; return o2; };
+      [-24, 0, 24].forEach((dx, j) => { const v = [7, 300, 4100][j];
+        for (const q of S3.crowdParts("stand", v, false)) UP(q.t === "r" ? 211 : 497, jx + dx, jy + 6, q.x, q.y, { ch: JC(q.c), z: "T1", zo: DZ(jy + 6, 4) + (q.top ? 1 : 0), sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50) });
+        if (j === 0) { UP(211, jx, jy, 0, 7, { ch: tchD, z: "T1", zo: DZ(jy, 8), sx: 76 / B, sy: 14 / B }); UP(211, jx, jy, 0, 15, { ch: tch, z: "T1", zo: DZ(jy, 8) + 1, sx: 80 / B, sy: 3 / B });   // the table in front of them: its front panel and top
+          UP(211, jx, jy, 0, 9, { ch: JC("signFr"), z: "T1", zo: DZ(jy, 8) + 1, sx: 60 / B, sy: 3 / B }); }
+        const cg = c.group(), cy = 46;   // the card on a stick, held over the head, hidden and low until the finish
+        UP(211, jx + dx, jy + 6, 0, cy - 8, { ch: JC("stick"), z: "T1", zo: DZ(jy + 6, 6), sx: 1.4 / B, sy: 14 / B, groups: [cg] });
+        UP(211, jx + dx, jy + 6, 0, cy, { ch: JC("signFr"), z: "T1", zo: DZ(jy + 6, 6), sx: 19 / B, sy: 13 / B, groups: [cg] });
+        UP(211, jx + dx, jy + 6, 0, cy, { ch: JC("sign"), z: "T1", zo: DZ(jy + 6, 7), sx: 17 / B, sy: 11 / B, groups: [cg] });
+        out.push(K.alpha(-190, cg, 0, 0), K.alpha(xF, cg, 1, 0.15), K.trig(901, xF, { 51: String(cg), 28: String(+(-ZS * up).toFixed(3)), 29: String(+(ZC * up).toFixed(3)), 10: "0.35", 30: "2", 85: "2" }));
+        const tg = [], rg = [], ag = [];
+        for (let k = 0; k <= 10; k++) { tg.push(c.group()); rg.push(c.group()); ag.push(c.group()); }
+        for (let k = 0; k <= 10; k++) { const str = k === 10 ? "10" : "9." + k, tx = jx + dx - (cy + up - 12) * ZS, ty = jy + 6 + (cy + up - 12) * ZC;   // GD draws a text above its point: down onto the card
+          out.push(K.text(tx, ty, str, 0.36, { ch: JC("signFr"), z: "T2", zo: 1, rot: ROT, groups: [tg[k], cg] }), K.alpha(-190, tg[k], 0, 0));
+          out.push(spawnT(K.trig(1007, xF + 4 + k, { 51: String(tg[k]), 35: "1", 10: "0.1", 57: String(ag[k]) })));
+          if (k < 10) out.push(spawnT(K.trig(1912, xF + 4 + k, { 51: String(ag[k]), 71: String(rg[k + 1]), 10: String(+(100 / (11 - k)).toFixed(2)), 57: String(rg[k]) })));
+          else out.push(spawnT(K.trig(1268, xF + 4 + k, { 51: String(ag[k]), 63: "0", 57: String(rg[k]) }))); }
+        out.push(K.trig(1268, xF + 0.5, { 51: String(rg[0]), 63: String(0.35 + 0.15 * j) })); });
+      console.log("judges at x " + Math.round(jx) + ", y " + Math.round(jy) + ", scores at " + tFin.toFixed(2) + " s"); }
     console.log(`ending: presses stop at ${tk.toFixed(2)} s (x ${Math.round(xk)}), ramp ${tr0.toFixed(2)} s, jump ${(tr0 + RT).toFixed(2)}-${(tr0 + RT + JT).toFixed(2)} s, finish ${c.tAt(xf).toFixed(2)} s, level ${t1.toFixed(2)} s`); }
   // the jacket's colour changes only at the gravity portals (Evgeni 2026-12-04: "the player is still pulsing": GD's gravity events swapped
   // it on every flip, and in the ball every click is a flip, so it flashed blue / yellow with each press). Portals sit where they are,

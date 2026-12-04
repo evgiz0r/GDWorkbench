@@ -791,6 +791,12 @@ looking down the run: goggles, nose, mouth only on that side), the chest badge `
   past the hand-off): the finish at 42.8 s, the level 43.3 s (was ~45 s of bare snow).
 
 #### The skier's body, skis and end sign (2026-12-04, evening)
+- Finish judges (Evgeni 2026-12-04): three judges behind a table in the field past the finish, a bit above GG; at the top of the jump
+  their cards rise and each shows 9.0 .. 10.0 picked in GD on every attempt (a chain of random triggers 1912, value k with
+  1 / (11 - k)). FLORA_STEP 18 -> 20 paid for them under the 40k object line. The mode icon sits mid-chest (ICON_AT 0, 20), off the head.
+- Wave edges (Evgeni chose "both kill"): the wave's floor was GD's own ground under a row of blocks at row -1, so it always slid while
+  the roof's plain blocks killed. Past the entry sliders the floor now has a row of plain blocks at row 0 (in
+  levels/gdlm_snow_games.gdlvl, route re-planned by tools/routefix.js); a fresh cut from the editor needs the same row.
 - Speed gates close the whole path (Evgeni 2026-12-04: "stretch the speed gates to close the whole path (some have 1 block gap)"): a
   speed portal's gate runs from the nearest block / slope / hazard below the route to the nearest above, in its own column
   (lib/snow3d.js `gateSpan(..., full)`); mode and gravity gates stay small. Cones and the wave rope carry a yellow band, never white.
