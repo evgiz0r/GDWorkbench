@@ -274,6 +274,26 @@ function build(file, o = {}) {
     for (let k = k0; k <= k1 + 1; k++) for (const g of ["a", "b"]) { if (g === "a" && k > k1) continue; if (g === "b" && k === k0) continue; const up = (k + (g === "b" ? 1 : 0)) % 2 === 0, d = up ? S3.CHEER_UP : -S3.CHEER_UP;
       out.push(K.trig(901, c.xAt(k * S3.CHEER), { 51: String(cheerC(ck, g === "a" ? 0 : 1)), 28: String(+(-ZS * d).toFixed(3)), 29: String(+(ZC * d).toFixed(3)), 10: "0.1", 30: "0", 85: "2" })); } }
   console.log("crowd: " + crowd.length + " viewers, " + crowdN + " objects");
+  // flowers thrown at him near the end (Evgeni 2026-12-04: "people in the end throw some flowers on us when we fly near them, and those
+  // flowers land on the field"): a standing viewer every so often in the last FLOWER_X units throws a flower (lib/snow3d.js floraParts)
+  // from its hand as he comes by: across the field to a spot clear of the route (linear), up and down the screen in an arc (ease out,
+  // ease in), two turns about its middle; it stays where it lands. Deco only (no hitbox).
+  { const xEnd = p[p.length - 1].x, FLOWER_X = 2600, lift = h => [-ZS * h, ZC * h], hand = 22, T = 0.9; let n = 0, last = -1e9;
+    const xs = p.map(q => q.x), ys = p.map(q => q.y), roof = new Map(); for (const r of LN.runs) for (let cc = r.c0; cc <= r.c1; cc++) roof.set(cc, r);
+    for (const w of crowd) { if (w.back || (w.kind !== "stand" && w.kind !== "sign") || w.x < xEnd - FLOWER_X || w.x > xEnd - 300 || w.x - last < 150) continue;
+      const lx = w.x + 70 + (w.v % 60), rn = roof.get(Math.floor(lx / B)); if (!rn) continue;
+      const ry = S3.routeYAt(xs, ys, lx), lo = (rn.f + 1) * B + 12, hi = rn.r * B - 12; let ly = null;
+      for (const y of [hi, hi - 30, lo + 30, lo]) if (y >= lo && y <= hi && (ry == null || Math.abs(y - ry) > 45)) { ly = y; break; } if (ly == null) continue;
+      last = w.x; n++; const g = c.group(), cg = c.group(), xs0 = w.x - 260;
+      for (const q0 of S3.floraParts("flower", w.v, false, false)) { const q = Object.assign({}, q0, { x: q0.x * 1.6, y: q0.y * 1.6, w: q0.w * 1.6, h: q0.h * 1.6 }); const chq = cch[q.c] || (cch[q.c] = c.channel(hex(S3.CROWD_COL[q.c]), {}));   // big enough to read in flight
+        UP(q.t === "r" ? 211 : 497, w.x, w.y, q.x, q.y + hand, { ch: chq, z: "T1", zo: DZ(w.y, 4) + 3, sx: q.w / (q.t === "r" ? B : 50), sy: q.h / (q.t === "r" ? B : 50), groups: [g] }); }
+      const [hx, hy] = lift(hand);
+      out.push(K.obj(211, w.x + hx, w.y + hy, { z: "T1", groups: [g, cg], ch: cch.stem, zo: 0, sx: 0.05, sy: 0.05, props: { 35: "0" } }), K.alpha(p[0].x - 14, cg, 0, 0));
+      const [ux, uy] = lift(20), [dx, dy] = lift(-(20 + hand));
+      const i0 = p.findIndex(q => q.x >= xs0), xMid = p[Math.min(p.length - 1, i0 + Math.round(T / 2 * TPS))].x;   // the fall starts half way, where he is then
+      out.push(K.move(xs0, g, lx - w.x, ly - w.y, T, 0), K.move(xs0, g, ux, uy, T / 2, 3), K.move(xMid, g, dx, dy, T / 2, 2));
+      out.push(K.rotate(xs0, g, 720, T, { centre: cg, ease: 0 })); }
+    console.log("flowers: " + n + " thrown"); }
   // grass and flowers outside the field (lib/snow3d.js flora / floraParts: the editor draws the same)
   const flora = S3.flora(LN, gates, S3.occOf(GD, lv)); let floraN = 0;
   // their sway, on the flags' wind (lib/snow3d.js FLORA_K / FLORA_M): blades turn about themselves, flower heads slide across the screen
@@ -300,10 +320,12 @@ function build(file, o = {}) {
   // (a multi-piece ski collapsed into one bar). So: an invisible one-object follower F turns, the skis are locked to the player (901) and
   // a rotate (1346) in Follow mode copies F's turns about the middle (lab 3: shape kept, 5-7 units from him). The copy keeps whatever
   // F and the skis differed by when it fired, so it fires at 0.3 s on the level's straight opening run (F along +x, the skis drawn so).
+  const skc0 = {}, skCh0 = k => skc0[k] || (skc0[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
   const skiG = { 0: c.group() }, segG = [], shipGs = [];
   { const g = skiG[0], fg = c.group(), mg = c.group();
     for (const [d, chq, zo] of [[-2, ch.skiSole, 2], [2, ch.ski, 3]]) out.push(K.obj(211, x0, y0 + d * S, { z: "T2", groups: [g], ch: chq, zo, sx: 1.0 * S, sy: 0.08 * S }));
     out.push(K.obj(211, x0 + 15 * S, y0, { z: "T2", groups: [g], ch: ch.ski, zo: 3, sx: 0.13 * S, sy: 0.21 * S }));   // the tips
+    S3.skiBoots().forEach((q, i) => out.push(K.obj(211, x0 + q.x * S, y0 + q.y * S, { z: "T2", groups: [g], ch: skCh0(q.c), zo: 4 + i, sx: q.w / B * S, sy: q.h / B * S })));   // the boots on the skis
     out.push(K.obj(211, x0, y0, { z: "T2", groups: [g, mg], ch: ch.ski, zo: 1, sx: 0.05, sy: 0.05, props: { 35: "0" } }));   // the turn's centre (hidden)
     out.push(K.obj(497, x0, y0, { z: "T2", groups: [fg], ch: ch.ski, zo: 0, s: 0.15, props: { 35: "0" } }));   // F, hidden
     out.push(K.trig(3016, x0 - 10, { 51: String(fg), 138: "1", 339: "1", 340: "-90", 298: "50000", 316: "1000", 64: "1", 67: "1", 96: "1", 116: "1", 507: "1" }));
@@ -319,14 +341,15 @@ function build(file, o = {}) {
   const skc = {}, skCh = k => k === "jacket" ? ch.blue : skc[k] || (skc[k] = c.channel(hex(S3.SKIER_COL[k]), {}));
   const PART = (q, zo, g) => { const op = { ch: skCh(q.c), zo, sx: q.w / (q.t === "r" ? B : 50) * S, sy: q.h / (q.t === "r" ? B : 50) * S };
     const lx = q.x * S, ly = q.y * S; out.push(K.obj(q.t === "r" ? 211 : 497, x0 + lx * ZC - ly * ZS, y0 - 3 * S + lx * ZS + ly * ZC, Object.assign({ z: "T2", groups: g, rot: ROT + (q.rot || 0) }, op))); };
-  for (const k in bodyG) { const f = S3.BODY_SQ[k]; S3.skierParts().forEach((q, i) => PART(Object.assign({}, q, { x: q.x * f, w: q.w * f }), 4 + i, [bodyG[k]]));
+  for (const k in bodyG) { const f = S3.BODY_SQ[k]; S3.skierParts().forEach((q, i) => PART(Object.assign({}, q, { x: q.x * f, w: q.w * f }), 10 + i, [bodyG[k], skiG[0]]));
     if (+k) out.push(FX.T.lockPlayer(x0 - 10, bodyG[k], t1 + 1, { y: true }), K.alpha(x0 - 14, bodyG[k], 0, 0)); }
   // the mode's icon on the chest: one group per mode, locked to the player, shown as the route crosses into that mode (portals are where they are)
   const modeSegs = []; for (const q of p) if (!modeSegs.length || modeSegs[modeSegs.length - 1].mode !== q.mode) modeSegs.push({ x: q.x, mode: q.mode });
-  const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 40 + i, [g]));
-    out.push(FX.T.lockPlayer(x0 - 10, g, t1 + 1, { y: true })); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
+  const icG = {}; for (const m of new Set(modeSegs.map(q => q.mode))) { const g = icG[m] = c.group(); S3.iconParts(m).forEach((q, i) => PART(q, 70 + i, [g, skiG[0]])); if (m !== modeSegs[0].mode) out.push(K.alpha(x0 - 14, g, 0, 0)); }
   modeSegs.forEach((sg, k) => { if (k) for (const m in icG) out.push(K.alpha(sg.x, icG[m], m === sg.mode ? 1 : 0, 0.1)); });
-  out.push(FX.T.lockPlayer(x0 - 10, body, t1 + 1, { y: true }), FX.T.hidePlayer(x0 - 12));
+  // the whole skier turns (Evgeni 2026-12-04: "if the whole character spins its much more fluent"): body and badge ride the ski group,
+  // locked to the player and turned by the Follow rotate about the skis' middle; their own groups only show / hide them
+  out.push(FX.T.hidePlayer(x0 - 12));
   // the ski trail (tools/skitrail.js): a particle emitter locked to the player; o.trail = a variant name for the whole level, or "lab" =
   // each variant a third of the level (the trail lab, LABS.md)
   if (o.trail) { const TR = require("./skitrail.js"), xe = p[p.length - 1].x, names = o.trail === "lab" ? ["spray", "sprayGrouped", "trail"] : [o.trail];
@@ -353,7 +376,7 @@ function build(file, o = {}) {
     put(211, 0, 14, { ch: ch.shade, zo: 0, sx: 0.05, sy: 0.05 }, [eg, cg]);   // the flip's centre (hidden), mid-body
     out.push(K.obj(497, xk, yk - 2, { z: "B2", zo: 9, groups: [sg], ch: ch.shade, sx: 0.5 * S, sy: 0.2 * S }));   // the shadow on the snow
     const hideAll = [...shipGs, ...Object.values(skiG), ...Object.values(bodyG), ...Object.values(icG)];
-    out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(x0 - 14, cg, 0, 0));
+    out.push(K.alpha(x0 - 14, eg, 0, 0), K.alpha(x0 - 14, sg, 0, 0), K.alpha(p[0].x - 14, cg, 0, 0));
     for (const gs of segG) for (const a in gs) out.push(K.toggle(xk - 2, gs[a], false));   // his presses no longer turn the skis
     out.push(FX.T.lockPlayer(xk - 1, eg, t1 - tk + 2), FX.T.lockPlayer(xk - 1, sg, t1 - tk + 2), K.alpha(xk, eg, 1, 0), K.alpha(xk, sg, 1, 0), K.alpha(xk, cg, 0, 0));
     for (const g of hideAll) out.push(K.alpha(xk, g, 0, 0));   // a straight swap: the ending skier stands where he is
