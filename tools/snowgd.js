@@ -17,7 +17,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const TPS = 240, B = 30;
 
 const COL = { sky: [159, 195, 232], ground: [223, 238, 250], snow: [244, 249, 255], stripe: [228, 238, 251], bank: [214, 226, 241], bankEdge: [176, 192, 214],
-  fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [196, 140, 160],
+  fence: [120, 132, 150], red: [224, 35, 78], white: [255, 255, 255], top: [255, 233, 238], dark: [122, 16, 32], ring: [255, 42, 74], ringIn: [158, 21, 48], slide: [67, 180, 255], slideTop: [191, 230, 255], orbY: [255, 210, 61], orbT: [25, 211, 197],
   pole: [255, 255, 255], flag: [214, 26, 66], knob: [29, 43, 68], glow: [255, 60, 90], ice: [120, 205, 255],
   skin: [255, 217, 184], beanie: [224, 57, 62], blue: [47, 123, 255], yellow: [255, 204, 31], pack: [74, 79, 92], legs: [51, 65, 90], ski: [224, 57, 62], skiSole: [15, 22, 38], shadow: [170, 186, 210] };
 
@@ -26,11 +26,12 @@ function build(file, o = {}) {
   const events = o.events; const run = GD.run(world, events), p = run.path.slice();
   if (!run.done) throw new Error("the given route does not clear the level (dies at x " + Math.round(p[p.length - 1].x) + ")");
   const c = FX.context({ path: p, grid: { t0: 0, period: 0.5 }, ch0: 700, group0: 7001 });
-  const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], (k === "glow" || k === "ring") ? { blend: true } : {});
+  const ch = {}; for (const k in COL) ch[k] = c.channel(COL[k], k === "glow" ? { blend: true } : {});
   const out = [], D = (id, x, y, op) => out.push(K.obj(id, x, y, op));
   const SS = S3.sections(GD, lv).filter(s => s.view === "top");
   const solid = new Set(), hz = [];
   for (const ob of lv.objects) { const d = GD.objInfo(ob.id); if (!d) continue; if (d.kind === "solid") solid.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B)); }
+  const dcell = new Set(); for (const ob of lv.objects) if (ob.id === 1755) dcell.add(Math.floor(ob.x / B) + "," + Math.floor(ob.y / B));
   const endX = p[p.length - 1].x;
   const hideG = c.hideAtStart(c.group());
   // the lanes (lib/snow3d.js lanes(): the editor's GD view draws from the same numbers)
@@ -48,6 +49,9 @@ function build(file, o = {}) {
       D(211, xm, yLo + 12, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.06 }); D(211, xm, yHi + 12, { ch: ch.fence, z: "T1", zo: 4, sx, sy: 0.06 });
       if (deadly) { D(211, xm, yLo + 4, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.3 }); D(211, xm, yHi - 4, { ch: ch.glow, z: "B2", zo: 3, sx, sy: 0.3 }); }
       }
+    if (s.mode === "wave") for (const cl of cols) { const x = cl.cc * B + 15, lo = (cl.f + 1) * B, hi = cl.r * B;   // the wave's slide edges
+      if (dcell.has(cl.cc + "," + cl.f) || dcell.has(cl.cc + "," + (cl.f + 1))) { D(211, x, lo + 4, { ch: ch.slide, z: "T1", zo: 5, sx: 1.02, sy: 0.27 }); D(211, x, lo + 7, { ch: ch.slideTop, z: "T1", zo: 6, sx: 1.02, sy: 0.07 }); }
+      if (dcell.has(cl.cc + "," + cl.r) || dcell.has(cl.cc + "," + (cl.r - 1))) { D(211, x, hi - 4, { ch: ch.slide, z: "T1", zo: 5, sx: 1.02, sy: 0.27 }); D(211, x, hi - 7, { ch: ch.slideTop, z: "T1", zo: 6, sx: 1.02, sy: 0.07 }); } }
     for (const cl of cols) if (cl.cc % 3 === 0) { D(211, cl.cc * B, (cl.f + 1) * B + 10, { ch: ch.fence, z: "T1", zo: 4, sx: 0.08, sy: 0.7 }); D(211, cl.cc * B, cl.r * B + 10, { ch: ch.fence, z: "T1", zo: 4, sx: 0.08, sy: 0.7 }); }
     const lo = Math.min(...cols.map(c => c.f)) + 1, hi = Math.max(...cols.map(c => c.r)), ang = 22, sl = (hi - lo) / Math.cos(ang * Math.PI / 180);
     for (let cc = Math.ceil(c0 / 4) * 4; cc < c1; cc += 4) D(211, cc * B, (lo + hi) * B / 2, { ch: ch.stripe, z: "B4", zo: 2, sx: 1.3, sy: sl, rot: -ang });
@@ -58,20 +62,34 @@ function build(file, o = {}) {
       else if (d.kind === "solid" || d.kind === "slope") {
         const x = ob.x, y = ob.y;
         if (deadly) { D(211, x, y, { ch: (cc + r) % 2 ? ch.white : ch.red, z: "T1", zo: 6, s: 1.02 });
-          if (!solid.has(cc + "," + (r + 1))) D(211, x, y + 19, { ch: ch.top, z: "T1", zo: 7, sx: 1.02, sy: 0.3 });
-          D(211, x, y - 15, { ch: ch.dark, z: "T1", zo: 7, sx: 1.02, sy: 0.08 }); }
+          const slUp = s.mode === "ship" || dcell.has(cc + "," + (r + 1)), slDn = s.mode === "ship" || dcell.has(cc + "," + (r - 1));   // blue where it slides (a D tile, or a ship)
+          if (!solid.has(cc + "," + (r + 1))) { D(211, x, y + 19.5, { ch: slUp ? ch.slideTop : ch.top, z: "T1", zo: 7, sx: 1.02, sy: 0.3 }); D(211, x, y + 14, { ch: slUp ? ch.slide : ch.dark, z: "T1", zo: 7, sx: 1.02, sy: 0.07 }); }
+          if (!solid.has(cc + "," + (r - 1))) D(211, x, y - 14.5, { ch: slDn ? ch.slide : ch.dark, z: "T1", zo: 7, sx: 1.02, sy: 0.13 }); }
         else { D(211, x, y, { ch: ch.snow, z: "T1", zo: 6, s: 1.02 }); D(211, x, y + 19, { ch: ch.white, z: "T1", zo: 7, sx: 1.02, sy: 0.3 });
           D(211, x, y + 6, { ch: ch.fence, z: "T1", zo: 8, sx: 1.02, sy: 0.06 }); D(211, x - 12, y + 6, { ch: ch.fence, z: "T1", zo: 8, sx: 0.08, sy: 0.5 }); } } }
   }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
   for (const [ob] of hz) { const x = ob.x, y = ob.y;
     ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG;
-    D(497, x, y - 2, { ch: ch.ring, z: "B2", zo: 5, sx: 1.0, sy: 0.5 }); D(497, x, y - 2, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.55, sy: 0.27 });
-    for (let k = 0; k < 4; k++) D(211, x, y + 3 + k * 9, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: 9, sx: 0.12, sy: 0.3 });
-    D(693, x + 10, y + 36, { ch: ch.flag, z: "T1", zo: 9, sx: 0.6, sy: 0.4 }); D(497, x, y + 40, { ch: ch.knob, z: "T1", zo: 10, s: 0.12 }); }
+    D(497, x, y, { ch: ch.ring, z: "B2", zo: 5, sx: 0.52, sy: 0.26 }); D(497, x, y, { ch: ch.ringIn, z: "B2", zo: 6, sx: 0.34, sy: 0.17 });   // a solid red ring, dark core: never white on the snow (Evgeni 2026-12-04)
+    for (let k = 0; k < 4; k++) D(211, x, y + 4.5 + k * 9, { ch: k % 2 ? ch.white : ch.red, z: "T1", zo: 9, sx: 0.147, sy: 0.3 });
+    D(693, x + 10, y + 30, { ch: ch.flag, z: "T1", zo: 9, sx: 0.6, sy: 0.4 }); D(497, x, y + 36, { ch: ch.knob, z: "T1", zo: 10, s: 0.12 }); }
+  // portals -> gates (a glowing line across the lane, two posts with a banner of the portal's colour), orbs -> glowing poles; the
+  // real portal / orb faded out (it still works), as the editor's GD view draws them (Evgeni 2026-12-04: "the orbs and balls as poles
+  // again, the portals as gates")
+  const MCOL = { 12: [61, 255, 176], 13: [255, 138, 216], 47: [255, 91, 91], 111: [255, 177, 61], 660: [61, 216, 255], 745: [224, 224, 224], 1331: [180, 140, 255], 1933: [255, 225, 77] }, mch = {};
+  for (const s of SS) for (const ob of lv.objects) { if (ob.x < s.x0 || ob.x >= s.x1) continue; const d = GD.objInfo(ob.id); if (!d || d.kind === "decoration" || d.kind === "trigger") continue; const nm = d.name || "";
+    const portal = S3.MODES[ob.id] || /portal/.test(nm), orb = /orb/.test(nm); if (!portal && !orb) continue;
+    ob.props = ob.props || {}; ob.props[57] = (ob.props[57] ? ob.props[57] + "." : "") + hideG; const x = ob.x, y = ob.y;
+    if (portal) { const rgb = MCOL[ob.id] || [180, 140, 255], key = rgb.join(","), cc = mch[key] || (mch[key] = c.channel(rgb, {})), cg = cc;   // no blending: additive on white snow is white
+      const sp = 40 * (+ob.props[32] || 1); D(211, x, y, { ch: cg, z: "B2", zo: 4, sx: 0.2, sy: 2 * sp / B });
+      for (const e of [-sp, sp]) { D(211, x, y + e + 20, { ch: ch.knob, z: "T1", zo: 9, sx: 0.17, sy: 1.33 }); D(211, x, y + e + 35, { ch: cc, z: "T1", zo: 10, sx: 0.87, sy: 0.47 }); D(211, x, y + e + 34.5, { ch: ch.white, z: "T1", zo: 11, sx: 0.87, sy: 0.1 }); } }
+    else { const oc = ob.id === 84 ? ch.orbT : ch.orbY, og = ch[ob.id === 84 ? "orbTg" : "orbYg"] || (ch[ob.id === 84 ? "orbTg" : "orbYg"] = c.channel((ob.id === 84 ? COL.orbT : COL.orbY).map(v => Math.round(v * 0.35 + 255 * 0.65)), {}));
+      D(497, x, y, { ch: og, z: "B2", zo: 5, sx: 0.64, sy: 0.32 }); D(211, x, y + 17, { ch: oc, z: "T1", zo: 9, sx: 0.17, sy: 1.13 }); D(211, x, y + 17, { ch: ch.white, z: "T1", zo: 10, sx: 0.05, sy: 1.13 });
+      D(497, x, y + 36, { ch: oc, z: "T1", zo: 11, s: 0.28 }); } }
   // the skier: body locked to the player (x and y), skis turning with the route; the jacket's colour follows the gravity
   const body = c.group(), skis = c.group(), centre = c.group(), x0 = p[0].x, y0 = p[0].y, S = o.scale || 1.4, t1 = (p.length - 1) / TPS;
-  const P = (id, dx, dy, op, g) => out.push(K.obj(id, x0 + dx * S, y0 + (dy - 18) * S, Object.assign({ z: "T2", groups: g || [body] }, op)));
+  const P = (id, dx, dy, op, g) => out.push(K.obj(id, x0 + dx * S, y0 + (dy - 3) * S, Object.assign({ z: "T2", groups: g || [body] }, op)));
   P(211, 0, 0, { ch: ch.skiSole, zo: 2, sx: 1.0 * S, sy: 0.08 * S }, [skis]); P(211, 0, 4, { ch: ch.ski, zo: 3, sx: 1.0 * S, sy: 0.08 * S }, [skis]);   // no shadow; skis a bit smaller (Evgeni 2026-12-04)
   P(211, 0, 2, { ch: ch.ski, zo: 0, s: 0.05 }, [skis, centre]);
   P(211, -2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S }); P(211, 2.5, 9, { ch: ch.legs, zo: 4, sx: 0.12 * S, sy: 0.42 * S });
