@@ -112,9 +112,13 @@ function build(file, o = {}) {
   // ski tracks behind the skier (lib/snow3d.js trackSegs; the editor draws the same): two faint lines per piece, each chunk of TRACK_CHUNK s
   // a group at alpha 0, faded in once the player has passed its END: laid behind the skis as he goes, never ahead (Evgeni 2026-12-04: "ski marks on our path, appearing as we go")
   { const tch = c.channel([185, 203, 227], { opacity: 0.8 }), segs = S3.trackSegs(p.map(q => q.x), p.map(q => q.y), S3.sections(GD, lv)), gs = new Map();
-    for (const q of segs) { const k = Math.floor(q.t / S3.TRACK_CHUNK); if (!gs.has(k)) { const g = c.group(); gs.set(k, g); out.push(K.alpha(p[0].x - 20, g, 0, 0), K.alpha(c.xAt((k + 1) * S3.TRACK_CHUNK), g, 1, 0.1)); }
-      const a = q.ang * Math.PI / 180, nx = -Math.sin(a), ny = Math.cos(a);
-      for (const s2 of [-1, 1]) D(211, q.x + nx * s2 * S3.TRACK_GAP, q.y + ny * s2 * S3.TRACK_GAP, { ch: tch, z: "B2", zo: 2, sx: q.len / B, sy: 1.5 / B, rot: -q.ang, groups: [gs.get(k)] }); }
+    // the marks follow HIS line, not the plan (Evgeni 2026-12-04, playing it: "the trail doesnt follow me, its still the original path"):
+    // a chunk ending at te is built where the plan is at tick 0 (shifted by y0 - plan(te)) and locked to the player's Y from the start
+    // until te, so it lands at plan offset + where he really is at te; then it fades in and stays
+    const yAt = t => p[Math.min(p.length - 1, Math.round(t * TPS))].y;
+    for (const q of segs) { const k = Math.floor(q.t / S3.TRACK_CHUNK), te = (k + 1) * S3.TRACK_CHUNK; if (!gs.has(k)) { const g = c.group(); gs.set(k, g); out.push(K.alpha(p[0].x - 20, g, 0, 0), K.trig(901, p[0].x - 20, { 51: String(g), 59: "1", 10: String(+te.toFixed(3)) }), K.alpha(c.xAt(te), g, 1, 0.1)); }
+      const a = q.ang * Math.PI / 180, nx = -Math.sin(a), ny = Math.cos(a), sh = p[0].y - yAt(te);
+      for (const s2 of [-1, 1]) D(211, q.x + nx * s2 * S3.TRACK_GAP, q.y + sh + ny * s2 * S3.TRACK_GAP, { ch: tch, z: "B2", zo: 2, sx: q.len / B, sy: 1.5 / B, rot: -q.ang, groups: [gs.get(k)] }); }
     console.log("ski tracks: " + segs.length * 2 + " pieces in " + gs.size + " groups"); }
   // spikes -> flag poles (the spike faded out; its hitbox stays)
   // the pennants wave (lib/snow3d.js WIND / windAngle: the editor shows the same): a rotate trigger per swing per wind group
